@@ -215,6 +215,8 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .work .pips { color: var(--yellow); letter-spacing: 0.15em; }
   .work small { font-size: 0.8em; }
   .work button { justify-self: start; margin-top: 0.2em; }
+  .playstyle { border-left: 3px solid var(--accent, var(--yellow)); padding: 0.1em 0 0.1em 0.7em; font-size: 0.9em; }
+  .playstyle h3 { margin: 0 0 0.2em; }
   .remind { margin-top: 0.6em; padding-top: 0.5em; border-top: 1px dashed var(--bg3); font-size: 0.85em; display: flex; flex-wrap: wrap; gap: 0.35em; align-items: center; }
   .remind button { padding: 0.15em 0.5em; min-height: 2em; }
 table.goods { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8em; }
@@ -1347,6 +1349,13 @@ const WASM_B64 = "/*WASM*/";
 
   // ---------- cards ----------
   $("savebtn").onclick = saveCard;
+  const PLAYSTYLE = [
+    "The lords take tribute in grain and labour from people who mostly feed themselves. It is slow and steady and starved of tools. Play it for stability: granaries, forts, a quiet countryside. Or charter the market towns and watch a class grow up that does not need you. The old order here was already old before the Severance.",
+    "Capital owns the works and hires everyone else. The line climbs fastest of all: hold wages down, pour the profit into tools. But what the works turn out, low wages cannot buy back, and the unsold pile ends in a crash. Play the squeeze and try to ride each crash, or buy your peace with wages, unions and reform, and grow slower and last longer.",
+    "The councils have no owners over them. Your line is not profit but free time and things of use. You are rich in organisation and poor in arms, surrounded by rulers who want you to fail. Play it for plenty and for defence, keep the delegates honest, and decide whether the revolution stops at your border.",
+    "The Directorate plans everything in the name of everyone. It can raise tools and armies faster than any market, and it rots from the top: every privilege the cadre take is read in the hostels. Play it for the plan and the forge, and watch what people say when they think you are not listening.",
+    "Nothing rules here. There is salvage, hunger and whoever is strongest this season.",
+  ];
   function startCard() {
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region];
     const counts = MODES.map((m, i) => F.r.filter(x => x[0] === i).length);
@@ -1354,6 +1363,7 @@ const WASM_B64 = "/*WASM*/";
     overlay = "mode"; $("overlay").value = "mode"; drawMap();
     $("card").hidden = false; $("card").classList.add("start");
     $("card").innerHTML = '<div><h2>Year ' + era + ' after the Severance</h2><div>' + rich("You will rule the " + F.pn[sr[1]] + " from " + r.name + ", as " + F.seat.ruler + ". Push your line up. Every lever that does it feeds the contradictions that can overthrow you.") +
+      '</div><div class="playstyle"><h3>How this seat plays</h3>' + rich(PLAYSTYLE[F.seat.mode] || "") + " " + rich((() => { const n = F.r.filter(x => x[14]).length, big = F.r.filter(x => x[1] === sr[1]).length; return (n > 2 ? "You hold " + n + " regions, so you can afford to lose a harvest in one and to fight on a border. " : "You hold " + (n === 1 ? "a single region" : "two regions") + ": every shortage and every strike is felt at once, and a lost war can end you. ") + (sr[3] > 8 ? "Your tools are among the best there are. " : sr[3] < 2 ? "Your people work almost with bare hands. " : ""); })()) +
       '</div><div class="readout" style="border-color:var(--' + (sr[4] > 0.4 || sr[15] > 0.5 || sr[13] > 2.5 ? "red" : sr[4] > 0.2 || sr[15] > 0.25 || sr[13] > 1.2 ? "orange" : "green") + ')">' + rich((sr[4] > 0.4 || sr[15] > 0.5 || sr[13] > 2.5 ? "A seat on the edge. " : sr[4] > 0.2 || sr[15] > 0.25 || sr[13] > 1.2 ? "A tense seat. " : "A calm seat. ") + "Hunger " + pct(sr[15]) + ", unrest " + pct(sr[4]) + ", strain " + sr[13].toFixed(2) + ".") +
       '</div><div class="muted">' + rich("Tap any region on the map to sit there instead. Its colour is its mode of production.") + '</div><div>' + have + '</div>' +
       '<div class="row"><button id="begin" aria-pressed="true">Begin</button><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + '<button id="loadbtn">Load a code</button><span class="muted">v' + VERSION + "</span></div>" +
