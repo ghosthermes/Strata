@@ -701,6 +701,31 @@ const WASM_B64 = "/*WASM*/";
       }
       d[o] = R; d[o + 1] = G; d[o + 2] = B; d[o + 3] = 255;
     }
+    // moving things that stand for the economy: caravans on the roads between capitals,
+    // more of them where there are more tools; none across a war. Smoke over the works.
+    if (!borderCells) borders();
+    if (!sh.links) {
+      sh.links = [];
+      for (const [k, cells] of borderCells) { const [a, b] = k.split(":").map(Number); if (a < b) { const m = cells[cells.length >> 1], ca = world.regions[a].cap, cb = world.regions[b].cap; sh.links.push([a, b, ca[0] * PK + 1, ca[1] * PKY + 2, m[0] * PK + 1, m[1] * PKY + 2, cb[0] * PK + 1, cb[1] * PKY + 2, hash(a, b)]); } }
+    }
+    const put = (x, y, R, G, B, al) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= PW || y >= PH) return; const o = (y * PW + x) * 4; d[o] += (R - d[o]) * al; d[o + 1] += (G - d[o + 1]) * al; d[o + 2] += (B - d[o + 2]) * al; };
+    const foes = new Set((F.wars || []).map(w => Math.min(w.a, w.b) + ":" + Math.max(w.a, w.b)));
+    for (const L of sh.links) {
+      const ra = F.r[L[0]], rb = F.r[L[1]], pa = ra[1], pb = rb[1];
+      if (ra[0] === 4 || rb[0] === 4 || foes.has(Math.min(pa, pb) + ":" + Math.max(pa, pb))) continue;
+      const trade = Math.min(ra[3], rb[3]), n = Math.min(4, Math.floor((pa === pb ? 1 : 0.4) + trade / 4));
+      for (let k = 0; k < n; k++) {
+        let u = (t * (0.035 + L[8] * 0.02) + L[8] * 7 + k / n) % 1; if (k & 1) u = 1 - u;
+        const x = u < 0.5 ? L[2] + (L[4] - L[2]) * u * 2 : L[4] + (L[6] - L[4]) * (u - 0.5) * 2, y = u < 0.5 ? L[3] + (L[5] - L[3]) * u * 2 : L[5] + (L[7] - L[5]) * (u - 0.5) * 2;
+        if (sh.reg[(y | 0) * PW + (x | 0)] < 0) { put(x, y, 131, 165, 152, 0.9); continue; }   // over water it is a ship
+        put(x, y, 251, 241, 199, 0.95); put(x - Math.sign(L[6] - L[2]) * (k & 1 ? -1 : 1), y, 251, 241, 199, 0.35);
+      }
+    }
+    for (let r = 0; r < world.regions.length; r++) {
+      const s = F.r[r]; if ((s[0] !== 1 && s[0] !== 3) || s[3] < 4) continue;      // capital and the Directorate burn fuel
+      const cap = world.regions[r].cap, n = Math.min(10, 3 + (s[3] | 0) / 2);
+      for (let k = 0; k < n; k++) { const u = (t * 0.5 + k / n + regSeed[r]) % 1, x = cap[0] * PK + 1 + u * 7 + Math.sin(u * 9 + k) * 1.2, y = cap[1] * PKY - u * 9; put(x, y, 168, 153, 132, 0.55 * (1 - u)); }
+    }
     shx.putImageData(sh.img, 0, 0);
     // place the image where the map's cells are
     shc.style.inset = "auto"; shc.style.left = ox + "px"; shc.style.top = oy + "px"; shc.style.width = cw * W + "px"; shc.style.height = chh * H + "px";
