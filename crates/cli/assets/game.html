@@ -346,6 +346,8 @@ const WASM_B64 = "/*WASM*/";
     "subsistence": ["Subsistence", "What a person needs to live a year. In the class strips, red cells are people below it."],
     "unsold goods": ["Unsold goods", "The bill a wage squeeze runs up. Pushing wages down gives capital more to reinvest, so your line climbs faster. But wages are also what buys the goods. Held down, they leave goods unsold, and the pile grows about 7 points a year at Brutal. With wage pressure at None it drains about 3 points a year. At 100% an overproduction crisis clears it: the deeper the pile, the more people are thrown out of work, the more tools are wrecked, and the angrier the streets."],
     "market": ["Market", "Every region splits its labour over eight goods. What a sector turns out depends on the land: fertile ground for grain, minerals for ore and fuel, ruins for data. Classes buy their needs from their incomes, the state buys arms, investment buys tools. When a good runs short its price climbs and labour drifts toward it. Neighbours trade surplus for shortage, but never across a war. Unmet basic needs become hunger and unrest."],
+    "trade stance": ["Trade stance", "How much crosses your borders. Open fills your shortages from abroad and sells your surplus. Tariff halves the flow and pays your treasury 15% of what still crosses. Closed stops it: useful against a rival who depends on you, costly if you depend on them. Trade inside your own realm is never taxed."],
+    "priority good": ["Priority good", "One good your realm makes more of than the market asks for: 60% more labour than demand alone would draw. Use it to build a stock before a war (arms), to end a famine (grain), or to push tools. The labour comes out of everything else."],
     "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it happens across your whole realm when the year turns, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
     "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly. The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production."],
     "law": ["Laws", "A law is a bill that has to be fought through. Each year it moves by the organised strength of the classes for it, minus those against, plus whatever you spend pushing. The fight changes people even if the bill fails. Laws come in three kinds: reform, reaction and acceleration."],
@@ -466,14 +468,19 @@ const WASM_B64 = "/*WASM*/";
     luxuries: "What the comfortable buy. A ruling class short of them loses its unity.", data: "Salvaged knowledge and working networks. The rich and the state buy it."
   };
   for (const k in GOOD_HELP) G["good:" + k] = [k[0].toUpperCase() + k.slice(1), GOOD_HELP[k]];
-  function marketHTML(mk, title, note) {
+  function marketHTML(mk, title, note, ctl) {
     if (!mk || !world.goods) return "";
     const rows = mk.map((m, g) => {
-      const [sup, dem, price, short, imp, lab] = m, name = world.goods[g];
+      const [sup, dem, price, short, imp, lab, stock] = m, name = world.goods[g];
       const pc = price > 1.25 ? "bad" : price < 0.8 ? "good" : "", fill = Math.max(0, Math.min(1, 1 - short));
-      return '<tr><td class="gi">' + GOOD_GLYPH[g] + '</td><td>' + tt("good:" + name, name) + '</td><td class="num ' + pc + '">' + price.toFixed(2) + (price > 1.25 ? " ▲" : price < 0.8 ? " ▼" : "") + '</td><td><div class="gbar"><i style="width:' + (fill * 100) + "%;background:" + (short > 0.25 ? C("red") : short > 0.08 ? C("yellow") : C("aqua")) + '"></i></div></td><td class="num ' + (short > 0.08 ? "bad" : "") + '">' + (short > 0.005 ? "−" + Math.round(short * 100) + "%" : "met") + '</td><td class="num dim">' + (Math.abs(imp) < 1 ? "·" : (imp > 0 ? "in " : "out ") + fmtK(Math.abs(imp))) + '</td><td class="num dim">' + Math.round(lab * 100) + "%</td></tr>";
+      return '<tr><td class="gi">' + GOOD_GLYPH[g] + '</td><td>' + tt("good:" + name, name) + '</td><td class="num ' + pc + '">' + price.toFixed(2) + (price > 1.25 ? " ▲" : price < 0.8 ? " ▼" : "") + '</td><td><div class="gbar"><i style="width:' + (fill * 100) + "%;background:" + (short > 0.25 ? C("red") : short > 0.08 ? C("yellow") : C("aqua")) + '"></i></div></td><td class="num ' + (short > 0.08 ? "bad" : "") + '">' + (short > 0.005 ? "−" + Math.round(short * 100) + "%" : "met") + '</td><td class="num dim">' + (Math.abs(imp) < 1 ? "·" : (imp > 0 ? "in " : "out ") + fmtK(Math.abs(imp))) + '</td><td class="num dim">' + (stock > 0.02 ? Math.round(stock * 12) + " mo" : "·") + '</td><td class="num dim">' + Math.round(lab * 100) + (ctl && ctl.priority === g ? " ★" : "") + "%</td></tr>";
     }).join("");
-    return "<div><h3>" + tt("market", title) + '</h3>' + (note ? '<div class="muted">' + rich(note) + "</div>" : "") + '<table class="goods"><thead><tr><th></th><th>good</th><th>price</th><th>supply</th><th>short</th><th>trade</th><th>labour</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+    return "<div><h3>" + tt("market", title) + '</h3>' + (note ? '<div class="muted">' + rich(note) + "</div>" : "") + '<table class="goods"><thead><tr><th></th><th>good</th><th>price</th><th>supply</th><th>short</th><th>trade</th><th>stock</th><th>labour</th></tr></thead><tbody>' + rows + "</tbody></table>" + (ctl ? marketCtl(ctl) : "") + "</div>";
+  }
+  const STANCES = [["Open", "Goods cross your borders freely. Shortages are filled from abroad, and so are your neighbours'."], ["Tariff", "Half as much crosses, and your treasury takes a cut of what does."], ["Closed", "Nothing crosses your borders. You live on what you make, and so does anyone who relied on you."]];
+  function marketCtl(s) {
+    return '<div class="lever" style="margin-top:0.7em"><div class="lh"><span>' + tt("trade stance", "Trade across your borders") + "</span><b>" + STANCES[s.stance][0] + '</b></div><div class="steps" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + STANCES.map((x, k) => '<button data-stance="' + k + '" aria-pressed="' + (k === s.stance) + '">' + x[0] + "</button>").join("") + '</div><div class="muted">' + rich(STANCES[s.stance][1]) + "</div></div>" +
+      '<div class="lever" style="margin-top:0.7em"><div class="lh"><span>' + tt("priority good", "Priority good") + "</span><b>" + (s.priority < 0 ? "none" : world.goods[s.priority]) + '</b></div><div class="steps" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-prio="-1" aria-pressed="' + (s.priority < 0) + '">None</button>' + world.goods.map((n, g) => '<button data-prio="' + g + '" aria-pressed="' + (s.priority === g) + '">' + GOOD_GLYPH[g] + " " + n + "</button>").join("") + '</div><div class="muted">' + rich("Your realm puts more labour into this good than the market asks for. Everything else gets less.") + "</div></div>";
   }
   const fmtK = v => v >= 10000 ? Math.round(v / 1000) + "k" : v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v) + "";
   // One decision, saying what it will do before you press it and what happened after.
@@ -1054,7 +1061,7 @@ const WASM_B64 = "/*WASM*/";
       const [name, lo, hi, v, help, def] = l, cur = stepOf(lo, hi, def, v), names = STEPS[name] || ["Lowest", "Low", "Middle", "High", "Highest"];
       return '<div class="lever"><div class="lh"><span>' + rich(name) + '</span><b>' + esc(names[cur]) + '</b></div><div class="steps" role="group" aria-label="' + esc(name) + '">' + names.map((n, j) => '<button data-k="' + k + '" data-j="' + j + '" aria-pressed="' + (j === cur) + '" title="' + esc(n) + '">' + esc(n) + "</button>").join("") + '</div><div class="muted">' + rich(help) + "</div></div>";
     }).join("") + "</div></div>";
-    h += marketHTML(s.market, "Market of your realm", "Prices are against the average good at 1.00. Labour moves toward what is short.");
+    h += marketHTML(s.market, "Market of your realm", "Prices are against the average good at 1.00. Labour moves toward what is short. Stock is how many months of demand is in store.", s);
     h += lawsHTML(s);
     h += warHTML(s);
     h += "<div><h3>" + tt("decision", "Decisions") + '</h3><div class="muted">' + rich("One-off acts of rule. Each shows its price and what it changes. It happens when the year turns, then rests before you can use it again.") + '</div><div class="decs">' + s.decisions.map(([i, cost, wait]) => decBtn(i, cost, wait, s)).join("") + "</div></div>";
@@ -1257,6 +1264,8 @@ const WASM_B64 = "/*WASM*/";
     if (lw && !lw.disabled) { if (X.propose(+lw.dataset.law)) { pull(); render(); } return; }
     if (e.target.id === "pushbill") { if (X.push_bill()) { pull(); render(); } return; }
     if (e.target.id === "dropbill") { if (X.withdraw_bill()) { pull(); render(); } return; }
+    const sb = e.target.closest("[data-stance]"); if (sb) { X.set_trade(+sb.dataset.stance); F.seat.stance = +sb.dataset.stance; renderRealm(); return; }
+    const pb = e.target.closest("[data-prio]"); if (pb) { X.set_priority(+pb.dataset.prio); F.seat.priority = +pb.dataset.prio; renderRealm(); return; }
     const st = e.target.closest(".steps button");
     if (st) { const k = +st.dataset.k, l = F.seat.levers[k], v = stepVals(l[1], l[2], l[5])[+st.dataset.j]; X.set_lever(k, v); l[3] = v; renderRealm(); return; }
     const o = e.target.closest("[data-opt]");

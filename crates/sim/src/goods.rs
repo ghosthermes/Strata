@@ -41,6 +41,8 @@ pub struct Market {
     pub living_cost: f64,
     /// Investment spending, smoothed over a few years: orders for tools do not stop and start with every swing.
     pub invest: f64,
+    /// Goods held over from fat years (at most a year's demand; a tenth spoils each year).
+    pub stock: [f64; N],
 }
 
 impl Market {
@@ -130,6 +132,10 @@ impl Sim {
         }
         // 2. trade: surplus flows to shortage across land borders and sea lanes, not across a war
         let mut avail: Vec<[f64; N]> = self.regions.iter().map(|r| r.market.supply).collect();
+        let me = self.seat.as_ref().map(|s| self.regions[s.region].polity);
+        let my_stance = self.seat.as_ref().map(|s| s.trade_stance).unwrap_or(0);
+        let my_priority = self.seat.as_ref().and_then(|s| s.priority);
+        let mut tariff = 0.0;
         for _pass in 0..2 {
             for a in 0..n {
                 for (b, sea) in self.links(a) {
@@ -140,11 +146,20 @@ impl Sim {
                     if ra.mode == Mode::Collapsed || rb.mode == Mode::Collapsed || self.at_war(ra.polity, rb.polity) {
                         continue;
                     }
-                    let open = if ra.polity == rb.polity { 0.6 } else { 0.3 } * if sea { 1.2 } else { 1.0 };
+                    let foreign = ra.polity != rb.polity;
+                    let stance = if foreign && (Some(ra.polity) == me || Some(rb.polity) == me) { my_stance } else { 0 };
+                    if stance == 2 {
+                        continue;
+                    }
+                    let open = if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { 0.5 } else { 1.0 };
                     let (da, db) = (ra.market.demand, rb.market.demand);
+                    let (pa, pb) = (ra.market.price, rb.market.price);
                     for g in 0..N {
                         let (sa, sb) = (avail[a][g] - da[g], avail[b][g] - db[g]);
                         let q = if sa > 0.0 && sb < 0.0 { open * sa.min(-sb) } else if sb > 0.0 && sa < 0.0 { -open * sb.min(-sa) } else { 0.0 };
+                        if stance == 1 {
+                            tariff += 0.15 * q.abs() * 0.5 * (pa[g] + pb[g]);
+                        }
                         avail[a][g] -= q;
                         avail[b][g] += q;
                         self.regions[a].market.imports[g] -= q;
@@ -160,6 +175,20 @@ impl Sim {
                 Mode::Tributary | Mode::Collapsed => 0.5,
                 _ => 1.0,
             };
+            // the granary and the warehouse: surplus is kept, shortage draws it down
+            for g in 0..N {
+                let d = r.market.demand[g];
+                let gap = d - avail[i][g];
+                if gap > 0.0 {
+                    let out = gap.min(r.market.stock[g]);
+                    r.market.stock[g] -= out;
+                    avail[i][g] += out;
+                } else {
+                    r.market.stock[g] = (r.market.stock[g] + 0.5 * -gap).min(d);
+                }
+                r.market.stock[g] *= 0.9;
+            }
+            let favoured = if Some(r.polity) == me { my_priority } else { None };
             let prod = productivity(r);
             // labour moves toward what is wanted: fast where profit or a plan steers it,
             // slowly where custom does
@@ -183,7 +212,7 @@ impl Sim {
             let mut total = 0.0;
             for g in 0..N {
                 r.market.price[g] = (r.market.price[g] / level).clamp(0.25, 6.0);
-                let target = need[g] / need_sum.max(1e-6);
+                let target = need[g] / need_sum.max(1e-6) * if favoured == Some(g) { 1.6 } else { 1.0 };
                 r.market.alloc[g] = (r.market.alloc[g] + 0.22 * slow * (target - r.market.alloc[g])).max(0.01);
                 total += r.market.alloc[g];
             }
@@ -202,6 +231,12 @@ impl Sim {
             r.tools *= 1.0 - 0.012 * tools;
             if let Some(k) = r.ruling() {
                 r.classes[k].org = (r.classes[k].org - 0.004 * lux).max(0.02);
+            }
+        }
+        if tariff > 0.0 {
+            if let (Some(p), Some(seat)) = (me, self.seat.as_mut()) {
+                let base: f64 = self.regions.iter().filter(|r| r.polity == p).map(|r| r.output).sum();
+                seat.treasury += 1000.0 * tariff / base.max(1.0);
             }
         }
     }

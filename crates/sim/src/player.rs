@@ -171,6 +171,10 @@ pub struct Seat {
     /// The law on the table, if any, and the laws this reign has enacted.
     pub bill: Option<crate::laws::Bill>,
     pub enacted: Vec<usize>,
+    /// Trade across your borders: 0 open, 1 tariff (less trade, and the treasury takes a cut), 2 closed.
+    pub trade_stance: u8,
+    /// A good your realm is told to make more of, whatever the price says.
+    pub priority: Option<usize>,
 }
 
 impl Seat {
@@ -196,6 +200,8 @@ impl Sim {
             acc: (0.0, 0.0, 0.0),
             carry_on: true,
             over: false,
+            trade_stance: 0,
+            priority: None,
             pending: None,
             last_dilemma: year,
             dilemma_used: HashMap::new(),

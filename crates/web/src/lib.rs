@@ -175,18 +175,19 @@ pub extern "C" fn make_peace(w: u32, terms: u32) -> u32 {
 fn market_json(rs: &[&strata_sim::history::Region]) -> String {
     use strata_sim::goods::N;
     list(0..N, |g| {
-        let (mut s, mut d, mut pv, mut short, mut imp, mut lab, mut w) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        let (mut s, mut d, mut pv, mut short, mut imp, mut lab, mut w, mut st) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
         for r in rs {
             let m = &r.market;
             s += m.supply[g];
             d += m.demand[g];
             imp += m.imports[g];
+            st += m.stock[g];
             pv += m.price[g] * m.demand[g];
             short += m.shortage[g] * m.demand[g];
             lab += m.alloc[g] * r.pop;
             w += r.pop;
         }
-        format!("[{},{},{},{},{},{}]", num(s, 0), num(d, 0), num(pv / d.max(1e-6), 2), num(short / d.max(1e-6), 2), num(imp, 0), num(lab / w.max(1.0), 3))
+        format!("[{},{},{},{},{},{},{}]", num(s, 0), num(d, 0), num(pv / d.max(1e-6), 2), num(short / d.max(1e-6), 2), num(imp, 0), num(lab / w.max(1.0), 3), num(st / d.max(1e-6), 2))
     })
 }
 
@@ -206,6 +207,30 @@ fn effect_words(var: &str, d: f64) -> String {
     let x = d * 100.0;
     let n = if x.abs() < 1.0 { format!("{:+.1}", x) } else { format!("{:+.0}", x) };
     format!("{} {}", name, n.replace('-', "−"))
+}
+
+/// Trade across your borders: 0 open, 1 tariff, 2 closed.
+#[no_mangle]
+pub extern "C" fn set_trade(n: u32) {
+    GAME.with(|g| {
+        if let Some(game) = g.borrow_mut().as_mut() {
+            if let Some(s) = game.sim.seat.as_mut() {
+                s.trade_stance = n.min(2) as u8;
+            }
+        }
+    })
+}
+
+/// Tell your realm to make more of one good (0 to 7), or -1 to leave it to the market.
+#[no_mangle]
+pub extern "C" fn set_priority(g: i32) {
+    GAME.with(|gm| {
+        if let Some(game) = gm.borrow_mut().as_mut() {
+            if let Some(s) = game.sim.seat.as_mut() {
+                s.priority = if g >= 0 && (g as usize) < strata_sim::goods::N { Some(g as usize) } else { None };
+            }
+        }
+    })
 }
 
 /// Should the reign carry on as the new ruling power after a revolution?
@@ -349,7 +374,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let open = sim.open_decisions(game.year + 1);
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"priority\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -414,7 +439,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 {
                     let pol = sim.regions[s.region].polity;
                     market_json(&sim.regions.iter().filter(|r| r.polity == pol).collect::<Vec<_>>())
-                }
+                },
+                s.trade_stance,
+                s.priority.map(|g| g as i32).unwrap_or(-1)
             );
         }
         // the selected region in detail
