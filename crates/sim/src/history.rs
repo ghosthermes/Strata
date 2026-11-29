@@ -361,7 +361,7 @@ impl Sim {
         let pct = lo + self.rng.usize(hi - lo + 1);
         let occ = occupation(class, &self.regions[region], &mut self.rng);
         let f = Figure {
-            name: names::person(&mut self.rng),
+            name: self.world.cultures[self.world.regions[region].culture].person(&mut self.rng),
             born: year - 20 - self.rng.usize(26) as i32,
             died: None,
             region,
@@ -442,7 +442,7 @@ impl Sim {
 
     fn found(&mut self, i: usize, kind: InstKind, year: i32, founders: Vec<usize>, cause: String) {
         let noun = kind.noun(self.regions[i].mode);
-        let word = if self.rng.chance(0.5) { self.regions[i].short.clone() } else { names::word(&mut self.rng) };
+        let word = if self.rng.chance(0.5) { self.regions[i].short.clone() } else { self.world.cultures[self.world.regions[i].culture].word(&mut self.rng) };
         let name = format!("{} {}", word, noun);
         let who = if founders.is_empty() {
             String::new()
@@ -1001,7 +1001,7 @@ impl Sim {
             c.clarity = (c.clarity + 0.06).min(0.99);
             c.org = (c.org + 0.04).min(0.99);
             let gain = if tributary { "the tribute was cut" } else { "wages rose" };
-            let text = format!("Year {}: In {}, {} led a {} that won: {}.", year, name, who, noun, gain);
+            let text = format!("Year {}: In {}, {}, led a {} that won: {}.", year, name, who, noun, gain);
             let kind = if tributary { EventKind::Revolt } else { EventKind::StrikeWon };
             self.event(year, Some(i), kind, text, vec![leader]);
         } else {
@@ -1018,7 +1018,7 @@ impl Sim {
             let text = if tributary {
                 format!("Year {}: The lords of {} crushed a revolt led by {}. Villages burned, and the leader {}.", year, name, who, fate)
             } else {
-                format!("Year {}: A strike in {} led by {} was broken, and the leader {}.", year, name, who, fate)
+                format!("Year {}: A strike in {} led by {}, was broken, and the leader {}.", year, name, who, fate)
             };
             if killed {
                 self.figures[leader].died = Some(year);
@@ -1352,7 +1352,22 @@ impl Sim {
                     }
                     let ruler = self.regions[a].ruling().map(|c| self.regions[a].classes[c].kind).unwrap_or(ClassKind::Lords);
                     let general = self.figure(a, ruler, Sub::Reaction, year);
-                    let tail = if imposed { format!(" and imposed {} relations", newmode.name()) } else { String::new() };
+                    let mut tail = if imposed { format!(" and imposed {} relations", newmode.name()) } else { String::new() };
+                    // The national question: foreign rule stirs unrest but splits the exploited
+                    // along lines of speech, blunting class clarity on both sides.
+                    let (ca, cb) = (self.world.regions[a].culture, self.world.regions[b].culture);
+                    if ca != cb {
+                        let rb = &mut self.regions[b];
+                        rb.unrest = (rb.unrest + 0.15).min(1.0);
+                        if let Some(e) = rb.exploited() {
+                            rb.classes[e].clarity = (rb.classes[e].clarity - 0.08).max(0.01);
+                        }
+                        let ra = &mut self.regions[a];
+                        if let Some(e) = ra.exploited() {
+                            ra.classes[e].clarity = (ra.classes[e].clarity - 0.03).max(0.01);
+                        }
+                        tail.push_str(&format!(", putting the {}-speaking people under foreign rule", self.world.cultures[cb].name));
+                    }
                     let text = format!(
                         "Year {}: The {} conquered {} from the {}{}. {}, commanded.",
                         year,

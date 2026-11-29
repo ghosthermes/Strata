@@ -2,7 +2,7 @@
 //! elevation -> temperature -> rain (rain shadow) -> drainage, erosion and rivers
 //! -> biomes -> fertility, minerals -> ruins (pre-Severance salvage) -> regions.
 
-use crate::names;
+use crate::names::Culture;
 use crate::rng::{hash3, Rng};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -78,6 +78,8 @@ pub struct RegionGeo {
     pub neighbours: Vec<usize>,
     /// Regions reachable by sea (both coastal).
     pub sea_links: Vec<usize>,
+    /// Which culture names this region.
+    pub culture: usize,
 }
 
 pub struct World {
@@ -94,6 +96,7 @@ pub struct World {
     pub ruins: Vec<f32>,
     pub region: Vec<i32>,
     pub regions: Vec<RegionGeo>,
+    pub cultures: Vec<Culture>,
 }
 
 #[inline]
@@ -441,7 +444,7 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
         .enumerate()
         .map(|(r, &s)| RegionGeo {
             id: r,
-            name: names::place(&mut rng),
+            name: String::new(),
             tiles: 0,
             fertility: 0.0,
             minerals: 0.0,
@@ -451,6 +454,7 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
             capital: (s % W, s / W),
             neighbours: vec![],
             sea_links: vec![],
+            culture: 0,
         })
         .collect();
     for y in 0..H {
@@ -510,5 +514,47 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
         }
     }
 
-    World { seed, elev, sea, temp, rain, flow, river, biome, fert, minerals, ruins, region, regions }
+    // 8. Cultures: a few hearths, spread over land borders, so neighbours sound related.
+    let nr = regions.len();
+    let k = (4 + rng.usize(3)).min(nr.max(1));
+    let mut hearths = vec![rng.usize(nr)];
+    while hearths.len() < k {
+        let far = (0..nr)
+            .max_by_key(|&r| {
+                let (x, y) = regions[r].capital;
+                hearths.iter().map(|&h| {
+                    let (hx, hy) = regions[h].capital;
+                    (x as i64 - hx as i64).pow(2) + (y as i64 - hy as i64).pow(2)
+                }).min().unwrap_or(0)
+            })
+            .unwrap();
+        hearths.push(far);
+    }
+    let mut families: Vec<usize> = (0..5).collect();
+    for i in (1..families.len()).rev() {
+        families.swap(i, rng.usize(i + 1));
+    }
+    let cultures: Vec<Culture> = (0..k).map(|c| Culture::new(&mut rng, families[c % families.len()])).collect();
+    let mut owner = vec![usize::MAX; nr];
+    let mut frontier: Vec<usize> = Vec::new();
+    for (c, &h) in hearths.iter().enumerate() {
+        owner[h] = c;
+        frontier.push(h);
+    }
+    while !frontier.is_empty() {
+        let pick = rng.usize(frontier.len());
+        let r = frontier.swap_remove(pick);
+        let open: Vec<usize> = regions[r].neighbours.iter().cloned().filter(|&n| owner[n] == usize::MAX).collect();
+        for n in open {
+            owner[n] = owner[r];
+            frontier.push(n);
+        }
+    }
+    for r in 0..nr {
+        let c = if owner[r] == usize::MAX { r % k } else { owner[r] };
+        regions[r].culture = c;
+        regions[r].name = cultures[c].place(&mut rng);
+    }
+
+    World { seed, elev, sea, temp, rain, flow, river, biome, fert, minerals, ruins, region, regions, cultures }
 }

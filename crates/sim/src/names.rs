@@ -1,22 +1,130 @@
-//! Name generation. Original syllables, mixing a Southeast Asian-inflected
-//! register with sprawl slang, so the world reads as ours and no one else's.
+//! Name generation by culture. Each culture draws its own sound inventory from one of
+//! several original phonologies, so neighbouring regions sound related and distant
+//! ones sound foreign. Nothing here copies a real language list.
 
 use crate::rng::Rng;
 
-const ONSET: &[&str] = &[
-    "ka", "ma", "sa", "ta", "ri", "lu", "ba", "da", "ng", "ha", "ve", "zo", "ki", "pa", "su", "te",
-    "ra", "mi", "an", "yo", "du", "kel", "sar", "tam", "bel", "kor", "lin", "vas", "hal", "dar",
+struct Phonology {
+    onset: &'static [&'static str],
+    mid: &'static [&'static str],
+    coda: &'static [&'static str],
+    suffix: &'static [&'static str],
+}
+
+const FAMILIES: [Phonology; 5] = [
+    // open syllables, archipelago register
+    Phonology {
+        onset: &["ka", "ma", "sa", "ta", "ri", "lu", "ba", "da", "ng", "ha", "pa", "su", "te", "mi", "yo", "du", "bu", "ti"],
+        mid: &["", "", "la", "ri", "na", "ka", "ya", "wa", "lo", "ma", "ti", "an"],
+        coda: &["n", "k", "ng", "", "", "an", "ay", "ok", "ir", "ul", "s"],
+        suffix: &[" Reach", " Delta", " Coast", " Basin", " Marsh", "", "", ""],
+    },
+    // hard clusters, sprawl slang
+    Phonology {
+        onset: &["kr", "vor", "zd", "dra", "kel", "sar", "tam", "brak", "gor", "stra", "vek", "hax", "rus", "dok"],
+        mid: &["", "", "", "e", "o", "ra", "ik", "us"],
+        coda: &["x", "k", "t", "sk", "rd", "", "", "z", "nt", "rk"],
+        suffix: &[" Stacks", " Yards", " Sprawl", " Ward", " Spur", "", ""],
+    },
+    // soft vowels, highland register
+    Phonology {
+        onset: &["li", "ae", "ou", "ve", "si", "el", "an", "yo", "ilu", "ma", "ne", "lo", "sae"],
+        mid: &["", "a", "e", "ri", "ly", "va", "en", "is"],
+        coda: &["", "", "l", "n", "th", "s", "re", "ien"],
+        suffix: &[" Rise", " Hollow", " Vale", " Fall", "", "", ""],
+    },
+    // long syllables, river register
+    Phonology {
+        onset: &["haa", "dar", "mor", "bel", "lin", "vas", "hal", "kor", "ram", "sul", "taar", "zan"],
+        mid: &["", "", "a", "u", "ab", "im", "ar"],
+        coda: &["", "m", "d", "ab", "an", "ul", "esh", "ir"],
+        suffix: &[" Flats", " Ford", " Banks", " Basin", "", "", ""],
+    },
+    // clipped, machine-age register
+    Phonology {
+        onset: &["ok", "ix", "un", "ab", "ze", "qu", "ty", "ry", "jo", "ce", "ny"],
+        mid: &["", "", "o", "e", "a"],
+        coda: &["", "o", "n", "t", "x", "en", "ia"],
+        suffix: &[" Grid", " Block", " Line", " Node", "", ""],
+    },
 ];
-const MID: &[&str] = &[
-    "", "", "", "la", "ri", "na", "ka", "ya", "wa", "lo", "ma", "ti", "ru", "an", "en", "is",
-];
-const CODA: &[&str] = &[
-    "n", "k", "r", "s", "t", "ng", "l", "m", "", "", "", "sh", "x", "an", "ok", "ir", "ul", "ay",
-];
-const PLACE_SUFFIX: &[&str] = &[
-    " Reach", " Sprawl", " Flats", " Delta", " Stacks", " Ward", " Basin", " Hollow", " Spur",
-    " Coast", " Rise", " Yards", " Marsh", "", "", "", "",
-];
+
+#[derive(Clone, Debug)]
+pub struct Culture {
+    pub name: String,
+    pub family: usize,
+    onset: Vec<&'static str>,
+    mid: Vec<&'static str>,
+    coda: Vec<&'static str>,
+    suffix: Vec<&'static str>,
+    /// Family name first, as many sprawl cultures write it.
+    pub surname_first: bool,
+}
+
+fn pick(rng: &mut Rng, from: &[&'static str], keep: f64) -> Vec<&'static str> {
+    let mut v: Vec<&'static str> = from.iter().cloned().filter(|_| rng.chance(keep)).collect();
+    if v.len() < 3 {
+        v = from.to_vec();
+    }
+    v
+}
+
+impl Culture {
+    pub fn new(rng: &mut Rng, family: usize) -> Self {
+        let f = &FAMILIES[family % FAMILIES.len()];
+        let mut c = Culture {
+            name: String::new(),
+            family,
+            onset: pick(rng, f.onset, 0.65),
+            mid: pick(rng, f.mid, 0.75),
+            coda: pick(rng, f.coda, 0.7),
+            suffix: f.suffix.to_vec(),
+            surname_first: rng.chance(0.4),
+        };
+        c.name = c.word(rng);
+        c
+    }
+
+    pub fn word(&self, rng: &mut Rng) -> String {
+        let mut s = String::new();
+        let mut parts = vec![
+            self.onset[rng.usize(self.onset.len())],
+            self.mid[rng.usize(self.mid.len())],
+            self.coda[rng.usize(self.coda.len())],
+        ];
+        if parts.concat().trim_matches('-').len() < 4 {
+            parts.push(self.onset[rng.usize(self.onset.len())]);
+        }
+        for p in parts {
+            // never stack two consonant clusters: a vowel goes between them
+            let ends_c = s.chars().last().map(|c| !is_vowel(c) && c != '-').unwrap_or(false);
+            let starts_c = p.chars().next().map(|c| !is_vowel(c) && c != '-').unwrap_or(false);
+            let cluster = s.chars().rev().take(2).filter(|c| !is_vowel(*c)).count() + p.chars().take(2).filter(|c| !is_vowel(*c)).count();
+            if ends_c && starts_c && cluster > 2 {
+                s.push(self.vowel(rng));
+            }
+            s.push_str(p);
+        }
+        cap(s.trim_matches('-'))
+    }
+
+    fn vowel(&self, rng: &mut Rng) -> char {
+        const V: [char; 5] = ['a', 'e', 'i', 'o', 'u'];
+        V[(self.family + rng.usize(3)) % 5]
+    }
+
+    pub fn place(&self, rng: &mut Rng) -> String {
+        format!("{}{}", self.word(rng), self.suffix[rng.usize(self.suffix.len())])
+    }
+
+    pub fn person(&self, rng: &mut Rng) -> String {
+        format!("{} {}", self.word(rng), self.word(rng))
+    }
+}
+
+fn is_vowel(c: char) -> bool {
+    matches!(c, 'a' | 'e' | 'i' | 'o' | 'u' | 'y')
+}
 
 fn cap(s: &str) -> String {
     let mut c = s.chars();
@@ -26,22 +134,7 @@ fn cap(s: &str) -> String {
     }
 }
 
+/// A culture-free word, for things that belong to no one place.
 pub fn word(rng: &mut Rng) -> String {
-    let mut s = String::new();
-    s.push_str(ONSET[rng.usize(ONSET.len())]);
-    s.push_str(MID[rng.usize(MID.len())]);
-    s.push_str(CODA[rng.usize(CODA.len())]);
-    if s.len() < 4 {
-        s.push_str(ONSET[rng.usize(ONSET.len())]);
-    }
-    cap(&s)
-}
-
-pub fn place(rng: &mut Rng) -> String {
-    let w = word(rng);
-    format!("{}{}", w, PLACE_SUFFIX[rng.usize(PLACE_SUFFIX.len())])
-}
-
-pub fn person(rng: &mut Rng) -> String {
-    format!("{} {}", word(rng), word(rng))
+    Culture::new(rng, 0).word(rng)
 }

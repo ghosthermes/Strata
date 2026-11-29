@@ -54,8 +54,9 @@ pub fn chronicle_json(ch: &Chronicle) -> String {
         o,
         "\"regions\":{},",
         list(w.regions.iter(), |g| format!(
-            "{{\"name\":{},\"cap\":[{},{}],\"tiles\":{},\"fert\":{},\"min\":{},\"ruins\":{},\"nb\":{}}}",
+            "{{\"name\":{},\"cul\":{},\"cap\":[{},{}],\"tiles\":{},\"fert\":{},\"min\":{},\"ruins\":{},\"nb\":{}}}",
             esc(&g.name),
+            g.culture,
             g.capital.0,
             g.capital.1,
             g.tiles,
@@ -66,6 +67,7 @@ pub fn chronicle_json(ch: &Chronicle) -> String {
         ))
     );
     let _ = write!(o, "\"rotors\":{},", list(ROTOR_NAMES.iter(), |n| esc(n)));
+    let _ = write!(o, "\"cultures\":{},", list(w.cultures.iter(), |c| esc(&c.name)));
     let _ = write!(
         o,
         "\"decades\":{},",
