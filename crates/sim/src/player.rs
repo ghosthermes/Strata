@@ -168,6 +168,9 @@ pub struct Seat {
     pub pending: Option<crate::dilemmas::Pending>,
     pub last_dilemma: i32,
     pub dilemma_used: HashMap<usize, i32>,
+    /// The law on the table, if any, and the laws this reign has enacted.
+    pub bill: Option<crate::laws::Bill>,
+    pub enacted: Vec<usize>,
 }
 
 impl Seat {
@@ -196,6 +199,8 @@ impl Sim {
             pending: None,
             last_dilemma: year,
             dilemma_used: HashMap::new(),
+            bill: None,
+            enacted: vec![],
         });
     }
 
@@ -276,6 +281,7 @@ impl Sim {
     /// Apply queued decisions (before the year runs).
     pub(crate) fn seat_decisions(&mut self, year: i32) {
         self.resolve_dilemma(year);
+        self.step_bill(year);
         let Some(seat) = self.seat.as_mut() else { return };
         let queued = std::mem::take(&mut seat.queued);
         let i = seat.region;
@@ -335,6 +341,8 @@ impl Sim {
                 seat.line.clear();
                 seat.treasury = 100.0;
                 seat.pending = None;
+                seat.bill = None;
+                seat.enacted.clear();
             } else {
                 seat.over = true;
             }

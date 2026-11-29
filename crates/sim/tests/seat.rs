@@ -62,3 +62,33 @@ fn seats_are_deterministic() {
     };
     assert_eq!(run(), run());
 }
+
+/// A pushed bill passes and its law is recorded; a bill nobody strong backs can be defeated
+/// or stall, and the fight leaves the exploited class clearer than a quiet reign does.
+#[test]
+fn laws_are_fought_over() {
+    use strata_sim::laws::laws;
+    let corvee = laws().iter().position(|l| l.id == "corvee").unwrap();
+    let mut pushed = seated(3);
+    let mut quiet = seated(3);
+    for y in 1..=4 {
+        pushed.step(y);
+        quiet.step(y);
+    }
+    pushed.seat.as_mut().unwrap().treasury = 2000.0;
+    assert!(pushed.propose(corvee, 5));
+    let home = pushed.seat.as_ref().unwrap().region;
+    let mut passed = false;
+    for y in 5..=20 {
+        pushed.push_bill();
+        pushed.step(y);
+        quiet.step(y);
+        if pushed.seat.as_ref().unwrap().enacted.contains(&corvee) {
+            passed = true;
+            break;
+        }
+    }
+    assert!(passed, "a bill the lords back and the player pushes should pass within 15 years");
+    let clar = |s: &strata_sim::history::Sim| s.regions[home].exploited().map(|e| s.regions[home].classes[e].clarity).unwrap_or(0.0);
+    assert!(clar(&pushed) > clar(&quiet), "fighting the corvee should teach the villages something");
+}

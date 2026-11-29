@@ -116,11 +116,21 @@ b.bn { font-weight: 700; }
 .tip .hint { font-family: var(--mono); font-size: 0.75em; color: var(--faint); }
 .dil { border: 1px solid var(--orange); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.4em; }
 .dil h3 { color: var(--orange); }
+.billbar { position: relative; height: 0.7em; background: var(--line); }
+.billbar b { display: block; height: 100%; background: var(--yellow); }
+.billbar i { position: absolute; top: -0.15em; bottom: -0.15em; width: 2px; background: var(--fg); }
+.sides { display: grid; gap: 0.1em; font-family: var(--mono); font-size: 0.8em; }
+.sides i { font-style: normal; }
+.laws { display: grid; gap: 0.35em; }
+.law { border: 1px solid var(--line2); border-radius: 3px; padding: 0.4em 0.6em; }
+.law[open] { display: grid; gap: 0.45em; border-color: var(--dim); }
+.law summary { cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 0.5em; }
+.law[data-done] summary span:first-child { color: var(--dim); }
 .opts { display: grid; gap: 0.45em; }
 .opts button { text-align: left; display: grid; gap: 0.2em; padding: 0.5em 0.65em; font-family: var(--read); }
 .opts button small { font-family: var(--mono); font-size: 0.78em; color: var(--dim); }
 .opts button.chosen { border-color: var(--green); color: var(--green); }
-.opts .fx { display: flex; flex-wrap: wrap; gap: 0.2em 0.7em; font-family: var(--mono); font-size: 0.78em; }
+.fx { display: flex; flex-wrap: wrap; gap: 0.2em 0.7em; font-family: var(--mono); font-size: 0.78em; }
 .fx .up { color: var(--red); } .fx .down { color: var(--aqua); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -234,6 +244,7 @@ const WASM_B64 = "/*WASM*/";
     "mode of production": ["Mode of production", "How a society produces and who takes the surplus. Tributary: lords take tribute. Capitalist: owners take profit. Directorate: a state bureaucracy takes output. Communal: councils plan for use. Collapsed: warbands take what they can."],
     "tribute": ["Tribute", "The share of the harvest the lords take from the villages. It fills the granary and empties the villages' stores."],
     "subsistence": ["Subsistence", "What a person needs to live a year. In the class strips, red cells are people below it."],
+    "law": ["Laws", "A law is a bill that has to be fought through. Each year it moves by the organised strength of the classes for it, minus those against, plus whatever you spend pushing. The fight changes people even if the bill fails. Laws come in three kinds: reform, reaction and acceleration."],
     "dilemma": ["Dilemma", "A question the realm puts to you, raised by real conditions in one of your regions. If you let the year turn without answering, the last option happens."],
     "realm": ["Your realm", "The regions you rule: those of your polity that share your capital's mode of production. A region that goes another way leaves your realm."],
     "reign": ["Reign", "Your time as one ruling class. When a crisis changes the mode of production in your capital, the reign ends and you carry on as whoever took power, with a new line."],
@@ -252,7 +263,7 @@ const WASM_B64 = "/*WASM*/";
     "district": ["Districts", "The capital split by where each income percentile can afford to live. Districts always add back up to the region."],
     "polity": ["Polity", "A state: one or more regions under one rule. Bright borders on the map are polity borders."],
   };
-  const ALIAS = { "rotors": "rotor", "principal": "principal contradiction", "dilemmas": "dilemma", "reigns": "reign", "the cadre": "cadre", "strip": "class strips", "districts": "district", "polities": "polity", "organization": "organisation", "the realm": "realm", "your realm": "realm", "your line": "line", "unions": "union", "militias": "militia", "mode": "mode of production", "modes of production": "mode of production" };
+  const ALIAS = { "rotors": "rotor", "laws": "law", "bill": "law", "principal": "principal contradiction", "dilemmas": "dilemma", "reigns": "reign", "the cadre": "cadre", "strip": "class strips", "districts": "district", "polities": "polity", "organization": "organisation", "the realm": "realm", "your realm": "realm", "your line": "line", "unions": "union", "militias": "militia", "mode": "mode of production", "modes of production": "mode of production" };
   const TERMS = Object.keys(G).concat(Object.keys(ALIAS).filter(a => !["principal", "strip", "mode", "your line"].includes(a))).sort((a, b) => b.length - a.length);
   const TERM_RE = new RegExp("\\b(" + TERMS.map(t => t.replace(/[-]/g, "\\-")).join("|") + ")\\b", "gi");
   const keyOf = w => { const l = w.toLowerCase(); return G[l] ? l : ALIAS[l]; };
@@ -481,6 +492,34 @@ const WASM_B64 = "/*WASM*/";
   const stepVals = (lo, hi, d) => d > lo && d < hi ? [lo, (lo + d) / 2, d, (d + hi) / 2, hi] : [0, 1, 2, 3, 4].map(k => lo + (hi - lo) * k / 4);
   const stepOf = (lo, hi, d, v) => { const vs = stepVals(lo, hi, d); let b = 0; vs.forEach((x, j) => { if (Math.abs(x - v) < Math.abs(vs[b] - v)) b = j; }); return b; };
 
+  // ---------- laws: a bill is fought over, not switched on ----------
+  const KIND_NOTE = { reform: ["Reform", "aqua", "Cools the contradictions. Soft counter-revolution: it gives so that the order can last."], reaction: ["Reaction", "purple", "Holds power by force. It works now and teaches the ruled who their enemy is."], acceleration: ["Acceleration", "orange", "Sharpens a contradiction on purpose. Use it to bring a rupture closer."] };
+  function stanceHTML(st, sides, weights) {
+    return '<div class="sides">' + st.map((x, k) => {
+      const word = x > 0.25 ? "for" : x < -0.25 ? "against" : "indifferent", col = x > 0.25 ? "green" : x < -0.25 ? "red" : "dim";
+      return '<span><b style="color:var(--' + col + ')">' + esc(sides[k]) + "</b> " + word + ' <i class="muted">strength ' + weights[k].toFixed(2) + "</i></span>";
+    }).join("") + "</div>";
+  }
+  function lawsHTML(s) {
+    if (!s.laws || !s.laws.length) return "";
+    let h = "<div><h3>" + tt("law", "Laws") + "</h3>";
+    if (s.bill) {
+      const l = s.laws.find(x => x[0] === s.bill.law), pr = s.bill.progress, back = l[6];
+      const years = back + (s.bill.pushed ? 0.15 : 0) > 0.001 ? Math.ceil((1 - pr) / (back + (s.bill.pushed ? 0.15 : 0))) : null;
+      h += '<div class="dil" style="border-color:var(--yellow)"><h3 style="color:var(--yellow)">On the table since year ' + s.bill.since + "</h3><h2>" + esc(l[1]) + "</h2><div>" + rich(l[3]) + "</div>" +
+        '<div class="billbar" title="progress"><i style="left:33.3%"></i><b style="width:' + Math.max(0, Math.min(100, (pr + 0.5) / 1.5 * 100)) + '%"></b></div><div class="muted" style="display:flex;justify-content:space-between"><span>defeated</span><span>' + (back >= 0 ? "moving " : "sliding back ") + Math.abs(back * 100).toFixed(0) + " a year" + (years ? ", about " + years + " years to pass" : ", will not pass unless pushed") + "</span><span>enacted</span></div>" +
+        stanceHTML(l[4], s.sides, s.weights) + fxHTML(l[5]) +
+        '<div class="row"><button id="pushbill"' + (s.bill.pushed || s.treasury < 60 ? " disabled" : "") + ">" + (s.bill.pushed ? "Pushed this year" : "Push it this year · costs 60") + '</button><button id="dropbill">Withdraw</button></div>' +
+        '<div class="muted">' + rich("While a bill is on the table, whoever is against it reacts: the ruled grow angrier and clearer, or the rulers lose unity.") + "</div></div>";
+    }
+    h += '<div class="laws">' + s.laws.filter(l => !s.bill || l[0] !== s.bill.law).map(l => {
+      const [i, label, kind, text, st, fx, back, done] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform;
+      return '<details class="law"' + (done ? ' data-done="1"' : "") + '><summary><span>' + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + (done ? "enacted" : kn[0]) + "</span></summary><div>" + rich(text) + '</div><div class="muted">' + rich(kn[2]) + "</div>" + stanceHTML(st, s.sides, s.weights) + fxHTML(fx) +
+        (done ? "" : '<div class="row"><button data-law="' + i + '"' + (s.bill || s.treasury < 40 ? " disabled" : "") + ">Put it on the table · costs 40</button><span class=\"muted\">" + (back > 0.001 ? "would pass in about " + Math.ceil(1 / back) + " years unpushed" : "will not pass unless you push it") + "</span></div>") + "</details>";
+    }).join("") + "</div></div>";
+    return h;
+  }
+
   // ---------- realm pane ----------
   function drawChart() {
     const c = document.getElementById("chart"); if (!c || !F || !F.seat) return;
@@ -529,6 +568,7 @@ const WASM_B64 = "/*WASM*/";
       const [name, lo, hi, v, help, def] = l, cur = stepOf(lo, hi, def, v), names = STEPS[name] || ["Lowest", "Low", "Middle", "High", "Highest"];
       return '<div class="lever"><div class="lh"><span>' + rich(name) + '</span><b>' + esc(names[cur]) + '</b></div><div class="steps" role="group" aria-label="' + esc(name) + '">' + names.map((n, j) => '<button data-k="' + k + '" data-j="' + j + '" aria-pressed="' + (j === cur) + '" title="' + esc(n) + '">' + esc(n) + "</button>").join("") + '</div><div class="muted">' + rich(help) + "</div></div>";
     }).join("") + "</div></div>";
+    h += lawsHTML(s);
     h += "<div><h3>Decisions</h3><div class=\"decs\">" + s.decisions.map(([i, cost, wait]) => {
       const [label] = world.decisions[i], q = s.queued.includes(i), can = !q && wait === 0 && s.treasury >= cost;
       const note = q ? "next year" : wait > 0 ? "in " + wait + " years" : cost > 0 ? "cost " + cost : "free";
@@ -643,6 +683,10 @@ const WASM_B64 = "/*WASM*/";
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
   document.querySelectorAll("#lf button").forEach(b => b.onclick = () => { lfilter = b.dataset.f; document.querySelectorAll("#lf button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderLegends(); });
   $("pane-realm").addEventListener("click", e => {
+    const lw = e.target.closest("[data-law]");
+    if (lw && !lw.disabled) { if (X.propose(+lw.dataset.law)) { pull(); render(); } return; }
+    if (e.target.id === "pushbill") { if (X.push_bill()) { pull(); render(); } return; }
+    if (e.target.id === "dropbill") { if (X.withdraw_bill()) { pull(); render(); } return; }
     const st = e.target.closest(".steps button");
     if (st) { const k = +st.dataset.k, l = F.seat.levers[k], v = stepVals(l[1], l[2], l[5])[+st.dataset.j]; X.set_lever(k, v); l[3] = v; renderRealm(); return; }
     const o = e.target.closest("[data-opt]");

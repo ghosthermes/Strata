@@ -107,6 +107,33 @@ pub extern "C" fn answer(k: u32) -> u32 {
     GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.answer(k as usize) as u32).unwrap_or(0))
 }
 
+/// Put law `l` on the table. 1 if accepted.
+#[no_mangle]
+pub extern "C" fn propose(l: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.propose(l as usize, y) as u32
+    })
+}
+
+/// Spend to push the bill this year. 1 if accepted.
+#[no_mangle]
+pub extern "C" fn push_bill() -> u32 {
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.push_bill() as u32).unwrap_or(0))
+}
+
+#[no_mangle]
+pub extern "C" fn withdraw_bill() -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.withdraw_bill(y) as u32
+    })
+}
+
 /// An effect in words a player can read: "unrest -15".
 fn effect_words(var: &str, d: f64) -> String {
     let name = match var {
@@ -232,7 +259,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let open = sim.open_decisions(game.year + 1);
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -266,6 +293,26 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                             ))
                         )
                     }
+                },
+                list(sim.class_sides().iter(), |x| esc(x)),
+                list(sim.class_weights().iter(), |x| num(*x, 2)),
+                list(sim.open_laws().iter(), |(i, done)| {
+                    let l = &strata_sim::laws::laws()[*i];
+                    format!(
+                        "[{},{},{},{},{},{},{},{}]",
+                        i,
+                        esc(&l.label),
+                        esc(&l.kind),
+                        esc(&l.text),
+                        list(l.stance.iter(), |x| num(*x, 1)),
+                        list(l.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))),
+                        num(sim.bill_backing(*i), 3),
+                        done
+                    )
+                }),
+                match &s.bill {
+                    None => "null".to_string(),
+                    Some(b) => format!("{{\"law\":{},\"since\":{},\"progress\":{},\"pushed\":{}}}", b.law, b.since, num(b.progress, 3), b.pushed),
                 }
             );
         }

@@ -4,6 +4,7 @@ pub mod dilemmas;
 pub mod heuristics;
 pub mod history;
 pub mod json;
+pub mod laws;
 pub mod names;
 pub mod org;
 pub mod player;
