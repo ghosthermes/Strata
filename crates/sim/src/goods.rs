@@ -1,0 +1,208 @@
+//! Goods: what the economy is actually made of.
+//!
+//! Each region's labour is spread over eight sectors. What a sector turns out depends on
+//! the land under it. Classes buy their needs out of their incomes, the state buys arms,
+//! investment buys tools. Prices move with shortage, labour follows price, and neighbours
+//! trade surplus for shortage. Unmet needs come back as hunger, anger and lost investment.
+//!
+//! No random numbers are drawn here: the market is a consequence, not a dice roll.
+use crate::history::{Region, Sim};
+use crate::society::{ClassKind, Mode};
+
+pub const N: usize = 8;
+pub const GRAIN: usize = 0;
+pub const FUEL: usize = 1;
+pub const ORE: usize = 2;
+pub const CLOTH: usize = 3;
+pub const TOOLS: usize = 4;
+pub const ARMS: usize = 5;
+pub const LUX: usize = 6;
+pub const DATA: usize = 7;
+pub const NAMES: [&str; N] = ["grain", "fuel", "ore", "cloth", "tools", "arms", "luxuries", "data"];
+
+/// Basic needs per head per year, in output units at price 1: grain, fuel, cloth.
+const NEED: [(usize, f64); 3] = [(GRAIN, 0.45), (FUEL, 0.12), (CLOTH, 0.10)];
+const BASKET: f64 = 0.67;
+/// Output units to goods: set so an average region with average land just meets its demand.
+const YIELD: f64 = 1.3;
+
+#[derive(Clone, Debug, Default)]
+pub struct Market {
+    /// Share of labour in each sector (sums to 1).
+    pub alloc: [f64; N],
+    pub price: [f64; N],
+    pub supply: [f64; N],
+    pub demand: [f64; N],
+    /// Net imports this year (negative: exports).
+    pub imports: [f64; N],
+    /// Share of demand left unmet after trade (0 to 1).
+    pub shortage: [f64; N],
+    /// Price of the basic basket against its price at par (1.0).
+    pub living_cost: f64,
+    /// Investment spending, smoothed over a few years: orders for tools do not stop and start with every swing.
+    pub invest: f64,
+}
+
+impl Market {
+    fn start(mode: Mode) -> Market {
+        let alloc = match mode {
+            Mode::Tributary | Mode::Collapsed => [0.56, 0.08, 0.03, 0.12, 0.05, 0.04, 0.10, 0.02],
+            _ => [0.34, 0.11, 0.07, 0.11, 0.13, 0.05, 0.12, 0.07],
+        };
+        Market { alloc, price: [1.0; N], living_cost: 1.0, ..Default::default() }
+    }
+}
+
+/// What a unit of labour turns out in each sector here, from the land and the tools.
+pub fn productivity(r: &Region) -> [f64; N] {
+    let land = (r.capacity * r.fert / r.pop.max(1.0)).clamp(0.2, 3.0).powf(0.35);
+    let t = r.tools.min(12.0);
+    [
+        0.55 + 0.75 * r.fert * land,
+        0.50 + 0.45 * r.salvage + 0.60 * r.minerals,
+        0.30 + 1.40 * r.minerals,
+        0.70 + 0.40 * r.fert,
+        0.50 + 0.10 * t,
+        0.55 + 0.08 * t,
+        0.60 + 0.06 * t + if r.coastal { 0.25 } else { 0.0 },
+        0.20 + 1.20 * r.info_base + 0.40 * r.salvage,
+    ]
+}
+
+impl Sim {
+    /// One year of markets, after production and before the next year's decisions.
+    pub fn market(&mut self, _year: i32) {
+        let n = self.regions.len();
+        // 1. supply and demand in each region
+        for i in 0..n {
+            let r = &mut self.regions[i];
+            if r.market.price[0] <= 0.0 {
+                r.market = Market::start(r.mode);
+            }
+            let prod = productivity(r);
+            let y = r.output.max(1.0);
+            let pop = r.pop.max(1.0);
+            let m = &mut r.market;
+            let mut supply = [0.0; N];
+            for g in 0..N {
+                supply[g] = YIELD * y * m.alloc[g] * prod[g];
+            }
+            // toolmaking eats ore and fuel; without them the works stand idle
+            let fed = (1.0 - 0.6 * m.shortage[ORE].max(m.shortage[FUEL])).max(0.3);
+            supply[TOOLS] *= fed;
+            supply[ARMS] *= fed;
+            let mut demand = [0.0; N];
+            demand[ORE] += 0.30 * supply[TOOLS] + 0.25 * supply[ARMS];
+            demand[FUEL] += 0.20 * supply[TOOLS] + 0.10 * supply[ARMS];
+            // households: needs first, then what is left goes on comfort
+            for c in r.classes.iter() {
+                let heads = c.share * pop;
+                let budget = heads * c.income;
+                let mut spent = 0.0;
+                for (g, need) in NEED {
+                    let want = heads * need;
+                    let can = (budget - spent).max(0.0) / m.price[g].max(0.05);
+                    let q = want.min(can);
+                    // a need that cannot be paid for is still a need
+                    demand[g] += want;
+                    spent += q * m.price[g];
+                }
+                let left = (budget - spent).max(0.0);
+                let rich = matches!(c.kind, ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre | ClassKind::Traders | ClassKind::PettyOwners);
+                let split: [(usize, f64); 4] = if rich { [(LUX, 0.55), (DATA, 0.20), (CLOTH, 0.15), (FUEL, 0.10)] } else { [(LUX, 0.35), (DATA, 0.15), (CLOTH, 0.25), (FUEL, 0.25)] };
+                for (g, f) in split {
+                    demand[g] += left * f / m.price[g].max(0.05);
+                }
+            }
+            // the state arms itself; investment buys tools
+            let state = r.state_share * y;
+            demand[ARMS] += state * 0.6 / m.price[ARMS].max(0.05);
+            demand[FUEL] += state * 0.2 / m.price[FUEL].max(0.05);
+            demand[DATA] += state * 0.2 / m.price[DATA].max(0.05);
+            let now = ((r.tools - r.tools_prev * 0.978).max(0.0) * pop / 0.55).max(0.02 * y);
+            m.invest = if m.invest > 0.0 { 0.7 * m.invest + 0.3 * now } else { now };
+            let invest = m.invest;
+            demand[TOOLS] += invest * 0.7 / m.price[TOOLS].max(0.05);
+            demand[ORE] += invest * 0.15 / m.price[ORE].max(0.05);
+            m.supply = supply;
+            m.demand = demand;
+            m.imports = [0.0; N];
+        }
+        // 2. trade: surplus flows to shortage across land borders and sea lanes, not across a war
+        let mut avail: Vec<[f64; N]> = self.regions.iter().map(|r| r.market.supply).collect();
+        for _pass in 0..2 {
+            for a in 0..n {
+                for (b, sea) in self.links(a) {
+                    if b <= a {
+                        continue;
+                    }
+                    let (ra, rb) = (&self.regions[a], &self.regions[b]);
+                    if ra.mode == Mode::Collapsed || rb.mode == Mode::Collapsed || self.at_war(ra.polity, rb.polity) {
+                        continue;
+                    }
+                    let open = if ra.polity == rb.polity { 0.6 } else { 0.3 } * if sea { 1.2 } else { 1.0 };
+                    let (da, db) = (ra.market.demand, rb.market.demand);
+                    for g in 0..N {
+                        let (sa, sb) = (avail[a][g] - da[g], avail[b][g] - db[g]);
+                        let q = if sa > 0.0 && sb < 0.0 { open * sa.min(-sb) } else if sb > 0.0 && sa < 0.0 { -open * sb.min(-sa) } else { 0.0 };
+                        avail[a][g] -= q;
+                        avail[b][g] += q;
+                        self.regions[a].market.imports[g] -= q;
+                        self.regions[b].market.imports[g] += q;
+                    }
+                }
+            }
+        }
+        // 3. prices, where labour goes next year, and what shortage does to people
+        for i in 0..n {
+            let r = &mut self.regions[i];
+            let slow = match r.mode {
+                Mode::Tributary | Mode::Collapsed => 0.5,
+                _ => 1.0,
+            };
+            let prod = productivity(r);
+            // labour moves toward what is wanted: fast where profit or a plan steers it,
+            // slowly where custom does
+            let mut need = [0.0; N];
+            let mut need_sum = 0.0;
+            let mut pw = 0.0;
+            let mut dw = 0.0;
+            for g in 0..N {
+                let d = r.market.demand[g].max(1e-6);
+                let a = avail[i][g].max(1e-6);
+                r.market.shortage[g] = (1.0 - a / d).clamp(0.0, 1.0);
+                r.market.price[g] = (r.market.price[g].powf(0.85) * (d / a).powf(0.3)).clamp(0.25, 6.0);
+                // labour this good would need to meet its demand at home, net of what trade brings
+                need[g] = ((d - r.market.imports[g].max(0.0) * 0.5) / prod[g]).max(0.0);
+                need_sum += need[g];
+                pw += r.market.price[g] * d;
+                dw += d;
+            }
+            // prices are relative: the average good costs 1
+            let level = (pw / dw.max(1e-6)).max(0.05);
+            let mut total = 0.0;
+            for g in 0..N {
+                r.market.price[g] = (r.market.price[g] / level).clamp(0.25, 6.0);
+                let target = need[g] / need_sum.max(1e-6);
+                r.market.alloc[g] = (r.market.alloc[g] + 0.22 * slow * (target - r.market.alloc[g])).max(0.01);
+                total += r.market.alloc[g];
+            }
+            for g in 0..N {
+                r.market.alloc[g] /= total;
+            }
+            let m = &r.market;
+            let cost: f64 = NEED.iter().map(|(g, need)| need * m.price[*g]).sum::<f64>() / BASKET;
+            let unmet: f64 = NEED.iter().map(|(g, need)| need * m.shortage[*g]).sum::<f64>() / BASKET;
+            let (lux, tools, grain) = (m.shortage[LUX], m.shortage[TOOLS], m.shortage[GRAIN]);
+            r.market.living_cost = cost;
+            // bread first: empty stalls are hunger whatever the wage says
+            r.deprivation = (r.deprivation + 0.45 * unmet + 0.12 * (cost - 1.0).clamp(0.0, 2.0)).min(1.0);
+            r.unrest = (r.unrest + 0.08 * grain + 0.04 * unmet).min(1.0);
+            // investment that finds no tools to buy is not investment
+            r.tools *= 1.0 - 0.012 * tools;
+            if let Some(k) = r.ruling() {
+                r.classes[k].org = (r.classes[k].org - 0.004 * lux).max(0.02);
+            }
+        }
+    }
+}

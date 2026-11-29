@@ -73,6 +73,7 @@ pub struct Region {
     pub famine: bool,
     pub principal: usize,
     pub tools_prev: f64,
+    pub market: crate::goods::Market,
     /// Money organisations have put aside for the next strike here.
     pub strike_fund: f64,
     /// Gearbox: drive each rotor receives from the one before it in the backbone cycle.
@@ -342,6 +343,7 @@ impl Sim {
                 famine: false,
                 principal: 0,
                 tools_prev: 1.0,
+                market: Default::default(),
                 strike_fund: 0.0,
                 gear: [0.0; 4],
                 ebar: [0.3; 4],
@@ -544,6 +546,7 @@ impl Sim {
             self.chunks(i, year);
             self.crisis(i, year);
         }
+        self.market(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
         self.seat_year(year);
@@ -1501,7 +1504,7 @@ impl Sim {
         }
     }
 
-    fn links(&self, i: usize) -> Vec<(usize, bool)> {
+    pub(crate) fn links(&self, i: usize) -> Vec<(usize, bool)> {
         let g = &self.world.regions[i];
         let mut v: Vec<(usize, bool)> = g.neighbours.iter().map(|&n| (n, false)).collect();
         v.extend(g.sea_links.iter().map(|&n| (n, true)));

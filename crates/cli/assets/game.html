@@ -205,6 +205,15 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
 .readout { border-left: 4px solid var(--orange); }
 .xclose { box-shadow: inset 1px 1px 0 var(--bev-hi), inset -1px -1px 0 #1d2021; }
 #waiting { box-shadow: inset 1px 1px 0 #fff5, inset -1px -1px 0 #0006; }
+table.goods { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8em; }
+table.goods th { text-align: left; font-weight: 400; color: var(--faint); font-size: 0.85em; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 0.3em 0.2em; }
+table.goods td { padding: 0.12em 0.3em; border-top: 1px dotted var(--line2); white-space: nowrap; }
+table.goods .gi { color: var(--yellow); width: 1.2em; text-shadow: 1px 1px 0 #000; }
+table.goods .num { text-align: right; font-variant-numeric: tabular-nums; }
+table.goods th:nth-child(n+3) { text-align: right; }
+table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); } table.goods .dim { color: var(--dim); }
+.gbar { height: 0.6em; min-width: 3em; background: #0b0c0d; border: 1px solid #000; clip-path: polygon(0.35em 0, 100% 0, calc(100% - 0.35em) 100%, 0 100%); }
+.gbar i { display: block; height: 100%; background-image: linear-gradient(#fff5 0 30%, #0000 30% 70%, #0005 70%); }
 </style>
 
 <div class="frame" id="frame">
@@ -322,6 +331,7 @@ const WASM_B64 = "/*WASM*/";
     "tribute": ["Tribute", "The share of the harvest the lords take from the villages. It fills the granary and empties the villages' stores."],
     "subsistence": ["Subsistence", "What a person needs to live a year. In the class strips, red cells are people below it."],
     "unsold goods": ["Unsold goods", "The bill a wage squeeze runs up. Pushing wages down gives capital more to reinvest, so your line climbs faster. But wages are also what buys the goods. Held down, they leave goods unsold, and the pile grows about 7 points a year at Brutal. With wage pressure at None it drains about 3 points a year. At 100% an overproduction crisis clears it: the deeper the pile, the more people are thrown out of work, the more tools are wrecked, and the angrier the streets."],
+    "market": ["Market", "Every region splits its labour over eight goods. What a sector turns out depends on the land: fertile ground for grain, minerals for ore and fuel, ruins for data. Classes buy their needs from their incomes, the state buys arms, investment buys tools. When a good runs short its price climbs and labour drifts toward it. Neighbours trade surplus for shortage, but never across a war. Unmet basic needs become hunger and unrest."],
     "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it happens across your whole realm when the year turns, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
     "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly. The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production."],
     "law": ["Laws", "A law is a bill that has to be fought through. Each year it moves by the organised strength of the classes for it, minus those against, plus whatever you spend pushing. The fight changes people even if the bill fails. Laws come in three kinds: reform, reaction and acceleration."],
@@ -429,6 +439,25 @@ const WASM_B64 = "/*WASM*/";
       return '<span class="' + (bad ? "up" : "down") + '">' + (k ? tt(k, m[1]) : esc(m[1])) + " " + m[2] + m[3] + "</span>";
     }).join("") + "</span>";
   }
+  // The market: what is made, what is wanted, what it costs and what is missing.
+  const GOOD_GLYPH = ["▒", "♨", "◆", "▤", "⚒", "†", "✦", "⌬"];
+  const GOOD_HELP = {
+    grain: "Food. Everyone needs it first. A grain shortage is hunger, whatever wages say.", fuel: "Heat and power: wood, coal, old-world cells. Homes need it; so do the tool works.",
+    ore: "Metal from the ground and the ruins. Tools and arms are made of it.", cloth: "Clothing and shelter goods. A basic need.",
+    tools: "Means of production. Investment buys them; without ore and fuel the works stand idle.", arms: "What the state buys. An army short of arms fights worse.",
+    luxuries: "What the comfortable buy. A ruling class short of them loses its unity.", data: "Salvaged knowledge and working networks. The rich and the state buy it."
+  };
+  for (const k in GOOD_HELP) G["good:" + k] = [k[0].toUpperCase() + k.slice(1), GOOD_HELP[k]];
+  function marketHTML(mk, title, note) {
+    if (!mk || !world.goods) return "";
+    const rows = mk.map((m, g) => {
+      const [sup, dem, price, short, imp, lab] = m, name = world.goods[g];
+      const pc = price > 1.25 ? "bad" : price < 0.8 ? "good" : "", fill = Math.max(0, Math.min(1, 1 - short));
+      return '<tr><td class="gi">' + GOOD_GLYPH[g] + '</td><td>' + tt("good:" + name, name) + '</td><td class="num ' + pc + '">' + price.toFixed(2) + (price > 1.25 ? " ▲" : price < 0.8 ? " ▼" : "") + '</td><td><div class="gbar"><i style="width:' + (fill * 100) + "%;background:" + (short > 0.25 ? C("red") : short > 0.08 ? C("yellow") : C("aqua")) + '"></i></div></td><td class="num ' + (short > 0.08 ? "bad" : "") + '">' + (short > 0.005 ? "−" + Math.round(short * 100) + "%" : "met") + '</td><td class="num dim">' + (Math.abs(imp) < 1 ? "·" : (imp > 0 ? "in " : "out ") + fmtK(Math.abs(imp))) + '</td><td class="num dim">' + Math.round(lab * 100) + "%</td></tr>";
+    }).join("");
+    return "<div><h3>" + tt("market", title) + '</h3>' + (note ? '<div class="muted">' + rich(note) + "</div>" : "") + '<table class="goods"><thead><tr><th></th><th>good</th><th>price</th><th>supply</th><th>short</th><th>trade</th><th>labour</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+  }
+  const fmtK = v => v >= 10000 ? Math.round(v / 1000) + "k" : v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v) + "";
   // One decision, saying what it will do before you press it and what happened after.
   function decBtn(i, cost, wait, s, helps) {
     const [label, , cool, fx] = world.decisions[i], q = s.queued.includes(i), can = !q && wait === 0 && s.treasury >= cost;
@@ -993,6 +1022,7 @@ const WASM_B64 = "/*WASM*/";
       const [name, lo, hi, v, help, def] = l, cur = stepOf(lo, hi, def, v), names = STEPS[name] || ["Lowest", "Low", "Middle", "High", "Highest"];
       return '<div class="lever"><div class="lh"><span>' + rich(name) + '</span><b>' + esc(names[cur]) + '</b></div><div class="steps" role="group" aria-label="' + esc(name) + '">' + names.map((n, j) => '<button data-k="' + k + '" data-j="' + j + '" aria-pressed="' + (j === cur) + '" title="' + esc(n) + '">' + esc(n) + "</button>").join("") + '</div><div class="muted">' + rich(help) + "</div></div>";
     }).join("") + "</div></div>";
+    h += marketHTML(s.market, "Market of your realm", "Prices are against the average good at 1.00. Labour moves toward what is short.");
     h += lawsHTML(s);
     h += warHTML(s);
     h += "<div><h3>" + tt("decision", "Decisions") + '</h3><div class="muted">' + rich("One-off acts of rule. Each shows its price and what it changes. It happens when the year turns, then rests before you can use it again.") + '</div><div class="decs">' + s.decisions.map(([i, cost, wait]) => decBtn(i, cost, wait, s)).join("") + "</div></div>";
@@ -1021,6 +1051,7 @@ const WASM_B64 = "/*WASM*/";
     let h = '<div><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_COL[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div></div>";
     h += '<div class="stats">' + [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"], [pct(s[8]), "ruling class income"], [s[13].toFixed(2), "strain"], [s[12].toFixed(2), "resonance"]].map(([b, l]) => "<div><b>" + b + "</b><span>" + rich(l) + "</span></div>").join("") + "</div>";
     h += '<div class="readout">' + rich(d.readout) + "</div>";
+    h += marketHTML(d.market, "Market here", "Cost of living " + (d.living || 1).toFixed(2) + " against 1.00 at par.");
     h += '<div><h3>' + tt("class strips", "Classes") + ': 100 income percentiles each</h3><div id="classes" style="display:grid;gap:0.6em"></div><div class="muted" style="margin-top:0.4em">' + SUBS.map((n, k) => '<span style="color:' + SUB_COL[k] + '">■</span> ' + n).join("  ") + " · red cells are below subsistence</div></div>";
     const tot = d.ds.reduce((a, x) => a + x[2], 0) || 1;
     h += "<div><h3>The capital, " + tt("district", "district by district") + "</h3><div style=\"display:grid;gap:0.5em\">" + d.ds.map(x => {

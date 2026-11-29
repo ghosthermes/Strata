@@ -171,6 +171,25 @@ pub extern "C" fn make_peace(w: u32, terms: u32) -> u32 {
 }
 
 /// An effect in words a player can read: "unrest -15".
+/// The goods table for a set of regions: per good [supply, demand, price, shortage, net imports, labour share].
+fn market_json(rs: &[&strata_sim::history::Region]) -> String {
+    use strata_sim::goods::N;
+    list(0..N, |g| {
+        let (mut s, mut d, mut pv, mut short, mut imp, mut lab, mut w) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        for r in rs {
+            let m = &r.market;
+            s += m.supply[g];
+            d += m.demand[g];
+            imp += m.imports[g];
+            pv += m.price[g] * m.demand[g];
+            short += m.shortage[g] * m.demand[g];
+            lab += m.alloc[g] * r.pop;
+            w += r.pop;
+        }
+        format!("[{},{},{},{},{},{}]", num(s, 0), num(d, 0), num(pv / d.max(1e-6), 2), num(short / d.max(1e-6), 2), num(imp, 0), num(lab / w.max(1.0), 3))
+    })
+}
+
 fn effect_words(var: &str, d: f64) -> String {
     let name = match var {
         "ex.clarity" => "clarity",
@@ -225,6 +244,7 @@ pub extern "C" fn world_json() -> *const u8 {
         );
         let _ = write!(o, "\"cultures\":{},", list(w.cultures.iter(), |c| esc(&c.name)));
         let _ = write!(o, "\"rotors\":{},", list(ROTOR_NAMES.iter(), |n| esc(n)));
+        let _ = write!(o, "\"goods\":{},", list(strata_sim::goods::NAMES.iter(), |n| esc(n)));
         let _ = write!(o, "\"decisions\":{}", list(decisions().iter(), |d| format!("[{},{},{},{}]", esc(&d.label), num(d.cost, 0), d.cooldown, list(d.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))))));
         o.push('}');
         put(o)
@@ -329,7 +349,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let open = sim.open_decisions(game.year + 1);
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -390,7 +410,11 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         sim.regions.iter().filter(|r| r.polity == pol && r.mode == strata_sim::society::Mode::Capitalist).map(|r| r.pressure.overhang).fold(-1.0, f64::max)
                     },
                     2
-                )
+                ),
+                {
+                    let pol = sim.regions[s.region].polity;
+                    market_json(&sim.regions.iter().filter(|r| r.polity == pol).collect::<Vec<_>>())
+                }
             );
         }
         // the selected region in detail
@@ -399,8 +423,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let r = &sim.regions[i];
             let _ = write!(
                 o,
-                "\"sel\":{{\"i\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
+                "\"sel\":{{\"i\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
                 i,
+                market_json(&[r]),
+                num(r.market.living_cost, 2),
                 esc(&sim.readout(i)),
                 list(r.classes.iter(), |c| format!(
                     "[{},{},{},{}]",

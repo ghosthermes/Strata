@@ -1,6 +1,7 @@
 //! Strata: the Historical Materialism Engine.
 //! World gen and history simulation. No rendering dependencies.
 pub mod dilemmas;
+pub mod goods;
 pub mod heuristics;
 pub mod history;
 pub mod json;
