@@ -114,7 +114,7 @@ fn epochs_are_long_enough_to_read() {
 }
 
 #[test]
-#[ignore = "balance, held until the 0.1 feature push: ratio is 1.095 with markets and stocks, target 1.3. Stabilisers were added without destabilisers; causes (slice 2) must earn this back."]
+// Fell to 1.095 when markets and stocks were added (stabilisers without destabilisers); causes earned it back.
 fn revolutions_set_the_rotors_turning() {
     // v0 finding, kept as a test: ruptures come out of stored strain while the rotors are
     // fairly still, and the rotors surge in the decade after. Motion follows rupture.
@@ -133,7 +133,6 @@ fn revolutions_set_the_rotors_turning() {
         n += 1;
     }
     assert!(n > 20);
-    // (1.3 before goods markets, about 1.19 with them: shortages stir the rotors ahead of a rupture. Motion still follows rupture, less sharply. Revisit when market feedback is tuned.)
     assert!(after > before * 1.3, "resonance before {:.3}, after {:.3}", before / n as f64, after / n as f64);
 }
 

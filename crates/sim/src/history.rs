@@ -159,6 +159,9 @@ pub struct Sim {
     pub seat: Option<crate::player::Seat>,
     /// Wars being fought now (see war.rs).
     pub wars_on: Vec<crate::war::War>,
+    /// Movements below the state: see `causes.rs`.
+    pub causes: Vec<crate::causes::Cause>,
+    pub(crate) next_cause: u32,
     pub heuristic_answers: u64,
     pub full_answers: u64,
 }
@@ -374,6 +377,8 @@ impl Sim {
             heuristics_on: false,
             seat: None,
             wars_on: vec![],
+            causes: vec![],
+            next_cause: 0,
             heuristic_answers: 0,
             full_answers: 0,
         };
@@ -548,6 +553,7 @@ impl Sim {
     /// reckoned when the twelfth month closes the year.
     pub fn month(&mut self, year: i32, m: usize) {
         self.works_month(year);
+        self.causes_month(year, m);
         self.market(year, m);
         // the front moves every month: a twelfth of what used to be reckoned in one go
         self.step_wars(year, 1.0 / crate::goods::MONTHS as f64);
@@ -572,6 +578,7 @@ impl Sim {
             self.crisis(i, year);
         }
         self.works_year(year);
+        self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
         self.seat_year(year);

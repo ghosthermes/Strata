@@ -1,0 +1,67 @@
+//! The two rules that keep causes materialist.
+use strata_sim::history::Sim;
+use strata_sim::world::generate;
+
+/// No cause is born without its grievance: at birth the grievance is above the kind's line.
+#[test]
+fn no_cause_without_a_grievance() {
+    let mut born = 0;
+    for seed in [3u64, 11, 29] {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        let mut seen = std::collections::BTreeSet::new();
+        for y in 1..=150 {
+            for m in 0..12 {
+                sim.month(y, m);
+                for c in &sim.causes {
+                    if seen.insert(c.id) {
+                        born += 1;
+                        assert!(c.grievance > c.kind.line(), "{} was born with grievance {:.2} under its line {:.2}", c.name, c.grievance, c.kind.line());
+                    }
+                }
+            }
+        }
+    }
+    assert!(born > 50, "only {born} causes in three worlds over 150 years");
+}
+
+/// Remove the leader and the cause finds another, for as long as the grievance lasts.
+#[test]
+fn a_cause_outlives_its_leader() {
+    let mut tried = 0;
+    let mut returned = 0;
+    for seed in [3u64, 11, 29, 41] {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=60 {
+            sim.step(y);
+        }
+        // sit wherever a cause with a leader and a sharp grievance already stands
+        let Some(c) = sim.causes.iter().find(|c| c.leader.is_some() && c.grievance > c.kind.line()).cloned() else { continue };
+        sim.take_seat(c.region, 61);
+        sim.seat.as_mut().unwrap().treasury = 500.0;
+        let first = c.leader;
+        assert!(sim.answer_cause(c.id, 1, 61, 61 * 12), "the leader could not be bought");
+        assert!(sim.causes.iter().find(|x| x.id == c.id).unwrap().leader.is_none());
+        tried += 1;
+        let mut back = false;
+        'run: for y in 61..=63 {
+            for m in 0..12 {
+                sim.month(y, m);
+                match sim.causes.iter().find(|x| x.id == c.id) {
+                    Some(x) if x.leader.is_some() => {
+                        assert_ne!(x.leader, first, "the bought leader came back");
+                        back = true;
+                        break 'run;
+                    }
+                    Some(_) => {}
+                    // it ended because its demand was met or its grievance passed: not this test's case
+                    None => break 'run,
+                }
+            }
+        }
+        if back {
+            returned += 1;
+        }
+    }
+    assert!(tried >= 2, "too few worlds had a cause to test ({tried})");
+    assert!(returned >= 2, "a new leader came forward in only {returned} of {tried} worlds");
+}

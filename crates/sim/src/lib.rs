@@ -2,6 +2,7 @@
 //! World gen and history simulation. No rendering dependencies.
 pub mod dilemmas;
 pub mod acts;
+pub mod causes;
 pub mod goods;
 pub mod works;
 pub mod heuristics;
