@@ -602,7 +602,7 @@ const WASM_B64 = "/*WASM*/";
   // red flicker where there is unrest, a slow sheen, and ripples from each capital that
   // move only while time does.
   const PK = 3, PKY = 4, shc = $("shade"), shx = shc.getContext("2d");
-  let PW = 0, PH = 0, sh = null, shT = 0, shLast = 0, shDirty = true, regRGB = null, regDens = null, regUn = null, regAct = null, regSeed = null, bioRGB = null;
+  let PW = 0, PH = 0, sh = null, shT = 0, shLast = 0, shDirty = true, regRGB = null, regDens = null, regUn = null, regAct = null, regSeed = null, bioRGB = null, regPat = null, regDis = null;
   const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const hex = c => { const n = parseInt(c.replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   // smooth noise from a small random tile, for mottling and for clouds
@@ -614,7 +614,7 @@ const WASM_B64 = "/*WASM*/";
   function shadeBuild() {
     PW = W * PK; PH = H * PKY;
     const N = PW * PH, reg = new Int16Array(N), hill = new Float32Array(N), dcap = new Float32Array(N), rnd = new Float32Array(N), depth = new Float32Array(N),
-      gloss = new Float32Array(N), wet = new Float32Array(N), cold = new Uint8Array(N), gem = new Float32Array(N), bio = new Uint8Array(N), riv = new Uint8Array(N);
+      gloss = new Float32Array(N), rough = new Float32Array(N).fill(1), wet = new Float32Array(N), cold = new Uint8Array(N), gem = new Float32Array(N), bio = new Uint8Array(N), riv = new Uint8Array(N);
     const cl = (x, y) => Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x));
     const bil = (A, fx, fy) => { const x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0; return (A[cl(x0, y0)] * (1 - ax) + A[cl(x0 + 1, y0)] * ax) * (1 - ay) + (A[cl(x0, y0 + 1)] * (1 - ax) + A[cl(x0 + 1, y0 + 1)] * ax) * ay; };
     const band = new Int16Array(N);
@@ -626,12 +626,13 @@ const WASM_B64 = "/*WASM*/";
       if (r < 0) continue;
       const b = world.biome[ci], S = SURF[b] || SURF[5]; bio[i] = b;
       const dx = bil(world.elev, fx + 0.6, fy) - bil(world.elev, fx - 0.6, fy), dy = bil(world.elev, fx, fy + 0.6) - bil(world.elev, fx, fy - 0.6);
-      let v = 0.86 + Math.max(-0.34, Math.min(0.4, -(dx + dy) * 2.4));               // relief, lit from the north-west
+      const rel = 0.86 + Math.max(-0.34, Math.min(0.4, -(dx + dy) * 2.4));             // relief, lit from the north-west
+      let v = 1;
       v *= 1 + S[0] * (rnd[i] - 0.5) * 2;                                             // grain: rough ground
       v *= 1 + S[1] * (vn(px * 0.45 + b * 9, py * 0.45) - 0.5) * 2;                    // mottle: canopy, scrub, dunes
       const min = world.minerals ? world.minerals[ci] : 0, fc = S[2] + Math.max(0, min - 0.45) * 0.5;
       if (fc > 0) { const f = 5 + (hash(r, 3) * 4 | 0), fa = Math.floor((px + py * 0.55) / f), fb = Math.floor((px - py * 0.8) / f); v *= 1 + fc * (hash(fa + r * 31, fb) - 0.5) * 2; } // facets: rock and ore
-      hill[i] = v; gloss[i] = S[3];
+      hill[i] = rel; rough[i] = v; gloss[i] = S[3];
       gem[i] = (min > 0.55 && rnd[i] > 0.985) || (b >= 10 && rnd[i] > 0.992) ? 1 : 0;
       wet[i] = world.rain ? bil(world.rain, fx, fy) : 0.5; cold[i] = b === 9 || b === 11 || (b === 10 && e > 0.5) ? 1 : 0;
       riv[i] = world.river[ci] === "1" && ((px % PK === 1 && (py % PKY === 1 || py % PKY === 2)) || (px % PK === 1 && world.river[cl(cx, cy + (py % PKY < 1 ? -1 : 1))] === "1") || ((py % PKY === 1) && world.river[cl(cx + (px % PK < 1 ? -1 : 1), cy)] === "1")) ? 1 : 0;
@@ -641,7 +642,7 @@ const WASM_B64 = "/*WASM*/";
     for (let py = 1; py < PH; py++) for (let px = 1; px < PW; px++) { const i = py * PW + px; if (reg[i] >= 0 && (band[i] !== band[i - 1] || band[i] !== band[i - PW])) hill[i] *= 0.84; }
     let wmax = 0.001; for (let i = 0; i < N; i++) if (wet[i] > wmax) wmax = wet[i];
     for (let i = 0; i < N; i++) wet[i] /= wmax;
-    sh = { reg, hill, dcap, rnd, depth, gloss, wet, cold, gem, bio, riv, img: shx.createImageData(PW, PH) };
+    sh = { reg, hill, rough, dcap, rnd, depth, gloss, wet, cold, gem, bio, riv, img: shx.createImageData(PW, PH) };
     shc.width = PW; shc.height = PH;
     regSeed = world.regions.map((g, r) => hash(r, 7) * 6.283);
     bioRGB = BIOME_COL.map(hex);
@@ -649,14 +650,15 @@ const WASM_B64 = "/*WASM*/";
   function shadeColors() {
     if (!F || !world) return;
     const n = world.regions.length, base = [18, 21, 22];
-    regRGB = new Float32Array(n * 3); regDens = new Float32Array(n); regUn = new Float32Array(n); regAct = new Float32Array(n);
+    regRGB = new Float32Array(n * 3); regDens = new Float32Array(n); regUn = new Float32Array(n); regAct = new Float32Array(n); regPat = new Uint8Array(n); regDis = new Float32Array(n);
     for (let r = 0; r < n; r++) {
       const t = tint(r), s = F.r[r], c = t ? hex(t[0]) : hex(BIOME_COL[5]), a = t ? Math.min(0.9, t[1] * 1.5 + 0.12) : 0.4;
       const mx = Math.max(c[0], c[1], c[2]), mn = (c[0] + c[1] + c[2]) / 3;
       for (let k = 0; k < 3; k++) { const sat = Math.max(0, mn + (c[k] - mn) * 1.35) * (mx > 190 ? 0.8 : 0.95); regRGB[r * 3 + k] = base[k] * (1 - a) + sat * a; }
       const tiles = world.regions[r].tiles || 200;
       regDens[r] = Math.min(0.5, 0.03 + (s[2] / tiles) / 900 + Math.min(12, s[3]) * 0.02);
-      regUn[r] = s[4]; regAct[r] = Math.max(0.35, Math.min(1, s[2] / 25000));
+      regUn[r] = s[4]; regPat[r] = s[0] >= 4 ? 12 : s[0] * 3 + (s[3] < 4 ? 0 : s[3] < 9 ? 1 : 2);
+      regDis[r] = s[0] >= 4 ? 1 : Math.max(0, Math.min(1, Math.max(s[15] / 0.5, s[4] / 0.6, s[13] / 2.5) * 1.15 - 0.2)); regAct[r] = Math.max(0.35, Math.min(1, s[2] / 25000));
     }
     shDirty = true;
   }
@@ -682,7 +684,25 @@ const WASM_B64 = "/*WASM*/";
         if (sh.rnd[i] > 0.993 && w > 0.5 && shade < 0.05) { R += 26; G += 40; B += 40; }
       } else {
         const dc = sh.dcap[i], gl = sh.gloss[i], bc = bioRGB[sh.bio[i]];
-        let v = sh.hill[i] + 0.05 * regAct[r] * Math.sin(dc * 0.9 - t * 2.4) * Math.exp(-dc * 0.07);
+        // how the society has worked the land: one pattern for each way of producing, finer
+        // with better tools. Distress breaks the pattern up and the bare rock shows through.
+        const dis = regDis[r], q0 = sh.rnd[i]; let pat = 0;
+        switch (regPat[r]) {
+          case 0: pat = py % 5 === 0 && q0 > 0.35 ? -1 : 0; break;                                                      // lords, poor: broken furrows
+          case 1: { const bx = (px / 9 | 0), by = (py / 8 | 0), o = (bx + by) & 1; pat = (o ? px % 3 === 0 : py % 3 === 0) ? -1 : px % 9 === 0 || py % 8 === 0 ? 0.6 : 0; break; } // strip fields
+          case 2: { const bx = (px / 12 | 0), by = (py / 10 | 0), o = (bx * 3 + by) % 3; pat = px % 12 === 0 || py % 10 === 0 ? 1 : (o === 0 ? py % 2 === 0 : o === 1 ? px % 2 === 0 : (px + py) % 3 === 0) ? -0.8 : 0; break; } // hedged estates
+          case 3: pat = py % 4 === 0 || (px + ((py / 4 | 0) & 1) * 4) % 8 === 0 ? -1 : 0; break;                           // capital, early: brick
+          case 4: pat = px % 7 === 0 || py % 6 === 0 ? -1 : (px % 7 === 3 && py % 6 === 3) ? 1.6 : 0; break;               // street grid, a lamp per block
+          case 5: { const g = px % 5 === 0 || py % 5 === 0; pat = g ? -1 : ((px * 7 + py * 13) % 11 < 3 && Math.sin(t * 2 + px * 1.7 + py * 2.3) > 0.2) ? 1.8 : 0.3; break; } // towers, windows lit and unlit
+          case 6: pat = Math.sin(dc * 1.6) > 0.75 ? -1 : 0; break;                                                         // councils, early: rings of commons
+          case 7: pat = (px + py) % 6 === 0 || (px - py + 600) % 6 === 0 ? -0.9 : 0; break;                                // woven
+          case 8: { const a = (px + py) % 8 === 0 || (px - py + 600) % 8 === 0; pat = a ? -0.8 : Math.sin(dc * 1.2 - t * 0.6) > 0.9 ? 1.2 : 0; break; } // woven, with a slow pulse from the centre
+          case 9: pat = (px + py * 2) % 6 === 0 ? -1 : 0; break;                                                           // Directorate, early: one hatch
+          case 10: pat = (px + Math.abs((py % 10) - 5) * 2) % 7 === 0 ? -1 : 0; break;                                     // chevrons
+          case 11: pat = px % 3 === 0 ? -1 : py % 12 === 0 ? 1.2 : 0; break;                                               // ranks
+        }
+        if (pat && q0 < dis * 0.85) pat = 0;
+        let v = sh.hill[i] * (1 + (sh.rough[i] - 1) * (0.18 + 0.82 * dis)) * (1 + pat * 0.11) * (1 + 0.1 * (1 - dis)) + 0.05 * regAct[r] * Math.sin(dc * 0.9 - t * 2.4) * Math.exp(-dc * 0.07);
         v *= 1 - shade;
         // the land's own colour shows through the polity's
         R = (regRGB[r * 3] * 0.84 + bc[0] * 0.16 * 0.6) * v; G = (regRGB[r * 3 + 1] * 0.84 + bc[1] * 0.16 * 0.6) * v; B = (regRGB[r * 3 + 2] * 0.84 + bc[2] * 0.16 * 0.6) * v;
