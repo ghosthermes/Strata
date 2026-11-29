@@ -98,7 +98,7 @@ pub fn favoured_yield(m: &Market) -> f64 {
         Some(ORE) => 1.12,
         Some(FUEL) => 1.06,
         _ => 1.0,
-    }) * if m.sheltered { 1.08 } else { 1.0 }
+    }) * if m.sheltered { 1.12 } else { 1.0 }
 }
 
 /// What a ruling order pushes its realm to make more of, left to itself.
@@ -331,7 +331,7 @@ impl Sim {
                 Some(GRAIN) => 0.10,
                 Some(FUEL) => 0.08,
                 _ => 0.0,
-            } - if Some(r.polity) == me && my_tariff { 0.05 } else { 0.0 };
+            } - if Some(r.polity) == me && my_tariff { 0.08 } else { 0.0 };
             // a granary covers part of what the stalls lack
             let covered = 1.0 + 1.5 * r.level(GRANARY) as f64;
             r.market.want += 2.0 * DT * (0.45 * unmet / covered + 0.12 * (cost - 1.0).clamp(0.0, 2.0) - relief - was);

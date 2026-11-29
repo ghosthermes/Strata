@@ -9,7 +9,7 @@ use strata_sim::society::Mode;
 use strata_sim::world::generate;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1 }
+enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1, Steward }
 
 struct Run { first_reign: i32, reigns: usize, peak: f64, dilemmas: u32, laws: usize, regions_delta: i32, wars: u32, opt: [u32; 3], end_mode: Mode }
 
@@ -18,9 +18,15 @@ fn seat_for(sim: &Sim, mode: Mode) -> Option<usize> {
         .or_else(|| (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()))
 }
 
-fn play(seed: u64, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run> {
+/// The world's history up to the start, made once and shared by every bot that plays from it.
+fn base(seed: u64, start: i32) -> Sim {
     let mut sim = Sim::new(generate(seed, 24), seed);
     for y in 1..=start { sim.step(y); }
+    sim
+}
+
+fn play(base: &Sim, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run> {
+    let mut sim = base.clone();
     let home = seat_for(&sim, mode)?;
     sim.take_seat(home, start + 1);
     let me0 = sim.player_polity().unwrap();
@@ -36,6 +42,42 @@ fn play(seed: u64, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run> 
         let unrest = sim.regions[home].unrest;
         match bot {
             Bot::Idle | Bot::Opt0 | Bot::Opt1 => {}
+            // The steward leaves the levers alone and governs with everything else the panel
+            // offers: concedes to a cause once it strikes, feeds the hungry, hears petitions,
+            // garrisons only when things are far gone, and spends a decision on calm when the
+            // seat is restless. If this does not outlast doing nothing, playing does not matter.
+            Bot::Steward => {
+                let now = y * 12;
+                let risen: Vec<u32> = sim.causes.iter().filter(|c| c.rung >= 1 && sim.ruled(c.region)).map(|c| c.id).collect();
+                for id in risen { sim.answer_cause(id, 0, y, now); }
+                for i in sim.realm() {
+                    let (u, h) = (sim.regions[i].unrest, sim.regions[i].deprivation);
+                    if h > 0.3 { sim.act(0, i, now); }
+                    if u > 0.4 { sim.act(2, i, now); }
+                    if u > 0.7 { sim.act(1, i, now); }
+                }
+                let pick = |sim: &mut Sim, id: &str| {
+                    if let Some(d) = strata_sim::player::decisions().iter().position(|d| d.id == id) { sim.decide(d, y); }
+                };
+                let r = &sim.regions[home];
+                let (overhang, rulers, cadre) = (r.pressure.overhang, r.ruling().map(|c| r.classes[c].org).unwrap_or(0.5), r.class(strata_sim::society::ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.0));
+                match m {
+                    // unsold goods piling up: put money in pockets before the crash does it for you
+                    Mode::Capitalist if overhang > 0.4 => pick(&mut sim, "reform"),
+                    // a cadre turning into a caste: share evenly, and send it back to the benches
+                    Mode::Communal => {
+                        sim.set_lever(2, defs[2].hi);
+                        if cadre > 0.7 { pick(&mut sim, "recall"); pick(&mut sim, "congress"); }
+                    }
+                    // bureaus pulling apart: pay the cadre and remind it who it answers to
+                    Mode::Directorate if rulers < 0.6 => { sim.set_lever(2, defs[2].lo); pick(&mut sim, "purge"); }
+                    _ => {}
+                }
+                if unrest > 0.45 {
+                    let calm = sim.open_decisions(y).into_iter().find(|&(d, cost, wait)| wait == 0 && sim.seat.as_ref().unwrap().treasury >= cost && strata_sim::player::decisions()[d].effects.iter().any(|e| e.var == "unrest" && e.delta < 0.0));
+                    if let Some((d, _, _)) = calm { sim.decide(d, y); }
+                }
+            }
             Bot::Squeeze | Bot::Warlord => { sim.set_lever(0, defs[0].hi); }
             Bot::Reform => { sim.set_lever(0, defs[0].lo); }
             Bot::Rescue => { if unrest > 0.5 { sim.set_lever(0, defs[0].lo); } else { set(&mut sim, 0.5); sim.set_lever(0, defs[0].hi); } }
@@ -45,16 +87,16 @@ fn play(seed: u64, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run> 
             if p.answer.is_none() && p.year == y - 1 {
                 run.dilemmas += 1;
                 let n = dilemmas()[p.dilemma].options.len();
-                let pick = match bot { Bot::Idle => n - 1, Bot::Reform | Bot::Rescue | Bot::Opt0 => 0, _ => 1.min(n - 1) };
+                let pick = match bot { Bot::Idle => n - 1, Bot::Reform | Bot::Rescue | Bot::Opt0 | Bot::Steward => 0, _ => 1.min(n - 1) };
                 if sim.answer(pick) { run.opt[pick.min(2)] += 1 } else { run.opt[(n - 1).min(2)] += 1 }
             }
         }
         // laws
-        if !matches!(bot, Bot::Idle | Bot::Opt0 | Bot::Opt1) && sim.seat.as_ref().unwrap().bill.is_none() {
+        if !matches!(bot, Bot::Idle | Bot::Opt0 | Bot::Opt1 | Bot::Steward) && sim.seat.as_ref().unwrap().bill.is_none() {
             let want = match bot { Bot::Reform | Bot::Rescue => "reform", _ => "reaction" };
             if let Some(&(l, _)) = sim.open_laws().iter().find(|&&(l, done)| !done && laws()[l].kind == want) { sim.propose(l, y); }
         }
-        if !matches!(bot, Bot::Idle | Bot::Opt0 | Bot::Opt1) { sim.push_bill(); }
+        if !matches!(bot, Bot::Idle | Bot::Opt0 | Bot::Opt1 | Bot::Steward) { sim.push_bill(); }
         // war
         if bot == Bot::Warlord {
             let me = sim.player_polity().unwrap();
@@ -63,7 +105,11 @@ fn play(seed: u64, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run> 
                 if let Some(&t) = sim.neighbours_of(me).iter().find(|&&q| sim.military(q) < 0.8 * mine) { if sim.player_declare(t, y) { run.wars += 1; } }
             } else if sim.peace_open(0, y)[1] { sim.make_peace(0, 1, y); }
         } else if !sim.wars_on.is_empty() && sim.peace_open(0, y)[0] { sim.make_peace(0, 0, y); }
+        let before = { let r = &sim.regions[home]; (r.unrest, r.deprivation, r.pressure.stagnant_years, r.reaction(), r.class(strata_sim::society::ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.0), r.tools, r.exploited().map(|e| r.classes[e].org).unwrap_or(0.0)) };
         sim.step(y);
+        if std::env::var("WHY").is_ok() && run.reigns == 1 && sim.seat.as_ref().unwrap().reigns.len() > 1 {
+            eprintln!("{:?} +{}y unrest {:.2} hunger {:.2} stagnant {} reaction {:.2} cadre {:.2} tools {:.2} commoners' org {:.2} -> {}", bot, y - start, before.0, before.1, before.2, before.3, before.4, before.5, before.6, sim.regions[home].mode.name());
+        }
         let s = sim.seat.as_ref().unwrap();
         if s.reigns.len() > run.reigns { if run.first_reign == 0 { run.first_reign = y - start; } run.reigns = s.reigns.len(); }
         if run.reigns == 1 { run.peak = run.peak.max(s.line.last().map(|p| p.1).unwrap_or(0.0)); run.laws = s.enacted.len(); }
@@ -76,12 +122,23 @@ fn play(seed: u64, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run> 
 }
 
 fn main() {
-    let seeds: Vec<u64> = (1..=24).collect();
+    // `playtest [mode] [worlds]`: 12 worlds by default, 24 for a slower, steadier read
+    let worlds: u64 = std::env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(12);
+    let seeds: Vec<u64> = (1..=worlds).collect();
+    let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
     println!("{:<12} {:<9} {:>3} | {:>10} {:>8} {:>7} {:>6} {:>5} {:>7} {:>5}", "mode", "bot", "n", "1st reign", "peak", "reigns", "dil/10y", "laws", "regions", "wars");
     for (mode, start) in [(Mode::Tributary, 0), (Mode::Capitalist, 120), (Mode::Directorate, 160), (Mode::Communal, 160)] {
-        if let Some(only) = std::env::args().nth(1) { if only != mode.name() { continue; } }
-        for bot in [Bot::Idle, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::Warlord] {
-            let runs: Vec<Run> = seeds.iter().filter_map(|&s| play(s, start, mode, bot, 100)).collect();
+        if let Some(only) = std::env::args().nth(1) { if only != "all" && only != mode.name() { continue; } }
+        // pre-history once per world, in parallel
+        let bases: Vec<Sim> = std::thread::scope(|sc| {
+            let hs: Vec<_> = seeds.chunks(seeds.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().map(|&s| base(s, start)).collect::<Vec<Sim>>())).collect();
+            hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        });
+        for bot in [Bot::Idle, Bot::Steward, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::Warlord] {
+            let runs: Vec<Run> = std::thread::scope(|sc| {
+                let hs: Vec<_> = bases.chunks(bases.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().filter_map(|b| play(b, start, mode, bot, 100)).collect::<Vec<Run>>())).collect();
+                hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+            });
             if runs.is_empty() { continue; }
             let n = runs.len() as f64;
             let avg = |f: &dyn Fn(&Run) -> f64| runs.iter().map(|r| f(r)).sum::<f64>() / n;

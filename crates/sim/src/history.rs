@@ -1438,12 +1438,20 @@ impl Sim {
                 }
             }
             Mode::Directorate => {
-                let t = unrest * 1.5 + (1.0 - repression) * 0.5 + if r.famine { 0.3 } else { 0.0 } + (since as f64 / 80.0) + r.pressure.stagnant_years as f64 / 25.0;
+                // No clock runs against a Directorate. What undoes it is anger it cannot hold down,
+                // bureaus that no longer pull together, and plant that has stopped growing.
+                let t = unrest * 1.2 + (1.0 - repression) * 0.4 + if r.famine { 0.3 } else { 0.0 } + (1.0 - ruling_org) * 0.5 + 0.25 * (r.pressure.stagnant_years as f64 / 25.0).min(1.0) * (r.deprivation * 2.5).min(1.0);
                 tension = t;
-                (t > 0.85 && self.rng.chance(0.06), "The Directorate's grip slipped".to_string())
+                (t > 0.75 && self.rng.chance(0.06), "The Directorate's grip slipped".to_string())
             }
             Mode::Communal => {
-                let t = r.pressure.stagnant_years as f64 / 15.0 + reaction * 2.0;
+                // the councils' own troubles: stagnation, those who want the market back, anger in
+                // the assemblies, and a cadre that has grown into a caste
+                let caste = r.class(ClassKind::Cadre).map(|c| (r.classes[c].org - 0.75).max(0.0)).unwrap_or(0.0);
+                // (plant that has stopped growing is no trouble to people who have enough: a commune
+                // can rest. It is trouble where needs go unmet and nothing is being built to meet them.)
+                let stuck = (r.pressure.stagnant_years as f64 / 15.0).min(2.0) * r.deprivation * 1.5;
+                let t = stuck + reaction * 2.0 + unrest * 0.8 + caste * 2.0;
                 tension = t;
                 (t > 1.0 && self.rng.chance(0.05), "The commune stagnated and quarrelled".to_string())
             }
@@ -1486,26 +1494,29 @@ impl Sim {
         // a crash that clears a deep pile of unsold goods is felt at once, and discredits the owners
         let crash = ((r.unrest - unrest).max(0.0) / 0.35).min(1.5);
         let unrest = r.unrest.max(unrest);
-        let threat = (vanguard * 2.0 + union * 0.3 + unrest * 0.5).min(1.0);
+        // A vanguard does not make a revolution out of a quiet country. The clear and organised
+        // can only lead a mood that is there: calm streets leave them a sect, angry ones an army.
+        let mood = (0.25 + 1.5 * unrest).min(1.5);
+        let threat = (vanguard * 2.0 * mood.min(1.0) + union * 0.3 + unrest * 0.5).min(1.0);
         let memory = if r.pressure.directorate_fell > 0 { ((year - r.pressure.directorate_fell) as f64 / 40.0).min(1.0) } else { 1.0 };
         let options: Vec<(Mode, f64, &str)> = match mode {
             Mode::Tributary => vec![
                 (Mode::Capitalist, middle_org * 2.0 + (r.tools - 1.0).max(0.0) * 3.0 + r.capital_in.min(2.0) + r.trade.min(20.0) * 0.03, "the traders and workshop masters overthrew the lords"),
-                (Mode::Communal, vanguard * 3.0, "the peasant leagues seized the land in common"),
+                (Mode::Communal, vanguard * 3.0 * mood, "the peasant leagues seized the land in common"),
                 (Mode::Tributary, 0.6 + ruling_org * repression * 3.0, "the lords held on, and the tribute was renegotiated"),
                 (Mode::Collapsed, if r.famine { 0.5 } else { 0.08 }, "order dissolved into hunger and gangs"),
             ],
             Mode::Capitalist => vec![
                 // a calm population lets a crisis pass as a business matter; an angry one makes it a question of power
                 (Mode::Capitalist, (4.0 + 2.0 * union + 6.0 * (1.0 - unrest * 1.5).max(0.0)) * (1.0 - 0.75 * crash).max(0.1), "the owners conceded reforms, and the debts were written down"),
-                (Mode::Communal, vanguard * 4.0 * (0.4 + union) * (1.0 - repression * 0.7), "the workers' councils took the foundries and the pools"),
+                (Mode::Communal, vanguard * 4.0 * (0.4 + union) * (1.0 - repression * 0.7) * mood, "the workers' councils took the foundries and the pools"),
                 (Mode::Directorate, (ruling_org * 0.6 + reaction * 3.0) * (0.4 + repression * 2.0) * threat * memory, "capital and the security contractors fused into a Directorate"),
                 (Mode::Collapsed, 0.03, "the markets froze and the sprawl fell apart"),
             ],
             Mode::Directorate => vec![
-                (Mode::Directorate, (1.0 + repression) * (60.0 / (since as f64 + 30.0)), "the Directorate tightened its grip"),
-                (Mode::Communal, vanguard * 4.0 * (1.0 - repression * 0.5), "a general rising overthrew the Directorate and founded councils"),
-                (Mode::Capitalist, (middle_org * 0.5 + 0.3 + since as f64 / 100.0) * (1.2 - threat).max(0.15), "the Directorate gave way to a liberal charter"),
+                (Mode::Directorate, (1.0 + repression) * (0.5 + 1.2 * ruling_org), "the Directorate tightened its grip"),
+                (Mode::Communal, vanguard * 4.0 * (1.0 - repression * 0.5) * mood, "a general rising overthrew the Directorate and founded councils"),
+                (Mode::Capitalist, (middle_org * 0.5 + 0.2 + (r.pressure.stagnant_years as f64 / 20.0).min(1.0) * (r.deprivation * 2.5).min(1.0)) * (1.2 - threat).max(0.15), "the Directorate gave way to a liberal charter"),
                 (Mode::Collapsed, 0.1, "the Directorate fell apart into warring bureaus"),
             ],
             Mode::Communal => {
@@ -1514,7 +1525,7 @@ impl Sim {
                 vec![
                     (Mode::Communal, 0.6 + com * 1.5, "the councils renewed themselves"),
                     (Mode::Directorate, cad * (1.0 - com) * 3.0, "the cadre turned the councils into a Directorate"),
-                    (Mode::Capitalist, reaction * 1.0 + r.pressure.stagnant_years as f64 / 60.0, "market reformers dismantled the councils"),
+                    (Mode::Capitalist, reaction * 1.0 + (r.pressure.stagnant_years as f64 / 60.0).min(1.0) * r.deprivation * 2.0, "market reformers dismantled the councils"),
                     (Mode::Collapsed, 0.04, "the commune broke apart"),
                 ]
             }
