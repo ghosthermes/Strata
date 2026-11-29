@@ -233,7 +233,7 @@ impl Sim {
                 "ex.org" => if let Some(e) = ex { r.classes[e].org = clamp01(r.classes[e].org + f.delta) },
                 "ex.clarity" => if let Some(e) = ex { r.classes[e].clarity = clamp01(r.classes[e].clarity + f.delta) },
                 "ruling.org" => if let Some(e) = ru { r.classes[e].org = clamp01(r.classes[e].org + f.delta) },
-                "unrest" => r.unrest = (r.unrest + f.delta).clamp(0.0, 1.0),
+                "unrest" => r.sway(f.delta),
                 "w" => r.w = (r.w + f.delta).clamp(0.3, 0.97),
                 "tribute" => r.tribute = (r.tribute + f.delta).clamp(0.03, 0.4),
                 "inst" => if let Some(k) = inst { r.insts[k].strength = (r.insts[k].strength + f.delta).clamp(0.0, 1.0) },

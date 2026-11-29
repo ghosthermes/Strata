@@ -373,7 +373,7 @@ impl Sim {
             if self.demand_met(&self.causes[k], year, &modes) {
                 let c = self.causes.remove(k);
                 let r = &mut self.regions[i];
-                r.unrest = (r.unrest - 0.06 * (0.5 + c.strength)).max(0.0);
+                r.sway(-0.06 * (0.5 + c.strength));
                 if let Some(e) = r.class(c.class) {
                     // they got it by turning out together, and they will remember that
                     r.classes[e].org = (r.classes[e].org + 0.03 * (0.5 + c.strength)).min(0.99);
@@ -453,7 +453,7 @@ impl Sim {
                 c.strength = (c.strength - 0.5).max(0.06);
                 let (name, class) = (c.name.clone(), c.class);
                 let r = &mut self.regions[i];
-                r.unrest = (r.unrest + 0.06).min(1.0);
+                r.sway(0.06);
                 if let Some(e) = r.class(class) {
                     r.classes[e].org = (r.classes[e].org + 0.03).min(0.99);
                 }
@@ -706,7 +706,7 @@ impl Sim {
                 c.on_rung = 0;
                 let (name, class) = (c.name.clone(), c.class);
                 let r = &mut self.regions[i];
-                r.unrest = (r.unrest + 0.04).min(1.0);
+                r.sway(0.04);
                 if let Some(e) = r.class(class) {
                     r.classes[e].clarity = (r.classes[e].clarity + 0.03).min(0.99);
                 }
@@ -753,7 +753,7 @@ impl Sim {
                     c.rung = 0;
                     c.on_rung = 0;
                     let r = &mut self.regions[i];
-                    r.unrest = (r.unrest + 0.04).min(1.0);
+                    r.sway(0.04);
                     if let Some(e) = r.class(class) {
                         r.classes[e].clarity = (r.classes[e].clarity + 0.03).min(0.99);
                     }

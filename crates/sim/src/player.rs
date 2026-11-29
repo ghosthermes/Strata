@@ -344,6 +344,10 @@ impl Sim {
                     self.found_public(j, InstKind::Militia, year, "on the orders of the ruling power".into());
                 }
                 self.chunk_apply(j, None, &def.effects);
+                // a decision holds, like an answer: it keeps pushing for some years
+                if let Some(seat) = self.seat.as_mut() {
+                    seat.linger.push((j, def.effects.clone(), crate::dilemmas::LINGER_YEARS));
+                }
             }
             let text = format!("Year {}: {}", year, def.text.replace("{region}", &self.regions[i].name));
             self.event(year, Some(i), EventKind::Decision, text, vec![]);

@@ -35,10 +35,10 @@ pub struct Def {
 pub const DEFS: [Def; KINDS] = [
     Def { name: "Granary", months: 10.0, cost: 3.0, draw: 0.010, effects: "grain keeps twice as long, stores hold more", help: "Stone bins and a guard on the door. Harvest surplus is kept instead of rotting, so a lean spring or a bad year is eaten out of store. Whoever holds the key decides who eats.", wants: ClassKind::Peasants, pays: ClassKind::Lords },
     Def { name: "Road", months: 16.0, cost: 4.0, draw: 0.016, effects: "trade over land +25%", help: "A made road to the neighbours. More goods cross, so shortages here are filled faster, and so are theirs from you. Traders get rich on it; so do armies marching in.", wants: ClassKind::Traders, pays: ClassKind::Peasants },
-    Def { name: "Port", months: 22.0, cost: 5.0, draw: 0.020, effects: "trade by sea +40%, luxuries +", help: "Quays, cranes and a customs house. Only on a coast. Sea trade swells and luxuries come in. A port town thinks about the world, not about you.", wants: ClassKind::Traders, pays: ClassKind::Proletariat },
+    Def { name: "Port", months: 22.0, cost: 5.0, draw: 0.020, effects: "trade by sea +40%, luxuries +, people arrive, clarity +", help: "Quays, cranes and a customs house. Only on a coast. Sea trade swells and luxuries come in. A port town thinks about the world, not about you.", wants: ClassKind::Traders, pays: ClassKind::Proletariat },
     Def { name: "Workshop quarter", months: 16.0, cost: 5.0, draw: 0.022, effects: "tools and arms +15%", help: "Sheds, forges and a workforce gathered in one place. Tools and arms are made faster. People gathered in one place also talk to each other.", wants: ClassKind::Capital, pays: ClassKind::Proletariat },
     Def { name: "School", months: 22.0, cost: 4.0, draw: 0.008, effects: "data +, tools grow faster, clarity +", help: "Teachers and a roof. Data and skill rise for good, and tools improve a little faster every year. People who can read, read everything.", wants: ClassKind::Proletariat, pays: ClassKind::Capital },
-    Def { name: "Fort", months: 16.0, cost: 6.0, draw: 0.020, effects: "army +10%, unrest −, clarity +", help: "Walls, a garrison, guns pointing both ways. Your army is stronger and the streets are quieter. Nobody living under the guns forgets who they point at.", wants: ClassKind::Lords, pays: ClassKind::Peasants },
+    Def { name: "Fort", months: 16.0, cost: 6.0, draw: 0.020, effects: "army +20%, unrest −3 a year, clarity +", help: "Walls, a garrison, guns pointing both ways. Your army is stronger and the streets are quieter. Nobody living under the guns forgets who they point at.", wants: ClassKind::Lords, pays: ClassKind::Peasants },
 ];
 
 #[derive(Clone, Debug)]
@@ -179,12 +179,15 @@ impl Sim {
             let roll = self.chunk_rng.f64();
             let pick3 = (self.chunk_rng.f64() * 3.0) as usize % 3;
             let r = &mut self.regions[i];
-            let (forts, schools, shops) = (r.level(FORT) as f64, r.level(SCHOOL) as f64, r.level(WORKSHOP) as f64);
-            r.unrest = (r.unrest - 0.012 * forts).max(0.0);
+            let (forts, schools, shops, ports) = (r.level(FORT) as f64, r.level(SCHOOL) as f64, r.level(WORKSHOP) as f64, r.level(PORT) as f64);
+            // guns over the square keep it quiet, and nobody under them forgets who they point at
+            r.sway(-0.03 * forts);
             r.tools *= 1.0 + 0.003 * schools;
+            // a port town draws people from inland and from over the water, and news with them
+            r.pop *= 1.0 + 0.004 * ports;
             if let Some(e) = r.exploited() {
                 let c = &mut r.classes[e];
-                c.clarity = (c.clarity + 0.004 * forts + 0.006 * schools).min(0.99);
+                c.clarity = (c.clarity + 0.008 * forts + 0.006 * schools + 0.004 * ports).min(0.99);
                 c.org = (c.org + 0.004 * shops).min(0.99);
             }
             if mine || r.mode == Mode::Collapsed {

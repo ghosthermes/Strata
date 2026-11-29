@@ -43,6 +43,9 @@ pub struct Pending {
 
 /// Years an answer stands as policy before the realm asks again, unless the player says otherwise.
 pub const STANDS: i32 = 20;
+/// The share of a choice's push that keeps being applied each year afterwards, and for how many years.
+pub const LINGER: f64 = 0.25;
+pub const LINGER_YEARS: i32 = 4;
 
 const SOURCE: &str = include_str!("../data/dilemmas.txt");
 
@@ -148,13 +151,15 @@ impl Sim {
         self.linger(year);
     }
 
-    /// A choice keeps working for a few years after it is made: an eighth of its push
-    /// each year for four years, on top of the push at the time.
-    fn linger(&mut self, _year: i32) {
+    /// A choice holds. Organisation, clarity and the rest are pulled back each year toward what
+    /// conditions make them, so a single push fades and the choice was decoration. So a choice
+    /// keeps pushing: a quarter of its push each year for four years, on top of the push at the
+    /// time. Policy is a standing pressure, not an event. (The mood has its own memory: `temper`.)
+    pub(crate) fn linger(&mut self, _year: i32) {
         let Some(s) = self.seat.as_mut() else { return };
         let mut due = std::mem::take(&mut s.linger);
         for (i, fx, left) in due.iter_mut() {
-            let part: Vec<Effect> = fx.iter().filter(|e| e.var != "militia" && e.var != "union").map(|e| Effect { var: e.var.clone(), delta: e.delta * 0.125 }).collect();
+            let part: Vec<Effect> = fx.iter().filter(|e| e.var != "militia" && e.var != "union").map(|e| Effect { var: e.var.clone(), delta: e.delta * LINGER }).collect();
             self.chunk_apply(*i, None, &part);
             *left -= 1;
         }
@@ -171,7 +176,7 @@ impl Sim {
         if let Some(s) = self.seat.as_mut() {
             s.treasury -= o.cost;
             s.standing.insert(di, (k, if standing { s.standing[&di].1 } else { year }));
-            s.linger.push((i, o.effects.clone(), 4));
+            s.linger.push((i, o.effects.clone(), LINGER_YEARS));
         }
         if o.effects.iter().any(|e| e.var == "militia" && e.delta > 0.0) && !self.regions[i].has(InstKind::Militia) {
             self.found_public(i, InstKind::Militia, year, "on the orders of the ruling power".into());

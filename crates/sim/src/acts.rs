@@ -18,10 +18,10 @@ pub struct Act {
 }
 
 pub const ACTS: [Act; 4] = [
-    Act { name: "Send grain", cost: 12.0, rest: 3, effects: "grain stock +2 months, hunger −", help: "The treasury buys grain and carts it in: two months of this region's bread, straight into its stores. It feeds people now and does nothing about why they were hungry." },
+    Act { name: "Send grain", cost: 12.0, rest: 3, effects: "grain stock +2 months, hunger − for a season", help: "The treasury buys grain and carts it in: two months of this region's bread, straight into its stores. It feeds people now and does nothing about why they were hungry." },
     Act { name: "Garrison", cost: 8.0, rest: 6, effects: "unrest −5, clarity +2", help: "Troops in the squares. The streets go quiet for a season, and people see plainly who the troops are for." },
     Act { name: "Hear petitions", cost: 4.0, rest: 4, effects: "unrest −2, organisation +1", help: "The ruling power sits and listens. It costs little and cools tempers, and it teaches people that turning up together gets a hearing." },
-    Act { name: "Sell the stores", cost: 0.0, rest: 12, effects: "treasury +, stocks halved", help: "Half of everything in this region's warehouses except grain is sold off. Coin now, and nothing held back for the next shortage." },
+    Act { name: "Sell the stores", cost: 0.0, rest: 12, effects: "treasury +, stocks halved", help: "Half of everything in this region's warehouses is sold off, the grain reserve included. Coin now, and a thin spring: nothing held back for the next shortage." },
 ];
 
 impl Sim {
@@ -46,25 +46,27 @@ impl Sim {
         match k {
             0 => {
                 r.market.stock[GRAIN] += 2.0 * r.market.demand[GRAIN];
-                let ease = r.market.want.min(0.04);
+                // handed out at the granary door for a season, to those who could not have bought it
+                r.market.relief = 3;
+                let ease = r.deprivation.min(0.04);
                 r.market.want -= ease;
-                r.deprivation = (r.deprivation - ease).max(0.0);
+                r.deprivation -= ease;
             }
             1 => {
-                r.unrest = (r.unrest - 0.05).max(0.0);
+                r.sway(-0.05);
                 if let Some(e) = r.exploited() {
                     r.classes[e].clarity = (r.classes[e].clarity + 0.02).min(1.0);
                 }
             }
             2 => {
-                r.unrest = (r.unrest - 0.02).max(0.0);
+                r.sway(-0.02);
                 if let Some(e) = r.exploited() {
                     r.classes[e].org = (r.classes[e].org + 0.01).min(1.0);
                 }
             }
             _ => {
                 for g in 0..N {
-                    if g != GRAIN {
+                    {
                         gain += 0.5 * r.market.stock[g] * r.market.price[g];
                         r.market.stock[g] *= 0.5;
                     }

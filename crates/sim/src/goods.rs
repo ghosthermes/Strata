@@ -53,7 +53,10 @@ pub struct Market {
     /// Goods drawn this month by works under construction.
     pub build: [f64; N],
     /// Hunger the market is adding: empty stalls and dear bread, averaged over the last half year.
+    /// It can go below zero while relief grain is being handed out.
     pub want: f64,
+    /// Months of relief grain still being handed out to those who cannot buy.
+    pub relief: i32,
 }
 
 impl Market {
@@ -213,7 +216,7 @@ impl Sim {
                         continue;
                     }
                     let mine_taxed = (Some(ra.polity) == me && sa_ == 1) || (Some(rb.polity) == me && sb_ == 1);
-                    let built = if sea { 1.0 + 0.2 * (ra.level(PORT) + rb.level(PORT)) as f64 } else { 1.0 + 0.125 * (ra.level(ROAD) + rb.level(ROAD)) as f64 };
+                    let built = if sea { 1.0 + 0.2 * (ra.level(PORT) + rb.level(PORT)) as f64 } else { 1.0 + 0.25 * (ra.level(ROAD) + rb.level(ROAD)) as f64 };
                     let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { 0.5 } else { 1.0 } * built).min(0.95);
                     let (da, db) = (ra.market.demand, rb.market.demand);
                     let (pa, pb) = (ra.market.price, rb.market.price);
@@ -296,7 +299,14 @@ impl Sim {
             // bread first: empty stalls are hunger whatever the wage says
             // hunger from the market is a rolling year of empty stalls and dear bread
             let was = r.market.want;
-            r.market.want += 2.0 * DT * (0.45 * unmet + 0.12 * (cost - 1.0).clamp(0.0, 2.0) - was);
+            // relief grain is given, not sold: it reaches the people the wage never fed
+            let relief = if r.market.relief > 0 {
+                r.market.relief -= 1;
+                0.18
+            } else {
+                0.0
+            };
+            r.market.want += 2.0 * DT * (0.45 * unmet + 0.12 * (cost - 1.0).clamp(0.0, 2.0) - relief - was);
             r.deprivation = (r.deprivation + r.market.want - was).clamp(0.0, 1.0);
             r.unrest = (r.unrest + DT * (0.08 * grain + 0.04 * unmet)).min(1.0);
             // investment that finds no tools to buy is not investment

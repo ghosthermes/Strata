@@ -65,6 +65,11 @@ pub struct Region {
     pub profit_rate: f64,
     pub state_share: f64,
     pub unrest: f64,
+    /// What policy and events have done to the mood, apart from conditions: fear after a
+    /// crackdown, patience after a concession, anger after a broken promise. Unrest is worked
+    /// out afresh every year from how people live and how clearly they see it; this is the
+    /// part that is memory. It fades by a quarter a year.
+    pub temper: f64,
     pub deprivation: f64,
     pub tension: f64,
     pub trade: f64,
@@ -106,6 +111,11 @@ impl Region {
         }
         best
     }
+    /// Policy or an event sways the mood: unrest moves now, and the sway is remembered.
+    pub fn sway(&mut self, delta: f64) {
+        self.unrest = (self.unrest + delta).clamp(0.0, 1.0);
+        self.temper = (self.temper + delta).clamp(-0.4, 0.4);
+    }
     pub fn exploited(&self) -> Option<usize> {
         self.by_role(Role::Exploited)
     }
@@ -134,6 +144,7 @@ impl Region {
     }
 }
 
+#[derive(Clone)]
 pub struct Sim {
     pub world: World,
     pub regions: Vec<Region>,
@@ -341,6 +352,7 @@ impl Sim {
                 state_share: 0.05,
                 unrest: 0.0,
                 deprivation: 0.0,
+                temper: 0.0,
                 tension: 0.0,
                 trade: 0.0,
                 capital_in: 0.0,
@@ -945,10 +957,12 @@ impl Sim {
             // Under the councils the clear and organised are the order, not its enemy:
             // there unrest comes from the deprived reaction and from hunger.
             let van = if r.mode == Mode::Communal { sp[3] * dep * 0.5 } else { sp[3] * (0.4 + dep) };
-            r.unrest = (van + sp[1] * dep * 0.7 + sp[2] * dep * 0.6 + if r.famine { 0.2 } else { 0.0 }).clamp(0.0, 1.0);
+            // conditions set the mood; what has been done to these people moves it from there
+            r.unrest = ((van + sp[1] * dep * 0.7 + sp[2] * dep * 0.6 + if r.famine { 0.2 } else { 0.0 }).clamp(0.0, 1.0) + r.temper).clamp(0.0, 1.0);
         } else {
-            r.unrest = if r.famine { 0.3 } else { 0.05 };
+            r.unrest = (if r.famine { 0.3 } else { 0.05 } + r.temper).clamp(0.0, 1.0);
         }
+        r.temper *= 0.75;
         r.rotors[2].update([r.deprivation, info, ex.map(|e| r.classes[e].org).unwrap_or(0.0)]);
     }
 

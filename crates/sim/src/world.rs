@@ -82,6 +82,7 @@ pub struct RegionGeo {
     pub culture: usize,
 }
 
+#[derive(Clone)]
 pub struct World {
     pub seed: u64,
     pub elev: Vec<f32>,
