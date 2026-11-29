@@ -3,9 +3,12 @@
 //!   strata legends [seed] [years]        print the generated history
 //!   strata view [seed] [years] [outdir]  write the HTML viewer (default outdir: out)
 //!   strata summary [seed] [years]        one line per region at the end
+//!   strata play [seed] [years] [--org union|sect|corp|coop|gang] [--region N] [--plain]
+//!                                        run an organisation year by year in the terminal
 //!   add --org union|sect|corp|coop|gang to any of them to play an organisation by its default policy
 
 mod export;
+mod play;
 
 use std::fs;
 use std::path::PathBuf;
@@ -35,7 +38,7 @@ fn base64(data: &[u8]) -> String {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let (cmd, rest) = match args.first().map(|s| s.as_str()) {
-        Some("legends") | Some("view") | Some("summary") => (args[0].clone(), &args[1..]),
+        Some("legends") | Some("view") | Some("summary") | Some("play") => (args[0].clone(), &args[1..]),
         _ => ("legends".to_string(), &args[..]),
     };
     let seed: u64 = rest.first().and_then(|s| s.parse().ok()).unwrap_or(1);
@@ -49,6 +52,20 @@ fn main() {
         "gang" => OrgKind::Gang,
         _ => OrgKind::Union,
     });
+    if cmd == "play" {
+        let region = args.iter().position(|a| a == "--region").and_then(|p| args.get(p + 1)).and_then(|s| s.parse().ok());
+        let plain = args.iter().any(|a| a == "--plain");
+        let ch = play::run(seed, years, org_kind.unwrap_or(OrgKind::Union), region, plain);
+        let out = PathBuf::from("out");
+        let json = export::chronicle_json(&ch);
+        let page = TEMPLATE.replace("/*FONT*/", &base64(FONT));
+        let head = "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><style>body{margin:0}</style>\n";
+        fs::create_dir_all(&out).expect("create output folder");
+        let file = out.join(format!("strata-{}-played.html", seed));
+        fs::write(&file, format!("{}{}", head, page.replace("/*DATA*/", &format!("window.STRATA={};", json)))).expect("write viewer");
+        println!("The full history is in {}", file.display());
+        return;
+    }
     let ch = match org_kind {
         None => simulate(seed, years),
         Some(kind) => simulate_with(seed, years, |sim, y| {

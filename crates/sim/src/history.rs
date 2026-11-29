@@ -779,8 +779,10 @@ impl Sim {
             let c = &r.classes[e];
             let sp = c.sub_split();
             let dep = c.below(1.1);
-            r.unrest = (sp[3] * (0.4 + dep) + sp[1] * dep * 0.7 + sp[2] * dep * 0.6 + if r.famine { 0.2 } else { 0.0 })
-                .clamp(0.0, 1.0);
+            // Under the councils the clear and organised are the order, not its enemy:
+            // there unrest comes from the deprived reaction and from hunger.
+            let van = if r.mode == Mode::Communal { sp[3] * dep * 0.5 } else { sp[3] * (0.4 + dep) };
+            r.unrest = (van + sp[1] * dep * 0.7 + sp[2] * dep * 0.6 + if r.famine { 0.2 } else { 0.0 }).clamp(0.0, 1.0);
         } else {
             r.unrest = if r.famine { 0.3 } else { 0.05 };
         }

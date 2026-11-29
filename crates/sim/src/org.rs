@@ -82,6 +82,9 @@ pub struct Org {
 /// Which class an organisation of this kind can root itself in, under this mode.
 pub fn class_for(kind: OrgKind, mode: Mode) -> ClassKind {
     match (kind, mode) {
+        (OrgKind::Corp, Mode::Collapsed) => ClassKind::Lords,
+        (_, Mode::Collapsed) => ClassKind::Unwaged,
+        (OrgKind::Coop, Mode::Directorate) => ClassKind::Proletariat,
         (OrgKind::Union, Mode::Tributary) => ClassKind::Peasants,
         (OrgKind::Union, Mode::Communal) => ClassKind::Commoners,
         (OrgKind::Union, _) => ClassKind::Proletariat,
@@ -91,7 +94,7 @@ pub fn class_for(kind: OrgKind, mode: Mode) -> ClassKind {
         (OrgKind::Sect, Mode::Tributary) => ClassKind::Peasants,
         (OrgKind::Sect, Mode::Communal) => ClassKind::Commoners,
         (OrgKind::Sect, _) => ClassKind::Proletariat,
-        (OrgKind::Coop, Mode::Capitalist) | (OrgKind::Coop, Mode::Directorate) => ClassKind::PettyOwners,
+        (OrgKind::Coop, Mode::Capitalist) => ClassKind::PettyOwners,
         (OrgKind::Coop, Mode::Tributary) => ClassKind::Traders,
         (OrgKind::Coop, _) => ClassKind::Commoners,
         (OrgKind::Gang, Mode::Communal) => ClassKind::Commoners,
@@ -190,7 +193,8 @@ impl Sim {
             );
             self.event(year, Some(home), EventKind::Organisation, text, vec![]);
         }
-        let Some(ci) = self.regions[home].class(class) else { return };
+        // if the layout lacks that class, root in whoever is exploited here
+        let Some(ci) = self.regions[home].class(class).or_else(|| self.regions[home].exploited()) else { return };
         let (pop, share, income, clarity) = {
             let r = &self.regions[home];
             let c = &r.classes[ci];
@@ -200,7 +204,8 @@ impl Sim {
         let reach = cadre.max(0.0).sqrt();
         // 1. Material base: dues in, upkeep out.
         // owners pay their syndicate out of profits; everyone else out of wages
-        let rate = if self.orgs[o].kind == OrgKind::Corp { 0.08 } else { 0.02 };
+        // members pay less as the treasury fills: no one funds a hoard for long
+        let rate = if self.orgs[o].kind == OrgKind::Corp { 0.08 } else { 0.02 } / (1.0 + self.orgs[o].funds.max(0.0) / 400.0);
         let dues = self.orgs[o].members * share * pop * income.max(0.0) * rate;
         let upkeep = cadre * 1.2 + 2.0;
         self.orgs[o].funds += dues - upkeep;
@@ -215,7 +220,7 @@ impl Sim {
                 match self.orgs[o].kind {
                     OrgKind::Union | OrgKind::Coop => {
                         let c = &mut r.classes[ci];
-                        c.clarity = (c.clarity + 0.012 * reach).min(0.99);
+                        c.clarity = (c.clarity + 0.012 * reach * (1.0 - c.clarity)).min(0.99);
                     }
                     OrgKind::Sect => {
                         // mobilises, but around a belief that is not their position
@@ -238,7 +243,7 @@ impl Sim {
                 spend = 6.0;
                 vis = 0.5;
                 let c = &mut self.regions[home].classes[ci];
-                c.org = (c.org + 0.01 * reach).min(0.99);
+                c.org = (c.org + 0.01 * reach * (1.0 - c.org)).min(0.99);
             }
             Verb::Recruit => {
                 spend = 4.0;
@@ -301,7 +306,11 @@ impl Sim {
                 self.event(year, Some(home), EventKind::Organisation, text, vec![]);
             }
         }
-        // 5. An organisation with no money and no organisers is gone.
+        // 5. In debt, organisers are let go before the organisation itself folds.
+        if self.orgs[o].funds < 0.0 && self.orgs[o].cadre >= 2.0 {
+            self.orgs[o].cadre -= 1.0;
+        }
+        // An organisation with no money and no organisers is gone.
         if self.orgs[o].funds < -20.0 || (self.orgs[o].cadre < 1.0 && self.orgs[o].members < 0.005) {
             self.orgs[o].dissolved = Some(year);
             let text = format!("Year {}: {} ran out of money and people, and dissolved.", year, self.orgs[o].name);
