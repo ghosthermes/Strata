@@ -163,7 +163,9 @@ const WASM_B64 = "/*WASM*/";
   const css = getComputedStyle(document.documentElement);
   const C = n => css.getPropertyValue("--" + n).trim();
   const bytes = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
-  const { instance } = await WebAssembly.instantiate(bytes, {});
+  let instance;
+  try { ({ instance } = await WebAssembly.instantiate(bytes, {})); }
+  catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   const X = instance.exports;
   const read = () => JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len())));
 
