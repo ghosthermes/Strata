@@ -219,7 +219,22 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .work button { justify-self: start; margin-top: 0.2em; }
   .playstyle { border-left: 3px solid var(--accent, var(--yellow)); padding: 0.1em 0 0.1em 0.7em; font-size: 0.9em; }
   .playstyle h3 { margin: 0 0 0.2em; }
-  body.choosing #shade { filter: brightness(0.3) saturate(0.25) contrast(1.15); }
+  body.choosing #shade { filter: brightness(0.25) saturate(0.2) contrast(1.15); }
+  #maphint { display: none; position: absolute; left: 50%; top: 0.5em; transform: translateX(-50%); z-index: 2; pointer-events: none; font-family: var(--mono); font-size: 0.8em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--yellow); background: #000c; border: 1px solid var(--yellow); padding: 0.15em 0.7em; white-space: nowrap; }
+  body.choosing #maphint { display: block; animation: hintpulse 2.4s ease-in-out infinite; }
+  @keyframes hintpulse { 50% { opacity: 0.55; } }
+  @media (prefers-reduced-motion: reduce) { body.choosing #maphint { animation: none; } }
+  .mapbox { position: relative; }
+  .pick { display: grid; grid-template-columns: auto 1fr auto; gap: 0.5em; align-items: center; }
+  .pick button { font-size: 1.2em; min-width: 2.4em; min-height: 2.4em; }
+  .pick .who { text-align: center; border: 1px solid var(--accent, var(--yellow)); padding: 0.35em 0.5em; background: var(--deep); }
+  .pick .who b { display: block; font-size: 1.1em; color: var(--fg); }
+  .eras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4em; }
+  .eras button { text-align: left; display: grid; gap: 0.1em; padding: 0.4em 0.6em; }
+  .eras button small { color: var(--dim); font-size: 0.78em; letter-spacing: 0.06em; }
+  .eras button[aria-pressed=true] small { color: inherit; }
+  .card.start .beginrow { position: sticky; bottom: -1.2em; background: var(--panel); padding: 0.6em 0 0.9em; margin-bottom: -0.6em; border-top: 1px solid var(--line2); z-index: 1; }
+  .step { font-family: var(--mono); color: var(--accent, var(--yellow)); margin-right: 0.5em; }
   .borders { display: grid; gap: 0.3em; margin-top: 0.6em; padding-top: 0.5em; border-top: 1px dashed var(--bg3); }
   .border { display: grid; grid-template-columns: 1fr auto; gap: 0.1em 0.6em; align-items: center; }
   .border .bn i { display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em; }
@@ -297,7 +312,7 @@ body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient
   </div>
   <div class="ticker" id="ticker" aria-label="Your realm's resources"></div>
   <div class="mapw">
-    <div class="mapbox"><canvas id="shade" aria-hidden="true"></canvas><canvas id="map"></canvas><canvas id="sparks" aria-hidden="true"></canvas></div>
+    <div class="mapbox"><div id="maphint">Tap a realm to play as it</div><canvas id="shade" aria-hidden="true"></canvas><canvas id="map"></canvas><canvas id="sparks" aria-hidden="true"></canvas></div>
     <div class="maptools">
       <select id="overlay" aria-label="Map overlay">
         <option value="realm">Your realm</option>
@@ -535,7 +550,7 @@ const WASM_B64 = "AGFzbQEAAAABqQIpYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
   function boot(seat) {
     X.new_game_at(seed, seat, era); LOG = []; bootSeat = seat;
     X.world_json(); world = read(); W = world.W; H = world.H;
-    events = []; figures = []; borderCells = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {};
+    events = []; figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {};
     pull();
     if (sel < 0 || seat >= 0) { sel = F.seat.region; X.frame_json(sel); F.sel = read().sel; }
   }
@@ -784,34 +799,19 @@ const WASM_B64 = "AGFzbQEAAAABqQIpYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     ctx.save(); ctx.translate(ox, oy);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const line = (x1, y1, x2, y2, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight());
+    else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, a = world.region[i];
-      if (a < 0) {
-        // the west and north coasts, which the pass below never reaches from the land side
-        if (!started) {
-          const r1 = x + 1 < W ? world.region[i + 1] : -1, r2 = y + 1 < H ? world.region[i + W] : -1;
-          if (r1 >= 0) line((x + 1) * cw + 1.2, y * chh, (x + 1) * cw + 1.2, (y + 1) * chh, MODE_COL[F.r[r1][0]], 1.6, 0.95);
-          if (r2 >= 0) line(x * cw, (y + 1) * chh + 1.2, (x + 1) * cw, (y + 1) * chh + 1.2, MODE_COL[F.r[r2][0]], 1.6, 0.95);
-        }
-        continue;
-      }
+      if (a < 0) continue;
       const edge = (b, x1, y1, x2, y2) => {
         if (b === a) return;
         const pol = b < 0 || F.r[a][1] !== F.r[b][1];
-        if (!started) {
-          // choosing a seat: a war-room chart. Each economy is an outline in its own colour,
-          // drawn just inside its own side of the border, over terrain turned right down.
-          const vert = x1 === x2, d = 1.2, strong = pol || F.r[a][0] !== F.r[b][0];
-          line(x1 - (vert ? d : 0), y1 - (vert ? 0 : d), x2 - (vert ? d : 0), y2 - (vert ? 0 : d), MODE_COL[F.r[a][0]], strong ? 1.6 : 1, strong ? 0.95 : 0.28);
-          if (b >= 0) line(x1 + (vert ? d : 0), y1 + (vert ? 0 : d), x2 + (vert ? d : 0), y2 + (vert ? 0 : d), MODE_COL[F.r[b][0]], strong ? 1.6 : 1, strong ? 0.95 : 0.28);
-          return;
-        }
         line(x1, y1, x2, y2, pol ? C("fg") : C("line2"), pol ? 1.3 : 1, pol ? 0.75 : 0.9);
       };
       if (x + 1 < W) edge(world.region[i + 1], (x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh);
       if (y + 1 < H) edge(world.region[i + W], x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh);
     }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (started) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x; if (world.region[i] !== sel) continue;
       const o = (j, ok) => ok && world.region[j] === sel;
       if (!o(i + 1, x + 1 < W)) line((x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh, C("yellow"), 2, 1);
@@ -822,7 +822,7 @@ const WASM_B64 = "AGFzbQEAAAABqQIpYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     ctx.font = "600 " + Math.max(8, chh * 0.95) + "px " + C("mono");
     world.regions.forEach((g, r) => {
       const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
-      ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh);
+      if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
       ctx.fillStyle = seatHere ? C("orange") : r === sel ? C("yellow") : C("fg");
       ctx.fillText(seatHere ? "♛" : "◆", x * cw + cw / 2, y * chh + chh / 2 + 1);
     });
@@ -836,6 +836,122 @@ const WASM_B64 = "AGFzbQEAAAABqQIpYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
     else items = [];
     $("key").innerHTML = items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ♛ your seat";
+  }
+  // ---------- the chart: the house style for overlays ----------
+  // Three layers. At the bottom the terrain, very faint. Over it a dithered splotch for each
+  // region, as apparent as the weight of what lies beneath (the caller says how heavy).
+  // On top, the borders as a wire chart: a node wherever three or more regions meet, more nodes
+  // where a border turns, and straight sharp rays between them in each side's colour.
+  let chartGeo = null, chartSplot = null;
+  function chartBuild() {
+    const cell = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : world.region[y * W + x];
+    const VW = W + 1, hE = (x, y) => cell(x, y - 1) !== cell(x, y), vE = (x, y) => cell(x - 1, y) !== cell(x, y);
+    // the four ways out of a corner: east, south, west, north
+    const out = (x, y, d) => d === 0 ? x < W && hE(x, y) : d === 1 ? y < H && vE(x, y) : d === 2 ? x > 0 && hE(x - 1, y) : y > 0 && vE(x, y - 1);
+    const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+    const deg = (x, y) => out(x, y, 0) + out(x, y, 1) + out(x, y, 2) + out(x, y, 3);
+    const seenH = new Uint8Array(VW * (H + 1)), seenV = new Uint8Array(VW * (H + 1));
+    const mark = (x, y, d) => { const a = d === 0 ? [seenH, x, y] : d === 1 ? [seenV, x, y] : d === 2 ? [seenH, x - 1, y] : [seenV, x, y - 1]; const k = a[2] * VW + a[1], was = a[0][k]; a[0][k] = 1; return was; };
+    // which region lies on the side the normal (-dy, dx) points to, and which on the other
+    const sides = (x, y, d) => d === 0 ? [cell(x, y), cell(x, y - 1)] : d === 1 ? [cell(x - 1, y), cell(x, y)] : d === 2 ? [cell(x - 1, y - 1), cell(x - 1, y)] : [cell(x, y - 1), cell(x - 1, y - 1)];
+    const chains = [], nodes = [];
+    const walk = (x, y, d) => {
+      const [n, o] = sides(x, y, d), pts = [[x, y]];
+      for (;;) {
+        mark(x, y, d); x += DX[d]; y += DY[d]; pts.push([x, y]);
+        if (deg(x, y) !== 2 || (x === pts[0][0] && y === pts[0][1])) break;
+        let nd = -1; for (let k = 0; k < 4; k++) if (k !== (d + 2) % 4 && out(x, y, k)) nd = k;
+        d = nd;
+      }
+      chains.push({ pts, n, o });
+    };
+    for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) {
+      const g = deg(x, y); if (g < 3) continue;
+      const around = new Set([cell(x, y), cell(x - 1, y), cell(x, y - 1), cell(x - 1, y - 1)]);
+      nodes.push([x, y, around.size]);
+      for (let d = 0; d < 4; d++) if (out(x, y, d)) { const a = d === 0 ? seenH[y * VW + x] : d === 1 ? seenV[y * VW + x] : d === 2 ? seenH[y * VW + x - 1] : seenV[(y - 1) * VW + x]; if (!a) walk(x, y, d); }
+    }
+    // rings that touch no junction: islands, and regions wholly inside another
+    for (let y = 0; y <= H; y++) for (let x = 0; x < W; x++) if (hE(x, y) && !seenH[y * VW + x]) walk(x, y, 0);
+    // straighten: keep only the corners a ray could not skip (Douglas-Peucker, in screen proportions)
+    const EPS = 1.7;
+    const far = (pts, a, b) => { const [ax, ay] = pts[a], [bx, by] = pts[b], dx = bx - ax, dy = (by - ay) * 1.5, L = Math.hypot(dx, dy) || 1; let best = -1, bd = 0; for (let k = a + 1; k < b; k++) { const px = pts[k][0] - ax, py = (pts[k][1] - ay) * 1.5, dd = L > 1e-6 && (dx || dy) ? Math.abs(px * dy - py * dx) / L : Math.hypot(px, py); if (dd > bd) { bd = dd; best = k; } } return [best, bd]; };
+    for (const c of chains) {
+      const p = c.pts, last = p.length - 1, keep = new Uint8Array(p.length); keep[0] = keep[last] = 1;
+      const ring = p[0][0] === p[last][0] && p[0][1] === p[last][1];
+      const stack = [];
+      if (ring && last > 2) { let m = 1, md = 0; for (let k = 1; k < last; k++) { const d = Math.hypot(p[k][0] - p[0][0], (p[k][1] - p[0][1]) * 1.5); if (d > md) { md = d; m = k; } } keep[m] = 1; stack.push([0, m], [m, last]); }
+      else stack.push([0, last]);
+      while (stack.length) { const [a, b] = stack.pop(); if (b - a < 2) continue; const [k, d] = far(p, a, b); if (k > 0 && d > EPS) { keep[k] = 1; stack.push([a, k], [k, b]); } }
+      c.ray = p.filter((_, k) => keep[k]);
+      // a ring too small to keep three corners would collapse to a line: give it its bounding diamond
+      if (ring && c.ray.length < 4) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; c.ray = [[x0, my], [mx, y0], [x1, my], [mx, y1], [x0, my]]; }
+    }
+    chartGeo = { chains, nodes };
+  }
+  // how heavy each region is, 0 to 1: people times tools, against the heaviest in the world
+  function chartWeight() {
+    const m = F.r.map(s => s[2] * (1 + s[3])), top = Math.max(1, ...m);
+    return r => 0.18 + 0.82 * Math.sqrt(m[r] / top);
+  }
+  const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), h = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }; return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; };
+  const CHART_DITH = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function drawWire(ctx, colOf, weightOf) {
+    if (!chartGeo) chartBuild();
+    // ---- splotches, kept on their own canvas until something beneath them changes
+    const dpr = window.devicePixelRatio || 1, key = [W, H, cw.toFixed(3), dpr, F.y, F.mo, F.r.map(s => s[0] + ":" + Math.round(s[2] / 500) + ":" + s[3].toFixed(1) + ":" + s[4].toFixed(1)).join(",")].join("|");
+    if (!chartSplot || chartSplot.key !== key) {
+      const cv = (chartSplot && chartSplot.cv) || document.createElement("canvas"), B = Math.max(2, Math.round(cw * 0.42)), nx = Math.ceil(cw * W / B), ny = Math.ceil(chh * H / B);
+      cv.width = Math.round(nx * B * dpr); cv.height = Math.round(ny * B * dpr);
+      const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const tiles = new Float64Array(world.regions.length); for (let i = 0; i < W * H; i++) if (world.region[i] >= 0) tiles[world.region[i]]++;
+      const wt = world.regions.map((_, r) => weightOf(r)), cols = world.regions.map((_, r) => colOf(r)), red = C("red");
+      for (let by = 0; by < ny; by++) for (let bx = 0; bx < nx; bx++) {
+        const fx = (bx + 0.5) * B / cw, fy = (by + 0.5) * B / chh, r = world.region[Math.min(H - 1, fy | 0) * W + Math.min(W - 1, fx | 0)]; if (r < 0) continue;
+        const cap = world.regions[r].cap, d = Math.hypot(fx - cap[0] - 0.5, (fy - cap[1] - 0.5) * 1.5), R = Math.sqrt(tiles[r]) * (0.55 + 0.75 * wt[r]);
+        // a soft lump around the capital, its edge broken up by slow noise
+        const wob = 0.75 + 0.5 * vnoise(fx * 0.23 + r * 7.1, fy * 0.34 - r * 3.3), v = wt[r] * Math.max(0, 1 - d / (R * wob)) ** 0.7 * 0.95;
+        if (v <= (CHART_DITH[(bx & 3) + (by & 3) * 4] + 0.5) / 16) continue;
+        // unrest eats holes in the lump; a region close to breaking shows a few hot grains
+        const un = F.r[r][4], grain = hash(bx * 3 + 11, by * 5 + r);
+        if (grain < Math.max(0, un - 0.15) * 0.75) { if (un > 0.6 && grain < 0.05) { g.globalAlpha = 0.9; g.fillStyle = red; g.fillRect(bx * B, by * B, B - (B > 2 ? 1 : 0), B - (B > 2 ? 1 : 0)); } continue; }
+        g.globalAlpha = 0.22 + 0.42 * wt[r]; g.fillStyle = cols[r]; g.fillRect(bx * B, by * B, B - (B > 2 ? 1 : 0), B - (B > 2 ? 1 : 0));
+      }
+      chartSplot = { cv, key, w: nx * B, h: ny * B };
+    }
+    ctx.drawImage(chartSplot.cv, 0, 0, chartSplot.w, chartSplot.h);
+    // ---- rays
+    const P = ([x, y]) => [x * cw, y * chh];
+    const ray = (pts, off, col, w, a) => {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath();
+      for (let k = 0; k + 1 < pts.length; k++) { const [x1, y1] = P(pts[k]), [x2, y2] = P(pts[k + 1]), L = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / L * off, ny = (x2 - x1) / L * off; ctx.moveTo(x1 + nx, y1 + ny); ctx.lineTo(x2 + nx, y2 + ny); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+    };
+    ctx.lineCap = "round";
+    const beam = (pts, off, col, strong) => { if (strong) ray(pts, off, col, 4.5, 0.13); ray(pts, off, col, strong ? 1.15 : 0.8, strong ? 1 : 0.3); };
+    const pick = [];
+    for (const c of chartGeo.chains) {
+      const n = c.n, o = c.o;
+      const strong = n < 0 || o < 0 || F.r[n][1] !== F.r[o][1] || F.r[n][0] !== F.r[o][0];
+      if (!strong) { beam(c.ray, 0, colOf(n), false); }
+      else { if (n >= 0) beam(c.ray, o < 0 ? 0 : 1.4, colOf(n), true); if (o >= 0) beam(c.ray, n < 0 ? 0 : -1.4, colOf(o), true); }
+      // the realm you would play: every region of it, traced as one outline
+      const mn = n >= 0 && !!F.r[n][14], mo = o >= 0 && !!F.r[o][14];
+      if (mn !== mo) pick.push([c.ray, mn ? 3.4 : -3.4]);
+      // the corners a border turns on are small nodes of their own
+      ctx.fillStyle = colOf(n >= 0 ? n : o); ctx.globalAlpha = strong ? 0.95 : 0.4;
+      for (let k = 1; k + 1 < c.ray.length; k++) { const [x, y] = P(c.ray[k]); ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5); }
+      ctx.globalAlpha = 1;
+    }
+    // the seat you are looking at, traced once more just inside its own border
+    for (const [pts, off] of pick) { ray(pts, off, "#fbf1c7", 6, 0.16); ray(pts, off, "#fbf1c7", 1.5, 1); }
+    // ---- junction nodes: where three or more meet
+    for (const [x, y, k] of chartGeo.nodes) {
+      const [px, py] = P([x, y]), rad = k >= 4 ? 3.4 : k === 3 ? 2.7 : 2.1;
+      ctx.fillStyle = C("deep"); ctx.strokeStyle = C("fg"); ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(px, py - rad); ctx.lineTo(px + rad, py); ctx.lineTo(px, py + rad); ctx.lineTo(px - rad, py); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.lineCap = "butt";
   }
   // ---------- sparks: war drawn as pixels flaring along the contested border, in each side's colour ----------
   const sp = $("sparks"), sctx = sp.getContext("2d");
@@ -1424,24 +1540,40 @@ const WASM_B64 = "AGFzbQEAAAABqQIpYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     "The Directorate plans everything in the name of everyone. It can raise tools and armies faster than any market, and it rots from the top: every privilege the cadre take is read in the hostels. Play it for the plan and the forge, and watch what people say when they think you are not listening.",
     "Nothing rules here. There is salvage, hunger and whoever is strongest this season.",
   ];
+  // The starting years. Each is a different kind of game; the text says what the world is like
+  // by then in most worlds, and the card adds what is true of this one.
+  const ERAS = {
+    0: { name: "The Severance", tag: "everything undecided", text: "The old world has just been cut away. Every realm is a single region under its lords, living off tribute, working almost with bare hands. No owners, no councils, no Directorate: history has not made them yet. The longest game and the slowest start, with every overturning still ahead of you." },
+    80: { name: "The First Overturnings", tag: "a good first game", text: "Within living memory the lords have been thrown down almost everywhere. Owners rule some regions and councils rule others, tools are spreading fast, and the borders are still many and small. Unrest is low because the new orders are young. The calmest hour to learn in, and the last one before the realms start swallowing each other." },
+    160: { name: "The High Strain", tag: "you inherit a crisis", text: "The world has never been richer, more crowded or angrier. Capital has had generations to pile up and to squeeze, the councils are encircled, and Directorates are rising out of both. Realms that failed have been eaten by their neighbours. Whoever you play, the contradictions are already ripe when you sit down." },
+    240: { name: "The Long Contest", tag: "old powers, old grudges", text: "Capital, the councils and the Directorates have each survived a century of the others. There are fewer realms and bigger ones, borders with long memories, and tools about as good as this world makes them. Nothing here is new, which means nothing gives way easily: a game of position, patience and other people's mistakes." },
+  };
   function startCard() {
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region];
     const counts = MODES.map((m, i) => F.r.filter(x => x[0] === i).length);
     const have = MODES.map((m, i) => counts[i] ? '<span class="chip" style="background:' + MODE_COL[i] + '">' + counts[i] + " " + m + "</span>" : "").join(" ");
     overlay = "mode"; $("overlay").value = "mode"; drawMap();
     $("card").hidden = false; $("card").classList.add("start");
-    $("card").innerHTML = '<div><h2>Year ' + era + ' after the Severance</h2><div>' + rich("You will rule the " + F.pn[sr[1]] + " from " + r.name + ", as " + F.seat.ruler + ". Push your line up. Every lever that does it feeds the contradictions that can overthrow you.") +
-      '</div><div class="playstyle"><h3>How this seat plays</h3>' + rich(PLAYSTYLE[F.seat.mode] || "") + " " + rich((() => { const n = F.r.filter(x => x[14]).length, big = F.r.filter(x => x[1] === sr[1]).length; return (n > 2 ? "You hold " + n + " regions, so you can afford to lose a harvest in one and to fight on a border. " : "You hold " + (n === 1 ? "a single region" : "two regions") + ": every shortage and every strike is felt at once, and a lost war can end you. ") + (sr[3] > 8 ? "Your tools are among the best there are. " : sr[3] < 2 ? "Your people work almost with bare hands. " : ""); })()) +
-      '</div><div class="readout" style="border-color:var(--' + (sr[4] > 0.4 || sr[15] > 0.5 || sr[13] > 2.5 ? "red" : sr[4] > 0.2 || sr[15] > 0.25 || sr[13] > 1.2 ? "orange" : "green") + ')">' + rich((sr[4] > 0.4 || sr[15] > 0.5 || sr[13] > 2.5 ? "A seat on the edge. " : sr[4] > 0.2 || sr[15] > 0.25 || sr[13] > 1.2 ? "A tense seat. " : "A calm seat. ") + "Hunger " + pct(sr[15]) + ", unrest " + pct(sr[4]) + ", strain " + sr[13].toFixed(2) + ".") +
-      '</div><div class="muted">' + rich("Tap any region on the map to sit there instead. Its colour is its mode of production.") + '</div><div>' + have + '</div>' +
-      '<div class="row"><button id="begin" aria-pressed="true">Begin</button><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + '<button id="loadbtn">Load a code</button><span class="muted">v' + VERSION + "</span></div>" +
-      '<div><h3>When to begin</h3><div class="row" id="eras">' + [[80, "Year 80"], [160, "Year 160"], [240, "Year 240"], [0, "Year 0"]].map(([y, l]) => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '">' + l + "</button>").join("") + '</div><div class="muted">' + rich("You arrive fresh in a world already in motion. Its past is in the Legends tab. Capital, the Directorate and the councils are made by history, so if there are no councils on the map, try another year or a new world. Year 0 starts everyone under the lords.") + '</div></div>' + "</div>";
+    const e = ERAS[era] || ERAS[160], pols = [...new Set(F.r.map(x => x[1]))], nPol = pols.length, un = F.r.reduce((a, x) => a + x[4], 0) / F.r.length;
+    const live = "In this world, at this hour: " + nPol + " realms on the map" + MODES.map((m, i) => counts[i] ? ", " + counts[i] + " " + m : "").join("").replace(", ", ": ") + " regions. " + (un > 0.45 ? "Unrest is high almost everywhere." : un > 0.25 ? "Unrest is rising." : un > 0.08 ? "Unrest is low." : "No one is yet angry enough to organise.");
+    $("card").innerHTML = '<div><h2>Choose who you play</h2>' +
+      '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀</button><div class="who"><b>' + esc(F.pn[sr[1]]) + '</b><span class="chip" style="background:' + MODE_COL[sr[0]] + '">' + MODES[sr[0]] + '</span> <span class="muted">seat ' + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶</button></div>' +
+      '<div class="muted">' + rich("Every outline on the map is a realm you can play. Tap one, or use the arrows. Colour is its mode of production; a denser glow means more people and tools.") + '</div><div>' + have + '</div>' +
+      '<div><h3>When you arrive</h3><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span>' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + "</small></button>").join("") + '</div></div>' +
+      '<div class="playstyle"><h3>Year ' + era + " after the Severance · " + e.name + "</h3>" + rich(e.text) + ' <span class="muted">' + rich(live + " You arrive fresh; the world is already in motion, and its past is in the Legends tab.") + "</span></div>" +
+      '<div>' + rich("You will rule the " + F.pn[sr[1]] + " from " + r.name + ", as " + F.seat.ruler + ". Push your line up. Every lever that does it feeds the contradictions that can overthrow you.") +
+      '</div><div class="playstyle"><h3>How this seat plays</h3>' + rich(PLAYSTYLE[F.seat.mode] || "") + " " + rich((() => { const n = F.r.filter(x => x[14]).length; return (n > 2 ? "You hold " + n + " regions, so you can afford to lose a harvest in one and to fight on a border. " : "You hold " + (n === 1 ? "a single region" : "two regions") + ": every shortage and every strike is felt at once, and a lost war can end you. ") + (sr[3] > 8 ? "Your tools are among the best there are. " : sr[3] < 2 ? "Your people work almost with bare hands. " : ""); })()) +
+      '</div><div class="readout" style="border-color:var(--' + (sr[4] > 0.4 || sr[15] > 0.5 || sr[13] > 2.5 ? "red" : sr[4] > 0.2 || sr[15] > 0.25 || sr[13] > 1.2 ? "orange" : "green") + ')">' + rich((sr[4] > 0.4 || sr[15] > 0.5 || sr[13] > 2.5 ? "A seat on the edge. " : sr[4] > 0.2 || sr[15] > 0.25 || sr[13] > 1.2 ? "A tense seat. " : "A calm seat. ") + "Hunger " + pct(sr[15]) + ", unrest " + pct(sr[4]) + ", strain " + sr[13].toFixed(2) + ".") + '</div>' +
+      '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a code</button><span class="muted">v' + VERSION + "</span></div>" +
+      '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div></div>";
+    const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); boot(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
+    $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
     $("begin").onclick = () => { started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); };
     $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
     $("loadbtn").onclick = saveCard;
     if ($("resume")) $("resume").onclick = () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(esc(m), "warn"); };
-    $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; era = +b.dataset.era; sel = -1; boot(-1); startCard(); render(); };
+    $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
   }
   function reignCard() {
     const s = F.seat, last = events.filter(e => e[2] === 19 && /Your reign/.test(e[3])).pop();
