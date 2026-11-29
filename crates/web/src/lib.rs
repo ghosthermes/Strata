@@ -87,6 +87,31 @@ pub extern "C" fn decide(d: u32) -> u32 {
     })
 }
 
+/// Answer the pending dilemma with option `k`. 1 if accepted.
+#[no_mangle]
+pub extern "C" fn answer(k: u32) -> u32 {
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.answer(k as usize) as u32).unwrap_or(0))
+}
+
+/// An effect in words a player can read: "unrest -15".
+fn effect_words(var: &str, d: f64) -> String {
+    let name = match var {
+        "ex.clarity" => "clarity",
+        "ex.org" => "organisation",
+        "ruling.org" => "rulers' unity",
+        "cadre.org" => "cadre privilege",
+        "w" => "wages",
+        "capacity" => "land",
+        "pop" => "people",
+        "militia" => "militia",
+        "union" => "union",
+        other => other,
+    };
+    let x = d * 100.0;
+    let n = if x.abs() < 1.0 { format!("{:+.1}", x) } else { format!("{:+.0}", x) };
+    format!("{} {}", name, n.replace('-', "−"))
+}
+
 /// Should the reign carry on as the new ruling power after a revolution?
 #[no_mangle]
 pub extern "C" fn set_carry_on(on: u32) {
@@ -192,7 +217,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let open = sim.open_decisions(game.year + 1);
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -205,7 +230,28 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(s.reigns.iter(), |r| format!("[{},{},{},{}]", r.mode.index(), r.from, r.to.unwrap_or(-1), num(r.peak, 0))),
                 list(open.iter(), |(i, c, w)| format!("[{},{},{}]", i, num(*c, 0), w)),
                 list(s.queued.iter(), |q| q.to_string()),
-                s.over
+                s.over,
+                match &s.pending {
+                    None => "null".to_string(),
+                    Some(p) => {
+                        let d = &strata_sim::dilemmas::dilemmas()[p.dilemma];
+                        let rn = &sim.regions[p.region].name;
+                        format!(
+                            "{{\"title\":{},\"text\":{},\"region\":{},\"answer\":{},\"options\":{}}}",
+                            esc(&d.title),
+                            esc(&d.text.replace("{region}", rn)),
+                            p.region,
+                            p.answer.map(|a| a as i64).unwrap_or(-1),
+                            list(d.options.iter(), |o| format!(
+                                "[{},{},{},{}]",
+                                esc(&o.label),
+                                num(o.cost, 0),
+                                list(o.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))),
+                                o.cost <= s.treasury
+                            ))
+                        )
+                    }
+                }
             );
         }
         // the selected region in detail

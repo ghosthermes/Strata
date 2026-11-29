@@ -1,0 +1,188 @@
+//! Dilemmas: the realm asks the ruling power a question, CK3 style.
+//!
+//! Thesis: a ruling class that only sets dials is not playing; the line climbs on its own.
+//! Counter: a game that fires events on a timer is a script, not a history.
+//! Synthesis: dilemmas are raised by the material state of one of your regions (the same
+//! numbers the rotors read), each option is a material nudge, and silence is an option
+//! too: the last one, applied when the year turns.
+
+use crate::history::Sim;
+use crate::scriptlets::{effects, Effect};
+use crate::society::{EventKind, InstKind, Mode};
+use std::sync::OnceLock;
+
+#[derive(Clone, Debug)]
+pub struct Choice {
+    pub label: String,
+    pub cost: f64,
+    pub effects: Vec<Effect>,
+    pub text: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct Dilemma {
+    pub id: String,
+    pub modes: Vec<Mode>,
+    pub when: Vec<(String, bool, f64)>,
+    pub cooldown: i32,
+    pub title: String,
+    pub text: String,
+    pub options: Vec<Choice>,
+}
+
+/// A dilemma waiting for an answer.
+#[derive(Clone, Debug)]
+pub struct Pending {
+    pub dilemma: usize,
+    pub region: usize,
+    pub year: i32,
+    pub answer: Option<usize>,
+}
+
+const SOURCE: &str = include_str!("../data/dilemmas.txt");
+
+fn mode(m: &str) -> Mode {
+    match m {
+        "tributary" => Mode::Tributary,
+        "capitalist" => Mode::Capitalist,
+        "communal" => Mode::Communal,
+        "directorate" => Mode::Directorate,
+        _ => Mode::Collapsed,
+    }
+}
+
+pub fn dilemmas() -> &'static [Dilemma] {
+    static D: OnceLock<Vec<Dilemma>> = OnceLock::new();
+    D.get_or_init(|| {
+        let mut out: Vec<Dilemma> = vec![];
+        for line in SOURCE.lines() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            if line.starts_with('[') {
+                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, title: String::new(), text: String::new(), options: vec![] });
+                continue;
+            }
+            let (k, v) = line.split_once('=').expect("dilemmas.txt: bad line");
+            let (k, v) = (k.trim(), v.trim());
+            let d = out.last_mut().expect("dilemmas.txt: key before [id]");
+            match k {
+                "mode" => d.modes = v.split_whitespace().map(mode).collect(),
+                "when" => {
+                    d.when = v
+                        .split(',')
+                        .map(|t| {
+                            let t = t.trim();
+                            let (gt, (a, b)) = if let Some(p) = t.split_once('>') { (true, p) } else { (false, t.split_once('<').expect("dilemmas.txt: when needs > or <")) };
+                            (a.trim().to_string(), gt, b.trim().parse().expect("dilemmas.txt: when number"))
+                        })
+                        .collect()
+                }
+                "cooldown" => d.cooldown = v.parse().expect("dilemmas.txt: cooldown"),
+                "title" => d.title = v.into(),
+                "text" => d.text = v.into(),
+                "option" => {
+                    let p: Vec<&str> = v.split('|').map(|s| s.trim()).collect();
+                    assert!(p.len() == 4, "dilemmas.txt: option needs label | cost | effects | text");
+                    d.options.push(Choice { label: p[0].into(), cost: p[1].parse().expect("dilemmas.txt: cost"), effects: effects(p[2]), text: p[3].into() });
+                }
+                _ => panic!("dilemmas.txt: unknown key {k}"),
+            }
+        }
+        for d in &out {
+            assert!(d.options.len() >= 2, "dilemma {} needs two options", d.id);
+            assert!(d.options.last().unwrap().cost <= 0.0, "dilemma {}: the default (last) option must be affordable", d.id);
+        }
+        out
+    })
+}
+
+impl Sim {
+    fn dilemma_var(&self, i: usize, var: &str, year: i32) -> f64 {
+        let r = &self.regions[i];
+        let ex = r.exploited();
+        match var {
+            "unrest" => r.unrest,
+            "strain" => r.tension,
+            "resonance" => r.resonance,
+            "clarity" => ex.map(|e| r.classes[e].clarity).unwrap_or(0.0),
+            "org" => ex.map(|e| r.classes[e].org).unwrap_or(0.0),
+            "hunger" => r.deprivation,
+            "strike" => if r.pressure.last_strike > 0 { (year - r.pressure.last_strike) as f64 } else { 999.0 },
+            "treasury" => self.seat.as_ref().map(|s| s.treasury).unwrap_or(0.0),
+            other => panic!("dilemmas.txt: unknown variable `{other}`"),
+        }
+    }
+
+    /// Answer the pending dilemma (applied when the year turns).
+    pub fn answer(&mut self, k: usize) -> bool {
+        let Some(s) = self.seat.as_mut() else { return false };
+        let treasury = s.treasury;
+        let Some(p) = s.pending.as_mut() else { return false };
+        let d = &dilemmas()[p.dilemma];
+        match d.options.get(k) {
+            Some(o) if o.cost <= treasury => {
+                p.answer = Some(k);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Resolve the pending dilemma: the chosen option, or the last one if none was chosen.
+    pub(crate) fn resolve_dilemma(&mut self, year: i32) {
+        let Some(p) = self.seat.as_mut().and_then(|s| s.pending.take()) else { return };
+        let d = &dilemmas()[p.dilemma];
+        let k = p.answer.unwrap_or(d.options.len() - 1);
+        let o = &d.options[k];
+        let i = p.region;
+        if let Some(s) = self.seat.as_mut() {
+            s.treasury -= o.cost;
+        }
+        if o.effects.iter().any(|e| e.var == "militia" && e.delta > 0.0) && !self.regions[i].has(InstKind::Militia) {
+            self.found_public(i, InstKind::Militia, year, "on the orders of the ruling power".into());
+        }
+        if o.effects.iter().any(|e| e.var == "union" && e.delta > 0.0) && !self.regions[i].has(InstKind::Union) {
+            self.found_public(i, InstKind::Union, year, "recognised by the owners".into());
+        }
+        self.chunk_apply(i, None, &o.effects);
+        let text = format!("Year {}: {}", year, o.text.replace("{region}", &self.regions[i].name));
+        self.event(year, Some(i), EventKind::Decision, text, vec![]);
+    }
+
+    /// Perhaps raise a dilemma from the state of the realm (end of year).
+    pub(crate) fn raise_dilemma(&mut self, year: i32) {
+        let Some(s) = &self.seat else { return };
+        if s.over || s.pending.is_some() || year - s.last_dilemma < 3 {
+            return;
+        }
+        let mode = s.mode();
+        let realm = self.realm();
+        let mut open: Vec<(usize, usize)> = vec![];
+        for (di, d) in dilemmas().iter().enumerate() {
+            if !d.modes.contains(&mode) {
+                continue;
+            }
+            if s.dilemma_used.get(&di).map(|&y| year - y < d.cooldown).unwrap_or(false) {
+                continue;
+            }
+            for &i in &realm {
+                if d.when.iter().all(|(v, gt, x)| {
+                    let a = self.dilemma_var(i, v, year);
+                    if *gt { a > *x } else { a < *x }
+                }) {
+                    open.push((di, i));
+                }
+            }
+        }
+        if open.is_empty() || !self.chunk_rng.chance(0.45) {
+            return;
+        }
+        let (di, i) = open[(self.chunk_rng.f64() * open.len() as f64) as usize % open.len()];
+        let s = self.seat.as_mut().unwrap();
+        s.last_dilemma = year;
+        s.dilemma_used.insert(di, year);
+        s.pending = Some(Pending { dilemma: di, region: i, year, answer: None });
+    }
+}

@@ -164,6 +164,10 @@ pub struct Seat {
     /// Continue as the new ruling power after a transition (true), or stop.
     pub carry_on: bool,
     pub over: bool,
+    /// A dilemma raised at the end of last year, waiting for an answer.
+    pub pending: Option<crate::dilemmas::Pending>,
+    pub last_dilemma: i32,
+    pub dilemma_used: HashMap<usize, i32>,
 }
 
 impl Seat {
@@ -189,6 +193,9 @@ impl Sim {
             acc: (0.0, 0.0, 0.0),
             carry_on: true,
             over: false,
+            pending: None,
+            last_dilemma: year,
+            dilemma_used: HashMap::new(),
         });
     }
 
@@ -268,6 +275,7 @@ impl Sim {
 
     /// Apply queued decisions (before the year runs).
     pub(crate) fn seat_decisions(&mut self, year: i32) {
+        self.resolve_dilemma(year);
         let Some(seat) = self.seat.as_mut() else { return };
         let queued = std::mem::take(&mut seat.queued);
         let i = seat.region;
@@ -326,11 +334,21 @@ impl Sim {
                 seat.levers = levers(mode).iter().map(|l| l.default).collect();
                 seat.line.clear();
                 seat.treasury = 100.0;
+                seat.pending = None;
             } else {
                 seat.over = true;
             }
             return;
         }
+        // A granary is not capital: grain rots and the lords' households eat. Without
+        // this the tributary line climbs forever on its own; with it the line levels off
+        // where intake meets waste, and only a harder squeeze or new land lifts it.
+        if matches!(mode, Mode::Tributary | Mode::Collapsed) {
+            if let Some(s) = self.seat.as_mut() {
+                s.treasury *= 0.95;
+            }
+        }
+        let seat = self.seat.as_ref().unwrap();
         let realm = self.realm();
         let pop: f64 = realm.iter().map(|&j| self.regions[j].pop).sum::<f64>().max(1.0);
         let acc = seat.acc;
@@ -353,6 +371,7 @@ impl Sim {
         if let Some(last) = seat.reigns.last_mut() {
             last.peak = last.peak.max(value);
         }
+        self.raise_dilemma(year);
     }
 }
 

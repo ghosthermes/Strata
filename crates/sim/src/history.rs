@@ -977,8 +977,10 @@ impl Sim {
                 second = k;
             }
         }
-        let strain = if r.tension > 1.0 { "strain is high" } else if r.tension > 0.5 { "strain is building" } else { "strain is low" };
-        let motion = if r.resonance > 0.4 { "the rotors are surging together" } else if r.resonance > 0.15 { "the rotors are restless" } else { "the rotors are still" };
+        // thresholds from the measured spread over 4 worlds x 300 years (examples/quantiles.rs):
+        // strain median 0.84, p90 3.4; resonance median 0.03, p90 0.5
+        let strain = if r.tension > 2.5 { "strain is high" } else if r.tension > 1.2 { "strain is building" } else { "strain is low" };
+        let motion = if r.resonance > 0.6 { "the rotors are surging together" } else if r.resonance > 0.2 { "the rotors are restless" } else { "the rotors are steady" };
         let calm = format!("{}, and {}", strain, motion);
         format!(
             "Principal contradiction: {}, with {} leading. Secondary: {}. {}.",

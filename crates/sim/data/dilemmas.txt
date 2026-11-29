@@ -1,0 +1,148 @@
+# Dilemmas: situations the realm throws at the ruling power, CK3 style. Each is raised by
+# the material state of one of your regions (the `when` test), never by a timer. Every
+# option trades the line against the contradictions. The LAST option is what happens if
+# you let the year turn without answering, so ignoring a dilemma is also a choice.
+#
+# when: tests joined by commas, all must hold. Variables: unrest, strain, clarity, org
+# (the exploited class's), hunger (share below subsistence), strike (years since the last
+# strike), treasury, resonance.
+# option = label | cost | effects | legend line ({region})   (negative cost pays you)
+
+[bread_march]
+mode = tributary
+when = unrest > 0.3
+cooldown = 10
+title = The villages march on the granary
+text = Hungry villagers from around {region} have gathered at the granary gates with flails and torches. They want grain, and they want to be seen getting it.
+option = Open the granary | 140 | unrest -0.22, ex.clarity -0.02 | The lords of {region} opened the granary to the marchers.
+option = Send the retainers | 30 | unrest -0.12, militia +0.15, ex.clarity +0.05, ex.org +0.03, pop -0.005 | Retainers rode down the granary march at {region}. The villages will remember the names.
+option = Bar the gates and wait | 0 | unrest +0.08, ex.org +0.05 | The lords of {region} barred the granary and waited out the march.
+
+[hunger]
+mode = tributary
+when = hunger > 0.3
+cooldown = 8
+title = A lean year in the villages
+text = The harvest around {region} came in thin. The stewards ask whether the tribute should be taken in full.
+option = Remit part of the tribute | 0 | tribute -0.03, unrest -0.1, ex.org -0.02 | The lords of {region} remitted part of the tribute in a lean year.
+option = Buy grain from the traders | 120 | unrest -0.06, pop +0.005 | The lords of {region} bought grain from passing traders.
+option = Take it in full | -40 | pop -0.015, ex.clarity +0.05, unrest +0.06 | The tribute was taken in full at {region}, lean year or not.
+
+[preacher]
+mode = tributary
+when = clarity > 0.4
+cooldown = 12
+title = A preacher says the land was stolen
+text = A wandering preacher draws crowds near {region}. The sermon is simple: the fields were common once, and the lords' charters are forgeries.
+option = Endow a rival shrine | 70 | ex.clarity -0.07 | The lords of {region} endowed a shrine to preach obedience.
+option = Burn the preacher | 15 | ex.clarity -0.03, ex.org +0.04, unrest +0.06 | A preacher was burned at {region}. The sermon outlived him.
+option = Let the crowds hear it | 0 | ex.clarity +0.05 | The preacher at {region} was left to speak.
+
+[fat_year]
+mode = tributary
+when = unrest < 0.15, hunger < 0.15
+cooldown = 14
+title = A fat year
+text = The barns around {region} are full and the villages are quiet. The stewards see an opening.
+option = Raise the tribute while it is easy | -60 | tribute +0.02, unrest +0.05 | The tribute at {region} was raised in a fat year.
+option = Clear new fields with the surplus | 120 | capacity +0.06, tools +0.03 | New fields were cleared around {region}.
+option = Leave things as they are | 0 | ex.clarity -0.01 | A quiet, fat year passed at {region}.
+
+[walkout]
+mode = capitalist
+when = strike < 3
+cooldown = 6
+title = The works are out
+text = The shifts at {region} walked out at dawn. The pickets are polite for now. Every day out is a day of lost profit.
+option = Concede a raise | 0 | w +0.03, unrest -0.15, ex.org +0.02 | The owners at {region} conceded a raise to end the walkout.
+option = Hire guards and replacements | 90 | unrest +0.06, ex.clarity +0.05, ex.org -0.04, militia +0.1 | Guards and replacement workers broke the picket at {region}.
+option = Wait them out | 0 | ex.org +0.04, tools -0.02 | The owners at {region} waited the walkout out.
+
+[union_drive]
+mode = capitalist
+when = org > 0.35
+cooldown = 10
+title = A union drive at the works
+text = Organisers at {region} are signing up shift after shift. Within a season they will ask for recognition.
+option = Recognise the union | 0 | union +0.2, w +0.02, unrest -0.1, ex.clarity +0.02 | The owners at {region} recognised the union.
+option = Blacklist the organisers | 50 | ex.org -0.06, ex.clarity +0.04, unrest +0.04 | Organisers at {region} found their names on a blacklist.
+option = Say nothing | 0 | ex.org +0.05 | The union drive at {region} went on unanswered.
+
+[glut]
+mode = capitalist
+when = strain > 1.6
+cooldown = 12
+title = Warehouses full, buyers gone
+text = The yards at {region} are stacked with goods nobody can afford. The wage bill is what is left to cut.
+option = Cut wages to restore profit | -50 | w -0.03, unrest +0.1, ex.clarity +0.03 | Wages were cut at {region} to clear the glut.
+option = Write off the stock | 60 | tools -0.04, unrest -0.03 | The owners at {region} wrote off a season of stock.
+option = Lay off a shift | 0 | unrest +0.06, pop -0.005, ex.clarity +0.02 | A shift was laid off at {region}.
+
+[boom]
+mode = capitalist
+when = unrest < 0.15, strain < 1
+cooldown = 12
+title = Investors want more
+text = Profits at {region} are steady and the investors are restless for growth.
+option = Build new works | 180 | tools +0.06 | New works went up at {region}.
+option = Pay out a dividend | -90 | | The owners at {region} paid themselves a dividend.
+option = Hold steady | 0 | | A steady year at {region}.
+
+[shortfall]
+mode = directorate
+when = unrest > 0.2
+cooldown = 8
+title = The plan was missed
+text = The plants at {region} fell short of quota. The bureau wants a name.
+option = Purge the plant managers | 20 | unrest +0.04, ruling.org +0.05, ex.clarity +0.02 | Plant managers at {region} were purged for the missed plan.
+option = Lower the quota quietly | 0 | unrest -0.1, tools -0.01 | The quota at {region} was quietly lowered.
+option = Falsify the report | 0 | ex.clarity +0.04, ruling.org -0.03 | The report from {region} said the plan was met.
+
+[samizdat]
+mode = directorate
+when = clarity > 0.35
+cooldown = 10
+title = Pamphlets in the hostels
+text = Hand-copied pamphlets are passing through the workers' hostels at {region}. They quote the Directorate's own founding speeches back at it.
+option = Raid the hostels | 50 | ex.clarity -0.03, ex.org -0.03, unrest +0.06 | Security raided the hostels at {region}.
+option = Answer with a campaign | 70 | ex.clarity -0.05 | A campaign of posters and meetings answered the pamphlets at {region}.
+option = Let them circulate | 0 | ex.clarity +0.05, unrest -0.03 | The pamphlets at {region} were left alone.
+
+[delegates_flats]
+mode = communal
+when = unrest > 0.15
+cooldown = 10
+title = The delegates want better flats
+text = Delegates to the {region} council have voted themselves the new flats by the river. The assemblies are muttering.
+option = Recall the delegates | 30 | cadre.org -0.06, unrest -0.08 | The assemblies recalled the delegates at {region}.
+option = Share the flats by lottery | 60 | cadre.org -0.03, unrest -0.05 | The new flats at {region} went by lottery.
+option = Let it pass | 0 | cadre.org +0.05, unrest +0.06 | The delegates at {region} kept their new flats.
+
+[shortages]
+mode = communal
+when = hunger > 0.15
+cooldown = 8
+title = Shortages at the commons
+text = The commons at {region} are running short before the season is out.
+option = Add a shift for the season | 0 | tools +0.02, unrest +0.04 | The councils at {region} added a shift to cover the shortages.
+option = Draw on the plan reserve | 80 | unrest -0.06, pop +0.004 | The councils at {region} drew on the plan reserve.
+option = Ration evenly | 0 | unrest +0.03, pop -0.004 | The commons at {region} were rationed evenly.
+
+[open_plan]
+mode = communal
+when = clarity > 0.5
+cooldown = 12
+title = The assemblies want the plan
+text = The assemblies at {region} ask to vote on the plan line by line, not just approve it.
+option = Open the plan to the assemblies | 20 | cadre.org -0.05, unrest -0.08, tools -0.01 | The plan at {region} was opened to the assemblies.
+option = Keep the plan with the experts | 0 | cadre.org +0.04, ex.clarity -0.02, unrest +0.04 | The plan at {region} stayed with the planning office.
+
+[raiders]
+mode = collapsed
+when = unrest > 0.2
+cooldown = 6
+title = Raiders on the road
+text = Another band is working the roads near {region}.
+option = Pay them off | 60 | unrest -0.08 | The warband at {region} paid off the raiders.
+option = Ride out | 10 | militia +0.1, pop -0.005 | The warband at {region} rode out against the raiders.
+option = Let the scavengers fend for themselves | 0 | unrest +0.08, pop -0.008 | The scavengers around {region} were left to the raiders.
