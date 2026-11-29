@@ -217,7 +217,7 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .work button { justify-self: start; margin-top: 0.2em; }
   .playstyle { border-left: 3px solid var(--accent, var(--yellow)); padding: 0.1em 0 0.1em 0.7em; font-size: 0.9em; }
   .playstyle h3 { margin: 0 0 0.2em; }
-  body.choosing #shade { filter: brightness(0.25) saturate(0.2) contrast(1.15); }
+  body.choosing #shade, body.wire #shade { filter: brightness(0.25) saturate(0.2) contrast(1.15); }
   #maphint { display: none; position: absolute; left: 50%; top: 0.5em; transform: translateX(-50%); z-index: 2; pointer-events: none; font-family: var(--mono); font-size: 0.8em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--yellow); background: #000c; border: 1px solid var(--yellow); padding: 0.15em 0.7em; white-space: nowrap; }
   body.choosing #maphint { display: block; animation: hintpulse 2.4s ease-in-out infinite; }
   @keyframes hintpulse { 50% { opacity: 0.55; } }
@@ -317,6 +317,7 @@ body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient
         <option value="mode">Mode of production</option>
         <option value="polity">Polities</option>
         <option value="unrest">Unrest</option>
+        <option value="causes">Causes</option>
         <option value="principal">Principal contradiction</option>
         <option value="culture">Cultures</option>
         <option value="terrain">Terrain</option>
@@ -799,7 +800,11 @@ const WASM_B64 = "/*WASM*/";
     ctx.save(); ctx.translate(ox, oy);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const line = (x1, y1, x2, y2, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; };
-    if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight());
+    const wire = started && overlay === "causes";
+    document.body.classList.toggle("wire", wire);
+    if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight(), "seat", true);
+    // the causes chart: each region glows by how angry and hungry it is, whatever its rulers call themselves
+    else if (wire) drawWire(ctx, r => MODE_COL[F.r[r][0]], r => Math.min(1, 0.12 + 1.1 * Math.max(F.r[r][4], F.r[r][15])), "causes", false);
     else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, a = world.region[i];
       if (a < 0) continue;
@@ -811,7 +816,7 @@ const WASM_B64 = "/*WASM*/";
       if (x + 1 < W) edge(world.region[i + 1], (x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh);
       if (y + 1 < H) edge(world.region[i + W], x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh);
     }
-    if (started) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (started && !wire) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x; if (world.region[i] !== sel) continue;
       const o = (j, ok) => ok && world.region[j] === sel;
       if (!o(i + 1, x + 1 < W)) line((x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh, C("yellow"), 2, 1);
@@ -826,9 +831,11 @@ const WASM_B64 = "/*WASM*/";
       ctx.fillStyle = seatHere ? C("orange") : r === sel ? C("yellow") : C("fg");
       ctx.fillText(seatHere ? "♛" : "◆", x * cw + cw / 2, y * chh + chh / 2 + 1);
     });
+    if (started) causeMarks(ctx, wire);
     ctx.restore();
     let items;
     if (overlay === "realm") items = [[C("yellow"), "your realm"]];
+    else if (overlay === "causes") items = [[C("yellow"), "petition"], [C("orange"), "strike"], [C("red"), "rising"], [C("fg"), "lines show whose example a cause followed"]];
     else if (overlay === "mode") items = MODES.map((m, i) => [MODE_COL[i], m]);
     else if (overlay === "principal") items = world.rotors.map((m, i) => [ROT_COL[i], m]);
     else if (overlay === "unrest") items = [[C("red"), "brighter is angrier"]];
@@ -889,6 +896,32 @@ const WASM_B64 = "/*WASM*/";
     }
     chartGeo = { chains, nodes };
   }
+  // Every cause in the world, marked beside its region's capital: a diamond in the colour of
+  // its rung, bigger as it gains strength, solid once it has risen. On the causes chart a ray
+  // joins each cause to the region whose example it followed.
+  function causeMarks(ctx, full) {
+    const cz = F.cz || [], seen = {};
+    const at = r => { const [x, y] = world.regions[r].cap; return [x * cw + cw / 2, y * chh + chh / 2]; };
+    if (full) for (const [r, kind, rung, from] of cz) {
+      if (from < 0) continue;
+      const [x1, y1] = at(from), [x2, y2] = at(r), col = C(RUNG_COL[rung]);
+      ctx.lineCap = "round";
+      for (const [w, a] of [[4.5, 0.12], [1.1, 0.9]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+      // an arrowhead two thirds of the way along, so the direction reads
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, mx = x1 + (x2 - x1) * 0.66, my = y1 + (y2 - y1) * 0.66;
+      ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(mx + ux * 4, my + uy * 4); ctx.lineTo(mx - ux * 3 - uy * 3, my - uy * 3 + ux * 3); ctx.lineTo(mx - ux * 3 + uy * 3, my - uy * 3 - ux * 3); ctx.closePath(); ctx.fill();
+      ctx.lineCap = "butt";
+    }
+    for (const [r, kind, rung, from, str, face] of cz) {
+      if (!full && rung === 0 && !F.r[r][14]) continue;      // off the chart, other realms' petitions are not news
+      const k = seen[r] = (seen[r] || 0) + 1, [cx, cy] = at(r), px = cx + (full ? 0 : cw * 1.6) + (k - 1) * 9, py = cy - (full ? 0 : chh * 0.9), rad = (full ? 3.5 : 2.6) + 3 * str, col = C(RUNG_COL[rung]);
+      ctx.globalAlpha = 1; ctx.fillStyle = rung === 2 ? col : C("deep"); ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(px, py - rad); ctx.lineTo(px + rad, py); ctx.lineTo(px, py + rad); ctx.lineTo(px - rad, py); ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (face === 1) { ctx.fillStyle = C("purple"); ctx.fillRect(px - 1.2, py - 1.2, 2.4, 2.4); }
+      else if (face === 2) { ctx.fillStyle = C("aqua"); ctx.fillRect(px - 1.2, py - 1.2, 2.4, 2.4); }
+    }
+    ctx.globalAlpha = 1;
+  }
   // how heavy each region is, 0 to 1: people times tools, against the heaviest in the world
   function chartWeight() {
     const m = F.r.map(s => s[2] * (1 + s[3])), top = Math.max(1, ...m);
@@ -896,10 +929,10 @@ const WASM_B64 = "/*WASM*/";
   }
   const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), h = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }; return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; };
   const CHART_DITH = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  function drawWire(ctx, colOf, weightOf) {
+  function drawWire(ctx, colOf, weightOf, tag, holes) {
     if (!chartGeo) chartBuild();
     // ---- splotches, kept on their own canvas until something beneath them changes
-    const dpr = window.devicePixelRatio || 1, key = [W, H, cw.toFixed(3), dpr, F.y, F.mo, F.r.map(s => s[0] + ":" + Math.round(s[2] / 500) + ":" + s[3].toFixed(1) + ":" + s[4].toFixed(1)).join(",")].join("|");
+    const dpr = window.devicePixelRatio || 1, key = [tag, W, H, cw.toFixed(3), dpr, F.y, F.mo, F.r.map(s => s[0] + ":" + Math.round(s[2] / 500) + ":" + s[3].toFixed(1) + ":" + s[4].toFixed(1)).join(",")].join("|");
     if (!chartSplot || chartSplot.key !== key) {
       const cv = (chartSplot && chartSplot.cv) || document.createElement("canvas"), B = Math.max(2, Math.round(cw * 0.42)), nx = Math.ceil(cw * W / B), ny = Math.ceil(chh * H / B);
       cv.width = Math.round(nx * B * dpr); cv.height = Math.round(ny * B * dpr);
@@ -914,7 +947,7 @@ const WASM_B64 = "/*WASM*/";
         if (v <= (CHART_DITH[(bx & 3) + (by & 3) * 4] + 0.5) / 16) continue;
         // unrest eats holes in the lump; a region close to breaking shows a few hot grains
         const un = F.r[r][4], grain = hash(bx * 3 + 11, by * 5 + r);
-        if (grain < Math.max(0, un - 0.15) * 0.75) { if (un > 0.6 && grain < 0.05) { g.globalAlpha = 0.9; g.fillStyle = red; g.fillRect(bx * B, by * B, B - (B > 2 ? 1 : 0), B - (B > 2 ? 1 : 0)); } continue; }
+        if (holes && grain < Math.max(0, un - 0.15) * 0.75) { if (un > 0.6 && grain < 0.05) { g.globalAlpha = 0.9; g.fillStyle = red; g.fillRect(bx * B, by * B, B - (B > 2 ? 1 : 0), B - (B > 2 ? 1 : 0)); } continue; }
         g.globalAlpha = 0.22 + 0.42 * wt[r]; g.fillStyle = cols[r]; g.fillRect(bx * B, by * B, B - (B > 2 ? 1 : 0), B - (B > 2 ? 1 : 0));
       }
       chartSplot = { cv, key, w: nx * B, h: ny * B };
@@ -936,7 +969,7 @@ const WASM_B64 = "/*WASM*/";
       if (!strong) { beam(c.ray, 0, colOf(n), false); }
       else { if (n >= 0) beam(c.ray, o < 0 ? 0 : 1.4, colOf(n), true); if (o >= 0) beam(c.ray, n < 0 ? 0 : -1.4, colOf(o), true); }
       // the realm you would play: every region of it, traced as one outline
-      const mn = n >= 0 && !!F.r[n][14], mo = o >= 0 && !!F.r[o][14];
+      const inPick = r => r >= 0 && (tag === "seat" ? !!F.r[r][14] : r === sel), mn = inPick(n), mo = inPick(o);
       if (mn !== mo) pick.push([c.ray, mn ? 3.4 : -3.4]);
       // the corners a border turns on are small nodes of their own
       ctx.fillStyle = colOf(n >= 0 ? n : o); ctx.globalAlpha = strong ? 0.95 : 0.4;

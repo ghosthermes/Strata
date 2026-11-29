@@ -362,7 +362,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         let sim = &game.sim;
         let mut o = String::from("{");
         let _ = write!(o, "\"y\":{},\"mo\":{},", game.year, game.month);
-        let _ = write!(o, "\"cz\":{},", list(game.sim.causes.iter(), |c| format!("[{},{},{}]", c.region, c.kind.index(), c.rung)));
+        let _ = write!(o, "\"cz\":{},", list(game.sim.causes.iter(), |c| format!("[{},{},{},{},{},{}]", c.region, c.kind.index(), c.rung, c.from.map(|f| f as i32).unwrap_or(-1), num(c.strength, 2), c.face.index())));
         let _ = write!(o, "\"pn\":{},", list(sim.polities.iter(), |p| esc(&p.name)));
         let _ = write!(
             o,
