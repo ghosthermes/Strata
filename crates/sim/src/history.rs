@@ -547,6 +547,9 @@ impl Sim {
         self.market(year, m);
         if m + 1 == crate::goods::MONTHS {
             self.year_end(year);
+            self.seat_month(true);
+        } else {
+            self.seat_month(false);
         }
     }
 

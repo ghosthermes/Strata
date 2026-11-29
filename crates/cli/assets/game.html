@@ -204,6 +204,8 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
 .stats div > b { font-family: var(--display); font-size: 1.7em; font-weight: 400; line-height: 0.9; text-shadow: 1px 1px 0 #000; }
 .readout { border-left: 4px solid var(--orange); }
 .xclose { box-shadow: inset 1px 1px 0 var(--bev-hi), inset -1px -1px 0 #1d2021; }
+#waiting:not(.urgent) { background: var(--bg3); color: var(--fg); }
+#waiting { max-width: 22em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #waiting { box-shadow: inset 1px 1px 0 #fff5, inset -1px -1px 0 #0006; }
   .remind { margin-top: 0.6em; padding-top: 0.5em; border-top: 1px dashed var(--bg3); font-size: 0.85em; display: flex; flex-wrap: wrap; gap: 0.35em; align-items: center; }
   .remind button { padding: 0.15em 0.5em; min-height: 2em; }
@@ -483,10 +485,22 @@ const WASM_B64 = "/*WASM*/";
       const crisis = fresh.find(e => F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 10 || e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))));
       if (crisis) { pause(); flash(crisis); render(); crisisCard(crisis); return; }
     }
-    if (F.seat && F.seat.pending && F.seat.pending.answer < 0 && shownDil !== F.y + F.seat.pending.title) { pause(); render(); dilemmaCard(); return; }
+    if (F.seat && F.seat.pending && F.seat.pending.answer < 0 && shownDil !== F.y + F.seat.pending.title) {
+      if (F.seat.pending.major) { pause(); render(); dilemmaCard(); return; }
+      // lesser questions wait at the edge: answer any month this year, or let it pass
+      shownDil = F.y + F.seat.pending.title; toast("<b>A question for you:</b> " + esc(F.seat.pending.title) + '. <span class="muted">Open it from the top bar any month this year.</span>', "warn");
+    }
     if (F.y >= 400) pause();
     render();
-    if (pauseOn && F.seat) { const dg = dangerNow(); if (dg) { pause(); render(); dangerCard(dg[0], dg[1]); } }
+    if (pauseOn && F.seat) {
+      const dg = dangerNow();
+      if (dg) {
+        // only a danger half again past its line stops the clock; the rest is a notice
+        const grave = dg[0].filter(d => dg[1][d[0]] >= d[1] * 1.5);
+        for (const d of dg[0]) if (!grave.includes(d)) toast("<b>" + esc(d[2]) + ".</b> " + rich(d[3](dg[1])), "warn");
+        if (grave.length) { pause(); render(); dangerCard(grave, dg[1]); }
+      }
+    }
   }
   // ---------- dilemmas and crises: a pause always comes with something to do ----------
   const BAD_UP = new Set(["unrest", "clarity", "organisation", "cadre privilege"]);
@@ -592,7 +606,7 @@ const WASM_B64 = "/*WASM*/";
   function dilHTML(p, inCard) {
     const opts = p.options.map(([label, cost, fx, ok], k) =>
       '<button data-opt="' + k + '"' + (ok ? "" : " disabled") + (p.answer === k ? ' class="chosen"' : "") + "><span>" + rich(label) + "</span><small>" + (cost > 0 ? "costs " + cost : cost < 0 ? "pays " + (-cost) : "free") + (p.answer === k ? " · chosen, happens when the year turns" : "") + "</small>" + (fx.length ? fxHTML(fx) : "") + "</button>").join("");
-    return '<div class="dil"><h3>' + tt("dilemma", "A dilemma") + " in " + esc(world.regions[p.region].name) + "</h3><h2>" + esc(p.title) + "</h2><div>" + rich(p.text) + '</div><div class="opts">' + opts + '</div><div class="muted">' + rich("Time will not move until you answer. You can close this and look around first.") + '</div><div class="remind"><span class="muted">' + rich("If this comes up again, give the same answer and don't ask me for") + '</span> ' + [[0, "always ask"], [10, "10 years"], [20, "20 years"], [50, "50 years"]].map(([y, l]) => '<button data-stand="' + y + '" aria-pressed="' + (p.stand === y) + '">' + l + "</button>").join("") + "</div></div>";
+    return '<div class="dil"><h3>' + tt("dilemma", "A dilemma") + " in " + esc(world.regions[p.region].name) + "</h3><h2>" + esc(p.title) + "</h2><div>" + rich(p.text) + '</div><div class="opts">' + opts + '</div><div class="muted">' + rich(p.major ? "Time will not move until you answer. You can close this and look around first." : "This can wait. Answer any month before the year closes, or let it pass and the last option happens.") + '</div><div class="remind"><span class="muted">' + rich("If this comes up again, give the same answer and don't ask me for") + '</span> ' + [[0, "always ask"], [10, "10 years"], [20, "20 years"], [50, "50 years"]].map(([y, l]) => '<button data-stand="' + y + '" aria-pressed="' + (p.stand === y) + '">' + l + "</button>").join("") + "</div></div>";
   }
   let shownDil = "";
   function dilemmaCard() {
@@ -629,7 +643,8 @@ const WASM_B64 = "/*WASM*/";
   // Every pop-up has a quiet close corner. A dilemma you close is only set aside: time will
   // not move until it is answered, and trying to unpause brings it back.
   const waitingDil = () => started && F && F.seat && F.seat.pending && F.seat.pending.answer < 0;
-  function waitLook() { const w = $("waiting"); if (w) w.hidden = !(waitingDil() && $("card").hidden); }
+  const blockingDil = () => waitingDil() && F.seat.pending.major;
+  function waitLook() { const w = $("waiting"); if (!w) return; w.hidden = !(waitingDil() && $("card").hidden); if (!w.hidden) { const left = 12 - F.mo; w.textContent = "Decide: " + F.seat.pending.title + (F.seat.pending.major ? "" : " · " + left + " mo left"); w.classList.toggle("urgent", F.seat.pending.major || left <= 3); } }
   new MutationObserver(() => {
     const c = $("card"), box = c.firstElementChild;
     if (!c.hidden && box && !c.classList.contains("start") && !box.querySelector(".xclose")) {
@@ -1294,11 +1309,11 @@ const WASM_B64 = "/*WASM*/";
     document.querySelectorAll("#speed button").forEach(b => b.classList.toggle("on", +b.dataset.s <= speed));
   }
   function pause() { if (timer) { clearInterval(timer); timer = null; } clockLook(); }
-  function play() { if (!started) return; if (waitingDil()) { pause(); dilemmaCard(); return; } if (timer) clearInterval(timer); timer = setInterval(stepYear, SPEEDS[speed - 1]); clockLook(); }
+  function play() { if (!started) return; if (blockingDil()) { pause(); dilemmaCard(); return; } if (timer) clearInterval(timer); timer = setInterval(stepYear, SPEEDS[speed - 1]); clockLook(); }
   function setSpeed(n) { speed = Math.max(1, Math.min(5, n)); if (timer) play(); else clockLook(); }
   $("play").onclick = () => timer ? pause() : play();
   $("clockstate").onclick = () => timer ? pause() : play();
-  $("stepb").onclick = () => { if (!started) return; pause(); if (waitingDil()) { dilemmaCard(); return; } stepYear(); };
+  $("stepb").onclick = () => { if (!started) return; pause(); if (blockingDil()) { dilemmaCard(); return; } stepYear(); };
   $("waiting").onclick = () => dilemmaCard();
   $("speed").onclick = e => { const b = e.target.closest("[data-s]"); if (b) setSpeed(+b.dataset.s); };
   clockLook();

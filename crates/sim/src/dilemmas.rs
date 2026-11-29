@@ -25,6 +25,8 @@ pub struct Dilemma {
     pub modes: Vec<Mode>,
     pub when: Vec<(String, bool, f64)>,
     pub cooldown: i32,
+    /// A major political question stops the clock; the rest wait at the edge until the year closes.
+    pub major: bool,
     pub title: String,
     pub text: String,
     pub options: Vec<Choice>,
@@ -64,7 +66,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, title: String::new(), text: String::new(), options: vec![] });
+                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, major: false, title: String::new(), text: String::new(), options: vec![] });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("dilemmas.txt: bad line");
@@ -82,6 +84,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
                         })
                         .collect()
                 }
+                "major" => d.major = v == "yes",
                 "cooldown" => d.cooldown = v.parse().expect("dilemmas.txt: cooldown"),
                 "title" => d.title = v.into(),
                 "text" => d.text = v.into(),

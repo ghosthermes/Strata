@@ -424,7 +424,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         let d = &strata_sim::dilemmas::dilemmas()[p.dilemma];
                         let rn = &sim.regions[p.region].name;
                         format!(
-                            "{{\"stand\":{},\"title\":{},\"text\":{},\"region\":{},\"answer\":{},\"options\":{}}}",
+                            "{{\"major\":{},\"stand\":{},\"title\":{},\"text\":{},\"region\":{},\"answer\":{},\"options\":{}}}",
+                            d.major,
                             s.stand_years,
                             esc(&d.title),
                             esc(&d.text.replace("{region}", rn)),

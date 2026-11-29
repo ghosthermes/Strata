@@ -9,6 +9,7 @@
 # option = label | cost | effects | legend line ({region})   (negative cost pays you)
 
 [bread_march]
+major = yes
 mode = tributary
 when = unrest > 0.3
 cooldown = 10
@@ -49,6 +50,7 @@ option = Clear new fields with the surplus | 120 | capacity +0.06, tools +0.03 |
 option = Leave things as they are | 0 | ex.clarity -0.01 | A quiet, fat year passed at {region}.
 
 [walkout]
+major = yes
 mode = capitalist
 when = strike < 3
 cooldown = 6
@@ -69,6 +71,7 @@ option = Blacklist the organisers | 50 | ex.org -0.06, ex.clarity +0.04, unrest 
 option = Say nothing | 0 | ex.org +0.05 | The union drive at {region} went on unanswered.
 
 [glut]
+major = yes
 mode = capitalist
 when = strain > 1.6
 cooldown = 12
@@ -129,6 +132,7 @@ option = Draw on the plan reserve | 80 | unrest -0.06, pop +0.004 | The councils
 option = Ration evenly | 0 | unrest +0.03, pop -0.004 | The commons at {region} were rationed evenly.
 
 [open_plan]
+major = yes
 mode = communal
 when = clarity > 0.5
 cooldown = 12

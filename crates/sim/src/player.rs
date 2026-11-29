@@ -172,6 +172,10 @@ pub struct Seat {
     pub standing: BTreeMap<usize, (usize, i32)>,
     /// Years an answer stands before the realm asks again (0: ask every time).
     pub stand_years: i32,
+    /// Income reckoned for the year now closing; what is paid each month; what has been paid this year.
+    pub earned: f64,
+    pub rate: f64,
+    pub paid: f64,
     /// When each small act was last used in each region, in months since year 0.
     pub acted: BTreeMap<(usize, usize), i32>,
     /// What past answers are still doing: (region, effects, years left).
@@ -215,6 +219,9 @@ impl Sim {
             dilemma_used: BTreeMap::new(),
             standing: BTreeMap::new(),
             stand_years: crate::dilemmas::STANDS,
+            earned: 0.0,
+            rate: 0.0,
+            paid: 0.0,
             acted: BTreeMap::new(),
             linger: vec![],
             bill: None,
@@ -283,7 +290,23 @@ impl Sim {
     pub(crate) fn seat_income(&mut self, _i: usize, inflow: f64, _output: f64) {
         let base = self.seat.as_ref().map(|s| self.regions[s.region].output).unwrap_or(1.0);
         if let Some(s) = self.seat.as_mut() {
-            s.treasury += 1000.0 * inflow / base.max(1.0);
+            // the year's income is reckoned here, and paid month by month (see `seat_month`)
+            s.earned += 1000.0 * inflow / base.max(1.0);
+        }
+    }
+
+    /// Income arrives monthly at last year's pace; when the year closes, the difference
+    /// between what was earned and what was paid is settled.
+    pub(crate) fn seat_month(&mut self, closing: bool) {
+        let Some(s) = self.seat.as_mut() else { return };
+        if closing {
+            s.treasury += s.earned - s.paid;
+            s.rate = s.earned / crate::goods::MONTHS as f64;
+            s.earned = 0.0;
+            s.paid = 0.0;
+        } else {
+            s.treasury += s.rate;
+            s.paid += s.rate;
         }
     }
 
