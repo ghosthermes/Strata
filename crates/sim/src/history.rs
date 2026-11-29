@@ -279,6 +279,13 @@ impl Sim {
                     _ => (rng.range(0.1, 0.25), rng.range(0.05, 0.15)),
                 };
                 classes.push(Strip::new(k, share, spread, c, o, &mut rng));
+                // year 0 as it will be once the first harvest is in, so the opening screen is not a blank
+                classes.last_mut().unwrap().income = match k {
+                    ClassKind::Lords => 2.3,
+                    ClassKind::Traders => 0.85,
+                    ClassKind::Unwaged => 0.6,
+                    _ => 1.15,
+                };
             }
             let salvage = (g.ruins / g.tiles.max(1) as f64 * 2.0).min(1.0);
             let info_base = ((g.river_tiles as f64 / g.tiles.max(1) as f64) * 2.0

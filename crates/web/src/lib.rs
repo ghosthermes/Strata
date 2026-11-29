@@ -43,15 +43,29 @@ pub extern "C" fn out_len() -> usize {
 /// most populous region's polity.
 #[no_mangle]
 pub extern "C" fn new_game(seed: u32, seat: i32) {
+    new_game_at(seed, seat, 0)
+}
+
+/// Start a world that has already run `start` years on its own, then take the seat.
+/// A later start is how you begin as capital, a Directorate or the councils: history
+/// has to have produced them first.
+#[no_mangle]
+pub extern "C" fn new_game_at(seed: u32, seat: i32, start: i32) {
     let world = generate(seed as u64, 24);
     let mut sim = Sim::new(world, seed as u64);
+    for y in 1..=start {
+        sim.step(y);
+    }
     let home = if seat >= 0 && (seat as usize) < sim.regions.len() {
         seat as usize
     } else {
         (0..sim.regions.len()).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()).unwrap()
     };
-    sim.take_seat(home, 1);
-    GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: 0, sent_events: 0, sent_figures: 0 }));
+    // sit in the capital of that region's polity if it has one of the same mode; else here
+    sim.take_seat(home, start + 1);
+    // the past is sent too: the player is fresh, the world is not, and the legends say how it got here
+    let (ev, fig) = (0, 0);
+    GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: start, sent_events: ev, sent_figures: fig }));
 }
 
 /// Run one year.
@@ -226,7 +240,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 esc(ln),
                 esc(ld),
                 num(s.treasury, 0),
-                list(levers(mode).iter().zip(&s.levers), |(d, v)| format!("[{},{},{},{},{}]", esc(d.name), num(d.lo, 3), num(d.hi, 3), num(*v, 3), esc(d.help))),
+                list(levers(mode).iter().zip(&s.levers), |(d, v)| format!("[{},{},{},{},{},{}]", esc(d.name), num(d.lo, 3), num(d.hi, 3), num(*v, 3), esc(d.help), num(d.default, 3))),
                 list(s.line.iter(), |(y, v)| format!("[{},{}]", y, num(*v, 1))),
                 list(s.reigns.iter(), |r| format!("[{},{},{},{}]", r.mode.index(), r.from, r.to.unwrap_or(-1), num(r.peak, 0))),
                 list(open.iter(), |(i, c, w)| format!("[{},{},{}]", i, num(*c, 0), w)),
