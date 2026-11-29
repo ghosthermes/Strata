@@ -13,6 +13,8 @@ use strata_sim::world::{generate, H, W};
 struct Game {
     sim: Sim,
     year: i32,
+    /// Months already run of the year after `year`.
+    month: usize,
     sent_events: usize,
     sent_figures: usize,
 }
@@ -68,19 +70,23 @@ pub extern "C" fn new_game_at(seed: u32, seat: i32, start: i32) {
     sim.take_seat(home, start + 1);
     // the past is sent too: the player is fresh, the world is not, and the legends say how it got here
     let (ev, fig) = (0, 0);
-    GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: start, sent_events: ev, sent_figures: fig }));
+    GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: start, month: 0, sent_events: ev, sent_figures: fig }));
 }
 
-/// Run one year.
+/// Run one month. The twelfth closes the year.
 #[no_mangle]
 pub extern "C" fn step() -> i32 {
     GAME.with(|g| {
         let mut g = g.borrow_mut();
         let Some(game) = g.as_mut() else { return -1 };
-        game.year += 1;
-        let y = game.year;
-        game.sim.step(y);
-        y
+        // one month of the year after the last one closed
+        game.sim.month(game.year + 1, game.month);
+        game.month += 1;
+        if game.month == strata_sim::goods::MONTHS {
+            game.month = 0;
+            game.year += 1;
+        }
+        game.year
     })
 }
 
@@ -108,6 +114,17 @@ pub extern "C" fn decide(d: u32) -> u32 {
 #[no_mangle]
 pub extern "C" fn answer(k: u32) -> u32 {
     GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.answer(k as usize) as u32).unwrap_or(0))
+}
+
+/// Do small act `k` in region `i`, this month. 1 if done.
+#[no_mangle]
+pub extern "C" fn act(k: u32, i: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let now = game.year * 12 + game.month as i32;
+        game.sim.act(k as usize, i as usize, now) as u32
+    })
 }
 
 /// How many years a dilemma's answer stands before the realm asks again (0: always ask).
@@ -282,6 +299,7 @@ pub extern "C" fn world_json() -> *const u8 {
         let _ = write!(o, "\"cultures\":{},", list(w.cultures.iter(), |c| esc(&c.name)));
         let _ = write!(o, "\"rotors\":{},", list(ROTOR_NAMES.iter(), |n| esc(n)));
         let _ = write!(o, "\"goods\":{},", list(strata_sim::goods::NAMES.iter(), |n| esc(n)));
+        let _ = write!(o, "\"acts\":{},", list(strata_sim::acts::ACTS.iter(), |a| format!("[{},{},{},{},{}]", esc(a.name), num(a.cost, 0), a.rest, esc(a.effects), esc(a.help))));
         let _ = write!(o, "\"decisions\":{}", list(decisions().iter(), |d| format!("[{},{},{},{}]", esc(&d.label), num(d.cost, 0), d.cooldown, list(d.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))))));
         o.push('}');
         put(o)
@@ -297,7 +315,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         let Some(game) = g.as_mut() else { return put("null".into()) };
         let sim = &game.sim;
         let mut o = String::from("{");
-        let _ = write!(o, "\"y\":{},", game.year);
+        let _ = write!(o, "\"y\":{},\"mo\":{},", game.year, game.month);
         let _ = write!(o, "\"pn\":{},", list(sim.polities.iter(), |p| esc(&p.name)));
         let _ = write!(
             o,
@@ -463,8 +481,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let r = &sim.regions[i];
             let _ = write!(
                 o,
-                "\"sel\":{{\"i\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
+                "\"sel\":{{\"i\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
                 i,
+                if sim.ruled(i) { list(0..strata_sim::acts::ACTS.len(), |k| sim.act_wait(k, i, game.year * 12 + game.month as i32).to_string()) } else { "[]".to_string() },
                 market_json(&[r]),
                 num(r.market.living_cost, 2),
                 esc(&sim.readout(i)),

@@ -534,7 +534,23 @@ impl Sim {
         self.event(year, Some(i), EventKind::InstitutionFounded, text, founders);
     }
 
+    /// A whole year: twelve months, the last of which closes the books.
     pub fn step(&mut self, year: i32) {
+        for m in 0..crate::goods::MONTHS {
+            self.month(year, m);
+        }
+    }
+
+    /// One month. Markets, stocks and trade move every month; everything slower is
+    /// reckoned when the twelfth month closes the year.
+    pub fn month(&mut self, year: i32, m: usize) {
+        self.market(year, m);
+        if m + 1 == crate::goods::MONTHS {
+            self.year_end(year);
+        }
+    }
+
+    fn year_end(&mut self, year: i32) {
         self.seat_decisions(year);
         for i in 0..self.regions.len() {
             self.produce(i, year);
@@ -546,7 +562,6 @@ impl Sim {
             self.chunks(i, year);
             self.crisis(i, year);
         }
-        self.market(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
         self.seat_year(year);
@@ -842,7 +857,7 @@ impl Sim {
         }
         let starving: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[0]).sum();
         let poor: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[1]).sum();
-        r.deprivation = r.exploited().map(|e| below[e][1]).unwrap_or(poor);
+        r.deprivation = (r.exploited().map(|e| below[e][1]).unwrap_or(poor) + r.market.want).min(1.0);
         let mean_inc: f64 = r.classes.iter().map(|c| c.share * c.income).sum();
         let growth = (0.012 + 0.012 * (mean_inc - 1.0)).clamp(-0.01, 0.022) - starving * 0.12;
         r.pop = (r.pop * (1.0 + growth)).max(20.0);

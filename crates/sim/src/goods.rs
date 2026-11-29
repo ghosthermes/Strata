@@ -25,6 +25,12 @@ const NEED: [(usize, f64); 3] = [(GRAIN, 0.45), (FUEL, 0.12), (CLOTH, 0.10)];
 const BASKET: f64 = 0.67;
 /// Output units to goods: set so an average region with average land just meets its demand.
 const YIELD: f64 = 1.3;
+/// Ticks in a year. Flows below are per tick; rates are written per year and scaled by `DT`.
+pub const MONTHS: usize = 12;
+const DT: f64 = 1.0 / MONTHS as f64;
+/// Share of the year's grain that comes in each month (sums to 12): thin through winter
+/// and spring, then the harvest. What is not stored then is not eaten later.
+const HARVEST: [f64; 12] = [0.55, 0.55, 0.6, 0.7, 0.8, 0.9, 1.0, 1.5, 2.1, 1.7, 0.9, 0.7];
 
 #[derive(Clone, Debug, Default)]
 pub struct Market {
@@ -41,8 +47,10 @@ pub struct Market {
     pub living_cost: f64,
     /// Investment spending, smoothed over a few years: orders for tools do not stop and start with every swing.
     pub invest: f64,
-    /// Goods held over from fat years (at most a year's demand; a tenth spoils each year).
+    /// Goods held over (at most a year's demand; a tenth spoils each year).
     pub stock: [f64; N],
+    /// Hunger the market is adding: empty stalls and dear bread, averaged over the last half year.
+    pub want: f64,
 }
 
 impl Market {
@@ -73,12 +81,13 @@ pub fn productivity(r: &Region) -> [f64; N] {
 
 impl Sim {
     /// One year of markets, after production and before the next year's decisions.
-    pub fn market(&mut self, _year: i32) {
+    pub fn market(&mut self, _year: i32, month: usize) {
         let n = self.regions.len();
         // 1. supply and demand in each region
         for i in 0..n {
             let r = &mut self.regions[i];
-            if r.market.price[0] <= 0.0 {
+            let fresh = r.market.price[0] <= 0.0;
+            if fresh {
                 r.market = Market::start(r.mode);
             }
             let prod = productivity(r);
@@ -87,8 +96,9 @@ impl Sim {
             let m = &mut r.market;
             let mut supply = [0.0; N];
             for g in 0..N {
-                supply[g] = YIELD * y * m.alloc[g] * prod[g];
+                supply[g] = DT * YIELD * y * m.alloc[g] * prod[g];
             }
+            supply[GRAIN] *= HARVEST[month % 12];
             // toolmaking eats ore and fuel; without them the works stand idle
             let fed = (1.0 - 0.6 * m.shortage[ORE].max(m.shortage[FUEL])).max(0.3);
             supply[TOOLS] *= fed;
@@ -98,7 +108,7 @@ impl Sim {
             demand[FUEL] += 0.20 * supply[TOOLS] + 0.10 * supply[ARMS];
             // households: needs first, then what is left goes on comfort
             for c in r.classes.iter() {
-                let heads = c.share * pop;
+                let heads = c.share * pop * DT;
                 let budget = heads * c.income;
                 let mut spent = 0.0;
                 for (g, need) in NEED {
@@ -117,15 +127,20 @@ impl Sim {
                 }
             }
             // the state arms itself; investment buys tools
-            let state = r.state_share * y;
+            let state = r.state_share * y * DT;
             demand[ARMS] += state * 0.6 / m.price[ARMS].max(0.05);
             demand[FUEL] += state * 0.2 / m.price[FUEL].max(0.05);
             demand[DATA] += state * 0.2 / m.price[DATA].max(0.05);
             let now = ((r.tools - r.tools_prev * 0.978).max(0.0) * pop / 0.55).max(0.02 * y);
-            m.invest = if m.invest > 0.0 { 0.7 * m.invest + 0.3 * now } else { now };
-            let invest = m.invest;
+            m.invest = if m.invest > 0.0 { 0.97 * m.invest + 0.03 * now } else { now };
+            let invest = m.invest * DT;
             demand[TOOLS] += invest * 0.7 / m.price[TOOLS].max(0.05);
             demand[ORE] += invest * 0.15 / m.price[ORE].max(0.05);
+            if fresh {
+                // a world in motion has last autumn's grain in store
+                let seasons: f64 = (1..=6).map(|k| 1.0 - HARVEST[(month + k) % 12]).filter(|x| *x > 0.0).sum();
+                m.stock[GRAIN] = demand[GRAIN] * seasons;
+            }
             m.supply = supply;
             m.demand = demand;
             m.imports = [0.0; N];
@@ -184,9 +199,10 @@ impl Sim {
                     r.market.stock[g] -= out;
                     avail[i][g] += out;
                 } else {
-                    r.market.stock[g] = (r.market.stock[g] + 0.5 * -gap).min(d);
+                    let keep = if g == GRAIN { 0.9 } else { 0.5 };
+                    r.market.stock[g] = (r.market.stock[g] + keep * -gap).min(d * MONTHS as f64);
                 }
-                r.market.stock[g] *= 0.9;
+                r.market.stock[g] *= 0.9f64.powf(DT);
             }
             let favoured = if Some(r.polity) == me { my_priority } else { None };
             let prod = productivity(r);
@@ -200,7 +216,8 @@ impl Sim {
                 let d = r.market.demand[g].max(1e-6);
                 let a = avail[i][g].max(1e-6);
                 r.market.shortage[g] = (1.0 - a / d).clamp(0.0, 1.0);
-                r.market.price[g] = (r.market.price[g].powf(0.85) * (d / a).powf(0.3)).clamp(0.25, 6.0);
+                // prices move in weeks, not years: three times the old yearly pace
+                r.market.price[g] = (r.market.price[g].powf(1.0 - 0.45 * DT) * (d / a).powf(0.9 * DT)).clamp(0.25, 6.0);
                 // labour this good would need to meet its demand at home, net of what trade brings
                 need[g] = ((d - r.market.imports[g].max(0.0) * 0.5) / prod[g]).max(0.0);
                 need_sum += need[g];
@@ -213,7 +230,7 @@ impl Sim {
             for g in 0..N {
                 r.market.price[g] = (r.market.price[g] / level).clamp(0.25, 6.0);
                 let target = need[g] / need_sum.max(1e-6) * if favoured == Some(g) { 1.6 } else { 1.0 };
-                r.market.alloc[g] = (r.market.alloc[g] + 0.22 * slow * (target - r.market.alloc[g])).max(0.01);
+                r.market.alloc[g] = (r.market.alloc[g] + 0.22 * DT * slow * (target - r.market.alloc[g])).max(0.01);
                 total += r.market.alloc[g];
             }
             for g in 0..N {
@@ -225,12 +242,15 @@ impl Sim {
             let (lux, tools, grain) = (m.shortage[LUX], m.shortage[TOOLS], m.shortage[GRAIN]);
             r.market.living_cost = cost;
             // bread first: empty stalls are hunger whatever the wage says
-            r.deprivation = (r.deprivation + 0.45 * unmet + 0.12 * (cost - 1.0).clamp(0.0, 2.0)).min(1.0);
-            r.unrest = (r.unrest + 0.08 * grain + 0.04 * unmet).min(1.0);
+            // hunger from the market is a rolling year of empty stalls and dear bread
+            let was = r.market.want;
+            r.market.want += 2.0 * DT * (0.45 * unmet + 0.12 * (cost - 1.0).clamp(0.0, 2.0) - was);
+            r.deprivation = (r.deprivation + r.market.want - was).clamp(0.0, 1.0);
+            r.unrest = (r.unrest + DT * (0.08 * grain + 0.04 * unmet)).min(1.0);
             // investment that finds no tools to buy is not investment
-            r.tools *= 1.0 - 0.012 * tools;
+            r.tools *= 1.0 - 0.012 * tools * DT;
             if let Some(k) = r.ruling() {
-                r.classes[k].org = (r.classes[k].org - 0.004 * lux).max(0.02);
+                r.classes[k].org = (r.classes[k].org - 0.004 * lux * DT).max(0.02);
             }
         }
         if tariff > 0.0 {

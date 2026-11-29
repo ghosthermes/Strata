@@ -172,6 +172,8 @@ pub struct Seat {
     pub standing: BTreeMap<usize, (usize, i32)>,
     /// Years an answer stands before the realm asks again (0: ask every time).
     pub stand_years: i32,
+    /// When each small act was last used in each region, in months since year 0.
+    pub acted: BTreeMap<(usize, usize), i32>,
     /// What past answers are still doing: (region, effects, years left).
     pub linger: Vec<(usize, Vec<crate::scriptlets::Effect>, i32)>,
     /// The law on the table, if any, and the laws this reign has enacted.
@@ -213,6 +215,7 @@ impl Sim {
             dilemma_used: BTreeMap::new(),
             standing: BTreeMap::new(),
             stand_years: crate::dilemmas::STANDS,
+            acted: BTreeMap::new(),
             linger: vec![],
             bill: None,
             enacted: vec![],

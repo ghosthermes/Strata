@@ -241,7 +241,7 @@ table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); 
       <button id="play" aria-pressed="false" aria-label="Play or pause">▶</button>
       <div class="pips" id="speed" role="group" aria-label="Speed"><button data-s="1" aria-label="Speed 1"></button><button data-s="2" aria-label="Speed 2"></button><button data-s="3" aria-label="Speed 3"></button><button data-s="4" aria-label="Speed 4"></button><button data-s="5" aria-label="Speed 5"></button></div>
       <span class="state" id="clockstate">paused</span>
-      <button id="stepb" aria-label="Advance one year">+1</button>
+      <button id="stepb" aria-label="Advance one month" title="Advance one month">+1</button>
     </div>
     <span id="who"></span><button id="waiting" hidden>1 decision waiting</button>
     <span class="sp"></span>
@@ -300,7 +300,7 @@ const WASM_B64 = "/*WASM*/";
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
   const RAW = instance.exports, VERSION = "0.1.0-dev";
-  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_priority", "set_carry_on", "stand_for"];
+  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_priority", "set_carry_on", "stand_for", "act"];
   let LOG = [], bootSeat = -1;
   const X = {};
   for (const k of Object.keys(RAW)) {
@@ -638,6 +638,7 @@ const WASM_B64 = "/*WASM*/";
     }
     waitLook();
   }).observe($("card"), { childList: true, attributes: true, attributeFilter: ["hidden"] });
+  document.addEventListener("click", e => { const ab = e.target.closest("[data-act]"); if (ab && !ab.disabled) { if (X.act(+ab.dataset.act, sel)) { toast("<b>" + esc(world.acts[+ab.dataset.act][0]) + "</b> in " + esc(world.regions[sel].name) + ": " + esc(world.acts[+ab.dataset.act][3]), "ok"); pull(); render(); } return; } });
   document.addEventListener("click", e => { const b = e.target.closest("[data-stand]"); if (!b || !F.seat || !F.seat.pending) return; X.stand_for(+b.dataset.stand); F.seat.pending.stand = +b.dataset.stand; for (const x of document.querySelectorAll("[data-stand]")) x.setAttribute("aria-pressed", x.dataset.stand === b.dataset.stand); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("card").hidden && !$("card").classList.contains("start")) $("card").hidden = true; });
   function flash(e) { $("tick").innerHTML = '<span class="y">Y ' + e[0] + '</span>' + rich("Paused: " + strip(e[3])); }
@@ -1135,6 +1136,7 @@ const WASM_B64 = "/*WASM*/";
     const g = world.regions[sel], s = F.r[sel], d = F.sel;
     let h = '<div><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_COL[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div></div>";
     h += '<div class="stats">' + [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"], [pct(s[8]), "ruling class income"], [s[13].toFixed(2), "strain"], [s[12].toFixed(2), "resonance"]].map(([b, l]) => "<div><b>" + b + "</b><span>" + rich(l) + "</span></div>").join("") + "</div>";
+    if (d.acts && d.acts.length && started) h += '<div class="acts"><div class="muted">' + rich("Act here, this month. Each rests a while before it can be used in this region again.") + '</div><div class="decs">' + world.acts.map(([name, cost, rest, fx, help], k) => { const w = d.acts[k], poor = F.seat.treasury < cost; return '<button data-act="' + k + '"' + (w > 0 || poor ? " disabled" : "") + ' title="' + esc(help) + '"><span>' + esc(name) + "</span><small>" + esc(fx) + "</small><small>" + (cost > 0 ? "costs " + cost : "free") + " · " + (w > 0 ? "ready in " + w + " mo" : "rests " + rest + " mo") + "</small></button>"; }).join("") + "</div></div>";
     h += '<div class="readout">' + rich(d.readout) + "</div>";
     h += marketHTML(d.market, "Market here", "Cost of living " + (d.living || 1).toFixed(2) + " against 1.00 at par.");
     h += '<div><h3>' + tt("class strips", "Classes") + ': 100 income percentiles each</h3><div id="classes" style="display:grid;gap:0.6em"></div><div class="muted" style="margin-top:0.4em">' + SUBS.map((n, k) => '<span style="color:' + SUB_COL[k] + '">■</span> ' + n).join("  ") + " · red cells are below subsistence</div></div>";
@@ -1172,7 +1174,7 @@ const WASM_B64 = "/*WASM*/";
   }
   function render() {
     if (!F) return;
-    $("year").textContent = "Y " + F.y;
+    $("year").textContent = "Y " + (F.mo ? F.y + 1 : F.y) + " " + MONTH_NAMES[(F.mo + 11) % 12];
     renderTicker();
     if (F.seat) {
       $("who").innerHTML = '<span class="chip" style="background:' + MODE_COL[F.seat.mode] + '">' + esc(F.seat.ruler) + "</span>";
@@ -1282,7 +1284,9 @@ const WASM_B64 = "/*WASM*/";
   }
 
   // ---------- controls ----------
-  const SPEEDS = [1500, 900, 500, 240, 90]; let speed = 3;
+  // milliseconds a month: the slowest speed gives a year about fifteen seconds
+  const SPEEDS = [1300, 650, 320, 150, 55];
+  const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; let speed = 3;
   function clockLook() {
     const run = !!timer; $("clock").dataset.run = run ? "1" : "0";
     $("play").textContent = run ? "❚❚" : "▶"; $("play").setAttribute("aria-pressed", run);
