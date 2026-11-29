@@ -1,0 +1,294 @@
+//! Classes, strips, sub-classes, rotors and institutions: the data of the
+//! Historical Materialism Engine. Behaviour lives in `history.rs`.
+
+pub const CELLS: usize = 100;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+pub enum Mode {
+    /// Warlord fiefs after the Severance: lords take tribute from peasants.
+    Tributary,
+    /// Owners of capital hire wage labour; the accumulation rotor turns.
+    Capitalist,
+    /// Councils hold the means in common.
+    Communal,
+    /// A corporate-military state: capital fused with police power.
+    Directorate,
+    /// No stable relations of production: scavenging and gangs.
+    Collapsed,
+}
+
+impl Mode {
+    pub fn name(self) -> &'static str {
+        match self {
+            Mode::Tributary => "tributary",
+            Mode::Capitalist => "capitalist",
+            Mode::Communal => "communal",
+            Mode::Directorate => "directorate",
+            Mode::Collapsed => "collapsed",
+        }
+    }
+    pub fn polity_word(self) -> &'static str {
+        match self {
+            Mode::Tributary => "Fiefs",
+            Mode::Capitalist => "Combine",
+            Mode::Communal => "Free Commune",
+            Mode::Directorate => "Directorate",
+            Mode::Collapsed => "Wastes",
+        }
+    }
+    pub fn index(self) -> usize {
+        match self {
+            Mode::Tributary => 0,
+            Mode::Capitalist => 1,
+            Mode::Communal => 2,
+            Mode::Directorate => 3,
+            Mode::Collapsed => 4,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+pub enum ClassKind {
+    Lords,
+    Peasants,
+    Traders,
+    Capital,
+    PettyOwners,
+    Proletariat,
+    Unwaged,
+    Commoners,
+    Cadre,
+}
+
+impl ClassKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            ClassKind::Lords => "lords",
+            ClassKind::Peasants => "peasants",
+            ClassKind::Traders => "traders",
+            ClassKind::Capital => "capital",
+            ClassKind::PettyOwners => "petty owners",
+            ClassKind::Proletariat => "proletariat",
+            ClassKind::Unwaged => "unwaged",
+            ClassKind::Commoners => "commoners",
+            ClassKind::Cadre => "cadre",
+        }
+    }
+    /// Does this class own or command the means of production?
+    pub fn rules(self) -> bool {
+        matches!(self, ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre)
+    }
+}
+
+/// Sub-classes: the consciousness grid inside every class.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Sub {
+    Atomised,
+    Aware,
+    Reaction,
+    Vanguard,
+}
+
+impl Sub {
+    pub fn name(self) -> &'static str {
+        match self {
+            Sub::Atomised => "atomised",
+            Sub::Aware => "aware",
+            Sub::Reaction => "reaction",
+            Sub::Vanguard => "vanguard",
+        }
+    }
+}
+
+/// One class in one region: a population share, 100 income percentiles
+/// (in subsistence units, sorted ascending), and the class's subjectivity.
+#[derive(Clone, Debug)]
+pub struct Strip {
+    pub kind: ClassKind,
+    pub share: f64,
+    /// Relative income shape, mean 1.0, sorted ascending.
+    pub shape: Vec<f64>,
+    /// Mean income per head this year, in subsistence units.
+    pub income: f64,
+    /// Clarity: how closely belief matches material position (0..1).
+    pub clarity: f64,
+    /// Organisation: cohesion and discipline (0..1).
+    pub org: f64,
+}
+
+impl Strip {
+    pub fn new(kind: ClassKind, share: f64, spread: f64, clarity: f64, org: f64, rng: &mut crate::rng::Rng) -> Self {
+        let mut shape: Vec<f64> = (0..CELLS).map(|_| (rng.normal() * spread).exp()).collect();
+        normalise(&mut shape);
+        Strip { kind, share, shape, income: 1.0, clarity, org }
+    }
+    pub fn cell(&self, i: usize) -> f64 {
+        self.shape[i] * self.income
+    }
+    /// Share of the class's cells below a threshold income (the tail that revolts or starves).
+    pub fn below(&self, threshold: f64) -> f64 {
+        self.shape.iter().filter(|&&s| s * self.income < threshold).count() as f64 / CELLS as f64
+    }
+    pub fn sub_split(&self) -> [f64; 4] {
+        let (c, o) = (self.clarity, self.org);
+        [(1.0 - c) * (1.0 - o), c * (1.0 - o), (1.0 - c) * o, c * o]
+    }
+}
+
+pub fn normalise(shape: &mut Vec<f64>) {
+    shape.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let mean = shape.iter().sum::<f64>() / shape.len() as f64;
+    if mean > 0.0 {
+        for s in shape.iter_mut() {
+            *s /= mean;
+        }
+    }
+}
+
+/// A triangle contradiction: three stats in cyclic tension.
+/// Energy is distance from its own slow-moving mean; phase is which corner leads.
+#[derive(Clone, Debug)]
+pub struct Rotor {
+    pub name: &'static str,
+    pub corners: [&'static str; 3],
+    pub x: [f64; 3],
+    pub ema: [f64; 3],
+    pub energy: f64,
+}
+
+impl Rotor {
+    pub fn new(name: &'static str, corners: [&'static str; 3], x: [f64; 3]) -> Self {
+        Rotor { name, corners, x, ema: x, energy: 0.0 }
+    }
+    pub fn update(&mut self, x: [f64; 3]) {
+        self.x = x;
+        let mut e = 0.0;
+        for k in 0..3 {
+            self.ema[k] = 0.92 * self.ema[k] + 0.08 * x[k];
+            e += ((x[k] - self.ema[k]) / self.ema[k].abs().max(0.25)).powi(2);
+        }
+        self.energy = 0.7 * self.energy + 0.3 * e.sqrt();
+    }
+    /// The corner furthest above its mean: where the rotor is pushing now.
+    pub fn leading(&self) -> usize {
+        let mut best = 0;
+        let mut bv = f64::MIN;
+        for k in 0..3 {
+            let d = (self.x[k] - self.ema[k]) / self.ema[k].abs().max(0.25);
+            if d > bv {
+                bv = d;
+                best = k;
+            }
+        }
+        best
+    }
+}
+
+pub const ROTOR_NAMES: [&str; 4] = ["accumulation", "power", "consciousness", "metabolism"];
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum InstKind {
+    Union,
+    RationLaw,
+    Militia,
+    Cartel,
+    Sect,
+    CourierGuild,
+    Council,
+}
+
+impl InstKind {
+    pub fn noun(self, mode: Mode) -> &'static str {
+        match (self, mode) {
+            (InstKind::Union, Mode::Tributary) => "peasant league",
+            (InstKind::Union, _) => "union",
+            (InstKind::RationLaw, _) => "ration law",
+            (InstKind::Militia, Mode::Capitalist) => "security contract",
+            (InstKind::Militia, Mode::Directorate) => "enforcement bureau",
+            (InstKind::Militia, _) => "militia",
+            (InstKind::Cartel, _) => "cartel",
+            (InstKind::Sect, _) => "sect",
+            (InstKind::CourierGuild, _) => "courier guild",
+            (InstKind::Council, _) => "council",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Institution {
+    pub kind: InstKind,
+    pub name: String,
+    pub founded: i32,
+    pub strength: f64,
+    pub founders: Vec<usize>,
+    /// Why it exists: the repeated pressure that hardened into it.
+    pub cause: String,
+    pub dissolved: Option<i32>,
+}
+
+/// The staged organisation-event chunks (v0 builds them in code).
+#[derive(Clone, Debug)]
+pub enum Chunk {
+    /// A strike (or, under tributary relations, a revolt): build-up, then rupture.
+    Strike { stage: u8, started: i32, leader: usize },
+    /// Secret meetings, then a founding congress.
+    UnionFounding { stage: u8, started: i32, founders: Vec<usize> },
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Pressure {
+    pub broken_strikes: u32,
+    pub strikes_won: u32,
+    pub famine_years: Vec<i32>,
+    pub unrest_years: u32,
+    pub profit_falls: u32,
+    pub sect_years: u32,
+    pub trade_years: u32,
+    pub crisis_years: u32,
+    pub stagnant_years: u32,
+    pub last_strike: i32,
+    pub last_crisis: i32,
+}
+
+#[derive(Clone, Debug)]
+pub struct Figure {
+    pub name: String,
+    pub born: i32,
+    pub died: Option<i32>,
+    pub region: usize,
+    pub class: ClassKind,
+    pub sub: Sub,
+    pub percentile: usize,
+    pub occupation: String,
+    pub deeds: Vec<usize>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum EventKind {
+    Founding,
+    Strike,
+    StrikeWon,
+    StrikeBroken,
+    StrikeFizzled,
+    Revolt,
+    Massacre,
+    Famine,
+    InstitutionFounded,
+    InstitutionDissolved,
+    Crisis,
+    Transition,
+    CapitalExport,
+    Annexation,
+    Secession,
+    Epoch,
+    Death,
+}
+
+#[derive(Clone, Debug)]
+pub struct Event {
+    pub year: i32,
+    pub region: Option<usize>,
+    pub kind: EventKind,
+    pub text: String,
+    pub cast: Vec<usize>,
+}

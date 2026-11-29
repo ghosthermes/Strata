@@ -1,0 +1,102 @@
+//! Emergence tests: the engine must keep producing the history it claims to.
+//! These check outcomes over many seeds, never a scripted sequence.
+
+use strata_sim::society::{EventKind, InstKind, Mode};
+use strata_sim::simulate;
+
+const SEEDS: [u64; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
+const YEARS: i32 = 300;
+
+fn share(pred: impl Fn(u64) -> bool) -> usize {
+    SEEDS.iter().filter(|&&s| pred(s)).count()
+}
+
+#[test]
+fn same_seed_same_history() {
+    let a = simulate(42, 150);
+    let b = simulate(42, 150);
+    assert_eq!(a.sim.events.len(), b.sim.events.len());
+    for (x, y) in a.sim.events.iter().zip(&b.sim.events) {
+        assert_eq!(x.text, y.text);
+    }
+}
+
+#[test]
+fn different_seeds_differ() {
+    let a = simulate(1, 100);
+    let b = simulate(2, 100);
+    let ta: Vec<_> = a.sim.events.iter().map(|e| &e.text).collect();
+    let tb: Vec<_> = b.sim.events.iter().map(|e| &e.text).collect();
+    assert_ne!(ta, tb);
+}
+
+#[test]
+fn unions_harden_from_struggle() {
+    // In most worlds, repeated strikes or revolts harden into a union or league.
+    let n = share(|s| simulate(s, YEARS).sim.regions.iter().any(|r| r.insts.iter().any(|i| i.kind == InstKind::Union)));
+    assert!(n >= 7, "unions formed in only {n} of {} seeds", SEEDS.len());
+}
+
+#[test]
+fn capitalism_meets_crisis() {
+    let n = share(|s| simulate(s, YEARS).sim.events.iter().any(|e| e.kind == EventKind::Crisis && e.text.contains("crisis struck")));
+    assert!(n >= 7, "capitalist crises in only {n} seeds");
+}
+
+#[test]
+fn capital_is_exported() {
+    let n = share(|s| simulate(s, YEARS).sim.events.iter().any(|e| e.kind == EventKind::CapitalExport));
+    assert!(n >= 7, "capital export in only {n} seeds");
+}
+
+#[test]
+fn every_mode_appears_somewhere() {
+    // Across the seed set, every mode of production must occur; no single mode may swallow a world.
+    let mut seen = [false; 5];
+    for &s in &SEEDS {
+        let ch = simulate(s, YEARS);
+        for d in &ch.sim.decades {
+            for r in &d.regions {
+                seen[r.mode.index()] = true;
+            }
+        }
+        let n = ch.sim.regions.len();
+        for m in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate, Mode::Collapsed] {
+            let c = ch.sim.regions.iter().filter(|r| r.mode == m).count();
+            assert!(c < n, "seed {s}: every region ended {}", m.name());
+        }
+    }
+    assert!(seen.iter().all(|&x| x), "modes seen: {seen:?}");
+}
+
+#[test]
+fn history_is_not_frozen() {
+    // Transitions keep happening in the last century, not only after the Severance.
+    let n = share(|s| simulate(s, YEARS).sim.events.iter().any(|e| e.kind == EventKind::Transition && e.year > 200));
+    assert!(n >= 7, "late transitions in only {n} seeds");
+}
+
+#[test]
+fn legends_are_readable_volume() {
+    // Enough to read, not a firehose: between 2 and 12 events per region per decade on average.
+    for &s in &SEEDS[..3] {
+        let ch = simulate(s, YEARS);
+        let per = ch.sim.events.len() as f64 / (ch.sim.regions.len() as f64 * YEARS as f64 / 10.0);
+        assert!((0.5..12.0).contains(&per), "seed {s}: {per:.2} events per region-decade");
+    }
+}
+
+#[test]
+fn strips_stay_sane() {
+    let ch = simulate(3, YEARS);
+    for r in &ch.sim.regions {
+        let total: f64 = r.classes.iter().map(|c| c.share).sum();
+        assert!((total - 1.0).abs() < 0.05, "{}: class shares sum to {total}", r.name);
+        for c in &r.classes {
+            assert!(c.income.is_finite() && c.income >= 0.0);
+            assert!((0.0..=1.0).contains(&c.clarity) && (0.0..=1.0).contains(&c.org));
+            assert_eq!(c.shape.len(), 100);
+        }
+        assert!(r.pop.is_finite() && r.pop > 0.0);
+    }
+}

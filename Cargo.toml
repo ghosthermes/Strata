@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["crates/sim", "crates/cli"]
+
+[profile.release]
+opt-level = 3
+
+[profile.test]
+opt-level = 2

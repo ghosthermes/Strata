@@ -1,0 +1,1453 @@
+//! The history simulation: three centuries after the Severance, yearly ticks.
+//! Base -> production -> relations -> computed classes -> struggle -> institutions -> base.
+
+use crate::names;
+use crate::rng::Rng;
+use crate::society::*;
+use crate::world::World;
+use std::collections::HashMap;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Role {
+    Ruling,
+    Middle,
+    Exploited,
+    Unwaged,
+}
+
+fn role(k: ClassKind) -> Role {
+    match k {
+        ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre => Role::Ruling,
+        ClassKind::Traders | ClassKind::PettyOwners => Role::Middle,
+        ClassKind::Peasants | ClassKind::Proletariat | ClassKind::Commoners => Role::Exploited,
+        ClassKind::Unwaged => Role::Unwaged,
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Polity {
+    pub name: String,
+    pub founded: i32,
+    pub capital_region: usize,
+    pub alive: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct Region {
+    pub id: usize,
+    pub name: String,
+    pub short: String,
+    pub polity: usize,
+    pub mode: Mode,
+    pub mode_since: i32,
+    pub pop: f64,
+    pub capacity: f64,
+    /// Means of production per head (tools, machines, pools), in labour-years.
+    pub tools: f64,
+    pub fert: f64,
+    pub salvage: f64,
+    pub minerals: f64,
+    pub info_base: f64,
+    pub coastal: bool,
+    pub classes: Vec<Strip>,
+    /// Accumulation corners (capitalist meaning: wage share, employment, debt/output).
+    pub w: f64,
+    pub v: f64,
+    pub d: f64,
+    pub tribute: f64,
+    pub rotors: [Rotor; 4],
+    pub insts: Vec<Institution>,
+    pub pressure: Pressure,
+    pub chunks: Vec<Chunk>,
+    pub output: f64,
+    pub profit_share: f64,
+    pub profit_rate: f64,
+    pub state_share: f64,
+    pub unrest: f64,
+    pub deprivation: f64,
+    pub tension: f64,
+    pub trade: f64,
+    pub capital_in: f64,
+    pub superprofit: f64,
+    pub famine: bool,
+    pub principal: usize,
+    pub tools_prev: f64,
+}
+
+impl Region {
+    pub fn class(&self, k: ClassKind) -> Option<usize> {
+        self.classes.iter().position(|c| c.kind == k)
+    }
+    pub fn by_role(&self, r: Role) -> Option<usize> {
+        // the largest class of that role
+        let mut best: Option<usize> = None;
+        for (i, c) in self.classes.iter().enumerate() {
+            if role(c.kind) == r && best.map(|b| self.classes[b].share < c.share).unwrap_or(true) {
+                best = Some(i);
+            }
+        }
+        best
+    }
+    fn exploited(&self) -> Option<usize> {
+        self.by_role(Role::Exploited)
+    }
+    fn ruling(&self) -> Option<usize> {
+        self.by_role(Role::Ruling)
+    }
+    pub fn inst(&self, k: InstKind) -> f64 {
+        self.insts.iter().filter(|i| i.kind == k && i.dissolved.is_none()).map(|i| i.strength).fold(0.0, f64::max)
+    }
+    fn has(&self, k: InstKind) -> bool {
+        self.insts.iter().any(|i| i.kind == k && i.dissolved.is_none())
+    }
+    pub fn repression(&self) -> f64 {
+        (self.state_share * 3.0 + self.inst(InstKind::Militia) * 0.2).clamp(0.0, 1.0)
+    }
+    pub fn vanguard(&self) -> f64 {
+        self.exploited().map(|e| self.classes[e].sub_split()[3]).unwrap_or(0.0)
+    }
+    pub fn reaction(&self) -> f64 {
+        self.exploited().map(|e| self.classes[e].sub_split()[2]).unwrap_or(0.0)
+    }
+    pub fn ruling_income_share(&self) -> f64 {
+        let tot: f64 = self.classes.iter().map(|c| c.share * c.income).sum();
+        let rul: f64 = self.classes.iter().filter(|c| role(c.kind) == Role::Ruling).map(|c| c.share * c.income).sum();
+        if tot > 0.0 { rul / tot } else { 0.0 }
+    }
+}
+
+pub struct Sim {
+    pub world: World,
+    pub regions: Vec<Region>,
+    pub polities: Vec<Polity>,
+    pub events: Vec<Event>,
+    pub figures: Vec<Figure>,
+    pub snapshots: Vec<Snapshot>,
+    pub decades: Vec<DecadeSnap>,
+    rng: Rng,
+    exports: HashMap<(usize, usize), i32>,
+}
+
+#[derive(Clone, Debug)]
+pub struct RegionSnap {
+    pub mode: Mode,
+    pub polity: usize,
+    pub pop: f64,
+    pub tools: f64,
+    pub unrest: f64,
+    pub principal: usize,
+    pub clarity: f64,
+    pub org: f64,
+    pub ruling_share: f64,
+    pub w: f64,
+    pub v: f64,
+    pub energies: [f64; 4],
+}
+
+#[derive(Clone, Debug)]
+pub struct DecadeSnap {
+    pub year: i32,
+    pub regions: Vec<RegionSnap>,
+}
+
+/// Strips at a moment, for the readout (class kind, share, 100 incomes).
+#[derive(Clone, Debug)]
+pub struct Snapshot {
+    pub year: i32,
+    pub strips: Vec<Vec<(ClassKind, f64, Vec<f64>, [f64; 4])>>,
+}
+
+fn layout(mode: Mode) -> Vec<(ClassKind, f64, f64)> {
+    match mode {
+        Mode::Tributary => vec![
+            (ClassKind::Lords, 0.03, 0.4),
+            (ClassKind::Traders, 0.06, 0.5),
+            (ClassKind::Peasants, 0.86, 0.16),
+            (ClassKind::Unwaged, 0.05, 0.3),
+        ],
+        Mode::Capitalist => vec![
+            (ClassKind::Capital, 0.02, 0.8),
+            (ClassKind::PettyOwners, 0.12, 0.5),
+            (ClassKind::Proletariat, 0.78, 0.3),
+            (ClassKind::Unwaged, 0.08, 0.3),
+        ],
+        Mode::Communal => vec![(ClassKind::Cadre, 0.04, 0.15), (ClassKind::Commoners, 0.96, 0.12)],
+        Mode::Directorate => vec![
+            (ClassKind::Cadre, 0.03, 0.4),
+            (ClassKind::Capital, 0.01, 0.6),
+            (ClassKind::Proletariat, 0.84, 0.3),
+            (ClassKind::Unwaged, 0.12, 0.3),
+        ],
+        Mode::Collapsed => vec![(ClassKind::Lords, 0.02, 0.6), (ClassKind::Unwaged, 0.98, 0.5)],
+    }
+}
+
+fn occupation(k: ClassKind, r: &Region, rng: &mut Rng) -> String {
+    let mut opts: Vec<&str> = match k {
+        ClassKind::Peasants => vec!["rice farmer", "herder", "terrace farmer"],
+        ClassKind::Proletariat => vec!["foundry hand", "freight hauler", "assembly worker"],
+        ClassKind::Capital => vec!["foundry owner", "financier", "freight magnate"],
+        ClassKind::Lords => vec!["warlord", "tribute-taker", "fortress lord"],
+        ClassKind::Traders => vec!["salt trader", "scrap broker", "river merchant"],
+        ClassKind::PettyOwners => vec!["workshop owner", "grafter", "stall-keeper"],
+        ClassKind::Cadre => vec!["council delegate", "planner", "political officer"],
+        ClassKind::Commoners => vec!["commune farmer", "commune machinist", "commune teacher"],
+        ClassKind::Unwaged => vec!["day labourer", "scavenger", "courier"],
+    };
+    if r.coastal {
+        match k {
+            ClassKind::Peasants => opts.push("fisher"),
+            ClassKind::Proletariat => opts.push("dockworker"),
+            ClassKind::Capital => opts.push("shipping magnate"),
+            _ => {}
+        }
+    }
+    if r.salvage > 0.4 {
+        match k {
+            ClassKind::Peasants | ClassKind::Unwaged => opts.push("salvage-picker"),
+            ClassKind::Proletariat => opts.push("data-pool tech"),
+            ClassKind::Capital => opts.push("pool-holder"),
+            _ => {}
+        }
+    }
+    if r.minerals > 0.25 && k == ClassKind::Proletariat {
+        opts.push("miner");
+    }
+    opts[rng.usize(opts.len())].to_string()
+}
+
+fn ordinal(n: usize) -> String {
+    let suf = match (n % 10, n % 100) {
+        (1, 11) | (2, 12) | (3, 13) => "th",
+        (1, _) => "st",
+        (2, _) => "nd",
+        (3, _) => "rd",
+        _ => "th",
+    };
+    format!("{}{}", n, suf)
+}
+
+impl Sim {
+    pub fn new(world: World, seed: u64) -> Self {
+        let mut rng = Rng::new(seed ^ 0x5EED_1A55);
+        let mut regions = Vec::new();
+        let mut polities = Vec::new();
+        for g in &world.regions {
+            let capacity = (g.fertility * 120.0 + g.ruins * 40.0 + g.tiles as f64 * 5.0).max(200.0);
+            let short = g.name.split_whitespace().next().unwrap_or(&g.name).to_string();
+            let mut classes = Vec::new();
+            for (k, share, spread) in layout(Mode::Tributary) {
+                let (c, o) = match role(k) {
+                    Role::Ruling => (0.7, 0.4),
+                    Role::Middle => (0.4, 0.15),
+                    _ => (rng.range(0.1, 0.25), rng.range(0.05, 0.15)),
+                };
+                classes.push(Strip::new(k, share, spread, c, o, &mut rng));
+            }
+            let salvage = (g.ruins / g.tiles.max(1) as f64 * 2.0).min(1.0);
+            let info_base = ((g.river_tiles as f64 / g.tiles.max(1) as f64) * 2.0
+                + (g.coast_tiles as f64 / g.tiles.max(1) as f64) * 1.5
+                + salvage * 0.4)
+                .clamp(0.1, 1.0);
+            polities.push(Polity {
+                name: format!("{} {}", Mode::Tributary.polity_word(), names::word(&mut rng)),
+                founded: 0,
+                capital_region: g.id,
+                alive: true,
+            });
+            regions.push(Region {
+                id: g.id,
+                name: g.name.clone(),
+                short,
+                polity: g.id,
+                mode: Mode::Tributary,
+                mode_since: 0,
+                pop: capacity * rng.range(0.45, 0.65),
+                capacity,
+                tools: rng.range(0.85, 1.1),
+                fert: 1.0,
+                salvage,
+                minerals: (g.minerals / g.tiles.max(1) as f64 * 3.0).min(1.0),
+                info_base,
+                coastal: g.coast_tiles > 0,
+                classes,
+                w: 0.75,
+                v: 0.92,
+                d: 0.2,
+                tribute: rng.range(0.11, 0.16),
+                rotors: [
+                    Rotor::new("accumulation", ["wage share", "employment", "debt"], [0.75, 0.92, 0.2]),
+                    Rotor::new("power", ["capital", "labour", "state"], [0.5, 0.2, 0.3]),
+                    Rotor::new("consciousness", ["conditions", "information", "organisation"], [0.2, info_base, 0.1]),
+                    Rotor::new("metabolism", ["extraction", "fertility", "population"], [0.6, 1.0, 0.55]),
+                ],
+                insts: vec![],
+                pressure: Pressure::default(),
+                chunks: vec![],
+                output: 0.0,
+                profit_share: 0.15,
+                profit_rate: 0.05,
+                state_share: 0.05,
+                unrest: 0.0,
+                deprivation: 0.0,
+                tension: 0.0,
+                trade: 0.0,
+                capital_in: 0.0,
+                superprofit: 0.0,
+                famine: false,
+                principal: 0,
+                tools_prev: 1.0,
+            });
+        }
+        let mut sim = Sim {
+            world,
+            regions,
+            polities,
+            events: vec![],
+            figures: vec![],
+            snapshots: vec![],
+            decades: vec![],
+            rng,
+            exports: HashMap::new(),
+        };
+        for i in 0..sim.regions.len() {
+            let lord = sim.figure(i, ClassKind::Lords, Sub::Vanguard, 0);
+            let (r, p) = (&sim.regions[i], &sim.polities[sim.regions[i].polity]);
+            let text = format!(
+                "Year 0: In the red dark after the Severance, {} seized {} and declared the {}.",
+                sim.figures[lord].name, r.name, p.name
+            );
+            sim.event(0, Some(i), EventKind::Founding, text, vec![lord]);
+        }
+        sim
+    }
+
+    fn event(&mut self, year: i32, region: Option<usize>, kind: EventKind, text: String, cast: Vec<usize>) {
+        let id = self.events.len();
+        for &f in &cast {
+            if let Some(fig) = self.figures.get_mut(f) {
+                fig.deeds.push(id);
+            }
+        }
+        self.events.push(Event { year, region, kind, text, cast });
+    }
+
+    /// Draw a named person from a region's class and sub-class cells.
+    /// Prefers someone who already exists there, so legends have recurring figures.
+    pub fn figure(&mut self, region: usize, class: ClassKind, sub: Sub, year: i32) -> usize {
+        let cands: Vec<usize> = self
+            .figures
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| {
+                f.region == region && f.class == class && f.sub == sub && f.died.is_none() && year - f.born < 68
+            })
+            .map(|(i, _)| i)
+            .collect();
+        if !cands.is_empty() && self.rng.chance(0.55) {
+            return cands[self.rng.usize(cands.len())];
+        }
+        let (lo, hi) = if role(class) == Role::Ruling {
+            (80, 99)
+        } else {
+            match sub {
+                Sub::Vanguard => (25, 75),
+                Sub::Reaction => (40, 92),
+                Sub::Aware => (10, 60),
+                Sub::Atomised => (0, 45),
+            }
+        };
+        let pct = lo + self.rng.usize(hi - lo + 1);
+        let occ = occupation(class, &self.regions[region], &mut self.rng);
+        let f = Figure {
+            name: names::person(&mut self.rng),
+            born: year - 20 - self.rng.usize(26) as i32,
+            died: None,
+            region,
+            class,
+            sub,
+            percentile: pct.min(99),
+            occupation: occ,
+            deeds: vec![],
+        };
+        self.figures.push(f);
+        self.figures.len() - 1
+    }
+
+    fn who(&self, f: usize) -> String {
+        let fig = &self.figures[f];
+        let art = if fig.occupation.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+        format!(
+            "{}, {} {} from the {} percentile of the {}",
+            fig.name,
+            art,
+            fig.occupation,
+            ordinal(fig.percentile),
+            fig.class.name()
+        )
+    }
+
+    fn set_mode(&mut self, i: usize, mode: Mode, year: i32) {
+        let old = self.regions[i].classes.clone();
+        let carry = |r: Role| old.iter().filter(|c| role(c.kind) == r).max_by(|a, b| a.share.partial_cmp(&b.share).unwrap()).map(|c| (c.clarity, c.org));
+        let mut classes = Vec::new();
+        for (k, share, spread) in layout(mode) {
+            let (c, o) = match (role(k), mode) {
+                // revolutionaries become the new cadre
+                (Role::Ruling, Mode::Communal) => carry(Role::Exploited).map(|(c, o)| (c.max(0.6), o.max(0.6))).unwrap_or((0.7, 0.6)),
+                (Role::Ruling, _) => carry(Role::Ruling).map(|(c, o)| (c.max(0.6), o)).unwrap_or((0.7, 0.4)),
+                (Role::Exploited, Mode::Communal) => carry(Role::Exploited).map(|(c, o)| (c, o * 0.8)).unwrap_or((0.5, 0.4)),
+                (Role::Exploited, Mode::Capitalist) => carry(Role::Exploited).map(|(c, o)| (c * 0.8, o * 0.6)).unwrap_or((0.2, 0.1)),
+                (Role::Exploited, _) => carry(Role::Exploited).unwrap_or((0.2, 0.1)),
+                (Role::Middle, _) => carry(Role::Middle).unwrap_or((0.4, 0.2)),
+                (Role::Unwaged, _) => carry(Role::Unwaged).or(carry(Role::Exploited)).map(|(c, o)| (c * 0.8, o * 0.5)).unwrap_or((0.15, 0.05)),
+            };
+            classes.push(Strip::new(k, share, spread, c, o, &mut self.rng));
+        }
+        let r = &mut self.regions[i];
+        r.classes = classes;
+        r.chunks.clear();
+        // new relations, new struggle: the strike record starts over
+        r.pressure.broken_strikes = 0;
+        r.pressure.strikes_won = 0;
+        r.mode = mode;
+        r.mode_since = year;
+        match mode {
+            Mode::Capitalist => {
+                r.w = 0.72;
+                r.v = 0.9;
+                r.d = 0.3;
+            }
+            Mode::Directorate => {
+                r.w = 0.6;
+                r.v = 0.88;
+            }
+            Mode::Tributary => r.tribute = 0.2,
+            _ => {}
+        }
+        // Institutions that cannot survive the new relations.
+        let kill: &[InstKind] = match mode {
+            Mode::Communal => &[InstKind::Militia, InstKind::Cartel],
+            Mode::Collapsed => &[InstKind::RationLaw, InstKind::Cartel, InstKind::Council],
+            Mode::Capitalist | Mode::Tributary => &[InstKind::Council],
+            Mode::Directorate => &[InstKind::Council],
+        };
+        for inst in r.insts.iter_mut() {
+            if kill.contains(&inst.kind) && inst.dissolved.is_none() {
+                inst.dissolved = Some(year);
+            }
+        }
+    }
+
+    fn found(&mut self, i: usize, kind: InstKind, year: i32, founders: Vec<usize>, cause: String) {
+        let noun = kind.noun(self.regions[i].mode);
+        let word = if self.rng.chance(0.5) { self.regions[i].short.clone() } else { names::word(&mut self.rng) };
+        let name = format!("{} {}", word, noun);
+        let who = if founders.is_empty() {
+            String::new()
+        } else {
+            let ws: Vec<String> = founders.iter().map(|&f| self.who(f)).collect();
+            format!(" by {}", ws.join(" and "))
+        };
+        let text = format!("Year {}: The {} was founded in {}{}, {}.", year, name, self.regions[i].name, who, cause);
+        self.regions[i].insts.push(Institution {
+            kind,
+            name,
+            founded: year,
+            strength: 0.3,
+            founders: founders.clone(),
+            cause,
+            dissolved: None,
+        });
+        self.event(year, Some(i), EventKind::InstitutionFounded, text, founders);
+    }
+
+    pub fn step(&mut self, year: i32) {
+        for i in 0..self.regions.len() {
+            self.produce(i, year);
+            self.metabolism(i, year);
+            self.consciousness(i);
+            self.rotors(i);
+            self.institutions(i, year);
+            self.chunks(i, year);
+            self.crisis(i, year);
+        }
+        self.trade_and_capital(year);
+        if year % 5 == 4 {
+            self.wars(year);
+        }
+        if year % 10 == 9 {
+            self.epoch(year);
+        }
+        if year % 50 == 0 || year % 50 == 49 {
+            self.snapshot(year);
+        }
+        // natural deaths
+        for f in self.figures.iter_mut() {
+            if f.died.is_none() && year - f.born > 62 && self.rng.chance(0.08) {
+                f.died = Some(year);
+            }
+        }
+    }
+
+    fn produce(&mut self, i: usize, year: i32) {
+        let shock = {
+            let rng = &mut self.rng;
+            let mut s = (0.05 * rng.normal()).exp();
+            if rng.chance(0.025) {
+                s *= 0.72; // drought or blight
+            }
+            s
+        };
+        let r = &mut self.regions[i];
+        let land = (r.capacity * r.fert / r.pop.max(1.0)).max(0.05).powf(0.35);
+        let salv = 1.0 + 0.3 * r.salvage;
+        let commoner_clarity = r.class(ClassKind::Commoners).map(|c| r.classes[c].clarity).unwrap_or(0.0);
+        let (eff, labour) = match r.mode {
+            Mode::Tributary => (1.0, 0.92),
+            Mode::Capitalist => (1.1, 0.14 * 0.9 + 0.86 * r.v),
+            Mode::Communal => (0.98 + 0.12 * commoner_clarity, 0.95),
+            Mode::Directorate => (1.0, 0.96 * r.v),
+            Mode::Collapsed => (0.6, 0.7),
+        };
+        let prod_pc = r.tools.max(0.05).powf(0.35) * land * salv * eff * shock;
+        let y = r.pop * prod_pc * labour;
+        r.output = y;
+        let y_pc = y / r.pop.max(1.0);
+        r.tools_prev = r.tools;
+        let union = r.inst(InstKind::Union);
+        let ration = r.inst(InstKind::RationLaw);
+        let militia = r.inst(InstKind::Militia);
+        let cartel = r.inst(InstKind::Cartel);
+        let invest;
+        let mut incomes: HashMap<ClassKind, f64> = HashMap::new();
+        match r.mode {
+            Mode::Tributary => {
+                let lords_take = r.tribute * y * (1.0 + 0.3 * militia);
+                let traders_take = (0.05 * y + 0.5 * r.trade).min(0.25 * y);
+                let rest = (y - lords_take - traders_take).max(0.0);
+                let ls = r.class(ClassKind::Lords).map(|c| r.classes[c].share).unwrap_or(0.03);
+                let ts = r.class(ClassKind::Traders).map(|c| r.classes[c].share).unwrap_or(0.06);
+                let ps = r.class(ClassKind::Peasants).map(|c| r.classes[c].share).unwrap_or(0.86);
+                let us = r.class(ClassKind::Unwaged).map(|c| r.classes[c].share).unwrap_or(0.05);
+                let pop = r.pop.max(1.0);
+                let ration_tr = ration * 0.08 * lords_take;
+                let peasant_pc = (rest + ration_tr) / (pop * (ps + 0.5 * us));
+                incomes.insert(ClassKind::Lords, (lords_take * 0.6 - ration_tr) / (pop * ls));
+                incomes.insert(ClassKind::Traders, traders_take * 0.75 / (pop * ts));
+                incomes.insert(ClassKind::Peasants, peasant_pc * 0.97);
+                incomes.insert(ClassKind::Unwaged, peasant_pc * 0.5);
+                r.state_share = 0.3 * lords_take / y.max(1.0);
+                invest = lords_take * 0.08 + traders_take * 0.25 + rest * 0.02 + r.capital_in * 0.5;
+                r.profit_share = (lords_take + traders_take) / y.max(1.0);
+                r.profit_rate = 0.03 + 0.2 * traders_take / y.max(1.0);
+            }
+            Mode::Capitalist | Mode::Directorate => {
+                // Goodwin-Keen accumulation rotor, integrated in quarter-year steps.
+                let (nu, delta, alpha, rate) = (3.0, 0.05, 0.02, 0.03);
+                let beta = 0.01;
+                let dir = r.mode == Mode::Directorate;
+                for _ in 0..4 {
+                    let dt = 0.25;
+                    let pi = 1.0 - r.w - rate * r.d;
+                    let kappa = (-0.0065 + (-5.0f64).exp() * (20.0 * pi).exp()).clamp(-0.05, 0.6);
+                    let g = kappa / nu - delta;
+                    let phi = 0.0000641 / (1.0 - r.v).max(0.01).powi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
+                        - if dir { 0.03 } else { 0.0 };
+                    r.w += dt * r.w * (phi - alpha);
+                    r.v += dt * r.v * (g - alpha - beta);
+                    r.d += dt * (kappa - pi - r.d * g);
+                    r.w = r.w.clamp(0.3, 0.97);
+                    r.v = r.v.clamp(0.45, 0.995);
+                    r.d = r.d.clamp(-1.0, 12.0);
+                }
+                let pi = 1.0 - r.w - rate * r.d;
+                let kappa = (-0.0065 + (-5.0f64).exp() * (20.0 * pi).exp()).clamp(0.0, 0.6);
+                r.profit_share = pi;
+                r.profit_rate = pi / nu;
+                let pop = r.pop.max(1.0);
+                // class shares follow employment
+                let work = if dir { 0.96 } else { 0.86 };
+                if let Some(p) = r.class(ClassKind::Proletariat) {
+                    r.classes[p].share = work * r.v;
+                }
+                if let Some(u) = r.class(ClassKind::Unwaged) {
+                    r.classes[u].share = work * (1.0 - r.v);
+                }
+                let petty_share = r.class(ClassKind::PettyOwners).map(|c| r.classes[c].share).unwrap_or(0.0);
+                let petty_income = petty_share * pop * y_pc * 1.15;
+                let core = (y - petty_income).max(0.0);
+                let wages = r.w * core;
+                let us = r.class(ClassKind::Unwaged).map(|c| r.classes[c].share).unwrap_or(0.0);
+                let welfare = us * pop * (0.35 + 0.35 * ration);
+                let state = if dir { 0.18 } else { 0.03 + 0.05 * militia } * y;
+                let profits = ((1.0 - r.w) * core - welfare - state + r.superprofit).max(0.0);
+                r.state_share = state / y.max(1.0);
+                let ps = r.class(ClassKind::Proletariat).map(|c| r.classes[c].share).unwrap_or(0.7);
+                incomes.insert(ClassKind::Proletariat, wages / (pop * ps.max(0.01)));
+                incomes.insert(ClassKind::Unwaged, welfare / (pop * us.max(0.01)));
+                if petty_share > 0.0 {
+                    incomes.insert(ClassKind::PettyOwners, petty_income / (pop * petty_share));
+                }
+                let cs = r.class(ClassKind::Capital).map(|c| r.classes[c].share).unwrap_or(0.02);
+                incomes.insert(ClassKind::Capital, profits * 0.35 / (pop * cs));
+                if dir {
+                    let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].share).unwrap_or(0.03);
+                    incomes.insert(ClassKind::Cadre, state * 0.3 / (pop * cad));
+                }
+                invest = kappa * y + r.capital_in * 0.5;
+            }
+            Mode::Communal => {
+                let pop = r.pop.max(1.0);
+                let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].share).unwrap_or(0.04);
+                let com = 1.0 - cad;
+                let consume = y * 0.84;
+                let per = consume / (pop * (com + 1.4 * cad));
+                incomes.insert(ClassKind::Commoners, per);
+                incomes.insert(ClassKind::Cadre, per * 1.4);
+                invest = y * 0.14;
+                r.state_share = 0.02;
+                r.profit_share = 0.14;
+                r.profit_rate = 0.0;
+                r.w = 0.84;
+                r.v = 0.95;
+                r.d = 0.0;
+            }
+            Mode::Collapsed => {
+                let pop = r.pop.max(1.0);
+                let boss = r.class(ClassKind::Lords).map(|c| r.classes[c].share).unwrap_or(0.02);
+                let take = 0.2 * y;
+                incomes.insert(ClassKind::Lords, take / (pop * boss));
+                incomes.insert(ClassKind::Unwaged, (y - take) / (pop * (1.0 - boss)));
+                r.state_share = 0.04;
+                invest = 0.0;
+            }
+        }
+        r.capital_in *= 0.5;
+        r.superprofit *= 0.5;
+        let depreciation = if r.mode == Mode::Collapsed { 0.05 } else { 0.022 };
+        r.tools = (r.tools * (1.0 - depreciation) + invest / r.pop.max(1.0) * 0.55).max(0.1);
+        // Income shapes drift (multiplicative noise), then each class takes this year's mean.
+        let rng = &mut self.rng;
+        for c in r.classes.iter_mut() {
+            let spread = match role(c.kind) {
+                Role::Ruling => 0.06,
+                Role::Middle => 0.05,
+                _ => 0.03,
+            };
+            for s in c.shape.iter_mut() {
+                *s *= (spread * rng.normal()).exp();
+            }
+            // mean reversion keeps the shape from diverging forever
+            let mean = c.shape.iter().sum::<f64>() / c.shape.len() as f64;
+            for s in c.shape.iter_mut() {
+                *s = 0.98 * *s + 0.02 * mean;
+            }
+            normalise(&mut c.shape);
+            if let Some(&inc) = incomes.get(&c.kind) {
+                c.income = inc.max(0.05);
+            }
+        }
+        let _ = year;
+    }
+
+    fn metabolism(&mut self, i: usize, year: i32) {
+        let r = &mut self.regions[i];
+        // the starving tail: cells below subsistence, weighted by class share
+        let starving: f64 = r.classes.iter().map(|c| c.share * c.below(0.72)).sum();
+        let poor: f64 = r.classes.iter().map(|c| c.share * c.below(1.1)).sum();
+        r.deprivation = r.exploited().map(|e| r.classes[e].below(1.1)).unwrap_or(poor);
+        let mean_inc: f64 = r.classes.iter().map(|c| c.share * c.income).sum();
+        let growth = (0.012 + 0.012 * (mean_inc - 1.0)).clamp(-0.01, 0.022) - starving * 0.12;
+        r.pop = (r.pop * (1.0 + growth)).max(20.0);
+        let load = r.pop / r.capacity;
+        r.fert = (r.fert + 0.015 * (1.0 - r.fert) - 0.02 * (load - 0.9).max(0.0)).clamp(0.3, 1.0);
+        r.salvage = (r.salvage - 0.002 * load).max(0.0);
+        let famine = starving > 0.12;
+        r.famine = famine;
+        if famine {
+            r.pressure.famine_years.push(year);
+        }
+        r.pressure.famine_years.retain(|&y| year - y < 12);
+    }
+
+    fn consciousness(&mut self, i: usize) {
+        let r = &mut self.regions[i];
+        let union = r.inst(InstKind::Union);
+        let sect = r.inst(InstKind::Sect);
+        let council = r.inst(InstKind::Council);
+        let guild = r.inst(InstKind::CourierGuild);
+        let repression = r.repression();
+        let info = (r.info_base + 0.25 * guild + 0.02 * r.trade.ln_1p() + 0.15 * union).clamp(0.05, 1.0);
+        let propaganda = match r.mode {
+            Mode::Directorate => 0.6,
+            Mode::Capitalist => 0.35,
+            Mode::Tributary => 0.25,
+            Mode::Communal => 0.1,
+            Mode::Collapsed => 0.1,
+        } + 0.5 * sect;
+        let density = match r.mode {
+            Mode::Capitalist | Mode::Directorate => 1.0,
+            Mode::Communal => 0.9,
+            _ => 0.55,
+        };
+        let ruling_inc = r.ruling().map(|c| r.classes[c].income).unwrap_or(1.0);
+        let ex = r.exploited();
+        let threat = r.vanguard();
+        for (k, c) in r.classes.iter_mut().enumerate() {
+            match role(c.kind) {
+                Role::Exploited | Role::Unwaged => {
+                    let dep = c.below(1.1);
+                    let ineq = (ruling_inc / c.income.max(0.05)).ln().max(0.0);
+                    let primary = Some(k) == ex;
+                    c.clarity += 0.07 * dep * info * (1.0 - c.clarity) + 0.006 * ineq * (1.0 - c.clarity)
+                        - 0.03 * propaganda * c.clarity
+                        - 0.01 * c.clarity;
+                    c.org += 0.045 * (dep + 0.15) * density * (1.0 - c.org)
+                        + if primary { 0.04 * union + 0.03 * sect + 0.05 * council } else { 0.01 * union }
+                        - 0.09 * repression * c.org
+                        - 0.014 * c.org;
+                }
+                Role::Ruling => {
+                    c.clarity += 0.02 * (0.8 - c.clarity);
+                    c.org += 0.05 * threat * (1.0 - c.org) - 0.012 * c.org;
+                }
+                Role::Middle => {
+                    c.clarity += 0.01 * (0.5 - c.clarity);
+                    c.org += 0.01 * (0.25 - c.org) + 0.01 * guild;
+                }
+            }
+            c.clarity = c.clarity.clamp(0.01, 0.99);
+            c.org = c.org.clamp(0.01, 0.99);
+        }
+        // unrest: the clear and the organised among the deprived, plus hunger
+        if let Some(e) = ex {
+            let c = &r.classes[e];
+            let sp = c.sub_split();
+            let dep = c.below(1.1);
+            r.unrest = (sp[3] * (0.4 + dep) + sp[1] * dep * 0.7 + sp[2] * dep * 0.6 + if r.famine { 0.2 } else { 0.0 })
+                .clamp(0.0, 1.0);
+        } else {
+            r.unrest = if r.famine { 0.3 } else { 0.05 };
+        }
+        r.rotors[2].update([r.deprivation, info, ex.map(|e| r.classes[e].org).unwrap_or(0.0)]);
+    }
+
+    fn rotors(&mut self, i: usize) {
+        let r = &mut self.regions[i];
+        let ex = r.exploited();
+        let ru = r.ruling();
+        let union = r.inst(InstKind::Union);
+        let cp = r.ruling_income_share() * (0.5 + ru.map(|c| r.classes[c].org).unwrap_or(0.3));
+        let lp = ex
+            .map(|e| {
+                let c = &r.classes[e];
+                c.org * (0.5 + 0.5 * c.clarity) * c.share.sqrt() * (1.0 + union)
+            })
+            .unwrap_or(0.05);
+        let sp = r.state_share * 4.0 + 0.3 * r.inst(InstKind::Militia);
+        let tot = (cp + lp + sp).max(1e-6);
+        r.rotors[1].update([cp / tot, lp / tot, sp / tot]);
+        let acc = match r.mode {
+            Mode::Tributary => [r.tribute, 0.92, r.tools],
+            Mode::Collapsed => [0.5, 0.7, r.tools],
+            _ => [r.w, r.v, r.d.max(0.0)],
+        };
+        r.rotors[0].update(acc);
+        r.rotors[3].update([r.output / r.capacity, r.fert, r.pop / r.capacity]);
+        let mut best = 0;
+        for k in 1..4 {
+            if r.rotors[k].energy > r.rotors[best].energy {
+                best = k;
+            }
+        }
+        r.principal = best;
+    }
+
+    fn institutions(&mut self, i: usize, year: i32) {
+        // strength dynamics and dissolution
+        let (mode, repression, dep) = (self.regions[i].mode, self.regions[i].repression(), self.regions[i].deprivation);
+        let mut dissolved = vec![];
+        {
+            let r = &mut self.regions[i];
+            for (k, inst) in r.insts.iter_mut().enumerate() {
+                if inst.dissolved.is_some() {
+                    continue;
+                }
+                let decay = match inst.kind {
+                    InstKind::Union => 0.18 * repression * if mode == Mode::Directorate { 1.5 } else { 0.5 },
+                    InstKind::Sect => 0.05 * (0.3 - dep).max(0.0) * 10.0,
+                    InstKind::RationLaw => if r.pressure.famine_years.is_empty() { 0.02 } else { 0.0 },
+                    InstKind::Militia => if r.unrest < 0.1 { 0.03 } else { 0.0 },
+                    _ => 0.005,
+                };
+                inst.strength = (inst.strength + 0.07 * (1.0 - inst.strength) - decay).clamp(0.0, 1.0);
+                if inst.strength < 0.08 {
+                    inst.dissolved = Some(year);
+                    dissolved.push(k);
+                }
+            }
+        }
+        for k in dissolved {
+            let (name, kind) = (self.regions[i].insts[k].name.clone(), self.regions[i].insts[k].kind);
+            let why = match kind {
+                InstKind::Union if mode == Mode::Directorate => "outlawed by the Directorate".to_string(),
+                InstKind::Union => "broken by repression".to_string(),
+                InstKind::Sect => "its followers drifted away as hunger eased".to_string(),
+                InstKind::RationLaw => "repealed once the famines passed".to_string(),
+                InstKind::Militia => "disbanded in the quiet years".to_string(),
+                _ => "faded away".to_string(),
+            };
+            let text = format!("Year {}: The {} in {} was {}.", year, name, self.regions[i].name, why);
+            self.event(year, Some(i), EventKind::InstitutionDissolved, text, vec![]);
+        }
+
+        // pressures that harden into institutions
+        let r = &self.regions[i];
+        let unrest = r.unrest;
+        if unrest > 0.28 {
+            self.regions[i].pressure.unrest_years += 1;
+        } else {
+            self.regions[i].pressure.unrest_years = self.regions[i].pressure.unrest_years.saturating_sub(1);
+        }
+        let r = &self.regions[i];
+        let ex_clarity = r.exploited().map(|e| r.classes[e].clarity).unwrap_or(0.5);
+        let sect_cond = r.deprivation > 0.3 && ex_clarity < 0.3;
+        if sect_cond {
+            self.regions[i].pressure.sect_years += 1;
+        } else {
+            self.regions[i].pressure.sect_years = 0;
+        }
+        if self.regions[i].trade > 4.0 {
+            self.regions[i].pressure.trade_years += 1;
+        }
+        let r = &self.regions[i];
+        let p = r.pressure.clone();
+        let mode = r.mode;
+
+        if p.famine_years.len() >= 2 && !r.has(InstKind::RationLaw) && mode != Mode::Collapsed {
+            let ys: Vec<String> = p.famine_years.iter().map(|y| y.to_string()).collect();
+            let cause = format!("after famines in years {}", ys.join(", "));
+            self.found(i, InstKind::RationLaw, year, vec![], cause);
+        }
+        let r = &self.regions[i];
+        if p.unrest_years >= 3 && !r.has(InstKind::Militia) && matches!(mode, Mode::Tributary | Mode::Capitalist | Mode::Directorate) {
+            let ruler = r.ruling().map(|c| r.classes[c].kind).unwrap_or(ClassKind::Lords);
+            let f = self.figure(i, ruler, Sub::Vanguard, year);
+            let cause = format!("after {} restless years frightened the {}", p.unrest_years, ruler.name());
+            self.found(i, InstKind::Militia, year, vec![f], cause);
+        }
+        let r = &self.regions[i];
+        if p.profit_falls >= 3 && !r.has(InstKind::Cartel) && matches!(mode, Mode::Capitalist | Mode::Directorate) {
+            let f = self.figure(i, ClassKind::Capital, Sub::Vanguard, year);
+            let cause = format!("after {} years of falling profits", p.profit_falls);
+            self.found(i, InstKind::Cartel, year, vec![f], cause);
+            self.regions[i].pressure.profit_falls = 0;
+        }
+        let r = &self.regions[i];
+        if p.sect_years >= 4 && !r.has(InstKind::Sect) {
+            let k = r.exploited().map(|e| r.classes[e].kind).unwrap_or(ClassKind::Unwaged);
+            let f = self.figure(i, k, Sub::Reaction, year);
+            let cause = "preaching that the hunger was a judgement, not a harvest".to_string();
+            self.found(i, InstKind::Sect, year, vec![f], cause);
+        }
+        let r = &self.regions[i];
+        if p.trade_years >= 6 && !r.has(InstKind::CourierGuild) && mode != Mode::Collapsed {
+            let k = r.by_role(Role::Middle).map(|c| r.classes[c].kind).unwrap_or(ClassKind::Unwaged);
+            let f = self.figure(i, k, Sub::Aware, year);
+            let cause = "because messages between the data pools still had to be carried by hand".to_string();
+            self.found(i, InstKind::CourierGuild, year, vec![f], cause);
+        }
+        // union founding is a staged chunk
+        let r = &self.regions[i];
+        let has_union_chunk = r.chunks.iter().any(|c| matches!(c, Chunk::UnionFounding { .. }));
+        let ex_org = r.exploited().map(|e| r.classes[e].org).unwrap_or(0.0);
+        let recent_union = r.insts.iter().any(|x| x.kind == InstKind::Union && year - x.dissolved.unwrap_or(year) < 10);
+        if !r.has(InstKind::Union)
+            && !recent_union
+            && !has_union_chunk
+            && (p.broken_strikes >= 2 || p.broken_strikes + p.strikes_won >= 3)
+            && ex_org > 0.25
+            && matches!(mode, Mode::Tributary | Mode::Capitalist | Mode::Directorate)
+        {
+            let k = r.exploited().map(|e| r.classes[e].kind).unwrap_or(ClassKind::Proletariat);
+            let mut founders: Vec<usize> = self
+                .events
+                .iter()
+                .rev()
+                .filter(|e| e.region == Some(i) && matches!(e.kind, EventKind::StrikeBroken | EventKind::StrikeWon | EventKind::Revolt | EventKind::Massacre))
+                .flat_map(|e| e.cast.clone())
+                .filter(|&f| self.figures[f].died.is_none() && self.figures[f].class == k)
+                .take(2)
+                .collect();
+            founders.dedup();
+            if founders.is_empty() {
+                founders.push(self.figure(i, k, Sub::Vanguard, year));
+            }
+            self.regions[i].chunks.push(Chunk::UnionFounding { stage: 0, started: year, founders });
+        }
+    }
+
+    fn chunks(&mut self, i: usize, year: i32) {
+        // Start a strike?
+        let r = &self.regions[i];
+        let striking = r.chunks.iter().any(|c| matches!(c, Chunk::Strike { .. }));
+        let ex = r.exploited();
+        if !striking && matches!(r.mode, Mode::Tributary | Mode::Capitalist | Mode::Directorate) {
+            if let Some(e) = ex {
+                let c = &r.classes[e];
+                let dep = c.below(1.1);
+                let wage_fall = r.rotors[0].x[0] < r.rotors[0].ema[0] - 0.01;
+                let p = 0.1 * c.org * (1.0 + 2.0 * dep) * if wage_fall { 1.5 } else { 1.0 };
+                if c.org > 0.2 && year - r.pressure.last_strike >= 4 && (dep > 0.12 || wage_fall) && self.rng.chance(p) {
+                    let k = c.kind;
+                    let leader = self.figure(i, k, Sub::Vanguard, year);
+                    self.regions[i].pressure.last_strike = year;
+                    self.regions[i].chunks.push(Chunk::Strike { stage: 0, started: year, leader });
+                }
+            }
+        }
+        // Advance chunks: each stage is re-checked against the sim and can fail.
+        let chunks = std::mem::take(&mut self.regions[i].chunks);
+        let mut keep = vec![];
+        for ch in chunks {
+            match ch {
+                Chunk::Strike { stage: 0, started, leader } if started < year => {
+                    keep.push(Chunk::Strike { stage: 1, started, leader });
+                }
+                Chunk::Strike { stage: 1, leader, .. } => {
+                    self.resolve_strike(i, year, leader);
+                }
+                Chunk::UnionFounding { stage: 0, started, founders } if started < year => {
+                    let r = &self.regions[i];
+                    let org = r.exploited().map(|e| r.classes[e].org).unwrap_or(0.0);
+                    let rep = r.repression();
+                    if org > 0.22 && !self.rng.chance(rep * 0.6) {
+                        keep.push(Chunk::UnionFounding { stage: 1, started, founders });
+                    } else {
+                        let ws: Vec<String> = founders.iter().map(|&f| self.figures[f].name.clone()).collect();
+                        let text = format!(
+                            "Year {}: Secret meetings in {} were broken up before a {} could be founded; {} went into hiding.",
+                            year,
+                            self.regions[i].name,
+                            InstKind::Union.noun(self.regions[i].mode),
+                            ws.join(" and ")
+                        );
+                        self.event(year, Some(i), EventKind::StrikeFizzled, text, founders);
+                    }
+                }
+                Chunk::UnionFounding { stage: 1, founders, .. } => {
+                    let p = &self.regions[i].pressure;
+                    let r = &self.regions[i];
+                    let (one, many) = if r.mode == Mode::Tributary { ("revolt", "revolts") } else { ("strike", "strikes") };
+                    let who = r.exploited().map(|e| r.classes[e].kind.name()).unwrap_or("workers");
+                    let cause = if p.broken_strikes > 0 {
+                        let n = p.broken_strikes;
+                        format!("after {} crushed {} taught the {} that no one wins alone", n, if n == 1 { one } else { many }, who)
+                    } else {
+                        format!("after {} {} showed the {} what they could win together", p.strikes_won, many, who)
+                    };
+                    self.found(i, InstKind::Union, year, founders, cause);
+                }
+                other => keep.push(other),
+            }
+        }
+        self.regions[i].chunks.extend(keep);
+    }
+
+    fn resolve_strike(&mut self, i: usize, year: i32, leader: usize) {
+        let r = &self.regions[i];
+        let Some(e) = r.exploited() else { return };
+        let org = r.classes[e].org;
+        let tributary = r.mode == Mode::Tributary;
+        let noun = if tributary { "revolt" } else { "strike" };
+        if org < 0.17 {
+            let text = format!(
+                "Year {}: A {} called by {} in {} fizzled before it began; too few would walk out.",
+                year,
+                noun,
+                self.who(leader),
+                r.name
+            );
+            self.event(year, Some(i), EventKind::StrikeFizzled, text, vec![leader]);
+            return;
+        }
+        let union = r.inst(InstKind::Union);
+        let lab = r.rotors[1].x[1] + 0.2 * union + 0.1 * r.classes[e].clarity;
+        let opp = r.rotors[1].x[0] * 0.6 + r.rotors[1].x[2] * 1.1;
+        let p_win = lab / (lab + opp).max(1e-6);
+        let rep = r.repression();
+        let win = self.rng.chance(p_win);
+        let who = self.who(leader);
+        let name = self.regions[i].name.clone();
+        if win {
+            let r = &mut self.regions[i];
+            r.pressure.strikes_won += 1;
+            if tributary {
+                r.tribute *= 0.85;
+            } else {
+                r.w = (r.w + 0.03).min(0.95);
+            }
+            let c = &mut r.classes[e];
+            c.clarity = (c.clarity + 0.06).min(0.99);
+            c.org = (c.org + 0.04).min(0.99);
+            let gain = if tributary { "the tribute was cut" } else { "wages rose" };
+            let text = format!("Year {}: In {}, {} led a {} that won: {}.", year, name, who, noun, gain);
+            let kind = if tributary { EventKind::Revolt } else { EventKind::StrikeWon };
+            self.event(year, Some(i), kind, text, vec![leader]);
+        } else {
+            let killed = self.rng.chance(0.15 + 0.5 * rep);
+            let r = &mut self.regions[i];
+            r.pressure.broken_strikes += 1;
+            let c = &mut r.classes[e];
+            c.org = (c.org - if union > 0.0 { 0.04 } else { 0.09 }).max(0.01);
+            c.clarity = (c.clarity + 0.03).min(0.99);
+            if tributary {
+                r.pop *= 0.992;
+            }
+            let fate = if killed { "was killed" } else { "was jailed" };
+            let text = if tributary {
+                format!("Year {}: The lords of {} crushed a revolt led by {}. Villages burned, and the leader {}.", year, name, who, fate)
+            } else {
+                format!("Year {}: A strike in {} led by {} was broken, and the leader {}.", year, name, who, fate)
+            };
+            if killed {
+                self.figures[leader].died = Some(year);
+            }
+            let kind = if tributary { EventKind::Massacre } else { EventKind::StrikeBroken };
+            self.event(year, Some(i), kind, text, vec![leader]);
+        }
+    }
+
+    fn crisis(&mut self, i: usize, year: i32) {
+        let r = &self.regions[i];
+        let mode = r.mode;
+        // track falling profits and stagnation
+        let pi = r.profit_share;
+        let prev_pi = r.rotors[0].ema[0];
+        let _ = prev_pi;
+        if matches!(mode, Mode::Capitalist | Mode::Directorate) {
+            let falling = r.rotors[0].x[0] > r.rotors[0].ema[0] + 0.005; // wage share rising = profit share falling
+            if falling {
+                self.regions[i].pressure.profit_falls += 1;
+            } else {
+                self.regions[i].pressure.profit_falls = self.regions[i].pressure.profit_falls.saturating_sub(1);
+            }
+        }
+        let r = &self.regions[i];
+        let growth = r.tools / r.tools_prev.max(1e-6) - 1.0;
+        if growth < 0.003 {
+            self.regions[i].pressure.stagnant_years += 1;
+        } else {
+            self.regions[i].pressure.stagnant_years = 0;
+        }
+        let r = &self.regions[i];
+        let since = year - r.mode_since;
+        if since < 6 {
+            return;
+        }
+        let vanguard = r.vanguard();
+        let reaction = r.reaction();
+        let repression = r.repression();
+        let ruling_org = r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3);
+        let unrest = r.unrest;
+        let tension;
+        let (crisis, label): (bool, String) = match mode {
+            Mode::Tributary => {
+                let ts = r.class(ClassKind::Traders).map(|c| r.classes[c].share * r.classes[c].income).unwrap_or(0.0)
+                    / r.classes.iter().map(|c| c.share * c.income).sum::<f64>().max(1e-6);
+                let t = (r.tools - 1.05).max(0.0) * 2.5 + ts * 2.0 + if r.famine { 0.4 } else { 0.0 } + unrest + r.capital_in * 0.0;
+                tension = t;
+                let c = since > 20 && ((t > 1.2 && self.rng.chance(0.04)) || (r.pressure.famine_years.len() >= 4 && self.rng.chance(0.2)) || (unrest > 0.6 && self.rng.chance(0.15)));
+                (c, "The old tribute could no longer hold".to_string())
+            }
+            Mode::Capitalist => {
+                let debt = r.d > 3.5;
+                let squeeze = pi < 0.0;
+                let over = r.w < 0.45 && r.v < 0.85;
+                tension = (r.d / 2.5).max((0.1 - pi).max(0.0) * 8.0);
+                // the cycle needs time to rebuild before it can break again
+                if (debt || squeeze || over) && year - r.pressure.last_crisis >= 7 {
+                    let kind = if debt { "debt" } else if squeeze { "profit-squeeze" } else { "overproduction" };
+                    (true, format!("A {} crisis struck", kind))
+                } else {
+                    (false, String::new())
+                }
+            }
+            Mode::Directorate => {
+                let t = unrest * 1.5 + (1.0 - repression) * 0.5 + if r.famine { 0.3 } else { 0.0 } + (since as f64 / 80.0) + r.pressure.stagnant_years as f64 / 25.0;
+                tension = t;
+                (t > 0.85 && self.rng.chance(0.12), "The Directorate's grip slipped".to_string())
+            }
+            Mode::Communal => {
+                let t = r.pressure.stagnant_years as f64 / 15.0 + reaction * 2.0;
+                tension = t;
+                (t > 1.0 && self.rng.chance(0.08), "The commune stagnated and quarrelled".to_string())
+            }
+            Mode::Collapsed => {
+                tension = since as f64 / 20.0;
+                (since > 12 && self.rng.chance(0.12), "New powers rose from the wreckage".to_string())
+            }
+        };
+        self.regions[i].tension = tension;
+        if !crisis {
+            return;
+        }
+        let mut plain: Option<String> = None;
+        // Capitalist crisis effects happen whatever the political outcome.
+        if mode == Mode::Capitalist {
+            let r = &mut self.regions[i];
+            r.pressure.crisis_years += 1;
+            r.pressure.last_crisis = year;
+            r.v = (r.v - 0.08).max(0.45);
+            r.d *= 0.6;
+            r.w = (r.w - 0.04).max(0.3);
+            r.tools *= 0.96;
+            plain = Some(format!(
+                "Year {}: {} in {}. {}% were thrown out of work.",
+                year,
+                label,
+                r.name,
+                ((1.0 - r.v) * 100.0).round()
+            ));
+        }
+        // Weighted, contingent outcomes: the theory grounds causes, never endings.
+        let r = &self.regions[i];
+        let union = r.inst(InstKind::Union);
+        let middle_org = r.by_role(Role::Middle).map(|c| r.classes[c].org * r.classes[c].share * 10.0).unwrap_or(0.0);
+        let options: Vec<(Mode, f64, &str)> = match mode {
+            Mode::Tributary => vec![
+                (Mode::Capitalist, middle_org * 2.0 + (r.tools - 1.0).max(0.0) * 3.0 + r.capital_in.min(2.0) + r.trade.min(20.0) * 0.03, "the traders and workshop masters overthrew the lords"),
+                (Mode::Communal, vanguard * 3.0, "the peasant leagues seized the land in common"),
+                (Mode::Tributary, 0.6 + ruling_org * repression * 3.0, "the lords held on, and the tribute was renegotiated"),
+                (Mode::Collapsed, if r.famine { 0.5 } else { 0.08 }, "order dissolved into hunger and gangs"),
+            ],
+            Mode::Capitalist => vec![
+                (Mode::Capitalist, 1.6 + union, "the owners conceded reforms, and the debts were written down"),
+                (Mode::Communal, vanguard * 5.0 * (1.0 - repression * 0.7), "the workers' councils took the foundries and the pools"),
+                (Mode::Directorate, (ruling_org * 0.6 + reaction * 3.0) * (0.4 + repression * 2.0), "capital and the security contractors fused into a Directorate"),
+                (Mode::Collapsed, 0.03, "the markets froze and the sprawl fell apart"),
+            ],
+            Mode::Directorate => vec![
+                (Mode::Directorate, (1.0 + repression) * (60.0 / (since as f64 + 30.0)), "the Directorate tightened its grip"),
+                (Mode::Communal, vanguard * 4.0 * (1.0 - repression * 0.5), "a general rising overthrew the Directorate and founded councils"),
+                (Mode::Capitalist, middle_org * 0.5 + 0.3 + since as f64 / 100.0, "the Directorate gave way to a liberal charter"),
+                (Mode::Collapsed, 0.1, "the Directorate fell apart into warring bureaus"),
+            ],
+            Mode::Communal => {
+                let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.5);
+                let com = r.class(ClassKind::Commoners).map(|c| r.classes[c].org).unwrap_or(0.5);
+                vec![
+                    (Mode::Communal, 0.6 + com * 1.5, "the councils renewed themselves"),
+                    (Mode::Directorate, cad * (1.0 - com) * 3.0, "the cadre turned the councils into a Directorate"),
+                    (Mode::Capitalist, reaction * 2.0 + r.pressure.stagnant_years as f64 / 30.0, "market reformers dismantled the councils"),
+                    (Mode::Collapsed, 0.04, "the commune broke apart"),
+                ]
+            }
+            Mode::Collapsed => vec![
+                (Mode::Tributary, 1.0, "a warlord imposed tribute on the ruins"),
+                (Mode::Communal, vanguard * 3.0, "scavenger crews federated into a commune"),
+                (Mode::Collapsed, 0.6, "the gangs kept fighting"),
+            ],
+        };
+        let weights: Vec<f64> = options.iter().map(|o| o.1).collect();
+        let pick = self.rng.weighted(&weights);
+        let (new_mode, _, how) = options[pick];
+        if new_mode == mode {
+            if let Some(text) = plain {
+                self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+            } else if mode != Mode::Collapsed {
+                let text = format!("Year {}: {} in {}, but {}.", year, label, self.regions[i].name, how);
+                self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+            }
+            if mode == Mode::Tributary {
+                self.regions[i].tribute *= 0.92;
+            }
+            return;
+        }
+        // Cast: who led it, drawn from the sub-class cells that made it happen.
+        let r = &self.regions[i];
+        let ex_kind = r.exploited().map(|e| r.classes[e].kind).unwrap_or(ClassKind::Unwaged);
+        let lead = match new_mode {
+            Mode::Communal => self.figure(i, ex_kind, Sub::Vanguard, year),
+            Mode::Directorate => {
+                let k = r.ruling().map(|c| r.classes[c].kind).unwrap_or(ClassKind::Capital);
+                self.figure(i, k, Sub::Reaction, year)
+            }
+            Mode::Capitalist => {
+                let k = r.by_role(Role::Middle).map(|c| r.classes[c].kind).unwrap_or(ClassKind::Capital);
+                self.figure(i, k, Sub::Vanguard, year)
+            }
+            Mode::Tributary | Mode::Collapsed => self.figure(i, ClassKind::Lords, Sub::Reaction, year),
+        };
+        let old_name = mode.name();
+        self.set_mode(i, new_mode, year);
+        if new_mode == Mode::Communal {
+            let cause = "to hold the means of production in common".to_string();
+            self.found(i, InstKind::Council, year, vec![lead], cause);
+        }
+        let text = format!(
+            "Year {}: {} in {}, and {}. Led by {}, the region passed from {} to {} relations.",
+            year,
+            label,
+            self.regions[i].name,
+            how,
+            self.who(lead),
+            old_name,
+            new_mode.name()
+        );
+        self.event(year, Some(i), EventKind::Transition, text, vec![lead]);
+        // A revolution or collapse breaks the region away from its polity.
+        let pol = self.regions[i].polity;
+        let others = self.regions.iter().filter(|r| r.polity == pol && r.id != i).count();
+        if others > 0 && matches!(new_mode, Mode::Communal | Mode::Collapsed | Mode::Directorate | Mode::Capitalist) {
+            let name = format!("{} {}", new_mode.polity_word(), self.regions[i].short);
+            self.polities.push(Polity { name: name.clone(), founded: year, capital_region: i, alive: true });
+            let old = self.polities[pol].name.clone();
+            self.regions[i].polity = self.polities.len() - 1;
+            let text = format!("Year {}: {} broke away from the {} and became the {}.", year, self.regions[i].name, old, name);
+            self.event(year, Some(i), EventKind::Secession, text, vec![lead]);
+        } else {
+            let name = format!("{} {}", new_mode.polity_word(), self.regions[i].short);
+            self.polities[pol].name = name;
+        }
+    }
+
+    fn links(&self, i: usize) -> Vec<(usize, bool)> {
+        let g = &self.world.regions[i];
+        let mut v: Vec<(usize, bool)> = g.neighbours.iter().map(|&n| (n, false)).collect();
+        v.extend(g.sea_links.iter().map(|&n| (n, true)));
+        v
+    }
+
+    fn trade_and_capital(&mut self, year: i32) {
+        let n = self.regions.len();
+        let mut trade = vec![0.0; n];
+        for a in 0..n {
+            for (b, sea) in self.links(a) {
+                if b <= a {
+                    continue;
+                }
+                let (ra, rb) = (&self.regions[a], &self.regions[b]);
+                if ra.mode == Mode::Collapsed || rb.mode == Mode::Collapsed {
+                    continue;
+                }
+                let vol = 0.012 * ra.output.min(rb.output).sqrt() * if sea { 1.5 } else { 1.0 };
+                trade[a] += vol;
+                trade[b] += vol;
+            }
+        }
+        for (r, t) in self.regions.iter_mut().zip(trade) {
+            r.trade = t;
+        }
+        // Capital export: where profit at home falls below what cheap labour and salvage promise abroad.
+        let mut flows = vec![];
+        for a in 0..n {
+            let ra = &self.regions[a];
+            if !matches!(ra.mode, Mode::Capitalist | Mode::Directorate) || ra.profit_rate <= -1.0 {
+                continue;
+            }
+            let mut best = None;
+            let mut best_r = ra.profit_rate + 0.015;
+            for (b, _) in self.links(a) {
+                let rb = &self.regions[b];
+                let rr = match rb.mode {
+                    Mode::Tributary => 0.04 + 0.05 * rb.salvage + 0.03 * rb.minerals + 0.03 * (1.2 - rb.classes.iter().map(|c| c.share * c.income).sum::<f64>()).max(0.0),
+                    Mode::Capitalist => rb.profit_rate,
+                    Mode::Collapsed => 0.03 * rb.salvage,
+                    _ => -1.0,
+                };
+                if rr > best_r {
+                    best_r = rr;
+                    best = Some(b);
+                }
+            }
+            if let Some(b) = best {
+                let gap = best_r - ra.profit_rate;
+                let f = (0.02 * ra.tools * ra.pop * gap * 10.0).min(0.05 * ra.tools * ra.pop);
+                flows.push((a, b, f));
+            }
+        }
+        for (a, b, f) in flows {
+            {
+                let ra = &mut self.regions[a];
+                ra.tools -= 0.3 * f / ra.pop.max(1.0);
+                ra.superprofit += 0.25 * f;
+                // a slice of superprofit reaches the home workers: the labour aristocracy
+                ra.w = (ra.w + 0.002).min(0.95);
+                if let Some(e) = ra.exploited() {
+                    ra.classes[e].clarity = (ra.classes[e].clarity - 0.004).max(0.01);
+                }
+            }
+            {
+                let rb = &mut self.regions[b];
+                rb.capital_in += f;
+                if let Some(t) = rb.by_role(Role::Middle) {
+                    rb.classes[t].org = (rb.classes[t].org + 0.01).min(0.99);
+                }
+            }
+            // log only a new venture: no flow on this route for 20 years
+            let last = self.exports.insert((a, b), year);
+            let src = self.exports.get(&(a, usize::MAX)).cloned();
+            if last.map(|y| year - y > 20).unwrap_or(true) && src.map(|y| year - y >= 25).unwrap_or(true) {
+                self.exports.insert((a, usize::MAX), year);
+                let ka = if self.regions[a].mode == Mode::Directorate { ClassKind::Cadre } else { ClassKind::Capital };
+                let f1 = self.figure(a, ka, Sub::Vanguard, year);
+                let text = format!(
+                    "Year {}: With profits thin at home, capital from {} poured into {}, chasing cheaper labour and salvage. {}, led the venture.",
+                    year,
+                    self.regions[a].name,
+                    self.regions[b].name,
+                    self.who(f1)
+                );
+                self.event(year, Some(b), EventKind::CapitalExport, text, vec![f1]);
+            }
+        }
+    }
+
+    fn wars(&mut self, year: i32) {
+        let np = self.polities.len();
+        let mut mil = vec![0.0; np];
+        for r in &self.regions {
+            let org_bonus = if r.mode == Mode::Communal { 1.0 + r.classes.iter().map(|c| c.org * c.share).sum::<f64>() } else { 1.0 };
+            mil[r.polity] += r.pop * (r.state_share * 3.0 + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus;
+        }
+        for a in 0..self.regions.len() {
+            let ra = &self.regions[a];
+            let aggressive = matches!(ra.mode, Mode::Directorate)
+                || (ra.mode == Mode::Tributary && ra.ruling().map(|c| ra.classes[c].org > 0.45).unwrap_or(false))
+                || (ra.mode == Mode::Capitalist && ra.inst(InstKind::Cartel) > 0.3);
+            if !aggressive {
+                continue;
+            }
+            let pa = ra.polity;
+            let targets: Vec<usize> = self.world.regions[a].neighbours.iter().cloned().filter(|&b| self.regions[b].polity != pa).collect();
+            for b in targets {
+                let pb = self.regions[b].polity;
+                if mil[pa] > 2.5 * mil[pb] && self.rng.chance(0.1) {
+                    let old = self.polities[pb].name.clone();
+                    self.regions[b].polity = pa;
+                    let imposed = self.rng.chance(0.3) && self.regions[b].mode != self.regions[a].mode;
+                    let newmode = self.regions[a].mode;
+                    if imposed {
+                        self.set_mode(b, newmode, year);
+                    }
+                    let ruler = self.regions[a].ruling().map(|c| self.regions[a].classes[c].kind).unwrap_or(ClassKind::Lords);
+                    let general = self.figure(a, ruler, Sub::Reaction, year);
+                    let tail = if imposed { format!(" and imposed {} relations", newmode.name()) } else { String::new() };
+                    let text = format!(
+                        "Year {}: The {} conquered {} from the {}{}. {}, commanded.",
+                        year,
+                        self.polities[pa].name,
+                        self.regions[b].name,
+                        old,
+                        tail,
+                        self.who(general)
+                    );
+                    self.event(year, Some(b), EventKind::Annexation, text, vec![general]);
+                    if !self.regions.iter().any(|r| r.polity == pb) {
+                        self.polities[pb].alive = false;
+                    }
+                    mil[pa] += 0.0;
+                    break;
+                }
+            }
+        }
+    }
+
+    fn epoch(&mut self, year: i32) {
+        let mut tot = [0.0; 4];
+        let mut hot = [(0usize, 0.0f64); 4];
+        for r in &self.regions {
+            for k in 0..4 {
+                tot[k] += r.rotors[k].energy;
+                if r.rotors[k].energy > hot[k].1 {
+                    hot[k] = (r.id, r.rotors[k].energy);
+                }
+            }
+        }
+        let mut best = 0;
+        for k in 1..4 {
+            if tot[k] > tot[best] {
+                best = k;
+            }
+        }
+        let reg = &self.regions[hot[best].0];
+        let corners = if best == 0 && matches!(reg.mode, Mode::Tributary | Mode::Collapsed) {
+            ["tribute", "labour", "tools"]
+        } else if best == 0 && reg.mode == Mode::Communal {
+            ["consumption", "labour", "investment"]
+        } else {
+            reg.rotors[best].corners
+        };
+        let lead = corners[reg.rotors[best].leading()];
+        // backbone triangle: economy (accumulation + metabolism), state (power), consciousness
+        let economy = tot[0] + tot[3];
+        let backbone = [("economy", economy), ("the state", tot[1]), ("consciousness", tot[2])];
+        let lead_back = backbone.iter().cloned().fold(("", f64::MIN), |a, b| if b.1 > a.1 { b } else { a }).0;
+        let modes: Vec<String> = [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate, Mode::Collapsed]
+            .iter()
+            .filter_map(|m| {
+                let c = self.regions.iter().filter(|r| r.mode == *m).count();
+                if c > 0 { Some(format!("{} {}", c, m.name())) } else { None }
+            })
+            .collect();
+        let text = format!(
+            "Years {}–{}: The principal contradiction of the decade was {}, with {} leading, sharpest in {}. History was led by {}. Regions: {}.",
+            year - 9,
+            year,
+            ROTOR_NAMES[best],
+            lead,
+            reg.name,
+            lead_back,
+            modes.join(", ")
+        );
+        self.event(year, None, EventKind::Epoch, text, vec![]);
+        let snaps = self
+            .regions
+            .iter()
+            .map(|r| {
+                let ex = r.exploited();
+                RegionSnap {
+                    mode: r.mode,
+                    polity: r.polity,
+                    pop: r.pop,
+                    tools: r.tools,
+                    unrest: r.unrest,
+                    principal: r.principal,
+                    clarity: ex.map(|e| r.classes[e].clarity).unwrap_or(0.0),
+                    org: ex.map(|e| r.classes[e].org).unwrap_or(0.0),
+                    ruling_share: r.ruling_income_share(),
+                    w: r.w,
+                    v: r.v,
+                    energies: [r.rotors[0].energy, r.rotors[1].energy, r.rotors[2].energy, r.rotors[3].energy],
+                }
+            })
+            .collect();
+        self.decades.push(DecadeSnap { year, regions: snaps });
+    }
+
+    fn snapshot(&mut self, year: i32) {
+        let strips = self
+            .regions
+            .iter()
+            .map(|r| r.classes.iter().map(|c| (c.kind, c.share, (0..CELLS).map(|k| c.cell(k)).collect(), c.sub_split())).collect())
+            .collect();
+        self.snapshots.push(Snapshot { year, strips });
+    }
+}
+
+pub struct Chronicle {
+    pub seed: u64,
+    pub years: i32,
+    pub sim: Sim,
+}
+
+pub fn simulate(seed: u64, years: i32) -> Chronicle {
+    let world = crate::world::generate(seed, 24);
+    let mut sim = Sim::new(world, seed);
+    for y in 1..=years {
+        sim.step(y);
+    }
+    Chronicle { seed, years, sim }
+}

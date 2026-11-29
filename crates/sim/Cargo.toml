@@ -1,0 +1,7 @@
+[package]
+name = "strata-sim"
+version = "0.1.0"
+edition = "2021"
+description = "Strata: the Historical Materialism Engine (world gen + history sim). No rendering dependencies."
+
+[dependencies]
