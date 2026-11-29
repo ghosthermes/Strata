@@ -216,6 +216,20 @@ table.goods th:nth-child(n+3) { text-align: right; }
 table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); } table.goods .dim { color: var(--dim); }
 .gbar { height: 0.6em; min-width: 3em; background: #0b0c0d; border: 1px solid #000; clip-path: polygon(0.35em 0, 100% 0, calc(100% - 0.35em) 100%, 0 100%); }
 .gbar i { display: block; height: 100%; background-image: linear-gradient(#fff5 0 30%, #0000 30% 70%, #0005 70%); }
+/* slim outer tabs, inner tabs, banners */
+.tabs button, .tabs button[aria-selected=true] { font-family: var(--mono); font-size: 0.72em; letter-spacing: 0.14em; text-transform: uppercase; padding: 0.15em 0.4em; }
+.tabs button[aria-selected=true]::before { content: "▸ "; }
+.subtabs { position: sticky; top: -0.7em; z-index: 3; display: flex; flex-wrap: wrap; gap: 0.25em; margin: -0.2em 0 0; padding: 0.35em 0; background: var(--bg); border-bottom: 2px solid var(--bev-lo); box-shadow: 0 1px 0 var(--line2); }
+.subtabs button { font-family: var(--display); font-size: 1.25em; line-height: 1; padding: 0.15em 0.5em; letter-spacing: 0.03em; }
+.subtabs button[aria-pressed=true] { color: var(--yellow); }
+.subtabs button[aria-pressed=true]::before { content: "▸"; margin-right: 0.2em; }
+.subtabs i { font-style: normal; margin-left: 0.3em; color: var(--yellow); font-family: var(--mono); font-size: 0.7em; }
+.subtabs i.hot { color: var(--red); }
+#toasts { right: auto; left: 0.6em; top: 7.2em; width: min(44%, 25em); }
+@media (orientation: portrait) { #toasts { top: 9.5em; width: min(86%, 25em); } }
+.toast.legend { font-size: 0.82em; padding: 0.4em 0.6em 0.45em; border-left-width: 4px; }
+.toast .bh { display: block; font-family: var(--mono); font-size: 0.78em; letter-spacing: 0.12em; text-transform: uppercase; }
+#tick, #who { cursor: pointer; }
 </style>
 
 <div class="frame" id="frame">
@@ -266,7 +280,7 @@ table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); 
       <ul class="events" id="events"></ul>
     </div>
   </div>
-  <div class="tick" id="tick">Choose your seat.</div>
+  <div class="tick" id="tick" title="Open the legends">Choose your seat.</div>
   <div class="card" id="card"></div>
   <div id="toasts" aria-live="polite"></div>
 </div>
@@ -401,6 +415,9 @@ const WASM_B64 = "AGFzbQEAAAABlQInYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     fr.style.setProperty("--fs", Math.max(11, Math.min(17, portrait ? w / 27 : w / 78)) + "px");
     sizeMap(); drawMap(); drawChart(); shDirty = true;
   }
+  // The map box changes size whenever the bars around it do (a new ticker cell, a wrapped
+  // top bar). Re-measure then, or the borders drift off the land they belong to.
+  if (window.ResizeObserver) new ResizeObserver(() => { if (W) { sizeMap(); drawMap(); shDirty = true; } }).observe($("map").parentElement);
 
   // ---------- engine ----------
   function boot(seat) {
@@ -421,6 +438,7 @@ const WASM_B64 = "AGFzbQEAAAABlQInYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     const was = F.seat ? F.seat.queued.slice() : [];
     X.step(); pull(); burstFor(F.ev);
     const fresh = F.ev;
+    legendBanners(fresh);
     for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");
     if (F.seat && F.seat.reigns.length > before) { pause(); render(); reignCard(); return; }
     if (pauseOn && timer) {
@@ -466,10 +484,24 @@ const WASM_B64 = "AGFzbQEAAAABlQInYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     const note = q ? "ordered · happens when the year turns" : wait > 0 ? "ready again in " + wait + (wait === 1 ? " year" : " years") : s.treasury < cost ? "costs " + cost + " · treasury too low" : (cost > 0 ? "costs " + cost : "free") + " · then rests " + cool + " years";
     return '<button data-d="' + i + '"' + (can ? "" : " disabled") + ' class="' + (q ? "queued" : "") + (helps ? " helps" : "") + '"><span>' + rich(label) + (helps ? ' <em>helps here</em>' : "") + "</span>" + (fx && fx.length ? fxHTML(fx) : "") + "<small>" + note + "</small></button>";
   }
-  function toast(html, tone) {
-    const t = document.createElement("div"); t.className = "toast " + (tone || ""); t.innerHTML = html;
-    $("toasts").appendChild(t); t.onclick = () => t.remove(); setTimeout(() => t.classList.add("out"), 3200); setTimeout(() => t.remove(), 4000);
-    while ($("toasts").children.length > 3) $("toasts").firstChild.remove();
+  function toast(html, tone, col) {
+    const t = document.createElement("div"); t.className = "toast " + (tone || ""); t.innerHTML = html; if (col) t.style.borderColor = "var(--" + col + ")";
+    const gone = ev => { ev.preventDefault(); t.remove(); };
+    t.addEventListener("click", gone); t.addEventListener("contextmenu", gone);
+    $("toasts").appendChild(t); const life = tone === "legend" ? 9000 : 3600;
+    setTimeout(() => t.classList.add("out"), life - 700); setTimeout(() => t.remove(), life);
+    while ($("toasts").children.length > 4) $("toasts").firstChild.remove();
+  }
+  // Legends arrive as small banners: what happened, in a line. Click or right-click to dismiss.
+  const KIND_TITLE = { 10: ["Crisis", "red"], 11: ["The order changes", "orange"], 13: ["Conquest", "red"], 14: ["Secession", "orange"], 15: ["The decade", "yellow"], 19: ["Your rule", "green"], 20: ["War", "red"], 21: ["Peace", "aqua"] };
+  function legendBanners(evs) {
+    if (!F.seat) return;
+    const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)), me = F.pn[F.seat.polity];
+    const mine = evs.filter(e => realm.has(e[1]) || ((e[2] === 20 || e[2] === 21 || e[2] === 13) && e[3].includes(me))).filter(e => e[2] !== 19 && e[2] !== 15).slice(-2);
+    for (const e of mine) {
+      const [title, col] = KIND_TITLE[e[2]] || ["Legend", "yellow"], txt = strip(e[3]).replace(/^Year \d+: /, ""), first = txt.split(/(?<=\.)\s/)[0];
+      toast('<span class="bh" style="color:var(--' + col + ')">' + title + " · " + esc(world.regions[e[1]] ? world.regions[e[1]].name : "") + "</span>" + esc(first.length > 130 ? first.slice(0, 127) + "…" : first), "legend", col);
+    }
   }
   function order(i, quiet) {
     if (!X.decide(i)) return false;
@@ -507,7 +539,7 @@ const WASM_B64 = "AGFzbQEAAAABlQInYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line.") + "</div>";
     h += '<div class="row"><button id="tolev">Open the levers</button><button id="goon2" aria-pressed="true">Carry on</button></div></div>';
     $("card").hidden = false; $("card").innerHTML = h;
-    $("tolev").onclick = () => { $("card").hidden = true; showTab("realm"); setTimeout(() => { const l = document.querySelector(".steps"); if (l) l.scrollIntoView({ block: "center" }); }, 50); };
+    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = "levers"; showTab("realm"); };
     $("goon2").onclick = () => { $("card").hidden = true; play(); };
   }
   function dilHTML(p, inCard) {
@@ -536,7 +568,7 @@ const WASM_B64 = "AGFzbQEAAAABlQInYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line. Levers stay where you leave them.") + "</div>";
     h += '<div class="row"><button id="tolev">Open the levers</button><button id="goon2" aria-pressed="true">Carry on</button></div></div>';
     $("card").hidden = false; $("card").innerHTML = h;
-    $("tolev").onclick = () => { $("card").hidden = true; showTab("realm"); setTimeout(() => { const l = document.querySelector(".steps"); if (l) l.scrollIntoView({ block: "center" }); }, 50); };
+    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = "levers"; showTab("realm"); };
     $("goon2").onclick = () => { $("card").hidden = true; play(); };
   }
   $("card").addEventListener("click", e => {
@@ -1031,6 +1063,7 @@ const WASM_B64 = "AGFzbQEAAAABlQInYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     if (s.reigns.length > 1) h += "<div><h3>Your reigns</h3><div class=\"reigns\">" + s.reigns.map(r => '<span class="chip" style="background:' + MODE_COL[r[0]] + '">' + MODES[r[0]] + " " + r[1] + "–" + (r[2] < 0 ? "" : r[2]) + " · peak " + r[3] + "</span>").join("") + "</div></div>";
     h += '<div class="muted">' + rich("Every lever that raises your line also feeds the contradictions above. When they break, your reign ends and you go on as whoever takes power.") + "</div>";
     p.innerHTML = h;
+    subtabs(p, "realm");
     drawChart();
   }
 
@@ -1062,6 +1095,7 @@ const WASM_B64 = "AGFzbQEAAAABlQInYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     }).join("") + "</div></div>";
     if (d.insts.length) h += "<div><h3>Institutions</h3><div class=\"muted\">" + d.insts.map(x => esc(x[0]) + " (" + pct(x[1]) + ")").join(" · ") + "</div></div>";
     p.innerHTML = h;
+    subtabs(p, "region");
     const box = $("classes"), maxv = Math.max(...d.strips.map(c => Math.max(...c[3])));
     d.strips.forEach(([k, share, sub, cells]) => {
       const col = RULING.has(k) ? C("orange") : MIDDLE.has(k) ? C("yellow") : C("aqua");
@@ -1131,6 +1165,37 @@ const WASM_B64 = "AGFzbQEAAAABlQInYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
       (F.wars.some(w => w.mine) ? '<div class="res"><span class="k" style="color:var(--red)">' + tt("war", "At war") + '</span><span class="v" style="color:var(--red)">−12</span><span class="d bad">a year</span></div>' : "");
   }
+  // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
+  const SUBS_DEF = {
+    realm: [["overview", "Overview", null], ["levers", "Levers", /^levers/], ["market", "Market", /^market/], ["laws", "Laws", /^laws/], ["war", "War", /^war and peace/], ["decisions", "Decisions", /^decisions/]],
+    region: [["overview", "Overview", null], ["market", "Market", /^market/], ["classes", "Classes", /^classes/], ["city", "City", /^the capital|^institutions/]],
+  };
+  const subSel = { realm: "overview", region: "overview" };
+  function subBadge(key, id) {
+    const s = F.seat; if (!s) return "";
+    if (key === "realm") {
+      if (id === "overview" && s.pending && s.pending.answer < 0) return "!";
+      if (id === "laws" && s.bill) return "•";
+      if (id === "war" && (F.wars || []).some(w => w.mine)) return "!";
+      if (id === "market" && (s.market || []).some(m => m[3] > 0.25)) return "!";
+      if (id === "decisions" && s.queued.length) return "•";
+    }
+    if (key === "region" && id === "market" && F.sel && (F.sel.market || []).some(m => m[3] > 0.25)) return "!";
+    return "";
+  }
+  function subtabs(p, key) {
+    const defs = SUBS_DEF[key], kids = [...p.children];
+    kids.forEach(k => { const h = k.querySelector(":scope > h3"), t = h ? h.textContent.trim().toLowerCase() : ""; const d = defs.find(d => d[2] && d[2].test(t)); k.dataset.sub = d ? d[0] : "overview"; });
+    const have = new Set(kids.map(k => k.dataset.sub));
+    if (!have.has(subSel[key])) subSel[key] = "overview";
+    const bar = document.createElement("nav"); bar.className = "subtabs";
+    bar.innerHTML = defs.filter(d => have.has(d[0])).map(d => { const b = subBadge(key, d[0]); return '<button data-sub="' + d[0] + '" aria-pressed="' + (d[0] === subSel[key]) + '">' + d[1] + (b ? '<i class="' + (b === "!" ? "hot" : "") + '">' + b + "</i>" : "") + "</button>"; }).join("");
+    p.prepend(bar);
+    kids.forEach(k => k.hidden = k.dataset.sub !== subSel[key]);
+    bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; p.scrollTop = 0; render(); };
+  }
+  $("tick").addEventListener("click", e => { if (started && !e.target.closest(".tt")) showTab("legends"); });
+  $("who").addEventListener("click", () => { if (started) { subSel.realm = "overview"; showTab("realm"); } });
   function showTab(t) {
     tab = t;
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
