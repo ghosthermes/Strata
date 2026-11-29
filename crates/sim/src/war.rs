@@ -109,7 +109,7 @@ impl Sim {
         self.seat.as_mut().unwrap().treasury -= DECLARE_COST;
         // those who will do the dying notice
         for j in self.realm() {
-            self.regions[j].unrest = (self.regions[j].unrest + 0.03).min(1.0);
+            self.regions[j].sway(0.03);
         }
         self.declare_war(me, target, year)
     }
@@ -194,7 +194,7 @@ impl Sim {
         self.wars_on.remove(wi);
         // peace is popular
         for j in self.realm() {
-            self.regions[j].unrest = (self.regions[j].unrest - 0.06).max(0.0);
+            self.regions[j].sway(-0.06);
         }
         true
     }
@@ -228,7 +228,7 @@ impl Sim {
         let mut tail = String::new();
         if ca != cb {
             let rb = &mut self.regions[lost];
-            rb.unrest = (rb.unrest + 0.15).min(1.0);
+            rb.sway(0.15);
             if let Some(e) = rb.exploited() {
                 rb.classes[e].clarity = (rb.classes[e].clarity - 0.08).max(0.01);
             }
@@ -289,7 +289,7 @@ impl Sim {
             for r in self.regions.iter_mut().filter(|r| w.a.contains(&r.polity) || w.b.contains(&r.polity)) {
                 let losing = if w.a.contains(&r.polity) { score < -0.2 } else { score > 0.2 };
                 // a short rally, then weariness that grows with the years
-                r.unrest = (r.unrest + dt * if years < 2.0 { -0.02 } else { 0.006 + 0.002 * years.min(10.0) }).clamp(0.0, 1.0);
+                r.sway(dt * if years < 2.0 { -0.03 } else { 0.02 + 0.006 * years.min(10.0) });
                 if losing {
                     if let Some(e) = r.exploited() {
                         r.classes[e].clarity = (r.classes[e].clarity + 0.012 * dt).min(0.99);

@@ -235,7 +235,7 @@ impl Sim {
                         }
                     }
                     OrgKind::Gang => {
-                        r.unrest = (r.unrest + 0.01 * reach).min(1.0);
+                        r.sway(0.01 * reach);
                     }
                 }
             }

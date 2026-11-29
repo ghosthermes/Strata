@@ -782,11 +782,11 @@ impl Sim {
                             r.classes[c].org = (r.classes[c].org + 0.06 * (skim - 0.5)).clamp(0.01, 0.99);
                         }
                     }
-                    // quotas above normal wear people down
+                    // quotas above normal wear people down, and slack below it is felt as ease
                     if let Some(e) = r.exploited() {
                         let q = (lvx(0, 1.0) - 1.0).max(0.0);
                         r.classes[e].clarity = (r.classes[e].clarity + 0.02 * q).min(0.99);
-                        r.unrest = (r.unrest + 0.15 * q).min(1.0);
+                        r.sway(0.3 * (lvx(0, 1.0) - 1.0));
                         if lv.is_some() {
                             // where the bureaus are thin, people find each other
                             let c = &mut r.classes[e];
@@ -1476,7 +1476,7 @@ impl Sim {
             r.d *= 0.6;
             r.w = (r.w - 0.04).max(0.3);
             r.tools *= 0.96 - 0.12 * oh;
-            r.unrest = (r.unrest + 0.35 * oh).min(1.0);
+            r.sway(0.25 * oh);
             r.pressure.overhang = oh * 0.35;
             plain = Some(format!(
                 "Year {}: {} in {}. {}% were thrown out of work.",
@@ -1492,7 +1492,7 @@ impl Sim {
         let middle_org = r.by_role(Role::Middle).map(|c| r.classes[c].org * r.classes[c].share * 10.0).unwrap_or(0.0);
         // Bonapartism: owners hand power to the security apparatus only when labour threatens.
         // a crash that clears a deep pile of unsold goods is felt at once, and discredits the owners
-        let crash = ((r.unrest - unrest).max(0.0) / 0.35).min(1.5);
+        let crash = ((r.unrest - unrest).max(0.0) / 0.25).min(1.5);
         let unrest = r.unrest.max(unrest);
         // A vanguard does not make a revolution out of a quiet country. The clear and organised
         // can only lead a mood that is there: calm streets leave them a sect, angry ones an army.
@@ -1551,8 +1551,73 @@ impl Sim {
             if mode == Mode::Tributary {
                 self.regions[i].tribute *= 0.92;
             }
+            // owners who keep power through an angry crisis keep it by giving ground: reform is
+            // what holding on costs them, and it is felt in the wage packet
+            if mode == Mode::Capitalist && unrest > 0.5 {
+                let r = &mut self.regions[i];
+                r.w = (r.w + 0.08 * unrest).min(0.8);
+                r.sway(-0.1);
+            }
             return;
         }
+        // A province does not simply walk out of a realm. Where a capital still holds the
+        // polity, a break in a province is a rising, and the realm answers it: the player by
+        // choice, everyone else by how firmly their rulers sit.
+        let pol = self.regions[i].polity;
+        let capital = self.capital_of(pol);
+        // (A province that comes round to the order its capital already has is not rising: it is joining.)
+        if capital != i && new_mode != Mode::Collapsed && new_mode != self.regions[capital].mode {
+            if year < self.regions[i].pressure.quelled_until {
+                return;
+            }
+            let (label, how) = (label.clone(), how.to_string());
+            if self.player_polity() == Some(pol) && self.seat.as_ref().map(|s| s.pending.is_none()).unwrap_or(false) {
+                self.raise_rising(i, new_mode, label, how, year);
+                return;
+            }
+            if self.rng.chance(self.hold(pol, i)) {
+                let r = &mut self.regions[i];
+                r.pressure.quelled_until = year + 3;
+                r.sway(0.05);
+                if let Some(e) = r.exploited() {
+                    r.classes[e].org *= 0.85;
+                }
+                let text = format!("Year {}: {} in {}. The province rose to break from the {}, and the rising was put down.", year, label, self.regions[i].name, self.polities[pol].name);
+                self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                return;
+            }
+        }
+        self.transition(i, new_mode, &label, how, year);
+    }
+
+    /// The seat of a polity's power: its capital while it still holds it, else its largest region.
+    pub fn capital_of(&self, pol: usize) -> usize {
+        let c = self.polities[pol].capital_region;
+        if self.regions[c].polity == pol {
+            return c;
+        }
+        (0..self.regions.len()).filter(|&j| self.regions[j].polity == pol).max_by(|&a, &b| self.regions[a].pop.partial_cmp(&self.regions[b].pop).unwrap()).unwrap_or(c)
+    }
+
+    /// The odds that a realm puts down a rising in province `i`: rulers who pull together and
+    /// can pay for soldiers hold their provinces; a capital in uproar cannot spare them. Every
+    /// further province stretches the same soldiers thinner, and people of another speech
+    /// than the capital's are harder to hold.
+    pub fn hold(&self, pol: usize, i: usize) -> f64 {
+        let cap = self.capital_of(pol);
+        let c = &self.regions[cap];
+        let org = c.ruling().map(|k| c.classes[k].org).unwrap_or(0.3);
+        let provinces = self.regions.iter().filter(|r| r.polity == pol).count() as f64;
+        let foreign = if self.world.regions[i].culture != self.world.regions[cap].culture { 0.15 } else { 0.0 };
+        // and a province at white heat is past putting down
+        let heat = 0.6 * (self.regions[i].unrest - 0.6).max(0.0);
+        (0.15 + 0.45 * org + 0.3 * c.repression() - 0.3 * c.unrest - 0.03 * (provinces - 2.0).max(0.0) - foreign - heat).clamp(0.05, 0.8)
+    }
+
+    /// Region `i` passes to a new ruling order. A province breaks away with it; a capital carries
+    /// with it the provinces where the same contradiction was ripe, and the rest hold out.
+    pub(crate) fn transition(&mut self, i: usize, new_mode: Mode, label: &str, how: &str, year: i32) {
+        let mode = self.regions[i].mode;
         // Cast: who led it, drawn from the sub-class cells that made it happen.
         let r = &self.regions[i];
         let ex_kind = r.exploited().map(|e| r.classes[e].kind).unwrap_or(ClassKind::Unwaged);
@@ -1572,6 +1637,9 @@ impl Sim {
         if mode == Mode::Directorate {
             self.regions[i].pressure.directorate_fell = year;
         }
+        let pol = self.regions[i].polity;
+        let was_capital = self.capital_of(pol) == i;
+        let strain = self.regions[i].tension.max(0.1);
         self.set_mode(i, new_mode, year);
         if new_mode == Mode::Communal {
             let cause = "to hold the means of production in common".to_string();
@@ -1588,19 +1656,68 @@ impl Sim {
             new_mode.name()
         );
         self.event(year, Some(i), EventKind::Transition, text, vec![lead]);
-        // A revolution or collapse breaks the region away from its polity.
-        let pol = self.regions[i].polity;
-        let others = self.regions.iter().filter(|r| r.polity == pol && r.id != i).count();
-        if others > 0 && matches!(new_mode, Mode::Communal | Mode::Collapsed | Mode::Directorate | Mode::Capitalist) {
-            let name = format!("{} {}", new_mode.polity_word(), self.regions[i].short);
+        let others: Vec<usize> = (0..self.regions.len()).filter(|&j| j != i && self.regions[j].polity == pol).collect();
+        let name = format!("{} {}", new_mode.polity_word(), self.regions[i].short);
+        if others.is_empty() {
+            self.polities[pol].name = name;
+            return;
+        }
+        if !was_capital && new_mode == self.regions[self.capital_of(pol)].mode {
+            // a province that takes up the order its capital already has stays, and is now ruled like the rest
+            let text = format!("Year {}: {} took up the order of the {} and was joined to it in full.", year, self.regions[i].name, self.polities[pol].name);
+            self.event(year, Some(i), EventKind::Transition, text, vec![lead]);
+            return;
+        }
+        if !was_capital || new_mode == Mode::Collapsed {
+            // A province that goes its own way, or a capital that falls apart, leaves the realm.
             self.polities.push(Polity { name: name.clone(), founded: year, capital_region: i, alive: true });
             let old = self.polities[pol].name.clone();
             self.regions[i].polity = self.polities.len() - 1;
+            if was_capital {
+                self.polities[pol].capital_region = self.capital_of(pol);
+            }
             let text = format!("Year {}: {} broke away from the {} and became the {}.", year, self.regions[i].name, old, name);
             self.event(year, Some(i), EventKind::Secession, text, vec![lead]);
-        } else {
-            let name = format!("{} {}", new_mode.polity_word(), self.regions[i].short);
-            self.polities[pol].name = name;
+            return;
+        }
+        // The capital has gone over, and the realm goes with it where it can. A province under
+        // the old order follows if the same strain was ripe there (more readily among people of
+        // the capital's own speech); the others hold out for the old order as a realm of their own.
+        let old = self.polities[pol].name.clone();
+        self.polities[pol].name = name.clone();
+        let culture = self.world.regions[i].culture;
+        let (mut came, mut held): (Vec<usize>, Vec<usize>) = (vec![], vec![]);
+        for j in others {
+            if self.regions[j].mode != mode {
+                continue;
+            }
+            let ripe = (self.regions[j].tension / strain).min(1.0);
+            let kin = if self.world.regions[j].culture == culture { 0.2 } else { 0.0 };
+            if self.rng.chance((0.2 + 0.6 * ripe + kin).min(0.95)) { came.push(j) } else { held.push(j) }
+        }
+        for &j in &came {
+            self.set_mode(j, new_mode, year);
+            if new_mode == Mode::Communal {
+                self.found(j, InstKind::Council, year, vec![lead], "to hold the means of production in common".to_string());
+            }
+        }
+        let list = |v: &[usize], rs: &[Region]| v.iter().map(|&j| rs[j].name.clone()).collect::<Vec<_>>().join(", ");
+        let mut text = format!("Year {}: The {} became the {}.", year, old, name);
+        if !came.is_empty() {
+            text.push_str(&format!(" {} went over with the capital.", list(&came, &self.regions)));
+        }
+        if !held.is_empty() {
+            let seat = *held.iter().max_by(|&&a, &&b| self.regions[a].pop.partial_cmp(&self.regions[b].pop).unwrap()).unwrap();
+            let rump = format!("{} {}", mode.polity_word(), self.regions[seat].short);
+            self.polities.push(Polity { name: rump.clone(), founded: year, capital_region: seat, alive: true });
+            let q = self.polities.len() - 1;
+            for &j in &held {
+                self.regions[j].polity = q;
+            }
+            text.push_str(&format!(" {} held out for the old order as the {}.", list(&held, &self.regions), rump));
+            self.event(year, Some(seat), EventKind::Secession, text, vec![lead]);
+        } else if !came.is_empty() {
+            self.event(year, Some(i), EventKind::Transition, text, vec![lead]);
         }
     }
 
@@ -1699,7 +1816,9 @@ impl Sim {
     fn wars(&mut self, year: i32) {
         let np = self.polities.len();
         let mut mil = vec![0.0; np];
+        let mut held = vec![0.0f64; np];
         for r in &self.regions {
+            held[r.polity] += 1.0;
             let org_bonus = if r.mode == Mode::Communal { 1.0 + r.classes.iter().map(|c| c.org * c.share).sum::<f64>() } else { 1.0 };
             mil[r.polity] += r.pop * (r.state_share * 3.0 + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus;
         }
@@ -1727,7 +1846,9 @@ impl Sim {
                 if self.at_war(pa, pb) {
                     continue;
                 }
-                if mil[pa] > 2.5 * mil[pb] && self.rng.chance(0.1) {
+                // an empire garrisons what it holds: every province ties down soldiers who cannot march
+                let spare = (1.0 - 0.07 * (held[pa] - 1.0)).max(0.15);
+                if mil[pa] * spare > 2.5 * mil[pb] && self.rng.chance(0.1) {
                     let old = self.polities[pb].name.clone();
                     self.regions[b].polity = pa;
                     let imposed = self.rng.chance(0.3) && self.regions[b].mode != self.regions[a].mode;
@@ -1743,7 +1864,7 @@ impl Sim {
                     let (ca, cb) = (self.world.regions[a].culture, self.world.regions[b].culture);
                     if ca != cb {
                         let rb = &mut self.regions[b];
-                        rb.unrest = (rb.unrest + 0.15).min(1.0);
+                        rb.sway(0.15);
                         if let Some(e) = rb.exploited() {
                             rb.classes[e].clarity = (rb.classes[e].clarity - 0.08).max(0.01);
                         }

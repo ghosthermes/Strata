@@ -11,7 +11,7 @@ use strata_sim::world::generate;
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1, Steward }
 
-struct Run { first_reign: i32, reigns: usize, peak: f64, dilemmas: u32, laws: usize, regions_delta: i32, wars: u32, opt: [u32; 3], end_mode: Mode }
+struct Run { risings: u32, start_regions: i32, held: i32, first_reign: i32, reigns: usize, peak: f64, dilemmas: u32, laws: usize, regions_delta: i32, wars: u32, opt: [u32; 3], end_mode: Mode }
 
 fn seat_for(sim: &Sim, mode: Mode) -> Option<usize> {
     (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap())
@@ -31,7 +31,7 @@ fn play(base: &Sim, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run>
     sim.take_seat(home, start + 1);
     let me0 = sim.player_polity().unwrap();
     let regions0 = sim.regions.iter().filter(|r| r.polity == me0).count() as i32;
-    let mut run = Run { first_reign: 0, reigns: 1, peak: 0.0, dilemmas: 0, laws: 0, regions_delta: 0, wars: 0, opt: [0; 3], end_mode: mode };
+    let mut run = Run { risings: 0, start_regions: regions0, held: 0, first_reign: 0, reigns: 1, peak: 0.0, dilemmas: 0, laws: 0, regions_delta: 0, wars: 0, opt: [0; 3], end_mode: mode };
     let mut reign_mode = mode;
     for y in start + 1..=start + years {
         let m = sim.seat.as_ref().unwrap().mode();
@@ -70,7 +70,7 @@ fn play(base: &Sim, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run>
                         if cadre > 0.7 { pick(&mut sim, "recall"); pick(&mut sim, "congress"); }
                     }
                     // bureaus pulling apart: pay the cadre and remind it who it answers to
-                    Mode::Directorate if rulers < 0.6 => { sim.set_lever(2, defs[2].lo); pick(&mut sim, "purge"); }
+                    Mode::Directorate => if rulers < 0.6 { sim.set_lever(2, defs[2].lo); pick(&mut sim, "purge"); } else { sim.set_lever(2, defs[2].default); },
                     _ => {}
                 }
                 if unrest > 0.45 {
@@ -87,7 +87,9 @@ fn play(base: &Sim, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run>
             if p.answer.is_none() && p.year == y - 1 {
                 run.dilemmas += 1;
                 let n = dilemmas()[p.dilemma].options.len();
-                let pick = match bot { Bot::Idle => n - 1, Bot::Reform | Bot::Rescue | Bot::Opt0 | Bot::Steward => 0, _ => 1.min(n - 1) };
+                let rising = dilemmas()[p.dilemma].special;
+                if rising { run.risings += 1; }
+                let pick = match bot { Bot::Idle => n - 1, Bot::Steward if rising => if sim.seat.as_ref().unwrap().treasury >= 160.0 { 1 } else { 0 }, Bot::Reform | Bot::Rescue | Bot::Opt0 | Bot::Steward => 0, _ => 1.min(n - 1) };
                 if sim.answer(pick) { run.opt[pick.min(2)] += 1 } else { run.opt[(n - 1).min(2)] += 1 }
             }
         }
@@ -105,8 +107,12 @@ fn play(base: &Sim, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run>
                 if let Some(&t) = sim.neighbours_of(me).iter().find(|&&q| sim.military(q) < 0.8 * mine) { if sim.player_declare(t, y) { run.wars += 1; } }
             } else if sim.peace_open(0, y)[1] { sim.make_peace(0, 1, y); }
         } else if !sim.wars_on.is_empty() && sim.peace_open(0, y)[0] { sim.make_peace(0, 0, y); }
+        if run.reigns == 1 { let me = sim.player_polity().unwrap(); run.held = sim.regions.iter().filter(|r| r.polity == me).count() as i32 - regions0; }
         let before = { let r = &sim.regions[home]; (r.unrest, r.deprivation, r.pressure.stagnant_years, r.reaction(), r.class(strata_sim::society::ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.0), r.tools, r.exploited().map(|e| r.classes[e].org).unwrap_or(0.0)) };
+        let mine_before: Vec<usize> = { let me = sim.player_polity().unwrap(); (0..sim.regions.len()).filter(|&j| sim.regions[j].polity == me).collect() };
+        let ev0 = sim.events.len();
         sim.step(y);
+        if std::env::var("LOST").is_ok() && run.reigns == 1 && bot == Bot::Steward { let me = sim.player_polity().unwrap(); for &j in &mine_before { if sim.regions[j].polity != me { let t: Vec<String> = sim.events[ev0..].iter().filter(|e| e.region == Some(j)).map(|e| e.text.clone()).collect(); eprintln!("LOST treasury {:.0} | {}", sim.seat.as_ref().unwrap().treasury, t.join(" / ")); } } }
         if std::env::var("WHY").is_ok() && run.reigns == 1 && sim.seat.as_ref().unwrap().reigns.len() > 1 {
             eprintln!("{:?} +{}y unrest {:.2} hunger {:.2} stagnant {} reaction {:.2} cadre {:.2} tools {:.2} commoners' org {:.2} -> {}", bot, y - start, before.0, before.1, before.2, before.3, before.4, before.5, before.6, sim.regions[home].mode.name());
         }
@@ -126,7 +132,7 @@ fn main() {
     let worlds: u64 = std::env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(12);
     let seeds: Vec<u64> = (1..=worlds).collect();
     let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
-    println!("{:<12} {:<9} {:>3} | {:>10} {:>8} {:>7} {:>6} {:>5} {:>7} {:>5}", "mode", "bot", "n", "1st reign", "peak", "reigns", "dil/10y", "laws", "regions", "wars");
+    println!("{:<12} {:<9} {:>3} | {:>10} {:>8} {:>7} {:>6} {:>5} {:>7} {:>5} {:>6} {:>6} {:>7}", "mode", "bot", "n", "1st reign", "peak", "reigns", "dil/10y", "laws", "regions", "wars", "start", "held", "risings");
     for (mode, start) in [(Mode::Tributary, 0), (Mode::Capitalist, 120), (Mode::Directorate, 160), (Mode::Communal, 160)] {
         if let Some(only) = std::env::args().nth(1) { if only != "all" && only != mode.name() { continue; } }
         // pre-history once per world, in parallel
@@ -143,8 +149,8 @@ fn main() {
             let n = runs.len() as f64;
             let avg = |f: &dyn Fn(&Run) -> f64| runs.iter().map(|r| f(r)).sum::<f64>() / n;
             let mut fr: Vec<i32> = runs.iter().map(|r| r.first_reign).collect(); fr.sort();
-            println!("{:<12} {:<9} {:>3} | {:>4} ({:>2}-{:>3}) {:>8.0} {:>7.1} {:>6.1} {:>5.1} {:>+7.1} {:>5.1}",
-                mode.name(), format!("{:?}", bot), runs.len(), fr[fr.len() / 2], fr[0], fr[fr.len() - 1], avg(&|r| r.peak), avg(&|r| r.reigns as f64), avg(&|r| r.dilemmas as f64) / 10.0, avg(&|r| r.laws as f64), avg(&|r| r.regions_delta as f64), avg(&|r| r.wars as f64));
+            println!("{:<12} {:<9} {:>3} | {:>4} ({:>2}-{:>3}) {:>8.0} {:>7.1} {:>6.1} {:>5.1} {:>+7.1} {:>5.1} {:>6.1} {:>+6.1} {:>7.1}",
+                mode.name(), format!("{:?}", bot), runs.len(), fr[fr.len() / 2], fr[0], fr[fr.len() - 1], avg(&|r| r.peak), avg(&|r| r.reigns as f64), avg(&|r| r.dilemmas as f64) / 10.0, avg(&|r| r.laws as f64), avg(&|r| r.regions_delta as f64), avg(&|r| r.wars as f64), avg(&|r| r.start_regions as f64), avg(&|r| r.held as f64), avg(&|r| r.risings as f64));
         }
     }
 }

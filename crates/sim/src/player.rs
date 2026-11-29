@@ -189,6 +189,8 @@ pub struct Seat {
     pub trade_stance: u8,
     /// A good your realm is told to make more of, whatever the price says.
     pub priority: Option<usize>,
+    /// A province in revolt, waiting on your answer (see the `rising` dilemma).
+    pub rising: Option<crate::dilemmas::Rising>,
 }
 
 impl Seat {
@@ -216,6 +218,7 @@ impl Sim {
             over: false,
             trade_stance: 0,
             priority: None,
+            rising: None,
             pending: None,
             last_dilemma: year,
             dilemma_used: BTreeMap::new(),
@@ -389,6 +392,7 @@ impl Sim {
                 seat.line.clear();
                 seat.treasury = 100.0;
                 seat.pending = None;
+                seat.rising = None;
                 seat.standing.clear();
                 seat.linger.clear();
                 seat.bill = None;

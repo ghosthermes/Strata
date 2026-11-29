@@ -19,7 +19,7 @@ struct Cell {
 
 fn main() {
     // one world per thread: the table should take seconds, not minutes
-    let worlds: Vec<(Vec<Vec<Cell>>, f64, [f64; 4])> = std::thread::scope(|s| {
+    let worlds: Vec<(Vec<Vec<Cell>>, f64, [f64; 4], [(f64, f64); 4])> = std::thread::scope(|s| {
         let hs: Vec<_> = WORLDS
             .iter()
             .map(|&seed| {
@@ -27,6 +27,7 @@ fn main() {
                     let mut sim = Sim::new(generate(seed, 24), seed);
                     let mut cells = vec![vec![Cell::default(); MODES.len()]; ERAS.len()];
                     let mut changes = [0.0; 4];
+                    let mut realms = [(0.0, 0.0); 4];
                     let mut seen = 0;
                     for y in 1..=YEARS {
                         sim.step(y);
@@ -37,6 +38,13 @@ fn main() {
                             }
                         }
                         seen = sim.events.len();
+                        if y == ERAS[e].1 {
+                            let mut size = vec![0.0; sim.polities.len()];
+                            for r in &sim.regions {
+                                size[r.polity] += 1.0;
+                            }
+                            realms[e] = (size.iter().filter(|&&n| n > 0.0).count() as f64, size.iter().cloned().fold(0.0, f64::max));
+                        }
                         for r in &sim.regions {
                             let c = &mut cells[e][MODES.iter().position(|m| *m == r.mode).unwrap()];
                             c.n += 1.0;
@@ -48,7 +56,7 @@ fn main() {
                             c.v[4].push(r.tools);
                         }
                     }
-                    (cells, sim.regions.iter().map(|r| r.pop).sum::<f64>(), changes)
+                    (cells, sim.regions.iter().map(|r| r.pop).sum::<f64>(), changes, realms)
                 })
             })
             .collect();
@@ -86,7 +94,8 @@ fn main() {
             let pinned = |k: usize, at: f64| all.v[k].iter().filter(|&&x| x >= at).count() as f64 / all.n.max(1.0);
             let (u, h, o, c, t) = (med(all.v[0].clone()), med(all.v[1].clone()), med(all.v[2].clone()), med(all.v[3].clone()), med(all.v[4].clone()));
             let (pu, ph, pc) = (pinned(0, 0.95), pinned(1, 0.9), pinned(3, 0.95));
-            let ruled = *mode != Mode::Collapsed;
+            // under a twentieth of the map is about one region a world: shown, too thin to judge
+            let ruled = *mode != Mode::Collapsed && share >= 0.05;
             println!(
                 "{:<9} {:<12} {:>6.0}% {:>6.2}{} {:>6.2}{} {:>8.2} {:>6.2}{} {:>7.2} {:>7.0}%{} {:>7.0}%{} {:>7.0}%{}",
                 era, mode.name(), share * 100.0,
@@ -95,9 +104,9 @@ fn main() {
                 o,
                 c, mark(!ruled || c <= 0.9),
                 t,
-                pu * 100.0, mark(pu <= 0.10),
+                pu * 100.0, mark(!ruled || pu <= 0.10),
                 ph * 100.0, mark(!ruled || ph <= 0.10),
-                pc * 100.0, mark(pc <= 0.20),
+                pc * 100.0, mark(!ruled || pc <= 0.20),
             );
         }
     }
@@ -107,5 +116,9 @@ fn main() {
         let per_century = med(worlds.iter().map(|w| w.2[e] * 100.0 / (b - a + 1) as f64).collect());
         println!("changes of ruling order a century, {era}: {:.0}{}", per_century, mark((8.0..=40.0).contains(&per_century)));
     }
-    println!("\n{out_of_band} figures outside their bands (marked !). Bands: median unrest 0.10 to 0.55, median hunger 0.05 to 0.45, median clarity at most 0.90, at most a tenth of regions pinned at the ceiling of unrest or hunger and a fifth at the ceiling of clarity, 8 to 40 changes of ruling order a century.");
+    for (e, &(_, b, _)) in ERAS.iter().enumerate() {
+        let (n, big) = (med(worlds.iter().map(|w| w.3[e].0).collect()), med(worlds.iter().map(|w| w.3[e].1).collect()));
+        println!("realms at year {b}: {:.0}{}, the largest holding {:.0} of 24 regions{}", n, mark(n >= 4.0), big, mark(big <= 12.0));
+    }
+    println!("\n{out_of_band} figures outside their bands (marked !). Bands: median unrest 0.10 to 0.55, median hunger 0.05 to 0.45, median clarity at most 0.90, at most a tenth of regions pinned at the ceiling of unrest or hunger and a fifth at the ceiling of clarity, 8 to 40 changes of ruling order a century, at least 4 realms and none holding more than half the map. A ruling order on under a twentieth of the map is shown but not judged.");
 }

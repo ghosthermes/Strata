@@ -338,9 +338,13 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
     }
     for (d, def) in dilemmas().iter().enumerate() {
         let Some(&mode) = def.modes.iter().find(|m| **m != Mode::Collapsed) else { continue };
+        // a rising needs a realm with provinces, so it is tried from the seats that have them
+        let seats = if def.special { vec![Mode::Capitalist, Mode::Directorate] } else { vec![mode] };
         // the last answer is what happens when the dilemma is left alone, so it is the baseline, not an option
-        for k in 0..def.options.len() - 1 {
-            out.push((format!("dilemma: {} / {} ({})", def.title, def.options[k].label, mode.name()), mode, Opt::Dilemma(d, k)));
+        for mode in seats {
+            for k in 0..def.options.len() - 1 {
+                out.push((format!("dilemma: {} / {} ({})", def.title, def.options[k].label, mode.name()), mode, Opt::Dilemma(d, k)));
+            }
         }
     }
     for (w, name) in ["concede", "buy off", "repress"].iter().enumerate() {

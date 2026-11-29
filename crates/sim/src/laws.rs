@@ -169,7 +169,7 @@ impl Sim {
         for j in self.realm() {
             let r = &mut self.regions[j];
             if law.stance[1] < 0.0 {
-                r.unrest = (r.unrest - 0.025 * law.stance[1]).min(1.0);
+                r.sway(-0.025 * law.stance[1]);
                 if let Some(e) = r.exploited() {
                     r.classes[e].clarity = (r.classes[e].clarity - 0.012 * law.stance[1]).min(0.99);
                 }

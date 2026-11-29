@@ -487,7 +487,7 @@ impl Sim {
                         r.classes[e].clarity = (r.classes[e].clarity + 0.002).min(0.99);
                     }
                 }
-                r.unrest = (r.unrest + if rung == 2 { 0.010 } else { 0.004 }).min(1.0);
+                r.sway(if rung == 2 { 0.006 } else { 0.002 });
                 if let Some(e) = r.class(class) {
                     r.classes[e].org = (r.classes[e].org + if rung == 2 { 0.004 } else { 0.0015 }).min(0.99);
                     if rung == 2 {

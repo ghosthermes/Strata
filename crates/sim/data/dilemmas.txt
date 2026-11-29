@@ -150,3 +150,16 @@ text = Another band is working the roads near {region}.
 option = Pay them off | 60 | unrest -0.08 | The warband at {region} paid off the raiders.
 option = Ride out | 10 | militia +0.1, pop -0.005 | The warband at {region} rode out against the raiders.
 option = Let the scavengers fend for themselves | 0 | unrest +0.08, pop -0.008 | The scavengers around {region} were left to the raiders.
+
+# Raised by the world, not by `when`: a province of your realm breaks toward a new ruling order
+# (history.rs, `crisis`). The last answer lets it go.
+[rising]
+major = yes
+special = yes
+mode = tributary capitalist communal directorate
+cooldown = 0
+title = A province rises against you
+text = In {region}, {aim}. The new masters there mean to leave your realm and stand alone. Your soldiers can reach them, or your terms can. Do neither and the province is gone.
+option = Send the soldiers | 90 | ex.org -0.15, ex.clarity +0.06, unrest +0.12, militia +0.1 | Soldiers put down the rising at {region}. The dead were buried at night.
+option = Grant them a charter | 160 | unrest -0.25, ex.org +0.04, ruling.org -0.05 | A charter of rights was granted to {region}, and the province stayed in the realm.
+option = Let them go | 0 | | {region} was let go.

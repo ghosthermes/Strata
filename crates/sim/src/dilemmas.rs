@@ -27,6 +27,8 @@ pub struct Dilemma {
     pub cooldown: i32,
     /// A major political question stops the clock; the rest wait at the edge until the year closes.
     pub major: bool,
+    /// Raised by an event in the world, not by a reading of the realm's state.
+    pub special: bool,
     pub title: String,
     pub text: String,
     pub options: Vec<Choice>,
@@ -39,6 +41,20 @@ pub struct Pending {
     pub region: usize,
     pub year: i32,
     pub answer: Option<usize>,
+}
+
+/// A province that has risen to break away and take a new ruling order.
+#[derive(Clone, Debug)]
+pub struct Rising {
+    pub region: usize,
+    pub to: Mode,
+    pub label: String,
+    pub how: String,
+}
+
+/// The dilemma a rising raises.
+pub fn rising_dilemma() -> usize {
+    dilemmas().iter().position(|d| d.id == "rising").expect("dilemmas.txt: no [rising]")
 }
 
 /// Years an answer stands as policy before the realm asks again, unless the player says otherwise.
@@ -69,7 +85,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, major: false, title: String::new(), text: String::new(), options: vec![] });
+                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, major: false, special: false, title: String::new(), text: String::new(), options: vec![] });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("dilemmas.txt: bad line");
@@ -88,6 +104,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
                         .collect()
                 }
                 "major" => d.major = v == "yes",
+                "special" => d.special = v == "yes",
                 "cooldown" => d.cooldown = v.parse().expect("dilemmas.txt: cooldown"),
                 "title" => d.title = v.into(),
                 "text" => d.text = v.into(),
@@ -185,8 +202,35 @@ impl Sim {
             self.found_public(i, InstKind::Union, year, "recognised by the owners".into());
         }
         self.chunk_apply(i, None, &o.effects);
+        if d.special {
+            // a rising: the last answer lets the province go, any other keeps it for some years
+            match self.seat.as_mut().and_then(|s| s.rising.take()) {
+                Some(up) if k + 1 == d.options.len() => {
+                    self.transition(up.region, up.to, &up.label, &up.how, year);
+                    return;
+                }
+                _ => self.regions[i].pressure.quelled_until = year + 6,
+            }
+        }
         let text = format!("Year {}: {}{}", year, if standing { format!("{} again. Your answer stands: {}. ", d.title, o.label) } else { String::new() }, o.text.replace("{region}", &self.regions[i].name));
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
+    }
+
+    /// A province of the player's realm has risen. The break waits on the player's answer;
+    /// an answer that still stands from last time is given without asking.
+    pub(crate) fn raise_rising(&mut self, i: usize, to: Mode, label: String, how: String, year: i32) {
+        let di = rising_dilemma();
+        let Some(s) = self.seat.as_mut() else { return };
+        s.rising = Some(Rising { region: i, to, label, how });
+        s.dilemma_used.insert(di, year);
+        if let Some(&(k, y)) = s.standing.get(&di) {
+            if year - y < s.stand_years && dilemmas()[di].options[k].cost <= s.treasury {
+                self.apply_choice(di, k, i, year, true);
+                return;
+            }
+        }
+        s.last_dilemma = year;
+        s.pending = Some(Pending { dilemma: di, region: i, year, answer: None });
     }
 
     /// Perhaps raise a dilemma from the state of the realm (end of year).
@@ -199,7 +243,7 @@ impl Sim {
         let realm = self.realm();
         let mut open: Vec<(usize, usize)> = vec![];
         for (di, d) in dilemmas().iter().enumerate() {
-            if !d.modes.contains(&mode) {
+            if d.special || !d.modes.contains(&mode) {
                 continue;
             }
             if s.dilemma_used.get(&di).map(|&y| year - y < d.cooldown).unwrap_or(false) {

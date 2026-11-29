@@ -366,7 +366,7 @@ impl Sim {
             r.market.favoured = favoured;
             r.market.sheltered = Some(r.polity) == me && my_tariff;
             r.deprivation = (r.deprivation + r.market.want - was).clamp(0.0, 1.0);
-            r.unrest = (r.unrest + DT * (0.08 * grain + 0.04 * unmet)).min(1.0);
+            r.sway(DT * (0.02 * grain + 0.01 * unmet));
             // investment that finds no tools to buy is not investment
             r.tools *= 1.0 - 0.012 * tools * DT;
             if let Some(k) = r.ruling() {
