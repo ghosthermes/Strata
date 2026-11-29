@@ -74,6 +74,8 @@ pub struct Region {
     pub principal: usize,
     pub tools_prev: f64,
     pub market: crate::goods::Market,
+    /// What has been built here, and what is being built.
+    pub works: Vec<crate::works::Work>,
     /// Money organisations have put aside for the next strike here.
     pub strike_fund: f64,
     /// Gearbox: drive each rotor receives from the one before it in the backbone cycle.
@@ -344,6 +346,7 @@ impl Sim {
                 principal: 0,
                 tools_prev: 1.0,
                 market: Default::default(),
+                works: vec![],
                 strike_fund: 0.0,
                 gear: [0.0; 4],
                 ebar: [0.3; 4],
@@ -544,6 +547,7 @@ impl Sim {
     /// One month. Markets, stocks and trade move every month; everything slower is
     /// reckoned when the twelfth month closes the year.
     pub fn month(&mut self, year: i32, m: usize) {
+        self.works_month(year);
         self.market(year, m);
         // the front moves every month: a twelfth of what used to be reckoned in one go
         self.step_wars(year, 1.0 / crate::goods::MONTHS as f64);
@@ -567,6 +571,7 @@ impl Sim {
             self.chunks(i, year);
             self.crisis(i, year);
         }
+        self.works_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
         self.seat_year(year);

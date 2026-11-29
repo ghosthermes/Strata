@@ -116,6 +116,18 @@ pub extern "C" fn answer(k: u32) -> u32 {
     GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.answer(k as usize) as u32).unwrap_or(0))
 }
 
+/// Begin work `k` in region `i`. 1 if begun.
+#[no_mangle]
+pub extern "C" fn build(k: u32, i: u32) -> u32 {
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.build(k as usize, i as usize) as u32).unwrap_or(0))
+}
+
+/// Halt or resume the unfinished work `k` in region `i`. 1 if changed.
+#[no_mangle]
+pub extern "C" fn halt_work(k: u32, i: u32) -> u32 {
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.halt_work(k as usize, i as usize) as u32).unwrap_or(0))
+}
+
 /// Do small act `k` in region `i`, this month. 1 if done.
 #[no_mangle]
 pub extern "C" fn act(k: u32, i: u32) -> u32 {
@@ -299,6 +311,7 @@ pub extern "C" fn world_json() -> *const u8 {
         let _ = write!(o, "\"cultures\":{},", list(w.cultures.iter(), |c| esc(&c.name)));
         let _ = write!(o, "\"rotors\":{},", list(ROTOR_NAMES.iter(), |n| esc(n)));
         let _ = write!(o, "\"goods\":{},", list(strata_sim::goods::NAMES.iter(), |n| esc(n)));
+        let _ = write!(o, "\"works\":{},", list(strata_sim::works::DEFS.iter(), |d| format!("[{},{},{},{},{},{},{}]", esc(d.name), d.months, num(d.cost, 0), esc(d.effects), esc(d.help), esc(d.wants.name()), esc(d.pays.name()))));
         let _ = write!(o, "\"acts\":{},", list(strata_sim::acts::ACTS.iter(), |a| format!("[{},{},{},{},{}]", esc(a.name), num(a.cost, 0), a.rest, esc(a.effects), esc(a.help))));
         let _ = write!(o, "\"decisions\":{}", list(decisions().iter(), |d| format!("[{},{},{},{}]", esc(&d.label), num(d.cost, 0), d.cooldown, list(d.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))))));
         o.push('}');
@@ -482,8 +495,12 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let r = &sim.regions[i];
             let _ = write!(
                 o,
-                "\"sel\":{{\"i\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
+                "\"sel\":{{\"i\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
                 i,
+                list(0..strata_sim::works::KINDS, |k| {
+                    let w = r.works.iter().find(|w| w.kind == k && !w.built);
+                    format!("[{},{},{},{}]", r.level(k), w.map(|w| num(w.done, 1)).unwrap_or_else(|| "-1".into()), w.map(|w| w.halted).unwrap_or(false), esc(sim.work_blocked(k, i).unwrap_or("")))
+                }),
                 if sim.ruled(i) { list(0..strata_sim::acts::ACTS.len(), |k| sim.act_wait(k, i, game.year * 12 + game.month as i32).to_string()) } else { "[]".to_string() },
                 market_json(&[r]),
                 num(r.market.living_cost, 2),

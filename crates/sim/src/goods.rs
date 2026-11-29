@@ -8,6 +8,7 @@
 //! No random numbers are drawn here: the market is a consequence, not a dice roll.
 use crate::history::{Region, Sim};
 use crate::society::{ClassKind, Mode};
+use crate::works::{GRANARY, PORT, ROAD, WORKSHOP};
 
 pub const N: usize = 8;
 pub const GRAIN: usize = 0;
@@ -49,6 +50,8 @@ pub struct Market {
     pub invest: f64,
     /// Goods held over (at most a year's demand; a tenth spoils each year).
     pub stock: [f64; N],
+    /// Goods drawn this month by works under construction.
+    pub build: [f64; N],
     /// Hunger the market is adding: empty stalls and dear bread, averaged over the last half year.
     pub want: f64,
 }
@@ -72,9 +75,9 @@ pub fn productivity(r: &Region) -> [f64; N] {
         0.50 + 0.45 * r.salvage + 0.60 * r.minerals,
         0.30 + 1.40 * r.minerals,
         0.70 + 0.40 * r.fert,
-        0.50 + 0.10 * t,
-        0.55 + 0.08 * t,
-        0.60 + 0.06 * t + if r.coastal { 0.25 } else { 0.0 },
+        (0.50 + 0.10 * t) * (1.0 + 0.15 * r.level(WORKSHOP) as f64),
+        (0.55 + 0.08 * t) * (1.0 + 0.15 * r.level(WORKSHOP) as f64),
+        0.60 + 0.06 * t + if r.coastal { 0.25 } else { 0.0 } + 0.15 * r.level(PORT) as f64,
         0.20 + 1.20 * r.info_base + 0.40 * r.salvage,
     ]
 }
@@ -136,6 +139,9 @@ impl Sim {
             let invest = m.invest * DT;
             demand[TOOLS] += invest * 0.7 / m.price[TOOLS].max(0.05);
             demand[ORE] += invest * 0.15 / m.price[ORE].max(0.05);
+            for g in 0..N {
+                demand[g] += m.build[g];
+            }
             if fresh {
                 // a world in motion has last autumn's grain in store
                 let seasons: f64 = (1..=6).map(|k| 1.0 - HARVEST[(month + k) % 12]).filter(|x| *x > 0.0).sum();
@@ -166,7 +172,8 @@ impl Sim {
                     if stance == 2 {
                         continue;
                     }
-                    let open = if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { 0.5 } else { 1.0 };
+                    let built = if sea { 1.0 + 0.2 * (ra.level(PORT) + rb.level(PORT)) as f64 } else { 1.0 + 0.125 * (ra.level(ROAD) + rb.level(ROAD)) as f64 };
+                    let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { 0.5 } else { 1.0 } * built).min(0.95);
                     let (da, db) = (ra.market.demand, rb.market.demand);
                     let (pa, pb) = (ra.market.price, rb.market.price);
                     for g in 0..N {
@@ -190,6 +197,7 @@ impl Sim {
                 Mode::Tributary | Mode::Collapsed => 0.5,
                 _ => 1.0,
             };
+            let bins = r.level(GRANARY) as f64;
             // the granary and the warehouse: surplus is kept, shortage draws it down
             for g in 0..N {
                 let d = r.market.demand[g];
@@ -200,9 +208,12 @@ impl Sim {
                     avail[i][g] += out;
                 } else {
                     let keep = if g == GRAIN { 0.9 } else { 0.5 };
-                    r.market.stock[g] = (r.market.stock[g] + keep * -gap).min(d * MONTHS as f64);
+                    let room = if g == GRAIN { 1.0 + 0.5 * bins } else { 1.0 };
+                    r.market.stock[g] = (r.market.stock[g] + keep * -gap).min(d * MONTHS as f64 * room);
                 }
-                r.market.stock[g] *= 0.9f64.powf(DT);
+                // a tenth spoils each year; grain in a granary keeps twice as long per bin
+                let rot: f64 = if g == GRAIN { 0.1 / (1.0 + bins) } else { 0.1 };
+                r.market.stock[g] *= (1.0 - rot).powf(DT);
             }
             let favoured = if Some(r.polity) == me { my_priority } else { None };
             let prod = productivity(r);

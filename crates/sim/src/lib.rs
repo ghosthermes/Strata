@@ -3,6 +3,7 @@
 pub mod dilemmas;
 pub mod acts;
 pub mod goods;
+pub mod works;
 pub mod heuristics;
 pub mod history;
 pub mod json;

@@ -44,7 +44,7 @@ impl Sim {
             .map(|r| {
                 let org_bonus = if r.mode == Mode::Communal { 1.0 + r.classes.iter().map(|c| c.org * c.share).sum::<f64>() } else { 1.0 };
                 // an angry rear fights badly
-                r.pop * (r.state_share * 3.0 + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus * (1.0 - 0.5 * r.unrest) * (1.0 - 0.35 * r.market.shortage[crate::goods::ARMS])
+                r.pop * (r.state_share * 3.0 + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus * (1.0 - 0.5 * r.unrest) * (1.0 - 0.35 * r.market.shortage[crate::goods::ARMS]) * (1.0 + 0.1 * r.level(crate::works::FORT) as f64)
             })
             .sum()
     }

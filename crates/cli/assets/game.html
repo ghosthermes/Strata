@@ -207,6 +207,14 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
 #waiting:not(.urgent) { background: var(--bg3); color: var(--fg); }
 #waiting { max-width: 22em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #waiting { box-shadow: inset 1px 1px 0 #fff5, inset -1px -1px 0 #0006; }
+  .works { display: grid; gap: 0.5em; margin-top: 0.5em; }
+  .work { display: grid; gap: 0.2em; padding: 0.5em 0.6em; border: 1px solid var(--bg3); background: var(--bg0-h, #1d2021); }
+  .work .wh { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; cursor: pointer; list-style: none; }
+  .work .wh small { flex: 1; color: var(--dim); }
+  details.work[open] { display: grid; }
+  .work .pips { color: var(--yellow); letter-spacing: 0.15em; }
+  .work small { font-size: 0.8em; }
+  .work button { justify-self: start; margin-top: 0.2em; }
   .remind { margin-top: 0.6em; padding-top: 0.5em; border-top: 1px dashed var(--bg3); font-size: 0.85em; display: flex; flex-wrap: wrap; gap: 0.35em; align-items: center; }
   .remind button { padding: 0.15em 0.5em; min-height: 2em; }
 table.goods { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8em; }
@@ -234,6 +242,24 @@ body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
 .toast.legend { font-size: 0.82em; padding: 0.4em 0.6em 0.45em; border-left-width: 4px; }
 .toast .bh { display: block; font-family: var(--mono); font-size: 0.78em; letter-spacing: 0.12em; text-transform: uppercase; }
 #tick, #who { cursor: pointer; }
+/* The panel and banners wear the colour of who rules: lords gold, capital steel blue,
+   councils red, the Directorate violet, collapse ash. Theme packs will swap these five. */
+body { --accent: var(--yellow); }
+body[data-mode="1"] { --accent: var(--blue); }
+body[data-mode="2"] { --accent: var(--red); }
+body[data-mode="3"] { --accent: var(--purple); }
+body[data-mode="4"] { --accent: var(--gray); }
+.tabs button[aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+.subtabs button[aria-pressed=true] { color: var(--accent); }
+.side { box-shadow: inset 3px 0 0 -1px var(--accent); }
+/* and its weave: each order has its own grain under the same dark */
+body[data-mode="0"] .side, body[data-mode="0"] #toasts { --dith: repeating-linear-gradient(45deg, #fabd2f0b 0 1px, #0000 1px 6px), repeating-linear-gradient(-45deg, #fabd2f08 0 1px, #0000 1px 6px); }
+body[data-mode="1"] .side, body[data-mode="1"] #toasts { --dith: linear-gradient(#83a59812 1px, #0000 1px) 0 0 / 100% 8px, linear-gradient(90deg, #83a5980b 1px, #0000 1px) 0 0 / 8px 100%; }
+body[data-mode="2"] .side, body[data-mode="2"] #toasts { --dith: repeating-linear-gradient(135deg, #fb49340d 0 2px, #0000 2px 9px); }
+body[data-mode="3"] .side, body[data-mode="3"] #toasts { --dith: repeating-linear-gradient(0deg, #d3869b0e 0 1px, #0000 1px 3px); }
+body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient(#ffffff0b 1px, #0000 1.5px) 0 0 / 7px 7px, radial-gradient(#00000038 1px, #0000 2px) 3px 4px / 11px 11px; }
+.side h2 { color: var(--accent); }
+.toast { border-color: var(--accent); }
 </style>
 
 <div class="frame" id="frame">
@@ -303,7 +329,7 @@ const WASM_B64 = "/*WASM*/";
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
   const RAW = instance.exports, VERSION = "0.1.0-dev";
-  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_priority", "set_carry_on", "stand_for", "act"];
+  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_priority", "set_carry_on", "stand_for", "act", "build", "halt_work"];
   let LOG = [], bootSeat = -1;
   const X = {};
   for (const k of Object.keys(RAW)) {
@@ -412,6 +438,7 @@ const WASM_B64 = "/*WASM*/";
     "subsistence": ["Subsistence", "What a person needs to live a year. In the class strips, red cells are people below it."],
     "unsold goods": ["Unsold goods", "The bill a wage squeeze runs up. Pushing wages down gives capital more to reinvest, so your line climbs faster. But wages are also what buys the goods. Held down, they leave goods unsold, and the pile grows about 7 points a year at Brutal. With wage pressure at None it drains about 3 points a year. At 100% an overproduction crisis clears it: the deeper the pile, the more people are thrown out of work, the more tools are wrecked, and the angrier the streets."],
     "market": ["Market", "Every region splits its labour over eight goods. What a sector turns out depends on the land: fertile ground for grain, minerals for ore and fuel, ruins for data. Classes buy their needs from their incomes, the state buys arms, investment buys tools. When a good runs short its price climbs and labour drifts toward it. Neighbours trade surplus for shortage, but never across a war. Unmet basic needs become hunger and unrest."],
+    "works": ["Works", "Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each. A work costs treasury every month until it is finished and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another."],
     "trade stance": ["Trade stance", "How much crosses your borders. Open fills your shortages from abroad and sells your surplus. Tariff halves the flow and pays your treasury 15% of what still crosses. Closed stops it: useful against a rival who depends on you, costly if you depend on them. Trade inside your own realm is never taxed."],
     "priority good": ["Priority good", "One good your realm makes more of than the market asks for: 60% more labour than demand alone would draw. Use it to build a stock before a war (arms), to end a famine (grain), or to push tools. The labour comes out of everything else."],
     "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it happens across your whole realm when the year turns, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
@@ -492,7 +519,7 @@ const WASM_B64 = "/*WASM*/";
     X.world_json(); world = read(); W = world.W; H = world.H;
     events = []; figures = []; borderCells = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {};
     pull();
-    if (sel < 0 || seat >= 0) sel = F.seat.region;
+    if (sel < 0 || seat >= 0) { sel = F.seat.region; X.frame_json(sel); F.sel = read().sel; }
   }
   function pull() {
     X.frame_json(sel);
@@ -680,6 +707,11 @@ const WASM_B64 = "/*WASM*/";
     }
     waitLook();
   }).observe($("card"), { childList: true, attributes: true, attributeFilter: ["hidden"] });
+  document.addEventListener("click", e => {
+    const bb = e.target.closest("[data-build]"), hb = e.target.closest("[data-halt]");
+    if (bb && !bb.disabled && X.build(+bb.dataset.build, sel)) { toast("<b>" + esc(world.works[+bb.dataset.build][0]) + "</b> begun in " + esc(world.regions[sel].name) + ".", "ok"); pull(); render(); }
+    if (hb && X.halt_work(+hb.dataset.halt, sel)) { pull(); render(); }
+  });
   document.addEventListener("click", e => { const ab = e.target.closest("[data-act]"); if (ab && !ab.disabled) { if (X.act(+ab.dataset.act, sel)) { toast("<b>" + esc(world.acts[+ab.dataset.act][0]) + "</b> in " + esc(world.regions[sel].name) + ": " + esc(world.acts[+ab.dataset.act][3]), "ok"); pull(); render(); } return; } });
   document.addEventListener("click", e => { const b = e.target.closest("[data-stand]"); if (!b || !F.seat || !F.seat.pending) return; X.stand_for(+b.dataset.stand); F.seat.pending.stand = +b.dataset.stand; for (const x of document.querySelectorAll("[data-stand]")) x.setAttribute("aria-pressed", x.dataset.stand === b.dataset.stand); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("card").hidden && !$("card").classList.contains("start")) { if (started) $("card").hidden = true; else startCard(); } });
@@ -1181,6 +1213,17 @@ const WASM_B64 = "/*WASM*/";
     if (d.acts && d.acts.length && started) h += '<div class="acts"><div class="muted">' + rich("Act here, this month. Each rests a while before it can be used in this region again.") + '</div><div class="decs">' + world.acts.map(([name, cost, rest, fx, help], k) => { const w = d.acts[k], poor = F.seat.treasury < cost; return '<button data-act="' + k + '"' + (w > 0 || poor ? " disabled" : "") + ' title="' + esc(help) + '"><span>' + esc(name) + "</span><small>" + esc(fx) + "</small><small>" + (cost > 0 ? "costs " + cost : "free") + " · " + (w > 0 ? "ready in " + w + " mo" : "rests " + rest + " mo") + "</small></button>"; }).join("") + "</div></div>";
     h += '<div class="readout">' + rich(d.readout) + "</div>";
     h += marketHTML(d.market, "Market here", "Cost of living " + (d.living || 1).toFixed(2) + " against 1.00 at par.");
+    if (d.works) {
+      const mine = !!s[14] && started;
+      h += '<div><h3>' + tt("works", "Works") + "</h3>" + '<div class="muted">' + rich(mine ? "What this region has built, and what you can build. A work is paid for month by month and eats tools, ore and fuel while it rises." : "What this region has built.") + '</div><div class="works">' + world.works.map(([name, months, cost, fx, help, wants, pays], k) => {
+        const [lvl, done, halted, blocked] = d.works[k], building = done >= 0;
+        if (!mine && !lvl && !building) return "";
+        let act = "";
+        if (building) act = '<div class="gbar" style="width:100%"><i style="width:' + Math.round(done / months * 100) + '%;background:var(--' + (halted ? "gray" : "yellow") + ')"></i></div><small>' + (halted ? "halted at " : "") + Math.floor(done) + " of " + months + " months · " + cost + " a month</small>" + (mine ? '<button data-halt="' + k + '">' + (halted ? "Resume" : "Halt") + "</button>" : "");
+        else if (mine) act = blocked ? "<small>" + esc(blocked) + "</small>" : '<button data-build="' + k + '"' + (F.seat.treasury < cost ? " disabled" : "") + ">Build · " + cost + " a month for " + months + " months</button>";
+        return '<details class="work"' + (building ? " open" : "") + '><summary class="wh"><span><b>' + esc(name) + "</b></span><small>" + esc(fx) + '</small><span class="pips">' + "■".repeat(lvl) + "□".repeat(3 - lvl) + (building ? " ⚒" : "") + '</span></summary><small class="muted">' + esc(help) + '</small><small class="muted">wanted by ' + esc(wants) + ", paid for by " + esc(pays) + "</small>" + act + "</details>";
+      }).join("") + "</div></div>";
+    }
     h += '<div><h3>' + tt("class strips", "Classes") + ': 100 income percentiles each</h3><div id="classes" style="display:grid;gap:0.6em"></div><div class="muted" style="margin-top:0.4em">' + SUBS.map((n, k) => '<span style="color:' + SUB_COL[k] + '">■</span> ' + n).join("  ") + " · red cells are below subsistence</div></div>";
     const tot = d.ds.reduce((a, x) => a + x[2], 0) || 1;
     h += "<div><h3>The capital, " + tt("district", "district by district") + "</h3><div style=\"display:grid;gap:0.5em\">" + d.ds.map(x => {
@@ -1216,6 +1259,7 @@ const WASM_B64 = "/*WASM*/";
   }
   function render() {
     if (!F) return;
+    document.body.dataset.mode = started && F.seat ? F.seat.mode : "";
     $("year").textContent = "Y " + (F.mo ? F.y + 1 : F.y) + " " + MONTH_NAMES[(F.mo + 11) % 12];
     renderTicker();
     if (F.seat) {
@@ -1262,7 +1306,7 @@ const WASM_B64 = "/*WASM*/";
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {
     realm: [["overview", "Overview", null], ["levers", "Levers", /^levers/], ["market", "Market", /^market/], ["laws", "Laws", /^laws/], ["war", "War", /^war and peace/], ["decisions", "Decisions", /^decisions/]],
-    region: [["overview", "Overview", null], ["market", "Market", /^market/], ["classes", "Classes", /^classes/], ["city", "City", /^the capital|^institutions/]],
+    region: [["overview", "Overview", null], ["works", "Works", /^works/], ["market", "Market", /^market/], ["classes", "Classes", /^classes/], ["city", "City", /^the capital|^institutions/]],
   };
   const subSel = { realm: "overview", region: "overview" };
   function subBadge(key, id) {
