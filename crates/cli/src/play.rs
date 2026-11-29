@@ -84,6 +84,12 @@ fn status(sim: &Sim, o: usize, year: i32, st: &Style) {
     println!("  {} organisation {} {:.2}", org.class.name(), st.c(AQUA, &bar(corg, 20)), corg);
     println!("  unrest {:.0}%  repression {:.0}%  strike fund {:.0}", r.unrest * 100.0, r.repression() * 100.0, r.strike_fund);
     println!("  {}", st.read(&sim.readout(org.home)));
+    let ds = sim.districts(org.home);
+    let line: Vec<String> = ds.iter().map(|d| {
+        let col = if d.poor > 0.5 { RED } else if d.poor > 0.2 { ORANGE } else { AQUA };
+        st.c(col, &format!("{} {} {:.0}% poor", d.kind.glyph(), &d.name[4..], d.poor * 100.0))
+    }).collect();
+    println!("  capital: {}", line.join(st.c(DIM, " · ").as_str()));
     let news: Vec<&strata_sim::society::Event> = sim.events.iter().rev().take_while(|e| e.year >= year - 1).filter(|e| e.region == Some(org.home) || e.kind == EventKind::Epoch).collect();
     for e in news.iter().rev() {
         let t = e.text.splitn(2, ": ").nth(1).unwrap_or(&e.text);
