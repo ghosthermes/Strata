@@ -112,3 +112,25 @@ fn epochs_are_long_enough_to_read() {
         assert!(interval >= 50.0, "seed {s}: a region changes mode every {interval:.0} years");
     }
 }
+
+#[test]
+fn revolutions_set_the_rotors_turning() {
+    // v0 finding, kept as a test: ruptures come out of stored strain while the rotors are
+    // fairly still, and the rotors surge in the decade after. Motion follows rupture.
+    use std::cell::RefCell;
+    let log: RefCell<Vec<Vec<f64>>> = RefCell::new(vec![]);
+    let ch = strata_sim::simulate_with(4, 300, |sim, _| {
+        log.borrow_mut().push(sim.regions.iter().map(|r| r.resonance).collect());
+    });
+    let log = log.into_inner();
+    let (mut before, mut after, mut n) = (0.0, 0.0, 0);
+    for e in ch.sim.events.iter().filter(|e| e.kind == EventKind::Transition && e.year > 6 && e.year < 290) {
+        let r = e.region.unwrap();
+        let y = (e.year - 1) as usize;
+        before += (1..=5).map(|d| log[y - d][r]).sum::<f64>() / 5.0;
+        after += (6..=10).map(|d| log[y + d][r]).sum::<f64>() / 5.0;
+        n += 1;
+    }
+    assert!(n > 20);
+    assert!(after > before * 1.3, "resonance before {:.3}, after {:.3}", before / n as f64, after / n as f64);
+}

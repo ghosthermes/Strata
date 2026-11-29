@@ -74,6 +74,12 @@ pub struct Region {
     pub tools_prev: f64,
     /// Money organisations have put aside for the next strike here.
     pub strike_fund: f64,
+    /// Gearbox: drive each rotor receives from the one before it in the backbone cycle.
+    pub gear: [f64; 4],
+    /// Each rotor's slow mean energy, so resonance means "unusually high together".
+    pub ebar: [f64; 4],
+    /// How strongly the rotors are surging at once (0 = calm).
+    pub resonance: f64,
 }
 
 impl Region {
@@ -150,6 +156,9 @@ pub struct RegionSnap {
     pub w: f64,
     pub v: f64,
     pub energies: [f64; 4],
+    pub resonance: f64,
+    pub strain: f64,
+    pub readout: String,
 }
 
 #[derive(Clone, Debug)]
@@ -307,6 +316,9 @@ impl Sim {
                 principal: 0,
                 tools_prev: 1.0,
                 strike_fund: 0.0,
+                gear: [0.0; 4],
+                ebar: [0.3; 4],
+                resonance: 0.0,
             });
         }
         let mut sim = Sim {
@@ -420,6 +432,12 @@ impl Sim {
         let r = &mut self.regions[i];
         r.classes = classes;
         r.chunks.clear();
+        for rot in r.rotors.iter_mut() {
+            rot.fresh = true;
+            rot.energy *= 0.5;
+        }
+        r.gear = [0.0; 4];
+        r.resonance = 0.0;
         // new relations, new struggle: the strike record starts over
         r.pressure.broken_strikes = 0;
         r.pressure.strikes_won = 0;
@@ -481,6 +499,7 @@ impl Sim {
             self.metabolism(i, year);
             self.consciousness(i);
             self.rotors(i);
+            self.gearbox(i);
             self.institutions(i, year);
             self.chunks(i, year);
             self.crisis(i, year);
@@ -786,6 +805,76 @@ impl Sim {
         r.principal = best;
     }
 
+    /// The gearbox. The backbone triangle (economy, state, consciousness) turns one way:
+    /// economic turbulence educates (accumulation and metabolism drive consciousness),
+    /// consciousness organises (it drives the power rotor), and power redistributes
+    /// (it drives accumulation). Each gear is a lagged copy of the energy upstream, so
+    /// shocks travel round the triangle instead of landing everywhere at once.
+    /// Resonance is several rotors moving beyond their usual wobble at once: the kinetic
+    /// side of a contradiction. The potential side is strain (`tension`, set in `crisis`):
+    /// debt, stagnation, famine, unrest, stored up while things look calm. v0's finding:
+    /// ruptures come from strain, and resonance follows them (see the emergence tests).
+    fn gearbox(&mut self, i: usize) {
+        let r = &mut self.regions[i];
+        let e: [f64; 4] = [r.rotors[0].energy, r.rotors[1].energy, r.rotors[2].energy, r.rotors[3].energy];
+        // upstream of each rotor: accumulation <- power, power <- consciousness,
+        // consciousness <- accumulation and metabolism, metabolism <- accumulation
+        let drive = [e[1], e[2], 0.6 * e[0] + 0.4 * e[3], e[0] * 0.5];
+        let mut surge = [0.0; 4];
+        for k in 0..4 {
+            r.gear[k] = 0.8 * r.gear[k] + 0.2 * drive[k];
+            r.ebar[k] = 0.97 * r.ebar[k] + 0.03 * e[k];
+            // a rotor surges when it moves beyond its usual wobble (energy 1 = usual)
+            surge[k] = (e[k] - 1.0).max(0.0);
+        }
+        let mut res = 0.0;
+        for a in 0..4 {
+            for b in (a + 1)..4 {
+                res += (surge[a] * surge[b]).sqrt();
+            }
+        }
+        r.resonance = 0.6 * r.resonance + 0.4 * (res / 3.0).min(2.0);
+        // the gears act on the next rotor's inputs
+        let (g_acc, g_pow, g_con) = (r.gear[0], r.gear[1], r.gear[2]);
+        let labour_leads = r.rotors[1].leading() == 1;
+        if let Some(x) = r.exploited() {
+            let c = &mut r.classes[x];
+            c.clarity = (c.clarity + 0.006 * g_con * (1.0 - c.clarity)).min(0.99);
+            c.org = (c.org + 0.004 * g_pow * (1.0 - c.org)).min(0.99);
+        }
+        if matches!(r.mode, Mode::Capitalist | Mode::Directorate) {
+            let dir = if labour_leads { 1.0 } else { -1.0 };
+            r.w = (r.w + dir * 0.003 * g_acc).clamp(0.3, 0.97);
+        }
+    }
+
+    /// A one-line reading of the region's principal contradiction, for the UI and legends.
+    pub fn readout(&self, i: usize) -> String {
+        let r = &self.regions[i];
+        let p = r.principal;
+        let corners = if p == 0 && matches!(r.mode, Mode::Tributary | Mode::Collapsed) {
+            ["tribute", "labour", "tools"]
+        } else {
+            r.rotors[p].corners
+        };
+        let mut second = if p == 0 { 1 } else { 0 };
+        for k in 0..4 {
+            if k != p && r.rotors[k].energy > r.rotors[second].energy {
+                second = k;
+            }
+        }
+        let strain = if r.tension > 1.0 { "strain is high" } else if r.tension > 0.5 { "strain is building" } else { "strain is low" };
+        let motion = if r.resonance > 0.4 { "the rotors are surging together" } else if r.resonance > 0.15 { "the rotors are restless" } else { "the rotors are still" };
+        let calm = format!("{}, and {}", strain, motion);
+        format!(
+            "Principal contradiction: {}, with {} leading. Secondary: {}. {}.",
+            ROTOR_NAMES[p],
+            corners[r.rotors[p].leading()],
+            ROTOR_NAMES[second],
+            calm[..1].to_uppercase() + &calm[1..]
+        )
+    }
+
     fn institutions(&mut self, i: usize, year: i32) {
         // strength dynamics and dissolution
         let (mode, repression, dep) = (self.regions[i].mode, self.regions[i].repression(), self.regions[i].deprivation);
@@ -1089,7 +1178,7 @@ impl Sim {
             Mode::Tributary => {
                 let ts = r.class(ClassKind::Traders).map(|c| r.classes[c].share * r.classes[c].income).unwrap_or(0.0)
                     / r.classes.iter().map(|c| c.share * c.income).sum::<f64>().max(1e-6);
-                let t = (r.tools - 1.05).max(0.0) * 2.5 + ts * 2.0 + if r.famine { 0.4 } else { 0.0 } + unrest + r.capital_in * 0.0;
+                let t = (r.tools - 1.05).max(0.0) * 2.5 + ts * 2.0 + if r.famine { 0.4 } else { 0.0 } + unrest;
                 tension = t;
                 let c = since > 20 && ((t > 1.2 && self.rng.chance(0.04)) || (r.pressure.famine_years.len() >= 4 && self.rng.chance(0.2)) || (unrest > 0.6 && self.rng.chance(0.15)));
                 (c, "The old tribute could no longer hold".to_string())
@@ -1478,6 +1567,9 @@ impl Sim {
                     w: r.w,
                     v: r.v,
                     energies: [r.rotors[0].energy, r.rotors[1].energy, r.rotors[2].energy, r.rotors[3].energy],
+                    resonance: r.resonance,
+                    strain: r.tension,
+                    readout: self.readout(r.id),
                 }
             })
             .collect();

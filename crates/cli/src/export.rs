@@ -76,7 +76,7 @@ pub fn chronicle_json(ch: &Chronicle) -> String {
             d.year,
             list(d.polity_names.iter(), |n| esc(n)),
             list(d.regions.iter(), |r| format!(
-                "[{},{},{},{},{},{},{},{},{},{},{},{}]",
+                "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                 r.mode.index(),
                 r.polity,
                 num(r.pop, 0),
@@ -88,7 +88,10 @@ pub fn chronicle_json(ch: &Chronicle) -> String {
                 num(r.ruling_share, 2),
                 num(r.w, 2),
                 num(r.v, 2),
-                list(r.energies.iter(), |e| num(*e, 2))
+                list(r.energies.iter(), |e| num(*e, 2)),
+                num(r.resonance, 2),
+                num(r.strain, 2),
+                esc(&r.readout)
             ))
         ))
     );

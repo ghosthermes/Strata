@@ -153,19 +153,33 @@ pub struct Rotor {
     pub corners: [&'static str; 3],
     pub x: [f64; 3],
     pub ema: [f64; 3],
+    /// Each corner's usual distance from its mean.
+    pub wobble: [f64; 3],
     pub energy: f64,
+    /// Set when the stats behind the corners change meaning (a new mode): the next
+    /// update re-anchors the means instead of reading the jump as energy.
+    pub fresh: bool,
 }
 
 impl Rotor {
     pub fn new(name: &'static str, corners: [&'static str; 3], x: [f64; 3]) -> Self {
-        Rotor { name, corners, x, ema: x, energy: 0.0 }
+        Rotor { name, corners, x, ema: x, wobble: [0.02; 3], energy: 0.0, fresh: false }
     }
     pub fn update(&mut self, x: [f64; 3]) {
         self.x = x;
+        if self.fresh {
+            self.ema = x;
+            self.fresh = false;
+        }
+        // Energy: how far each corner is from its own recent mean, measured against
+        // that corner's usual wobble, so a rotor's energy means "unusual for this rotor".
         let mut e = 0.0;
         for k in 0..3 {
             self.ema[k] = 0.92 * self.ema[k] + 0.08 * x[k];
-            e += ((x[k] - self.ema[k]) / self.ema[k].abs().max(0.25)).powi(2);
+            let dev = (x[k] - self.ema[k]).abs();
+            let floor = 0.03 * self.ema[k].abs() + 0.005;
+            self.wobble[k] = 0.95 * self.wobble[k] + 0.05 * dev.max(floor);
+            e += (dev / self.wobble[k].max(floor)).powi(2) / 3.0;
         }
         self.energy = 0.7 * self.energy + 0.3 * e.sqrt();
     }
@@ -174,7 +188,7 @@ impl Rotor {
         let mut best = 0;
         let mut bv = f64::MIN;
         for k in 0..3 {
-            let d = (self.x[k] - self.ema[k]) / self.ema[k].abs().max(0.25);
+            let d = (self.x[k] - self.ema[k]) / self.wobble[k].max(1e-4);
             if d > bv {
                 bv = d;
                 best = k;

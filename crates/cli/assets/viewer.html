@@ -55,6 +55,10 @@ canvas { display: block; width: 100%; }
 .rotor .bar i { display: block; height: 100%; }
 .rotor.lead { color: var(--fg); }
 .rotor.lead span:first-child::before { content: "► "; color: var(--orange); }
+.readout { margin-top: 8px; font-size: 14px; border-left: 3px solid var(--orange); padding-left: 10px; }
+.gauges { display: flex; gap: 18px; font-family: var(--mono); font-size: 12px; color: var(--dim); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.gauges b { color: var(--fg); font-weight: 600; }
+.nobionic .readout b { font-weight: inherit; }
 .class { display: grid; gap: 4px; }
 .class .head { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--dim); }
 .class .head b { color: var(--fg); font-weight: 600; }
@@ -345,8 +349,9 @@ canvas { display: block; width: 100%; }
       [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"],
        ...(s[0] === 1 || s[0] === 3 ? [[pct(s[9]), "wage share"], [pct(s[10]), "employed"]] : []), [pct(s[8]), "ruling class income"]]
         .map(([b, l]) => "<div><b>" + b + "</b><span>" + l + "</span></div>").join("") + "</div>";
-    h += "<div><h3>Rotors, by energy</h3>" + D.rotors.map((n, k) => '<div class="rotor' + (k === s[5] ? " lead" : "") + '"><span>' + n + '</span><div class="bar"><i style="width:' + Math.min(100, s[11][k] / emax * 100) + "%;background:" + ROT_COL[k] + '"></i></div><span>' + s[11][k].toFixed(2) + "</span></div>").join("") +
-      '<div class="muted" style="margin-top:6px">The marked rotor is the principal contradiction here.</div></div>';
+    h += "<div><h3>Rotors: how unusual each one\'s motion is</h3>" + D.rotors.map((n, k) => '<div class="rotor' + (k === s[5] ? " lead" : "") + '"><span>' + n + '</span><div class="bar"><i style="width:' + Math.min(100, s[11][k] / emax * 100) + "%;background:" + ROT_COL[k] + '"></i></div><span>' + s[11][k].toFixed(2) + "</span></div>").join("") +
+      '<div class="readout">' + bionic(s[14] || "") + '</div>' +
+      '<div class="gauges"><span>strain <b>' + (s[13] ?? 0).toFixed(2) + '</b></span><span>resonance <b>' + (s[12] ?? 0).toFixed(2) + '</b></span></div></div>';
     h += '<div><h3>Classes: 100 income percentiles each</h3><div class="muted" style="margin-bottom:8px">Bar height is income on a log scale. Red cells live below subsistence (dashed line).</div><div id="classes" style="display:grid;gap:12px"></div>' +
       '<div class="subkey" style="margin-top:8px">' + SUBS.map((n, k) => '<span><i style="background:' + SUB_COL[k] + '"></i>' + n + "</span>").join("") + "</div></div>";
     const orgs = (D.orgs || []).filter(o => o[2] === sel && o[3] <= y);
