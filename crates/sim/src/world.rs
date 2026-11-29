@@ -5,7 +5,7 @@
 use crate::names;
 use crate::rng::{hash3, Rng};
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, VecDeque};
+use std::collections::BinaryHeap;
 
 pub const W: usize = 128;
 pub const H: usize = 80;
@@ -403,19 +403,34 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
         }
     }
     let mut region = vec![-1i32; n];
-    let mut q = VecDeque::new();
+    // Cheapest-path growth: ridges and rivers make borders, noise roughens them.
+    let mut dist = vec![i64::MAX; n];
+    let mut pq = BinaryHeap::new();
     for (r, &s) in seeds.iter().enumerate() {
-        region[s] = r as i32;
-        q.push_back(s);
+        dist[s] = 0;
+        pq.push((Reverse(0i64), s, r as i32));
     }
-    while let Some(i) = q.pop_front() {
+    while let Some((Reverse(c), i, r)) = pq.pop() {
+        if region[i] >= 0 {
+            continue;
+        }
+        region[i] = r;
         let (x, y) = (i % W, i / W);
         for d in N4 {
             if let Some((nx, ny)) = nb(x, y, d) {
                 let j = idx(nx, ny);
-                if region[j] < 0 && !biome[j].is_water() {
-                    region[j] = region[i];
-                    q.push_back(j);
+                if region[j] >= 0 || biome[j].is_water() {
+                    continue;
+                }
+                let climb = (elev[j] - elev[i]).abs() as f64 * 40.0;
+                let ridge = if matches!(biome[j], Biome::Mountain | Biome::Snow) { 2.5 } else { 0.0 };
+                let ford = if river[j] != river[i] { 1.2 } else { 0.0 };
+                let rough = 1.6 * hash3(nx as i64 / 2, ny as i64 / 2, seed ^ 0x5EED) + 0.6 * hash3(nx as i64, ny as i64, seed ^ 0xB0DE);
+                let step = ((1.0 + climb + ridge + ford + rough) * 1000.0) as i64;
+                let nc = c + step;
+                if nc < dist[j] {
+                    dist[j] = nc;
+                    pq.push((Reverse(nc), j, r));
                 }
             }
         }

@@ -148,6 +148,7 @@ pub struct RegionSnap {
 pub struct DecadeSnap {
     pub year: i32,
     pub regions: Vec<RegionSnap>,
+    pub polity_names: Vec<String>,
 }
 
 /// Strips at a moment, for the readout (class kind, share, 100 incomes).
@@ -479,7 +480,7 @@ impl Sim {
         if year % 10 == 9 {
             self.epoch(year);
         }
-        if year % 50 == 0 || year % 50 == 49 {
+        if year % 10 == 9 {
             self.snapshot(year);
         }
         // natural deaths
@@ -523,6 +524,10 @@ impl Sim {
         let mut incomes: HashMap<ClassKind, f64> = HashMap::new();
         match r.mode {
             Mode::Tributary => {
+                // the lords keep squeezing back toward what their force can extract
+                let lord_org = r.class(ClassKind::Lords).map(|c| r.classes[c].org).unwrap_or(0.3);
+                let target = 0.11 + 0.08 * lord_org + 0.04 * militia;
+                r.tribute += 0.05 * (target - r.tribute);
                 let lords_take = r.tribute * y * (1.0 + 0.3 * militia);
                 let traders_take = (0.05 * y + 0.5 * r.trade).min(0.25 * y);
                 let rest = (y - lords_take - traders_take).max(0.0);
@@ -581,7 +586,10 @@ impl Sim {
                 let us = r.class(ClassKind::Unwaged).map(|c| r.classes[c].share).unwrap_or(0.0);
                 let welfare = us * pop * (0.35 + 0.35 * ration);
                 let state = if dir { 0.18 } else { 0.03 + 0.05 * militia } * y;
-                let profits = ((1.0 - r.w) * core - welfare - state + r.superprofit).max(0.0);
+                // welfare and the state are levied on wages and profits alike, by their shares
+                let levy = (welfare + state).min(0.5 * core);
+                let wages = (wages - levy * r.w).max(0.0);
+                let profits = ((1.0 - r.w) * (core - levy) + r.superprofit).max(0.0);
                 r.state_share = state / y.max(1.0);
                 let ps = r.class(ClassKind::Proletariat).map(|c| r.classes[c].share).unwrap_or(0.7);
                 incomes.insert(ClassKind::Proletariat, wages / (pop * ps.max(0.01)));
@@ -590,7 +598,8 @@ impl Sim {
                     incomes.insert(ClassKind::PettyOwners, petty_income / (pop * petty_share));
                 }
                 let cs = r.class(ClassKind::Capital).map(|c| r.classes[c].share).unwrap_or(0.02);
-                incomes.insert(ClassKind::Capital, profits * 0.35 / (pop * cs));
+                // what is not reinvested is consumed by the owners
+                incomes.insert(ClassKind::Capital, profits * 0.5 / (pop * cs));
                 if dir {
                     let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].share).unwrap_or(0.03);
                     incomes.insert(ClassKind::Cadre, state * 0.3 / (pop * cad));
@@ -1077,12 +1086,12 @@ impl Sim {
             Mode::Directorate => {
                 let t = unrest * 1.5 + (1.0 - repression) * 0.5 + if r.famine { 0.3 } else { 0.0 } + (since as f64 / 80.0) + r.pressure.stagnant_years as f64 / 25.0;
                 tension = t;
-                (t > 0.85 && self.rng.chance(0.12), "The Directorate's grip slipped".to_string())
+                (t > 0.85 && self.rng.chance(0.06), "The Directorate's grip slipped".to_string())
             }
             Mode::Communal => {
                 let t = r.pressure.stagnant_years as f64 / 15.0 + reaction * 2.0;
                 tension = t;
-                (t > 1.0 && self.rng.chance(0.08), "The commune stagnated and quarrelled".to_string())
+                (t > 1.0 && self.rng.chance(0.05), "The commune stagnated and quarrelled".to_string())
             }
             Mode::Collapsed => {
                 tension = since as f64 / 20.0;
@@ -1123,7 +1132,7 @@ impl Sim {
                 (Mode::Collapsed, if r.famine { 0.5 } else { 0.08 }, "order dissolved into hunger and gangs"),
             ],
             Mode::Capitalist => vec![
-                (Mode::Capitalist, 1.6 + union, "the owners conceded reforms, and the debts were written down"),
+                (Mode::Capitalist, 3.0 + union, "the owners conceded reforms, and the debts were written down"),
                 (Mode::Communal, vanguard * 5.0 * (1.0 - repression * 0.7), "the workers' councils took the foundries and the pools"),
                 (Mode::Directorate, (ruling_org * 0.6 + reaction * 3.0) * (0.4 + repression * 2.0), "capital and the security contractors fused into a Directorate"),
                 (Mode::Collapsed, 0.03, "the markets froze and the sprawl fell apart"),
@@ -1140,7 +1149,7 @@ impl Sim {
                 vec![
                     (Mode::Communal, 0.6 + com * 1.5, "the councils renewed themselves"),
                     (Mode::Directorate, cad * (1.0 - com) * 3.0, "the cadre turned the councils into a Directorate"),
-                    (Mode::Capitalist, reaction * 2.0 + r.pressure.stagnant_years as f64 / 30.0, "market reformers dismantled the councils"),
+                    (Mode::Capitalist, reaction * 1.2 + r.pressure.stagnant_years as f64 / 40.0, "market reformers dismantled the councils"),
                     (Mode::Collapsed, 0.04, "the commune broke apart"),
                 ]
             }
@@ -1150,7 +1159,9 @@ impl Sim {
                 (Mode::Collapsed, 0.6, "the gangs kept fighting"),
             ],
         };
-        let weights: Vec<f64> = options.iter().map(|o| o.1).collect();
+        // A new order consolidates: young regimes rarely fall to the next crisis.
+        let settle = (since as f64 / 25.0).min(1.0);
+        let weights: Vec<f64> = options.iter().map(|o| if o.0 == mode { o.1 } else { o.1 * settle }).collect();
         let pick = self.rng.weighted(&weights);
         let (new_mode, _, how) = options[pick];
         if new_mode == mode {
@@ -1424,7 +1435,8 @@ impl Sim {
                 }
             })
             .collect();
-        self.decades.push(DecadeSnap { year, regions: snaps });
+        let polity_names = self.polities.iter().map(|p| p.name.clone()).collect();
+        self.decades.push(DecadeSnap { year, regions: snaps, polity_names });
     }
 
     fn snapshot(&mut self, year: i32) {

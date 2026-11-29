@@ -1,0 +1,414 @@
+<title>Strata Legends Viewer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+@font-face { font-family: "OpenDyslexic"; src: url(data:font/woff2;base64,/*FONT*/) format("woff2"); font-weight: 400; font-display: swap; }
+/* Layout: a terminal workstation. Map and timeline on the left, the selected region's anatomy on the right, legends underneath. */
+:root {
+  color-scheme: dark;
+  /* Gruvbox dark, as Raven asked: one committed dark look */
+  --bg: #1d2021; --panel: #282828; --line: #3c3836; --line2: #504945;
+  --fg: #ebdbb2; --dim: #a89984; --faint: #7c6f64;
+  --red: #fb4934; --green: #b8bb26; --yellow: #fabd2f; --blue: #83a598;
+  --purple: #d3869b; --aqua: #8ec07c; --orange: #fe8019; --gray: #928374;
+  --display: "VT323", "IBM Plex Mono", monospace;
+  --mono: "IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  --read: "OpenDyslexic", "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+body.plainfont { --read: "Atkinson Hyperlegible", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--read); font-size: 15px; line-height: 1.55; }
+.wrap { padding-block: 18px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1500px; margin: 0 auto; display: grid; gap: 18px; }
+header { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 22px; border-bottom: 1px solid var(--line2); padding-bottom: 10px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: 52px; line-height: 0.9; margin: 0; letter-spacing: 0.06em; color: var(--orange); }
+.sub { font-family: var(--mono); font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); }
+.seed { font-family: var(--mono); font-size: 12px; color: var(--faint); margin-left: auto; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-family: var(--mono); font-size: 13px; }
+.controls label { display: flex; gap: 8px; align-items: center; color: var(--dim); }
+.year { font-family: var(--display); font-size: 34px; color: var(--yellow); min-width: 4.2em; line-height: 1; }
+input[type=range] { width: min(420px, 60vw); accent-color: var(--yellow); }
+button, select, input[type=search] { font: inherit; font-family: var(--mono); font-size: 13px; background: var(--panel); color: var(--fg); border: 1px solid var(--line2); border-radius: 3px; padding: 4px 10px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--yellow); }
+button[aria-pressed=true] { background: var(--line2); border-color: var(--yellow); color: var(--yellow); }
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.epoch { font-size: 15px; color: var(--fg); border-left: 3px solid var(--orange); padding: 4px 0 4px 12px; margin-bottom: 10px; min-height: 2.8em; }
+.mapbox { position: relative; background: #141617; border: 1px solid var(--line); }
+canvas { display: block; width: 100%; }
+#map { cursor: crosshair; }
+.status { font-family: var(--mono); font-size: 12px; color: var(--dim); padding: 6px 2px; min-height: 2.2em; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-family: var(--mono); font-size: 12px; color: var(--dim); padding: 4px 2px; }
+.key i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 14px; display: grid; gap: 14px; min-width: 0; }
+.panel h2 { font-family: var(--display); font-weight: 400; font-size: 32px; line-height: 1; margin: 0; color: var(--yellow); text-wrap: balance; }
+.panel h3 { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); margin: 0 0 6px; font-weight: 600; }
+.chip { display: inline-block; font-family: var(--mono); font-size: 12px; padding: 1px 8px; border-radius: 2px; color: var(--bg); font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.stats div { display: grid; }
+.stats b { font-size: 18px; font-weight: 600; color: var(--fg); }
+.stats span { font-size: 11px; color: var(--dim); }
+.rotor { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 3em; gap: 8px; align-items: center; font-family: var(--mono); font-size: 12px; color: var(--dim); }
+.rotor .bar { height: 8px; background: var(--line); }
+.rotor .bar i { display: block; height: 100%; }
+.rotor.lead { color: var(--fg); }
+.rotor.lead span:first-child::before { content: "► "; color: var(--orange); }
+.class { display: grid; gap: 4px; }
+.class .head { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--dim); }
+.class .head b { color: var(--fg); font-weight: 600; }
+.subs { display: flex; height: 7px; }
+.subs i { display: block; height: 100%; }
+.subkey { display: flex; flex-wrap: wrap; gap: 2px 12px; font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.subkey i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; vertical-align: -1px; }
+.legends { display: grid; gap: 10px; }
+.lhead { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.lhead h2 { font-family: var(--display); font-weight: 400; font-size: 32px; margin: 0; color: var(--orange); }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.events { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-width: 78ch; }
+.events li { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 10px; padding: 6px 8px; border-left: 3px solid transparent; cursor: pointer; }
+.events li:hover { background: var(--panel); }
+.events li .y { font-family: var(--mono); font-size: 12px; color: var(--faint); padding-top: 3px; font-variant-numeric: tabular-nums; }
+.events li.k-trans { border-left-color: var(--orange); }
+.events li.k-crisis { border-left-color: var(--red); }
+.events li.k-inst { border-left-color: var(--aqua); }
+.events li.k-war { border-left-color: var(--purple); }
+.events li.k-epoch { border-left-color: var(--yellow); background: var(--panel); }
+.fig { color: var(--aqua); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.events b, .epoch b, .figcard b.bn { font-weight: 700; }
+.nobionic .events b, .nobionic .epoch b, .nobionic .figcard b.bn { font-weight: inherit; }
+.figcard { border: 1px solid var(--line2); padding: 10px; display: grid; gap: 6px; }
+.figcard .name { font-family: var(--display); font-size: 26px; color: var(--aqua); line-height: 1; }
+.muted { color: var(--dim); font-size: 13px; }
+.more { justify-self: start; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap" id="app">
+  <header>
+    <h1>STRATA</h1>
+    <div class="sub">The Historical Materialism Engine · engine v0</div>
+    <div class="seed" id="seed"></div>
+  </header>
+
+  <div class="controls">
+    <div class="year" id="year">Y 9</div>
+    <button id="play" aria-pressed="false">Play</button>
+    <input type="range" id="dec" min="0" max="29" value="0" aria-label="Decade">
+    <label for="overlay">Map <select id="overlay">
+      <option value="mode">Mode of production</option>
+      <option value="polity">Polities</option>
+      <option value="terrain">Terrain</option>
+      <option value="unrest">Unrest</option>
+      <option value="principal">Principal contradiction</option>
+      <option value="vanguard">Organised consciousness</option>
+    </select></label>
+    <button id="bionic" aria-pressed="true">Bionic reading</button>
+    <button id="dys" aria-pressed="true">Dyslexia font</button>
+  </div>
+
+  <div class="main">
+    <section>
+      <div class="epoch" id="epoch"></div>
+      <div class="mapbox"><canvas id="map"></canvas></div>
+      <div class="key" id="key"></div>
+      <div class="status" id="status">Tap or hover the map. Tap a region to open it.</div>
+      <h3 class="sub" style="margin:10px 0 4px">Regions by mode, years 0 to 300</h3>
+      <div class="mapbox"><canvas id="timeline" height="90"></canvas></div>
+    </section>
+    <aside class="panel" id="panel"></aside>
+  </div>
+
+  <section class="legends">
+    <div class="lhead">
+      <h2>Legends</h2>
+      <button id="scope" aria-pressed="false">This decade</button>
+      <input type="search" id="q" placeholder="Search names, places, kinds" aria-label="Search legends">
+    </div>
+    <div class="filters" id="filters"></div>
+    <ul class="events" id="events"></ul>
+    <button class="more" id="more" hidden>Show more</button>
+  </section>
+</div>
+
+<script>
+/*DATA*/
+(async function () {
+  const D = window.STRATA || await fetch("data.json").then(r => r.json());
+  const $ = id => document.getElementById(id);
+  const css = getComputedStyle(document.documentElement);
+  const C = n => css.getPropertyValue("--" + n).trim();
+
+  const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
+  const MODE_COL = [C("yellow"), C("blue"), C("red"), C("purple"), C("gray")];
+  const ROT_COL = [C("orange"), C("purple"), C("aqua"), C("green")];
+  const CLASSES = ["lords", "peasants", "traders", "capital", "petty owners", "proletariat", "unwaged", "commoners", "cadre"];
+  const RULING = new Set([0, 3, 8]), MIDDLE = new Set([2, 4]);
+  const SUBS = ["atomised", "aware", "reaction", "vanguard"];
+  const SUB_COL = [C("faint"), C("blue"), C("purple"), C("red")];
+  const BIOME_COL = ["#3b5f63", "#4f7a78", "#d5c4a1", "#d79921", "#b57614", "#98971a", "#79740e", "#427b58", "#689d6a", "#a89984", "#bdae93", "#ebdbb2"];
+  const RIVER = "#83a598";
+  const KINDS = ["Founding", "Strike", "StrikeWon", "StrikeBroken", "StrikeFizzled", "Revolt", "Massacre", "Famine", "InstitutionFounded", "InstitutionDissolved", "Crisis", "Transition", "CapitalExport", "Annexation", "Secession", "Epoch", "Death"];
+  const GROUPS = [
+    ["Struggle", [1, 2, 3, 4, 5, 6]], ["Institutions", [8, 9]], ["Crisis and revolution", [10, 11, 14]],
+    ["Capital", [12]], ["War", [13]], ["Famine", [7]], ["Epochs", [15]], ["Other", [0, 16]],
+  ];
+  const KCLASS = k => k === 11 || k === 14 ? "k-trans" : k === 10 ? "k-crisis" : k === 8 || k === 9 ? "k-inst" : k === 13 ? "k-war" : k === 15 ? "k-epoch" : "";
+  const POL_COL = ["#fabd2f", "#83a598", "#fb4934", "#d3869b", "#8ec07c", "#fe8019", "#b8bb26", "#458588", "#b16286", "#689d6a", "#d65d0e", "#cc241d", "#98971a", "#d79921"];
+
+  const W = D.W, H = D.H, N = D.regions.length;
+  const glyphs = Array.from(D.glyph);
+  let dec = 0, sel = D.regions.reduce((b, r, i) => r.tiles > D.regions[b].tiles ? i : b, 0), fig = null;
+  let overlay = "mode", bionicOn = true, scopeDecade = false, shown = 120;
+  const active = new Set(GROUPS.map((_, i) => i));
+
+  try { const s = JSON.parse(localStorage.getItem("strata-prefs") || "{}");
+    if (s.overlay) overlay = s.overlay; if (s.bionic === false) bionicOn = false; if (s.dys === false) document.body.classList.add("plainfont"); } catch (e) {}
+  const save = () => { try { localStorage.setItem("strata-prefs", JSON.stringify({ overlay, bionic: bionicOn, dys: !document.body.classList.contains("plainfont") })); } catch (e) {} };
+
+  $("seed").textContent = "seed " + D.seed + " · " + D.years + " years · " + N + " regions · " + D.events.length + " events · " + D.figures.length + " figures";
+  $("dec").max = D.decades.length - 1;
+  $("overlay").value = overlay;
+
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const bionic = s => esc(s).replace(/[A-Za-zÀ-ɏ]+/g, w => {
+    if (!bionicOn) return w;
+    const n = w.length <= 3 ? 1 : Math.ceil(w.length * 0.45);
+    return "<b>" + w.slice(0, n) + "</b>" + w.slice(n);
+  });
+  // Event text with clickable figure names
+  function render(text, cast) {
+    const names = cast.map(id => [id, D.figures[id][0]]).filter(([, n]) => text.includes(n));
+    if (!names.length) return bionic(text);
+    const re = new RegExp("(" + names.map(([, n]) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")");
+    return text.split(re).map(part => {
+      const hit = names.find(([, n]) => n === part);
+      return hit ? '<button class="fig" data-fig="' + hit[0] + '">' + bionic(part) + "</button>" : bionic(part);
+    }).join("");
+  }
+  const yearOf = i => D.decades[i].y;
+  const R = (i, r) => D.decades[i].r[r];
+
+  // ---------- map ----------
+  const map = $("map"), mctx = map.getContext("2d");
+  let cw = 8, chh = 12;
+  function sizeMap() {
+    const w = map.parentElement.clientWidth, dpr = window.devicePixelRatio || 1;
+    cw = w / W; chh = cw * 1.5;
+    map.style.height = (chh * H) + "px";
+    map.width = Math.round(w * dpr); map.height = Math.round(chh * H * dpr);
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function tint(i, reg) {
+    if (reg < 0) return null;
+    const s = R(dec, reg);
+    switch (overlay) {
+      case "mode": return [MODE_COL[s[0]], 0.42];
+      case "polity": return [POL_COL[s[1] % POL_COL.length], 0.42];
+      case "unrest": return [C("red"), Math.min(0.85, s[4] * 1.1)];
+      case "principal": return [ROT_COL[s[5]], Math.min(0.8, 0.2 + s[11][s[5]] * 0.6)];
+      case "vanguard": return [C("aqua"), Math.min(0.85, s[6] * s[7] * 2.2)];
+      default: return null;
+    }
+  }
+  function drawMap() {
+    const ctx = mctx;
+    ctx.fillStyle = "#141617"; ctx.fillRect(0, 0, W * cw, H * chh);
+    const glyphMode = cw >= 5.5;
+    ctx.font = (chh * 0.82) + "px " + C("mono");
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, reg = D.region[i], b = D.biome[i];
+      const t = tint(i, reg);
+      if (t) { ctx.globalAlpha = t[1]; ctx.fillStyle = t[0]; ctx.fillRect(x * cw, y * chh, cw + 0.5, chh + 0.5); ctx.globalAlpha = 1; }
+      const col = glyphs[i] === "~" && b > 1 ? RIVER : BIOME_COL[b];
+      if (glyphMode) {
+        ctx.globalAlpha = t ? 0.55 : 1; ctx.fillStyle = col;
+        ctx.fillText(glyphs[i], x * cw + cw / 2, y * chh + chh / 2 + 1);
+        ctx.globalAlpha = 1;
+      } else if (!t) { ctx.fillStyle = col; ctx.globalAlpha = 0.7; ctx.fillRect(x * cw, y * chh, cw + 0.5, chh + 0.5); ctx.globalAlpha = 1; }
+    }
+    // borders: regions faint, polities bright
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, a = D.region[i];
+      if (a < 0) continue;
+      const edge = (b, x1, y1, x2, y2) => {
+        if (b === a) return;
+        const pol = b < 0 || R(dec, a)[1] !== R(dec, b)[1];
+        ctx.strokeStyle = pol ? C("fg") : C("line2"); ctx.globalAlpha = pol ? 0.75 : 0.9; ctx.lineWidth = pol ? 1.4 : 1;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1;
+      };
+      if (x + 1 < W) edge(D.region[i + 1], (x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh);
+      if (y + 1 < H) edge(D.region[i + W], x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh);
+    }
+    // selected region outline
+    ctx.strokeStyle = C("yellow"); ctx.lineWidth = 2;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x; if (D.region[i] !== sel) continue;
+      if (x + 1 >= W || D.region[i + 1] !== sel) { ctx.beginPath(); ctx.moveTo((x + 1) * cw, y * chh); ctx.lineTo((x + 1) * cw, (y + 1) * chh); ctx.stroke(); }
+      if (x === 0 || D.region[i - 1] !== sel) { ctx.beginPath(); ctx.moveTo(x * cw, y * chh); ctx.lineTo(x * cw, (y + 1) * chh); ctx.stroke(); }
+      if (y + 1 >= H || D.region[i + W] !== sel) { ctx.beginPath(); ctx.moveTo(x * cw, (y + 1) * chh); ctx.lineTo((x + 1) * cw, (y + 1) * chh); ctx.stroke(); }
+      if (y === 0 || D.region[i - W] !== sel) { ctx.beginPath(); ctx.moveTo(x * cw, y * chh); ctx.lineTo((x + 1) * cw, y * chh); ctx.stroke(); }
+    }
+    // capitals
+    ctx.font = "600 " + Math.max(9, chh * 0.95) + "px " + C("mono");
+    D.regions.forEach((g, r) => {
+      const [x, y] = g.cap;
+      ctx.fillStyle = "#141617"; ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh);
+      ctx.fillStyle = r === sel ? C("yellow") : C("fg");
+      ctx.fillText("◆", x * cw + cw / 2, y * chh + chh / 2 + 1);
+    });
+    drawKey();
+  }
+  function drawKey() {
+    let items = [];
+    if (overlay === "mode") items = MODES.map((m, i) => [MODE_COL[i], m]);
+    else if (overlay === "principal") items = D.rotors.map((m, i) => [ROT_COL[i], m]);
+    else if (overlay === "unrest") items = [[C("red"), "brighter means more unrest"]];
+    else if (overlay === "vanguard") items = [[C("aqua"), "clarity times organisation of the exploited class"]];
+    else if (overlay === "polity") {
+      const seen = new Set(); for (let r = 0; r < N; r++) seen.add(R(dec, r)[1]);
+      items = [...seen].map(p => [POL_COL[p % POL_COL.length], D.decades[dec].pn[p]]);
+    } else items = [["#3b5f63", "ocean ≈"], ["#98971a", "grass \""], ["#79740e", "forest ♣"], ["#d79921", "desert :"], ["#bdae93", "mountain ^"], [RIVER, "river ~"]];
+    $("key").innerHTML = items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join("") + '<span>◆ capital</span>';
+  }
+  function cellAt(ev) {
+    const r = map.getBoundingClientRect();
+    const x = Math.floor((ev.clientX - r.left) / cw), y = Math.floor((ev.clientY - r.top) / chh);
+    return x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1;
+  }
+  const BIOMES = ["ocean", "shallows", "beach", "desert", "steppe", "grassland", "forest", "jungle", "wetland", "tundra", "mountain", "snow"];
+  map.addEventListener("mousemove", ev => {
+    const i = cellAt(ev); if (i < 0) return;
+    const reg = D.region[i], b = BIOMES[D.biome[i]] + (D.river[i] === "1" ? ", river" : "");
+    const h = Math.round(D.elev[i] * 1000) + " m";
+    if (reg < 0) { $("status").textContent = b + " · " + h; return; }
+    const s = R(dec, reg);
+    $("status").textContent = D.regions[reg].name + " · " + D.decades[dec].pn[s[1]] + " · " + MODES[s[0]] + " · " + b + " · " + h;
+  });
+  map.addEventListener("click", ev => { const i = cellAt(ev); if (i >= 0 && D.region[i] >= 0) { sel = D.region[i]; fig = null; update(); } });
+
+  // ---------- timeline ----------
+  const tl = $("timeline"), tctx = tl.getContext("2d");
+  function drawTimeline() {
+    const w = tl.parentElement.clientWidth, h = 90, dpr = window.devicePixelRatio || 1;
+    tl.width = w * dpr; tl.height = h * dpr; tl.style.height = h + "px";
+    tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tctx.fillStyle = "#141617"; tctx.fillRect(0, 0, w, h);
+    const n = D.decades.length, bw = w / n;
+    for (let d = 0; d < n; d++) {
+      const counts = [0, 0, 0, 0, 0];
+      D.decades[d].r.forEach(s => counts[s[0]]++);
+      let y = h;
+      counts.forEach((c, m) => { const hh = c / N * (h - 4); tctx.fillStyle = MODE_COL[m]; tctx.globalAlpha = d === dec ? 1 : 0.62; tctx.fillRect(d * bw, y - hh, bw - 1, hh); y -= hh; });
+    }
+    tctx.globalAlpha = 1; tctx.strokeStyle = C("fg"); tctx.lineWidth = 1.5;
+    tctx.strokeRect(dec * bw + 0.5, 0.5, bw - 1.5, h - 1);
+  }
+  tl.addEventListener("click", ev => { const r = tl.getBoundingClientRect(); dec = Math.min(D.decades.length - 1, Math.floor((ev.clientX - r.left) / (r.width / D.decades.length))); $("dec").value = dec; update(); });
+
+  // ---------- region panel ----------
+  const pct = x => Math.round(x * 100) + "%";
+  function stripCanvas(cells, maxv, col) {
+    const c = document.createElement("canvas"); const w = 300, h = 34;
+    c.width = w * 2; c.height = h * 2; c.style.height = h + "px"; c.setAttribute("aria-hidden", "true");
+    const x = c.getContext("2d"); x.scale(2, 2);
+    x.fillStyle = "#1d2021"; x.fillRect(0, 0, w, h);
+    const lm = Math.log1p(maxv);
+    cells.forEach((v, k) => { const bh = Math.max(1, Math.log1p(v) / lm * (h - 2)); x.fillStyle = v < 1 ? C("red") : col; x.globalAlpha = v < 1 ? 0.9 : 0.85; x.fillRect(k * w / 100, h - bh, w / 100 - 0.6, bh); });
+    x.globalAlpha = 1; x.strokeStyle = C("line2"); const sub = h - 2 - Math.log1p(1) / lm * (h - 2);
+    x.setLineDash([2, 2]); x.beginPath(); x.moveTo(0, sub); x.lineTo(w, sub); x.stroke();
+    return c;
+  }
+  function figureCard(id) {
+    const f = D.figures[id];
+    const deeds = D.events.filter(e => e[4].includes(id));
+    const life = "born year " + Math.max(0, f[5]) + (f[6] >= 0 ? ", died year " + f[6] : ", alive at the end");
+    return '<div class="figcard"><div class="name">' + esc(f[0]) + '</div><div class="muted">' + esc(f[4]) + ", " + ord(f[3]) + " percentile of the " + CLASSES[f[1]] + ", " + SUBS[f[2]] + " sub-class, of " + esc(D.regions[f[7]].name) + ". " + life + '.</div><ul class="events">' + deeds.map(evRow).join("") + '</ul><button id="closefig">Back to region</button></div>';
+  }
+  const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  function drawPanel() {
+    const p = $("panel");
+    if (fig !== null) { p.innerHTML = figureCard(fig); $("closefig").onclick = () => { fig = null; drawPanel(); }; return; }
+    const g = D.regions[sel], s = R(dec, sel), y = yearOf(dec);
+    const strips = (D.strips[dec] || D.strips[D.strips.length - 1]).r[sel];
+    const maxv = Math.max(...strips.map(c => Math.max(...c[3])));
+    const emax = Math.max(1, ...s[11]);
+    let h = '<div><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:6px"><span class="chip" style="background:' + MODE_COL[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(D.decades[dec].pn[s[1]]) + ", year " + y + "</div></div>";
+    h += '<div class="stats">' +
+      [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"],
+       ...(s[0] === 1 || s[0] === 3 ? [[pct(s[9]), "wage share"], [pct(s[10]), "employed"]] : []), [pct(s[8]), "ruling class income"]]
+        .map(([b, l]) => "<div><b>" + b + "</b><span>" + l + "</span></div>").join("") + "</div>";
+    h += "<div><h3>Rotors, by energy</h3>" + D.rotors.map((n, k) => '<div class="rotor' + (k === s[5] ? " lead" : "") + '"><span>' + n + '</span><div class="bar"><i style="width:' + Math.min(100, s[11][k] / emax * 100) + "%;background:" + ROT_COL[k] + '"></i></div><span>' + s[11][k].toFixed(2) + "</span></div>").join("") +
+      '<div class="muted" style="margin-top:6px">The marked rotor is the principal contradiction here.</div></div>';
+    h += '<div><h3>Classes: 100 income percentiles each</h3><div class="muted" style="margin-bottom:8px">Bar height is income on a log scale. Red cells live below subsistence (dashed line).</div><div id="classes" style="display:grid;gap:12px"></div>' +
+      '<div class="subkey" style="margin-top:8px">' + SUBS.map((n, k) => '<span><i style="background:' + SUB_COL[k] + '"></i>' + n + "</span>").join("") + "</div></div>";
+    const hist = D.events.filter(e => e[1] === sel && e[0] <= y);
+    h += "<div><h3>History of " + esc(g.name) + " to year " + y + '</h3><ul class="events">' + hist.slice(-12).reverse().map(evRow).join("") + "</ul>" + (hist.length > 12 ? '<div class="muted">' + (hist.length - 12) + " earlier events in the legends below.</div>" : "") + "</div>";
+    p.innerHTML = h;
+    const box = $("classes");
+    strips.forEach(([k, share, sub, cells]) => {
+      const col = RULING.has(k) ? C("orange") : MIDDLE.has(k) ? C("yellow") : C("aqua");
+      const mean = cells.reduce((a, b) => a + b, 0) / cells.length;
+      const d = document.createElement("div"); d.className = "class";
+      d.innerHTML = '<div class="head"><span><b>' + CLASSES[k] + "</b> " + pct(share) + " of people</span><span>mean income " + mean.toFixed(2) + "</span></div>";
+      d.appendChild(stripCanvas(cells, maxv, col));
+      const sb = document.createElement("div"); sb.className = "subs"; sb.title = SUBS.map((n, i) => n + " " + pct(sub[i])).join(", ");
+      sb.innerHTML = sub.map((v, i) => '<i style="width:' + v * 100 + "%;background:" + SUB_COL[i] + '"></i>').join("");
+      d.appendChild(sb); box.appendChild(d);
+    });
+  }
+
+  // ---------- legends ----------
+  function evRow(e) {
+    return '<li class="' + KCLASS(e[2]) + '" data-r="' + e[1] + '"><span class="y">Y ' + e[0] + "</span><span>" + render(e[3].replace(/^Year \d+: /, ""), e[4]) + "</span></li>";
+  }
+  $("filters").innerHTML = GROUPS.map(([n], i) => '<button data-g="' + i + '" aria-pressed="true">' + n + "</button>").join("");
+  function drawLegends() {
+    const y = yearOf(dec), q = $("q").value.trim().toLowerCase();
+    const kinds = new Set(); GROUPS.forEach(([, ks], i) => active.has(i) && ks.forEach(k => kinds.add(k)));
+    const list = D.events.filter(e => kinds.has(e[2]) && (!scopeDecade || (e[0] > y - 10 && e[0] <= y)) && (!q || e[3].toLowerCase().includes(q)));
+    $("events").innerHTML = list.slice(0, shown).map(evRow).join("") || '<li><span></span><span class="muted">No events match.</span></li>';
+    $("more").hidden = list.length <= shown;
+    $("more").textContent = "Show more (" + (list.length - shown) + " left)";
+  }
+  function drawEpoch() {
+    const y = yearOf(dec);
+    const e = D.events.find(e => e[2] === 15 && e[0] === y) || D.events.filter(e => e[2] === 15 && e[0] <= y).pop();
+    $("epoch").innerHTML = e ? render(e[3].replace(/^Year \d+: /, ""), e[4]) : "";
+    $("year").textContent = "Y " + y;
+  }
+  document.addEventListener("click", ev => {
+    const f = ev.target.closest(".fig");
+    if (f) { fig = +f.dataset.fig; drawPanel(); $("panel").scrollIntoView({ block: "nearest", behavior: "smooth" }); ev.stopPropagation(); return; }
+    const li = ev.target.closest(".events li[data-r]");
+    if (li && +li.dataset.r >= 0 && li.closest(".legends")) { sel = +li.dataset.r; fig = null; update(); }
+    const g = ev.target.closest("[data-g]");
+    if (g) { const i = +g.dataset.g; active.has(i) ? active.delete(i) : active.add(i); g.setAttribute("aria-pressed", active.has(i)); shown = 120; drawLegends(); }
+  });
+  $("q").addEventListener("input", () => { shown = 120; drawLegends(); });
+  $("more").onclick = () => { shown += 200; drawLegends(); };
+  $("scope").onclick = () => { scopeDecade = !scopeDecade; $("scope").setAttribute("aria-pressed", scopeDecade); shown = 120; drawLegends(); };
+
+  // ---------- controls ----------
+  $("dec").addEventListener("input", () => { dec = +$("dec").value; update(); });
+  $("overlay").addEventListener("change", () => { overlay = $("overlay").value; save(); drawMap(); });
+  const setBionic = () => { $("bionic").setAttribute("aria-pressed", bionicOn); document.body.classList.toggle("nobionic", !bionicOn); };
+  $("bionic").onclick = () => { bionicOn = !bionicOn; setBionic(); save(); drawEpoch(); drawPanel(); drawLegends(); };
+  $("dys").onclick = () => { document.body.classList.toggle("plainfont"); $("dys").setAttribute("aria-pressed", !document.body.classList.contains("plainfont")); save(); };
+  $("dys").setAttribute("aria-pressed", !document.body.classList.contains("plainfont"));
+  setBionic();
+  let timer = null;
+  $("play").onclick = () => {
+    if (timer) { clearInterval(timer); timer = null; $("play").textContent = "Play"; $("play").setAttribute("aria-pressed", "false"); return; }
+    if (dec >= D.decades.length - 1) dec = -1;
+    $("play").textContent = "Pause"; $("play").setAttribute("aria-pressed", "true");
+    timer = setInterval(() => { dec++; if (dec >= D.decades.length - 1) { dec = D.decades.length - 1; $("play").click(); } $("dec").value = dec; update(); }, 900);
+  };
+
+  function update() { drawEpoch(); drawMap(); drawTimeline(); drawPanel(); if (scopeDecade) drawLegends(); }
+  sizeMap(); update(); drawLegends();
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { sizeMap(); drawMap(); drawTimeline(); }, 120); });
+})();
+</script>

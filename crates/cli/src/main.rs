@@ -1,9 +1,79 @@
+//! strata: run the Historical Materialism Engine from the command line.
+//!
+//!   strata legends [seed] [years]        print the generated history
+//!   strata view [seed] [years] [outdir]  write the HTML viewer (default outdir: out)
+//!   strata summary [seed] [years]        one line per region at the end
+
+mod export;
+
+use std::fs;
+use std::path::PathBuf;
 use strata_sim::simulate;
+
+const TEMPLATE: &str = include_str!("../assets/viewer.html");
+const FONT: &[u8] = include_bytes!("../assets/opendyslexic-latin-400-normal.woff2");
+
+fn base64(data: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut o = String::with_capacity(data.len() * 4 / 3 + 4);
+    for c in data.chunks(3) {
+        let b = [c[0], *c.get(1).unwrap_or(&0), *c.get(2).unwrap_or(&0)];
+        let n = (b[0] as u32) << 16 | (b[1] as u32) << 8 | b[2] as u32;
+        for k in 0..4 {
+            if k <= c.len() {
+                o.push(T[(n >> (18 - 6 * k) & 63) as usize] as char);
+            } else {
+                o.push('=');
+            }
+        }
+    }
+    o
+}
+
 fn main() {
-    let seed: u64 = std::env::args().nth(1).and_then(|s| s.parse().ok()).unwrap_or(1);
-    let years: i32 = std::env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(300);
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let (cmd, rest) = match args.first().map(|s| s.as_str()) {
+        Some("legends") | Some("view") | Some("summary") => (args[0].clone(), &args[1..]),
+        _ => ("legends".to_string(), &args[..]),
+    };
+    let seed: u64 = rest.first().and_then(|s| s.parse().ok()).unwrap_or(1);
+    let years: i32 = rest.get(1).and_then(|s| s.parse().ok()).unwrap_or(300);
     let ch = simulate(seed, years);
-    for e in &ch.sim.events { println!("{}", e.text); }
-    println!("--- events {}, figures {}", ch.sim.events.len(), ch.sim.figures.len());
-    for r in &ch.sim.regions { println!("{:<18} {:<11} pop {:>7.0} tools {:.2} w {:.2} v {:.2} d {:.2} unrest {:.2} insts {}", r.name, r.mode.name(), r.pop, r.tools, r.w, r.v, r.d, r.unrest, r.insts.iter().filter(|i| i.dissolved.is_none()).map(|i| i.name.clone()).collect::<Vec<_>>().join("; ")); }
+    match cmd.as_str() {
+        "view" => {
+            let out = PathBuf::from(rest.get(2).cloned().unwrap_or_else(|| "out".into()));
+            let json = export::chronicle_json(&ch);
+            let page = TEMPLATE.replace("/*FONT*/", &base64(FONT));
+            let head = "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><style>body{margin:0}</style>\n";
+            let single = format!("{}{}", head, page.replace("/*DATA*/", &format!("window.STRATA={};", json)));
+            fs::create_dir_all(&out).expect("create output folder");
+            let file = out.join(format!("strata-{}.html", seed));
+            fs::write(&file, single).expect("write viewer");
+            let site = out.join(format!("site-{}", seed));
+            fs::create_dir_all(&site).expect("create site folder");
+            fs::write(site.join("index.html"), page.replace("/*DATA*/", "")).expect("write index");
+            fs::write(site.join("data.json"), &json).expect("write data");
+            println!("wrote {} ({} events, {} figures)", file.display(), ch.sim.events.len(), ch.sim.figures.len());
+        }
+        "summary" => {
+            for r in &ch.sim.regions {
+                println!(
+                    "{:<18} {:<11} pop {:>7.0} tools {:.2} w {:.2} v {:.2} unrest {:.2} | {}",
+                    r.name,
+                    r.mode.name(),
+                    r.pop,
+                    r.tools,
+                    r.w,
+                    r.v,
+                    r.unrest,
+                    r.insts.iter().filter(|i| i.dissolved.is_none()).map(|i| i.name.clone()).collect::<Vec<_>>().join("; ")
+                );
+            }
+        }
+        _ => {
+            for e in &ch.sim.events {
+                println!("{}", e.text);
+            }
+        }
+    }
 }
