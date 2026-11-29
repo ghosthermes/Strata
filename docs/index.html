@@ -1252,7 +1252,11 @@ const WASM_B64 = "AGFzbQEAAAABmAInYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     if (key === "region" && id === "market" && F.sel && (F.sel.market || []).some(m => m[3] > 0.25)) return "!";
     return "";
   }
+  // What the player has unfolded stays unfolded when the month turns and the panel is redrawn.
+  const openDet = new Set(), detKey = d => { const x = d.querySelector("summary span"); return x ? x.textContent : ""; };
+  document.addEventListener("toggle", e => { const d = e.target; if (d.tagName !== "DETAILS" || d.dataset.restoring) return; if (d.open) openDet.add(detKey(d)); else openDet.delete(detKey(d)); }, true);
   function subtabs(p, key) {
+    for (const d of p.querySelectorAll("details")) if (openDet.has(detKey(d))) { d.dataset.restoring = "1"; d.open = true; setTimeout(() => delete d.dataset.restoring, 0); }
     const defs = SUBS_DEF[key], kids = [...p.children];
     kids.forEach(k => { const h = k.querySelector(":scope > h3"), t = h ? h.textContent.trim().toLowerCase() : ""; const d = defs.find(d => d[2] && d[2].test(t)); k.dataset.sub = d ? d[0] : "overview"; });
     const have = new Set(kids.map(k => k.dataset.sub));
