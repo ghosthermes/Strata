@@ -172,3 +172,21 @@ fn every_scriptlet_justifies_itself() {
     }
     assert!(strata_sim::scriptlets::defs().len() <= 12, "scriptlet budget exceeded");
 }
+
+#[test]
+fn heuristics_keep_history_statistically_the_same() {
+    // Fitted stand-ins may change which exact events happen (history is chaotic), but not
+    // the shape of history: totals across many seeds stay close, and the stand-ins do answer.
+    let (mut pop_off, mut pop_on, mut tr_off, mut tr_on, mut hits, mut full) = (0.0, 0.0, 0usize, 0usize, 0u64, 0u64);
+    for &s in &SEEDS {
+        for on in [false, true] {
+            let ch = strata_sim::simulate_with(s, YEARS, |sim, y| if y == 1 { sim.heuristics_on = on });
+            let pop: f64 = ch.sim.regions.iter().map(|r| r.pop).sum();
+            let tr = ch.sim.events.iter().filter(|e| e.kind == EventKind::Transition).count();
+            if on { pop_on += pop; tr_on += tr; hits += ch.sim.heuristic_answers; full += ch.sim.full_answers; } else { pop_off += pop; tr_off += tr; }
+        }
+    }
+    assert!((pop_on / pop_off - 1.0).abs() < 0.1, "population {pop_off:.0} vs {pop_on:.0}");
+    assert!((tr_on as f64 / tr_off as f64 - 1.0).abs() < 0.15, "transitions {tr_off} vs {tr_on}");
+    assert!(hits as f64 / (hits + full) as f64 > 0.3, "stand-ins rarely answered");
+}

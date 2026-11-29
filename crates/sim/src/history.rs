@@ -1,6 +1,7 @@
 //! The history simulation: three centuries after the Severance, yearly ticks.
 //! Base -> production -> relations -> computed classes -> struggle -> institutions -> base.
 
+use crate::heuristics::{Fit, CHECK_EVERY};
 use crate::names;
 use crate::rng::Rng;
 use crate::society::*;
@@ -84,6 +85,8 @@ pub struct Region {
     pub data_chunks: Vec<crate::scriptlets::Active>,
     /// Last year each scriptlet started here.
     pub chunk_last: HashMap<usize, i32>,
+    /// Fitted stand-ins, per class and poverty line.
+    pub fits: HashMap<(ClassKind, usize), Fit>,
 }
 
 impl Region {
@@ -147,6 +150,10 @@ pub struct Sim {
     /// Scriptlets (data/chunks.txt) on or off. Tests run with them off too.
     pub scriptlets_on: bool,
     pub(crate) chunk_rng: Rng,
+    /// Fitted stand-ins for the slow metabolism rotor (off by default; see heuristics.rs).
+    pub heuristics_on: bool,
+    pub heuristic_answers: u64,
+    pub full_answers: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -328,6 +335,7 @@ impl Sim {
                 resonance: 0.0,
                 data_chunks: vec![],
                 chunk_last: HashMap::new(),
+                fits: HashMap::new(),
             });
         }
         let mut sim = Sim {
@@ -345,6 +353,9 @@ impl Sim {
             org_rng: Rng::new(seed ^ 0x0A6_5EED),
             scriptlets_on: true,
             chunk_rng: Rng::new(seed ^ 0xC4_0C5),
+            heuristics_on: false,
+            heuristic_answers: 0,
+            full_answers: 0,
         };
         for i in 0..sim.regions.len() {
             let lord = sim.figure(i, ClassKind::Lords, Sub::Vanguard, 0);
@@ -444,6 +455,7 @@ impl Sim {
         r.classes = classes;
         r.chunks.clear();
         r.data_chunks.clear();
+        r.fits.clear();
         for rot in r.rotors.iter_mut() {
             rot.fresh = true;
             rot.energy *= 0.5;
@@ -706,11 +718,37 @@ impl Sim {
     }
 
     fn metabolism(&mut self, i: usize, year: i32) {
+        let use_fits = self.heuristics_on;
         let r = &mut self.regions[i];
         // the starving tail: cells below subsistence, weighted by class share
-        let starving: f64 = r.classes.iter().map(|c| c.share * c.below(0.72)).sum();
-        let poor: f64 = r.classes.iter().map(|c| c.share * c.below(1.1)).sum();
-        r.deprivation = r.exploited().map(|e| r.classes[e].below(1.1)).unwrap_or(poor);
+        let mut below = vec![[0.0f64; 2]; r.classes.len()];
+        for (k, c) in r.classes.iter().enumerate() {
+            for (j, line) in [0.72, 1.1].into_iter().enumerate() {
+                below[k][j] = if use_fits {
+                    let x = (line / c.income.max(0.01)).ln();
+                    let fit = r.fits.entry((c.kind, j)).or_insert_with(Fit::new);
+                    let due = !fit.active || year - fit.checked >= CHECK_EVERY;
+                    match fit.predict(x) {
+                        Some(p) if !due => {
+                            self.heuristic_answers += 1;
+                            p
+                        }
+                        _ => {
+                            let truth = c.below(line);
+                            fit.check(x, truth, year);
+                            fit.observe(x, truth);
+                            self.full_answers += 1;
+                            truth
+                        }
+                    }
+                } else {
+                    c.below(line)
+                };
+            }
+        }
+        let starving: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[0]).sum();
+        let poor: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[1]).sum();
+        r.deprivation = r.exploited().map(|e| below[e][1]).unwrap_or(poor);
         let mean_inc: f64 = r.classes.iter().map(|c| c.share * c.income).sum();
         let growth = (0.012 + 0.012 * (mean_inc - 1.0)).clamp(-0.01, 0.022) - starving * 0.12;
         r.pop = (r.pop * (1.0 + growth)).max(20.0);
