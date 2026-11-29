@@ -139,6 +139,11 @@ pub extern "C" fn answer_cause(id: u32, what: u32) -> u32 {
     })
 }
 
+/// A named person as the page wants them: [name, class, sub, percentile, occupation, born, died or -1, region].
+fn fig_json(f: &strata_sim::society::Figure) -> String {
+    format!("[{},{},{},{},{},{},{},{}]", esc(&f.name), f.class as u8, f.sub as u8, f.percentile, esc(&f.occupation), f.born, f.died.unwrap_or(-1), f.region)
+}
+
 /// Back cause `id` in a neighbouring realm with money. 1 if done.
 #[no_mangle]
 pub extern "C" fn sponsor_cause(id: u32) -> u32 {
@@ -528,7 +533,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q)))
                 },
                 list(sim.causes.iter().filter(|c| sim.ruled(c.region)), |c| format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     c.id,
                     c.kind.index(),
                     c.region,
@@ -545,14 +550,15 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     c.face.index(),
                     esc(&format!("{}: {}", strata_sim::causes::CREEDS[c.creed].name, strata_sim::causes::CREEDS[c.creed].words)),
                     c.backer.map(|b| esc(&sim.polities[b].name)).unwrap_or_else(|| "null".into()),
-                    c.from.map(|f| f as i32).unwrap_or(-1)
+                    c.from.map(|f| f as i32).unwrap_or(-1),
+                    c.leader.map(|f| fig_json(&sim.figures[f])).unwrap_or_else(|| "null".into())
                 )),
                 {
                     // causes across the border, which the player may back
                     let me = sim.regions[s.region].polity;
                     let ns = sim.neighbours_of(me);
                     list(sim.causes.iter().filter(|c| ns.contains(&sim.regions[c.region].polity)), |c| format!(
-                        "[{},{},{},{},{},{},{},{},{}]",
+                        "[{},{},{},{},{},{},{},{},{},{},{}]",
                         c.id,
                         c.kind.index(),
                         c.region,
@@ -561,7 +567,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         num(c.strength, 2),
                         sim.regions[c.region].polity,
                         c.face.index(),
-                        match c.backer { Some(b) if b == me => 1, Some(_) => 2, None => 0 }
+                        match c.backer { Some(b) if b == me => 1, Some(_) => 2, None => 0 },
+                        c.leader.map(|f| esc(&sim.figures[f].name)).unwrap_or_else(|| "null".into()),
+                        c.leader.map(|f| fig_json(&sim.figures[f])).unwrap_or_else(|| "null".into())
                     ))
                 },
                 num(strata_sim::causes::SPONSOR_COST, 0)

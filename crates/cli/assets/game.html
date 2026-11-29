@@ -223,6 +223,8 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   @keyframes hintpulse { 50% { opacity: 0.55; } }
   @media (prefers-reduced-motion: reduce) { body.choosing #maphint { animation: none; } }
   .mapbox { position: relative; }
+  img.face { image-rendering: pixelated; width: 60px; height: 72px; float: right; margin: 0 0 0.3em 0.6em; border: 1px solid var(--line2); box-shadow: 2px 2px 0 #0008; background: var(--deep); }
+  img.face.big { width: 80px; height: 96px; }
   .pick { display: grid; grid-template-columns: auto 1fr auto; gap: 0.5em; align-items: center; }
   .pick button { font-size: 1.2em; min-width: 2.4em; min-height: 2.4em; }
   .pick .who { text-align: center; border: 1px solid var(--accent, var(--yellow)); padding: 0.35em 0.5em; background: var(--deep); }
@@ -238,7 +240,8 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .border .bn i { display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em; }
   .border .bs { grid-column: 1 / -1; display: flex; gap: 0.25em; flex-wrap: wrap; }
   .border .bs button { font-size: 0.75em; padding: 0.1em 0.5em; min-height: 1.9em; }
-  .cause { display: grid; gap: 0.25em; padding: 0.5em 0.6em; margin-top: 0.5em; border: 1px solid var(--bg3); border-left: 4px solid var(--yellow); background: var(--bg0-h, #1d2021); }
+  .cause > * { margin-bottom: 0.3em; } .cause > small { display: block; } .cause::after { content: ""; display: block; clear: both; }
+  .cause { display: block; padding: 0.5em 0.6em; margin-top: 0.5em; border: 1px solid var(--bg3); border-left: 4px solid var(--yellow); background: var(--bg0-h, #1d2021); }
   .cause .wh { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; }
   .cause small { font-size: 0.8em; }
   .cause .chip { color: #1d2021; }
@@ -266,7 +269,7 @@ table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); 
 .subtabs i { font-style: normal; margin-left: 0.3em; color: var(--yellow); font-family: var(--mono); font-size: 0.7em; }
 .subtabs i.hot { color: var(--red); }
 #toasts { right: auto; left: 0.6em; top: 7.2em; width: min(44%, 25em); }
-@media (orientation: portrait) { #toasts { top: 9.5em; width: min(86%, 25em); } }
+@media (orientation: portrait) { #toasts { top: 9.5em; width: min(86%, 25em); max-height: 30vh; overflow: hidden; } }
 body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
 @media (orientation: portrait) { body:has(#card:not([hidden])) #toasts { top: auto; bottom: 3.2em; } }
 .toast.legend { font-size: 0.82em; padding: 0.4em 0.6em 0.45em; border-left-width: 4px; }
@@ -416,7 +419,7 @@ const WASM_B64 = "/*WASM*/";
     $("m-main").onclick = () => { autosave(); started = false; sel = -1; boot(-1); startCard(); render(); };
   }
   $("brand").onclick = menuCard;
-  window.__strata = { save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };
+  window.__strata = { faceSheet: () => { const out = []; for (let cl = 0; cl < 9; cl++) for (const [nm, born] of [["Abia Unaen", 100], ["Teo Vash", 100], ["Liva Orrun", 100]]) for (const age of [22, 48, 74]) out.push(faceURL([nm + cl, cl, 0, 50, "x", born, -1, cl % world.regions.length], born + age)); return out; }, save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };
   const read = () => JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len())));
 
   const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
@@ -642,7 +645,9 @@ const WASM_B64 = "/*WASM*/";
     t.addEventListener("click", gone); t.addEventListener("contextmenu", gone);
     $("toasts").appendChild(t); const life = tone === "legend" ? 9000 : 3600;
     setTimeout(() => t.classList.add("out"), life - 700); setTimeout(() => t.remove(), life);
-    while ($("toasts").children.length > 4) $("toasts").firstChild.remove();
+    // on a phone the banners sit over the map and must not reach down over the tabs
+    const most = matchMedia("(orientation: portrait)").matches ? 2 : 4;
+    while ($("toasts").children.length > most) $("toasts").firstChild.remove();
   }
   // Legends arrive as small banners: what happened, in a line. Click or right-click to dismiss.
   const KIND_TITLE = { 17: ["A cause", "orange"], 10: ["Crisis", "red"], 11: ["The order changes", "orange"], 13: ["Conquest", "red"], 14: ["Secession", "orange"], 15: ["The decade", "yellow"], 19: ["Your rule", "green"], 20: ["War", "red"], 21: ["Peace", "aqua"] };
@@ -712,7 +717,7 @@ const WASM_B64 = "/*WASM*/";
   }
   function risingCard(c) {
     const [id, kind, reg, name, leader, rung, str, g, line, why, want, buy] = c;
-    let h = '<div class="danger"><h3>Paused · year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(world.regions[reg].name) + "</h3><h2>" + esc(name) + " has risen</h2><div>" + rich("It began as a petition nobody answered. It grew out of " + why + ". It wants " + want + ". A rising drives unrest up every month and teaches people to organise; after about a year it burns out and starts again from a petition, angrier.") + "</div>";
+    let h = '<div class="danger"><h3>Paused · year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(world.regions[reg].name) + "</h3>" + faceImg(c[17], true) + "<h2>" + esc(name) + " has risen</h2><div>" + rich("It began as a petition nobody answered. It grew out of " + why + ". It wants " + want + ". A rising drives unrest up every month and teaches people to organise; after about a year it burns out and starts again from a petition, angrier.") + "</div>";
     h += '<div class="row"><button id="tocause" aria-pressed="true">Answer it</button><button id="goon2">Carry on</button></div>';
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for risings again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
@@ -930,6 +935,7 @@ const WASM_B64 = "/*WASM*/";
   const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), h = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }; return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; };
   const CHART_DITH = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   function drawWire(ctx, colOf, weightOf, tag, holes) {
+    if (!(cw > 0)) return;
     if (!chartGeo) chartBuild();
     // ---- splotches, kept on their own canvas until something beneath them changes
     const dpr = window.devicePixelRatio || 1, key = [tag, W, H, cw.toFixed(3), dpr, F.y, F.mo, F.r.map(s => s[0] + ":" + Math.round(s[2] / 500) + ":" + s[3].toFixed(1) + ":" + s[4].toFixed(1)).join(",")].join("|");
@@ -1291,12 +1297,107 @@ const WASM_B64 = "/*WASM*/";
     }).join("") + "</div>";
   }
   const RUNGS = ["Petition", "Strike", "Rising"], RUNG_COL = ["yellow", "orange", "red"];
+  // ---------- faces: every named person gets one, drawn from code ----------
+  // A face is built from part sets (head, skin, hair, eyes, mouth, beard, and the gear of a
+  // class), chosen by a seed made from the person's name and birth year, so the same person
+  // always looks the same. Age is applied on top: hair greys and thins, lines come in. The
+  // sets are plain tables, so a faction, a culture or an expansion can bring its own.
+  const FACE = {
+    skin: ["#f2d3ab", "#e0b088", "#c98f62", "#a86f47", "#7d4f33", "#5b3a29"],
+    hair: ["#1d2021", "#32302f", "#3c2a1e", "#6b3f22", "#9a5b2a", "#d79921", "#cc241d", "#689d6a", "#b16286"],   // the last three are dyed
+    head: [[3, 5, 6, 6, 6, 6, 6, 6, 6, 5, 5, 4, 3], [3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 3], [4, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 4], [3, 4, 5, 5, 5, 5, 5, 5, 4, 4, 4, 3, 2]],
+    styles: ["short", "long", "bun", "shaved", "mohawk", "bob", "braid", "balding"],
+    // by class: [cloth, trim, gear]
+    sets: [["#8f3f71", "#d79921", "circlet"], ["#665c54", "#98971a", "straw"], ["#427b58", "#d65d0e", "cap"], ["#282828", "#ebdbb2", "tophat"], ["#7c6f64", "#d5c4a1", "flatcap"], ["#45707a", "#3c3836", "goggles"], ["#504945", "#3c3836", "hood"], ["#79740e", "#cc241d", "band"], ["#3c3836", "#cc241d", "peaked"]],
+  };
+  const hexMix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+  const faceCache = new Map();
+  // fig: [name, class, sub, percentile, occupation, born, died, region]
+  function faceURL(fig, year) {
+    const age = Math.max(16, Math.min(90, (fig[6] >= 0 ? Math.min(fig[6], year) : year) - fig[5])), key = fig[0] + "|" + fig[5] + "|" + Math.floor(age / 3) + "|" + (fig[6] >= 0 && fig[6] <= year);
+    if (faceCache.has(key)) return faceCache.get(key);
+    let h = 2166136261; for (const ch of fig[0] + fig[5]) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    let st = h >>> 0; const rnd = () => { st = (st + 0x6D2B79F5) | 0; let t = Math.imul(st ^ (st >>> 15), 1 | st); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const pick = n => Math.floor(rnd() * n), cul = fig[7] >= 0 && world.regions[fig[7]] ? world.regions[fig[7]].cul : 0;
+    // a people shares a range of skin tones; each person falls somewhere in it
+    const skin = FACE.skin[Math.max(0, Math.min(5, (cul * 2) % 5 + pick(3) - 1))], shade = hexMix(skin, "#1d2021", 0.28), deep = hexMix(skin, "#1d2021", 0.5);
+    const dyed = rnd() < (fig[1] === 5 || fig[1] === 6 || fig[1] === 2 ? 0.22 : 0.05), hair0 = FACE.hair[dyed ? 6 + pick(3) : pick(6)];
+    const head = FACE.head[pick(4)], set = FACE.sets[fig[1]] || FACE.sets[7], wears = rnd() < 0.62;
+    let style = FACE.styles[pick(7)]; const thins = rnd() < 0.35; if (thins && age >= 50 && style !== "long" && style !== "braid" && style !== "bun") style = "balding";
+    const eyes = pick(4), beard = rnd() < 0.38 ? 1 + pick(3) : 0, mouth = fig[2] === 4 ? 2 : pick(2), noseLong = rnd() < 0.4, grey = Math.max(0, Math.min(1, (age - 38) / 30)), scar = rnd() < 0.12;
+    const Wd = 20, Hd = 24, c = document.createElement("canvas"); c.width = Wd; c.height = Hd; const g = c.getContext("2d");
+    const px = (x, y, col) => { if (x >= 0 && y >= 0 && x < Wd && y < Hd) { g.fillStyle = col; g.fillRect(x, y, 1, 1); } };
+    const hpx = (x, y, col) => { const n = (Math.imul(x * 73 + y * 151 + 7, h | 1) >>> 8) % 100 / 100; px(x, y, n < grey ? (age > 64 ? "#d5c4a1" : "#a89984") : col || hair0); };
+    // ground: a dithered panel in the class's cloth colour
+    for (let y = 0; y < Hd; y++) for (let x = 0; x < Wd; x++) px(x, y, (x + y) % 2 === 0 && y > 2 + (x % 3) ? hexMix("#1d2021", set[0], 0.3) : "#1d2021");
+    const hw = r => head[Math.max(0, Math.min(12, r - 4))], inHead = (x, y) => y >= 4 && y <= 16 && x >= 10 - hw(y) && x < 10 + hw(y);
+    // long hair and hoods sit behind the head
+    if (wears && set[2] === "hood") for (let y = 2; y <= 19; y++) for (let x = 10 - hw(y) - 2; x < 10 + hw(y) + 2; x++) px(x, y, y < 4 || x < 10 - hw(y) || x >= 10 + hw(y) ? set[0] : set[1]);
+    if (style === "long") for (let y = 5; y <= 19; y++) { hpx(10 - hw(y) - 1, y); hpx(10 + hw(y), y); if (y > 9) { hpx(10 - hw(y) - 2, y); hpx(10 + hw(y) + 1, y); } }
+    // shoulders and cloth
+    for (let y = 19; y < Hd; y++) { const half = y === 19 ? 5 : y === 20 ? 7 : 8; for (let x = 10 - half; x < 10 + half; x++) px(x, y, x === 10 + half - 1 ? hexMix(set[0], "#1d2021", 0.35) : set[0]); }
+    for (let y = 19; y < 21; y++) { px(8, y, set[1]); px(11, y, set[1]); }
+    if (fig[1] === 3) { px(9, 19, "#ebdbb2"); px(10, 19, "#ebdbb2"); px(9, 20, "#458588"); px(10, 20, "#458588"); px(9, 21, "#458588"); }
+    if (fig[1] === 5) for (let y = 20; y < Hd; y++) { px(6, y, set[1]); px(13, y, set[1]); }
+    if (fig[1] === 8) { px(7, 19, "#cc241d"); px(12, 19, "#cc241d"); }
+    // neck, head, ears
+    for (let y = 17; y <= 18; y++) for (let x = 8; x < 12; x++) px(x, y, y === 17 ? shade : skin);
+    for (let y = 4; y <= 16; y++) for (let x = 10 - hw(y); x < 10 + hw(y); x++) px(x, y, x === 10 + hw(y) - 1 || y === 16 ? shade : skin);
+    for (const y of [9, 10]) { px(10 - hw(y) - 1, y, shade); px(10 + hw(y), y, shade); }
+    // eyes, brows, nose, mouth
+    const ey = 10, brow = hexMix(hair0, "#1d2021", 0.2);
+    if (eyes === 0) { px(8, ey, "#1d2021"); px(11, ey, "#1d2021"); }
+    else if (eyes === 1) { px(7, ey, "#fbf1c7"); px(8, ey, "#1d2021"); px(11, ey, "#1d2021"); px(12, ey, "#fbf1c7"); px(7, ey - 1, "#1d2021"); px(8, ey - 1, "#1d2021"); px(11, ey - 1, "#1d2021"); px(12, ey - 1, "#1d2021"); }
+    else if (eyes === 2) { px(7, ey, "#1d2021"); px(8, ey, "#1d2021"); px(11, ey, "#1d2021"); px(12, ey, "#1d2021"); }
+    else { px(8, ey, "#1d2021"); px(11, ey, "#1d2021"); px(7, ey + 1, shade); px(8, ey + 1, shade); px(11, ey + 1, shade); px(12, ey + 1, shade); }
+    const by = eyes === 1 ? ey - 3 : ey - 2, stern = fig[2] === 2 || fig[2] === 3;
+    px(7, by, brow); px(8, by + (stern ? 1 : 0), brow); px(11, by + (stern ? 1 : 0), brow); px(12, by, brow);
+    px(10, 12, shade); if (noseLong) px(10, 11, shade);
+    if (mouth === 0) { px(9, 14, deep); px(10, 14, deep); } else if (mouth === 1) { px(8, 14, deep); px(9, 14, deep); px(10, 14, deep); px(11, 14, deep); } else { px(9, 14, deep); px(10, 14, deep); px(11, 13, deep); }
+    if (scar) { px(12, 11, deep); px(13, 12, deep); px(12, 12, hexMix(skin, "#cc241d", 0.4)); }
+    // what the years do
+    if (age >= 40) { px(7, ey + 1, shade); px(12, ey + 1, shade); }
+    if (age >= 55) { px(6, 12, shade); px(6, 13, shade); px(13, 12, shade); px(13, 13, shade); px(8, 15, shade); px(11, 15, shade); }
+    if (age >= 70) { for (let x = 8; x < 12; x++) px(x, 6, shade); px(7, 13, deep); px(12, 13, deep); px(9, 16, deep); px(10, 16, deep); }
+    // beard: 1 moustache, 2 full, 3 stubble
+    if (beard === 1) for (let x = 8; x < 12; x++) hpx(x, 13);
+    if (beard === 2) { for (let y = 13; y <= 17; y++) for (let x = 10 - hw(Math.min(16, y)); x < 10 + hw(Math.min(16, y)); x++) if (!(y === 14 && (x === 9 || x === 10)) && (y > 13 || (x > 7 && x < 12))) hpx(x, y); }
+    if (beard === 3) for (let y = 13; y <= 16; y++) for (let x = 10 - hw(y); x < 10 + hw(y); x++) if ((x + y) % 2 === 0 && !(y === 14 && x > 8 && x < 11)) px(x, y, hexMix(skin, "#3c3836", 0.45));
+    // hair on top
+    const top = (y0, y1, inset) => { for (let y = y0; y <= y1; y++) for (let x = 10 - hw(Math.max(4, y)) - (y < 4 ? -1 : 0) + inset; x < 10 + hw(Math.max(4, y)) + (y < 4 ? -1 : 0) - inset; x++) hpx(x, y); };
+    const stubble = () => { for (let y = 4; y <= 5; y++) for (let x = 10 - hw(y); x < 10 + hw(y); x++) px(x, y, hexMix(skin, hair0, 0.45)); };
+    if (style === "short" || style === "long" || style === "bun" || style === "braid") { top(3, 5, 0); for (let y = 6; y <= 8; y++) { hpx(10 - hw(y), y); hpx(10 + hw(y) - 1, y); } }
+    if (style === "bob") { top(3, 6, 0); for (let y = 7; y <= 13; y++) { hpx(10 - hw(y) - 1, y); hpx(10 - hw(y), y); hpx(10 + hw(y) - 1, y); hpx(10 + hw(y), y); } }
+    if (style === "bun") for (let y = 0; y <= 2; y++) for (let x = 9 - (y > 0 ? 1 : 0); x < 11 + (y > 0 ? 1 : 0); x++) hpx(x, y);
+    if (style === "braid") for (let y = 6; y <= 20; y++) { hpx(10 + hw(Math.min(16, y)) + (y % 2), y); hpx(10 + hw(Math.min(16, y)), y); }
+    if (style === "shaved") stubble();
+    if (style === "mohawk") { stubble(); for (let y = 0; y <= 5; y++) { hpx(9, y); hpx(10, y); } }
+    if (style === "balding") for (let y = 6; y <= 9; y++) { hpx(10 - hw(y) - 1, y); hpx(10 - hw(y), y); hpx(10 + hw(y) - 1, y); hpx(10 + hw(y), y); }
+    // the gear of a class
+    if (wears) {
+      const hwT = hw(5);
+      if (set[2] === "circlet") { for (let x = 10 - hwT; x < 10 + hwT; x++) px(x, 5, "#d79921"); px(9, 4, "#d79921"); px(10, 4, "#d79921"); px(10, 5, "#cc241d"); }
+      if (set[2] === "straw") { for (let y = 1; y <= 3; y++) for (let x = 6; x < 14; x++) px(x, y, y === 3 ? "#b57614" : "#d79921"); for (let x = 2; x < 18; x++) px(x, 4, x % 3 ? "#d79921" : "#b57614"); }
+      if (set[2] === "cap") { for (let y = 2; y <= 4; y++) for (let x = 10 - hwT - (y > 2 ? 1 : 0); x < 10 + hwT + (y > 2 ? 1 : 0); x++) px(x, y, y === 4 ? set[1] : set[0]); }
+      if (set[2] === "tophat") { for (let y = 0; y <= 3; y++) for (let x = 6; x < 14; x++) px(x, y, y === 3 ? "#458588" : "#282828"); for (let x = 4; x < 16; x++) px(x, 4, "#3c3836"); }
+      if (set[2] === "flatcap") { for (let y = 3; y <= 4; y++) for (let x = 10 - hwT - 1; x < 10 + hwT; x++) px(x, y, set[0]); for (let x = 10 + hwT - 1; x < 10 + hwT + 3; x++) px(x, 5, hexMix(set[0], "#1d2021", 0.4)); }
+      if (set[2] === "goggles") { for (let x = 10 - hwT; x < 10 + hwT; x++) px(x, 6, "#3c3836"); for (const x of [7, 8, 11, 12]) { px(x, 5, "#83a598"); px(x, 6, "#458588"); } }
+      if (set[2] === "band") for (let x = 10 - hw(6); x < 10 + hw(6); x++) px(x, 6, set[1]);
+      if (set[2] === "peaked") { for (let y = 1; y <= 3; y++) for (let x = 5; x < 15; x++) px(x, y, "#504945"); for (let x = 5; x < 15; x++) px(x, 4, "#cc241d"); for (let x = 6; x < 14; x++) px(x, 5, "#1d2021"); px(9, 2, "#d79921"); px(10, 2, "#d79921"); }
+    }
+    // the dead are remembered in grey
+    if (fig[6] >= 0 && fig[6] <= year) { const im = g.getImageData(0, 0, Wd, Hd), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = d[i] * 0.3 + d[i + 1] * 0.5 + d[i + 2] * 0.2; d[i] = v * 0.9 + 14; d[i + 1] = v * 0.85 + 12; d[i + 2] = v * 0.75 + 10; } g.putImageData(im, 0, 0); }
+    const url = c.toDataURL(); faceCache.set(key, url); return url;
+  }
+  const nowYear = () => F.mo ? F.y + 1 : F.y;
+  // `f` is a named person as the engine sends them
+  function faceImg(f, big) { return f ? '<img class="face' + (big ? " big" : "") + '" alt="" src="' + faceURL(f, nowYear()) + '" title="' + esc(f[0] + ", " + f[4] + ", aged " + Math.max(16, nowYear() - f[5])) + '">' : ""; }
   function causesHTML(s) {
     const cs = s.causes || [];
     let h = "<div><h3>" + tt("cause", "Causes") + '</h3><div class="muted">' + rich(cs.length ? "People in your realm who want one thing and have organised to get it. Each grows while its grievance lasts, and climbs from petition to strike to rising if it is not answered." : "Nobody in your realm is organised around a demand right now. Causes are born from grievances: hunger, what you take, shut borders, a long war.") + "</div>";
-    h += cs.map(([id, kind, reg, name, leader, rung, str, g, line, why, want, buy, cls, face, creed, backer, from]) => {
+    h += cs.map(([id, kind, reg, name, leader, rung, str, g, line, why, want, buy, cls, face, creed, backer, from, who]) => {
       const canDo = kind !== 4, live = g >= 0.7 * line, zealot = face === 1 && leader, adv = face === 2 && leader;
-      return '<div class="cause" style="border-left-color:var(--' + RUNG_COL[rung] + ')"><div class="wh"><b>' + esc(name) + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + ')">' + RUNGS[rung] + "</span>" + (zealot ? ' <span class="chip" style="background:var(--purple)">' + tt("zealot", "zealot") + "</span>" : adv ? ' <span class="chip" style="background:var(--aqua)">' + tt("adventurer", "adventurer") + "</span>" : "") + "</div>" +
+      return '<div class="cause" style="border-left-color:var(--' + RUNG_COL[rung] + ')">' + faceImg(who) + '<div class="wh"><b>' + esc(name) + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + ')">' + RUNGS[rung] + "</span>" + (zealot ? ' <span class="chip" style="background:var(--purple)">' + tt("zealot", "zealot") + "</span>" : adv ? ' <span class="chip" style="background:var(--aqua)">' + tt("adventurer", "adventurer") + "</span>" : "") + "</div>" +
         "<small>" + (leader ? "led by " + esc(leader) : "no leader for now") + ", of the " + esc(cls) + ' · <button class="linkish" data-goto="' + reg + '">' + esc(world.regions[reg].name) + "</button></small>" +
         '<div class="meter2"><span>strength</span><div class="gbar" style="width:100%"><i style="width:' + Math.round(str * 100) + "%;background:var(--" + RUNG_COL[rung] + ')"></i></div><span>' + Math.round(str * 100) + "%</span></div>" +
         "<small>" + rich("Grew out of " + why + ". ") + '<span style="color:var(--' + (live ? "orange" : "green") + ')">' + (live ? "The grievance is still sharp (" + Math.round(g * 100) + "%, it eases below " + Math.round(line * 70) + "%)." : "The grievance has eased (" + Math.round(g * 100) + "%). It is losing people.") + "</span></small>" +
@@ -1310,9 +1411,9 @@ const WASM_B64 = "/*WASM*/";
     const ab = s.abroad || [];
     h += "<h3>Across your borders</h3>";
     h += '<div class="muted">' + rich(ab.length ? "Causes in the realms next to yours. You cannot start one: the grievance is theirs. You can pay for a press and a strike fund, and it will grow faster. If that realm breaks or buys the cause it finds your money, and pays for one of yours." : "No cause is organised in the realms next to yours right now.") + "</div>";
-    h += ab.map(([id, kind, reg, name, rung, str, pol, face, backed]) =>
-      '<div class="cause abroad" style="border-left-color:var(--' + RUNG_COL[rung] + ')"><div class="wh"><b>' + esc(name) + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + ')">' + RUNGS[rung] + "</span>" + (face === 1 ? ' <span class="chip" style="background:var(--purple)">zealot</span>' : face === 2 ? ' <span class="chip" style="background:var(--aqua)">adventurer</span>' : "") + "</div>" +
-      "<small>" + esc(F.pn[pol]) + ' · <button class="linkish" data-goto="' + reg + '">' + esc(world.regions[reg].name) + "</button> · strength " + Math.round(str * 100) + "%</small>" +
+    h += ab.map(([id, kind, reg, name, rung, str, pol, face, backed, leader, who]) =>
+      '<div class="cause abroad" style="border-left-color:var(--' + RUNG_COL[rung] + ')">' + faceImg(who) + '<div class="wh"><b>' + esc(name) + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + ')">' + RUNGS[rung] + "</span>" + (face === 1 ? ' <span class="chip" style="background:var(--purple)">zealot</span>' : face === 2 ? ' <span class="chip" style="background:var(--aqua)">adventurer</span>' : "") + "</div>" +
+      "<small>" + (leader ? "led by " + esc(leader) + " · " : "") + esc(F.pn[pol]) + ' · <button class="linkish" data-goto="' + reg + '">' + esc(world.regions[reg].name) + "</button> · strength " + Math.round(str * 100) + "%</small>" +
       '<div class="row"><button data-sponsor="' + id + '"' + (backed || s.treasury < s.sponsor ? " disabled" : "") + ">" + (backed === 1 ? "You are backing it" : backed === 2 ? "Someone else is backing it" : "Back it · " + s.sponsor) + "</button></div></div>").join("");
     return h + "</div>";
   }

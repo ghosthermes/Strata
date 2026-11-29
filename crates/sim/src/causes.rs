@@ -325,6 +325,19 @@ impl Sim {
         let mut k = 0;
         while k < self.causes.len() {
             let (kind, i) = (self.causes[k].kind, self.causes[k].region);
+            // leaders are mortal. One who has died, of age or in someone else's crackdown, leads nothing.
+            if let Some(f) = self.causes[k].leader {
+                if self.figures[f].died.is_some() {
+                    let c = &mut self.causes[k];
+                    c.leader = None;
+                    c.headless = 4;
+                    c.face = Face::Movement;
+                    if self.ruled(i) {
+                        let (who, name) = (self.figures[f].name.clone(), self.causes[k].name.clone());
+                        self.cause_event(year, i, format!("{}, who led the {}, has died. The cause is without a voice for now. Its reason has not died with them.", who, name), vec![f]);
+                    }
+                }
+            }
             let g = self.grievance(kind, i, year, &modes);
             self.causes[k].grievance = g;
             let mine = self.ruled(i);

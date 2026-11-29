@@ -109,3 +109,24 @@ fn a_zealot_cannot_be_bought() {
     }
     assert!(tried >= 2, "too few worlds had a zealot-led cause to test ({tried})");
 }
+
+/// Leaders are mortal: no cause goes on being led by someone who has died.
+#[test]
+fn no_cause_is_led_by_the_dead() {
+    for seed in [3u64, 11, 29] {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=200 {
+            for m in 0..12 {
+                sim.month(y, m);
+                // deaths fall at the turn of the year, after December's causes are worked through; January settles them
+                if m < 11 {
+                    for c in &sim.causes {
+                        if let Some(f) = c.leader {
+                            assert!(sim.figures[f].died.is_none(), "seed {seed} year {y}: the {} is led by {}, who died in {:?}", c.name, sim.figures[f].name, sim.figures[f].died);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
