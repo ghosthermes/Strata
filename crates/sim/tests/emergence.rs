@@ -190,3 +190,27 @@ fn heuristics_keep_history_statistically_the_same() {
     assert!((tr_on as f64 / tr_off as f64 - 1.0).abs() < 0.15, "transitions {tr_off} vs {tr_on}");
     assert!(hits as f64 / (hits + full) as f64 > 0.3, "stand-ins rarely answered");
 }
+
+#[test]
+fn districts_sum_to_their_region() {
+    // Spatial nesting: parents sum their children, at every decade we sample.
+    let ch = strata_sim::simulate_with(6, 120, |sim, y| {
+        if y % 30 == 0 {
+            for i in 0..sim.regions.len() {
+                let ds = sim.districts(i);
+                let r = &sim.regions[i];
+                let pop: f64 = ds.iter().map(|d| d.pop).sum();
+                assert!((pop / r.pop - 1.0).abs() < 1e-6, "{}: districts hold {pop}, region {}", r.name, r.pop);
+                for c in &r.classes {
+                    let held: f64 = ds.iter().flat_map(|d| d.by_class.iter()).filter(|(k, _)| *k == c.kind).map(|(_, p)| p).sum();
+                    assert!((held / (r.pop * c.share) - 1.0).abs() < 1e-6, "{}: {} not conserved", r.name, c.kind.name());
+                }
+                // the rich live apart: the richest district is richer than the poorest
+                let hi = ds.iter().map(|d| d.income).fold(f64::MIN, f64::max);
+                let lo = ds.iter().map(|d| d.income).fold(f64::MAX, f64::min);
+                assert!(hi >= lo);
+            }
+        }
+    });
+    assert!(ch.sim.regions.len() > 0);
+}

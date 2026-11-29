@@ -16,7 +16,7 @@ pub enum Role {
     Unwaged,
 }
 
-fn role(k: ClassKind) -> Role {
+pub fn role(k: ClassKind) -> Role {
     match k {
         ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre => Role::Ruling,
         ClassKind::Traders | ClassKind::PettyOwners => Role::Middle,
@@ -180,6 +180,8 @@ pub struct DecadeSnap {
     pub year: i32,
     pub regions: Vec<RegionSnap>,
     pub polity_names: Vec<String>,
+    /// Site zoom: each region capital's districts at this decade.
+    pub districts: Vec<Vec<crate::site::District>>,
 }
 
 /// Strips at a moment, for the readout (class kind, share, 100 incomes).
@@ -1627,7 +1629,8 @@ impl Sim {
             })
             .collect();
         let polity_names = self.polities.iter().map(|p| p.name.clone()).collect();
-        self.decades.push(DecadeSnap { year, regions: snaps, polity_names });
+        let districts = (0..self.regions.len()).map(|i| self.districts(i)).collect();
+        self.decades.push(DecadeSnap { year, regions: snaps, polity_names, districts });
     }
 
     fn snapshot(&mut self, year: i32) {

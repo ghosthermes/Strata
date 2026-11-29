@@ -59,6 +59,12 @@ canvas { display: block; width: 100%; }
 .gauges { display: flex; gap: 18px; font-family: var(--mono); font-size: 12px; color: var(--dim); margin-top: 6px; font-variant-numeric: tabular-nums; }
 .gauges b { color: var(--fg); font-weight: 600; }
 .nobionic .readout b { font-weight: inherit; }
+.districts { display: grid; gap: 8px; }
+.district { display: grid; gap: 2px; }
+.district .dh { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--dim); }
+.district .dh b { color: var(--fg); font-weight: 600; }
+.district .dg { font-family: var(--mono); font-size: 13px; letter-spacing: 1px; overflow-wrap: anywhere; line-height: 1.2; }
+.district .muted { font-size: 12px; }
 .class { display: grid; gap: 4px; }
 .class .head { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--dim); }
 .class .head b { color: var(--fg); font-weight: 600; }
@@ -354,6 +360,16 @@ canvas { display: block; width: 100%; }
       '<div class="gauges"><span>strain <b>' + (s[13] ?? 0).toFixed(2) + '</b></span><span>resonance <b>' + (s[12] ?? 0).toFixed(2) + '</b></span></div></div>';
     h += '<div><h3>Classes: 100 income percentiles each</h3><div class="muted" style="margin-bottom:8px">Bar height is income on a log scale. Red cells live below subsistence (dashed line).</div><div id="classes" style="display:grid;gap:12px"></div>' +
       '<div class="subkey" style="margin-top:8px">' + SUBS.map((n, k) => '<span><i style="background:' + SUB_COL[k] + '"></i>' + n + "</span>").join("") + "</div></div>";
+    const ds = (D.decades[dec].ds || [])[sel] || [];
+    if (ds.length) {
+      const tot = ds.reduce((a, d) => a + d[2], 0) || 1;
+      h += '<div><h3>Zoom: the capital, district by district</h3><div class="districts">' + ds.map(d => {
+        const n = Math.max(1, Math.round(d[2] / tot * 60));
+        const col = d[4] > 0.5 ? C("red") : d[4] > 0.2 ? C("orange") : C("aqua");
+        const who = d[6].slice().sort((a, b) => b[1] - a[1]).slice(0, 2).map(c => CLASSES[c[0]]).join(", ");
+        return '<div class="district"><div class="dh"><b>' + esc(d[0]) + '</b><span>' + Math.round(d[2]).toLocaleString() + ' people</span></div><div class="dg" style="color:' + col + '">' + esc(d[1].repeat(n)) + '</div><div class="muted">' + esc(who) + ' · income ' + d[3].toFixed(2) + ' · ' + pct(d[4]) + ' poor · unrest ' + pct(d[5]) + '</div></div>';
+      }).join("") + '</div><div class="muted" style="margin-top:6px">Every percentile cell of every class is housed somewhere, so the districts add up to the region exactly.</div></div>';
+    }
     const orgs = (D.orgs || []).filter(o => o[2] === sel && o[3] <= y);
     if (orgs.length) h += "<div><h3>Organisations here</h3>" + orgs.map(o => '<div class="muted"><b style="color:var(--green)">' + esc(o[0]) + "</b>" + (o[8] ? " (played)" : "") + ", a " + esc(o[1]) + " founded in year " + o[3] + (o[4] >= 0 && o[4] <= y ? ", dissolved in year " + o[4] : "") + ". At the end of the run: " + pct(o[5]) + " of its class were members, " + o[7] + " organisers, funds " + o[6] + ".</div>").join("") + "</div>";
     const hist = D.events.filter(e => e[1] === sel && e[0] <= y);

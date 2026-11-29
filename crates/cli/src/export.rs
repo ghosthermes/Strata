@@ -72,9 +72,19 @@ pub fn chronicle_json(ch: &Chronicle) -> String {
         o,
         "\"decades\":{},",
         list(s.decades.iter(), |d| format!(
-            "{{\"y\":{},\"pn\":{},\"r\":{}}}",
+            "{{\"y\":{},\"pn\":{},\"ds\":{},\"r\":{}}}",
             d.year,
             list(d.polity_names.iter(), |n| esc(n)),
+            list(d.districts.iter(), |ds| list(ds.iter(), |x| format!(
+                "[{},{},{},{},{},{},{}]",
+                esc(&x.name),
+                esc(&x.kind.glyph().to_string()),
+                num(x.pop, 0),
+                num(x.income, 2),
+                num(x.poor, 2),
+                num(x.unrest, 2),
+                list(x.by_class.iter(), |(k, p)| format!("[{},{}]", *k as u8, num(*p, 0)))
+            ))),
             list(d.regions.iter(), |r| format!(
                 "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                 r.mode.index(),
