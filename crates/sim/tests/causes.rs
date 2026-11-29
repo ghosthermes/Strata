@@ -15,7 +15,9 @@ fn no_cause_without_a_grievance() {
                 for c in &sim.causes {
                     if seen.insert(c.id) {
                         born += 1;
-                        assert!(c.grievance > c.kind.line(), "{} was born with grievance {:.2} under its line {:.2}", c.name, c.grievance, c.kind.line());
+                        // one that follows a neighbour's example needs less: the example lowers the bar, it does not remove it
+                        let bar = if c.from.is_some() { 0.7 * c.kind.line() - 1e-9 } else { c.kind.line() };
+                        assert!(c.grievance > bar, "{} was born with grievance {:.2} under its bar {:.2}", c.name, c.grievance, bar);
                     }
                 }
             }
@@ -35,7 +37,7 @@ fn a_cause_outlives_its_leader() {
             sim.step(y);
         }
         // sit wherever a cause with a leader and a sharp grievance already stands
-        let Some(c) = sim.causes.iter().find(|c| c.leader.is_some() && c.grievance > c.kind.line()).cloned() else { continue };
+        let Some(c) = sim.causes.iter().find(|c| c.leader.is_some() && c.face != strata_sim::causes::Face::Zealot && c.grievance > c.kind.line()).cloned() else { continue };
         sim.take_seat(c.region, 61);
         sim.seat.as_mut().unwrap().treasury = 500.0;
         let first = c.leader;
@@ -64,4 +66,46 @@ fn a_cause_outlives_its_leader() {
     }
     assert!(tried >= 2, "too few worlds had a cause to test ({tried})");
     assert!(returned >= 2, "a new leader came forward in only {returned} of {tried} worlds");
+}
+
+/// Example crosses borders, but never to a place where the grievance is not already waiting.
+#[test]
+fn a_cause_only_spreads_to_a_waiting_grievance() {
+    let mut spread = 0;
+    for seed in [3u64, 11, 4242] {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        let mut seen = std::collections::BTreeSet::new();
+        for year in 1..=200 {
+            for m in 0..12 {
+                sim.month(year, m);
+                for c in &sim.causes {
+                    if seen.insert(c.id) && c.from.is_some() {
+                        spread += 1;
+                        assert!(c.grievance >= 0.7 * c.kind.line() - 1e-9, "seed {seed} year {year}: {} followed an example with grievance {:.2} under 70% of its line {:.2}", c.name, c.grievance, c.kind.line());
+                    }
+                }
+            }
+        }
+    }
+    assert!(spread > 0, "no cause ever followed a neighbour's example in three worlds");
+}
+
+/// A zealot cannot be bought, and does not go home when the demand is met while another grievance waits.
+#[test]
+fn a_zealot_cannot_be_bought() {
+    use strata_sim::causes::Face;
+    let mut tried = 0;
+    for seed in [3u64, 11, 29, 41, 4242] {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=120 {
+            sim.step(y);
+        }
+        let Some(c) = sim.causes.iter().find(|c| c.leader.is_some() && c.face == Face::Zealot).cloned() else { continue };
+        sim.take_seat(c.region, 121);
+        sim.seat.as_mut().unwrap().treasury = 500.0;
+        assert!(!sim.answer_cause(c.id, 1, 121, 121 * 12), "a zealot took the money");
+        assert_eq!(sim.seat.as_ref().unwrap().treasury, 500.0, "money was spent on a zealot who refused it");
+        tried += 1;
+    }
+    assert!(tried >= 2, "too few worlds had a zealot-led cause to test ({tried})");
 }

@@ -139,6 +139,16 @@ pub extern "C" fn answer_cause(id: u32, what: u32) -> u32 {
     })
 }
 
+/// Back cause `id` in a neighbouring realm with money. 1 if done.
+#[no_mangle]
+pub extern "C" fn sponsor_cause(id: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        game.sim.sponsor_cause(id, game.year + 1) as u32
+    })
+}
+
 /// Trade stance toward neighbour polity `q` alone: 0 open, 1 tariff, 2 closed, 3 follow the general stance.
 #[no_mangle]
 pub extern "C" fn set_border(q: u32, n: u32) {
@@ -441,7 +451,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let open = sim.open_decisions(game.year + 1);
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"priority\":{},\"borders\":{},\"causes\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"priority\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -518,7 +528,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q)))
                 },
                 list(sim.causes.iter().filter(|c| sim.ruled(c.region)), |c| format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     c.id,
                     c.kind.index(),
                     c.region,
@@ -531,8 +541,30 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     esc(c.kind.grievance_words()),
                     esc(c.kind.demand_words()),
                     num(sim.buy_cost(c), 0),
-                    esc(c.class.name())
-                ))
+                    esc(c.class.name()),
+                    c.face.index(),
+                    esc(&format!("{}: {}", strata_sim::causes::CREEDS[c.creed].name, strata_sim::causes::CREEDS[c.creed].words)),
+                    c.backer.map(|b| esc(&sim.polities[b].name)).unwrap_or_else(|| "null".into()),
+                    c.from.map(|f| f as i32).unwrap_or(-1)
+                )),
+                {
+                    // causes across the border, which the player may back
+                    let me = sim.regions[s.region].polity;
+                    let ns = sim.neighbours_of(me);
+                    list(sim.causes.iter().filter(|c| ns.contains(&sim.regions[c.region].polity)), |c| format!(
+                        "[{},{},{},{},{},{},{},{},{}]",
+                        c.id,
+                        c.kind.index(),
+                        c.region,
+                        esc(&c.name),
+                        c.rung,
+                        num(c.strength, 2),
+                        sim.regions[c.region].polity,
+                        c.face.index(),
+                        match c.backer { Some(b) if b == me => 1, Some(_) => 2, None => 0 }
+                    ))
+                },
+                num(strata_sim::causes::SPONSOR_COST, 0)
             );
         }
         // the selected region in detail

@@ -88,6 +88,62 @@ impl Kind {
     }
 }
 
+/// Who is at the head of a cause. The same cause behaves differently under each.
+///
+/// Thesis: movements, zealots and adventurers are three kinds of actor.
+/// Counter: three systems would each be shallow, and a zealot with no grievance to speak to
+/// is a great man out of nowhere.
+/// Synthesis: they are three faces one cause can wear. A zealot is what a cause gets where
+/// people already see clearly; an adventurer is what a leaderless cause gets where order is
+/// breaking down. Neither can start one without the grievance.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Face {
+    /// Someone from the district who wants the thing asked for, and goes home when it is given.
+    Movement,
+    /// Holds a creed. Cannot be bought, and does not go home: given what it asked, it takes up the next grievance.
+    Zealot,
+    /// Out for himself. Takes any cause all the way to a rising, and moves on when it is spent.
+    Adventurer,
+}
+
+impl Face {
+    pub fn index(self) -> usize {
+        match self {
+            Face::Movement => 0,
+            Face::Zealot => 1,
+            Face::Adventurer => 2,
+        }
+    }
+}
+
+/// A worldview someone can hold: what the world should become. Zealots carry one now;
+/// parties, sects and whole realms will later.
+pub struct Creed {
+    pub name: &'static str,
+    pub toward: Mode,
+    pub words: &'static str,
+}
+
+pub const CREEDS: [Creed; 4] = [
+    Creed { name: "the Levellers' creed", toward: Mode::Communal, words: "no lords and no owners: those who do the work decide" },
+    Creed { name: "the Open Ledger", toward: Mode::Capitalist, words: "every gate open and every thing for sale" },
+    Creed { name: "the Old Covenant", toward: Mode::Tributary, words: "the land and its people returned to their rightful lords" },
+    Creed { name: "the Doctrine of Order", toward: Mode::Directorate, words: "one plan, and one hand to hold it, to end the chaos" },
+];
+
+/// The creed a zealot of this class holds.
+pub fn creed_of(class: ClassKind) -> usize {
+    match class {
+        ClassKind::Traders | ClassKind::Capital | ClassKind::PettyOwners => 1,
+        ClassKind::Lords => 2,
+        ClassKind::Cadre => 3,
+        _ => 0,
+    }
+}
+
+/// What it costs the player to back a cause in someone else's realm.
+pub const SPONSOR_COST: f64 = 15.0;
+
 #[derive(Clone, Debug)]
 pub struct Cause {
     pub id: u32,
@@ -109,6 +165,13 @@ pub struct Cause {
     pub grievance: f64,
     /// What stood when it was born, to tell whether the demand has since been met.
     mark: f64,
+    pub face: Face,
+    /// Which creed its zealot holds (an index into CREEDS); only read when the face is a zealot.
+    pub creed: usize,
+    /// The realm paying for it from across a border, if any.
+    pub backer: Option<usize>,
+    /// The region whose example it followed, if it was not the first of its kind.
+    pub from: Option<usize>,
 }
 
 impl Sim {
@@ -133,6 +196,41 @@ impl Sim {
             Kind::FreeTrade | Kind::Road => [ClassKind::Traders, ClassKind::Capital, ClassKind::PettyOwners].into_iter().find(|k| has(*k)),
             Kind::Protection => [ClassKind::PettyOwners, ClassKind::Peasants, ClassKind::Proletariat].into_iter().find(|k| has(*k)),
         }
+    }
+
+    /// What kind of leader steps forward here. Where order is breaking down and the cause has
+    /// lost its head, an adventurer takes it; where its people already see clearly, a zealot;
+    /// otherwise someone from the district.
+    fn face_for(&self, i: usize, class: ClassKind, replacing: bool) -> Face {
+        let r = &self.regions[i];
+        let clarity = r.class(class).map(|e| r.classes[e].clarity).unwrap_or(0.0);
+        if replacing && r.unrest >= 0.55 {
+            Face::Adventurer
+        } else if clarity >= if replacing { 0.7 } else { 0.8 } {
+            Face::Zealot
+        } else {
+            Face::Movement
+        }
+    }
+
+    /// The sharpest grievance in region `i` that no cause there has taken up and that has a
+    /// class to carry it, if any passes `bar` times its line.
+    fn open_grievance(&self, i: usize, bar: f64, year: i32, modes: &[Mode]) -> Option<(Kind, f64)> {
+        let mut best: Option<(Kind, f64)> = None;
+        for kind in KINDS {
+            if self.causes.iter().any(|c| c.region == i && c.kind == kind) || self.base_of(kind, &self.regions[i]).is_none() {
+                continue;
+            }
+            let g = self.grievance(kind, i, year, modes);
+            if g > bar * kind.line() && best.map(|b| g / kind.line() > b.1).unwrap_or(true) {
+                best = Some((kind, g / kind.line()));
+            }
+        }
+        best
+    }
+
+    fn room_for_cause(&self, i: usize) -> bool {
+        self.regions[i].mode != Mode::Collapsed && self.causes.iter().filter(|c| c.region == i).count() < if self.ruled(i) { 2 } else { 1 }
     }
 
     /// How sharp the grievance behind a kind of cause is in region `i` right now (0 to 1).
@@ -221,6 +319,8 @@ impl Sim {
     pub(crate) fn causes_month(&mut self, year: i32, m: usize) {
         let modes: Vec<Mode> = (0..self.polities.len()).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
         let dt = 1.0 / MONTHS as f64;
+        let mut spreads: Vec<(Kind, usize, bool, usize, String)> = vec![];
+        let mut wanderers: Vec<(usize, usize)> = vec![];
         // 1. the living
         let mut k = 0;
         while k < self.causes.len() {
@@ -231,6 +331,31 @@ impl Sim {
             if self.regions[i].mode == Mode::Collapsed {
                 self.causes.remove(k);
                 continue;
+            }
+            if self.demand_met(&self.causes[k], year, &modes) && self.causes[k].face == Face::Zealot {
+                // a zealot was never only after the school. Given it, the creed takes up the next thing.
+                let next = self.open_grievance(i, 0.7, year, &modes);
+                if let Some((kind, over)) = next {
+                    if let Some(class) = self.base_of(kind, &self.regions[i]) {
+                        let (was, rn, mark) = (self.causes[k].name.clone(), self.regions[i].name.clone(), self.mark_of(kind, i));
+                        let c = &mut self.causes[k];
+                        c.kind = kind;
+                        c.class = class;
+                        c.name = kind.title(&rn);
+                        c.strength = (c.strength * 0.6).max(0.1);
+                        c.rung = 0;
+                        c.on_rung = 0;
+                        c.grievance = (over * kind.line()).min(1.0);
+                        c.mark = mark;
+                        if mine {
+                            let (now, creed, leader) = (c.name.clone(), CREEDS[c.creed].name, c.leader);
+                            let who = leader.map(|f| self.figures[f].name.clone()).unwrap_or_else(|| "Its people".into());
+                            self.cause_event(year, i, format!("The {} got what it asked for in {}, and did not go home. {} holds to {}, and the cause was never only that. It is now the {}: it grew out of {}.", was, rn, who, creed, now, kind.grievance_words()), leader.into_iter().collect());
+                        }
+                        k += 1;
+                        continue;
+                    }
+                }
             }
             if self.demand_met(&self.causes[k], year, &modes) {
                 let c = self.causes.remove(k);
@@ -251,7 +376,15 @@ impl Sim {
             let c = &mut self.causes[k];
             if g >= 0.7 * line {
                 // it grows with the grievance and with how organised its people already are; slower without a leader
-                let lead = if c.leader.is_some() { 1.0 } else { 0.35 };
+                let lead = if c.leader.is_none() {
+                    0.35
+                } else {
+                    match c.face {
+                        Face::Movement => 1.0,
+                        Face::Zealot => 1.2,
+                        Face::Adventurer => 1.4,
+                    }
+                } * if c.backer.is_some() { 1.3 } else { 1.0 };
                 c.strength = (c.strength + dt * lead * (0.12 + 0.4 * org) * (g / line).min(2.0)).min(1.0);
             } else {
                 c.strength -= dt * 0.45;
@@ -270,16 +403,25 @@ impl Sim {
                 c.headless -= 1;
                 if c.headless <= 0 && g >= 0.7 * line {
                     let class = c.class;
+                    let face = self.face_for(i, class, true);
                     let f = self.figure(i, class, Sub::Aware, year);
-                    self.causes[k].leader = Some(f);
+                    let c = &mut self.causes[k];
+                    c.leader = Some(f);
+                    c.face = face;
+                    c.creed = creed_of(class);
                     if mine {
                         let (who, name) = (self.who(f), self.causes[k].name.clone());
-                        self.cause_event(year, i, format!("{} took up the {}. The grievance had not gone anywhere, so neither had the cause.", who, name), vec![f]);
+                        let tail = match face {
+                            Face::Movement => "The grievance had not gone anywhere, so neither had the cause.".to_string(),
+                            Face::Zealot => format!("This one holds to {}: {}. A post and a pension will not move that.", CREEDS[creed_of(class)].name, CREEDS[creed_of(class)].words),
+                            Face::Adventurer => "Nobody local would. This one is out for himself, and a rising suits him better than an answer.".to_string(),
+                        };
+                        self.cause_event(year, i, format!("{} took up the {}. {}", who, name, tail), vec![f]);
                     }
                 }
             }
             let c = &mut self.causes[k];
-            if c.rung < c.kind.top_rung() && c.strength >= CLIMB[c.rung] && c.on_rung >= 6 {
+            if c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.strength >= CLIMB[c.rung] && c.on_rung >= 6 {
                 c.rung += 1;
                 c.on_rung = 0;
                 let (rung, name, leader) = (c.rung, c.name.clone(), c.leader);
@@ -306,11 +448,32 @@ impl Sim {
                     let rn = self.regions[i].name.clone();
                     self.cause_event(year, i, format!("The rising of the {} in {} burned itself out. Nothing it asked for was given, and nobody there has forgotten.", name, rn), vec![]);
                 }
+                // an adventurer does not stay for the aftermath: he goes where the next fire is
+                if self.causes[k].face == Face::Adventurer {
+                    if let Some(f) = self.causes[k].leader.take() {
+                        self.causes[k].headless = 6;
+                        self.causes[k].face = Face::Movement;
+                        wanderers.push((f, i));
+                    }
+                }
+            }
+            // example: a strike that holds teaches the districts next door, wherever the same grievance waits
+            {
+                let c = &self.causes[k];
+                if c.rung >= 1 && c.on_rung % 6 == 3 && c.strength >= if c.face == Face::Zealot { 0.35 } else { 0.5 } {
+                    spreads.push((c.kind, i, c.face == Face::Zealot, c.creed, c.name.clone()));
+                }
             }
             // what a cause on the march does to the place it marches in
             let (rung, class) = (self.causes[k].rung, self.causes[k].class);
             let r = &mut self.regions[i];
             if rung >= 1 {
+                if self.causes[k].face == Face::Zealot {
+                    // a creed explains as it organises
+                    if let Some(e) = r.class(class) {
+                        r.classes[e].clarity = (r.classes[e].clarity + 0.002).min(0.99);
+                    }
+                }
                 r.unrest = (r.unrest + if rung == 2 { 0.010 } else { 0.004 }).min(1.0);
                 if let Some(e) = r.class(class) {
                     r.classes[e].org = (r.classes[e].org + if rung == 2 { 0.004 } else { 0.0015 }).min(0.99);
@@ -321,33 +484,126 @@ impl Sim {
             }
             k += 1;
         }
-        // 2. the newborn: one region in twelve is looked at each month, so births are spread over the year
+        // 2. example crosses borders, but only to where the same grievance is already waiting.
+        // A shut border stops word of a strike. It does not stop a creed.
+        for (kind, i, zealot, creed, source) in spreads {
+            let ns = self.world.regions[i].neighbours.clone();
+            for j in ns {
+                if !self.room_for_cause(j) || self.causes.iter().any(|c| c.region == j && c.kind == kind) {
+                    continue;
+                }
+                let (p, q) = (self.regions[i].polity, self.regions[j].polity);
+                if p != q && !zealot && (self.stance_toward(p, q, &modes) >= 2 || self.stance_toward(q, p, &modes) >= 2) {
+                    continue;
+                }
+                let Some(class) = self.base_of(kind, &self.regions[j]) else { continue };
+                let g = self.grievance(kind, j, year, &modes);
+                if g < 0.7 * kind.line() {
+                    continue;
+                }
+                let f = self.figure(j, class, Sub::Aware, year);
+                let name = kind.title(&self.regions[j].name);
+                self.next_cause += 1;
+                let face = if zealot { Face::Zealot } else { Face::Movement };
+                self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.2, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: g, mark: self.mark_of(kind, j), face, creed, backer: None, from: Some(i) });
+                if self.ruled(j) || self.ruled(i) {
+                    let (who, from, to) = (self.who(f), self.regions[i].name.clone(), self.regions[j].name.clone());
+                    let how = if p != q { if zealot { "The border did not stop it: a creed travels in people's heads." } else { "It came over the border with the carters." } } else { "" };
+                    self.cause_event(year, j, format!("Word of the {} in {} reached {}. {} founded the {}. The same grievance was waiting there: {}. {}", source, from, to, who, name, kind.grievance_words(), how).trim_end().to_string(), vec![f]);
+                }
+                break;
+            }
+        }
+        // 3. adventurers on the road: each goes to the angriest district next door that has a grievance to ride
+        for (f, i) in wanderers {
+            let mut ns = self.world.regions[i].neighbours.clone();
+            ns.sort_by(|a, b| self.regions[*b].unrest.partial_cmp(&self.regions[*a].unrest).unwrap().then(a.cmp(b)));
+            for j in ns {
+                if !self.room_for_cause(j) {
+                    continue;
+                }
+                let Some((kind, over)) = self.open_grievance(j, 1.0, year, &modes) else { continue };
+                let Some(class) = self.base_of(kind, &self.regions[j]) else { continue };
+                self.figures[f].region = j;
+                let name = kind.title(&self.regions[j].name);
+                self.next_cause += 1;
+                self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.3, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, j), face: Face::Adventurer, creed: 0, backer: None, from: Some(i) });
+                if self.ruled(j) || self.ruled(i) {
+                    let (who, from, to) = (self.figures[f].name.clone(), self.regions[i].name.clone(), self.regions[j].name.clone());
+                    self.cause_event(year, j, format!("{} left the ashes in {} and turned up in {}, at the head of the {}. He did not make the grievance there: {}. He means to use it.", who, from, to, name, kind.grievance_words()), vec![f]);
+                }
+                break;
+            }
+        }
+        // 4. the newborn: one region in twelve is looked at each month, so births are spread over the year
         for i in 0..self.regions.len() {
-            if (i + m) % MONTHS != 0 || self.regions[i].mode == Mode::Collapsed || self.causes.iter().filter(|c| c.region == i).count() >= if self.ruled(i) { 2 } else { 1 } {
+            if (i + m) % MONTHS != 0 || !self.room_for_cause(i) {
                 continue;
             }
             // the sharpest grievance here that nobody has yet taken up
-            let mut best: Option<(Kind, f64)> = None;
-            for kind in KINDS {
-                if self.causes.iter().any(|c| c.region == i && c.kind == kind) || self.base_of(kind, &self.regions[i]).is_none() {
-                    continue;
-                }
-                let g = self.grievance(kind, i, year, &modes);
-                if g > kind.line() && best.map(|b| g / kind.line() > b.1).unwrap_or(true) {
-                    best = Some((kind, g / kind.line()));
-                }
-            }
-            let Some((kind, over)) = best else { continue };
+            let Some((kind, over)) = self.open_grievance(i, 1.0, year, &modes) else { continue };
             let class = self.base_of(kind, &self.regions[i]).unwrap();
+            let face = self.face_for(i, class, false);
             let f = self.figure(i, class, Sub::Aware, year);
             let name = kind.title(&self.regions[i].name);
             self.next_cause += 1;
-            let c = Cause { id: self.next_cause, kind, region: i, class, name: name.clone(), strength: 0.12, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, i) };
+            let c = Cause { id: self.next_cause, kind, region: i, class, name: name.clone(), strength: 0.12, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, i), face, creed: creed_of(class), backer: None, from: None };
             self.causes.push(c);
             if self.ruled(i) {
                 let who = self.who(f);
-                self.cause_event(year, i, format!("{} founded the {}. It grew out of {}. It wants {}.", who, name, kind.grievance_words(), kind.demand_words()), vec![f]);
+                let tail = if face == Face::Zealot { format!(" Its founder holds to {}: {}.", CREEDS[creed_of(class)].name, CREEDS[creed_of(class)].words) } else { String::new() };
+                self.cause_event(year, i, format!("{} founded the {}. It grew out of {}. It wants {}.{}", who, name, kind.grievance_words(), kind.demand_words(), tail), vec![f]);
             }
+        }
+    }
+
+    /// The player backs a cause in a neighbouring realm with money and printed sheets.
+    /// It grows faster for as long as it lives. If that realm breaks or buys the cause it
+    /// finds out who paid, and answers in kind.
+    pub fn sponsor_cause(&mut self, id: u32, year: i32) -> bool {
+        let Some(k) = self.causes.iter().position(|c| c.id == id) else { return false };
+        let i = self.causes[k].region;
+        let Some(me) = self.seat.as_ref().map(|s| self.regions[s.region].polity) else { return false };
+        let q = self.regions[i].polity;
+        if q == me || self.causes[k].backer.is_some() || !self.neighbours_of(me).contains(&q) {
+            return false;
+        }
+        let Some(s) = self.seat.as_mut() else { return false };
+        if s.treasury < SPONSOR_COST {
+            return false;
+        }
+        s.treasury -= SPONSOR_COST;
+        let c = &mut self.causes[k];
+        c.backer = Some(me);
+        c.strength = (c.strength + 0.15).min(1.0);
+        c.headless = c.headless.min(1);
+        let (name, rn, pn) = (c.name.clone(), self.regions[i].name.clone(), self.polities[q].name.clone());
+        self.cause_event(year, i, format!("Your money reached the {} in {}, inside the {}. You did not make their grievance. You made sure it has a press and a strike fund.", name, rn, pn), vec![]);
+        true
+    }
+
+    /// A realm that has just broken or bought a cause finds foreign money behind it, and pays
+    /// the backer back in kind: the strongest unbacked cause in the backer's own realm gets a patron.
+    fn expose_backer(&mut self, k: usize, year: i32) {
+        let Some(b) = self.causes[k].backer.take() else { return };
+        let q = self.regions[self.causes[k].region].polity;
+        let back_at = (0..self.causes.len()).filter(|&j| self.regions[self.causes[j].region].polity == b && self.causes[j].backer.is_none()).max_by(|x, y| self.causes[*x].strength.partial_cmp(&self.causes[*y].strength).unwrap().then(y.cmp(x)));
+        let mine = self.seat.as_ref().map(|s| self.regions[s.region].polity) == Some(b);
+        let (name, pn) = (self.causes[k].name.clone(), self.polities[q].name.clone());
+        match back_at {
+            Some(j) => {
+                self.causes[j].backer = Some(q);
+                self.causes[j].strength = (self.causes[j].strength + 0.15).min(1.0);
+                if mine {
+                    let (i2, n2) = (self.causes[j].region, self.causes[j].name.clone());
+                    self.cause_event(year, i2, format!("The {} found your money behind the {}. Within the season the {} at home had a new press and a strike fund, and nobody asked where from.", pn, name, n2), vec![]);
+                }
+            }
+            None if mine => {
+                let i = self.causes[k].region;
+                self.cause_event(year, i, format!("The {} found your money behind the {}. It has no cause in your realm to pay back through, for now.", pn, name), vec![]);
+            }
+            None => {}
         }
     }
 
@@ -408,7 +664,7 @@ impl Sim {
             1 => {
                 let cost = self.buy_cost(&self.causes[k]);
                 let Some(s) = self.seat.as_mut() else { return false };
-                if s.treasury < cost || self.causes[k].leader.is_none() {
+                if s.treasury < cost || self.causes[k].leader.is_none() || self.causes[k].face == Face::Zealot {
                     return false;
                 }
                 s.treasury -= cost;
@@ -418,6 +674,7 @@ impl Sim {
                 self.figures[f].sub = Sub::Reaction;
                 let c = &mut self.causes[k];
                 c.headless = 8;
+                c.face = Face::Movement;
                 c.strength = (c.strength - 0.25).max(0.04);
                 if c.rung > 0 {
                     c.rung -= 1;
@@ -466,6 +723,10 @@ impl Sim {
                 continue;
             }
             let class = self.causes[k].class;
+            // whatever it does next, it goes through the cause's books first
+            if !matches!(self.regions[i].mode, Mode::Communal) {
+                self.expose_backer(k, year);
+            }
             match self.regions[i].mode {
                 // lords and the Directorate send troops
                 Mode::Tributary | Mode::Directorate => {
@@ -484,8 +745,11 @@ impl Sim {
                         r.classes[e].clarity = (r.classes[e].clarity + 0.03).min(0.99);
                     }
                 }
-                // capital buys the leader
+                // capital buys the leader, unless the leader cannot be bought
                 Mode::Capitalist => {
+                    if self.causes[k].face == Face::Zealot {
+                        continue;
+                    }
                     if let Some(f) = self.causes[k].leader.take() {
                         self.figures[f].sub = Sub::Reaction;
                     }
@@ -501,6 +765,29 @@ impl Sim {
                     c.strength = (c.strength - 0.4).max(0.0);
                 }
             }
+        }
+        // a realm at war with the player, or one whose order cannot live beside the player's,
+        // pays for trouble in the player's realm when it finds some
+        let Some(me) = self.seat.as_ref().map(|s| self.regions[s.region].polity) else { return };
+        let modes: Vec<Mode> = (0..self.polities.len()).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
+        let foes: Vec<usize> = self.neighbours_of(me).into_iter().filter(|&q| self.at_war(me, q) || crate::goods::rulers_stance(modes[q], modes[me]) >= 2).collect();
+        if foes.is_empty() {
+            return;
+        }
+        for k in 0..self.causes.len() {
+            let i = self.causes[k].region;
+            if !self.ruled(i) || self.causes[k].backer.is_some() || self.causes[k].strength < 0.25 {
+                continue;
+            }
+            let roll = self.chunk_rng.f64();
+            if roll > 0.2 {
+                continue;
+            }
+            let q = foes[(self.chunk_rng.f64() * foes.len() as f64) as usize % foes.len()];
+            self.causes[k].backer = Some(q);
+            self.causes[k].strength = (self.causes[k].strength + 0.15).min(1.0);
+            let (name, pn) = (self.causes[k].name.clone(), self.polities[q].name.clone());
+            self.cause_event(year, i, format!("Money and printed sheets from the {} reached the {}. They did not make the grievance. They are making sure it is heard.", pn, name), vec![]);
         }
     }
 }
