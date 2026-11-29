@@ -18,7 +18,7 @@
 use crate::history::Sim;
 use crate::scriptlets::{effects, Effect};
 use crate::society::{EventKind, InstKind, Mode};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 #[derive(Clone, Debug)]
@@ -155,7 +155,7 @@ pub struct Seat {
     pub line: Vec<(i32, f64)>,
     pub reigns: Vec<Reign>,
     pub queued: Vec<usize>,
-    pub last_used: HashMap<usize, i32>,
+    pub last_used: BTreeMap<usize, i32>,
     /// Communal free time this year (0..0.4), averaged over your communal regions.
     pub free_time: f64,
     /// Communal consumption per head this year, averaged by population.
@@ -167,7 +167,13 @@ pub struct Seat {
     /// A dilemma raised at the end of last year, waiting for an answer.
     pub pending: Option<crate::dilemmas::Pending>,
     pub last_dilemma: i32,
-    pub dilemma_used: HashMap<usize, i32>,
+    pub dilemma_used: BTreeMap<usize, i32>,
+    /// How each dilemma was last answered, and when: the answer stands as policy for a while.
+    pub standing: BTreeMap<usize, (usize, i32)>,
+    /// Years an answer stands before the realm asks again (0: ask every time).
+    pub stand_years: i32,
+    /// What past answers are still doing: (region, effects, years left).
+    pub linger: Vec<(usize, Vec<crate::scriptlets::Effect>, i32)>,
     /// The law on the table, if any, and the laws this reign has enacted.
     pub bill: Option<crate::laws::Bill>,
     pub enacted: Vec<usize>,
@@ -194,7 +200,7 @@ impl Sim {
             line: vec![],
             reigns: vec![Reign { mode, from: year, to: None, peak: 0.0 }],
             queued: vec![],
-            last_used: HashMap::new(),
+            last_used: BTreeMap::new(),
             free_time: 0.0,
             use_value: 1.0,
             acc: (0.0, 0.0, 0.0),
@@ -204,7 +210,10 @@ impl Sim {
             priority: None,
             pending: None,
             last_dilemma: year,
-            dilemma_used: HashMap::new(),
+            dilemma_used: BTreeMap::new(),
+            standing: BTreeMap::new(),
+            stand_years: crate::dilemmas::STANDS,
+            linger: vec![],
             bill: None,
             enacted: vec![],
         });
@@ -347,6 +356,8 @@ impl Sim {
                 seat.line.clear();
                 seat.treasury = 100.0;
                 seat.pending = None;
+                seat.standing.clear();
+                seat.linger.clear();
                 seat.bill = None;
                 seat.enacted.clear();
             } else {

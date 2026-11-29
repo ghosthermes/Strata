@@ -6,7 +6,7 @@ use crate::names;
 use crate::rng::Rng;
 use crate::society::*;
 use crate::world::World;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Role {
@@ -85,9 +85,9 @@ pub struct Region {
     /// Running scriptlets (data-driven chunks).
     pub data_chunks: Vec<crate::scriptlets::Active>,
     /// Last year each scriptlet started here.
-    pub chunk_last: HashMap<usize, i32>,
+    pub chunk_last: BTreeMap<usize, i32>,
     /// Fitted stand-ins, per class and poverty line.
-    pub fits: HashMap<(ClassKind, usize), Fit>,
+    pub fits: BTreeMap<(ClassKind, usize), Fit>,
 }
 
 impl Region {
@@ -141,7 +141,7 @@ pub struct Sim {
     pub snapshots: Vec<Snapshot>,
     pub decades: Vec<DecadeSnap>,
     rng: Rng,
-    exports: HashMap<(usize, usize), i32>,
+    exports: BTreeMap<(usize, usize), i32>,
     /// Organisations, the player's among them. They act only through stats.
     pub orgs: Vec<crate::org::Org>,
     /// Orders for this year, by organisation index. Orgs without an order follow their own policy.
@@ -349,8 +349,8 @@ impl Sim {
                 ebar: [0.3; 4],
                 resonance: 0.0,
                 data_chunks: vec![],
-                chunk_last: HashMap::new(),
-                fits: HashMap::new(),
+                chunk_last: BTreeMap::new(),
+                fits: BTreeMap::new(),
             });
         }
         let mut sim = Sim {
@@ -362,7 +362,7 @@ impl Sim {
             snapshots: vec![],
             decades: vec![],
             rng,
-            exports: HashMap::new(),
+            exports: BTreeMap::new(),
             orgs: vec![],
             orders: vec![],
             org_rng: Rng::new(seed ^ 0x0A6_5EED),
@@ -610,7 +610,7 @@ impl Sim {
         let militia = r.inst(InstKind::Militia);
         let cartel = r.inst(InstKind::Cartel);
         let invest;
-        let mut incomes: HashMap<ClassKind, f64> = HashMap::new();
+        let mut incomes: BTreeMap<ClassKind, f64> = BTreeMap::new();
         match r.mode {
             Mode::Tributary => {
                 // the lords keep squeezing back toward what their force can extract

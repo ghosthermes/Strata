@@ -110,6 +110,18 @@ pub extern "C" fn answer(k: u32) -> u32 {
     GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.answer(k as usize) as u32).unwrap_or(0))
 }
 
+/// How many years a dilemma's answer stands before the realm asks again (0: always ask).
+#[no_mangle]
+pub extern "C" fn stand_for(years: u32) {
+    GAME.with(|g| {
+        if let Some(game) = g.borrow_mut().as_mut() {
+            if let Some(s) = game.sim.seat.as_mut() {
+                s.stand_years = (years as i32).min(200);
+            }
+        }
+    })
+}
+
 /// Put law `l` on the table. 1 if accepted.
 #[no_mangle]
 pub extern "C" fn propose(l: u32) -> u32 {
@@ -394,7 +406,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         let d = &strata_sim::dilemmas::dilemmas()[p.dilemma];
                         let rn = &sim.regions[p.region].name;
                         format!(
-                            "{{\"title\":{},\"text\":{},\"region\":{},\"answer\":{},\"options\":{}}}",
+                            "{{\"stand\":{},\"title\":{},\"text\":{},\"region\":{},\"answer\":{},\"options\":{}}}",
+                            s.stand_years,
                             esc(&d.title),
                             esc(&d.text.replace("{region}", rn)),
                             p.region,

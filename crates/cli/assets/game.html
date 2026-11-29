@@ -205,6 +205,8 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
 .readout { border-left: 4px solid var(--orange); }
 .xclose { box-shadow: inset 1px 1px 0 var(--bev-hi), inset -1px -1px 0 #1d2021; }
 #waiting { box-shadow: inset 1px 1px 0 #fff5, inset -1px -1px 0 #0006; }
+  .remind { margin-top: 0.6em; padding-top: 0.5em; border-top: 1px dashed var(--bg3); font-size: 0.85em; display: flex; flex-wrap: wrap; gap: 0.35em; align-items: center; }
+  .remind button { padding: 0.15em 0.5em; min-height: 2em; }
 table.goods { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8em; }
 table.goods th { text-align: left; font-weight: 400; color: var(--faint); font-size: 0.85em; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 0.3em 0.2em; }
 table.goods td { padding: 0.12em 0.3em; border-top: 1px dotted var(--line2); white-space: nowrap; }
@@ -225,6 +227,7 @@ table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); 
 .subtabs i.hot { color: var(--red); }
 #toasts { right: auto; left: 0.6em; top: 7.2em; width: min(44%, 25em); }
 @media (orientation: portrait) { #toasts { top: 9.5em; width: min(86%, 25em); } }
+@media (orientation: portrait) { body:has(#card:not([hidden])) #toasts { top: auto; bottom: 3.2em; } }
 .toast.legend { font-size: 0.82em; padding: 0.4em 0.6em 0.45em; border-left-width: 4px; }
 .toast .bh { display: block; font-family: var(--mono); font-size: 0.78em; letter-spacing: 0.12em; text-transform: uppercase; }
 #tick, #who { cursor: pointer; }
@@ -242,6 +245,7 @@ table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); 
     </div>
     <span id="who"></span><button id="waiting" hidden>1 decision waiting</button>
     <span class="sp"></span>
+    <button id="savebtn" title="Save and load">Save</button>
     <button id="bionic" aria-pressed="true" title="Bionic reading">Bionic</button>
     <button id="dys" aria-pressed="true" title="Dyslexia font">Dyslexic</button>
   </div>
@@ -293,7 +297,40 @@ const WASM_B64 = "/*WASM*/";
   let instance;
   try { ({ instance } = await WebAssembly.instantiate(bytes, {})); }
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
-  const X = instance.exports;
+  // Every choice that reaches the engine is written down. A save is the world's seed plus
+  // that list, replayed: the engine draws the same history from the same choices.
+  const RAW = instance.exports, VERSION = "0.1.0-dev";
+  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_priority", "set_carry_on", "stand_for"];
+  let LOG = [], bootSeat = -1;
+  const X = {};
+  for (const k of Object.keys(RAW)) {
+    const i = OPS.indexOf(k), f = RAW[k];
+    X[k] = i < 0 ? f : (...a) => { const r = f(...a); if (i === 0) { if (typeof LOG[LOG.length - 1] === "number") LOG[LOG.length - 1]++; else LOG.push(1); autosave(); } else LOG.push([i, ...a]); return r; };
+  }
+  const b64 = { to: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), from: s => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))) };
+  function saveCode() { return "STRATA." + b64.to(JSON.stringify({ v: VERSION, seed, seat: bootSeat, era, log: LOG })); }
+  function autosave() { try { if (started) localStorage.setItem("strata-save", saveCode()); } catch (e) {} }
+  function loadCode(code) {
+    let d;
+    try { d = JSON.parse(b64.from(String(code).trim().replace(/^STRATA\./, ""))); } catch (e) { return "That is not a Strata save code."; }
+    if (!d || !Array.isArray(d.log) || !(d.seed > 0)) return "That is not a Strata save code.";
+    if (timer) play();
+    seed = d.seed; era = d.era | 0; sel = -1;
+    boot(d.seat);
+    for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); }
+    LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel;
+    started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render();
+    return d.v !== VERSION ? "Loaded, but this save was made on version " + d.v + " and you are on " + VERSION + ". History may have gone differently." : "";
+  }
+  function saveCard() {
+    if (timer) play();
+    const c = $("card"); c.hidden = false; c.classList.remove("start");
+    c.innerHTML = '<div><h2>Save and load</h2><div class="muted">' + rich("Your game is kept on this device after every year. A save code is the same game as text: keep it anywhere, or open it on another device. It works on version " + VERSION + ".") + '</div><textarea id="savecode" rows="4" style="width:100%;box-sizing:border-box;background:var(--bg0-h);color:var(--fg);border:1px solid var(--bg3);font:inherit;font-size:0.75em;word-break:break-all" spellcheck="false">' + (started ? saveCode() : "") + '</textarea><div class="muted" id="savemsg"></div><div class="row"><button id="savecopy">Copy code</button><button id="saveload">Load the code in the box</button><button id="goon">Close</button></div></div>';
+    $("savecopy").onclick = () => { $("savecode").select(); try { navigator.clipboard.writeText($("savecode").value); $("savemsg").textContent = "Copied."; } catch (e) { $("savemsg").textContent = "Select the text and copy it."; } };
+    $("saveload").onclick = () => { const m = loadCode($("savecode").value); if (m) { saveCard(); $("savemsg").textContent = m; } };
+    $("goon").onclick = () => { c.hidden = true; };
+  }
+  window.__strata = { save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };
   const read = () => JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len())));
 
   const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
@@ -420,10 +457,11 @@ const WASM_B64 = "/*WASM*/";
   if (window.ResizeObserver) new ResizeObserver(() => { if (W) { sizeMap(); drawMap(); shDirty = true; } }).observe($("map").parentElement);
 
   // ---------- engine ----------
+  function hasSave() { try { return !!localStorage.getItem("strata-save"); } catch (e) { return false; } }
   function boot(seat) {
-    X.new_game_at(seed, seat, era);
+    X.new_game_at(seed, seat, era); LOG = []; bootSeat = seat;
     X.world_json(); world = read(); W = world.W; H = world.H;
-    events = []; figures = []; borderCells = null; sparks = []; bursts = []; sh = null; alarm = {};
+    events = []; figures = []; borderCells = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {};
     pull();
     if (sel < 0 || seat >= 0) sel = F.seat.region;
   }
@@ -442,7 +480,7 @@ const WASM_B64 = "/*WASM*/";
     for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");
     if (F.seat && F.seat.reigns.length > before) { pause(); render(); reignCard(); return; }
     if (pauseOn && timer) {
-      const crisis = fresh.find(e => (realmBefore.has(e[1]) && (e[2] === 10 || e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity])));
+      const crisis = fresh.find(e => F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 10 || e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))));
       if (crisis) { pause(); flash(crisis); render(); crisisCard(crisis); return; }
     }
     if (F.seat && F.seat.pending && F.seat.pending.answer < 0 && shownDil !== F.y + F.seat.pending.title) { pause(); render(); dilemmaCard(); return; }
@@ -521,14 +559,16 @@ const WASM_B64 = "/*WASM*/";
     ["overhang", 0.6, "The warehouses are filling", t => "Unsold goods stand at " + Math.round(t.overhang * 100) + "% of what the market can bear. Wages held down cannot buy back what the works turn out. At 100% the pile clears itself in a crash: mass layoffs, wrecked tools, and anger in proportion.", /wages \+/i, "Ease wage pressure and the pile drains a few points a year. Hold it and the crash comes."],
     ["strain", 2.5, "The order is under strain", t => "Strain in your worst region is " + t.strain.toFixed(2) + ". Stored pressure like this breaks suddenly, as strikes, revolts or a crisis.", /unrest −|clarity −|organisation −/i, "Cool the pressure now, while you still choose how."],
   ];
-  let alarm = {};
+  let alarm = {}, newsMute = {};
   function dangerNow() {
     const t = realmTotals(); t.strain = Math.max(0, ...F.r.filter(r => r[14]).map(r => r[13])); t.overhang = Math.max(0, F.seat.overhang || 0);
     const hit = [];
     for (const d of DANGER) {
       const v = t[d[0]], a = alarm[d[0]] || (alarm[d[0]] = { on: false, y: -99 });
-      if (v < d[1] * 0.8) a.on = false;
-      else if (v >= d[1] && F.y - a.y >= 8 && (!a.on || F.y - a.y >= 15)) { a.on = true; a.y = F.y; hit.push(d); }
+      // one warning per episode: it comes back only if the danger passed and returned,
+      // or has grown by half since you were last told
+      if (v < d[1] * 0.8) { a.on = false; a.v = 0; }
+      else if (v >= d[1] && F.y >= (a.mute || 0) && F.y - a.y >= 12 && (!a.on || v >= a.v * 1.5)) { a.on = true; a.y = F.y; a.v = v; hit.push(d); }
     }
     return hit.length ? [hit, t] : null;
   }
@@ -542,15 +582,17 @@ const WASM_B64 = "/*WASM*/";
     if (ds.length) h += '<div class="decs">' + ds.map(([i, c, w, hp]) => decBtn(i, c, w, s, hp)).join("") + "</div>";
     const l0 = s.levers[0];
     h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line.") + "</div>";
-    h += '<div class="row"><button id="tolev">Open the levers</button><button id="goon2" aria-pressed="true">Carry on</button></div></div>';
+    h += '<div class="row"><button id="tolev">Open the levers</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
+    h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't warn me about this again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
     $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = "levers"; showTab("realm"); };
     $("goon2").onclick = () => { $("card").hidden = true; play(); };
+    for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { for (const d of hit) alarm[d[0]].mute = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
   }
   function dilHTML(p, inCard) {
     const opts = p.options.map(([label, cost, fx, ok], k) =>
       '<button data-opt="' + k + '"' + (ok ? "" : " disabled") + (p.answer === k ? ' class="chosen"' : "") + "><span>" + rich(label) + "</span><small>" + (cost > 0 ? "costs " + cost : cost < 0 ? "pays " + (-cost) : "free") + (p.answer === k ? " · chosen, happens when the year turns" : "") + "</small>" + (fx.length ? fxHTML(fx) : "") + "</button>").join("");
-    return '<div class="dil"><h3>' + tt("dilemma", "A dilemma") + " in " + esc(world.regions[p.region].name) + "</h3><h2>" + esc(p.title) + "</h2><div>" + rich(p.text) + '</div><div class="opts">' + opts + '</div><div class="muted">' + rich("Time will not move until you answer. You can close this and look around first.") + "</div></div>";
+    return '<div class="dil"><h3>' + tt("dilemma", "A dilemma") + " in " + esc(world.regions[p.region].name) + "</h3><h2>" + esc(p.title) + "</h2><div>" + rich(p.text) + '</div><div class="opts">' + opts + '</div><div class="muted">' + rich("Time will not move until you answer. You can close this and look around first.") + '</div><div class="remind"><span class="muted">' + rich("If this comes up again, give the same answer and don't ask me for") + '</span> ' + [[0, "always ask"], [10, "10 years"], [20, "20 years"], [50, "50 years"]].map(([y, l]) => '<button data-stand="' + y + '" aria-pressed="' + (p.stand === y) + '">' + l + "</button>").join("") + "</div></div>";
   }
   let shownDil = "";
   function dilemmaCard() {
@@ -571,10 +613,12 @@ const WASM_B64 = "/*WASM*/";
     if (decs.length) h += '<div class="muted">' + rich("Your decisions. Each shows what it will change; they happen when the year turns, across your realm:") + '</div><div class="decs">' + decs.map(([i, c, w]) => decBtn(i, c, w, s)).join("") + "</div>";
     const l0 = s.levers[0];
     h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line. Levers stay where you leave them.") + "</div>";
-    h += '<div class="row"><button id="tolev">Open the levers</button><button id="goon2" aria-pressed="true">Carry on</button></div></div>';
+    h += '<div class="row"><button id="tolev">Open the levers</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
+    h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for this kind of news again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
     $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = "levers"; showTab("realm"); };
     $("goon2").onclick = () => { $("card").hidden = true; play(); };
+    for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { newsMute[e[2]] = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
   }
   $("card").addEventListener("click", e => {
     const o = e.target.closest("[data-opt]");
@@ -594,6 +638,7 @@ const WASM_B64 = "/*WASM*/";
     }
     waitLook();
   }).observe($("card"), { childList: true, attributes: true, attributeFilter: ["hidden"] });
+  document.addEventListener("click", e => { const b = e.target.closest("[data-stand]"); if (!b || !F.seat || !F.seat.pending) return; X.stand_for(+b.dataset.stand); F.seat.pending.stand = +b.dataset.stand; for (const x of document.querySelectorAll("[data-stand]")) x.setAttribute("aria-pressed", x.dataset.stand === b.dataset.stand); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("card").hidden && !$("card").classList.contains("start")) $("card").hidden = true; });
   function flash(e) { $("tick").innerHTML = '<span class="y">Y ' + e[0] + '</span>' + rich("Paused: " + strip(e[3])); }
 
@@ -1209,6 +1254,7 @@ const WASM_B64 = "/*WASM*/";
   }
 
   // ---------- cards ----------
+  $("savebtn").onclick = saveCard;
   function startCard() {
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region];
     const counts = MODES.map((m, i) => F.r.filter(x => x[0] === i).length);
@@ -1218,11 +1264,13 @@ const WASM_B64 = "/*WASM*/";
     $("card").innerHTML = '<div><h2>Year ' + era + ' after the Severance</h2><div>' + rich("You will rule the " + F.pn[sr[1]] + " from " + r.name + ", as " + F.seat.ruler + ". Push your line up. Every lever that does it feeds the contradictions that can overthrow you.") +
       '</div><div class="readout" style="border-color:var(--' + (sr[4] > 0.4 || sr[15] > 0.5 || sr[13] > 2.5 ? "red" : sr[4] > 0.2 || sr[15] > 0.25 || sr[13] > 1.2 ? "orange" : "green") + ')">' + rich((sr[4] > 0.4 || sr[15] > 0.5 || sr[13] > 2.5 ? "A seat on the edge. " : sr[4] > 0.2 || sr[15] > 0.25 || sr[13] > 1.2 ? "A tense seat. " : "A calm seat. ") + "Hunger " + pct(sr[15]) + ", unrest " + pct(sr[4]) + ", strain " + sr[13].toFixed(2) + ".") +
       '</div><div class="muted">' + rich("Tap any region on the map to sit there instead. Its colour is its mode of production.") + '</div><div>' + have + '</div>' +
-      '<div class="row"><button id="begin" aria-pressed="true">Begin</button><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label></div>" +
+      '<div class="row"><button id="begin" aria-pressed="true">Begin</button><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + '<button id="loadbtn">Load a code</button><span class="muted">v' + VERSION + "</span></div>" +
       '<div><h3>When to begin</h3><div class="row" id="eras">' + [[80, "Year 80"], [160, "Year 160"], [240, "Year 240"], [0, "Year 0"]].map(([y, l]) => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '">' + l + "</button>").join("") + '</div><div class="muted">' + rich("You arrive fresh in a world already in motion. Its past is in the Legends tab. Capital, the Directorate and the councils are made by history, so if there are no councils on the map, try another year or a new world. Year 0 starts everyone under the lords.") + '</div></div>' + "</div>";
     $("begin").onclick = () => { started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); };
     $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
+    $("loadbtn").onclick = saveCard;
+    if ($("resume")) $("resume").onclick = () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(esc(m), "warn"); };
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; era = +b.dataset.era; sel = -1; boot(-1); startCard(); render(); };
   }
   function reignCard() {

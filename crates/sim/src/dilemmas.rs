@@ -39,6 +39,9 @@ pub struct Pending {
     pub answer: Option<usize>,
 }
 
+/// Years an answer stands as policy before the realm asks again, unless the player says otherwise.
+pub const STANDS: i32 = 20;
+
 const SOURCE: &str = include_str!("../data/dilemmas.txt");
 
 fn mode(m: &str) -> Mode {
@@ -132,13 +135,40 @@ impl Sim {
 
     /// Resolve the pending dilemma: the chosen option, or the last one if none was chosen.
     pub(crate) fn resolve_dilemma(&mut self, year: i32) {
-        let Some(p) = self.seat.as_mut().and_then(|s| s.pending.take()) else { return };
+        let Some(p) = self.seat.as_mut().and_then(|s| s.pending.take()) else {
+            self.linger(year);
+            return;
+        };
         let d = &dilemmas()[p.dilemma];
         let k = p.answer.unwrap_or(d.options.len() - 1);
+        self.apply_choice(p.dilemma, k, p.region, year, false);
+        self.linger(year);
+    }
+
+    /// A choice keeps working for a few years after it is made: an eighth of its push
+    /// each year for four years, on top of the push at the time.
+    fn linger(&mut self, _year: i32) {
+        let Some(s) = self.seat.as_mut() else { return };
+        let mut due = std::mem::take(&mut s.linger);
+        for (i, fx, left) in due.iter_mut() {
+            let part: Vec<Effect> = fx.iter().filter(|e| e.var != "militia" && e.var != "union").map(|e| Effect { var: e.var.clone(), delta: e.delta * 0.125 }).collect();
+            self.chunk_apply(*i, None, &part);
+            *left -= 1;
+        }
+        due.retain(|l| l.2 > 0);
+        if let Some(s) = self.seat.as_mut() {
+            due.append(&mut s.linger);
+            s.linger = due;
+        }
+    }
+
+    fn apply_choice(&mut self, di: usize, k: usize, i: usize, year: i32, standing: bool) {
+        let d = &dilemmas()[di];
         let o = &d.options[k];
-        let i = p.region;
         if let Some(s) = self.seat.as_mut() {
             s.treasury -= o.cost;
+            s.standing.insert(di, (k, if standing { s.standing[&di].1 } else { year }));
+            s.linger.push((i, o.effects.clone(), 4));
         }
         if o.effects.iter().any(|e| e.var == "militia" && e.delta > 0.0) && !self.regions[i].has(InstKind::Militia) {
             self.found_public(i, InstKind::Militia, year, "on the orders of the ruling power".into());
@@ -147,7 +177,7 @@ impl Sim {
             self.found_public(i, InstKind::Union, year, "recognised by the owners".into());
         }
         self.chunk_apply(i, None, &o.effects);
-        let text = format!("Year {}: {}", year, o.text.replace("{region}", &self.regions[i].name));
+        let text = format!("Year {}: {}{}", year, if standing { format!("{} again. Your answer stands: {}. ", d.title, o.label) } else { String::new() }, o.text.replace("{region}", &self.regions[i].name));
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
     }
 
@@ -181,8 +211,16 @@ impl Sim {
         }
         let (di, i) = open[(self.chunk_rng.f64() * open.len() as f64) as usize % open.len()];
         let s = self.seat.as_mut().unwrap();
-        s.last_dilemma = year;
         s.dilemma_used.insert(di, year);
+        // the same question within twenty years gets the same answer, without asking,
+        // as long as the treasury can still pay for it
+        if let Some(&(k, y)) = s.standing.get(&di) {
+            if year - y < s.stand_years && dilemmas()[di].options[k].cost <= s.treasury {
+                self.apply_choice(di, k, i, year, true);
+                return;
+            }
+        }
+        s.last_dilemma = year;
         s.pending = Some(Pending { dilemma: di, region: i, year, answer: None });
     }
 }
