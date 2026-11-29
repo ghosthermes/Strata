@@ -247,8 +247,34 @@ impl Sim {
             self.who(general)
         );
         self.event(year, Some(lost), EventKind::Annexation, text, vec![general]);
-        if !self.regions.iter().any(|r| r.polity == pb) {
+        // A realm whose capital is taken moves its seat to what it still holds; the player's
+        // seat goes with her realm, never with its conqueror. A realm with nothing left is gone.
+        let mine = self.seat.as_ref().map(|s| !s.over && s.region == lost).unwrap_or(false);
+        let reign = self.seat.as_ref().map(|s| s.mode());
+        let left: Vec<usize> = (0..self.regions.len()).filter(|&j| self.regions[j].polity == pb).collect();
+        if left.is_empty() {
             self.polities[pb].alive = false;
+            if mine {
+                let by = self.polities[pa].name.clone();
+                self.fall(year, &old, &by);
+            }
+        } else if self.polities[pb].capital_region == lost || mine {
+            let size = |j: &usize| self.regions[*j].pop;
+            let to = if mine {
+                // her own order's largest region if one is left, else the largest of any
+                left.iter().filter(|&&j| Some(self.regions[j].mode) == reign).max_by(|a, b| size(a).partial_cmp(&size(b)).unwrap()).or(left.iter().max_by(|a, b| size(a).partial_cmp(&size(b)).unwrap()))
+            } else {
+                left.iter().max_by(|a, b| size(a).partial_cmp(&size(b)).unwrap())
+            };
+            let to = *to.unwrap();
+            self.polities[pb].capital_region = to;
+            if mine {
+                if let Some(s) = self.seat.as_mut() {
+                    s.region = to;
+                }
+            }
+            let text = format!("Year {}: With {} lost, the {} moved its seat to {}.", year, self.regions[lost].name, old, self.regions[to].name);
+            self.event(year, Some(to), EventKind::Annexation, text, vec![]);
         }
     }
 

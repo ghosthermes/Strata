@@ -28,7 +28,10 @@ pub fn role(k: ClassKind) -> Role {
 
 #[derive(Clone, Debug)]
 pub struct Polity {
+    /// What it is called now: the word for its ruling order, and its own word.
     pub name: String,
+    /// Its own word, which it keeps through every change of ruling order.
+    pub word: String,
     pub founded: i32,
     pub capital_region: usize,
     pub alive: bool,
@@ -321,8 +324,10 @@ impl Sim {
                 + (g.coast_tiles as f64 / g.tiles.max(1) as f64) * 1.5
                 + salvage * 0.4)
                 .clamp(0.1, 1.0);
+            let word = names::word(&mut rng);
             polities.push(Polity {
-                name: format!("{} {}", Mode::Tributary.polity_word(), names::word(&mut rng)),
+                name: format!("{} {}", Mode::Tributary.polity_word(), word),
+                word,
                 founded: 0,
                 capital_region: g.id,
                 alive: true,
@@ -608,6 +613,7 @@ impl Sim {
         if year % 5 == 4 {
             self.wars(year);
         }
+        self.tidy_polities();
         if year % 10 == 9 {
             self.epoch(year);
         }
@@ -834,6 +840,10 @@ impl Sim {
                     }
                     // and everyone can see who got the flats
                     r.sway(0.1 * (premium - 1.32));
+                    // The future against the present: what is set aside for plant is not on the
+                    // table tonight. Where everyone has enough nobody goes hungry for it, but the
+                    // assemblies notice a thinner share than they are used to, and a fatter one.
+                    r.sway(0.4 * (plan - 0.14));
                     communal_seen = Some(((1.1 - lvx(1, 0.95)).max(0.0), per));
                 }
                 r.state_share = 0.02;
@@ -930,6 +940,10 @@ impl Sim {
         // Not Malthus: numbers stop growing while people still have enough, as households that can
         // feed their children choose how many to have. Hunger then comes from how the product is
         // divided, not from the headcount pressing on the land.
+        // (Open, storm 1a: numbers still creep up until the mean income is 1.15, which is where
+        // "enough" sits, so a commune, where everyone gets the mean, ends with everyone at the
+        // line. Slowing births as tools grow cures that but lets tools run away and ends history
+        // by year 160; it needs a ceiling on tools at the same time. See the backlog.)
         let growth = (0.02 * (mean_inc - 1.15)).clamp(-0.01, 0.022) - starving * 0.12;
         r.pop = (r.pop * (1.0 + growth)).max(20.0);
         let load = r.pop / r.capacity;
@@ -1590,6 +1604,37 @@ impl Sim {
         self.transition(i, new_mode, &label, how, year);
     }
 
+    /// Keep every realm's books straight at the year's end: a realm with no region left is dead,
+    /// a realm that lost its capital has a new one, each is called by the order its capital lives
+    /// under, and no two living realms share a name.
+    pub(crate) fn tidy_polities(&mut self) {
+        let n = self.polities.len();
+        let mut held = vec![0usize; n];
+        for r in &self.regions {
+            held[r.polity] += 1;
+        }
+        let me = self.player_polity();
+        let seat = self.seat.as_ref().map(|s| s.region);
+        let mut taken: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+        for p in 0..n {
+            self.polities[p].alive = held[p] > 0;
+            if held[p] == 0 {
+                continue;
+            }
+            let cap = if me == Some(p) { seat.unwrap_or(self.capital_of(p)) } else { self.capital_of(p) };
+            self.polities[p].capital_region = cap;
+            let word = self.regions[cap].mode.polity_word();
+            let mut name = format!("{} {}", word, self.polities[p].word);
+            if taken.contains(&name) {
+                // two realms of one order with one word: the later takes its capital's full name for good
+                self.polities[p].word = self.regions[cap].name.clone();
+                name = format!("{} {}", word, self.polities[p].word);
+            }
+            taken.insert(name.clone());
+            self.polities[p].name = name;
+        }
+    }
+
     /// The seat of a polity's power: its capital while it still holds it, else its largest region.
     pub fn capital_of(&self, pol: usize) -> usize {
         let c = self.polities[pol].capital_region;
@@ -1657,8 +1702,12 @@ impl Sim {
         );
         self.event(year, Some(i), EventKind::Transition, text, vec![lead]);
         let others: Vec<usize> = (0..self.regions.len()).filter(|&j| j != i && self.regions[j].polity == pol).collect();
-        let name = format!("{} {}", new_mode.polity_word(), self.regions[i].short);
+        // a realm keeps its own word through a change of order; a province that leaves takes its region's
+        let name = if was_capital && new_mode != Mode::Collapsed { format!("{} {}", new_mode.polity_word(), self.polities[pol].word) } else { format!("{} {}", new_mode.polity_word(), self.regions[i].short) };
         if others.is_empty() {
+            if new_mode == Mode::Collapsed {
+                self.polities[pol].word = self.regions[i].short.clone();
+            }
             self.polities[pol].name = name;
             return;
         }
@@ -1670,7 +1719,7 @@ impl Sim {
         }
         if !was_capital || new_mode == Mode::Collapsed {
             // A province that goes its own way, or a capital that falls apart, leaves the realm.
-            self.polities.push(Polity { name: name.clone(), founded: year, capital_region: i, alive: true });
+            self.polities.push(Polity { name: name.clone(), word: self.regions[i].short.clone(), founded: year, capital_region: i, alive: true });
             let old = self.polities[pol].name.clone();
             self.regions[i].polity = self.polities.len() - 1;
             if was_capital {
@@ -1709,7 +1758,7 @@ impl Sim {
         if !held.is_empty() {
             let seat = *held.iter().max_by(|&&a, &&b| self.regions[a].pop.partial_cmp(&self.regions[b].pop).unwrap()).unwrap();
             let rump = format!("{} {}", mode.polity_word(), self.regions[seat].short);
-            self.polities.push(Polity { name: rump.clone(), founded: year, capital_region: seat, alive: true });
+            self.polities.push(Polity { name: rump.clone(), word: self.regions[seat].short.clone(), founded: year, capital_region: seat, alive: true });
             let q = self.polities.len() - 1;
             for &j in &held {
                 self.regions[j].polity = q;

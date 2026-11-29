@@ -357,6 +357,23 @@ impl Sim {
         }
     }
 
+    /// The player's realm has been conquered to its last region. The world goes on without a seat.
+    pub fn fall(&mut self, year: i32, realm: &str, by: &str) {
+        let Some(s) = self.seat.as_mut().filter(|s| !s.over) else { return };
+        s.over = true;
+        s.pending = None;
+        s.rising = None;
+        s.queued.clear();
+        s.bill = None;
+        let from = s.reigns.first().map(|r| r.from).unwrap_or(year);
+        if let Some(last) = s.reigns.last_mut() {
+            last.to = Some(year);
+        }
+        let i = s.region;
+        let text = format!("Year {}: Your realm is gone. The {} was conquered by the {}, {} years after you took the seat.", year, realm, by, (year - from).max(0));
+        self.event(year, Some(i), EventKind::Decision, text, vec![]);
+    }
+
     /// End of year: record the line, and notice if the reign has ended.
     pub(crate) fn seat_year(&mut self, year: i32) {
         let Some(seat) = &self.seat else { return };

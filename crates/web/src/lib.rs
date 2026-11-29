@@ -387,6 +387,18 @@ pub extern "C" fn world_json() -> *const u8 {
     })
 }
 
+/// For the page's own tests only: the seat's realm falls, as if conquered. Not a move in the
+/// game, so it is not recorded in a save.
+#[no_mangle]
+pub extern "C" fn test_fall() {
+    GAME.with(|g| {
+        if let Some(game) = g.borrow_mut().as_mut() {
+            let year = game.year;
+            game.sim.fall(year, "realm", "test");
+        }
+    });
+}
+
 /// This year's state, the events and figures since the last call, the seat, and the
 /// detail of region `sel` (-1 for none).
 #[no_mangle]

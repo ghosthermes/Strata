@@ -145,7 +145,7 @@ b.bn { font-weight: 700; }
 .nobionic b.bn { font-weight: inherit; }
 .tt { text-decoration: underline dotted var(--faint); text-underline-offset: 0.2em; cursor: help; }
 .tip .tt { text-decoration-color: var(--dim); }
-.tip { position: absolute; z-index: 20; max-width: min(24em, 90%); background: var(--panel); border: 1px solid var(--yellow); padding: 0.6em 0.75em; font-size: 0.88em; line-height: 1.45; box-shadow: 0 6px 18px rgba(0,0,0,0.5); display: grid; gap: 0.35em; }
+.tip { position: absolute; z-index: 20; max-width: min(24em, 90%); overflow-y: auto; overscroll-behavior: contain; align-content: start; background: var(--panel); border: 1px solid var(--yellow); padding: 0.6em 0.75em; font-size: 0.88em; line-height: 1.45; box-shadow: 0 6px 18px rgba(0,0,0,0.5); display: grid; gap: 0.35em; }
 .tip h4 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.5em; color: var(--yellow); line-height: 1; }
 .tip .hint { font-family: var(--mono); font-size: 0.75em; color: var(--faint); }
 .dil { border: 1px solid var(--orange); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.4em; }
@@ -368,7 +368,7 @@ const WASM_B64 = "/*WASM*/";
   // world as it stood; after replaying, the checksum says whether history really came out the same.
   const worldSum = () => (RAW.checksum() >>> 0).toString(16).padStart(8, "0");
   const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_priority", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause"];
-  let LOG = [], bootSeat = -1;
+  let LOG = [], bootSeat = -1, fallen = false;
   const X = {};
   for (const k of Object.keys(RAW)) {
     const i = OPS.indexOf(k), f = RAW[k];
@@ -424,7 +424,7 @@ const WASM_B64 = "/*WASM*/";
     $("m-main").onclick = () => { autosave(); started = false; sel = -1; boot(-1); startCard(); render(); };
   }
   $("brand").onclick = menuCard;
-  window.__strata = { frame: () => F, puff: n => { if (!borderCells) borders(); const k = [...borderCells.keys()][n % borderCells.size], [a, b] = k.split(":"); spawn(borderCells.get(k), MODE_COL[F.r[a][0]], 5, 14); spawn(borderCells.get(b + ":" + a) || [], MODE_COL[F.r[b][0]], 5, 14); }, faceSheet: () => { const out = []; for (let cl = 0; cl < 9; cl++) for (const [nm, born] of [["Abia Unaen", 100], ["Teo Vash", 100], ["Liva Orrun", 100]]) for (const age of [22, 48, 74]) out.push(faceURL([nm + cl, cl, 0, 50, "x", born, -1, cl % world.regions.length], born + age)); return out; }, save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };
+  window.__strata = { frame: () => F, fall: () => RAW.test_fall(), puff: n => { if (!borderCells) borders(); const k = [...borderCells.keys()][n % borderCells.size], [a, b] = k.split(":"); spawn(borderCells.get(k), MODE_COL[F.r[a][0]], 5, 14); spawn(borderCells.get(b + ":" + a) || [], MODE_COL[F.r[b][0]], 5, 14); }, faceSheet: () => { const out = []; for (let cl = 0; cl < 9; cl++) for (const [nm, born] of [["Abia Unaen", 100], ["Teo Vash", 100], ["Liva Orrun", 100]]) for (const age of [22, 48, 74]) out.push(faceURL([nm + cl, cl, 0, 50, "x", born, -1, cl % world.regions.length], born + age)); return out; }, save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };
   const read = () => JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len())));
 
   const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
@@ -462,7 +462,8 @@ const WASM_B64 = "/*WASM*/";
     "metabolism": ["Metabolism", "The rotor of land and life: people, harvest, and what the land can carry. Push the land too hard and it answers with famine."],
     "principal contradiction": ["Principal contradiction", "The rotor turning hardest in a region right now. It shapes every other struggle there, so read it first. The secondary one is the next hardest."],
     "secondary": ["Secondary contradiction", "The second hardest-turning rotor in a region. It often becomes the principal contradiction after a crisis."],
-    "strain": ["Strain", "Stored pressure: how far a region's numbers sit from where they can last. Strain is what breaks into strikes, revolts and crises. It can sit quiet for years and then go all at once. What feeds it depends on who rules. Under lords: unrest, famine, and traders and tools outgrowing the tribute. Under capital: debt and squeezed profit. Under a Directorate: unrest it cannot hold down, thin security, bureaus that no longer pull together, and plant that has stopped growing while people are in want. Under councils: unmet needs with nothing being built to meet them, people who want the market back, anger in the assemblies, and a cadre grown into a caste. When it breaks, what follows depends on the mood: the clear and organised can only lead an anger that is there, so a calm realm usually rides a crisis out."],
+    "strain": ["Strain", "Stored pressure: how far a region's numbers sit from where they can last. Strain is what breaks into strikes, revolts and crises. It can sit quiet for years and then go all at once. See what feeds strain under each ruling order. When it breaks, what follows depends on the mood: the clear and organised can only lead an anger that is there, so a calm realm usually rides a crisis out."],
+    "what feeds strain": ["What feeds strain", "It depends on who rules. Under lords: unrest, famine, and traders and tools outgrowing the tribute. Under capital: debt and squeezed profit. Under a Directorate: unrest it cannot hold down, thin security, bureaus that no longer pull together, and plant that has stopped growing while people are in want. Under councils: unmet needs with nothing being built to meet them, people who want the market back, anger in the assemblies, and a cadre grown into a caste."],
     "resonance": ["Resonance", "Motion: how hard the rotors are turning together this year. It usually follows a rupture rather than warning of one. For warning, watch strain."],
     "hunger": ["Hunger", "The share of the exploited class living on less than counts as enough here. Bread is the floor, but enough is a social measure: it rises as the realm as a whole grows richer, so people in a rich realm who have only what once fed a peasant are in want. It comes from how the product is divided far more than from how many mouths there are: numbers stop growing before the land runs out. What you take, what the stalls lack and what bread costs all feed it. Hunger is the main source of unrest."],
     "unrest": ["Unrest", "How angry the exploited class is this year. Anger alone overthrows no one. It needs clarity and organisation."],
@@ -526,23 +527,35 @@ const WASM_B64 = "/*WASM*/";
     fr.appendChild(d); tips[level] = d;
     const fb = fr.getBoundingClientRect(), a = el.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
     let x = Math.min(Math.max(4, a.left - fb.left), fb.width - w - 4);
-    let y = a.bottom - fb.top + 4; if (y + h > fb.height - 4) y = Math.max(4, a.top - fb.top - h - 4);
-    d.style.left = x + "px"; d.style.top = y + "px";
+    // never over the word it explains: below if it fits, else whichever side has more room, scrolling inside it
+    const below = fb.bottom - a.bottom - 8, above = a.top - fb.top - 8;
+    let y;
+    if (h <= below) y = a.bottom - fb.top + 4;
+    else if (h <= above) y = a.top - fb.top - h - 4;
+    else if (below >= above) { d.style.maxHeight = Math.max(80, below) + "px"; y = a.bottom - fb.top + 4; }
+    else { d.style.maxHeight = Math.max(80, above) + "px"; y = a.top - fb.top - Math.max(80, above) - 4; }
+    d.style.left = x + "px"; d.style.top = Math.max(4, y) + "px";
   }
   const fr0 = document.getElementById("frame");
+  // A tap can be followed by make-believe mouse events. Those must not open or close anything:
+  // a close set off by one of them used to shut the tip the tap had just opened.
+  let lastTouch = 0;
+  document.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") lastTouch = Date.now(); }, true);
   fr0.addEventListener("pointerover", e => {
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType !== "mouse" || Date.now() - lastTouch < 700) return;
     const t = e.target.closest(".tt");
     if (t) { clearTimeout(tipTimer); clearTimeout(closeTimer); tipTimer = setTimeout(() => openTip(t), t.closest(".tip") ? 120 : 260); return; }
     if (e.target.closest(".tip")) { clearTimeout(closeTimer); return; }
     clearTimeout(tipTimer); clearTimeout(closeTimer); closeTimer = setTimeout(() => closeFrom(0), 350);
   });
-  fr0.addEventListener("click", e => {
-    const t = e.target.closest(".tt");
-    if (t) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); openTip(t); return; }
-    if (!e.target.closest(".tip")) closeFrom(0);
+  // anywhere on the page, so a tap on the bars around the frame closes a tip too
+  document.addEventListener("click", e => {
+    const at = e.target.closest ? e.target : document.body, t = at.closest(".tt");
+    if (t) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); openTip(t); return; }
+    if (!at.closest(".tip")) { clearTimeout(closeTimer); closeFrom(0); }
   }, true);
-  fr0.addEventListener("focusin", e => { const t = e.target.closest(".tt"); if (t) openTip(t); });
+  // a tap focuses the word and then clicks it: let the click open the tip, and focus only for keyboards
+  fr0.addEventListener("focusin", e => { const t = e.target.closest(".tt"); if (t && Date.now() - lastTouch > 700) openTip(t); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeFrom(0); });
 
   // ---------- frame sizing ----------
@@ -560,7 +573,7 @@ const WASM_B64 = "/*WASM*/";
   function boot(seat) {
     X.new_game_at(seed, seat, era); LOG = []; bootSeat = seat;
     X.world_json(); world = read(); W = world.W; H = world.H;
-    events = []; figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {};
+    fallen = false; events = []; figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {};
     pull();
     if (sel < 0 || seat >= 0) { sel = F.seat.region; X.frame_json(sel); F.sel = read().sel; }
   }
@@ -577,6 +590,7 @@ const WASM_B64 = "/*WASM*/";
     const fresh = F.ev;
     legendBanners(fresh);
     for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");
+    if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); fallCard(); return; }
     if (F.seat && F.seat.reigns.length > before) { pause(); render(); reignCard(); return; }
     // a rising in your own realm is an emergency: stop the clock and show it
     if (F.seat) {
@@ -1510,6 +1524,7 @@ const WASM_B64 = "/*WASM*/";
   function renderRealm() {
     const p = $("pane-realm"), s = F.seat;
     if (!s) { p.innerHTML = ""; return; }
+    if (s.over) { p.innerHTML = '<div><h2>Your realm is gone</h2><div class="who">' + rich("You hold no seat. The world goes on, and the legends tab tells what becomes of it.") + "</div></div>"; return; }
     const cap = F.r[s.region], realm = F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0);
     const pop = realm.reduce((a, i) => a + F.r[i][2], 0) || 1;
     const avg = k => realm.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
@@ -1740,6 +1755,14 @@ const WASM_B64 = "/*WASM*/";
     $("loadbtn").onclick = saveCard;
     if ($("resume")) $("resume").onclick = () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(esc(m), "warn"); };
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
+  }
+  // Conquered to the last region: there is no realm left to be. The world goes on, and can be watched.
+  function fallCard() {
+    const last = events.filter(e => e[2] === 19 && /Your realm is gone/.test(e[3])).pop();
+    $("card").hidden = false;
+    $("card").innerHTML = '<div><h2>Your realm is gone</h2><div>' + rich(last ? strip(last[3]).replace(/^Your realm is gone\.\s*/, "") : "") + '</div><div>' + rich("The world goes on without you. You can watch what becomes of it, or begin again in a new one.") + '</div><div class="row"><button id="goon" aria-pressed="true">Watch on</button><button id="restart">New world</button></div></div>';
+    $("goon").onclick = () => { $("card").hidden = true; showTab("legends"); };
+    $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
   }
   function reignCard() {
     const s = F.seat, last = events.filter(e => e[2] === 19 && /Your reign/.test(e[3])).pop();
