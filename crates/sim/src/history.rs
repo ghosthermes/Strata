@@ -545,6 +545,8 @@ impl Sim {
     /// reckoned when the twelfth month closes the year.
     pub fn month(&mut self, year: i32, m: usize) {
         self.market(year, m);
+        // the front moves every month: a twelfth of what used to be reckoned in one go
+        self.step_wars(year, 1.0 / crate::goods::MONTHS as f64);
         if m + 1 == crate::goods::MONTHS {
             self.year_end(year);
             self.seat_month(true);
@@ -571,7 +573,6 @@ impl Sim {
         self.trade_and_capital(year);
         if year % 5 == 4 {
             self.wars(year);
-            self.step_wars(year);
         }
         if year % 10 == 9 {
             self.epoch(year);

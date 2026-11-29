@@ -229,6 +229,7 @@ table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); 
 .subtabs i.hot { color: var(--red); }
 #toasts { right: auto; left: 0.6em; top: 7.2em; width: min(44%, 25em); }
 @media (orientation: portrait) { #toasts { top: 9.5em; width: min(86%, 25em); } }
+body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
 @media (orientation: portrait) { body:has(#card:not([hidden])) #toasts { top: auto; bottom: 3.2em; } }
 .toast.legend { font-size: 0.82em; padding: 0.4em 0.6em 0.45em; border-left-width: 4px; }
 .toast .bh { display: block; font-family: var(--mono); font-size: 0.78em; letter-spacing: 0.12em; text-transform: uppercase; }
@@ -237,7 +238,7 @@ table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); 
 
 <div class="frame" id="frame">
   <div class="top">
-    <span class="brand">STRATA</span>
+    <button class="brand" id="brand" title="Menu" style="background:none;border:0;padding:0;box-shadow:none;cursor:pointer">STRATA</button>
     <span class="year" id="year">Y 0</span>
     <div class="clock" id="clock" data-run="0" title="Space pauses and plays. Keys 1 to 5 set the speed.">
       <button id="play" aria-pressed="false" aria-label="Play or pause">▶</button>
@@ -327,11 +328,37 @@ const WASM_B64 = "/*WASM*/";
   function saveCard() {
     if (timer) play();
     const c = $("card"); c.hidden = false; c.classList.remove("start");
-    c.innerHTML = '<div><h2>Save and load</h2><div class="muted">' + rich("Your game is kept on this device after every year. A save code is the same game as text: keep it anywhere, or open it on another device. It works on version " + VERSION + ".") + '</div><textarea id="savecode" rows="4" style="width:100%;box-sizing:border-box;background:var(--bg0-h);color:var(--fg);border:1px solid var(--bg3);font:inherit;font-size:0.75em;word-break:break-all" spellcheck="false">' + (started ? saveCode() : "") + '</textarea><div class="muted" id="savemsg"></div><div class="row"><button id="savecopy">Copy code</button><button id="saveload">Load the code in the box</button><button id="goon">Close</button></div></div>';
-    $("savecopy").onclick = () => { $("savecode").select(); try { navigator.clipboard.writeText($("savecode").value); $("savemsg").textContent = "Copied."; } catch (e) { $("savemsg").textContent = "Select the text and copy it."; } };
-    $("saveload").onclick = () => { const m = loadCode($("savecode").value); if (m) { saveCard(); $("savemsg").textContent = m; } };
-    $("goon").onclick = () => { c.hidden = true; };
+    const box = 'width:100%;box-sizing:border-box;background:#1d2021;color:#ebdbb2;border:1px solid #665c54;font-family:monospace;font-size:12px;line-height:1.3;padding:6px;word-break:break-all';
+    let code = ""; if (started) { try { code = saveCode(); } catch (e) { code = ""; } }
+    c.innerHTML = started
+      ? '<div><h2>Save and load</h2><div class="muted">' + rich("Your game is kept on this device after every month. The code below is this same game as text: copy it anywhere, or open it on another device. It works on version " + VERSION + ".") + '</div><textarea id="savecode" rows="5" style="' + box + '" spellcheck="false"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="savecopy">Copy code</button><button id="saveload">Load the code in the box</button><button id="goon">Close</button></div></div>'
+      : '<div><h2>Load a game</h2><div class="muted">' + rich("Paste a save code into the box, then load it. You get a code from the Save button once a game is running.") + '</div><textarea id="savecode" rows="5" style="' + box + '" spellcheck="false" placeholder="STRATA.…"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="saveload">Load the code in the box</button><button id="goon">Back</button></div></div>';
+    $("savecode").value = code;
+    if (started && !code) $("savemsg").textContent = "The code could not be made. Tell Claude: this is a bug.";
+    if ($("savecopy")) $("savecopy").onclick = () => {
+      const t = $("savecode"); t.focus(); t.select(); let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      const done = y => { $("savemsg").textContent = y ? "Copied, " + t.value.length + " characters." : "This browser blocked the copy. The code is selected: copy it by hand."; };
+      if (ok || !navigator.clipboard) done(ok); else navigator.clipboard.writeText(t.value).then(() => done(true), () => done(false));
+    };
+    $("saveload").onclick = () => { const v = $("savecode").value.trim(); if (!v) { $("savemsg").textContent = "The box is empty. Paste a save code first."; return; } const was = started, m = loadCode(v); if (m) { if (!started && !was) { $("savemsg").textContent = m; return; } saveCard(); $("savemsg").textContent = m; } };
+    $("goon").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
+  function menuCard() {
+    if (!started) return;
+    if (timer) play();
+    const c = $("card"); c.hidden = false; c.classList.remove("start");
+    c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ". " + rich("Your game is kept on this device after every month.") + '</div><div class="decs">' +
+      '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
+      '<button id="m-main"><span>Main menu</span><small>start a new world. This game stays under Continue last game until a new one has run a month</small></button>' +
+      '<button disabled><span>Themes</span><small>later</small></button><button disabled><span>Multiplayer</span><small>much later</small></button></div>' +
+      '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label></div></div>";
+    $("m-resume").onclick = () => { c.hidden = true; };
+    $("m-save").onclick = saveCard;
+    $("m-pause").onchange = e => { pauseOn = e.target.checked; };
+    $("m-main").onclick = () => { autosave(); started = false; sel = -1; boot(-1); startCard(); render(); };
+  }
+  $("brand").onclick = menuCard;
   window.__strata = { save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };
   const read = () => JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len())));
 
@@ -649,13 +676,13 @@ const WASM_B64 = "/*WASM*/";
     const c = $("card"), box = c.firstElementChild;
     if (!c.hidden && box && !c.classList.contains("start") && !box.querySelector(".xclose")) {
       const x = document.createElement("button"); x.className = "xclose"; x.textContent = "×"; x.title = "Close"; x.setAttribute("aria-label", "Close");
-      x.onclick = () => { c.hidden = true; }; box.prepend(x);
+      x.onclick = () => { if (started) c.hidden = true; else startCard(); }; box.prepend(x);
     }
     waitLook();
   }).observe($("card"), { childList: true, attributes: true, attributeFilter: ["hidden"] });
   document.addEventListener("click", e => { const ab = e.target.closest("[data-act]"); if (ab && !ab.disabled) { if (X.act(+ab.dataset.act, sel)) { toast("<b>" + esc(world.acts[+ab.dataset.act][0]) + "</b> in " + esc(world.regions[sel].name) + ": " + esc(world.acts[+ab.dataset.act][3]), "ok"); pull(); render(); } return; } });
   document.addEventListener("click", e => { const b = e.target.closest("[data-stand]"); if (!b || !F.seat || !F.seat.pending) return; X.stand_for(+b.dataset.stand); F.seat.pending.stand = +b.dataset.stand; for (const x of document.querySelectorAll("[data-stand]")) x.setAttribute("aria-pressed", x.dataset.stand === b.dataset.stand); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("card").hidden && !$("card").classList.contains("start")) $("card").hidden = true; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("card").hidden && !$("card").classList.contains("start")) { if (started) $("card").hidden = true; else startCard(); } });
   function flash(e) { $("tick").innerHTML = '<span class="y">Y ' + e[0] + '</span>' + rich("Paused: " + strip(e[3])); }
 
   // ---------- map ----------

@@ -252,7 +252,7 @@ impl Sim {
     }
 
     /// One year of every war.
-    pub(crate) fn step_wars(&mut self, year: i32) {
+    pub(crate) fn step_wars(&mut self, year: i32, dt: f64) {
         let me = self.player_polity();
         // wars end when a side is gone or no longer touches the other
         let mut k = 0;
@@ -275,29 +275,29 @@ impl Sim {
             let w = self.wars_on[k].clone();
             let sa: f64 = w.a.iter().map(|&p| self.military(p)).sum::<f64>().max(1.0);
             let sb: f64 = w.b.iter().map(|&p| self.military(p)).sum::<f64>().max(1.0);
-            let drift = 0.16 * (sa - sb) / (sa + sb) + (self.chunk_rng.f64() - 0.5) * 0.08;
+            let drift = dt * 0.16 * (sa - sb) / (sa + sb) + (self.chunk_rng.f64() - 0.5) * 0.08 * dt.sqrt();
             let mut score = w.score + drift;
             // the cost of it, on both sides: lives at the front, weariness everywhere
             let years = (year - w.since) as f64;
             let fronts = self.fronts(&w);
             for (ra, rb) in &fronts {
                 for &i in [ra, rb] {
-                    self.regions[i].pop *= 0.997;
+                    self.regions[i].pop *= 0.997f64.powf(dt);
                 }
             }
             for r in self.regions.iter_mut().filter(|r| w.a.contains(&r.polity) || w.b.contains(&r.polity)) {
                 let losing = if w.a.contains(&r.polity) { score < -0.2 } else { score > 0.2 };
                 // a short rally, then weariness that grows with the years
-                r.unrest = (r.unrest + if years < 2.0 { -0.02 } else { 0.006 + 0.002 * years.min(10.0) }).clamp(0.0, 1.0);
+                r.unrest = (r.unrest + dt * if years < 2.0 { -0.02 } else { 0.006 + 0.002 * years.min(10.0) }).clamp(0.0, 1.0);
                 if losing {
                     if let Some(e) = r.exploited() {
-                        r.classes[e].clarity = (r.classes[e].clarity + 0.012).min(0.99);
+                        r.classes[e].clarity = (r.classes[e].clarity + 0.012 * dt).min(0.99);
                     }
                 }
             }
             if let (Some(m), Some(s)) = (me, self.seat.as_mut()) {
                 if w.a.contains(&m) || w.b.contains(&m) {
-                    s.treasury = (s.treasury - WAR_UPKEEP).max(0.0);
+                    s.treasury = (s.treasury - 0.5 * WAR_UPKEEP * dt).max(0.0);
                 }
             }
             // a breakthrough: a region changes hands and the front settles again
@@ -311,7 +311,7 @@ impl Sim {
             }
             self.wars_on[k].score = score;
             // escalation: a side that is losing may find a friend of its own kind
-            if self.chunk_rng.chance(0.06) {
+            if self.chunk_rng.chance(0.06 * dt) {
                 let (losers_a, losing) = (score < -0.3, score.abs() > 0.3);
                 if losing {
                     let (mine, theirs) = if losers_a { (w.a.clone(), w.b.clone()) } else { (w.b.clone(), w.a.clone()) };
