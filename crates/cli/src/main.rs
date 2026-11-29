@@ -16,6 +16,7 @@ use strata_sim::org::OrgKind;
 use strata_sim::{simulate, simulate_with};
 
 const TEMPLATE: &str = include_str!("../assets/viewer.html");
+const GAME: &str = include_str!("../assets/game.html");
 const FONT: &[u8] = include_bytes!("../assets/opendyslexic-latin-400-normal.woff2");
 
 fn base64(data: &[u8]) -> String {
@@ -52,6 +53,19 @@ fn main() {
         "gang" => OrgKind::Gang,
         _ => OrgKind::Union,
     });
+    // strata game <strata_web.wasm> [out]: the playable page, engine embedded.
+    if args.first().map(|s| s.as_str()) == Some("game") {
+        let wasm = args.get(1).cloned().unwrap_or_else(|| "target/wasm32-unknown-unknown/release/strata_web.wasm".into());
+        let out = PathBuf::from(args.get(2).cloned().unwrap_or_else(|| "out/game".into()));
+        let bytes = fs::read(&wasm).expect("read the wasm (cargo build --release -p strata-web --target wasm32-unknown-unknown)");
+        let page = GAME.replace("/*FONT*/", &base64(FONT)).replace("/*WASM*/", &base64(&bytes));
+        fs::create_dir_all(&out).expect("create output folder");
+        fs::write(out.join("index.html"), &page).expect("write game");
+        let head = "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n";
+        fs::write(out.join("strata.html"), format!("{}{}", head, page)).expect("write game");
+        println!("wrote {} ({} KB)", out.join("strata.html").display(), page.len() / 1024);
+        return;
+    }
     if cmd == "play" {
         let region = args.iter().position(|a| a == "--region").and_then(|p| args.get(p + 1)).and_then(|s| s.parse().ok());
         let plain = args.iter().any(|a| a == "--plain");

@@ -1,0 +1,365 @@
+//! The player's seat: the ruling power of one region, Paradox style.
+//!
+//! The contradiction this file settles. A game wants a line that goes up. Marx says the
+//! line every ruling class pushes up is its own form of surplus: the lords' granary,
+//! capital, the Directorate's output. Pushing it up deepens the contradictions that
+//! overthrow that class. So in Strata the line is always the ruling class's line, and
+//! the levers that raise it (more tribute, lower wages, longer shifts) are the same ones
+//! that feed deprivation, clarity, organisation, and in the end the crisis.
+//!
+//! Under the councils the line is different in kind: use-values per head and free time,
+//! not accumulated surplus. Its contradiction is investment against consumption and the
+//! cadre's pull toward privilege.
+//!
+//! When your region passes to a new mode, your reign ends. By default you go on as the
+//! new ruling power (the councils after a revolution, the Directorate after a coup),
+//! with a new line. History does not stop because you lost.
+
+use crate::history::Sim;
+use crate::scriptlets::{effects, Effect};
+use crate::society::{EventKind, InstKind, Mode};
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+#[derive(Clone, Debug)]
+pub struct LeverDef {
+    pub name: &'static str,
+    pub lo: f64,
+    pub hi: f64,
+    pub default: f64,
+    pub help: &'static str,
+}
+
+const fn lv(name: &'static str, lo: f64, hi: f64, default: f64, help: &'static str) -> LeverDef {
+    LeverDef { name, lo, hi, default, help }
+}
+
+pub fn levers(mode: Mode) -> Vec<LeverDef> {
+    match mode {
+        Mode::Tributary => vec![
+            lv("Tribute", 0.05, 0.35, 0.14, "Share of the harvest taken from the villages. Fills the granary; hunger follows."),
+            lv("Retainers", 0.0, 0.5, 0.3, "Share of the take spent on armed men. Repression rises; the granary fills slower."),
+            lv("Relief", 0.0, 0.5, 0.08, "Share of the take handed back in hard years. Softens famine; costs the granary."),
+        ],
+        Mode::Capitalist => vec![
+            lv("Wage pressure", 0.0, 1.0, 0.0, "Push wages down. Profits and investment rise; strikes and clarity follow, and a squeeze on demand."),
+            lv("Reinvestment", 0.3, 0.9, 0.5, "Share of profit put back into the works. Capital grows; the owners' coffers fill slower."),
+            lv("Security", 0.0, 0.15, 0.05, "Share of output spent on police and contractors. Repression rises; profits fall."),
+        ],
+        Mode::Directorate => vec![
+            lv("Quotas", 0.9, 1.3, 1.0, "How hard the shifts run. Output rises; exhaustion and anger build."),
+            lv("Security", 0.1, 0.35, 0.18, "Share of output for the enforcement bureaus."),
+            lv("Investment", 0.5, 1.5, 1.0, "How much of the surplus goes into new plant rather than the cadre's pockets."),
+        ],
+        Mode::Communal => vec![
+            lv("Plan investment", 0.05, 0.35, 0.14, "Share of output set aside for new tools and commons. The future against the present."),
+            lv("Working hours", 0.7, 1.1, 0.95, "How long the councils work. Fewer hours means more free time and less output."),
+            lv("Equality", 0.0, 1.0, 0.6, "How evenly the product is shared. Low equality pays the cadre more, and the cadre grows apart."),
+        ],
+        Mode::Collapsed => vec![lv("Take", 0.05, 0.5, 0.2, "What the warband takes from the scavengers.")],
+    }
+}
+
+/// The line each ruling power pushes up, and what it means.
+pub fn line_name(mode: Mode) -> (&'static str, &'static str) {
+    match mode {
+        Mode::Tributary => ("Lords' granary", "Stored surplus in the lords' halls."),
+        Mode::Capitalist => ("Capital", "Means of production per head, owned by capital."),
+        Mode::Directorate => ("Output", "What the region produces per head under the Directorate."),
+        Mode::Communal => ("Use-value", "What each person has to live on, multiplied by their free time."),
+        Mode::Collapsed => ("Hoard", "What the warband has stashed."),
+    }
+}
+
+pub fn ruler_name(mode: Mode) -> &'static str {
+    match mode {
+        Mode::Tributary => "the lords",
+        Mode::Capitalist => "capital",
+        Mode::Directorate => "the Directorate",
+        Mode::Communal => "the councils",
+        Mode::Collapsed => "the warband",
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Decision {
+    pub id: String,
+    pub modes: Vec<Mode>,
+    pub label: String,
+    pub cost: f64,
+    pub cooldown: i32,
+    pub effects: Vec<Effect>,
+    pub text: String,
+}
+
+const SOURCE: &str = include_str!("../data/decisions.txt");
+
+pub fn decisions() -> &'static [Decision] {
+    static D: OnceLock<Vec<Decision>> = OnceLock::new();
+    D.get_or_init(|| {
+        let mut out: Vec<Decision> = vec![];
+        for line in SOURCE.lines() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            if line.starts_with('[') {
+                out.push(Decision { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), cost: 0.0, cooldown: 10, effects: vec![], text: String::new() });
+                continue;
+            }
+            let (k, v) = line.split_once('=').expect("decisions.txt: bad line");
+            let (k, v) = (k.trim(), v.trim());
+            let d = out.last_mut().expect("decisions.txt: key before [id]");
+            match k {
+                "mode" => {
+                    d.modes = v
+                        .split_whitespace()
+                        .map(|m| match m {
+                            "tributary" => Mode::Tributary,
+                            "capitalist" => Mode::Capitalist,
+                            "communal" => Mode::Communal,
+                            "directorate" => Mode::Directorate,
+                            _ => Mode::Collapsed,
+                        })
+                        .collect()
+                }
+                "label" => d.label = v.into(),
+                "cost" => d.cost = v.parse().expect("decisions.txt: cost"),
+                "cooldown" => d.cooldown = v.parse().expect("decisions.txt: cooldown"),
+                "effects" => d.effects = effects(v),
+                "text" => d.text = v.into(),
+                _ => panic!("decisions.txt: unknown key {k}"),
+            }
+        }
+        out
+    })
+}
+
+#[derive(Clone, Debug)]
+pub struct Reign {
+    pub mode: Mode,
+    pub from: i32,
+    pub to: Option<i32>,
+    pub peak: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Seat {
+    /// The seat of power: your polity's capital region. You rule every region of
+    /// that polity that shares the capital's mode of production.
+    pub region: usize,
+    pub levers: Vec<f64>,
+    /// The ruling class's coffers, in thousandths of a year's output. Decisions cost this.
+    pub treasury: f64,
+    /// (year, value of this reign's line)
+    pub line: Vec<(i32, f64)>,
+    pub reigns: Vec<Reign>,
+    pub queued: Vec<usize>,
+    pub last_used: HashMap<usize, i32>,
+    /// Communal free time this year (0..0.4), averaged over your communal regions.
+    pub free_time: f64,
+    /// Communal consumption per head this year, averaged by population.
+    pub use_value: f64,
+    acc: (f64, f64, f64),
+    /// Continue as the new ruling power after a transition (true), or stop.
+    pub carry_on: bool,
+    pub over: bool,
+}
+
+impl Seat {
+    pub fn mode(&self) -> Mode {
+        self.reigns.last().map(|r| r.mode).unwrap_or(Mode::Tributary)
+    }
+}
+
+impl Sim {
+    /// Take the seat of power in a region.
+    pub fn take_seat(&mut self, region: usize, year: i32) {
+        let mode = self.regions[region].mode;
+        self.seat = Some(Seat {
+            region,
+            levers: levers(mode).iter().map(|l| l.default).collect(),
+            treasury: 100.0,
+            line: vec![],
+            reigns: vec![Reign { mode, from: year, to: None, peak: 0.0 }],
+            queued: vec![],
+            last_used: HashMap::new(),
+            free_time: 0.0,
+            use_value: 1.0,
+            acc: (0.0, 0.0, 0.0),
+            carry_on: true,
+            over: false,
+        });
+    }
+
+    pub fn set_lever(&mut self, k: usize, v: f64) {
+        let Some(seat) = self.seat.as_mut() else { return };
+        let defs = levers(seat.mode());
+        if let (Some(d), Some(x)) = (defs.get(k), seat.levers.get_mut(k)) {
+            *x = v.clamp(d.lo, d.hi);
+        }
+    }
+
+    /// Decisions open to the player now: (index, cost, years until available).
+    pub fn open_decisions(&self, year: i32) -> Vec<(usize, f64, i32)> {
+        let Some(seat) = &self.seat else { return vec![] };
+        let mode = self.regions[seat.region].mode;
+        decisions()
+            .iter()
+            .enumerate()
+            .filter(|(_, d)| d.modes.contains(&mode))
+            .map(|(i, d)| {
+                let wait = seat.last_used.get(&i).map(|&y| (y + d.cooldown - year).max(0)).unwrap_or(0);
+                (i, d.cost, wait)
+            })
+            .collect()
+    }
+
+    /// Queue a decision for this year. Returns false if it cannot be taken now.
+    pub fn decide(&mut self, d: usize, year: i32) -> bool {
+        let ok = self.open_decisions(year).iter().any(|&(i, cost, wait)| i == d && wait == 0 && self.seat.as_ref().map(|s| s.treasury >= cost).unwrap_or(false));
+        if ok {
+            if let Some(s) = self.seat.as_mut() {
+                if !s.queued.contains(&d) {
+                    s.queued.push(d);
+                }
+            }
+        }
+        ok
+    }
+
+    /// Does the player rule region `i`? (Same polity as the seat, same mode as the reign.)
+    pub fn ruled(&self, i: usize) -> bool {
+        match &self.seat {
+            Some(s) if !s.over => {
+                self.regions[i].polity == self.regions[s.region].polity && self.regions[i].mode == s.mode()
+            }
+            _ => false,
+        }
+    }
+
+    /// Regions the player rules now.
+    pub fn realm(&self) -> Vec<usize> {
+        (0..self.regions.len()).filter(|&i| self.ruled(i)).collect()
+    }
+
+    /// The player's levers for region `i`, if the player rules it.
+    pub(crate) fn seat_levers(&self, i: usize) -> Option<Vec<f64>> {
+        if self.ruled(i) { self.seat.as_ref().map(|s| s.levers.clone()) } else { None }
+    }
+
+    /// Income to the treasury, in thousandths of the seat region's yearly output, so
+    /// that costs stay comparable as the realm grows.
+    pub(crate) fn seat_income(&mut self, _i: usize, inflow: f64, _output: f64) {
+        let base = self.seat.as_ref().map(|s| self.regions[s.region].output).unwrap_or(1.0);
+        if let Some(s) = self.seat.as_mut() {
+            s.treasury += 1000.0 * inflow / base.max(1.0);
+        }
+    }
+
+    pub(crate) fn seat_communal(&mut self, i: usize, free_time: f64, per_head: f64) {
+        let pop = self.regions[i].pop;
+        if let Some(s) = self.seat.as_mut() {
+            s.acc.0 += pop;
+            s.acc.1 += pop * free_time;
+            s.acc.2 += pop * per_head;
+        }
+    }
+
+    /// Apply queued decisions (before the year runs).
+    pub(crate) fn seat_decisions(&mut self, year: i32) {
+        let Some(seat) = self.seat.as_mut() else { return };
+        let queued = std::mem::take(&mut seat.queued);
+        let i = seat.region;
+        for d in queued {
+            let def = &decisions()[d];
+            let seat = self.seat.as_mut().unwrap();
+            if seat.treasury < def.cost {
+                continue;
+            }
+            seat.treasury -= def.cost;
+            seat.last_used.insert(d, year);
+            // a decision holds across the realm
+            for j in self.realm() {
+                // an effect on a militia that does not exist founds one
+                if def.effects.iter().any(|e| e.var == "militia" && e.delta > 0.0) && !self.regions[j].has(InstKind::Militia) {
+                    self.found_public(j, InstKind::Militia, year, "on the orders of the ruling power".into());
+                }
+                self.chunk_apply(j, None, &def.effects);
+            }
+            let text = format!("Year {}: {}", year, def.text.replace("{region}", &self.regions[i].name));
+            self.event(year, Some(i), EventKind::Decision, text, vec![]);
+        }
+    }
+
+    /// End of year: record the line, and notice if the reign has ended.
+    pub(crate) fn seat_year(&mut self, year: i32) {
+        let Some(seat) = &self.seat else { return };
+        if seat.over {
+            return;
+        }
+        let i = seat.region;
+        let r = &self.regions[i];
+        let mode = r.mode;
+        let ruled = seat.mode();
+        if mode != ruled {
+            let peak = seat.reigns.last().map(|x| x.peak).unwrap_or(0.0);
+            let (line, _) = line_name(ruled);
+            let text = format!(
+                "Year {}: Your reign as {} in {} ended after {} years. Your best {} was {:.0}. {} now rule{}.",
+                year,
+                ruler_name(ruled),
+                r.name,
+                year - seat.reigns.last().map(|x| x.from).unwrap_or(0),
+                line.to_lowercase(),
+                peak,
+                cap(ruler_name(mode)),
+                if matches!(mode, Mode::Communal) || ruler_name(mode).ends_with('s') { "" } else { "s" }
+            );
+            self.event(year, Some(i), EventKind::Decision, text, vec![]);
+            let seat = self.seat.as_mut().unwrap();
+            if let Some(last) = seat.reigns.last_mut() {
+                last.to = Some(year);
+            }
+            if seat.carry_on {
+                seat.reigns.push(Reign { mode, from: year, to: None, peak: 0.0 });
+                seat.levers = levers(mode).iter().map(|l| l.default).collect();
+                seat.line.clear();
+                seat.treasury = 100.0;
+            } else {
+                seat.over = true;
+            }
+            return;
+        }
+        let realm = self.realm();
+        let pop: f64 = realm.iter().map(|&j| self.regions[j].pop).sum::<f64>().max(1.0);
+        let acc = seat.acc;
+        let value = match mode {
+            Mode::Tributary | Mode::Collapsed => seat.treasury,
+            Mode::Capitalist => realm.iter().map(|&j| self.regions[j].tools * self.regions[j].pop).sum::<f64>() / pop * 100.0,
+            Mode::Directorate => realm.iter().map(|&j| self.regions[j].output).sum::<f64>() / pop * 100.0,
+            Mode::Communal => {
+                let (ft, uv) = if acc.0 > 0.0 { (acc.1 / acc.0, acc.2 / acc.0) } else { (0.0, 1.0) };
+                uv.min(3.0) * (1.0 + ft * 2.0) * 100.0
+            }
+        };
+        let seat = self.seat.as_mut().unwrap();
+        if acc.0 > 0.0 {
+            seat.free_time = acc.1 / acc.0;
+            seat.use_value = acc.2 / acc.0;
+        }
+        seat.acc = (0.0, 0.0, 0.0);
+        seat.line.push((year, value));
+        if let Some(last) = seat.reigns.last_mut() {
+            last.peak = last.peak.max(value);
+        }
+    }
+}
+
+fn cap(s: &str) -> String {
+    let mut c = s.chars();
+    match c.next() {
+        Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
+        None => String::new(),
+    }
+}

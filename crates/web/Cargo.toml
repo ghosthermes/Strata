@@ -1,0 +1,11 @@
+[package]
+name = "strata-web"
+version = "0.1.0"
+edition = "2021"
+description = "Strata engine compiled to WebAssembly: a plain C ABI, no bindgen, no dependencies."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+strata-sim = { path = "../sim" }

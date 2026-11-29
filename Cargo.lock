@@ -12,3 +12,10 @@ dependencies = [
 [[package]]
 name = "strata-sim"
 version = "0.1.0"
+
+[[package]]
+name = "strata-web"
+version = "0.1.0"
+dependencies = [
+ "strata-sim",
+]

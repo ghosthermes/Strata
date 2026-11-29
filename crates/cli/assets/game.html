@@ -1,0 +1,497 @@
+<title>Strata</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+@font-face { font-family: "OpenDyslexic"; src: url(data:font/woff2;base64,/*FONT*/) format("woff2"); font-weight: 400; font-display: swap; }
+/* Layout: one 16:9 game frame (9:16 when the screen stands up), centred; nothing escapes it.
+   Landscape: map left, tabbed realm/region/legends panel right. Portrait: map on top, panel below. */
+:root {
+  color-scheme: dark;
+  --bg: #1d2021; --panel: #282828; --line: #3c3836; --line2: #504945; --deep: #141617;
+  --fg: #ebdbb2; --dim: #a89984; --faint: #7c6f64;
+  --red: #fb4934; --green: #b8bb26; --yellow: #fabd2f; --blue: #83a598;
+  --purple: #d3869b; --aqua: #8ec07c; --orange: #fe8019; --gray: #928374;
+  --display: "VT323", "IBM Plex Mono", monospace;
+  --mono: "IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  --read: "OpenDyslexic", "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+body.plainfont { --read: "Atkinson Hyperlegible", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: #0f1011; color: var(--fg); font-family: var(--read); margin: 0; overflow: hidden; display: grid; place-items: center;
+  padding-left: max(0px, env(safe-area-inset-left, 0px)); padding-right: max(0px, env(safe-area-inset-right, 0px)); }
+.frame { position: relative; background: var(--bg); border: 1px solid var(--line); overflow: hidden; display: grid;
+  width: min(100vw, calc(100dvh * 16 / 9)); height: min(100dvh, calc(100vw * 9 / 16));
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "top top" "map side" "tick tick"; font-size: var(--fs, 14px); line-height: 1.45; }
+@media (orientation: portrait) {
+  .frame { width: min(100vw, calc(100dvh * 9 / 16)); height: min(100dvh, calc(100vw * 16 / 9));
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top" "map" "side" "tick"; }
+}
+.top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; padding: 0.45em 0.8em; border-bottom: 1px solid var(--line2); font-family: var(--mono); font-size: 0.85em; }
+.brand { font-family: var(--display); font-size: 2em; line-height: 0.9; color: var(--orange); letter-spacing: 0.06em; }
+.year { font-family: var(--display); font-size: 1.9em; color: var(--yellow); line-height: 1; min-width: 3.6em; }
+.tre { color: var(--dim); }
+.tre b { color: var(--yellow); font-weight: 600; }
+.sp { flex: 1; }
+button, select, input[type=number] { font: inherit; font-family: var(--mono); font-size: 0.95em; background: var(--panel); color: var(--fg); border: 1px solid var(--line2); border-radius: 3px; padding: 0.2em 0.6em; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--yellow); }
+button:disabled { opacity: 0.45; cursor: default; }
+button[aria-pressed=true] { background: var(--line2); border-color: var(--yellow); color: var(--yellow); }
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.chip { display: inline-block; font-family: var(--mono); font-size: 0.85em; padding: 0 0.5em; border-radius: 2px; color: var(--bg); font-weight: 600; }
+.mapw { grid-area: map; position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; border-right: 1px solid var(--line); }
+@media (orientation: portrait) { .brand, .tre span.l { display: none; } .top { gap: 0.3em 0.5em; } .mapw { border-right: 0; border-bottom: 1px solid var(--line); height: 34dvh; max-height: calc(min(100dvh, 100vw * 16 / 9) * 0.36); } }
+.mapbox { position: relative; min-height: 0; background: var(--deep); }
+#map { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; display: block; }
+.maptools { display: flex; flex-wrap: wrap; gap: 0.3em 0.8em; align-items: center; padding: 0.3em 0.6em; font-family: var(--mono); font-size: 0.75em; color: var(--dim); }
+.maptools i { display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.3em; }
+.side { grid-area: side; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line2); }
+.tabs button { flex: 1; border: 0; border-radius: 0; background: transparent; padding: 0.5em; font-size: 0.85em; color: var(--dim); border-bottom: 2px solid transparent; }
+.tabs button[aria-selected=true] { color: var(--yellow); border-bottom-color: var(--yellow); }
+.pane { overflow-y: auto; overflow-x: hidden; padding: 0.7em 0.9em 1.2em; display: grid; gap: 0.9em; align-content: start; min-height: 0; }
+h2 { font-family: var(--display); font-weight: 400; font-size: 1.9em; line-height: 1; margin: 0; color: var(--yellow); text-wrap: balance; }
+h3 { font-family: var(--mono); font-size: 0.72em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); margin: 0 0 0.4em; font-weight: 600; }
+.muted { color: var(--dim); font-size: 0.85em; }
+.who { font-size: 0.95em; }
+canvas.chart { width: 100%; height: 8.5em; display: block; background: var(--deep); border: 1px solid var(--line); }
+.linehead { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; font-family: var(--mono); }
+.linehead > b { font-family: var(--display); font-size: 1.9em; color: var(--green); font-weight: 400; }
+.meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4em 1em; font-family: var(--mono); font-size: 0.78em; color: var(--dim); }
+.meter { display: grid; gap: 0.15em; }
+.meter .bar { height: 0.45em; background: var(--line); }
+.meter .bar i { display: block; height: 100%; }
+.lever { display: grid; gap: 0.15em; }
+.lever .lh { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.85em; }
+.lever .lh b { color: var(--yellow); font-weight: 600; font-variant-numeric: tabular-nums; }
+.lever input { width: 100%; accent-color: var(--yellow); }
+.lever .muted { font-size: 0.78em; }
+.decs { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0.4em; }
+.decs button { text-align: left; padding: 0.45em 0.6em; display: grid; gap: 0.1em; font-family: var(--read); font-size: 0.85em; }
+.decs button small { font-family: var(--mono); color: var(--dim); font-size: 0.85em; }
+.decs button.queued { border-color: var(--green); color: var(--green); }
+.reigns { display: flex; flex-wrap: wrap; gap: 0.3em; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4em 0.8em; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.stats div { display: grid; }
+.stats b { font-size: 1.15em; font-weight: 600; }
+.stats span { font-size: 0.72em; color: var(--dim); }
+.readout { font-size: 0.92em; border-left: 3px solid var(--orange); padding-left: 0.6em; }
+.class .head { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.78em; color: var(--dim); }
+.class .head b { color: var(--fg); }
+.class canvas { width: 100%; height: 2.2em; display: block; }
+.subs { display: flex; height: 0.4em; }
+.subs i { display: block; height: 100%; }
+.district .dh { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.78em; color: var(--dim); }
+.district .dh b { color: var(--fg); }
+.district .dg { font-family: var(--mono); font-size: 0.85em; letter-spacing: 1px; overflow-wrap: anywhere; line-height: 1.15; }
+.events { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1em; }
+.events li { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 0.5em; padding: 0.3em 0.4em; border-left: 3px solid transparent; font-size: 0.9em; }
+.events li .y { font-family: var(--mono); font-size: 0.8em; color: var(--faint); padding-top: 0.2em; }
+.events li.k-trans { border-left-color: var(--orange); }
+.events li.k-crisis { border-left-color: var(--red); }
+.events li.k-dec { border-left-color: var(--green); background: var(--panel); }
+.events li.k-epoch { border-left-color: var(--yellow); }
+.filters { display: flex; gap: 0.3em; flex-wrap: wrap; }
+.tick { grid-area: tick; border-top: 1px solid var(--line2); padding: 0.35em 0.8em; font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
+.tick .y { font-family: var(--mono); color: var(--faint); margin-right: 0.6em; }
+.card { position: absolute; inset: 0; background: rgba(15, 16, 17, 0.82); display: grid; place-items: center; padding: 1em; z-index: 5; }
+.card > div { background: var(--panel); border: 1px solid var(--orange); padding: 1.1em 1.3em; max-width: 34em; display: grid; gap: 0.7em; max-height: 100%; overflow: auto; }
+.card .row { display: flex; gap: 0.5em; flex-wrap: wrap; }
+b.bn { font-weight: 700; }
+.nobionic b.bn { font-weight: inherit; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="frame" id="frame">
+  <div class="top">
+    <span class="brand">STRATA</span>
+    <span class="year" id="year">Y 0</span>
+    <button id="play" aria-pressed="false">Play</button>
+    <button id="stepb">+1 year</button>
+    <select id="speed" aria-label="Speed"><option value="1100">slow</option><option value="500" selected>normal</option><option value="160">fast</option></select>
+    <span id="who"></span>
+    <span class="tre">treasury <b id="tre">0</b></span>
+    <span class="sp"></span>
+    <button id="bionic" aria-pressed="true" title="Bionic reading">Bionic</button>
+    <button id="dys" aria-pressed="true" title="Dyslexia font">Dyslexic</button>
+  </div>
+  <div class="mapw">
+    <div class="mapbox"><canvas id="map"></canvas></div>
+    <div class="maptools">
+      <select id="overlay" aria-label="Map overlay">
+        <option value="realm">Your realm</option>
+        <option value="mode">Mode of production</option>
+        <option value="polity">Polities</option>
+        <option value="unrest">Unrest</option>
+        <option value="principal">Principal contradiction</option>
+        <option value="culture">Cultures</option>
+        <option value="terrain">Terrain</option>
+      </select>
+      <span id="key"></span>
+    </div>
+  </div>
+  <div class="side">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="realm">Realm</button>
+      <button role="tab" aria-selected="false" data-tab="region">Region</button>
+      <button role="tab" aria-selected="false" data-tab="legends">Legends</button>
+    </div>
+    <div class="pane" id="pane-realm"></div>
+    <div class="pane" id="pane-region" hidden></div>
+    <div class="pane" id="pane-legends" hidden>
+      <div class="filters" id="lf">
+        <button data-f="realm" aria-pressed="true">Your realm</button>
+        <button data-f="all" aria-pressed="false">Everywhere</button>
+        <button data-f="sel" aria-pressed="false">Selected region</button>
+      </div>
+      <ul class="events" id="events"></ul>
+    </div>
+  </div>
+  <div class="tick" id="tick">Choose your seat.</div>
+  <div class="card" id="card"></div>
+</div>
+
+<script>
+const WASM_B64 = "/*WASM*/";
+(async function () {
+  const $ = id => document.getElementById(id);
+  const css = getComputedStyle(document.documentElement);
+  const C = n => css.getPropertyValue("--" + n).trim();
+  const bytes = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
+  const { instance } = await WebAssembly.instantiate(bytes, {});
+  const X = instance.exports;
+  const read = () => JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len())));
+
+  const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
+  const MODE_COL = [C("yellow"), C("blue"), C("red"), C("purple"), C("gray")];
+  const ROT_COL = [C("orange"), C("purple"), C("aqua"), C("green")];
+  const CLASSES = ["lords", "peasants", "traders", "capital", "petty owners", "proletariat", "unwaged", "commoners", "cadre"];
+  const RULING = new Set([0, 3, 8]), MIDDLE = new Set([2, 4]);
+  const SUBS = ["atomised", "aware", "reaction", "vanguard"];
+  const SUB_COL = [C("faint"), C("blue"), C("purple"), C("red")];
+  const BIOME_COL = ["#3b5f63", "#4f7a78", "#d5c4a1", "#d79921", "#b57614", "#98971a", "#79740e", "#427b58", "#689d6a", "#a89984", "#bdae93", "#ebdbb2"];
+  const BIOMES = ["ocean", "shallows", "beach", "desert", "steppe", "grassland", "forest", "jungle", "wetland", "tundra", "mountain", "snow"];
+  const POL_COL = ["#fabd2f", "#83a598", "#fb4934", "#d3869b", "#8ec07c", "#fe8019", "#b8bb26", "#458588", "#b16286", "#689d6a", "#d65d0e", "#cc241d", "#98971a", "#d79921"];
+  const KCLASS = k => k === 11 || k === 14 ? "k-trans" : k === 10 ? "k-crisis" : k === 19 ? "k-dec" : k === 15 ? "k-epoch" : "";
+
+  let W, H, world, F = null, sel = -1, events = [], figures = [], overlay = "realm", tab = "realm", lfilter = "realm";
+  let bionicOn = true, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true;
+  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionic === false) bionicOn = false; if (s.dys === false) document.body.classList.add("plainfont"); } catch (e) {}
+  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, dys: !document.body.classList.contains("plainfont") })); } catch (e) {} };
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const bionic = s => esc(s).replace(/[A-Za-zÀ-ɏ]+/g, w => {
+    if (!bionicOn) return w;
+    const n = w.length <= 3 ? 1 : Math.ceil(w.length * 0.45);
+    return '<b class="bn">' + w.slice(0, n) + "</b>" + w.slice(n);
+  });
+  const pct = x => Math.round(x * 100) + "%";
+  const strip = t => t.replace(/^Year \d+: /, "");
+
+  // ---------- frame sizing ----------
+  function fit() {
+    const fr = $("frame"), w = fr.clientWidth, portrait = fr.clientHeight > w;
+    fr.style.setProperty("--fs", Math.max(11, Math.min(17, portrait ? w / 27 : w / 78)) + "px");
+    sizeMap(); drawMap(); drawChart();
+  }
+
+  // ---------- engine ----------
+  function boot(seat) {
+    X.new_game(seed, seat);
+    X.world_json(); world = read(); W = world.W; H = world.H;
+    events = []; figures = [];
+    pull();
+    if (sel < 0 || seat >= 0) sel = F.seat.region;
+  }
+  function pull() {
+    X.frame_json(sel);
+    F = read();
+    events.push(...F.ev); figures.push(...F.figs);
+  }
+  function stepYear() {
+    const before = F.seat ? F.seat.reigns.length : 0;
+    const realmBefore = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
+    X.step(); pull();
+    const fresh = F.ev;
+    if (pauseOn && timer) {
+      const crisis = fresh.find(e => realmBefore.has(e[1]) && (e[2] === 10 || e[2] === 11 || e[2] === 13 || e[2] === 14));
+      if (crisis) { pause(); flash(crisis); }
+    }
+    if (F.seat && F.seat.reigns.length > before) { pause(); reignCard(); }
+    if (F.y >= 400) pause();
+    render();
+  }
+  function flash(e) { $("tick").innerHTML = '<span class="y">Y ' + e[0] + '</span>' + bionic("Paused: " + strip(e[3])); }
+
+  // ---------- map ----------
+  const map = $("map"), mctx = map.getContext("2d");
+  let cw = 6, chh = 9, ox = 0, oy = 0;
+  function sizeMap() {
+    if (!W) return;
+    const box = map.parentElement, bw = box.clientWidth, bh = box.clientHeight, dpr = window.devicePixelRatio || 1;
+    cw = Math.min(bw / W, bh / (H * 1.5)); chh = cw * 1.5;
+    ox = (bw - cw * W) / 2; oy = (bh - chh * H) / 2;
+    map.width = Math.round(bw * dpr); map.height = Math.round(bh * dpr);
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function tint(reg) {
+    if (reg < 0) return null;
+    const s = F.r[reg];
+    switch (overlay) {
+      case "realm": return s[14] ? [C("yellow"), 0.45] : [MODE_COL[s[0]], 0.16];
+      case "mode": return [MODE_COL[s[0]], 0.42];
+      case "polity": return [POL_COL[s[1] % POL_COL.length], 0.42];
+      case "unrest": return [C("red"), Math.min(0.85, s[4] * 1.1)];
+      case "principal": return [ROT_COL[s[5]], 0.45];
+      case "culture": return [POL_COL[(world.regions[reg].cul * 3 + 1) % POL_COL.length], 0.42];
+      default: return null;
+    }
+  }
+  function drawMap() {
+    if (!F) return;
+    const ctx = mctx, bw = map.clientWidth, bh = map.clientHeight;
+    ctx.fillStyle = C("deep"); ctx.fillRect(0, 0, bw, bh);
+    ctx.save(); ctx.translate(ox, oy);
+    const glyphMode = cw >= 5.5;
+    ctx.font = (chh * 0.82) + "px " + C("mono"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, reg = world.region[i], b = world.biome[i];
+      const t = tint(reg);
+      if (t) { ctx.globalAlpha = t[1]; ctx.fillStyle = t[0]; ctx.fillRect(x * cw, y * chh, cw + 0.5, chh + 0.5); ctx.globalAlpha = 1; }
+      const col = world.glyph[i] === "~" && b > 1 ? C("blue") : BIOME_COL[b];
+      if (glyphMode) { ctx.globalAlpha = t ? 0.55 : 1; ctx.fillStyle = col; ctx.fillText(world.glyph[i], x * cw + cw / 2, y * chh + chh / 2 + 1); ctx.globalAlpha = 1; }
+      else if (!t) { ctx.globalAlpha = 0.7; ctx.fillStyle = col; ctx.fillRect(x * cw, y * chh, cw + 0.5, chh + 0.5); ctx.globalAlpha = 1; }
+    }
+    const line = (x1, y1, x2, y2, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, a = world.region[i]; if (a < 0) continue;
+      const edge = (b, x1, y1, x2, y2) => {
+        if (b === a) return;
+        const pol = b < 0 || F.r[a][1] !== F.r[b][1];
+        line(x1, y1, x2, y2, pol ? C("fg") : C("line2"), pol ? 1.3 : 1, pol ? 0.75 : 0.9);
+      };
+      if (x + 1 < W) edge(world.region[i + 1], (x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh);
+      if (y + 1 < H) edge(world.region[i + W], x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh);
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x; if (world.region[i] !== sel) continue;
+      const o = (j, ok) => ok && world.region[j] === sel;
+      if (!o(i + 1, x + 1 < W)) line((x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh, C("yellow"), 2, 1);
+      if (!o(i - 1, x > 0)) line(x * cw, y * chh, x * cw, (y + 1) * chh, C("yellow"), 2, 1);
+      if (!o(i + W, y + 1 < H)) line(x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh, C("yellow"), 2, 1);
+      if (!o(i - W, y > 0)) line(x * cw, y * chh, (x + 1) * cw, y * chh, C("yellow"), 2, 1);
+    }
+    ctx.font = "600 " + Math.max(8, chh * 0.95) + "px " + C("mono");
+    world.regions.forEach((g, r) => {
+      const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
+      ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh);
+      ctx.fillStyle = seatHere ? C("orange") : r === sel ? C("yellow") : C("fg");
+      ctx.fillText(seatHere ? "♛" : "◆", x * cw + cw / 2, y * chh + chh / 2 + 1);
+    });
+    ctx.restore();
+    let items;
+    if (overlay === "realm") items = [[C("yellow"), "your realm"]];
+    else if (overlay === "mode") items = MODES.map((m, i) => [MODE_COL[i], m]);
+    else if (overlay === "principal") items = world.rotors.map((m, i) => [ROT_COL[i], m]);
+    else if (overlay === "unrest") items = [[C("red"), "brighter is angrier"]];
+    else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
+    else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
+    else items = [];
+    $("key").innerHTML = items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ♛ your seat";
+  }
+  function cellAt(ev) {
+    const r = map.getBoundingClientRect();
+    const x = Math.floor((ev.clientX - r.left - ox) / cw), y = Math.floor((ev.clientY - r.top - oy) / chh);
+    return x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1;
+  }
+  map.addEventListener("click", ev => {
+    const i = cellAt(ev); if (i < 0 || world.region[i] < 0) return;
+    sel = world.region[i];
+    if (!started) { boot(sel); startCard(); }
+    else { X.frame_json(sel); const f = read(); events.push(...f.ev); figures.push(...f.figs); F = f; showTab("region"); }
+    render();
+  });
+
+  // ---------- realm pane ----------
+  function drawChart() {
+    const c = document.getElementById("chart"); if (!c || !F || !F.seat) return;
+    const s = F.seat.series, dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    c.width = w * dpr; c.height = h * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr);
+    x.fillStyle = C("deep"); x.fillRect(0, 0, w, h);
+    if (s.length < 2) { x.fillStyle = C("dim"); x.font = "12px " + C("mono"); x.fillText("The line starts when the year turns.", 10, h / 2); return; }
+    const vs = s.map(p => p[1]), lo = Math.min(...vs), hi = Math.max(...vs), span = (hi - lo) || 1;
+    const pl = 44, pr = 8, pt = 8, pb = 16;
+    const X0 = s[0][0], X1 = s[s.length - 1][0];
+    const px = yv => pl + (yv - X0) / Math.max(1, X1 - X0) * (w - pl - pr);
+    const py = v => pt + (1 - (v - lo) / span) * (h - pt - pb);
+    x.strokeStyle = C("line"); x.lineWidth = 1;
+    [lo, (lo + hi) / 2, hi].forEach(v => { x.beginPath(); x.moveTo(pl, py(v)); x.lineTo(w - pr, py(v)); x.stroke(); });
+    x.fillStyle = C("dim"); x.font = "11px " + C("mono"); x.textAlign = "right";
+    [lo, hi].forEach(v => x.fillText(Math.round(v), pl - 6, py(v) + 4));
+    x.textAlign = "left"; x.fillText("Y " + X0, pl, h - 3); x.textAlign = "right"; x.fillText("Y " + X1, w - pr, h - 3);
+    x.beginPath(); s.forEach((p, i) => i ? x.lineTo(px(p[0]), py(p[1])) : x.moveTo(px(p[0]), py(p[1])));
+    x.lineTo(px(X1), h - pb); x.lineTo(px(X0), h - pb); x.closePath(); x.globalAlpha = 0.18; x.fillStyle = C("green"); x.fill(); x.globalAlpha = 1;
+    x.beginPath(); s.forEach((p, i) => i ? x.lineTo(px(p[0]), py(p[1])) : x.moveTo(px(p[0]), py(p[1])));
+    x.strokeStyle = C("green"); x.lineWidth = 2; x.stroke();
+    const last = s[s.length - 1]; x.fillStyle = C("green"); x.beginPath(); x.arc(px(last[0]), py(last[1]), 3.5, 0, 7); x.fill();
+  }
+  function meter(label, v, col, note) {
+    return '<div class="meter"><span>' + label + " <b style=\"color:var(--fg)\">" + note + '</b></span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background:" + col + '"></i></div></div>';
+  }
+  function renderRealm() {
+    const p = $("pane-realm"), s = F.seat;
+    if (!s) { p.innerHTML = ""; return; }
+    const cap = F.r[s.region], realm = F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0);
+    const pop = realm.reduce((a, i) => a + F.r[i][2], 0) || 1;
+    const avg = k => realm.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
+    const strain = Math.max(0, ...realm.map(i => F.r[i][13]));
+    const series = s.series, cur = series.length ? series[series.length - 1][1] : 0;
+    const reign = s.reigns[s.reigns.length - 1];
+    let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + bionic("You rule as " + s.ruler + " over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div></div>";
+    h += '<div><div class="linehead"><span><h3 style="margin:0">' + esc(s.line) + '</h3><span class="muted">' + bionic(s.lineHelp) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas></div>';
+    h += '<div><h3>The contradictions you are feeding</h3><div class="meters">' +
+      meter("unrest", avg(4), C("red"), pct(avg(4))) +
+      meter("strain", Math.min(1, strain / 1.5), C("orange"), strain.toFixed(2)) +
+      meter("exploited clarity", avg(6), C("aqua"), avg(6).toFixed(2)) +
+      meter("exploited organisation", avg(7), C("aqua"), avg(7).toFixed(2)) + "</div></div>";
+    h += "<div><h3>Levers</h3><div style=\"display:grid;gap:0.7em\">" + s.levers.map((l, k) => {
+      const [name, lo, hi, v, help] = l, step = (hi - lo) / 100;
+      const shown = hi <= 1.5 && lo >= 0 && hi > 0.4 && name !== "Quotas" && name !== "Investment" && name !== "Working hours" ? pct(v) : v.toFixed(2);
+      return '<div class="lever"><div class="lh"><label for="lv' + k + '">' + esc(name) + '</label><b id="lvv' + k + '">' + shown + '</b></div><input type="range" id="lv' + k + '" min="' + lo + '" max="' + hi + '" step="' + step + '" value="' + v + '" data-k="' + k + '"><div class="muted">' + bionic(help) + "</div></div>";
+    }).join("") + "</div></div>";
+    h += "<div><h3>Decisions</h3><div class=\"decs\">" + s.decisions.map(([i, cost, wait]) => {
+      const [label] = world.decisions[i], q = s.queued.includes(i), can = !q && wait === 0 && s.treasury >= cost;
+      const note = q ? "next year" : wait > 0 ? "in " + wait + " years" : cost > 0 ? "cost " + cost : "free";
+      return '<button data-d="' + i + '"' + (can ? "" : " disabled") + (q ? ' class="queued"' : "") + '><span>' + bionic(label) + "</span><small>" + note + "</small></button>";
+    }).join("") + "</div></div>";
+    if (s.reigns.length > 1) h += "<div><h3>Your reigns</h3><div class=\"reigns\">" + s.reigns.map(r => '<span class="chip" style="background:' + MODE_COL[r[0]] + '">' + MODES[r[0]] + " " + r[1] + "–" + (r[2] < 0 ? "" : r[2]) + " · peak " + r[3] + "</span>").join("") + "</div></div>";
+    h += '<div class="muted">' + bionic("Every lever that raises your line also feeds the contradictions above. When they break, your reign ends and you go on as whoever takes power.") + "</div>";
+    p.innerHTML = h;
+    drawChart();
+  }
+
+  // ---------- region pane ----------
+  function stripCanvas(cells, maxv, col) {
+    const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true");
+    requestAnimationFrame(() => {
+      const w = c.clientWidth || 300, h = c.clientHeight || 30, dpr = window.devicePixelRatio || 1;
+      c.width = w * dpr; c.height = h * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr);
+      x.fillStyle = C("deep"); x.fillRect(0, 0, w, h);
+      const lm = Math.log1p(maxv);
+      cells.forEach((v, k) => { const bh = Math.max(1, Math.log1p(v) / lm * (h - 2)); x.fillStyle = v < 1 ? C("red") : col; x.fillRect(k * w / 100, h - bh, w / 100 - 0.5, bh); });
+    });
+    return c;
+  }
+  function renderRegion() {
+    const p = $("pane-region");
+    if (sel < 0 || !F.sel) { p.innerHTML = '<div class="muted">Tap a region on the map.</div>'; return; }
+    const g = world.regions[sel], s = F.r[sel], d = F.sel;
+    let h = '<div><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_COL[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div></div>";
+    h += '<div class="stats">' + [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"], [pct(s[8]), "ruling class income"], [s[13].toFixed(2), "strain"], [s[12].toFixed(2), "resonance"]].map(([b, l]) => "<div><b>" + b + "</b><span>" + l + "</span></div>").join("") + "</div>";
+    h += '<div class="readout">' + bionic(d.readout) + "</div>";
+    h += '<div><h3>Classes: 100 income percentiles each</h3><div id="classes" style="display:grid;gap:0.6em"></div><div class="muted" style="margin-top:0.4em">' + SUBS.map((n, k) => '<span style="color:' + SUB_COL[k] + '">■</span> ' + n).join("  ") + " · red cells are below subsistence</div></div>";
+    const tot = d.ds.reduce((a, x) => a + x[2], 0) || 1;
+    h += "<div><h3>The capital, district by district</h3><div style=\"display:grid;gap:0.5em\">" + d.ds.map(x => {
+      const col = x[4] > 0.5 ? C("red") : x[4] > 0.2 ? C("orange") : C("aqua");
+      return '<div class="district"><div class="dh"><b>' + esc(x[0]) + "</b><span>" + Math.round(x[2]).toLocaleString() + '</span></div><div class="dg" style="color:' + col + '">' + esc(x[1].repeat(Math.max(1, Math.round(x[2] / tot * 50)))) + '</div><div class="muted">' + pct(x[4]) + " poor · income " + x[3].toFixed(2) + " · unrest " + pct(x[5]) + "</div></div>";
+    }).join("") + "</div></div>";
+    if (d.insts.length) h += "<div><h3>Institutions</h3><div class=\"muted\">" + d.insts.map(x => esc(x[0]) + " (" + pct(x[1]) + ")").join(" · ") + "</div></div>";
+    p.innerHTML = h;
+    const box = $("classes"), maxv = Math.max(...d.strips.map(c => Math.max(...c[3])));
+    d.strips.forEach(([k, share, sub, cells]) => {
+      const col = RULING.has(k) ? C("orange") : MIDDLE.has(k) ? C("yellow") : C("aqua");
+      const mean = cells.reduce((a, b) => a + b, 0) / cells.length;
+      const el = document.createElement("div"); el.className = "class";
+      el.innerHTML = '<div class="head"><span><b>' + CLASSES[k] + "</b> " + pct(share) + "</span><span>mean " + mean.toFixed(2) + "</span></div>";
+      el.appendChild(stripCanvas(cells, maxv, col));
+      const sb = document.createElement("div"); sb.className = "subs";
+      sb.innerHTML = sub.map((v, i) => '<i style="width:' + v * 100 + "%;background:" + SUB_COL[i] + '"></i>').join("");
+      el.appendChild(sb); box.appendChild(el);
+    });
+  }
+
+  // ---------- legends ----------
+  function renderLegends() {
+    const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
+    const list = events.filter(e => lfilter === "all" || (lfilter === "sel" ? e[1] === sel : (realm.has(e[1]) || e[2] === 19 || e[2] === 15)));
+    $("events").innerHTML = list.slice(-150).reverse().map(e => '<li class="' + KCLASS(e[2]) + '"><span class="y">Y ' + e[0] + "</span><span>" + bionic(strip(e[3])) + "</span></li>").join("") || '<li><span></span><span class="muted">Nothing yet.</span></li>';
+  }
+  function renderTick() {
+    const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
+    const e = F.ev.filter(e => realm.has(e[1]) || e[2] === 19).pop() || F.ev[F.ev.length - 1];
+    if (e) $("tick").innerHTML = '<span class="y">Y ' + e[0] + "</span>" + bionic(strip(e[3]));
+  }
+  function render() {
+    if (!F) return;
+    $("year").textContent = "Y " + F.y;
+    if (F.seat) {
+      $("who").innerHTML = '<span class="chip" style="background:' + MODE_COL[F.seat.mode] + '">' + esc(F.seat.ruler) + "</span>";
+      $("tre").textContent = F.seat.treasury;
+    }
+    drawMap();
+    if (tab === "realm") renderRealm(); else if (tab === "region") renderRegion(); else renderLegends();
+    if (started) renderTick();
+  }
+  function showTab(t) {
+    tab = t;
+    document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
+    ["realm", "region", "legends"].forEach(n => $("pane-" + n).hidden = n !== t);
+    render();
+  }
+
+  // ---------- cards ----------
+  function startCard() {
+    const r = world.regions[F.seat.region], s = F.r[F.seat.region];
+    $("card").hidden = false;
+    $("card").innerHTML = '<div><h2>Year 0, after the Severance</h2><div>' + bionic("You will rule the " + F.pn[s[1]] + " from " + r.name + ", as " + F.seat.ruler + ". Push your line up. Every lever that does it feeds the contradictions that can overthrow you. Tap the map to choose another seat.") +
+      '</div><div class="row"><button id="begin" aria-pressed="true">Begin</button><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label></div></div>";
+    $("begin").onclick = () => { started = true; $("card").hidden = true; render(); };
+    $("reseed").onclick = () => { seed = Math.max(1, +$("seed").value || 1) ; sel = -1; boot(-1); startCard(); render(); };
+    $("pauseon").onchange = e => { pauseOn = e.target.checked; };
+  }
+  function reignCard() {
+    const s = F.seat, last = events.filter(e => e[2] === 19 && /Your reign/.test(e[3])).pop();
+    $("card").hidden = false;
+    $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + bionic(last ? strip(last[3]) : "") + '</div><div>' + bionic("You go on as " + s.ruler + ", with a new line: " + s.line.toLowerCase() + ".") + '</div><div class="row"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
+    $("goon").onclick = () => { $("card").hidden = true; showTab("realm"); };
+    $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
+  }
+
+  // ---------- controls ----------
+  function pause() { if (timer) { clearInterval(timer); timer = null; } $("play").textContent = "Play"; $("play").setAttribute("aria-pressed", "false"); }
+  function play() { if (!started) return; pause(); $("play").textContent = "Pause"; $("play").setAttribute("aria-pressed", "true"); timer = setInterval(stepYear, +$("speed").value); }
+  $("play").onclick = () => timer ? pause() : play();
+  $("stepb").onclick = () => { if (started) stepYear(); };
+  $("speed").onchange = () => { if (timer) play(); };
+  $("overlay").onchange = () => { overlay = $("overlay").value; drawMap(); };
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll("#lf button").forEach(b => b.onclick = () => { lfilter = b.dataset.f; document.querySelectorAll("#lf button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderLegends(); });
+  $("pane-realm").addEventListener("input", e => {
+    const t = e.target; if (!t.dataset.k) return;
+    X.set_lever(+t.dataset.k, +t.value);
+    const l = F.seat.levers[+t.dataset.k]; l[3] = +t.value;
+    $("lvv" + t.dataset.k).textContent = (l[2] <= 1.5 && l[1] >= 0 && l[2] > 0.4 && !["Quotas", "Investment", "Working hours"].includes(l[0])) ? pct(+t.value) : (+t.value).toFixed(2);
+  });
+  $("pane-realm").addEventListener("click", e => {
+    const b = e.target.closest("[data-d]"); if (!b || b.disabled) return;
+    if (X.decide(+b.dataset.d)) { F.seat.queued.push(+b.dataset.d); renderRealm(); }
+  });
+  const setBionic = () => { $("bionic").setAttribute("aria-pressed", bionicOn); document.body.classList.toggle("nobionic", !bionicOn); };
+  $("bionic").onclick = () => { bionicOn = !bionicOn; setBionic(); save(); render(); };
+  $("dys").onclick = () => { document.body.classList.toggle("plainfont"); $("dys").setAttribute("aria-pressed", !document.body.classList.contains("plainfont")); save(); };
+  $("dys").setAttribute("aria-pressed", !document.body.classList.contains("plainfont"));
+  setBionic();
+  document.addEventListener("keydown", e => { if (e.key === " " && e.target === document.body) { e.preventDefault(); timer ? pause() : play(); } });
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(fit, 100); });
+
+  boot(-1);
+  fit();
+  startCard();
+  render();
+})();
+</script>

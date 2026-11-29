@@ -2,8 +2,10 @@
 //! World gen and history simulation. No rendering dependencies.
 pub mod heuristics;
 pub mod history;
+pub mod json;
 pub mod names;
 pub mod org;
+pub mod player;
 pub mod rng;
 pub mod scriptlets;
 pub mod site;

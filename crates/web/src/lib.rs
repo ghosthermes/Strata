@@ -1,0 +1,267 @@
+//! Strata in the browser. The engine runs here, in WebAssembly; the page only draws.
+//! A plain C ABI: JavaScript calls these functions and reads JSON strings back out of
+//! wasm memory with `out_ptr()` and `out_len()`.
+
+use std::cell::RefCell;
+use std::fmt::Write;
+use strata_sim::history::Sim;
+use strata_sim::json::{esc, list, num};
+use strata_sim::player::{decisions, levers, line_name, ruler_name};
+use strata_sim::society::{ROTOR_NAMES, CELLS};
+use strata_sim::world::{generate, H, W};
+
+struct Game {
+    sim: Sim,
+    year: i32,
+    sent_events: usize,
+    sent_figures: usize,
+}
+
+thread_local! {
+    static GAME: RefCell<Option<Game>> = const { RefCell::new(None) };
+    static OUT: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+fn put(s: String) -> *const u8 {
+    OUT.with(|o| {
+        *o.borrow_mut() = s;
+        o.borrow().as_ptr()
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn out_ptr() -> *const u8 {
+    OUT.with(|o| o.borrow().as_ptr())
+}
+
+#[no_mangle]
+pub extern "C" fn out_len() -> usize {
+    OUT.with(|o| o.borrow().len())
+}
+
+/// Start a world. `seat` is a region index whose polity you will rule, or -1 for the
+/// most populous region's polity.
+#[no_mangle]
+pub extern "C" fn new_game(seed: u32, seat: i32) {
+    let world = generate(seed as u64, 24);
+    let mut sim = Sim::new(world, seed as u64);
+    let home = if seat >= 0 && (seat as usize) < sim.regions.len() {
+        seat as usize
+    } else {
+        (0..sim.regions.len()).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()).unwrap()
+    };
+    sim.take_seat(home, 1);
+    GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: 0, sent_events: 0, sent_figures: 0 }));
+}
+
+/// Run one year.
+#[no_mangle]
+pub extern "C" fn step() -> i32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return -1 };
+        game.year += 1;
+        let y = game.year;
+        game.sim.step(y);
+        y
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn set_lever(k: u32, v: f64) {
+    GAME.with(|g| {
+        if let Some(game) = g.borrow_mut().as_mut() {
+            game.sim.set_lever(k as usize, v);
+        }
+    })
+}
+
+/// Queue a decision for next year. 1 if accepted.
+#[no_mangle]
+pub extern "C" fn decide(d: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.decide(d as usize, y) as u32
+    })
+}
+
+/// Should the reign carry on as the new ruling power after a revolution?
+#[no_mangle]
+pub extern "C" fn set_carry_on(on: u32) {
+    GAME.with(|g| {
+        if let Some(game) = g.borrow_mut().as_mut() {
+            if let Some(s) = game.sim.seat.as_mut() {
+                s.carry_on = on != 0;
+            }
+        }
+    })
+}
+
+/// The map and other things that never change. Call once.
+#[no_mangle]
+pub extern "C" fn world_json() -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        let w = &game.sim.world;
+        let mut o = String::from("{");
+        let _ = write!(o, "\"seed\":{},\"W\":{},\"H\":{},", w.seed, W, H);
+        let glyphs: String = (0..W * H).map(|i| if w.river[i] && !w.biome[i].is_water() { '~' } else { w.biome[i].glyph() }).collect();
+        let _ = write!(o, "\"glyph\":{},", esc(&glyphs));
+        let _ = write!(o, "\"biome\":{},", list(0..W * H, |i| (w.biome[i] as u8).to_string()));
+        let _ = write!(o, "\"river\":{},", esc(&(0..W * H).map(|i| if w.river[i] { '1' } else { '0' }).collect::<String>()));
+        let _ = write!(o, "\"elev\":{},", list(0..W * H, |i| num((w.elev[i] - w.sea) as f64, 2)));
+        let _ = write!(o, "\"region\":{},", list(0..W * H, |i| w.region[i].to_string()));
+        let _ = write!(
+            o,
+            "\"regions\":{},",
+            list(w.regions.iter(), |g| format!("{{\"name\":{},\"cul\":{},\"cap\":[{},{}],\"tiles\":{}}}", esc(&g.name), g.culture, g.capital.0, g.capital.1, g.tiles))
+        );
+        let _ = write!(o, "\"cultures\":{},", list(w.cultures.iter(), |c| esc(&c.name)));
+        let _ = write!(o, "\"rotors\":{},", list(ROTOR_NAMES.iter(), |n| esc(n)));
+        let _ = write!(o, "\"decisions\":{}", list(decisions().iter(), |d| format!("[{},{},{}]", esc(&d.label), num(d.cost, 0), d.cooldown)));
+        o.push('}');
+        put(o)
+    })
+}
+
+/// This year's state, the events and figures since the last call, the seat, and the
+/// detail of region `sel` (-1 for none).
+#[no_mangle]
+pub extern "C" fn frame_json(sel: i32) -> *const u8 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return put("null".into()) };
+        let sim = &game.sim;
+        let mut o = String::from("{");
+        let _ = write!(o, "\"y\":{},", game.year);
+        let _ = write!(o, "\"pn\":{},", list(sim.polities.iter(), |p| esc(&p.name)));
+        let _ = write!(
+            o,
+            "\"r\":{},",
+            list(sim.regions.iter(), |r| {
+                let ex = r.exploited();
+                format!(
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    r.mode.index(),
+                    r.polity,
+                    num(r.pop, 0),
+                    num(r.tools, 2),
+                    num(r.unrest, 2),
+                    r.principal,
+                    num(ex.map(|e| r.classes[e].clarity).unwrap_or(0.0), 2),
+                    num(ex.map(|e| r.classes[e].org).unwrap_or(0.0), 2),
+                    num(r.ruling_income_share(), 2),
+                    num(r.w, 2),
+                    num(r.v, 2),
+                    list(r.rotors.iter(), |x| num(x.energy, 2)),
+                    num(r.resonance, 2),
+                    num(r.tension, 2),
+                    if sim.ruled(r.id) { 1 } else { 0 }
+                )
+            })
+        );
+        let new_ev = &sim.events[game.sent_events..];
+        let _ = write!(
+            o,
+            "\"ev\":{},",
+            list(new_ev.iter(), |e| format!("[{},{},{},{},{}]", e.year, e.region.map(|x| x as i64).unwrap_or(-1), e.kind as u8, esc(&e.text), list(e.cast.iter(), |c| c.to_string())))
+        );
+        let new_fig = &sim.figures[game.sent_figures..];
+        let _ = write!(
+            o,
+            "\"figs\":{},",
+            list(new_fig.iter(), |f| format!(
+                "[{},{},{},{},{},{},{},{}]",
+                esc(&f.name),
+                f.class as u8,
+                f.sub as u8,
+                f.percentile,
+                esc(&f.occupation),
+                f.born,
+                f.died.unwrap_or(-1),
+                f.region
+            ))
+        );
+        // the seat
+        if let Some(s) = &sim.seat {
+            let mode = s.mode();
+            let (ln, ld) = line_name(mode);
+            let open = sim.open_decisions(game.year + 1);
+            let _ = write!(
+                o,
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{}}},",
+                s.region,
+                sim.regions[s.region].polity,
+                mode.index(),
+                esc(ruler_name(mode)),
+                esc(ln),
+                esc(ld),
+                num(s.treasury, 0),
+                list(levers(mode).iter().zip(&s.levers), |(d, v)| format!("[{},{},{},{},{}]", esc(d.name), num(d.lo, 3), num(d.hi, 3), num(*v, 3), esc(d.help))),
+                list(s.line.iter(), |(y, v)| format!("[{},{}]", y, num(*v, 1))),
+                list(s.reigns.iter(), |r| format!("[{},{},{},{}]", r.mode.index(), r.from, r.to.unwrap_or(-1), num(r.peak, 0))),
+                list(open.iter(), |(i, c, w)| format!("[{},{},{}]", i, num(*c, 0), w)),
+                list(s.queued.iter(), |q| q.to_string()),
+                s.over
+            );
+        }
+        // the selected region in detail
+        if sel >= 0 && (sel as usize) < sim.regions.len() {
+            let i = sel as usize;
+            let r = &sim.regions[i];
+            let _ = write!(
+                o,
+                "\"sel\":{{\"i\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
+                i,
+                esc(&sim.readout(i)),
+                list(r.classes.iter(), |c| format!(
+                    "[{},{},{},{}]",
+                    c.kind as u8,
+                    num(c.share, 3),
+                    list(c.sub_split().iter(), |x| num(*x, 2)),
+                    list(0..CELLS, |k| num(c.cell(k), 2))
+                )),
+                list(sim.districts(i).iter(), |x| format!(
+                    "[{},{},{},{},{},{},{}]",
+                    esc(&x.name),
+                    esc(&x.kind.glyph().to_string()),
+                    num(x.pop, 0),
+                    num(x.income, 2),
+                    num(x.poor, 2),
+                    num(x.unrest, 2),
+                    list(x.by_class.iter(), |(k, p)| format!("[{},{}]", *k as u8, num(*p, 0)))
+                )),
+                list(r.insts.iter().filter(|x| x.dissolved.is_none()), |x| format!("[{},{}]", esc(&x.name), num(x.strength, 2)))
+            );
+        }
+        o.pop();
+        o.push('}');
+        game.sent_events = sim.events.len();
+        game.sent_figures = sim.figures.len();
+        put(o)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn api_round_trip() {
+        new_game(3, -1);
+        world_json();
+        assert!(out_len() > 1000);
+        for _ in 0..30 {
+            step();
+        }
+        set_lever(0, 0.3);
+        decide(0);
+        step();
+        frame_json(0);
+        let s = OUT.with(|o| o.borrow().clone());
+        assert!(s.contains("\"seat\"") && s.contains("\"sel\""));
+        assert!(s.ends_with('}'));
+    }
+}

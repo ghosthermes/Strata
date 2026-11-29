@@ -107,7 +107,7 @@ fn conds(s: &str) -> Vec<Cond> {
         .collect()
 }
 
-fn effects(s: &str) -> Vec<Effect> {
+pub(crate) fn effects(s: &str) -> Vec<Effect> {
     s.split(',')
         .filter_map(|e| {
             let e = e.trim();
@@ -223,7 +223,7 @@ impl Sim {
         })
     }
 
-    fn chunk_apply(&mut self, i: usize, inst: Option<usize>, fx: &[Effect]) {
+    pub(crate) fn chunk_apply(&mut self, i: usize, inst: Option<usize>, fx: &[Effect]) {
         let r = &mut self.regions[i];
         for f in fx {
             let ex = r.exploited();
@@ -237,6 +237,16 @@ impl Sim {
                 "w" => r.w = (r.w + f.delta).clamp(0.3, 0.97),
                 "tribute" => r.tribute = (r.tribute + f.delta).clamp(0.03, 0.4),
                 "inst" => if let Some(k) = inst { r.insts[k].strength = (r.insts[k].strength + f.delta).clamp(0.0, 1.0) },
+                "tools" => r.tools *= 1.0 + f.delta,
+                "capacity" => r.capacity *= 1.0 + f.delta,
+                "pop" => r.pop *= 1.0 + f.delta,
+                "cadre.org" => if let Some(c) = r.class(crate::society::ClassKind::Cadre) { r.classes[c].org = clamp01(r.classes[c].org + f.delta) },
+                "militia" | "union" | "sect" | "council" => {
+                    let kind = inst_kind(&f.var).unwrap();
+                    if let Some(x) = r.insts.iter_mut().find(|x| x.kind == kind && x.dissolved.is_none()) {
+                        x.strength = (x.strength + f.delta).clamp(0.0, 1.0);
+                    }
+                }
                 other => panic!("chunks.txt: cannot change `{other}`"),
             }
         }

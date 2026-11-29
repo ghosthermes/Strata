@@ -302,6 +302,8 @@ pub enum EventKind {
     Organisation,
     /// A step of a staged, organised action (a scriptlet from data/chunks.txt).
     Action,
+    /// Something the player's ruling power decided, or the end of a reign.
+    Decision,
 }
 
 #[derive(Clone, Debug)]

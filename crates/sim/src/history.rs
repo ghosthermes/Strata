@@ -112,7 +112,7 @@ impl Region {
     pub fn inst(&self, k: InstKind) -> f64 {
         self.insts.iter().filter(|i| i.kind == k && i.dissolved.is_none()).map(|i| i.strength).fold(0.0, f64::max)
     }
-    fn has(&self, k: InstKind) -> bool {
+    pub fn has(&self, k: InstKind) -> bool {
         self.insts.iter().any(|i| i.kind == k && i.dissolved.is_none())
     }
     pub fn repression(&self) -> f64 {
@@ -152,6 +152,8 @@ pub struct Sim {
     pub(crate) chunk_rng: Rng,
     /// Fitted stand-ins for the slow metabolism rotor (off by default; see heuristics.rs).
     pub heuristics_on: bool,
+    /// The player's seat of power, if a person is playing.
+    pub seat: Option<crate::player::Seat>,
     pub heuristic_answers: u64,
     pub full_answers: u64,
 }
@@ -356,6 +358,7 @@ impl Sim {
             scriptlets_on: true,
             chunk_rng: Rng::new(seed ^ 0xC4_0C5),
             heuristics_on: false,
+            seat: None,
             heuristic_answers: 0,
             full_answers: 0,
         };
@@ -520,6 +523,7 @@ impl Sim {
     }
 
     pub fn step(&mut self, year: i32) {
+        self.seat_decisions(year);
         for i in 0..self.regions.len() {
             self.produce(i, year);
             self.metabolism(i, year);
@@ -532,6 +536,7 @@ impl Sim {
         }
         self.step_orgs(year);
         self.step_scriptlets(year);
+        self.seat_year(year);
         self.trade_and_capital(year);
         if year % 5 == 4 {
             self.wars(year);
@@ -551,6 +556,11 @@ impl Sim {
     }
 
     fn produce(&mut self, i: usize, year: i32) {
+        // the player's levers, if the player rules here (None: the AI ruling class decides)
+        let lv = self.seat_levers(i);
+        let lvx = |k: usize, d: f64| lv.as_ref().and_then(|v| v.get(k).cloned()).unwrap_or(d);
+        let inflow;
+        let mut communal_seen: Option<(f64, f64)> = None;
         let shock = {
             let rng = &mut self.rng;
             let mut s = (0.05 * rng.normal()).exp();
@@ -570,8 +580,14 @@ impl Sim {
             Mode::Directorate => (1.0, 0.96 * r.v),
             Mode::Collapsed => (0.6, 0.7),
         };
+        // player intensity: Directorate quotas, communal working hours
+        let intensity = match r.mode {
+            Mode::Directorate => lvx(0, 1.0),
+            Mode::Communal => lvx(1, 0.95) / 0.95,
+            _ => 1.0,
+        };
         let prod_pc = r.tools.max(0.05).powf(0.35) * land * salv * eff * shock;
-        let y = r.pop * prod_pc * labour;
+        let y = r.pop * prod_pc * labour * intensity;
         r.output = y;
         let y_pc = y / r.pop.max(1.0);
         r.tools_prev = r.tools;
@@ -586,8 +602,13 @@ impl Sim {
                 // the lords keep squeezing back toward what their force can extract
                 let lord_org = r.class(ClassKind::Lords).map(|c| r.classes[c].org).unwrap_or(0.3);
                 let target = 0.11 + 0.08 * lord_org + 0.04 * militia;
-                r.tribute += 0.05 * (target - r.tribute);
+                match &lv {
+                    // the player sets the tribute; collecting a change takes a season or two
+                    Some(v) => r.tribute += 0.5 * (v[0] - r.tribute),
+                    None => r.tribute += 0.05 * (target - r.tribute),
+                }
                 let lords_take = r.tribute * y * (1.0 + 0.3 * militia);
+                let (retain, relief) = (lvx(1, 0.3), lvx(2, 0.0));
                 let traders_take = (0.05 * y + 0.5 * r.trade).min(0.25 * y);
                 let rest = (y - lords_take - traders_take).max(0.0);
                 let ls = r.class(ClassKind::Lords).map(|c| r.classes[c].share).unwrap_or(0.03);
@@ -595,13 +616,15 @@ impl Sim {
                 let ps = r.class(ClassKind::Peasants).map(|c| r.classes[c].share).unwrap_or(0.86);
                 let us = r.class(ClassKind::Unwaged).map(|c| r.classes[c].share).unwrap_or(0.05);
                 let pop = r.pop.max(1.0);
-                let ration_tr = ration * 0.08 * lords_take;
+                let ration_tr = (ration * 0.08 + relief * if r.famine { 1.0 } else { 0.3 }) * lords_take;
                 let peasant_pc = (rest + ration_tr) / (pop * (ps + 0.5 * us));
-                incomes.insert(ClassKind::Lords, (lords_take * 0.6 - ration_tr) / (pop * ls));
+                let kept = (lords_take * (1.0 - retain) - ration_tr).max(0.0);
+                incomes.insert(ClassKind::Lords, kept * 0.6 / (pop * ls));
+                inflow = kept * 0.4;
                 incomes.insert(ClassKind::Traders, traders_take * 0.75 / (pop * ts));
                 incomes.insert(ClassKind::Peasants, peasant_pc * 0.97);
                 incomes.insert(ClassKind::Unwaged, peasant_pc * 0.5);
-                r.state_share = 0.3 * lords_take / y.max(1.0);
+                r.state_share = retain * lords_take / y.max(1.0);
                 invest = lords_take * 0.08 + traders_take * 0.25 + rest * 0.02 + r.capital_in * 0.5;
                 r.profit_share = (lords_take + traders_take) / y.max(1.0);
                 r.profit_rate = 0.03 + 0.2 * traders_take / y.max(1.0);
@@ -617,7 +640,8 @@ impl Sim {
                     let kappa = (-0.0065 + (-5.0f64).exp() * (20.0 * pi).exp()).clamp(-0.05, 0.6);
                     let g = kappa / nu - delta;
                     let phi = 0.0000641 / (1.0 - r.v).max(0.01).powi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
-                        - if dir { 0.03 } else { 0.0 };
+                        - if dir { 0.03 } else { 0.0 }
+                        - if dir { 0.0 } else { 0.035 * lvx(0, 0.0) };
                     r.w += dt * r.w * (phi - alpha);
                     r.v += dt * r.v * (g - alpha - beta);
                     r.d += dt * (kappa - pi - r.d * g);
@@ -644,7 +668,7 @@ impl Sim {
                 let wages = r.w * core;
                 let us = r.class(ClassKind::Unwaged).map(|c| r.classes[c].share).unwrap_or(0.0);
                 let welfare = us * pop * (0.35 + 0.35 * ration);
-                let state = if dir { 0.18 } else { 0.03 + 0.05 * militia } * y;
+                let state = if dir { lvx(1, 0.18) } else if lv.is_some() { lvx(2, 0.05) + 0.03 * militia } else { 0.03 + 0.05 * militia } * y;
                 // welfare and the state are levied on wages and profits alike, by their shares
                 let levy = (welfare + state).min(0.5 * core);
                 let wages = (wages - levy * r.w).max(0.0);
@@ -658,22 +682,45 @@ impl Sim {
                 }
                 let cs = r.class(ClassKind::Capital).map(|c| r.classes[c].share).unwrap_or(0.02);
                 // what is not reinvested is consumed by the owners
-                incomes.insert(ClassKind::Capital, profits * 0.5 / (pop * cs));
+                let reinvest = if dir { 0.5 } else { lvx(1, 0.5) };
+                incomes.insert(ClassKind::Capital, profits * (1.0 - reinvest) / (pop * cs));
+                let mut inv_mult = reinvest / 0.5;
                 if dir {
                     let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].share).unwrap_or(0.03);
-                    incomes.insert(ClassKind::Cadre, state * 0.3 / (pop * cad));
+                    let skim = (1.5 - lvx(2, 1.0)).max(0.0);
+                    incomes.insert(ClassKind::Cadre, state * (0.2 + 0.2 * skim) / (pop * cad));
+                    inv_mult = lvx(2, 1.0);
+                    inflow = state * 0.3;
+                    // quotas above normal wear people down
+                    if let Some(e) = r.exploited() {
+                        let q = (lvx(0, 1.0) - 1.0).max(0.0);
+                        r.classes[e].clarity = (r.classes[e].clarity + 0.02 * q).min(0.99);
+                        r.unrest = (r.unrest + 0.15 * q).min(1.0);
+                    }
+                } else {
+                    inflow = profits * (1.0 - reinvest) * 0.3;
                 }
-                invest = kappa * y + r.capital_in * 0.5;
+                invest = kappa * y * inv_mult + r.capital_in * 0.5;
             }
             Mode::Communal => {
                 let pop = r.pop.max(1.0);
                 let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].share).unwrap_or(0.04);
                 let com = 1.0 - cad;
-                let consume = y * 0.84;
-                let per = consume / (pop * (com + 1.4 * cad));
+                let plan = lvx(0, 0.14);
+                let premium = 1.0 + 0.8 * (1.0 - lvx(2, 0.5));
+                let consume = y * (0.98 - plan);
+                let per = consume / (pop * (com + premium * cad));
                 incomes.insert(ClassKind::Commoners, per);
-                incomes.insert(ClassKind::Cadre, per * 1.4);
-                invest = y * 0.14;
+                incomes.insert(ClassKind::Cadre, per * premium);
+                invest = y * plan;
+                inflow = invest * 0.3;
+                if lv.is_some() {
+                    // privilege pulls the cadre together and apart from everyone else
+                    if let Some(c) = r.class(ClassKind::Cadre) {
+                        r.classes[c].org = (r.classes[c].org + 0.012 * (premium - 1.2)).clamp(0.01, 0.99);
+                    }
+                    communal_seen = Some(((1.1 - lvx(1, 0.95)).max(0.0), per));
+                }
                 r.state_share = 0.02;
                 r.profit_share = 0.14;
                 r.profit_rate = 0.0;
@@ -684,7 +731,8 @@ impl Sim {
             Mode::Collapsed => {
                 let pop = r.pop.max(1.0);
                 let boss = r.class(ClassKind::Lords).map(|c| r.classes[c].share).unwrap_or(0.02);
-                let take = 0.2 * y;
+                let take = lvx(0, 0.2) * y;
+                inflow = take * 0.3;
                 incomes.insert(ClassKind::Lords, take / (pop * boss));
                 incomes.insert(ClassKind::Unwaged, (y - take) / (pop * (1.0 - boss)));
                 r.state_share = 0.04;
@@ -717,6 +765,17 @@ impl Sim {
             }
         }
         let _ = year;
+        if lv.is_some() {
+            let y = self.regions[i].output;
+            self.seat_income(i, inflow, y);
+            if let Some((ft, per)) = communal_seen {
+                self.seat_communal(i, ft, per);
+            }
+        }
+    }
+
+    pub(crate) fn found_public(&mut self, i: usize, kind: InstKind, year: i32, cause: String) {
+        self.found(i, kind, year, vec![], cause);
     }
 
     fn metabolism(&mut self, i: usize, year: i32) {
