@@ -625,6 +625,8 @@ const WASM_B64 = "/*WASM*/";
   const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const hex = c => { const n = parseInt(c.replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   // smooth noise from a small random tile, for mottling and for clouds
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16);
+  const SEA = [[38, 74, 78], [30, 62, 70], [23, 50, 60], [18, 40, 52], [13, 30, 42]];
   const NT = 64, ntile = new Float32Array(NT * NT); for (let i = 0; i < NT * NT; i++) ntile[i] = hash(i % NT + 911, (i / NT | 0) + 133);
   const vn = (x, y) => { const x0 = Math.floor(x), y0 = Math.floor(y), ax = x - x0, ay = y - y0, sx = ax * ax * (3 - 2 * ax), sy = ay * ay * (3 - 2 * ay), i0 = (x0 & 63), i1 = ((x0 + 1) & 63), j0 = (y0 & 63) * NT, j1 = ((y0 + 1) & 63) * NT; return (ntile[j0 + i0] * (1 - sx) + ntile[j0 + i1] * sx) * (1 - sy) + (ntile[j1 + i0] * (1 - sx) + ntile[j1 + i1] * sx) * sy; };
   // how each kind of land takes the light: [grain, mottle, facet, gloss]
@@ -633,7 +635,7 @@ const WASM_B64 = "/*WASM*/";
   function shadeBuild() {
     PW = W * PK; PH = H * PKY;
     const N = PW * PH, reg = new Int16Array(N), hill = new Float32Array(N), dcap = new Float32Array(N), rnd = new Float32Array(N), depth = new Float32Array(N),
-      gloss = new Float32Array(N), rough = new Float32Array(N).fill(1), wet = new Float32Array(N), cold = new Uint8Array(N), gem = new Float32Array(N), bio = new Uint8Array(N), riv = new Uint8Array(N);
+      gloss = new Float32Array(N), rough = new Float32Array(N).fill(1), gx = new Float32Array(N), gy = new Float32Array(N), wet = new Float32Array(N), cold = new Uint8Array(N), gem = new Float32Array(N), bio = new Uint8Array(N), riv = new Uint8Array(N);
     const cl = (x, y) => Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x));
     const bil = (A, fx, fy) => { const x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0; return (A[cl(x0, y0)] * (1 - ax) + A[cl(x0 + 1, y0)] * ax) * (1 - ay) + (A[cl(x0, y0 + 1)] * (1 - ax) + A[cl(x0 + 1, y0 + 1)] * ax) * ay; };
     const band = new Int16Array(N);
@@ -645,13 +647,20 @@ const WASM_B64 = "/*WASM*/";
       if (r < 0) continue;
       const b = world.biome[ci], S = SURF[b] || SURF[5]; bio[i] = b;
       const dx = bil(world.elev, fx + 0.6, fy) - bil(world.elev, fx - 0.6, fy), dy = bil(world.elev, fx, fy + 0.6) - bil(world.elev, fx, fy - 0.6);
-      const rel = 0.86 + Math.max(-0.34, Math.min(0.4, -(dx + dy) * 2.4));             // relief, lit from the north-west
+      gx[i] = dx; gy[i] = dy;                                                         // the slope, for the light to fall on
       let v = 1;
       v *= 1 + S[0] * (rnd[i] - 0.5) * 2;                                             // grain: rough ground
       v *= 1 + S[1] * (vn(px * 0.45 + b * 9, py * 0.45) - 0.5) * 2;                    // mottle: canopy, scrub, dunes
       const min = world.minerals ? world.minerals[ci] : 0, fc = S[2] + Math.max(0, min - 0.45) * 0.5;
       if (fc > 0) { const f = 5 + (hash(r, 3) * 4 | 0), fa = Math.floor((px + py * 0.55) / f), fb = Math.floor((px - py * 0.8) / f); v *= 1 + fc * (hash(fa + r * 31, fb) - 0.5) * 2; } // facets: rock and ore
-      hill[i] = rel; rough[i] = v; gloss[i] = S[3];
+      // terrain marks, drawn pixel by pixel: canopy, peaks, dunes, reeds
+      let dm = 1;
+      if (b === 6 || b === 7) { const cw2 = b === 7 ? 3 : 4, ax = px % cw2, ay = py % 3, hx = hash((px / cw2 | 0) + 50, (py / 3 | 0)); if (hx < 0.7) { const ox2 = (hx * 40 | 0) % (cw2 - 1), oy2 = (hx * 90 | 0) % 2; if (ax === ox2 && ay === oy2) dm = 0.66; else if (ax === ox2 + 1 && ay === oy2) dm = 1.16; } }
+      else if (b === 10 || b === 11) { const ax = px % 6, ay = py % 5, hx = hash((px / 6 | 0) + 9, (py / 5 | 0) + 4); if (hx < 0.55) { if ((ax === 2 && ay === 1) || (ax === 1 && ay === 2) || (ax === 0 && ay === 3)) dm = 1.3; else if ((ax === 3 && ay === 2) || (ax === 4 && ay === 3) || (ax === 3 && ay === 3)) dm = 0.68; } }
+      else if (b === 3) { const hr = hash(7, py); if (py % 3 === 0 && (px + (hr * 20 | 0)) % 8 < 3) dm = 1.12; }
+      else if (b === 8) { if (py % 3 === 1 && (px + (hash(3, py) * 12 | 0)) % 6 < 2) dm = 0.8; }
+      else if (b === 4 || b === 5 || b === 9) { if (rnd[i] < 0.05) dm = 1.16; else if (rnd[i] > 0.96) dm = 0.86; }
+      hill[i] = dm; rough[i] = v; gloss[i] = S[3];
       gem[i] = (min > 0.55 && rnd[i] > 0.985) || (b >= 10 && rnd[i] > 0.992) ? 1 : 0;
       wet[i] = world.rain ? bil(world.rain, fx, fy) : 0.5; cold[i] = b === 9 || b === 11 || (b === 10 && e > 0.5) ? 1 : 0;
       riv[i] = world.river[ci] === "1" && ((px % PK === 1 && (py % PKY === 1 || py % PKY === 2)) || (px % PK === 1 && world.river[cl(cx, cy + (py % PKY < 1 ? -1 : 1))] === "1") || ((py % PKY === 1) && world.river[cl(cx + (px % PK < 1 ? -1 : 1), cy)] === "1")) ? 1 : 0;
@@ -659,9 +668,12 @@ const WASM_B64 = "/*WASM*/";
     }
     // contour lines one pixel thin, where the height band changes
     for (let py = 1; py < PH; py++) for (let px = 1; px < PW; px++) { const i = py * PW + px; if (reg[i] >= 0 && (band[i] !== band[i - 1] || band[i] !== band[i - PW])) hill[i] *= 0.84; }
+    // the shoreline: sea pixels that touch land
+    const shore = new Uint8Array(N);
+    for (let py = 1; py < PH - 1; py++) for (let px = 1; px < PW - 1; px++) { const i = py * PW + px; if (reg[i] < 0 && (reg[i - 1] >= 0 || reg[i + 1] >= 0 || reg[i - PW] >= 0 || reg[i + PW] >= 0)) shore[i] = 1; else if (reg[i] < 0 && (reg[i - 2] >= 0 || reg[i + 2] >= 0 || reg[i - 2 * PW] >= 0 || reg[Math.min(N - 1, i + 2 * PW)] >= 0)) shore[i] = 2; }
     let wmax = 0.001; for (let i = 0; i < N; i++) if (wet[i] > wmax) wmax = wet[i];
     for (let i = 0; i < N; i++) wet[i] /= wmax;
-    sh = { reg, hill, rough, dcap, rnd, depth, gloss, wet, cold, gem, bio, riv, img: shx.createImageData(PW, PH) };
+    sh = { reg, hill, rough, gx, gy, shore, dcap, rnd, depth, gloss, wet, cold, gem, bio, riv, img: shx.createImageData(PW, PH) };
     shc.width = PW; shc.height = PH;
     regSeed = world.regions.map((g, r) => hash(r, 7) * 6.283);
     bioRGB = BIOME_COL.map(hex);
@@ -706,17 +718,25 @@ const WASM_B64 = "/*WASM*/";
     if (now - shLast < 80 && !shDirty) return;
     if (running) shT += Math.min(0.2, (now - shLast) / 1000) * (0.6 + speed * 0.25);
     shLast = now; shDirty = false;
-    const d = sh.img.data, t = shT, flick = Math.floor(t * 5), fall = Math.floor(t * 9);
+    const d = sh.img.data, t = shT, fall = Math.floor(t * 9);
+    // the light: a low sun that swings through the year, warmer when low; grain in the air;
+    // and now and then lightning inside the heaviest cloud
+    const sunA = -2.36 + 0.7 * Math.sin(t * 0.11), lx = Math.cos(sunA), ly = Math.sin(sunA), warm = 0.5 + 0.5 * Math.sin(t * 0.11 + 1.3);
+    const lr = 1 + 0.05 * warm, lb = 1 - 0.07 * warm, grainOff = (Math.floor(t * 8) * 7919) % (PW * PH);
+    const bolt = hash(Math.floor(t * 3), 77) < 0.10 ? Math.floor(t * 3) : -1, bx = bolt < 0 ? -1 : (hash(bolt, 5) * PW) | 0, by = bolt < 0 ? -1 : (hash(bolt, 9) * PH) | 0, bfade = 1 - (t * 3 % 1);
     for (let py = 0, i = 0; py < PH; py++) for (let px = 0; px < PW; px++, i++) {
       const r = sh.reg[i], o = i * 4; let R, G, B;
       // weather: cloud banks drift east; their shadow falls on land and sea alike
       const cloud = vn(px * 0.035 - t * 0.22, py * 0.045 + t * 0.05) * 0.65 + vn(px * 0.11 - t * 0.35, py * 0.12) * 0.35;
-      const shade = cloud > 0.52 ? Math.min(0.3, (cloud - 0.52) * 1.4) : 0;
+      const bay = BAYER[(px & 3) + ((py & 3) << 2)], shade = cloud > 0.5 ? Math.min(0.3, Math.floor((cloud - 0.5) * 9 + bay) * 0.1) : 0;   // hard-edged, dithered
       if (r < 0) {
-        const dp = Math.max(-1, sh.depth[i]), w = Math.sin(px * 0.13 + py * 0.05 + t * 1.1) * Math.sin(py * 0.17 - t * 0.8);
-        const k = (0.72 + dp * 0.35 + w * 0.06) * (1 - shade);
-        R = 20 * k; G = 44 * k + 4; B = 52 * k + 6;
-        if (sh.rnd[i] > 0.993 && w > 0.5 && shade < 0.05) { R += 26; G += 40; B += 40; }
+        // the sea in flat bands of depth, dithered where they meet, with small drifting wave marks
+        const dep = Math.min(0.999, Math.max(0, -sh.depth[i] * 2.2)), lv = Math.min(4, Math.floor(dep * 4 + bay)), c = SEA[lv], k = 1 - shade * 1.6;
+        R = c[0] * k; G = c[1] * k; B = c[2] * k;
+        const row = py >> 2, hr = hash(row, 21);
+        if ((py & 3) === (hr * 4 | 0) && ((px + Math.floor(t * (1 + hr * 2)) + (hr * 97 | 0)) % 19) < 2 + lv % 2 && hash(px >> 4, row) < 0.5) { R += 22; G += 34; B += 34; }
+        if (sh.shore[i] === 1) { const f = ((px + py + Math.floor(t * 2)) & 3) < 2 ? 1 : 0.45; R += 60 * f; G += 78 * f; B += 74 * f; }
+        else if (sh.shore[i] === 2 && ((px + py * 3 + Math.floor(t * 2)) % 7) < 2) { R += 26; G += 36; B += 36; }
       } else {
         const dc = sh.dcap[i], gl = sh.gloss[i], bc = bioRGB[sh.bio[i]];
         // how the society has worked the land: one pattern for each way of producing, finer
@@ -737,7 +757,8 @@ const WASM_B64 = "/*WASM*/";
           case 11: pat = px % 3 === 0 ? -1 : py % 12 === 0 ? 1.2 : 0; break;                                               // ranks
         }
         if (pat && q0 < dis * 0.85) pat = 0;
-        let v = sh.hill[i] * (1 + (sh.rough[i] - 1) * (0.18 + 0.82 * dis)) * (1 + pat * 0.11) * (1 + 0.1 * (1 - dis)) + 0.05 * regAct[r] * Math.sin(dc * 0.9 - t * 2.4) * Math.exp(-dc * 0.07);
+        const lit = 0.86 + Math.max(-0.36, Math.min(0.44, (sh.gx[i] * lx + sh.gy[i] * ly) * 3.4));
+        let v = lit * sh.hill[i] * (1 + (sh.rough[i] - 1) * (0.18 + 0.82 * dis)) * (1 + pat * 0.11) * (1 + 0.1 * (1 - dis)) + 0.05 * regAct[r] * Math.sin(dc * 0.9 - t * 2.4) * Math.exp(-dc * 0.07);
         v *= 1 - shade;
         // the land's own colour shows through the polity's
         R = (regRGB[r * 3] * 0.84 + bc[0] * 0.16 * 0.6) * v; G = (regRGB[r * 3 + 1] * 0.84 + bc[1] * 0.16 * 0.6) * v; B = (regRGB[r * 3 + 2] * 0.84 + bc[2] * 0.16 * 0.6) * v;
@@ -746,20 +767,25 @@ const WASM_B64 = "/*WASM*/";
           if (dd < thr - 0.5) { const k = (px + py) % 3 === 0 ? 0.75 : 0.5; R += (regOccRGB[r * 3] * v - R) * k; G += (regOccRGB[r * 3 + 1] * v - G) * k; B += (regOccRGB[r * 3 + 2] * v - B) * k; }
           else if (dd < thr + 0.5) { const fl = 0.6 + 0.4 * Math.sin(t * 9 + px * 1.3 + py * 0.7); R += (254 - R) * fl; G += (128 - G) * fl; B += (25 - B) * fl; }
         }
+        // unrest is heat under the surface: a slow ember glow, brighter the angrier the region
+        if (regUn[r] > 0.2) { const e = vn(px * 0.09 + regSeed[r], py * 0.09 - t * 0.25), g = (regUn[r] - 0.2) * 1.25 * Math.max(0, e - 0.45) * (0.8 + 0.2 * Math.sin(t * 2 + e * 20)); R += 150 * g; G += 38 * g; B += 10 * g; }
         // sheen only where the surface is smooth enough to hold it
         if (gl > 0.15) { const sheen = Math.pow(Math.max(0, Math.sin((px + py * 0.6) * 0.03 + regSeed[r] + t * 0.3)), 22) * 0.2 * gl * (1 - shade * 3); if (sheen > 0) { R += sheen * 60; G += sheen * 72; B += sheen * 78; } }
         const q = sh.rnd[i];
         if (sh.riv[i]) { const gw = 0.5 + 0.5 * Math.sin(py * 0.9 + px * 0.4 - t * 3); R = R * 0.55 + 20; G = G * 0.55 + 46 + gw * 14; B = B * 0.55 + 54 + gw * 16; }
         if (sh.gem[i]) { const tw = Math.max(0, Math.sin(t * 2.2 + q * 900)); R += 150 * tw * tw; G += 170 * tw * tw; B += 165 * tw * tw; }
         if (q < regDens[r] * Math.exp(-dc * 0.16)) { const tw = 0.55 + 0.45 * Math.sin(t * 3 + q * 400); R += (235 - R) * 0.5 * tw; G += (219 - G) * 0.5 * tw; B += (178 - B) * 0.5 * tw; }
-        else if (regUn[r] > 0.15 && hash(px + flick * 7, py - flick * 3) < (regUn[r] - 0.15) * 0.035) { R = 251; G = 73; B = 52; }
         else if (shade > 0.12 && sh.wet[i] > 0.35) {
           // rain under the heavy cloud where the land is wet, snow where it is cold
           const h2 = hash(px + (sh.cold[i] ? (fall >> 2) : 0), py - fall);
           if (h2 < (shade - 0.1) * 0.5 * sh.wet[i]) { if (sh.cold[i]) { R += 90; G += 90; B += 85; } else { R = R * 0.6 + 40; G = G * 0.6 + 62; B = B * 0.6 + 70; } }
         }
       }
-      d[o] = R; d[o + 1] = G; d[o + 2] = B; d[o + 3] = 255;
+      if (bolt >= 0 && shade > 0.14) { const dd = (px - bx) * (px - bx) + (py - by) * (py - by) * 1.6; if (dd < 1800) { const f = bfade * (1 - dd / 1800) * shade * 3; R += 120 * f; G += 130 * f; B += 150 * f; } }
+      const gr = 1 + (sh.rnd[(i + grainOff) % (PW * PH)] - 0.5) * 0.03;
+      // everything lands on a small ladder of tones, dithered between the rungs
+      const QS = 26, qb = bay - 0.5;
+      d[o] = Math.round(R * lr * gr / QS + qb) * QS; d[o + 1] = Math.round(G * gr / QS + qb) * QS; d[o + 2] = Math.round(B * lb * gr / QS + qb) * QS; d[o + 3] = 255;
     }
     // moving things that stand for the economy: caravans on the roads between capitals,
     // more of them where there are more tools; none across a war. Smoke over the works.
