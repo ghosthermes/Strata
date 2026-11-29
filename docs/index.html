@@ -219,6 +219,7 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .work button { justify-self: start; margin-top: 0.2em; }
   .playstyle { border-left: 3px solid var(--accent, var(--yellow)); padding: 0.1em 0 0.1em 0.7em; font-size: 0.9em; }
   .playstyle h3 { margin: 0 0 0.2em; }
+  body.choosing #shade { filter: brightness(0.3) saturate(0.25) contrast(1.15); }
   .remind { margin-top: 0.6em; padding-top: 0.5em; border-top: 1px dashed var(--bg3); font-size: 0.85em; display: flex; flex-wrap: wrap; gap: 0.35em; align-items: center; }
   .remind button { padding: 0.15em 0.5em; min-height: 2em; }
 table.goods { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8em; }
@@ -754,10 +755,27 @@ const WASM_B64 = "AGFzbQEAAAABmAInYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const line = (x1, y1, x2, y2, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x, a = world.region[i]; if (a < 0) continue;
+      const i = y * W + x, a = world.region[i];
+      if (a < 0) {
+        // the west and north coasts, which the pass below never reaches from the land side
+        if (!started) {
+          const r1 = x + 1 < W ? world.region[i + 1] : -1, r2 = y + 1 < H ? world.region[i + W] : -1;
+          if (r1 >= 0) line((x + 1) * cw + 1.2, y * chh, (x + 1) * cw + 1.2, (y + 1) * chh, MODE_COL[F.r[r1][0]], 1.6, 0.95);
+          if (r2 >= 0) line(x * cw, (y + 1) * chh + 1.2, (x + 1) * cw, (y + 1) * chh + 1.2, MODE_COL[F.r[r2][0]], 1.6, 0.95);
+        }
+        continue;
+      }
       const edge = (b, x1, y1, x2, y2) => {
         if (b === a) return;
         const pol = b < 0 || F.r[a][1] !== F.r[b][1];
+        if (!started) {
+          // choosing a seat: a war-room chart. Each economy is an outline in its own colour,
+          // drawn just inside its own side of the border, over terrain turned right down.
+          const vert = x1 === x2, d = 1.2, strong = pol || F.r[a][0] !== F.r[b][0];
+          line(x1 - (vert ? d : 0), y1 - (vert ? 0 : d), x2 - (vert ? d : 0), y2 - (vert ? 0 : d), MODE_COL[F.r[a][0]], strong ? 1.6 : 1, strong ? 0.95 : 0.28);
+          if (b >= 0) line(x1 + (vert ? d : 0), y1 + (vert ? 0 : d), x2 + (vert ? d : 0), y2 + (vert ? 0 : d), MODE_COL[F.r[b][0]], strong ? 1.6 : 1, strong ? 0.95 : 0.28);
+          return;
+        }
         line(x1, y1, x2, y2, pol ? C("fg") : C("line2"), pol ? 1.3 : 1, pol ? 0.75 : 0.9);
       };
       if (x + 1 < W) edge(world.region[i + 1], (x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh);
@@ -1264,6 +1282,7 @@ const WASM_B64 = "AGFzbQEAAAABmAInYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
   function render() {
     if (!F) return;
     document.body.dataset.mode = started && F.seat ? F.seat.mode : "";
+    document.body.classList.toggle("choosing", !started);
     $("year").textContent = "Y " + (F.mo ? F.y + 1 : F.y) + " " + MONTH_NAMES[(F.mo + 11) % 12];
     renderTicker();
     if (F.seat) {
