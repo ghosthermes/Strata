@@ -39,8 +39,8 @@ mode = capitalist
 label = Ten-hour day
 kind = reform
 stance = -0.8 1.0 0.3
-effects = w +0.04, unrest -0.15, ex.org +0.04
-text = Caps the working day by law. Profits fall; the works calm down; the workers learn that law can be won.
+effects = w +0.03, unrest -0.2, ex.org +0.04, ex.clarity -0.06
+text = Caps the working day by law. Profits fall and the works calm down. The workers gain strength, and a reason to trust the law over the street.
 done = The Ten-hour day became law at {region}.
 
 [combination_act]
@@ -57,7 +57,7 @@ mode = capitalist
 label = Votes for all
 kind = reform
 stance = -0.5 0.8 0.6
-effects = unrest -0.2, ex.org +0.06, ruling.org -0.05, ex.clarity -0.03
+effects = unrest -0.25, ex.org +0.05, ruling.org -0.05, ex.clarity -0.08
 text = Gives every adult a vote. Anger gets a channel; capital has to share the state.
 done = Every adult in {region} won the vote.
 

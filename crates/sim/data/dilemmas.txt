@@ -54,7 +54,7 @@ when = strike < 3
 cooldown = 6
 title = The works are out
 text = The shifts at {region} walked out at dawn. The pickets are polite for now. Every day out is a day of lost profit.
-option = Concede a raise | 0 | w +0.03, unrest -0.15, ex.org +0.02 | The owners at {region} conceded a raise to end the walkout.
+option = Concede a raise | 0 | w +0.02, unrest -0.2, ex.org +0.02, ex.clarity -0.04 | The owners at {region} conceded a raise to end the walkout.
 option = Hire guards and replacements | 90 | unrest +0.06, ex.clarity +0.05, ex.org -0.04, militia +0.1 | Guards and replacement workers broke the picket at {region}.
 option = Wait them out | 0 | ex.org +0.04, tools -0.02 | The owners at {region} waited the walkout out.
 
@@ -64,7 +64,7 @@ when = org > 0.35
 cooldown = 10
 title = A union drive at the works
 text = Organisers at {region} are signing up shift after shift. Within a season they will ask for recognition.
-option = Recognise the union | 0 | union +0.2, w +0.02, unrest -0.1, ex.clarity +0.02 | The owners at {region} recognised the union.
+option = Recognise the union | 0 | union +0.2, w +0.015, unrest -0.15, ex.clarity -0.05 | The owners at {region} recognised the union.
 option = Blacklist the organisers | 50 | ex.org -0.06, ex.clarity +0.04, unrest +0.04 | Organisers at {region} found their names on a blacklist.
 option = Say nothing | 0 | ex.org +0.05 | The union drive at {region} went on unanswered.
 

@@ -654,7 +654,11 @@ impl Sim {
                         - if dir { 0.03 } else { 0.0 }
                         - if dir { 0.0 } else { 0.035 * lvx(0, 0.0) };
                     r.w += dt * r.w * (phi - alpha);
-                    r.v += dt * r.v * (g - alpha - beta);
+                    // Wages are also demand. Held below what the labour market would pay,
+                    // they leave goods unsold and hands idle: the squeeze that fattens
+                    // profit today is the overproduction crisis of tomorrow.
+                    let glut = if dir { 0.0 } else { 0.05 * lvx(0, 0.0) * (0.62 - r.w).max(0.0) / 0.3 };
+                    r.v += dt * r.v * (g - alpha - beta - glut);
                     r.d += dt * (kappa - pi - r.d * g);
                     r.w = r.w.clamp(0.3, 0.97);
                     r.v = r.v.clamp(0.45, 0.995);
@@ -710,6 +714,15 @@ impl Sim {
                     }
                 } else {
                     inflow = profits * (1.0 - reinvest) * 0.3;
+                    // and those squeezed notice who is squeezing
+                    let sq = lvx(0, 0.0);
+                    if sq > 0.0 {
+                        if let Some(e) = r.exploited() {
+                            r.classes[e].clarity = (r.classes[e].clarity + 0.012 * sq).min(0.99);
+                            r.classes[e].org = (r.classes[e].org + 0.006 * sq).min(0.99);
+                        }
+                        r.unrest = (r.unrest + 0.05 * sq).min(1.0);
+                    }
                 }
                 invest = kappa * y * inv_mult + r.capital_in * 0.5;
             }
@@ -1316,9 +1329,12 @@ impl Sim {
                 let over = r.w < 0.45 && r.v < 0.85;
                 tension = (r.d / 2.5).max((0.1 - pi).max(0.0) * 8.0);
                 // the cycle needs time to rebuild before it can break again
-                if (debt || squeeze || over) && year - r.pressure.last_crisis >= 7 {
-                    let kind = if debt { "debt" } else if squeeze { "profit-squeeze" } else { "overproduction" };
-                    (true, format!("A {} crisis struck", kind))
+                // a crisis can also come from below: anger past bearing is a crisis of rule,
+                // whatever the books say
+                let revolt = unrest > 0.65;
+                if (debt || squeeze || over || revolt) && year - r.pressure.last_crisis >= 7 {
+                    let kind = if debt { "debt" } else if squeeze { "profit-squeeze" } else if over { "overproduction" } else { "" };
+                    if kind.is_empty() { (true, "A wave of strikes and riots shook the order".to_string()) } else { (true, format!("A {} crisis struck", kind)) }
                 } else {
                     (false, String::new())
                 }
@@ -1375,7 +1391,8 @@ impl Sim {
                 (Mode::Collapsed, if r.famine { 0.5 } else { 0.08 }, "order dissolved into hunger and gangs"),
             ],
             Mode::Capitalist => vec![
-                (Mode::Capitalist, 6.0 + 2.0 * union, "the owners conceded reforms, and the debts were written down"),
+                // a calm population lets a crisis pass as a business matter; an angry one makes it a question of power
+                (Mode::Capitalist, 4.0 + 2.0 * union + 6.0 * (1.0 - unrest * 1.5).max(0.0), "the owners conceded reforms, and the debts were written down"),
                 (Mode::Communal, vanguard * 4.0 * (0.4 + union) * (1.0 - repression * 0.7), "the workers' councils took the foundries and the pools"),
                 (Mode::Directorate, (ruling_org * 0.6 + reaction * 3.0) * (0.4 + repression * 2.0) * threat * memory, "capital and the security contractors fused into a Directorate"),
                 (Mode::Collapsed, 0.03, "the markets froze and the sprawl fell apart"),

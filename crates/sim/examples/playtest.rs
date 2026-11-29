@@ -76,7 +76,7 @@ fn play(seed: u64, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run> 
 }
 
 fn main() {
-    let seeds: Vec<u64> = (1..=12).collect();
+    let seeds: Vec<u64> = (1..=24).collect();
     println!("{:<12} {:<9} {:>3} | {:>10} {:>8} {:>7} {:>6} {:>5} {:>7} {:>5}", "mode", "bot", "n", "1st reign", "peak", "reigns", "dil/10y", "laws", "regions", "wars");
     for (mode, start) in [(Mode::Tributary, 0), (Mode::Capitalist, 120), (Mode::Directorate, 160), (Mode::Communal, 160)] {
         for bot in [Bot::Idle, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::Warlord] {
