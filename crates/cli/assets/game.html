@@ -67,7 +67,8 @@ button[aria-pressed=true] { background: var(--line2); border-color: var(--yellow
 .chip { display: inline-block; font-family: var(--mono); font-size: 0.85em; padding: 0 0.5em; border-radius: 2px; color: var(--bg); font-weight: 600; }
 .mapw { grid-area: map; position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; border-right: 1px solid var(--line); }
 @media (orientation: portrait) { .brand, .tre span.l { display: none; } .top { gap: 0.3em 0.5em; } .mapw { border-right: 0; border-bottom: 1px solid var(--line); height: 34dvh; max-height: calc(min(100dvh, 100vw * 16 / 9) * 0.36); } }
-.mapbox { position: relative; min-height: 0; background: var(--deep); }
+.mapbox { position: relative; min-height: 0; background: #0d1416; overflow: hidden; }
+#shade { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 #sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; display: block; }
 .maptools { display: flex; flex-wrap: wrap; gap: 0.3em 0.8em; align-items: center; padding: 0.3em 0.6em; font-family: var(--mono); font-size: 0.75em; color: var(--dim); }
@@ -98,6 +99,13 @@ canvas.chart { width: 100%; height: 8.5em; display: block; background: var(--dee
 .decs { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0.4em; }
 .decs button { text-align: left; padding: 0.45em 0.6em; display: grid; gap: 0.1em; font-family: var(--read); font-size: 0.85em; }
 .decs button small { font-family: var(--mono); color: var(--dim); font-size: 0.85em; }
+.decs button .fx { font-size: 0.82em; }
+.decs button em { font-style: normal; font-family: var(--mono); font-size: 0.75em; color: var(--bg, #1d2021); background: var(--green); padding: 0 0.4em; border-radius: 2px; }
+.decs button.helps { border-color: var(--green); }
+.danger h2 { color: var(--red); margin-top: 0.5em; }
+#toasts { position: absolute; left: 50%; bottom: 3.2em; transform: translateX(-50%); z-index: 30; display: grid; gap: 0.3em; width: min(92%, 34em); pointer-events: none; }
+.toast { background: #282828; border: 1px solid var(--yellow); border-left-width: 4px; padding: 0.45em 0.7em; font-size: 0.85em; box-shadow: 0 4px 14px #000a; transition: opacity 0.7s; }
+.toast.ok { border-color: var(--green); } .toast.out { opacity: 0; }
 .decs button.queued { border-color: var(--green); color: var(--green); }
 .reigns { display: flex; flex-wrap: wrap; gap: 0.3em; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4em 0.8em; font-family: var(--mono); font-variant-numeric: tabular-nums; }
@@ -174,7 +182,7 @@ b.bn { font-weight: 700; }
   </div>
   <div class="ticker" id="ticker" aria-label="Your realm's resources"></div>
   <div class="mapw">
-    <div class="mapbox"><canvas id="map"></canvas><canvas id="sparks" aria-hidden="true"></canvas></div>
+    <div class="mapbox"><canvas id="shade" aria-hidden="true"></canvas><canvas id="map"></canvas><canvas id="sparks" aria-hidden="true"></canvas></div>
     <div class="maptools">
       <select id="overlay" aria-label="Map overlay">
         <option value="realm">Your realm</option>
@@ -207,6 +215,7 @@ b.bn { font-weight: 700; }
   </div>
   <div class="tick" id="tick">Choose your seat.</div>
   <div class="card" id="card"></div>
+  <div id="toasts" aria-live="polite"></div>
 </div>
 
 <script>
@@ -270,6 +279,7 @@ const WASM_B64 = "/*WASM*/";
     "mode of production": ["Mode of production", "How a society produces and who takes the surplus. Tributary: lords take tribute. Capitalist: owners take profit. Directorate: a state bureaucracy takes output. Communal: councils plan for use. Collapsed: warbands take what they can."],
     "tribute": ["Tribute", "The share of the harvest the lords take from the villages. It fills the granary and empties the villages' stores."],
     "subsistence": ["Subsistence", "What a person needs to live a year. In the class strips, red cells are people below it."],
+    "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it happens across your whole realm when the year turns, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
     "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly. The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production."],
     "law": ["Laws", "A law is a bill that has to be fought through. Each year it moves by the organised strength of the classes for it, minus those against, plus whatever you spend pushing. The fight changes people even if the bill fails. Laws come in three kinds: reform, reaction and acceleration."],
     "dilemma": ["Dilemma", "A question the realm puts to you, raised by real conditions in one of your regions. If you let the year turn without answering, the last option happens."],
@@ -334,14 +344,14 @@ const WASM_B64 = "/*WASM*/";
   function fit() {
     const fr = $("frame"), w = fr.clientWidth, portrait = fr.clientHeight > w;
     fr.style.setProperty("--fs", Math.max(11, Math.min(17, portrait ? w / 27 : w / 78)) + "px");
-    sizeMap(); drawMap(); drawChart();
+    sizeMap(); drawMap(); drawChart(); shDirty = true;
   }
 
   // ---------- engine ----------
   function boot(seat) {
     X.new_game_at(seed, seat, era);
     X.world_json(); world = read(); W = world.W; H = world.H;
-    events = []; figures = []; borderCells = null; sparks = []; bursts = [];
+    events = []; figures = []; borderCells = null; sparks = []; bursts = []; sh = null; alarm = {};
     pull();
     if (sel < 0 || seat >= 0) sel = F.seat.region;
   }
@@ -353,8 +363,10 @@ const WASM_B64 = "/*WASM*/";
   function stepYear() {
     const before = F.seat ? F.seat.reigns.length : 0;
     const realmBefore = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
+    const was = F.seat ? F.seat.queued.slice() : [];
     X.step(); pull(); burstFor(F.ev);
     const fresh = F.ev;
+    for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");
     if (F.seat && F.seat.reigns.length > before) { pause(); render(); reignCard(); return; }
     if (pauseOn && timer) {
       const crisis = fresh.find(e => (realmBefore.has(e[1]) && (e[2] === 10 || e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity])));
@@ -363,6 +375,7 @@ const WASM_B64 = "/*WASM*/";
     if (F.seat && F.seat.pending && F.seat.pending.answer < 0 && shownDil !== F.y + F.seat.pending.title) { pause(); render(); dilemmaCard(); return; }
     if (F.y >= 400) pause();
     render();
+    if (pauseOn && F.seat) { const dg = dangerNow(); if (dg) { pause(); render(); dangerCard(dg[0], dg[1]); } }
   }
   // ---------- dilemmas and crises: a pause always comes with something to do ----------
   const BAD_UP = new Set(["unrest", "clarity", "organisation", "cadre privilege"]);
@@ -372,6 +385,55 @@ const WASM_B64 = "/*WASM*/";
       const k = keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && ["wages", "land", "people", "tools"].includes(m[1]) ? true : false;
       return '<span class="' + (bad ? "up" : "down") + '">' + (k ? tt(k, m[1]) : esc(m[1])) + " " + m[2] + m[3] + "</span>";
     }).join("") + "</span>";
+  }
+  // One decision, saying what it will do before you press it and what happened after.
+  function decBtn(i, cost, wait, s, helps) {
+    const [label, , cool, fx] = world.decisions[i], q = s.queued.includes(i), can = !q && wait === 0 && s.treasury >= cost;
+    const note = q ? "ordered · happens when the year turns" : wait > 0 ? "ready again in " + wait + (wait === 1 ? " year" : " years") : s.treasury < cost ? "costs " + cost + " · treasury too low" : (cost > 0 ? "costs " + cost : "free") + " · then rests " + cool + " years";
+    return '<button data-d="' + i + '"' + (can ? "" : " disabled") + ' class="' + (q ? "queued" : "") + (helps ? " helps" : "") + '"><span>' + rich(label) + (helps ? ' <em>helps here</em>' : "") + "</span>" + (fx && fx.length ? fxHTML(fx) : "") + "<small>" + note + "</small></button>";
+  }
+  function toast(html, tone) {
+    const t = document.createElement("div"); t.className = "toast " + (tone || ""); t.innerHTML = html;
+    $("toasts").appendChild(t); setTimeout(() => t.classList.add("out"), 5200); setTimeout(() => t.remove(), 6000);
+    while ($("toasts").children.length > 3) $("toasts").firstChild.remove();
+  }
+  function order(i) {
+    if (!X.decide(i)) return false;
+    F.seat.queued.push(i);
+    toast("<b>Ordered:</b> " + esc(world.decisions[i][0]) + ". It happens across your realm when the year turns.");
+    return true;
+  }
+  // ---------- danger: when a gauge crosses into the red, the game stops and asks ----------
+  const DANGER = [
+    ["hunger", 0.40, "Hunger is spreading", t => Math.round(t.hunger * 100) + "% of your working people are living below subsistence. Hungry people turn angry within a few years.", /land \+|tribute −|wages \+|relief|ration|grain/i, "Ease what you take, or clear more land."],
+    ["unrest", 0.45, "The streets are angry", t => "Unrest stands at " + Math.round(t.unrest * 100) + "%. Past about 65% an organised people can overturn you.", /unrest −/i, "Give something back, or lower the lever that takes the most."],
+    ["strain", 2.5, "The order is under strain", t => "Strain in your worst region is " + t.strain.toFixed(2) + ". Stored pressure like this breaks suddenly, as strikes, revolts or a crisis.", /unrest −|clarity −|organisation −/i, "Cool the pressure now, while you still choose how."],
+  ];
+  let alarm = {};
+  function dangerNow() {
+    const t = realmTotals(); t.strain = Math.max(0, ...F.r.filter(r => r[14]).map(r => r[13]));
+    const hit = [];
+    for (const d of DANGER) {
+      const v = t[d[0]], a = alarm[d[0]] || (alarm[d[0]] = { on: false, y: -99 });
+      if (v < d[1] * 0.8) a.on = false;
+      else if (v >= d[1] && (!a.on || F.y - a.y >= 15)) { a.on = true; a.y = F.y; hit.push(d); }
+    }
+    return hit.length ? [hit, t] : null;
+  }
+  function dangerCard(hit, t) {
+    const s = F.seat, re = new RegExp(hit.map(d => d[4].source).join("|"), "i");
+    let h = '<div class="danger"><h3>Paused · year ' + F.y + " · " + esc(F.pn[s.polity]) + "</h3>";
+    for (const d of hit) h += "<h2>" + esc(d[2]) + "</h2><div>" + rich(d[3](t)) + ' <span class="muted">' + rich(d[5]) + "</span></div>";
+    h += "<h3>What you can do</h3>";
+    if (s.pending && s.pending.answer < 0) h += dilHTML(s.pending, true);
+    const ds = s.decisions.map(([i, cost, wait]) => [i, cost, wait, re.test((world.decisions[i][3] || []).join(","))]).sort((a, b) => b[3] - a[3]);
+    if (ds.length) h += '<div class="decs">' + ds.map(([i, c, w, hp]) => decBtn(i, c, w, s, hp)).join("") + "</div>";
+    const l0 = s.levers[0];
+    h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line.") + "</div>";
+    h += '<div class="row"><button id="tolev">Open the levers</button><button id="goon2" aria-pressed="true">Carry on</button></div></div>';
+    $("card").hidden = false; $("card").innerHTML = h;
+    $("tolev").onclick = () => { $("card").hidden = true; showTab("realm"); setTimeout(() => { const l = document.querySelector(".steps"); if (l) l.scrollIntoView({ block: "center" }); }, 50); };
+    $("goon2").onclick = () => { $("card").hidden = true; play(); };
   }
   function dilHTML(p, inCard) {
     const opts = p.options.map(([label, cost, fx, ok], k) =>
@@ -389,12 +451,12 @@ const WASM_B64 = "/*WASM*/";
     const reg = e[1], g = world.regions[reg];
     sel = reg; X.frame_json(sel); const f = read(); events.push(...f.ev); figures.push(...f.figs); F = f;
     const s = F.seat, title = { 10: "Crisis", 11: "The order is overturned", 13: "A region is taken", 14: "A region breaks away", 20: "War" }[e[2]] || "Crisis";
-    const decs = s.decisions.filter(([i, cost, wait]) => wait === 0 && s.treasury >= cost && !s.queued.includes(i));
+    const decs = s.decisions;
     let h = '<div><h3>Paused · year ' + e[0] + " · " + esc(g.name) + "</h3><h2>" + title + "</h2><div>" + rich(strip(e[3])) + "</div>";
     if (F.sel) h += '<div class="readout">' + rich("Why: " + F.sel.readout) + "</div>";
     h += "<h3>What you can do</h3>";
     if (s.pending) h += dilHTML(s.pending, true);
-    if (decs.length) h += '<div class="muted">' + rich("Decisions you can afford now (they happen when the year turns, across your realm):") + '</div><div class="decs">' + decs.map(([i, cost]) => '<button data-d="' + i + '"><span>' + rich(world.decisions[i][0]) + "</span><small>" + (cost > 0 ? "cost " + cost : "free") + "</small></button>").join("") + "</div>";
+    if (decs.length) h += '<div class="muted">' + rich("Your decisions. Each shows what it will change; they happen when the year turns, across your realm:") + '</div><div class="decs">' + decs.map(([i, c, w]) => decBtn(i, c, w, s)).join("") + "</div>";
     const l0 = s.levers[0];
     h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line. Levers stay where you leave them.") + "</div>";
     h += '<div class="row"><button id="tolev">Open the levers</button><button id="goon2" aria-pressed="true">Carry on</button></div></div>';
@@ -406,7 +468,7 @@ const WASM_B64 = "/*WASM*/";
     const o = e.target.closest("[data-opt]");
     if (o && !o.disabled) { if (X.answer(+o.dataset.opt)) { F.seat.pending.answer = +o.dataset.opt; $("card").hidden = true; showTab("realm"); } return; }
     const d = e.target.closest("[data-d]");
-    if (d && !d.disabled && X.decide(+d.dataset.d)) { F.seat.queued.push(+d.dataset.d); d.disabled = true; d.classList.add("queued"); d.querySelector("small").textContent = "next year"; }
+    if (d && !d.disabled && order(+d.dataset.d)) { d.disabled = true; d.classList.add("queued"); d.querySelector("small").textContent = "ordered · happens when the year turns"; }
   });
   function flash(e) { $("tick").innerHTML = '<span class="y">Y ' + e[0] + '</span>' + rich("Paused: " + strip(e[3])); }
 
@@ -437,18 +499,10 @@ const WASM_B64 = "/*WASM*/";
   function drawMap() {
     if (!F) return;
     const ctx = mctx, bw = map.clientWidth, bh = map.clientHeight;
-    ctx.fillStyle = C("deep"); ctx.fillRect(0, 0, bw, bh);
+    ctx.clearRect(0, 0, bw, bh);
+    shadeColors();
     ctx.save(); ctx.translate(ox, oy);
-    const glyphMode = cw >= 5.5;
-    ctx.font = (chh * 0.82) + "px " + C("mono"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x, reg = world.region[i], b = world.biome[i];
-      const t = tint(reg);
-      if (t) { ctx.globalAlpha = t[1]; ctx.fillStyle = t[0]; ctx.fillRect(x * cw, y * chh, cw + 0.5, chh + 0.5); ctx.globalAlpha = 1; }
-      const col = world.glyph[i] === "~" && b > 1 ? C("blue") : BIOME_COL[b];
-      if (glyphMode) { ctx.globalAlpha = t ? 0.55 : 1; ctx.fillStyle = col; ctx.fillText(world.glyph[i], x * cw + cw / 2, y * chh + chh / 2 + 1); ctx.globalAlpha = 1; }
-      else if (!t) { ctx.globalAlpha = 0.7; ctx.fillStyle = col; ctx.fillRect(x * cw, y * chh, cw + 0.5, chh + 0.5); ctx.globalAlpha = 1; }
-    }
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const line = (x1, y1, x2, y2, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, a = world.region[i]; if (a < 0) continue;
@@ -541,6 +595,89 @@ const WASM_B64 = "/*WASM*/";
   requestAnimationFrame(sparkFrame);
   // conquests elsewhere in the world flare once, in the conqueror's colour
   function burstFor(evs) { evs.forEach(e => { if (e[2] === 13 && e[1] >= 0 && e[0] === F.y) bursts.push({ cells: regionCells(e[1]), col: MODE_COL[F.r[e[1]][0]], left: 40 }); }); }
+
+  // ---------- the shader: each region is a dark gem cut from its own land ----------
+  // Layers, all from the simulation's numbers: relief and contour lines from the terrain,
+  // facets, a stipple of lights that thickens with people and tools near the capital,
+  // red flicker where there is unrest, a slow sheen, and ripples from each capital that
+  // move only while time does.
+  const PK = 3, PKY = 4, shc = $("shade"), shx = shc.getContext("2d");
+  let PW = 0, PH = 0, sh = null, shT = 0, shLast = 0, shDirty = true, regRGB = null, regDens = null, regUn = null, regAct = null, regSeed = null;
+  const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const hex = c => { const n = parseInt(c.replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  function shadeBuild() {
+    PW = W * PK; PH = H * PKY;
+    const N = PW * PH, reg = new Int16Array(N), hill = new Float32Array(N), dcap = new Float32Array(N), rnd = new Float32Array(N), depth = new Float32Array(N);
+    const el = (x, y) => world.elev[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
+    const elAt = (fx, fy) => { const x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0; return (el(x0, y0) * (1 - ax) + el(x0 + 1, y0) * ax) * (1 - ay) + (el(x0, y0 + 1) * (1 - ax) + el(x0 + 1, y0 + 1) * ax) * ay; };
+    for (let py = 0; py < PH; py++) for (let px = 0; px < PW; px++) {
+      const i = py * PW + px, cx = (px / PK) | 0, cy = (py / PKY) | 0, r = world.region[cy * W + cx];
+      reg[i] = r; rnd[i] = hash(px, py);
+      const fx = px / PK - 0.5, fy = py / PKY - 0.5, e = elAt(fx, fy);
+      depth[i] = e;
+      if (r >= 0) {
+        // relief: light from the north-west
+        const dx = elAt(fx + 0.6, fy) - elAt(fx - 0.6, fy), dy = elAt(fx, fy + 0.6) - elAt(fx, fy - 0.6);
+        let v = 1 + Math.max(-0.35, Math.min(0.45, -(dx + dy) * 2.2));
+        // contour lines every step of height
+        const band = e * 9; if (Math.abs(band - Math.round(band)) < 0.07) v *= 0.72;
+        // facets: the cut of the stone
+        const f = 9, fa = Math.floor((px + py * 0.55) / f), fb = Math.floor((px - py * 0.8) / f);
+        v *= 0.9 + 0.2 * hash(fa + r * 31, fb);
+        hill[i] = v;
+        const cap = world.regions[r].cap; dcap[i] = Math.hypot(px / PK - cap[0], (py / PKY - cap[1]) * 1.5);
+      }
+    }
+    sh = { reg, hill, dcap, rnd, depth, img: shx.createImageData(PW, PH) };
+    shc.width = PW; shc.height = PH;
+    regSeed = world.regions.map((g, r) => hash(r, 7) * 6.283);
+  }
+  function shadeColors() {
+    if (!F || !world) return;
+    const n = world.regions.length, base = [18, 21, 22];
+    regRGB = new Float32Array(n * 3); regDens = new Float32Array(n); regUn = new Float32Array(n); regAct = new Float32Array(n);
+    for (let r = 0; r < n; r++) {
+      const t = tint(r), s = F.r[r], c = t ? hex(t[0]) : hex(BIOME_COL[5]), a = t ? Math.min(0.9, t[1] * 1.5 + 0.12) : 0.4;
+      for (let k = 0; k < 3; k++) regRGB[r * 3 + k] = base[k] * (1 - a) + c[k] * a;
+      const tiles = world.regions[r].tiles || 200;
+      regDens[r] = Math.min(0.5, 0.03 + (s[2] / tiles) / 900 + Math.min(12, s[3]) * 0.02);
+      regUn[r] = s[4]; regAct[r] = Math.max(0.35, Math.min(1, s[2] / 25000));
+    }
+    shDirty = true;
+  }
+  function shadeFrame(now) {
+    requestAnimationFrame(shadeFrame);
+    if (!F || !world) return;
+    if (!sh || sh.reg.length !== W * PK * H * PKY) { shadeBuild(); shadeColors(); }
+    const running = !!timer && !still;
+    if (!running && !shDirty) return;
+    if (now - shLast < 80 && !shDirty) return;
+    if (running) shT += Math.min(0.2, (now - shLast) / 1000) * (0.6 + speed * 0.25);
+    shLast = now; shDirty = false;
+    const d = sh.img.data, t = shT, flick = Math.floor(t * 5);
+    for (let py = 0, i = 0; py < PH; py++) for (let px = 0; px < PW; px++, i++) {
+      const r = sh.reg[i], o = i * 4; let R, G, B;
+      if (r < 0) {
+        const dp = Math.max(-1, sh.depth[i]), w = Math.sin(px * 0.13 + py * 0.05 + t * 1.1) * Math.sin(py * 0.17 - t * 0.8);
+        const k = 0.75 + dp * 0.35 + w * 0.07;
+        R = 22 * k; G = 48 * k + 4; B = 56 * k + 6;
+        if (sh.rnd[i] > 0.992 && w > 0.5) { R += 30; G += 45; B += 45; }
+      } else {
+        const dc = sh.dcap[i];
+        let v = sh.hill[i] + 0.07 * regAct[r] * Math.sin(dc * 0.9 - t * 2.4) * Math.exp(-dc * 0.06);
+        const sheen = Math.pow(Math.max(0, Math.sin((px + py * 0.6) * 0.03 + regSeed[r] + t * 0.3)), 14) * 0.5;
+        R = regRGB[r * 3] * v + sheen * 70; G = regRGB[r * 3 + 1] * v + sheen * 80; B = regRGB[r * 3 + 2] * v + sheen * 85;
+        const q = sh.rnd[i];
+        if (q < regDens[r] * Math.exp(-dc * 0.16)) { const tw = 0.55 + 0.45 * Math.sin(t * 3 + q * 400); R += (235 - R) * 0.55 * tw; G += (219 - G) * 0.55 * tw; B += (178 - B) * 0.55 * tw; }
+        else if (regUn[r] > 0.15 && hash(px + flick * 7, py - flick * 3) < (regUn[r] - 0.15) * 0.035) { R = 251; G = 73; B = 52; }
+      }
+      d[o] = R; d[o + 1] = G; d[o + 2] = B; d[o + 3] = 255;
+    }
+    shx.putImageData(sh.img, 0, 0);
+    // place the image where the map's cells are
+    shc.style.inset = "auto"; shc.style.left = ox + "px"; shc.style.top = oy + "px"; shc.style.width = cw * W + "px"; shc.style.height = chh * H + "px";
+  }
+  requestAnimationFrame(shadeFrame);
 
   function cellAt(ev) {
     const r = map.getBoundingClientRect();
@@ -676,11 +813,7 @@ const WASM_B64 = "/*WASM*/";
     }).join("") + "</div></div>";
     h += lawsHTML(s);
     h += warHTML(s);
-    h += "<div><h3>Decisions</h3><div class=\"decs\">" + s.decisions.map(([i, cost, wait]) => {
-      const [label] = world.decisions[i], q = s.queued.includes(i), can = !q && wait === 0 && s.treasury >= cost;
-      const note = q ? "next year" : wait > 0 ? "in " + wait + " years" : cost > 0 ? "cost " + cost : "free";
-      return '<button data-d="' + i + '"' + (can ? "" : " disabled") + (q ? ' class="queued"' : "") + '><span>' + bionic(label) + "</span><small>" + note + "</small></button>";
-    }).join("") + "</div></div>";
+    h += "<div><h3>" + tt("decision", "Decisions") + '</h3><div class="muted">' + rich("One-off acts of rule. Each shows its price and what it changes. It happens when the year turns, then rests before you can use it again.") + '</div><div class="decs">' + s.decisions.map(([i, cost, wait]) => decBtn(i, cost, wait, s)).join("") + "</div></div>";
     if (s.reigns.length > 1) h += "<div><h3>Your reigns</h3><div class=\"reigns\">" + s.reigns.map(r => '<span class="chip" style="background:' + MODE_COL[r[0]] + '">' + MODES[r[0]] + " " + r[1] + "–" + (r[2] < 0 ? "" : r[2]) + " · peak " + r[3] + "</span>").join("") + "</div></div>";
     h += '<div class="muted">' + rich("Every lever that raises your line also feeds the contradictions above. When they break, your reign ends and you go on as whoever takes power.") + "</div>";
     p.innerHTML = h;
@@ -850,7 +983,7 @@ const WASM_B64 = "/*WASM*/";
     const o = e.target.closest("[data-opt]");
     if (o && !o.disabled) { if (X.answer(+o.dataset.opt)) { F.seat.pending.answer = +o.dataset.opt; renderRealm(); } return; }
     const b = e.target.closest("[data-d]"); if (!b || b.disabled) return;
-    if (X.decide(+b.dataset.d)) { F.seat.queued.push(+b.dataset.d); renderRealm(); }
+    if (order(+b.dataset.d)) renderRealm();
   });
   const setBionic = () => { $("bionic").setAttribute("aria-pressed", bionicOn); document.body.classList.toggle("nobionic", !bionicOn); };
   $("bionic").onclick = () => { bionicOn = !bionicOn; setBionic(); save(); render(); };

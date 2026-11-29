@@ -223,7 +223,7 @@ pub extern "C" fn world_json() -> *const u8 {
         );
         let _ = write!(o, "\"cultures\":{},", list(w.cultures.iter(), |c| esc(&c.name)));
         let _ = write!(o, "\"rotors\":{},", list(ROTOR_NAMES.iter(), |n| esc(n)));
-        let _ = write!(o, "\"decisions\":{}", list(decisions().iter(), |d| format!("[{},{},{}]", esc(&d.label), num(d.cost, 0), d.cooldown)));
+        let _ = write!(o, "\"decisions\":{}", list(decisions().iter(), |d| format!("[{},{},{},{}]", esc(&d.label), num(d.cost, 0), d.cooldown, list(d.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))))));
         o.push('}');
         put(o)
     })
