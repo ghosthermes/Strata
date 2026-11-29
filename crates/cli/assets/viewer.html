@@ -74,6 +74,7 @@ canvas { display: block; width: 100%; }
 .events li.k-crisis { border-left-color: var(--red); }
 .events li.k-inst { border-left-color: var(--aqua); }
 .events li.k-war { border-left-color: var(--purple); }
+.events li.k-org { border-left-color: var(--green); }
 .events li.k-epoch { border-left-color: var(--yellow); background: var(--panel); }
 .fig { color: var(--aqua); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .events b, .epoch b, .figcard b.bn { font-weight: 700; }
@@ -150,17 +151,18 @@ canvas { display: block; width: 100%; }
   const SUB_COL = [C("faint"), C("blue"), C("purple"), C("red")];
   const BIOME_COL = ["#3b5f63", "#4f7a78", "#d5c4a1", "#d79921", "#b57614", "#98971a", "#79740e", "#427b58", "#689d6a", "#a89984", "#bdae93", "#ebdbb2"];
   const RIVER = "#83a598";
-  const KINDS = ["Founding", "Strike", "StrikeWon", "StrikeBroken", "StrikeFizzled", "Revolt", "Massacre", "Famine", "InstitutionFounded", "InstitutionDissolved", "Crisis", "Transition", "CapitalExport", "Annexation", "Secession", "Epoch", "Death"];
+  const KINDS = ["Founding", "Strike", "StrikeWon", "StrikeBroken", "StrikeFizzled", "Revolt", "Massacre", "Famine", "InstitutionFounded", "InstitutionDissolved", "Crisis", "Transition", "CapitalExport", "Annexation", "Secession", "Epoch", "Death", "Organisation"];
   const GROUPS = [
     ["Struggle", [1, 2, 3, 4, 5, 6]], ["Institutions", [8, 9]], ["Crisis and revolution", [10, 11, 14]],
-    ["Capital", [12]], ["War", [13]], ["Famine", [7]], ["Epochs", [15]], ["Other", [0, 16]],
+    ["Capital", [12]], ["War", [13]], ["Famine", [7]], ["Epochs", [15]], ["Organisations", [17]], ["Other", [0, 16]],
   ];
-  const KCLASS = k => k === 11 || k === 14 ? "k-trans" : k === 10 ? "k-crisis" : k === 8 || k === 9 ? "k-inst" : k === 13 ? "k-war" : k === 15 ? "k-epoch" : "";
+  const KCLASS = k => k === 11 || k === 14 ? "k-trans" : k === 10 ? "k-crisis" : k === 8 || k === 9 ? "k-inst" : k === 13 ? "k-war" : k === 15 ? "k-epoch" : k === 17 ? "k-org" : "";
   const POL_COL = ["#fabd2f", "#83a598", "#fb4934", "#d3869b", "#8ec07c", "#fe8019", "#b8bb26", "#458588", "#b16286", "#689d6a", "#d65d0e", "#cc241d", "#98971a", "#d79921"];
 
   const W = D.W, H = D.H, N = D.regions.length;
   const glyphs = Array.from(D.glyph);
-  let dec = 0, sel = D.regions.reduce((b, r, i) => r.tiles > D.regions[b].tiles ? i : b, 0), fig = null;
+  const played = (D.orgs || []).find(o => o[8]);
+  let dec = 0, sel = played ? played[2] : D.regions.reduce((b, r, i) => r.tiles > D.regions[b].tiles ? i : b, 0), fig = null;
   let overlay = "mode", bionicOn = true, scopeDecade = false, shown = 120;
   const active = new Set(GROUPS.map((_, i) => i));
 
@@ -347,6 +349,8 @@ canvas { display: block; width: 100%; }
       '<div class="muted" style="margin-top:6px">The marked rotor is the principal contradiction here.</div></div>';
     h += '<div><h3>Classes: 100 income percentiles each</h3><div class="muted" style="margin-bottom:8px">Bar height is income on a log scale. Red cells live below subsistence (dashed line).</div><div id="classes" style="display:grid;gap:12px"></div>' +
       '<div class="subkey" style="margin-top:8px">' + SUBS.map((n, k) => '<span><i style="background:' + SUB_COL[k] + '"></i>' + n + "</span>").join("") + "</div></div>";
+    const orgs = (D.orgs || []).filter(o => o[2] === sel && o[3] <= y);
+    if (orgs.length) h += "<div><h3>Organisations here</h3>" + orgs.map(o => '<div class="muted"><b style="color:var(--green)">' + esc(o[0]) + "</b>" + (o[8] ? " (played)" : "") + ", a " + esc(o[1]) + " founded in year " + o[3] + (o[4] >= 0 && o[4] <= y ? ", dissolved in year " + o[4] : "") + ". At the end of the run: " + pct(o[5]) + " of its class were members, " + o[7] + " organisers, funds " + o[6] + ".</div>").join("") + "</div>";
     const hist = D.events.filter(e => e[1] === sel && e[0] <= y);
     h += "<div><h3>History of " + esc(g.name) + " to year " + y + '</h3><ul class="events">' + hist.slice(-12).reverse().map(evRow).join("") + "</ul>" + (hist.length > 12 ? '<div class="muted">' + (hist.length - 12) + " earlier events in the legends below.</div>" : "") + "</div>";
     p.innerHTML = h;

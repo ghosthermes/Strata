@@ -284,6 +284,8 @@ pub enum EventKind {
     Secession,
     Epoch,
     Death,
+    /// Something an organisation (the player's or another) did or suffered.
+    Organisation,
 }
 
 #[derive(Clone, Debug)]

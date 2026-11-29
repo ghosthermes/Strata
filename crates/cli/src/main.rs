@@ -3,12 +3,14 @@
 //!   strata legends [seed] [years]        print the generated history
 //!   strata view [seed] [years] [outdir]  write the HTML viewer (default outdir: out)
 //!   strata summary [seed] [years]        one line per region at the end
+//!   add --org union|sect|corp|coop|gang to any of them to play an organisation by its default policy
 
 mod export;
 
 use std::fs;
 use std::path::PathBuf;
-use strata_sim::simulate;
+use strata_sim::org::OrgKind;
+use strata_sim::{simulate, simulate_with};
 
 const TEMPLATE: &str = include_str!("../assets/viewer.html");
 const FONT: &[u8] = include_bytes!("../assets/opendyslexic-latin-400-normal.woff2");
@@ -38,10 +40,30 @@ fn main() {
     };
     let seed: u64 = rest.first().and_then(|s| s.parse().ok()).unwrap_or(1);
     let years: i32 = rest.get(1).and_then(|s| s.parse().ok()).unwrap_or(300);
-    let ch = simulate(seed, years);
+    // --org union|sect|corp|coop|gang: a played organisation in the most populous region,
+    // run by the default policy (the hook a real player will use).
+    let org_kind = args.iter().position(|a| a == "--org").and_then(|p| args.get(p + 1)).map(|k| match k.as_str() {
+        "sect" => OrgKind::Sect,
+        "corp" => OrgKind::Corp,
+        "coop" => OrgKind::Coop,
+        "gang" => OrgKind::Gang,
+        _ => OrgKind::Union,
+    });
+    let ch = match org_kind {
+        None => simulate(seed, years),
+        Some(kind) => simulate_with(seed, years, |sim, y| {
+            if y == 1 {
+                let home = (0..sim.regions.len()).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()).unwrap();
+                let c = &sim.world.cultures[sim.world.regions[home].culture];
+                let mut rng = strata_sim::rng::Rng::new(seed ^ 0x0F6);
+                let name = format!("The {} {}", c.word(&mut rng), kind.name());
+                sim.found_org(&name, kind, home, y, true);
+            }
+        }),
+    };
     match cmd.as_str() {
         "view" => {
-            let out = PathBuf::from(rest.get(2).cloned().unwrap_or_else(|| "out".into()));
+            let out = PathBuf::from(rest.get(2).filter(|a| !a.starts_with("--")).cloned().unwrap_or_else(|| "out".into()));
             let json = export::chronicle_json(&ch);
             let page = TEMPLATE.replace("/*FONT*/", &base64(FONT));
             let head = "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><style>body{margin:0}</style>\n";

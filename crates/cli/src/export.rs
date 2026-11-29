@@ -121,6 +121,22 @@ pub fn chronicle_json(ch: &Chronicle) -> String {
     );
     let _ = write!(
         o,
+        "\"orgs\":{},",
+        list(s.orgs.iter(), |g| format!(
+            "[{},{},{},{},{},{},{},{},{}]",
+            esc(&g.name),
+            esc(g.kind.name()),
+            g.home,
+            g.founded,
+            g.dissolved.unwrap_or(-1),
+            num(g.members, 3),
+            num(g.funds, 0),
+            num(g.cadre, 0),
+            g.player
+        ))
+    );
+    let _ = write!(
+        o,
         "\"figures\":{}",
         list(s.figures.iter(), |f| format!(
             "[{},{},{},{},{},{},{},{}]",

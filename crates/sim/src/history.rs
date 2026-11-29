@@ -72,6 +72,8 @@ pub struct Region {
     pub famine: bool,
     pub principal: usize,
     pub tools_prev: f64,
+    /// Money organisations have put aside for the next strike here.
+    pub strike_fund: f64,
 }
 
 impl Region {
@@ -88,10 +90,10 @@ impl Region {
         }
         best
     }
-    fn exploited(&self) -> Option<usize> {
+    pub fn exploited(&self) -> Option<usize> {
         self.by_role(Role::Exploited)
     }
-    fn ruling(&self) -> Option<usize> {
+    pub fn ruling(&self) -> Option<usize> {
         self.by_role(Role::Ruling)
     }
     pub fn inst(&self, k: InstKind) -> f64 {
@@ -126,6 +128,12 @@ pub struct Sim {
     pub decades: Vec<DecadeSnap>,
     rng: Rng,
     exports: HashMap<(usize, usize), i32>,
+    /// Organisations, the player's among them. They act only through stats.
+    pub orgs: Vec<crate::org::Org>,
+    /// Orders for this year, by organisation index. Orgs without an order follow their own policy.
+    pub orders: Vec<(usize, crate::org::Verb)>,
+    /// A separate stream, so orgs never shift the world's own random history.
+    pub(crate) org_rng: Rng,
 }
 
 #[derive(Clone, Debug)]
@@ -298,6 +306,7 @@ impl Sim {
                 famine: false,
                 principal: 0,
                 tools_prev: 1.0,
+                strike_fund: 0.0,
             });
         }
         let mut sim = Sim {
@@ -310,6 +319,9 @@ impl Sim {
             decades: vec![],
             rng,
             exports: HashMap::new(),
+            orgs: vec![],
+            orders: vec![],
+            org_rng: Rng::new(seed ^ 0x0A6_5EED),
         };
         for i in 0..sim.regions.len() {
             let lord = sim.figure(i, ClassKind::Lords, Sub::Vanguard, 0);
@@ -323,7 +335,7 @@ impl Sim {
         sim
     }
 
-    fn event(&mut self, year: i32, region: Option<usize>, kind: EventKind, text: String, cast: Vec<usize>) {
+    pub(crate) fn event(&mut self, year: i32, region: Option<usize>, kind: EventKind, text: String, cast: Vec<usize>) {
         let id = self.events.len();
         for &f in &cast {
             if let Some(fig) = self.figures.get_mut(f) {
@@ -473,6 +485,7 @@ impl Sim {
             self.chunks(i, year);
             self.crisis(i, year);
         }
+        self.step_orgs(year);
         self.trade_and_capital(year);
         if year % 5 == 4 {
             self.wars(year);
@@ -982,9 +995,12 @@ impl Sim {
             return;
         }
         let union = r.inst(InstKind::Union);
-        let lab = r.rotors[1].x[1] + 0.2 * union + 0.1 * r.classes[e].clarity;
+        // a strike fund lets strikers hold out: the bonus is material, paid in subsistence
+        let fund = (r.strike_fund / (r.pop * r.classes[e].share * 0.05).max(1.0)).min(1.0);
+        let lab = r.rotors[1].x[1] + 0.2 * union + 0.1 * r.classes[e].clarity + 0.35 * fund;
         let opp = r.rotors[1].x[0] * 0.6 + r.rotors[1].x[2] * 1.1;
         let p_win = lab / (lab + opp).max(1e-6);
+        let funded = r.strike_fund > 0.0;
         let rep = r.repression();
         let win = self.rng.chance(p_win);
         let who = self.who(leader);
@@ -1001,7 +1017,12 @@ impl Sim {
             c.clarity = (c.clarity + 0.06).min(0.99);
             c.org = (c.org + 0.04).min(0.99);
             let gain = if tributary { "the tribute was cut" } else { "wages rose" };
-            let text = format!("Year {}: In {}, {}, led a {} that won: {}.", year, name, who, noun, gain);
+            let backing = match (funded, tributary) {
+                (true, true) => " Grain the organisers had set aside kept the rebels fed.",
+                (true, false) => " A strike fund kept the strikers fed.",
+                _ => "",
+            };
+            let text = format!("Year {}: In {}, {}, led a {} that won: {}.{}", year, name, who, noun, gain, backing);
             let kind = if tributary { EventKind::Revolt } else { EventKind::StrikeWon };
             self.event(year, Some(i), kind, text, vec![leader]);
         } else {
@@ -1025,6 +1046,9 @@ impl Sim {
             }
             let kind = if tributary { EventKind::Massacre } else { EventKind::StrikeBroken };
             self.event(year, Some(i), kind, text, vec![leader]);
+        }
+        if funded {
+            self.regions[i].strike_fund *= 0.3;
         }
     }
 
@@ -1481,6 +1505,18 @@ pub fn simulate(seed: u64, years: i32) -> Chronicle {
     let world = crate::world::generate(seed, 24);
     let mut sim = Sim::new(world, seed);
     for y in 1..=years {
+        sim.step(y);
+    }
+    Chronicle { seed, years, sim }
+}
+
+/// Run a world with a hand on the wheel: `each_year` is called before every year's step,
+/// where it can found organisations and give orders. This is the player hook.
+pub fn simulate_with(seed: u64, years: i32, mut each_year: impl FnMut(&mut Sim, i32)) -> Chronicle {
+    let world = crate::world::generate(seed, 24);
+    let mut sim = Sim::new(world, seed);
+    for y in 1..=years {
+        each_year(&mut sim, y);
         sim.step(y);
     }
     Chronicle { seed, years, sim }
