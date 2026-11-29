@@ -1124,6 +1124,9 @@ impl Sim {
         let r = &self.regions[i];
         let union = r.inst(InstKind::Union);
         let middle_org = r.by_role(Role::Middle).map(|c| r.classes[c].org * r.classes[c].share * 10.0).unwrap_or(0.0);
+        // Bonapartism: owners hand power to the security apparatus only when labour threatens.
+        let threat = (vanguard * 2.0 + union * 0.3 + unrest * 0.5).min(1.0);
+        let memory = if r.pressure.directorate_fell > 0 { ((year - r.pressure.directorate_fell) as f64 / 40.0).min(1.0) } else { 1.0 };
         let options: Vec<(Mode, f64, &str)> = match mode {
             Mode::Tributary => vec![
                 (Mode::Capitalist, middle_org * 2.0 + (r.tools - 1.0).max(0.0) * 3.0 + r.capital_in.min(2.0) + r.trade.min(20.0) * 0.03, "the traders and workshop masters overthrew the lords"),
@@ -1132,15 +1135,15 @@ impl Sim {
                 (Mode::Collapsed, if r.famine { 0.5 } else { 0.08 }, "order dissolved into hunger and gangs"),
             ],
             Mode::Capitalist => vec![
-                (Mode::Capitalist, 3.0 + union, "the owners conceded reforms, and the debts were written down"),
-                (Mode::Communal, vanguard * 5.0 * (1.0 - repression * 0.7), "the workers' councils took the foundries and the pools"),
-                (Mode::Directorate, (ruling_org * 0.6 + reaction * 3.0) * (0.4 + repression * 2.0), "capital and the security contractors fused into a Directorate"),
+                (Mode::Capitalist, 6.0 + 2.0 * union, "the owners conceded reforms, and the debts were written down"),
+                (Mode::Communal, vanguard * 4.0 * (0.4 + union) * (1.0 - repression * 0.7), "the workers' councils took the foundries and the pools"),
+                (Mode::Directorate, (ruling_org * 0.6 + reaction * 3.0) * (0.4 + repression * 2.0) * threat * memory, "capital and the security contractors fused into a Directorate"),
                 (Mode::Collapsed, 0.03, "the markets froze and the sprawl fell apart"),
             ],
             Mode::Directorate => vec![
                 (Mode::Directorate, (1.0 + repression) * (60.0 / (since as f64 + 30.0)), "the Directorate tightened its grip"),
                 (Mode::Communal, vanguard * 4.0 * (1.0 - repression * 0.5), "a general rising overthrew the Directorate and founded councils"),
-                (Mode::Capitalist, middle_org * 0.5 + 0.3 + since as f64 / 100.0, "the Directorate gave way to a liberal charter"),
+                (Mode::Capitalist, (middle_org * 0.5 + 0.3 + since as f64 / 100.0) * (1.2 - threat).max(0.15), "the Directorate gave way to a liberal charter"),
                 (Mode::Collapsed, 0.1, "the Directorate fell apart into warring bureaus"),
             ],
             Mode::Communal => {
@@ -1149,7 +1152,7 @@ impl Sim {
                 vec![
                     (Mode::Communal, 0.6 + com * 1.5, "the councils renewed themselves"),
                     (Mode::Directorate, cad * (1.0 - com) * 3.0, "the cadre turned the councils into a Directorate"),
-                    (Mode::Capitalist, reaction * 1.2 + r.pressure.stagnant_years as f64 / 40.0, "market reformers dismantled the councils"),
+                    (Mode::Capitalist, reaction * 1.0 + r.pressure.stagnant_years as f64 / 60.0, "market reformers dismantled the councils"),
                     (Mode::Collapsed, 0.04, "the commune broke apart"),
                 ]
             }
@@ -1162,6 +1165,7 @@ impl Sim {
         // A new order consolidates: young regimes rarely fall to the next crisis.
         let settle = (since as f64 / 25.0).min(1.0);
         let weights: Vec<f64> = options.iter().map(|o| if o.0 == mode { o.1 } else { o.1 * settle }).collect();
+        if std::env::var("STRATA_DEBUG").is_ok() && mode == Mode::Capitalist { eprintln!("W {:?} van {:.2} rea {:.2} rep {:.2} union {:.2} unrest {:.2} threat {:.2} mem {:.2} rorg {:.2}", weights.iter().map(|w| (w*100.0).round()/100.0).collect::<Vec<_>>(), vanguard, reaction, repression, union, unrest, threat, memory, ruling_org); }
         let pick = self.rng.weighted(&weights);
         let (new_mode, _, how) = options[pick];
         if new_mode == mode {
@@ -1192,6 +1196,9 @@ impl Sim {
             Mode::Tributary | Mode::Collapsed => self.figure(i, ClassKind::Lords, Sub::Reaction, year),
         };
         let old_name = mode.name();
+        if mode == Mode::Directorate {
+            self.regions[i].pressure.directorate_fell = year;
+        }
         self.set_mode(i, new_mode, year);
         if new_mode == Mode::Communal {
             let cause = "to hold the means of production in common".to_string();

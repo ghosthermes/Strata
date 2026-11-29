@@ -248,6 +248,8 @@ pub struct Pressure {
     pub stagnant_years: u32,
     pub last_strike: i32,
     pub last_crisis: i32,
+    /// Year the last Directorate here fell (0 if none): the memory of dictatorship.
+    pub directorate_fell: i32,
 }
 
 #[derive(Clone, Debug)]

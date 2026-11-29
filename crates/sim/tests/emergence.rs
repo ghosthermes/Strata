@@ -100,3 +100,15 @@ fn strips_stay_sane() {
         assert!(r.pop.is_finite() && r.pop > 0.0);
     }
 }
+
+#[test]
+fn epochs_are_long_enough_to_read() {
+    // Marx's epochs last centuries; a game needs change. v0's compromise: on average a
+    // region keeps its mode of production for at least 50 years.
+    for &s in &SEEDS[..4] {
+        let ch = simulate(s, YEARS);
+        let t = ch.sim.events.iter().filter(|e| e.kind == EventKind::Transition).count().max(1);
+        let interval = (YEARS as f64 * ch.sim.regions.len() as f64) / t as f64;
+        assert!(interval >= 50.0, "seed {s}: a region changes mode every {interval:.0} years");
+    }
+}
