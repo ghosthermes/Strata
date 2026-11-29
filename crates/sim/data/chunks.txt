@@ -1,0 +1,68 @@
+# Scriptlets: staged chunks for organised events the full simulation cannot coordinate.
+# Rules (from the design doc): a chunk is a last resort. The sim decides whether and when
+# (the `when` gates read sim stats); the chunk only decides how it looks and nudges stats.
+# Chunks never call each other; they interlock only through the stats they read and write.
+# Each one states why it exists and when it should be retired. Tests also run with all off.
+#
+# Format: [id], then key = value lines. A stage line is
+#   stage = name | gates | text if it holds | text if it fails | effects if it holds | effects if it fails
+# Gates are comma-separated `var op number` (op is > or <). `roll` is a fresh random number.
+# Optional: cooldown = years before the same chunk may recur in a region (default 15).
+# Effects are comma-separated `var +number` or `var -number`.
+# Variables: union sect council militia ration (attached-or-present institution strengths),
+#   ex.org ex.clarity ruling.org strain resonance unrest repression famine w tribute inst
+# Text placeholders: {region} {leader} {inst}
+
+[general_strike]
+why = The sim strikes one workplace at a time. A whole class stopping at once needs a call, a date and discipline, which only an institution provides.
+retire = When organisations can coordinate actions across workplaces themselves (v1 organisations with branches).
+attach = union
+modes = capitalist directorate
+when = union > 0.5, ex.org > 0.45, strain > 0.5
+chance = 0.12
+cast = ex vanguard
+stage = call | ex.org > 0.4, roll < 0.8 | {leader} of the {inst} called a general strike in {region}. | The {inst} called a general strike in {region}, and too few answered. | ex.clarity +0.03 | ex.org -0.05, inst -0.1
+stage = hold | ex.org > 0.38, roll < 0.55 | The general strike held for weeks and {region} stood still. The owners gave ground. | The general strike in {region} broke after eleven days. | w +0.04, ex.clarity +0.08, ex.org +0.05 | ex.org -0.12, inst -0.2, ruling.org +0.05
+
+[granary_march]
+why = Peasant revolts in the sim are local and economic. A march on the lord's granary in a famine is a different act: it is about bread and legitimacy at once.
+retire = When metabolism models stores and distribution per settlement (v1 sites).
+modes = tributary
+when = famine > 0.5, ex.org > 0.3
+chance = 0.3
+cast = ex aware
+stage = gather | ex.org > 0.28 | Hungry villages in {region} gathered behind {leader} and marched on the lord's granary. | Talk of marching on the granary in {region} came to nothing. | unrest +0.1 |
+stage = granary | roll < 0.5, militia < 0.6 | The granary doors in {region} were broken open and the grain shared out. The lords cut the tribute. | The lords' riders scattered the march on the granary in {region}. | tribute -0.02, ex.clarity +0.06, ex.org +0.04 | ex.org -0.08, unrest +0.05
+
+[purge]
+why = A Directorate's purges are decided by a few people at the top, a choice the class model does not hold.
+retire = When the state is modelled as factions inside the ruling class (v1).
+attach = militia
+modes = directorate
+when = militia > 0.4, unrest > 0.3, ruling.org > 0.4
+chance = 0.1
+cast = ruling reaction
+stage = lists | roll < 0.9 | {leader} drew up lists in {region}, and the {inst} began arrests. | | ex.org -0.06, ruling.org +0.04 |
+stage = aftermath | ex.clarity > 0.45 | The purge in {region} made martyrs; people remembered who had been taken. | The purge in {region} left silence behind it. | ex.clarity +0.07, unrest +0.05 | ex.org -0.04, unrest -0.08
+
+[revival]
+why = Sects grow in hunger, but a revival is an event: a preacher, a season, a crowd.
+retire = When belief is modelled as ideas that spread between figures (v2).
+attach = sect
+modes = tributary capitalist directorate collapsed
+when = sect > 0.3, famine > 0.5
+chance = 0.25
+cast = ex reaction
+stage = preaching | roll < 0.8 | {leader} preached through {region}, and the {inst} filled its halls. | | ex.org +0.05, ex.clarity -0.05, inst +0.1 |
+
+[congress]
+why = Communes renew themselves through congresses. The sim has councils but no moment where they meet and argue.
+retire = When councils are modelled as delegates from sites (v1 sites).
+attach = council
+modes = communal
+when = council > 0.3, strain > 1.0
+chance = 0.2
+cooldown = 40
+cast = ex vanguard
+stage = delegates | roll < 0.9 | Delegates from every council in {region} met in congress; {leader} spoke for the workshops. | | ex.clarity +0.03 |
+stage = vote | ex.org > 0.4 | The congress in {region} renewed the councils and reopened the plan. | The congress in {region} ended in a walkout, and the councils lost heart. | ex.org +0.06, inst +0.15 | ex.org -0.06, inst -0.15

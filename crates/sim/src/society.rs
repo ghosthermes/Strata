@@ -300,6 +300,8 @@ pub enum EventKind {
     Death,
     /// Something an organisation (the player's or another) did or suffered.
     Organisation,
+    /// A step of a staged, organised action (a scriptlet from data/chunks.txt).
+    Action,
 }
 
 #[derive(Clone, Debug)]

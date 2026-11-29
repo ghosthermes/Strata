@@ -4,6 +4,7 @@ pub mod history;
 pub mod names;
 pub mod org;
 pub mod rng;
+pub mod scriptlets;
 pub mod society;
 pub mod world;
 

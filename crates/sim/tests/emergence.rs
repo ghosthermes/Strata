@@ -134,3 +134,41 @@ fn revolutions_set_the_rotors_turning() {
     assert!(n > 20);
     assert!(after > before * 1.3, "resonance before {:.3}, after {:.3}", before / n as f64, after / n as f64);
 }
+
+#[test]
+fn history_stands_without_scriptlets() {
+    // Scriptlets are a last resort: with every chunk switched off, the core claims still hold.
+    let mut unions = 0;
+    let mut crises = 0;
+    let mut seen = [false; 5];
+    for &s in &SEEDS[..4] {
+        let ch = strata_sim::simulate_with(s, YEARS, |sim, y| {
+            if y == 1 {
+                sim.scriptlets_on = false;
+            }
+        });
+        assert!(!ch.sim.events.iter().any(|e| e.kind == EventKind::Action));
+        if ch.sim.regions.iter().any(|r| r.insts.iter().any(|i| i.kind == InstKind::Union)) {
+            unions += 1;
+        }
+        if ch.sim.events.iter().any(|e| e.kind == EventKind::Crisis) {
+            crises += 1;
+        }
+        for d in &ch.sim.decades {
+            for r in &d.regions {
+                seen[r.mode.index()] = true;
+            }
+        }
+    }
+    assert!(unions >= 3 && crises >= 3, "unions {unions}, crises {crises}");
+    assert!(seen.iter().filter(|&&x| x).count() >= 4, "modes seen without scriptlets: {seen:?}");
+}
+
+#[test]
+fn every_scriptlet_justifies_itself() {
+    for d in strata_sim::scriptlets::defs() {
+        assert!(d.why.len() > 40, "{}: `why` too thin", d.id);
+        assert!(d.retire.len() > 20, "{}: no real retirement condition", d.id);
+    }
+    assert!(strata_sim::scriptlets::defs().len() <= 12, "scriptlet budget exceeded");
+}

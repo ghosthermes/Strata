@@ -80,6 +80,10 @@ pub struct Region {
     pub ebar: [f64; 4],
     /// How strongly the rotors are surging at once (0 = calm).
     pub resonance: f64,
+    /// Running scriptlets (data-driven chunks).
+    pub data_chunks: Vec<crate::scriptlets::Active>,
+    /// Last year each scriptlet started here.
+    pub chunk_last: HashMap<usize, i32>,
 }
 
 impl Region {
@@ -140,6 +144,9 @@ pub struct Sim {
     pub orders: Vec<(usize, crate::org::Verb)>,
     /// A separate stream, so orgs never shift the world's own random history.
     pub(crate) org_rng: Rng,
+    /// Scriptlets (data/chunks.txt) on or off. Tests run with them off too.
+    pub scriptlets_on: bool,
+    pub(crate) chunk_rng: Rng,
 }
 
 #[derive(Clone, Debug)]
@@ -319,6 +326,8 @@ impl Sim {
                 gear: [0.0; 4],
                 ebar: [0.3; 4],
                 resonance: 0.0,
+                data_chunks: vec![],
+                chunk_last: HashMap::new(),
             });
         }
         let mut sim = Sim {
@@ -334,6 +343,8 @@ impl Sim {
             orgs: vec![],
             orders: vec![],
             org_rng: Rng::new(seed ^ 0x0A6_5EED),
+            scriptlets_on: true,
+            chunk_rng: Rng::new(seed ^ 0xC4_0C5),
         };
         for i in 0..sim.regions.len() {
             let lord = sim.figure(i, ClassKind::Lords, Sub::Vanguard, 0);
@@ -432,6 +443,7 @@ impl Sim {
         let r = &mut self.regions[i];
         r.classes = classes;
         r.chunks.clear();
+        r.data_chunks.clear();
         for rot in r.rotors.iter_mut() {
             rot.fresh = true;
             rot.energy *= 0.5;
@@ -505,6 +517,7 @@ impl Sim {
             self.crisis(i, year);
         }
         self.step_orgs(year);
+        self.step_scriptlets(year);
         self.trade_and_capital(year);
         if year % 5 == 4 {
             self.wars(year);
