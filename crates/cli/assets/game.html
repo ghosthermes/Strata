@@ -103,7 +103,11 @@ canvas.chart { width: 100%; height: 8.5em; display: block; background: var(--dee
 .decs button em { font-style: normal; font-family: var(--mono); font-size: 0.75em; color: var(--bg, #1d2021); background: var(--green); padding: 0 0.4em; border-radius: 2px; }
 .decs button.helps { border-color: var(--green); }
 .danger h2 { color: var(--red); margin-top: 0.5em; }
-#toasts { position: absolute; left: 50%; bottom: 3.2em; transform: translateX(-50%); z-index: 30; display: grid; gap: 0.3em; width: min(92%, 34em); pointer-events: none; }
+#toasts { position: absolute; right: 0.5em; top: 0.4em; z-index: 30; display: grid; gap: 0.3em; width: min(70%, 24em); pointer-events: none; }
+.toast { pointer-events: auto; cursor: pointer; }
+.xclose { position: sticky; top: 0; justify-self: end; margin: -0.6em -0.8em -1.6em 0; z-index: 2; width: 1.9em; height: 1.9em; padding: 0; line-height: 1; background: var(--panel); border: 1px solid var(--line); color: var(--dim); font-family: var(--mono); }
+.xclose:hover { color: var(--fg); border-color: var(--dim); }
+#waiting { background: var(--orange); color: #1d2021; border: 0; font-family: var(--mono); font-size: 0.8em; padding: 0.25em 0.6em; }
 .toast { background: #282828; border: 1px solid var(--yellow); border-left-width: 4px; padding: 0.45em 0.7em; font-size: 0.85em; box-shadow: 0 4px 14px #000a; transition: opacity 0.7s; }
 .toast.ok { border-color: var(--green); } .toast.out { opacity: 0; }
 .decs button.queued { border-color: var(--green); color: var(--green); }
@@ -175,7 +179,7 @@ b.bn { font-weight: 700; }
       <span class="state" id="clockstate">paused</span>
       <button id="stepb" aria-label="Advance one year">+1</button>
     </div>
-    <span id="who"></span>
+    <span id="who"></span><button id="waiting" hidden>1 decision waiting</button>
     <span class="sp"></span>
     <button id="bionic" aria-pressed="true" title="Bionic reading">Bionic</button>
     <button id="dys" aria-pressed="true" title="Dyslexia font">Dyslexic</button>
@@ -394,13 +398,13 @@ const WASM_B64 = "/*WASM*/";
   }
   function toast(html, tone) {
     const t = document.createElement("div"); t.className = "toast " + (tone || ""); t.innerHTML = html;
-    $("toasts").appendChild(t); setTimeout(() => t.classList.add("out"), 5200); setTimeout(() => t.remove(), 6000);
+    $("toasts").appendChild(t); t.onclick = () => t.remove(); setTimeout(() => t.classList.add("out"), 3200); setTimeout(() => t.remove(), 4000);
     while ($("toasts").children.length > 3) $("toasts").firstChild.remove();
   }
-  function order(i) {
+  function order(i, quiet) {
     if (!X.decide(i)) return false;
     F.seat.queued.push(i);
-    toast("<b>Ordered:</b> " + esc(world.decisions[i][0]) + ". It happens across your realm when the year turns.");
+    if (!quiet) toast("<b>Ordered:</b> " + esc(world.decisions[i][0]) + ". It happens across your realm when the year turns.");
     return true;
   }
   // ---------- danger: when a gauge crosses into the red, the game stops and asks ----------
@@ -438,7 +442,7 @@ const WASM_B64 = "/*WASM*/";
   function dilHTML(p, inCard) {
     const opts = p.options.map(([label, cost, fx, ok], k) =>
       '<button data-opt="' + k + '"' + (ok ? "" : " disabled") + (p.answer === k ? ' class="chosen"' : "") + "><span>" + rich(label) + "</span><small>" + (cost > 0 ? "costs " + cost : cost < 0 ? "pays " + (-cost) : "free") + (p.answer === k ? " · chosen, happens when the year turns" : "") + "</small>" + (fx.length ? fxHTML(fx) : "") + "</button>").join("");
-    return '<div class="dil"><h3>' + tt("dilemma", "A dilemma") + " in " + esc(world.regions[p.region].name) + "</h3><h2>" + esc(p.title) + "</h2><div>" + rich(p.text) + '</div><div class="opts">' + opts + '</div><div class="muted">' + rich("If the year turns without an answer: " + p.options[p.options.length - 1][0].toLowerCase() + ".") + "</div></div>";
+    return '<div class="dil"><h3>' + tt("dilemma", "A dilemma") + " in " + esc(world.regions[p.region].name) + "</h3><h2>" + esc(p.title) + "</h2><div>" + rich(p.text) + '</div><div class="opts">' + opts + '</div><div class="muted">' + rich("Time will not move until you answer. You can close this and look around first.") + "</div></div>";
   }
   let shownDil = "";
   function dilemmaCard() {
@@ -468,8 +472,21 @@ const WASM_B64 = "/*WASM*/";
     const o = e.target.closest("[data-opt]");
     if (o && !o.disabled) { if (X.answer(+o.dataset.opt)) { F.seat.pending.answer = +o.dataset.opt; $("card").hidden = true; showTab("realm"); } return; }
     const d = e.target.closest("[data-d]");
-    if (d && !d.disabled && order(+d.dataset.d)) { d.disabled = true; d.classList.add("queued"); d.querySelector("small").textContent = "ordered · happens when the year turns"; }
+    if (d && !d.disabled && order(+d.dataset.d, true)) { d.disabled = true; d.classList.add("queued"); d.querySelector("small").textContent = "ordered · happens when the year turns"; }
   });
+  // Every pop-up has a quiet close corner. A dilemma you close is only set aside: time will
+  // not move until it is answered, and trying to unpause brings it back.
+  const waitingDil = () => started && F && F.seat && F.seat.pending && F.seat.pending.answer < 0;
+  function waitLook() { const w = $("waiting"); if (w) w.hidden = !(waitingDil() && $("card").hidden); }
+  new MutationObserver(() => {
+    const c = $("card"), box = c.firstElementChild;
+    if (!c.hidden && box && !c.classList.contains("start") && !box.querySelector(".xclose")) {
+      const x = document.createElement("button"); x.className = "xclose"; x.textContent = "×"; x.title = "Close"; x.setAttribute("aria-label", "Close");
+      x.onclick = () => { c.hidden = true; }; box.prepend(x);
+    }
+    waitLook();
+  }).observe($("card"), { childList: true, attributes: true, attributeFilter: ["hidden"] });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("card").hidden && !$("card").classList.contains("start")) $("card").hidden = true; });
   function flash(e) { $("tick").innerHTML = '<span class="y">Y ' + e[0] + '</span>' + rich("Paused: " + strip(e[3])); }
 
   // ---------- map ----------
@@ -602,7 +619,7 @@ const WASM_B64 = "/*WASM*/";
   // red flicker where there is unrest, a slow sheen, and ripples from each capital that
   // move only while time does.
   const PK = 3, PKY = 4, shc = $("shade"), shx = shc.getContext("2d");
-  let PW = 0, PH = 0, sh = null, shT = 0, shLast = 0, shDirty = true, regRGB = null, regDens = null, regUn = null, regAct = null, regSeed = null, bioRGB = null, regPat = null, regDis = null;
+  let PW = 0, PH = 0, sh = null, shT = 0, shLast = 0, shDirty = true, regRGB = null, regDens = null, regUn = null, regAct = null, regSeed = null, bioRGB = null, regPat = null, regDis = null, regOcc = null, regOccD = null, regOccRGB = null;
   const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const hex = c => { const n = parseInt(c.replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   // smooth noise from a small random tile, for mottling and for clouds
@@ -661,6 +678,21 @@ const WASM_B64 = "/*WASM*/";
       regUn[r] = s[4]; regPat[r] = s[0] >= 4 ? 12 : s[0] * 3 + (s[3] < 4 ? 0 : s[3] < 9 ? 1 : 2);
       regDis[r] = s[0] >= 4 ? 1 : Math.max(0, Math.min(1, Math.max(s[15] / 0.5, s[4] / 0.6, s[13] / 2.5) * 1.15 - 0.2)); regAct[r] = Math.max(0.35, Math.min(1, s[2] / 25000));
     }
+    // wars: the losing side's border region is overrun from the enemy's side, as far as the score says
+    regOcc = new Float32Array(n); regOccD = new Float32Array(n * 4); regOccRGB = new Float32Array(n * 3);
+    let any = false;
+    for (const w of F.wars || []) for (const [ra, rb] of w.fronts) {
+      const lose = w.score > 0 ? rb : ra, win = w.score > 0 ? ra : rb, f = Math.min(0.95, Math.abs(w.score));
+      if (f < 0.03 || regOcc[lose] >= f) continue;
+      regOcc[lose] = f; const ec = world.regions[win].cap, col = hex(MODE_COL[F.r[win][0]]); any = true;
+      regOccD[lose * 4] = ec[0]; regOccD[lose * 4 + 1] = ec[1]; regOccD[lose * 4 + 2] = 1e9; regOccD[lose * 4 + 3] = 0;
+      for (let k = 0; k < 3; k++) regOccRGB[lose * 3 + k] = col[k] * 0.75;
+    }
+    if (any && sh) for (let py = 0, i = 0; py < PH; py++) for (let px = 0; px < PW; px++, i++) {
+      const r = sh.reg[i]; if (r < 0 || !regOcc[r]) continue;
+      const dd = Math.hypot(px / PK - regOccD[r * 4], (py / PKY - regOccD[r * 4 + 1]) * 1.5);
+      if (dd < regOccD[r * 4 + 2]) regOccD[r * 4 + 2] = dd; if (dd > regOccD[r * 4 + 3]) regOccD[r * 4 + 3] = dd;
+    }
     shDirty = true;
   }
   function shadeFrame(now) {
@@ -707,6 +739,11 @@ const WASM_B64 = "/*WASM*/";
         v *= 1 - shade;
         // the land's own colour shows through the polity's
         R = (regRGB[r * 3] * 0.84 + bc[0] * 0.16 * 0.6) * v; G = (regRGB[r * 3 + 1] * 0.84 + bc[1] * 0.16 * 0.6) * v; B = (regRGB[r * 3 + 2] * 0.84 + bc[2] * 0.16 * 0.6) * v;
+        if (regOcc[r] > 0) {
+          const dd = Math.hypot(px / PK - regOccD[r * 4], (py / PKY - regOccD[r * 4 + 1]) * 1.5), thr = regOccD[r * 4 + 2] + regOcc[r] * (regOccD[r * 4 + 3] - regOccD[r * 4 + 2]) + Math.sin(px * 0.5 + py * 0.3) * 0.6;
+          if (dd < thr - 0.5) { const k = (px + py) % 3 === 0 ? 0.75 : 0.5; R += (regOccRGB[r * 3] * v - R) * k; G += (regOccRGB[r * 3 + 1] * v - G) * k; B += (regOccRGB[r * 3 + 2] * v - B) * k; }
+          else if (dd < thr + 0.5) { const fl = 0.6 + 0.4 * Math.sin(t * 9 + px * 1.3 + py * 0.7); R += (254 - R) * fl; G += (128 - G) * fl; B += (25 - B) * fl; }
+        }
         // sheen only where the surface is smooth enough to hold it
         if (gl > 0.15) { const sheen = Math.pow(Math.max(0, Math.sin((px + py * 0.6) * 0.03 + regSeed[r] + t * 0.3)), 22) * 0.2 * gl * (1 - shade * 3); if (sheen > 0) { R += sheen * 60; G += sheen * 72; B += sheen * 78; } }
         const q = sh.rnd[i];
@@ -1031,11 +1068,12 @@ const WASM_B64 = "/*WASM*/";
     document.querySelectorAll("#speed button").forEach(b => b.classList.toggle("on", +b.dataset.s <= speed));
   }
   function pause() { if (timer) { clearInterval(timer); timer = null; } clockLook(); }
-  function play() { if (!started) return; if (timer) clearInterval(timer); timer = setInterval(stepYear, SPEEDS[speed - 1]); clockLook(); }
+  function play() { if (!started) return; if (waitingDil()) { pause(); dilemmaCard(); return; } if (timer) clearInterval(timer); timer = setInterval(stepYear, SPEEDS[speed - 1]); clockLook(); }
   function setSpeed(n) { speed = Math.max(1, Math.min(5, n)); if (timer) play(); else clockLook(); }
   $("play").onclick = () => timer ? pause() : play();
   $("clockstate").onclick = () => timer ? pause() : play();
-  $("stepb").onclick = () => { if (started) { pause(); stepYear(); } };
+  $("stepb").onclick = () => { if (!started) return; pause(); if (waitingDil()) { dilemmaCard(); return; } stepYear(); };
+  $("waiting").onclick = () => dilemmaCard();
   $("speed").onclick = e => { const b = e.target.closest("[data-s]"); if (b) setSpeed(+b.dataset.s); };
   clockLook();
   $("overlay").onchange = () => { overlay = $("overlay").value; drawMap(); };
