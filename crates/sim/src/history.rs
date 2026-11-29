@@ -34,6 +34,8 @@ pub struct Polity {
     pub alive: bool,
 }
 
+/// How fast the measure of "enough" rises with a realm's mean income (0: never, 1: in step).
+pub const ENOUGH_RISES: f64 = 0.3;
 #[derive(Clone, Debug)]
 pub struct Region {
     pub id: usize,
@@ -116,6 +118,13 @@ impl Region {
     pub fn sway(&mut self, delta: f64) {
         self.unrest = (self.unrest + delta).clamp(0.0, 1.0);
         self.temper = (self.temper + delta).clamp(-0.4, 0.4);
+    }
+    /// What counts as enough to live on here. Bread is the floor, but the measure is social:
+    /// it rises as the realm as a whole grows richer, so a worker in a rich realm who has
+    /// only what fed a peasant is in want. (Starving is not social: that line stays where it is.)
+    pub fn enough(&self) -> f64 {
+        let mean: f64 = self.classes.iter().map(|c| c.share * c.income).sum();
+        1.1 * mean.max(1.0).dpow(ENOUGH_RISES)
     }
     pub fn exploited(&self) -> Option<usize> {
         self.by_role(Role::Exploited)
@@ -888,9 +897,10 @@ impl Sim {
         let use_fits = self.heuristics_on;
         let r = &mut self.regions[i];
         // the starving tail: cells below subsistence, weighted by class share
+        let enough = r.enough();
         let mut below = vec![[0.0f64; 2]; r.classes.len()];
         for (k, c) in r.classes.iter().enumerate() {
-            for (j, line) in [0.72, 1.1].into_iter().enumerate() {
+            for (j, line) in [0.72, enough].into_iter().enumerate() {
                 below[k][j] = if use_fits {
                     let x = (line / c.income.max(0.01)).dln();
                     let fit = r.fits.entry((c.kind, j)).or_insert_with(Fit::new);
@@ -917,7 +927,10 @@ impl Sim {
         let poor: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[1]).sum();
         r.deprivation = (r.exploited().map(|e| below[e][1]).unwrap_or(poor) + r.market.want).min(1.0);
         let mean_inc: f64 = r.classes.iter().map(|c| c.share * c.income).sum();
-        let growth = (0.012 + 0.012 * (mean_inc - 1.0)).clamp(-0.01, 0.022) - starving * 0.12;
+        // Not Malthus: numbers stop growing while people still have enough, as households that can
+        // feed their children choose how many to have. Hunger then comes from how the product is
+        // divided, not from the headcount pressing on the land.
+        let growth = (0.02 * (mean_inc - 1.15)).clamp(-0.01, 0.022) - starving * 0.12;
         r.pop = (r.pop * (1.0 + growth)).max(20.0);
         let load = r.pop / r.capacity;
         r.fert = (r.fert + 0.015 * (1.0 - r.fert) - 0.02 * (load - 0.9).max(0.0)).clamp(0.3, 1.0);
@@ -953,10 +966,11 @@ impl Sim {
         let ruling_inc = r.ruling().map(|c| r.classes[c].income).unwrap_or(1.0);
         let ex = r.exploited();
         let threat = r.vanguard();
+        let enough = r.enough();
         for (k, c) in r.classes.iter_mut().enumerate() {
             match role(c.kind) {
                 Role::Exploited | Role::Unwaged => {
-                    let dep = c.below(1.1);
+                    let dep = c.below(enough);
                     let ineq = (ruling_inc / c.income.max(0.05)).dln().max(0.0);
                     let primary = Some(k) == ex;
                     c.clarity += 0.07 * dep * info * (1.0 - c.clarity) + 0.006 * ineq * (1.0 - c.clarity)
@@ -983,7 +997,7 @@ impl Sim {
         if let Some(e) = ex {
             let c = &r.classes[e];
             let sp = c.sub_split();
-            let dep = c.below(1.1);
+            let dep = c.below(enough);
             // Under the councils the clear and organised are the order, not its enemy:
             // there unrest comes from the deprived reaction and from hunger.
             let van = if r.mode == Mode::Communal { sp[3] * dep * 0.5 } else { sp[3] * (0.4 + dep) };
@@ -1231,7 +1245,7 @@ impl Sim {
         if !striking && matches!(r.mode, Mode::Tributary | Mode::Capitalist | Mode::Directorate) {
             if let Some(e) = ex {
                 let c = &r.classes[e];
-                let dep = c.below(1.1);
+                let dep = c.below(r.enough());
                 let wage_fall = r.rotors[0].x[0] < r.rotors[0].ema[0] - 0.01;
                 let p = 0.1 * c.org * (1.0 + 2.0 * dep) * if wage_fall { 1.5 } else { 1.0 };
                 if c.org > 0.2 && year - r.pressure.last_strike >= 4 && (dep > 0.12 || wage_fall) && self.rng.chance(p) {
