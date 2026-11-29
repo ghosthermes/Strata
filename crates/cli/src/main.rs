@@ -58,7 +58,9 @@ fn main() {
         let wasm = args.get(1).cloned().unwrap_or_else(|| "target/wasm32-unknown-unknown/release/strata_web.wasm".into());
         let out = PathBuf::from(args.get(2).cloned().unwrap_or_else(|| "out/game".into()));
         let bytes = fs::read(&wasm).expect("read the wasm (cargo build --release -p strata-web --target wasm32-unknown-unknown)");
-        let page = GAME.replace("/*FONT*/", &base64(FONT)).replace("/*WASM*/", &base64(&bytes));
+        // the engine's own fingerprint goes into every save, so a save made on another engine says so
+        let engine = format!("{:08x}", bytes.iter().fold(0x811c9dc5u32, |h, b| (h ^ *b as u32).wrapping_mul(0x01000193)));
+        let page = GAME.replace("/*FONT*/", &base64(FONT)).replace("/*ENGINE*/", &engine).replace("/*WASM*/", &base64(&bytes));
         fs::create_dir_all(&out).expect("create output folder");
         fs::write(out.join("index.html"), &page).expect("write game");
         let head = "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n";

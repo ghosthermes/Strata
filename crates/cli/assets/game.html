@@ -362,7 +362,11 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.1.0-dev";
+  const RAW = instance.exports, VERSION = "0.1.0-dev", ENGINE = "/*ENGINE*/";
+  // A save is a seed and a list of what you did, replayed on load. That only gives back the same
+  // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
+  // world as it stood; after replaying, the checksum says whether history really came out the same.
+  const worldSum = () => (RAW.checksum() >>> 0).toString(16).padStart(8, "0");
   const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_priority", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause"];
   let LOG = [], bootSeat = -1;
   const X = {};
@@ -371,7 +375,7 @@ const WASM_B64 = "/*WASM*/";
     X[k] = i < 0 ? f : (...a) => { const r = f(...a); if (i === 0) { if (typeof LOG[LOG.length - 1] === "number") LOG[LOG.length - 1]++; else LOG.push(1); autosave(); } else LOG.push([i, ...a]); return r; };
   }
   const b64 = { to: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), from: s => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))) };
-  function saveCode() { return "STRATA." + b64.to(JSON.stringify({ v: VERSION, seed, seat: bootSeat, era, log: LOG })); }
+  function saveCode() { return "STRATA." + b64.to(JSON.stringify({ v: VERSION, e: ENGINE, k: worldSum(), seed, seat: bootSeat, era, log: LOG })); }
   function autosave() { try { if (started) localStorage.setItem("strata-save", saveCode()); } catch (e) {} }
   function loadCode(code) {
     let d;
@@ -383,7 +387,8 @@ const WASM_B64 = "/*WASM*/";
     for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); }
     LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel;
     started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render();
-    return d.v !== VERSION ? "Loaded, but this save was made on version " + d.v + " and you are on " + VERSION + ". History may have gone differently." : "";
+    if (d.k) return d.k === worldSum() ? "" : "Loaded, but this save was made on an earlier build of the game (engine " + (d.e || "unknown") + ", this is " + ENGINE + "). Your choices were replayed, and history came out differently from the one you played.";
+    return "Loaded. This save is from before saves carried a checksum, so there is no telling whether history came out the same as the one you played.";
   }
   function saveCard() {
     if (timer) play();
@@ -408,7 +413,7 @@ const WASM_B64 = "/*WASM*/";
     if (!started) return;
     if (timer) play();
     const c = $("card"); c.hidden = false; c.classList.remove("start");
-    c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ". " + rich("Your game is kept on this device after every month.") + '</div><div class="decs">' +
+    c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich("Your game is kept on this device after every month.") + '</div><div class="decs">' +
       '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
       '<button id="m-main"><span>Main menu</span><small>start a new world. This game stays under Continue last game until a new one has run a month</small></button>' +
       '<button disabled><span>Themes</span><small>later</small></button><button disabled><span>Multiplayer</span><small>much later</small></button></div>' +

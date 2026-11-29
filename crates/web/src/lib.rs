@@ -73,6 +73,36 @@ pub extern "C" fn new_game_at(seed: u32, seat: i32, start: i32) {
     GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: start, month: 0, sent_events: ev, sent_figures: fig }));
 }
 
+/// A fingerprint of the world as it stands: the date and every region's people, tools, mood,
+/// hunger, mode and ruler, bit for bit. A save carries it, and after the save is replayed the
+/// two are compared: equal means history came out the same as the one that was played.
+#[no_mangle]
+pub extern "C" fn checksum() -> u32 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return 0 };
+        let mut h: u32 = 0x811c9dc5;
+        let mut eat = |x: u64| {
+            for b in x.to_le_bytes() {
+                h = (h ^ b as u32).wrapping_mul(0x01000193);
+            }
+        };
+        eat(game.year as u64);
+        eat(game.month as u64);
+        for r in &game.sim.regions {
+            eat(r.pop.to_bits());
+            eat(r.tools.to_bits());
+            eat(r.unrest.to_bits());
+            eat(r.deprivation.to_bits());
+            eat(r.mode as u64);
+            eat(r.polity as u64);
+        }
+        eat(game.sim.figures.len() as u64);
+        eat(game.sim.causes.len() as u64);
+        h
+    })
+}
+
 /// Run one month. The twelfth closes the year.
 #[no_mangle]
 pub extern "C" fn step() -> i32 {
