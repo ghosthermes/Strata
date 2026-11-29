@@ -169,7 +169,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             list(sim.regions.iter(), |r| {
                 let ex = r.exploited();
                 format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     r.mode.index(),
                     r.polity,
                     num(r.pop, 0),
@@ -184,7 +184,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     list(r.rotors.iter(), |x| num(x.energy, 2)),
                     num(r.resonance, 2),
                     num(r.tension, 2),
-                    if sim.ruled(r.id) { 1 } else { 0 }
+                    if sim.ruled(r.id) { 1 } else { 0 },
+                    num(r.deprivation, 2)
                 )
             })
         );

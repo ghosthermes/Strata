@@ -62,7 +62,7 @@ h3 { font-family: var(--mono); font-size: 0.72em; letter-spacing: 0.16em; text-t
 canvas.chart { width: 100%; height: 8.5em; display: block; background: var(--deep); border: 1px solid var(--line); }
 .linehead { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; font-family: var(--mono); }
 .linehead > b { font-family: var(--display); font-size: 1.9em; color: var(--green); font-weight: 400; }
-.meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4em 1em; font-family: var(--mono); font-size: 0.78em; color: var(--dim); }
+.meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: 0.4em 1em; font-family: var(--mono); font-size: 0.78em; color: var(--dim); }
 .meter { display: grid; gap: 0.15em; }
 .meter .bar { height: 0.45em; background: var(--line); }
 .meter .bar i { display: block; height: 100%; }
@@ -219,6 +219,7 @@ const WASM_B64 = "/*WASM*/";
     "secondary": ["Secondary contradiction", "The second hardest-turning rotor in a region. It often becomes the principal contradiction after a crisis."],
     "strain": ["Strain", "Stored pressure: how far a region's numbers sit from where they can last. Strain is what breaks into strikes, revolts and crises. It can sit quiet for years and then go all at once. Watch this to see trouble coming."],
     "resonance": ["Resonance", "Motion: how hard the rotors are turning together this year. It usually follows a rupture rather than warning of one. For warning, watch strain."],
+    "hunger": ["Hunger", "The share of the exploited class living below subsistence. It comes from two places: what you take, and how many people the land has to feed. A growing population on the same fields goes hungry even under a gentle ruler, so clear land or ease the tribute before it bites. Hunger is the main source of unrest."],
     "unrest": ["Unrest", "How angry the exploited class is this year. Anger alone overthrows no one. It needs clarity and organisation."],
     "clarity": ["Clarity", "How clearly the exploited class sees where its hardship comes from. Hunger, repression and broken promises raise it. Relief and preaching lower it."],
     "organisation": ["Organisation", "How well the exploited class can act together: unions, councils, secret societies. Clarity plus organisation is what ends reigns."],
@@ -494,6 +495,7 @@ const WASM_B64 = "/*WASM*/";
     if (s.pending) h += dilHTML(s.pending, false);
     h += '<div><div class="linehead"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas></div>';
     h += '<div><h3>The contradictions you are feeding</h3><div class="muted" style="margin-bottom:0.4em">' + rich("Worst of your realm. When strain is high and clarity meets organisation, expect a crisis.") + '</div><div class="meters">' +
+      meter(tt("hunger", "hunger"), avg(15), C("yellow"), pct(avg(15))) +
       meter(tt("unrest", "unrest"), avg(4), C("red"), pct(avg(4))) +
       meter(tt("strain", "strain"), Math.min(1, strain / 4), C("orange"), strain.toFixed(2)) +
       meter("exploited " + tt("clarity", "clarity"), avg(6), C("aqua"), avg(6).toFixed(2)) +
@@ -590,7 +592,7 @@ const WASM_B64 = "/*WASM*/";
     $("card").innerHTML = '<div><h2>Year 0, after the Severance</h2><div>' + rich("You will rule the " + F.pn[s[1]] + " from " + r.name + ", as " + F.seat.ruler + ". Push your line up. Every lever that does it feeds the contradictions that can overthrow you. Tap the map to choose another seat.") +
       '</div><div class="row"><button id="begin" aria-pressed="true">Begin</button><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label></div></div>";
     $("begin").onclick = () => { started = true; $("card").hidden = true; render(); };
-    $("reseed").onclick = () => { seed = Math.max(1, +$("seed").value || 1) ; sel = -1; boot(-1); startCard(); render(); };
+    $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
   }
   function reignCard() {
