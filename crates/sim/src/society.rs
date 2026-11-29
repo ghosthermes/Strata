@@ -304,6 +304,10 @@ pub enum EventKind {
     Action,
     /// Something the player's ruling power decided, or the end of a reign.
     Decision,
+    /// A war declared, widened or turned (20).
+    War,
+    /// A peace made (21).
+    Peace,
 }
 
 #[derive(Clone, Debug)]

@@ -154,6 +154,8 @@ pub struct Sim {
     pub heuristics_on: bool,
     /// The player's seat of power, if a person is playing.
     pub seat: Option<crate::player::Seat>,
+    /// Wars being fought now (see war.rs).
+    pub wars_on: Vec<crate::war::War>,
     pub heuristic_answers: u64,
     pub full_answers: u64,
 }
@@ -366,6 +368,7 @@ impl Sim {
             chunk_rng: Rng::new(seed ^ 0xC4_0C5),
             heuristics_on: false,
             seat: None,
+            wars_on: vec![],
             heuristic_answers: 0,
             full_answers: 0,
         };
@@ -433,7 +436,7 @@ impl Sim {
         self.figures.len() - 1
     }
 
-    fn who(&self, f: usize) -> String {
+    pub(crate) fn who(&self, f: usize) -> String {
         let fig = &self.figures[f];
         let art = if fig.occupation.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
         format!(
@@ -446,7 +449,7 @@ impl Sim {
         )
     }
 
-    fn set_mode(&mut self, i: usize, mode: Mode, year: i32) {
+    pub(crate) fn set_mode(&mut self, i: usize, mode: Mode, year: i32) {
         let old = self.regions[i].classes.clone();
         let carry = |r: Role| old.iter().filter(|c| role(c.kind) == r).max_by(|a, b| a.share.partial_cmp(&b.share).unwrap()).map(|c| (c.clarity, c.org));
         let mut classes = Vec::new();
@@ -547,6 +550,7 @@ impl Sim {
         self.trade_and_capital(year);
         if year % 5 == 4 {
             self.wars(year);
+            self.step_wars(year);
         }
         if year % 10 == 9 {
             self.epoch(year);
@@ -1578,6 +1582,18 @@ impl Sim {
             let targets: Vec<usize> = self.world.regions[a].neighbours.iter().cloned().filter(|&b| self.regions[b].polity != pa).collect();
             for b in targets {
                 let pb = self.regions[b].polity;
+                let player = self.player_polity();
+                if player.is_some() && (player == Some(pa) || player == Some(pb)) {
+                    // the player's wars are fought out over years (war.rs); an aggressive
+                    // neighbour declares on a weaker player, never conquers in one stroke
+                    if player == Some(pb) && mil[pa] > 1.3 * mil[pb] && !self.at_war(pa, pb) && self.rng.chance(0.06) {
+                        self.declare_war(pa, pb, year);
+                    }
+                    continue;
+                }
+                if self.at_war(pa, pb) {
+                    continue;
+                }
                 if mil[pa] > 2.5 * mil[pb] && self.rng.chance(0.1) {
                     let old = self.polities[pb].name.clone();
                     self.regions[b].polity = pa;

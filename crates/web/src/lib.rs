@@ -134,6 +134,39 @@ pub extern "C" fn withdraw_bill() -> u32 {
     })
 }
 
+/// Declare war on polity `p`. 1 if accepted.
+#[no_mangle]
+pub extern "C" fn declare_war(p: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.player_declare(p as usize, y) as u32
+    })
+}
+
+/// Call polity `q` into war `w` on your side. 1 if it joins.
+#[no_mangle]
+pub extern "C" fn call_ally(w: u32, q: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.call_ally(w as usize, q as usize, y) as u32
+    })
+}
+
+/// Make peace in war `w`: terms 0 white peace, 1 demand a region, 2 cede a region.
+#[no_mangle]
+pub extern "C" fn make_peace(w: u32, terms: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.make_peace(w as usize, terms as usize, y) as u32
+    })
+}
+
 /// An effect in words a player can read: "unrest -15".
 fn effect_words(var: &str, d: f64) -> String {
     let name = match var {
@@ -229,6 +262,38 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     num(r.deprivation, 2)
                 )
             })
+        );
+        let me = sim.player_polity();
+        let _ = write!(
+            o,
+            "\"wars\":{},",
+            list(sim.wars_on.iter().enumerate(), |(wi, w)| {
+                let mine = me.map(|m| if w.a.contains(&m) { 1 } else if w.b.contains(&m) { -1 } else { 0 }).unwrap_or(0);
+                let peace = sim.peace_open(wi, game.year + 1);
+                let friends: Vec<usize> = (0..sim.polities.len()).filter(|&q| sim.would_join(wi, q)).collect();
+                format!(
+                    "{{\"a\":{},\"b\":{},\"since\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
+                    list(w.a.iter(), |x| x.to_string()),
+                    list(w.b.iter(), |x| x.to_string()),
+                    w.since,
+                    num(w.score, 2),
+                    mine,
+                    list(sim.fronts(w).iter(), |(x, y)| format!("[{},{}]", x, y)),
+                    list(peace.iter(), |x| x.to_string()),
+                    list(friends.iter(), |x| x.to_string())
+                )
+            })
+        );
+        let _ = write!(
+            o,
+            "\"near\":{},",
+            match me {
+                None => "[]".to_string(),
+                Some(m) => {
+                    let mine = sim.military(m).max(1.0);
+                    list(sim.neighbours_of(m).iter(), |&q| format!("[{},{},{},{}]", q, sim.polity_mode(q).index(), num(sim.military(q) / mine, 2), sim.at_war(m, q)))
+                }
+            }
         );
         let new_ev = &sim.events[game.sent_events..];
         let _ = write!(

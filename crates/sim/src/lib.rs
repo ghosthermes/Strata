@@ -12,6 +12,7 @@ pub mod rng;
 pub mod scriptlets;
 pub mod site;
 pub mod society;
+pub mod war;
 pub mod world;
 
 pub use history::{simulate, simulate_with, Chronicle};
