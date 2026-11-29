@@ -215,6 +215,8 @@ pub extern "C" fn world_json() -> *const u8 {
         let _ = write!(o, "\"biome\":{},", list(0..W * H, |i| (w.biome[i] as u8).to_string()));
         let _ = write!(o, "\"river\":{},", esc(&(0..W * H).map(|i| if w.river[i] { '1' } else { '0' }).collect::<String>()));
         let _ = write!(o, "\"elev\":{},", list(0..W * H, |i| num((w.elev[i] - w.sea) as f64, 2)));
+        let _ = write!(o, "\"rain\":{},", list(0..W * H, |i| num(w.rain[i] as f64, 2)));
+        let _ = write!(o, "\"minerals\":{},", list(0..W * H, |i| num(w.minerals[i] as f64, 2)));
         let _ = write!(o, "\"region\":{},", list(0..W * H, |i| w.region[i].to_string()));
         let _ = write!(
             o,

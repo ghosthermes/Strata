@@ -602,35 +602,49 @@ const WASM_B64 = "/*WASM*/";
   // red flicker where there is unrest, a slow sheen, and ripples from each capital that
   // move only while time does.
   const PK = 3, PKY = 4, shc = $("shade"), shx = shc.getContext("2d");
-  let PW = 0, PH = 0, sh = null, shT = 0, shLast = 0, shDirty = true, regRGB = null, regDens = null, regUn = null, regAct = null, regSeed = null;
+  let PW = 0, PH = 0, sh = null, shT = 0, shLast = 0, shDirty = true, regRGB = null, regDens = null, regUn = null, regAct = null, regSeed = null, bioRGB = null;
   const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const hex = c => { const n = parseInt(c.replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  // smooth noise from a small random tile, for mottling and for clouds
+  const NT = 64, ntile = new Float32Array(NT * NT); for (let i = 0; i < NT * NT; i++) ntile[i] = hash(i % NT + 911, (i / NT | 0) + 133);
+  const vn = (x, y) => { const x0 = Math.floor(x), y0 = Math.floor(y), ax = x - x0, ay = y - y0, sx = ax * ax * (3 - 2 * ax), sy = ay * ay * (3 - 2 * ay), i0 = (x0 & 63), i1 = ((x0 + 1) & 63), j0 = (y0 & 63) * NT, j1 = ((y0 + 1) & 63) * NT; return (ntile[j0 + i0] * (1 - sx) + ntile[j0 + i1] * sx) * (1 - sy) + (ntile[j1 + i0] * (1 - sx) + ntile[j1 + i1] * sx) * sy; };
+  // how each kind of land takes the light: [grain, mottle, facet, gloss]
+  //               ocean       shallows    beach            desert           steppe           grassland         forest           jungle           wetland          tundra           mountain        snow
+  const SURF = [[0, 0, 0, 0], [0, 0, 0, 0], [.10, .05, 0, .2], [.16, .10, 0, .1], [.14, .12, 0, .1], [.05, .10, 0, .5], [.10, .26, 0, .2], [.12, .30, 0, .3], [.04, .14, 0, 1], [.12, .08, .1, .4], [.10, .06, .34, .7], [.03, .04, .22, 1]];
   function shadeBuild() {
     PW = W * PK; PH = H * PKY;
-    const N = PW * PH, reg = new Int16Array(N), hill = new Float32Array(N), dcap = new Float32Array(N), rnd = new Float32Array(N), depth = new Float32Array(N);
-    const el = (x, y) => world.elev[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
-    const elAt = (fx, fy) => { const x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0; return (el(x0, y0) * (1 - ax) + el(x0 + 1, y0) * ax) * (1 - ay) + (el(x0, y0 + 1) * (1 - ax) + el(x0 + 1, y0 + 1) * ax) * ay; };
+    const N = PW * PH, reg = new Int16Array(N), hill = new Float32Array(N), dcap = new Float32Array(N), rnd = new Float32Array(N), depth = new Float32Array(N),
+      gloss = new Float32Array(N), wet = new Float32Array(N), cold = new Uint8Array(N), gem = new Float32Array(N), bio = new Uint8Array(N), riv = new Uint8Array(N);
+    const cl = (x, y) => Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x));
+    const bil = (A, fx, fy) => { const x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0; return (A[cl(x0, y0)] * (1 - ax) + A[cl(x0 + 1, y0)] * ax) * (1 - ay) + (A[cl(x0, y0 + 1)] * (1 - ax) + A[cl(x0 + 1, y0 + 1)] * ax) * ay; };
+    const band = new Int16Array(N);
     for (let py = 0; py < PH; py++) for (let px = 0; px < PW; px++) {
-      const i = py * PW + px, cx = (px / PK) | 0, cy = (py / PKY) | 0, r = world.region[cy * W + cx];
+      const i = py * PW + px, cx = (px / PK) | 0, cy = (py / PKY) | 0, ci = cy * W + cx, r = world.region[ci];
       reg[i] = r; rnd[i] = hash(px, py);
-      const fx = px / PK - 0.5, fy = py / PKY - 0.5, e = elAt(fx, fy);
-      depth[i] = e;
-      if (r >= 0) {
-        // relief: light from the north-west
-        const dx = elAt(fx + 0.6, fy) - elAt(fx - 0.6, fy), dy = elAt(fx, fy + 0.6) - elAt(fx, fy - 0.6);
-        let v = 1 + Math.max(-0.35, Math.min(0.45, -(dx + dy) * 2.2));
-        // contour lines every step of height
-        const band = e * 9; if (Math.abs(band - Math.round(band)) < 0.07) v *= 0.72;
-        // facets: the cut of the stone
-        const f = 9, fa = Math.floor((px + py * 0.55) / f), fb = Math.floor((px - py * 0.8) / f);
-        v *= 0.9 + 0.2 * hash(fa + r * 31, fb);
-        hill[i] = v;
-        const cap = world.regions[r].cap; dcap[i] = Math.hypot(px / PK - cap[0], (py / PKY - cap[1]) * 1.5);
-      }
+      const fx = px / PK - 0.5, fy = py / PKY - 0.5, e = bil(world.elev, fx, fy);
+      depth[i] = e; band[i] = Math.floor(e * 7);
+      if (r < 0) continue;
+      const b = world.biome[ci], S = SURF[b] || SURF[5]; bio[i] = b;
+      const dx = bil(world.elev, fx + 0.6, fy) - bil(world.elev, fx - 0.6, fy), dy = bil(world.elev, fx, fy + 0.6) - bil(world.elev, fx, fy - 0.6);
+      let v = 0.86 + Math.max(-0.34, Math.min(0.4, -(dx + dy) * 2.4));               // relief, lit from the north-west
+      v *= 1 + S[0] * (rnd[i] - 0.5) * 2;                                             // grain: rough ground
+      v *= 1 + S[1] * (vn(px * 0.45 + b * 9, py * 0.45) - 0.5) * 2;                    // mottle: canopy, scrub, dunes
+      const min = world.minerals ? world.minerals[ci] : 0, fc = S[2] + Math.max(0, min - 0.45) * 0.5;
+      if (fc > 0) { const f = 5 + (hash(r, 3) * 4 | 0), fa = Math.floor((px + py * 0.55) / f), fb = Math.floor((px - py * 0.8) / f); v *= 1 + fc * (hash(fa + r * 31, fb) - 0.5) * 2; } // facets: rock and ore
+      hill[i] = v; gloss[i] = S[3];
+      gem[i] = (min > 0.55 && rnd[i] > 0.985) || (b >= 10 && rnd[i] > 0.992) ? 1 : 0;
+      wet[i] = world.rain ? bil(world.rain, fx, fy) : 0.5; cold[i] = b === 9 || b === 11 || (b === 10 && e > 0.5) ? 1 : 0;
+      riv[i] = world.river[ci] === "1" && ((px % PK === 1 && (py % PKY === 1 || py % PKY === 2)) || (px % PK === 1 && world.river[cl(cx, cy + (py % PKY < 1 ? -1 : 1))] === "1") || ((py % PKY === 1) && world.river[cl(cx + (px % PK < 1 ? -1 : 1), cy)] === "1")) ? 1 : 0;
+      const cap = world.regions[r].cap; dcap[i] = Math.hypot(px / PK - cap[0], (py / PKY - cap[1]) * 1.5);
     }
-    sh = { reg, hill, dcap, rnd, depth, img: shx.createImageData(PW, PH) };
+    // contour lines one pixel thin, where the height band changes
+    for (let py = 1; py < PH; py++) for (let px = 1; px < PW; px++) { const i = py * PW + px; if (reg[i] >= 0 && (band[i] !== band[i - 1] || band[i] !== band[i - PW])) hill[i] *= 0.84; }
+    let wmax = 0.001; for (let i = 0; i < N; i++) if (wet[i] > wmax) wmax = wet[i];
+    for (let i = 0; i < N; i++) wet[i] /= wmax;
+    sh = { reg, hill, dcap, rnd, depth, gloss, wet, cold, gem, bio, riv, img: shx.createImageData(PW, PH) };
     shc.width = PW; shc.height = PH;
     regSeed = world.regions.map((g, r) => hash(r, 7) * 6.283);
+    bioRGB = BIOME_COL.map(hex);
   }
   function shadeColors() {
     if (!F || !world) return;
@@ -638,7 +652,8 @@ const WASM_B64 = "/*WASM*/";
     regRGB = new Float32Array(n * 3); regDens = new Float32Array(n); regUn = new Float32Array(n); regAct = new Float32Array(n);
     for (let r = 0; r < n; r++) {
       const t = tint(r), s = F.r[r], c = t ? hex(t[0]) : hex(BIOME_COL[5]), a = t ? Math.min(0.9, t[1] * 1.5 + 0.12) : 0.4;
-      for (let k = 0; k < 3; k++) regRGB[r * 3 + k] = base[k] * (1 - a) + c[k] * a;
+      const mx = Math.max(c[0], c[1], c[2]), mn = (c[0] + c[1] + c[2]) / 3;
+      for (let k = 0; k < 3; k++) { const sat = Math.max(0, mn + (c[k] - mn) * 1.35) * (mx > 190 ? 0.8 : 0.95); regRGB[r * 3 + k] = base[k] * (1 - a) + sat * a; }
       const tiles = world.regions[r].tiles || 200;
       regDens[r] = Math.min(0.5, 0.03 + (s[2] / tiles) / 900 + Math.min(12, s[3]) * 0.02);
       regUn[r] = s[4]; regAct[r] = Math.max(0.35, Math.min(1, s[2] / 25000));
@@ -654,22 +669,35 @@ const WASM_B64 = "/*WASM*/";
     if (now - shLast < 80 && !shDirty) return;
     if (running) shT += Math.min(0.2, (now - shLast) / 1000) * (0.6 + speed * 0.25);
     shLast = now; shDirty = false;
-    const d = sh.img.data, t = shT, flick = Math.floor(t * 5);
+    const d = sh.img.data, t = shT, flick = Math.floor(t * 5), fall = Math.floor(t * 9);
     for (let py = 0, i = 0; py < PH; py++) for (let px = 0; px < PW; px++, i++) {
       const r = sh.reg[i], o = i * 4; let R, G, B;
+      // weather: cloud banks drift east; their shadow falls on land and sea alike
+      const cloud = vn(px * 0.035 - t * 0.22, py * 0.045 + t * 0.05) * 0.65 + vn(px * 0.11 - t * 0.35, py * 0.12) * 0.35;
+      const shade = cloud > 0.52 ? Math.min(0.3, (cloud - 0.52) * 1.4) : 0;
       if (r < 0) {
         const dp = Math.max(-1, sh.depth[i]), w = Math.sin(px * 0.13 + py * 0.05 + t * 1.1) * Math.sin(py * 0.17 - t * 0.8);
-        const k = 0.75 + dp * 0.35 + w * 0.07;
-        R = 22 * k; G = 48 * k + 4; B = 56 * k + 6;
-        if (sh.rnd[i] > 0.992 && w > 0.5) { R += 30; G += 45; B += 45; }
+        const k = (0.72 + dp * 0.35 + w * 0.06) * (1 - shade);
+        R = 20 * k; G = 44 * k + 4; B = 52 * k + 6;
+        if (sh.rnd[i] > 0.993 && w > 0.5 && shade < 0.05) { R += 26; G += 40; B += 40; }
       } else {
-        const dc = sh.dcap[i];
-        let v = sh.hill[i] + 0.07 * regAct[r] * Math.sin(dc * 0.9 - t * 2.4) * Math.exp(-dc * 0.06);
-        const sheen = Math.pow(Math.max(0, Math.sin((px + py * 0.6) * 0.03 + regSeed[r] + t * 0.3)), 14) * 0.5;
-        R = regRGB[r * 3] * v + sheen * 70; G = regRGB[r * 3 + 1] * v + sheen * 80; B = regRGB[r * 3 + 2] * v + sheen * 85;
+        const dc = sh.dcap[i], gl = sh.gloss[i], bc = bioRGB[sh.bio[i]];
+        let v = sh.hill[i] + 0.05 * regAct[r] * Math.sin(dc * 0.9 - t * 2.4) * Math.exp(-dc * 0.07);
+        v *= 1 - shade;
+        // the land's own colour shows through the polity's
+        R = (regRGB[r * 3] * 0.84 + bc[0] * 0.16 * 0.6) * v; G = (regRGB[r * 3 + 1] * 0.84 + bc[1] * 0.16 * 0.6) * v; B = (regRGB[r * 3 + 2] * 0.84 + bc[2] * 0.16 * 0.6) * v;
+        // sheen only where the surface is smooth enough to hold it
+        if (gl > 0.15) { const sheen = Math.pow(Math.max(0, Math.sin((px + py * 0.6) * 0.03 + regSeed[r] + t * 0.3)), 22) * 0.2 * gl * (1 - shade * 3); if (sheen > 0) { R += sheen * 60; G += sheen * 72; B += sheen * 78; } }
         const q = sh.rnd[i];
-        if (q < regDens[r] * Math.exp(-dc * 0.16)) { const tw = 0.55 + 0.45 * Math.sin(t * 3 + q * 400); R += (235 - R) * 0.55 * tw; G += (219 - G) * 0.55 * tw; B += (178 - B) * 0.55 * tw; }
+        if (sh.riv[i]) { const gw = 0.5 + 0.5 * Math.sin(py * 0.9 + px * 0.4 - t * 3); R = R * 0.55 + 20; G = G * 0.55 + 46 + gw * 14; B = B * 0.55 + 54 + gw * 16; }
+        if (sh.gem[i]) { const tw = Math.max(0, Math.sin(t * 2.2 + q * 900)); R += 150 * tw * tw; G += 170 * tw * tw; B += 165 * tw * tw; }
+        if (q < regDens[r] * Math.exp(-dc * 0.16)) { const tw = 0.55 + 0.45 * Math.sin(t * 3 + q * 400); R += (235 - R) * 0.5 * tw; G += (219 - G) * 0.5 * tw; B += (178 - B) * 0.5 * tw; }
         else if (regUn[r] > 0.15 && hash(px + flick * 7, py - flick * 3) < (regUn[r] - 0.15) * 0.035) { R = 251; G = 73; B = 52; }
+        else if (shade > 0.12 && sh.wet[i] > 0.35) {
+          // rain under the heavy cloud where the land is wet, snow where it is cold
+          const h2 = hash(px + (sh.cold[i] ? (fall >> 2) : 0), py - fall);
+          if (h2 < (shade - 0.1) * 0.5 * sh.wet[i]) { if (sh.cold[i]) { R += 90; G += 90; B += 85; } else { R = R * 0.6 + 40; G = G * 0.6 + 62; B = B * 0.6 + 70; } }
+        }
       }
       d[o] = R; d[o + 1] = G; d[o + 2] = B; d[o + 3] = 255;
     }
