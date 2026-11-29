@@ -59,7 +59,10 @@ pub extern "C" fn new_game_at(seed: u32, seat: i32, start: i32) {
     let home = if seat >= 0 && (seat as usize) < sim.regions.len() {
         seat as usize
     } else {
-        (0..sim.regions.len()).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()).unwrap()
+        // the most populous region that is not already on the edge; any region if all are
+        let calm = |i: &usize| sim.regions[*i].unrest < 0.3 && sim.regions[*i].deprivation < 0.4 && sim.regions[*i].tension < 2.0;
+        let by_pop = |a: &usize, b: &usize| sim.regions[*a].pop.partial_cmp(&sim.regions[*b].pop).unwrap();
+        (0..sim.regions.len()).filter(calm).max_by(by_pop).unwrap_or_else(|| (0..sim.regions.len()).max_by(by_pop).unwrap())
     };
     // sit in the capital of that region's polity if it has one of the same mode; else here
     sim.take_seat(home, start + 1);
