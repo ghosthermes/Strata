@@ -82,7 +82,43 @@ pub fn productivity(r: &Region) -> [f64; N] {
     ]
 }
 
+/// What a ruling order pushes its realm to make more of, left to itself.
+pub fn rulers_priority(mode: Mode, hungry: bool) -> Option<usize> {
+    match mode {
+        Mode::Directorate => Some(if hungry { GRAIN } else { TOOLS }),
+        Mode::Communal if hungry => Some(GRAIN),
+        Mode::Tributary => Some(ARMS),
+        _ => None,
+    }
+}
+
+/// How a ruling order treats a border when nobody is steering it: 0 open, 1 tariff, 2 closed.
+pub fn rulers_stance(mine: Mode, theirs: Mode) -> u8 {
+    match (mine, theirs) {
+        (Mode::Collapsed, _) | (_, Mode::Collapsed) => 0,
+        // lords live on tolls
+        (Mode::Tributary, _) => 1,
+        // capital wants every door open
+        (Mode::Capitalist, _) => 0,
+        // the plan trades with its own kind and shuts out the market
+        (Mode::Directorate, Mode::Directorate) | (Mode::Directorate, Mode::Communal) => 0,
+        (Mode::Directorate, Mode::Capitalist) => 2,
+        (Mode::Directorate, _) => 1,
+        // the councils trade freely with each other and warily with owners
+        (Mode::Communal, Mode::Communal) | (Mode::Communal, Mode::Directorate) => 0,
+        (Mode::Communal, _) => 1,
+    }
+}
+
 impl Sim {
+    /// Polity `p`'s trade stance toward polity `q`.
+    pub fn stance_toward(&self, p: usize, q: usize, modes: &[Mode]) -> u8 {
+        match &self.seat {
+            Some(s) if self.regions[s.region].polity == p => s.border.get(&q).copied().unwrap_or(s.trade_stance),
+            _ => rulers_stance(modes[p], modes[q]),
+        }
+    }
+
     /// One year of markets, after production and before the next year's decisions.
     pub fn market(&mut self, _year: i32, month: usize) {
         let n = self.regions.len();
@@ -154,7 +190,9 @@ impl Sim {
         // 2. trade: surplus flows to shortage across land borders and sea lanes, not across a war
         let mut avail: Vec<[f64; N]> = self.regions.iter().map(|r| r.market.supply).collect();
         let me = self.seat.as_ref().map(|s| self.regions[s.region].polity);
-        let my_stance = self.seat.as_ref().map(|s| s.trade_stance).unwrap_or(0);
+        // who rules each realm this month: its borders and its favoured good follow from that
+        let modes: Vec<Mode> = (0..self.polities.len()).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
+        let hungry: Vec<bool> = (0..self.polities.len()).map(|p| self.regions.iter().any(|r| r.polity == p && r.market.shortage[GRAIN] > 0.1)).collect();
         let my_priority = self.seat.as_ref().and_then(|s| s.priority);
         let mut tariff = 0.0;
         for _pass in 0..2 {
@@ -168,10 +206,13 @@ impl Sim {
                         continue;
                     }
                     let foreign = ra.polity != rb.polity;
-                    let stance = if foreign && (Some(ra.polity) == me || Some(rb.polity) == me) { my_stance } else { 0 };
+                    // a border is as shut as its more wary side wants it
+                    let (sa_, sb_) = if foreign { (self.stance_toward(ra.polity, rb.polity, &modes), self.stance_toward(rb.polity, ra.polity, &modes)) } else { (0, 0) };
+                    let stance = sa_.max(sb_);
                     if stance == 2 {
                         continue;
                     }
+                    let mine_taxed = (Some(ra.polity) == me && sa_ == 1) || (Some(rb.polity) == me && sb_ == 1);
                     let built = if sea { 1.0 + 0.2 * (ra.level(PORT) + rb.level(PORT)) as f64 } else { 1.0 + 0.125 * (ra.level(ROAD) + rb.level(ROAD)) as f64 };
                     let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { 0.5 } else { 1.0 } * built).min(0.95);
                     let (da, db) = (ra.market.demand, rb.market.demand);
@@ -179,7 +220,7 @@ impl Sim {
                     for g in 0..N {
                         let (sa, sb) = (avail[a][g] - da[g], avail[b][g] - db[g]);
                         let q = if sa > 0.0 && sb < 0.0 { open * sa.min(-sb) } else if sb > 0.0 && sa < 0.0 { -open * sb.min(-sa) } else { 0.0 };
-                        if stance == 1 {
+                        if mine_taxed {
                             tariff += 0.15 * q.abs() * 0.5 * (pa[g] + pb[g]);
                         }
                         avail[a][g] -= q;
@@ -215,7 +256,7 @@ impl Sim {
                 let rot: f64 = if g == GRAIN { 0.1 / (1.0 + bins) } else { 0.1 };
                 r.market.stock[g] *= (1.0 - rot).powf(DT);
             }
-            let favoured = if Some(r.polity) == me { my_priority } else { None };
+            let favoured = if Some(r.polity) == me { my_priority } else { rulers_priority(modes[r.polity], hungry[r.polity]) };
             let prod = productivity(r);
             // labour moves toward what is wanted: fast where profit or a plan steers it,
             // slowly where custom does

@@ -218,6 +218,11 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .playstyle { border-left: 3px solid var(--accent, var(--yellow)); padding: 0.1em 0 0.1em 0.7em; font-size: 0.9em; }
   .playstyle h3 { margin: 0 0 0.2em; }
   body.choosing #shade { filter: brightness(0.3) saturate(0.25) contrast(1.15); }
+  .borders { display: grid; gap: 0.3em; margin-top: 0.6em; padding-top: 0.5em; border-top: 1px dashed var(--bg3); }
+  .border { display: grid; grid-template-columns: 1fr auto; gap: 0.1em 0.6em; align-items: center; }
+  .border .bn i { display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em; }
+  .border .bs { grid-column: 1 / -1; display: flex; gap: 0.25em; flex-wrap: wrap; }
+  .border .bs button { font-size: 0.75em; padding: 0.1em 0.5em; min-height: 1.9em; }
   .remind { margin-top: 0.6em; padding-top: 0.5em; border-top: 1px dashed var(--bg3); font-size: 0.85em; display: flex; flex-wrap: wrap; gap: 0.35em; align-items: center; }
   .remind button { padding: 0.15em 0.5em; min-height: 2em; }
 table.goods { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8em; }
@@ -332,7 +337,7 @@ const WASM_B64 = "/*WASM*/";
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
   const RAW = instance.exports, VERSION = "0.1.0-dev";
-  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_priority", "set_carry_on", "stand_for", "act", "build", "halt_work"];
+  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_priority", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border"];
   let LOG = [], bootSeat = -1;
   const X = {};
   for (const k of Object.keys(RAW)) {
@@ -442,7 +447,7 @@ const WASM_B64 = "/*WASM*/";
     "unsold goods": ["Unsold goods", "The bill a wage squeeze runs up. Pushing wages down gives capital more to reinvest, so your line climbs faster. But wages are also what buys the goods. Held down, they leave goods unsold, and the pile grows about 7 points a year at Brutal. With wage pressure at None it drains about 3 points a year. At 100% an overproduction crisis clears it: the deeper the pile, the more people are thrown out of work, the more tools are wrecked, and the angrier the streets."],
     "market": ["Market", "Every region splits its labour over eight goods. What a sector turns out depends on the land: fertile ground for grain, minerals for ore and fuel, ruins for data. Classes buy their needs from their incomes, the state buys arms, investment buys tools. When a good runs short its price climbs and labour drifts toward it. Neighbours trade surplus for shortage, but never across a war. Unmet basic needs become hunger and unrest."],
     "works": ["Works", "Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each. A work costs treasury every month until it is finished and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another."],
-    "trade stance": ["Trade stance", "How much crosses your borders. Open fills your shortages from abroad and sells your surplus. Tariff halves the flow and pays your treasury 15% of what still crosses. Closed stops it: useful against a rival who depends on you, costly if you depend on them. Trade inside your own realm is never taxed."],
+    "trade stance": ["Trade stance", "How much crosses your borders. You can set one stance for all of them and a different one for any single neighbour. Other realms do the same by who rules them: lords take tolls, capital opens every door, the Directorate shuts out the market, the councils trade freely with their own kind. A border carries only what its warier side allows. Open fills your shortages from abroad and sells your surplus. Tariff halves the flow and pays your treasury 15% of what still crosses. Closed stops it: useful against a rival who depends on you, costly if you depend on them. Trade inside your own realm is never taxed."],
     "priority good": ["Priority good", "One good your realm makes more of than the market asks for: 60% more labour than demand alone would draw. Use it to build a stock before a war (arms), to end a famine (grain), or to push tools. The labour comes out of everything else."],
     "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it happens across your whole realm when the year turns, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
     "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly. The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production."],
@@ -588,7 +593,8 @@ const WASM_B64 = "/*WASM*/";
   }
   const STANCES = [["Open", "Goods cross your borders freely. Shortages are filled from abroad, and so are your neighbours'."], ["Tariff", "Half as much crosses, and your treasury takes a cut of what does."], ["Closed", "Nothing crosses your borders. You live on what you make, and so does anyone who relied on you."]];
   function marketCtl(s) {
-    return '<div class="lever" style="margin-top:0.7em"><div class="lh"><span>' + tt("trade stance", "Trade across your borders") + "</span><b>" + STANCES[s.stance][0] + '</b></div><div class="steps" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + STANCES.map((x, k) => '<button data-stance="' + k + '" aria-pressed="' + (k === s.stance) + '">' + x[0] + "</button>").join("") + '</div><div class="muted">' + rich(STANCES[s.stance][1]) + "</div></div>" +
+    return '<div class="lever" style="margin-top:0.7em"><div class="lh"><span>' + tt("trade stance", "Trade across your borders") + "</span><b>" + STANCES[s.stance][0] + '</b></div><div class="steps" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + STANCES.map((x, k) => '<button data-stance="' + k + '" aria-pressed="' + (k === s.stance) + '">' + x[0] + "</button>").join("") + '</div><div class="muted">' + rich(STANCES[s.stance][1]) + "</div>" +
+      ((s.borders || []).length ? '<div class="borders"><div class="muted">' + rich("Border by border. A border is as shut as its warier side wants it.") + "</div>" + s.borders.map(([q, mine, theirs, mode, war]) => '<div class="border"><span class="bn"><i style="background:' + MODE_COL[mode] + '"></i>' + esc(F.pn[q]) + '</span><small class="muted">' + (war ? "at war: nothing crosses" : "they are " + STANCES[theirs][0].toLowerCase()) + '</small><span class="bs">' + [[3, "as above"], [0, "open"], [1, "tariff"], [2, "closed"]].map(([n, l]) => '<button data-border="' + q + "," + n + '" aria-pressed="' + ((mine < 0 ? 3 : mine) === n) + '">' + l + "</button>").join("") + "</span></div>").join("") + "</div>" : "") + "</div>" +
       '<div class="lever" style="margin-top:0.7em"><div class="lh"><span>' + tt("priority good", "Priority good") + "</span><b>" + (s.priority < 0 ? "none" : world.goods[s.priority]) + '</b></div><div class="steps" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-prio="-1" aria-pressed="' + (s.priority < 0) + '">None</button>' + world.goods.map((n, g) => '<button data-prio="' + g + '" aria-pressed="' + (s.priority === g) + '">' + GOOD_GLYPH[g] + " " + n + "</button>").join("") + '</div><div class="muted">' + rich("Your realm puts more labour into this good than the market asks for. Everything else gets less.") + "</div></div>";
   }
   const fmtK = v => v >= 10000 ? Math.round(v / 1000) + "k" : v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v) + "";
@@ -1435,6 +1441,7 @@ const WASM_B64 = "/*WASM*/";
     if (lw && !lw.disabled) { if (X.propose(+lw.dataset.law)) { pull(); render(); } return; }
     if (e.target.id === "pushbill") { if (X.push_bill()) { pull(); render(); } return; }
     if (e.target.id === "dropbill") { if (X.withdraw_bill()) { pull(); render(); } return; }
+    const bd = e.target.closest("[data-border]"); if (bd) { const [q, n] = bd.dataset.border.split(",").map(Number); X.set_border(q, n); pull(); renderRealm(); return; }
     const sb = e.target.closest("[data-stance]"); if (sb) { X.set_trade(+sb.dataset.stance); F.seat.stance = +sb.dataset.stance; renderRealm(); return; }
     const pb = e.target.closest("[data-prio]"); if (pb) { X.set_priority(+pb.dataset.prio); F.seat.priority = +pb.dataset.prio; renderRealm(); return; }
     const st = e.target.closest(".steps button");

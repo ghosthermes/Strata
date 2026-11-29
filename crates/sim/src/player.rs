@@ -172,6 +172,8 @@ pub struct Seat {
     pub standing: BTreeMap<usize, (usize, i32)>,
     /// Years an answer stands before the realm asks again (0: ask every time).
     pub stand_years: i32,
+    /// Trade stance toward one neighbour, where it differs from the general one.
+    pub border: BTreeMap<usize, u8>,
     /// Income reckoned for the year now closing; what is paid each month; what has been paid this year.
     pub earned: f64,
     pub rate: f64,
@@ -219,6 +221,7 @@ impl Sim {
             dilemma_used: BTreeMap::new(),
             standing: BTreeMap::new(),
             stand_years: crate::dilemmas::STANDS,
+            border: BTreeMap::new(),
             earned: 0.0,
             rate: 0.0,
             paid: 0.0,

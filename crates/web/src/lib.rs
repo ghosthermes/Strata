@@ -128,6 +128,18 @@ pub extern "C" fn halt_work(k: u32, i: u32) -> u32 {
     GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.halt_work(k as usize, i as usize) as u32).unwrap_or(0))
 }
 
+/// Trade stance toward neighbour polity `q` alone: 0 open, 1 tariff, 2 closed, 3 follow the general stance.
+#[no_mangle]
+pub extern "C" fn set_border(q: u32, n: u32) {
+    GAME.with(|g| {
+        if let Some(game) = g.borrow_mut().as_mut() {
+            if let Some(s) = game.sim.seat.as_mut() {
+                if n >= 3 { s.border.remove(&(q as usize)); } else { s.border.insert(q as usize, n as u8); }
+            }
+        }
+    })
+}
+
 /// Do small act `k` in region `i`, this month. 1 if done.
 #[no_mangle]
 pub extern "C" fn act(k: u32, i: u32) -> u32 {
@@ -417,7 +429,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let open = sim.open_decisions(game.year + 1);
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"priority\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"priority\":{},\"borders\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -486,7 +498,13 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     market_json(&sim.regions.iter().filter(|r| r.polity == pol).collect::<Vec<_>>())
                 },
                 s.trade_stance,
-                s.priority.map(|g| g as i32).unwrap_or(-1)
+                s.priority.map(|g| g as i32).unwrap_or(-1),
+                {
+                    use strata_sim::society::Mode;
+                    let me = sim.regions[s.region].polity;
+                    let modes: Vec<Mode> = (0..sim.polities.len()).map(|p| if sim.polities[p].alive { sim.polity_mode(p) } else { Mode::Collapsed }).collect();
+                    list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q)))
+                }
             );
         }
         // the selected region in detail
