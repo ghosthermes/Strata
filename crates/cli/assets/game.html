@@ -653,6 +653,7 @@ const WASM_B64 = "/*WASM*/";
     regRGB = new Float32Array(n * 3); regDens = new Float32Array(n); regUn = new Float32Array(n); regAct = new Float32Array(n); regPat = new Uint8Array(n); regDis = new Float32Array(n);
     for (let r = 0; r < n; r++) {
       const t = tint(r), s = F.r[r], c = t ? hex(t[0]) : hex(BIOME_COL[5]), a = t ? Math.min(0.9, t[1] * 1.5 + 0.12) : 0.4;
+      if (overlay === "realm" && !s[14]) for (let k = 0; k < 3; k++) c[k] = c[k] * 0.4 + 105 * 0.6;   // only your own land is gold in this view
       const mx = Math.max(c[0], c[1], c[2]), mn = (c[0] + c[1] + c[2]) / 3;
       for (let k = 0; k < 3; k++) { const sat = Math.max(0, mn + (c[k] - mn) * 1.35) * (mx > 190 ? 0.8 : 0.95); regRGB[r * 3 + k] = base[k] * (1 - a) + sat * a; }
       const tiles = world.regions[r].tiles || 200;
