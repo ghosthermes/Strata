@@ -6,6 +6,7 @@
 //! trade surplus for shortage. Unmet needs come back as hunger, anger and lost investment.
 //!
 //! No random numbers are drawn here: the market is a consequence, not a dice roll.
+use crate::det::Det;
 use crate::history::{Region, Sim};
 use crate::society::{ClassKind, Mode};
 use crate::works::{GRANARY, PORT, ROAD, WORKSHOP};
@@ -57,6 +58,10 @@ pub struct Market {
     pub want: f64,
     /// Months of relief grain still being handed out to those who cannot buy.
     pub relief: i32,
+    /// What the rulers here are pushing this month, and whether a tariff shelters the works:
+    /// the year's output reads both.
+    pub favoured: Option<usize>,
+    pub sheltered: bool,
 }
 
 impl Market {
@@ -71,7 +76,7 @@ impl Market {
 
 /// What a unit of labour turns out in each sector here, from the land and the tools.
 pub fn productivity(r: &Region) -> [f64; N] {
-    let land = (r.capacity * r.fert / r.pop.max(1.0)).clamp(0.2, 3.0).powf(0.35);
+    let land = (r.capacity * r.fert / r.pop.max(1.0)).clamp(0.2, 3.0).dpow(0.35);
     let t = r.tools.min(12.0);
     [
         0.55 + 0.75 * r.fert * land,
@@ -83,6 +88,17 @@ pub fn productivity(r: &Region) -> [f64; N] {
         0.60 + 0.06 * t + if r.coastal { 0.25 } else { 0.0 } + 0.15 * r.level(PORT) as f64,
         0.20 + 1.20 * r.info_base + 0.40 * r.salvage,
     ]
+}
+
+/// What pushing a sector past demand, or sheltering the works behind a tariff, adds to what
+/// the region turns out. A level, not a growth rate: it stops when the push does.
+pub fn favoured_yield(m: &Market) -> f64 {
+    (match m.favoured {
+        Some(TOOLS) => 1.14,
+        Some(ORE) => 1.12,
+        Some(FUEL) => 1.06,
+        _ => 1.0,
+    }) * if m.sheltered { 1.08 } else { 1.0 }
 }
 
 /// What a ruling order pushes its realm to make more of, left to itself.
@@ -197,6 +213,7 @@ impl Sim {
         let modes: Vec<Mode> = (0..self.polities.len()).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
         let hungry: Vec<bool> = (0..self.polities.len()).map(|p| self.regions.iter().any(|r| r.polity == p && r.market.shortage[GRAIN] > 0.1)).collect();
         let my_priority = self.seat.as_ref().and_then(|s| s.priority);
+        let my_tariff = self.seat.as_ref().map(|s| s.trade_stance == 1).unwrap_or(false);
         let mut tariff = 0.0;
         for _pass in 0..2 {
             for a in 0..n {
@@ -217,7 +234,7 @@ impl Sim {
                     }
                     let mine_taxed = (Some(ra.polity) == me && sa_ == 1) || (Some(rb.polity) == me && sb_ == 1);
                     let built = if sea { 1.0 + 0.2 * (ra.level(PORT) + rb.level(PORT)) as f64 } else { 1.0 + 0.25 * (ra.level(ROAD) + rb.level(ROAD)) as f64 };
-                    let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { 0.5 } else { 1.0 } * built).min(0.95);
+                    let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { 0.35 } else { 1.0 } * built).min(0.95);
                     let (da, db) = (ra.market.demand, rb.market.demand);
                     let (pa, pb) = (ra.market.price, rb.market.price);
                     for g in 0..N {
@@ -257,7 +274,7 @@ impl Sim {
                 }
                 // a tenth spoils each year; grain in a granary keeps twice as long per bin
                 let rot: f64 = if g == GRAIN { 0.1 / (1.0 + bins) } else { 0.1 };
-                r.market.stock[g] *= (1.0 - rot).powf(DT);
+                r.market.stock[g] *= (1.0 - rot).dpow(DT);
             }
             let favoured = if Some(r.polity) == me { my_priority } else { rulers_priority(modes[r.polity], hungry[r.polity]) };
             let prod = productivity(r);
@@ -272,7 +289,7 @@ impl Sim {
                 let a = avail[i][g].max(1e-6);
                 r.market.shortage[g] = (1.0 - a / d).clamp(0.0, 1.0);
                 // prices move in weeks, not years: three times the old yearly pace
-                r.market.price[g] = (r.market.price[g].powf(1.0 - 0.45 * DT) * (d / a).powf(0.9 * DT)).clamp(0.25, 6.0);
+                r.market.price[g] = (r.market.price[g].dpow(1.0 - 0.45 * DT) * (d / a).dpow(0.9 * DT)).clamp(0.25, 6.0);
                 // labour this good would need to meet its demand at home, net of what trade brings
                 need[g] = ((d - r.market.imports[g].max(0.0) * 0.5) / prod[g]).max(0.0);
                 need_sum += need[g];
@@ -300,13 +317,54 @@ impl Sim {
             // hunger from the market is a rolling year of empty stalls and dear bread
             let was = r.market.want;
             // relief grain is given, not sold: it reaches the people the wage never fed
+            // and stores sold off for coin are bread that is not there when the stalls run short
             let relief = if r.market.relief > 0 {
                 r.market.relief -= 1;
                 0.18
+            } else if r.market.relief < 0 {
+                r.market.relief += 1;
+                -0.18
             } else {
                 0.0
-            };
-            r.market.want += 2.0 * DT * (0.45 * unmet + 0.12 * (cost - 1.0).clamp(0.0, 2.0) - relief - was);
+            } + match favoured {
+                // a realm that grows more grain than it is asked for eats; one that is warm needs less
+                Some(GRAIN) => 0.10,
+                Some(FUEL) => 0.08,
+                _ => 0.0,
+            } - if Some(r.polity) == me && my_tariff { 0.05 } else { 0.0 };
+            // a granary covers part of what the stalls lack
+            let covered = 1.0 + 1.5 * r.level(GRANARY) as f64;
+            r.market.want += 2.0 * DT * (0.45 * unmet / covered + 0.12 * (cost - 1.0).clamp(0.0, 2.0) - relief - was);
+            // What the favoured good is for. Pushing a sector past what demand asks for is a
+            // decision about what the realm is: fed, warm, clothed, tooled, armed, flattered or watched.
+            match favoured {
+                // (fuel, ore and tools show in what the realm turns out: see `favoured_yield`)
+                Some(CLOTH) => r.sway(-0.05 * DT),
+                Some(ARMS) => {
+                    if let Some(e) = r.exploited() {
+                        r.classes[e].org *= 1.0 - 0.06 * DT;
+                    }
+                    if let Some(k) = r.ruling() {
+                        r.classes[k].org = (r.classes[k].org + 0.04 * DT * (1.0 - r.classes[k].org)).min(0.99);
+                    }
+                }
+                Some(LUX) => {
+                    if let Some(k) = r.ruling() {
+                        r.classes[k].org = (r.classes[k].org + 0.08 * DT * (1.0 - r.classes[k].org)).min(0.99);
+                    }
+                }
+                Some(DATA) => {
+                    // in the rulers' hands, data is what is known about everyone
+                    if let Some(e) = r.exploited() {
+                        r.classes[e].clarity *= 1.0 - 0.05 * DT;
+                        r.classes[e].org *= 1.0 - 0.02 * DT;
+                    }
+                }
+                _ => {}
+            }
+            // a tariff shelters the works at home, and the people pay for it at the stalls
+            r.market.favoured = favoured;
+            r.market.sheltered = Some(r.polity) == me && my_tariff;
             r.deprivation = (r.deprivation + r.market.want - was).clamp(0.0, 1.0);
             r.unrest = (r.unrest + DT * (0.08 * grain + 0.04 * unmet)).min(1.0);
             // investment that finds no tools to buy is not investment

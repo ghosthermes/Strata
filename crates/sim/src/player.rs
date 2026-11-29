@@ -38,21 +38,21 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
     match mode {
         Mode::Tributary => vec![
             lv("Tribute", 0.05, 0.35, 0.14, "Share of the harvest taken from the villages. Fills the granary; hunger follows."),
-            lv("Retainers", 0.0, 0.5, 0.3, "Share of the take spent on armed men. Repression rises; the granary fills slower."),
-            lv("Relief", 0.0, 0.5, 0.08, "Share of the take handed back in hard years. Softens famine; costs the granary."),
+            lv("Retainers", 0.0, 0.9, 0.3, "Share of the take spent on armed men. Repression rises; the granary fills slower."),
+            lv("Relief", 0.0, 0.5, 0.25, "Share of the take handed back in hard years. Softens famine; costs the granary."),
         ],
         Mode::Capitalist => vec![
             lv("Wage pressure", 0.0, 1.0, 0.0, "Push wages down. Profits and investment rise; strikes and clarity follow, and a squeeze on demand."),
-            lv("Reinvestment", 0.3, 0.9, 0.5, "Share of profit put back into the works. Capital grows; the owners' coffers fill slower."),
-            lv("Security", 0.0, 0.15, 0.05, "Share of output spent on police and contractors. Repression rises; profits fall."),
+            lv("Reinvestment", 0.1, 0.9, 0.5, "Share of profit put back into the works. Capital grows; the owners' coffers fill slower."),
+            lv("Security", 0.0, 0.2, 0.08, "Share of output spent on police and contractors. Repression rises; profits fall."),
         ],
         Mode::Directorate => vec![
-            lv("Quotas", 0.9, 1.3, 1.0, "How hard the shifts run. Output rises; exhaustion and anger build."),
-            lv("Security", 0.1, 0.35, 0.18, "Share of output for the enforcement bureaus."),
+            lv("Quotas", 0.75, 1.3, 1.0, "How hard the shifts run. Output rises; exhaustion and anger build."),
+            lv("Security", 0.05, 0.35, 0.18, "Share of output for the enforcement bureaus."),
             lv("Investment", 0.5, 1.5, 1.0, "How much of the surplus goes into new plant rather than the cadre's pockets."),
         ],
         Mode::Communal => vec![
-            lv("Plan investment", 0.05, 0.35, 0.14, "Share of output set aside for new tools and commons. The future against the present."),
+            lv("Plan investment", 0.0, 0.35, 0.14, "Share of output set aside for new tools and commons. The future against the present."),
             lv("Working hours", 0.7, 1.1, 0.95, "How long the councils work. Fewer hours means more free time and less output."),
             lv("Equality", 0.0, 1.0, 0.6, "How evenly the product is shared. Low equality pays the cadre more, and the cadre grows apart."),
         ],

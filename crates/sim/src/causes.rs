@@ -397,7 +397,7 @@ impl Sim {
                         Face::Zealot => 1.2,
                         Face::Adventurer => 1.4,
                     }
-                } * if c.backer.is_some() { 1.3 } else { 1.0 };
+                } * if c.backer.is_some() { 1.8 } else { 1.0 };
                 c.strength = (c.strength + dt * lead * (0.12 + 0.4 * org) * (g / line).min(2.0)).min(1.0);
             } else {
                 c.strength -= dt * 0.45;
@@ -588,8 +588,15 @@ impl Sim {
         s.treasury -= SPONSOR_COST;
         let c = &mut self.causes[k];
         c.backer = Some(me);
-        c.strength = (c.strength + 0.15).min(1.0);
+        c.strength = (c.strength + 0.3).min(1.0);
         c.headless = c.headless.min(1);
+        // a press and a strike fund: the people there organise, and the mood turns
+        let r = &mut self.regions[i];
+        if let Some(e) = r.exploited() {
+            r.classes[e].org = (r.classes[e].org + 0.06).min(0.99);
+        }
+        r.sway(0.06);
+        let c = &mut self.causes[k];
         let (name, rn, pn) = (c.name.clone(), self.regions[i].name.clone(), self.polities[q].name.clone());
         self.cause_event(year, i, format!("Your money reached the {} in {}, inside the {}. You did not make their grievance. You made sure it has a press and a strike fund.", name, rn, pn), vec![]);
         true

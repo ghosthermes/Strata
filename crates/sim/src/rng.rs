@@ -1,5 +1,6 @@
 //! Deterministic, dependency-free RNG (SplitMix64). Same seed, same world.
 
+use crate::det::Det;
 #[derive(Clone, Debug)]
 pub struct Rng(u64);
 
@@ -43,7 +44,7 @@ impl Rng {
     pub fn normal(&mut self) -> f64 {
         let u1 = self.f64().max(1e-12);
         let u2 = self.f64();
-        (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
+        (-2.0 * u1.dln()).sqrt() * (std::f64::consts::TAU * u2).dcos()
     }
 
     /// Index chosen with probability proportional to its weight.

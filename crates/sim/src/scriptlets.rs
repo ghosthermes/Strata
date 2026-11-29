@@ -234,6 +234,11 @@ impl Sim {
                 "ex.clarity" => if let Some(e) = ex { r.classes[e].clarity = clamp01(r.classes[e].clarity + f.delta) },
                 "ruling.org" => if let Some(e) = ru { r.classes[e].org = clamp01(r.classes[e].org + f.delta) },
                 "unrest" => r.sway(f.delta),
+                // dearer or cheaper bread: it stays in the market's memory of want, as a bad season does
+                "hunger" => {
+                    r.market.want = (r.market.want + f.delta).clamp(-0.5, 1.0);
+                    r.deprivation = (r.deprivation + f.delta).clamp(0.0, 1.0);
+                }
                 "w" => r.w = (r.w + f.delta).clamp(0.3, 0.97),
                 "tribute" => r.tribute = (r.tribute + f.delta).clamp(0.03, 0.4),
                 "inst" => if let Some(k) = inst { r.insts[k].strength = (r.insts[k].strength + f.delta).clamp(0.0, 1.0) },

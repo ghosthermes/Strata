@@ -36,7 +36,7 @@ cooldown = 12
 title = A preacher says the land was stolen
 text = A wandering preacher draws crowds near {region}. The sermon is simple: the fields were common once, and the lords' charters are forgeries.
 option = Endow a rival shrine | 70 | ex.clarity -0.07 | The lords of {region} endowed a shrine to preach obedience.
-option = Burn the preacher | 15 | ex.clarity -0.03, ex.org +0.04, unrest +0.06 | A preacher was burned at {region}. The sermon outlived him.
+option = Burn the preacher | 15 | ex.clarity -0.03, ex.org +0.1, unrest +0.15 | A preacher was burned at {region}. The sermon outlived him.
 option = Let the crowds hear it | 0 | ex.clarity +0.05 | The preacher at {region} was left to speak.
 
 [fat_year]
@@ -77,8 +77,8 @@ when = strain > 0.7
 cooldown = 12
 title = Warehouses full, buyers gone
 text = The yards at {region} are stacked with goods nobody can afford. The wage bill is what is left to cut.
-option = Cut wages to restore profit | -50 | w -0.04, unrest +0.15, ex.clarity +0.04 | Wages were cut at {region} to clear the glut.
-option = Write off the stock | 60 | tools -0.06, unrest -0.08 | The owners at {region} wrote off a season of stock.
+option = Cut wages to restore profit | -50 | w -0.06, hunger +0.15, unrest +0.2, ex.org +0.06, ex.clarity +0.04 | Wages were cut at {region} to clear the glut.
+option = Write off the stock | 60 | tools -0.06, hunger -0.06, unrest -0.08 | The owners at {region} wrote off a season of stock.
 option = Lay off a shift | 0 | unrest +0.06, pop -0.005, ex.clarity +0.02 | A shift was laid off at {region}.
 
 [boom]
@@ -98,7 +98,7 @@ cooldown = 8
 title = The plan was missed
 text = The plants at {region} fell short of quota. The bureau wants a name.
 option = Purge the plant managers | 20 | unrest +0.06, ruling.org +0.1, ex.clarity +0.02 | Plant managers at {region} were purged for the missed plan.
-option = Lower the quota quietly | 0 | unrest -0.22, tools -0.04 | The quota at {region} was quietly lowered.
+option = Lower the quota quietly | 0 | hunger -0.08, unrest -0.22, tools -0.04 | The quota at {region} was quietly lowered.
 option = Falsify the report | 0 | ex.clarity +0.04, ruling.org -0.03 | The report from {region} said the plan was met.
 
 [samizdat]
@@ -118,7 +118,7 @@ cooldown = 10
 title = The delegates want better flats
 text = Delegates to the {region} council have voted themselves the new flats by the river. The assemblies are muttering.
 option = Recall the delegates | 30 | cadre.org -0.06, unrest -0.08 | The assemblies recalled the delegates at {region}.
-option = Share the flats by lottery | 60 | cadre.org -0.03, unrest -0.05 | The new flats at {region} went by lottery.
+option = Share the flats by lottery | 60 | cadre.org -0.07, unrest -0.08 | The new flats at {region} went by lottery.
 option = Let it pass | 0 | cadre.org +0.05, unrest +0.06 | The delegates at {region} kept their new flats.
 
 [shortages]

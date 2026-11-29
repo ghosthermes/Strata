@@ -1,6 +1,7 @@
 //! The history simulation: three centuries after the Severance, yearly ticks.
 //! Base -> production -> relations -> computed classes -> struggle -> institutions -> base.
 
+use crate::det::Det;
 use crate::heuristics::{Fit, CHECK_EVERY};
 use crate::names;
 use crate::rng::Rng;
@@ -620,14 +621,14 @@ impl Sim {
         let mut communal_seen: Option<(f64, f64)> = None;
         let shock = {
             let rng = &mut self.rng;
-            let mut s = (0.05 * rng.normal()).exp();
+            let mut s = (0.05 * rng.normal()).dexp();
             if rng.chance(0.025) {
                 s *= 0.72; // drought or blight
             }
             s
         };
         let r = &mut self.regions[i];
-        let land = (r.capacity * r.fert / r.pop.max(1.0)).max(0.05).powf(0.35);
+        let land = (r.capacity * r.fert / r.pop.max(1.0)).max(0.05).dpow(0.35);
         let salv = 1.0 + 0.3 * r.salvage;
         let commoner_clarity = r.class(ClassKind::Commoners).map(|c| r.classes[c].clarity).unwrap_or(0.0);
         let (eff, labour) = match r.mode {
@@ -643,7 +644,9 @@ impl Sim {
             Mode::Communal => lvx(1, 0.95) / 0.95,
             _ => 1.0,
         };
-        let prod_pc = r.tools.max(0.05).powf(0.35) * land * salv * eff * shock;
+        // roads, workshops and quays are a standing gain in what labour turns out, as is a favoured sector
+        let built = 1.0 + 0.05 * r.level(crate::works::ROAD) as f64 + 0.06 * r.level(crate::works::WORKSHOP) as f64 + 0.05 * r.level(crate::works::PORT) as f64;
+        let prod_pc = r.tools.max(0.05).dpow(0.35) * land * salv * eff * shock * built * crate::goods::favoured_yield(&r.market);
         let y = r.pop * prod_pc * labour * intensity;
         r.output = y;
         let y_pc = y / r.pop.max(1.0);
@@ -673,7 +676,7 @@ impl Sim {
                 let ps = r.class(ClassKind::Peasants).map(|c| r.classes[c].share).unwrap_or(0.86);
                 let us = r.class(ClassKind::Unwaged).map(|c| r.classes[c].share).unwrap_or(0.05);
                 let pop = r.pop.max(1.0);
-                let ration_tr = (ration * 0.08 + relief * if r.famine { 1.0 } else { 0.3 }) * lords_take;
+                let ration_tr = (ration * 0.08 + relief * if r.famine { 1.0 } else { 0.7 }) * lords_take;
                 let peasant_pc = (rest + ration_tr) / (pop * (ps + 0.5 * us));
                 let kept = (lords_take * (1.0 - retain) - ration_tr).max(0.0);
                 incomes.insert(ClassKind::Lords, kept * 0.6 / (pop * ls));
@@ -682,6 +685,10 @@ impl Sim {
                 incomes.insert(ClassKind::Peasants, peasant_pc * 0.97);
                 incomes.insert(ClassKind::Unwaged, peasant_pc * 0.5);
                 r.state_share = retain * lords_take / y.max(1.0);
+                if lv.is_some() {
+                    // armed men on the roads keep the villages quiet; grain handed back keeps them patient
+                    r.sway(-0.08 * (retain - 0.3) - 0.1 * (relief - 0.25));
+                }
                 invest = lords_take * 0.08 + traders_take * 0.25 + rest * 0.02 + r.capital_in * 0.5;
                 r.profit_share = (lords_take + traders_take) / y.max(1.0);
                 r.profit_rate = 0.03 + 0.2 * traders_take / y.max(1.0);
@@ -694,9 +701,9 @@ impl Sim {
                 for _ in 0..4 {
                     let dt = 0.25;
                     let pi = 1.0 - r.w - rate * r.d;
-                    let kappa = (-0.0065 + (-5.0f64).exp() * (20.0 * pi).exp()).clamp(-0.05, 0.6);
+                    let kappa = (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6);
                     let g = kappa / nu - delta;
-                    let phi = 0.0000641 / (1.0 - r.v).max(0.01).powi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
+                    let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
                         - if dir { 0.03 } else { 0.0 }
                         - if dir { 0.0 } else { 0.035 * lvx(0, 0.0) };
                     r.w += dt * r.w * (phi - alpha);
@@ -711,7 +718,7 @@ impl Sim {
                     r.d = r.d.clamp(-1.0, 12.0);
                 }
                 let pi = 1.0 - r.w - rate * r.d;
-                let kappa = (-0.0065 + (-5.0f64).exp() * (20.0 * pi).exp()).clamp(0.0, 0.6);
+                let kappa = (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(0.0, 0.6);
                 r.profit_share = pi;
                 r.profit_rate = pi / nu;
                 let pop = r.pop.max(1.0);
@@ -745,18 +752,37 @@ impl Sim {
                 // what is not reinvested is consumed by the owners
                 let reinvest = if dir { 0.5 } else { lvx(1, 0.5) };
                 incomes.insert(ClassKind::Capital, profits * (1.0 - reinvest) / (pop * cs));
-                let mut inv_mult = reinvest / 0.5;
+                let mut inv_mult = (reinvest / 0.5).dpowi(2);
+                if !dir && lv.is_some() {
+                    // profit ploughed back is new plant; profit eaten is owners who dine together
+                    r.tools *= 1.0 + 0.03 * (reinvest - 0.5);
+                    if let Some(c) = r.ruling() {
+                        r.classes[c].org = (r.classes[c].org + 0.04 * (0.5 - reinvest)).clamp(0.01, 0.99);
+                    }
+                }
                 if dir {
                     let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].share).unwrap_or(0.03);
                     let skim = (1.5 - lvx(2, 1.0)).max(0.0);
                     incomes.insert(ClassKind::Cadre, state * (0.2 + 0.2 * skim) / (pop * cad));
-                    inv_mult = lvx(2, 1.0);
+                    // new plant against the cadre's pockets: the squeeze on either compounds
+                    inv_mult = lvx(2, 1.0).dpowi(2);
                     inflow = state * 0.3;
+                    if lv.is_some() {
+                        // a cadre that is paid holds together; one that is squeezed for plant does not
+                        if let Some(c) = r.ruling() {
+                            r.classes[c].org = (r.classes[c].org + 0.06 * (skim - 0.5)).clamp(0.01, 0.99);
+                        }
+                    }
                     // quotas above normal wear people down
                     if let Some(e) = r.exploited() {
                         let q = (lvx(0, 1.0) - 1.0).max(0.0);
                         r.classes[e].clarity = (r.classes[e].clarity + 0.02 * q).min(0.99);
                         r.unrest = (r.unrest + 0.15 * q).min(1.0);
+                        if lv.is_some() {
+                            // where the bureaus are thin, people find each other
+                            let c = &mut r.classes[e];
+                            c.org = (c.org + 0.3 * (0.18 - lvx(1, 0.18)) * (1.0 - c.org)).clamp(0.01, 0.99);
+                        }
                     }
                 } else {
                     inflow = profits * (1.0 - reinvest) * 0.3;
@@ -767,7 +793,9 @@ impl Sim {
                             r.classes[e].clarity = (r.classes[e].clarity + 0.012 * sq).min(0.99);
                             r.classes[e].org = (r.classes[e].org + 0.006 * sq).min(0.99);
                         }
-                        r.unrest = (r.unrest + 0.05 * sq + 0.08 * sq * r.pressure.overhang).min(1.0);
+                        r.sway(0.06 * sq + 0.05 * sq * r.pressure.overhang);
+                        // the squeeze is on the wage itself
+                        r.w = (r.w * (1.0 - 0.05 * sq)).max(0.3);
                     }
                     // The squeeze pays now: cheaper labour is more surplus to plough back.
                     // And it runs up a bill: goods pile up that wages cannot buy. Easing off
@@ -793,8 +821,10 @@ impl Sim {
                 if lv.is_some() {
                     // privilege pulls the cadre together and apart from everyone else
                     if let Some(c) = r.class(ClassKind::Cadre) {
-                        r.classes[c].org = (r.classes[c].org + 0.012 * (premium - 1.2)).clamp(0.01, 0.99);
+                        r.classes[c].org = (r.classes[c].org + 0.12 * (premium - 1.3)).clamp(0.01, 0.99);
                     }
+                    // and everyone can see who got the flats
+                    r.sway(0.1 * (premium - 1.32));
                     communal_seen = Some(((1.1 - lvx(1, 0.95)).max(0.0), per));
                 }
                 r.state_share = 0.02;
@@ -828,7 +858,7 @@ impl Sim {
                 _ => 0.03,
             };
             for s in c.shape.iter_mut() {
-                *s *= (spread * rng.normal()).exp();
+                *s *= (spread * rng.normal()).dexp();
             }
             // mean reversion keeps the shape from diverging forever
             let mean = c.shape.iter().sum::<f64>() / c.shape.len() as f64;
@@ -862,7 +892,7 @@ impl Sim {
         for (k, c) in r.classes.iter().enumerate() {
             for (j, line) in [0.72, 1.1].into_iter().enumerate() {
                 below[k][j] = if use_fits {
-                    let x = (line / c.income.max(0.01)).ln();
+                    let x = (line / c.income.max(0.01)).dln();
                     let fit = r.fits.entry((c.kind, j)).or_insert_with(Fit::new);
                     let due = !fit.active || year - fit.checked >= CHECK_EVERY;
                     match fit.predict(x) {
@@ -907,7 +937,7 @@ impl Sim {
         let council = r.inst(InstKind::Council);
         let guild = r.inst(InstKind::CourierGuild);
         let repression = r.repression();
-        let info = (r.info_base + 0.25 * guild + 0.02 * r.trade.ln_1p() + 0.15 * union).clamp(0.05, 1.0);
+        let info = (r.info_base + 0.25 * guild + 0.02 * r.trade.dln_1p() + 0.15 * union).clamp(0.05, 1.0);
         let propaganda = match r.mode {
             Mode::Directorate => 0.6,
             Mode::Capitalist => 0.35,
@@ -927,7 +957,7 @@ impl Sim {
             match role(c.kind) {
                 Role::Exploited | Role::Unwaged => {
                     let dep = c.below(1.1);
-                    let ineq = (ruling_inc / c.income.max(0.05)).ln().max(0.0);
+                    let ineq = (ruling_inc / c.income.max(0.05)).dln().max(0.0);
                     let primary = Some(k) == ex;
                     c.clarity += 0.07 * dep * info * (1.0 - c.clarity) + 0.006 * ineq * (1.0 - c.clarity)
                         - 0.03 * propaganda * c.clarity

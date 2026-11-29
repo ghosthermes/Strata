@@ -20,7 +20,7 @@ fn every_option_bites() {
             if r.uses == 0 {
                 format!("  {}: never came up in eight worlds, so nobody knows what it does", r.name)
             } else {
-                format!("  {}: tried {} times, moved {} by {:.0}% (needs {:.0}%)", r.name, r.uses, OUTCOMES[r.best], r.moved * 100.0, BITE * 100.0)
+                format!("  {}: tried in {} forks, moved {} by {:.0}% (needs {:.0}%)", r.name, r.forks, OUTCOMES[r.best], r.moved * 100.0, BITE * 100.0)
             }
         })
         .collect();

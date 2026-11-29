@@ -12,6 +12,7 @@
 //! other polities still settle theirs in one stroke (history.rs `wars`). Same struct,
 //! so they can move over later.
 
+use crate::det::Det;
 use crate::history::Sim;
 use crate::society::{ClassKind, EventKind, InstKind, Mode, Sub};
 
@@ -282,7 +283,7 @@ impl Sim {
             let fronts = self.fronts(&w);
             for (ra, rb) in &fronts {
                 for &i in [ra, rb] {
-                    self.regions[i].pop *= 0.997f64.powf(dt);
+                    self.regions[i].pop *= 0.997f64.dpow(dt);
                 }
             }
             for r in self.regions.iter_mut().filter(|r| w.a.contains(&r.polity) || w.b.contains(&r.polity)) {

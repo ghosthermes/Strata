@@ -1,6 +1,7 @@
 //! Classes, strips, sub-classes, rotors and institutions: the data of the
 //! Historical Materialism Engine. Behaviour lives in `history.rs`.
 
+use crate::det::Det;
 pub const CELLS: usize = 100;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
@@ -118,7 +119,7 @@ pub struct Strip {
 
 impl Strip {
     pub fn new(kind: ClassKind, share: f64, spread: f64, clarity: f64, org: f64, rng: &mut crate::rng::Rng) -> Self {
-        let mut shape: Vec<f64> = (0..CELLS).map(|_| (rng.normal() * spread).exp()).collect();
+        let mut shape: Vec<f64> = (0..CELLS).map(|_| (rng.normal() * spread).dexp()).collect();
         normalise(&mut shape);
         Strip { kind, share, shape, income: 1.0, clarity, org }
     }
@@ -179,7 +180,7 @@ impl Rotor {
             let dev = (x[k] - self.ema[k]).abs();
             let floor = 0.03 * self.ema[k].abs() + 0.005;
             self.wobble[k] = 0.95 * self.wobble[k] + 0.05 * dev.max(floor);
-            e += (dev / self.wobble[k].max(floor)).powi(2) / 3.0;
+            e += (dev / self.wobble[k].max(floor)).dpowi(2) / 3.0;
         }
         self.energy = 0.7 * self.energy + 0.3 * e.sqrt();
     }

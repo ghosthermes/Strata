@@ -22,3 +22,8 @@ jobs:
       # Optimised, so the "does it bite" gate (crates/sim/tests/bite.rs) runs with the rest.
       - name: Tests, including the "does it bite" gate
         run: cargo test --release --workspace
+      # Players run the wasm; tests and bots run native. They must tell the same history.
+      - name: The browser engine and the native engine agree
+        run: |
+          rustup target add wasm32-unknown-unknown
+          tools/same-engine.sh

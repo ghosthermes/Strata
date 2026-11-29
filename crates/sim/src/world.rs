@@ -2,6 +2,7 @@
 //! elevation -> temperature -> rain (rain shadow) -> drainage, erosion and rivers
 //! -> biomes -> fertility, minerals -> ruins (pre-Severance salvage) -> regions.
 
+use crate::det::Det;
 use crate::names::Culture;
 use crate::rng::{hash3, Rng};
 use std::cmp::Reverse;
@@ -175,13 +176,13 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
             let ridge = 1.0 - (2.0 * fbm(fx, fy, seed ^ 0xBEEF, 4, 1.0 / 14.0) - 1.0).abs();
             let mut cont: f64 = 0.0;
             for &(bx, by, r) in &blobs {
-                let d = (((fx - bx) / 1.4).powi(2) + (fy - by).powi(2)).sqrt() / r;
+                let d = (((fx - bx) / 1.4).dpowi(2) + (fy - by).dpowi(2)).sqrt() / r;
                 cont = cont.max(1.0 - d);
             }
             let edge = {
                 let ex = (fx / W as f64 - 0.5).abs() * 2.0;
                 let ey = (fy / H as f64 - 0.5).abs() * 2.0;
-                (1.0 - ex.max(ey).powi(6)).max(0.0)
+                (1.0 - ex.max(ey).dpowi(6)).max(0.0)
             };
             elev[idx(x, y)] = ((0.55 * noise + 0.25 * cont + 0.2 * ridge * cont) * edge) as f32;
         }
@@ -391,7 +392,7 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
                     .iter()
                     .map(|&s| {
                         let (sx, sy) = ((s % W) as f64, (s / W) as f64);
-                        ((cx - sx).powi(2) + (cy - sy).powi(2)).sqrt()
+                        ((cx - sx).dpowi(2) + (cy - sy).dpowi(2)).sqrt()
                     })
                     .fold(f64::MAX, f64::min);
                 let score = dmin * (0.5 + fert[c] as f64);
@@ -507,7 +508,7 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
             }
             let (ax, ay) = regions[a].capital;
             let (bx, by) = regions[b].capital;
-            let d = ((ax as f64 - bx as f64).powi(2) + (ay as f64 - by as f64).powi(2)).sqrt();
+            let d = ((ax as f64 - bx as f64).dpowi(2) + (ay as f64 - by as f64).dpowi(2)).sqrt();
             if d < 40.0 {
                 regions[a].sea_links.push(b);
                 regions[b].sea_links.push(a);

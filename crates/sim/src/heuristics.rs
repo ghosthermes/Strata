@@ -10,6 +10,7 @@
 //! itself against the full model, and it hands control back when it errs or when the
 //! world moves outside what it has seen.
 
+use crate::det::Det;
 #[derive(Clone, Debug, Default)]
 pub struct Fit {
     n: f64,
@@ -35,7 +36,7 @@ pub const CHECK_EVERY: i32 = 8;
 
 fn logit(y: f64) -> f64 {
     let y = y.clamp(0.005, 0.995);
-    (y / (1.0 - y)).ln()
+    (y / (1.0 - y)).dln()
 }
 
 impl Fit {
@@ -61,7 +62,7 @@ impl Fit {
     }
 
     pub fn raw(&self, x: f64) -> f64 {
-        1.0 / (1.0 + (-(self.a + self.b * x)).exp())
+        1.0 / (1.0 + (-(self.a + self.b * x)).dexp())
     }
 
     /// The stand-in's answer, or None when the full model must run.
