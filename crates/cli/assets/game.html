@@ -283,6 +283,7 @@ const WASM_B64 = "/*WASM*/";
     "mode of production": ["Mode of production", "How a society produces and who takes the surplus. Tributary: lords take tribute. Capitalist: owners take profit. Directorate: a state bureaucracy takes output. Communal: councils plan for use. Collapsed: warbands take what they can."],
     "tribute": ["Tribute", "The share of the harvest the lords take from the villages. It fills the granary and empties the villages' stores."],
     "subsistence": ["Subsistence", "What a person needs to live a year. In the class strips, red cells are people below it."],
+    "unsold goods": ["Unsold goods", "The bill a wage squeeze runs up. Pushing wages down gives capital more to reinvest, so your line climbs faster. But wages are also what buys the goods. Held down, they leave goods unsold, and the pile grows about 7 points a year at Brutal. With wage pressure at None it drains about 3 points a year. At 100% an overproduction crisis clears it: the deeper the pile, the more people are thrown out of work, the more tools are wrecked, and the angrier the streets."],
     "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it happens across your whole realm when the year turns, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
     "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly. The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production."],
     "law": ["Laws", "A law is a bill that has to be fought through. Each year it moves by the organised strength of the classes for it, minus those against, plus whatever you spend pushing. The fight changes people even if the bill fails. Laws come in three kinds: reform, reaction and acceleration."],
@@ -411,16 +412,17 @@ const WASM_B64 = "/*WASM*/";
   const DANGER = [
     ["hunger", 0.40, "Hunger is spreading", t => Math.round(t.hunger * 100) + "% of your working people are living below subsistence. Hungry people turn angry within a few years.", /land \+|tribute −|wages \+|relief|ration|grain/i, "Ease what you take, or clear more land."],
     ["unrest", 0.45, "The streets are angry", t => "Unrest stands at " + Math.round(t.unrest * 100) + "%. Past about 65% an organised people can overturn you.", /unrest −/i, "Give something back, or lower the lever that takes the most."],
+    ["overhang", 0.6, "The warehouses are filling", t => "Unsold goods stand at " + Math.round(t.overhang * 100) + "% of what the market can bear. Wages held down cannot buy back what the works turn out. At 100% the pile clears itself in a crash: mass layoffs, wrecked tools, and anger in proportion.", /wages \+/i, "Ease wage pressure and the pile drains a few points a year. Hold it and the crash comes."],
     ["strain", 2.5, "The order is under strain", t => "Strain in your worst region is " + t.strain.toFixed(2) + ". Stored pressure like this breaks suddenly, as strikes, revolts or a crisis.", /unrest −|clarity −|organisation −/i, "Cool the pressure now, while you still choose how."],
   ];
   let alarm = {};
   function dangerNow() {
-    const t = realmTotals(); t.strain = Math.max(0, ...F.r.filter(r => r[14]).map(r => r[13]));
+    const t = realmTotals(); t.strain = Math.max(0, ...F.r.filter(r => r[14]).map(r => r[13])); t.overhang = Math.max(0, F.seat.overhang || 0);
     const hit = [];
     for (const d of DANGER) {
       const v = t[d[0]], a = alarm[d[0]] || (alarm[d[0]] = { on: false, y: -99 });
       if (v < d[1] * 0.8) a.on = false;
-      else if (v >= d[1] && (!a.on || F.y - a.y >= 15)) { a.on = true; a.y = F.y; hit.push(d); }
+      else if (v >= d[1] && F.y - a.y >= 8 && (!a.on || F.y - a.y >= 15)) { a.on = true; a.y = F.y; hit.push(d); }
     }
     return hit.length ? [hit, t] : null;
   }
@@ -916,6 +918,7 @@ const WASM_B64 = "/*WASM*/";
       meter(tt("hunger", "hunger"), avg(15), C("yellow"), pct(avg(15))) +
       meter(tt("unrest", "unrest"), avg(4), C("red"), pct(avg(4))) +
       meter(tt("strain", "strain"), Math.min(1, strain / 4), C("orange"), strain.toFixed(2)) +
+      (s.overhang >= 0 ? meter(tt("unsold goods", "unsold goods"), s.overhang, s.overhang >= 0.6 ? C("red") : C("purple"), pct(s.overhang) + (s.overhang >= 1 ? " · crash due" : "")) : "") +
       meter("exploited " + tt("clarity", "clarity"), avg(6), C("aqua"), avg(6).toFixed(2)) +
       meter("exploited " + tt("organisation", "organisation"), avg(7), C("aqua"), avg(7).toFixed(2)) + "</div></div>";
     h += "<div><h3>Levers</h3><div style=\"display:grid;gap:0.8em\">" + s.levers.map((l, k) => {

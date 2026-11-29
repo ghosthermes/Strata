@@ -329,7 +329,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let open = sim.open_decisions(game.year + 1);
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -383,7 +383,14 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 match &s.bill {
                     None => "null".to_string(),
                     Some(b) => format!("{{\"law\":{},\"since\":{},\"progress\":{},\"pushed\":{}}}", b.law, b.since, num(b.progress, 3), b.pushed),
-                }
+                },
+                num(
+                    {
+                        let pol = sim.regions[s.region].polity;
+                        sim.regions.iter().filter(|r| r.polity == pol && r.mode == strata_sim::society::Mode::Capitalist).map(|r| r.pressure.overhang).fold(-1.0, f64::max)
+                    },
+                    2
+                )
             );
         }
         // the selected region in detail

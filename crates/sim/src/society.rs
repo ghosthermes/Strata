@@ -262,6 +262,8 @@ pub struct Pressure {
     pub stagnant_years: u32,
     pub last_strike: i32,
     pub last_crisis: i32,
+    /// Goods made that wages cannot buy back (0 to 1.5): the bill a wage squeeze runs up.
+    pub overhang: f64,
     /// Year the last Directorate here fell (0 if none): the memory of dictatorship.
     pub directorate_fell: i32,
 }

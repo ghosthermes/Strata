@@ -721,8 +721,14 @@ impl Sim {
                             r.classes[e].clarity = (r.classes[e].clarity + 0.012 * sq).min(0.99);
                             r.classes[e].org = (r.classes[e].org + 0.006 * sq).min(0.99);
                         }
-                        r.unrest = (r.unrest + 0.05 * sq).min(1.0);
+                        r.unrest = (r.unrest + 0.05 * sq + 0.08 * sq * r.pressure.overhang).min(1.0);
                     }
+                    // The squeeze pays now: cheaper labour is more surplus to plough back.
+                    // And it runs up a bill: goods pile up that wages cannot buy. Easing off
+                    // lets the pile clear slowly; holding the squeeze ends in a crash.
+                    inv_mult *= 1.0 + 0.45 * sq;
+                    let pile = 0.07 * sq + 0.15 * (0.42 - r.w).max(0.0) - 0.035 * (1.0 - sq);
+                    r.pressure.overhang = (r.pressure.overhang + pile).clamp(0.0, 1.5);
                 }
                 invest = kappa * y * inv_mult + r.capital_in * 0.5;
             }
@@ -1326,7 +1332,7 @@ impl Sim {
             Mode::Capitalist => {
                 let debt = r.d > 3.5;
                 let squeeze = pi < 0.0;
-                let over = r.w < 0.45 && r.v < 0.85;
+                let over = (r.w < 0.45 && r.v < 0.85) || r.pressure.overhang >= 1.0;
                 tension = (r.d / 2.5).max((0.1 - pi).max(0.0) * 8.0);
                 // the cycle needs time to rebuild before it can break again
                 // a crisis can also come from below: anger past bearing is a crisis of rule,
@@ -1364,10 +1370,14 @@ impl Sim {
             let r = &mut self.regions[i];
             r.pressure.crisis_years += 1;
             r.pressure.last_crisis = year;
-            r.v = (r.v - 0.08).max(0.45);
+            // the deeper the pile of unsold goods, the harder the crash that clears it
+            let oh = r.pressure.overhang;
+            r.v = (r.v - 0.08 - 0.10 * oh).max(0.45);
             r.d *= 0.6;
             r.w = (r.w - 0.04).max(0.3);
-            r.tools *= 0.96;
+            r.tools *= 0.96 - 0.12 * oh;
+            r.unrest = (r.unrest + 0.35 * oh).min(1.0);
+            r.pressure.overhang = oh * 0.35;
             plain = Some(format!(
                 "Year {}: {} in {}. {}% were thrown out of work.",
                 year,
@@ -1381,6 +1391,9 @@ impl Sim {
         let union = r.inst(InstKind::Union);
         let middle_org = r.by_role(Role::Middle).map(|c| r.classes[c].org * r.classes[c].share * 10.0).unwrap_or(0.0);
         // Bonapartism: owners hand power to the security apparatus only when labour threatens.
+        // a crash that clears a deep pile of unsold goods is felt at once, and discredits the owners
+        let crash = ((r.unrest - unrest).max(0.0) / 0.35).min(1.5);
+        let unrest = r.unrest.max(unrest);
         let threat = (vanguard * 2.0 + union * 0.3 + unrest * 0.5).min(1.0);
         let memory = if r.pressure.directorate_fell > 0 { ((year - r.pressure.directorate_fell) as f64 / 40.0).min(1.0) } else { 1.0 };
         let options: Vec<(Mode, f64, &str)> = match mode {
@@ -1392,7 +1405,7 @@ impl Sim {
             ],
             Mode::Capitalist => vec![
                 // a calm population lets a crisis pass as a business matter; an angry one makes it a question of power
-                (Mode::Capitalist, 4.0 + 2.0 * union + 6.0 * (1.0 - unrest * 1.5).max(0.0), "the owners conceded reforms, and the debts were written down"),
+                (Mode::Capitalist, (4.0 + 2.0 * union + 6.0 * (1.0 - unrest * 1.5).max(0.0)) * (1.0 - 0.75 * crash).max(0.1), "the owners conceded reforms, and the debts were written down"),
                 (Mode::Communal, vanguard * 4.0 * (0.4 + union) * (1.0 - repression * 0.7), "the workers' councils took the foundries and the pools"),
                 (Mode::Directorate, (ruling_org * 0.6 + reaction * 3.0) * (0.4 + repression * 2.0) * threat * memory, "capital and the security contractors fused into a Directorate"),
                 (Mode::Collapsed, 0.03, "the markets froze and the sprawl fell apart"),
