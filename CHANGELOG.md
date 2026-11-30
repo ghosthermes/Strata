@@ -3,6 +3,20 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.5.0
+
+Rhythm, second part: the day clock.
+
+- **The clock ticks in days**, thirty to a month. The date shows on the top bar. The five
+  speeds take the same real time for a year as before.
+- **Each thing keeps its own beat.** The war front and the treasury move every day. Building
+  sites are paid and worked every week. Causes are reckoned on the 9th of the month and
+  markets on the 16th. The slow things, the mood, crisis and the questions put to you, come
+  when the year closes.
+- The +1 button runs to the end of the month.
+- **Saves**: a save from an earlier version still loads and your choices are replayed in the
+  same months, but history comes out differently, and the game says so.
+
 ## 0.4.1
 
 - The warning about a warlike neighbour gave its odds as yearly. Wars are reckoned every fifth

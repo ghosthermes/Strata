@@ -623,18 +623,37 @@ impl Sim {
 
     /// One month. Markets, stocks and trade move every month; everything slower is
     /// reckoned when the twelfth month closes the year.
+    /// One month, as thirty days. Bots and tests step by the month; the game steps by the day.
     pub fn month(&mut self, year: i32, m: usize) {
-        self.works_month(year);
-        self.causes_month(year, m);
-        self.market(year, m);
-        // the front moves every month: a twelfth of what used to be reckoned in one go
-        self.step_wars(year, 1.0 / crate::goods::MONTHS as f64);
-        if m + 1 == crate::goods::MONTHS {
-            self.year_end(year);
-            self.seat_month(true);
-        } else {
-            self.seat_month(false);
+        for d in 0..crate::goods::DAYS {
+            self.day(year, m, d);
         }
+    }
+
+    /// One day. Nothing in the world moves at one rhythm. The front and the treasury move
+    /// every day. Building sites are paid and worked every week. Causes and markets are
+    /// reckoned once a month, each on its own day. The slow things (classes, the mood, crisis,
+    /// the questions put to the ruler) are reckoned when the year closes, on its last day.
+    pub fn day(&mut self, year: i32, m: usize, d: usize) {
+        use crate::goods::{DAYS, MONTHS};
+        // weekly: days 0, 7, 14 and 21
+        if d % 7 == 0 && d < 28 {
+            self.works_week(year);
+        }
+        // monthly, each on its own day
+        if d == 8 {
+            self.causes_month(year, m);
+        }
+        if d == 15 {
+            self.market(year, m);
+        }
+        // daily
+        self.step_wars(year, 1.0 / (MONTHS * DAYS) as f64);
+        let closing = m + 1 == MONTHS && d + 1 == DAYS;
+        if closing {
+            self.year_end(year);
+        }
+        self.seat_day(closing);
     }
 
     fn year_end(&mut self, year: i32) {

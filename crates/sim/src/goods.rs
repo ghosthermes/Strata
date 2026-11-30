@@ -29,6 +29,11 @@ const BASKET: f64 = 0.67;
 const YIELD: f64 = 1.3;
 /// Ticks in a year. Flows below are per tick; rates are written per year and scaled by `DT`.
 pub const MONTHS: usize = 12;
+/// Days in a month. The clock's smallest tick is a day; a year is 360 of them.
+pub const DAYS: usize = 30;
+/// The days of the month on which something other than the daily beat runs: the page reads the
+/// world again after these.
+pub const BEATS: [usize; 7] = [0, 7, 8, 14, 15, 21, 29];
 const DT: f64 = 1.0 / MONTHS as f64;
 /// Share of the year's grain that comes in each month (sums to 12): thin through winter
 /// and spring, then the harvest. What is not stored then is not eaten later.

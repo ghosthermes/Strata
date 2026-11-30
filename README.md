@@ -9,7 +9,7 @@ It sits between a colony sim and a map game in the manner of Victoria 3 and Crus
 tone is closer to a cyberpunk tabletop setting than to fantasy. There are no textures: everything
 on screen is drawn by code.
 
-Version 0.4.1. See [CHANGELOG.md](CHANGELOG.md) for what is in it and
+Version 0.5.0. See [CHANGELOG.md](CHANGELOG.md) for what is in it and
 [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) for how the simulation works today.
 
 ## Play it

@@ -345,20 +345,26 @@ impl Sim {
     pub(crate) fn seat_income(&mut self, _i: usize, inflow: f64, _output: f64) {
         let base = self.seat.as_ref().map(|s| self.regions[s.region].output).unwrap_or(1.0);
         if let Some(s) = self.seat.as_mut() {
-            // the year's income is reckoned here, and paid month by month (see `seat_month`)
+            // the year's income is reckoned here, and paid month by month (see `seat_day`)
             s.earned += 1000.0 * inflow / base.max(1.0);
         }
     }
 
-        /// What a treasury can hold before it starts to leak (see `seat_month`).
+        /// What a treasury can hold before it starts to leak (see `seat_day`).
     pub const HOARD: f64 = 300.0;
     /// How far above the reserve a hoard sits when its leak has doubled.
     pub const DEEP: f64 = 1200.0;
 
     /// Income arrives monthly at last year's pace; when the year closes, the difference
     /// between what was earned and what was paid is settled.
-    pub(crate) fn seat_month(&mut self, closing: bool) {
+    /// The treasury's day. Income is paid by the day, at a three hundred and sixtieth of what
+    /// last year brought in; when the year closes the books are settled against what this year
+    /// really earned.
+    pub(crate) fn seat_day(&mut self, closing: bool) {
         let Some(s) = self.seat.as_mut() else { return };
+        let daily = s.rate / crate::goods::DAYS as f64;
+        s.treasury += daily;
+        s.paid += daily;
         if closing {
             s.treasury += s.earned - s.paid;
             s.book[B_TAKE] += s.earned;
@@ -381,9 +387,6 @@ impl Sim {
             s.rate = s.earned / crate::goods::MONTHS as f64;
             s.earned = 0.0;
             s.paid = 0.0;
-        } else {
-            s.treasury += s.rate;
-            s.paid += s.rate;
         }
     }
 

@@ -15,6 +15,8 @@ struct Game {
     year: i32,
     /// Months already run of the year after `year`.
     month: usize,
+    /// Days already run of that month.
+    day: usize,
     sent_events: usize,
     sent_figures: usize,
 }
@@ -70,7 +72,7 @@ pub extern "C" fn new_game_at(seed: u32, seat: i32, start: i32) {
     sim.take_seat(home, start + 1);
     // the past is sent too: the player is fresh, the world is not, and the legends say how it got here
     let (ev, fig) = (0, 0);
-    GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: start, month: 0, sent_events: ev, sent_figures: fig }));
+    GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: start, month: 0, day: 0, sent_events: ev, sent_figures: fig }));
 }
 
 /// A fingerprint of the world as it stands: the date and every region's people, tools, mood,
@@ -89,6 +91,7 @@ pub extern "C" fn checksum() -> u32 {
         };
         eat(game.year as u64);
         eat(game.month as u64);
+        eat(game.day as u64);
         for r in &game.sim.regions {
             eat(r.pop.to_bits());
             eat(r.tools.to_bits());
@@ -120,14 +123,21 @@ pub extern "C" fn forecast(k: u32, v: f64, years: u32, rolls: u32) -> *const u8 
             sim.set_lever(k as usize, v);
             sim.reroll(game.year as u64 * 16 + roll as u64);
             let reigns = sim.seat.as_ref().map(|s| s.reigns.len()).unwrap_or(0);
-            let (mut year, mut month) = (game.year, game.month);
+            let (mut year, mut month, mut day) = (game.year, game.month, game.day);
             let mut gone = false;
-            for _ in 0..years as usize * strata_sim::goods::MONTHS {
-                sim.month(year + 1, month);
-                month += 1;
+            for _ in 0..years as usize * strata_sim::goods::MONTHS * strata_sim::goods::DAYS {
+                sim.day(year + 1, month, day);
+                day += 1;
+                if day == strata_sim::goods::DAYS {
+                    day = 0;
+                    month += 1;
+                }
                 if month == strata_sim::goods::MONTHS {
                     month = 0;
                     year += 1;
+                }
+                if day != 0 {
+                    continue;
                 }
                 if sim.seat.as_ref().map(|s| s.over || s.reigns.len() > reigns).unwrap_or(true) {
                     gone = true;
@@ -149,21 +159,32 @@ pub extern "C" fn forecast(k: u32, v: f64, years: u32, rolls: u32) -> *const u8 
     })
 }
 
-/// Run one month. The twelfth closes the year.
+/// Run one day. The thirtieth closes the month and the twelfth month closes the year.
+/// Returns the day of the month now reached (0: a month has just closed).
 #[no_mangle]
 pub extern "C" fn step() -> i32 {
     GAME.with(|g| {
         let mut g = g.borrow_mut();
         let Some(game) = g.as_mut() else { return -1 };
-        // one month of the year after the last one closed
-        game.sim.month(game.year + 1, game.month);
-        game.month += 1;
+        // one day of the year after the last one closed
+        game.sim.day(game.year + 1, game.month, game.day);
+        game.day += 1;
+        if game.day == strata_sim::goods::DAYS {
+            game.day = 0;
+            game.month += 1;
+        }
         if game.month == strata_sim::goods::MONTHS {
             game.month = 0;
             game.year += 1;
         }
-        game.year
+        game.day as i32
     })
+}
+
+/// The seat's treasury, for the days between readings of the whole world.
+#[no_mangle]
+pub extern "C" fn treasury() -> f64 {
+    GAME.with(|g| g.borrow().as_ref().and_then(|game| game.sim.seat.as_ref().map(|s| s.treasury)).unwrap_or(0.0))
 }
 
 #[no_mangle]
@@ -454,7 +475,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         let Some(game) = g.as_mut() else { return put("null".into()) };
         let sim = &game.sim;
         let mut o = String::from("{");
-        let _ = write!(o, "\"y\":{},\"mo\":{},", game.year, game.month);
+        let _ = write!(o, "\"y\":{},\"mo\":{},\"d\":{},", game.year, game.month, game.day);
         let _ = write!(o, "\"cz\":{},", list(game.sim.causes.iter(), |c| format!("[{},{},{},{},{},{}]", c.region, c.kind.index(), c.rung, c.from.map(|f| f as i32).unwrap_or(-1), num(c.strength, 2), c.face.index())));
         let _ = write!(o, "\"pn\":{},", list(sim.polities.iter(), |p| esc(&p.name)));
         let _ = write!(

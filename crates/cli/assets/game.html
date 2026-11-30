@@ -323,7 +323,7 @@ body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient
       <button id="play" aria-pressed="false" aria-label="Play or pause">▶︎</button>
       <div class="pips" id="speed" role="group" aria-label="Speed"><button data-s="1" aria-label="Speed 1"></button><button data-s="2" aria-label="Speed 2"></button><button data-s="3" aria-label="Speed 3"></button><button data-s="4" aria-label="Speed 4"></button><button data-s="5" aria-label="Speed 5"></button></div>
       <span class="state" id="clockstate">paused</span>
-      <button id="stepb" aria-label="Advance one month" title="Advance one month">+1</button>
+      <button id="stepb" aria-label="Advance to the end of the month" title="Advance to the end of the month">+1</button>
     </div>
     <span id="who"></span><button id="waiting" hidden>1 decision waiting</button>
     <span class="sp"></span>
@@ -387,17 +387,21 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.4.1", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.5.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
   const worldSum = () => (RAW.checksum() >>> 0).toString(16).padStart(8, "0");
   const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_priority", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause"];
   let LOG = [], bootSeat = -1, fallen = false;
+  // The clock's smallest tick is a day. RAN: the days of the month reached just after something
+  // other than the front and the treasury has moved (building sites weekly, causes on the 9th,
+  // markets on the 16th, the books on the 30th), when the world is worth reading again.
+  const DAYS = 30, RAN = new Set([0, 1, 8, 9, 15, 16, 22]);
   const X = {};
   for (const k of Object.keys(RAW)) {
     const i = OPS.indexOf(k), f = RAW[k];
-    X[k] = i < 0 ? f : (...a) => { const r = f(...a); if (i === 0) { if (typeof LOG[LOG.length - 1] === "number") LOG[LOG.length - 1]++; else LOG.push(1); autosave(); } else LOG.push([i, ...a]); return r; };
+    X[k] = i < 0 ? f : (...a) => { const r = f(...a); if (i === 0) { if (typeof LOG[LOG.length - 1] === "number") LOG[LOG.length - 1]++; else LOG.push(1); if (r === 0) autosave(); } else LOG.push([i, ...a]); return r; };
   }
   const b64 = { to: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), from: s => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))) };
   function saveCode() { return "STRATA." + b64.to(JSON.stringify({ v: VERSION, e: ENGINE, k: worldSum(), seed, seat: bootSeat, era, log: LOG })); }
@@ -409,6 +413,8 @@ const WASM_B64 = "/*WASM*/";
     if (timer) play();
     seed = d.seed; era = d.era | 0; sel = -1;
     boot(d.seat);
+    const ver = String(d.v || "0.0").split(".").map(Number), months = ver[0] === 0 && ver[1] < 5;
+    if (months) d.log = d.log.map(op => typeof op === "number" ? op * DAYS : op);
     for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); }
     LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel;
     started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render();
@@ -421,7 +427,7 @@ const WASM_B64 = "/*WASM*/";
     const box = 'width:100%;box-sizing:border-box;background:#1d2021;color:#ebdbb2;border:1px solid #665c54;font-family:monospace;font-size:12px;line-height:1.3;padding:6px;word-break:break-all';
     let code = ""; if (started) { try { code = saveCode(); } catch (e) { code = ""; } }
     c.innerHTML = started
-      ? '<div><h2>Save and load</h2><div class="muted">' + rich("Your game is kept on this device after every month. The code below is this same game as text: copy it anywhere, or open it on another device. It works on version " + VERSION + ".") + '</div><textarea id="savecode" rows="5" style="' + box + '" spellcheck="false"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="savecopy">Copy code</button><button id="saveload">Load the code in the box</button><button id="goon">Close</button></div></div>'
+      ? '<div><h2>Save and load</h2><div class="muted">' + rich("Your game is kept on this device at the end of every month. The code below is this same game as text: copy it anywhere, or open it on another device. It works on version " + VERSION + ".") + '</div><textarea id="savecode" rows="5" style="' + box + '" spellcheck="false"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="savecopy">Copy code</button><button id="saveload">Load the code in the box</button><button id="goon">Close</button></div></div>'
       : '<div><h2>Load a game</h2><div class="muted">' + rich("Paste a save code into the box, then load it. You get a code from the Save button once a game is running.") + '</div><textarea id="savecode" rows="5" style="' + box + '" spellcheck="false" placeholder="STRATA.…"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="saveload">Load the code in the box</button><button id="goon">Back</button></div></div>';
     $("savecode").value = code;
     if (started && !code) $("savemsg").textContent = "The code could not be made. This is a bug: please report it where you got the game.";
@@ -440,6 +446,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.5: the clock ticks in days. The front and the treasury move every day, building sites every week, causes and markets once a month on their own days, and the slow things when the year closes. Saves from earlier versions load, but history comes out differently.",
     "New in 0.4: trouble is announced before it arrives. Letters marked Coming tell you what is gathering, each stop shows how it came to this and who is at the head of it, and three years later the game looks back at how your answer turned out.",
     "New in 0.3: the clock stops far less often, and only for a question or an ending. Also alerts for what needs you now, the classes of your realm, every reign summed up, and map views for hunger, strain and strength.",
     "Markets in eight goods, war with a price and a truce, risings you have to answer.",
@@ -458,7 +465,7 @@ const WASM_B64 = "/*WASM*/";
     if (!started) return;
     if (timer) play();
     const c = $("card"); c.hidden = false; c.classList.remove("start");
-    c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich("Your game is kept on this device after every month.") + '</div><div class="decs">' +
+    c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich("Your game is kept on this device at the end of every month.") + '</div><div class="decs">' +
       '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
       '<button id="m-main"><span>Main menu</span><small>start a new world. This game stays under Continue last game until a new one has run a month</small></button>' +
       '<button id="m-about"><span>About</span><small>this version, what is in it, and how it was made</small></button></div>' +
@@ -527,7 +534,7 @@ const WASM_B64 = "/*WASM*/";
     "zealot": ["Zealot", "A cause gets a zealot at its head where its people already see clearly how they are ruled. A zealot holds a creed, a picture of what the world should become. He cannot be bought.", "Give his cause what it asks and he does not go home: he takes up the next grievance in the district. His cause explains as it organises, so clarity rises around it, and its example crosses even shut borders. What ends it is the same as for any cause: no grievance left to speak to."],
     "adventurer": ["Adventurer", "A cause that has lost its leader, in a district where order is already breaking down, can be picked up by an adventurer: someone out for himself. He grows it fast and takes it to a rising whatever it began as.", "When the rising is spent he leaves for the angriest district next door and rides the grievance he finds there. He did not make any of those grievances. He can be bought."],
     "cause": ["Causes", "A cause is people below the state organised around one demand. It needs a grievance to be born and grows while the grievance stays sharp. You can concede, buy off its leader, or repress it.", "Grievances: hunger, what is taken, a shut border, cheap imports, a long war, no school, no road. A cause gains strength faster where its class is already organised. Unanswered, it climbs: a petition does nothing but ask; a strike raises unrest; a rising raises it fast and teaches people to organise. Buying or breaking the leader only buys time: while the grievance lasts, someone else takes it up. Meet the demand, or remove the grievance, and it ends. Other realms have causes too."],
-    "works": ["Works", "Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each.", "A work costs treasury every month until it is finished and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another."],
+    "works": ["Works", "Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each.", "A work is paid for week by week until it is finished (a quarter of its monthly price each week) and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another."],
     "trade stance": ["Trade stance", "How much crosses your borders. Open fills your shortages from abroad and sells your surplus. Tariff halves the flow and pays your treasury 15% of what still crosses. Closed stops it.", "You can set one stance for all your borders and a different one for any single neighbour. Other realms do the same by who rules them: lords take tolls, capital opens every door, the Directorate shuts out the market, the councils trade freely with their own kind. A border carries only what its warier side allows. Closing is useful against a rival who depends on you, costly if you depend on them. Trade inside your own realm is never taxed."],
     "priority good": ["Priority good", "One good your realm makes more of than the market asks for: 60% more labour than demand alone would draw. The labour comes out of everything else.", "What each is for: grain, hunger falls; fuel, hunger falls a little and output rises 6%; ore, output rises 18%; cloth, unrest eases; tools, output rises 20%; arms, your rulers organise and the organisation below is broken up; luxuries, your rulers hold together and everyone else resents what the works are busy with; data, people under you see less clearly and organise less."],
     "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it happens across your whole realm when the year turns, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
@@ -785,12 +792,29 @@ const WASM_B64 = "/*WASM*/";
   }
   // a war that now includes you breaks a rest, but not when the last stop was also a war
   function warStop() { if (F.y - (story.told.war === undefined ? -99 : story.told.war) < REST) return false; story.told.war = F.y; return mayStop("war", F.y, true); }
-  function stepYear() {
+  // Run up to n days, never past the end of a month. On a day when only the front and the
+  // treasury moved, the date and the treasury are redrawn and nothing else is touched. After a
+  // day on which something else ran, the world is read again and everything that may stop the
+  // clock is checked.
+  let heldEv = [];
+  function stepYear(n) {
     const before = F.seat ? F.seat.reigns.length : 0;
     const realmBefore = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
     const was = F.seat ? F.seat.queued.slice() : [];
-    X.step(); pull(); burstFor(F.ev);
-    const fresh = F.ev;
+    let beat = false, d = F.d;
+    let left = Math.max(1, n || 1);
+    while (left-- > 0) { d = X.step(); if (RAN.has(d)) beat = true; if (d === 0) break; }
+    // days a frame owed but a month's end cut short are carried to the next frame
+    if (timer && left > 0) dayDue = Math.min(DAYS, dayDue + left);
+    if (!beat) {
+      F.d = d;
+      // at war the front is worth watching: at the slower speeds the map is read again every fifth day
+      if (F.seat && speed <= 3 && F.wars.some(w => w.mine) && d % 5 === 0) { const keep = F; pull(); heldEv.push(...F.ev); if (!F.seat) F = keep; drawMap(); renderTicker(); }
+      else { const tv = $("ticker").querySelector(".res .v"); if (tv && F.seat) tv.textContent = Math.round(RAW.treasury()).toLocaleString(); }
+      $("year").textContent = dateLabel();
+      return;
+    }
+    pull(); const fresh = heldEv.concat(F.ev); heldEv = []; burstFor(fresh);
     legendBanners(fresh);
     feedThreads(fresh);
     for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");
@@ -1976,7 +2000,7 @@ const WASM_B64 = "/*WASM*/";
     if (!F) return;
     document.body.dataset.mode = started && F.seat ? F.seat.mode : "";
     document.body.classList.toggle("choosing", !started);
-    $("year").textContent = "Y " + (F.mo ? F.y + 1 : F.y) + " " + MONTH_NAMES[(F.mo + 11) % 12];
+    $("year").textContent = dateLabel();
     renderTicker();
     renderAlerts();
     if (F.seat) {
@@ -2125,9 +2149,14 @@ const WASM_B64 = "/*WASM*/";
   }
 
   // ---------- controls ----------
-  // milliseconds a month: the slowest speed gives a year about fifteen seconds
-  const SPEEDS = [1300, 650, 320, 150, 55];
+  // milliseconds a month: the slowest speed gives a year about fifteen seconds, a day about a
+  // twentieth of a second. The clock is driven in frames; each frame runs the days that are due.
+  const SPEEDS = [1300, 650, 320, 150, 55], FRAME = 40;
+  let dayDue = 0;
+  function tick() { dayDue += FRAME * DAYS / SPEEDS[speed - 1]; const n = Math.floor(dayDue); dayDue -= n; if (n > 0) stepYear(n); }
   const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; let speed = 3;
+  // the date now: the day about to be lived, of the year after the last one closed
+  const dateLabel = () => "Y " + (F.y + 1) + " · " + ((F.d || 0) + 1) + " " + MONTH_NAMES[F.mo];
   function clockLook() {
     const run = !!timer; $("clock").dataset.run = run ? "1" : "0";
     $("play").textContent = run ? "❚❚" : "▶︎"; $("play").setAttribute("aria-pressed", run);
@@ -2135,11 +2164,11 @@ const WASM_B64 = "/*WASM*/";
     document.querySelectorAll("#speed button").forEach(b => b.classList.toggle("on", +b.dataset.s <= speed));
   }
   function pause() { if (timer) { clearInterval(timer); timer = null; } clockLook(); }
-  function play() { if (!started) return; if (blockingDil()) { pause(); dilemmaCard(); return; } if (timer) clearInterval(timer); timer = setInterval(stepYear, SPEEDS[speed - 1]); clockLook(); }
+  function play() { if (!started) return; if (blockingDil()) { pause(); dilemmaCard(); return; } if (timer) clearInterval(timer); dayDue = 0; timer = setInterval(tick, FRAME); clockLook(); }
   function setSpeed(n) { speed = Math.max(1, Math.min(5, n)); if (timer) play(); else clockLook(); }
   $("play").onclick = () => timer ? pause() : play();
   $("clockstate").onclick = () => timer ? pause() : play();
-  $("stepb").onclick = () => { if (!started) return; pause(); if (blockingDil()) { dilemmaCard(); return; } stepYear(); };
+  $("stepb").onclick = () => { if (!started) return; pause(); if (blockingDil()) { dilemmaCard(); return; } stepYear(DAYS); };
   $("waiting").onclick = () => dilemmaCard();
   $("alerts").onclick = e => { const b = e.target.closest("[data-alert]"); if (!b) return; subSel.realm = b.dataset.alert; showTab("realm"); };
   $("speed").onclick = e => { const b = e.target.closest("[data-s]"); if (b) setSpeed(+b.dataset.s); };

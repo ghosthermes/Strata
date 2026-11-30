@@ -126,7 +126,9 @@ impl Sim {
     }
 
     /// A month of building everywhere: pay, draw goods, lay stone.
-    pub(crate) fn works_month(&mut self, year: i32) {
+    /// A week on the building sites: a quarter of the month's bill and a quarter of its progress.
+    pub(crate) fn works_week(&mut self, year: i32) {
+        const WEEKS: f64 = 4.0;
         let mut done: Vec<(usize, usize)> = vec![];
         for i in 0..self.regions.len() {
             let mine = self.ruled(i);
@@ -141,10 +143,10 @@ impl Sim {
                 // the player's treasury pays for the player's works; other realms pay out of their own surplus
                 if mine {
                     let s = self.seat.as_mut().unwrap();
-                    if s.treasury < d.cost {
+                    if s.treasury < d.cost / WEEKS {
                         continue;
                     }
-                    s.spend(crate::player::B_WORKS, d.cost);
+                    s.spend(crate::player::B_WORKS, d.cost / WEEKS);
                 }
                 let r = &mut self.regions[i];
                 let want = d.draw * r.output / MONTHS as f64;
@@ -154,7 +156,7 @@ impl Sim {
                 // short of tools or ore, the site stands half idle
                 let pace = 1.0 - 0.7 * r.market.shortage[TOOLS].max(r.market.shortage[ORE]);
                 let w = &mut r.works[k];
-                w.done += pace;
+                w.done += pace / WEEKS;
                 if w.done >= d.months {
                     w.built = true;
                     done.push((i, kind));

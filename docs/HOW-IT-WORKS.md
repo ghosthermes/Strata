@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.4.1. It is the current spec: where it and the
+This page describes the game as built at version 0.5.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -81,10 +81,29 @@ basic needs become hunger and unrest.
 Under capital, wages held down leave goods unsold. The pile grows with wage pressure, and at 100%
 an overproduction crisis clears it at a cost scaled to the pile.
 
+## The clock (`history.rs`, `goods.rs`)
+
+The smallest tick is a day: thirty to a month, twelve months to a year (`Sim::day`). Nothing in
+the world moves at one rhythm, and each system keeps its own beat:
+
+- **Every day**: the war front moves, and the treasury is paid a three hundred and sixtieth of
+  what last year brought in.
+- **Every week** (days 1, 8, 15 and 22): building sites are paid and worked, a quarter of the
+  month's bill and progress each time.
+- **Once a month, each on its own day**: causes are reckoned on the 9th, markets, stocks and
+  trade on the 16th.
+- **When the year closes**, on its last day: production, hunger and the mood, consciousness,
+  the rotors, crisis, laws, the questions put to the ruler, and the settling of the
+  treasury's books against what the year really earned.
+
+Bots and tests step by the month (`Sim::month`, thirty days), so a month costs what it did. The
+page runs the days that are due each frame, never past the end of a month, and reads the whole
+world again only after a day on which something other than the daily beat ran.
+
 ## The seat (`player.rs`)
 
 The player holds a seat in one realm. Each order has three **levers**, each with five settings.
-The month closes the books: the treasury takes its income and pays for works and wars. Each year
+The treasury takes its income by the day and pays for works by the week and wars by the day. Each year
 it loses a share of anything above 300: a twelfth, rising with the depth of the hoard to a sixth
 at 1,500 and never more than half (the lords' granary rots instead). Every gain and payment is
 entered in a book by heading, and the Levers page shows last year's book and this year's so far.
@@ -103,7 +122,7 @@ settings compare fairly and the forecast is one way things could go, not what wi
 | Thing | Where | Rule |
 |---|---|---|
 | Levers | `player.rs` | three per order, five settings each |
-| Works | `works.rs` | granary, road, port, workshop quarter, school, fort; up to three of each per region; paid monthly and drawing tools, ore and fuel from the market |
+| Works | `works.rs` | granary, road, port, workshop quarter, school, fort; up to three of each per region; paid weekly and drawing tools, ore and fuel from the market |
 | Acts | `acts.rs` | send grain, garrison, hear petitions, sell the stores; each rests before it can be used again in that region |
 | Decisions | `data/decisions.txt` | one-off orders across the realm, paid from the treasury |
 | Dilemmas | `data/dilemmas.txt`, `dilemmas.rs` | raised by conditions in a region; the clock stops; unanswered, the last option happens |
@@ -150,7 +169,7 @@ brings a five-year truce.
 ## The page (`crates/web`, `crates/cli/assets/game.html`)
 
 The engine is compiled to WebAssembly and embedded in one HTML file with the font. The page calls
-the engine through a small C interface, reads the world back as one JSON frame a month, and draws
+the engine through a small C interface, reads the world back as one JSON frame after each beat of the clock, and draws
 everything itself on a canvas. A save is the seed, the seat and the list of the player's actions;
 loading replays them.
 
