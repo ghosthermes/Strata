@@ -3,6 +3,19 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.7.1
+
+From a phone test: "time going by so fast", and pause that would not land.
+
+- **Time runs much slower.** A month takes 15, 6, 2.5, 0.8 or 0.15 seconds at speeds 1 to 5
+  (it was 1.3, 0.65, 0.32, 0.15 and 0.055). At speed 1 a day lasts half a second and can be
+  watched; speed 5 still runs a year in about two seconds.
+- **Pause and the speed buttons answer at once.** The clock now runs on the real time that
+  has passed and never queues ticks behind one another, and the moving weather on the map
+  takes at most about a quarter of a slow device's time (it was taking all of it on a phone,
+  so taps waited). On a processor slowed four times, pause was heard after 10 to 20
+  thousandths of a second; before, 240 to 350, and worse at speed.
+
 ## 0.7.0
 
 The Rhythm storm closes: balance and polish.

@@ -414,7 +414,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.7.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.7.1", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -493,6 +493,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.7.1: time runs much slower. At speed 1 a day lasts half a second; each speed up is two to five times faster; speed 5 runs a year in about two seconds. Pause and the speed buttons answer at once, on a slow phone too.",
     "New in 0.7: a question you leave open is no longer silent when it passes: a letter says how it was settled without you. The lever forecasts are lighter on a phone. A granary steadies more and a road yields more.",
     "New in 0.6.2, for phones: the map is smaller and folds away with the Map button beside the map views, so the panels have room. The date no longer nudges the clock when a digit changes. A save now keeps what is brewing.",
     "New in 0.6: the page reads at a glance. The top row now shows food in store and the realm's whole product. Hover or tap any figure there to see what stands behind it right now. Works are drawn on the map where they stand, and with a mouse the map names what is under the pointer.",
@@ -1539,14 +1540,21 @@ const WASM_B64 = "/*WASM*/";
     }
     shDirty = true;
   }
+  let shCost = 0;   // how long one painting of the weather takes on this device, smoothed
   function shadeFrame(now) {
     requestAnimationFrame(shadeFrame);
     if (!F || !world) return;
     if (!sh || sh.reg.length !== W * PK * H * PKY) { shadeBuild(); shadeColors(); }
-    const running = !!timer && !still;
-    if (!running && !shDirty) return;
-    if (now - shLast < 80 && !shDirty) return;
-    if (running) shT += Math.min(0.2, (now - shLast) / 1000) * (0.6 + speed * 0.25);
+    const running = !!timer && !still, gap = now - shLast;
+    // The weather is painted pixel by pixel, which is dear on a phone. So: nothing is painted
+    // while nothing moves (paused, or the map folded away); and while the clock runs the
+    // painting takes at most about a quarter of the device's time, however slow the device,
+    // so the clock and the player's taps always come first.
+    if (!shc.offsetParent) return;
+    if (!shDirty && (!running || gap < Math.max(80, shCost * 4))) return;
+    if (shDirty && running && gap < Math.max(40, shCost * 3)) return;
+    const shT0 = performance.now();
+    if (running) shT += Math.min(0.2, gap / 1000) * (0.6 + speed * 0.25);
     shLast = now; shDirty = false;
     const d = sh.img.data, t = shT, fall = Math.floor(t * 9);
     // the light: a low sun that swings through the year, warmer when low; grain in the air;
@@ -1647,6 +1655,7 @@ const WASM_B64 = "/*WASM*/";
       for (let k = 0; k < n; k++) { const u = (t * 0.5 + k / n + regSeed[r]) % 1, x = cap[0] * PK + 1 + u * 7 + Math.sin(u * 9 + k) * 1.2, y = cap[1] * PKY - u * 9; put(x, y, 168, 153, 132, 0.55 * (1 - u)); }
     }
     shx.putImageData(sh.img, 0, 0);
+    shCost = shCost * 0.6 + (performance.now() - shT0) * 0.4;
     // place the image where the map's cells are
     shc.style.inset = "auto"; shc.style.left = ox + "px"; shc.style.top = oy + "px"; shc.style.width = cw * W + "px"; shc.style.height = chh * H + "px";
   }
@@ -2289,9 +2298,22 @@ const WASM_B64 = "/*WASM*/";
   // ---------- controls ----------
   // milliseconds a month: the slowest speed gives a year about fifteen seconds, a day about a
   // twentieth of a second. The clock is driven in frames; each frame runs the days that are due.
-  const SPEEDS = [1300, 650, 320, 150, 55], FRAME = 40;
+  // Real time for a month at each speed. At speed 1 a day lasts half a second and can be
+  // watched; each step up is two to five times faster; speed 5 runs a year in under two seconds.
+  const SPEEDS = [15000, 6000, 2500, 800, 150], FRAME = 40;
+  if (/[?&]turbo\b/.test(location.search)) SPEEDS[4] = 55;   // for the test scripts
   let dayDue = 0;
-  function tick() { dayDue += FRAME * DAYS / SPEEDS[speed - 1]; const n = Math.floor(dayDue); dayDue -= n; if (n > 0) stepYear(n); }
+  // The clock runs on real time that has passed, and each tick books the next one only when its
+  // own work is done. A slow phone then runs late instead of piling ticks up, and a tap on
+  // pause or a speed is always heard between two ticks.
+  let tickAt = 0;
+  function tick() {
+    const id = timer, now = performance.now(), dt = Math.min(200, now - tickAt); tickAt = now;
+    dayDue += dt * DAYS / SPEEDS[speed - 1];
+    const n = Math.min(DAYS, Math.floor(dayDue)); dayDue -= n;
+    if (n > 0) stepYear(n);
+    if (timer === id) timer = setTimeout(tick, FRAME);   // not paused or restarted by what just happened
+  }
   const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; let speed = 3;
   // the date now: the day about to be lived, of the year after the last one closed
   // The date is set in fixed slots, one per digit and one for the month, so that nothing beside
@@ -2304,8 +2326,8 @@ const WASM_B64 = "/*WASM*/";
     $("clockstate").textContent = run ? "running" : "paused";
     document.querySelectorAll("#speed button").forEach(b => b.classList.toggle("on", +b.dataset.s <= speed));
   }
-  function pause() { if (timer) { clearInterval(timer); timer = null; } clockLook(); }
-  function play() { if (!started) return; if (blockingDil()) { pause(); dilemmaCard(); return; } if (timer) clearInterval(timer); dayDue = 0; timer = setInterval(tick, FRAME); clockLook(); }
+  function pause() { if (timer) { clearTimeout(timer); timer = null; } clockLook(); }
+  function play() { if (!started) return; if (blockingDil()) { pause(); dilemmaCard(); return; } if (timer) clearTimeout(timer); dayDue = 0; tickAt = performance.now(); timer = setTimeout(tick, FRAME); clockLook(); }
   function setSpeed(n) { speed = Math.max(1, Math.min(5, n)); if (timer) play(); else clockLook(); }
   $("play").onclick = () => timer ? pause() : play();
   $("clockstate").onclick = () => timer ? pause() : play();

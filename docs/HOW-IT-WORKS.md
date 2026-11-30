@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.7.0. It is the current spec: where it and the
+This page describes the game as built at version 0.7.1. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -97,7 +97,9 @@ the world moves at one rhythm, and each system keeps its own beat:
   treasury's books against what the year really earned.
 
 Bots and tests step by the month (`Sim::month`, thirty days), so a month costs what it did. The
-page runs the days that are due each frame, never past the end of a month, and reads the whole
+page runs the days that real time has earned at the chosen speed (a month takes 15, 6, 2.5, 0.8
+or 0.15 seconds), never past the end of a month, and books its next tick only when the work of
+this one is done, so a slow device runs late instead of piling ticks up. It reads the whole
 world again only after a day on which something other than the daily beat ran.
 
 ## The seat (`player.rs`)
