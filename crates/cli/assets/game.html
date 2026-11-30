@@ -295,6 +295,8 @@ body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
   .ticker .res .k { letter-spacing: 0.03em; overflow: hidden; text-overflow: ellipsis; } .ticker .res .v { font-size: 1.25em; } .ticker .res .d { font-size: 0.68em; }
   .wkkey { display: none; }
 }
+#maptip { position: absolute; z-index: 6; pointer-events: none; display: grid; gap: 0.05em; padding: 0.3em 0.55em; background: var(--deep); border: 1px solid var(--line2); box-shadow: 3px 3px 0 #0008; font-family: var(--mono); font-size: 0.8em; line-height: 1.35; white-space: nowrap; color: var(--dim); }
+#maptip[hidden] { display: none; } #maptip b { color: var(--fg); font-weight: normal; font-size: 1.1em; } #maptip i { display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em; } #maptip .wk { color: var(--yellow); }
 .runup { border-left: 2px solid var(--line2); padding: 0.1em 0 0.1em 0.6em; margin: 0.4em 0; font-size: 0.86em; line-height: 1.35; }
 .runup h3 { margin: 0 0 0.2em; } .runup > div { margin: 0.12em 0; } .runup b { font-family: var(--mono); font-size: 0.9em; color: var(--yellow); margin-right: 0.3em; }
 .whoface { display: flow-root; margin: 0.3em 0; } .whoface small { display: block; color: var(--dim, #a89984); line-height: 1.3; margin-top: 0.15em; }
@@ -343,7 +345,7 @@ body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient
   </div>
   <div class="ticker" id="ticker" aria-label="Your realm's resources"></div>
   <div class="mapw">
-    <div class="mapbox"><div id="maphint">Tap a realm to play as it</div><canvas id="shade" aria-hidden="true"></canvas><canvas id="map"></canvas><canvas id="sparks" aria-hidden="true"></canvas></div>
+    <div class="mapbox"><div id="maphint">Tap a realm to play as it</div><canvas id="shade" aria-hidden="true"></canvas><canvas id="map"></canvas><canvas id="sparks" aria-hidden="true"></canvas><div id="maptip" hidden></div></div>
     <div class="maptools">
       <select id="overlay" aria-label="Map overlay">
         <option value="realm">Your realm</option>
@@ -396,7 +398,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.6.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.6.1", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -455,7 +457,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
-    "New in 0.6: the page reads at a glance. The top row now shows food in store and the realm's whole product. Hover or tap any figure there to see what stands behind it right now. Works are drawn on the map where they stand.",
+    "New in 0.6: the page reads at a glance. The top row now shows food in store and the realm's whole product. Hover or tap any figure there to see what stands behind it right now. Works are drawn on the map where they stand, and with a mouse the map names what is under the pointer.",
     "New in 0.5: the clock ticks in days. The front and the treasury move every day, building sites every week, causes and markets once a month on their own days, and the slow things when the year closes. Saves from earlier versions load, but history comes out differently.",
     "New in 0.4: trouble is announced before it arrives. Letters marked Coming tell you what is gathering, each stop shows how it came to this and who is at the head of it, and three years later the game looks back at how your answer turned out.",
     "New in 0.3: the clock stops far less often, and only for a question or an ending. Also alerts for what needs you now, the classes of your realm, every reign summed up, and map views for hunger, strain and strength.",
@@ -1607,6 +1609,25 @@ const WASM_B64 = "/*WASM*/";
     const x = Math.floor((ev.clientX - r.left - ox) / cw), y = Math.floor((ev.clientY - r.top - oy) / chh);
     return x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1;
   }
+  // With a mouse, the map answers before you click: the region under the pointer, who holds
+  // it, its people, hunger and unrest, and any work standing on that very spot.
+  let tipCell = -2;
+  function mapTip(ev) {
+    const t = $("maptip"), i = ev && matchMedia("(hover: hover)").matches ? cellAt(ev) : -1, r = i < 0 ? -1 : world.region[i];
+    if (r < 0 || !F || !F.r[r]) { t.hidden = true; tipCell = -2; return; }
+    if (i !== tipCell) {
+      tipCell = i;
+      const s = F.r[r], here = started ? (F.wk || []).filter(w => { const dx = (w[0] % W) - (i % W), dy = Math.floor(w[0] / W) - Math.floor(i / W); return Math.abs(dx) <= 1 && Math.abs(dy) <= 1; }) : [];
+      t.innerHTML = "<b>" + esc(world.regions[r].name) + '</b><span><i style="background:' + MODE_COL[s[0]] + '"></i>' + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + "</span><span>" + Math.round(s[2]).toLocaleString() + " people · hunger " + pct(s[15]) + " · unrest " + pct(s[4]) + "</span>" +
+        [...new Set(here.map(w => world.works[w[1]][0] + (w[2] ? "" : ", going up")))].map(n => '<span class="wk">' + esc(n) + "</span>").join("");
+    }
+    t.hidden = false;
+    const b = map.parentNode.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top, w = t.offsetWidth, h = t.offsetHeight;
+    t.style.left = Math.max(2, Math.min(b.width - w - 2, x + 14)) + "px";
+    t.style.top = (y + 18 + h > b.height ? Math.max(2, y - h - 10) : y + 18) + "px";
+  }
+  map.addEventListener("mousemove", mapTip);
+  map.addEventListener("mouseleave", () => mapTip(null));
   map.addEventListener("click", ev => {
     const i = cellAt(ev); if (i < 0 || world.region[i] < 0) return;
     sel = world.region[i];
@@ -2096,7 +2117,7 @@ const WASM_B64 = "/*WASM*/";
     $("ticker").innerHTML =
       cell("treasury", "Treasury", n0(now.treasury), p ? now.treasury - p.treasury : null, true, n0) +
       cell("line", s.line, n0(now.line), p ? now.line - p.line : null, true, n0) +
-      cell("food store", "Food", now.food.toFixed(1) + (narrow ? "" : " mo"), p ? now.food - p.food : null, true, x => x.toFixed(1)) +
+      cell("food store", "Food", (now.food < 1 ? '<span style="color:var(--red)">' : "<span>") + now.food.toFixed(1) + (narrow ? "" : " mo") + "</span>", p ? now.food - p.food : null, true, x => x.toFixed(1)) +
       cell("total product", "Product", n0(now.output), p ? now.output - p.output : null, true, n0) +
       cell("people count", "People", n0(now.pop), p ? now.pop - p.pop : null, true, n0) +
       cell("tools", narrow ? "Tools" : "Tools a head", now.tools.toFixed(2), p ? now.tools - p.tools : null, true, x => x.toFixed(2)) +

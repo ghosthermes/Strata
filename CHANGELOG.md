@@ -3,6 +3,12 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.6.1
+
+- **The map answers a mouse.** Point at a region to see who holds it, its people, hunger and
+  unrest, and the name of any work under the pointer. On a phone, tap the region as before.
+- Food in store turns red on the top row when less than a month is left.
+
 ## 0.6.0
 
 Rhythm, third part: reading the page.
