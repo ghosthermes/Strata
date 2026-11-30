@@ -414,7 +414,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.7.1", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.7.2", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -493,7 +493,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
-    "New in 0.7.1: time runs much slower. At speed 1 a day lasts half a second; each speed up is two to five times faster; speed 5 runs a year in about two seconds. Pause and the speed buttons answer at once, on a slow phone too.",
+    "New in 0.7.2: time runs much slower. Speed 3, the neutral pace, gives each day half a second. Speeds 1 and 2 give a day 3 and 1.2 seconds. Speeds 4 and 5 leap ahead: a month in a second and a half, then a year in under a second. Pause and the speed buttons answer at once, on a slow phone too.",
     "New in 0.7: a question you leave open is no longer silent when it passes: a letter says how it was settled without you. The lever forecasts are lighter on a phone. A granary steadies more and a road yields more.",
     "New in 0.6.2, for phones: the map is smaller and folds away with the Map button beside the map views, so the panels have room. The date no longer nudges the clock when a digit changes. A save now keeps what is brewing.",
     "New in 0.6: the page reads at a glance. The top row now shows food in store and the realm's whole product. Hover or tap any figure there to see what stands behind it right now. Works are drawn on the map where they stand, and with a mouse the map names what is under the pointer.",
@@ -2298,10 +2298,11 @@ const WASM_B64 = "/*WASM*/";
   // ---------- controls ----------
   // milliseconds a month: the slowest speed gives a year about fifteen seconds, a day about a
   // twentieth of a second. The clock is driven in frames; each frame runs the days that are due.
-  // Real time for a month at each speed. At speed 1 a day lasts half a second and can be
-  // watched; each step up is two to five times faster; speed 5 runs a year in under two seconds.
-  const SPEEDS = [15000, 6000, 2500, 800, 150], FRAME = 40;
-  if (/[?&]turbo\b/.test(location.search)) SPEEDS[4] = 55;   // for the test scripts
+  // Real time for a month at each speed. Speed 3 is the neutral, passive pace: a day lasts half
+  // a second. Below it a day lasts 1.2 and 3 seconds, for watching closely. Above it the steps
+  // are tenfold and more, for those who want hard simulation: a month in a second and a half,
+  // then a year in under a second.
+  const SPEEDS = [90000, 36000, 15000, 1500, 60], FRAME = 40;
   let dayDue = 0;
   // The clock runs on real time that has passed, and each tick books the next one only when its
   // own work is done. A slow phone then runs late instead of piling ticks up, and a tap on

@@ -3,6 +3,13 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.7.2
+
+- **The speeds are laid out around a neutral middle.** Speed 3 is the comfortable, passive
+  pace: half a second a day (it was speed 1 in 0.7.1). Speeds 1 and 2 are slower still, 3 and
+  1.2 seconds a day. Speeds 4 and 5 jump tenfold and more for hard simulation: a month in a
+  second and a half, then a year in under a second.
+
 ## 0.7.1
 
 From a phone test: "time going by so fast", and pause that would not land.
