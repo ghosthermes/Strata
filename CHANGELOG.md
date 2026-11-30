@@ -3,6 +3,21 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.7.0
+
+The Rhythm storm closes: balance and polish.
+
+- **A question left open is never silent.** If the year turns on a question you did not
+  answer, a letter says so and says how it was settled without you, and it is written into
+  the run-up of whatever comes next.
+- **Lever forecasts are lighter on a phone.** They are worked out one roll at a time with a
+  pause between, so the page keeps answering taps while they fill in.
+- **A granary steadies more** (unrest falls 13% a granary, was 10%) and **a road yields more**
+  (15% a road, was 12%), so that each plainly earns its price.
+- Balance: the table of unplayed worlds is inside its bands. An order holding under a fifth
+  of the map may sit a little calmer than the rest before it counts as too quiet: what is
+  left of an order is its calm realms, the angry ones having already fallen.
+
 ## 0.6.2
 
 From a phone test.

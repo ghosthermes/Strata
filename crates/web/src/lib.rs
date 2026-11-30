@@ -112,13 +112,14 @@ pub extern "C" fn checksum() -> u32 {
 /// times, each copy with its own dice (the same set for every setting asked about in one
 /// year, so settings compare fairly): it is how things could go, not what will happen.
 #[no_mangle]
-pub extern "C" fn forecast(k: u32, v: f64, years: u32, rolls: u32) -> *const u8 {
+pub extern "C" fn forecast(k: u32, v: f64, years: u32, rolls: u32, first: u32) -> *const u8 {
     GAME.with(|g| {
         let g = g.borrow();
         let Some(game) = g.as_ref() else { return put("null".into()) };
         // several copies, each with its own dice: where the survivors stand, and how many fell
         let (mut line, mut unrest, mut held, mut fell) = (0.0, 0.0, 0u32, 0u32);
-        for roll in 0..rolls.max(1) {
+        // (`first` lets the page ask for one roll at a time, so a slow phone is never held long)
+        for roll in first..first + rolls.max(1) {
             let mut sim = game.sim.clone();
             sim.set_lever(k as usize, v);
             sim.reroll(game.year as u64 * 16 + roll as u64);

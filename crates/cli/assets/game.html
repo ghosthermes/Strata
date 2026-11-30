@@ -414,7 +414,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.6.2", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.7.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -493,6 +493,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.7: a question you leave open is no longer silent when it passes: a letter says how it was settled without you. The lever forecasts are lighter on a phone. A granary steadies more and a road yields more.",
     "New in 0.6.2, for phones: the map is smaller and folds away with the Map button beside the map views, so the panels have room. The date no longer nudges the clock when a digit changes. A save now keeps what is brewing.",
     "New in 0.6: the page reads at a glance. The top row now shows food in store and the realm's whole product. Hover or tap any figure there to see what stands behind it right now. Works are drawn on the map where they stand, and with a mouse the map names what is under the pointer.",
     "New in 0.5: the clock ticks in days. The front and the treasury move every day, building sites every week, causes and markets once a month on their own days, and the slow things when the year closes. Saves from earlier versions load, but history comes out differently.",
@@ -873,6 +874,7 @@ const WASM_B64 = "/*WASM*/";
     const before = F.seat ? F.seat.reigns.length : 0;
     const realmBefore = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
     const was = F.seat ? F.seat.queued.slice() : [];
+    const open = F.seat && F.seat.pending && F.seat.pending.answer < 0 ? F.seat.pending : null;
     let beat = false, d = F.d;
     let left = Math.max(1, n || 1);
     while (left-- > 0) { d = X.step(); if (RAN.has(d)) beat = true; if (d === 0) break; }
@@ -907,6 +909,13 @@ const WASM_B64 = "/*WASM*/";
       // if the storyteller does not owe you quiet.
       const crisis = fresh.find(e => F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))) && (e[2] === 20 ? warStop() : mayStop("news" + e[2], e[1])));
       if (crisis) { pause(); flash(crisis); render(); crisisCard(crisis); return; }
+    }
+    // A question left open when the year turned was settled without you, by its last answer.
+    // Say so plainly, and write it into the thread, so a passed question is never a silent one.
+    if (open && F.seat && !F.seat.over && (!F.seat.pending || F.seat.pending.title !== open.title) && F.mo === 0 && F.d === 0) {
+      const last = open.options[open.options.length - 1][0].replace(/\.$/, "");
+      toast("<b>" + esc(open.title) + "</b> went unanswered. It was settled without you: " + esc(last.replace(/^./, c => c.toLowerCase())) + ".", open.major ? "bad" : "warn");
+      unanswered(open, last);
     }
     if (F.seat && F.seat.pending && F.seat.pending.answer < 0 && shownDil !== F.y + F.seat.pending.title) {
       // a great question stops the clock, unless the storyteller owes you quiet: then it waits at the edge like the lesser ones
@@ -1041,6 +1050,7 @@ const WASM_B64 = "/*WASM*/";
     return '<div class="dil"><h3>' + (p.rising ? tt("rising", "A rising") : tt("dilemma", "A dilemma")) + " in " + esc(world.regions[p.region].name) + "</h3><h2>" + esc(p.title) + "</h2>" + (inCard ? whoHTML(p.face, p.rising ? "leads the rising." : "brings it to you.") + runupHTML(Object.keys(threads).filter(k => k.startsWith("dil:" + p.title + "/")), p.region) : "") + "<div>" + rich(p.text) + '</div><div class="opts">' + opts + '</div><div class="muted">' + rich(p.major && softDil !== F.y + p.title ? "Time will not move until you answer. You can close this and look around first." : "This can wait. Answer any month before the year closes, or let it pass and the last option happens.") + '</div><div class="remind"><span class="muted">' + rich("If this comes up again, give the same answer and don't ask me for") + '</span> ' + [[0, "always ask"], [10, "10 years"], [20, "20 years"], [50, "50 years"]].map(([y, l]) => '<button data-stand="' + y + '" aria-pressed="' + (p.stand === y) + '">' + l + "</button>").join("") + "</div></div>";
   }
   let shownDil = "";
+  function unanswered(p, last) { beat("dil:" + p.title + "/" + p.region, p.title + ". You gave no answer, and it was settled without you: " + last + ".", { title: p.title, reg: p.region, face: p.face, close: true }); }
   function answered(k) {
     const p = F.seat.pending; p.answer = k;
     const key = "dil:" + p.title + "/" + p.region;
@@ -1970,14 +1980,20 @@ const WASM_B64 = "/*WASM*/";
     if (fore.key === key && fore.data && (F.y === fore.y || (timer && F.y - fore.y < 3 && F.y >= fore.y))) return fore.data;
     if (foreJob && foreJob.key === key && (foreJob.y === F.y || timer)) return foreJob.data;   // (a running clock does not restart a job in flight)
     const todo = [];
-    s.levers.forEach((l, k) => { const [, lo, hi, v, , def] = l, cur = stepOf(lo, hi, def, v); stepVals(lo, hi, def).forEach((x, j) => todo.push([k, j, j === cur ? v : x])); });
-    const job = foreJob = { key, y: F.y, data: s.levers.map(() => [null, null, null, null, null]), todo };
+    // one roll of one setting at a time: a short piece of work, then the page gets a turn
+    s.levers.forEach((l, k) => { const [, lo, hi, v, , def] = l, cur = stepOf(lo, hi, def, v); stepVals(lo, hi, def).forEach((x, j) => { for (let r = 0; r < FORE_ROLLS; r++) todo.push([k, j, j === cur ? v : x, r]); }); });
+    const job = foreJob = { key, y: F.y, data: s.levers.map(() => [null, null, null, null, null]), todo, acc: {} };
     const work = () => {
       if (foreJob !== job) return;
       const next = job.todo.shift();
       if (!next) { fore = { key, data: job.data, y: job.y }; foreJob = null; if (tab === "realm" && subSel.realm === "levers") renderRealm(); return; }
-      try { RAW.forecast(next[0], next[2], FORE_YEARS, FORE_ROLLS); job.data[next[0]][next[1]] = read(); } catch (e) { foreJob = null; return; }
-      setTimeout(work, 0);
+      try {
+        RAW.forecast(next[0], next[2], FORE_YEARS, 1, next[3]);
+        const one = read(), id = next[0] + ":" + next[1], a = job.acc[id] || (job.acc[id] = { line: 0, unrest: 0, fell: 0, held: 0 });
+        if (one.fell) a.fell++; else { a.line += one.line; a.unrest += one.unrest; a.held++; }
+        if (next[3] === FORE_ROLLS - 1) { const n = Math.max(1, a.held); job.data[next[0]][next[1]] = { line: a.line / n, unrest: a.unrest / n, fell: a.fell, rolls: FORE_ROLLS }; }
+      } catch (e) { foreJob = null; return; }
+      setTimeout(work, 8);
     };
     setTimeout(work, 0);
     return job.data;
