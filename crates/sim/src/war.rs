@@ -124,6 +124,9 @@ impl Sim {
             return false;
         }
         self.seat.as_mut().unwrap().spend(crate::player::B_WAR, DECLARE_COST);
+        if let Some(r) = self.seat.as_mut().and_then(|s| s.reigns.last_mut()) {
+            r.wars += 1;
+        }
         // those who will do the dying notice
         for j in self.realm() {
             self.regions[j].sway(0.03);

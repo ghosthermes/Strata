@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.2.0. It is the current spec: where it and the
+This page describes the game as built at version 0.3.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -89,6 +89,10 @@ it loses a share of anything above 300: a twelfth, rising with the depth of the 
 at 1,500 and never more than half (the lords' granary rots instead). Every gain and payment is
 entered in a book by heading, and the Levers page shows last year's book and this year's so far.
 
+Each reign keeps its own record (`Reign` in `player.rs`): where the realm stood at its first and
+last turn of the year, the works finished, laws enacted and wars declared under it, and what the
+treasury paid out. The page sums a reign up when it ends.
+
 Under each lever setting the page shows a **forecast** (`forecast` in `crates/web`). The game is
 copied, the lever is moved in the copy, and the copy is run five years on with nothing else
 changed. The copy rolls its own dice, the same for every setting asked about in one year, so the
@@ -116,10 +120,11 @@ protection, peace, a school, a road. It needs a real grievance to be born and gr
 grievance stays sharp. Unanswered it climbs from petition to strike to rising. The player can
 concede, buy off the leader, or repress. A cause may be led by a zealot, who cannot be bought and
 moves on to the next grievance, or picked up by an adventurer, who rides it to a rising and
-leaves.
+leaves. A rising that burns out leaves its cause spent: for five years (`SPENT`) it cannot climb
+past a petition again.
 
 A **rising** is a province breaking toward a new order while the capital still holds. In the
-player's realm it stops the clock and has to be answered.
+player's realm it has to be answered, and it stops the clock even when the player is owed quiet.
 
 ## What troubles the councils (`history.rs`)
 
@@ -149,6 +154,26 @@ the engine through a small C interface, reads the world back as one JSON frame a
 everything itself on a canvas. A save is the seed, the seat and the list of the player's actions;
 loading replays them.
 
+### The storyteller
+
+The engine makes trouble; the page decides how it is told. The rule is that only a question
+that needs an answer, or an ending, may stop the clock. Everything else is a notice at the edge
+and a mark on the alerts strip. Three numbers pace it (`REST`, `REST_AFTER_END`, `AGAIN` in
+`game.html`):
+
+- After any stop the player is owed five quiet years, and eight after a reign ends. A great
+  dilemma that comes due inside a rest waits at the edge like a lesser one.
+- The same trouble does not stop the clock twice in twenty years. A cause rising is keyed by its
+  kind and region, so a league that dissolves and forms again counts as the same trouble.
+- A province rising against the realm and a war declared on the player break a rest, though two
+  wars inside five years stop the clock only once. A war being lost stops it at most once in
+  twenty years, and not inside a rest. The end of a reign and the fall of the realm always stop
+  it.
+
+The storyteller lives in the page and changes nothing in the engine, so a saved game replays
+the same whatever the player was shown. It is a first step: it spaces the blows but does not
+yet build toward them or hang them on named people.
+
 ## How it is kept honest
 
 - **Determinism.** The simulation uses its own `exp`, `ln` and `pow` (`det.rs`) and its own
@@ -164,7 +189,7 @@ loading replays them.
 - **Bot rulers** (`examples/playtest.rs`). Idle, steward, squeezing, reforming, rescuing and
   warlike bots play 48 worlds, to see how long a first reign lasts under each.
 
-At 0.2.0 the median first reign, in years, idle / governed well / squeezing: lords 64 / 79 / 24,
+At 0.3.0 the median first reign, in years, idle / governed well / squeezing: lords 64 / 79 / 24,
 capital 34 / 70 / 16, Directorate 52 / 100 / 43, councils 38 / 94 / 29. Capital is meant to be
 the hardest seat.
 

@@ -95,7 +95,7 @@ pub fn productivity(r: &Region) -> [f64; N] {
 pub fn favoured_yield(m: &Market) -> f64 {
     (match m.favoured {
         Some(TOOLS) => 1.14,
-        Some(ORE) => 1.12,
+        Some(ORE) => 1.18,
         Some(FUEL) => 1.06,
         _ => 1.0,
     }) * if m.sheltered { 1.12 } else { 1.0 }

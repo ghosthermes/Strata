@@ -35,8 +35,8 @@ pub struct Def {
 pub const DEFS: [Def; KINDS] = [
     Def { name: "Granary", months: 10.0, cost: 3.0, draw: 0.010, effects: "grain keeps twice as long, stores hold more, shortages hurt far less, unrest a tenth lower, rulers' grip +", help: "Stone bins and a guard on the door. Harvest surplus is kept instead of rotting, so a lean spring or a bad year is eaten out of store. Whoever holds the key decides who eats.", wants: ClassKind::Peasants, pays: ClassKind::Lords },
     Def { name: "Road", months: 16.0, cost: 4.0, draw: 0.016, effects: "trade over land +25%, output +12%", help: "A made road to the neighbours. More goods cross, so shortages here are filled faster, and so are theirs from you. Traders get rich on it; so do armies marching in.", wants: ClassKind::Traders, pays: ClassKind::Peasants },
-    Def { name: "Port", months: 22.0, cost: 5.0, draw: 0.020, effects: "trade by sea +40%, output +5%, luxuries +, people arrive while there is room, clarity +", help: "Quays, cranes and a customs house. Only on a coast. Sea trade swells and luxuries come in. A port town thinks about the world, not about you.", wants: ClassKind::Traders, pays: ClassKind::Proletariat },
-    Def { name: "Workshop quarter", months: 16.0, cost: 5.0, draw: 0.022, effects: "tools and arms +15%, output +8%, organisation +", help: "Sheds, forges and a workforce gathered in one place. Tools and arms are made faster. People gathered in one place also talk to each other.", wants: ClassKind::Capital, pays: ClassKind::Proletariat },
+    Def { name: "Port", months: 22.0, cost: 5.0, draw: 0.020, effects: "trade by sea +40%, output +10%, luxuries +, people arrive while there is room, clarity +", help: "Quays, cranes and a customs house. Only on a coast. Sea trade swells and luxuries come in. A port town thinks about the world, not about you.", wants: ClassKind::Traders, pays: ClassKind::Proletariat },
+    Def { name: "Workshop quarter", months: 16.0, cost: 5.0, draw: 0.022, effects: "tools and arms +15%, output +12%, organisation +", help: "Sheds, forges and a workforce gathered in one place. Tools and arms are made faster. People gathered in one place also talk to each other.", wants: ClassKind::Capital, pays: ClassKind::Proletariat },
     Def { name: "School", months: 22.0, cost: 4.0, draw: 0.008, effects: "data +, tools grow faster, clarity +", help: "Teachers and a roof. Data and skill rise for good, and tools improve a little faster every year. People who can read, read everything.", wants: ClassKind::Proletariat, pays: ClassKind::Capital },
     Def { name: "Fort", months: 16.0, cost: 6.0, draw: 0.020, effects: "army +20%, unrest a sixth lower, clarity +", help: "Walls, a garrison, guns pointing both ways. Your army is stronger and the streets are quieter. Nobody living under the guns forgets who they point at.", wants: ClassKind::Lords, pays: ClassKind::Peasants },
 ];
@@ -167,6 +167,11 @@ impl Sim {
             if kind == SCHOOL {
                 self.regions[i].info_base = (self.regions[i].info_base + 0.12).min(1.5);
             }
+            if self.ruled(i) {
+                if let Some(r) = self.seat.as_mut().and_then(|s| s.reigns.last_mut()) {
+                    r.built += 1;
+                }
+            }
             let text = format!("Year {}: A {} was finished in {}. {}.", year, d.name.to_lowercase(), self.regions[i].name, cap(d.effects));
             self.event(year, Some(i), crate::society::EventKind::Decision, text, vec![]);
         }
@@ -194,7 +199,7 @@ impl Sim {
             }
             // a port town draws people from inland and from over the water, and news with them
             // (they come while there is room: a port fills a town, it does not conjure a people)
-            r.pop *= 1.0 + 0.02 * ports * (1.0 - r.pop / (1.2 * r.capacity).max(1.0)).clamp(0.0, 1.0);
+            r.pop *= 1.0 + 0.03 * ports * (1.0 - r.pop / (1.2 * r.capacity).max(1.0)).clamp(0.0, 1.0);
             if let Some(e) = r.exploited() {
                 let c = &mut r.classes[e];
                 // what a school or a port teaches, it teaches those who have not yet seen it

@@ -87,7 +87,7 @@ when = unrest < 0.25, strain < 1
 cooldown = 12
 title = Investors want more
 text = Profits at {region} are steady and the investors are restless for growth.
-option = Build new works | 180 | tools +0.06 | New works went up at {region}.
+option = Build new works | 180 | tools +0.1 | New works went up at {region}.
 option = Pay out a dividend | -90 | ex.clarity +0.06, ex.org +0.03, unrest +0.08 | The owners at {region} paid themselves a dividend, and the shifts read about it.
 option = Hold steady | 0 | | A steady year at {region}.
 

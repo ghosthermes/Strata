@@ -219,6 +219,9 @@ impl Sim {
             self.event(year, Some(i), EventKind::Decision, text, vec![]);
             let s = self.seat.as_mut().unwrap();
             s.enacted.push(bill.law);
+            if let Some(r) = s.reigns.last_mut() {
+                r.laws += 1;
+            }
             s.bill = None;
         } else if progress <= -0.5 {
             let sides = self.class_sides();

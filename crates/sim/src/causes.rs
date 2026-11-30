@@ -172,7 +172,13 @@ pub struct Cause {
     pub backer: Option<usize>,
     /// The region whose example it followed, if it was not the first of its kind.
     pub from: Option<usize>,
+    /// Months before it can climb past a petition again. A rising that burned out leaves its
+    /// people spent: the same cause does not fill the streets again for years.
+    pub rest: i32,
 }
+
+/// How long a cause lies low after its rising has burned out, in months.
+pub const SPENT: i32 = 60;
 
 impl Sim {
     fn polity_stance(&self, p: usize, modes: &[Mode]) -> f64 {
@@ -403,6 +409,7 @@ impl Sim {
                 c.strength -= dt * 0.45;
             }
             c.on_rung += 1;
+            c.rest = (c.rest - 1).max(0);
             if c.strength <= 0.03 {
                 let c = self.causes.remove(k);
                 if mine {
@@ -434,7 +441,7 @@ impl Sim {
                 }
             }
             let c = &mut self.causes[k];
-            if c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.strength >= CLIMB[c.rung] && c.on_rung >= 6 {
+            if c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.strength >= CLIMB[c.rung] && c.on_rung >= 6 && c.rest == 0 {
                 c.rung += 1;
                 c.on_rung = 0;
                 let (rung, name, leader) = (c.rung, c.name.clone(), c.leader);
@@ -450,6 +457,7 @@ impl Sim {
                 let c = &mut self.causes[k];
                 c.rung = 0;
                 c.on_rung = 0;
+                c.rest = SPENT;
                 c.strength = (c.strength - 0.5).max(0.06);
                 let (name, class) = (c.name.clone(), c.class);
                 let r = &mut self.regions[i];
@@ -518,7 +526,7 @@ impl Sim {
                 let name = kind.title(&self.regions[j].name);
                 self.next_cause += 1;
                 let face = if zealot { Face::Zealot } else { Face::Movement };
-                self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.2, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: g, mark: self.mark_of(kind, j), face, creed, backer: None, from: Some(i) });
+                self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.2, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: g, mark: self.mark_of(kind, j), face, creed, backer: None, from: Some(i), rest: 0 });
                 if self.ruled(j) || self.ruled(i) {
                     let (who, from, to) = (self.who(f), self.regions[i].name.clone(), self.regions[j].name.clone());
                     let how = if p != q { if zealot { "The border did not stop it: a creed travels in people's heads." } else { "It came over the border with the carters." } } else { "" };
@@ -540,7 +548,7 @@ impl Sim {
                 self.figures[f].region = j;
                 let name = kind.title(&self.regions[j].name);
                 self.next_cause += 1;
-                self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.3, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, j), face: Face::Adventurer, creed: 0, backer: None, from: Some(i) });
+                self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.3, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, j), face: Face::Adventurer, creed: 0, backer: None, from: Some(i), rest: 0 });
                 if self.ruled(j) || self.ruled(i) {
                     let (who, from, to) = (self.figures[f].name.clone(), self.regions[i].name.clone(), self.regions[j].name.clone());
                     self.cause_event(year, j, format!("{} left the ashes in {} and turned up in {}, at the head of the {}. He did not make the grievance there: {}. He means to use it.", who, from, to, name, kind.grievance_words()), vec![f]);
@@ -560,7 +568,7 @@ impl Sim {
             let f = self.figure(i, class, Sub::Aware, year);
             let name = kind.title(&self.regions[i].name);
             self.next_cause += 1;
-            let c = Cause { id: self.next_cause, kind, region: i, class, name: name.clone(), strength: 0.12, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, i), face, creed: creed_of(class), backer: None, from: None };
+            let c = Cause { id: self.next_cause, kind, region: i, class, name: name.clone(), strength: 0.12, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, i), face, creed: creed_of(class), backer: None, from: None, rest: 0 };
             self.causes.push(c);
             if self.ruled(i) {
                 let who = self.who(f);

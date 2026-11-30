@@ -3,6 +3,32 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.3.0
+
+Nothing important out of sight, and far fewer interruptions.
+
+- **A storyteller** now decides what may stop the clock. Only a question that needs your answer,
+  or an ending, stops it. A crisis your order rode out, hunger, anger in the streets and full
+  warehouses arrive as notices and stay on the alerts strip. After every stop you are owed five
+  quiet years (eight after a reign ends), and the same trouble in the same region does not stop
+  the clock twice in twenty years. A war declared on you still breaks a rest. In test play the
+  clock stopped about six times a decade before; it now stops about twice.
+- **A rising that burns out leaves its cause spent** for five years before it can climb again,
+  so one league no longer fills the streets every other year.
+- **Alerts** above the tabs, wherever you are looking: a crisis that can break, provinces near
+  rising, strikes and risings, a bill that can be pushed, a war going badly, peace on offer,
+  unpaid soldiers, a good running short. Each one jumps to its page.
+- **Classes** on the Realm tab: every class in your realm with its numbers, income, clarity and
+  organisation, where it stands, the causes it has afoot and the works it wants.
+- **A reign summed up** when it ends and on the overview: what changed in regions, people, tools,
+  hunger and unrest, what was built, enacted and fought, what it cost, and a name for it.
+- **Map views** for hunger, strain and strength in arms.
+- The lords' granary rot is now entered in the treasury's book.
+- Rebalanced so every choice still matters with quieter causes: workshops add 12% to output and
+  ports 10% (roads stay at 12%), ports draw more people, giving ore priority adds 18%, and the
+  laws on free trade in labour, the planners' charter and the four-day week do more, for good
+  and ill.
+
 ## 0.2.0
 
 Reading your realm. The game now says how close the break is and what a choice would do.

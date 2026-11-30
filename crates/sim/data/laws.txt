@@ -66,7 +66,7 @@ mode = capitalist
 label = Free trade in labour
 kind = acceleration
 stance = 0.8 -0.6 -0.4
-effects = w -0.08, tools +0.08, ex.clarity +0.06, unrest +0.1
+effects = w -0.16, tools +0.14, ex.clarity +0.1, unrest +0.2, union -0.25
 text = Strikes down the old protections and wage boards. Accumulation speeds up, and so does everything that follows from it.
 done = The wage boards of {region} were abolished.
 
@@ -111,7 +111,7 @@ mode = communal
 label = Charter for the planners
 kind = reaction
 stance = 0.9 -0.5 0.3
-effects = tools +0.14, cadre.org +0.15, unrest +0.12
+effects = tools +0.2, cadre.org +0.2, unrest +0.16
 text = Gives the planning office tenure and authority over the plan. Output rises; so does a new layer above the councils.
 done = The planners of {region} were given tenure and the plan.
 
@@ -120,7 +120,7 @@ mode = communal
 label = The four-day week
 kind = acceleration
 stance = 0.0 1.0 0.0
-effects = unrest -0.18, tools -0.05, ex.clarity +0.04
+effects = unrest -0.26, tools -0.08, ex.clarity +0.04
 text = Cuts the working week by a day for everyone. Free time is the point of the whole thing.
 done = The four-day week began at {region}.
 

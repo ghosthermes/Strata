@@ -706,7 +706,7 @@ impl Sim {
             _ => 1.0,
         };
         // roads, workshops and quays are a standing gain in what labour turns out, as is a favoured sector
-        let built = 1.0 + 0.12 * r.level(crate::works::ROAD) as f64 + 0.08 * r.level(crate::works::WORKSHOP) as f64 + 0.05 * r.level(crate::works::PORT) as f64;
+        let built = 1.0 + 0.12 * r.level(crate::works::ROAD) as f64 + 0.12 * r.level(crate::works::WORKSHOP) as f64 + 0.10 * r.level(crate::works::PORT) as f64;
         let prod_pc = r.tools.max(0.05).dpow(0.35) * land * salv * eff * shock * built * crate::goods::favoured_yield(&r.market);
         let y = r.pop * prod_pc * labour * intensity;
         r.output = y;

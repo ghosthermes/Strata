@@ -141,6 +141,21 @@ pub struct Reign {
     pub from: i32,
     pub to: Option<i32>,
     pub peak: f64,
+    /// Where the realm stood at the first and the last turn of the year under this reign:
+    /// regions, people, tools a head, hunger, unrest.
+    pub start: Option<[f64; 5]>,
+    pub end: [f64; 5],
+    /// Works finished, laws enacted and wars declared under this reign, and treasury paid out.
+    pub built: u32,
+    pub laws: u32,
+    pub wars: u32,
+    pub spent: f64,
+}
+
+impl Reign {
+    pub fn open(mode: Mode, from: i32) -> Reign {
+        Reign { mode, from, to: None, peak: 0.0, start: None, end: [0.0; 5], built: 0, laws: 0, wars: 0, spent: 0.0 }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -238,7 +253,7 @@ impl Sim {
             levers: levers(mode).iter().map(|l| l.default).collect(),
             treasury: 100.0,
             line: vec![],
-            reigns: vec![Reign { mode, from: year, to: None, peak: 0.0 }],
+            reigns: vec![Reign::open(mode, year)],
             queued: vec![],
             last_used: BTreeMap::new(),
             free_time: 0.0,
@@ -357,6 +372,10 @@ impl Sim {
                 let share = ((1.0 + over / Self::DEEP) / 12.0).min(0.5);
                 s.spend(B_LEAK, over * share);
             }
+            let out: f64 = s.book.iter().take(B_LEAK).filter(|x| **x < 0.0).map(|x| -x).sum();
+            if let Some(r) = s.reigns.last_mut() {
+                r.spent += out;
+            }
             s.booked = s.book;
             s.book = [0.0; BOOK.len()];
             s.rate = s.earned / crate::goods::MONTHS as f64;
@@ -457,7 +476,7 @@ impl Sim {
                 last.to = Some(year);
             }
             if seat.carry_on {
-                seat.reigns.push(Reign { mode, from: year, to: None, peak: 0.0 });
+                seat.reigns.push(Reign::open(mode, year));
                 seat.levers = levers(mode).iter().map(|l| l.default).collect();
                 seat.line.clear();
                 seat.treasury = 100.0;
@@ -477,12 +496,20 @@ impl Sim {
         // where intake meets waste, and only a harder squeeze or new land lifts it.
         if matches!(mode, Mode::Tributary | Mode::Collapsed) {
             if let Some(s) = self.seat.as_mut() {
-                s.treasury *= 0.95;
+                let rot = s.treasury * 0.05;
+                s.spend(B_LEAK, rot);
             }
         }
-        let seat = self.seat.as_ref().unwrap();
         let realm = self.realm();
         let pop: f64 = realm.iter().map(|&j| self.regions[j].pop).sum::<f64>().max(1.0);
+        // where the realm stands this year, for the reign's own record
+        let avg = |f: &dyn Fn(&crate::history::Region) -> f64| realm.iter().map(|&j| f(&self.regions[j]) * self.regions[j].pop).sum::<f64>() / pop;
+        let stand = [realm.len() as f64, pop, avg(&|r| r.tools), avg(&|r| r.deprivation), avg(&|r| r.unrest)];
+        if let Some(r) = self.seat.as_mut().and_then(|s| s.reigns.last_mut()) {
+            r.start.get_or_insert(stand);
+            r.end = stand;
+        }
+        let seat = self.seat.as_ref().unwrap();
         let acc = seat.acc;
         let value = match mode {
             Mode::Tributary | Mode::Collapsed => seat.treasury,

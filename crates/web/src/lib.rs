@@ -105,45 +105,47 @@ pub extern "C" fn checksum() -> u32 {
 
 /// What a lever setting would do. The game is copied, lever `k` is set to `v` in the copy,
 /// and the copy is run `years` on with nothing else changed; where the realm then stands is
-/// reported and the copy thrown away. The game itself is not touched. The copy rolls its own
-/// dice (the same for every setting asked about in one year, so settings compare fairly):
-/// it is one way things could go, not what will happen.
+/// reported and the copy thrown away. The game itself is not touched. This is done `rolls`
+/// times, each copy with its own dice (the same set for every setting asked about in one
+/// year, so settings compare fairly): it is how things could go, not what will happen.
 #[no_mangle]
-pub extern "C" fn forecast(k: u32, v: f64, years: u32) -> *const u8 {
+pub extern "C" fn forecast(k: u32, v: f64, years: u32, rolls: u32) -> *const u8 {
     GAME.with(|g| {
         let g = g.borrow();
         let Some(game) = g.as_ref() else { return put("null".into()) };
-        let mut sim = game.sim.clone();
-        sim.set_lever(k as usize, v);
-        sim.reroll(game.year as u64);
-        let reigns = sim.seat.as_ref().map(|s| s.reigns.len()).unwrap_or(0);
-        let (mut year, mut month) = (game.year, game.month);
-        let mut fell = 0;
-        for _ in 0..years as usize * strata_sim::goods::MONTHS {
-            sim.month(year + 1, month);
-            month += 1;
-            if month == strata_sim::goods::MONTHS {
-                month = 0;
-                year += 1;
+        // several copies, each with its own dice: where the survivors stand, and how many fell
+        let (mut line, mut unrest, mut held, mut fell) = (0.0, 0.0, 0u32, 0u32);
+        for roll in 0..rolls.max(1) {
+            let mut sim = game.sim.clone();
+            sim.set_lever(k as usize, v);
+            sim.reroll(game.year as u64 * 16 + roll as u64);
+            let reigns = sim.seat.as_ref().map(|s| s.reigns.len()).unwrap_or(0);
+            let (mut year, mut month) = (game.year, game.month);
+            let mut gone = false;
+            for _ in 0..years as usize * strata_sim::goods::MONTHS {
+                sim.month(year + 1, month);
+                month += 1;
+                if month == strata_sim::goods::MONTHS {
+                    month = 0;
+                    year += 1;
+                }
+                if sim.seat.as_ref().map(|s| s.over || s.reigns.len() > reigns).unwrap_or(true) {
+                    gone = true;
+                    break;
+                }
             }
-            if sim.seat.as_ref().map(|s| s.over || s.reigns.len() > reigns).unwrap_or(true) {
-                fell = year.max(game.year + 1);
-                break;
+            if gone {
+                fell += 1;
+                continue;
             }
+            let realm = sim.realm();
+            let pop: f64 = realm.iter().map(|&i| sim.regions[i].pop).sum::<f64>().max(1.0);
+            line += sim.seat.as_ref().and_then(|s| s.line.last().map(|p| p.1)).unwrap_or(0.0);
+            unrest += realm.iter().map(|&i| sim.regions[i].unrest * sim.regions[i].pop).sum::<f64>() / pop;
+            held += 1;
         }
-        let realm = sim.realm();
-        let pop: f64 = realm.iter().map(|&i| sim.regions[i].pop).sum::<f64>().max(1.0);
-        let avg = |f: &dyn Fn(&strata_sim::history::Region) -> f64| realm.iter().map(|&i| f(&sim.regions[i]) * sim.regions[i].pop).sum::<f64>() / pop;
-        let seat = sim.seat.as_ref();
-        put(format!(
-            "{{\"line\":{},\"unrest\":{},\"hunger\":{},\"strain\":{},\"treasury\":{},\"fell\":{}}}",
-            num(seat.and_then(|s| s.line.last().map(|p| p.1)).unwrap_or(0.0), 2),
-            num(avg(&|r| r.unrest), 3),
-            num(avg(&|r| r.deprivation), 3),
-            num(realm.iter().map(|&i| sim.regions[i].tension).fold(0.0, f64::max), 2),
-            num(seat.map(|s| s.treasury).unwrap_or(0.0), 0),
-            fell
-        ))
+        let n = held.max(1) as f64;
+        put(format!("{{\"line\":{},\"unrest\":{},\"fell\":{},\"rolls\":{}}}", num(line / n, 2), num(unrest / n, 3), fell, rolls.max(1)))
     })
 }
 
@@ -505,7 +507,41 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             })
         );
         let _ = write!(o, "\"weary\":{},\"upkeep\":{},", num(sim.seat.as_ref().map(|s| s.weary).unwrap_or(0.0), 1), num(sim.war_upkeep(), 0));
+        // every polity's strength in arms, for the strength view of the map
+        let _ = write!(o, "\"mil\":{},", list(0..sim.polities.len(), |p| num(sim.military(p), 2)));
         if sim.seat.as_ref().map(|s| !s.over).unwrap_or(false) {
+            // the classes of the realm, summed over its regions:
+            // [kind, people, income, clarity, organisation, causes, [atomised, aware, reaction, vanguard]]
+            let realm = sim.realm();
+            let mut agg: Vec<(u8, f64, f64, f64, f64, [f64; 4])> = Vec::new();
+            for &i in &realm {
+                let r = &sim.regions[i];
+                for c in &r.classes {
+                    let n = r.pop * c.share;
+                    let sub = c.sub_split();
+                    let k = c.kind as u8;
+                    if !agg.iter().any(|a| a.0 == k) {
+                        agg.push((k, 0.0, 0.0, 0.0, 0.0, [0.0; 4]));
+                    }
+                    let a = agg.iter_mut().find(|a| a.0 == k).unwrap();
+                    a.1 += n;
+                    a.2 += n * c.income;
+                    a.3 += n * c.clarity;
+                    a.4 += n * c.org;
+                    for (x, s) in a.5.iter_mut().zip(sub.iter()) {
+                        *x += n * s;
+                    }
+                }
+            }
+            let _ = write!(
+                o,
+                "\"cls\":{},",
+                list(agg.iter(), |a| {
+                    let n = a.1.max(1e-9);
+                    let causes = sim.causes.iter().filter(|c| c.class as u8 == a.0 && realm.contains(&c.region)).count();
+                    format!("[{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)))
+                })
+            );
             // rupture risk for each region of the realm: [region, near, chance, fall, to, grace, feeds, settling]
             let _ = write!(
                 o,
@@ -570,7 +606,19 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 num(s.treasury, 0),
                 list(levers(mode).iter().zip(&s.levers), |(d, v)| format!("[{},{},{},{},{},{}]", esc(d.name), num(d.lo, 3), num(d.hi, 3), num(*v, 3), esc(d.help), num(d.default, 3))),
                 list(s.line.iter(), |(y, v)| format!("[{},{}]", y, num(*v, 1))),
-                list(s.reigns.iter(), |r| format!("[{},{},{},{}]", r.mode.index(), r.from, r.to.unwrap_or(-1), num(r.peak, 0))),
+                list(s.reigns.iter(), |r| format!(
+                    "[{},{},{},{},{},{},{},{},{},{}]",
+                    r.mode.index(),
+                    r.from,
+                    r.to.unwrap_or(-1),
+                    num(r.peak, 0),
+                    list(r.start.unwrap_or(r.end).iter(), |x| num(*x, 2)),
+                    list(r.end.iter(), |x| num(*x, 2)),
+                    r.built,
+                    r.laws,
+                    r.wars,
+                    num(r.spent, 0)
+                )),
                 list(open.iter(), |(i, c, w)| format!("[{},{},{}]", i, num(*c, 0), w)),
                 list(s.queued.iter(), |q| q.to_string()),
                 s.over,
