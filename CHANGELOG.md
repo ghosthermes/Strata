@@ -3,6 +3,13 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.7.3
+
+- **The map sits whole on the seat screen of a phone.** In portrait the row of map tools was
+  widening the map box past the screen, so the map was drawn off to the right and cut off, and
+  the seat card covered its lower edge. The map is now centred and the card starts exactly
+  where the map ends.
+
 ## 0.7.2
 
 - **The speeds are laid out around a neutral middle.** Speed 3 is the comfortable, passive

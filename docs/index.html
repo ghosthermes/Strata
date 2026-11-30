@@ -68,7 +68,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 button[aria-pressed=true] { background: var(--line2); border-color: var(--yellow); color: var(--yellow); }
 :focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 .chip { display: inline-block; font-family: var(--mono); font-size: 0.85em; padding: 0 0.5em; border-radius: 2px; color: var(--bg); font-weight: 600; }
-.mapw { grid-area: map; position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; border-right: 1px solid var(--line); }
+.mapw { grid-area: map; position: relative; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; border-right: 1px solid var(--line); }
 @media (orientation: portrait) { .brand, .tre span.l { display: none; } .top { gap: 0.3em 0.5em; } .mapw { border-right: 0; border-bottom: 1px solid var(--line); height: 29dvh; max-height: calc(min(100dvh, 100vw * 16 / 9) * 0.3); } }
 .mapbox { position: relative; min-height: 0; background: #0d1416; overflow: hidden; }
 #shade { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
@@ -152,7 +152,7 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .card { position: absolute; inset: 0; background: rgba(15, 16, 17, 0.82); display: grid; place-items: center; padding: 1em; z-index: 5; }
 .card.start { background: transparent; pointer-events: none; place-items: stretch; padding: 0; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 .card.start > div { pointer-events: auto; grid-column: 2; max-width: none; border-width: 0 0 0 1px; align-content: start; }
-@media (orientation: portrait) { .card.start { grid-template-columns: minmax(0, 1fr); grid-template-rows: 44% minmax(0, 1fr); } .card.start > div { grid-column: 1; grid-row: 2; border-width: 1px 0 0 0; } }
+@media (orientation: portrait) { .card.start { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--maprow, 44%) minmax(0, 1fr); } .card.start > div { grid-column: 1; grid-row: 2; border-width: 1px 0 0 0; } }
 .card > div { background: var(--panel); border: 1px solid var(--orange); padding: 1.1em 1.3em; max-width: 34em; display: grid; gap: 0.7em; max-height: 100%; overflow: auto; }
 .card .row { display: flex; gap: 0.5em; flex-wrap: wrap; }
 b.bn { font-weight: 700; }
@@ -311,7 +311,8 @@ body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
   .alerts, .subtabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .alerts::-webkit-scrollbar, .subtabs::-webkit-scrollbar { display: none; }
   .alerts button, .subtabs button { flex: none; white-space: nowrap; }
   .subtabs { overflow-y: hidden; min-height: 2.4em; align-items: center; box-sizing: border-box; }
-  .maptools { flex-wrap: nowrap; } .maptools select { min-width: 0; flex: 0 1 10em; } .maptools #mapfold { flex: none; }
+  body.choosing .maptools { display: none; }   /* the seat card sits right under the map */
+  .maptools { flex-wrap: nowrap; min-width: 0; overflow: hidden; } .maptools select { min-width: 0; flex: 0 1 10em; } .maptools #mapfold { flex: none; }
   #key { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
 .runup { border-left: 2px solid var(--line2); padding: 0.1em 0 0.1em 0.6em; margin: 0.4em 0; font-size: 0.86em; line-height: 1.35; }
@@ -416,7 +417,7 @@ const WASM_B64 = "AGFzbQEAAAABygIsYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.7.2", ENGINE = "f0c3f31b";
+  const RAW = instance.exports, VERSION = "0.7.3", ENGINE = "f0c3f31b";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -1135,6 +1136,8 @@ const WASM_B64 = "AGFzbQEAAAABygIsYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     if (!W) return;
     const box = map.parentElement, bw = box.clientWidth, bh = box.clientHeight, dpr = window.devicePixelRatio || 1;
     if (bw < 8 || bh < 8) return;   // folded away
+    // on a phone the seat card starts exactly where the map ends
+    const fr = $("frame"); $("card").style.setProperty("--maprow", Math.round(box.getBoundingClientRect().bottom - fr.getBoundingClientRect().top - fr.clientTop) + "px");
     cw = Math.min(bw / W, bh / (H * 1.5)); chh = cw * 1.5;
     ox = (bw - cw * W) / 2; oy = (bh - chh * H) / 2;
     map.width = Math.round(bw * dpr); map.height = Math.round(bh * dpr);
