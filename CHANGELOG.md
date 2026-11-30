@@ -3,6 +3,11 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.4.1
+
+- The warning about a warlike neighbour gave its odds as yearly. Wars are reckoned every fifth
+  year, and the letter now says so.
+
 ## 0.4.0
 
 Rhythm, first part: trouble is seen coming, has a face, and is looked back on.

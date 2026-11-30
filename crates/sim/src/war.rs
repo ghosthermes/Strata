@@ -109,8 +109,9 @@ impl Sim {
         true
     }
 
-    /// The neighbours that could declare war on the player, by the same test `wars` makes each
-    /// year: (polity, chance of a declaration this year, its strength in arms against the player's).
+    /// The neighbours that could declare war on the player, by the same test `wars` makes at each
+    /// reckoning (every fifth year): (polity, chance of a declaration at the next reckoning, its
+    /// strength in arms against the player's).
     /// A neighbour is listed while it is the kind of realm that makes war, even when it is too
     /// weak to try: that is the warning.
     pub fn war_threats(&self, year: i32) -> Vec<(usize, f64, f64)> {
@@ -134,7 +135,7 @@ impl Sim {
                 None => out.push((pa, pairs as f64, ratio)),
             }
         }
-        // each border crossing is one six-in-a-hundred roll a year
+        // each border crossing is one six-in-a-hundred roll at a reckoning
         for t in out.iter_mut() {
             t.1 = 1.0 - 0.94f64.dpowi(t.1 as i32);
         }

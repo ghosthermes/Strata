@@ -387,7 +387,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.4.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.4.1", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -700,7 +700,7 @@ const WASM_B64 = "/*WASM*/";
       const key = "war:" + q, was = seenThreat[q] || 0, nm = F.pn[q]; near.add(q);
       const lvl = ch > 0 ? 2 : ratio >= 1 ? Math.max(1, Math.min(was, 1)) : ratio < 0.85 ? 0 : Math.min(was, 1);
       const o = { title: "The " + nm, reg: s.region, go: "war" };
-      if (lvl > was) beat(key, lvl === 2 ? "The " + nm + " has " + ratio.toFixed(1) + " times your strength in arms, and its rulers make war on weaker neighbours. Expect a declaration: about " + Math.max(1, Math.round(ch * 100)) + " chances in 100 each year, until you are stronger." : "The " + nm + " has grown as strong in arms as you. Its rulers make war on neighbours they outmatch.", Object.assign({ omen: true }, o));
+      if (lvl > was) beat(key, lvl === 2 ? "The " + nm + " has " + ratio.toFixed(1) + " times your strength in arms, and its rulers make war on weaker neighbours. Expect a declaration: about " + Math.max(1, Math.round(ch * 100)) + " chances in 100 over the next five years, and again after that until you are stronger." : "The " + nm + " has grown as strong in arms as you. Its rulers make war on neighbours they outmatch.", Object.assign({ omen: true }, o));
       if (lvl === 0 && was > 0) beat(key, "The " + nm + " no longer outmatches you.", Object.assign({ close: true }, o));
       seenThreat[q] = lvl;
     }
