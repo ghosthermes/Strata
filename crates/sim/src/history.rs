@@ -37,8 +37,8 @@ pub struct Polity {
     pub alive: bool,
 }
 
-/// How fast the measure of "enough" rises with a realm's mean income (0: never, 1: in step).
-pub const ENOUGH_RISES: f64 = 0.3;
+/// The share of what a realm turns out a head below which a household is in want, however rich the realm.
+pub const ENOUGH_SHARE: f64 = 0.70;
 #[derive(Clone, Debug)]
 pub struct Region {
     pub id: usize,
@@ -122,12 +122,14 @@ impl Region {
         self.unrest = (self.unrest + delta).clamp(0.0, 1.0);
         self.temper = (self.temper + delta).clamp(-0.4, 0.4);
     }
-    /// What counts as enough to live on here. Bread is the floor, but the measure is social:
-    /// it rises as the realm as a whole grows richer, so a worker in a rich realm who has
-    /// only what fed a peasant is in want. (Starving is not social: that line stays where it is.)
+    /// What counts as enough to live on here. Bread is the floor, but the measure is social: a
+    /// household with less than a set share of what the realm turns out a head is in want,
+    /// however rich the realm. So want comes from how the product is divided: what rulers take
+    /// and what is set aside for new plant both come off the table. Where the product is shared
+    /// evenly, only scarcity and the pace of building bring want. (Starving is not social: that
+    /// line stays put.)
     pub fn enough(&self) -> f64 {
-        let mean: f64 = self.classes.iter().map(|c| c.share * c.income).sum();
-        1.1 * mean.max(1.0).dpow(ENOUGH_RISES)
+        (ENOUGH_SHARE * self.output / self.pop.max(1.0)).max(1.1)
     }
     pub fn exploited(&self) -> Option<usize> {
         self.by_role(Role::Exploited)
@@ -660,7 +662,7 @@ impl Sim {
             _ => 1.0,
         };
         // roads, workshops and quays are a standing gain in what labour turns out, as is a favoured sector
-        let built = 1.0 + 0.05 * r.level(crate::works::ROAD) as f64 + 0.06 * r.level(crate::works::WORKSHOP) as f64 + 0.05 * r.level(crate::works::PORT) as f64;
+        let built = 1.0 + 0.09 * r.level(crate::works::ROAD) as f64 + 0.06 * r.level(crate::works::WORKSHOP) as f64 + 0.05 * r.level(crate::works::PORT) as f64;
         let prod_pc = r.tools.max(0.05).dpow(0.35) * land * salv * eff * shock * built * crate::goods::favoured_yield(&r.market);
         let y = r.pop * prod_pc * labour * intensity;
         r.output = y;
@@ -840,10 +842,6 @@ impl Sim {
                     }
                     // and everyone can see who got the flats
                     r.sway(0.1 * (premium - 1.32));
-                    // The future against the present: what is set aside for plant is not on the
-                    // table tonight. Where everyone has enough nobody goes hungry for it, but the
-                    // assemblies notice a thinner share than they are used to, and a fatter one.
-                    r.sway(0.4 * (plan - 0.14));
                     communal_seen = Some(((1.1 - lvx(1, 0.95)).max(0.0), per));
                 }
                 r.state_share = 0.02;
@@ -940,11 +938,13 @@ impl Sim {
         // Not Malthus: numbers stop growing while people still have enough, as households that can
         // feed their children choose how many to have. Hunger then comes from how the product is
         // divided, not from the headcount pressing on the land.
-        // (Open, storm 1a: numbers still creep up until the mean income is 1.15, which is where
-        // "enough" sits, so a commune, where everyone gets the mean, ends with everyone at the
-        // line. Slowing births as tools grow cures that but lets tools run away and ends history
-        // by year 160; it needs a ceiling on tools at the same time. See the backlog.)
-        let growth = (0.02 * (mean_inc - 1.15)).clamp(-0.01, 0.022) - starving * 0.12;
+        // And the more a region lives by tools rather than by hands on the land, the fewer
+        // children it has: numbers level off as the works grow, so what the works add can raise
+        // what each person gets instead of being eaten by more mouths.
+        let tooled = r.tools / 6.0;
+        let births = 1.0 / (1.0 + tooled * tooled);
+        let room = (0.02 * (mean_inc - 1.15)).clamp(-0.01, 0.022);
+        let growth = if room > 0.0 { room * births } else { room } - starving * 0.12;
         r.pop = (r.pop * (1.0 + growth)).max(20.0);
         let load = r.pop / r.capacity;
         r.fert = (r.fert + 0.015 * (1.0 - r.fert) - 0.02 * (load - 0.9).max(0.0)).clamp(0.3, 1.0);
@@ -1012,9 +1012,10 @@ impl Sim {
             let c = &r.classes[e];
             let sp = c.sub_split();
             let dep = c.below(enough);
-            // Under the councils the clear and organised are the order, not its enemy:
-            // there unrest comes from the deprived reaction and from hunger.
-            let van = if r.mode == Mode::Communal { sp[3] * dep * 0.5 } else { sp[3] * (0.4 + dep) };
+            // Under the councils the clear and organised are the order, not its enemy. They do not
+            // rise against it, but they are the ones who say in the assemblies that the table is
+            // thin: there unrest is want voiced, by them and by those who want the old order back.
+            let van = if r.mode == Mode::Communal { sp[3] * dep } else { sp[3] * (0.4 + dep) };
             // conditions set the mood; what has been done to these people moves it from there
             r.unrest = ((van + sp[1] * dep * 0.7 + sp[2] * dep * 0.6 + if r.famine { 0.2 } else { 0.0 }).clamp(0.0, 1.0) + r.temper).clamp(0.0, 1.0);
         } else {
@@ -1465,7 +1466,7 @@ impl Sim {
                 // (plant that has stopped growing is no trouble to people who have enough: a commune
                 // can rest. It is trouble where needs go unmet and nothing is being built to meet them.)
                 let stuck = (r.pressure.stagnant_years as f64 / 15.0).min(2.0) * r.deprivation * 1.5;
-                let t = stuck + reaction * 2.0 + unrest * 0.8 + caste * 2.0;
+                let t = stuck + reaction * 2.0 + unrest * 1.3 + caste * 2.0;
                 tension = t;
                 (t > 1.0 && self.rng.chance(0.05), "The commune stagnated and quarrelled".to_string())
             }
@@ -1539,7 +1540,8 @@ impl Sim {
                 vec![
                     (Mode::Communal, 0.6 + com * 1.5, "the councils renewed themselves"),
                     (Mode::Directorate, cad * (1.0 - com) * 3.0, "the cadre turned the councils into a Directorate"),
-                    (Mode::Capitalist, reaction * 1.0 + (r.pressure.stagnant_years as f64 / 60.0).min(1.0) * r.deprivation * 2.0, "market reformers dismantled the councils"),
+                    // a thin table and angry assemblies are the market reformers' whole argument
+                    (Mode::Capitalist, reaction * 1.0 + (r.pressure.stagnant_years as f64 / 60.0).min(1.0) * r.deprivation * 2.0 + r.deprivation * unrest * 3.0, "market reformers dismantled the councils"),
                     (Mode::Collapsed, 0.04, "the commune broke apart"),
                 ]
             }

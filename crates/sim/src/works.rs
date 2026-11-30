@@ -34,7 +34,7 @@ pub struct Def {
 
 pub const DEFS: [Def; KINDS] = [
     Def { name: "Granary", months: 10.0, cost: 3.0, draw: 0.010, effects: "grain keeps twice as long, stores hold more, shortages hurt far less, unrest −1 a year, rulers' grip +", help: "Stone bins and a guard on the door. Harvest surplus is kept instead of rotting, so a lean spring or a bad year is eaten out of store. Whoever holds the key decides who eats.", wants: ClassKind::Peasants, pays: ClassKind::Lords },
-    Def { name: "Road", months: 16.0, cost: 4.0, draw: 0.016, effects: "trade over land +25%, output +5%", help: "A made road to the neighbours. More goods cross, so shortages here are filled faster, and so are theirs from you. Traders get rich on it; so do armies marching in.", wants: ClassKind::Traders, pays: ClassKind::Peasants },
+    Def { name: "Road", months: 16.0, cost: 4.0, draw: 0.016, effects: "trade over land +25%, output +9%", help: "A made road to the neighbours. More goods cross, so shortages here are filled faster, and so are theirs from you. Traders get rich on it; so do armies marching in.", wants: ClassKind::Traders, pays: ClassKind::Peasants },
     Def { name: "Port", months: 22.0, cost: 5.0, draw: 0.020, effects: "trade by sea +40%, output +5%, luxuries +, people arrive while there is room, clarity +", help: "Quays, cranes and a customs house. Only on a coast. Sea trade swells and luxuries come in. A port town thinks about the world, not about you.", wants: ClassKind::Traders, pays: ClassKind::Proletariat },
     Def { name: "Workshop quarter", months: 16.0, cost: 5.0, draw: 0.022, effects: "tools and arms +15%, output +6%, organisation +", help: "Sheds, forges and a workforce gathered in one place. Tools and arms are made faster. People gathered in one place also talk to each other.", wants: ClassKind::Capital, pays: ClassKind::Proletariat },
     Def { name: "School", months: 22.0, cost: 4.0, draw: 0.008, effects: "data +, tools grow faster, clarity +", help: "Teachers and a roof. Data and skill rise for good, and tools improve a little faster every year. People who can read, read everything.", wants: ClassKind::Proletariat, pays: ClassKind::Capital },
@@ -186,7 +186,7 @@ impl Sim {
             // whoever holds the key to the grain decides who eats: a full store steadies the
             // streets, and binds the people who guard it to each other
             let bins = r.level(GRANARY) as f64;
-            r.sway(-0.012 * bins);
+            r.sway(-0.025 * bins);
             if let Some(k) = r.ruling() {
                 r.classes[k].org = (r.classes[k].org + 0.02 * bins * (1.0 - r.classes[k].org)).min(0.99);
             }

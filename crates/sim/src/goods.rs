@@ -350,8 +350,10 @@ impl Sim {
                 }
                 Some(LUX) => {
                     if let Some(k) = r.ruling() {
-                        r.classes[k].org = (r.classes[k].org + 0.08 * DT * (1.0 - r.classes[k].org)).min(0.99);
+                        r.classes[k].org = (r.classes[k].org + 0.16 * DT * (1.0 - r.classes[k].org)).min(0.99);
                     }
+                    // and everyone else can see what the works are busy with instead of bread
+                    r.sway(0.05 * DT);
                 }
                 Some(DATA) => {
                     // in the rulers' hands, data is what is known about everyone

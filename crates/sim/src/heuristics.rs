@@ -62,7 +62,12 @@ impl Fit {
     }
 
     pub fn raw(&self, x: f64) -> f64 {
-        1.0 / (1.0 + (-(self.a + self.b * x)).dexp())
+        // The fit never saw anything outside 0.5% to 99.5% (see `logit`), so it cannot tell
+        // "nobody" from "almost nobody". Left alone it answered that half a percent were
+        // starving where no one was, and that drag, tiny each year, cost a world a sixth of
+        // its people over three centuries. At the edges it answers nobody, or everybody.
+        let p = 1.0 / (1.0 + (-(self.a + self.b * x)).dexp());
+        if p < 0.0075 { 0.0 } else if p > 0.9925 { 1.0 } else { p }
     }
 
     /// The stand-in's answer, or None when the full model must run.

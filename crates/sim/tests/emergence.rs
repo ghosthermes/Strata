@@ -179,20 +179,30 @@ fn every_scriptlet_justifies_itself() {
 }
 
 #[test]
+#[cfg_attr(debug_assertions, ignore)]
 fn heuristics_keep_history_statistically_the_same() {
     // Fitted stand-ins may change which exact events happen (history is chaotic), but not
-    // the shape of history: totals across many seeds stay close, and the stand-ins do answer.
-    let (mut pop_off, mut pop_on, mut tr_off, mut tr_on, mut hits, mut full) = (0.0, 0.0, 0usize, 0usize, 0u64, 0u64);
-    for &s in &SEEDS {
-        for on in [false, true] {
+    // the shape of history, and the stand-ins do answer. One world's history swings by half
+    // either way on a different roll, so the comparison is made world by world over 48 worlds
+    // and judged on the median: a stand-in that tilted history would move that. (Sixteen
+    // worlds were too few: their median wandered by 6% on its own. Release builds only.)
+    let (mut pops, mut trs, mut hits, mut full) = (vec![], vec![], 0u64, 0u64);
+    for s in 1..=48u64 {
+        let (mut pop, mut tr) = ([0.0; 2], [0.0; 2]);
+        for (k, on) in [false, true].into_iter().enumerate() {
             let ch = strata_sim::simulate_with(s, YEARS, |sim, y| if y == 1 { sim.heuristics_on = on });
-            let pop: f64 = ch.sim.regions.iter().map(|r| r.pop).sum();
-            let tr = ch.sim.events.iter().filter(|e| e.kind == EventKind::Transition).count();
-            if on { pop_on += pop; tr_on += tr; hits += ch.sim.heuristic_answers; full += ch.sim.full_answers; } else { pop_off += pop; tr_off += tr; }
+            pop[k] = ch.sim.regions.iter().map(|r| r.pop).sum();
+            tr[k] = ch.sim.events.iter().filter(|e| e.kind == EventKind::Transition).count() as f64;
+            if on { hits += ch.sim.heuristic_answers; full += ch.sim.full_answers; }
         }
+        pops.push(pop[1] / pop[0]);
+        trs.push(tr[1] / tr[0].max(1.0));
     }
-    assert!((pop_on / pop_off - 1.0).abs() < 0.1, "population {pop_off:.0} vs {pop_on:.0}");
-    assert!((tr_on as f64 / tr_off as f64 - 1.0).abs() < 0.15, "transitions {tr_off} vs {tr_on}");
+    let median = |v: &mut Vec<f64>| { v.sort_by(|a, b| a.partial_cmp(b).unwrap()); (v[v.len() / 2 - 1] + v[v.len() / 2]) / 2.0 };
+    assert_eq!(pops.len(), 48);
+    let (p, t) = (median(&mut pops), median(&mut trs));
+    assert!((p - 1.0).abs() < 0.1, "population with stand-ins is {p:.2} of without, median of 48 worlds");
+    assert!((t - 1.0).abs() < 0.15, "changes of order with stand-ins are {t:.2} of without, median of 48 worlds");
     assert!(hits as f64 / (hits + full) as f64 > 0.3, "stand-ins rarely answered");
 }
 
