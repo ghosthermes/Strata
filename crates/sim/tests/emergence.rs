@@ -114,30 +114,35 @@ fn epochs_are_long_enough_to_read() {
 }
 
 #[test]
-// Held with the balance tests until the 0.1 feature push is in. It reads one world, and on one
-// world the ratio swings between 0.8 and 1.3 with every new mechanic (1.095 with markets, 1.3
-// with causes, 0.83 with faces and spread). Before it is trusted again it should average
-// several worlds. The 1.3 target stands; do not lower it.
-#[ignore]
+#[cfg_attr(debug_assertions, ignore)]
 fn revolutions_set_the_rotors_turning() {
     // v0 finding, kept as a test: ruptures come out of stored strain while the rotors are
     // fairly still, and the rotors surge in the decade after. Motion follows rupture.
+    // One world swings between 0.8 and 1.3 with every new mechanic, so this reads eight
+    // worlds and judges the median of their ratios. The 1.3 target stands; do not lower it.
     use std::cell::RefCell;
-    let log: RefCell<Vec<Vec<f64>>> = RefCell::new(vec![]);
-    let ch = strata_sim::simulate_with(4, 300, |sim, _| {
-        log.borrow_mut().push(sim.regions.iter().map(|r| r.resonance).collect());
-    });
-    let log = log.into_inner();
-    let (mut before, mut after, mut n) = (0.0, 0.0, 0);
-    for e in ch.sim.events.iter().filter(|e| e.kind == EventKind::Transition && e.year > 6 && e.year < 290) {
-        let r = e.region.unwrap();
-        let y = (e.year - 1) as usize;
-        before += (1..=5).map(|d| log[y - d][r]).sum::<f64>() / 5.0;
-        after += (6..=10).map(|d| log[y + d][r]).sum::<f64>() / 5.0;
-        n += 1;
+    let mut ratios = vec![];
+    for &s in &SEEDS {
+        let log: RefCell<Vec<Vec<f64>>> = RefCell::new(vec![]);
+        let ch = strata_sim::simulate_with(s, YEARS, |sim, _| {
+            log.borrow_mut().push(sim.regions.iter().map(|r| r.resonance).collect());
+        });
+        let log = log.into_inner();
+        let (mut before, mut after, mut n) = (0.0, 0.0, 0);
+        for e in ch.sim.events.iter().filter(|e| e.kind == EventKind::Transition && e.year > 6 && e.year < 290) {
+            let r = e.region.unwrap();
+            let y = (e.year - 1) as usize;
+            before += (1..=5).map(|d| log[y - d][r]).sum::<f64>() / 5.0;
+            after += (6..=10).map(|d| log[y + d][r]).sum::<f64>() / 5.0;
+            n += 1;
+        }
+        assert!(n > 20, "seed {s}: only {n} changes of order");
+        ratios.push(after / before.max(1e-9));
     }
-    assert!(n > 20);
-    assert!(after > before * 1.3, "resonance before {:.3}, after {:.3}", before / n as f64, after / n as f64);
+    ratios.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let median = (ratios[3] + ratios[4]) / 2.0;
+    eprintln!("resonance after a rupture over before, by world: {ratios:.2?}, median {median:.2}");
+    assert!(median > 1.3, "resonance after a rupture over resonance before it, by world: {ratios:.2?}, median {median:.2}");
 }
 
 #[test]

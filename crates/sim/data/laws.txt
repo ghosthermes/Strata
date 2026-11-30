@@ -30,7 +30,7 @@ mode = tributary
 label = Charter of the market towns
 kind = acceleration
 stance = -0.3 0.1 1.0
-effects = tools +0.1, ruling.org -0.06, ex.clarity +0.03
+effects = tools +0.14, ruling.org -0.06, ex.clarity +0.03
 text = Frees the traders and workshop masters from the lords' tolls. The towns grow, and so does a class that does not need lords.
 done = The market towns of {region} were chartered free of the lords' tolls.
 
@@ -48,7 +48,7 @@ mode = capitalist
 label = Combination act
 kind = reaction
 stance = 0.9 -1.0 0.1
-effects = ex.org -0.1, union -0.3, ex.clarity +0.08, unrest +0.08
+effects = ex.org -0.25, union -0.4, ex.clarity +0.1, unrest +0.14
 text = Outlaws unions and strikes. Organisation is driven underground, where it learns.
 done = The Combination act outlawed the unions of {region}.
 
@@ -66,7 +66,7 @@ mode = capitalist
 label = Free trade in labour
 kind = acceleration
 stance = 0.8 -0.6 -0.4
-effects = w -0.04, tools +0.06, ex.clarity +0.06, unrest +0.08
+effects = w -0.08, tools +0.08, ex.clarity +0.06, unrest +0.1
 text = Strikes down the old protections and wage boards. Accumulation speeds up, and so does everything that follows from it.
 done = The wage boards of {region} were abolished.
 
@@ -74,8 +74,8 @@ done = The wage boards of {region} were abolished.
 mode = directorate
 label = Emergency powers
 kind = reaction
-stance = 0.9 -0.9 -0.3
-effects = militia +0.2, ex.org -0.08, ex.clarity +0.06, unrest +0.05
+stance = 1.0 -0.7 -0.1
+effects = militia +0.3, ex.org -0.25, ex.clarity +0.08, ruling.org +0.12
 text = Suspends what is left of the courts and gives the bureaus a free hand.
 done = Emergency powers were declared at {region}.
 
@@ -84,7 +84,7 @@ mode = directorate
 label = The thaw
 kind = reform
 stance = -0.6 0.8 0.5
-effects = unrest -0.18, ex.clarity +0.05, ruling.org -0.07
+effects = unrest -0.25, ex.clarity +0.06, ruling.org -0.1
 text = Frees prisoners, loosens the censors and eases the quotas. People breathe, and start to talk.
 done = A thaw was announced at {region}. Prisoners came home.
 
@@ -93,7 +93,7 @@ mode = directorate
 label = Plant self-management
 kind = acceleration
 stance = -1.0 1.0 0.2
-effects = ex.org +0.12, ruling.org -0.12, unrest -0.05
+effects = ex.org +0.2, ruling.org -0.2, unrest -0.1, tools +0.04
 text = Hands the running of each plant to its elected workers' council. The Directorate would be signing away its reason to exist.
 done = The plants of {region} passed to their workers' councils.
 
@@ -111,7 +111,7 @@ mode = communal
 label = Charter for the planners
 kind = reaction
 stance = 0.9 -0.5 0.3
-effects = tools +0.07, cadre.org +0.1, unrest +0.05
+effects = tools +0.14, cadre.org +0.15, unrest +0.12
 text = Gives the planning office tenure and authority over the plan. Output rises; so does a new layer above the councils.
 done = The planners of {region} were given tenure and the plan.
 
@@ -120,7 +120,7 @@ mode = communal
 label = The four-day week
 kind = acceleration
 stance = 0.0 1.0 0.0
-effects = unrest -0.12, tools -0.04, ex.clarity +0.04
+effects = unrest -0.18, tools -0.05, ex.clarity +0.04
 text = Cuts the working week by a day for everyone. Free time is the point of the whole thing.
 done = The four-day week began at {region}.
 

@@ -98,7 +98,7 @@ cooldown = 8
 title = The plan was missed
 text = The plants at {region} fell short of quota. The bureau wants a name.
 option = Purge the plant managers | 20 | unrest +0.06, ruling.org +0.1, ex.clarity +0.02 | Plant managers at {region} were purged for the missed plan.
-option = Lower the quota quietly | 0 | hunger -0.08, unrest -0.22, tools -0.04 | The quota at {region} was quietly lowered.
+option = Lower the quota quietly | 0 | hunger -0.08, unrest -0.16, tools -0.08 | The quota at {region} was quietly lowered.
 option = Falsify the report | 0 | ex.clarity +0.04, ruling.org -0.03 | The report from {region} said the plan was met.
 
 [samizdat]

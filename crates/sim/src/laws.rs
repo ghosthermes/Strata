@@ -42,6 +42,10 @@ pub struct Bill {
 
 pub const PROPOSE_COST: f64 = 40.0;
 pub const PUSH_COST: f64 = 60.0;
+/// What a year's push adds to a bill's progress.
+pub const PUSH: f64 = 0.25;
+/// The share of a law's effects that is felt again every year it stands.
+pub const STANDING: f64 = 0.1;
 
 const SOURCE: &str = include_str!("../data/laws.txt");
 
@@ -158,12 +162,34 @@ impl Sim {
         true
     }
 
+    /// A law is not an event. Each year it stands, a tenth of what it did when it passed is
+    /// done again to the things that have a level of their own to return to: the mood, how
+    /// organised and how clear each side is, the wage share, the tribute. What a law built
+    /// or broke once (tools, land, militias, unions) is not built or broken again.
+    pub(crate) fn standing_laws(&mut self) {
+        let Some(s) = &self.seat else { return };
+        if s.over || s.enacted.is_empty() {
+            return;
+        }
+        let mut part: Vec<Effect> = vec![];
+        for &l in &s.enacted {
+            for e in &laws()[l].effects {
+                if matches!(e.var.as_str(), "unrest" | "ex.org" | "ex.clarity" | "ruling.org" | "cadre.org" | "w" | "tribute") {
+                    part.push(Effect { var: e.var.clone(), delta: e.delta * STANDING });
+                }
+            }
+        }
+        for j in self.realm() {
+            self.chunk_apply(j, None, &part);
+        }
+    }
+
     /// One year of the fight over the bill (start of year).
     pub(crate) fn step_bill(&mut self, year: i32) {
         let Some(bill) = self.seat.as_ref().and_then(|s| s.bill.clone()) else { return };
         let law = &laws()[bill.law];
         let backing = self.bill_backing(bill.law);
-        let progress = bill.progress + backing + if bill.pushed { 0.15 } else { 0.0 };
+        let progress = bill.progress + backing + if bill.pushed { PUSH } else { 0.0 };
         let i = self.seat.as_ref().unwrap().region;
         // the fight itself: whoever is against it reacts while it is on the table
         for j in self.realm() {

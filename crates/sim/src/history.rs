@@ -547,11 +547,17 @@ impl Sim {
                 r.d = 0.3;
             }
             Mode::Directorate => {
-                r.w = 0.6;
+                r.w = 0.7;
                 r.v = 0.88;
             }
             Mode::Tributary => r.tribute = 0.2,
             _ => {}
+        }
+        // A new order is given time. Old grievances were against the old masters; whatever
+        // anger was carried is set down, and for a few years people wait to see.
+        if mode != Mode::Collapsed {
+            r.temper = r.temper.min(0.0);
+            r.sway(-0.12);
         }
         // Institutions that cannot survive the new relations.
         let kill: &[InstKind] = match mode {
@@ -773,7 +779,7 @@ impl Sim {
                 let wages = r.w * core;
                 let us = r.class(ClassKind::Unwaged).map(|c| r.classes[c].share).unwrap_or(0.0);
                 let welfare = us * pop * (0.35 + 0.35 * ration);
-                let state = if dir { lvx(1, 0.18) } else if lv.is_some() { lvx(2, 0.05) + 0.03 * militia } else { 0.03 + 0.05 * militia } * y;
+                let state = if dir { lvx(1, 0.16) } else if lv.is_some() { lvx(2, 0.05) + 0.03 * militia } else { 0.03 + 0.05 * militia } * y;
                 // welfare and the state are levied on wages and profits alike, by their shares
                 let levy = (welfare + state).min(0.5 * core);
                 let wages = (wages - levy * r.w).max(0.0);

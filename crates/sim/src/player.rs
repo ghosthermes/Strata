@@ -48,7 +48,7 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
         ],
         Mode::Directorate => vec![
             lv("Quotas", 0.75, 1.3, 1.0, "How hard the shifts run. Output rises; exhaustion and anger build."),
-            lv("Security", 0.05, 0.35, 0.18, "Share of output for the enforcement bureaus."),
+            lv("Security", 0.05, 0.35, 0.16, "Share of output for the enforcement bureaus."),
             lv("Investment", 0.5, 1.5, 1.0, "How much of the surplus goes into new plant rather than the cadre's pockets."),
         ],
         Mode::Communal => vec![
@@ -308,12 +308,21 @@ impl Sim {
         }
     }
 
+        /// What a treasury can hold before it starts to leak (see `seat_month`).
+    pub const HOARD: f64 = 300.0;
+
     /// Income arrives monthly at last year's pace; when the year closes, the difference
     /// between what was earned and what was paid is settled.
     pub(crate) fn seat_month(&mut self, closing: bool) {
         let Some(s) = self.seat.as_mut() else { return };
         if closing {
             s.treasury += s.earned - s.paid;
+            // Idle money does not keep. Whatever sits above a working reserve finds claimants:
+            // courtiers, shareholders, bureaus, committees. A twelfth of the excess goes each year.
+            // (The lords' granary is their line, and has its own rot.)
+            if s.treasury > Self::HOARD && s.mode() != Mode::Tributary {
+                s.treasury -= (s.treasury - Self::HOARD) / 12.0;
+            }
             s.rate = s.earned / crate::goods::MONTHS as f64;
             s.earned = 0.0;
             s.paid = 0.0;
@@ -335,6 +344,7 @@ impl Sim {
     /// Apply queued decisions (before the year runs).
     pub(crate) fn seat_decisions(&mut self, year: i32) {
         self.resolve_dilemma(year);
+        self.standing_laws();
         self.step_bill(year);
         let Some(seat) = self.seat.as_mut() else { return };
         let queued = std::mem::take(&mut seat.queued);
@@ -444,7 +454,8 @@ impl Sim {
             Mode::Directorate => realm.iter().map(|&j| self.regions[j].output).sum::<f64>() / pop * 100.0,
             Mode::Communal => {
                 let (ft, uv) = if acc.0 > 0.0 { (acc.1 / acc.0, acc.2 / acc.0) } else { (0.0, 1.0) };
-                uv.min(3.0) * (1.0 + ft * 2.0) * 100.0
+                // (This was capped at three bread-baskets a head, which a mature commune passes: its line then lay flat whatever was done.)
+                uv * (1.0 + ft * 2.0) * 100.0
             }
         };
         let seat = self.seat.as_mut().unwrap();

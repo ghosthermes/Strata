@@ -9,7 +9,7 @@ use strata_sim::society::Mode;
 use strata_sim::world::generate;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1, Steward, Conqueror }
+enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1, Steward, Conqueror, LateRescue }
 
 struct Run { fell: bool, risings: u32, start_regions: i32, held: i32, first_reign: i32, reigns: usize, peak: f64, dilemmas: u32, laws: usize, regions_delta: i32, wars: u32, opt: [u32; 3], end_mode: Mode }
 
@@ -27,7 +27,8 @@ fn base(seed: u64, start: i32) -> Sim {
 
 fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run> {
     // the conqueror governs as the steward does, and makes war as the warlord does
-    let (bot, war) = match who { Bot::Conqueror => (Bot::Steward, true), Bot::Warlord => (Bot::Warlord, true), b => (b, false) };
+    // the late rescuer squeezes until unrest passes 60%, then puts the levers back and governs as the steward does
+    let (mut bot, war) = match who { Bot::Conqueror => (Bot::Steward, true), Bot::Warlord => (Bot::Warlord, true), Bot::LateRescue => (Bot::Squeeze, false), b => (b, false) };
     let mut sim = base.clone();
     let home = seat_for(&sim, mode)?;
     sim.take_seat(home, start + 1);
@@ -53,6 +54,10 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
         let set = |sim: &mut Sim, frac: f64| { for (k, d) in defs.iter().enumerate() { let v = if frac < 0.5 { d.lo + (d.default - d.lo) * frac * 2.0 } else { d.default + (d.hi - d.default) * (frac - 0.5) * 2.0 }; sim.set_lever(k, v); } };
         let home = sim.seat.as_ref().unwrap().region;
         let unrest = sim.regions[home].unrest;
+        if who == Bot::LateRescue && bot == Bot::Squeeze && unrest > 0.6 {
+            bot = Bot::Steward;
+            set(&mut sim, 0.5);
+        }
         match bot {
             Bot::Idle | Bot::Opt0 | Bot::Opt1 => {}
             // The steward leaves the levers alone and governs with everything else the panel
@@ -94,7 +99,7 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
             Bot::Squeeze | Bot::Warlord => { sim.set_lever(0, defs[0].hi); }
             Bot::Reform => { sim.set_lever(0, defs[0].lo); }
             Bot::Rescue => { if unrest > 0.5 { sim.set_lever(0, defs[0].lo); } else { set(&mut sim, 0.5); sim.set_lever(0, defs[0].hi); } }
-            Bot::Conqueror => unreachable!(),
+            Bot::Conqueror | Bot::LateRescue => unreachable!(),
         }
         // dilemmas
         if let Some(p) = sim.seat.as_ref().unwrap().pending.clone() {
@@ -137,6 +142,10 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
         if std::env::var("WHY").is_ok() && run.reigns == 1 && sim.seat.as_ref().unwrap().reigns.len() > 1 {
             eprintln!("{:?} +{}y unrest {:.2} hunger {:.2} stagnant {} reaction {:.2} cadre {:.2} tools {:.2} commoners' org {:.2} -> {}", bot, y - start, before.0, before.1, before.2, before.3, before.4, before.5, before.6, sim.regions[home].mode.name());
         }
+        if std::env::var("TREAS").is_ok() && who == Bot::Steward && [10, 30, 60, 99].contains(&(y - start)) {
+            let s = sim.seat.as_ref().unwrap();
+            eprintln!("TREAS {} {} {:.0} {:.1} {}", mode.name(), y - start, s.treasury, s.rate * 12.0, sim.realm().len());
+        }
         let s = sim.seat.as_ref().unwrap();
         if s.reigns.len() > run.reigns { if run.first_reign == 0 { run.first_reign = y - start; } run.reigns = s.reigns.len(); }
         if run.reigns == 1 { run.peak = run.peak.max(s.line.last().map(|p| p.1).unwrap_or(0.0)); run.laws = s.enacted.len(); }
@@ -160,7 +169,7 @@ fn main() {
             let hs: Vec<_> = seeds.chunks(seeds.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().map(|&s| base(s, start)).collect::<Vec<Sim>>())).collect();
             hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
         });
-        for bot in [Bot::Idle, Bot::Steward, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::Warlord] {
+        for bot in [Bot::Idle, Bot::Steward, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::LateRescue, Bot::Warlord] {
             let runs: Vec<Run> = std::thread::scope(|sc| {
                 let hs: Vec<_> = bases.chunks(bases.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().filter_map(|b| play(b, start, mode, bot, 100)).collect::<Vec<Run>>())).collect();
                 hs.into_iter().flat_map(|h| h.join().unwrap()).collect()

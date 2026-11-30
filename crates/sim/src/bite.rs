@@ -60,6 +60,8 @@ pub enum Opt {
     Dilemma(usize, usize),
     Cause(usize),
     Sponsor,
+    /// A law, proposed and pushed every year until it is enacted.
+    Law(usize),
 }
 
 #[derive(Clone, Debug)]
@@ -136,6 +138,25 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                     if sim.sponsor_cause(id, y) {
                         uses += 1;
                     }
+                }
+            }
+        }
+        Opt::Law(l) => {
+            // put on the table and pushed every year, with the money found for it: the question
+            // is whether the law can be passed at all, and what it does once it stands
+            if m == 0 {
+                let done = sim.seat.as_ref().map(|s| s.enacted.contains(l)).unwrap_or(true);
+                if done {
+                    // counted for each year it stands
+                    uses += 1;
+                } else {
+                    if let Some(s) = sim.seat.as_mut() {
+                        s.treasury += crate::laws::PROPOSE_COST + crate::laws::PUSH_COST;
+                    }
+                    if sim.seat.as_ref().map(|s| s.bill.is_none()).unwrap_or(false) {
+                        sim.propose(*l, y);
+                    }
+                    sim.push_bill();
                 }
             }
         }
@@ -256,19 +277,26 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         add(n, with, &without.0, 1);
                     }
                     Opt::Dilemma(d, k) => {
-                        // measured whenever the idle game raises it, against letting it pass (its last answer)
-                        let Some(p) = pending.as_ref().filter(|p| p.dilemma == *d) else { continue };
+                        // Measured whenever the idle game raises it, against letting it pass (its last
+                        // answer). Some come up once in eight worlds, which is no sample at all: so every
+                        // ten years, when nothing else is waiting, it is also put to the seat unasked.
+                        let raised = pending.as_ref().filter(|p| p.dilemma == *d).map(|p| p.region);
+                        let seeded = if raised.is_none() && due && pending.is_none() { sim.seat.as_ref().map(|s| s.region) } else { None };
+                        let Some(at) = raised.or(seeded) else { continue };
                         let last = dilemmas()[*d].options.len() - 1;
                         // where it cannot be afforded the copies are given the money: the question is what the answer does
                         let grant = dilemmas()[*d].options[*k].cost.max(0.0);
                         let take = |s: &mut Sim, a: usize| {
                             if let Some(seat) = s.seat.as_mut() {
                                 seat.treasury += grant;
+                                if seeded.is_some() {
+                                    seat.pending = Some(crate::dilemmas::Pending { dilemma: *d, region: at, year: y, answer: None });
+                                }
                             }
                             s.answer(a);
                         };
-                        let with = window(&sim, y, ONCE, &[p.region], &|s: &mut Sim| take(s, *k), None);
-                        let without = window(&sim, y, ONCE, &[p.region], &|s: &mut Sim| take(s, last), None);
+                        let with = window(&sim, y, ONCE, &[at], &|s: &mut Sim| take(s, *k), None);
+                        let without = window(&sim, y, ONCE, &[at], &|s: &mut Sim| take(s, last), None);
                         add(n, with, &without.0, 1);
                     }
                     Opt::Decision(d) if due => {
@@ -365,6 +393,13 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
         for mode in seats {
             for k in 0..def.options.len() - 1 {
                 out.push((format!("dilemma: {} / {} ({})", def.title, def.options[k].label, mode.name()), mode, Opt::Dilemma(d, k)));
+            }
+        }
+    }
+    for (l, law) in crate::laws::laws().iter().enumerate() {
+        for &mode in &law.modes {
+            if mode != Mode::Collapsed {
+                out.push((format!("law: {} ({})", law.label, mode.name()), mode, Opt::Law(l)));
             }
         }
     }
