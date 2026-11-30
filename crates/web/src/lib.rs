@@ -486,6 +486,17 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             })
         );
         let me = sim.player_polity();
+        // who might make war on the seat: [polity, chance this year, strength against yours]
+        // great questions gathering in the realm: [title, region, what is heard]
+        let _ = write!(
+            o,
+            "\"brew\":{},",
+            list(sim.brewing(game.year + 1).iter(), |&(di, i)| {
+                let d = &strata_sim::dilemmas::dilemmas()[di];
+                format!("[{},{},{}]", esc(&d.title), i, esc(&d.omen.replace("{region}", &sim.regions[i].name)))
+            })
+        );
+        let _ = write!(o, "\"threat\":{},", list(sim.war_threats(game.year + 1).iter(), |t| format!("[{},{},{}]", t.0, num(t.1, 3), num(t.2, 2))));
         let _ = write!(
             o,
             "\"wars\":{},",
@@ -628,9 +639,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         let d = &strata_sim::dilemmas::dilemmas()[p.dilemma];
                         let rn = &sim.regions[p.region].name;
                         format!(
-                            "{{\"major\":{},\"rising\":{},\"stand\":{},\"title\":{},\"text\":{},\"region\":{},\"answer\":{},\"options\":{}}}",
+                            "{{\"major\":{},\"rising\":{},\"face\":{},\"stand\":{},\"title\":{},\"text\":{},\"region\":{},\"answer\":{},\"options\":{}}}",
                             d.major,
                             d.special,
+                            p.voice.map(|f| fig_json(&sim.figures[f])).unwrap_or_else(|| "null".into()),
                             s.stand_years,
                             esc(&d.title),
                             esc(&d.text.replace("{region}", rn).replace("{aim}", s.rising.as_ref().map(|u| u.how.as_str()).unwrap_or("the province has risen"))),
@@ -686,7 +698,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q)))
                 },
                 list(sim.causes.iter().filter(|c| sim.ruled(c.region)), |c| format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     c.id,
                     c.kind.index(),
                     c.region,
@@ -704,7 +716,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     esc(&format!("{}: {}", strata_sim::causes::CREEDS[c.creed].name, strata_sim::causes::CREEDS[c.creed].words)),
                     c.backer.map(|b| esc(&sim.polities[b].name)).unwrap_or_else(|| "null".into()),
                     c.from.map(|f| f as i32).unwrap_or(-1),
-                    c.leader.map(|f| fig_json(&sim.figures[f])).unwrap_or_else(|| "null".into())
+                    c.leader.map(|f| fig_json(&sim.figures[f])).unwrap_or_else(|| "null".into()),
+                    // a strike that could become a rising within months
+                    (c.rung == 1 && c.rest == 0 && (c.face == strata_sim::causes::Face::Adventurer || c.kind.top_rung() == 2) && c.strength >= 0.8 * strata_sim::causes::CLIMB[1]) as u8
                 )),
                 {
                     // causes across the border, which the player may back

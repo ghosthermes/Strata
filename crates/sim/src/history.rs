@@ -2102,23 +2102,36 @@ impl Sim {
         }
     }
 
-    fn wars(&mut self, year: i32) {
-        let np = self.polities.len();
-        let mut mil = vec![0.0; np];
-        let mut held = vec![0.0f64; np];
+    /// Each polity's strength in arms as the yearly reckoning of wars counts it.
+    pub(crate) fn raw_mil(&self) -> Vec<f64> {
+        let mut mil = vec![0.0; self.polities.len()];
         for r in &self.regions {
-            held[r.polity] += 1.0;
             let org_bonus = if r.mode == Mode::Communal { 1.0 + r.classes.iter().map(|c| c.org * c.share).sum::<f64>() } else { 1.0 };
             mil[r.polity] += r.pop * (r.state_share * 3.0 + r.arms * ARMS_YIELD + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus;
         }
+        mil
+    }
+
+    /// Whether the rulers of region `a` are the kind that make war on their neighbours.
+    pub(crate) fn aggressive(&self, a: usize) -> bool {
+        let ra = &self.regions[a];
+        matches!(ra.mode, Mode::Directorate)
+            || (ra.mode == Mode::Tributary && ra.ruling().map(|c| ra.classes[c].org > 0.45).unwrap_or(false))
+            || (ra.mode == Mode::Capitalist && ra.inst(InstKind::Cartel) > 0.3)
+    }
+
+    fn wars(&mut self, year: i32) {
+        let np = self.polities.len();
+        let mut mil = self.raw_mil();
+        let mut held = vec![0.0f64; np];
+        for r in &self.regions {
+            held[r.polity] += 1.0;
+        }
         for a in 0..self.regions.len() {
-            let ra = &self.regions[a];
-            let aggressive = matches!(ra.mode, Mode::Directorate)
-                || (ra.mode == Mode::Tributary && ra.ruling().map(|c| ra.classes[c].org > 0.45).unwrap_or(false))
-                || (ra.mode == Mode::Capitalist && ra.inst(InstKind::Cartel) > 0.3);
-            if !aggressive {
+            if !self.aggressive(a) {
                 continue;
             }
+            let ra = &self.regions[a];
             let pa = ra.polity;
             let targets: Vec<usize> = self.world.regions[a].neighbours.iter().cloned().filter(|&b| self.regions[b].polity != pa).collect();
             for b in targets {

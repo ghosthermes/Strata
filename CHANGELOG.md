@@ -3,6 +3,22 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.4.0
+
+Rhythm, first part: trouble is seen coming, has a face, and is looked back on.
+
+- **Letters marked Coming.** A strike close to becoming a rising, strain gathering in a region,
+  a warlike neighbour growing stronger than you, a great question taking shape: each is
+  announced ahead, where the engine can honestly see it. At most one such letter in two years.
+- **How it came to this.** When the clock stops, the card shows the dated run-up: the petition
+  nobody answered, the strike, the warning. The Realm overview lists what is brewing.
+- **A face on every stop.** A dilemma is brought to you by a named person of that region, a
+  war names its commander, a rising its leader. The card shows their trade, their age and what
+  they are already known for. Your answer is remembered against their name, and the same
+  people come back.
+- **Looking back.** Three years after a stop, a letter tells you what became of unrest and
+  hunger there since.
+
 ## 0.3.0
 
 Nothing important out of sight, and far fewer interruptions.

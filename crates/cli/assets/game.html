@@ -285,6 +285,13 @@ table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); 
 @media (orientation: portrait) { #toasts { top: 9.5em; width: min(72%, 21em); max-height: 30vh; overflow: hidden; } }
 body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
 @media (orientation: portrait) { body:has(#card:not([hidden])) #toasts { top: auto; bottom: 3.2em; } }
+.toast.omen img.face { width: 30px; height: 36px; margin: 0 0 0.1em 0.5em; }
+.runup { border-left: 2px solid var(--line2); padding: 0.1em 0 0.1em 0.6em; margin: 0.4em 0; font-size: 0.86em; line-height: 1.35; }
+.runup h3 { margin: 0 0 0.2em; } .runup > div { margin: 0.12em 0; } .runup b { font-family: var(--mono); font-size: 0.9em; color: var(--yellow); margin-right: 0.3em; }
+.whoface { display: flow-root; margin: 0.3em 0; } .whoface small { display: block; color: var(--dim, #a89984); line-height: 1.3; margin-top: 0.15em; }
+.threads .th { border: 1px solid var(--line2); padding: 0.3em 0.5em; margin: 0.3em 0; display: flow-root; }
+.threads .th summary { cursor: pointer; list-style: none; display: flow-root; } .threads .th summary small { display: block; font-size: 0.86em; line-height: 1.3; }
+.threads .th img.face { width: 30px; height: 36px; margin: 0 0 0 0.5em; }
 .toast.legend { font-size: 0.72em; line-height: 1.3; padding: 0.3em 0.55em 0.35em; border-left-width: 4px; }
 .toast .bh { display: block; font-family: var(--mono); font-size: 0.78em; letter-spacing: 0.12em; text-transform: uppercase; }
 #tick, #who { cursor: pointer; }
@@ -380,7 +387,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.3.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.4.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -433,6 +440,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.4: trouble is announced before it arrives. Letters marked Coming tell you what is gathering, each stop shows how it came to this and who is at the head of it, and three years later the game looks back at how your answer turned out.",
     "New in 0.3: the clock stops far less often, and only for a question or an ending. Also alerts for what needs you now, the classes of your realm, every reign summed up, and map views for hunger, strain and strength.",
     "Markets in eight goods, war with a price and a truce, risings you have to answer.",
     "The whole game is one file. It runs offline, and a save is a code you can copy anywhere."
@@ -521,7 +529,7 @@ const WASM_B64 = "/*WASM*/";
     "cause": ["Causes", "A cause is people below the state organised around one demand. It needs a grievance to be born and grows while the grievance stays sharp. You can concede, buy off its leader, or repress it.", "Grievances: hunger, what is taken, a shut border, cheap imports, a long war, no school, no road. A cause gains strength faster where its class is already organised. Unanswered, it climbs: a petition does nothing but ask; a strike raises unrest; a rising raises it fast and teaches people to organise. Buying or breaking the leader only buys time: while the grievance lasts, someone else takes it up. Meet the demand, or remove the grievance, and it ends. Other realms have causes too."],
     "works": ["Works", "Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each.", "A work costs treasury every month until it is finished and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another."],
     "trade stance": ["Trade stance", "How much crosses your borders. Open fills your shortages from abroad and sells your surplus. Tariff halves the flow and pays your treasury 15% of what still crosses. Closed stops it.", "You can set one stance for all your borders and a different one for any single neighbour. Other realms do the same by who rules them: lords take tolls, capital opens every door, the Directorate shuts out the market, the councils trade freely with their own kind. A border carries only what its warier side allows. Closing is useful against a rival who depends on you, costly if you depend on them. Trade inside your own realm is never taxed."],
-    "priority good": ["Priority good", "One good your realm makes more of than the market asks for: 60% more labour than demand alone would draw. The labour comes out of everything else.", "What each is for: grain, hunger falls; fuel, hunger falls a little and output rises 6%; ore, output rises 18%; cloth, unrest eases; tools, output rises 14%; arms, your rulers organise and the organisation below is broken up; luxuries, your rulers hold together and everyone else resents what the works are busy with; data, people under you see less clearly and organise less."],
+    "priority good": ["Priority good", "One good your realm makes more of than the market asks for: 60% more labour than demand alone would draw. The labour comes out of everything else.", "What each is for: grain, hunger falls; fuel, hunger falls a little and output rises 6%; ore, output rises 18%; cloth, unrest eases; tools, output rises 20%; arms, your rulers organise and the organisation below is broken up; luxuries, your rulers hold together and everyone else resents what the works are busy with; data, people under you see less clearly and organise less."],
     "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it happens across your whole realm when the year turns, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
     "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly.", "The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production."],
     "law": ["Laws", "A law is a bill that has to be fought through. Each year it moves by the organised strength of the classes for it, minus those against, plus a quarter of the way for each year you pay to push it.", "The fight changes people even if the bill fails. Once enacted a law stands for the rest of your reign: every year a tenth of what it did to the mood, to organisation and clarity, and to wages or tribute is done again. What it built or broke is done once. Laws come in three kinds: reform, reaction and acceleration."],
@@ -620,7 +628,7 @@ const WASM_B64 = "/*WASM*/";
   function boot(seat) {
     X.new_game_at(seed, seat, era); LOG = []; bootSeat = seat;
     X.world_json(); world = read(); W = world.W; H = world.H;
-    fallen = false; events = []; figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {};
+    fallen = false; events = []; figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     pull();
     if (sel < 0 || seat >= 0) { sel = F.seat.region; X.frame_json(sel); F.sel = read().sel; }
   }
@@ -628,6 +636,138 @@ const WASM_B64 = "/*WASM*/";
     X.frame_json(sel);
     F = read();
     events.push(...F.ev); figures.push(...F.figs);
+  }
+  // ---------- threads: every strand of trouble keeps its own short history ----------
+  // A thread is one trouble in one place, with a face where the engine has one. It gathers
+  // dated beats as it grows. An omen is a beat that says a stop may be coming: it arrives as a
+  // letter, years ahead where the engine can see that far. When the clock does stop, the card
+  // shows the run-up, so the stop reads as the peak of something that was coming. Some years
+  // after, the storyteller writes how it turned out. (RimWorld again: build-up, peak, rest.)
+  const AFTER = 3, RUNUP_YEARS = 15;
+  let threads = {}, seenCause = {}, seenRisk = {}, seenThreat = {}, seenBrew = {}, afterDue = [], omenYear = -99;
+  const figIdx = f => f ? figures.findIndex(g => g[0] === f[0] && g[5] === f[5] && g[7] === f[7]) : -1;
+  function beat(key, text, o) {
+    o = o || {};
+    const t = threads[key] || (threads[key] = { key, beats: [], title: "", reg: -1, face: null, go: "overview", open: false });
+    for (const k of ["title", "reg", "face", "go"]) if (o[k] !== undefined && o[k] !== null) t[k] = o[k];
+    const last = t.beats[t.beats.length - 1];
+    if (last && last[2] === text && F.y - last[0] < 3) return t;
+    t.beats.push([F.y, F.mo, text, o.omen ? 1 : 0]); if (t.beats.length > 9) t.beats.splice(1, 1);
+    t.y = F.y; if (o.omen) t.open = true; if (o.close) t.open = false;
+    // an omen is a letter: it stays on the screen a while. One comes in two years at most, and a
+    // thread sends one in six; the rest are only written down, to be read in the run-up.
+    if (o.omen && started && F.y - omenYear >= 2 && F.y - (t.omen === undefined ? -99 : t.omen) >= 6) {
+      omenYear = t.omen = F.y;
+      toast('<span class="bh" style="color:var(--yellow)">Coming · ' + esc(t.reg >= 0 ? world.regions[t.reg].name : "") + "</span>" + (t.face ? faceImg(t.face) : "") + esc(text), "legend omen", "yellow");
+    }
+    return t;
+  }
+  function feedThreads(fresh) {
+    const s = F.seat; if (!s || s.over) return;
+    // causes: born, climbing, close to rising, risen, spent, gone
+    const live = new Set();
+    for (const c of s.causes || []) {
+      const [id, kind, reg, name, leader, rung] = c, key = "cause:" + kind + "/" + reg, was = seenCause[id];
+      const o = { title: name, reg, face: c[17], go: "causes" }, led = leader ? ", led by " + leader : "";
+      live.add(id);
+      if (!was) beat(key, rung === 0 ? name + " began as a petition" + led + ", over " + c[9] + "." : name + (rung === 1 ? " is on strike" : " has risen") + led + ".", o);
+      else {
+        if (rung > was.rung) beat(key, rung === 1 ? "The petition went unanswered. " + name + " called a strike." : name + " rose.", o);
+        if (rung < was.rung) beat(key, was.rung === 2 ? "The rising burned out. Its people are spent for five years." : name + " went back to petitions.", Object.assign({ close: true }, o));
+        if (was.leader && leader !== was.leader) beat(key, leader ? was.leader + " is gone. " + leader + " leads " + name + " now." : was.leader + " is gone, and nobody has stepped up to lead " + name + ".", o);
+      }
+      let warned = !!(was && was.warned) && rung >= 1;
+      if (c[18] && !warned) { warned = true; beat(key, name + " is close to a rising. " + (leader || "Its people") + " will not wait many more months, and an answer now costs less than one later.", Object.assign({ omen: true }, o)); }
+      seenCause[id] = { rung, leader, key, name, reg, warned };
+    }
+    for (const id of Object.keys(seenCause)) if (!live.has(+id)) {
+      const w = seenCause[id]; delete seenCause[id];
+      if (F.r[w.reg] && F.r[w.reg][14]) beat(w.key, w.name + " dissolved.", { close: true });
+    }
+    // strain: gathering, then able to break
+    for (const x of F.risks || []) {
+      const [reg, near, chance, , , grace, feeds] = x, key = "strain:" + reg, was = seenRisk[reg] || 0, nm = world.regions[reg].name, cap = reg === s.region;
+      const top = (feeds || []).slice().sort((a, b) => b[1] - a[1])[0];
+      const lvl = near >= 1 && chance > 0 && !(grace > 0) ? 2 : near >= 0.75 ? Math.max(1, Math.min(was, 1)) : near < 0.6 ? 0 : Math.min(was, 1);
+      const o = { title: cap ? "Strain in the capital" : "Strain in " + nm, reg, go: "overview" };
+      if (lvl > was) beat(key, lvl === 1 ? "Strain is gathering in " + nm + (top ? ", fed most by " + top[0] : "") + ". Left alone it becomes a crisis." : (cap ? "A crisis can now break in " + nm + ", your capital, in any year" : nm + " can now break in any year, and may rise against you") + (chance >= 1 ? ": it is due when this year turns." : ": about " + Math.max(1, Math.round(chance * 100)) + " chances in 100 each year."), Object.assign({ omen: true }, o));
+      if (lvl === 0 && was > 0) beat(key, "The pressure in " + nm + " has eased.", Object.assign({ close: true }, o));
+      seenRisk[reg] = lvl;
+    }
+    // neighbours who make war: as strong as you, then stronger and free to strike
+    const near = new Set();
+    for (const [q, ch, ratio] of F.threat || []) {
+      const key = "war:" + q, was = seenThreat[q] || 0, nm = F.pn[q]; near.add(q);
+      const lvl = ch > 0 ? 2 : ratio >= 1 ? Math.max(1, Math.min(was, 1)) : ratio < 0.85 ? 0 : Math.min(was, 1);
+      const o = { title: "The " + nm, reg: s.region, go: "war" };
+      if (lvl > was) beat(key, lvl === 2 ? "The " + nm + " has " + ratio.toFixed(1) + " times your strength in arms, and its rulers make war on weaker neighbours. Expect a declaration: about " + Math.max(1, Math.round(ch * 100)) + " chances in 100 each year, until you are stronger." : "The " + nm + " has grown as strong in arms as you. Its rulers make war on neighbours they outmatch.", Object.assign({ omen: true }, o));
+      if (lvl === 0 && was > 0) beat(key, "The " + nm + " no longer outmatches you.", Object.assign({ close: true }, o));
+      seenThreat[q] = lvl;
+    }
+    for (const q of Object.keys(seenThreat)) if (!near.has(+q)) delete seenThreat[q];
+    // great questions gathering: heard of before they are asked
+    const brew = new Set();
+    for (const [title, reg, text] of F.brew || []) {
+      const key = "dil:" + title + "/" + reg; brew.add(key);
+      if (!seenBrew[key]) { seenBrew[key] = 1; beat(key, text, { title, reg, go: "overview", omen: true }); }
+    }
+    for (const key of Object.keys(seenBrew)) if (!brew.has(key)) { delete seenBrew[key]; if (threads[key]) threads[key].open = false; }
+    // what happened: crises, conquests, wars and peaces written into the thread they belong to
+    const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)), me = F.pn[s.polity];
+    for (const e of fresh || []) {
+      const txt = strip(e[3]).replace(/^Year \d+: /, ""), who = e[4] && e[4].length ? figures[e[4][0]] : null;
+      if ((e[2] === 20 || e[2] === 21) && e[3].includes(me)) {
+        const q = F.pn.findIndex((n, i) => i !== s.polity && n && e[3].includes("the " + n) || e[3].includes("The " + n) && i !== s.polity);
+        if (q >= 0) beat("war:" + q, txt, { title: "The " + F.pn[q], reg: e[1] >= 0 ? e[1] : s.region, go: "war", face: e[2] === 20 ? who : null, close: e[2] === 21 });
+      } else if (e[1] >= 0 && (realm.has(e[1]) || threads["strain:" + e[1]]) && (e[2] === 10 || e[2] === 11 || e[2] === 13 || e[2] === 14)) {
+        beat("strain:" + e[1], txt, { title: "Strain in " + world.regions[e[1]].name, reg: e[1], face: who, close: true });
+      }
+    }
+    // looking back: some years after a stop, how it turned out
+    if (F.mo === 0) {
+      for (const a of afterDue.filter(a => F.y >= a.y)) {
+        const r = F.r[a.reg], nm = world.regions[a.reg].name;
+        const txt = AFTER + " years after " + a.what + ": " + (r && r[14]
+          ? "unrest in " + nm + " went from " + pct(a.unrest) + " to " + pct(r[4]) + ", hunger from " + pct(a.hunger) + " to " + pct(r[15]) + ". " + (r[4] - a.unrest >= 0.05 ? "It has not settled." : r[4] - a.unrest <= -0.05 ? "It has calmed." : "Little has changed.")
+          : nm + " is no longer yours.");
+        beat(a.key, txt, {});
+        toast('<span class="bh" style="color:var(--aqua)">Looking back · ' + esc(nm) + "</span>" + esc(txt), "legend", "aqua");
+      }
+      afterDue = afterDue.filter(a => F.y < a.y);
+    }
+  }
+  // a stop happened on this thread: write back in a few years with how it turned out
+  function lookBack(key, reg, what) {
+    const r = F.r[reg]; if (!r || afterDue.some(a => a.key === key && a.y > F.y)) return;
+    afterDue.push({ key, reg, what, y: F.y + AFTER, unrest: r[4], hunger: r[15] });
+  }
+  // the run-up shown on a stop: the dated beats of the threads behind it, oldest first
+  function runupHTML(keys, reg) {
+    const ks = new Set(keys.filter(k => threads[k]));
+    const gather = () => { const out = []; for (const k of ks) for (const b of threads[k].beats) if (F.y - b[0] <= RUNUP_YEARS) out.push(b); return out; };
+    let bs = gather();
+    // a thin thread borrows from what else has been happening in the same place
+    if (bs.length < 2 && reg >= 0) { for (const k of Object.keys(threads)) if (threads[k].reg === reg && /^(cause|strain):/.test(k)) ks.add(k); bs = gather(); }
+    bs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const seen = new Set(); bs = bs.filter(b => !seen.has(b[2]) && seen.add(b[2])).slice(-5);
+    if (!bs.length) return "";
+    return '<div class="runup"><h3>How it came to this</h3>' + bs.map(b => "<div><b>Y " + b[0] + "</b> " + esc(b[2]) + "</div>").join("") + "</div>";
+  }
+  // a face on a stop: the portrait, who they are, and what they are already known for
+  function whoHTML(f, lead) {
+    if (!f) return "";
+    const i = figIdx(f), deeds = i < 0 ? [] : events.filter(e => e[4] && e[4].includes(i) && e[0] < F.y).slice(-2);
+    return '<div class="whoface">' + faceImg(f, true) + "<span><b>" + esc(f[0]) + "</b> " + esc(lead) + "<small>" + esc(cap1(f[4]) + ", aged " + Math.max(16, nowYear() - f[5]) + ".") + (deeds.length ? " Known for: " + deeds.map(e => esc(strip(e[3]).replace(/^Year (\d+): /, "year $1, ").replace(/\.$/, ""))).join("; ") + "." : "") + "</small></span></div>";
+  }
+  const cap1 = t => t ? t[0].toUpperCase() + t.slice(1) : "";
+  // what is brewing: the open threads, most recent first, on the Realm overview
+  function brewingHTML() {
+    const open = Object.values(threads).filter(t => t.open && F.y - t.y <= 12 && (t.reg < 0 || (F.r[t.reg] && F.r[t.reg][14]) || /^war:/.test(t.key))).sort((a, b) => b.y - a.y).slice(0, 4);
+    if (!open.length) return "";
+    return '<div><h3>What is brewing</h3><div class="muted" style="margin-bottom:0.3em">' + rich("Troubles the realm can see coming, with how each has grown. None of them has stopped the clock yet.") + '</div><div class="threads">' + open.map(t => {
+      const b = t.beats[t.beats.length - 1];
+      return '<details class="th"><summary>' + (t.face ? faceImg(t.face) : "") + "<span><b>" + esc(t.title) + "</b></span><small>Y " + b[0] + " · " + esc(b[2]) + '</small></summary><div class="runup">' + t.beats.slice(0, -1).map(x => "<div><b>Y " + x[0] + "</b> " + esc(x[2]) + "</div>").join("") + '<div class="row"><button data-sub-go="' + t.go + '">' + (t.go === "causes" ? "Open the causes" : t.go === "war" ? "Open the War tab" : "See the rupture risk") + "</button></div></div></details>";
+    }).join("") + "</div></div>";
   }
   // ---------- the storyteller: trouble comes in beats, with a rest after each ----------
   // Only a question that needs your answer, or an ending, stops the clock. Everything else
@@ -652,6 +792,7 @@ const WASM_B64 = "/*WASM*/";
     X.step(); pull(); burstFor(F.ev);
     const fresh = F.ev;
     legendBanners(fresh);
+    feedThreads(fresh);
     for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");
     if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); fallCard(); return; }
     if (F.seat && F.seat.reigns.length > before) { story.quiet = F.y + REST_AFTER_END; pause(); render(); reignCard(); return; }
@@ -783,7 +924,7 @@ const WASM_B64 = "/*WASM*/";
   function dangerCard(hit, t) {
     const s = F.seat, re = new RegExp(hit.map(d => d[4].source).join("|"), "i");
     let h = '<div class="danger"><h3>Paused · year ' + F.y + " · " + esc(F.pn[s.polity]) + "</h3>";
-    for (const d of hit) h += "<h2>" + esc(d[2]) + "</h2><div>" + rich(d[3](t)) + ' <span class="muted">' + rich(d[5]) + "</span></div>";
+    for (const d of hit) h += "<h2>" + esc(d[2]) + "</h2>" + (d[0] === "losing" ? runupHTML(Object.keys(threads).filter(k => /^war:/.test(k) && F.wars.some(w => w.mine && (w.a.concat(w.b)).includes(+k.slice(4)))), -1) : "") + "<div>" + rich(d[3](t)) + ' <span class="muted">' + rich(d[5]) + "</span></div>";
     h += "<h3>What you can do</h3>";
     if (s.pending && s.pending.answer < 0) h += dilHTML(s.pending, true);
     const ds = s.decisions.map(([i, cost, wait]) => [i, cost, wait, re.test((world.decisions[i][3] || []).join(","))]).sort((a, b) => b[3] - a[3]);
@@ -801,9 +942,15 @@ const WASM_B64 = "/*WASM*/";
   function dilHTML(p, inCard) {
     const opts = p.options.map(([label, cost, fx, ok], k) =>
       '<button data-opt="' + k + '"' + (ok ? "" : " disabled") + (p.answer === k ? ' class="chosen"' : "") + "><span>" + rich(label) + "</span><small>" + (cost > 0 ? "costs " + cost : cost < 0 ? "pays " + (-cost) : "free") + (p.answer === k ? " · chosen, happens when the year turns" : "") + "</small>" + (fx.length ? fxHTML(fx) : "") + "</button>").join("");
-    return '<div class="dil"><h3>' + (p.rising ? tt("rising", "A rising") : tt("dilemma", "A dilemma")) + " in " + esc(world.regions[p.region].name) + "</h3><h2>" + esc(p.title) + "</h2><div>" + rich(p.text) + '</div><div class="opts">' + opts + '</div><div class="muted">' + rich(p.major && softDil !== F.y + p.title ? "Time will not move until you answer. You can close this and look around first." : "This can wait. Answer any month before the year closes, or let it pass and the last option happens.") + '</div><div class="remind"><span class="muted">' + rich("If this comes up again, give the same answer and don't ask me for") + '</span> ' + [[0, "always ask"], [10, "10 years"], [20, "20 years"], [50, "50 years"]].map(([y, l]) => '<button data-stand="' + y + '" aria-pressed="' + (p.stand === y) + '">' + l + "</button>").join("") + "</div></div>";
+    return '<div class="dil"><h3>' + (p.rising ? tt("rising", "A rising") : tt("dilemma", "A dilemma")) + " in " + esc(world.regions[p.region].name) + "</h3><h2>" + esc(p.title) + "</h2>" + (inCard ? whoHTML(p.face, p.rising ? "leads the rising." : "brings it to you.") + runupHTML(Object.keys(threads).filter(k => k.startsWith("dil:" + p.title + "/")), p.region) : "") + "<div>" + rich(p.text) + '</div><div class="opts">' + opts + '</div><div class="muted">' + rich(p.major && softDil !== F.y + p.title ? "Time will not move until you answer. You can close this and look around first." : "This can wait. Answer any month before the year closes, or let it pass and the last option happens.") + '</div><div class="remind"><span class="muted">' + rich("If this comes up again, give the same answer and don't ask me for") + '</span> ' + [[0, "always ask"], [10, "10 years"], [20, "20 years"], [50, "50 years"]].map(([y, l]) => '<button data-stand="' + y + '" aria-pressed="' + (p.stand === y) + '">' + l + "</button>").join("") + "</div></div>";
   }
   let shownDil = "";
+  function answered(k) {
+    const p = F.seat.pending; p.answer = k;
+    const key = "dil:" + p.title + "/" + p.region;
+    beat(key, p.title + ". You chose: " + p.options[k][0].replace(/\.$/, "") + ".", { title: p.title, reg: p.region, face: p.face, close: true });
+    lookBack(key, p.region, "you chose to " + p.options[k][0].replace(/\.$/, "").replace(/^./, c => c.toLowerCase()));
+  }
   function dilemmaCard() {
     const p = F.seat.pending; shownDil = F.y + p.title;
     $("card").hidden = false;
@@ -812,10 +959,11 @@ const WASM_B64 = "/*WASM*/";
   }
   function risingCard(c) {
     const [id, kind, reg, name, leader, rung, str, g, line, why, want, buy] = c;
-    let h = '<div class="danger"><h3>Paused · year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(world.regions[reg].name) + "</h3>" + faceImg(c[17], true) + "<h2>" + esc(name) + " has risen</h2><div>" + rich("It began as a petition nobody answered. It grew out of " + why + ". It wants " + want + ". A rising drives unrest up every month and teaches people to organise; after about a year it burns out and starts again from a petition, angrier.") + "</div>";
+    let h = '<div class="danger"><h3>Paused · year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(world.regions[reg].name) + "</h3><h2>" + esc(name) + " has risen</h2>" + whoHTML(c[17], "leads it.") + runupHTML(["cause:" + kind + "/" + reg], reg) + "<div>" + rich("It grew out of " + why + ". It wants " + want + ". A rising drives unrest up every month and teaches people to organise; after about a year it burns out and starts again from a petition, angrier.") + "</div>";
     h += '<div class="row"><button id="tocause" aria-pressed="true">Answer it</button><button id="goon2">Carry on</button></div>';
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for risings again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
+    lookBack("cause:" + kind + "/" + reg, reg, name + " rose");
     $("tocause").onclick = () => { $("card").hidden = true; };
     $("goon2").onclick = () => { $("card").hidden = true; play(); };
     for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { newsMute.rising = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
@@ -825,7 +973,9 @@ const WASM_B64 = "/*WASM*/";
     sel = reg; X.frame_json(sel); const f = read(); events.push(...f.ev); figures.push(...f.figs); F = f;
     const s = F.seat, title = { 10: "Crisis", 11: "The order is overturned", 13: "A region is taken", 14: "A region breaks away", 20: "War" }[e[2]] || "Crisis";
     const decs = s.decisions;
-    let h = '<div><h3>Paused · year ' + e[0] + " · " + esc(g.name) + "</h3><h2>" + title + "</h2><div>" + rich(strip(e[3])) + "</div>";
+    const who = e[4] && e[4].length ? figures[e[4][0]] : null, foe = e[2] === 20 ? Object.keys(threads).find(k => /^war:/.test(k) && threads[k].y === F.y) : null;
+    let h = '<div><h3>Paused · year ' + e[0] + " · " + esc(g.name) + "</h3><h2>" + title + "</h2>" + whoHTML(who, e[2] === 20 ? "commands the war." : "is at the head of it.") + runupHTML(foe ? [foe] : ["strain:" + reg], foe ? -1 : reg) + "<div>" + rich(strip(e[3])) + "</div>";
+    lookBack(foe || "strain:" + reg, reg, e[2] === 20 ? "the war began" : title.toLowerCase());
     if (F.sel) h += '<div class="readout">' + rich("Why: " + F.sel.readout) + "</div>";
     h += "<h3>What you can do</h3>";
     if (s.pending) h += dilHTML(s.pending, true);
@@ -841,7 +991,7 @@ const WASM_B64 = "/*WASM*/";
   }
   $("card").addEventListener("click", e => {
     const o = e.target.closest("[data-opt]");
-    if (o && !o.disabled) { if (X.answer(+o.dataset.opt)) { F.seat.pending.answer = +o.dataset.opt; $("card").hidden = true; showTab("realm"); } return; }
+    if (o && !o.disabled) { if (X.answer(+o.dataset.opt)) { answered(+o.dataset.opt); $("card").hidden = true; showTab("realm"); } return; }
     const d = e.target.closest("[data-d]");
     if (d && !d.disabled && order(+d.dataset.d, true)) { d.disabled = true; d.classList.add("queued"); d.querySelector("small").textContent = "ordered · happens when the year turns"; }
   });
@@ -1730,6 +1880,7 @@ const WASM_B64 = "/*WASM*/";
     h += '<div class="linehead" style="margin-top:0.5em"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas></div>';
     if (s.pending) h += dilHTML(s.pending, false);
     h += riskHTML(s);
+    h += brewingHTML();
     h += '<div><h3>The contradictions you are feeding</h3><div class="muted" style="margin-bottom:0.4em">' + rich("Worst of your realm. When strain is high and clarity meets organisation, expect a crisis.") + '</div><div class="meters">' +
       meter(tt("hunger", "hunger"), avg(15), C("yellow"), pct(avg(15))) +
       meter(tt("unrest", "unrest"), avg(4), C("red"), pct(avg(4))) +
@@ -1968,7 +2119,7 @@ const WASM_B64 = "/*WASM*/";
   function reignCard() {
     const s = F.seat, last = events.filter(e => e[2] === 19 && /Your reign/.test(e[3])).pop();
     $("card").hidden = false;
-    $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + "<div>" + rich("You go on as " + s.ruler + ", with a new line: " + s.line.toLowerCase() + ".") + '</div><div class="row"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
+    $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + runupHTML(["strain:" + s.region], -1) + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + "<div>" + rich("You go on as " + s.ruler + ", with a new line: " + s.line.toLowerCase() + ".") + '</div><div class="row"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("realm"); };
     $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
   }
@@ -2008,7 +2159,8 @@ const WASM_B64 = "/*WASM*/";
     if (e.target.id === "pushbill") { if (X.push_bill()) { pull(); render(); } return; }
     if (e.target.id === "dropbill") { if (X.withdraw_bill()) { pull(); render(); } return; }
     const spb = e.target.closest("[data-sponsor]"); if (spb && !spb.disabled) { if (X.sponsor_cause(+spb.dataset.sponsor)) { pull(); render(); } return; }
-    const cb = e.target.closest("[data-cause]"); if (cb && !cb.disabled) { const [id, what] = cb.dataset.cause.split(",").map(Number); if (X.answer_cause(id, what)) { pull(); render(); } else toast("That cannot be done right now: not enough treasury, or it is already under way.", "warn"); return; }
+    const sg = e.target.closest("[data-sub-go]"); if (sg) { subSel.realm = sg.dataset.subGo; showTab("realm"); return; }
+    const cb = e.target.closest("[data-cause]"); if (cb && !cb.disabled) { const [id, what] = cb.dataset.cause.split(",").map(Number); if (X.answer_cause(id, what)) { const w = seenCause[id]; if (w) { beat(w.key, ["You conceded what " + w.name + " asked.", "You bought off " + (w.leader || "the leader of " + w.name) + ".", "You sent soldiers against " + w.name + "."][what] || "You answered " + w.name + ".", {}); lookBack(w.key, w.reg, ["you conceded to ", "you bought off ", "you repressed "][what] + w.name); } pull(); render(); } else toast("That cannot be done right now: not enough treasury, or it is already under way.", "warn"); return; }
     const gt = e.target.closest("[data-goto]"); if (gt) { sel = +gt.dataset.goto; X.frame_json(sel); F.sel = read().sel; subSel.region = "overview"; showTab("region"); drawMap(); return; }
     const bd = e.target.closest("[data-border]"); if (bd) { const [q, n] = bd.dataset.border.split(",").map(Number); X.set_border(q, n); pull(); renderRealm(); return; }
     const sb = e.target.closest("[data-stance]"); if (sb) { X.set_trade(+sb.dataset.stance); F.seat.stance = +sb.dataset.stance; renderRealm(); return; }
@@ -2016,7 +2168,7 @@ const WASM_B64 = "/*WASM*/";
     const st = e.target.closest(".steps button");
     if (st) { const k = +st.dataset.k, l = F.seat.levers[k], v = stepVals(l[1], l[2], l[5])[+st.dataset.j]; X.set_lever(k, v); l[3] = v; renderRealm(); return; }
     const o = e.target.closest("[data-opt]");
-    if (o && !o.disabled) { if (X.answer(+o.dataset.opt)) { F.seat.pending.answer = +o.dataset.opt; renderRealm(); } return; }
+    if (o && !o.disabled) { if (X.answer(+o.dataset.opt)) { answered(+o.dataset.opt); renderRealm(); } return; }
     const b = e.target.closest("[data-d]"); if (!b || b.disabled) return;
     if (order(+b.dataset.d)) renderRealm();
   });

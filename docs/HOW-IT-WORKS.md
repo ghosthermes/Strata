@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.3.0. It is the current spec: where it and the
+This page describes the game as built at version 0.4.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -171,8 +171,34 @@ and a mark on the alerts strip. Three numbers pace it (`REST`, `REST_AFTER_END`,
   it.
 
 The storyteller lives in the page and changes nothing in the engine, so a saved game replays
-the same whatever the player was shown. It is a first step: it spaces the blows but does not
-yet build toward them or hang them on named people.
+the same whatever the player was shown.
+
+### Threads, omens and looking back
+
+Spacing the blows is half of pacing. The other half is that a blow should be seen coming and
+remembered afterwards. The page keeps a **thread** for each strand of trouble: a cause in a
+region, the strain in a region, a neighbour who makes war, a great question gathering. A thread
+collects dated beats as it grows (`feedThreads` in `game.html`).
+
+- An **omen** is a beat that says a stop may be coming. It arrives as a letter marked Coming.
+  The engine supplies what can honestly be known ahead: a strike within a fifth of the strength
+  it needs to rise; a region three quarters of the way to a crisis, and again when one can
+  break; a warlike neighbour as strong as the player, and again when it is strong enough to
+  declare (`Sim::war_threats`, the same test the yearly reckoning of wars makes); a great
+  dilemma whose tests hold or are four fifths met (`Sim::brewing`, with the `omen` line of
+  `dilemmas.txt`). At most one omen letter comes in two years, and one per thread in six; the
+  rest are only written into the thread.
+- When the clock stops, the card shows **how it came to this**: the last beats of the thread
+  behind the stop. The Realm overview lists open threads under "What is brewing".
+- Every stop has **a face**. A cause has its leader. A dilemma is brought by a named person of
+  the region, of the class and stand its `voice` line names, and the answer is entered against
+  their name, so the same person can come back with a record. A war names whoever commands
+  for the side that declared it. The card shows their trade, age and what they are known for.
+- **Looking back**: three years after a stop, a letter says what became of unrest and hunger
+  in that region since.
+
+Not built yet: a budget for trouble inside the engine, and careers for these people beyond the
+record of what they did.
 
 ## How it is kept honest
 

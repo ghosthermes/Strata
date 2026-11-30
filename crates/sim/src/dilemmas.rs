@@ -6,9 +6,9 @@
 //! numbers the rotors read), each option is a material nudge, and silence is an option
 //! too: the last one, applied when the year turns.
 
-use crate::history::Sim;
+use crate::history::{Role, Sim};
 use crate::scriptlets::{effects, Effect};
-use crate::society::{EventKind, InstKind, Mode};
+use crate::society::{EventKind, InstKind, Mode, Sub};
 use std::sync::OnceLock;
 
 #[derive(Clone, Debug)]
@@ -32,6 +32,10 @@ pub struct Dilemma {
     pub title: String,
     pub text: String,
     pub options: Vec<Choice>,
+    /// Who brings the question: which class of the region, and where they stand in it.
+    pub voice: (Role, Sub),
+    /// What the realm hears while the question is still gathering. Empty: it comes unannounced.
+    pub omen: String,
 }
 
 /// A dilemma waiting for an answer.
@@ -41,6 +45,8 @@ pub struct Pending {
     pub region: usize,
     pub year: i32,
     pub answer: Option<usize>,
+    /// The named person who brings it, if the region has someone of that class.
+    pub voice: Option<usize>,
 }
 
 /// A province that has risen to break away and take a new ruling order.
@@ -85,7 +91,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, major: false, special: false, title: String::new(), text: String::new(), options: vec![] });
+                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, major: false, special: false, voice: (Role::Exploited, Sub::Aware), omen: String::new(), title: String::new(), text: String::new(), options: vec![] });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("dilemmas.txt: bad line");
@@ -106,6 +112,25 @@ pub fn dilemmas() -> &'static [Dilemma] {
                 "major" => d.major = v == "yes",
                 "special" => d.special = v == "yes",
                 "cooldown" => d.cooldown = v.parse().expect("dilemmas.txt: cooldown"),
+                "voice" => {
+                    let (r, s) = v.split_once(' ').expect("dilemmas.txt: voice needs a class and a stand");
+                    d.voice = (
+                        match r {
+                            "ex" => Role::Exploited,
+                            "ruling" => Role::Ruling,
+                            "mid" => Role::Middle,
+                            other => panic!("dilemmas.txt: unknown voice class `{other}`"),
+                        },
+                        match s.trim() {
+                            "vanguard" => Sub::Vanguard,
+                            "aware" => Sub::Aware,
+                            "reaction" => Sub::Reaction,
+                            "atomised" => Sub::Atomised,
+                            other => panic!("dilemmas.txt: unknown voice stand `{other}`"),
+                        },
+                    );
+                }
+                "omen" => d.omen = v.into(),
                 "title" => d.title = v.into(),
                 "text" => d.text = v.into(),
                 "option" => {
@@ -143,6 +168,52 @@ impl Sim {
         }
     }
 
+    /// Great questions whose tests hold, or nearly hold, somewhere in the realm and that would
+    /// be asked rather than answered by a standing answer: what the realm can hear coming.
+    /// One region for each, the one nearest to it.
+    pub fn brewing(&self, year: i32) -> Vec<(usize, usize)> {
+        let Some(s) = &self.seat else { return vec![] };
+        if s.over || s.pending.is_some() {
+            return vec![];
+        }
+        let mode = s.mode();
+        let realm = self.realm();
+        let mut out = vec![];
+        for (di, d) in dilemmas().iter().enumerate() {
+            if d.special || !d.major || d.omen.is_empty() || !d.modes.contains(&mode) {
+                continue;
+            }
+            if s.dilemma_used.get(&di).map(|&y| year - y < d.cooldown).unwrap_or(false) || s.standing.get(&di).map(|&(_, y)| year - y < s.stand_years).unwrap_or(false) {
+                continue;
+            }
+            let mut best: Option<(usize, f64)> = None;
+            for &i in &realm {
+                // how near the furthest test is to holding: 1 or more means it holds
+                let near = d
+                    .when
+                    .iter()
+                    .map(|(v, gt, x)| {
+                        let a = self.dilemma_var(i, v, year);
+                        if *gt {
+                            a / x.max(1e-9)
+                        } else if a < *x {
+                            1.0
+                        } else {
+                            0.0
+                        }
+                    })
+                    .fold(f64::INFINITY, f64::min);
+                if near >= 0.8 && best.map(|b| near > b.1).unwrap_or(true) {
+                    best = Some((i, near));
+                }
+            }
+            if let Some((i, _)) = best {
+                out.push((di, i));
+            }
+        }
+        out
+    }
+
     /// Answer the pending dilemma (applied when the year turns).
     pub fn answer(&mut self, k: usize) -> bool {
         let Some(s) = self.seat.as_mut() else { return false };
@@ -166,7 +237,7 @@ impl Sim {
         };
         let d = &dilemmas()[p.dilemma];
         let k = p.answer.unwrap_or(d.options.len() - 1);
-        self.apply_choice(p.dilemma, k, p.region, year, false);
+        self.apply_choice(p.dilemma, k, p.region, year, false, p.voice);
         self.linger(year);
     }
 
@@ -189,7 +260,13 @@ impl Sim {
         }
     }
 
-    fn apply_choice(&mut self, di: usize, k: usize, i: usize, year: i32, standing: bool) {
+    /// A named person of region `i` to bring a question: the class in that role there, at that stand.
+    fn voice(&mut self, i: usize, role: Role, sub: Sub, year: i32) -> Option<usize> {
+        let class = self.regions[i].by_role(role).or(self.regions[i].exploited()).map(|c| self.regions[i].classes[c].kind)?;
+        Some(self.figure(i, class, sub, year))
+    }
+
+    fn apply_choice(&mut self, di: usize, k: usize, i: usize, year: i32, standing: bool, voice: Option<usize>) {
         let d = &dilemmas()[di];
         let o = &d.options[k];
         if let Some(s) = self.seat.as_mut() {
@@ -215,7 +292,8 @@ impl Sim {
             }
         }
         let text = format!("Year {}: {}{}", year, if standing { format!("{} again. Your answer stands: {}. ", d.title, o.label) } else { String::new() }, o.text.replace("{region}", &self.regions[i].name));
-        self.event(year, Some(i), EventKind::Decision, text, vec![]);
+        // the answer is remembered against the name of whoever brought the question
+        self.event(year, Some(i), EventKind::Decision, text, voice.into_iter().collect());
     }
 
     /// A province of the player's realm has risen. The break waits on the player's answer;
@@ -227,12 +305,21 @@ impl Sim {
         s.dilemma_used.insert(di, year);
         if let Some(&(k, y)) = s.standing.get(&di) {
             if year - y < s.stand_years && dilemmas()[di].options[k].cost <= s.treasury {
-                self.apply_choice(di, k, i, year, true);
+                self.apply_choice(di, k, i, year, true, None);
                 return;
             }
         }
         s.last_dilemma = year;
-        s.pending = Some(Pending { dilemma: di, region: i, year, answer: None });
+        // the face of a rising is one of the order it means to bring
+        let (role, sub) = match to {
+            Mode::Communal => (Role::Exploited, Sub::Vanguard),
+            Mode::Capitalist => (Role::Middle, Sub::Vanguard),
+            _ => (Role::Ruling, Sub::Reaction),
+        };
+        let voice = self.voice(i, role, sub, year);
+        if let Some(s) = self.seat.as_mut() {
+            s.pending = Some(Pending { dilemma: di, region: i, year, answer: None, voice });
+        }
     }
 
     /// Perhaps raise a dilemma from the state of the realm (end of year).
@@ -270,11 +357,15 @@ impl Sim {
         // as long as the treasury can still pay for it
         if let Some(&(k, y)) = s.standing.get(&di) {
             if year - y < s.stand_years && dilemmas()[di].options[k].cost <= s.treasury {
-                self.apply_choice(di, k, i, year, true);
+                self.apply_choice(di, k, i, year, true, None);
                 return;
             }
         }
         s.last_dilemma = year;
-        s.pending = Some(Pending { dilemma: di, region: i, year, answer: None });
+        let (role, sub) = dilemmas()[di].voice;
+        let voice = self.voice(i, role, sub, year);
+        if let Some(s) = self.seat.as_mut() {
+            s.pending = Some(Pending { dilemma: di, region: i, year, answer: None, voice });
+        }
     }
 }

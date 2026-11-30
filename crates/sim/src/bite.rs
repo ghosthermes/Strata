@@ -290,7 +290,7 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                             if let Some(seat) = s.seat.as_mut() {
                                 seat.treasury += grant;
                                 if seeded.is_some() {
-                                    seat.pending = Some(crate::dilemmas::Pending { dilemma: *d, region: at, year: y, answer: None });
+                                    seat.pending = Some(crate::dilemmas::Pending { dilemma: *d, region: at, year: y, answer: None, voice: None });
                                 }
                             }
                             s.answer(a);

@@ -94,7 +94,7 @@ pub fn productivity(r: &Region) -> [f64; N] {
 /// the region turns out. A level, not a growth rate: it stops when the push does.
 pub fn favoured_yield(m: &Market) -> f64 {
     (match m.favoured {
-        Some(TOOLS) => 1.14,
+        Some(TOOLS) => 1.2,
         Some(ORE) => 1.18,
         Some(FUEL) => 1.06,
         _ => 1.0,

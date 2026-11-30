@@ -105,7 +105,7 @@ impl Culture {
             }
             s.push_str(p);
         }
-        cap(s.trim_matches('-'))
+        cap(&mend(s.trim_matches('-')))
     }
 
     fn vowel(&self, rng: &mut Rng) -> char {
@@ -120,6 +120,27 @@ impl Culture {
     pub fn person(&self, rng: &mut Rng) -> String {
         format!("{} {}", self.word(rng), self.word(rng))
     }
+}
+
+/// Syllables thrown together now and then spell a word nobody wants on a map. Such a word has
+/// its last vowel moved on by one until it is clear. No dice are rolled, so every other name
+/// in the world stays as it was.
+fn mend(word: &str) -> String {
+    const WHOLE: [&str; 22] = ["anal", "anus", "arse", "ass", "cum", "tit", "tits", "sex", "fag", "homo", "poo", "poop", "pee", "wank", "dong", "dick", "cock", "crap", "coon", "spic", "turd", "nob"];
+    const PART: [&str; 11] = ["fuck", "shit", "cunt", "nigg", "rape", "nazi", "whore", "slut", "penis", "vagin", "bitch"];
+    const NEXT: [(char, char); 6] = [('a', 'e'), ('e', 'i'), ('i', 'o'), ('o', 'u'), ('u', 'a'), ('y', 'e')];
+    let mut w: Vec<char> = word.to_lowercase().chars().collect();
+    for _ in 0..6 {
+        let s: String = w.iter().collect();
+        if !WHOLE.contains(&s.as_str()) && !PART.iter().any(|p| s.contains(p)) {
+            break;
+        }
+        match w.iter().rposition(|c| is_vowel(*c)) {
+            Some(i) => w[i] = NEXT.iter().find(|n| n.0 == w[i]).map(|n| n.1).unwrap_or('e'),
+            None => break,
+        }
+    }
+    w.iter().collect()
 }
 
 fn is_vowel(c: char) -> bool {
@@ -137,4 +158,18 @@ fn cap(s: &str) -> String {
 /// A culture-free word, for things that belong to no one place.
 pub fn word(rng: &mut Rng) -> String {
     Culture::new(rng, 0).word(rng)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::mend;
+
+    #[test]
+    fn unfortunate_words_are_mended_and_others_left_alone() {
+        assert_eq!(mend("anal"), "anel");
+        assert_eq!(mend("ass"), "ess");
+        assert_eq!(mend("miloay"), "miloay");
+        assert_eq!(mend("analyth"), "analyth");
+        assert!(!mend("ashit").contains("shit"));
+    }
 }

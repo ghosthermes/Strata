@@ -100,9 +100,45 @@ impl Sim {
         }
         self.wars_on.push(War { a: vec![pa], b: vec![pb], since: year, score: 0.0, taken: (0, 0) });
         let at = self.fronts(self.wars_on.last().unwrap()).first().map(|f| f.1).unwrap_or(self.polities[pb].capital_region);
-        let text = format!("Year {}: The {} declared war on the {}.", year, self.polities[pa].name, self.polities[pb].name);
-        self.event(year, Some(at), EventKind::War, text, vec![]);
+        // a war has a face: whoever commands for the side that declared it
+        let seat = self.regions.iter().position(|r| r.polity == pa).unwrap_or(at);
+        let ruler = self.regions[seat].ruling().map(|c| self.regions[seat].classes[c].kind).unwrap_or(ClassKind::Lords);
+        let general = self.figure(seat, ruler, Sub::Reaction, year);
+        let text = format!("Year {}: The {} declared war on the {}. {} commands for the {}.", year, self.polities[pa].name, self.polities[pb].name, self.figures[general].name, self.polities[pa].name);
+        self.event(year, Some(at), EventKind::War, text, vec![general]);
         true
+    }
+
+    /// The neighbours that could declare war on the player, by the same test `wars` makes each
+    /// year: (polity, chance of a declaration this year, its strength in arms against the player's).
+    /// A neighbour is listed while it is the kind of realm that makes war, even when it is too
+    /// weak to try: that is the warning.
+    pub fn war_threats(&self, year: i32) -> Vec<(usize, f64, f64)> {
+        let Some(me) = self.player_polity() else { return vec![] };
+        let mil = self.raw_mil();
+        let mut out: Vec<(usize, f64, f64)> = vec![];
+        for a in 0..self.regions.len() {
+            let pa = self.regions[a].polity;
+            if pa == me || !self.aggressive(a) {
+                continue;
+            }
+            let borders = self.world.regions[a].neighbours.iter().filter(|&&b| self.regions[b].polity == me).count();
+            if borders == 0 {
+                continue;
+            }
+            let open = mil[pa] > 1.3 * mil[me] && !self.at_war(pa, me) && self.truce_until(pa) <= year;
+            let ratio = mil[pa] / mil[me].max(1e-9);
+            let pairs = if open { borders as i32 } else { 0 };
+            match out.iter_mut().find(|t| t.0 == pa) {
+                Some(t) => t.1 += pairs as f64,
+                None => out.push((pa, pairs as f64, ratio)),
+            }
+        }
+        // each border crossing is one six-in-a-hundred roll a year
+        for t in out.iter_mut() {
+            t.1 = 1.0 - 0.94f64.dpowi(t.1 as i32);
+        }
+        out
     }
 
     /// The first year the player's realm and `q` may go to war again (0: no truce stands).
