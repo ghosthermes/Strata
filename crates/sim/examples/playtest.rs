@@ -1,4 +1,7 @@
 //! Bot playtests: play styles x starting modes x worlds, measured. `cargo run --release --example playtest`
+//! The first reign is given as its mean, lower quartile and median over the worlds (a reign that
+//! outlasts the hundred years counts as a hundred). Read the mean first: where half the worlds
+//! run the full hundred years the median sits on the cap and hides what the rest are doing.
 //! Each bot is a crude policy. The point is to find where the game has no decision in it:
 //! a style that always wins, a lever that never matters, a system nobody needs to touch.
 use strata_sim::dilemmas::dilemmas;
@@ -140,7 +143,7 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
         sim.step(y);
         if std::env::var("LOST").is_ok() && run.reigns == 1 && bot == Bot::Steward { let Some(me) = sim.player_polity() else { continue }; for &j in &mine_before { if sim.regions[j].polity != me { let t: Vec<String> = sim.events[ev0..].iter().filter(|e| e.region == Some(j)).map(|e| e.text.clone()).collect(); eprintln!("LOST treasury {:.0} | {}", sim.seat.as_ref().unwrap().treasury, t.join(" / ")); } } }
         if std::env::var("WHY").is_ok() && run.reigns == 1 && sim.seat.as_ref().unwrap().reigns.len() > 1 {
-            eprintln!("{:?} +{}y unrest {:.2} hunger {:.2} stagnant {} reaction {:.2} cadre {:.2} tools {:.2} commoners' org {:.2} -> {}", bot, y - start, before.0, before.1, before.2, before.3, before.4, before.5, before.6, sim.regions[home].mode.name());
+            eprintln!("{:?} +{}y unrest {:.2} hunger {:.2} stagnant {} reaction {:.2} cadre {:.2} tools {:.2} commoners' org {:.2} -> {}", who, y - start, before.0, before.1, before.2, before.3, before.4, before.5, before.6, sim.regions[home].mode.name());
         }
         if std::env::var("TREAS").map(|v| if v == "idle" { who == Bot::Idle } else if v == "war" { who == Bot::Conqueror } else { who == Bot::Steward }).unwrap_or(false) && [10, 30, 60, 99].contains(&(y - start)) {
             let s = sim.seat.as_ref().unwrap();
@@ -161,7 +164,7 @@ fn main() {
     let worlds: u64 = std::env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(12);
     let seeds: Vec<u64> = (1..=worlds).collect();
     let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
-    println!("{:<12} {:<9} {:>3} | {:>10} {:>8} {:>7} {:>6} {:>5} {:>7} {:>5} {:>6} {:>6} {:>7} {:>4}", "mode", "bot", "n", "1st reign", "peak", "reigns", "dil/10y", "laws", "regions", "wars", "start", "held", "risings", "fell");
+    println!("{:<12} {:<9} {:>3} | {:>4} {:>3} {:>10} {:>8} {:>7} {:>6} {:>5} {:>7} {:>5} {:>6} {:>6} {:>7} {:>4}", "mode", "bot", "n", "mean", "q1", "1st reign", "peak", "reigns", "dil/10y", "laws", "regions", "wars", "start", "held", "risings", "fell");
     for (mode, start) in [(Mode::Tributary, 0), (Mode::Capitalist, 120), (Mode::Directorate, 160), (Mode::Communal, 160)] {
         if let Some(only) = std::env::args().nth(1) { if only != "all" && only != mode.name() { continue; } }
         // pre-history once per world, in parallel
@@ -178,8 +181,8 @@ fn main() {
             let n = runs.len() as f64;
             let avg = |f: &dyn Fn(&Run) -> f64| runs.iter().map(|r| f(r)).sum::<f64>() / n;
             let mut fr: Vec<i32> = runs.iter().map(|r| r.first_reign).collect(); fr.sort();
-            println!("{:<12} {:<9} {:>3} | {:>4} ({:>2}-{:>3}) {:>8.0} {:>7.1} {:>6.1} {:>5.1} {:>+7.1} {:>5.1} {:>6.1} {:>+6.1} {:>7.1} {:>4}",
-                mode.name(), format!("{:?}", bot), runs.len(), fr[fr.len() / 2], fr[0], fr[fr.len() - 1], avg(&|r| r.peak), avg(&|r| r.reigns as f64), avg(&|r| r.dilemmas as f64) / 10.0, avg(&|r| r.laws as f64), avg(&|r| r.regions_delta as f64), avg(&|r| r.wars as f64), avg(&|r| r.start_regions as f64), avg(&|r| r.held as f64), avg(&|r| r.risings as f64), runs.iter().filter(|r| r.fell).count());
+            println!("{:<12} {:<9} {:>3} | {:>4.0} {:>3} {:>4} ({:>2}-{:>3}) {:>8.0} {:>7.1} {:>6.1} {:>5.1} {:>+7.1} {:>5.1} {:>6.1} {:>+6.1} {:>7.1} {:>4}",
+                mode.name(), format!("{:?}", bot), runs.len(), fr.iter().sum::<i32>() as f64 / n, fr[fr.len() / 4], fr[fr.len() / 2], fr[0], fr[fr.len() - 1], avg(&|r| r.peak), avg(&|r| r.reigns as f64), avg(&|r| r.dilemmas as f64) / 10.0, avg(&|r| r.laws as f64), avg(&|r| r.regions_delta as f64), avg(&|r| r.wars as f64), avg(&|r| r.start_regions as f64), avg(&|r| r.held as f64), avg(&|r| r.risings as f64), runs.iter().filter(|r| r.fell).count());
         }
     }
 }

@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.6.1. It is the current spec: where it and the
+This page describes the game as built at version 0.6.2. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -171,7 +171,13 @@ brings a five-year truce.
 The engine is compiled to WebAssembly and embedded in one HTML file with the font. The page calls
 the engine through a small C interface, reads the world back as one JSON frame after each beat of the clock, and draws
 everything itself on a canvas. A save is the seed, the seat and the list of the player's actions;
-loading replays them.
+loading replays them. Beside them the save carries what the storyteller remembers (the live
+threads, what has been announced, when the clock last stopped), since that lives in the page
+and cannot be replayed.
+
+A Directorate's quota lever is a loan against the future: each point above the norm adds output
+at once, wears out a tenth of that share of the plant each year (`STORM_WEAR`), and lets the
+worn-out organise (`STORM_ORG`), as well as the anger and clarity it always cost.
 
 ### Reading the page
 

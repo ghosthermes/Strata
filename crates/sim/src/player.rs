@@ -47,7 +47,7 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
             lv("Security", 0.0, 0.2, 0.08, "Share of output spent on police and contractors. Repression rises; profits fall."),
         ],
         Mode::Directorate => vec![
-            lv("Quotas", 0.75, 1.3, 1.0, "How hard the shifts run. Output rises; exhaustion and anger build."),
+            lv("Quotas", 0.75, 1.3, 1.0, "How hard the shifts run. Output rises at once; exhaustion and anger build, and above the norm the plant wears out and the worn-out organise."),
             lv("Security", 0.05, 0.35, 0.16, "Share of output for the enforcement bureaus."),
             lv("Investment", 0.5, 1.5, 1.0, "How much of the surplus goes into new plant rather than the cadre's pockets."),
         ],

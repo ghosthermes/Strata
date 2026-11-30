@@ -3,6 +3,23 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.6.2
+
+From a phone test.
+
+- **The map gives the panels room on a phone.** It takes under a third of the screen instead
+  of over a third, and a Map button beside the map views folds it away and brings it back.
+  The alert chips and the sub-tabs each keep to one row that scrolls sideways.
+- **The date holds still.** Each digit and the month have a fixed slot, so the clock and
+  speed buttons beside the date no longer shift when the day goes from 9 to 10.
+- A change of a thousand or more on the top row is shortened on a phone instead of cut off.
+- **Saves keep the story.** What is brewing, the run-ups, and what the storyteller has
+  already stopped the clock for are stored in the save, so a loaded game picks up where it
+  was instead of starting with nothing brewing.
+- **Storming the quotas has a price.** A Directorate that runs its shifts above the norm
+  still gets the output at once, but its plant wears out year by year and the worn-out
+  organise. Before, storming for decades cost almost nothing.
+
 ## 0.6.1
 
 - **The map answers a mouse.** Point at a region to see who holds it, its people, hunger and

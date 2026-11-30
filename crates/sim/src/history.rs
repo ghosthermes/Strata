@@ -39,6 +39,10 @@ pub struct Polity {
 
 /// The share of what a realm turns out a head below which a household is in want, however rich the realm.
 pub const ENOUGH_SHARE: f64 = 0.70;
+/// What storming the quotas costs a Directorate each year, for each point the quota stands
+/// above the norm: the share of its plant worn out, and how fast the worn-out organise.
+const STORM_WEAR: f64 = 0.1;
+const STORM_ORG: f64 = 0.06;
 /// The share of output a commune under full siege turns over to arms, and what a share so
 /// spent adds to what it can field (the state's own share counts three for one).
 pub const ARMS_LEVY: f64 = 0.10;
@@ -858,6 +862,12 @@ impl Sim {
                         let q = (lvx(0, 1.0) - 1.0).max(0.0);
                         r.classes[e].clarity += 0.04 * q * (1.0 - r.classes[e].clarity);
                         r.sway(0.3 * (lvx(0, 1.0) - 1.0));
+                        // Storming is borrowed from the future. Machines run through their
+                        // repair shifts wear out, and people who are worn out together on the
+                        // same floor find each other, bureaus or no bureaus.
+                        r.tools *= 1.0 - STORM_WEAR * q;
+                        let c = &mut r.classes[e];
+                        c.org = (c.org + STORM_ORG * q * (1.0 - c.org)).clamp(0.01, 0.99);
                         if lv.is_some() {
                             // where the bureaus are thin, people find each other
                             let c = &mut r.classes[e];

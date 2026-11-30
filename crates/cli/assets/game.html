@@ -34,6 +34,7 @@ body { background: #0f1011; color: var(--fg); font-family: var(--read); margin: 
 .top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; padding: 0.45em 0.8em; border-bottom: 1px solid var(--line2); font-family: var(--mono); font-size: 0.85em; }
 .brand { font-family: var(--display); font-size: 2em; line-height: 0.9; color: var(--orange); letter-spacing: 0.06em; }
 .year { font-family: var(--display); font-size: 1.9em; color: var(--yellow); line-height: 1; min-width: 3.6em; }
+.year { white-space: nowrap; } .year i { display: inline-block; width: 0.42em; text-align: center; font-style: normal; } .year .mm { display: inline-block; width: 1.25em; }
 .tre { color: var(--dim); }
 .tre b { color: var(--yellow); font-weight: 600; }
 .sp { flex: 1; }
@@ -66,7 +67,7 @@ button[aria-pressed=true] { background: var(--line2); border-color: var(--yellow
 :focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 .chip { display: inline-block; font-family: var(--mono); font-size: 0.85em; padding: 0 0.5em; border-radius: 2px; color: var(--bg); font-weight: 600; }
 .mapw { grid-area: map; position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; border-right: 1px solid var(--line); }
-@media (orientation: portrait) { .brand, .tre span.l { display: none; } .top { gap: 0.3em 0.5em; } .mapw { border-right: 0; border-bottom: 1px solid var(--line); height: 34dvh; max-height: calc(min(100dvh, 100vw * 16 / 9) * 0.36); } }
+@media (orientation: portrait) { .brand, .tre span.l { display: none; } .top { gap: 0.3em 0.5em; } .mapw { border-right: 0; border-bottom: 1px solid var(--line); height: 29dvh; max-height: calc(min(100dvh, 100vw * 16 / 9) * 0.3); } }
 .mapbox { position: relative; min-height: 0; background: #0d1416; overflow: hidden; }
 #shade { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 #sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
@@ -297,6 +298,20 @@ body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
 }
 #maptip { position: absolute; z-index: 6; pointer-events: none; display: grid; gap: 0.05em; padding: 0.3em 0.55em; background: var(--deep); border: 1px solid var(--line2); box-shadow: 3px 3px 0 #0008; font-family: var(--mono); font-size: 0.8em; line-height: 1.35; white-space: nowrap; color: var(--dim); }
 #maptip[hidden] { display: none; } #maptip b { color: var(--fg); font-weight: normal; font-size: 1.1em; } #maptip i { display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em; } #maptip .wk { color: var(--yellow); }
+#mapfold { display: none; font-family: var(--mono); font-size: 1em; padding: 0.15em 0.5em; }
+@media (orientation: portrait) {
+  #mapfold { display: inline-block; }
+  /* a question waiting takes the mode chip's place, so the top bar stays two rows */
+  .top:has(#waiting:not([hidden])) #who { display: none; }
+  #waiting { flex: 100 1 5em; min-width: 0; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.mapfold:not(.choosing) .mapw { height: auto; max-height: none; } body.mapfold:not(.choosing) .mapbox { display: none; }
+  body.mapfold:not(.choosing) #key { display: none; }
+  .alerts, .subtabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .alerts::-webkit-scrollbar, .subtabs::-webkit-scrollbar { display: none; }
+  .alerts button, .subtabs button { flex: none; white-space: nowrap; }
+  .subtabs { overflow-y: hidden; min-height: 2.4em; align-items: center; box-sizing: border-box; }
+  .maptools { flex-wrap: nowrap; } .maptools select { min-width: 0; flex: 0 1 10em; } .maptools #mapfold { flex: none; }
+  #key { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
 .runup { border-left: 2px solid var(--line2); padding: 0.1em 0 0.1em 0.6em; margin: 0.4em 0; font-size: 0.86em; line-height: 1.35; }
 .runup h3 { margin: 0 0 0.2em; } .runup > div { margin: 0.12em 0; } .runup b { font-family: var(--mono); font-size: 0.9em; color: var(--yellow); margin-right: 0.3em; }
 .whoface { display: flow-root; margin: 0.3em 0; } .whoface small { display: block; color: var(--dim, #a89984); line-height: 1.3; margin-top: 0.15em; }
@@ -360,6 +375,7 @@ body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient
         <option value="culture">Cultures</option>
         <option value="terrain">Terrain</option>
       </select>
+      <button id="mapfold" aria-pressed="false" title="Fold the map away to read, or bring it back">Map ▴</button>
       <span id="key"></span>
     </div>
   </div>
@@ -398,7 +414,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.6.1", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.6.2", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -415,7 +431,26 @@ const WASM_B64 = "/*WASM*/";
     X[k] = i < 0 ? f : (...a) => { const r = f(...a); if (i === 0) { if (typeof LOG[LOG.length - 1] === "number") LOG[LOG.length - 1]++; else LOG.push(1); if (r === 0) autosave(); } else LOG.push([i, ...a]); return r; };
   }
   const b64 = { to: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), from: s => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))) };
-  function saveCode() { return "STRATA." + b64.to(JSON.stringify({ v: VERSION, e: ENGINE, k: worldSum(), seed, seat: bootSeat, era, log: LOG })); }
+  // What the storyteller remembers goes into the save beside the choices: the threads still
+  // live or lately closed (the sixteen latest, their last four beats), what has been announced, and when the clock last stopped.
+  // The world itself is not stored, only replayed, so without this a loaded game would have
+  // nothing brewing, no run-ups, and would stop again for troubles already told.
+  function storyState() {
+    const th = {};
+    const keep = Object.entries(threads).filter(([, t]) => t.open ? F.y - (t.y || 0) <= 25 : F.y - (t.y || 0) <= 10).sort((a, b) => (b[1].y || 0) - (a[1].y || 0)).slice(0, 16);
+    for (const [k, t] of keep) th[k] = Object.assign({}, t, { beats: t.beats.slice(-4) });
+    return { th, sc: seenCause, sr: seenRisk, st: seenThreat, sb: seenBrew, ad: afterDue, oy: omenYear, s: story };
+  }
+  function storyRestore(m) {
+    if (!m || typeof m !== "object") return;
+    const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+    threads = {};
+    for (const [k, t] of Object.entries(obj(m.th))) if (t && Array.isArray(t.beats)) threads[k] = t;
+    seenCause = obj(m.sc); seenRisk = obj(m.sr); seenThreat = obj(m.st); seenBrew = obj(m.sb);
+    afterDue = Array.isArray(m.ad) ? m.ad : []; omenYear = +m.oy || -99;
+    if (m.s && typeof m.s.quiet === "number") story = { quiet: m.s.quiet, told: obj(m.s.told) };
+  }
+  function saveCode() { return "STRATA." + b64.to(JSON.stringify({ v: VERSION, e: ENGINE, k: worldSum(), seed, seat: bootSeat, era, log: LOG, st: storyState() })); }
   function autosave() { try { if (started) localStorage.setItem("strata-save", saveCode()); } catch (e) {} }
   function loadCode(code) {
     let d;
@@ -428,6 +463,7 @@ const WASM_B64 = "/*WASM*/";
     if (months) d.log = d.log.map(op => typeof op === "number" ? op * DAYS : op);
     for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); }
     LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel;
+    try { storyRestore(d.st); } catch (e) {}
     started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render();
     if (d.k) return d.k === worldSum() ? "" : "Loaded, but this save was made on an earlier build of the game (engine " + (d.e || "unknown") + ", this is " + ENGINE + "). Your choices were replayed, and history came out differently from the one you played.";
     return "Loaded. This save is from before saves carried a checksum, so there is no telling whether history came out the same as the one you played.";
@@ -457,6 +493,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.6.2, for phones: the map is smaller and folds away with the Map button beside the map views, so the panels have room. The date no longer nudges the clock when a digit changes. A save now keeps what is brewing.",
     "New in 0.6: the page reads at a glance. The top row now shows food in store and the realm's whole product. Hover or tap any figure there to see what stands behind it right now. Works are drawn on the map where they stand, and with a mouse the map names what is under the pointer.",
     "New in 0.5: the clock ticks in days. The front and the treasury move every day, building sites every week, causes and markets once a month on their own days, and the slow things when the year closes. Saves from earlier versions load, but history comes out differently.",
     "New in 0.4: trouble is announced before it arrives. Letters marked Coming tell you what is gathering, each stop shows how it came to this and who is at the head of it, and three years later the game looks back at how your answer turned out.",
@@ -489,7 +526,7 @@ const WASM_B64 = "/*WASM*/";
     $("m-main").onclick = () => { autosave(); started = false; sel = -1; boot(-1); startCard(); render(); };
   }
   $("brand").onclick = menuCard; $("menubtn").onclick = menuCard;
-  window.__strata = { frame: () => F, fall: () => RAW.test_fall(), puff: n => { if (!borderCells) borders(); const k = [...borderCells.keys()][n % borderCells.size], [a, b] = k.split(":"); spawn(borderCells.get(k), MODE_COL[F.r[a][0]], 5, 14); spawn(borderCells.get(b + ":" + a) || [], MODE_COL[F.r[b][0]], 5, 14); }, faceSheet: () => { const out = []; for (let cl = 0; cl < 9; cl++) for (const [nm, born] of [["Abia Unaen", 100], ["Teo Vash", 100], ["Liva Orrun", 100]]) for (const age of [22, 48, 74]) out.push(faceURL([nm + cl, cl, 0, 50, "x", born, -1, cl % world.regions.length], born + age)); return out; }, save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };
+  window.__strata = { frame: () => F, story: () => storyState(), fall: () => RAW.test_fall(), puff: n => { if (!borderCells) borders(); const k = [...borderCells.keys()][n % borderCells.size], [a, b] = k.split(":"); spawn(borderCells.get(k), MODE_COL[F.r[a][0]], 5, 14); spawn(borderCells.get(b + ":" + a) || [], MODE_COL[F.r[b][0]], 5, 14); }, faceSheet: () => { const out = []; for (let cl = 0; cl < 9; cl++) for (const [nm, born] of [["Abia Unaen", 100], ["Teo Vash", 100], ["Liva Orrun", 100]]) for (const age of [22, 48, 74]) out.push(faceURL([nm + cl, cl, 0, 50, "x", born, -1, cl % world.regions.length], born + age)); return out; }, save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };
   const read = () => JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len())));
 
   const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
@@ -506,8 +543,8 @@ const WASM_B64 = "/*WASM*/";
 
   let W, H, world, F = null, sel = -1, events = [], figures = [], overlay = "realm", tab = "realm", lfilter = "realm";
   let era = 160, bionicOn = true, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true;
-  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionic === false) bionicOn = false; if (s.dys === false) document.body.classList.add("plainfont"); } catch (e) {}
-  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, dys: !document.body.classList.contains("plainfont") })); } catch (e) {} };
+  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionic === false) bionicOn = false; if (s.dys === false) document.body.classList.add("plainfont"); if (s.fold) document.body.classList.add("mapfold"); } catch (e) {}
+  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, dys: !document.body.classList.contains("plainfont"), fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const bionic = s => esc(s).replace(/[A-Za-zÀ-ɏ]+/g, w => {
@@ -846,7 +883,7 @@ const WASM_B64 = "/*WASM*/";
       // at war the front is worth watching: at the slower speeds the map is read again every fifth day
       if (F.seat && speed <= 3 && F.wars.some(w => w.mine) && d % 5 === 0) { const keep = F; pull(); heldEv.push(...F.ev); if (!F.seat) F = keep; drawMap(); renderTicker(); }
       else { const tv = $("ticker").querySelector(".res .v"); if (tv && F.seat) tv.textContent = Math.round(RAW.treasury()).toLocaleString(); }
-      $("year").textContent = dateLabel();
+      $("year").innerHTML = dateLabel();
       return;
     }
     pull(); const fresh = heldEv.concat(F.ev); heldEv = []; burstFor(fresh);
@@ -1084,6 +1121,7 @@ const WASM_B64 = "/*WASM*/";
   function sizeMap() {
     if (!W) return;
     const box = map.parentElement, bw = box.clientWidth, bh = box.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (bw < 8 || bh < 8) return;   // folded away
     cw = Math.min(bw / W, bh / (H * 1.5)); chh = cw * 1.5;
     ox = (bw - cw * W) / 2; oy = (bh - chh * H) / 2;
     map.width = Math.round(bw * dpr); map.height = Math.round(bh * dpr);
@@ -2077,7 +2115,7 @@ const WASM_B64 = "/*WASM*/";
     if (!F) return;
     document.body.dataset.mode = started && F.seat ? F.seat.mode : "";
     document.body.classList.toggle("choosing", !started);
-    $("year").textContent = dateLabel();
+    $("year").innerHTML = dateLabel();
     renderTicker();
     renderAlerts();
     if (F.seat) {
@@ -2114,12 +2152,13 @@ const WASM_B64 = "/*WASM*/";
     // on a phone the ticker is two rows of five, so long figures are shortened to fit
     const narrow = matchMedia("(orientation: portrait)").matches;
     const n0 = x => narrow && Math.abs(x) >= 10000 ? (x / 1000).toFixed(1) + "k" : Math.round(x).toLocaleString(), pc = x => Math.round(x * 100) + "%", pp = x => Math.round(x * 100) + " pt";
+    const dn = x => narrow && Math.abs(x) >= 1000 ? (x / 1000).toFixed(1) + "k" : n0(x);
     $("ticker").innerHTML =
-      cell("treasury", "Treasury", n0(now.treasury), p ? now.treasury - p.treasury : null, true, n0) +
-      cell("line", s.line, n0(now.line), p ? now.line - p.line : null, true, n0) +
+      cell("treasury", "Treasury", n0(now.treasury), p ? now.treasury - p.treasury : null, true, dn) +
+      cell("line", s.line, n0(now.line), p ? now.line - p.line : null, true, dn) +
       cell("food store", "Food", (now.food < 1 ? '<span style="color:var(--red)">' : "<span>") + now.food.toFixed(1) + (narrow ? "" : " mo") + "</span>", p ? now.food - p.food : null, true, x => x.toFixed(1)) +
-      cell("total product", "Product", n0(now.output), p ? now.output - p.output : null, true, n0) +
-      cell("people count", "People", n0(now.pop), p ? now.pop - p.pop : null, true, n0) +
+      cell("total product", "Product", n0(now.output), p ? now.output - p.output : null, true, dn) +
+      cell("people count", "People", n0(now.pop), p ? now.pop - p.pop : null, true, dn) +
       cell("tools", narrow ? "Tools" : "Tools a head", now.tools.toFixed(2), p ? now.tools - p.tools : null, true, x => x.toFixed(2)) +
       cell("hunger", "Hunger", pc(now.hunger), p ? now.hunger - p.hunger : null, false, pp) +
       cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp) +
@@ -2157,6 +2196,7 @@ const WASM_B64 = "/*WASM*/";
     const bar = document.createElement("nav"); bar.className = "subtabs";
     bar.innerHTML = defs.filter(d => have.has(d[0])).map(d => { const b = subBadge(key, d[0]); return '<button data-sub="' + d[0] + '" aria-pressed="' + (d[0] === subSel[key]) + '">' + d[1] + (b ? '<i class="' + (b === "!" ? "hot" : "") + '">' + b + "</i>" : "") + "</button>"; }).join("");
     p.prepend(bar);
+    const on = bar.querySelector('[aria-pressed="true"]'); if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - 24);
     kids.forEach(k => k.hidden = k.dataset.sub !== subSel[key]);
     bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; p.scrollTop = 0; render(); };
   }
@@ -2238,7 +2278,10 @@ const WASM_B64 = "/*WASM*/";
   function tick() { dayDue += FRAME * DAYS / SPEEDS[speed - 1]; const n = Math.floor(dayDue); dayDue -= n; if (n > 0) stepYear(n); }
   const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; let speed = 3;
   // the date now: the day about to be lived, of the year after the last one closed
-  const dateLabel = () => "Y " + (F.y + 1) + " · " + ((F.d || 0) + 1) + " " + MONTH_NAMES[F.mo];
+  // The date is set in fixed slots, one per digit and one for the month, so that nothing beside
+  // it shifts when a digit changes: a 1 is narrower than an 8 in this face, and Jul than May.
+  const digits = (n, w) => String(n).padStart(w, "0").split("").map(c => "<i>" + c + "</i>").join("");
+  const dateLabel = () => "Y " + digits(F.y + 1, 1) + " · " + digits((F.d || 0) + 1, 2) + ' <span class="mm">' + MONTH_NAMES[F.mo] + "</span>";
   function clockLook() {
     const run = !!timer; $("clock").dataset.run = run ? "1" : "0";
     $("play").textContent = run ? "❚❚" : "▶︎"; $("play").setAttribute("aria-pressed", run);
@@ -2284,6 +2327,10 @@ const WASM_B64 = "/*WASM*/";
     if (order(+b.dataset.d)) renderRealm();
   });
   const setBionic = () => { $("bionic").setAttribute("aria-pressed", bionicOn); document.body.classList.toggle("nobionic", !bionicOn); };
+  // On a phone the map can be folded away so the panels have the screen, and brought back.
+  const foldLabel = () => { const f = document.body.classList.contains("mapfold"), b = $("mapfold"); b.textContent = f ? "Map ▾" : "Map ▴"; b.setAttribute("aria-pressed", f); };
+  $("mapfold").onclick = () => { document.body.classList.toggle("mapfold"); foldLabel(); save(); fit(); };
+  foldLabel();
   $("bionic").onclick = () => { bionicOn = !bionicOn; setBionic(); save(); render(); };
   $("dys").onclick = () => { document.body.classList.toggle("plainfont"); $("dys").setAttribute("aria-pressed", !document.body.classList.contains("plainfont")); save(); };
   $("dys").setAttribute("aria-pressed", !document.body.classList.contains("plainfont"));
