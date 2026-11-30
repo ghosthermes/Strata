@@ -33,12 +33,12 @@ pub struct Def {
 }
 
 pub const DEFS: [Def; KINDS] = [
-    Def { name: "Granary", months: 10.0, cost: 3.0, draw: 0.010, effects: "grain keeps twice as long, stores hold more, shortages hurt far less, unrest −1 a year, rulers' grip +", help: "Stone bins and a guard on the door. Harvest surplus is kept instead of rotting, so a lean spring or a bad year is eaten out of store. Whoever holds the key decides who eats.", wants: ClassKind::Peasants, pays: ClassKind::Lords },
-    Def { name: "Road", months: 16.0, cost: 4.0, draw: 0.016, effects: "trade over land +25%, output +9%", help: "A made road to the neighbours. More goods cross, so shortages here are filled faster, and so are theirs from you. Traders get rich on it; so do armies marching in.", wants: ClassKind::Traders, pays: ClassKind::Peasants },
+    Def { name: "Granary", months: 10.0, cost: 3.0, draw: 0.010, effects: "grain keeps twice as long, stores hold more, shortages hurt far less, unrest a tenth lower, rulers' grip +", help: "Stone bins and a guard on the door. Harvest surplus is kept instead of rotting, so a lean spring or a bad year is eaten out of store. Whoever holds the key decides who eats.", wants: ClassKind::Peasants, pays: ClassKind::Lords },
+    Def { name: "Road", months: 16.0, cost: 4.0, draw: 0.016, effects: "trade over land +25%, output +12%", help: "A made road to the neighbours. More goods cross, so shortages here are filled faster, and so are theirs from you. Traders get rich on it; so do armies marching in.", wants: ClassKind::Traders, pays: ClassKind::Peasants },
     Def { name: "Port", months: 22.0, cost: 5.0, draw: 0.020, effects: "trade by sea +40%, output +5%, luxuries +, people arrive while there is room, clarity +", help: "Quays, cranes and a customs house. Only on a coast. Sea trade swells and luxuries come in. A port town thinks about the world, not about you.", wants: ClassKind::Traders, pays: ClassKind::Proletariat },
-    Def { name: "Workshop quarter", months: 16.0, cost: 5.0, draw: 0.022, effects: "tools and arms +15%, output +6%, organisation +", help: "Sheds, forges and a workforce gathered in one place. Tools and arms are made faster. People gathered in one place also talk to each other.", wants: ClassKind::Capital, pays: ClassKind::Proletariat },
+    Def { name: "Workshop quarter", months: 16.0, cost: 5.0, draw: 0.022, effects: "tools and arms +15%, output +8%, organisation +", help: "Sheds, forges and a workforce gathered in one place. Tools and arms are made faster. People gathered in one place also talk to each other.", wants: ClassKind::Capital, pays: ClassKind::Proletariat },
     Def { name: "School", months: 22.0, cost: 4.0, draw: 0.008, effects: "data +, tools grow faster, clarity +", help: "Teachers and a roof. Data and skill rise for good, and tools improve a little faster every year. People who can read, read everything.", wants: ClassKind::Proletariat, pays: ClassKind::Capital },
-    Def { name: "Fort", months: 16.0, cost: 6.0, draw: 0.020, effects: "army +20%, unrest −3 a year, clarity +", help: "Walls, a garrison, guns pointing both ways. Your army is stronger and the streets are quieter. Nobody living under the guns forgets who they point at.", wants: ClassKind::Lords, pays: ClassKind::Peasants },
+    Def { name: "Fort", months: 16.0, cost: 6.0, draw: 0.020, effects: "army +20%, unrest a sixth lower, clarity +", help: "Walls, a garrison, guns pointing both ways. Your army is stronger and the streets are quieter. Nobody living under the guns forgets who they point at.", wants: ClassKind::Lords, pays: ClassKind::Peasants },
 ];
 
 #[derive(Clone, Debug)]
@@ -180,13 +180,15 @@ impl Sim {
             let pick3 = (self.chunk_rng.f64() * 3.0) as usize % 3;
             let r = &mut self.regions[i];
             let (forts, schools, shops, ports) = (r.level(FORT) as f64, r.level(SCHOOL) as f64, r.level(WORKSHOP) as f64, r.level(PORT) as f64);
-            // guns over the square keep it quiet, and nobody under them forgets who they point at
-            r.sway(-0.03 * forts);
+            // Guns over the square keep it quieter, and a full store steadies it, in proportion to
+            // the trouble there is: they damp anger, they do not manufacture contentment. (They
+            // used to push the mood down by a fixed amount each year, which left every old,
+            // well-built region perfectly calm whatever was done to it.)
+            let bins = r.level(GRANARY) as f64;
+            r.calm = (1.0 - 0.16 * forts).max(0.55) * (1.0 - 0.10 * bins).max(0.7);
             r.tools *= 1.0 + 0.003 * schools;
             // whoever holds the key to the grain decides who eats: a full store steadies the
             // streets, and binds the people who guard it to each other
-            let bins = r.level(GRANARY) as f64;
-            r.sway(-0.025 * bins);
             if let Some(k) = r.ruling() {
                 r.classes[k].org = (r.classes[k].org + 0.02 * bins * (1.0 - r.classes[k].org)).min(0.99);
             }
@@ -196,7 +198,7 @@ impl Sim {
             if let Some(e) = r.exploited() {
                 let c = &mut r.classes[e];
                 // what a school or a port teaches, it teaches those who have not yet seen it
-                c.clarity = (c.clarity + 2.0 * (0.008 * forts + 0.006 * schools + 0.004 * ports) * (1.0 - c.clarity)).min(0.99);
+                c.clarity = (c.clarity + 1.2 * (0.008 * forts + 0.006 * schools + 0.004 * ports) * (1.0 - c.clarity)).min(0.99);
                 c.org = (c.org + 2.0 * 0.004 * shops * (1.0 - c.org)).min(0.99);
             }
             if mine || r.mode == Mode::Collapsed {

@@ -267,6 +267,8 @@ pub struct Pressure {
     pub overhang: f64,
     /// Year the last Directorate here fell (0 if none): the memory of dictatorship.
     pub directorate_fell: i32,
+    /// Year the assemblies last charged the cadre with being a caste (a legend line, once a generation).
+    pub last_quarrel: i32,
     /// A rising here was answered: no new one before this year.
     pub quelled_until: i32,
 }

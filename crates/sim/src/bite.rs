@@ -234,6 +234,25 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
             let mut quiet_abroad: Option<[f64; N]> = None;
             for (n, (_, _, opt)) in mine.iter().enumerate() {
                 match opt {
+                    Opt::Dilemma(d, k) if dilemmas()[*d].special => {
+                        // A rising comes when it comes, too seldom to wait for: every ten years one is
+                        // set going in a province of the realm, and each answer is tried against letting it go.
+                        let home = sim.seat.as_ref().map(|s| s.region);
+                        let Some(&j) = realm.iter().find(|&&j| Some(j) != home).filter(|_| due && pending.is_none()) else { continue };
+                        let to = if mode == Mode::Communal { Mode::Capitalist } else { Mode::Communal };
+                        let last = dilemmas()[*d].options.len() - 1;
+                        let grant = dilemmas()[*d].options[*k].cost.max(0.0);
+                        let take = |s: &mut Sim, a: usize| {
+                            if let Some(seat) = s.seat.as_mut() {
+                                seat.treasury += grant;
+                            }
+                            s.raise_rising(j, to, "A rising".into(), "the province rose".into(), y);
+                            s.answer(a);
+                        };
+                        let with = window(&sim, y, ONCE, &[j], &|s: &mut Sim| take(s, *k), None);
+                        let without = window(&sim, y, ONCE, &[j], &|s: &mut Sim| take(s, last), None);
+                        add(n, with, &without.0, 1);
+                    }
                     Opt::Dilemma(d, k) => {
                         // measured whenever the idle game raises it, against letting it pass (its last answer)
                         let Some(p) = pending.as_ref().filter(|p| p.dilemma == *d) else { continue };

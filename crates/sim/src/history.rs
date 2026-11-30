@@ -76,6 +76,8 @@ pub struct Region {
     /// out afresh every year from how people live and how clearly they see it; this is the
     /// part that is memory. It fades by a quarter a year.
     pub temper: f64,
+    /// How far forts and granaries damp the mood that conditions make (1: not at all).
+    pub calm: f64,
     pub deprivation: f64,
     pub tension: f64,
     pub trade: f64,
@@ -130,6 +132,11 @@ impl Region {
     /// line stays put.)
     pub fn enough(&self) -> f64 {
         (ENOUGH_SHARE * self.output / self.pop.max(1.0)).max(1.1)
+    }
+    /// How far the cadre has hardened into a caste (0 to about 0.25): its unity past the point
+    /// where it answers to itself rather than to the assemblies.
+    pub fn caste(&self) -> f64 {
+        self.class(ClassKind::Cadre).map(|c| (self.classes[c].org - 0.75).max(0.0)).unwrap_or(0.0)
     }
     pub fn exploited(&self) -> Option<usize> {
         self.by_role(Role::Exploited)
@@ -370,6 +377,7 @@ impl Sim {
                 unrest: 0.0,
                 deprivation: 0.0,
                 temper: 0.0,
+                calm: 1.0,
                 tension: 0.0,
                 trade: 0.0,
                 capital_in: 0.0,
@@ -662,7 +670,7 @@ impl Sim {
             _ => 1.0,
         };
         // roads, workshops and quays are a standing gain in what labour turns out, as is a favoured sector
-        let built = 1.0 + 0.09 * r.level(crate::works::ROAD) as f64 + 0.06 * r.level(crate::works::WORKSHOP) as f64 + 0.05 * r.level(crate::works::PORT) as f64;
+        let built = 1.0 + 0.12 * r.level(crate::works::ROAD) as f64 + 0.08 * r.level(crate::works::WORKSHOP) as f64 + 0.05 * r.level(crate::works::PORT) as f64;
         let prod_pc = r.tools.max(0.05).dpow(0.35) * land * salv * eff * shock * built * crate::goods::favoured_yield(&r.market);
         let y = r.pop * prod_pc * labour * intensity;
         r.output = y;
@@ -793,7 +801,7 @@ impl Sim {
                     // quotas above normal wear people down, and slack below it is felt as ease
                     if let Some(e) = r.exploited() {
                         let q = (lvx(0, 1.0) - 1.0).max(0.0);
-                        r.classes[e].clarity = (r.classes[e].clarity + 0.02 * q).min(0.99);
+                        r.classes[e].clarity += 0.04 * q * (1.0 - r.classes[e].clarity);
                         r.sway(0.3 * (lvx(0, 1.0) - 1.0));
                         if lv.is_some() {
                             // where the bureaus are thin, people find each other
@@ -807,7 +815,7 @@ impl Sim {
                     let sq = lvx(0, 0.0);
                     if sq > 0.0 {
                         if let Some(e) = r.exploited() {
-                            r.classes[e].clarity = (r.classes[e].clarity + 0.012 * sq).min(0.99);
+                            r.classes[e].clarity += 0.024 * sq * (1.0 - r.classes[e].clarity);
                             r.classes[e].org = (r.classes[e].org + 0.006 * sq).min(0.99);
                         }
                         r.sway(0.06 * sq + 0.05 * sq * r.pressure.overhang);
@@ -981,6 +989,15 @@ impl Sim {
         let ex = r.exploited();
         let threat = r.vanguard();
         let enough = r.enough();
+        // Under the councils nothing threatens the cadre into unity. It hardens on its own: the
+        // more plant there is to administer, the more those who administer it are needed and
+        // know it. What holds it back is how clearly the assemblies see what it is doing.
+        let harden = if r.mode == Mode::Communal {
+            let sight = ex.map(|e| r.classes[e].clarity).unwrap_or(0.5);
+            Some(0.16 * (r.tools / (r.tools + 6.0)) * (1.0 - 0.7 * sight))
+        } else {
+            None
+        };
         for (k, c) in r.classes.iter_mut().enumerate() {
             match role(c.kind) {
                 Role::Exploited | Role::Unwaged => {
@@ -997,7 +1014,7 @@ impl Sim {
                 }
                 Role::Ruling => {
                     c.clarity += 0.02 * (0.8 - c.clarity);
-                    c.org += 0.05 * threat * (1.0 - c.org) - 0.012 * c.org;
+                    c.org += harden.unwrap_or(0.05 * threat) * (1.0 - c.org) - 0.012 * c.org;
                 }
                 Role::Middle => {
                     c.clarity += 0.01 * (0.5 - c.clarity);
@@ -1016,8 +1033,14 @@ impl Sim {
             // rise against it, but they are the ones who say in the assemblies that the table is
             // thin: there unrest is want voiced, by them and by those who want the old order back.
             let van = if r.mode == Mode::Communal { sp[3] * dep } else { sp[3] * (0.4 + dep) };
+            // A cadre that has pulled together into a caste apart is itself a grievance: the
+            // assemblies quarrel with it in the open, the louder the tighter it holds.
+            let caste = if r.mode == Mode::Communal { 1.5 * r.caste() } else { 0.0 };
             // conditions set the mood; what has been done to these people moves it from there
-            r.unrest = ((van + sp[1] * dep * 0.7 + sp[2] * dep * 0.6 + if r.famine { 0.2 } else { 0.0 }).clamp(0.0, 1.0) + r.temper).clamp(0.0, 1.0);
+            // fear keeps people off the streets too: what police and soldiers hold down is not
+            // gone (strain still counts it), but it is not out in the open either
+            let fear = 1.0 - 0.4 * repression;
+            r.unrest = ((van + caste + sp[1] * dep * 0.7 + sp[2] * dep * 0.6 + if r.famine { 0.2 } else { 0.0 }).clamp(0.0, 1.0) * r.calm * fear + r.temper).clamp(0.0, 1.0);
         } else {
             r.unrest = (if r.famine { 0.3 } else { 0.05 } + r.temper).clamp(0.0, 1.0);
         }
@@ -1356,7 +1379,7 @@ impl Sim {
                 r.w = (r.w + 0.03).min(0.95);
             }
             let c = &mut r.classes[e];
-            c.clarity = (c.clarity + 0.06).min(0.99);
+            c.clarity += 0.12 * (1.0 - c.clarity);
             c.org = (c.org + 0.04).min(0.99);
             let gain = if tributary { "the tribute was cut" } else { "wages rose" };
             let backing = match (funded, tributary) {
@@ -1373,7 +1396,7 @@ impl Sim {
             r.pressure.broken_strikes += 1;
             let c = &mut r.classes[e];
             c.org = (c.org - if union > 0.0 { 0.04 } else { 0.09 }).max(0.01);
-            c.clarity = (c.clarity + 0.03).min(0.99);
+            c.clarity += 0.06 * (1.0 - c.clarity);
             if tributary {
                 r.pop *= 0.992;
             }
@@ -1462,7 +1485,7 @@ impl Sim {
             Mode::Communal => {
                 // the councils' own troubles: stagnation, those who want the market back, anger in
                 // the assemblies, and a cadre that has grown into a caste
-                let caste = r.class(ClassKind::Cadre).map(|c| (r.classes[c].org - 0.75).max(0.0)).unwrap_or(0.0);
+                let caste = r.caste();
                 // (plant that has stopped growing is no trouble to people who have enough: a commune
                 // can rest. It is trouble where needs go unmet and nothing is being built to meet them.)
                 let stuck = (r.pressure.stagnant_years as f64 / 15.0).min(2.0) * r.deprivation * 1.5;
@@ -1476,6 +1499,11 @@ impl Sim {
             }
         };
         self.regions[i].tension = tension;
+        if mode == Mode::Communal && self.regions[i].caste() > 0.1 && year - self.regions[i].pressure.last_quarrel >= 20 && self.rng.chance(0.15) {
+            self.regions[i].pressure.last_quarrel = year;
+            let text = format!("Year {}: The assemblies of {} charged their cadre with living as a caste apart: its own shops, its own flats, its children in its offices.", year, self.regions[i].name);
+            self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+        }
         if !crisis {
             return;
         }

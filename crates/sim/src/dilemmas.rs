@@ -135,6 +135,7 @@ impl Sim {
             "clarity" => ex.map(|e| r.classes[e].clarity).unwrap_or(0.0),
             "org" => ex.map(|e| r.classes[e].org).unwrap_or(0.0),
             "hunger" => r.deprivation,
+            "caste" => r.caste(),
             "strike" => if r.pressure.last_strike > 0 { (year - r.pressure.last_strike) as f64 } else { 999.0 },
             "treasury" => self.seat.as_ref().map(|s| s.treasury).unwrap_or(0.0),
             other => panic!("dilemmas.txt: unknown variable `{other}`"),

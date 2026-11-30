@@ -151,6 +151,18 @@ option = Pay them off | 60 | unrest -0.08 | The warband at {region} paid off the
 option = Ride out | 10 | militia +0.1, pop -0.005 | The warband at {region} rode out against the raiders.
 option = Let the scavengers fend for themselves | 0 | unrest +0.08, pop -0.008 | The scavengers around {region} were left to the raiders.
 
+# The councils' trouble from within: a cadre that answers to itself.
+[caste]
+major = yes
+mode = communal
+when = caste > 0.08
+cooldown = 14
+title = The assembly against the cadre
+text = In {region} the assemblies say the cadre has become a caste: its own shops, its own flats, its children in its offices. The delegates demand a reckoning before the year is out.
+option = Rotate every office and send the cadre to the benches | 60 | cadre.org -0.22, unrest -0.12, tools -0.04 | Every office at {region} was rotated, and the old cadre went back to the benches. The plan stumbled for a season.
+option = Open the cadre's books and shops to the assemblies | 20 | cadre.org -0.1, ex.clarity +0.05, unrest -0.06 | The cadre's books and shops at {region} were opened to the assemblies.
+option = Stand by the cadre | 0 | cadre.org +0.05, unrest +0.12 | The councils at {region} stood by their cadre, and the assemblies went home angry.
+
 # Raised by the world, not by `when`: a province of your realm breaks toward a new ruling order
 # (history.rs, `crisis`). The last answer lets it go.
 [rising]
