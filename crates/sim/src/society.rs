@@ -269,6 +269,7 @@ pub struct Pressure {
     pub directorate_fell: i32,
     /// Year the assemblies last charged the cadre with being a caste (a legend line, once a generation).
     pub last_quarrel: i32,
+    pub last_siege: i32,
     /// A rising here was answered: no new one before this year.
     pub quelled_until: i32,
 }

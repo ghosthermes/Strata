@@ -417,7 +417,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             list(sim.regions.iter(), |r| {
                 let ex = r.exploited();
                 format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     r.mode.index(),
                     r.polity,
                     num(r.pop, 0),
@@ -433,7 +433,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     num(r.resonance, 2),
                     num(r.tension, 2),
                     if sim.ruled(r.id) { 1 } else { 0 },
-                    num(r.deprivation, 2)
+                    num(r.deprivation, 2),
+                    num(r.caste(), 2),
+                    num(r.siege, 2)
                 )
             })
         );
@@ -458,6 +460,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 )
             })
         );
+        let _ = write!(o, "\"weary\":{},\"upkeep\":{},", num(sim.seat.as_ref().map(|s| s.weary).unwrap_or(0.0), 1), num(sim.war_upkeep(), 0));
         let _ = write!(
             o,
             "\"near\":{},",
@@ -465,7 +468,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 None => "[]".to_string(),
                 Some(m) => {
                     let mine = sim.military(m).max(1.0);
-                    list(sim.neighbours_of(m).iter(), |&q| format!("[{},{},{},{}]", q, sim.polity_mode(q).index(), num(sim.military(q) / mine, 2), sim.at_war(m, q)))
+                    list(sim.neighbours_of(m).iter(), |&q| format!("[{},{},{},{},{}]", q, sim.polity_mode(q).index(), num(sim.military(q) / mine, 2), sim.at_war(m, q), sim.truce_until(q)))
                 }
             }
         );

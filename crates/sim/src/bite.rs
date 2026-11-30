@@ -44,10 +44,10 @@ const HELD: i32 = 10;
 /// A fork is made this often along the idle game.
 const EVERY: i32 = 10;
 
-const N: usize = 10;
-pub const OUTCOMES: [&str; N] = ["unrest", "hunger", "people", "tools", "organisation", "clarity", "the rulers' grip", "causes risen", "output a head", "the wage share"];
+const N: usize = 11;
+pub const OUTCOMES: [&str; N] = ["unrest", "hunger", "people", "tools", "organisation", "clarity", "the rulers' grip", "causes risen", "output a head", "the wage share", "the army"];
 /// Below this an outcome is too close to nothing for a share of it to mean anything.
-const FLOOR: [f64; N] = [0.03, 0.03, 1.0, 0.2, 0.03, 0.03, 0.03, 0.1, 0.05, 0.05];
+const FLOOR: [f64; N] = [0.03, 0.03, 1.0, 0.2, 0.03, 0.03, 0.03, 0.1, 0.05, 0.05, 1.0];
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Opt {
@@ -182,6 +182,8 @@ fn window(from: &Sim, year: i32, span: i32, at: &[usize], first: &dyn Fn(&mut Si
                 acc[8] += r.output / r.pop.max(1.0) / k;
                 acc[9] += r.w / k;
             }
+            // what the realm these regions belong to can put in the field
+            acc[10] += sim.military(sim.regions[site].polity);
             acc[7] += sim.causes.iter().filter(|c| c.rung >= 1 && at.contains(&c.region)).count() as f64;
             n += 1.0;
         }

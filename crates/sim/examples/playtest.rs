@@ -9,7 +9,7 @@ use strata_sim::society::Mode;
 use strata_sim::world::generate;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1, Steward }
+enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1, Steward, Conqueror }
 
 struct Run { fell: bool, risings: u32, start_regions: i32, held: i32, first_reign: i32, reigns: usize, peak: f64, dilemmas: u32, laws: usize, regions_delta: i32, wars: u32, opt: [u32; 3], end_mode: Mode }
 
@@ -25,7 +25,9 @@ fn base(seed: u64, start: i32) -> Sim {
     sim
 }
 
-fn play(base: &Sim, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run> {
+fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run> {
+    // the conqueror governs as the steward does, and makes war as the warlord does
+    let (bot, war) = match who { Bot::Conqueror => (Bot::Steward, true), Bot::Warlord => (Bot::Warlord, true), b => (b, false) };
     let mut sim = base.clone();
     let home = seat_for(&sim, mode)?;
     sim.take_seat(home, start + 1);
@@ -38,6 +40,11 @@ fn play(base: &Sim, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run>
         if sim.seat.as_ref().unwrap().over {
             if run.first_reign == 0 { run.first_reign = y - 1 - start; }
             run.fell = true;
+            if std::env::var("FELL").is_ok() && war {
+                use strata_sim::society::EventKind as K;
+                let t: Vec<String> = sim.events.iter().filter(|e| e.year >= y - 12 && matches!(e.kind, K::War | K::Peace | K::Annexation)).map(|e| e.text.clone()).collect();
+                eprintln!("FELL {} +{}y from {} regions, reigns {} | {}", mode.name(), y - 1 - start, regions0, run.reigns, t.join(" / "));
+            }
             break;
         }
         let m = sim.seat.as_ref().unwrap().mode();
@@ -87,6 +94,7 @@ fn play(base: &Sim, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run>
             Bot::Squeeze | Bot::Warlord => { sim.set_lever(0, defs[0].hi); }
             Bot::Reform => { sim.set_lever(0, defs[0].lo); }
             Bot::Rescue => { if unrest > 0.5 { sim.set_lever(0, defs[0].lo); } else { set(&mut sim, 0.5); sim.set_lever(0, defs[0].hi); } }
+            Bot::Conqueror => unreachable!(),
         }
         // dilemmas
         if let Some(p) = sim.seat.as_ref().unwrap().pending.clone() {
@@ -106,12 +114,19 @@ fn play(base: &Sim, start: i32, mode: Mode, bot: Bot, years: i32) -> Option<Run>
         }
         if !matches!(bot, Bot::Idle | Bot::Opt0 | Bot::Opt1 | Bot::Steward) { sim.push_bill(); }
         // war
-        if bot == Bot::Warlord {
+        if war {
             let me = sim.player_polity().unwrap();
             if sim.wars_on.is_empty() {
                 let mine = sim.military(me);
-                if let Some(&t) = sim.neighbours_of(me).iter().find(|&&q| sim.military(q) < 0.8 * mine) { if sim.player_declare(t, y) { run.wars += 1; } }
-            } else if sim.peace_open(0, y)[1] { sim.make_peace(0, 1, y); }
+                for t in sim.neighbours_of(me) { if sim.military(t) < 0.8 * mine && sim.player_declare(t, y) { run.wars += 1; break; } }
+            } else {
+                // takes a prize when one is on offer, and gets out of a war that is being lost
+                let open = sim.peace_open(0, y);
+                let score = sim.my_score(0).unwrap_or(0.0);
+                if open[1] { sim.make_peace(0, 1, y); }
+                else if score < -0.1 && open[0] { sim.make_peace(0, 0, y); }
+                else if score < -0.6 && open[2] { sim.make_peace(0, 2, y); }
+            }
         } else if !sim.wars_on.is_empty() && sim.peace_open(0, y)[0] { sim.make_peace(0, 0, y); }
         if run.reigns == 1 { let me = sim.player_polity().unwrap(); run.held = sim.regions.iter().filter(|r| r.polity == me).count() as i32 - regions0; }
         let before = { let r = &sim.regions[home]; (r.unrest, r.deprivation, r.pressure.stagnant_years, r.reaction(), r.class(strata_sim::society::ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.0), r.tools, r.exploited().map(|e| r.classes[e].org).unwrap_or(0.0)) };
@@ -145,7 +160,7 @@ fn main() {
             let hs: Vec<_> = seeds.chunks(seeds.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().map(|&s| base(s, start)).collect::<Vec<Sim>>())).collect();
             hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
         });
-        for bot in [Bot::Idle, Bot::Steward, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::Warlord] {
+        for bot in [Bot::Idle, Bot::Steward, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::Warlord] {
             let runs: Vec<Run> = std::thread::scope(|sc| {
                 let hs: Vec<_> = bases.chunks(bases.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().filter_map(|b| play(b, start, mode, bot, 100)).collect::<Vec<Run>>())).collect();
                 hs.into_iter().flat_map(|h| h.join().unwrap()).collect()

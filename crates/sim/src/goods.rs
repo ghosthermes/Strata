@@ -228,7 +228,17 @@ impl Sim {
                     let foreign = ra.polity != rb.polity;
                     // a border is as shut as its more wary side wants it
                     let (sa_, sb_) = if foreign { (self.stance_toward(ra.polity, rb.polity, &modes), self.stance_toward(rb.polity, ra.polity, &modes)) } else { (0, 0) };
-                    let stance = sa_.max(sb_);
+                    let mut stance = sa_.max(sb_);
+                    // Blockade: an owning order shuts its border on a commune it has ringed.
+                    // (The player's own border stays hers to set.)
+                    if foreign {
+                        let shut = |c: &crate::history::Region, o: &crate::history::Region| {
+                            c.mode == Mode::Communal && c.siege > 0.5 && matches!(modes[o.polity], Mode::Tributary | Mode::Capitalist | Mode::Directorate) && Some(o.polity) != me
+                        };
+                        if shut(ra, rb) || shut(rb, ra) {
+                            stance = 2;
+                        }
+                    }
                     if stance == 2 {
                         continue;
                     }

@@ -187,6 +187,11 @@ pub struct Seat {
     pub enacted: Vec<usize>,
     /// Trade across your borders: 0 open, 1 tariff (less trade, and the treasury takes a cut), 2 closed.
     pub trade_stance: u8,
+    /// Years of war the realm still carries: one for each year at war, shed at half that pace
+    /// in peace. The rally to the flag only comes to a rested people.
+    pub weary: f64,
+    /// Realms a peace was made with, and the first year war may be declared on them again.
+    pub truce: BTreeMap<usize, i32>,
     /// A good your realm is told to make more of, whatever the price says.
     pub priority: Option<usize>,
     /// A province in revolt, waiting on your answer (see the `rising` dilemma).
@@ -217,6 +222,8 @@ impl Sim {
             carry_on: true,
             over: false,
             trade_stance: 0,
+            weary: 0.0,
+            truce: BTreeMap::new(),
             priority: None,
             rising: None,
             pending: None,

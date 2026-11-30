@@ -487,6 +487,11 @@ const WASM_B64 = "/*WASM*/";
     "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it happens across your whole realm when the year turns, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
     "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly. The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production."],
     "law": ["Laws", "A law is a bill that has to be fought through. Each year it moves by the organised strength of the classes for it, minus those against, plus whatever you spend pushing. The fight changes people even if the bill fails. Laws come in three kinds: reform, reaction and acceleration."],
+    "encirclement": ["Encirclement", "A council realm with lords, capital or a Directorate on its border is never left in peace. The more its strongest such neighbour outweighs it, the tighter the ring. A ringed commune pays an arms levy, its cadre hardens faster, and past the halfway mark it is put under blockade. The ring loosens when your army grows (forts, militia, an organised people), when that neighbour weakens, or when it stops being an owning realm at all."],
+    "arms levy": ["Arms levy", "The share of everything a ringed commune makes that goes to arms instead of the table, up to a tenth. It feeds the army, and it is felt as want exactly as plan investment is."],
+    "blockade": ["Blockade", "When encirclement passes the halfway mark, the owning realms next door shut their borders on the commune: nothing crosses, so shortages cannot be made up from abroad. Borders with other council realms stay open."],
+    "war-weariness": ["War-weariness", "Your realm carries its wars: one year of weariness for each year at war, slept off at half that pace in peace. A rested people rallies to a new war for two years. A weary one does not, and its unrest climbs faster the more years it carries."],
+    "truce": ["Truce", "After a peace, neither side may declare war on the other for five years."],
     "rising": ["Rising", "A province that breaks toward a new ruling order while its capital still holds the realm. In your realm it stops the clock and asks you: soldiers keep the province cheaply and leave it angrier and clearer about who you are; a charter costs more and calms it; or you let it go and it becomes a realm of its own. Either answer buys about six years. Other realms answer by how firmly their rulers sit: rulers who pull together and pay for soldiers put risings down, while a capital in uproar, an empire of many provinces, people of another speech than the capital's, and a province at white heat all make it likelier to break free. A province that comes round to the order its capital already has is not rising: it is joined in full. When a capital itself goes over, the provinces where the same strain was ripe go with it, and the rest hold out for the old order as a realm of their own."],
     "dilemma": ["Dilemma", "A question the realm puts to you, raised by real conditions in one of your regions. If you let the year turn without answering, the last option happens."],
     "realm": ["Your realm", "The regions you rule: those of your polity that share your capital's mode of production. A region that goes another way leaves your realm."],
@@ -507,7 +512,7 @@ const WASM_B64 = "/*WASM*/";
     "district": ["Districts", "The capital split by where each income percentile can afford to live. Districts always add back up to the region."],
     "polity": ["Polity", "A state: one or more regions under one rule. Bright borders on the map are polity borders."],
   };
-  const ALIAS = { "rotors": "rotor", "laws": "law", "bill": "law", "principal": "principal contradiction", "dilemmas": "dilemma", "reigns": "reign", "the cadre": "cadre", "strip": "class strips", "districts": "district", "polities": "polity", "organization": "organisation", "the realm": "realm", "your realm": "realm", "your line": "line", "unions": "union", "militias": "militia", "mode": "mode of production", "modes of production": "mode of production" };
+  const ALIAS = { "rotors": "rotor", "laws": "law", "bill": "law", "principal": "principal contradiction", "dilemmas": "dilemma", "reigns": "reign", "the cadre": "cadre", "strip": "class strips", "districts": "district", "polities": "polity", "organization": "organisation", "the realm": "realm", "your realm": "realm", "your line": "line", "unions": "union", "militias": "militia", "encircled": "encirclement", "ringed": "encirclement", "blockaded": "blockade", "weariness": "war-weariness", "war weariness": "war-weariness", "mode": "mode of production", "modes of production": "mode of production" };
   const TERMS = Object.keys(G).concat(Object.keys(ALIAS).filter(a => !["principal", "strip", "mode", "your line"].includes(a))).sort((a, b) => b.length - a.length);
   const TERM_RE = new RegExp("\\b(" + TERMS.map(t => t.replace(/[-]/g, "\\-")).join("|") + ")\\b", "gi");
   const keyOf = w => { const l = w.toLowerCase(); return G[l] ? l : ALIAS[l]; };
@@ -692,11 +697,13 @@ const WASM_B64 = "/*WASM*/";
     ["hunger", 0.40, "Hunger is spreading", t => Math.round(t.hunger * 100) + "% of your working people are living below subsistence. Hungry people turn angry within a few years.", /land \+|tribute −|wages \+|relief|ration|grain/i, "Ease what you take, or clear more land."],
     ["unrest", 0.45, "The streets are angry", t => "Unrest stands at " + Math.round(t.unrest * 100) + "%. Past about 65% an organised people can overturn you.", /unrest −/i, "Give something back, or lower the lever that takes the most."],
     ["overhang", 0.6, "The warehouses are filling", t => "Unsold goods stand at " + Math.round(t.overhang * 100) + "% of what the market can bear. Wages held down cannot buy back what the works turn out. At 100% the pile clears itself in a crash: mass layoffs, wrecked tools, and anger in proportion.", /wages \+/i, "Ease wage pressure and the pile drains a few points a year. Hold it and the crash comes."],
+    ["losing", 0.5, "The war is being lost", t => "Your front is breaking. If it breaks, a region passes to the enemy, and a realm with one region left is gone for good.", /army \+|militia \+/i, "Make peace in the War tab while terms are still on offer."],
     ["strain", 2.5, "The order is under strain", t => "Strain in your worst region is " + t.strain.toFixed(2) + ". Stored pressure like this breaks suddenly, as strikes, revolts or a crisis.", /unrest −|clarity −|organisation −/i, "Cool the pressure now, while you still choose how."],
   ];
   let alarm = {}, newsMute = {}, causeRung = {};
   function dangerNow() {
     const t = realmTotals(); t.strain = Math.max(0, ...F.r.filter(r => r[14]).map(r => r[13])); t.overhang = Math.max(0, F.seat.overhang || 0);
+    t.losing = Math.max(0, ...F.wars.filter(w => w.mine).map(w => -w.score * w.mine));
     const hit = [];
     for (const d of DANGER) {
       const v = t[d[0]], a = alarm[d[0]] || (alarm[d[0]] = { on: false, y: -99 });
@@ -717,10 +724,11 @@ const WASM_B64 = "/*WASM*/";
     if (ds.length) h += '<div class="decs">' + ds.map(([i, c, w, hp]) => decBtn(i, c, w, s, hp)).join("") + "</div>";
     const l0 = s.levers[0];
     h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line.") + "</div>";
-    h += '<div class="row"><button id="tolev">Open the levers</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
+    const atWar = hit.some(d => d[0] === "losing");
+    h += '<div class="row"><button id="tolev">' + (atWar ? "Open the War tab" : "Open the levers") + '</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't warn me about this again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
-    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = "levers"; showTab("realm"); };
+    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = atWar ? "war" : "levers"; showTab("realm"); };
     $("goon2").onclick = () => { $("card").hidden = true; play(); };
     for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { for (const d of hit) alarm[d[0]].mute = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
   }
@@ -1483,14 +1491,16 @@ const WASM_B64 = "/*WASM*/";
       h += '<div class="dil" style="border-color:var(--red)"><h3 style="color:var(--red)">At war since year ' + w.since + "</h3><h2>" + them.map(p => esc(F.pn[p])).join(", ") + "</h2>" +
         (us.length > 1 ? '<div class="muted">Beside you: ' + us.filter(p => p !== s.polity).map(p => esc(F.pn[p])).join(", ") + "</div>" : "") +
         '<div class="billbar"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (sc + 1) / 2 * 100)) + '%;background:var(--' + (sc >= 0 ? "green" : "red") + ')"></b></div><div class="muted" style="display:flex;justify-content:space-between"><span>they take a region</span><span>' + state + "</span><span>you take a region</span></div>" +
-        '<div class="muted">' + rich("Each year at war costs 12 from the treasury, lives at the front, and unrest that grows with the years. The losing side's ruled grow clearer.") + "</div>" +
+        '<div class="muted">' + rich("Each year of this war costs " + F.upkeep + " from the treasury (more for every region you hold), lives at the front, and unrest that grows with your war-weariness. An empty treasury costs a quarter of your army. The losing side's ruled grow clearer.") + "</div>" +
         '<div class="row"><button data-peace="' + wi + ',0"' + (w.peace[0] ? "" : " disabled") + '>White peace</button><button data-peace="' + wi + ',1"' + (w.peace[1] ? "" : " disabled") + '>Peace, and take a region</button><button data-peace="' + wi + ',2"' + (w.peace[2] ? "" : " disabled") + ">Sue for peace, cede a region</button></div>" +
         (w.friends.length ? '<div class="row">' + w.friends.map(q => '<button data-call="' + wi + "," + q + '"' + (s.treasury < 50 ? " disabled" : "") + ">Call in the " + esc(F.pn[q]) + " · costs 50</button>").join("") + "</div>" : '<div class="muted">No one nearby would join you.</div>') + "</div>";
     });
+    if (F.weary >= 0.1) h += '<div class="muted">' + rich("Your realm carries " + F.weary.toFixed(1) + " years of war-weariness." + (F.weary >= 2 ? " There will be no rally to a new war." : "")) + "</div>";
     const peaceful = F.near.filter(n => !n[3]);
-    if (peaceful.length) h += '<div class="laws">' + peaceful.map(([q, mode, ratio]) => {
+    if (peaceful.length) h += '<div class="laws">' + peaceful.map(([q, mode, ratio, , until]) => {
+      const bound = until > F.y;
       const odds = ratio < 0.6 ? "much weaker than you" : ratio < 0.9 ? "weaker than you" : ratio < 1.15 ? "about your strength" : ratio < 1.8 ? "stronger than you" : "much stronger than you";
-      return '<div class="law" style="display:flex;justify-content:space-between;align-items:center;gap:0.5em;flex-wrap:wrap"><span><span class="chip" style="background:' + MODE_COL[mode] + '">' + MODES[mode] + "</span> " + esc(F.pn[q]) + ' <span class="muted">' + odds + '</span></span><button data-war="' + q + '"' + (s.treasury < 80 ? " disabled" : "") + ">Declare war · costs 80</button></div>";
+      return '<div class="law" style="display:flex;justify-content:space-between;align-items:center;gap:0.5em;flex-wrap:wrap"><span><span class="chip" style="background:' + MODE_COL[mode] + '">' + MODES[mode] + "</span> " + esc(F.pn[q]) + ' <span class="muted">' + odds + '</span></span><button data-war="' + q + '"' + (s.treasury < 80 || bound ? " disabled" : "") + ">" + (bound ? "Truce until year " + until : "Declare war · costs 80") + "</button></div>";
     }).join("") + "</div>";
     else if (!mine.length) h += '<div class="muted">You have no neighbours by land.</div>';
     return h + "</div>";
@@ -1530,6 +1540,7 @@ const WASM_B64 = "/*WASM*/";
     const pop = realm.reduce((a, i) => a + F.r[i][2], 0) || 1;
     const avg = k => realm.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
     const strain = Math.max(0, ...realm.map(i => F.r[i][13]));
+    const worst = k => Math.max(0, ...realm.map(i => F.r[i][k] || 0));
     const series = s.series, cur = series.length ? series[series.length - 1][1] : 0;
     const reign = s.reigns[s.reigns.length - 1];
     let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as " + s.ruler + " over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div></div>";
@@ -1539,6 +1550,7 @@ const WASM_B64 = "/*WASM*/";
       meter(tt("hunger", "hunger"), avg(15), C("yellow"), pct(avg(15))) +
       meter(tt("unrest", "unrest"), avg(4), C("red"), pct(avg(4))) +
       meter(tt("strain", "strain"), Math.min(1, strain / 4), C("orange"), strain.toFixed(2)) +
+      (cap[0] === 2 ? meter(tt("encirclement", "encirclement"), worst(17), worst(17) > 0.5 ? C("red") : C("purple"), pct(worst(17)) + (worst(17) > 0.5 ? " · blockaded" : "")) + meter(tt("caste", "caste"), Math.min(1, worst(16) / 0.24), C("purple"), pct(Math.min(1, worst(16) / 0.24))) : "") +
       (s.overhang >= 0 ? meter(tt("unsold goods", "unsold goods"), s.overhang, s.overhang >= 0.6 ? C("red") : C("purple"), pct(s.overhang) + (s.overhang >= 1 ? " · crash due" : "")) : "") +
       meter("exploited " + tt("clarity", "clarity"), avg(6), C("aqua"), avg(6).toFixed(2)) +
       meter("exploited " + tt("organisation", "organisation"), avg(7), C("aqua"), avg(7).toFixed(2)) + "</div></div>";

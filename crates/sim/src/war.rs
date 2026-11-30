@@ -31,6 +31,8 @@ pub struct War {
 pub const DECLARE_COST: f64 = 80.0;
 pub const CALL_COST: f64 = 50.0;
 pub const WAR_UPKEEP: f64 = 12.0;
+/// Years a peace holds before either side may declare again.
+pub const TRUCE: i32 = 5;
 
 impl Sim {
     pub fn player_polity(&self) -> Option<usize> {
@@ -39,15 +41,18 @@ impl Sim {
 
     /// What a polity can put in the field: people, tools, the state's share, organisation.
     pub fn military(&self, p: usize) -> f64 {
-        self.regions
+        // soldiers who are not paid fight badly: an empty treasury in wartime costs a quarter of the army
+        let unpaid = self.seat.as_ref().map(|s| !s.over && s.treasury <= 0.0 && self.regions[s.region].polity == p && self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p))).unwrap_or(false);
+        let paid = if unpaid { 0.75 } else { 1.0 };
+        paid * self.regions
             .iter()
             .filter(|r| r.polity == p)
             .map(|r| {
                 let org_bonus = if r.mode == Mode::Communal { 1.0 + r.classes.iter().map(|c| c.org * c.share).sum::<f64>() } else { 1.0 };
                 // an angry rear fights badly
-                r.pop * (r.state_share * 3.0 + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus * (1.0 - 0.5 * r.unrest) * (1.0 - 0.35 * r.market.shortage[crate::goods::ARMS]) * (1.0 + 0.2 * r.level(crate::works::FORT) as f64)
+                r.pop * (r.state_share * 3.0 + r.arms * crate::history::ARMS_YIELD + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus * (1.0 - 0.5 * r.unrest) * (1.0 - 0.35 * r.market.shortage[crate::goods::ARMS]) * (1.0 + 0.2 * r.level(crate::works::FORT) as f64)
             })
-            .sum()
+            .sum::<f64>()
     }
 
     pub fn at_war(&self, p: usize, q: usize) -> bool {
@@ -100,10 +105,22 @@ impl Sim {
         true
     }
 
+    /// The first year the player's realm and `q` may go to war again (0: no truce stands).
+    pub fn truce_until(&self, q: usize) -> i32 {
+        self.seat.as_ref().and_then(|s| s.truce.get(&q).copied()).unwrap_or(0)
+    }
+
+    /// What a year of one war costs the player's treasury: the soldiers of every region she holds.
+    pub fn war_upkeep(&self) -> f64 {
+        let Some(me) = self.player_polity() else { return 0.0 };
+        let held = self.regions.iter().filter(|r| r.polity == me).count() as f64;
+        WAR_UPKEEP * (1.0 + 0.5 * (held - 1.0).max(0.0))
+    }
+
     /// The player declares war on a neighbouring polity.
     pub fn player_declare(&mut self, target: usize, year: i32) -> bool {
         let Some(me) = self.player_polity() else { return false };
-        if !self.neighbours_of(me).contains(&target) || self.at_war(me, target) || self.seat.as_ref().map(|s| s.treasury < DECLARE_COST).unwrap_or(true) {
+        if !self.neighbours_of(me).contains(&target) || self.at_war(me, target) || self.seat.as_ref().map(|s| s.treasury < DECLARE_COST).unwrap_or(true) || self.truce_until(target) > year {
             return false;
         }
         self.seat.as_mut().unwrap().treasury -= DECLARE_COST;
@@ -192,6 +209,11 @@ impl Sim {
         let cap = self.seat.as_ref().unwrap().region;
         self.event(year, Some(cap), EventKind::Peace, text, vec![]);
         self.wars_on.remove(wi);
+        if let Some(s) = self.seat.as_mut() {
+            for &q in if i_am_a { &w.b } else { &w.a } {
+                s.truce.insert(q, year + TRUCE);
+            }
+        }
         // peace is popular
         for j in self.realm() {
             self.regions[j].sway(-0.06);
@@ -293,11 +315,26 @@ impl Sim {
                 let text = format!("Year {}: The war between the {} and the {} {}.", year, self.polities[w.a[0]].name, self.polities[w.b[0]].name, how);
                 let cap = self.polities[w.a[0]].capital_region;
                 self.event(year, Some(cap), EventKind::Peace, text, vec![]);
+                if let (Some(m), Some(s)) = (me, self.seat.as_mut()) {
+                    if w.a.contains(&m) || w.b.contains(&m) {
+                        for &q in if w.a.contains(&m) { &w.b } else { &w.a } {
+                            s.truce.insert(q, year + TRUCE);
+                        }
+                    }
+                }
                 self.wars_on.remove(k);
             } else {
                 k += 1;
             }
         }
+        // The player's realm carries its wars: a year of weariness for each year at war, shed at
+        // half that pace in peace. One war after another finds a people with no cheer left in it.
+        let fighting = me.map(|m| self.wars_on.iter().any(|w| w.a.contains(&m) || w.b.contains(&m))).unwrap_or(false);
+        if let Some(s) = self.seat.as_mut() {
+            s.weary = if fighting { (s.weary + dt).min(20.0) } else { (s.weary - 0.5 * dt).max(0.0) };
+        }
+        let weary = self.seat.as_ref().map(|s| s.weary).unwrap_or(0.0);
+        let upkeep = self.war_upkeep();
         for k in 0..self.wars_on.len() {
             let w = self.wars_on[k].clone();
             let sa: f64 = w.a.iter().map(|&p| self.military(p)).sum::<f64>().max(1.0);
@@ -314,17 +351,19 @@ impl Sim {
             }
             for r in self.regions.iter_mut().filter(|r| w.a.contains(&r.polity) || w.b.contains(&r.polity)) {
                 let losing = if w.a.contains(&r.polity) { score < -0.2 } else { score > 0.2 };
-                // a short rally, then weariness that grows with the years
-                r.sway(dt * if years < 2.0 { -0.03 } else { 0.02 + 0.006 * years.min(10.0) });
+                // a short rally, then weariness that grows with the years; the player's realm
+                // counts the years of every war it has not yet slept off
+                let carried = if Some(r.polity) == me { weary.max(years) } else { years };
+                r.sway(dt * if carried < 2.0 { -0.03 } else { 0.02 + 0.006 * carried.min(12.0) });
                 if losing {
                     if let Some(e) = r.exploited() {
-                        r.classes[e].clarity = (r.classes[e].clarity + 0.012 * dt).min(0.99);
+                        r.classes[e].clarity += 0.024 * dt * (1.0 - r.classes[e].clarity);
                     }
                 }
             }
             if let (Some(m), Some(s)) = (me, self.seat.as_mut()) {
                 if w.a.contains(&m) || w.b.contains(&m) {
-                    s.treasury = (s.treasury - 0.5 * WAR_UPKEEP * dt).max(0.0);
+                    s.treasury = (s.treasury - upkeep * dt).max(0.0);
                 }
             }
             // a breakthrough: a region changes hands and the front settles again

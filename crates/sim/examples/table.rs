@@ -14,7 +14,7 @@ const MODES: [Mode; 5] = [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mod
 #[derive(Default, Clone)]
 struct Cell {
     n: f64,
-    v: [Vec<f64>; 5], // unrest, hunger, organisation, clarity, tools
+    v: [Vec<f64>; 7], // unrest, hunger, organisation, clarity, tools, caste, siege
 }
 
 fn main() {
@@ -33,7 +33,8 @@ fn main() {
                         sim.step(y);
                         let e = ERAS.iter().position(|&(a, b, _)| y >= a && y <= b).unwrap();
                         for ev in &sim.events[seen..] {
-                            if ev.kind == EventKind::Transition {
+                            // a province carried along when its capital goes over is the same change, not another
+                            if ev.kind == EventKind::Transition && !ev.text.contains("went over with the capital") {
                                 changes[e] += 1.0;
                             }
                         }
@@ -54,6 +55,8 @@ fn main() {
                             c.v[2].push(ex.map(|k| r.classes[k].org).unwrap_or(0.0));
                             c.v[3].push(ex.map(|k| r.classes[k].clarity).unwrap_or(0.0));
                             c.v[4].push(r.tools);
+                            c.v[5].push(r.caste());
+                            c.v[6].push(r.siege);
                         }
                     }
                     (cells, sim.regions.iter().map(|r| r.pop).sum::<f64>(), changes, realms)
@@ -83,7 +86,7 @@ fn main() {
             let mut all = Cell::default();
             for w in &worlds {
                 all.n += w.0[e][m].n;
-                for k in 0..5 {
+                for k in 0..7 {
                     all.v[k].extend(&w.0[e][m].v[k]);
                 }
             }
@@ -96,8 +99,14 @@ fn main() {
             let (pu, ph, pc) = (pinned(0, 0.95), pinned(1, 0.9), pinned(3, 0.95));
             // under a twentieth of the map is about one region a world: shown, too thin to judge
             let ruled = *mode != Mode::Collapsed && share >= 0.05;
+            let extra = if *mode == Mode::Communal {
+                let over = |k: usize, at: f64| 100.0 * all.v[k].iter().filter(|&&x| x > at).count() as f64 / all.n.max(1.0);
+                format!("   caste {:.2} (over 0.1: {:.0}%)  siege {:.2} (over 0.5: {:.0}%)", med(all.v[5].clone()), over(5, 0.1), med(all.v[6].clone()), over(6, 0.5))
+            } else {
+                String::new()
+            };
             println!(
-                "{:<9} {:<12} {:>6.0}% {:>6.2}{} {:>6.2}{} {:>8.2} {:>6.2}{} {:>7.2} {:>7.0}%{} {:>7.0}%{} {:>7.0}%{}",
+                "{:<9} {:<12} {:>6.0}% {:>6.2}{} {:>6.2}{} {:>8.2} {:>6.2}{} {:>7.2} {:>7.0}%{} {:>7.0}%{} {:>7.0}%{}{}",
                 era, mode.name(), share * 100.0,
                 u, mark(!ruled || (0.10..=0.55).contains(&u)),
                 h, mark(!ruled || (0.05..=0.45).contains(&h)),
@@ -107,6 +116,7 @@ fn main() {
                 pu * 100.0, mark(!ruled || pu <= 0.10),
                 ph * 100.0, mark(!ruled || ph <= 0.10),
                 pc * 100.0, mark(!ruled || pc <= 0.20),
+                extra,
             );
         }
     }

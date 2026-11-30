@@ -57,7 +57,7 @@ cooldown = 6
 title = The works are out
 text = The shifts at {region} walked out at dawn. The pickets are polite for now. Every day out is a day of lost profit.
 option = Concede a raise | 0 | w +0.02, unrest -0.2, ex.org +0.02, ex.clarity -0.04 | The owners at {region} conceded a raise to end the walkout.
-option = Hire guards and replacements | 90 | unrest +0.08, ex.clarity +0.05, ex.org -0.1, militia +0.15 | Guards and replacement workers broke the picket at {region}.
+option = Hire guards and replacements | 90 | unrest +0.08, ex.clarity +0.05, ex.org -0.14, militia +0.15 | Guards and replacement workers broke the picket at {region}.
 option = Wait them out | 0 | ex.org +0.04, tools -0.02 | The owners at {region} waited the walkout out.
 
 [union_drive]
@@ -162,6 +162,18 @@ text = In {region} the assemblies say the cadre has become a caste: its own shop
 option = Rotate every office and send the cadre to the benches | 60 | cadre.org -0.22, unrest -0.12, tools -0.04 | Every office at {region} was rotated, and the old cadre went back to the benches. The plan stumbled for a season.
 option = Open the cadre's books and shops to the assemblies | 20 | cadre.org -0.1, ex.clarity +0.05, unrest -0.06 | The cadre's books and shops at {region} were opened to the assemblies.
 option = Stand by the cadre | 0 | cadre.org +0.05, unrest +0.12 | The councils at {region} stood by their cadre, and the assemblies went home angry.
+
+# The councils' trouble from without: realms of the owning orders on every side.
+[siege]
+major = yes
+mode = communal
+when = siege > 0.45
+cooldown = 14
+title = Ringed by enemies
+text = {region} is ringed by realms that want the councils gone. The arms levy takes bread off every table and the border is shut. The assemblies must settle who commands the defence.
+option = Arm every assembly and let each elect its officers | 60 | militia +0.15, cadre.org -0.14, unrest +0.04 | Every assembly at {region} was armed and chose its own officers.
+option = Put the defence under a single command | 20 | militia +0.25, cadre.org +0.15, ex.org -0.15, unrest -0.05 | The defence of {region} was put under a single command, drawn from the cadre.
+option = Leave the defence to the levy | 0 | unrest +0.05 | The councils at {region} left the defence to the levy, and waited.
 
 # Raised by the world, not by `when`: a province of your realm breaks toward a new ruling order
 # (history.rs, `crisis`). The last answer lets it go.

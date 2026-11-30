@@ -39,6 +39,10 @@ pub struct Polity {
 
 /// The share of what a realm turns out a head below which a household is in want, however rich the realm.
 pub const ENOUGH_SHARE: f64 = 0.70;
+/// The share of output a commune under full siege turns over to arms, and what a share so
+/// spent adds to what it can field (the state's own share counts three for one).
+pub const ARMS_LEVY: f64 = 0.10;
+pub const ARMS_YIELD: f64 = 3.0;
 #[derive(Clone, Debug)]
 pub struct Region {
     pub id: usize,
@@ -78,6 +82,11 @@ pub struct Region {
     pub temper: f64,
     /// How far forts and granaries damp the mood that conditions make (1: not at all).
     pub calm: f64,
+    /// Encirclement, 0 to 1: how far realms of the owning orders on a commune's borders outweigh
+    /// what it can put in the field. Nothing for any other order.
+    pub siege: f64,
+    /// The share of output a besieged commune turns over to arms.
+    pub arms: f64,
     pub deprivation: f64,
     pub tension: f64,
     pub trade: f64,
@@ -378,6 +387,8 @@ impl Sim {
                 deprivation: 0.0,
                 temper: 0.0,
                 calm: 1.0,
+                siege: 0.0,
+                arms: 0.0,
                 tension: 0.0,
                 trade: 0.0,
                 capital_in: 0.0,
@@ -604,6 +615,7 @@ impl Sim {
 
     fn year_end(&mut self, year: i32) {
         self.seat_decisions(year);
+        self.encirclement(year);
         for i in 0..self.regions.len() {
             self.produce(i, year);
             self.metabolism(i, year);
@@ -729,7 +741,7 @@ impl Sim {
                     let kappa = (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6);
                     let g = kappa / nu - delta;
                     let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
-                        - if dir { 0.03 } else { 0.0 }
+                        - if dir { 0.02 } else { 0.0 }
                         - if dir { 0.0 } else { 0.035 * lvx(0, 0.0) };
                     r.w += dt * r.w * (phi - alpha);
                     // Wages are also demand. Held below what the labour market would pay,
@@ -837,7 +849,10 @@ impl Sim {
                 let com = 1.0 - cad;
                 let plan = lvx(0, 0.14);
                 let premium = 1.0 + 0.8 * (1.0 - lvx(2, 0.5));
-                let consume = y * (0.98 - plan);
+                // A ringed commune arms: a levy on everything made, and it comes off the table
+                // exactly as new plant does.
+                r.arms = ARMS_LEVY * r.siege;
+                let consume = y * (0.98 - plan - r.arms);
                 let per = consume / (pop * (com + premium * cad));
                 incomes.insert(ClassKind::Commoners, per);
                 incomes.insert(ClassKind::Cadre, per * premium);
@@ -994,7 +1009,8 @@ impl Sim {
         // know it. What holds it back is how clearly the assemblies see what it is doing.
         let harden = if r.mode == Mode::Communal {
             let sight = ex.map(|e| r.classes[e].clarity).unwrap_or(0.5);
-            Some(0.16 * (r.tools / (r.tools + 6.0)) * (1.0 - 0.7 * sight))
+            // A siege needs commanders and quartermasters, and they are drawn from the cadre.
+            Some(0.16 * (r.tools / (r.tools + 6.0)) * (1.0 - 0.7 * sight) * (1.0 + r.siege))
         } else {
             None
         };
@@ -1142,12 +1158,27 @@ impl Sim {
         let strain = if r.tension > 2.5 { "strain is high" } else if r.tension > 1.2 { "strain is building" } else { "strain is low" };
         let motion = if r.resonance > 0.6 { "the rotors are surging together" } else if r.resonance > 0.2 { "the rotors are restless" } else { "the rotors are steady" };
         let calm = format!("{}, and {}", strain, motion);
+        // what troubles the councils, said in place
+        let mut councils = String::new();
+        if r.mode == Mode::Communal {
+            if r.siege > 0.15 {
+                councils += &format!(
+                    " Encirclement: {} in every 100 made goes to the arms levy{}.",
+                    (r.arms * 100.0).round() as i32,
+                    if r.siege > 0.5 { ", and the owning realms next door keep a blockade" } else { "" }
+                );
+            }
+            if r.caste() > 0.05 {
+                councils += if r.caste() > 0.15 { " The cadre has hardened into a caste." } else { " The cadre is hardening into a caste." };
+            }
+        }
         format!(
-            "Principal contradiction: {}, with {} leading. Secondary: {}. {}.",
+            "Principal contradiction: {}, with {} leading. Secondary: {}. {}.{}",
             ROTOR_NAMES[p],
             corners[r.rotors[p].leading()],
             ROTOR_NAMES[second],
-            calm[..1].to_uppercase() + &calm[1..]
+            calm[..1].to_uppercase() + &calm[1..],
+            councils
         )
     }
 
@@ -1656,9 +1687,16 @@ impl Sim {
             let word = self.regions[cap].mode.polity_word();
             let mut name = format!("{} {}", word, self.polities[p].word);
             if taken.contains(&name) {
-                // two realms of one order with one word: the later takes its capital's full name for good
-                self.polities[p].word = self.regions[cap].name.clone();
-                name = format!("{} {}", word, self.polities[p].word);
+                // Two realms of one order with one word: the later takes its capital's full name
+                // for good, or failing that the name of another region it holds, or "New" before its own.
+                let mut tries: Vec<String> = vec![self.regions[cap].name.clone()];
+                tries.extend(self.regions.iter().filter(|r| r.polity == p && r.id != cap).map(|r| r.name.clone()));
+                tries.push(format!("New {}", self.polities[p].word));
+                tries.push(format!("New {}", self.regions[cap].name));
+                if let Some(w) = tries.into_iter().find(|w| !taken.contains(&format!("{} {}", word, w))) {
+                    self.polities[p].word = w;
+                    name = format!("{} {}", word, self.polities[p].word);
+                }
             }
             taken.insert(name.clone());
             self.polities[p].name = name;
@@ -1892,6 +1930,59 @@ impl Sim {
         }
     }
 
+    /// Encirclement. A commune is measured against the strongest realm of an owning order on
+    /// its borders: lords, capital or a Directorate, none of which can leave councils standing
+    /// next door. The more that neighbour outweighs it, the more of what the commune makes goes
+    /// to arms (which is why the pressure settles instead of running away), the faster its
+    /// cadre hardens, and past half the border is shut against it (goods.rs).
+    fn encirclement(&mut self, year: i32) {
+        let np = self.polities.len();
+        let modes: Vec<Mode> = (0..np).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
+        let mil: Vec<f64> = (0..np).map(|p| if self.polities[p].alive { self.military(p) } else { 0.0 }).collect();
+        let hostile = |m: Mode| matches!(m, Mode::Tributary | Mode::Capitalist | Mode::Directorate);
+        let mut ring: Vec<(f64, Option<usize>)> = vec![(0.0, None); np];
+        for p in 0..np {
+            if modes[p] != Mode::Communal {
+                continue;
+            }
+            let mut worst: Option<(usize, f64)> = None;
+            for q in self.neighbours_of(p) {
+                if hostile(modes[q]) && worst.map(|w| mil[q] > w.1).unwrap_or(true) {
+                    worst = Some((q, mil[q]));
+                }
+            }
+            if let Some((q, them)) = worst {
+                let ratio = them / (them + mil[p]).max(1.0);
+                let mut s = ((ratio - 0.35) / 0.4).clamp(0.0, 1.0);
+                if self.wars_on.iter().any(|w| (w.a.contains(&p) && w.b.iter().any(|&e| hostile(modes[e]))) || (w.b.contains(&p) && w.a.iter().any(|&e| hostile(modes[e])))) {
+                    s = s.max(0.6);
+                }
+                ring[p] = (s, Some(q));
+            }
+        }
+        for i in 0..self.regions.len() {
+            let p = self.regions[i].polity;
+            let (target, by) = if self.regions[i].mode == Mode::Communal { ring[p] } else { (0.0, None) };
+            let was = self.regions[i].siege;
+            let now = if self.regions[i].mode == Mode::Communal { was + 0.3 * (target - was) } else { 0.0 };
+            self.regions[i].siege = now;
+            if self.regions[i].mode != Mode::Communal {
+                self.regions[i].arms = 0.0;
+            }
+            // the chronicle marks the year the ring closes, once a generation
+            if was < 0.5 && now >= 0.5 && year - self.regions[i].pressure.last_siege >= 25 {
+                self.regions[i].pressure.last_siege = year;
+                if let Some(q) = by {
+                    let text = format!(
+                        "Year {}: Ringed by the {}, the assemblies of {} voted an arms levy on everything made, and the border was shut against them.",
+                        year, self.polities[q].name, self.regions[i].name
+                    );
+                    self.event(year, Some(i), EventKind::War, text, vec![]);
+                }
+            }
+        }
+    }
+
     fn wars(&mut self, year: i32) {
         let np = self.polities.len();
         let mut mil = vec![0.0; np];
@@ -1899,7 +1990,7 @@ impl Sim {
         for r in &self.regions {
             held[r.polity] += 1.0;
             let org_bonus = if r.mode == Mode::Communal { 1.0 + r.classes.iter().map(|c| c.org * c.share).sum::<f64>() } else { 1.0 };
-            mil[r.polity] += r.pop * (r.state_share * 3.0 + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus;
+            mil[r.polity] += r.pop * (r.state_share * 3.0 + r.arms * ARMS_YIELD + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus;
         }
         for a in 0..self.regions.len() {
             let ra = &self.regions[a];
@@ -1917,7 +2008,7 @@ impl Sim {
                 if player.is_some() && (player == Some(pa) || player == Some(pb)) {
                     // the player's wars are fought out over years (war.rs); an aggressive
                     // neighbour declares on a weaker player, never conquers in one stroke
-                    if player == Some(pb) && mil[pa] > 1.3 * mil[pb] && !self.at_war(pa, pb) && self.rng.chance(0.06) {
+                    if player == Some(pb) && mil[pa] > 1.3 * mil[pb] && !self.at_war(pa, pb) && self.truce_until(pa) <= year && self.rng.chance(0.06) {
                         self.declare_war(pa, pb, year);
                     }
                     continue;

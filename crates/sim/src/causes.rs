@@ -484,14 +484,14 @@ impl Sim {
                 if self.causes[k].face == Face::Zealot {
                     // a creed explains as it organises
                     if let Some(e) = r.class(class) {
-                        r.classes[e].clarity = (r.classes[e].clarity + 0.002).min(0.99);
+                        r.classes[e].clarity += 0.004 * (1.0 - r.classes[e].clarity);
                     }
                 }
                 r.sway(if rung == 2 { 0.006 } else { 0.002 });
                 if let Some(e) = r.class(class) {
                     r.classes[e].org = (r.classes[e].org + if rung == 2 { 0.004 } else { 0.0015 }).min(0.99);
                     if rung == 2 {
-                        r.classes[e].clarity = (r.classes[e].clarity + 0.003).min(0.99);
+                        r.classes[e].clarity += 0.006 * (1.0 - r.classes[e].clarity);
                     }
                 }
             }
@@ -715,7 +715,7 @@ impl Sim {
                 let r = &mut self.regions[i];
                 r.sway(0.04);
                 if let Some(e) = r.class(class) {
-                    r.classes[e].clarity = (r.classes[e].clarity + 0.03).min(0.99);
+                    r.classes[e].clarity += 0.06 * (1.0 - r.classes[e].clarity);
                 }
                 let text = match f {
                     Some(f) => {
@@ -762,7 +762,7 @@ impl Sim {
                     let r = &mut self.regions[i];
                     r.sway(0.04);
                     if let Some(e) = r.class(class) {
-                        r.classes[e].clarity = (r.classes[e].clarity + 0.03).min(0.99);
+                        r.classes[e].clarity += 0.06 * (1.0 - r.classes[e].clarity);
                     }
                 }
                 // capital buys the leader, unless the leader cannot be bought
