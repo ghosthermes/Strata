@@ -3,6 +3,21 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.6.0
+
+Rhythm, third part: reading the page.
+
+- **Food and product on the top row.** Food is the months your realm could eat from the grain
+  it has in store. Product is everything the realm turns out in a month.
+- **Figures explain themselves.** Hover or tap a figure on the top row and its tooltip adds a
+  "right now" list: the treasury's book for the year, hunger and unrest region by region with
+  the worst first, what is made of each good, what is eaten and brought in.
+- **Works on the map.** Every granary, road, port, workshop quarter, school and fort is drawn
+  on the spot where it stands, each with its own sign: light when finished, dotted yellow
+  while it is going up, grey in other realms.
+- On a phone the top row is two rows of five, so nothing hides off the edge, and tooltips now
+  open above the news letters.
+
 ## 0.5.0
 
 Rhythm, second part: the day clock.

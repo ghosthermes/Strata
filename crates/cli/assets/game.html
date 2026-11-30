@@ -156,7 +156,7 @@ b.bn { font-weight: 700; }
 .nobionic b.bn { font-weight: inherit; }
 .tt { text-decoration: underline dotted var(--faint); text-underline-offset: 0.2em; cursor: help; }
 .tip .tt { text-decoration-color: var(--dim); }
-.tip { position: absolute; z-index: 20; max-width: min(24em, 90%); overflow-y: auto; overscroll-behavior: contain; align-content: start; background: var(--panel); border: 1px solid var(--yellow); padding: 0.6em 0.75em; font-size: 0.88em; line-height: 1.45; box-shadow: 4px 4px 0 #000a; display: grid; gap: 0.35em; }
+.tip { position: absolute; z-index: 32; max-width: min(24em, 90%); overflow-y: auto; overscroll-behavior: contain; align-content: start; background: var(--panel); border: 1px solid var(--yellow); padding: 0.6em 0.75em; font-size: 0.88em; line-height: 1.45; box-shadow: 4px 4px 0 #000a; display: grid; gap: 0.35em; }
 .tip h4 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.5em; color: var(--yellow); line-height: 1; }
 .tip .hint { font-family: var(--mono); font-size: 0.75em; color: var(--faint); }
 ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25em 0; }
@@ -282,10 +282,19 @@ table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); 
 .subtabs i { font-style: normal; margin-left: 0.3em; color: var(--yellow); font-family: var(--mono); font-size: 0.7em; }
 .subtabs i.hot { color: var(--red); }
 #toasts { right: auto; left: 0.6em; top: 7.2em; width: min(36%, 21em); }
-@media (orientation: portrait) { #toasts { top: 9.5em; width: min(72%, 21em); max-height: 30vh; overflow: hidden; } }
+@media (orientation: portrait) { #toasts { top: 12.4em; width: min(72%, 21em); max-height: 30vh; overflow: hidden; } }
 body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
 @media (orientation: portrait) { body:has(#card:not([hidden])) #toasts { top: auto; bottom: 3.2em; } }
 .toast.omen img.face { width: 30px; height: 36px; margin: 0 0 0.1em 0.5em; }
+.tip .live { margin-top: 0.45em; border-top: 1px dotted var(--line2); padding-top: 0.3em; font-size: 0.92em; }
+.tip .live h5 { margin: 0 0 0.2em; font-family: var(--mono); font-size: 0.78em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--yellow); font-weight: normal; }
+.tip .live > div { display: flex; justify-content: space-between; gap: 1em; line-height: 1.35; } .tip .live b { font-family: var(--mono); font-weight: normal; white-space: nowrap; }
+@media (orientation: portrait) {
+  .ticker { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: hidden; }
+  .ticker .res { padding: 0.2em 0.35em; min-width: 0; overflow: hidden; column-gap: 0.25em; border-bottom: 1px solid var(--line); }
+  .ticker .res .k { letter-spacing: 0.03em; overflow: hidden; text-overflow: ellipsis; } .ticker .res .v { font-size: 1.25em; } .ticker .res .d { font-size: 0.68em; }
+  .wkkey { display: none; }
+}
 .runup { border-left: 2px solid var(--line2); padding: 0.1em 0 0.1em 0.6em; margin: 0.4em 0; font-size: 0.86em; line-height: 1.35; }
 .runup h3 { margin: 0 0 0.2em; } .runup > div { margin: 0.12em 0; } .runup b { font-family: var(--mono); font-size: 0.9em; color: var(--yellow); margin-right: 0.3em; }
 .whoface { display: flow-root; margin: 0.3em 0; } .whoface small { display: block; color: var(--dim, #a89984); line-height: 1.3; margin-top: 0.15em; }
@@ -387,7 +396,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.5.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.6.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -446,6 +455,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.6: the page reads at a glance. The top row now shows food in store and the realm's whole product. Hover or tap any figure there to see what stands behind it right now. Works are drawn on the map where they stand.",
     "New in 0.5: the clock ticks in days. The front and the treasury move every day, building sites every week, causes and markets once a month on their own days, and the slow things when the year closes. Saves from earlier versions load, but history comes out differently.",
     "New in 0.4: trouble is announced before it arrives. Letters marked Coming tell you what is gathering, each stop shows how it came to this and who is at the head of it, and three years later the game looks back at how your answer turned out.",
     "New in 0.3: the clock stops far less often, and only for a question or an ending. Also alerts for what needs you now, the classes of your realm, every reign summed up, and map views for hunger, strain and strength.",
@@ -534,7 +544,7 @@ const WASM_B64 = "/*WASM*/";
     "zealot": ["Zealot", "A cause gets a zealot at its head where its people already see clearly how they are ruled. A zealot holds a creed, a picture of what the world should become. He cannot be bought.", "Give his cause what it asks and he does not go home: he takes up the next grievance in the district. His cause explains as it organises, so clarity rises around it, and its example crosses even shut borders. What ends it is the same as for any cause: no grievance left to speak to."],
     "adventurer": ["Adventurer", "A cause that has lost its leader, in a district where order is already breaking down, can be picked up by an adventurer: someone out for himself. He grows it fast and takes it to a rising whatever it began as.", "When the rising is spent he leaves for the angriest district next door and rides the grievance he finds there. He did not make any of those grievances. He can be bought."],
     "cause": ["Causes", "A cause is people below the state organised around one demand. It needs a grievance to be born and grows while the grievance stays sharp. You can concede, buy off its leader, or repress it.", "Grievances: hunger, what is taken, a shut border, cheap imports, a long war, no school, no road. A cause gains strength faster where its class is already organised. Unanswered, it climbs: a petition does nothing but ask; a strike raises unrest; a rising raises it fast and teaches people to organise. Buying or breaking the leader only buys time: while the grievance lasts, someone else takes it up. Meet the demand, or remove the grievance, and it ends. Other realms have causes too."],
-    "works": ["Works", "Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each.", "A work is paid for week by week until it is finished (a quarter of its monthly price each week) and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another."],
+    "works": ["Works", "Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each. Each is drawn on the map on the spot where it stands: light when finished, dotted yellow while it is going up, grey in other realms.", "A work is paid for week by week until it is finished (a quarter of its monthly price each week) and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another."],
     "trade stance": ["Trade stance", "How much crosses your borders. Open fills your shortages from abroad and sells your surplus. Tariff halves the flow and pays your treasury 15% of what still crosses. Closed stops it.", "You can set one stance for all your borders and a different one for any single neighbour. Other realms do the same by who rules them: lords take tolls, capital opens every door, the Directorate shuts out the market, the councils trade freely with their own kind. A border carries only what its warier side allows. Closing is useful against a rival who depends on you, costly if you depend on them. Trade inside your own realm is never taxed."],
     "priority good": ["Priority good", "One good your realm makes more of than the market asks for: 60% more labour than demand alone would draw. The labour comes out of everything else.", "What each is for: grain, hunger falls; fuel, hunger falls a little and output rises 6%; ore, output rises 18%; cloth, unrest eases; tools, output rises 20%; arms, your rulers organise and the organisation below is broken up; luxuries, your rulers hold together and everyone else resents what the works are busy with; data, people under you see less clearly and organise less."],
     "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it happens across your whole realm when the year turns, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
@@ -547,6 +557,9 @@ const WASM_B64 = "/*WASM*/";
     "truce": ["Truce", "After a peace, neither side may declare war on the other for five years."],
     "rising": ["Rising", "A province that breaks toward a new ruling order while its capital still holds the realm. Soldiers keep it cheaply and leave it angrier and clearer; a charter costs more and calms it; or you let it go. Either answer buys about six years.", "In your realm a rising stops the clock and asks you. Other realms answer by how firmly their rulers sit: rulers who pull together and pay for soldiers put risings down, while a capital in uproar, an empire of many provinces, people of another speech than the capital's, and a province at white heat all make it likelier to break free. A province that comes round to the order its capital already has is not rising: it is joined in full. When a capital itself goes over, the provinces where the same strain was ripe go with it, and the rest hold out for the old order as a realm of their own."],
     "dilemma": ["Dilemma", "A question the realm puts to you, raised by real conditions in one of your regions. If you let the year turn without answering, the last option happens."],
+    "food store": ["Food in store", "How many months your realm could eat from the grain it has put by, if nothing more came in. Grain is counted on the 16th of each month, when the markets are reckoned. Under one month, a bad harvest is hunger at once."],
+    "total product": ["Product", "Everything your realm turns out in a month, all eight goods added together as the market counts them. It rises with people, tools a head, works and the terrain, and falls when hands are taken for war or building."],
+    "people count": ["People", "Everyone living in the regions you rule. People are the hands that make output and the mouths that eat it. They grow where there is bread, and they leave or die where there is not."],
     "realm": ["Your realm", "The regions you rule: those of your polity that share your capital's mode of production. A region that goes another way leaves your realm."],
     "reign": ["Reign", "Your time as one ruling class. When a crisis changes the mode of production in your capital, the reign ends and you carry on as whoever took power, with a new line."],
     "use-value": ["Use-value", "What things are good for, as against what they sell for. The councils' line counts goods per person times free time."],
@@ -573,6 +586,26 @@ const WASM_B64 = "/*WASM*/";
   // rich text: bionic reading plus tooltips on every glossary term
   const rich = s => String(s).split(TERM_RE).map((part, i) => i % 2 ? tt(keyOf(part), part) : bionic(part)).join("");
 
+  // ---------- live figures: what feeds a number, right now ----------
+  // A term's tooltip explains the idea. Where the term is also a number on the screen, the
+  // tooltip adds the figures behind it as they stand today, worst or biggest first.
+  const liveRows = rows => rows.length ? '<div class="live"><h5>Right now</h5>' + rows.map(([k, v, tone]) => "<div><span>" + esc(k) + '</span><b class="' + (tone || "") + '">' + esc(v) + "</b></div>").join("") + "</div>" : "";
+  const realmIdx = () => F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0);
+  const byRegion = (k, fmt, n) => realmIdx().map(i => [world.regions[i].name, F.r[i][k]]).sort((a, b) => b[1] - a[1]).slice(0, n || 5).map(([nm, v]) => [nm, fmt(v)]);
+  const signed = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(Math.round(x)).toLocaleString();
+  const GRAIN = () => Math.max(0, (world.goods || []).findIndex(g => /grain/i.test(g)));
+  const LIVE = {
+    treasury: () => { const b = F.book; if (!b) return []; const sum = k => b[k].reduce((x, y) => x + y, 0), rows = BOOK.map((h, i) => [h, b[1][i] || 0]).filter(r => Math.abs(r[1]) >= 0.5).map(([h, v]) => [h + ", this year", signed(v), v > 0 ? "good" : "bad"]); rows.push(["in all, this year so far", signed(sum(1)), sum(1) >= 0 ? "good" : "bad"], ["in all, last year", signed(sum(0)), sum(0) >= 0 ? "good" : "bad"], ["the take, a day", ((b[0][0] || 0) / 360).toFixed(1)]); return rows; },
+    hunger: () => byRegion(15, pct).concat([["grain in store", realmTotals().food.toFixed(1) + " months"]]),
+    unrest: () => byRegion(4, pct),
+    strain: () => byRegion(13, x => x.toFixed(2)),
+    tools: () => byRegion(3, x => x.toFixed(2)),
+    "people count": () => byRegion(2, x => Math.round(x).toLocaleString(), 6),
+    "food store": () => { const g = GRAIN(), m = F.seat.market[g]; return [["made a month", Math.round(m[0]).toLocaleString()], ["eaten a month", Math.round(m[1]).toLocaleString()], ["brought in", Math.round(m[4]).toLocaleString()], ["in store", m[6].toFixed(1) + " months"], ["going short", pct(m[3]), m[3] > 0.1 ? "bad" : ""]]; },
+    "total product": () => (F.seat.market || []).map((m, g) => [world.goods ? world.goods[g] : "good " + g, m[0]]).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([nm, v]) => [nm, Math.round(v).toLocaleString() + " a month"]),
+    realm: () => realmIdx().map(i => [world.regions[i].name, Math.round(F.r[i][2]).toLocaleString() + " people"]).slice(0, 8),
+  };
+  function liveHTML(key) { if (!started || !F || !F.seat || F.seat.over || !LIVE[key]) return ""; try { return liveRows(LIVE[key]()); } catch (e) { return ""; } }
   const tips = []; let tipTimer = null, closeTimer = null;
   function closeFrom(level) { while (tips.length > level) tips.pop().remove(); }
   function openTip(el) {
@@ -582,7 +615,7 @@ const WASM_B64 = "/*WASM*/";
     closeFrom(level);
     const fr = $("frame"), d = document.createElement("div");
     d.className = "tip"; d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
-    d.innerHTML = "<h4>" + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
+    d.innerHTML = "<h4>" + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + liveHTML(key) + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
     fr.appendChild(d); tips[level] = d;
     const fb = fr.getBoundingClientRect(), a = el.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
     let x = Math.min(Math.max(4, a.left - fb.left), fb.width - w - 4);
@@ -1109,6 +1142,7 @@ const WASM_B64 = "/*WASM*/";
       ctx.fillStyle = seatHere ? C("orange") : r === sel ? C("yellow") : C("fg");
       ctx.fillText(seatHere ? "♛" : "◆", x * cw + cw / 2, y * chh + chh / 2 + 1);
     });
+    if (started && !wire) workMarks(ctx);
     if (started) causeMarks(ctx, wire);
     ctx.restore();
     let items;
@@ -1123,7 +1157,7 @@ const WASM_B64 = "/*WASM*/";
     else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
     else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
     else items = [];
-    $("key").innerHTML = items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ♛ your seat";
+    $("key").innerHTML = items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ♛ your seat " + (overlay === "causes" ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
   }
   // ---------- the chart: the house style for overlays ----------
   // Three layers. At the bottom the terrain, very faint. Over it a dithered splotch for each
@@ -1176,6 +1210,28 @@ const WASM_B64 = "/*WASM*/";
       if (ring && c.ray.length < 4) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; c.ray = [[x0, my], [mx, y0], [x1, my], [mx, y1], [x0, my]]; }
     }
     chartGeo = { chains, nodes };
+  }
+  // Works on the map: each stands on the cell it was built on. A five by five pixel sign for
+  // each kind, light when finished, a dim outline while the site is still going up.
+  const WORK_SIGN = [
+    ["..#..", ".###.", "#####", "#.#.#", "#####"],   // granary: a roofed store
+    [".....", "#.#.#", ".....", "#.#.#", "....."],   // road: a dashed way
+    ["..#..", ".###.", "..#..", "#.#.#", ".###."],   // port: an anchor
+    ["#....", "#.#.#", "#####", "#####", "#####"],   // workshop: sawtooth roof and stack
+    [".....", "##.##", "##.##", "##.##", "....."],   // school: an open book
+    ["#.#.#", "#####", "#####", "##.##", "##.##"],   // fort: battlements and a gate
+  ];
+  function workMarks(ctx) {
+    const px = Math.max(1, Math.round(Math.min(cw, chh) / 3.2));
+    for (const [cell, kind, built, reg] of F.wk || []) {
+      const x = cell % W, y = Math.floor(cell / W), sg = WORK_SIGN[kind]; if (!sg) continue;
+      const x0 = Math.round(x * cw + cw / 2 - 2.5 * px), y0 = Math.round(y * chh + chh / 2 - 2.5 * px), mine = F.r[reg] && F.r[reg][14];
+      ctx.globalAlpha = built ? (mine ? 1 : 0.6) : 0.55;
+      ctx.fillStyle = C("deep"); ctx.fillRect(x0 - px, y0 - px, 7 * px, 7 * px);
+      ctx.fillStyle = built ? C(mine ? "fg" : "gray") : C("yellow");
+      for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (sg[j][i] === "#" && (built || (i + j) % 2 === 0)) ctx.fillRect(x0 + i * px, y0 + j * px, px, px);
+    }
+    ctx.globalAlpha = 1;
   }
   // Every cause in the world, marked beside its region's capital: a diamond in the colour of
   // its rung, bigger as it gains strength, solid once it has risen. On the causes chart a ray
@@ -2018,7 +2074,8 @@ const WASM_B64 = "/*WASM*/";
     const pop = realm.reduce((a, i) => a + F.r[i][2], 0), w = pop || 1;
     const avg = k => realm.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / w;
     const line = s.series.length ? s.series[s.series.length - 1][1] : 0;
-    return { y: F.y, reign: s.reigns.length, treasury: s.treasury, line, pop, tools: avg(3), hunger: avg(15), unrest: avg(4), regions: realm.length };
+    const mk = s.market || [], gi = Math.max(0, (world.goods || []).findIndex(g => /grain/i.test(g)));
+    return { y: F.y, reign: s.reigns.length, treasury: s.treasury, line, pop, tools: avg(3), hunger: avg(15), unrest: avg(4), regions: realm.length, food: mk[gi] ? mk[gi][6] : 0, output: mk.reduce((a, m) => a + m[0], 0) };
   }
   function renderTicker() {
     if (!F || !F.seat) return;
@@ -2029,16 +2086,20 @@ const WASM_B64 = "/*WASM*/";
     const p = tickPrev, s = F.seat;
     const cell = (key, label, val, d, goodUp, fmt) => {
       let dh = "";
-      if (p && d !== null && Math.abs(d) > 1e-9) { const good = goodUp ? d > 0 : d < 0; dh = '<span class="d ' + (good ? "good" : "bad") + '">' + (d > 0 ? "▲" : "▼") + fmt(Math.abs(d)) + "</span>"; }
+      if (p && d !== null && Math.abs(d) > 1e-9 && !/^0(\.0+)?( pt)?$/.test(fmt(Math.abs(d)))) { const good = goodUp ? d > 0 : d < 0; dh = '<span class="d ' + (good ? "good" : "bad") + '">' + (d > 0 ? "▲" : "▼") + fmt(Math.abs(d)) + "</span>"; }
       else dh = '<span class="d">' + (p ? "–" : "") + "</span>";
       return '<div class="res"><span class="k">' + (key ? tt(key, label) : esc(label)) + '</span><span class="v">' + val + "</span>" + dh + "</div>";
     };
-    const n0 = x => Math.round(x).toLocaleString(), pc = x => Math.round(x * 100) + "%", pp = x => Math.round(x * 100) + " pt";
+    // on a phone the ticker is two rows of five, so long figures are shortened to fit
+    const narrow = matchMedia("(orientation: portrait)").matches;
+    const n0 = x => narrow && Math.abs(x) >= 10000 ? (x / 1000).toFixed(1) + "k" : Math.round(x).toLocaleString(), pc = x => Math.round(x * 100) + "%", pp = x => Math.round(x * 100) + " pt";
     $("ticker").innerHTML =
       cell("treasury", "Treasury", n0(now.treasury), p ? now.treasury - p.treasury : null, true, n0) +
       cell("line", s.line, n0(now.line), p ? now.line - p.line : null, true, n0) +
-      cell(null, "People", n0(now.pop), p ? now.pop - p.pop : null, true, n0) +
-      cell("tools", "Tools a head", now.tools.toFixed(2), p ? now.tools - p.tools : null, true, x => x.toFixed(2)) +
+      cell("food store", "Food", now.food.toFixed(1) + (narrow ? "" : " mo"), p ? now.food - p.food : null, true, x => x.toFixed(1)) +
+      cell("total product", "Product", n0(now.output), p ? now.output - p.output : null, true, n0) +
+      cell("people count", "People", n0(now.pop), p ? now.pop - p.pop : null, true, n0) +
+      cell("tools", narrow ? "Tools" : "Tools a head", now.tools.toFixed(2), p ? now.tools - p.tools : null, true, x => x.toFixed(2)) +
       cell("hunger", "Hunger", pc(now.hunger), p ? now.hunger - p.hunger : null, false, pp) +
       cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp) +
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +

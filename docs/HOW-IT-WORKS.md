@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.5.0. It is the current spec: where it and the
+This page describes the game as built at version 0.6.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -172,6 +172,16 @@ The engine is compiled to WebAssembly and embedded in one HTML file with the fon
 the engine through a small C interface, reads the world back as one JSON frame after each beat of the clock, and draws
 everything itself on a canvas. A save is the seed, the seat and the list of the player's actions;
 loading replays them.
+
+### Reading the page
+
+The top row (`renderTicker`) carries the realm's standing figures: treasury, the ruling class's
+line, food in store (months of grain, from the market's stock over demand), product (all goods
+made in a month), people, tools a head, hunger, unrest and regions. On a phone it is two rows
+of five. A term's tooltip explains the idea from the glossary; where the term is also a figure,
+`LIVE` in `game.html` adds a "right now" list built from the current frame. The frame's `wk`
+field lists every work in the world as `[cell, kind, built, region]`, and `workMarks` draws
+each on its own cell with a five by five pixel sign.
 
 ### The storyteller
 

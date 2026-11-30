@@ -478,6 +478,12 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         let _ = write!(o, "\"y\":{},\"mo\":{},\"d\":{},", game.year, game.month, game.day);
         let _ = write!(o, "\"cz\":{},", list(game.sim.causes.iter(), |c| format!("[{},{},{},{},{},{}]", c.region, c.kind.index(), c.rung, c.from.map(|f| f as i32).unwrap_or(-1), num(c.strength, 2), c.face.index())));
         let _ = write!(o, "\"pn\":{},", list(sim.polities.iter(), |p| esc(&p.name)));
+        // works standing or going up anywhere: [cell, kind, built, region]
+        let _ = write!(
+            o,
+            "\"wk\":{},",
+            list(sim.regions.iter().enumerate().flat_map(|(i, r)| r.works.iter().map(move |w| (i, w))), |(i, w)| format!("[{},{},{},{}]", w.cell, w.kind, w.built as u8, i))
+        );
         let _ = write!(
             o,
             "\"r\":{},",
