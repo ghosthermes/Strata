@@ -184,7 +184,7 @@ ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25e
 .opts button small { font-family: var(--mono); font-size: 0.78em; color: var(--dim); }
 .opts button.chosen { border-color: var(--green); color: var(--green); }
 .fx { display: flex; flex-wrap: wrap; gap: 0.2em 0.7em; font-family: var(--mono); font-size: 0.78em; }
-.fx .up { color: var(--red); } .fx .down { color: var(--aqua); }
+.fx .up { color: var(--red); } .fx .down { color: var(--aqua); } .fx .decree { color: var(--orange); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ---- window dressing: old console RPG menus, in Gruvbox ----
@@ -420,7 +420,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.8.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.9.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -502,6 +502,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.9: the parts of the game answer each other. A war now asks its own questions: weariness, a peace party, a front giving way, an empty war chest, a decree signed for the duration that has to be lifted afterwards. A general strike, a march on the granary, a purge and a congress each put a question to you while they are under way. Laws in force get tested, and what you answered years ago comes back. 24 new questions in all. A realm reeling from a blow is asked less; one long calm is asked more.",
     "New in 0.8: what you do takes hold and stays. A lever turns toward your order day by day, slower against whoever it bears on. A law in force bars the far settings of a lever until it is repealed, and a repeal is a bill like any other. Answers and decisions are carried out the next day, and a bill moves every month.",
     "New in 0.7.2: time runs much slower. Speed 3, the neutral pace, gives each day half a second. Speeds 1 and 2 give a day 3 and 1.2 seconds. Speeds 4 and 5 leap ahead: a month in a second and a half, then a year in under a second. Pause and the speed buttons answer at once, on a slow phone too.",
     "New in 0.7: a question you leave open is no longer silent when it passes: a letter says how it was settled without you. The lever forecasts are lighter on a phone. A granary steadies more and a road yields more.",
@@ -576,6 +577,8 @@ const WASM_B64 = "/*WASM*/";
     "metabolism": ["Metabolism", "The rotor of land and life: people, harvest, and what the land can carry. Push the land too hard and it answers with famine."],
     "principal contradiction": ["Principal contradiction", "The rotor turning hardest in a region right now. It shapes every other struggle there, so read it first. The secondary one is the next hardest."],
     "secondary": ["Secondary contradiction", "The second hardest-turning rotor in a region. It often becomes the principal contradiction after a crisis."],
+    "reeling": ["Reeling", "How far your realm is still shaken by what has lately landed on it: a crisis, a revolt, a massacre, an overturning, a province lost. Each blow adds two fifths, and a third of it wears off every year.", "A people that has just risen or buried its dead has spent itself. While the realm reels, new questions come to you less often and causes gather more slowly. Nothing already under way is held back, and nothing structural: a crash still comes when the books say so."],
+    "long calm": ["Long calm", "The years since anything last landed on your realm. Past the sixth, claimants gather: every further year of calm, up to eight, brings questions to you more often and lets causes gather faster.", "A realm at peace with itself is where people have time to want things."],
     "strain": ["Strain", "Stored pressure: how far a region's numbers sit from where they can last. Strain is what breaks into strikes, revolts and crises.", "It can sit quiet for years and then go all at once. See what feeds strain under each ruling order. When it breaks, what follows depends on the mood: the clear and organised can only lead an anger that is there, so a calm realm usually rides a crisis out."],
     "what feeds strain": ["What feeds strain", "It depends on who rules. Under lords: unrest, famine, and traders and tools outgrowing the tribute. Under capital: debt and squeezed profit. Under a Directorate: unrest it cannot hold down, thin security, bureaus that no longer pull together, and plant that has stopped growing while people are in want. Under councils: unmet needs with nothing being built to meet them, people who want the market back, anger in the assemblies, and a cadre grown into a caste."],
     "resonance": ["Resonance", "Motion: how hard the rotors are turning together this year. It usually follows a rupture rather than warning of one. For warning, watch strain."],
@@ -951,11 +954,11 @@ const WASM_B64 = "/*WASM*/";
     }
   }
   // ---------- dilemmas and crises: a pause always comes with something to do ----------
-  const BAD_UP = new Set(["unrest", "clarity", "organisation", "cadre privilege"]);
+  const BAD_UP = new Set(["unrest", "clarity", "organisation", "cadre privilege", "war weariness"]);
   function fxHTML(list) {
     return '<span class="fx">' + list.map(f => {
-      const m = f.match(/^(.*) ([+−])(.*)$/); if (!m) return esc(f);
-      const k = keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && ["wages", "land", "people", "tools"].includes(m[1]) ? true : false;
+      const m = f.match(/^(.*) ([+−])(.*)$/); if (!m) return '<span class="decree">' + esc(f) + "</span>";
+      const k = keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && ["wages", "land", "people", "tools", "the front", "the bill"].includes(m[1]) ? true : false;
       return '<span class="' + (bad ? "up" : "down") + '">' + (k ? tt(k, m[1]) : esc(m[1])) + " " + m[2] + m[3] + "</span>";
     }).join("") + "</span>";
   }
@@ -2070,8 +2073,10 @@ const WASM_B64 = "/*WASM*/";
       meter(tt("strain", "strain"), Math.min(1, strain / 4), C("orange"), strain.toFixed(2)) +
       (cap[0] === 2 ? meter(tt("encirclement", "encirclement"), worst(17), worst(17) > 0.5 ? C("red") : C("purple"), pct(worst(17)) + (worst(17) > 0.5 ? " · blockaded" : "")) + meter(tt("caste", "caste"), Math.min(1, worst(16) / 0.24), C("purple"), pct(Math.min(1, worst(16) / 0.24))) : "") +
       (s.overhang >= 0 ? meter(tt("unsold goods", "unsold goods"), s.overhang, s.overhang >= 0.6 ? C("red") : C("purple"), pct(s.overhang) + (s.overhang >= 1 ? " · crash due" : "")) : "") +
+      (F.reeling > 0 ? meter(tt("reeling", "reeling"), F.reeling, C("orange"), pct(F.reeling)) : "") +
       meter("exploited " + tt("clarity", "clarity"), avg(6), C("aqua"), avg(6).toFixed(2)) +
-      meter("exploited " + tt("organisation", "organisation"), avg(7), C("aqua"), avg(7).toFixed(2)) + "</div></div>";
+      meter("exploited " + tt("organisation", "organisation"), avg(7), C("aqua"), avg(7).toFixed(2)) + "</div>" +
+      (F.calm >= 6 && !(F.reeling > 0) ? '<div class="muted">' + rich(F.calm + " years of " + "long calm" + ". Claimants gather, and more is asked of you.") + "</div>" : "") + "</div>";
     const FC = subSel.realm === "levers" ? forecasts(s) : null;
     h += "<div><h3>" + tt("lever", "Levers") + "</h3>" + (FC ? '<div class="muted" style="margin-bottom:0.5em">' + rich("Under each setting: your line and unrest in " + FORE_YEARS + " years, against leaving it as it is, played out " + FORE_ROLLS + " times with fresh dice. A forecast, not a promise.") + "</div>" : "") + "<div style=\"display:grid;gap:0.8em\">" + s.levers.map((l, k) => {
       const [name, lo, hi, v, help, def, now, blo, bhi, lawLo, lawHi, days, who, drag] = l, cur = stepOf(lo, hi, def, v), names = STEPS[name] || ["Lowest", "Low", "Middle", "High", "Highest"], vals = stepVals(lo, hi, def);

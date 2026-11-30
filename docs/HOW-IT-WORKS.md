@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.8.0. It is the current spec: where it and the
+This page describes the game as built at version 0.9.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -137,12 +137,42 @@ settings compare fairly and the forecast is one way things could go, not what wi
 | Works | `works.rs` | granary, road, port, workshop quarter, school, fort; up to three of each per region; paid weekly and drawing tools, ore and fuel from the market |
 | Acts | `acts.rs` | send grain, garrison, hear petitions, sell the stores; each rests before it can be used again in that region |
 | Decisions | `data/decisions.txt` | one-off orders across the realm, paid from the treasury, carried out the day after they are ordered |
-| Dilemmas | `data/dilemmas.txt`, `dilemmas.rs` | raised by conditions in a region; the clock stops; the answer is carried out the next day; unanswered at the year's end, the last option happens |
+| Dilemmas | `data/dilemmas.txt`, `dilemmas.rs` | forty-one of them, raised by conditions in a region, by a war, a law, a scriptlet under way or an earlier answer; the answer is carried out the next day; unanswered at the year's end, the last option happens |
 | Laws | `data/laws.txt`, `laws.rs` | a bill moves each month by the organised strength of the classes for and against, plus a quarter a year while the player pays to push. In force, a law sets a floor or a ceiling on a lever (`bind`), and a tenth of its effect on mood, organisation, clarity, wages and tribute repeats every year. It leaves the books only by a repeal: a bill with the sides turned round, which undoes half of what its passing did to the mood |
 | Trade stance, priority good | `goods.rs`, `player.rs` | open, tariff or closed, for all borders or one; one good made beyond what the market asks |
 
 Laws, decisions and dilemmas are plain text data. Each entry names its conditions and its effects
 in a shared vocabulary of variables, so new ones can be added without touching the engine.
+
+### How the systems answer each other (`dilemmas.rs`)
+
+A dilemma is the place where the systems meet. Its `when` line reads the region (unrest, hunger,
+clarity and the rest) and also what the other systems are doing: `war`, `weary` and `losing`
+from the war; `bill` and `law:<id>` from the statute book; `chunk:<id>` for a scriptlet under
+way in the region; `after:<dilemma>/<n>` for the years since the ruler gave that answer. Its
+options can act back: `front`, `weary`, `bill`, and `enact:<law>` or `repeal:<law>`, which put
+a law in force or strike it off at once, without a bill. So a Directorate at war with an angry
+rear is asked to rule by decree; signing puts Emergency powers in force and bars the light
+settings of the Security lever; and when the war ends the realm asks what becomes of the
+decree. A dilemma marked `urgent` is about something already under way and is asked as soon
+as its tests hold. Every other question keeps three years from the last and comes by the dice.
+
+### The budget for trouble (`Sim::budget`)
+
+Thesis: pace trouble like a storyteller, easing off after a blow and pressing a realm that is
+doing well. Counter: then the world is rigged, and a materialist history has no director.
+Synthesis: both halves have material grounds, so they are kept in the world as figures, shown
+to the player, and read by the dice like any other. `Seat::reeling` rises by two fifths for
+each blow on the realm in a year (a crisis, revolt, massacre or overturning in one of its
+provinces, or a province lost) and keeps 65% from year to year. `Seat::calm` counts the years
+since the last blow. The chance of a new question (45% in a year when one is open) is
+multiplied by `budget()`: down to a fifth while reeling, up to 1.64 after fourteen years of
+calm. Causes in the player's realm gather at between half and 1.3 times their pace by the same
+figure. Urgent questions, risings and crises are not touched. `Sim::budget_on` switches it
+off, and `cargo run --release --example questions` counts which questions come up and how
+blows are spaced, with it on or off (`BUDGET=off`). Measured over 24 worlds, the budget
+changes how often the ruler is asked, not how often a second blow follows a first within
+three years: crises come from the books, one province at a time.
 
 ## Causes (`causes.rs`)
 

@@ -244,6 +244,10 @@ pub struct Seat {
     pub book: [f64; BOOK.len()],
     /// The book of the last full year.
     pub booked: [f64; BOOK.len()],
+    /// How far the realm is still reeling from what has landed on it (0..1), and the years
+    /// since anything did. See `Sim::budget`.
+    pub reeling: f64,
+    pub calm: i32,
 }
 
 /// The headings of the treasury's book, in the order the page lists them.
@@ -298,6 +302,8 @@ impl Sim {
             rising: None,
             book: [0.0; BOOK.len()],
             booked: [0.0; BOOK.len()],
+            reeling: 0.0,
+            calm: 0,
             pending: None,
             last_dilemma: year,
             dilemma_used: BTreeMap::new(),
@@ -601,6 +607,9 @@ impl Sim {
                 seat.linger.clear();
                 seat.bill = None;
                 seat.enacted.clear();
+                // an order overturned is the heaviest blow there is
+                seat.reeling = 1.0;
+                seat.calm = 0;
             } else {
                 seat.over = true;
             }
@@ -620,6 +629,8 @@ impl Sim {
         // where the realm stands this year, for the reign's own record
         let avg = |f: &dyn Fn(&crate::history::Region) -> f64| realm.iter().map(|&j| f(&self.regions[j]) * self.regions[j].pop).sum::<f64>() / pop;
         let stand = [realm.len() as f64, pop, avg(&|r| r.tools), avg(&|r| r.deprivation), avg(&|r| r.unrest)];
+        let before = self.seat.as_ref().and_then(|s| s.reigns.last()).filter(|r| r.start.is_some()).map(|r| r.end[0]).unwrap_or(stand[0]);
+        self.reckon_blows(year, before, stand[0]);
         if let Some(r) = self.seat.as_mut().and_then(|s| s.reigns.last_mut()) {
             r.start.get_or_insert(stand);
             r.end = stand;

@@ -380,7 +380,17 @@ fn market_json(rs: &[&strata_sim::history::Region]) -> String {
 }
 
 fn effect_words(var: &str, d: f64) -> String {
+    // what an answer does beyond its own region: to the war, the bill, the statute book
+    if let Some((verb, id)) = var.split_once(':') {
+        let label = strata_sim::laws::laws().iter().find(|l| l.id == id).map(|l| l.label.as_str()).unwrap_or(id);
+        return if verb == "enact" { format!("puts the {label} in force by decree") } else { format!("repeals the {label}") };
+    }
+    if var == "weary" {
+        return format!("war weariness {} yr", format!("{:+.1}", d).replace('-', "−").replace(".0", ""));
+    }
     let name = match var {
+        "front" => "the front",
+        "bill" => "the bill",
         "ex.clarity" => "clarity",
         "ex.org" => "organisation",
         "ruling.org" => "rulers' unity",
@@ -557,6 +567,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             })
         );
         let _ = write!(o, "\"weary\":{},\"upkeep\":{},", num(sim.seat.as_ref().map(|s| s.weary).unwrap_or(0.0), 1), num(sim.war_upkeep(), 0));
+        // the budget for trouble: how far the realm is reeling, its years of calm, and what both do to the dice
+        let _ = write!(o, "\"reeling\":{},\"calm\":{},\"budget\":{},", num(sim.seat.as_ref().map(|s| s.reeling).unwrap_or(0.0), 2), sim.seat.as_ref().map(|s| s.calm).unwrap_or(0), num(sim.budget(), 2));
         // every polity's strength in arms, for the strength view of the map
         let _ = write!(o, "\"mil\":{},", list(0..sim.polities.len(), |p| num(sim.military(p), 2)));
         if sim.seat.as_ref().map(|s| !s.over).unwrap_or(false) {

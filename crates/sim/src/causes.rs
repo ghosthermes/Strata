@@ -392,6 +392,9 @@ impl Sim {
             }
             let org = self.regions[i].class(self.causes[k].class).map(|e| self.regions[i].classes[e].org).unwrap_or(0.1);
             let line = kind.line();
+            // in the player's realm a cause gathers slower among a people still spent from the
+            // last blow, and faster where a long calm has let claimants collect (see `Sim::budget`)
+            let spent = if mine { self.budget().clamp(0.5, 1.3) } else { 1.0 };
             let c = &mut self.causes[k];
             if g >= 0.7 * line {
                 // it grows with the grievance and with how organised its people already are; slower without a leader
@@ -404,7 +407,7 @@ impl Sim {
                         Face::Adventurer => 1.4,
                     }
                 } * if c.backer.is_some() { 1.8 } else { 1.0 };
-                c.strength = (c.strength + dt * lead * (0.12 + 0.4 * org) * (g / line).min(2.0)).min(1.0);
+                c.strength = (c.strength + dt * lead * spent * (0.12 + 0.4 * org) * (g / line).min(2.0)).min(1.0);
             } else {
                 c.strength -= dt * 0.45;
             }

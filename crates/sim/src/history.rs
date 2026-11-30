@@ -216,6 +216,8 @@ pub struct Sim {
     pub(crate) org_rng: Rng,
     /// Scriptlets (data/chunks.txt) on or off. Tests run with them off too.
     pub scriptlets_on: bool,
+    /// The budget for trouble (`Sim::budget`). Off: the dice ignore how the realm is faring.
+    pub budget_on: bool,
     pub(crate) chunk_rng: Rng,
     /// Fitted stand-ins for the slow metabolism rotor (off by default; see heuristics.rs).
     pub heuristics_on: bool,
@@ -443,6 +445,7 @@ impl Sim {
             orders: vec![],
             org_rng: Rng::new(seed ^ 0x0A6_5EED),
             scriptlets_on: true,
+            budget_on: true,
             chunk_rng: Rng::new(seed ^ 0xC4_0C5),
             heuristics_on: false,
             seat: None,

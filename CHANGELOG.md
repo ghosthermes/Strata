@@ -3,6 +3,36 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.9.0
+
+Second slice of the Consequence storm: wars, laws, scriptlets and the ruler's own past answers
+now raise questions of their own.
+
+- **Questions can read the other systems.** A dilemma's `when` line can now test `war`,
+  `weary`, `losing`, `bill`, `law:<id>` (a law in force), `chunk:<id>` (a scriptlet under way
+  in the region) and `after:<dilemma>/<n>` (years since that answer was given).
+- **Answers can act on the other systems.** An option can move the war's front, ease war
+  weariness, move the bill on the table, or put a law in force by decree (`enact:<law>`) or
+  strike it off (`repeal:<law>`).
+- **Twenty-four new questions** (there were seventeen). War: weariness, a peace party, the
+  front giving way, an empty war chest, the assemblies asking for a say. A wartime decree
+  (Emergency powers, or a ban on strikes) that the realm asks about again once the war is
+  over. A bill that has split the capital. Laws in force being tested: the Ten-hour day, the
+  Charter of the commons, the thaw, rotation. A general strike, a march on the granary, a
+  purge and a congress each ask their own question while they are under way. Follow-ups to
+  earlier answers: the union you recognised, the organisers you blacklisted, the march you
+  rode down, the tribute you remitted, the report you falsified, the plan you opened.
+- **Urgent questions.** A question about something already under way is asked as soon as its
+  tests hold, without the three years between questions and without the dice.
+- **A budget for trouble, in the world and shown.** The realm keeps how far it is reeling from
+  what has landed on it (a crisis, a revolt, a massacre, an overturning, a province lost) and
+  its years of calm. A reeling realm is asked new questions less often and its causes gather
+  more slowly; after six years of calm, more often and faster. Both show on the Realm
+  overview. It does not hold back crises: measured over 24 worlds, how often a second blow
+  follows within three years did not change, because crises are structural and are not
+  rolled. Spreading a crash through a realm in one season is noted for the economy storm.
+- All 147 choices pass the "does it bite" check. The unplayed balance table is unchanged.
+
 ## 0.8.0
 
 First slice of the Consequence storm: what the ruler does takes hold over time and leaves a

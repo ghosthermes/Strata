@@ -6,6 +6,15 @@
 # when: tests joined by commas, all must hold. Variables: unrest, strain, clarity, org
 # (the exploited class's), hunger (share below subsistence), strike (years since the last
 # strike), treasury, resonance.
+# And what the other systems are doing: war (1 while the realm is at war), weary (years of war
+# it carries), losing (how badly its worst war is going, 0 to 1), bill (1 while a bill is on
+# the table), law:<id> (1 while that law is in force), chunk:<id> (1 while that scriptlet is
+# under way in the region), after:<dilemma>/<n> (years since you gave that dilemma its nth
+# answer, counting from 0; 999 if you never did), reeling, calm.
+# urgent = yes: about something already under way. It is asked as soon as its tests hold,
+# without the three years between questions and without the dice.
+# Effects beyond the region: weary (years), front (the war's score, your way), bill (progress
+# of the bill on the table), enact:<law> +1 (in force at once, by decree), repeal:<law> +1.
 # voice: who brings the question, as a named person of the region: a class (ex, ruling, mid)
 # and where they stand in it (vanguard, aware, reaction, atomised). The answer is remembered
 # against their name. Left out, it is an aware member of the exploited class.
@@ -214,3 +223,289 @@ text = In {region}, {aim}. The new masters there mean to leave your realm and st
 option = Send the soldiers | 90 | ex.org -0.15, ex.clarity +0.06, unrest +0.12, militia +0.1 | Soldiers put down the rising at {region}. The dead were buried at night.
 option = Grant them a charter | 160 | unrest -0.25, ex.org +0.04, ruling.org -0.05 | A charter of rights was granted to {region}, and the province stayed in the realm.
 option = Let them go | 0 | | {region} was let go.
+
+# ---------- War answers back (storm 3a) ----------
+
+[war_weary]
+mode = tributary capitalist directorate communal
+when = war > 0, weary > 3
+cooldown = 8
+voice = ex aware
+title = The war has gone on too long
+text = Three winters of it. In {region} the casualty lists are read aloud at the market, and nobody cheers the columns that march out any more.
+option = Promise it ends within the year | 0 | unrest -0.14, weary -1.5, ruling.org -0.05 | {region} was promised the war would end within the year.
+option = Raise the soldiers' pay | 90 | unrest -0.06, front +0.1, militia +0.12 | The soldiers of {region} were given a rise in pay.
+option = Say nothing | 0 | unrest +0.06, ex.org +0.04 | Nothing was said to {region} about the war.
+
+[peace_party]
+mode = tributary capitalist directorate
+when = war > 0, org > 0.3, clarity > 0.3
+cooldown = 12
+voice = ex vanguard
+title = A peace party meets in the open
+text = In {region} they are holding meetings against the war, in daylight, with a chairman and minutes. They say the fighting is for your benefit and the dying is theirs.
+option = Receive their delegation | 0 | unrest -0.12, weary -1, ex.org +0.06, ruling.org -0.05 | A delegation of the peace party of {region} was received.
+option = Ban the meetings | 40 | ex.org -0.12, ex.clarity +0.07, unrest +0.08 | The peace meetings at {region} were banned.
+option = Let them talk | 0 | ex.org +0.03, ex.clarity +0.03 | The peace party of {region} was left to talk.
+
+[war_ground]
+major = yes
+urgent = yes
+mode = tributary capitalist directorate communal
+when = losing > 0.45
+cooldown = 6
+voice = ruling reaction
+omen = The news from the front reaching {region} is bad, and getting worse.
+title = The front is giving way
+text = The line has been pushed back twice this season. The commanders at {region} say they can hold with more men, or hold less ground with the men they have.
+option = Call up the reserves | 100 | front +0.16, pop -0.01, unrest +0.08, militia +0.12 | The reserves of {region} were called up and sent to the front.
+option = Shorten the line | 0 | front +0.06, ruling.org -0.08, unrest -0.04 | The line was shortened, and ground given up without a fight. {region} heard of it.
+option = Hold where they stand | 0 | unrest +0.05, ex.clarity +0.03 | The army was told to hold where it stood.
+
+[war_chest]
+mode = tributary capitalist
+when = war > 0, treasury < 40
+cooldown = 8
+voice = ruling aware
+title = The war chest is empty
+text = The paymasters at {region} have nothing left to count. The soldiers have had promises for two months, and promises do not buy bread in a garrison town.
+option = Borrow from the merchants | -120 | ruling.org -0.1, ex.clarity +0.03 | The war was paid for with a loan from the merchants of {region}, on their terms.
+option = Levy the districts | -90 | unrest +0.14, ex.clarity +0.05, hunger +0.06 | A war levy was laid on the districts of {region}.
+option = Let the pay fall behind | 0 | front -0.08, unrest +0.04 | The soldiers' pay was let fall behind.
+
+[war_assemblies]
+mode = communal
+when = war > 0, weary > 2
+cooldown = 10
+voice = ex vanguard
+title = The assemblies want a say in the war
+text = The assemblies at {region} send the soldiers and bury them. They ask why the staff decides alone where the columns go and when the war is over.
+option = Put the war to the assemblies | 0 | weary -1.5, unrest -0.14, cadre.org -0.1, front -0.05 | The conduct of the war was put to the assemblies of {region}.
+option = Keep the staff in command | 0 | cadre.org +0.08, front +0.05, unrest +0.06 | The staff kept the war in its own hands at {region}.
+
+# A decree signed for the war, and what becomes of it afterwards: war, law and question in one chain.
+[war_decree]
+major = yes
+urgent = yes
+mode = directorate
+when = war > 0, unrest > 0.3, law:emergency < 1
+cooldown = 15
+voice = ruling reaction
+omen = The bureaus at {region} say the rear cannot be held under peacetime rules while the war lasts.
+title = Rule by decree for the duration
+text = The security bureaus at {region} want the courts suspended until the war is won. They have the decree drafted. It needs no bill, only your name.
+option = Sign the decree | 0 | enact:emergency +1, front +0.06 | Emergency powers were declared at {region} for the length of the war.
+option = Refuse to sign | 0 | ruling.org -0.06, unrest -0.05 | The decree was refused at {region}. The courts sat through the war.
+
+[decree_outlives]
+major = yes
+urgent = yes
+mode = directorate
+when = law:emergency > 0, war < 1, after:war_decree/0 < 40
+cooldown = 20
+voice = ex aware
+omen = The war is over, and at {region} they are asking when the courts will sit again.
+title = The war is over. The decree is not.
+text = You signed emergency powers for the length of the war. The war has ended, and the bureaus at {region} have found reasons to keep them.
+option = Lift the decree | 0 | repeal:emergency +1, unrest -0.1, ruling.org -0.06 | The wartime decree was lifted at {region}, and the courts sat again.
+option = Keep it in force | 0 | ex.clarity +0.08, unrest +0.1, ruling.org +0.05 | The wartime decree stayed in force at {region} after the war it was signed for.
+
+[strike_ban]
+major = yes
+urgent = yes
+mode = capitalist
+when = war > 0, strike < 3, law:combination_act < 1
+cooldown = 15
+voice = ruling reaction
+omen = The owners at {region} are saying a strike in wartime is a stab in the back.
+title = No strikes while the war lasts
+text = The owners at {region} want strikes outlawed until the war is won. They call it a sacrifice everyone must make. They have not offered one of their own.
+option = Outlaw strikes for the duration | 0 | enact:combination_act +1, front +0.06 | Strikes were outlawed at {region} for the length of the war.
+option = Refuse them | 0 | ruling.org -0.06, unrest -0.05, ex.org +0.03 | The owners of {region} were refused their ban on strikes.
+
+[ban_outlives]
+major = yes
+urgent = yes
+mode = capitalist
+when = law:combination_act > 0, war < 1, after:strike_ban/0 < 40
+cooldown = 20
+voice = ex vanguard
+omen = The war is over, and at {region} the shifts are asking when they may organise again.
+title = The war is over. The ban is not.
+text = Strikes were outlawed for the length of the war. The war has ended, and the owners at {region} have grown used to the quiet.
+option = Lift the ban | 0 | repeal:combination_act +1, unrest -0.1, ruling.org -0.06 | The wartime ban on strikes was lifted at {region}.
+option = Keep it in force | 0 | ex.clarity +0.08, unrest +0.1, ruling.org +0.05 | The wartime ban on strikes stayed in force at {region} after the war it was passed for.
+
+# ---------- The law answers back ----------
+
+[bill_fight]
+mode = tributary capitalist directorate communal
+when = bill > 0, unrest > 0.2
+cooldown = 6
+voice = mid aware
+title = The bill has split the capital
+text = The bill on the table has the clubs and the taverns of {region} arguing past midnight. Both sides say they can be moved, for a consideration.
+option = Buy the waverers | 80 | bill +0.2, ruling.org -0.08, ex.clarity +0.04 | Votes for the bill were bought at {region}, and everyone knew the price.
+option = Take it to the street | 0 | bill +0.1, ex.org +0.08, unrest +0.1 | The fight over the bill was taken into the streets of {region}.
+option = Let it take its course | 0 | | The bill was left to take its course at {region}.
+
+[ten_hours_tested]
+mode = capitalist
+when = law:ten_hours > 0, strain > 0.4
+cooldown = 12
+voice = ex aware
+title = The owners work round the Ten-hour day
+text = At {region} the mill clocks are being put back at noon, and the last hour is called cleaning. The law says ten hours. Nobody has been sent to count them.
+option = Send inspectors | 60 | unrest -0.14, ruling.org -0.08, ex.clarity -0.04 | Inspectors were sent into the mills of {region} to count the hours.
+option = Look away | 0 | w -0.02, ex.clarity +0.07, unrest +0.08 | The clocks at {region} went on being put back.
+
+[charter_tested]
+mode = tributary
+when = law:commons_charter > 0, hunger > 0.2
+cooldown = 12
+voice = ex aware
+title = A lord has fenced the commons
+text = The charter gave the villages around {region} their common fields back. One of your own lords has put a fence across them, and his riders along the fence.
+option = Pull the fences down | 40 | unrest -0.15, ruling.org -0.09 | The fences on the commons of {region} were pulled down by order.
+option = Look away | 0 | ex.clarity +0.07, unrest +0.1, hunger +0.04 | The fences on the commons of {region} stayed up, charter or no charter.
+
+[thaw_runs]
+major = yes
+mode = directorate
+when = law:thaw > 0, clarity > 0.4
+cooldown = 12
+voice = ex vanguard
+omen = Since the thaw the presses at {region} have been printing things nobody cleared.
+title = The thaw is running ahead of you
+text = You loosened the censors. At {region} they now print what the plant committees say about the Directorate, and people queue to read it.
+option = Let it run | 0 | ex.org +0.1, ruling.org -0.08, unrest -0.08 | The thaw at {region} was let run.
+option = Freeze it again | 0 | repeal:thaw +1, ex.clarity +0.06, unrest +0.12 | The thaw at {region} was ended by order, and the presses were sealed.
+option = Wait and watch | 0 | ex.clarity +0.04 | The Directorate watched the thaw at {region} and did nothing.
+
+[rotation_cost]
+mode = communal
+when = law:rotation > 0, hunger > 0.12
+cooldown = 12
+voice = ruling aware
+title = The new delegates do not know the plan
+text = Rotation has sent the old hands at {region} back to the benches. The new delegates are honest and willing, and the steel order went out a month late.
+option = Pair each new delegate with an old hand | 40 | tools +0.06, cadre.org +0.06, unrest -0.05 | Each new delegate at {region} was paired with one who had served before.
+option = Let them learn by doing | 0 | tools -0.04, cadre.org -0.05, ex.clarity +0.04 | The new delegates of {region} learned the plan by running it.
+
+# ---------- Scriptlets answer back: what is under way asks its own question ----------
+
+[general_strike_on]
+major = yes
+urgent = yes
+mode = capitalist directorate
+when = chunk:general_strike > 0
+cooldown = 10
+voice = ex vanguard
+title = The general strike
+text = Nothing moves in {region}. The trams are in the sheds, the mills are cold, and a strike committee is issuing its own passes for the bread vans. They are waiting to hear from you.
+option = Meet the strike committee | 0 | w +0.04, unrest -0.2, ex.org +0.05, ruling.org -0.06 | The ruling power met the strike committee of {region} and gave ground.
+option = Declare it an insurrection | 90 | militia +0.2, ex.org -0.14, ex.clarity +0.08, unrest +0.1, pop -0.005 | The general strike at {region} was declared an insurrection, and troops were sent in.
+option = Sit it out | 0 | tools -0.03, ex.org +0.03 | The ruling power sat out the general strike at {region}.
+
+[granary_stormed]
+major = yes
+urgent = yes
+mode = tributary
+when = chunk:granary_march > 0
+cooldown = 10
+voice = ex vanguard
+title = The march has reached the granary
+text = The villages around {region} have come in behind one voice, and they are at the granary doors. The steward has barred them and sent to ask what you want done.
+option = Share out the grain yourself | 110 | unrest -0.25, hunger -0.08, ruling.org -0.05 | The lords of {region} shared out the grain before the doors were broken.
+option = Send the riders | 30 | militia +0.2, pop -0.01, ex.clarity +0.07, ex.org -0.08 | Riders were sent against the march on the granary at {region}.
+option = Leave it to the steward | 0 | ex.org +0.05, unrest +0.05 | The march on the granary at {region} was left to the steward.
+
+[purge_lists]
+urgent = yes
+mode = directorate
+when = chunk:purge > 0
+cooldown = 20
+voice = ruling reaction
+title = The lists have reached your desk
+text = The bureaus at {region} have drawn up their lists. Some of the names are engineers the plan cannot spare. Some are people who know too much about the bureaus.
+option = Strike the engineers off | 0 | tools +0.05, ruling.org -0.08, unrest -0.06 | The engineers of {region} were struck off the lists.
+option = Add names of your own | 20 | ruling.org +0.1, ex.org -0.1, ex.clarity +0.06, unrest +0.06 | Names were added to the lists at {region} from above.
+option = Sign them as they are | 0 | tools -0.03, ex.clarity +0.03 | The lists at {region} were signed as they stood.
+
+[congress_floor]
+urgent = yes
+mode = communal
+when = chunk:congress > 0
+cooldown = 10
+voice = ex vanguard
+title = The congress asks you to the floor
+text = Delegates from every council in {region} are sitting in congress. They have voted to hear the planning office answer for the plan, in person, with the books.
+option = Go and answer for the plan | 0 | cadre.org -0.1, unrest -0.12, ex.clarity +0.04 | The planners went before the congress at {region} with the books.
+option = Send a written report | 0 | cadre.org +0.06, unrest +0.06 | The congress at {region} was sent a written report.
+
+# ---------- Chains: what you answered comes back ----------
+
+[union_board]
+mode = capitalist
+when = after:union_drive/0 > 2, after:union_drive/0 < 14, org > 0.4
+cooldown = 15
+voice = ex aware
+title = The union wants a seat on the board
+text = You recognised the union at {region}. It has grown, it has kept its word in two disputes, and now it asks for a seat where the investment is decided.
+option = Give it a seat | 0 | union +0.15, ex.org +0.06, ruling.org -0.1, unrest -0.12 | The union of {region} was given a seat on the board.
+option = Offer a works council without powers | 30 | ex.clarity +0.06, unrest -0.05, ex.org -0.04 | A works council without powers was set up at {region}.
+option = Refuse | 0 | unrest +0.08, ex.clarity +0.04 | The union of {region} was refused a seat on the board.
+
+[blacklist_returns]
+mode = capitalist
+when = after:union_drive/1 > 2, after:union_drive/1 < 14, clarity > 0.3
+cooldown = 15
+voice = ex vanguard
+title = The blacklisted men are back
+text = The organisers you blacklisted at {region} could not find work anywhere, so they have had time. They are back at the gates with a paper of their own and a list of every foreman's name.
+option = Take them back on | 0 | ex.org +0.08, unrest -0.14, ruling.org -0.06 | The blacklisted organisers of {region} were taken back on.
+option = Have the paper seized | 40 | ex.clarity +0.07, ex.org -0.08, unrest +0.06 | The organisers' paper at {region} was seized.
+option = Ignore them | 0 | ex.clarity +0.05, ex.org +0.04 | The blacklisted men of {region} were ignored.
+
+[riders_remembered]
+mode = tributary
+when = after:bread_march/1 > 1, after:bread_march/1 < 12
+cooldown = 15
+voice = ex vanguard
+title = They remember the names
+text = A retainer who rode down the granary march was found in a ditch outside {region}. Nobody in the village saw anything.
+option = Take hostages from the village | 20 | unrest +0.12, ex.clarity +0.08, ex.org -0.08, militia +0.1 | Hostages were taken from a village of {region} for a dead retainer.
+option = Pay the widow and let it lie | 30 | unrest -0.12, ruling.org -0.07 | The retainer's widow at {region} was paid, and the matter let lie.
+option = Hold an inquest | 0 | ex.org +0.03 | An inquest was held at {region} and found nothing.
+
+[remission_custom]
+mode = tributary
+when = after:hunger/0 > 1, after:hunger/0 < 10, hunger > 0.2
+cooldown = 15
+voice = ex aware
+title = They call the remission a custom
+text = You remitted part of the tribute in the lean year. The villages around {region} now say it was always so in lean years, and the stewards have been shown the door.
+option = Write it into the rolls | 0 | tribute -0.02, unrest -0.14, ruling.org -0.07 | The lean-year remission was written into the rolls of {region}.
+option = Collect in full, with riders | 30 | unrest +0.12, ex.clarity +0.06, militia +0.1 | The tribute of {region} was collected in full, with riders.
+option = Let the stewards bargain | 0 | ex.org +0.04 | The stewards of {region} were left to bargain village by village.
+
+[report_found]
+mode = directorate
+when = after:shortfall/2 > 1, after:shortfall/2 < 10
+cooldown = 15
+voice = ruling aware
+title = The false report has been found out
+text = The report from {region} said the plan was met. The centre has sent an auditor, and the auditor can count.
+option = Give up the plant director | 0 | ruling.org -0.09, unrest -0.06, ex.clarity +0.04 | The plant director of {region} was given up to the auditor.
+option = Buy the auditor | 70 | ruling.org +0.07, tools -0.04, ex.clarity +0.06 | The auditor sent to {region} went home with a good report and a full case.
+option = Let the auditor report | 0 | ruling.org -0.04, unrest +0.04 | The auditor's report on {region} went up the line as written.
+
+[plan_rewritten]
+mode = communal
+when = after:open_plan/0 > 2, after:open_plan/0 < 14, hunger > 0.1
+cooldown = 15
+voice = ex vanguard
+title = The assemblies have rewritten the plan
+text = You opened the plan. The assemblies at {region} have voted more housing and shorter shifts, and the steel target has gone unmet.
+option = Carry out what they voted | 0 | tools -0.05, unrest -0.16, cadre.org -0.07 | The plan the assemblies of {region} voted was carried out as voted.
+option = Send it back with the figures | 0 | ex.clarity +0.05, unrest +0.04, cadre.org +0.03 | The assemblies' plan for {region} was sent back with the figures.

@@ -29,6 +29,9 @@ pub struct Dilemma {
     pub major: bool,
     /// Raised by an event in the world, not by a reading of the realm's state.
     pub special: bool,
+    /// About something already under way (a war, a general strike, a decree that outlived
+    /// its war): asked as soon as its tests hold, without the wait between questions or the dice.
+    pub urgent: bool,
     pub title: String,
     pub text: String,
     pub options: Vec<Choice>,
@@ -91,7 +94,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, major: false, special: false, voice: (Role::Exploited, Sub::Aware), omen: String::new(), title: String::new(), text: String::new(), options: vec![] });
+                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, major: false, special: false, urgent: false, voice: (Role::Exploited, Sub::Aware), omen: String::new(), title: String::new(), text: String::new(), options: vec![] });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("dilemmas.txt: bad line");
@@ -111,6 +114,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
                 }
                 "major" => d.major = v == "yes",
                 "special" => d.special = v == "yes",
+                "urgent" => d.urgent = v == "yes",
                 "cooldown" => d.cooldown = v.parse().expect("dilemmas.txt: cooldown"),
                 "voice" => {
                     let (r, s) = v.split_once(' ').expect("dilemmas.txt: voice needs a class and a stand");
@@ -144,12 +148,83 @@ pub fn dilemmas() -> &'static [Dilemma] {
         for d in &out {
             assert!(d.options.len() >= 2, "dilemma {} needs two options", d.id);
             assert!(d.options.last().unwrap().cost <= 0.0, "dilemma {}: the default (last) option must be affordable", d.id);
+            // what a test or an answer names in another system must exist there
+            for (v, _, _) in &d.when {
+                match v.split_once(':') {
+                    Some(("law", id)) => assert!(crate::laws::laws().iter().any(|l| l.id == id), "dilemma {}: no law `{id}`", d.id),
+                    Some(("chunk", id)) => assert!(crate::scriptlets::defs().iter().any(|c| c.id == id), "dilemma {}: no scriptlet `{id}`", d.id),
+                    Some(("after", what)) => {
+                        let (id, k) = what.split_once('/').unwrap_or_else(|| panic!("dilemma {}: `after:` needs a dilemma and an answer, as in after:union_drive/0", d.id));
+                        let k: usize = k.parse().unwrap_or_else(|_| panic!("dilemma {}: `after:{what}` needs the number of an answer", d.id));
+                        let of = out.iter().find(|x| x.id == id).unwrap_or_else(|| panic!("dilemma {}: no dilemma `{id}`", d.id));
+                        assert!(k < of.options.len(), "dilemma {}: `{id}` has no answer {k}", d.id);
+                    }
+                    Some((other, _)) => panic!("dilemma {}: unknown test `{other}:`", d.id),
+                    None => {}
+                }
+            }
+            for o in &d.options {
+                for e in &o.effects {
+                    if let Some((verb, id)) = e.var.split_once(':') {
+                        assert!(matches!(verb, "enact" | "repeal"), "dilemma {}: unknown effect `{}`", d.id, e.var);
+                        assert!(crate::laws::laws().iter().any(|l| l.id == id), "dilemma {}: no law `{id}`", d.id);
+                    }
+                }
+            }
         }
         out
     })
 }
 
+/// Effects of an answer that fall on the realm's war, bill or laws, not on a region.
+pub fn is_seat_effect(var: &str) -> bool {
+    matches!(var, "weary" | "bill" | "front") || var.starts_with("enact:") || var.starts_with("repeal:")
+}
+
+/// How much of a blow still weighs on the realm a year later, and how much a single blow weighs.
+pub const REEL_KEEP: f64 = 0.65;
+pub const REEL_BLOW: f64 = 0.4;
+/// How far a reeling realm is spared new questions, and how far a long calm invites them.
+pub const REEL_SPARES: f64 = 0.8;
+pub const CALM_FROM: i32 = 6;
+pub const CALM_ADDS: f64 = 0.08;
+
 impl Sim {
+    /// The budget for trouble. Thesis: pace trouble like a storyteller, easing off after a
+    /// blow and pressing a realm that is doing well. Counter: then the world is rigged, and a
+    /// materialist history has no director. Synthesis: both halves have material grounds, so
+    /// they are in the world, shown to the player, and read by the dice like any other figure.
+    /// A people that has just risen, starved or buried its dead has spent itself: new questions
+    /// come less often to a realm that is reeling. A realm long at peace with itself gathers
+    /// claimants: every year of calm past the sixth, more of them come forward. What is
+    /// already under way (`urgent`), and everything structural, is not touched.
+    pub fn budget(&self) -> f64 {
+        let Some(s) = self.seat.as_ref().filter(|_| self.budget_on) else { return 1.0 };
+        (1.0 - REEL_SPARES * s.reeling) * (1.0 + CALM_ADDS * (s.calm - CALM_FROM).clamp(0, 8) as f64)
+    }
+
+    /// When the year closes: what landed on the realm this year, and what it still carries.
+    pub(crate) fn reckon_blows(&mut self, year: i32, regions_before: f64, regions_now: f64) {
+        let Some(s) = &self.seat else { return };
+        let pol = self.regions[s.region].polity;
+        let mut blows = 0u32;
+        for e in self.events.iter().rev().take_while(|e| e.year >= year) {
+            let mine = e.region.map(|i| self.regions[i].polity == pol).unwrap_or(false);
+            if mine && matches!(e.kind, EventKind::Revolt | EventKind::Massacre | EventKind::Famine | EventKind::Crisis | EventKind::Transition | EventKind::Secession) {
+                blows += 1;
+            }
+        }
+        if regions_now < regions_before {
+            blows += 1;
+        }
+        let s = self.seat.as_mut().unwrap();
+        s.reeling = (s.reeling * REEL_KEEP + REEL_BLOW * blows.min(2) as f64).min(1.0);
+        if s.reeling < 0.05 {
+            s.reeling = 0.0;
+        }
+        s.calm = if blows > 0 { 0 } else { s.calm + 1 };
+    }
+
     fn dilemma_var(&self, i: usize, var: &str, year: i32) -> f64 {
         let r = &self.regions[i];
         let ex = r.exploited();
@@ -164,7 +239,68 @@ impl Sim {
             "siege" => r.siege,
             "strike" => if r.pressure.last_strike > 0 { (year - r.pressure.last_strike) as f64 } else { 999.0 },
             "treasury" => self.seat.as_ref().map(|s| s.treasury).unwrap_or(0.0),
-            other => panic!("dilemmas.txt: unknown variable `{other}`"),
+            // what the other systems are doing: war, the law, scriptlets under way, past answers
+            "war" => self.player_polity().map(|me| self.wars_on.iter().any(|w| w.a.contains(&me) || w.b.contains(&me)) as u8 as f64).unwrap_or(0.0),
+            "weary" => self.seat.as_ref().map(|s| s.weary).unwrap_or(0.0),
+            // how badly the worst of the realm's wars is going (0 when none is being lost)
+            "losing" => (0..self.wars_on.len()).filter_map(|w| self.my_score(w)).map(|s| -s).fold(0.0, f64::max),
+            "bill" => self.seat.as_ref().map(|s| s.bill.is_some() as u8 as f64).unwrap_or(0.0),
+            "reeling" => self.seat.as_ref().map(|s| s.reeling).unwrap_or(0.0),
+            "calm" => self.seat.as_ref().map(|s| s.calm as f64).unwrap_or(0.0),
+            other => match other.split_once(':') {
+                Some(("law", id)) => self.seat.as_ref().map(|s| s.enacted.iter().any(|&l| crate::laws::laws()[l].id == id) as u8 as f64).unwrap_or(0.0),
+                Some(("chunk", id)) => r.data_chunks.iter().any(|a| crate::scriptlets::defs()[a.def].id == id) as u8 as f64,
+                // years since that dilemma was answered that way; 999 if it never was, or was answered otherwise since
+                Some(("after", what)) => {
+                    let (id, k) = what.split_once('/').unwrap_or((what, "0"));
+                    let di = dilemmas().iter().position(|d| d.id == id);
+                    match (di, k.parse::<usize>().ok(), &self.seat) {
+                        (Some(di), Some(k), Some(s)) => s.standing.get(&di).filter(|a| a.0 == k).map(|a| (year - a.1) as f64).unwrap_or(999.0),
+                        _ => 999.0,
+                    }
+                }
+                _ => panic!("dilemmas.txt: unknown variable `{other}`"),
+            },
+        }
+    }
+
+    /// The part of an answer that is not about one region: the war, the bill, the statute book.
+    fn seat_effects(&mut self, fx: &[Effect], year: i32) {
+        for e in fx {
+            match e.var.as_str() {
+                "weary" => {
+                    if let Some(s) = self.seat.as_mut() {
+                        s.weary = (s.weary + e.delta).clamp(0.0, 20.0);
+                    }
+                }
+                "bill" => {
+                    if let Some(b) = self.seat.as_mut().and_then(|s| s.bill.as_mut()) {
+                        b.progress += e.delta;
+                    }
+                }
+                // the front of every war the realm is in moves its way (or against it)
+                "front" => {
+                    if let Some(me) = self.player_polity() {
+                        for w in self.wars_on.iter_mut() {
+                            if w.a.contains(&me) {
+                                w.score = (w.score + e.delta).clamp(-0.99, 0.99);
+                            } else if w.b.contains(&me) {
+                                w.score = (w.score - e.delta).clamp(-0.99, 0.99);
+                            }
+                        }
+                    }
+                }
+                other => {
+                    if let Some((verb, id)) = other.split_once(':') {
+                        let Some(l) = crate::laws::laws().iter().position(|l| l.id == id) else { continue };
+                        match verb {
+                            "enact" => self.enact_law(l, year, true),
+                            "repeal" => self.strike_law(l, year),
+                            _ => {}
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -278,18 +414,22 @@ impl Sim {
     fn apply_choice(&mut self, di: usize, k: usize, i: usize, year: i32, standing: bool, voice: Option<usize>) {
         let d = &dilemmas()[di];
         let o = &d.options[k];
+        // what the answer does in the region where it was asked, and what it does to the realm's
+        // war, bill or statute book
+        let (afar, here): (Vec<Effect>, Vec<Effect>) = o.effects.iter().cloned().partition(|e| is_seat_effect(&e.var));
         if let Some(s) = self.seat.as_mut() {
             s.spend(crate::player::B_POLITICS, o.cost);
             s.standing.insert(di, (k, if standing { s.standing[&di].1 } else { year }));
-            s.linger.push((i, o.effects.clone(), LINGER_YEARS));
+            s.linger.push((i, here.clone(), LINGER_YEARS));
         }
-        if o.effects.iter().any(|e| e.var == "militia" && e.delta > 0.0) && !self.regions[i].has(InstKind::Militia) {
+        if here.iter().any(|e| e.var == "militia" && e.delta > 0.0) && !self.regions[i].has(InstKind::Militia) {
             self.found_public(i, InstKind::Militia, year, "on the orders of the ruling power".into());
         }
-        if o.effects.iter().any(|e| e.var == "union" && e.delta > 0.0) && !self.regions[i].has(InstKind::Union) {
+        if here.iter().any(|e| e.var == "union" && e.delta > 0.0) && !self.regions[i].has(InstKind::Union) {
             self.found_public(i, InstKind::Union, year, "recognised by the owners".into());
         }
-        self.chunk_apply(i, None, &o.effects);
+        self.chunk_apply(i, None, &here);
+        self.seat_effects(&afar, year);
         if d.special {
             // a rising: the last answer lets the province go, any other keeps it for some years
             match self.seat.as_mut().and_then(|s| s.rising.take()) {
@@ -334,12 +474,12 @@ impl Sim {
     /// Perhaps raise a dilemma from the state of the realm (end of year).
     pub(crate) fn raise_dilemma(&mut self, year: i32) {
         let Some(s) = &self.seat else { return };
-        if s.over || s.pending.is_some() || year - s.last_dilemma < 3 {
+        if s.over || s.pending.is_some() {
             return;
         }
         let mode = s.mode();
         let realm = self.realm();
-        let mut open: Vec<(usize, usize)> = vec![];
+        let (mut open, mut urgent): (Vec<(usize, usize)>, Vec<(usize, usize)>) = (vec![], vec![]);
         for (di, d) in dilemmas().iter().enumerate() {
             if d.special || !d.modes.contains(&mode) {
                 continue;
@@ -352,14 +492,21 @@ impl Sim {
                     let a = self.dilemma_var(i, v, year);
                     if *gt { a > *x } else { a < *x }
                 }) {
-                    open.push((di, i));
+                    if d.urgent { urgent.push((di, i)) } else { open.push((di, i)) }
                 }
             }
         }
-        if open.is_empty() || !self.chunk_rng.chance(0.45) {
-            return;
-        }
-        let (di, i) = open[(self.chunk_rng.f64() * open.len() as f64) as usize % open.len()];
+        // What is already under way does not wait its turn or on the dice: it is asked now. Every
+        // other question keeps three years from the last, and comes by the dice: less often to a
+        // realm still reeling from a blow, more often to one long left in peace (see `budget`).
+        let (di, i) = if let Some(&first) = urgent.first() {
+            first
+        } else {
+            if open.is_empty() || year - s.last_dilemma < 3 || !self.chunk_rng.chance(0.45 * self.budget()) {
+                return;
+            }
+            open[(self.chunk_rng.f64() * open.len() as f64) as usize % open.len()]
+        };
         let s = self.seat.as_mut().unwrap();
         s.dilemma_used.insert(di, year);
         // the same question within twenty years gets the same answer, without asking,

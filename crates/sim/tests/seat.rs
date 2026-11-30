@@ -206,3 +206,139 @@ fn orders_are_carried_out_the_next_day() {
     assert!(s.queued.is_empty() && s.last_used.get(&d) == Some(&2), "the decision was carried out on the first day");
     assert!(s.treasury < before + 5.0 - decisions()[d].cost + 1.0 || decisions()[d].cost == 0.0, "and paid for");
 }
+
+/// A seat in the first realm of `mode` found after `start` years of unplayed history.
+fn seated_as(mode: strata_sim::society::Mode, start: i32) -> Option<(Sim, i32)> {
+    for seed in 1..=10 {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=start {
+            sim.step(y);
+        }
+        let home = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap());
+        if let Some(home) = home {
+            let me = sim.regions[home].polity;
+            if !sim.neighbours_of(me).is_empty() {
+                sim.take_seat(home, start + 1);
+                return Some((sim, start));
+            }
+        }
+    }
+    None
+}
+
+/// War, law and question in one chain: a Directorate at war with an angry rear is asked to rule
+/// by decree; signing puts Emergency powers in force without a bill and binds the Security
+/// lever; when the war ends the realm asks about the decree, and lifting it repeals the law.
+#[test]
+fn a_wartime_decree_outlives_its_war_until_it_is_lifted() {
+    use strata_sim::dilemmas::dilemmas;
+    use strata_sim::laws::laws;
+    use strata_sim::society::Mode;
+    let (mut sim, start) = seated_as(Mode::Directorate, 160).expect("a Directorate with a neighbour in ten worlds");
+    let emergency = laws().iter().position(|l| l.id == "emergency").unwrap();
+    let id = |sim: &Sim| sim.seat.as_ref().unwrap().pending.as_ref().map(|p| dilemmas()[p.dilemma].id.clone());
+    let me = sim.player_polity().unwrap();
+    let foe = sim.neighbours_of(me)[0];
+    sim.seat.as_mut().unwrap().treasury = 5000.0;
+    assert!(sim.player_declare(foe, start + 1), "war can be declared on a neighbour");
+    let mut y = start + 1;
+    let mut asked = false;
+    while y <= start + 8 && !asked {
+        for j in sim.realm() {
+            sim.regions[j].sway(0.4);
+        }
+        sim.seat.as_mut().unwrap().treasury = 5000.0;
+        sim.step(y);
+        y += 1;
+        match id(&sim).as_deref() {
+            Some("war_decree") => asked = true,
+            Some(_) => {
+                let last = dilemmas()[sim.seat.as_ref().unwrap().pending.as_ref().unwrap().dilemma].options.len() - 1;
+                sim.answer(last);
+            }
+            None => {}
+        }
+        if sim.seat.as_ref().unwrap().over || sim.seat.as_ref().unwrap().mode() != Mode::Directorate || !sim.at_war(me, foe) {
+            break;
+        }
+    }
+    assert!(asked, "a Directorate at war with an angry rear is asked to rule by decree");
+    assert!(sim.answer(0));
+    sim.day(y, 0, 0);
+    assert!(sim.seat.as_ref().unwrap().enacted.contains(&emergency), "signing puts Emergency powers in force the next day, without a bill");
+    let b = sim.lever_bounds(1).unwrap();
+    assert!(b.2 == Some(emergency), "and the decree sets the floor under the Security lever");
+    // the war ends
+    sim.wars_on.clear();
+    let mut asked = false;
+    for _ in 0..6 {
+        sim.step(y);
+        y += 1;
+        match id(&sim).as_deref() {
+            Some("decree_outlives") => {
+                asked = true;
+                break;
+            }
+            Some(_) => {
+                let last = dilemmas()[sim.seat.as_ref().unwrap().pending.as_ref().unwrap().dilemma].options.len() - 1;
+                sim.answer(last);
+            }
+            None => {}
+        }
+        sim.wars_on.clear();
+    }
+    assert!(asked, "once the war is over the realm asks what becomes of the decree");
+    assert!(sim.answer(0));
+    sim.day(y, 0, 0);
+    assert!(!sim.seat.as_ref().unwrap().enacted.contains(&emergency), "lifting the decree takes the law off the books");
+}
+
+/// What you answered comes back: owners who blacklisted the organisers meet them again.
+#[test]
+fn an_answer_is_followed_up_years_later() {
+    use strata_sim::dilemmas::dilemmas;
+    use strata_sim::society::Mode;
+    let drive = dilemmas().iter().position(|d| d.id == "union_drive").unwrap();
+    let back = dilemmas().iter().position(|d| d.id == "blacklist_returns").unwrap();
+    let mut came = 0;
+    for extra in 0..6 {
+        let Some((mut sim, start)) = seated_as(Mode::Capitalist, 120 + extra * 7) else { continue };
+        sim.seat.as_mut().unwrap().standing.insert(drive, (1, start - 1));
+        for y in start + 1..=start + 12 {
+            let home = sim.seat.as_ref().unwrap().region;
+            if let Some(e) = sim.regions[home].exploited() {
+                sim.regions[home].classes[e].clarity = 0.5;
+            }
+            sim.step(y);
+            let s = sim.seat.as_ref().unwrap();
+            if s.over || s.mode() != Mode::Capitalist {
+                break;
+            }
+            if let Some(p) = s.pending.clone() {
+                if p.dilemma == back {
+                    came += 1;
+                    break;
+                }
+                // keep the blacklist standing as the last word on the union drive
+                sim.answer(dilemmas()[p.dilemma].options.len() - 1);
+                sim.seat.as_mut().unwrap().standing.insert(drive, (1, start - 1));
+            }
+        }
+    }
+    assert!(came >= 2, "the blacklisted men should come back in most reigns that blacklisted them (came back in {came} of 6)");
+}
+
+/// The trouble budget: a realm reeling from a blow is asked less, one long calm is asked more,
+/// and with the budget switched off the dice ignore both.
+#[test]
+fn the_budget_reads_how_the_realm_is_faring() {
+    let mut sim = seated(2);
+    assert!((sim.budget() - 1.0).abs() < 1e-9);
+    sim.seat.as_mut().unwrap().reeling = 1.0;
+    assert!(sim.budget() < 0.3, "a realm reeling from a blow is spared most new questions");
+    sim.seat.as_mut().unwrap().reeling = 0.0;
+    sim.seat.as_mut().unwrap().calm = 14;
+    assert!(sim.budget() > 1.5, "a realm long left in peace gathers claimants");
+    sim.budget_on = false;
+    assert!((sim.budget() - 1.0).abs() < 1e-9);
+}

@@ -245,6 +245,59 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         }
     }
 
+    /// Put a law in force: what its passing does is done across the realm, and from now on it
+    /// binds the levers. `decree`: it did not come by a bill but by the ruler's word.
+    pub(crate) fn enact_law(&mut self, l: usize, year: i32, decree: bool) {
+        let Some(s) = &self.seat else { return };
+        if s.enacted.contains(&l) {
+            return;
+        }
+        let i = s.region;
+        let law = &laws()[l];
+        for j in self.realm() {
+            for (var, kind, why) in [("militia", InstKind::Militia, "under the new law"), ("union", InstKind::Union, "under the new law")] {
+                if law.effects.iter().any(|e| e.var == var && e.delta > 0.0) && !self.regions[j].has(kind) {
+                    self.found_public(j, kind, year, why.into());
+                }
+            }
+            self.chunk_apply(j, None, &law.effects);
+        }
+        let text = format!("Year {}: {}{}", year, law.done.replace("{region}", &self.regions[i].name), if decree { " It came by decree, without a bill." } else { "" });
+        self.event(year, Some(i), EventKind::Decision, text, vec![]);
+        let s = self.seat.as_mut().unwrap();
+        s.enacted.push(l);
+        if let Some(r) = s.reigns.last_mut() {
+            r.laws += 1;
+        }
+        // a bill for the same law has nothing left to do
+        if s.bill.as_ref().map(|b| b.law == l && !b.repeal).unwrap_or(false) {
+            s.bill = None;
+        }
+    }
+
+    /// Take a law off the books: its hold on the levers ends with it, the yearly echo stops,
+    /// and half of what its passing did to the mood and to each side is undone. What it built
+    /// or broke stays built or broken.
+    pub(crate) fn strike_law(&mut self, l: usize, year: i32) {
+        let Some(s) = &self.seat else { return };
+        if !s.enacted.contains(&l) {
+            return;
+        }
+        let i = s.region;
+        let law = &laws()[l];
+        let back: Vec<Effect> = law.effects.iter().filter(|e| matches!(e.var.as_str(), "unrest" | "ex.org" | "ex.clarity" | "ruling.org" | "cadre.org" | "w" | "tribute")).map(|e| Effect { var: e.var.clone(), delta: -e.delta * REPEAL }).collect();
+        for j in self.realm() {
+            self.chunk_apply(j, None, &back);
+        }
+        let text = format!("Year {}: The {} was repealed at {}.", year, law.label, self.regions[i].name);
+        self.event(year, Some(i), EventKind::Decision, text, vec![]);
+        let s = self.seat.as_mut().unwrap();
+        s.enacted.retain(|&x| x != l);
+        if s.bill.as_ref().map(|b| b.law == l && b.repeal).unwrap_or(false) {
+            s.bill = None;
+        }
+    }
+
     /// One month of the fight over the bill: a twelfth of what the classes and the ruler's
     /// push move it in a year. It passes, or is thrown out, in the month it gets there.
     pub(crate) fn step_bill(&mut self, year: i32) {
@@ -273,35 +326,11 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
             }
         }
         if progress >= 1.0 && bill.repeal {
-            // Off the books: its hold on the levers ends with it, the yearly echo stops, and
-            // half of what its passing did to the mood and to each side is undone. What it
-            // built or broke stays built or broken.
-            let back: Vec<Effect> = law.effects.iter().filter(|e| matches!(e.var.as_str(), "unrest" | "ex.org" | "ex.clarity" | "ruling.org" | "cadre.org" | "w" | "tribute")).map(|e| Effect { var: e.var.clone(), delta: -e.delta * REPEAL }).collect();
-            for j in self.realm() {
-                self.chunk_apply(j, None, &back);
-            }
-            let text = format!("Year {}: The {} was repealed at {}.", year, law.label, self.regions[i].name);
-            self.event(year, Some(i), EventKind::Decision, text, vec![]);
-            let s = self.seat.as_mut().unwrap();
-            s.enacted.retain(|&l| l != bill.law);
-            s.bill = None;
+            self.strike_law(bill.law, year);
+            self.seat.as_mut().unwrap().bill = None;
         } else if progress >= 1.0 {
-            for j in self.realm() {
-                for (var, kind, why) in [("militia", InstKind::Militia, "under the new law"), ("union", InstKind::Union, "under the new law")] {
-                    if law.effects.iter().any(|e| e.var == var && e.delta > 0.0) && !self.regions[j].has(kind) {
-                        self.found_public(j, kind, year, why.into());
-                    }
-                }
-                self.chunk_apply(j, None, &law.effects);
-            }
-            let text = format!("Year {}: {}", year, law.done.replace("{region}", &self.regions[i].name));
-            self.event(year, Some(i), EventKind::Decision, text, vec![]);
-            let s = self.seat.as_mut().unwrap();
-            s.enacted.push(bill.law);
-            if let Some(r) = s.reigns.last_mut() {
-                r.laws += 1;
-            }
-            s.bill = None;
+            self.enact_law(bill.law, year, false);
+            self.seat.as_mut().unwrap().bill = None;
         } else if progress <= -0.5 {
             let sides = self.class_sides();
             let who = if stance[0] < stance[1] { &sides[0] } else { &sides[1] };
