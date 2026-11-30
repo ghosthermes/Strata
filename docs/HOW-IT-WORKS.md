@@ -1,0 +1,161 @@
+# How Strata works today
+
+This page describes the game as built at version 0.1.0. It is the current spec: where it and the
+older design notes disagree, this page and the code are right. Each section names the file that
+holds the rule, so a claim here can be checked against the source.
+
+## The premise
+
+The player is not a person. The player is a realm's ruling order: its economy, its mood and its
+leadership with the faces taken off. You act only through the realm you sit in, and when that
+realm's order is overthrown you carry on as whatever replaced it.
+
+The world is simulated the same way whether or not anyone is playing. Every number on screen is a
+number the simulation uses. Nothing is scripted to happen at a date.
+
+## The world (`world.rs`, `names.rs`)
+
+A world is generated from a seed in the order Dwarf Fortress uses: elevation, temperature, rain,
+rivers, biomes, minerals, then 24 regions and their cultures. Each culture has its own sound
+inventory, so names in one place sound unlike names in another. History begins at year 0, "the
+Severance", with warlord fiefs everywhere.
+
+## Classes (`society.rs`)
+
+Each region holds classes. A class is a share of the people, an income for each of 100
+percentiles from poorest to richest, and two numbers for how it thinks and acts:
+
+- **Clarity**: how closely what the class believes matches how it lives.
+- **Organisation**: how well it can act together.
+
+The class that works and is taken from is "the exploited class" in the interface. Its **hunger**
+is the share of it living on less than counts as enough, and enough is a social measure: seven
+tenths of what the realm turns out per head. Its **unrest** is how angry it is this year. Unrest
+is worked out fresh each year from conditions, so lasting effects go through a region's temper
+(which fades) or its calm (which multiplies), never by adding to unrest directly.
+
+## Ruling orders (`society.rs`, `history.rs`)
+
+A region is under one of five modes of production:
+
+| Mode | Who takes the surplus | The player's line |
+|---|---|---|
+| Tributary | lords, as tribute | the treasury (a granary) |
+| Capitalist | owners, as profit | capital: tools owned per head |
+| Communal | nobody; councils plan for use | use-value times free time |
+| Directorate | a state bureaucracy, by quota | output |
+| Collapsed | whoever is strongest | none |
+
+A realm is the regions of one polity that share its capital's mode.
+
+## Rotors, strain and crisis (`society.rs`, `history.rs`)
+
+Every region has four **rotors**: accumulation, power, consciousness and metabolism. A rotor is
+three numbers in cyclic tension. Its energy is how far it sits from its own slow average, and the
+one turning hardest is the region's principal contradiction.
+
+**Strain** is stored pressure, fed by different things under each order (debt and squeezed profit
+under capital; unmet need, a caste and angry assemblies under the councils; and so on). When
+strain is high and the exploited class is clear and organised, a crisis breaks, and the region
+may pass to another mode. Which one depends on conditions at that moment: who is organised, how
+strong the state is, what the neighbours are. A new order gets a few years' grace, because the
+anger was against the old one.
+
+**Resonance** is how hard the rotors are turning together. It follows a rupture and does not warn
+of one.
+
+## Goods and trade (`goods.rs`)
+
+Each region splits its labour over eight goods: grain, fuel, ore, cloth, tools, arms, luxuries
+and data. Land decides what a sector yields. Classes buy needs from income, the state buys arms,
+investment buys tools. A short good gets dearer and draws labour. Neighbours trade surplus for
+shortage, according to each side's trade stance, and never across a war or a blockade. Unmet
+basic needs become hunger and unrest.
+
+Under capital, wages held down leave goods unsold. The pile grows with wage pressure, and at 100%
+an overproduction crisis clears it at a cost scaled to the pile.
+
+## The seat (`player.rs`)
+
+The player holds a seat in one realm. Each order has three **levers**, each with five settings.
+The month closes the books: the treasury takes its income, pays for works and wars, and loses a
+twelfth of anything above 300 each year (the lords' granary rots instead).
+
+## What the player can do
+
+| Thing | Where | Rule |
+|---|---|---|
+| Levers | `player.rs` | three per order, five settings each |
+| Works | `works.rs` | granary, road, port, workshop quarter, school, fort; up to three of each per region; paid monthly and drawing tools, ore and fuel from the market |
+| Acts | `acts.rs` | send grain, garrison, hear petitions, sell the stores; each rests before it can be used again in that region |
+| Decisions | `data/decisions.txt` | one-off orders across the realm, paid from the treasury |
+| Dilemmas | `data/dilemmas.txt`, `dilemmas.rs` | raised by conditions in a region; the clock stops; unanswered, the last option happens |
+| Laws | `data/laws.txt`, `laws.rs` | a bill moves each year by the organised strength of the classes for and against, plus a quarter for each year the player pays to push; once enacted, a tenth of its effect on mood, organisation, clarity, wages and tribute repeats every year |
+| Trade stance, priority good | `goods.rs`, `player.rs` | open, tariff or closed, for all borders or one; one good made beyond what the market asks |
+
+Laws, decisions and dilemmas are plain text data. Each entry names its conditions and its effects
+in a shared vocabulary of variables, so new ones can be added without touching the engine.
+
+## Causes (`causes.rs`)
+
+A cause is people below the state organised around one demand: bread, ease, free trade,
+protection, peace, a school, a road. It needs a real grievance to be born and grows while the
+grievance stays sharp. Unanswered it climbs from petition to strike to rising. The player can
+concede, buy off the leader, or repress. A cause may be led by a zealot, who cannot be bought and
+moves on to the next grievance, or picked up by an adventurer, who rides it to a rising and
+leaves.
+
+A **rising** is a province breaking toward a new order while the capital still holds. In the
+player's realm it stops the clock and has to be answered.
+
+## What troubles the councils (`history.rs`)
+
+A council realm has three troubles of its own:
+
+1. **Scarcity.** What goes into new plant comes off the table, so a commune that builds too fast
+   goes short while it builds.
+2. **The caste.** The cadre hardens as tools grow and as it pulls together, faster when it is paid
+   more and when the realm is under siege. A caste is a grievance, and the assemblies quarrel with
+   it in the open.
+3. **Encirclement.** The more the strongest owning realm next door outweighs a commune, the
+   tighter the ring. A ringed commune pays an arms levy of up to a tenth of what it makes, and
+   past the halfway mark it is blockaded.
+
+## War (`war.rs`)
+
+The player decides the politics of war and does not move armies. Strength is people, tools, the
+state's share of output, militia and arms. The score drifts toward the stronger side, and at
+either end a region changes hands. War costs upkeep that rises with the regions held. A realm
+carries a year of weariness for each year at war and sleeps it off at half that pace. Peace
+brings a five-year truce.
+
+## The page (`crates/web`, `crates/cli/assets/game.html`)
+
+The engine is compiled to WebAssembly and embedded in one HTML file with the font. The page calls
+the engine through a small C interface, reads the world back as one JSON frame a month, and draws
+everything itself on a canvas. A save is the seed, the seat and the list of the player's actions;
+loading replays them.
+
+## How it is kept honest
+
+- **Determinism.** The simulation uses its own `exp`, `ln` and `pow` (`det.rs`) and its own
+  random numbers (`rng.rs`). `tools/same-engine.sh` checks that the browser build and the native
+  build reach the same checksums.
+- **Does it bite** (`bite.rs`, `tests/bite.rs`). Every choice the player can make is run in
+  paired worlds that differ only in that choice. Each must change some measured outcome by at
+  least a tenth. A choice that fails blocks the push.
+- **Emergence** (`tests/emergence.rs`). Unplayed worlds must still produce unions, crises, every
+  ruling order, and a history that keeps moving.
+- **Balance table** (`examples/table.rs`). Medians by era and ruling order across unplayed
+  worlds, against bands for unrest, hunger, clarity and how often orders change.
+- **Bot rulers** (`examples/playtest.rs`). Idle, steward, squeezing, reforming, rescuing and
+  warlike bots play 48 worlds, to see how long a first reign lasts under each.
+
+At 0.1.0 the median first reign, in years, idle / governed well / squeezing: lords 64 / 79 / 24,
+capital 34 / 70 / 16, Directorate 52 / 100 / 43, councils 38 / 94 / 29. Capital is meant to be
+the hardest seat.
+
+## Not built yet
+
+Moving armies, named characters you can deal with, diplomacy beyond war and peace, weather that
+drives harvests, a native window, sound.

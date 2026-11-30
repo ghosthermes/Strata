@@ -84,7 +84,7 @@ h2 { font-family: var(--display); font-weight: 400; font-size: 1.9em; line-heigh
 h3 { font-family: var(--mono); font-size: 0.72em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); margin: 0 0 0.4em; font-weight: 600; }
 .muted { color: var(--dim); font-size: 0.85em; }
 .who { font-size: 0.95em; }
-canvas.chart { width: 100%; height: 8.5em; display: block; background: var(--deep); border: 1px solid var(--line); }
+canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep); border: 1px solid var(--line); }
 .linehead { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; font-family: var(--mono); }
 .linehead > b { font-family: var(--display); font-size: 1.9em; color: var(--green); font-weight: 400; }
 .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: 0.4em 1em; font-family: var(--mono); font-size: 0.78em; color: var(--dim); }
@@ -110,7 +110,7 @@ canvas.chart { width: 100%; height: 8.5em; display: block; background: var(--dee
 .xclose { position: sticky; top: 0; justify-self: end; margin: -0.6em -0.8em -1.6em 0; z-index: 2; width: 1.9em; height: 1.9em; padding: 0; line-height: 1; background: var(--panel); border: 1px solid var(--line); color: var(--dim); font-family: var(--mono); }
 .xclose:hover { color: var(--fg); border-color: var(--dim); }
 #waiting { background: var(--orange); color: #1d2021; border: 0; font-family: var(--mono); font-size: 0.8em; padding: 0.25em 0.6em; }
-.toast { background: #282828; border: 1px solid var(--yellow); border-left-width: 4px; padding: 0.45em 0.7em; font-size: 0.85em; box-shadow: 0 4px 14px #000a; transition: opacity 0.7s; }
+.toast { background: #282828; border: 1px solid var(--yellow); border-left-width: 4px; padding: 0.45em 0.7em; font-size: 0.85em; box-shadow: 3px 3px 0 #000a; transition: opacity 0.7s; }
 .toast.ok { border-color: var(--green); } .toast.out { opacity: 0; }
 .decs button.queued { border-color: var(--green); color: var(--green); }
 .reigns { display: flex; flex-wrap: wrap; gap: 0.3em; }
@@ -147,9 +147,11 @@ b.bn { font-weight: 700; }
 .nobionic b.bn { font-weight: inherit; }
 .tt { text-decoration: underline dotted var(--faint); text-underline-offset: 0.2em; cursor: help; }
 .tip .tt { text-decoration-color: var(--dim); }
-.tip { position: absolute; z-index: 20; max-width: min(24em, 90%); overflow-y: auto; overscroll-behavior: contain; align-content: start; background: var(--panel); border: 1px solid var(--yellow); padding: 0.6em 0.75em; font-size: 0.88em; line-height: 1.45; box-shadow: 0 6px 18px rgba(0,0,0,0.5); display: grid; gap: 0.35em; }
+.tip { position: absolute; z-index: 20; max-width: min(24em, 90%); overflow-y: auto; overscroll-behavior: contain; align-content: start; background: var(--panel); border: 1px solid var(--yellow); padding: 0.6em 0.75em; font-size: 0.88em; line-height: 1.45; box-shadow: 4px 4px 0 #000a; display: grid; gap: 0.35em; }
 .tip h4 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.5em; color: var(--yellow); line-height: 1; }
 .tip .hint { font-family: var(--mono); font-size: 0.75em; color: var(--faint); }
+ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25em 0; }
+.tip details.more summary { cursor: pointer; font-family: var(--mono); font-size: 0.8em; color: var(--yellow); list-style: none; } .tip details.more summary::before { content: "▸ "; } .tip details.more[open] summary::before { content: "▾ "; } .tip details.more > div { margin-top: 0.3em; color: var(--dim); }
 .dil { border: 1px solid var(--orange); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.4em; }
 .dil h3 { color: var(--orange); }
 .billbar { position: relative; height: 0.7em; background: var(--line); }
@@ -264,17 +266,17 @@ table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); 
 /* slim outer tabs, inner tabs, banners */
 .tabs button, .tabs button[aria-selected=true] { font-family: var(--mono); font-size: 0.72em; letter-spacing: 0.14em; text-transform: uppercase; padding: 0.15em 0.4em; }
 .tabs button[aria-selected=true]::before { content: "▸ "; }
-.subtabs { position: sticky; top: -0.7em; z-index: 3; display: flex; flex-wrap: wrap; gap: 0.25em; margin: -0.2em 0 0; padding: 0.35em 0; background: var(--bg); border-bottom: 2px solid var(--bev-lo); box-shadow: 0 1px 0 var(--line2); }
-.subtabs button { font-family: var(--display); font-size: 1.25em; line-height: 1; padding: 0.15em 0.5em; letter-spacing: 0.03em; }
+.subtabs { position: sticky; top: -0.7em; z-index: 3; display: flex; flex-wrap: wrap; gap: 0.2em; margin: -0.2em 0 0; padding: 0.35em 0; background: var(--bg); border-bottom: 2px solid var(--bev-lo); box-shadow: 0 1px 0 var(--line2); }
+.subtabs button { font-family: var(--display); font-size: 1.02em; line-height: 1; padding: 0.2em 0.42em; letter-spacing: 0.02em; }
 .subtabs button[aria-pressed=true] { color: var(--yellow); }
 .subtabs button[aria-pressed=true]::before { content: "▸"; margin-right: 0.2em; }
 .subtabs i { font-style: normal; margin-left: 0.3em; color: var(--yellow); font-family: var(--mono); font-size: 0.7em; }
 .subtabs i.hot { color: var(--red); }
-#toasts { right: auto; left: 0.6em; top: 7.2em; width: min(44%, 25em); }
-@media (orientation: portrait) { #toasts { top: 9.5em; width: min(86%, 25em); max-height: 30vh; overflow: hidden; } }
+#toasts { right: auto; left: 0.6em; top: 7.2em; width: min(36%, 21em); }
+@media (orientation: portrait) { #toasts { top: 9.5em; width: min(72%, 21em); max-height: 30vh; overflow: hidden; } }
 body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
 @media (orientation: portrait) { body:has(#card:not([hidden])) #toasts { top: auto; bottom: 3.2em; } }
-.toast.legend { font-size: 0.82em; padding: 0.4em 0.6em 0.45em; border-left-width: 4px; }
+.toast.legend { font-size: 0.72em; line-height: 1.3; padding: 0.3em 0.55em 0.35em; border-left-width: 4px; }
 .toast .bh { display: block; font-family: var(--mono); font-size: 0.78em; letter-spacing: 0.12em; text-transform: uppercase; }
 #tick, #who { cursor: pointer; }
 /* The panel and banners wear the colour of who rules: lords gold, capital steel blue,
@@ -302,13 +304,14 @@ body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient
     <button class="brand" id="brand" title="Menu" style="background:none;border:0;padding:0;box-shadow:none;cursor:pointer">STRATA</button>
     <span class="year" id="year">Y 0</span>
     <div class="clock" id="clock" data-run="0" title="Space pauses and plays. Keys 1 to 5 set the speed.">
-      <button id="play" aria-pressed="false" aria-label="Play or pause">▶</button>
+      <button id="play" aria-pressed="false" aria-label="Play or pause">▶︎</button>
       <div class="pips" id="speed" role="group" aria-label="Speed"><button data-s="1" aria-label="Speed 1"></button><button data-s="2" aria-label="Speed 2"></button><button data-s="3" aria-label="Speed 3"></button><button data-s="4" aria-label="Speed 4"></button><button data-s="5" aria-label="Speed 5"></button></div>
       <span class="state" id="clockstate">paused</span>
       <button id="stepb" aria-label="Advance one month" title="Advance one month">+1</button>
     </div>
     <span id="who"></span><button id="waiting" hidden>1 decision waiting</button>
     <span class="sp"></span>
+    <button id="menubtn" title="Menu: main menu, save and load, about">Menu</button>
     <button id="savebtn" title="Save and load">Save</button>
     <button id="bionic" aria-pressed="true" title="Bionic reading">Bionic</button>
     <button id="dys" aria-pressed="true" title="Dyslexia font">Dyslexic</button>
@@ -364,7 +367,7 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.1.0-dev", ENGINE = "06aec465";
+  const RAW = instance.exports, VERSION = "0.1.0", ENGINE = "06aec465";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -401,7 +404,7 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
       ? '<div><h2>Save and load</h2><div class="muted">' + rich("Your game is kept on this device after every month. The code below is this same game as text: copy it anywhere, or open it on another device. It works on version " + VERSION + ".") + '</div><textarea id="savecode" rows="5" style="' + box + '" spellcheck="false"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="savecopy">Copy code</button><button id="saveload">Load the code in the box</button><button id="goon">Close</button></div></div>'
       : '<div><h2>Load a game</h2><div class="muted">' + rich("Paste a save code into the box, then load it. You get a code from the Save button once a game is running.") + '</div><textarea id="savecode" rows="5" style="' + box + '" spellcheck="false" placeholder="STRATA.…"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="saveload">Load the code in the box</button><button id="goon">Back</button></div></div>';
     $("savecode").value = code;
-    if (started && !code) $("savemsg").textContent = "The code could not be made. Tell Claude: this is a bug.";
+    if (started && !code) $("savemsg").textContent = "The code could not be made. This is a bug: please report it where you got the game.";
     if ($("savecopy")) $("savecopy").onclick = () => {
       const t = $("savecode"); t.focus(); t.select(); let ok = false;
       try { ok = document.execCommand("copy"); } catch (e) {}
@@ -411,6 +414,23 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     $("saveload").onclick = () => { const v = $("savecode").value.trim(); if (!v) { $("savemsg").textContent = "The box is empty. Paste a save code first."; return; } const was = started, m = loadCode(v); if (m) { if (!started && !was) { $("savemsg").textContent = m; return; } saveCard(); $("savemsg").textContent = m; } };
     $("goon").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
+  // What this build is and how it was made. Reached from the start screen and from the menu.
+  const WHATS_IN = [
+    "A generated world whose history is already under way when you sit down, and four moments in it to arrive at.",
+    "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
+    "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
+    "Markets in eight goods, war with a price and a truce, risings you have to answer.",
+    "The whole game is one file. It runs offline, and a save is a code you can copy anywhere."
+  ];
+  function aboutCard() {
+    if (timer) play();
+    const c = $("card"); c.hidden = false; c.classList.remove("start");
+    c.innerHTML = '<div><h2>Strata ' + VERSION + '</h2><div class="muted">Engine ' + ENGINE + '. The first release. Source and changes: github.com/ghosthermes/Strata. MIT licence.</div>' +
+      '<div><h3>In this version</h3><ul class="plain">' + WHATS_IN.map(x => "<li>" + rich(x) + "</li>").join("") + "</ul></div>" +
+      '<div class="playstyle"><h3>How it was made</h3>' + rich("The code of Strata was written by an AI, Claude, to one person's design and direction. That person played every build and sent it back with corrections. Nothing in the game is AI art, AI sound or AI text made while you play. Every map, face and chart is drawn by the code, and every name and legend comes out of the simulation.") + "</div>" +
+      '<div class="row"><button id="goon" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
+    $("goon").onclick = () => { if (started) c.hidden = true; else startCard(); };
+  }
   function menuCard() {
     if (!started) return;
     if (timer) play();
@@ -418,14 +438,15 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich("Your game is kept on this device after every month.") + '</div><div class="decs">' +
       '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
       '<button id="m-main"><span>Main menu</span><small>start a new world. This game stays under Continue last game until a new one has run a month</small></button>' +
-      '<button disabled><span>Themes</span><small>later</small></button><button disabled><span>Multiplayer</span><small>much later</small></button></div>' +
+      '<button id="m-about"><span>About</span><small>this version, what is in it, and how it was made</small></button></div>' +
       '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label></div></div>";
     $("m-resume").onclick = () => { c.hidden = true; };
     $("m-save").onclick = saveCard;
+    $("m-about").onclick = aboutCard;
     $("m-pause").onchange = e => { pauseOn = e.target.checked; };
     $("m-main").onclick = () => { autosave(); started = false; sel = -1; boot(-1); startCard(); render(); };
   }
-  $("brand").onclick = menuCard;
+  $("brand").onclick = menuCard; $("menubtn").onclick = menuCard;
   window.__strata = { frame: () => F, fall: () => RAW.test_fall(), puff: n => { if (!borderCells) borders(); const k = [...borderCells.keys()][n % borderCells.size], [a, b] = k.split(":"); spawn(borderCells.get(k), MODE_COL[F.r[a][0]], 5, 14); spawn(borderCells.get(b + ":" + a) || [], MODE_COL[F.r[b][0]], 5, 14); }, faceSheet: () => { const out = []; for (let cl = 0; cl < 9; cl++) for (const [nm, born] of [["Abia Unaen", 100], ["Teo Vash", 100], ["Liva Orrun", 100]]) for (const age of [22, 48, 74]) out.push(faceURL([nm + cl, cl, 0, 50, "x", born, -1, cl % world.regions.length], born + age)); return out; }, save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };
   const read = () => JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len())));
 
@@ -464,10 +485,10 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     "metabolism": ["Metabolism", "The rotor of land and life: people, harvest, and what the land can carry. Push the land too hard and it answers with famine."],
     "principal contradiction": ["Principal contradiction", "The rotor turning hardest in a region right now. It shapes every other struggle there, so read it first. The secondary one is the next hardest."],
     "secondary": ["Secondary contradiction", "The second hardest-turning rotor in a region. It often becomes the principal contradiction after a crisis."],
-    "strain": ["Strain", "Stored pressure: how far a region's numbers sit from where they can last. Strain is what breaks into strikes, revolts and crises. It can sit quiet for years and then go all at once. See what feeds strain under each ruling order. When it breaks, what follows depends on the mood: the clear and organised can only lead an anger that is there, so a calm realm usually rides a crisis out."],
+    "strain": ["Strain", "Stored pressure: how far a region's numbers sit from where they can last. Strain is what breaks into strikes, revolts and crises.", "It can sit quiet for years and then go all at once. See what feeds strain under each ruling order. When it breaks, what follows depends on the mood: the clear and organised can only lead an anger that is there, so a calm realm usually rides a crisis out."],
     "what feeds strain": ["What feeds strain", "It depends on who rules. Under lords: unrest, famine, and traders and tools outgrowing the tribute. Under capital: debt and squeezed profit. Under a Directorate: unrest it cannot hold down, thin security, bureaus that no longer pull together, and plant that has stopped growing while people are in want. Under councils: unmet needs with nothing being built to meet them, people who want the market back, anger in the assemblies, and a cadre grown into a caste."],
     "resonance": ["Resonance", "Motion: how hard the rotors are turning together this year. It usually follows a rupture rather than warning of one. For warning, watch strain."],
-    "hunger": ["Hunger", "The share of the exploited class living on less than counts as enough here. Bread is the floor, but enough is a social measure: about seven tenths of what the realm turns out for each head. So hunger comes from how the product is divided. What rulers take comes off the table, and so does what is set aside for new plant, which is why a commune that builds too fast goes short while it builds. Numbers of people level off as tools grow, so more mouths are not what keeps a rich realm in want. What the stalls lack and what bread costs feed it too. Hunger is the main source of unrest."],
+    "hunger": ["Hunger", "The share of the exploited class living on less than counts as enough here. Bread is the floor, but enough is a social measure: about seven tenths of what the realm turns out for each head. So hunger comes from how the product is divided.", "What rulers take comes off the table, and so does what is set aside for new plant, which is why a commune that builds too fast goes short while it builds. Numbers of people level off as tools grow, so more mouths are not what keeps a rich realm in want. What the stalls lack and what bread costs feed it too. Hunger is the main source of unrest."],
     "unrest": ["Unrest", "How angry the exploited class is this year. Anger alone overthrows no one. It needs clarity and organisation."],
     "clarity": ["Clarity", "How clearly the exploited class sees where its hardship comes from. Hunger, repression and broken promises raise it. Relief and preaching lower it."],
     "organisation": ["Organisation", "How well the exploited class can act together: unions, councils, secret societies. Clarity plus organisation is what ends reigns."],
@@ -478,32 +499,32 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     "mode of production": ["Mode of production", "How a society produces and who takes the surplus. Tributary: lords take tribute. Capitalist: owners take profit. Directorate: a state bureaucracy takes output. Communal: councils plan for use. Collapsed: warbands take what they can."],
     "tribute": ["Tribute", "The share of the harvest the lords take from the villages. It fills the granary and empties the villages' stores."],
     "subsistence": ["Subsistence", "What a person needs to live a year. In the class strips, red cells are people below it."],
-    "unsold goods": ["Unsold goods", "The bill a wage squeeze runs up. Pushing wages down gives capital more to reinvest, so your line climbs faster. But wages are also what buys the goods. Held down, they leave goods unsold, and the pile grows about 7 points a year at Brutal. With wage pressure at None it drains about 3 points a year. At 100% an overproduction crisis clears it: the deeper the pile, the more people are thrown out of work, the more tools are wrecked, and the angrier the streets."],
-    "market": ["Market", "Every region splits its labour over eight goods. What a sector turns out depends on the land: fertile ground for grain, minerals for ore and fuel, ruins for data. Classes buy their needs from their incomes, the state buys arms, investment buys tools. When a good runs short its price climbs and labour drifts toward it. Neighbours trade surplus for shortage, but never across a war. Unmet basic needs become hunger and unrest."],
-    "zealot": ["Zealot", "A cause gets a zealot at its head where its people already see clearly how they are ruled. A zealot holds a creed, a picture of what the world should become. He cannot be bought. Give his cause what it asks and he does not go home: he takes up the next grievance in the district. His cause explains as it organises, so clarity rises around it, and its example crosses even shut borders. What ends it is the same as for any cause: no grievance left to speak to."],
-    "adventurer": ["Adventurer", "A cause that has lost its leader, in a district where order is already breaking down, can be picked up by an adventurer: someone out for himself. He grows it fast and takes it to a rising whatever it began as. When the rising is spent he leaves for the angriest district next door and rides the grievance he finds there. He did not make any of those grievances. He can be bought."],
-    "cause": ["Causes", "A cause is people below the state organised around one demand. It needs a grievance to be born: hunger, what is taken, a shut border, cheap imports, a long war, no school, no road. While the grievance stays sharp it gains strength, faster where its class is already organised. Unanswered, it climbs: a petition does nothing but ask; a strike raises unrest; a rising raises it fast and teaches people to organise. You can concede, buy off its leader, or repress it. Buying or breaking the leader only buys time: while the grievance lasts, someone else takes it up. Meet the demand, or remove the grievance, and it ends. Other realms have causes too."],
-    "works": ["Works", "Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each. A work costs treasury every month until it is finished and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another."],
-    "trade stance": ["Trade stance", "How much crosses your borders. You can set one stance for all of them and a different one for any single neighbour. Other realms do the same by who rules them: lords take tolls, capital opens every door, the Directorate shuts out the market, the councils trade freely with their own kind. A border carries only what its warier side allows. Open fills your shortages from abroad and sells your surplus. Tariff halves the flow and pays your treasury 15% of what still crosses. Closed stops it: useful against a rival who depends on you, costly if you depend on them. Trade inside your own realm is never taxed."],
-    "priority good": ["Priority good", "One good your realm makes more of than the market asks for: 60% more labour than demand alone would draw. The labour comes out of everything else. What each is for: grain, hunger falls; fuel, hunger falls a little and output rises 6%; ore, output rises 12%; cloth, unrest eases; tools, output rises 14%; arms, your rulers organise and the organisation below is broken up; luxuries, your rulers hold together and everyone else resents what the works are busy with; data, people under you see less clearly and organise less."],
+    "unsold goods": ["Unsold goods", "The bill a wage squeeze runs up. Pushing wages down gives capital more to reinvest, so your line climbs faster. But wages are also what buys the goods.", "Held down, they leave goods unsold, and the pile grows about 7 points a year at Brutal. With wage pressure at None it drains about 3 points a year. At 100% an overproduction crisis clears it: the deeper the pile, the more people are thrown out of work, the more tools are wrecked, and the angrier the streets."],
+    "market": ["Market", "Every region splits its labour over eight goods. What a sector turns out depends on the land: fertile ground for grain, minerals for ore and fuel, ruins for data. Classes buy their needs from their incomes, the state buys arms, investment buys tools.", "When a good runs short its price climbs and labour drifts toward it. Neighbours trade surplus for shortage, but never across a war. Unmet basic needs become hunger and unrest."],
+    "zealot": ["Zealot", "A cause gets a zealot at its head where its people already see clearly how they are ruled. A zealot holds a creed, a picture of what the world should become. He cannot be bought.", "Give his cause what it asks and he does not go home: he takes up the next grievance in the district. His cause explains as it organises, so clarity rises around it, and its example crosses even shut borders. What ends it is the same as for any cause: no grievance left to speak to."],
+    "adventurer": ["Adventurer", "A cause that has lost its leader, in a district where order is already breaking down, can be picked up by an adventurer: someone out for himself. He grows it fast and takes it to a rising whatever it began as.", "When the rising is spent he leaves for the angriest district next door and rides the grievance he finds there. He did not make any of those grievances. He can be bought."],
+    "cause": ["Causes", "A cause is people below the state organised around one demand. It needs a grievance to be born and grows while the grievance stays sharp. You can concede, buy off its leader, or repress it.", "Grievances: hunger, what is taken, a shut border, cheap imports, a long war, no school, no road. A cause gains strength faster where its class is already organised. Unanswered, it climbs: a petition does nothing but ask; a strike raises unrest; a rising raises it fast and teaches people to organise. Buying or breaking the leader only buys time: while the grievance lasts, someone else takes it up. Meet the demand, or remove the grievance, and it ends. Other realms have causes too."],
+    "works": ["Works", "Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each.", "A work costs treasury every month until it is finished and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another."],
+    "trade stance": ["Trade stance", "How much crosses your borders. Open fills your shortages from abroad and sells your surplus. Tariff halves the flow and pays your treasury 15% of what still crosses. Closed stops it.", "You can set one stance for all your borders and a different one for any single neighbour. Other realms do the same by who rules them: lords take tolls, capital opens every door, the Directorate shuts out the market, the councils trade freely with their own kind. A border carries only what its warier side allows. Closing is useful against a rival who depends on you, costly if you depend on them. Trade inside your own realm is never taxed."],
+    "priority good": ["Priority good", "One good your realm makes more of than the market asks for: 60% more labour than demand alone would draw. The labour comes out of everything else.", "What each is for: grain, hunger falls; fuel, hunger falls a little and output rises 6%; ore, output rises 12%; cloth, unrest eases; tools, output rises 14%; arms, your rulers organise and the organisation below is broken up; luxuries, your rulers hold together and everyone else resents what the works are busy with; data, people under you see less clearly and organise less."],
     "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it happens across your whole realm when the year turns, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
-    "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly. The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production."],
-    "law": ["Laws", "A law is a bill that has to be fought through. Each year it moves by the organised strength of the classes for it, minus those against, plus a quarter of the way for each year you pay to push it. The fight changes people even if the bill fails. Once enacted a law stands for the rest of your reign: every year a tenth of what it did to the mood, to organisation and clarity, and to wages or tribute is done again. What it built or broke is done once. Laws come in three kinds: reform, reaction and acceleration."],
-    "encirclement": ["Encirclement", "A council realm with lords, capital or a Directorate on its border is never left in peace. The more its strongest such neighbour outweighs it, the tighter the ring. A ringed commune pays an arms levy, its cadre hardens faster, and past the halfway mark it is put under blockade. The ring loosens when your army grows (forts, militia, an organised people), when that neighbour weakens, or when it stops being an owning realm at all."],
+    "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly.", "The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production."],
+    "law": ["Laws", "A law is a bill that has to be fought through. Each year it moves by the organised strength of the classes for it, minus those against, plus a quarter of the way for each year you pay to push it.", "The fight changes people even if the bill fails. Once enacted a law stands for the rest of your reign: every year a tenth of what it did to the mood, to organisation and clarity, and to wages or tribute is done again. What it built or broke is done once. Laws come in three kinds: reform, reaction and acceleration."],
+    "encirclement": ["Encirclement", "A council realm with lords, capital or a Directorate on its border is never left in peace. The more its strongest such neighbour outweighs it, the tighter the ring.", "A ringed commune pays an arms levy, its cadre hardens faster, and past the halfway mark it is put under blockade. The ring loosens when your army grows (forts, militia, an organised people), when that neighbour weakens, or when it stops being an owning realm at all."],
     "arms levy": ["Arms levy", "The share of everything a ringed commune makes that goes to arms instead of the table, up to a tenth. It feeds the army, and it is felt as want exactly as plan investment is."],
     "blockade": ["Blockade", "When encirclement passes the halfway mark, the owning realms next door shut their borders on the commune: nothing crosses, so shortages cannot be made up from abroad. Borders with other council realms stay open."],
     "war-weariness": ["War-weariness", "Your realm carries its wars: one year of weariness for each year at war, slept off at half that pace in peace. A rested people rallies to a new war for two years. A weary one does not, and its unrest climbs faster the more years it carries."],
     "truce": ["Truce", "After a peace, neither side may declare war on the other for five years."],
-    "rising": ["Rising", "A province that breaks toward a new ruling order while its capital still holds the realm. In your realm it stops the clock and asks you: soldiers keep the province cheaply and leave it angrier and clearer about who you are; a charter costs more and calms it; or you let it go and it becomes a realm of its own. Either answer buys about six years. Other realms answer by how firmly their rulers sit: rulers who pull together and pay for soldiers put risings down, while a capital in uproar, an empire of many provinces, people of another speech than the capital's, and a province at white heat all make it likelier to break free. A province that comes round to the order its capital already has is not rising: it is joined in full. When a capital itself goes over, the provinces where the same strain was ripe go with it, and the rest hold out for the old order as a realm of their own."],
+    "rising": ["Rising", "A province that breaks toward a new ruling order while its capital still holds the realm. Soldiers keep it cheaply and leave it angrier and clearer; a charter costs more and calms it; or you let it go. Either answer buys about six years.", "In your realm a rising stops the clock and asks you. Other realms answer by how firmly their rulers sit: rulers who pull together and pay for soldiers put risings down, while a capital in uproar, an empire of many provinces, people of another speech than the capital's, and a province at white heat all make it likelier to break free. A province that comes round to the order its capital already has is not rising: it is joined in full. When a capital itself goes over, the provinces where the same strain was ripe go with it, and the rest hold out for the old order as a realm of their own."],
     "dilemma": ["Dilemma", "A question the realm puts to you, raised by real conditions in one of your regions. If you let the year turn without answering, the last option happens."],
     "realm": ["Your realm", "The regions you rule: those of your polity that share your capital's mode of production. A region that goes another way leaves your realm."],
     "reign": ["Reign", "Your time as one ruling class. When a crisis changes the mode of production in your capital, the reign ends and you carry on as whoever took power, with a new line."],
-    "use-value": ["Use-value", "What things are good for, as against what they sell for. The councils' line counts goods per person, capped, times free time."],
+    "use-value": ["Use-value", "What things are good for, as against what they sell for. The councils' line counts goods per person times free time."],
     "free time": ["Free time", "Hours not spent working. Under the councils it counts toward the line as much as goods do."],
     "the lords": ["The lords", "The tributary ruling class. They own the land and take tribute from the villages that work it."],
     "the directorate": ["The Directorate", "A state bureaucracy that took power in a crisis and runs production by quota. It needs a threat from below to justify itself."],
     "the councils": ["The councils", "Workers' councils that hold the means of production in common and plan for use, not profit."],
-    "caste": ["Caste", "What a cadre becomes when it answers to itself rather than to the assemblies: its own shops, its own flats, its children in its offices. It grows as the cadre pulls together, faster when it is paid more than everyone else. A caste is a grievance in its own right, so it shows as unrest in a realm where nobody is hungry, and it feeds strain. Rotating offices, recalls, a congress, an open plan and a more even share all break it up, at some cost to the plan."],
+    "caste": ["Caste", "What a cadre becomes when it answers to itself rather than to the assemblies: its own shops, its own flats, its children in its offices. It grows as the cadre pulls together, faster when it is paid more than everyone else.", "A caste is a grievance in its own right, so it shows as unrest in a realm where nobody is hungry, and it feeds strain. Rotating offices, recalls, a congress, an open plan and a more even share all break it up, at some cost to the plan."],
     "cadre": ["Cadre", "Full-time organisers and planners. Under the councils they are needed, and they drift toward privilege, and in time into a caste, unless the assemblies hold them back."],
     "cadre privilege": ["Cadre privilege", "How far the cadre has set itself apart from the people it serves."],
     "rulers' unity": ["Rulers' unity", "How well the ruling class holds together."],
@@ -531,7 +552,7 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     closeFrom(level);
     const fr = $("frame"), d = document.createElement("div");
     d.className = "tip"; d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
-    d.innerHTML = "<h4>" + esc(g[0]) + "</h4><div>" + rich(g[1]) + '</div><div class="hint">' + (matchMedia("(hover: hover)").matches ? "hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
+    d.innerHTML = "<h4>" + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
     fr.appendChild(d); tips[level] = d;
     const fb = fr.getBoundingClientRect(), a = el.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
     let x = Math.min(Math.max(4, a.left - fb.left), fb.width - w - 4);
@@ -543,6 +564,9 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     else if (below >= above) { d.style.maxHeight = Math.max(80, below) + "px"; y = a.bottom - fb.top + 4; }
     else { d.style.maxHeight = Math.max(80, above) + "px"; y = a.top - fb.top - Math.max(80, above) - 4; }
     d.style.left = x + "px"; d.style.top = Math.max(4, y) + "px";
+    // the longer text opens inside the tip, which then scrolls within whatever room is left under it
+    const more = d.querySelector("details.more");
+    if (more) more.addEventListener("toggle", () => { d.style.maxHeight = Math.max(120, fb.bottom - d.getBoundingClientRect().top - 6) + "px"; });
   }
   const fr0 = document.getElementById("frame");
   // A tap can be followed by make-believe mouse events. Those must not open or close anything:
@@ -637,7 +661,7 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     }).join("") + "</span>";
   }
   // The market: what is made, what is wanted, what it costs and what is missing.
-  const GOOD_GLYPH = ["▒", "♨", "◆", "▤", "⚒", "†", "✦", "⌬"];
+  const GOOD_GLYPH = ["▒", "♨︎", "◆", "▤", "⚒︎", "†", "✦", "⌬"];
   const GOOD_HELP = {
     grain: "Food. Everyone needs it first. A grain shortage is hunger, whatever wages say.", fuel: "Heat and power: wood, coal, old-world cells. Homes need it; so do the tool works.",
     ore: "Metal from the ground and the ruins. Tools and arms are made of it.", cloth: "Clothing and shelter goods. A basic need.",
@@ -674,7 +698,7 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     $("toasts").appendChild(t); const life = tone === "legend" ? 9000 : 3600;
     setTimeout(() => t.classList.add("out"), life - 700); setTimeout(() => t.remove(), life);
     // on a phone the banners sit over the map and must not reach down over the tabs
-    const most = matchMedia("(orientation: portrait)").matches ? 2 : 4;
+    const most = matchMedia("(orientation: portrait)").matches ? 2 : 3;
     while ($("toasts").children.length > most) $("toasts").firstChild.remove();
   }
   // Legends arrive as small banners: what happened, in a line. Click or right-click to dismiss.
@@ -1502,7 +1526,7 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     if (peaceful.length) h += '<div class="laws">' + peaceful.map(([q, mode, ratio, , until]) => {
       const bound = until > F.y;
       const odds = ratio < 0.6 ? "much weaker than you" : ratio < 0.9 ? "weaker than you" : ratio < 1.15 ? "about your strength" : ratio < 1.8 ? "stronger than you" : "much stronger than you";
-      return '<div class="law" style="display:flex;justify-content:space-between;align-items:center;gap:0.5em;flex-wrap:wrap"><span><span class="chip" style="background:' + MODE_COL[mode] + '">' + MODES[mode] + "</span> " + esc(F.pn[q]) + ' <span class="muted">' + odds + '</span></span><button data-war="' + q + '"' + (s.treasury < 80 || bound ? " disabled" : "") + ">" + (bound ? "Truce until year " + until : "Declare war · costs 80") + "</button></div>";
+      return '<div class="law" style="display:flex;justify-content:space-between;align-items:center;gap:0.4em 0.5em;flex-wrap:wrap"><span style="flex:1 1 11em;min-width:0"><span class="chip" style="background:' + MODE_COL[mode] + '">' + MODES[mode] + "</span> " + esc(F.pn[q]) + '<br><small class="muted">' + odds + '</small></span><button style="flex:none;white-space:nowrap" data-war="' + q + '"' + (s.treasury < 80 || bound ? " disabled" : "") + ">" + (bound ? "Truce to year " + until : "Declare war · costs 80") + "</button></div>";
     }).join("") + "</div>";
     else if (!mine.length) h += '<div class="muted">You have no neighbours by land.</div>';
     return h + "</div>";
@@ -1545,9 +1569,9 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     const worst = k => Math.max(0, ...realm.map(i => F.r[i][k] || 0));
     const series = s.series, cur = series.length ? series[series.length - 1][1] : 0;
     const reign = s.reigns[s.reigns.length - 1];
-    let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as " + s.ruler + " over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div></div>";
+    let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as " + s.ruler + " over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
+    h += '<div class="linehead" style="margin-top:0.5em"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas></div>';
     if (s.pending) h += dilHTML(s.pending, false);
-    h += '<div><div class="linehead"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas></div>';
     h += '<div><h3>The contradictions you are feeding</h3><div class="muted" style="margin-bottom:0.4em">' + rich("Worst of your realm. When strain is high and clarity meets organisation, expect a crisis.") + '</div><div class="meters">' +
       meter(tt("hunger", "hunger"), avg(15), C("yellow"), pct(avg(15))) +
       meter(tt("unrest", "unrest"), avg(4), C("red"), pct(avg(4))) +
@@ -1589,7 +1613,7 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     if (sel < 0 || !F.sel) { p.innerHTML = '<div class="muted">Tap a region on the map.</div>'; return; }
     const g = world.regions[sel], s = F.r[sel], d = F.sel;
     let h = '<div><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_COL[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div></div>";
-    h += '<div class="stats">' + [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"], [pct(s[8]), "ruling class income"], [s[13].toFixed(2), "strain"], [s[12].toFixed(2), "resonance"]].map(([b, l]) => "<div><b>" + b + "</b><span>" + rich(l) + "</span></div>").join("") + "</div>";
+    h += '<div class="stats">' + [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"], [pct(s[8]), "ruling class income"], [s[13].toFixed(2), "strain"], [s[12].toFixed(2), "resonance"], [pct(s[15]), "hunger"], [s[6].toFixed(2), "clarity"], [s[7].toFixed(2), "organisation"]].map(([b, l]) => "<div><b>" + b + "</b><span>" + rich(l) + "</span></div>").join("") + "</div>";
     if (d.acts && d.acts.length && started) h += '<div class="acts"><div class="muted">' + rich("Act here, this month. Each rests a while before it can be used in this region again.") + '</div><div class="decs">' + world.acts.map(([name, cost, rest, fx, help], k) => { const w = d.acts[k], poor = F.seat.treasury < cost; return '<button data-act="' + k + '"' + (w > 0 || poor ? " disabled" : "") + ' title="' + esc(help) + '"><span>' + esc(name) + "</span><small>" + esc(fx) + "</small><small>" + (cost > 0 ? "costs " + cost : "free") + " · " + (w > 0 ? "ready in " + w + " mo" : "rests " + rest + " mo") + "</small></button>"; }).join("") + "</div></div>";
     h += '<div class="readout">' + rich(d.readout) + "</div>";
     h += marketHTML(d.market, "Market here", "Cost of living " + (d.living || 1).toFixed(2) + " against 1.00 at par.");
@@ -1601,7 +1625,7 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
         let act = "";
         if (building) act = '<div class="gbar" style="width:100%"><i style="width:' + Math.round(done / months * 100) + '%;background:var(--' + (halted ? "gray" : "yellow") + ')"></i></div><small>' + (halted ? "halted at " : "") + Math.floor(done) + " of " + months + " months · " + cost + " a month</small>" + (mine ? '<button data-halt="' + k + '">' + (halted ? "Resume" : "Halt") + "</button>" : "");
         else if (mine) act = blocked ? "<small>" + esc(blocked) + "</small>" : '<button data-build="' + k + '"' + (F.seat.treasury < cost ? " disabled" : "") + ">Build · " + cost + " a month for " + months + " months</button>";
-        return '<details class="work"' + (building ? " open" : "") + '><summary class="wh"><span><b>' + esc(name) + "</b></span><small>" + esc(fx) + '</small><span class="pips">' + "■".repeat(lvl) + "□".repeat(3 - lvl) + (building ? " ⚒" : "") + '</span></summary><small class="muted">' + esc(help) + '</small><small class="muted">wanted by ' + esc(wants) + ", paid for by " + esc(pays) + "</small>" + act + "</details>";
+        return '<details class="work"' + (building ? " open" : "") + '><summary class="wh"><span><b>' + esc(name) + "</b></span><small>" + esc(fx) + '</small><span class="pips">' + "■".repeat(lvl) + "□".repeat(3 - lvl) + (building ? " ⚒︎" : "") + '</span></summary><small class="muted">' + esc(help) + '</small><small class="muted">wanted by ' + esc(wants) + ", paid for by " + esc(pays) + "</small>" + act + "</details>";
       }).join("") + "</div></div>";
     }
     h += '<div><h3>' + tt("class strips", "Classes") + ': 100 income percentiles each</h3><div id="classes" style="display:grid;gap:0.6em"></div><div class="muted" style="margin-top:0.4em">' + SUBS.map((n, k) => '<span style="color:' + SUB_COL[k] + '">■</span> ' + n).join("  ") + " · red cells are below subsistence</div></div>";
@@ -1731,7 +1755,7 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
   $("savebtn").onclick = saveCard;
   const PLAYSTYLE = [
     "The lords take tribute in grain and labour from people who mostly feed themselves. It is slow and steady and starved of tools. Play it for stability: granaries, forts, a quiet countryside. Or charter the market towns and watch a class grow up that does not need you. The old order here was already old before the Severance.",
-    "Capital owns the works and hires everyone else. The line climbs fastest of all: hold wages down, pour the profit into tools. But what the works turn out, low wages cannot buy back, and the unsold pile ends in a crash. Play the squeeze and try to ride each crash, or buy your peace with wages, unions and reform, and grow slower and last longer.",
+    "Capital owns the works and hires everyone else. The line climbs fastest of all: hold wages down, pour the profit into tools. But what the works turn out, low wages cannot buy back, and the unsold pile ends in a crash. Play the squeeze and try to ride each crash, or buy your peace with wages, unions and reform, and grow slower and last longer. This is the hardest seat to keep: even governed well, capital falls sooner than any other order.",
     "The councils have no owners over them. Your line is not profit but free time and things of use. You are rich in organisation and poor in arms, surrounded by rulers who want you to fail. Play it for plenty and for defence, keep the delegates honest, and decide whether the revolution stops at your border.",
     "The Directorate plans everything in the name of everyone. It can raise tools and armies faster than any market, and it rots from the top: every privilege the cadre take is read in the hostels. Play it for the plan and the forge, and watch what people say when they think you are not listening.",
     "Nothing rules here. There is salvage, hunger and whoever is strongest this season.",
@@ -1753,14 +1777,14 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     const e = ERAS[era] || ERAS[160], pols = [...new Set(F.r.map(x => x[1]))], nPol = pols.length, un = F.r.reduce((a, x) => a + x[4], 0) / F.r.length;
     const live = "In this world, at this hour: " + nPol + " realms on the map" + MODES.map((m, i) => counts[i] ? ", " + counts[i] + " " + m : "").join("").replace(", ", ": ") + " regions. " + (un > 0.45 ? "Unrest is high almost everywhere." : un > 0.25 ? "Unrest is rising." : un > 0.08 ? "Unrest is low." : "No one is yet angry enough to organise.");
     $("card").innerHTML = '<div><h2>Choose who you play</h2>' +
-      '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀</button><div class="who"><b>' + esc(F.pn[sr[1]]) + '</b><span class="chip" style="background:' + MODE_COL[sr[0]] + '">' + MODES[sr[0]] + '</span> <span class="muted">seat ' + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶</button></div>' +
+      '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + '</b><span class="chip" style="background:' + MODE_COL[sr[0]] + '">' + MODES[sr[0]] + '</span> <span class="muted">seat ' + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
       '<div class="muted">' + rich("Every outline on the map is a realm you can play. Tap one, or use the arrows. Colour is its mode of production; a denser glow means more people and tools.") + '</div><div>' + have + '</div>' +
       '<div><h3>When you arrive</h3><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span>' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + "</small></button>").join("") + '</div></div>' +
       '<div class="playstyle"><h3>Year ' + era + " after the Severance · " + e.name + "</h3>" + rich(e.text) + ' <span class="muted">' + rich(live + " You arrive fresh; the world is already in motion, and its past is in the Legends tab.") + "</span></div>" +
       '<div>' + rich("You will rule the " + F.pn[sr[1]] + " from " + r.name + ", as " + F.seat.ruler + ". Push your line up. Every lever that does it feeds the contradictions that can overthrow you.") +
       '</div><div class="playstyle"><h3>How this seat plays</h3>' + rich(PLAYSTYLE[F.seat.mode] || "") + " " + rich((() => { const n = F.r.filter(x => x[14]).length; return (n > 2 ? "You hold " + n + " regions, so you can afford to lose a harvest in one and to fight on a border. " : "You hold " + (n === 1 ? "a single region" : "two regions") + ": every shortage and every strike is felt at once, and a lost war can end you. ") + (sr[3] > 8 ? "Your tools are among the best there are. " : sr[3] < 2 ? "Your people work almost with bare hands. " : ""); })()) +
       '</div><div class="readout" style="border-color:var(--' + (sr[4] > 0.4 || sr[15] > 0.5 || sr[13] > 2.5 ? "red" : sr[4] > 0.2 || sr[15] > 0.25 || sr[13] > 1.2 ? "orange" : "green") + ')">' + rich((sr[4] > 0.4 || sr[15] > 0.5 || sr[13] > 2.5 ? "A seat on the edge. " : sr[4] > 0.2 || sr[15] > 0.25 || sr[13] > 1.2 ? "A tense seat. " : "A calm seat. ") + "Hunger " + pct(sr[15]) + ", unrest " + pct(sr[4]) + ", strain " + sr[13].toFixed(2) + ".") + '</div>' +
-      '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a code</button><span class="muted">v' + VERSION + "</span></div>" +
+      '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a code</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div></div>";
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); boot(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
     $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
@@ -1768,6 +1792,7 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
     $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
     $("loadbtn").onclick = saveCard;
+    $("aboutbtn").onclick = aboutCard;
     if ($("resume")) $("resume").onclick = () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(esc(m), "warn"); };
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
   }
@@ -1793,7 +1818,7 @@ const WASM_B64 = "AGFzbQEAAAABpwIoYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgB39/f3
   const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; let speed = 3;
   function clockLook() {
     const run = !!timer; $("clock").dataset.run = run ? "1" : "0";
-    $("play").textContent = run ? "❚❚" : "▶"; $("play").setAttribute("aria-pressed", run);
+    $("play").textContent = run ? "❚❚" : "▶︎"; $("play").setAttribute("aria-pressed", run);
     $("clockstate").textContent = run ? "running" : "paused";
     document.querySelectorAll("#speed button").forEach(b => b.classList.toggle("on", +b.dataset.s <= speed));
   }

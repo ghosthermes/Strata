@@ -1,0 +1,58 @@
+# Changelog
+
+Version numbers: the middle number rises with each push of new features, the last with fixes.
+0.1.0 is the first build meant for someone who has never seen the game.
+
+## 0.1.0
+
+The first release.
+
+### The world
+- A generated island: elevation, temperature, rain, rivers, biomes, minerals, regions and cultures
+  with their own sounds for names.
+- History simulated class by class, and already under way when you sit down. Four moments to
+  arrive at: year 0, 80, 160 and 240.
+- Four ruling orders that rise out of one another: lords who take tribute, capital, the councils,
+  and the Directorate. Realms that fail collapse and are eaten by their neighbours.
+- Legends: the history of the world in words, with the people who led it.
+
+### The seat
+- You play a realm's ruling order from its capital. Each order has its own line to push up: the
+  treasury for lords, capital for capital, output for the Directorate, free time and things of use
+  for the councils.
+- Three levers per order, each a row of five settings.
+- Works to build in each region (granary, road, port, workshop quarter, school, fort), and acts to
+  take this month (send grain, garrison, hear petitions, sell the stores).
+- Laws to propose and push through, which keep working for as long as they stand.
+- Decisions and dilemmas raised by the state of your realm, as pop-ups that stop the clock.
+- Causes: petitions, strikes and risings from below, with names, leaders and demands. A rising has
+  to be answered.
+- When your order is overthrown you carry on as what replaced it.
+
+### The economy
+- Eight goods made, stocked, bought and traded between neighbours, with prices in each region.
+- Hunger measured against what a realm produces. Unsold goods that pile up under a wage squeeze
+  and end in a crash.
+- Treasuries that leak when hoarded.
+
+### The councils' troubles
+- Scarcity: what goes into new plant comes off the table.
+- The cadre hardening into a caste, and the assemblies quarrelling with it in the open.
+- Encirclement: owning realms next door force an arms levy and a blockade.
+
+### War
+- Declare war, sue for peace, take a region at a time. Fronts move on the map.
+- War costs upkeep by the regions you hold, wears on your people the longer it runs, and ends in a
+  truce.
+
+### The page
+- One HTML file with the engine inside, playable offline, in a frame that turns between landscape
+  and portrait.
+- Every term explained in place: hover or tap an underlined word.
+- Gruvbox dark, a dyslexia font and bionic reading, each with a switch.
+- Saves kept in the browser every month, and as a code you can copy anywhere.
+- An About card with the version and how the game was made.
+
+### Under it
+- The browser engine and the native engine are checked to tell the same history, to the bit.
+- Every choice the player can make is tested to change what happens ("does it bite").
