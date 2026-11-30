@@ -96,6 +96,12 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .steps button { padding: 0.45em 0.2em; font-family: var(--read); font-size: 0.8em; line-height: 1.2; min-height: 2.6em; white-space: nowrap; overflow: hidden; }
 .steps button:nth-child(1), .steps button:nth-child(5) { border-style: dashed; }
 .lever .muted { font-size: 0.78em; }
+.fore { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25em; font-family: var(--mono); font-size: 0.62em; line-height: 1.25; text-align: center; color: var(--dim); }
+.fore span { display: grid; } .fore i { font-style: normal; white-space: nowrap; overflow: hidden; }
+.good { color: var(--aqua); } .bad { color: var(--red); }
+.book { margin-top: 1em; } .book table { width: 100%; } .book td:not(:first-child), .book th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; } .book tr.tot td { border-top: 1px solid var(--line2); color: var(--fg); }
+.risk { border-left: 4px solid; padding: 0.1em 0 0.1em 0.6em; display: grid; gap: 0.35em; font-size: 0.84em; }
+.riskhead { display: flex; align-items: center; gap: 0.8em; } .riskhead b { font-family: var(--display); font-size: 1.5em; font-weight: 400; line-height: 0.9; text-shadow: 1px 1px 0 #000; }
 .decs { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0.4em; }
 .decs button { text-align: left; padding: 0.45em 0.6em; display: grid; gap: 0.1em; font-family: var(--read); font-size: 0.85em; }
 .decs button small { font-family: var(--mono); color: var(--dim); font-size: 0.85em; }
@@ -365,7 +371,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.1.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.2.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -417,13 +423,14 @@ const WASM_B64 = "/*WASM*/";
     "A generated world whose history is already under way when you sit down, and four moments in it to arrive at.",
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
+    "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "Markets in eight goods, war with a price and a truce, risings you have to answer.",
     "The whole game is one file. It runs offline, and a save is a code you can copy anywhere."
   ];
   function aboutCard() {
     if (timer) play();
     const c = $("card"); c.hidden = false; c.classList.remove("start");
-    c.innerHTML = '<div><h2>Strata ' + VERSION + '</h2><div class="muted">Engine ' + ENGINE + '. The first release. Source and changes: github.com/ghosthermes/Strata. MIT licence.</div>' +
+    c.innerHTML = '<div><h2>Strata ' + VERSION + '</h2><div class="muted">Engine ' + ENGINE + '. Source and changes: github.com/ghosthermes/Strata. MIT licence.</div>' +
       '<div><h3>In this version</h3><ul class="plain">' + WHATS_IN.map(x => "<li>" + rich(x) + "</li>").join("") + "</ul></div>" +
       '<div class="playstyle"><h3>How it was made</h3>' + rich("The code of Strata was written by an AI, Claude, to one person's design and direction. That person played every build and sent it back with corrections. Nothing in the game is AI art, AI sound or AI text made while you play. Every map, face and chart is drawn by the code, and every name and legend comes out of the simulation.") + "</div>" +
       '<div class="row"><button id="goon" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
@@ -492,7 +499,7 @@ const WASM_B64 = "/*WASM*/";
     "organisation": ["Organisation", "How well the exploited class can act together: unions, councils, secret societies. Clarity plus organisation is what ends reigns."],
     "line": ["Your line", "The number your ruling class lives for. The lords count their granary, capital counts the tools it owns per head, the Directorate counts output, and the councils count use-value times free time. Everything that pushes it up also feeds unrest, clarity or strain."],
     "tools": ["Tools a head", "The means of production per person: fields cleared, workshops, machines. More tools means each person's work makes more. Tools grow from what is invested and wear out every year."],
-    "treasury": ["Treasury", "Your ruling class's coffers. Dilemmas, decisions and wars are paid from it. Idle money does not keep: each year a twelfth of whatever you hold above 300 is claimed by those around the seat, so a hoard is worth less than what it could have bought. Under the lords the treasury is the granary, and it rots a little every year instead."],
+    "treasury": ["Treasury", "Your ruling class's coffers. Dilemmas, decisions and wars are paid from it. Idle money does not keep: each year a share of whatever you hold above 300 is claimed by those around the seat, a twelfth at first and more the deeper the hoard, so a hoard is worth less than what it could have bought. Under the lords the treasury is the granary, and it rots a little every year instead."],
     "surplus": ["Surplus", "What producers make beyond what they need to live. Every ruling class lives on a surplus. Modes of production differ in who takes it and how."],
     "mode of production": ["Mode of production", "How a society produces and who takes the surplus. Tributary: lords take tribute. Capitalist: owners take profit. Directorate: a state bureaucracy takes output. Communal: councils plan for use. Collapsed: warbands take what they can."],
     "tribute": ["Tribute", "The share of the harvest the lords take from the villages. It fills the granary and empties the villages' stores."],
@@ -1553,6 +1560,56 @@ const WASM_B64 = "/*WASM*/";
     x.strokeStyle = C("green"); x.lineWidth = 2; x.stroke();
     const last = s[s.length - 1]; x.fillStyle = C("green"); x.beginPath(); x.arc(px(last[0]), py(last[1]), 3.5, 0, 7); x.fill();
   }
+  // ---------- rupture risk: how close the break is, and what feeds it ----------
+  function riskHTML(s) {
+    const R = F.risks || [], c = R.find(x => x[0] === s.region);
+    if (!c) return "";
+    const [ri, near, chance, fall, to, grace, feeds, settling] = c, name = world.regions[ri].name;
+    const level = grace > 0 ? (near >= 0.6 ? 1 : 0) : chance > 0 ? 2 : near >= 0.6 ? 1 : 0;
+    const word = ["Calm", "Tense", "Breaking"][level], col = [C("green"), C("orange"), C("red")][level];
+    const top = feeds.filter(f => f[1] >= 0.08).sort((a, b) => b[1] - a[1]).slice(0, 2);
+    let t = grace > 0 ? "No crisis can break in " + name + " for " + grace + " more year" + (grace === 1 ? "" : "s") + ": " + (settling ? "a new order is still settling in." : "the last slump has only just cleared the books.") + (near >= 1 ? " After that, one is due." : "")
+      : chance >= 1 ? "A crisis is due in " + name + " when this year turns."
+      : chance > 0 ? "A crisis can break in " + name + " in any year now: about " + Math.round(chance * 100) + " chances in 100 each year."
+      : name + " is " + pct(Math.min(1, near)) + " of the way to a crisis.";
+    if (top.length) t += " What feeds it most: " + top.map(f => f[0] + " (" + pct(Math.min(1, f[1])) + ")").join(", then ") + ".";
+    t += fall < 0.08 ? " If it broke now, your order would almost surely ride it out." : " If it broke now, your order would fall about " + (Math.round(fall * 10) <= 1 ? "once" : Math.round(fall * 10) + " times") + " in 10, most likely to " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to] + ".";
+    const others = R.filter(x => x[0] !== s.region && x[2] > 0 && !(x[5] > 0)).map(x => world.regions[x[0]].name);
+    if (others.length) t += " Provinces where a crisis can break now, and with it a rising: " + others.slice(0, 4).join(", ") + (others.length > 4 ? " and " + (others.length - 4) + " more" : "") + ".";
+    return '<div><h3>Rupture risk</h3><div class="risk" style="border-color:' + col + '"><div class="riskhead"><b style="color:' + col + '">' + word + '</b><div class="meter" style="flex:1"><div class="bar"><i style="width:' + Math.min(100, near * 100) + "%;background:" + col + '"></i></div></div></div><div>' + rich(t) + "</div></div></div>";
+  }
+  // ---------- lever forecast: each setting tried on a copy of the game ----------
+  const FORE_YEARS = 5; let fore = { key: "", data: null, y: 0 };
+  function forecasts(s) {
+    // asked again when the year turns or a lever moves; with the clock running, an answer is kept for three years
+    const key = [seed, s.region, s.mode, s.levers.map(l => l[3]).join(",")].join("|");
+    if (fore.key === key && fore.data && (F.y === fore.y || (timer && F.y - fore.y < 3 && F.y >= fore.y))) return fore.data;
+    const ask = (k, v) => { RAW.forecast(k, v, FORE_YEARS); return read(); };
+    let data = null;
+    try {
+      data = s.levers.map((l, k) => { const [, lo, hi, v, , def] = l, cur = stepOf(lo, hi, def, v); return stepVals(lo, hi, def).map((x, j) => ask(k, j === cur ? v : x)); });
+    } catch (e) { data = null; }
+    fore = { key, data, y: F.y };
+    return data;
+  }
+  function foreHTML(row, cur) {
+    if (!row || !row[cur]) return "";
+    const b = row[cur], sgn = x => (x > 0 ? "+" : "−") + Math.abs(x);
+    return '<div class="fore">' + row.map((f, j) => {
+      if (f.fell) return '<span><i class="bad">order falls</i><i class="bad">Y ' + f.fell + "</i></span>";
+      if (j === cur) return "<span><i>as now</i><i>" + (b.fell ? "" : "line " + Math.round(b.line)) + "</i></span>";
+      if (b.fell) return '<span><i class="good">order holds</i><i>line ' + Math.round(f.line) + "</i></span>";
+      const dl = Math.round(100 * (f.line - b.line) / Math.max(1e-6, Math.abs(b.line))), du = Math.round(100 * (f.unrest - b.unrest));
+      return "<span>" + (dl ? '<i class="' + (dl > 0 ? "good" : "bad") + '">line ' + sgn(dl) + "%</i>" : "<i>line same</i>") + (du ? '<i class="' + (du < 0 ? "good" : "bad") + '">unrest ' + sgn(du) + "</i>" : "<i>unrest same</i>") + "</span>";
+    }).join("") + "</div>";
+  }
+  function bookHTML(s) {
+    const B = F.book; if (!B) return "";
+    const rows = BOOK.map((n, k) => [n, B[0][k], B[1][k]]).filter(r => Math.abs(r[1]) >= 0.5 || Math.abs(r[2]) >= 0.5);
+    const sum = k => B[k].reduce((a, x) => a + x, 0), f = x => Math.abs(x) < 0.5 ? '<td class="muted">·</td>' : '<td class="' + (x > 0 ? "good" : "bad") + '">' + (x > 0 ? "+" : "−") + Math.round(Math.abs(x)) + "</td>";
+    return '<div class="book"><h3>The ' + tt("treasury", "treasury") + "'s book</h3>" + (rows.length ? '<table class="goods"><tr><th></th><th>last year</th><th>this year so far</th></tr>' + rows.map(r => "<tr><td>" + rich(r[0]) + "</td>" + f(r[1]) + f(r[2]) + "</tr>").join("") + '<tr class="tot"><td>in all</td>' + f(sum(0)) + f(sum(1)) + "</tr></table>" : '<div class="muted">' + rich("Nothing has come in or gone out yet. The realm's take is entered when the year turns.") + "</div>") + "</div>";
+  }
+  const BOOK = ["the realm's take", "tariffs", "stores sold", "works", "acts", "decisions, laws and causes", "war", "claimed from the hoard"];
   function meter(label, v, col, note) {
     return '<div class="meter"><span>' + label + " <b style=\"color:var(--fg)\">" + note + '</b></span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background:" + col + '"></i></div></div>';
   }
@@ -1570,6 +1627,7 @@ const WASM_B64 = "/*WASM*/";
     let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as " + s.ruler + " over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
     h += '<div class="linehead" style="margin-top:0.5em"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas></div>';
     if (s.pending) h += dilHTML(s.pending, false);
+    h += riskHTML(s);
     h += '<div><h3>The contradictions you are feeding</h3><div class="muted" style="margin-bottom:0.4em">' + rich("Worst of your realm. When strain is high and clarity meets organisation, expect a crisis.") + '</div><div class="meters">' +
       meter(tt("hunger", "hunger"), avg(15), C("yellow"), pct(avg(15))) +
       meter(tt("unrest", "unrest"), avg(4), C("red"), pct(avg(4))) +
@@ -1578,10 +1636,11 @@ const WASM_B64 = "/*WASM*/";
       (s.overhang >= 0 ? meter(tt("unsold goods", "unsold goods"), s.overhang, s.overhang >= 0.6 ? C("red") : C("purple"), pct(s.overhang) + (s.overhang >= 1 ? " · crash due" : "")) : "") +
       meter("exploited " + tt("clarity", "clarity"), avg(6), C("aqua"), avg(6).toFixed(2)) +
       meter("exploited " + tt("organisation", "organisation"), avg(7), C("aqua"), avg(7).toFixed(2)) + "</div></div>";
-    h += "<div><h3>Levers</h3><div style=\"display:grid;gap:0.8em\">" + s.levers.map((l, k) => {
+    const FC = subSel.realm === "levers" ? forecasts(s) : null;
+    h += "<div><h3>Levers</h3>" + (FC ? '<div class="muted" style="margin-bottom:0.5em">' + rich("Under each setting: your line and unrest in " + FORE_YEARS + " years, against leaving it as it is. One roll of the dice, not a promise.") + "</div>" : "") + "<div style=\"display:grid;gap:0.8em\">" + s.levers.map((l, k) => {
       const [name, lo, hi, v, help, def] = l, cur = stepOf(lo, hi, def, v), names = STEPS[name] || ["Lowest", "Low", "Middle", "High", "Highest"];
-      return '<div class="lever"><div class="lh"><span>' + rich(name) + '</span><b>' + esc(names[cur]) + '</b></div><div class="steps" role="group" aria-label="' + esc(name) + '">' + names.map((n, j) => '<button data-k="' + k + '" data-j="' + j + '" aria-pressed="' + (j === cur) + '" title="' + esc(n) + '">' + esc(n) + "</button>").join("") + '</div><div class="muted">' + rich(help) + "</div></div>";
-    }).join("") + "</div></div>";
+      return '<div class="lever"><div class="lh"><span>' + rich(name) + '</span><b>' + esc(names[cur]) + '</b></div><div class="steps" role="group" aria-label="' + esc(name) + '">' + names.map((n, j) => '<button data-k="' + k + '" data-j="' + j + '" aria-pressed="' + (j === cur) + '" title="' + esc(n) + '">' + esc(n) + "</button>").join("") + "</div>" + (FC ? foreHTML(FC[k], cur) : "") + '<div class="muted">' + rich(help) + "</div></div>";
+    }).join("") + "</div>" + bookHTML(s) + "</div>";
     h += marketHTML(s.market, "Market of your realm", "Prices are against the average good at 1.00. Labour moves toward what is short. Stock is how many months of demand is in store.", s);
     h += causesHTML(s);
     h += lawsHTML(s);

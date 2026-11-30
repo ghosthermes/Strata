@@ -3,6 +3,24 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.2.0
+
+Reading your realm. The game now says how close the break is and what a choice would do.
+
+- **Rupture risk** on the Realm overview: calm, tense or breaking, how far the capital is from a
+  crisis, what feeds it most, and the odds your order would survive one. It is the engine's own
+  reckoning, read without rolling the dice.
+- **Lever forecast**: under each of a lever's five settings, where your line and unrest could
+  stand five years on, against leaving it as it is. Each is played out on a copy of the game
+  with its own dice, so it is a forecast and not the future.
+- **The treasury's book** on the Levers page: what came in and what went out, by heading, last
+  year and this year so far.
+- A deep hoard now leaks faster than a shallow one, so a realm of many provinces can no longer
+  bank two or three thousand and buy its way out of politics.
+- Two more tests: feed a hungry district and its bread cause is gone within the year (75 of 75
+  cases, against 33 where it is left hungry); an adventurer only takes up a cause where order is
+  breaking down, and can be bought.
+
 ## 0.1.0
 
 The first release.

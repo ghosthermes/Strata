@@ -388,7 +388,7 @@ impl Sim {
         if tariff > 0.0 {
             if let (Some(p), Some(seat)) = (me, self.seat.as_mut()) {
                 let base: f64 = self.regions.iter().filter(|r| r.polity == p).map(|r| r.output).sum();
-                seat.treasury += 1000.0 * tariff / base.max(1.0);
+                seat.gain(crate::player::B_TARIFF, 1000.0 * tariff / base.max(1.0));
             }
         }
     }

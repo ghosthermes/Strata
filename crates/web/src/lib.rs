@@ -103,6 +103,50 @@ pub extern "C" fn checksum() -> u32 {
     })
 }
 
+/// What a lever setting would do. The game is copied, lever `k` is set to `v` in the copy,
+/// and the copy is run `years` on with nothing else changed; where the realm then stands is
+/// reported and the copy thrown away. The game itself is not touched. The copy rolls its own
+/// dice (the same for every setting asked about in one year, so settings compare fairly):
+/// it is one way things could go, not what will happen.
+#[no_mangle]
+pub extern "C" fn forecast(k: u32, v: f64, years: u32) -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        let mut sim = game.sim.clone();
+        sim.set_lever(k as usize, v);
+        sim.reroll(game.year as u64);
+        let reigns = sim.seat.as_ref().map(|s| s.reigns.len()).unwrap_or(0);
+        let (mut year, mut month) = (game.year, game.month);
+        let mut fell = 0;
+        for _ in 0..years as usize * strata_sim::goods::MONTHS {
+            sim.month(year + 1, month);
+            month += 1;
+            if month == strata_sim::goods::MONTHS {
+                month = 0;
+                year += 1;
+            }
+            if sim.seat.as_ref().map(|s| s.over || s.reigns.len() > reigns).unwrap_or(true) {
+                fell = year.max(game.year + 1);
+                break;
+            }
+        }
+        let realm = sim.realm();
+        let pop: f64 = realm.iter().map(|&i| sim.regions[i].pop).sum::<f64>().max(1.0);
+        let avg = |f: &dyn Fn(&strata_sim::history::Region) -> f64| realm.iter().map(|&i| f(&sim.regions[i]) * sim.regions[i].pop).sum::<f64>() / pop;
+        let seat = sim.seat.as_ref();
+        put(format!(
+            "{{\"line\":{},\"unrest\":{},\"hunger\":{},\"strain\":{},\"treasury\":{},\"fell\":{}}}",
+            num(seat.and_then(|s| s.line.last().map(|p| p.1)).unwrap_or(0.0), 2),
+            num(avg(&|r| r.unrest), 3),
+            num(avg(&|r| r.deprivation), 3),
+            num(realm.iter().map(|&i| sim.regions[i].tension).fold(0.0, f64::max), 2),
+            num(seat.map(|s| s.treasury).unwrap_or(0.0), 0),
+            fell
+        ))
+    })
+}
+
 /// Run one month. The twelfth closes the year.
 #[no_mangle]
 pub extern "C" fn step() -> i32 {
@@ -461,6 +505,21 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             })
         );
         let _ = write!(o, "\"weary\":{},\"upkeep\":{},", num(sim.seat.as_ref().map(|s| s.weary).unwrap_or(0.0), 1), num(sim.war_upkeep(), 0));
+        if sim.seat.as_ref().map(|s| !s.over).unwrap_or(false) {
+            // rupture risk for each region of the realm: [region, near, chance, fall, to, grace, feeds, settling]
+            let _ = write!(
+                o,
+                "\"risks\":{},",
+                list(sim.realm().iter(), |&i| {
+                    let k = sim.risk(i, game.year + 1);
+                    format!("[{},{},{},{},{},{},{},{}]", i, num(k.near, 2), num(k.chance, 2), num(k.fall, 2), k.to.index(), k.grace, list(k.feeds.iter(), |f| format!("[{},{}]", esc(f.0), num(f.1, 2))), if k.settling { 1 } else { 0 })
+                })
+            );
+        }
+        if let Some(s) = sim.seat.as_ref() {
+            // the treasury's book: last full year, then the year so far
+            let _ = write!(o, "\"book\":[{},{}],", list(s.booked.iter(), |x| num(*x, 1)), list(s.book.iter(), |x| num(*x, 1)));
+        }
         let _ = write!(
             o,
             "\"near\":{},",

@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.1.0. It is the current spec: where it and the
+This page describes the game as built at version 0.2.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -64,6 +64,12 @@ anger was against the old one.
 **Resonance** is how hard the rotors are turning together. It follows a rupture and does not warn
 of one.
 
+**Rupture risk** (`Sim::risk` in `history.rs`) is the warning. It makes the same reckoning the
+crisis rule makes, without rolling the dice: how near a region is to the point where a crisis can
+break, each thing that feeds it as a share of the way there, the chance in a year once it can
+break, and the weight of each outcome if it did. The Realm overview shows it for the capital as
+calm, tense or breaking.
+
 ## Goods and trade (`goods.rs`)
 
 Each region splits its labour over eight goods: grain, fuel, ore, cloth, tools, arms, luxuries
@@ -78,8 +84,15 @@ an overproduction crisis clears it at a cost scaled to the pile.
 ## The seat (`player.rs`)
 
 The player holds a seat in one realm. Each order has three **levers**, each with five settings.
-The month closes the books: the treasury takes its income, pays for works and wars, and loses a
-twelfth of anything above 300 each year (the lords' granary rots instead).
+The month closes the books: the treasury takes its income and pays for works and wars. Each year
+it loses a share of anything above 300: a twelfth, rising with the depth of the hoard to a sixth
+at 1,500 and never more than half (the lords' granary rots instead). Every gain and payment is
+entered in a book by heading, and the Levers page shows last year's book and this year's so far.
+
+Under each lever setting the page shows a **forecast** (`forecast` in `crates/web`). The game is
+copied, the lever is moved in the copy, and the copy is run five years on with nothing else
+changed. The copy rolls its own dice, the same for every setting asked about in one year, so the
+settings compare fairly and the forecast is one way things could go, not what will happen.
 
 ## What the player can do
 
@@ -151,7 +164,7 @@ loading replays them.
 - **Bot rulers** (`examples/playtest.rs`). Idle, steward, squeezing, reforming, rescuing and
   warlike bots play 48 worlds, to see how long a first reign lasts under each.
 
-At 0.1.0 the median first reign, in years, idle / governed well / squeezing: lords 64 / 79 / 24,
+At 0.2.0 the median first reign, in years, idle / governed well / squeezing: lords 64 / 79 / 24,
 capital 34 / 70 / 16, Directorate 52 / 100 / 43, councils 38 / 94 / 29. Capital is meant to be
 the hardest seat.
 

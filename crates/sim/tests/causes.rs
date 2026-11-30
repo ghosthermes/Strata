@@ -130,3 +130,105 @@ fn no_cause_is_led_by_the_dead() {
         }
     }
 }
+
+/// Hunger is what a bread cause lives on. Feed the district in one copy of the world and
+/// leave it hungry in another: where it is fed the cause is gone within the year, and where
+/// it is not, the cause mostly lives on.
+#[test]
+fn a_bread_cause_fades_when_hunger_ends() {
+    use strata_sim::causes::{Face, Kind};
+    use strata_sim::goods::GRAIN;
+    let (mut tried, mut gone_fed, mut gone_hungry) = (0, 0, 0);
+    for seed in [3u64, 11, 29, 41, 77, 909, 4242, 5150] {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        let mut last = -100;
+        for y in 1..=240 {
+            sim.step(y);
+            if y - last < 25 {
+                continue;
+            }
+            // (a zealot takes up the next grievance by design, so his cause is not a fair case)
+            let Some(c) = sim.causes.iter().find(|c| c.kind == Kind::Bread && c.face != Face::Zealot && c.grievance > c.kind.line()).cloned() else { continue };
+            last = y;
+            let (mut fed, mut hungry) = (sim.clone(), sim.clone());
+            for m in 0..12 {
+                // the intervention: grain arrives, and nobody in this district goes short
+                let r = &mut fed.regions[c.region];
+                r.deprivation = 0.0;
+                r.market.shortage[GRAIN] = 0.0;
+                r.market.stock[GRAIN] = r.market.stock[GRAIN].max(r.market.demand[GRAIN]);
+                fed.month(y + 1, m);
+                hungry.month(y + 1, m);
+            }
+            tried += 1;
+            if !fed.causes.iter().any(|x| x.id == c.id && x.kind == Kind::Bread) {
+                gone_fed += 1;
+            }
+            if !hungry.causes.iter().any(|x| x.id == c.id && x.kind == Kind::Bread) {
+                gone_hungry += 1;
+            }
+        }
+    }
+    println!("bread causes tried {tried}: gone within the year when fed {gone_fed}, when left hungry {gone_hungry}");
+    assert!(tried >= 12, "too few bread causes to judge ({tried})");
+    assert!(gone_fed * 10 >= tried * 9, "fed, only {gone_fed} of {tried} bread causes were gone within the year");
+    // (some go anyway: a granary gets built, a rising burns out, the district collapses)
+    assert!(gone_hungry * 10 <= tried * 7 && (gone_fed - gone_hungry) * 10 >= tried * 3, "left hungry, {gone_hungry} of {tried} bread causes were gone anyway, against {gone_fed} when fed: the cause does not hang on its grievance");
+}
+
+/// The adventurer rule. An adventurer only takes up a cause where order is already breaking
+/// down, or arrives from next door to ride a grievance that was waiting; he can be bought;
+/// and he takes causes to a rising whatever they began as.
+#[test]
+fn an_adventurer_needs_disorder_and_can_be_bought() {
+    use strata_sim::causes::Face;
+    let (mut seen_n, mut arrived, mut risings_beyond, mut bought) = (0, 0, 0, 0);
+    for seed in [3u64, 11, 29, 41, 4242] {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        let mut seen = std::collections::BTreeSet::new();
+        let mut tried_buying = false;
+        for y in 1..=220 {
+            for m in 0..12 {
+                sim.month(y, m);
+                for c in &sim.causes {
+                    if c.face != Face::Adventurer {
+                        continue;
+                    }
+                    if c.rung == 2 && c.kind.top_rung() < 2 {
+                        risings_beyond += 1;
+                    }
+                    if !seen.insert(c.id) {
+                        continue;
+                    }
+                    seen_n += 1;
+                    if c.from.is_some() && c.born == y {
+                        // he came from the ashes next door: the grievance here was already open
+                        arrived += 1;
+                        assert!(c.grievance >= 0.7 * c.kind.line() - 1e-9, "seed {seed} year {y}: an adventurer arrived at the head of the {} with no grievance to ride ({:.2})", c.name, c.grievance);
+                    } else {
+                        // (unrest is read after the month's other business, so a little slack)
+                        let unrest = sim.regions[c.region].unrest;
+                        assert!(unrest >= 0.45, "seed {seed} year {y}: an adventurer took up the {} where the streets were calm (unrest {:.2})", c.name, unrest);
+                    }
+                }
+            }
+            if !tried_buying && y > 60 {
+                if let Some(c) = sim.causes.iter().find(|c| c.leader.is_some() && c.face == Face::Adventurer).cloned() {
+                    let mut fork = sim.clone();
+                    fork.take_seat(c.region, y + 1);
+                    fork.seat.as_mut().unwrap().treasury = 500.0;
+                    if fork.ruled(c.region) {
+                        tried_buying = true;
+                        assert!(fork.answer_cause(c.id, 1, y + 1, (y + 1) * 12), "seed {seed} year {y}: an adventurer refused the money");
+                        assert!(fork.seat.as_ref().unwrap().treasury < 500.0, "an adventurer was bought for nothing");
+                        bought += 1;
+                    }
+                }
+            }
+        }
+    }
+    println!("adventurer-led causes {seen_n}, of which arrived from next door {arrived}; risings from causes that would have stopped at a strike {risings_beyond}; bought {bought}");
+    assert!(seen_n >= 10, "too few adventurers to judge ({seen_n})");
+    assert!(bought >= 2, "too few worlds had an adventurer to buy ({bought})");
+    assert!(risings_beyond > 0, "no adventurer ever took a cause past where it would have stopped");
+}

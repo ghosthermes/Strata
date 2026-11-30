@@ -123,7 +123,7 @@ impl Sim {
         if !self.neighbours_of(me).contains(&target) || self.at_war(me, target) || self.seat.as_ref().map(|s| s.treasury < DECLARE_COST).unwrap_or(true) || self.truce_until(target) > year {
             return false;
         }
-        self.seat.as_mut().unwrap().treasury -= DECLARE_COST;
+        self.seat.as_mut().unwrap().spend(crate::player::B_WAR, DECLARE_COST);
         // those who will do the dying notice
         for j in self.realm() {
             self.regions[j].sway(0.03);
@@ -157,7 +157,7 @@ impl Sim {
             return false;
         }
         let me = self.player_polity().unwrap();
-        self.seat.as_mut().unwrap().treasury -= CALL_COST;
+        self.seat.as_mut().unwrap().spend(crate::player::B_WAR, CALL_COST);
         let w = &mut self.wars_on[wi];
         if w.a.contains(&me) { w.a.push(q) } else { w.b.push(q) }
         let text = format!("Year {}: The {} joined the war beside the {}.", year, self.polities[q].name, self.polities[me].name);
@@ -363,7 +363,8 @@ impl Sim {
             }
             if let (Some(m), Some(s)) = (me, self.seat.as_mut()) {
                 if w.a.contains(&m) || w.b.contains(&m) {
-                    s.treasury = (s.treasury - upkeep * dt).max(0.0);
+                    let paid = (upkeep * dt).min(s.treasury.max(0.0));
+                    s.spend(crate::player::B_WAR, paid);
                 }
             }
             // a breakthrough: a region changes hands and the front settles again

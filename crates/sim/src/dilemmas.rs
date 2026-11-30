@@ -193,7 +193,7 @@ impl Sim {
         let d = &dilemmas()[di];
         let o = &d.options[k];
         if let Some(s) = self.seat.as_mut() {
-            s.treasury -= o.cost;
+            s.spend(crate::player::B_POLITICS, o.cost);
             s.standing.insert(di, (k, if standing { s.standing[&di].1 } else { year }));
             s.linger.push((i, o.effects.clone(), LINGER_YEARS));
         }

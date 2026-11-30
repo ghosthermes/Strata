@@ -144,7 +144,7 @@ impl Sim {
                     if s.treasury < d.cost {
                         continue;
                     }
-                    s.treasury -= d.cost;
+                    s.spend(crate::player::B_WORKS, d.cost);
                 }
                 let r = &mut self.regions[i];
                 let want = d.draw * r.output / MONTHS as f64;

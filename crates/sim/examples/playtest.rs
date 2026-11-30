@@ -142,7 +142,7 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
         if std::env::var("WHY").is_ok() && run.reigns == 1 && sim.seat.as_ref().unwrap().reigns.len() > 1 {
             eprintln!("{:?} +{}y unrest {:.2} hunger {:.2} stagnant {} reaction {:.2} cadre {:.2} tools {:.2} commoners' org {:.2} -> {}", bot, y - start, before.0, before.1, before.2, before.3, before.4, before.5, before.6, sim.regions[home].mode.name());
         }
-        if std::env::var("TREAS").is_ok() && who == Bot::Steward && [10, 30, 60, 99].contains(&(y - start)) {
+        if std::env::var("TREAS").map(|v| if v == "idle" { who == Bot::Idle } else if v == "war" { who == Bot::Conqueror } else { who == Bot::Steward }).unwrap_or(false) && [10, 30, 60, 99].contains(&(y - start)) {
             let s = sim.seat.as_ref().unwrap();
             eprintln!("TREAS {} {} {:.0} {:.1} {}", mode.name(), y - start, s.treasury, s.rate * 12.0, sim.realm().len());
         }

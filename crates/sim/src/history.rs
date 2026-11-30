@@ -175,6 +175,24 @@ impl Region {
     }
 }
 
+/// How close a region is to a crisis of its order (see `Sim::risk`).
+pub struct Risk {
+    /// 0 to 1 and a little over: 1 is the point at which a crisis can break.
+    pub near: f64,
+    /// The chance in a year that one does, as things stand.
+    pub chance: f64,
+    /// If it broke now, the chance the ruling order would not survive it.
+    pub fall: f64,
+    /// The order most likely to replace it.
+    pub to: Mode,
+    /// Years before any crisis can break (a new order settling, or a slump just past).
+    pub grace: i32,
+    /// The grace is a new order settling in (otherwise it is a slump just past).
+    pub settling: bool,
+    /// What feeds it, each as a share of the way to breaking.
+    pub feeds: Vec<(&'static str, f64)>,
+}
+
 #[derive(Clone)]
 pub struct Sim {
     pub world: World,
@@ -1454,6 +1472,153 @@ impl Sim {
         }
     }
 
+    /// What a crisis in region `i` could turn into, and the weight of each outcome. The four
+    /// readings of the region and `unrest0` are taken before a capitalist crash is applied.
+    /// Returns the outcomes, their weights, and the unrest the outcome is judged at.
+    #[allow(clippy::too_many_arguments)]
+    fn crisis_outcomes(&self, i: usize, year: i32, vanguard: f64, reaction: f64, repression: f64, ruling_org: f64, unrest0: f64) -> (Vec<(Mode, f64, &'static str)>, Vec<f64>, f64) {
+        let mode = self.regions[i].mode;
+        let since = year - self.regions[i].mode_since;
+        let unrest = unrest0;
+        let r = &self.regions[i];
+        let union = r.inst(InstKind::Union);
+        let middle_org = r.by_role(Role::Middle).map(|c| r.classes[c].org * r.classes[c].share * 10.0).unwrap_or(0.0);
+        // Bonapartism: owners hand power to the security apparatus only when labour threatens.
+        // a crash that clears a deep pile of unsold goods is felt at once, and discredits the owners
+        let crash = ((r.unrest - unrest).max(0.0) / 0.25).min(1.5);
+        let unrest = r.unrest.max(unrest);
+        // A vanguard does not make a revolution out of a quiet country. The clear and organised
+        // can only lead a mood that is there: calm streets leave them a sect, angry ones an army.
+        let mood = (0.25 + 1.5 * unrest).min(1.5);
+        let threat = (vanguard * 2.0 * mood.min(1.0) + union * 0.3 + unrest * 0.5).min(1.0);
+        let memory = if r.pressure.directorate_fell > 0 { ((year - r.pressure.directorate_fell) as f64 / 40.0).min(1.0) } else { 1.0 };
+        let options: Vec<(Mode, f64, &str)> = match mode {
+            Mode::Tributary => vec![
+                (Mode::Capitalist, middle_org * 2.0 + (r.tools - 1.0).max(0.0) * 3.0 + r.capital_in.min(2.0) + r.trade.min(20.0) * 0.03, "the traders and workshop masters overthrew the lords"),
+                (Mode::Communal, vanguard * 3.0 * mood, "the peasant leagues seized the land in common"),
+                (Mode::Tributary, 0.6 + ruling_org * repression * 3.0, "the lords held on, and the tribute was renegotiated"),
+                (Mode::Collapsed, if r.famine { 0.5 } else { 0.08 }, "order dissolved into hunger and gangs"),
+            ],
+            Mode::Capitalist => vec![
+                // a calm population lets a crisis pass as a business matter; an angry one makes it a question of power
+                (Mode::Capitalist, (4.0 + 2.0 * union + 6.0 * (1.0 - unrest * 1.5).max(0.0)) * (1.0 - 0.75 * crash).max(0.1), "the owners conceded reforms, and the debts were written down"),
+                (Mode::Communal, vanguard * 4.0 * (0.4 + union) * (1.0 - repression * 0.7) * mood, "the workers' councils took the foundries and the pools"),
+                (Mode::Directorate, (ruling_org * 0.6 + reaction * 3.0) * (0.4 + repression * 2.0) * threat * memory, "capital and the security contractors fused into a Directorate"),
+                (Mode::Collapsed, 0.03, "the markets froze and the sprawl fell apart"),
+            ],
+            Mode::Directorate => vec![
+                (Mode::Directorate, (1.0 + repression) * (0.5 + 1.2 * ruling_org), "the Directorate tightened its grip"),
+                (Mode::Communal, vanguard * 4.0 * (1.0 - repression * 0.5) * mood, "a general rising overthrew the Directorate and founded councils"),
+                (Mode::Capitalist, (middle_org * 0.5 + 0.2 + (r.pressure.stagnant_years as f64 / 20.0).min(1.0) * (r.deprivation * 2.5).min(1.0)) * (1.2 - threat).max(0.15), "the Directorate gave way to a liberal charter"),
+                (Mode::Collapsed, 0.1, "the Directorate fell apart into warring bureaus"),
+            ],
+            Mode::Communal => {
+                let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.5);
+                let com = r.class(ClassKind::Commoners).map(|c| r.classes[c].org).unwrap_or(0.5);
+                vec![
+                    (Mode::Communal, 0.6 + com * 1.5, "the councils renewed themselves"),
+                    (Mode::Directorate, cad * (1.0 - com) * 3.0, "the cadre turned the councils into a Directorate"),
+                    // a thin table and angry assemblies are the market reformers' whole argument
+                    (Mode::Capitalist, reaction * 1.0 + (r.pressure.stagnant_years as f64 / 60.0).min(1.0) * r.deprivation * 2.0 + r.deprivation * unrest * 3.0, "market reformers dismantled the councils"),
+                    (Mode::Collapsed, 0.04, "the commune broke apart"),
+                ]
+            }
+            Mode::Collapsed => vec![
+                (Mode::Tributary, 1.0, "a warlord imposed tribute on the ruins"),
+                (Mode::Communal, vanguard * 3.0, "scavenger crews federated into a commune"),
+                (Mode::Collapsed, 0.6, "the gangs kept fighting"),
+            ],
+        };
+        // A new order consolidates: young regimes rarely fall to the next crisis.
+        let settle = (since as f64 / 25.0).min(1.0);
+        let weights: Vec<f64> = options.iter().map(|o| if o.0 == mode { o.1 } else { o.1 * settle }).collect();
+        (options, weights, unrest)
+    }
+
+    /// Shake the dice. A forecast runs on a copy of the game, and a copy with the same dice
+    /// would be the future itself, not a forecast of it.
+    pub fn reroll(&mut self, salt: u64) {
+        self.rng = Rng::new(self.rng.next_u64() ^ salt.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+    }
+
+    /// How close region `i` is to a crisis, what feeds it, and what a crisis would do: the
+    /// same reckoning `crisis` makes, read without rolling the dice. `year` is the year that
+    /// will be judged next.
+    pub fn risk(&self, i: usize, year: i32) -> Risk {
+        let r = &self.regions[i];
+        let since = year - r.mode_since;
+        let unrest = r.unrest;
+        let repression = r.repression();
+        let ruling_org = r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3);
+        let famine = if r.famine { 1.0 } else { 0.0 };
+        let (feeds, chance, grace): (Vec<(&'static str, f64)>, f64, i32) = match r.mode {
+            Mode::Tributary => {
+                let ts = r.class(ClassKind::Traders).map(|c| r.classes[c].share * r.classes[c].income).unwrap_or(0.0)
+                    / r.classes.iter().map(|c| c.share * c.income).sum::<f64>().max(1e-6);
+                let t = (r.tools - 1.05).max(0.0) * 2.5 + ts * 2.0 + famine * 0.4 + unrest;
+                let fy = r.pressure.famine_years.len() as f64;
+                let p = 1.0 - (1.0 - if t > 1.2 { 0.04 } else { 0.0 }) * (1.0 - if fy >= 4.0 { 0.2 } else { 0.0 }) * (1.0 - if unrest > 0.6 { 0.15 } else { 0.0 });
+                (
+                    vec![
+                        ("tools outgrowing the tribute", (r.tools - 1.05).max(0.0) * 2.5 / 1.2),
+                        ("traders grown rich", ts * 2.0 / 1.2),
+                        ("famine", (famine * 0.4 / 1.2).max(fy / 4.0)),
+                        ("unrest", unrest / 0.6),
+                    ],
+                    p,
+                    21 - since,
+                )
+            }
+            Mode::Capitalist => {
+                let pi = r.profit_share;
+                let over = if r.w < 0.45 && r.v < 0.85 { 1.0 } else { r.pressure.overhang };
+                let feeds = vec![("debt", r.d / 3.5), ("squeezed profit", ((0.1 - pi) / 0.1).clamp(0.0, 1.0)), ("unsold goods", over), ("anger in the streets", unrest / 0.65)];
+                let met = r.d > 3.5 || pi < 0.0 || over >= 1.0 || unrest > 0.65;
+                (feeds, if met { 1.0 } else { 0.0 }, (7 - (year - r.pressure.last_crisis)).max(6 - since))
+            }
+            Mode::Directorate => {
+                let stuck = 0.25 * (r.pressure.stagnant_years as f64 / 25.0).min(1.0) * (r.deprivation * 2.5).min(1.0);
+                let t = unrest * 1.2 + (1.0 - repression) * 0.4 + famine * 0.3 + (1.0 - ruling_org) * 0.5 + stuck;
+                (
+                    vec![
+                        ("unrest it cannot hold down", unrest * 1.2 / 0.75),
+                        ("thin security", (1.0 - repression) * 0.4 / 0.75),
+                        ("famine", famine * 0.3 / 0.75),
+                        ("bureaus that no longer pull together", (1.0 - ruling_org) * 0.5 / 0.75),
+                        ("plant that has stopped growing while people are in want", stuck / 0.75),
+                    ],
+                    if t > 0.75 { 0.06 } else { 0.0 },
+                    6 - since,
+                )
+            }
+            Mode::Communal => {
+                let stuck = (r.pressure.stagnant_years as f64 / 15.0).min(2.0) * r.deprivation * 1.5;
+                let t = stuck + r.reaction() * 2.0 + unrest * 1.3 + r.caste() * 2.0;
+                (
+                    vec![
+                        ("unmet needs with nothing being built to meet them", stuck),
+                        ("people who want the market back", r.reaction() * 2.0),
+                        ("anger in the assemblies", unrest * 1.3),
+                        ("the cadre grown into a caste", r.caste() * 2.0),
+                    ],
+                    if t > 1.0 { 0.05 } else { 0.0 },
+                    6 - since,
+                )
+            }
+            Mode::Collapsed => (vec![("no order at all", since as f64 / 12.0)], if since > 12 { 0.12 } else { 0.0 }, 13 - since),
+        };
+        // the threshold kinds add up to their strain; capital's are separate triggers, so the nearest one counts
+        let near = if matches!(r.mode, Mode::Capitalist | Mode::Tributary) { feeds.iter().map(|f| f.1).fold(0.0, f64::max) } else { feeds.iter().map(|f| f.1).sum() };
+        let near = if r.mode == Mode::Tributary { near.max((feeds[0].1 + feeds[1].1 + if r.famine { 0.4 / 1.2 } else { 0.0 } + unrest / 1.2).min(1.0)) } else { near };
+        let grace = grace.max(0);
+        let settling = since < if r.mode == Mode::Tributary { 21 } else if r.mode == Mode::Collapsed { 13 } else { 6 };
+        let (options, weights, _) = self.crisis_outcomes(i, year, r.vanguard(), r.reaction(), repression, ruling_org, unrest);
+        let total: f64 = weights.iter().sum::<f64>().max(1e-9);
+        let stay: f64 = options.iter().zip(&weights).filter(|(o, _)| o.0 == r.mode).map(|(_, w)| *w).sum();
+        let to = options.iter().zip(&weights).filter(|(o, _)| o.0 != r.mode).max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).map(|(o, _)| o.0).unwrap_or(r.mode);
+        Risk { near: near.min(1.5), chance: if grace > 0 { 0.0 } else { chance }, fall: 1.0 - stay / total, to, grace, settling, feeds }
+    }
+
     fn crisis(&mut self, i: usize, year: i32) {
         let r = &self.regions[i];
         let mode = r.mode;
@@ -1567,59 +1732,7 @@ impl Sim {
             ));
         }
         // Weighted, contingent outcomes: the theory grounds causes, never endings.
-        let r = &self.regions[i];
-        let union = r.inst(InstKind::Union);
-        let middle_org = r.by_role(Role::Middle).map(|c| r.classes[c].org * r.classes[c].share * 10.0).unwrap_or(0.0);
-        // Bonapartism: owners hand power to the security apparatus only when labour threatens.
-        // a crash that clears a deep pile of unsold goods is felt at once, and discredits the owners
-        let crash = ((r.unrest - unrest).max(0.0) / 0.25).min(1.5);
-        let unrest = r.unrest.max(unrest);
-        // A vanguard does not make a revolution out of a quiet country. The clear and organised
-        // can only lead a mood that is there: calm streets leave them a sect, angry ones an army.
-        let mood = (0.25 + 1.5 * unrest).min(1.5);
-        let threat = (vanguard * 2.0 * mood.min(1.0) + union * 0.3 + unrest * 0.5).min(1.0);
-        let memory = if r.pressure.directorate_fell > 0 { ((year - r.pressure.directorate_fell) as f64 / 40.0).min(1.0) } else { 1.0 };
-        let options: Vec<(Mode, f64, &str)> = match mode {
-            Mode::Tributary => vec![
-                (Mode::Capitalist, middle_org * 2.0 + (r.tools - 1.0).max(0.0) * 3.0 + r.capital_in.min(2.0) + r.trade.min(20.0) * 0.03, "the traders and workshop masters overthrew the lords"),
-                (Mode::Communal, vanguard * 3.0 * mood, "the peasant leagues seized the land in common"),
-                (Mode::Tributary, 0.6 + ruling_org * repression * 3.0, "the lords held on, and the tribute was renegotiated"),
-                (Mode::Collapsed, if r.famine { 0.5 } else { 0.08 }, "order dissolved into hunger and gangs"),
-            ],
-            Mode::Capitalist => vec![
-                // a calm population lets a crisis pass as a business matter; an angry one makes it a question of power
-                (Mode::Capitalist, (4.0 + 2.0 * union + 6.0 * (1.0 - unrest * 1.5).max(0.0)) * (1.0 - 0.75 * crash).max(0.1), "the owners conceded reforms, and the debts were written down"),
-                (Mode::Communal, vanguard * 4.0 * (0.4 + union) * (1.0 - repression * 0.7) * mood, "the workers' councils took the foundries and the pools"),
-                (Mode::Directorate, (ruling_org * 0.6 + reaction * 3.0) * (0.4 + repression * 2.0) * threat * memory, "capital and the security contractors fused into a Directorate"),
-                (Mode::Collapsed, 0.03, "the markets froze and the sprawl fell apart"),
-            ],
-            Mode::Directorate => vec![
-                (Mode::Directorate, (1.0 + repression) * (0.5 + 1.2 * ruling_org), "the Directorate tightened its grip"),
-                (Mode::Communal, vanguard * 4.0 * (1.0 - repression * 0.5) * mood, "a general rising overthrew the Directorate and founded councils"),
-                (Mode::Capitalist, (middle_org * 0.5 + 0.2 + (r.pressure.stagnant_years as f64 / 20.0).min(1.0) * (r.deprivation * 2.5).min(1.0)) * (1.2 - threat).max(0.15), "the Directorate gave way to a liberal charter"),
-                (Mode::Collapsed, 0.1, "the Directorate fell apart into warring bureaus"),
-            ],
-            Mode::Communal => {
-                let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.5);
-                let com = r.class(ClassKind::Commoners).map(|c| r.classes[c].org).unwrap_or(0.5);
-                vec![
-                    (Mode::Communal, 0.6 + com * 1.5, "the councils renewed themselves"),
-                    (Mode::Directorate, cad * (1.0 - com) * 3.0, "the cadre turned the councils into a Directorate"),
-                    // a thin table and angry assemblies are the market reformers' whole argument
-                    (Mode::Capitalist, reaction * 1.0 + (r.pressure.stagnant_years as f64 / 60.0).min(1.0) * r.deprivation * 2.0 + r.deprivation * unrest * 3.0, "market reformers dismantled the councils"),
-                    (Mode::Collapsed, 0.04, "the commune broke apart"),
-                ]
-            }
-            Mode::Collapsed => vec![
-                (Mode::Tributary, 1.0, "a warlord imposed tribute on the ruins"),
-                (Mode::Communal, vanguard * 3.0, "scavenger crews federated into a commune"),
-                (Mode::Collapsed, 0.6, "the gangs kept fighting"),
-            ],
-        };
-        // A new order consolidates: young regimes rarely fall to the next crisis.
-        let settle = (since as f64 / 25.0).min(1.0);
-        let weights: Vec<f64> = options.iter().map(|o| if o.0 == mode { o.1 } else { o.1 * settle }).collect();
-        if std::env::var("STRATA_DEBUG").is_ok() && mode == Mode::Capitalist { eprintln!("W {:?} van {:.2} rea {:.2} rep {:.2} union {:.2} unrest {:.2} threat {:.2} mem {:.2} rorg {:.2}", weights.iter().map(|w| (w*100.0).round()/100.0).collect::<Vec<_>>(), vanguard, reaction, repression, union, unrest, threat, memory, ruling_org); }
+        let (options, weights, unrest) = self.crisis_outcomes(i, year, vanguard, reaction, repression, ruling_org, unrest);
         let pick = self.rng.weighted(&weights);
         let (new_mode, _, how) = options[pick];
         if new_mode == mode {

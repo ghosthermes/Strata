@@ -585,7 +585,7 @@ impl Sim {
         if s.treasury < SPONSOR_COST {
             return false;
         }
-        s.treasury -= SPONSOR_COST;
+        s.spend(crate::player::B_POLITICS, SPONSOR_COST);
         let c = &mut self.causes[k];
         c.backer = Some(me);
         c.strength = (c.strength + 0.3).min(1.0);
@@ -687,7 +687,7 @@ impl Sim {
                 if s.treasury < cost || self.causes[k].leader.is_none() || self.causes[k].face == Face::Zealot {
                     return false;
                 }
-                s.treasury -= cost;
+                s.spend(crate::player::B_POLITICS, cost);
                 let c = &mut self.causes[k];
                 let f = c.leader.take().unwrap();
                 // a bought leader is the rulers' creature now, and will not lead this again

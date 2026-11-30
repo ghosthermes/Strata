@@ -79,7 +79,8 @@ impl Sim {
             }
         }
         let s = self.seat.as_mut().unwrap();
-        s.treasury += gain - a.cost;
+        s.gain(crate::player::B_STORES, gain);
+        s.spend(crate::player::B_ACTS, a.cost);
         s.acted.insert((k, i), now);
         true
     }

@@ -132,7 +132,7 @@ impl Sim {
         if !ok || s.bill.is_some() || s.treasury < PROPOSE_COST {
             return false;
         }
-        s.treasury -= PROPOSE_COST;
+        s.spend(crate::player::B_POLITICS, PROPOSE_COST);
         s.bill = Some(Bill { law: l, since: year, progress: 0.0, backing: 0.0, pushed: false });
         let i = s.region;
         let text = format!("Year {}: {} put the {} before {}.", year, cap(ruler_name(s.mode())), laws()[l].label, self.regions[i].name);
@@ -146,7 +146,7 @@ impl Sim {
         match s.bill.as_mut() {
             Some(b) if !b.pushed && s.treasury >= PUSH_COST => {
                 b.pushed = true;
-                s.treasury -= PUSH_COST;
+                s.spend(crate::player::B_POLITICS, PUSH_COST);
                 true
             }
             _ => false,

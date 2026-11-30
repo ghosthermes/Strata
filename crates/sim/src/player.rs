@@ -196,9 +196,34 @@ pub struct Seat {
     pub priority: Option<usize>,
     /// A province in revolt, waiting on your answer (see the `rising` dilemma).
     pub rising: Option<crate::dilemmas::Rising>,
+    /// The treasury's book for the year so far, by heading (see `BOOK`). Gains are positive.
+    pub book: [f64; BOOK.len()],
+    /// The book of the last full year.
+    pub booked: [f64; BOOK.len()],
 }
 
+/// The headings of the treasury's book, in the order the page lists them.
+pub const BOOK: [&str; 8] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "claimed from the hoard"];
+pub const B_TAKE: usize = 0;
+pub const B_TARIFF: usize = 1;
+pub const B_STORES: usize = 2;
+pub const B_WORKS: usize = 3;
+pub const B_ACTS: usize = 4;
+pub const B_POLITICS: usize = 5;
+pub const B_WAR: usize = 6;
+pub const B_LEAK: usize = 7;
+
 impl Seat {
+    /// Pay from the treasury and enter it in the book.
+    pub fn spend(&mut self, heading: usize, amount: f64) {
+        self.treasury -= amount;
+        self.book[heading] -= amount;
+    }
+    /// Take into the treasury and enter it in the book.
+    pub fn gain(&mut self, heading: usize, amount: f64) {
+        self.treasury += amount;
+        self.book[heading] += amount;
+    }
     pub fn mode(&self) -> Mode {
         self.reigns.last().map(|r| r.mode).unwrap_or(Mode::Tributary)
     }
@@ -226,6 +251,8 @@ impl Sim {
             truce: BTreeMap::new(),
             priority: None,
             rising: None,
+            book: [0.0; BOOK.len()],
+            booked: [0.0; BOOK.len()],
             pending: None,
             last_dilemma: year,
             dilemma_used: BTreeMap::new(),
@@ -310,6 +337,8 @@ impl Sim {
 
         /// What a treasury can hold before it starts to leak (see `seat_month`).
     pub const HOARD: f64 = 300.0;
+    /// How far above the reserve a hoard sits when its leak has doubled.
+    pub const DEEP: f64 = 1200.0;
 
     /// Income arrives monthly at last year's pace; when the year closes, the difference
     /// between what was earned and what was paid is settled.
@@ -317,12 +346,19 @@ impl Sim {
         let Some(s) = self.seat.as_mut() else { return };
         if closing {
             s.treasury += s.earned - s.paid;
+            s.book[B_TAKE] += s.earned;
             // Idle money does not keep. Whatever sits above a working reserve finds claimants:
-            // courtiers, shareholders, bureaus, committees. A twelfth of the excess goes each year.
-            // (The lords' granary is their line, and has its own rot.)
+            // courtiers, shareholders, bureaus, committees. A twelfth of the excess goes each
+            // year, and a larger share the deeper the hoard: the claimants multiply with what
+            // there is to claim, so a realm of many provinces cannot bank its way out of
+            // politics. (The lords' granary is their line, and has its own rot.)
             if s.treasury > Self::HOARD && s.mode() != Mode::Tributary {
-                s.treasury -= (s.treasury - Self::HOARD) / 12.0;
+                let over = s.treasury - Self::HOARD;
+                let share = ((1.0 + over / Self::DEEP) / 12.0).min(0.5);
+                s.spend(B_LEAK, over * share);
             }
+            s.booked = s.book;
+            s.book = [0.0; BOOK.len()];
             s.rate = s.earned / crate::goods::MONTHS as f64;
             s.earned = 0.0;
             s.paid = 0.0;
@@ -355,7 +391,7 @@ impl Sim {
             if seat.treasury < def.cost {
                 continue;
             }
-            seat.treasury -= def.cost;
+            seat.spend(B_POLITICS, def.cost);
             seat.last_used.insert(d, year);
             // a decision holds across the realm
             for j in self.realm() {
