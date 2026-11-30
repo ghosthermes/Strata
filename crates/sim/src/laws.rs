@@ -8,6 +8,12 @@
 //! reads), plus what the player spends pushing it. The fight itself moves the numbers:
 //! a class resisting a bill grows angrier or less united while it is on the table. So a
 //! bill can be used to reform, to react, or to sharpen a contradiction on purpose.
+//!
+//! A law that has passed is not an event either. Thesis: enacting it should change the
+//! numbers, once. Counter: then it is a decision with a slower button, and nothing about
+//! the realm is different afterwards. Synthesis: a law in force binds the ruler's own hand.
+//! It sets a floor or a ceiling on a lever (`bind`), for as long as it stands, and it can
+//! only be taken off the books the way it was put on: by a bill, against whoever it serves.
 
 use crate::history::Sim;
 use crate::player::ruler_name;
@@ -24,21 +30,37 @@ pub struct Law {
     /// ruling, exploited, middle: -1 against .. +1 for
     pub stance: [f64; 3],
     pub effects: Vec<Effect>,
+    /// What the law holds the ruler's levers to while it stands.
+    pub binds: Vec<Bind>,
     pub text: String,
     pub done: String,
 }
 
-/// A law on the table.
+/// A floor (`max` false) or a ceiling (`max` true) a law sets on a lever.
+#[derive(Clone, Debug)]
+pub struct Bind {
+    pub lever: String,
+    pub max: bool,
+    pub value: f64,
+}
+
+/// A law on the table: to be enacted, or (`repeal`) to be struck from the books.
 #[derive(Clone, Debug)]
 pub struct Bill {
     pub law: usize,
     pub since: i32,
     /// -0.5 (defeated) .. 1.0 (enacted)
     pub progress: f64,
-    /// last year's movement, before pushing
+    /// what the classes move it in a year, before pushing
     pub backing: f64,
+    /// the ruler is pushing it, and for how many more months the push is paid
     pub pushed: bool,
+    pub push_left: u8,
+    pub repeal: bool,
 }
+
+/// The share of a law's one-off push on the mood that is undone when it is repealed.
+pub const REPEAL: f64 = 0.5;
 
 pub const PROPOSE_COST: f64 = 40.0;
 pub const PUSH_COST: f64 = 60.0;
@@ -59,7 +81,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), stance: [0.0; 3], effects: vec![], text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), stance: [0.0; 3], effects: vec![], binds: vec![], text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -86,9 +108,25 @@ pub fn laws() -> &'static [Law] {
                     d.stance = [p[0], p[1], p[2]];
                 }
                 "effects" => d.effects = effects(v),
+                "bind" => {
+                    // `bind = Wage pressure max 0.5`: the lever's name, floor or ceiling, the setting
+                    let p: Vec<&str> = v.split_whitespace().collect();
+                    assert!(p.len() >= 3, "laws.txt: bind needs a lever, max or min, and a number");
+                    let max = match p[p.len() - 2] {
+                        "max" => true,
+                        "min" => false,
+                        other => panic!("laws.txt: bind needs max or min, not `{other}`"),
+                    };
+                    d.binds.push(Bind { lever: p[..p.len() - 2].join(" "), max, value: p[p.len() - 1].parse().expect("laws.txt: bind number") });
+                }
                 "text" => d.text = v.into(),
                 "done" => d.done = v.into(),
                 _ => panic!("laws.txt: unknown key {k}"),
+            }
+        }
+        for l in &out {
+            for b in &l.binds {
+                assert!(l.modes.iter().any(|m| crate::player::levers(*m).iter().any(|d| d.name == b.lever && b.value >= d.lo && b.value <= d.hi)), "laws.txt: {} binds `{}`, which is no lever of its mode or is out of its range", l.id, b.lever);
             }
         }
         out
@@ -119,6 +157,13 @@ impl Sim {
         0.3 * (st[0] * w[0] + st[1] * w[1] + st[2] * w[2])
     }
 
+    /// How far the bill on the table moves in a year without pushing: a repeal is backed by
+    /// whoever was against the law, and resisted by whoever was for it.
+    fn table_backing(&self, b: &Bill) -> f64 {
+        let x = self.bill_backing(b.law);
+        if b.repeal { -x } else { x }
+    }
+
     /// Laws open to the seat's mode: (index, enacted).
     pub fn open_laws(&self) -> Vec<(usize, bool)> {
         let Some(s) = &self.seat else { return vec![] };
@@ -133,19 +178,35 @@ impl Sim {
             return false;
         }
         s.spend(crate::player::B_POLITICS, PROPOSE_COST);
-        s.bill = Some(Bill { law: l, since: year, progress: 0.0, backing: 0.0, pushed: false });
+        s.bill = Some(Bill { law: l, since: year, progress: 0.0, backing: 0.0, pushed: false, push_left: 0, repeal: false });
         let i = s.region;
         let text = format!("Year {}: {} put the {} before {}.", year, cap(ruler_name(s.mode())), laws()[l].label, self.regions[i].name);
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
         true
     }
 
-    /// Spend to push the bill this year.
+    /// Put the repeal of a law in force on the table. It is a bill like any other, and the
+    /// classes line up the other way round.
+    pub fn propose_repeal(&mut self, l: usize, year: i32) -> bool {
+        let Some(s) = self.seat.as_mut() else { return false };
+        if !s.enacted.contains(&l) || s.bill.is_some() || s.treasury < PROPOSE_COST {
+            return false;
+        }
+        s.spend(crate::player::B_POLITICS, PROPOSE_COST);
+        s.bill = Some(Bill { law: l, since: year, progress: 0.0, backing: 0.0, pushed: false, push_left: 0, repeal: true });
+        let i = s.region;
+        let text = format!("Year {}: {} moved to repeal the {} at {}.", year, cap(ruler_name(s.mode())), laws()[l].label, self.regions[i].name);
+        self.event(year, Some(i), EventKind::Decision, text, vec![]);
+        true
+    }
+
+    /// Spend to push the bill for the next twelve months.
     pub fn push_bill(&mut self) -> bool {
         let Some(s) = self.seat.as_mut() else { return false };
         match s.bill.as_mut() {
             Some(b) if !b.pushed && s.treasury >= PUSH_COST => {
                 b.pushed = true;
+                b.push_left = crate::goods::MONTHS as u8;
                 s.spend(crate::player::B_POLITICS, PUSH_COST);
                 true
             }
@@ -157,7 +218,7 @@ impl Sim {
         let Some(s) = self.seat.as_mut() else { return false };
         let Some(b) = s.bill.take() else { return false };
         let i = s.region;
-        let text = format!("Year {}: The {} was withdrawn at {}.", year, laws()[b.law].label, self.regions[i].name);
+let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal { "repeal of the " } else { "" }, laws()[b.law].label, self.regions[i].name);
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
         true
     }
@@ -184,29 +245,47 @@ impl Sim {
         }
     }
 
-    /// One year of the fight over the bill (start of year).
+    /// One month of the fight over the bill: a twelfth of what the classes and the ruler's
+    /// push move it in a year. It passes, or is thrown out, in the month it gets there.
     pub(crate) fn step_bill(&mut self, year: i32) {
-        let Some(bill) = self.seat.as_ref().and_then(|s| s.bill.clone()) else { return };
+        let Some(bill) = self.seat.as_ref().filter(|s| !s.over).and_then(|s| s.bill.clone()) else { return };
+        let part = 1.0 / crate::goods::MONTHS as f64;
         let law = &laws()[bill.law];
-        let backing = self.bill_backing(bill.law);
-        let progress = bill.progress + backing + if bill.pushed { PUSH } else { 0.0 };
+        let backing = self.table_backing(&bill);
+        let progress = bill.progress + part * (backing + if bill.pushed { PUSH } else { 0.0 });
         let i = self.seat.as_ref().unwrap().region;
+        // a repeal turns every side round
+        let turn = if bill.repeal { -1.0 } else { 1.0 };
+        let stance = [law.stance[0] * turn, law.stance[1] * turn, law.stance[2] * turn];
         // the fight itself: whoever is against it reacts while it is on the table
         for j in self.realm() {
             let r = &mut self.regions[j];
-            if law.stance[1] < 0.0 {
-                r.sway(-0.025 * law.stance[1]);
+            if stance[1] < 0.0 {
+                r.sway(-0.025 * part * stance[1]);
                 if let Some(e) = r.exploited() {
-                    r.classes[e].clarity = (r.classes[e].clarity - 0.012 * law.stance[1]).min(0.99);
+                    r.classes[e].clarity = (r.classes[e].clarity - 0.012 * part * stance[1]).min(0.99);
                 }
             }
-            if law.stance[0] < 0.0 {
+            if stance[0] < 0.0 {
                 if let Some(c) = r.ruling() {
-                    r.classes[c].org = (r.classes[c].org + 0.012 * law.stance[0]).max(0.01);
+                    r.classes[c].org = (r.classes[c].org + 0.012 * part * stance[0]).max(0.01);
                 }
             }
         }
-        if progress >= 1.0 {
+        if progress >= 1.0 && bill.repeal {
+            // Off the books: its hold on the levers ends with it, the yearly echo stops, and
+            // half of what its passing did to the mood and to each side is undone. What it
+            // built or broke stays built or broken.
+            let back: Vec<Effect> = law.effects.iter().filter(|e| matches!(e.var.as_str(), "unrest" | "ex.org" | "ex.clarity" | "ruling.org" | "cadre.org" | "w" | "tribute")).map(|e| Effect { var: e.var.clone(), delta: -e.delta * REPEAL }).collect();
+            for j in self.realm() {
+                self.chunk_apply(j, None, &back);
+            }
+            let text = format!("Year {}: The {} was repealed at {}.", year, law.label, self.regions[i].name);
+            self.event(year, Some(i), EventKind::Decision, text, vec![]);
+            let s = self.seat.as_mut().unwrap();
+            s.enacted.retain(|&l| l != bill.law);
+            s.bill = None;
+        } else if progress >= 1.0 {
             for j in self.realm() {
                 for (var, kind, why) in [("militia", InstKind::Militia, "under the new law"), ("union", InstKind::Union, "under the new law")] {
                     if law.effects.iter().any(|e| e.var == var && e.delta > 0.0) && !self.regions[j].has(kind) {
@@ -225,14 +304,17 @@ impl Sim {
             s.bill = None;
         } else if progress <= -0.5 {
             let sides = self.class_sides();
-            let who = if law.stance[0] < law.stance[1] { &sides[0] } else { &sides[1] };
-            let text = format!("Year {}: The {} was defeated at {}. {} would not have it.", year, law.label, self.regions[i].name, cap(who));
+            let who = if stance[0] < stance[1] { &sides[0] } else { &sides[1] };
+            let text = format!("Year {}: The {}{} was defeated at {}. {} would not have it.", year, if bill.repeal { "repeal of the " } else { "" }, law.label, self.regions[i].name, cap(who));
             self.event(year, Some(i), EventKind::Decision, text, vec![]);
             self.seat.as_mut().unwrap().bill = None;
         } else if let Some(b) = self.seat.as_mut().unwrap().bill.as_mut() {
             b.progress = progress;
             b.backing = backing;
-            b.pushed = false;
+            if b.pushed {
+                b.push_left = b.push_left.saturating_sub(1);
+                b.pushed = b.push_left > 0;
+            }
         }
     }
 }

@@ -651,8 +651,14 @@ impl Sim {
         if d == 15 {
             self.market(year, m);
         }
+        if d == 1 {
+            self.step_bill(year);
+        }
         // daily
         self.step_wars(year, 1.0 / (MONTHS * DAYS) as f64);
+        // the ruler's orders: carried out the day after they are given, and the levers turn
+        self.seat_orders(year);
+        self.lever_day();
         let closing = m + 1 == MONTHS && d + 1 == DAYS;
         if closing {
             self.year_end(year);

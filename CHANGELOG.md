@@ -3,6 +3,29 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.8.0
+
+First slice of the Consequence storm: what the ruler does takes hold over time and leaves a
+mark that stays. Saves from 0.7 load with the usual notice that history may differ.
+
+- **Levers turn, they do not switch.** An order is taken at once. What is in force moves toward
+  it day by day: about a season for one step when nobody stands in the way. A turn that bears
+  on the ruled is dragged by how organised and clear they are; a turn that eases them is
+  dragged by how organised the rulers are. At full strength either makes it take three times
+  as long. The Levers page shows what is in force, what was ordered, how long is left and who
+  is dragging.
+- **A law in force binds the ruler's own hand.** Each law sets a floor or a ceiling on a lever
+  (`bind` in `data/laws.txt`): the Ten-hour day bars the two hardest settings of wage
+  pressure, Emergency powers bar the two lightest settings of security, and so on for all
+  fifteen laws. Barred settings are struck through and name the law that bars them.
+- **Repeal.** A law leaves the books the way it came: by a bill, with the sides turned round.
+  When it passes, its hold on the levers ends, the yearly echo stops, and half of what its
+  passing did to the mood and to each side is undone. What it built or broke stays.
+- **Orders are carried out the next day.** An answer to a question and a decision ordered used
+  to wait for the year to turn. A question left unanswered is still settled at the year's end.
+- **A bill moves every month**, a twelfth of the year's movement each time, and a push is paid
+  for twelve months from the day it is bought.
+
 ## 0.7.3
 
 - **The map sits whole on the seat screen of a phone.** In portrait the row of map tools was

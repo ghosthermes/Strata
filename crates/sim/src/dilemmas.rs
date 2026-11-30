@@ -214,7 +214,7 @@ impl Sim {
         out
     }
 
-    /// Answer the pending dilemma (applied when the year turns).
+    /// Answer the pending dilemma (carried out the next day; see `seat_orders`).
     pub fn answer(&mut self, k: usize) -> bool {
         let Some(s) = self.seat.as_mut() else { return false };
         let treasury = s.treasury;
@@ -229,7 +229,16 @@ impl Sim {
         }
     }
 
-    /// Resolve the pending dilemma: the chosen option, or the last one if none was chosen.
+    /// Carry out the answer given to the pending dilemma.
+    pub(crate) fn answer_now(&mut self, year: i32) {
+        let Some(p) = self.seat.as_mut().and_then(|s| s.pending.take()) else { return };
+        let d = &dilemmas()[p.dilemma];
+        let k = p.answer.unwrap_or(d.options.len() - 1);
+        self.apply_choice(p.dilemma, k, p.region, year, false, p.voice);
+    }
+
+    /// When the year closes: a question still unanswered is settled by its last option, and
+    /// what past answers are still doing is done again.
     pub(crate) fn resolve_dilemma(&mut self, year: i32) {
         let Some(p) = self.seat.as_mut().and_then(|s| s.pending.take()) else {
             self.linger(year);

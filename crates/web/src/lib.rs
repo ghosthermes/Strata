@@ -197,7 +197,7 @@ pub extern "C" fn set_lever(k: u32, v: f64) {
     })
 }
 
-/// Queue a decision for next year. 1 if accepted.
+/// Order a decision: it is carried out the next day. 1 if accepted.
 #[no_mangle]
 pub extern "C" fn decide(d: u32) -> u32 {
     GAME.with(|g| {
@@ -299,6 +299,17 @@ pub extern "C" fn propose(l: u32) -> u32 {
 }
 
 /// Spend to push the bill this year. 1 if accepted.
+/// Put the repeal of an enacted law on the table. 1 if accepted.
+#[no_mangle]
+pub extern "C" fn propose_repeal(l: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.propose_repeal(l as usize, y) as u32
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn push_bill() -> u32 {
     GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.push_bill() as u32).unwrap_or(0))
@@ -643,7 +654,29 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 esc(ln),
                 esc(ld),
                 num(s.treasury, 0),
-                list(levers(mode).iter().zip(&s.levers), |(d, v)| format!("[{},{},{},{},{},{}]", esc(d.name), num(d.lo, 3), num(d.hi, 3), num(*v, 3), esc(d.help), num(d.default, 3))),
+                // each lever: name, lowest, highest, what is ordered, help, default; then what is in
+                // force, the floor and ceiling the laws allow and the laws that set them, days until
+                // the order is in force, and who drags on it (0 nobody, 1 the ruled, 2 the rulers) and how hard
+                list(levers(mode).iter().enumerate(), |(k, d)| {
+                    let st = sim.lever_state(k).expect("a seat has its levers");
+                    format!(
+                        "[{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                        esc(d.name),
+                        num(d.lo, 3),
+                        num(d.hi, 3),
+                        num(st.order, 3),
+                        esc(d.help),
+                        num(d.default, 3),
+                        num(st.now, 4),
+                        num(st.lo, 3),
+                        num(st.hi, 3),
+                        st.law_lo.map(|l| l as i32).unwrap_or(-1),
+                        st.law_hi.map(|l| l as i32).unwrap_or(-1),
+                        num(st.days, 0),
+                        st.who,
+                        num(st.drag, 2)
+                    )
+                }),
                 list(s.line.iter(), |(y, v)| format!("[{},{}]", y, num(*v, 1))),
                 list(s.reigns.iter(), |r| format!(
                     "[{},{},{},{},{},{},{},{},{},{}]",
@@ -691,7 +724,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(sim.open_laws().iter(), |(i, done)| {
                     let l = &strata_sim::laws::laws()[*i];
                     format!(
-                        "[{},{},{},{},{},{},{},{}]",
+                        "[{},{},{},{},{},{},{},{},{}]",
                         i,
                         esc(&l.label),
                         esc(&l.kind),
@@ -699,12 +732,14 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         list(l.stance.iter(), |x| num(*x, 1)),
                         list(l.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))),
                         num(sim.bill_backing(*i), 3),
-                        done
+                        done,
+                        // what it holds the levers to: lever, ceiling (true) or floor, setting
+                        list(l.binds.iter(), |b| format!("[{},{},{}]", esc(&b.lever), b.max, num(b.value, 3)))
                     )
                 }),
                 match &s.bill {
                     None => "null".to_string(),
-                    Some(b) => format!("{{\"law\":{},\"since\":{},\"progress\":{},\"pushed\":{}}}", b.law, b.since, num(b.progress, 3), b.pushed),
+                    Some(b) => format!("{{\"law\":{},\"since\":{},\"progress\":{},\"pushed\":{},\"left\":{},\"repeal\":{}}}", b.law, b.since, num(b.progress, 3), b.pushed, b.push_left, b.repeal),
                 },
                 num(
                     {

@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.7.3. It is the current spec: where it and the
+This page describes the game as built at version 0.8.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -86,15 +86,17 @@ an overproduction crisis clears it at a cost scaled to the pile.
 The smallest tick is a day: thirty to a month, twelve months to a year (`Sim::day`). Nothing in
 the world moves at one rhythm, and each system keeps its own beat:
 
-- **Every day**: the war front moves, and the treasury is paid a three hundred and sixtieth of
-  what last year brought in.
+- **Every day**: the war front moves, the treasury is paid a three hundred and sixtieth of
+  what last year brought in, the ruler's orders of the day before are carried out (an answer
+  to a question, a decision), and each lever turns a little toward what was ordered.
 - **Every week** (days 1, 8, 15 and 22): building sites are paid and worked, a quarter of the
   month's bill and progress each time.
-- **Once a month, each on its own day**: causes are reckoned on the 9th, markets, stocks and
-  trade on the 16th.
+- **Once a month, each on its own day**: the bill on the table moves on the 2nd, causes are
+  reckoned on the 9th, markets, stocks and trade on the 16th.
 - **When the year closes**, on its last day: production, hunger and the mood, consciousness,
-  the rotors, crisis, laws, the questions put to the ruler, and the settling of the
-  treasury's books against what the year really earned.
+  the rotors, crisis, the yearly echo of laws in force, the questions put to the ruler (and
+  the settling of any left unanswered), and the settling of the treasury's books against what
+  the year really earned.
 
 Bots and tests step by the month (`Sim::month`, thirty days), so a month costs what it did. The
 page runs the days that real time has earned at the chosen speed (a month takes 90, 36, 15, 1.5
@@ -105,6 +107,14 @@ world again only after a day on which something other than the daily beat ran.
 ## The seat (`player.rs`)
 
 The player holds a seat in one realm. Each order has three **levers**, each with five settings.
+A lever is a process, not a switch. The seat keeps what was ordered (`Seat::orders`) apart from
+what is in force (`Seat::levers`), and every day what is in force moves toward the order
+(`lever_day`). The whole range of a lever takes 360 days to cross unresisted (`TURN_DAYS`), so
+one step takes about a season. Each lever says whom it presses (`LeverDef::press`). A turn that
+bears on the ruled is dragged by their organisation and clarity, a turn that eases them by the
+organisation of the rulers: the same weights a bill meets in the capital. Full drag triples the
+time (`TURN_RESIST`). Only the player's seat works this way; other realms' rulers are not
+modelled as giving orders.
 The treasury takes its income by the day and pays for works by the week and wars by the day. Each year
 it loses a share of anything above 300: a twelfth, rising with the depth of the hoard to a sixth
 at 1,500 and never more than half (the lords' granary rots instead). Every gain and payment is
@@ -123,12 +133,12 @@ settings compare fairly and the forecast is one way things could go, not what wi
 
 | Thing | Where | Rule |
 |---|---|---|
-| Levers | `player.rs` | three per order, five settings each |
+| Levers | `player.rs` | three per order, five settings each; an order turns into force over months, against drag; laws in force bar settings |
 | Works | `works.rs` | granary, road, port, workshop quarter, school, fort; up to three of each per region; paid weekly and drawing tools, ore and fuel from the market |
 | Acts | `acts.rs` | send grain, garrison, hear petitions, sell the stores; each rests before it can be used again in that region |
-| Decisions | `data/decisions.txt` | one-off orders across the realm, paid from the treasury |
-| Dilemmas | `data/dilemmas.txt`, `dilemmas.rs` | raised by conditions in a region; the clock stops; unanswered, the last option happens |
-| Laws | `data/laws.txt`, `laws.rs` | a bill moves each year by the organised strength of the classes for and against, plus a quarter for each year the player pays to push; once enacted, a tenth of its effect on mood, organisation, clarity, wages and tribute repeats every year |
+| Decisions | `data/decisions.txt` | one-off orders across the realm, paid from the treasury, carried out the day after they are ordered |
+| Dilemmas | `data/dilemmas.txt`, `dilemmas.rs` | raised by conditions in a region; the clock stops; the answer is carried out the next day; unanswered at the year's end, the last option happens |
+| Laws | `data/laws.txt`, `laws.rs` | a bill moves each month by the organised strength of the classes for and against, plus a quarter a year while the player pays to push. In force, a law sets a floor or a ceiling on a lever (`bind`), and a tenth of its effect on mood, organisation, clarity, wages and tribute repeats every year. It leaves the books only by a repeal: a bill with the sides turned round, which undoes half of what its passing did to the mood |
 | Trade stance, priority good | `goods.rs`, `player.rs` | open, tariff or closed, for all borders or one; one good made beyond what the market asks |
 
 Laws, decisions and dilemmas are plain text data. Each entry names its conditions and its effects

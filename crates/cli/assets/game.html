@@ -98,6 +98,11 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .steps button { padding: 0.45em 0.2em; font-family: var(--read); font-size: 0.8em; line-height: 1.2; min-height: 2.6em; white-space: nowrap; overflow: hidden; }
 .steps button:nth-child(1), .steps button:nth-child(5) { border-style: dashed; }
 .lever .muted { font-size: 0.78em; }
+.steps button[data-barred] { opacity: 0.38; text-decoration: line-through; cursor: not-allowed; }
+.lvtrack { position: relative; height: 0.5em; margin: 0.1em 0; background: var(--bg0-h, #1d2021); border: 1px solid var(--bg3); }
+.lvtrack i { position: absolute; top: -1px; bottom: -1px; width: 0.5em; margin-left: -0.25em; background: var(--fg); }
+.lvtrack b { position: absolute; top: 0; bottom: 0; background: var(--yellow); opacity: 0.45; }
+.lvnote { font-family: var(--mono); font-size: 0.72em; color: var(--dim); } .lvnote b { color: var(--yellow); font-weight: normal; } .lvnote .lawn { color: var(--orange); }
 .fore { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25em; font-family: var(--mono); font-size: 0.62em; line-height: 1.25; text-align: center; color: var(--dim); }
 .fore span { display: grid; } .fore i { font-style: normal; white-space: nowrap; overflow: hidden; }
 .good { color: var(--aqua); } .bad { color: var(--red); }
@@ -415,12 +420,12 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.7.3", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.8.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
   const worldSum = () => (RAW.checksum() >>> 0).toString(16).padStart(8, "0");
-  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_priority", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause"];
+  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_priority", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause", "propose_repeal"];
   let LOG = [], bootSeat = -1, fallen = false;
   // The clock's smallest tick is a day. RAN: the days of the month reached just after something
   // other than the front and the treasury has moved (building sites weekly, causes on the 9th,
@@ -431,6 +436,9 @@ const WASM_B64 = "/*WASM*/";
     const i = OPS.indexOf(k), f = RAW[k];
     X[k] = i < 0 ? f : (...a) => { const r = f(...a); if (i === 0) { if (typeof LOG[LOG.length - 1] === "number") LOG[LOG.length - 1]++; else LOG.push(1); if (r === 0) autosave(); } else LOG.push([i, ...a]); return r; };
   }
+  // an order given (an answer, a decision) is carried out the next day: read the world again then
+  let orderDue = false;
+  for (const k of ["decide", "answer"]) { const f = X[k]; X[k] = (...a) => { const r = f(...a); if (r) orderDue = true; return r; }; }
   const b64 = { to: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), from: s => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))) };
   // What the storyteller remembers goes into the save beside the choices: the threads still
   // live or lately closed (the sixteen latest, their last four beats), what has been announced, and when the clock last stopped.
@@ -494,6 +502,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.8: what you do takes hold and stays. A lever turns toward your order day by day, slower against whoever it bears on. A law in force bars the far settings of a lever until it is repealed, and a repeal is a bill like any other. Answers and decisions are carried out the next day, and a bill moves every month.",
     "New in 0.7.2: time runs much slower. Speed 3, the neutral pace, gives each day half a second. Speeds 1 and 2 give a day 3 and 1.2 seconds. Speeds 4 and 5 leap ahead: a month in a second and a half, then a year in under a second. Pause and the speed buttons answer at once, on a slow phone too.",
     "New in 0.7: a question you leave open is no longer silent when it passes: a letter says how it was settled without you. The lever forecasts are lighter on a phone. A granary steadies more and a road yields more.",
     "New in 0.6.2, for phones: the map is smaller and folds away with the Map button beside the map views, so the panels have room. The date no longer nudges the clock when a digit changes. A save now keeps what is brewing.",
@@ -589,9 +598,10 @@ const WASM_B64 = "/*WASM*/";
     "works": ["Works", "Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each. Each is drawn on the map on the spot where it stands: light when finished, dotted yellow while it is going up, grey in other realms.", "A work is paid for week by week until it is finished (a quarter of its monthly price each week) and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another."],
     "trade stance": ["Trade stance", "How much crosses your borders. Open fills your shortages from abroad and sells your surplus. Tariff halves the flow and pays your treasury 15% of what still crosses. Closed stops it.", "You can set one stance for all your borders and a different one for any single neighbour. Other realms do the same by who rules them: lords take tolls, capital opens every door, the Directorate shuts out the market, the councils trade freely with their own kind. A border carries only what its warier side allows. Closing is useful against a rival who depends on you, costly if you depend on them. Trade inside your own realm is never taxed."],
     "priority good": ["Priority good", "One good your realm makes more of than the market asks for: 60% more labour than demand alone would draw. The labour comes out of everything else.", "What each is for: grain, hunger falls; fuel, hunger falls a little and output rises 6%; ore, output rises 18%; cloth, unrest eases; tools, output rises 20%; arms, your rulers organise and the organisation below is broken up; luxuries, your rulers hold together and everyone else resents what the works are busy with; data, people under you see less clearly and organise less."],
-    "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it happens across your whole realm when the year turns, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
+    "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it is carried out across your whole realm the next day, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one."],
     "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly.", "The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production."],
-    "law": ["Laws", "A law is a bill that has to be fought through. Each year it moves by the organised strength of the classes for it, minus those against, plus a quarter of the way for each year you pay to push it.", "The fight changes people even if the bill fails. Once enacted a law stands for the rest of your reign: every year a tenth of what it did to the mood, to organisation and clarity, and to wages or tribute is done again. What it built or broke is done once. Laws come in three kinds: reform, reaction and acceleration."],
+    "law": ["Laws", "A law is a bill that has to be fought through. Each month it moves by the organised strength of the classes for it, minus those against, plus a quarter of the way for each year you pay to push it.", "The fight changes people even if the bill fails. A law in force binds your own hand: it sets a floor or a ceiling on one of your levers, and the barred settings stay barred while it stands. Every year a tenth of what it did to the mood, to organisation and clarity, and to wages or tribute is done again. What it built or broke is done once. To be rid of a law you must repeal it, which is a bill like any other with the sides turned round. Laws come in three kinds: reform, reaction and acceleration."],
+    "lever": ["Levers", "The standing settings of your rule, five steps each. An order is taken at once, but what is in force turns toward it day by day: about a season for one step when nobody stands in the way.", "Somebody usually does. A turn that bears on the ruled is dragged by how organised and clear they are; a turn that eases them is dragged by how organised your own rulers are. At full strength either can make it take three times as long. The bar under the steps shows what is in force now. A law in force can bar the far settings of a lever altogether."],
     "encirclement": ["Encirclement", "A council realm with lords, capital or a Directorate on its border is never left in peace. The more its strongest such neighbour outweighs it, the tighter the ring.", "A ringed commune pays an arms levy, its cadre hardens faster, and past the halfway mark it is put under blockade. The ring loosens when your army grows (forts, militia, an organised people), when that neighbour weakens, or when it stops being an owning realm at all."],
     "arms levy": ["Arms levy", "The share of everything a ringed commune makes that goes to arms instead of the table, up to a tenth. It feeds the army, and it is felt as want exactly as plan investment is."],
     "blockade": ["Blockade", "When encirclement passes the halfway mark, the owning realms next door shut their borders on the commune: nothing crosses, so shortages cannot be made up from abroad. Borders with other council realms stay open."],
@@ -879,7 +889,8 @@ const WASM_B64 = "/*WASM*/";
     const open = F.seat && F.seat.pending && F.seat.pending.answer < 0 ? F.seat.pending : null;
     let beat = false, d = F.d;
     let left = Math.max(1, n || 1);
-    while (left-- > 0) { d = X.step(); if (RAN.has(d)) beat = true; if (d === 0) break; }
+    const billOn = !!(F.seat && F.seat.bill), turning = !!(F.seat && F.seat.levers.some(l => l[11] > 0));
+    while (left-- > 0) { d = X.step(); if (RAN.has(d) || orderDue || (billOn && d === 2) || (turning && d % 5 === 0)) beat = true; orderDue = false; if (d === 0) break; }
     // days a frame owed but a month's end cut short are carried to the next frame
     if (timer && left > 0) dayDue = Math.min(DAYS, dayDue + left);
     if (!beat) {
@@ -976,7 +987,7 @@ const WASM_B64 = "/*WASM*/";
   // One decision, saying what it will do before you press it and what happened after.
   function decBtn(i, cost, wait, s, helps) {
     const [label, , cool, fx] = world.decisions[i], q = s.queued.includes(i), can = !q && wait === 0 && s.treasury >= cost;
-    const note = q ? "ordered · happens when the year turns" : wait > 0 ? "ready again in " + wait + (wait === 1 ? " year" : " years") : s.treasury < cost ? "costs " + cost + " · treasury too low" : (cost > 0 ? "costs " + cost : "free") + " · then rests " + cool + " years";
+    const note = q ? "ordered · carried out tomorrow" : wait > 0 ? "ready again in " + wait + (wait === 1 ? " year" : " years") : s.treasury < cost ? "costs " + cost + " · treasury too low" : (cost > 0 ? "costs " + cost : "free") + " · then rests " + cool + " years";
     return '<button data-d="' + i + '"' + (can ? "" : " disabled") + ' class="' + (q ? "queued" : "") + (helps ? " helps" : "") + '"><span>' + rich(label) + (helps ? ' <em>helps here</em>' : "") + "</span>" + (fx && fx.length ? fxHTML(fx) : "") + "<small>" + note + "</small></button>";
   }
   function toast(html, tone, col) {
@@ -1003,7 +1014,7 @@ const WASM_B64 = "/*WASM*/";
   function order(i, quiet) {
     if (!X.decide(i)) return false;
     F.seat.queued.push(i);
-    if (!quiet) toast("<b>Ordered:</b> " + esc(world.decisions[i][0]) + ". It happens across your realm when the year turns.");
+    if (!quiet) toast("<b>Ordered:</b> " + esc(world.decisions[i][0]) + ". It is carried out across your realm tomorrow.");
     return true;
   }
   // ---------- danger: when a gauge crosses into the red, the game stops and asks ----------
@@ -1847,20 +1858,25 @@ const WASM_B64 = "/*WASM*/";
   }
   function lawsHTML(s) {
     if (!s.laws || !s.laws.length) return "";
+    // what a law holds the levers to, in the names of the steps
+    const bindWords = bs => (bs || []).map(([lev, max, val]) => { const l = s.levers.find(x => x[0] === lev); if (!l) return ""; const names = STEPS[lev] || ["Lowest", "Low", "Middle", "High", "Highest"]; return lev + " no " + (max ? "higher" : "lower") + " than " + names[stepOf(l[1], l[2], l[5], val)]; }).filter(Boolean);
+    const bindHTML = (bs, done) => { const w = bindWords(bs); return w.length ? '<div class="lvnote">' + (done ? "While it stands: " : "Once in force: ") + '<span class="lawn">' + esc(w.join("; ")) + "</span>.</div>" : ""; };
     let h = "<div><h3>" + tt("law", "Laws") + "</h3>";
     if (s.bill) {
-      const l = s.laws.find(x => x[0] === s.bill.law), pr = s.bill.progress, back = l[6];
-      const years = back + (s.bill.pushed ? 0.25 : 0) > 0.001 ? Math.ceil((1 - pr) / (back + (s.bill.pushed ? 0.25 : 0))) : null;
-      h += '<div class="dil" style="border-color:var(--yellow)"><h3 style="color:var(--yellow)">On the table since year ' + s.bill.since + "</h3><h2>" + esc(l[1]) + "</h2><div>" + rich(l[3]) + "</div>" +
-        '<div class="billbar" title="progress"><i style="left:33.3%"></i><b style="width:' + Math.max(0, Math.min(100, (pr + 0.5) / 1.5 * 100)) + '%"></b></div><div class="muted" style="display:flex;justify-content:space-between"><span>defeated</span><span>' + (back >= 0 ? "moving " : "sliding back ") + Math.abs(back * 100).toFixed(0) + " a year" + (years ? ", about " + years + " years to pass" : ", will not pass unless pushed") + "</span><span>enacted</span></div>" +
-        stanceHTML(l[4], s.sides, s.weights) + fxHTML(l[5]) +
-        '<div class="row"><button id="pushbill"' + (s.bill.pushed || s.treasury < 60 ? " disabled" : "") + ">" + (s.bill.pushed ? "Pushed this year" : "Push it this year · costs 60") + '</button><button id="dropbill">Withdraw</button></div>' +
+      const l = s.laws.find(x => x[0] === s.bill.law), pr = s.bill.progress, rep = !!s.bill.repeal, back = rep ? -l[6] : l[6], rate = back + (s.bill.pushed ? 0.25 : 0);
+      const months = rate > 0.001 ? Math.ceil((1 - pr) / rate * 12) : null, when = m => m >= 24 ? "about " + Math.round(m / 12) + " years" : "about " + m + (m === 1 ? " month" : " months");
+      h += '<div class="dil" style="border-color:var(--yellow)"><h3 style="color:var(--yellow)">On the table since year ' + s.bill.since + "</h3><h2>" + (rep ? "Repeal of the " : "") + esc(l[1]) + "</h2><div>" + (rep ? rich("Strikes the law from the books. Its hold on your levers ends, and half of what its passing did to the mood and to each side is undone.") : rich(l[3])) + "</div>" +
+        '<div class="billbar" title="progress"><i style="left:33.3%"></i><b style="width:' + Math.max(0, Math.min(100, (pr + 0.5) / 1.5 * 100)) + '%"></b></div><div class="muted" style="display:flex;justify-content:space-between;gap:0.8em"><span>defeated</span><span style="text-align:center">' + (rate >= 0 ? "moving " : "sliding back ") + Math.abs(rate * 100).toFixed(0) + " a year" + (months ? ", " + when(months) + " to pass" : ", will not pass unless pushed") + "</span><span>" + (rep ? "repealed" : "enacted") + "</span></div>" +
+        stanceHTML(rep ? l[4].map(x => -x) : l[4], s.sides, s.weights) + (rep ? "" : fxHTML(l[5])) + bindHTML(l[8], rep) +
+        '<div class="row"><button id="pushbill"' + (s.bill.pushed || s.treasury < 60 ? " disabled" : "") + ">" + (s.bill.pushed ? "Pushed · " + s.bill.left + (s.bill.left === 1 ? " month" : " months") + " left" : "Push it for a year · costs 60") + '</button><button id="dropbill">Withdraw</button></div>' +
         '<div class="muted">' + rich("While a bill is on the table, whoever is against it reacts: the ruled grow angrier and clearer, or the rulers lose unity.") + "</div></div>";
     }
     h += '<div class="laws">' + s.laws.filter(l => !s.bill || l[0] !== s.bill.law).map(l => {
-      const [i, label, kind, text, st, fx, back, done] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform;
-      return '<details class="law"' + (done ? ' data-done="1"' : "") + '><summary><span>' + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + (done ? "enacted" : kn[0]) + "</span></summary><div>" + rich(text) + '</div><div class="muted">' + rich(kn[2]) + "</div>" + stanceHTML(st, s.sides, s.weights) + fxHTML(fx) +
-        (done ? "" : '<div class="row"><button data-law="' + i + '"' + (s.bill || s.treasury < 40 ? " disabled" : "") + ">Put it on the table · costs 40</button><span class=\"muted\">" + (back > 0.001 ? "would pass in about " + Math.ceil(1 / back) + " years unpushed" : "will not pass unless you push it") + "</span></div>") + "</details>";
+      const [i, label, kind, text, st, fx, back, done, binds] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform;
+      return '<details class="law"' + (done ? ' data-done="1" open' : "") + '><summary><span>' + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + (done ? "in force" : kn[0]) + "</span></summary><div>" + rich(text) + '</div><div class="muted">' + rich(kn[2]) + "</div>" + stanceHTML(st, s.sides, s.weights) + fxHTML(fx) + bindHTML(binds, done) +
+        (done
+          ? '<div class="row"><button data-repeal="' + i + '"' + (s.bill || s.treasury < 40 ? " disabled" : "") + ">Move to repeal it · costs 40</button><span class=\"muted\">" + (-back > 0.001 ? "a repeal would pass in about " + Math.ceil(1 / -back) + " years unpushed" : "a repeal will not pass unless you push it") + "</span></div>"
+          : '<div class="row"><button data-law="' + i + '"' + (s.bill || s.treasury < 40 ? " disabled" : "") + ">Put it on the table · costs 40</button><span class=\"muted\">" + (back > 0.001 ? "would pass in about " + Math.ceil(1 / back) + " years unpushed" : "will not pass unless you push it") + "</span></div>") + "</details>";
     }).join("") + "</div></div>";
     return h;
   }
@@ -2057,16 +2073,28 @@ const WASM_B64 = "/*WASM*/";
       meter("exploited " + tt("clarity", "clarity"), avg(6), C("aqua"), avg(6).toFixed(2)) +
       meter("exploited " + tt("organisation", "organisation"), avg(7), C("aqua"), avg(7).toFixed(2)) + "</div></div>";
     const FC = subSel.realm === "levers" ? forecasts(s) : null;
-    h += "<div><h3>Levers</h3>" + (FC ? '<div class="muted" style="margin-bottom:0.5em">' + rich("Under each setting: your line and unrest in " + FORE_YEARS + " years, against leaving it as it is, played out " + FORE_ROLLS + " times with fresh dice. A forecast, not a promise.") + "</div>" : "") + "<div style=\"display:grid;gap:0.8em\">" + s.levers.map((l, k) => {
-      const [name, lo, hi, v, help, def] = l, cur = stepOf(lo, hi, def, v), names = STEPS[name] || ["Lowest", "Low", "Middle", "High", "Highest"];
-      return '<div class="lever"><div class="lh"><span>' + rich(name) + '</span><b>' + esc(names[cur]) + '</b></div><div class="steps" role="group" aria-label="' + esc(name) + '">' + names.map((n, j) => '<button data-k="' + k + '" data-j="' + j + '" aria-pressed="' + (j === cur) + '" title="' + esc(n) + '">' + esc(n) + "</button>").join("") + "</div>" + (FC ? foreHTML(FC[k], cur) : "") + '<div class="muted">' + rich(help) + "</div></div>";
+    h += "<div><h3>" + tt("lever", "Levers") + "</h3>" + (FC ? '<div class="muted" style="margin-bottom:0.5em">' + rich("Under each setting: your line and unrest in " + FORE_YEARS + " years, against leaving it as it is, played out " + FORE_ROLLS + " times with fresh dice. A forecast, not a promise.") + "</div>" : "") + "<div style=\"display:grid;gap:0.8em\">" + s.levers.map((l, k) => {
+      const [name, lo, hi, v, help, def, now, blo, bhi, lawLo, lawHi, days, who, drag] = l, cur = stepOf(lo, hi, def, v), names = STEPS[name] || ["Lowest", "Low", "Middle", "High", "Highest"], vals = stepVals(lo, hi, def);
+      // where a setting sits along the five steps, from 0 to 1 (the steps are not evenly spaced in value)
+      const along = x => { let j = 0; while (j < 3 && x > vals[j + 1]) j++; return Math.max(0, Math.min(1, (j + 0.5 + (x - vals[j]) / Math.max(1e-9, vals[j + 1] - vals[j])) / 5)); };
+      const lawName = i => { const w = s.laws.find(x => x[0] === i); return w ? w[1] : "a law"; };
+      const barred = j => vals[j] > bhi + 1e-6 ? lawHi : vals[j] < blo - 1e-6 ? lawLo : -2;
+      const a0 = along(now), a1 = along(v);
+      const note = days > 0
+        ? "In force: <b>" + esc(names[stepOf(lo, hi, def, now)]) + "</b>, turning toward <b>" + esc(names[cur]) + "</b>. About " + (days >= 60 ? Math.round(days / 30) + " months" : Math.max(1, Math.round(days)) + " days") + " to go." + (who ? " " + esc(s.sides[who === 1 ? 1 : 0]).replace(/^./, c => c.toUpperCase()) + (drag >= 0.5 ? " drag hard on it." : drag >= 0.2 ? " drag on it." : " barely resist.") : "")
+        : "In force.";
+      const laws = [lawLo, lawHi].filter(x => x >= 0).map(i => '<span class="lawn">' + esc(lawName(i)) + "</span>");
+      return '<div class="lever"><div class="lh"><span>' + rich(name) + '</span><b>' + esc(names[cur]) + '</b></div><div class="steps" role="group" aria-label="' + esc(name) + '">' + names.map((n, j) => { const bl = barred(j); return '<button data-k="' + k + '" data-j="' + j + '" aria-pressed="' + (j === cur) + '"' + (bl > -2 ? ' data-barred="1" disabled title="' + esc("Barred by the " + lawName(bl)) + '"' : ' title="' + esc(n) + '"') + ">" + esc(n) + "</button>"; }).join("") + "</div>" +
+        '<div class="lvtrack" aria-hidden="true"><b style="left:' + (100 * Math.min(a0, a1)).toFixed(1) + "%;width:" + (100 * Math.abs(a1 - a0)).toFixed(1) + '%"></b><i style="left:' + (100 * a0).toFixed(1) + '%"></i></div>' +
+        '<div class="lvnote">' + note + (laws.length ? " Held by the " + laws.join(" and the ") + "." : "") + "</div>" +
+        (FC ? foreHTML(FC[k], cur) : "") + '<div class="muted">' + rich(help) + "</div></div>";
     }).join("") + "</div>" + bookHTML(s) + "</div>";
     h += marketHTML(s.market, "Market of your realm", "Prices are against the average good at 1.00. Labour moves toward what is short. Stock is how many months of demand is in store.", s);
     h += causesHTML(s);
     h += classesHTML(s);
     h += lawsHTML(s);
     h += warHTML(s);
-    h += "<div><h3>" + tt("decision", "Decisions") + '</h3><div class="muted">' + rich("One-off acts of rule. Each shows its price and what it changes. It happens when the year turns, then rests before you can use it again.") + '</div><div class="decs">' + s.decisions.map(([i, cost, wait]) => decBtn(i, cost, wait, s)).join("") + "</div></div>";
+    h += "<div><h3>" + tt("decision", "Decisions") + '</h3><div class="muted">' + rich("One-off acts of rule. Each shows its price and what it changes. It is carried out the day after you order it, then rests before you can use it again.") + '</div><div class="decs">' + s.decisions.map(([i, cost, wait]) => decBtn(i, cost, wait, s)).join("") + "</div></div>";
     h += "<div><h3>Your reigns</h3>" + s.reigns.slice().reverse().map(reignSum).join("") + "</div>";
     h += '<div class="muted">' + rich("Every lever that raises your line also feeds the contradictions above. When they break, your reign ends and you go on as whoever takes power.") + "</div>";
     p.innerHTML = h;
@@ -2352,6 +2380,8 @@ const WASM_B64 = "/*WASM*/";
     if (cl && !cl.disabled) { const [w, q] = cl.dataset.call.split(",").map(Number); if (X.call_ally(w, q)) { pull(); render(); } return; }
     const lw = e.target.closest("[data-law]");
     if (lw && !lw.disabled) { if (X.propose(+lw.dataset.law)) { pull(); render(); } return; }
+    const rp = e.target.closest("[data-repeal]");
+    if (rp && !rp.disabled) { if (X.propose_repeal(+rp.dataset.repeal)) { pull(); render(); } return; }
     if (e.target.id === "pushbill") { if (X.push_bill()) { pull(); render(); } return; }
     if (e.target.id === "dropbill") { if (X.withdraw_bill()) { pull(); render(); } return; }
     const spb = e.target.closest("[data-sponsor]"); if (spb && !spb.disabled) { if (X.sponsor_cause(+spb.dataset.sponsor)) { pull(); render(); } return; }
@@ -2362,7 +2392,7 @@ const WASM_B64 = "/*WASM*/";
     const sb = e.target.closest("[data-stance]"); if (sb) { X.set_trade(+sb.dataset.stance); F.seat.stance = +sb.dataset.stance; renderRealm(); return; }
     const pb = e.target.closest("[data-prio]"); if (pb) { X.set_priority(+pb.dataset.prio); F.seat.priority = +pb.dataset.prio; renderRealm(); return; }
     const st = e.target.closest(".steps button");
-    if (st) { const k = +st.dataset.k, l = F.seat.levers[k], v = stepVals(l[1], l[2], l[5])[+st.dataset.j]; X.set_lever(k, v); l[3] = v; renderRealm(); return; }
+    if (st) { const k = +st.dataset.k, l = F.seat.levers[k], v = stepVals(l[1], l[2], l[5])[+st.dataset.j]; if (st.disabled) return; X.set_lever(k, v); l[3] = v; pull(); renderRealm(); return; }
     const o = e.target.closest("[data-opt]");
     if (o && !o.disabled) { if (X.answer(+o.dataset.opt)) { answered(+o.dataset.opt); renderRealm(); } return; }
     const b = e.target.closest("[data-d]"); if (!b || b.disabled) return;

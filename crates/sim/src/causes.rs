@@ -670,7 +670,9 @@ impl Sim {
                     if s.levers[0] <= def.lo + 1e-9 {
                         return false;
                     }
+                    // a concession is in force the day it is made, and the order goes with it
                     s.levers[0] = (s.levers[0] - step).max(def.lo);
+                    s.orders[0] = s.orders[0].min(s.levers[0]);
                     true
                 }
                 Kind::FreeTrade => {

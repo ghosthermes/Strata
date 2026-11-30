@@ -4,6 +4,8 @@
 #
 # stance = ruling exploited middle, each from -1 (against) to +1 (for).
 # effects apply once, across the realm, when the law is enacted. Same vocabulary as chunks.txt.
+# bind = <lever> max|min <setting>: while the law stands, that lever cannot be ordered past
+# the setting. A law is a limit on the ruler's own hand, and only a repeal takes it off.
 # A law can serve reform (cool the contradictions, soft counter-revolution), reaction
 # (hold power by force) or acceleration (sharpen the contradictions on purpose).
 
@@ -13,6 +15,7 @@ label = Charter of the commons
 kind = reform
 stance = -0.8 0.9 0.2
 effects = tribute -0.04, unrest -0.2, ruling.org -0.08, ex.org +0.03
+bind = Tribute max 0.14
 text = Fixes the tribute in writing and gives the villages back their common fields.
 done = The Charter of the commons was sealed at {region}. The tribute is fixed in writing.
 
@@ -22,6 +25,8 @@ label = Corvee law
 kind = reaction
 stance = 0.9 -0.9 -0.2
 effects = capacity +0.1, tools +0.05, unrest +0.12, ex.clarity +0.06
+bind = Retainers min 0.3
+bind = Relief max 0.25
 text = Binds every village to weeks of unpaid labour on the lords' works each year.
 done = The Corvee law bound the villages of {region} to the lords' works.
 
@@ -31,6 +36,7 @@ label = Charter of the market towns
 kind = acceleration
 stance = -0.3 0.1 1.0
 effects = tools +0.14, ruling.org -0.06, ex.clarity +0.03
+bind = Tribute max 0.245
 text = Frees the traders and workshop masters from the lords' tolls. The towns grow, and so does a class that does not need lords.
 done = The market towns of {region} were chartered free of the lords' tolls.
 
@@ -40,6 +46,7 @@ label = Ten-hour day
 kind = reform
 stance = -0.8 1.0 0.3
 effects = w +0.03, unrest -0.2, ex.org +0.04, ex.clarity -0.06
+bind = Wage pressure max 0.5
 text = Caps the working day by law. Profits fall and the works calm down. The workers gain strength, and a reason to trust the law over the street.
 done = The Ten-hour day became law at {region}.
 
@@ -49,6 +56,7 @@ label = Combination act
 kind = reaction
 stance = 0.9 -1.0 0.1
 effects = ex.org -0.25, union -0.4, ex.clarity +0.1, unrest +0.14
+bind = Security min 0.08
 text = Outlaws unions and strikes. Organisation is driven underground, where it learns.
 done = The Combination act outlawed the unions of {region}.
 
@@ -58,6 +66,7 @@ label = Votes for all
 kind = reform
 stance = -0.5 0.8 0.6
 effects = unrest -0.25, ex.org +0.05, ruling.org -0.05, ex.clarity -0.08
+bind = Security max 0.14
 text = Gives every adult a vote. Anger gets a channel; capital has to share the state.
 done = Every adult in {region} won the vote.
 
@@ -67,6 +76,7 @@ label = Free trade in labour
 kind = acceleration
 stance = 0.8 -0.6 -0.4
 effects = w -0.16, tools +0.14, ex.clarity +0.1, unrest +0.2, union -0.25
+bind = Wage pressure min 0.25
 text = Strikes down the old protections and wage boards. Accumulation speeds up, and so does everything that follows from it.
 done = The wage boards of {region} were abolished.
 
@@ -76,6 +86,7 @@ label = Emergency powers
 kind = reaction
 stance = 1.0 -0.7 -0.1
 effects = militia +0.3, ex.org -0.25, ex.clarity +0.08, ruling.org +0.12
+bind = Security min 0.16
 text = Suspends what is left of the courts and gives the bureaus a free hand.
 done = Emergency powers were declared at {region}.
 
@@ -85,6 +96,8 @@ label = The thaw
 kind = reform
 stance = -0.6 0.8 0.5
 effects = unrest -0.25, ex.clarity +0.06, ruling.org -0.1
+bind = Quotas max 1.15
+bind = Security max 0.255
 text = Frees prisoners, loosens the censors and eases the quotas. People breathe, and start to talk.
 done = A thaw was announced at {region}. Prisoners came home.
 
@@ -94,6 +107,8 @@ label = Plant self-management
 kind = acceleration
 stance = -1.0 1.0 0.2
 effects = ex.org +0.2, ruling.org -0.2, unrest -0.1, tools +0.04
+bind = Quotas max 1.0
+bind = Investment min 1.0
 text = Hands the running of each plant to its elected workers' council. The Directorate would be signing away its reason to exist.
 done = The plants of {region} passed to their workers' councils.
 
@@ -103,6 +118,7 @@ label = Rotation of delegates
 kind = reform
 stance = -0.7 0.9 0.0
 effects = cadre.org -0.12, unrest -0.1, tools -0.02
+bind = Equality min 0.6
 text = No delegate serves two terms running. The cadre cannot settle into a caste; some expertise is lost each round.
 done = The assemblies of {region} adopted the rotation of delegates.
 
@@ -112,6 +128,8 @@ label = Charter for the planners
 kind = reaction
 stance = 0.9 -0.5 0.3
 effects = tools +0.2, cadre.org +0.2, unrest +0.16
+bind = Plan investment min 0.14
+bind = Equality max 0.8
 text = Gives the planning office tenure and authority over the plan. Output rises; so does a new layer above the councils.
 done = The planners of {region} were given tenure and the plan.
 
@@ -121,6 +139,7 @@ label = The four-day week
 kind = acceleration
 stance = 0.0 1.0 0.0
 effects = unrest -0.26, tools -0.08, ex.clarity +0.04
+bind = Working hours max 0.825
 text = Cuts the working week by a day for everyone. Free time is the point of the whole thing.
 done = The four-day week began at {region}.
 
@@ -130,5 +149,6 @@ label = Law of the camp
 kind = reform
 stance = -0.4 0.8 0.0
 effects = unrest -0.15, ex.org +0.05, tools +0.03
+bind = Take max 0.35
 text = Fixes shares of salvage and a rule for settling blood feuds.
 done = A law of the camp was agreed at {region}.

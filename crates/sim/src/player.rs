@@ -28,35 +28,61 @@ pub struct LeverDef {
     pub hi: f64,
     pub default: f64,
     pub help: &'static str,
+    /// Whom a turn of this lever presses: +1 if raising it bears on the ruled, -1 if lowering it does.
+    pub press: f64,
 }
 
-const fn lv(name: &'static str, lo: f64, hi: f64, default: f64, help: &'static str) -> LeverDef {
-    LeverDef { name, lo, hi, default, help }
+const fn lv(name: &'static str, lo: f64, hi: f64, default: f64, press: f64, help: &'static str) -> LeverDef {
+    LeverDef { name, lo, hi, default, help, press }
+}
+
+/// A lever is not a switch. An order moves what is in force a little each day: the whole
+/// range of a lever takes this many days to cross when nobody stands in the way.
+pub const TURN_DAYS: f64 = 360.0;
+/// And it takes this much longer, at the most, against a class that is fully organised.
+pub const TURN_RESIST: f64 = 2.0;
+
+/// Where a lever stands: what is in force, what was ordered, what the laws allow, and how
+/// long the turn will take against whoever resists it.
+#[derive(Clone, Debug)]
+pub struct LeverState {
+    pub now: f64,
+    pub order: f64,
+    pub lo: f64,
+    pub hi: f64,
+    /// The laws that set the floor and the ceiling, if any do.
+    pub law_lo: Option<usize>,
+    pub law_hi: Option<usize>,
+    /// Days until what was ordered is in force (0: it is).
+    pub days: f64,
+    /// 0 nobody, 1 the ruled, 2 the rulers; and how hard they drag (0..1).
+    pub who: u8,
+    pub drag: f64,
 }
 
 pub fn levers(mode: Mode) -> Vec<LeverDef> {
     match mode {
         Mode::Tributary => vec![
-            lv("Tribute", 0.05, 0.35, 0.14, "Share of the harvest taken from the villages. Fills the granary; hunger follows."),
-            lv("Retainers", 0.0, 0.9, 0.3, "Share of the take spent on armed men. Repression rises; the granary fills slower."),
-            lv("Relief", 0.0, 0.5, 0.25, "Share of the take handed back in hard years. Softens famine; costs the granary."),
+            lv("Tribute", 0.05, 0.35, 0.14, 1.0, "Share of the harvest taken from the villages. Fills the granary; hunger follows."),
+            lv("Retainers", 0.0, 0.9, 0.3, 1.0, "Share of the take spent on armed men. Repression rises; the granary fills slower."),
+            lv("Relief", 0.0, 0.5, 0.25, -1.0, "Share of the take handed back in hard years. Softens famine; costs the granary."),
         ],
         Mode::Capitalist => vec![
-            lv("Wage pressure", 0.0, 1.0, 0.0, "Push wages down. Profits and investment rise; strikes and clarity follow, and a squeeze on demand."),
-            lv("Reinvestment", 0.1, 0.9, 0.5, "Share of profit put back into the works. Capital grows; the owners' coffers fill slower."),
-            lv("Security", 0.0, 0.2, 0.08, "Share of output spent on police and contractors. Repression rises; profits fall."),
+            lv("Wage pressure", 0.0, 1.0, 0.0, 1.0, "Push wages down. Profits and investment rise; strikes and clarity follow, and a squeeze on demand."),
+            lv("Reinvestment", 0.1, 0.9, 0.5, -1.0, "Share of profit put back into the works. Capital grows; the owners' coffers fill slower."),
+            lv("Security", 0.0, 0.2, 0.08, 1.0, "Share of output spent on police and contractors. Repression rises; profits fall."),
         ],
         Mode::Directorate => vec![
-            lv("Quotas", 0.75, 1.3, 1.0, "How hard the shifts run. Output rises at once; exhaustion and anger build, and above the norm the plant wears out and the worn-out organise."),
-            lv("Security", 0.05, 0.35, 0.16, "Share of output for the enforcement bureaus."),
-            lv("Investment", 0.5, 1.5, 1.0, "How much of the surplus goes into new plant rather than the cadre's pockets."),
+            lv("Quotas", 0.75, 1.3, 1.0, 1.0, "How hard the shifts run. Output rises at once; exhaustion and anger build, and above the norm the plant wears out and the worn-out organise."),
+            lv("Security", 0.05, 0.35, 0.16, 1.0, "Share of output for the enforcement bureaus."),
+            lv("Investment", 0.5, 1.5, 1.0, -1.0, "How much of the surplus goes into new plant rather than the cadre's pockets."),
         ],
         Mode::Communal => vec![
-            lv("Plan investment", 0.0, 0.35, 0.14, "Share of output set aside for new tools and commons. The future against the present."),
-            lv("Working hours", 0.7, 1.1, 0.95, "How long the councils work. Fewer hours means more free time and less output."),
-            lv("Equality", 0.0, 1.0, 0.6, "How evenly the product is shared. Low equality pays the cadre more, and the cadre grows apart."),
+            lv("Plan investment", 0.0, 0.35, 0.14, 1.0, "Share of output set aside for new tools and commons. The future against the present."),
+            lv("Working hours", 0.7, 1.1, 0.95, 1.0, "How long the councils work. Fewer hours means more free time and less output."),
+            lv("Equality", 0.0, 1.0, 0.6, -1.0, "How evenly the product is shared. Low equality pays the cadre more, and the cadre grows apart."),
         ],
-        Mode::Collapsed => vec![lv("Take", 0.05, 0.5, 0.2, "What the warband takes from the scavengers.")],
+        Mode::Collapsed => vec![lv("Take", 0.05, 0.5, 0.2, 1.0, "What the warband takes from the scavengers.")],
     }
 }
 
@@ -163,7 +189,10 @@ pub struct Seat {
     /// The seat of power: your polity's capital region. You rule every region of
     /// that polity that shares the capital's mode of production.
     pub region: usize,
+    /// What is in force on each lever. It follows `orders` day by day (see `lever_day`).
     pub levers: Vec<f64>,
+    /// What the ruler has ordered for each lever.
+    pub orders: Vec<f64>,
     /// The ruling class's coffers, in thousandths of a year's output. Decisions cost this.
     pub treasury: f64,
     /// (year, value of this reign's line)
@@ -251,6 +280,7 @@ impl Sim {
         self.seat = Some(Seat {
             region,
             levers: levers(mode).iter().map(|l| l.default).collect(),
+            orders: levers(mode).iter().map(|l| l.default).collect(),
             treasury: 100.0,
             line: vec![],
             reigns: vec![Reign::open(mode, year)],
@@ -284,11 +314,80 @@ impl Sim {
         });
     }
 
+    /// Order a lever to a new setting. The order is taken at once; what is in force follows
+    /// it day by day (see `lever_day`). An order the laws forbid is cut back to what they allow.
     pub fn set_lever(&mut self, k: usize, v: f64) {
-        let Some(seat) = self.seat.as_mut() else { return };
-        let defs = levers(seat.mode());
-        if let (Some(d), Some(x)) = (defs.get(k), seat.levers.get_mut(k)) {
-            *x = v.clamp(d.lo, d.hi);
+        let Some((lo, hi, _, _)) = self.lever_bounds(k) else { return };
+        if let Some(x) = self.seat.as_mut().and_then(|s| s.orders.get_mut(k)) {
+            *x = v.clamp(lo, hi);
+        }
+    }
+
+    /// What the laws in force allow lever `k`: floor, ceiling, and the laws that set them.
+    pub fn lever_bounds(&self, k: usize) -> Option<(f64, f64, Option<usize>, Option<usize>)> {
+        let s = self.seat.as_ref()?;
+        let defs = levers(s.mode());
+        let d = defs.get(k)?;
+        let (mut lo, mut hi, mut law_lo, mut law_hi) = (d.lo, d.hi, None, None);
+        for &l in &s.enacted {
+            for b in &crate::laws::laws()[l].binds {
+                if b.lever != d.name {
+                    continue;
+                }
+                if b.max && b.value < hi {
+                    hi = b.value.max(lo);
+                    law_hi = Some(l);
+                } else if !b.max && b.value > lo {
+                    lo = b.value.min(hi);
+                    law_lo = Some(l);
+                }
+            }
+        }
+        Some((lo, hi, law_lo, law_hi))
+    }
+
+    /// Who stands in the way of moving lever `k` up (or down), and how hard: (who, drag 0..1).
+    /// A turn that bears on the ruled is dragged by how organised and clear they are; a turn
+    /// that eases them is dragged by how organised their rulers are. The numbers are the same
+    /// ones a bill meets in the capital (`class_weights`).
+    pub fn lever_drag(&self, k: usize, up: bool) -> (u8, f64) {
+        let Some(s) = &self.seat else { return (0, 0.0) };
+        let defs = levers(s.mode());
+        let Some(d) = defs.get(k) else { return (0, 0.0) };
+        let w = self.class_weights();
+        if (d.press > 0.0) == up {
+            (1, w[1].clamp(0.0, 1.0))
+        } else {
+            (2, w[0].clamp(0.0, 1.0))
+        }
+    }
+
+    pub fn lever_state(&self, k: usize) -> Option<LeverState> {
+        let s = self.seat.as_ref()?;
+        let (lo, hi, law_lo, law_hi) = self.lever_bounds(k)?;
+        let d = &levers(s.mode())[k];
+        let (now, order) = (s.levers[k], s.orders[k].clamp(lo, hi));
+        let gap = order - now;
+        let (who, drag) = if gap.abs() < 1e-9 { (0, 0.0) } else { self.lever_drag(k, gap > 0.0) };
+        let days = gap.abs() / (d.hi - d.lo).max(1e-9) * TURN_DAYS * (1.0 + TURN_RESIST * drag);
+        Some(LeverState { now, order, lo, hi, law_lo, law_hi, days, who, drag })
+    }
+
+    /// One day of turning the levers: what is in force moves toward what was ordered.
+    pub(crate) fn lever_day(&mut self) {
+        let n = match &self.seat {
+            Some(s) if !s.over => s.levers.len(),
+            _ => return,
+        };
+        for k in 0..n {
+            let Some(st) = self.lever_state(k) else { continue };
+            let s = self.seat.as_mut().unwrap();
+            s.orders[k] = st.order;
+            if st.days <= 1.0 {
+                s.levers[k] = st.order;
+            } else {
+                s.levers[k] += (st.order - st.now) / st.days;
+            }
         }
     }
 
@@ -403,8 +502,20 @@ impl Sim {
     pub(crate) fn seat_decisions(&mut self, year: i32) {
         self.resolve_dilemma(year);
         self.standing_laws();
-        self.step_bill(year);
+        self.seat_orders(year);
+    }
+
+    /// The ruler's orders are carried out the day after they are given: an answer to a
+    /// question, and the decisions ordered. (A question left unanswered is settled when the
+    /// year closes; see `resolve_dilemma`.)
+    pub(crate) fn seat_orders(&mut self, year: i32) {
+        if self.seat.as_ref().map(|s| s.pending.as_ref().map(|p| p.answer.is_some()).unwrap_or(false)).unwrap_or(false) {
+            self.answer_now(year);
+        }
         let Some(seat) = self.seat.as_mut() else { return };
+        if seat.queued.is_empty() {
+            return;
+        }
         let queued = std::mem::take(&mut seat.queued);
         let i = seat.region;
         for d in queued {
@@ -481,6 +592,7 @@ impl Sim {
             if seat.carry_on {
                 seat.reigns.push(Reign::open(mode, year));
                 seat.levers = levers(mode).iter().map(|l| l.default).collect();
+                seat.orders = seat.levers.clone();
                 seat.line.clear();
                 seat.treasury = 100.0;
                 seat.pending = None;
