@@ -833,10 +833,15 @@ impl Sim {
                 let vacancy = r.vacancy();
                 let beta = 0.01;
                 let dir = r.mode == Mode::Directorate;
+                // Under capital, accumulation follows Marx (triangles.rs): owners invest out of
+                // surplus by how well capital pays, and the capital-output ratio rises with plant.
+                let marx = !dir && crate::triangles::marx_accumulation();
+                let nu = if marx { crate::triangles::capital_output(r.tools) } else { nu };
+                let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
                 for _ in 0..4 {
                     let dt = 0.25;
                     let pi = 1.0 - r.w - rate * r.d;
-                    let kappa = (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6);
+                    let kappa = kappa_of(pi);
                     let g = kappa / nu - delta;
                     let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
                         - if dir { 0.02 } else { 0.0 };
@@ -860,10 +865,13 @@ impl Sim {
                     r.d += dt * slow * (kappa - pi - r.d * g);
                     r.w = r.w.clamp(0.3, 0.97);
                     r.v = r.v.clamp(0.45, 0.995);
-                    r.d = r.d.clamp(-1.0, 12.0);
+                    r.d = r.d.clamp(if marx { 0.0 } else { -1.0 }, 12.0);
                 }
                 let pi = 1.0 - r.w - rate * r.d;
-                let kappa = (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(0.0, 0.6);
+                let kappa = kappa_of(pi).max(0.0);
+                // Surplus neither ploughed back nor eaten by the owners finds no buyer (Marx's
+                // realisation problem): it piles up as unsold goods, toward the overproduction crisis.
+                let unrealised = if marx { (pi * (1.0 - crate::triangles::OWNERS_EAT) - kappa).max(0.0) } else { 0.0 };
                 r.profit_share = pi;
                 r.profit_rate = pi / nu;
                 let pop = r.pop.max(1.0);
@@ -958,7 +966,7 @@ impl Sim {
                     // And it runs up a bill: goods pile up that wages cannot buy. Easing off
                     // lets the pile clear slowly; holding the squeeze ends in a crash.
                     inv_mult *= 1.0 + 0.45 * sq;
-                    let pile = 0.07 * sq + 0.15 * (0.42 - r.w).max(0.0) - 0.035 * (1.0 - sq);
+                    let pile = 0.07 * sq + 0.15 * (0.42 - r.w).max(0.0) - 0.035 * (1.0 - sq) + unrealised;
                     // A crash held off while the pile went on growing would only be a deeper crash
                     // on the day the grace ran out (measured: it cost capital's stewards ten years).
                     // While people wait on a new hand, credit holds: the pile can clear, not grow.

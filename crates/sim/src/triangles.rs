@@ -25,17 +25,48 @@ pub const ANTAGONISTIC: [bool; 5] = [false, true, true, true, false];
 /// (Engels to Bloch, 1890). Used only to rank the principal contradiction.
 pub const DETERMINATION: [f64; 5] = [0.7, 1.0, 0.9, 0.8, 0.4];
 
-/// Goodwin-Keen's own constants (history.rs, `produce`): the capital-output ratio and wear.
-const NU: f64 = 3.0;
+/// Wear on plant a year, and the growth of hands and productivity a year (history.rs, `produce`).
 const DELTA: f64 = 0.05;
-/// The profit share at which investment can no longer replace worn plant: Keen's investment
-/// function solved for kappa = nu * delta. Derived from the engine, not chosen.
-pub fn profit_floor() -> f64 {
-    ((NU * DELTA + 0.0065).ln() + 5.0) / 20.0
+const GROWTH: f64 = 0.03;
+
+/// Base fix, EXPERIMENT, off by default: capital accumulates as Marx has it (out of surplus,
+/// with a rising capital-output ratio), not by Keen's debt-led rule. `STRATA_MARX=1` turns it on.
+/// Measured 2026-12-01: the wage share falls to about 0.65, and the engine's measure of want
+/// (enough = 0.7 of output per head) then reads most workers as hungry, so it stays off until
+/// necessary labour is measured materially (the ledger).
+pub fn marx_accumulation() -> bool {
+    std::env::var("STRATA_MARX").is_ok()
 }
-/// A boom's profit share, tension 0: the top tenth of profit shares capital reaches in the
-/// engine today (measured over 16 worlds: p90 0.28).
-const PI_EASY: f64 = 0.28;
+/// Share of surplus the owners consume (the same as the toy).
+pub const OWNERS_EAT: f64 = 0.25;
+/// Rate of profit below which owners stop investing, and above which they invest all they
+/// do not eat (the toy's R_LOW and R_HIGH).
+const R_LOW: f64 = 0.02;
+const R_HIGH: f64 = 0.12;
+/// The capital-output ratio rises with plant per head: the organic composition of capital
+/// (Capital III part 3), slowed by the cheapening of machines (ch. 14). 3 at four tools a head.
+pub fn capital_output(tools: f64) -> f64 {
+    3.0 * (tools / 4.0).max(1.0).powf(0.15)
+}
+/// Investment as a share of output: surplus ploughed back by how well capital pays. Never more
+/// than the surplus the owners do not eat: accumulation is out of surplus value (Capital I ch. 24).
+pub fn invest_share(pi: f64, nu: f64) -> f64 {
+    let will = ((pi / nu - R_LOW) / (R_HIGH - R_LOW)).clamp(0.0, 1.0 - OWNERS_EAT);
+    will * pi.max(0.0)
+}
+/// The profit share below which capital cannot replace worn plant even ploughing back all the
+/// owners do not eat. Derived, not chosen.
+pub fn profit_floor(nu: f64) -> f64 {
+    nu * DELTA / (1.0 - OWNERS_EAT)
+}
+/// The profit share at which accumulation keeps pace with hands and productivity: tension 0.
+pub fn profit_easy(nu: f64) -> f64 {
+    nu * (DELTA + GROWTH) / (1.0 - OWNERS_EAT)
+}
+/// Keen's rule solved for the same floor: kappa = nu * delta at nu = 3.
+fn keen_floor() -> f64 {
+    ((3.0 * DELTA + 0.0065).ln() + 5.0) / 20.0
+}
 /// Years an antagonistic triangle must stand at its limit before the order breaks: one bad
 /// year is not a crisis of reproduction (the same rule as the toy, tools/triangle-toy).
 const HOLD_YEARS: u32 = 2;
@@ -120,7 +151,13 @@ impl Triangles {
         // 3. Surplus: necessary against surplus labour, through the reserve army or the harvest.
         t.tension[2] = match r.mode {
             Mode::Capitalist | Mode::Directorate => {
-                let squeeze = (PI_EASY - r.profit_share) / (PI_EASY - profit_floor());
+                let (easy, floor) = if marx_accumulation() && r.mode == Mode::Capitalist {
+                    let nu = capital_output(r.tools);
+                    (profit_easy(nu), profit_floor(nu))
+                } else {
+                    (0.28, keen_floor())
+                };
+                let squeeze = (easy - r.profit_share) / (easy - floor);
                 clamp(squeeze.max(dep / WANT_LIMIT))
             }
             _ => clamp(dep / WANT_LIMIT + if r.famine { 0.3 } else { 0.0 }),
