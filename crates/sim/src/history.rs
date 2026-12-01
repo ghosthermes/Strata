@@ -1941,6 +1941,16 @@ impl Sim {
                 ((1.0 - r.v) * 100.0).round()
             ));
         }
+        // Switched orders: a crisis puts the order itself in question only where it condenses,
+        // class power at its limit together with a base layer and the ruled ready to make it
+        // theirs (Triangles::revolution; Althusser's overdetermination, Lenin's "the lower
+        // classes do not want and the upper classes cannot"). Otherwise it is a slump: its
+        // material effects above stand, and the order rides it out.
+        if crate::triangles::switched(mode) && crate::triangles::slumps_only() && !self.regions[i].tri.revolution {
+            let text = plain.unwrap_or_else(|| format!("Year {}: {} in {}, and the order rode it out.", year, label, self.regions[i].name));
+            self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+            return;
+        }
         // Weighted, contingent outcomes: the theory grounds causes, never endings.
         let (options, weights, unrest) = self.crisis_outcomes(i, year, vanguard, reaction, repression, ruling_org, unrest);
         let pick = self.rng.weighted(&weights);

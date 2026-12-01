@@ -132,6 +132,15 @@ pub fn taper_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("STRATA_TAPER").is_ok())
 }
+/// EXPERIMENT (`STRATA_CONDENSE=1`): a switched order's crisis can end the order only where
+/// the triangles condense; otherwise it is a slump the order rides out. Measured 2026-12-01 on
+/// 0.27.0: tables in band, but capital's reigns lengthen for every bot (Squeeze 20 -> 81,
+/// Idle 38 -> 59): class power rarely condenses with a base layer, so the squeeze no longer
+/// costs the player anything. Kept off until class power can be driven to its limit.
+pub fn slumps_only() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_CONDENSE").is_ok())
+}
 pub fn wear() -> f64 {
     DELTA + if moral_wear_on() { MORAL_WEAR } else { 0.0 }
 }
