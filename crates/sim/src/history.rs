@@ -84,6 +84,13 @@ pub struct Region {
     /// out afresh every year from how people live and how clearly they see it; this is the
     /// part that is memory. It fades by a quarter a year.
     pub temper: f64,
+    /// What made this year's unrest, in the order the page lists it: the vanguard, a cadre grown
+    /// into a caste, the aware who go without, the organised who go without, famine, what forts
+    /// and granaries damp (negative), what fear holds down (negative). What is left of unrest
+    /// after these is the mood: `temper` and whatever has swayed it since. Kept only to be shown.
+    pub why_unrest: [f64; 7],
+    /// What made this year's hunger: the ruled below enough, and goods the market could not supply.
+    pub why_hunger: [f64; 2],
     /// How far forts and granaries damp the mood that conditions make (1: not at all).
     pub calm: f64,
     /// Encirclement, 0 to 1: how far realms of the owning orders on a commune's borders outweigh
@@ -410,6 +417,8 @@ impl Sim {
                 unrest: 0.0,
                 deprivation: 0.0,
                 temper: 0.0,
+                why_unrest: [0.0; 7],
+                why_hunger: [0.0; 2],
                 calm: 1.0,
                 siege: 0.0,
                 arms: 0.0,
@@ -1019,6 +1028,7 @@ impl Sim {
         let starving: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[0]).sum();
         let poor: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[1]).sum();
         r.deprivation = (r.exploited().map(|e| below[e][1]).unwrap_or(poor) + r.market.want).min(1.0);
+        r.why_hunger = [r.exploited().map(|e| below[e][1]).unwrap_or(poor), r.market.want];
         let mean_inc: f64 = r.classes.iter().map(|c| c.share * c.income).sum();
         // Not Malthus: numbers stop growing while people still have enough, as households that can
         // feed their children choose how many to have. Hunger then comes from how the product is
@@ -1119,8 +1129,15 @@ impl Sim {
             // gone (strain still counts it), but it is not out in the open either
             let fear = 1.0 - 0.4 * repression;
             r.unrest = ((van + caste + sp[1] * dep * 0.7 + sp[2] * dep * 0.6 + if r.famine { 0.2 } else { 0.0 }).clamp(0.0, 1.0) * r.calm * fear + r.temper).clamp(0.0, 1.0);
+            // the same sum, kept apart term by term so the page can say what pushes unrest
+            let terms = [van, caste, sp[1] * dep * 0.7, sp[2] * dep * 0.6, if r.famine { 0.2 } else { 0.0 }];
+            let raw: f64 = terms.iter().sum();
+            let k = if raw > 1.0 { 1.0 / raw } else { 1.0 };
+            let made = raw.min(1.0);
+            r.why_unrest = [terms[0] * k, terms[1] * k, terms[2] * k, terms[3] * k, terms[4] * k, made * (r.calm - 1.0), made * r.calm * (fear - 1.0)];
         } else {
             r.unrest = (if r.famine { 0.3 } else { 0.05 } + r.temper).clamp(0.0, 1.0);
+            r.why_unrest = [0.0, 0.0, 0.0, 0.0, if r.famine { 0.3 } else { 0.05 }, 0.0, 0.0];
         }
         r.temper *= 0.75;
         r.rotors[2].update([r.deprivation, info, ex.map(|e| r.classes[e].org).unwrap_or(0.0)]);

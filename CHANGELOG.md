@@ -3,6 +3,29 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.10.0
+
+Third slice of the Consequence storm: a reason to play a reign, and figures that say what
+moves them.
+
+- **Aims.** Each reign has three aims, each a multiple of the line it was handed: a good
+  reign, a great reign, an age of its own. They sit under the line's chart with how far there
+  is to go, and the next one is drawn on the chart when it is within reach. Reaching one is
+  written into the chronicle. The levels are set from the bots: doing nothing reaches the
+  first in about half of worlds, a steward the second in about half.
+- **Legacy.** History keeps a ledger with two sides. The rulers' account: years ruled, aims
+  reached, works finished, laws enacted, regions gained. The toll on the ruled: every year's
+  hunger and unrest, and every blow. A reign's legacy is one less the other, and it can fall
+  below nothing. It is shown under the aims, in each reign's summary, when a reign ends and
+  when the realm is conquered.
+- **A fall ends a reign, not the game.** This was already how the game played; the legacy now
+  runs across reigns and the card that ends a reign says so.
+- **What makes unrest, what makes hunger.** The tooltips for unrest and hunger list what the
+  figure is made of right now, in points: the vanguard among the ruled, those who go without,
+  famine, what forts and granaries damp, what fear holds down, and the mood left by what has
+  been done. Under that, where it is worst.
+- Old saves load with the usual notice that the engine has changed.
+
 ## 0.9.0
 
 Second slice of the Consequence storm: wars, laws, scriptlets and the ruler's own past answers

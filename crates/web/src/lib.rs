@@ -658,7 +658,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let open = sim.open_decisions(game.year + 1);
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"priority\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"priority\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -691,7 +691,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 }),
                 list(s.line.iter(), |(y, v)| format!("[{},{}]", y, num(*v, 1))),
                 list(s.reigns.iter(), |r| format!(
-                    "[{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     r.mode.index(),
                     r.from,
                     r.to.unwrap_or(-1),
@@ -701,7 +701,11 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     r.built,
                     r.laws,
                     r.wars,
-                    num(r.spent, 0)
+                    num(r.spent, 0),
+                    r.aims.iter().filter(|a| a.is_some()).count(),
+                    num(r.standing(game.year), 0),
+                    num(r.toll, 0),
+                    r.blows
                 )),
                 list(open.iter(), |(i, c, w)| format!("[{},{},{}]", i, num(*c, 0), w)),
                 list(s.queued.iter(), |q| q.to_string()),
@@ -814,7 +818,30 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         c.leader.map(|f| fig_json(&sim.figures[f])).unwrap_or_else(|| "null".into())
                     ))
                 },
-                num(strata_sim::causes::SPONSOR_COST, 0)
+                num(strata_sim::causes::SPONSOR_COST, 0),
+                // what made this year's unrest and hunger, region by region of the realm
+                list(sim.realm().iter(), |&j| {
+                    let r = &sim.regions[j];
+                    format!("[{},{},{}]", j, list(r.why_unrest.iter(), |x| num(*x, 3)), list(r.why_hunger.iter(), |x| num(*x, 3)))
+                }),
+                // this reign's aims: the line it was handed, what each aim asks, and the year each was reached
+                match s.reigns.last().and_then(|r| r.aim_targets().map(|t| (r, t))) {
+                    Some((r, t)) => format!(
+                        "{{\"first\":{},\"at\":{},\"got\":{},\"names\":{},\"worth\":{}}}",
+                        num(r.first_line.unwrap_or(0.0), 1),
+                        list(t.iter(), |x| num(*x, 1)),
+                        list(r.aims.iter(), |a| a.unwrap_or(-1).to_string()),
+                        list(strata_sim::player::AIM_NAMES.iter(), |n| esc(n)),
+                        list(strata_sim::player::LEGACY_AIM.iter(), |x| num(*x, 0))
+                    ),
+                    None => "null".to_string(),
+                },
+                // the ledger across every reign: the rulers' account, the toll, and what is left
+                {
+                    let now = game.year;
+                    let (st, toll): (f64, f64) = s.reigns.iter().fold((0.0, 0.0), |a, r| (a.0 + r.standing(now), a.1 + r.toll));
+                    format!("[{},{},{}]", num(st, 0), num(toll, 0), num(st - toll, 0))
+                }
             );
         }
         // the selected region in detail

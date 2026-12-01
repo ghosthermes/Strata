@@ -204,8 +204,8 @@ impl Sim {
     }
 
     /// When the year closes: what landed on the realm this year, and what it still carries.
-    pub(crate) fn reckon_blows(&mut self, year: i32, regions_before: f64, regions_now: f64) {
-        let Some(s) = &self.seat else { return };
+    pub(crate) fn reckon_blows(&mut self, year: i32, regions_before: f64, regions_now: f64) -> u32 {
+        let Some(s) = &self.seat else { return 0 };
         let pol = self.regions[s.region].polity;
         let mut blows = 0u32;
         for e in self.events.iter().rev().take_while(|e| e.year >= year) {
@@ -223,6 +223,7 @@ impl Sim {
             s.reeling = 0.0;
         }
         s.calm = if blows > 0 { 0 } else { s.calm + 1 };
+        blows
     }
 
     fn dilemma_var(&self, i: usize, var: &str, year: i32) -> f64 {

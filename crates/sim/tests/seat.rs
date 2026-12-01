@@ -342,3 +342,78 @@ fn the_budget_reads_how_the_realm_is_faring() {
     sim.budget_on = false;
     assert!((sim.budget() - 1.0).abs() < 1e-9);
 }
+
+#[test]
+fn a_reign_has_aims_and_history_keeps_both_sides_of_the_ledger() {
+    use strata_sim::player::{aim_tiers, LEGACY_AIM, TOLL_BLOW, TOLL_YEAR};
+    use strata_sim::society::Mode;
+    let (mut sim, start) = seated_as(Mode::Capitalist, 120).expect("a capitalist seat");
+    for y in start + 1..=start + 12 {
+        if sim.seat.as_ref().unwrap().reigns.len() > 1 || sim.seat.as_ref().unwrap().over {
+            break;
+        }
+        if sim.seat.as_ref().unwrap().pending.as_ref().map(|p| p.answer.is_none()).unwrap_or(false) {
+            sim.answer(0);
+        }
+        sim.step(y);
+    }
+    let now = start + 12;
+    let r = sim.seat.as_ref().unwrap().reigns[0].clone();
+    // the aims are multiples of the line the reign was handed
+    let first = r.first_line.expect("the first turn of the year sets what the reign was handed");
+    let t = r.aim_targets().unwrap();
+    for k in 0..3 {
+        assert!((t[k] - first * aim_tiers(Mode::Capitalist)[k]).abs() < 1e-9);
+        assert_eq!(r.aims[k].is_some(), r.aims[k].map(|y| y <= now).unwrap_or(false));
+    }
+    assert!(t[0] < t[1] && t[1] < t[2]);
+    // every year of hunger and unrest is counted against the rulers
+    assert!(r.toll > 0.0, "twelve years under capital cost the ruled something");
+    assert!(r.toll <= 12.0 * (TOLL_YEAR * 2.0 + TOLL_BLOW * 2.0) + 1e-9, "no year can cost more than all hungry, all restless and two blows");
+    assert!((r.legacy(now) - (r.standing(now) - r.toll)).abs() < 1e-9);
+    // an aim reached is worth what the ledger says, and nothing else about the reign moves
+    let mut won = r.clone();
+    won.aims[0] = Some(now);
+    assert!((won.standing(now) - r.standing(now) - if r.aims[0].is_some() { 0.0 } else { LEGACY_AIM[0] }).abs() < 1e-9);
+    // works, laws and land count for the rulers
+    let mut built = r.clone();
+    built.built += 2;
+    built.laws += 1;
+    assert!(built.standing(now) > r.standing(now) + 9.0);
+}
+
+#[test]
+fn the_lords_aims_are_counted_from_the_hundred_every_seat_is_handed() {
+    use strata_sim::society::Mode;
+    let (mut sim, start) = seated_as(Mode::Tributary, 0).expect("a seat among the lords");
+    // spend the treasury to nothing before the first turn of the year
+    sim.seat.as_mut().unwrap().treasury = 0.0;
+    sim.step(start + 1);
+    let r = &sim.seat.as_ref().unwrap().reigns[0];
+    assert_eq!(r.first_line, Some(100.0));
+    assert_eq!(r.aim_targets().map(|t| t[0]), Some(400.0));
+}
+
+#[test]
+fn the_terms_of_unrest_and_hunger_add_up_to_what_the_page_shows() {
+    let mut sim = seated(2);
+    for y in 2..=30 {
+        if sim.seat.as_ref().unwrap().pending.as_ref().map(|p| p.answer.is_none()).unwrap_or(false) {
+            sim.answer(0);
+        }
+        sim.step(y);
+    }
+    let mut seen = 0;
+    for i in sim.realm() {
+        let r = &sim.regions[i];
+        // hunger is its two terms, capped at everyone
+        let h: f64 = r.why_hunger.iter().sum();
+        assert!((r.deprivation - h.min(1.0)).abs() < 1e-9, "hunger {} against its terms {}", r.deprivation, h);
+        // unrest is its terms and the mood; the mood is never more than the temper's bounds and whatever has swayed it since the year turned
+        let made: f64 = r.why_unrest.iter().sum();
+        assert!(made >= -1e-9 && made <= 1.0 + 1e-9, "conditions make between none and all: {}", made);
+        assert!(r.why_unrest[5] <= 1e-12 && r.why_unrest[6] <= 1e-12, "works and fear only ever hold unrest down");
+        seen += 1;
+    }
+    assert!(seen > 0);
+}

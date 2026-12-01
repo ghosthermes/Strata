@@ -85,6 +85,14 @@ h3 { font-family: var(--mono); font-size: 0.72em; letter-spacing: 0.16em; text-t
 .muted { color: var(--dim); font-size: 0.85em; }
 .who { font-size: 0.95em; }
 canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep); border: 1px solid var(--line); }
+.aims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3em; margin-top: 0.4em; font-family: var(--mono); font-size: 0.78em; }
+.aim { position: relative; border: 1px solid var(--line); padding: 0.25em 0.4em 0.4em; display: grid; gap: 0.1em; color: var(--dim); min-width: 0; }
+.aim b { font-weight: 400; color: var(--fg); overflow-wrap: anywhere; } .aim span { font-variant-numeric: tabular-nums; }
+.aim i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--dim); }
+.aim.next { border-color: var(--yellow); } .aim.next i { background: var(--yellow); }
+.aim.got b { color: var(--green); } .aim.got i { background: var(--green); }
+.ledger { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.2em 1em; margin-top: 0.4em; font-family: var(--mono); font-size: 0.85em; }
+.ledger b { color: var(--yellow); font-weight: 400; font-size: 1.25em; }
 .linehead { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; font-family: var(--mono); }
 .linehead > b { font-family: var(--display); font-size: 1.9em; color: var(--green); font-weight: 400; }
 .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: 0.4em 1em; font-family: var(--mono); font-size: 0.78em; color: var(--dim); }
@@ -293,6 +301,7 @@ body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
 @media (orientation: portrait) { body:has(#card:not([hidden])) #toasts { top: auto; bottom: 3.2em; } }
 .toast.omen img.face { width: 30px; height: 36px; margin: 0 0 0.1em 0.5em; }
 .tip .live { margin-top: 0.45em; border-top: 1px dotted var(--line2); padding-top: 0.3em; font-size: 0.92em; }
+.tip .live h5:not(:first-child) { margin-top: 0.5em; }
 .tip .live h5 { margin: 0 0 0.2em; font-family: var(--mono); font-size: 0.78em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--yellow); font-weight: normal; }
 .tip .live > div { display: flex; justify-content: space-between; gap: 1em; line-height: 1.35; } .tip .live b { font-family: var(--mono); font-weight: normal; white-space: nowrap; }
 @media (orientation: portrait) {
@@ -420,7 +429,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.9.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.10.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -502,6 +511,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.10: each reign has three aims under its line, and history keeps a legacy with two sides: the rulers' account and the toll on the ruled. A fall ends a reign, not the game. The tooltips for unrest and hunger now say what the figure is made of, in points.",
     "New in 0.9: the parts of the game answer each other. A war now asks its own questions: weariness, a peace party, a front giving way, an empty war chest, a decree signed for the duration that has to be lifted afterwards. A general strike, a march on the granary, a purge and a congress each put a question to you while they are under way. Laws in force get tested, and what you answered years ago comes back. 24 new questions in all. A realm reeling from a blow is asked less; one long calm is asked more.",
     "New in 0.8: what you do takes hold and stays. A lever turns toward your order day by day, slower against whoever it bears on. A law in force bars the far settings of a lever until it is repealed, and a repeal is a bill like any other. Answers and decisions are carried out the next day, and a bill moves every month.",
     "New in 0.7.2: time runs much slower. Speed 3, the neutral pace, gives each day half a second. Speeds 1 and 2 give a day 3 and 1.2 seconds. Speeds 4 and 5 leap ahead: a month in a second and a half, then a year in under a second. Pause and the speed buttons answer at once, on a slow phone too.",
@@ -616,7 +626,10 @@ const WASM_B64 = "/*WASM*/";
     "total product": ["Product", "Everything your realm turns out in a month, all eight goods added together as the market counts them. It rises with people, tools a head, works and the terrain, and falls when hands are taken for war or building."],
     "people count": ["People", "Everyone living in the regions you rule. People are the hands that make output and the mouths that eat it. They grow where there is bread, and they leave or die where there is not."],
     "realm": ["Your realm", "The regions you rule: those of your polity that share your capital's mode of production. A region that goes another way leaves your realm."],
-    "reign": ["Reign", "Your time as one ruling class. When a crisis changes the mode of production in your capital, the reign ends and you carry on as whoever took power, with a new line."],
+    "reign": ["Reign", "Your time as one ruling class. When a crisis changes the mode of production in your capital, the reign ends and you carry on as whoever took power, with a new line. A fall ends a reign, not the game: the legacy of every reign is kept."],
+    "aim": ["Aims of a reign", "What your ruling class would call success: its line raised to a set multiple of what the reign was handed. There are three, each harder than the last: a good reign, a great reign, an age of its own.", "Reaching one is written into the chronicle and counts toward your legacy. Nothing ends when you reach one or fail to: there is no victory screen. The lords' aims are counted from the 100 every seat starts with, the others from the line at the first turn of the year."],
+    "legacy": ["Legacy", "What history makes of your rule, summed over every reign: the rulers' account less the toll on the ruled.", "The rulers' account: a point for every year ruled, 15, 30 and 60 for the three aims, 3 for each work finished, 4 for each law enacted, 8 for each region gained. The toll: every year adds twice the realm's hunger plus twice its unrest, and every blow adds 3 (two a year at most). A year with a quarter hungry and a quarter restless cancels itself out. A reign can leave a legacy below nothing."],
+    "toll": ["Toll on the ruled", "What a reign cost the people under it, counted against its legacy. Every year adds twice the realm's hunger plus twice its unrest. Every blow adds 3, and no more than two count in a year: a famine, a crisis, a revolt, a massacre, an overturning, a province lost."],
     "use-value": ["Use-value", "What things are good for, as against what they sell for. The councils' line counts goods per person times free time."],
     "free time": ["Free time", "Hours not spent working. Under the councils it counts toward the line as much as goods do."],
     "the lords": ["The lords", "The tributary ruling class. They own the land and take tribute from the villages that work it."],
@@ -644,15 +657,26 @@ const WASM_B64 = "/*WASM*/";
   // ---------- live figures: what feeds a number, right now ----------
   // A term's tooltip explains the idea. Where the term is also a number on the screen, the
   // tooltip adds the figures behind it as they stand today, worst or biggest first.
-  const liveRows = rows => rows.length ? '<div class="live"><h5>Right now</h5>' + rows.map(([k, v, tone]) => "<div><span>" + esc(k) + '</span><b class="' + (tone || "") + '">' + esc(v) + "</b></div>").join("") + "</div>" : "";
+  const liveRows = rows => rows.length ? '<div class="live">' + (rows[0][1] === undefined ? "" : "<h5>Right now</h5>") + rows.map(([k, v, tone]) => v === undefined ? "<h5>" + esc(k) + "</h5>" : "<div><span>" + esc(k) + '</span><b class="' + (tone || "") + '">' + esc(v) + "</b></div>").join("") + "</div>" : "";
   const realmIdx = () => F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0);
   const byRegion = (k, fmt, n) => realmIdx().map(i => [world.regions[i].name, F.r[i][k]]).sort((a, b) => b[1] - a[1]).slice(0, n || 5).map(([nm, v]) => [nm, fmt(v)]);
   const signed = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(Math.round(x)).toLocaleString();
+  // What makes a figure, term by term, in points, averaged over the realm by people. The engine
+  // keeps the terms of the year's sum; whatever the figure holds beyond them is the mood left by
+  // what has been done to these people (`rest` names it, risen or fallen).
+  function whyRows(which, k, names, rest) {
+    const why = F.seat.why || []; if (!why.length) return [];
+    const pop = why.reduce((a, w) => a + F.r[w[0]][2], 0) || 1, avg = f => why.reduce((a, w) => a + f(w) * F.r[w[0]][2], 0) / pop;
+    const terms = names.map((nm, j) => [nm, avg(w => w[1 + which][j]) * 100]);
+    if (rest) { const left = avg(w => F.r[w[0]][k]) * 100 - terms.reduce((a, t) => a + t[1], 0); terms.push([left > 0 ? rest[0] : rest[1], left]); }
+    const rows = terms.filter(t => Math.abs(t[1]) >= 0.5).map(([nm, v]) => [nm, signed(v), v > 0 ? "bad" : "good"]);
+    return rows.length ? [["Right now: what makes it, in points"]].concat(rows, [["in all, across your realm", pct(avg(w => F.r[w[0]][k]))]]) : [];
+  }
   const GRAIN = () => Math.max(0, (world.goods || []).findIndex(g => /grain/i.test(g)));
   const LIVE = {
     treasury: () => { const b = F.book; if (!b) return []; const sum = k => b[k].reduce((x, y) => x + y, 0), rows = BOOK.map((h, i) => [h, b[1][i] || 0]).filter(r => Math.abs(r[1]) >= 0.5).map(([h, v]) => [h + ", this year", signed(v), v > 0 ? "good" : "bad"]); rows.push(["in all, this year so far", signed(sum(1)), sum(1) >= 0 ? "good" : "bad"], ["in all, last year", signed(sum(0)), sum(0) >= 0 ? "good" : "bad"], ["the take, a day", ((b[0][0] || 0) / 360).toFixed(1)]); return rows; },
-    hunger: () => byRegion(15, pct).concat([["grain in store", realmTotals().food.toFixed(1) + " months"]]),
-    unrest: () => byRegion(4, pct),
+    hunger: () => whyRows(1, 15, ["the ruled living below enough", "goods the market could not supply"]).concat([["Where it is worst"]], byRegion(15, pct), [["grain in store", realmTotals().food.toFixed(1) + " months"]]),
+    unrest: () => whyRows(0, 4, [F.seat.mode === 2 ? "the organised, saying the table is thin" : "the vanguard among the ruled", "the cadre grown into a caste apart", "the aware who go without", "the organised but unclear who go without", "famine", "forts and granaries damp it", "fear of police and soldiers holds it down"], ["anger at what has been done", "patience won by what has been done"]).concat([["Where it is worst"]], byRegion(4, pct)),
     strain: () => byRegion(13, x => x.toFixed(2)),
     tools: () => byRegion(3, x => x.toFixed(2)),
     "people count": () => byRegion(2, x => Math.round(x).toLocaleString(), 6),
@@ -890,6 +914,7 @@ const WASM_B64 = "/*WASM*/";
     const realmBefore = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
     const was = F.seat ? F.seat.queued.slice() : [];
     const open = F.seat && F.seat.pending && F.seat.pending.answer < 0 ? F.seat.pending : null;
+    const aimsWas = F.seat && F.seat.aims ? F.seat.aims.got.filter(g => g >= 0).length : -1;
     let beat = false, d = F.d;
     let left = Math.max(1, n || 1);
     const billOn = !!(F.seat && F.seat.bill), turning = !!(F.seat && F.seat.levers.some(l => l[11] > 0));
@@ -910,6 +935,7 @@ const WASM_B64 = "/*WASM*/";
     for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");
     if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); fallCard(); return; }
     if (F.seat && F.seat.reigns.length > before) { story.quiet = F.y + REST_AFTER_END; pause(); render(); reignCard(); return; }
+    if (F.seat && F.seat.aims && aimsWas >= 0) { const A = F.seat.aims, n = A.got.filter(g => g >= 0).length; if (n > aimsWas) toast('<span class="bh" style="color:var(--yellow)">An aim reached</span>' + esc(F.seat.line + " at " + Math.round(A.at[n - 1]).toLocaleString() + ". History will call this " + A.names[n - 1] + ". +" + A.worth.slice(aimsWas, n).reduce((a, b) => a + b, 0) + " to your legacy."), "legend", "yellow"); }
     // a rising in your own realm is an emergency: stop the clock and show it
     if (F.seat) {
       const risen = (F.seat.causes || []).filter(c => c[5] === 2 && causeRung[c[0]] !== 2);
@@ -1916,7 +1942,10 @@ const WASM_B64 = "/*WASM*/";
     c.width = w * dpr; c.height = h * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr);
     x.fillStyle = C("deep"); x.fillRect(0, 0, w, h);
     if (s.length < 2) { x.fillStyle = C("dim"); x.font = "12px " + C("mono"); x.fillText("The line starts when the year turns.", 10, h / 2); return; }
-    const vs = s.map(p => p[1]), lo = Math.min(...vs), hi = Math.max(...vs), span = (hi - lo) || 1;
+    const vs = s.map(p => p[1]), lo = Math.min(...vs), top = Math.max(...vs);
+    // the next aim is drawn when it is within reach of the picture: no further above the line than the line's own range, half again
+    const A = F.seat.aims, nextAim = A ? A.at.find((t, k) => A.got[k] < 0) : undefined, shown = nextAim !== undefined && nextAim <= top + Math.max((top - lo) * 1.5, top * 0.15);
+    const hi = shown ? Math.max(top, nextAim) : top, span = (hi - lo) || 1;
     const pl = 44, pr = 8, pt = 8, pb = 16;
     const X0 = s[0][0], X1 = s[s.length - 1][0];
     const px = yv => pl + (yv - X0) / Math.max(1, X1 - X0) * (w - pl - pr);
@@ -1931,6 +1960,19 @@ const WASM_B64 = "/*WASM*/";
     x.beginPath(); s.forEach((p, i) => i ? x.lineTo(px(p[0]), py(p[1])) : x.moveTo(px(p[0]), py(p[1])));
     x.strokeStyle = C("green"); x.lineWidth = 2; x.stroke();
     const last = s[s.length - 1]; x.fillStyle = C("green"); x.beginPath(); x.arc(px(last[0]), py(last[1]), 3.5, 0, 7); x.fill();
+    if (shown) { x.setLineDash([5, 4]); x.strokeStyle = C("yellow"); x.lineWidth = 1; x.beginPath(); x.moveTo(pl, py(nextAim)); x.lineTo(w - pr, py(nextAim)); x.stroke(); x.setLineDash([]); x.fillStyle = C("yellow"); x.textAlign = "right"; x.fillText("aim " + Math.round(nextAim), w - pr - 4, py(nextAim) + (py(nextAim) < 20 ? 12 : -4)); }
+  }
+  // ---------- the aims of this reign, and the ledger history keeps ----------
+  function aimsHTML(s, cur) {
+    const A = s.aims, L = s.legacy || [0, 0, 0];
+    let h = "";
+    if (A) {
+      const next = A.got.findIndex(g => g < 0);
+      h += '<div class="aims">' + A.at.map((t, k) => '<div class="aim' + (A.got[k] >= 0 ? " got" : k === next ? " next" : "") + '"><b>' + (A.got[k] >= 0 ? "✓ " : "") + esc(A.names[k]) + "</b><span>" + Math.round(t).toLocaleString() + (A.got[k] >= 0 ? " · year " + A.got[k] : k === next ? " · " + Math.max(0, Math.round(t - cur)).toLocaleString() + " to go" : "") + '</span><i style="width:' + (A.got[k] >= 0 ? 100 : Math.max(0, Math.min(100, 100 * (cur - A.first) / Math.max(1e-9, t - A.first)))).toFixed(0) + '%"></i></div>').join("") + "</div>" +
+        '<div class="muted">' + rich("The aims of this reign: your line against the " + Math.round(A.first).toLocaleString() + " it was handed. Each one reached is written into your legacy.") + "</div>";
+    } else h += '<div class="muted">' + rich("The aims of this reign are set when the year first turns.") + "</div>";
+    h += '<div class="ledger"><span>' + tt("legacy", "Legacy") + " <b>" + signed(L[2]) + '</b></span><span class="muted">' + rich("the rulers' account " + Math.round(L[0]).toLocaleString() + " · the toll on the ruled " + Math.round(L[1]).toLocaleString()) + "</span></div>";
+    return h;
   }
   // ---------- alerts: what needs you now, wherever you are looking ----------
   function alertsNow() {
@@ -1977,11 +2019,11 @@ const WASM_B64 = "/*WASM*/";
   }
   // ---------- a reign, summed up ----------
   function reignSum(r) {
-    const [mode, from, to, peak, a, b, built, laws, wars, spent] = r; if (!a || !b) return "";
+    const [mode, from, to, peak, a, b, built, laws, wars, spent, aims, account, toll, blows] = r; if (!a || !b) return "";
     if (!(b[1] > 0)) return '<div class="reignsum"><h3>' + ["The lords", "Capital", "The councils", "The Directorate", "No one"][mode] + ", from year " + from + '</h3><div class="muted">' + rich("This reign has only just begun.") + "</div></div>";
     const years = (to < 0 ? F.y : to) - from, ch = (x, y, f) => f(x) + (f(x) === f(y) ? "" : " → " + f(y)), int = x => Math.round(x).toLocaleString();
     const name = wars >= 2 && b[0] > a[0] ? "the Conqueror" : wars >= 2 ? "the Warlike" : built >= 5 ? "the Builder" : laws >= 3 ? "the Lawgiver" : b[3] >= 0.5 ? "the Hungry Years" : b[2] > a[2] * 1.5 ? "the Years of Plenty" : years < 10 ? "the Brief" : b[0] < a[0] ? "the Shrinking" : years >= 40 ? "the Long Peace" : "the Quiet Years";
-    const rows = [["Years", years], ["Regions", ch(a[0], b[0], int)], ["People", ch(a[1], b[1], int)], ["Tools a head", ch(a[2], b[2], x => x.toFixed(1))], ["Hunger", ch(a[3], b[3], pct)], ["Unrest", ch(a[4], b[4], pct)], ["Best line", int(peak)], ["Works finished", built], ["Laws enacted", laws], ["Wars declared", wars], ["Treasury paid out", int(spent)]];
+    const rows = [["Years", years], ["Regions", ch(a[0], b[0], int)], ["People", ch(a[1], b[1], int)], ["Tools a head", ch(a[2], b[2], x => x.toFixed(1))], ["Hunger", ch(a[3], b[3], pct)], ["Unrest", ch(a[4], b[4], pct)], ["Best line", int(peak)], ["Works finished", built], ["Laws enacted", laws], ["Wars declared", wars], ["Treasury paid out", int(spent)], ["Aims reached", aims + " of 3"], ["Blows taken", blows], ["The rulers' account", int(account)], ["The toll on the ruled", "−" + int(toll)], [tt("legacy", "Legacy") + " of this reign", "<b>" + signed(account - toll) + "</b>"]];
     return '<div class="reignsum"><h3>' + ["The lords", "Capital", "The councils", "The Directorate", "No one"][mode] + ", year " + from + (to < 0 ? " to now" : " to " + to) + " · remembered as " + name + '</h3><table class="goods">' + rows.map(x => "<tr><td>" + x[0] + '</td><td class="num">' + x[1] + "</td></tr>").join("") + "</table></div>";
   }
   // ---------- rupture risk: how close the break is, and what feeds it ----------
@@ -2063,7 +2105,7 @@ const WASM_B64 = "/*WASM*/";
     const series = s.series, cur = series.length ? series[series.length - 1][1] : 0;
     const reign = s.reigns[s.reigns.length - 1];
     let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as " + s.ruler + " over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
-    h += '<div class="linehead" style="margin-top:0.5em"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas></div>';
+    h += '<div class="linehead" style="margin-top:0.5em"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas>' + aimsHTML(s, cur) + "</div>";
     if (s.pending) h += dilHTML(s.pending, false);
     h += riskHTML(s);
     h += brewingHTML();
@@ -2319,14 +2361,14 @@ const WASM_B64 = "/*WASM*/";
   function fallCard() {
     const last = events.filter(e => e[2] === 19 && /Your realm is gone/.test(e[3])).pop();
     $("card").hidden = false;
-    $("card").innerHTML = '<div><h2>Your realm is gone</h2><div>' + rich(last ? strip(last[3]).replace(/^Your realm is gone\.\s*/, "") : "") + '</div><div>' + rich("The world goes on without you. You can watch what becomes of it, or begin again in a new one.") + '</div><div class="row"><button id="goon" aria-pressed="true">Watch on</button><button id="restart">New world</button></div></div>';
+    $("card").innerHTML = '<div><h2>Your realm is gone</h2><div>' + rich(last ? strip(last[3]).replace(/^Your realm is gone\.\s*/, "") : "") + '</div>' + (F.seat && F.seat.reigns.length ? reignSum(F.seat.reigns[F.seat.reigns.length - 1]) + '<div class="ledger"><span>' + tt("legacy", "Legacy") + " of " + F.seat.reigns.length + " reign" + (F.seat.reigns.length === 1 ? "" : "s") + " <b>" + signed(F.seat.legacy[2]) + '</b></span><span class="muted">' + rich("the rulers' account " + Math.round(F.seat.legacy[0]).toLocaleString() + " · the toll on the ruled " + Math.round(F.seat.legacy[1]).toLocaleString()) + "</span></div>" : "") + '<div>' + rich("The world goes on without you. You can watch what becomes of it, or begin again in a new one.") + '</div><div class="row"><button id="goon" aria-pressed="true">Watch on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("legends"); };
     $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
   }
   function reignCard() {
     const s = F.seat, last = events.filter(e => e[2] === 19 && /Your reign/.test(e[3])).pop();
     $("card").hidden = false;
-    $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + runupHTML(["strain:" + s.region], -1) + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + "<div>" + rich("You go on as " + s.ruler + ", with a new line: " + s.line.toLowerCase() + ".") + '</div><div class="row"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
+    $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + runupHTML(["strain:" + s.region], -1) + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + "<div>" + rich("A fall ends a reign, not the game. You go on as " + s.ruler + ", with a new line: " + s.line.toLowerCase() + ". Your legacy so far, over " + (s.reigns.length - 1) + " reign" + (s.reigns.length === 2 ? "" : "s") + ": " + signed(s.legacy[2]) + ".") + '</div><div class="row"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("realm"); };
     $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
   }

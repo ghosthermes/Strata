@@ -176,11 +176,73 @@ pub struct Reign {
     pub laws: u32,
     pub wars: u32,
     pub spent: f64,
+    /// The line at the first turn of the year: what this reign was handed. Its aims are multiples of it.
+    pub first_line: Option<f64>,
+    /// The year each of the three aims was reached.
+    pub aims: [Option<i32>; 3],
+    /// What the reign cost the ruled: every year adds the realm's hunger and unrest, every blow adds more.
+    pub toll: f64,
+    pub blows: u32,
 }
+
+/// The three aims of a reign, as multiples of the line it was handed. Thesis: no victory screen,
+/// the world has no end. Counter: then nothing says whether a reign went well, and "line goes up"
+/// has no finish to reach for. Synthesis: each ruling class wants its own line higher, so each
+/// reign is measured against what it inherited, and history keeps the tally on both sides.
+/// The multiples are set from the bots (`AIMS=1 cargo run --release --example playtest all 48`):
+/// the first is what a ruler who does nothing reaches in about half of worlds, the second what a
+/// steward reaches in about half, the third what few reach without playing for it.
+/// The lords' line is their treasury, which every seat is handed at 100 and which a ruler may
+/// spend to nothing in the first year: their aims are counted from that 100, not from year one.
+pub fn aim_tiers(mode: Mode) -> [f64; 3] {
+    match mode {
+        Mode::Tributary | Mode::Collapsed => [4.0, 6.5, 10.0],
+        Mode::Capitalist => [1.5, 2.5, 5.0],
+        Mode::Directorate => [1.25, 1.6, 2.1],
+        Mode::Communal => [1.08, 1.2, 1.4],
+    }
+}
+
+pub const AIM_NAMES: [&str; 3] = ["a good reign", "a great reign", "an age of its own"];
+/// What each side of the ledger is worth. The rulers' account: a point a year, the aims, works, laws, land.
+pub const LEGACY_AIM: [f64; 3] = [15.0, 30.0, 60.0];
+pub const LEGACY_WORK: f64 = 3.0;
+pub const LEGACY_LAW: f64 = 4.0;
+pub const LEGACY_REGION: f64 = 8.0;
+/// The toll: a year at a quarter hungry and a quarter restless cancels the year's point.
+pub const TOLL_YEAR: f64 = 2.0;
+pub const TOLL_BLOW: f64 = 3.0;
 
 impl Reign {
     pub fn open(mode: Mode, from: i32) -> Reign {
-        Reign { mode, from, to: None, peak: 0.0, start: None, end: [0.0; 5], built: 0, laws: 0, wars: 0, spent: 0.0 }
+        Reign { mode, from, to: None, peak: 0.0, start: None, end: [0.0; 5], built: 0, laws: 0, wars: 0, spent: 0.0, first_line: None, aims: [None; 3], toll: 0.0, blows: 0 }
+    }
+
+    /// The line each aim asks for.
+    pub fn aim_targets(&self) -> Option<[f64; 3]> {
+        let f = self.first_line.filter(|f| *f > 0.0)?;
+        let t = aim_tiers(self.mode);
+        Some([f * t[0], f * t[1], f * t[2]])
+    }
+
+    /// Years ruled so far, counted from the turns of the year this reign has seen.
+    pub fn years(&self, now: i32) -> i32 {
+        (self.to.unwrap_or(now) - self.from).max(0)
+    }
+
+    /// The rulers' side of the ledger.
+    pub fn standing(&self, now: i32) -> f64 {
+        let gained = self.start.map(|s| (self.end[0] - s[0]).max(0.0)).unwrap_or(0.0);
+        self.years(now) as f64
+            + (0..3).filter(|&k| self.aims[k].is_some()).map(|k| LEGACY_AIM[k]).sum::<f64>()
+            + LEGACY_WORK * self.built as f64
+            + LEGACY_LAW * self.laws as f64
+            + LEGACY_REGION * gained
+    }
+
+    /// What history makes of the reign: the rulers' account less the toll on the ruled.
+    pub fn legacy(&self, now: i32) -> f64 {
+        self.standing(now) - self.toll
     }
 }
 
@@ -630,10 +692,13 @@ impl Sim {
         let avg = |f: &dyn Fn(&crate::history::Region) -> f64| realm.iter().map(|&j| f(&self.regions[j]) * self.regions[j].pop).sum::<f64>() / pop;
         let stand = [realm.len() as f64, pop, avg(&|r| r.tools), avg(&|r| r.deprivation), avg(&|r| r.unrest)];
         let before = self.seat.as_ref().and_then(|s| s.reigns.last()).filter(|r| r.start.is_some()).map(|r| r.end[0]).unwrap_or(stand[0]);
-        self.reckon_blows(year, before, stand[0]);
+        let blows = self.reckon_blows(year, before, stand[0]);
         if let Some(r) = self.seat.as_mut().and_then(|s| s.reigns.last_mut()) {
             r.start.get_or_insert(stand);
             r.end = stand;
+            r.blows += blows;
+            // as with reeling, no more than two blows count in a year: a slump that takes five provinces is one slump
+            r.toll += TOLL_YEAR * (stand[3] + stand[4]) + TOLL_BLOW * blows.min(2) as f64;
         }
         let seat = self.seat.as_ref().unwrap();
         let acc = seat.acc;
@@ -654,8 +719,24 @@ impl Sim {
         }
         seat.acc = (0.0, 0.0, 0.0);
         seat.line.push((year, value));
+        let mut reached = vec![];
         if let Some(last) = seat.reigns.last_mut() {
             last.peak = last.peak.max(value);
+            last.first_line.get_or_insert(if matches!(mode, Mode::Tributary | Mode::Collapsed) { 100.0 } else { value });
+            if let Some(t) = last.aim_targets() {
+                for k in 0..3 {
+                    if last.aims[k].is_none() && value >= t[k] && year > last.from + 1 {
+                        last.aims[k] = Some(year);
+                        reached.push((k, t[k]));
+                    }
+                }
+            }
+        }
+        // only the highest aim reached this year is written down
+        if let Some(&(k, t)) = reached.last() {
+            let (line, _) = line_name(mode);
+            let text = format!("Year {}: {} reached {:.0}. History will call this {} for {}.", year, line, t, AIM_NAMES[k], ruler_name(mode));
+            self.event(year, Some(i), EventKind::Decision, text, vec![]);
         }
         self.raise_dilemma(year);
     }

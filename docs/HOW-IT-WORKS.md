@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.9.0. It is the current spec: where it and the
+This page describes the game as built at version 0.10.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -124,6 +124,35 @@ Each reign keeps its own record (`Reign` in `player.rs`): where the realm stood 
 last turn of the year, the works finished, laws enacted and wars declared under it, and what the
 treasury paid out. The page sums a reign up when it ends.
 
+### Aims and legacy (`Reign`, `aim_tiers`)
+
+There is no victory screen and the world has no end. What says whether a reign went well is
+the ruling class's own measure: its line, against what the reign was handed. Each reign has
+three **aims**, each a multiple of the line at its first turn of the year (`Reign::first_line`):
+
+| Order | A good reign | A great reign | An age of its own |
+|---|---|---|---|
+| Lords (from the 100 every seat is handed) | 4 | 6.5 | 10 |
+| Capital | 1.5 | 2.5 | 5 |
+| Directorate | 1.25 | 1.6 | 2.1 |
+| Councils | 1.08 | 1.2 | 1.4 |
+
+The multiples come from the bots (`AIMS=1 cargo run --release --example playtest all 48`): the
+first is what a ruler who does nothing reaches in about half of worlds, the second what a
+steward reaches in about half, the third what few reach without playing for it. The lords'
+line is their treasury, which a ruler may spend to nothing in the first year, so theirs are
+counted from the 100 every seat starts with. An aim reached is written into the chronicle.
+
+History keeps a ledger with two sides, and a reign's **legacy** is one less the other.
+The rulers' account (`Reign::standing`): a point for every year ruled, 15, 30 and 60 for the
+three aims, 3 for each work finished, 4 for each law enacted, 8 for each region gained.
+The **toll on the ruled** (`Reign::toll`): every year adds twice the realm's hunger plus twice
+its unrest (people-weighted, so a year with a quarter hungry and a quarter restless cancels
+itself), and every blow adds 3, two a year at most. The page shows both sides and the sum over
+every reign. A fall ends a reign, not the game: the seat goes on as whoever took power and the
+ledger goes with it. Only conquest to the last region ends the seat, and the fall card then
+shows the whole ledger.
+
 Under each lever setting the page shows a **forecast** (`forecast` in `crates/web`). The game is
 copied, the lever is moved in the copy, and the copy is run five years on with nothing else
 changed. The copy rolls its own dice, the same for every setting asked about in one year, so the
@@ -227,7 +256,13 @@ The top row (`renderTicker`) carries the realm's standing figures: treasury, the
 line, food in store (months of grain, from the market's stock over demand), product (all goods
 made in a month), people, tools a head, hunger, unrest and regions. On a phone it is two rows
 of five. A term's tooltip explains the idea from the glossary; where the term is also a figure,
-`LIVE` in `game.html` adds a "right now" list built from the current frame. The frame's `wk`
+`LIVE` in `game.html` adds a "right now" list built from the current frame. For unrest and
+hunger that list says what makes the figure, in points: the engine keeps the terms of each
+year's sum for every region (`Region::why_unrest`: the vanguard, a cadre grown into a caste,
+the aware who go without, the organised who go without, famine, what works damp, what fear
+holds down; `Region::why_hunger`: the ruled below enough, goods the market could not supply),
+the page averages them over the realm by people, and whatever unrest holds beyond its terms is
+shown as the mood left by what has been done. The frame's `wk`
 field lists every work in the world as `[cell, kind, built, region]`, and `workMarks` draws
 each on its own cell with a five by five pixel sign. With a mouse, `mapTip` names the region
 under the pointer, who holds it, its people, hunger and unrest, and any work on that spot.
