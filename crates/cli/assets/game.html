@@ -199,7 +199,7 @@ ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25e
 .chapter small { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .chapter span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .chapter b { font-family: var(--mono); font-weight: 400; }
 .war { border: 1px solid var(--red); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.5em; } .war > h3:first-child { color: var(--red); }
 .war .wills { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7em; } .war .will1 { display: grid; gap: 0.25em; align-content: start; min-width: 0; }
-.war > .muted { font-size: 0.85em; } .war .will1 > small { font-family: var(--mono); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.war > .muted { font-size: 0.85em; } .war .zero { font-size: 0.8em; } .war .will1 > small { font-family: var(--mono); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .war .will b { font-family: var(--mono); font-size: 1.5em; font-weight: 400; line-height: 1; }
 .war .live { font-family: var(--mono); font-size: 0.82em; display: grid; gap: 0.1em; } .war .live > div { display: flex; justify-content: space-between; gap: 0.6em; } .war .live b { font-weight: 400; } .war .live b.bad { color: var(--red); } .war .live b.good { color: var(--green); }
 .war .offer { border: 1px solid var(--yellow); padding: 0.5em 0.6em; display: grid; gap: 0.35em; background: var(--deep); } .war .offer h3 { color: var(--yellow); }
@@ -476,7 +476,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.23.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.24.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -558,6 +558,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.24: the balance pass that closes the windows milestone. A side whose will to fight reaches zero gives in: the province the terms name changes hands and the war ends, for you as for them. A realm down to its last region has nothing to give in with and fights on. No letter offers or demands a side's last region. The War page says what zero means under each figure, and spells out what upkeep counts.",
     "New in 0.23: the Causes page is the Movements page, after Victoria 3. A cause that wants something of the whole realm (an easier take, open or shut borders, peace, a law) is one movement with a chapter in each region, its support across the realm, and one answer for every chapter. Grain, a school or a road stay local causes.",
     "New in 0.22: two answers to a cause can now fail. A pension for its leader and repression each show their odds and both outcomes on the button. The odds come from your realm's own figures in that region: the armed force you keep there against the crowd, and how strong and clear-sighted the cause is. Conceding still always does what it says.",
     "New in 0.21: the War page, after Victoria 3's peace screen. Each side has a will to fight with every cause that moves it, the terms name the province that would change hands, and a side that runs low writes to you with an offer you can take or send back. Sending a peace back costs a weary realm unrest.",
@@ -685,7 +686,7 @@ const WASM_B64 = "/*WASM*/";
     "arms levy": ["Arms levy", "The share of everything a ringed commune makes that goes to arms instead of the table, up to a tenth. It feeds the army, and it is felt as want exactly as plan investment is."],
     "blockade": ["Blockade", "When encirclement passes the halfway mark, the owning realms next door shut their borders on the commune: nothing crosses, so shortages cannot be made up from abroad. Borders with other council realms stay open."],
     "war-weariness": ["War-weariness", "Your realm carries its wars: one year of weariness for each year at war, slept off at half that pace in peace. A rested people rallies to a new war for two years. A weary one does not, and its unrest climbs faster the more years it carries."],
-    "will to fight": ["Will to fight", "How long a side can make its people carry a war, from 0 to 100. The years of war carried, a front going badly, provinces lost, unrest at home and unpaid soldiers wear it down. The side that runs low writes to the other with terms. The War page shows both sides and every cause."],
+    "will to fight": ["Will to fight", "How long a side can make its people carry a war, from 0 to 100. The years of war carried, a front going badly, provinces lost, unrest at home and unpaid soldiers wear it down. The side that runs low writes to the other with terms, and a side at zero gives in: it gives up a province and the war ends. The War page shows both sides and every cause."],
     "truce": ["Truce", "After a peace, neither side may declare war on the other for five years."],
     "rising": ["Rising", "A province that breaks toward a new ruling order while its capital still holds the realm. Soldiers keep it cheaply and leave it angrier and clearer; a charter costs more and calms it; or you let it go. Either answer buys about six years.", "In your realm a rising stops the clock and asks you. Other realms answer by how firmly their rulers sit: rulers who pull together and pay for soldiers put risings down, while a capital in uproar, an empire of many provinces, people of another speech than the capital's, and a province at white heat all make it likelier to break free. A province that comes round to the order its capital already has is not rising: it is joined in full. When a capital itself goes over, the provinces where the same strain was ripe go with it, and the rest hold out for the old order as a realm of their own."],
     "dilemma": ["Dilemma", "A question the realm puts to you, raised by real conditions in one of your regions. If you let the year turn without answering, the last option happens."],
@@ -1257,12 +1258,14 @@ const WASM_B64 = "/*WASM*/";
     ["unrest", 0.45, "The streets are angry", t => "Unrest stands at " + Math.round(t.unrest * 100) + "%. Past about 65% an organised people can overturn you.", /unrest −/i, "Give something back, or lower the lever that takes the most."],
     ["overhang", 0.6, "The warehouses are filling", t => "Unsold goods stand at " + Math.round(t.overhang * 100) + "% of what the market can bear. Wages held down cannot buy back what the works turn out. At 100% the pile clears itself in a crash: mass layoffs, wrecked tools, and anger in proportion.", /wages \+/i, "Ease wage pressure and the pile drains a few points a year. Hold it and the crash comes."],
     ["losing", 0.5, "The war is being lost", t => "Your front is breaking. If it breaks, a region passes to the enemy, and a realm with one region left is gone for good.", /army \+|militia \+/i, "Make peace in the War tab while terms are still on offer."],
+    ["spent", 0.8, "Your will to fight is nearly spent", t => "It stands at " + Math.round((1 - t.spent) * 100) + " of 100. At zero your realm gives in: a province passes to the enemy and the war ends without your word.", /unrest −/i, "Make peace in the War tab while the terms are still yours to choose."],
     ["strain", 2.5, "The order is under strain", t => "Strain in your worst region is " + t.strain.toFixed(2) + ". Stored pressure like this breaks suddenly, as strikes, revolts or a crisis.", /unrest −|clarity −|organisation −/i, "Cool the pressure now, while you still choose how."],
   ];
   let alarm = {}, newsMute = {}, causeRung = {};
   function dangerNow() {
     const t = realmTotals(); t.strain = Math.max(0, ...F.r.filter(r => r[14]).map(r => r[13])); t.overhang = Math.max(0, F.seat.overhang || 0);
     t.losing = Math.max(0, ...F.wars.filter(w => w.mine).map(w => -w.score * w.mine));
+    t.spent = Math.max(0, ...F.wars.filter(w => w.mine && w.fold[0] >= 0).map(w => 1 - w.sup[0][0] / 100));
     const hit = [];
     for (const d of DANGER) {
       const v = t[d[0]], a = alarm[d[0]] || (alarm[d[0]] = { on: false, y: -99 });
@@ -1323,21 +1326,27 @@ const WASM_B64 = "/*WASM*/";
   function crisisCard(e) {
     const reg = e[1], g = world.regions[reg];
     sel = reg; X.frame_json(sel); const f = read(); events.push(...f.ev); figures.push(...f.figs); F = f;
-    const s = F.seat, title = { 10: "Crisis", 11: "The order is overturned", 13: "A region is taken", 14: "A region breaks away", 20: "War" }[e[2]] || "Crisis";
+    // a side that gave in is the end of a war, not the start of one, and the card says so
+    const gave = e[2] === 20 && /gave in\.|Both armies went home\./.test(e[3]) ? (/Both armies/.test(e[3]) ? "Both armies go home" : strip(e[3]).replace(/^Year \d+: /, "").startsWith("The " + F.pn[F.seat.polity]) ? "Your realm gives in" : "The enemy gives in") : "";
+    const s = F.seat, title = gave || { 10: "Crisis", 11: "The order is overturned", 13: "A region is taken", 14: "A region breaks away", 20: "War" }[e[2]] || "Crisis";
     const decs = s.decisions;
-    const who = e[4] && e[4].length ? figures[e[4][0]] : null, foe = e[2] === 20 ? Object.keys(threads).find(k => /^war:/.test(k) && threads[k].y === F.y) : null;
+    const wars = Object.keys(threads).filter(k => /^war:/.test(k) && threads[k].y === F.y);
+    const who = e[4] && e[4].length ? figures[e[4][0]] : null, foe = e[2] === 20 ? wars.find(k => e[3].includes(F.pn[+k.slice(4)])) || wars[0] : null;
     let h = '<div><h3>Paused · year ' + e[0] + " · " + esc(g.name) + "</h3><h2>" + title + "</h2>" + whoHTML(who, e[2] === 20 ? "commands the war." : "is at the head of it.") + runupHTML(foe ? [foe] : ["strain:" + reg], foe ? -1 : reg) + "<div>" + rich(strip(e[3])) + "</div>";
-    lookBack(foe || "strain:" + reg, reg, e[2] === 20 ? "the war began" : title.toLowerCase());
-    if (F.sel) h += '<div class="readout">' + rich("Why: " + F.sel.readout) + "</div>";
+    lookBack(foe || "strain:" + reg, reg, gave ? "the war ended" : e[2] === 20 ? "the war began" : title.toLowerCase());
+    if (F.sel && !gave) h += '<div class="readout">' + rich("Why: " + F.sel.readout) + "</div>";
+    if (gave) h += '<div class="muted">' + rich("The war is over and a truce of five years stands. A will to fight that reaches zero ends a war this way: the War page shows the figure and what wears it down.") + '</div><div class="row"><button id="tolev">Open the War page</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
+    else {
     h += "<h3>What you can do</h3>";
     if (s.pending) h += dilHTML(s.pending, true);
     if (decs.length) h += '<div class="muted">' + rich("Your decisions. Each shows what it will change; they happen when the year turns, across your realm:") + '</div><div class="decs">' + decs.map(([i, c, w]) => decBtn(i, c, w, s)).join("") + "</div>";
     const l0 = s.levers[0];
     h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line. Levers stay where you leave them.") + "</div>";
     h += '<div class="row"><button id="tolev">' + esc("Go to " + F.seat.levers[0][0]) + '</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
+    }
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for this kind of news again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
-    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = leverHome(F.seat.levers[0][0]); showTab("realm"); };
+    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = gave ? "war" : leverHome(F.seat.levers[0][0]); showTab("realm"); };
     $("goon2").onclick = () => { $("card").hidden = true; play(); };
     for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { newsMute[e[2]] = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
   }
@@ -2261,14 +2270,14 @@ const WASM_B64 = "/*WASM*/";
   // ---------- war and peace: you decide the politics, the economy does the fighting ----------
   // One war, laid out after Victoria 3's peace screen: the front, each side's will to go on
   // and what moves it, the terms with the provinces they name, and any letter from the other camp.
-  const WILL_HELP = "How long a side can make its people carry the war. It starts at 100. Six come off for every year of war carried: your realm carries every war it has not slept off (a year at war adds a year, a year of peace sheds half of one), the other side only this one. The front adds up to 15 for the side ahead and takes up to 30 from the side behind. Each province lost takes 15, unrest at home takes up to 40, and unpaid soldiers take 20. The side that runs low writes first: at 50 or less it offers a peace with nothing changing hands unless you are already breaking through, and at 25 or less, with the front against it, it offers a province. A side at 60 or more that is breaking your front names its price.";
-  const COST_HELP = "Each year at war costs the treasury its upkeep (more for every region under your flag, whatever order it keeps) and lives in the provinces on the front. Unrest across your realm grows with the years of war carried, after a short rally at the start. An empty treasury costs a quarter of your army. The ruled of the losing side grow clearer about who sent them.";
-  function willHTML(title, sup, dead) {
+  const WILL_HELP = "How long a side can make its people carry the war. It starts at 100. Six come off for every year of war carried: your realm carries every war it has not slept off (a year at war adds a year, a year of peace sheds half of one), the other side only this one. The front adds up to 15 for the side ahead and takes up to 30 from the side behind. Each province lost takes 15, unrest at home takes up to 40, and unpaid soldiers take 20. The side that runs low writes first: at 50 or less it offers a peace with nothing changing hands unless you are already breaking through, and at 25 or less, with the front against it, it offers a province, though never its last. A side at 60 or more that is breaking your front names its price. At zero a side gives in: the province the terms name passes to the other side and the war ends, and nobody is asked. A side down to its last region has nothing to give in with, and fights until the front decides. If both sides reach zero together, both armies go home and nothing changes hands.";
+  const COST_HELP = "Each year at war costs the treasury its upkeep and lives in the provinces on the front. Unrest across your realm grows with the years of war carried, after a short rally at the start. An empty treasury costs a quarter of your army. The ruled of the losing side grow clearer about who sent them. Upkeep is 12 a year for the first region under your flag and 6 for each other one, because soldiers are raised in all of them. That count takes in regions that fly your flag but keep another order, which the Regions figure at the top leaves out.";
+  function willHTML(title, sup, dead, zero) {
     const [now, causes] = sup, col = now <= 25 ? "red" : now <= 50 ? "orange" : "green";
     return '<div class="will1"><small class="muted">' + title + '</small><div class="will"><b style="color:var(--' + col + ')">' + now + '</b><span class="muted"> of 100</span></div>' +
       '<div class="billbar"><b style="width:' + now + "%;background:var(--" + col + ')"></b></div><div class="live">' +
       causes.map(([c, p]) => "<div><span>" + esc(c) + '</span><b class="' + (p < 0 ? "bad" : "good") + '">' + signed(p) + "</b></div>").join("") +
-      "<div><span>dead at the front</span><b>" + Math.round(dead).toLocaleString() + "</b></div></div></div>";
+      "<div><span>dead at the front</span><b>" + Math.round(dead).toLocaleString() + '</b></div></div><div class="zero ' + (now <= 25 && zero[1] ? "bad" : "muted") + '">At zero: ' + esc(zero[0]) + ".</div></div>";
   }
   const warBtn = (attr, on, label, note, fx) => "<button " + attr + (on ? "" : " disabled") + "><span>" + esc(label) + "</span>" + (note ? "<small>" + esc(note) + "</small>" : "") + fx.map(([w, ok]) => '<small class="' + (ok ? "good" : "bad") + '">' + (ok ? "+ " : "− ") + esc(w) + "</small>").join("") + "</button>";
   function warCard(w, wi, s) {
@@ -2294,9 +2303,10 @@ const WASM_B64 = "/*WASM*/";
     }
     h += "<div><h3>The front" + qm("The front", "Where the war stands, from −100 (they break through and take a province) to +100 (you do). It drifts toward the side that is stronger in arms, with luck on top. A province that falls to a breakthrough is taken without a treaty, and the front settles again.") + '</h3><div class="billbar"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (sc + 1) / 2 * 100)) + "%;background:var(--" + (sc >= 0 ? "green" : "red") + ')"></b></div>' +
       '<div class="ends"><span>' + (w.give >= 0 ? "they take " + esc(rn(w.give)) + (w.peace[2] ? "" : ", your last") : "they can take nothing") + "</span><span>" + state + " · " + signed(f) + "</span><span>" + (w.take >= 0 ? "you take " + esc(rn(w.take)) : "you can take nothing") + "</span></div></div>" +
-      "<div><h3>" + tt("will to fight", "Will to fight") + qm("Will to fight", WILL_HELP) + '</h3><div class="wills">' + willHTML("you", w.sup[0], w.dead[0]) + willHTML(esc(F.pn[them[0]]), w.sup[1], w.dead[1]) + "</div></div>";
+      "<div><h3>" + tt("will to fight", "Will to fight") + qm("Will to fight", WILL_HELP) + '</h3><div class="wills">' + willHTML("you", w.sup[0], w.dead[0], w.fold[0] >= 0 ? ["you give in, and " + rn(w.fold[0]) + " passes to them", 1] : ["nothing is forced: you have no province to give in with, and the front decides", 0]) +
+      willHTML(esc(F.pn[them[0]]), w.sup[1], w.dead[1], w.fold[1] >= 0 ? ["they give in, and " + rn(w.fold[1]) + " passes to you", 0] : ["nothing is forced: they have no province to give in with, and the front decides", 0]) + "</div></div>";
     const runway = F.upkeep > 0 ? s.treasury / F.upkeep : 99;
-    h += '<div class="muted">' + (s.treasury <= 0 ? '<b style="color:var(--red)">The treasury is empty: the soldiers go unpaid and a quarter of your army is gone.</b>' : "The war costs " + F.upkeep + " a year. The treasury holds " + (runway >= 10 ? "ten years of that and more" : runway < 1 ? "less than a year of that" : "about " + Math.round(runway) + " year" + (Math.round(runway) > 1 ? "s" : "") + " of that") + ".") + qm("What a war costs", COST_HELP) + "</div>";
+    h += '<div class="muted">' + (s.treasury <= 0 ? '<b style="color:var(--red)">The treasury is empty: the soldiers go unpaid and a quarter of your army is gone.</b>' : "The war costs " + F.upkeep + " a year" + (F.held > 2 ? ": 12, and 6 for each of the other " + (F.held - 1) + " regions under your flag" : F.held === 2 ? ": 12, and 6 for the other region under your flag" : "") + ". The treasury holds " + (runway >= 10 ? "ten years of that and more" : runway < 1 ? "less than a year of that" : "about " + Math.round(runway) + " year" + (Math.round(runway) > 1 ? "s" : "") + " of that") + ".") + qm("What a war costs", COST_HELP) + "</div>";
     h += "<div><h3>Terms you can put" + qm("Terms", "What the other side would sign today. A white peace is taken by a side that is not winning, or by any side once the war has dragged past its seventh year. A province is given up only when the front is breaking: +50 or better for you. You can always give a province up to end it, while you hold more than one. An exhausted enemy may offer more than the front has won: watch its will to fight.") + '</h3><div class="decs answers">' +
       warBtn('data-peace="' + wi + ',0"', w.peace[0], "White peace", "nothing changes hands", w.peace[0] ? peace : [["they will not sign while they are ahead: the front is " + signed(f) + " and must be −15 or better, or the war must reach year " + (w.since + 7), 0]]) +
       warBtn('data-peace="' + wi + ',1"', w.peace[1] && w.take >= 0, "Peace, and take " + rn(w.take), "", w.take < 0 ? [["no province of theirs lies on your front", 0]] : w.peace[1] ? takes.concat(peace) : [["they will not give it up until the front is +50 for you: it is " + signed(f), 0]]) +

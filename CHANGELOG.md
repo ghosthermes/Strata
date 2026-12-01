@@ -3,6 +3,42 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.24.0
+
+The balance pass that closes milestone M2 "Windows and events" (Raven's choice, 1 Dec:
+"Balance pass, then I play"). Engine and page; a game saved in a war on 0.23 may play on
+differently.
+
+- **A side whose will to fight reaches zero gives in** (item 277), after Victoria 3's
+  capitulation. The province the terms name passes to the other side and the war ends,
+  without anyone being asked. This holds for your realm as for the enemy's. If both reach
+  zero together, both armies go home. A side down to its last region has nothing to give in
+  with and fights until the front decides, so a realm still dies only at the front.
+- **No letter names a side's last region.** In 0.21 an exhausted realm of one region would
+  offer itself up with the front at +20. That is what had made conquest easier: the bot that
+  takes every prize is back to what it took in 0.20 (lords 4.4 regions against 4.5, capital
+  4.3 against 3.7, the Directorate 5.9 against 6.4, councils 5.6 against 5.2). The bot that
+  never makes peace now loses provinces to its own spent will.
+- **The War page says what zero means** under each side's will, and warns once, as a notice,
+  when yours is at 20 or less and a province is at stake.
+- **A side giving in stops the clock** with a card of its own ("Your realm gives in", "The
+  enemy gives in", "Both armies go home") that tells that war's story. The card for a war
+  that begins now tells the story of the right neighbour when two are in the news at once.
+- **Upkeep is spelled out** (item 278): 12 a year, and 6 for each further region under your
+  flag. Regions that fly your flag but keep another order raise soldiers too, so they count
+  here though the Regions figure leaves them out.
+- Gates: tests, 48 checksums, the unplayed table byte-identical, every option bites.
+
+What M2 serves of the design goals: controls and questions now live in windows where the
+thing is (event windows from the brewing boxes, a window for each law, class, movement and
+war); buttons say what they cost and how likely they are to work; choices added since 1 Dec
+act on material things only. What it does not serve yet, and where that waits: movements are
+one cause to a region in the engine (item 261, M4); other realms still run older rules than
+yours (item 291, first piece of M4); choices shipped before the rule still push mood directly
+(item 288, M4); crises still come from summed strain, not from the contradiction triangles
+(the engine design thread). Open in M2 and not done: the ruler's window (item 122, needs a
+design call), more choices that can fail (287), items 256, 274, and 200 (waits for M3).
+
 ## 0.23.0
 
 Milestone M2 "Windows and events", slice 6: movements (item 261, the page half). Page only:

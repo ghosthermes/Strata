@@ -271,6 +271,16 @@ impl Sim {
         (self.pick_prize(w, i_am_a).map(|p| p.1), self.pick_prize(w, !i_am_a).map(|p| p.1))
     }
 
+    /// The province a side of war `wi` gives up when it gives in: the one the terms name, while
+    /// whoever holds it keeps something else. A realm down to its last region has nothing to
+    /// give in with, and fights until the front decides.
+    pub fn yields(&self, wi: usize, mine: bool) -> Option<usize> {
+        let (take, give) = self.prizes(wi);
+        let r = if mine { give } else { take }?;
+        let p = self.regions[r].polity;
+        (self.regions.iter().filter(|x| x.polity == p).count() > 1).then_some(r)
+    }
+
     /// Support for war `wi` on the player's side (`mine`) or the other.
     pub fn war_support(&self, wi: usize, mine: bool, year: i32) -> Support {
         let none = Support { now: 0.0, causes: vec![] };
@@ -307,14 +317,12 @@ impl Sim {
     fn would_offer(&self, wi: usize, year: i32) -> Option<usize> {
         let s = self.my_score(wi)?;
         let theirs = self.war_support(wi, false, year).now;
-        let (take, give) = self.prizes(wi);
-        let me = self.player_polity()?;
-        let held = self.regions.iter().filter(|r| r.polity == me).count();
-        if theirs <= 25.0 && s >= 0.2 && take.is_some() {
+        // no realm writes itself out of existence: a letter never names a side's last region
+        if theirs <= 25.0 && s >= 0.2 && self.yields(wi, false).is_some() {
             Some(1)
         } else if theirs <= 50.0 && s < 0.5 {
             Some(0)
-        } else if theirs >= 60.0 && s <= -0.5 && held > 1 && give.is_some() {
+        } else if theirs >= 60.0 && s <= -0.5 && self.yields(wi, true).is_some() {
             Some(2)
         } else {
             None
@@ -501,6 +509,7 @@ impl Sim {
         }
         let weary = self.seat.as_ref().map(|s| s.weary).unwrap_or(0.0);
         let upkeep = self.war_upkeep();
+        let mut spent: Vec<usize> = vec![];
         for k in 0..self.wars_on.len() {
             let w = self.wars_on[k].clone();
             let sa: f64 = w.a.iter().map(|&p| self.military(p)).sum::<f64>().max(1.0);
@@ -571,6 +580,10 @@ impl Sim {
                 let cap = self.seat.as_ref().map(|s| s.region).unwrap_or(0);
                 self.event(year, Some(cap), EventKind::War, text, vec![]);
             }
+            // a side whose will to fight has run out gives in (settled after the year's fighting)
+            if self.war_support(k, true, year).now <= 0.0 || self.war_support(k, false, year).now <= 0.0 {
+                spent.push(k);
+            }
             // escalation: a side that is losing may find a friend of its own kind
             if self.chunk_rng.chance(0.06 * dt) {
                 let (losers_a, losing) = (score < -0.3, score.abs() > 0.3);
@@ -591,5 +604,32 @@ impl Sim {
                 }
             }
         }
+        // Capitulation, after Victoria 3: a side that can no longer make its people carry the
+        // war gives up the province the terms name. Nothing is thrown for it: the will to fight
+        // is the realm's own figures. Both spent at once go home with nothing changing hands.
+        for &k in spent.iter().rev() {
+            self.give_in(k, year);
+        }
+    }
+
+    fn give_in(&mut self, k: usize, year: i32) {
+        let Some(me) = self.player_polity() else { return };
+        let (ours, theirs) = (self.war_support(k, true, year).now <= 0.0, self.war_support(k, false, year).now <= 0.0);
+        let terms = match (ours, theirs) {
+            (true, true) => 0,
+            (true, false) if self.yields(k, true).is_some() => 2,
+            (false, true) if self.yields(k, false).is_some() => 1,
+            _ => return,
+        };
+        let w = &self.wars_on[k];
+        let other = if w.a.contains(&me) { w.b[0] } else { w.a[0] };
+        let text = match terms {
+            0 => format!("Year {}: Neither the {} nor the {} could make its people carry the war another season. Both armies went home.", year, self.polities[me].name, self.polities[other].name),
+            2 => format!("Year {}: The {} could no longer make its people carry the war against the {}, and gave in.", year, self.polities[me].name, self.polities[other].name),
+            _ => format!("Year {}: The {} could no longer make its people carry the war against the {}, and gave in.", year, self.polities[other].name, self.polities[me].name),
+        };
+        let cap = self.seat.as_ref().map(|s| s.region).unwrap_or(0);
+        self.event(year, Some(cap), EventKind::War, text, vec![]);
+        self.conclude(k, terms, year);
     }
 }
