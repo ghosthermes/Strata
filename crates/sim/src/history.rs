@@ -114,6 +114,11 @@ pub struct Region {
     /// Encirclement, 0 to 1: how far realms of the owning orders on a commune's borders outweigh
     /// what it can put in the field. Nothing for any other order.
     pub siege: f64,
+    /// Alarm, 0 to 1: how far the rulers of this region fear the example of a commune on
+    /// their realm's border whose working people out-live their own (`war::LEAD_FULL`).
+    /// Nothing under councils, and nothing in a realm the player rules: her arms and her
+    /// border are hers to set.
+    pub alarm: f64,
     /// How far this region is called up for a war its realm is fighting, 0 to 1 (see
     /// `war::MOBIL_HANDS`): hands under arms make nothing, and the army buys arms here.
     pub mobilised: f64,
@@ -519,6 +524,7 @@ impl Sim {
                 struck: 0.0,
                 calm: 1.0,
                 siege: 0.0,
+                alarm: 0.0,
                 mobilised: 0.0,
                 arms: 0.0,
                 tension: 0.0,
@@ -837,12 +843,15 @@ impl Sim {
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
+        // (the years of grace are counted down in `seat_year`; whether this was one of them
+        // is asked before, so that nobody declares on a new hand on the last day of the fifth)
+        let quiet = self.in_grace();
         self.seat_year(year);
         self.trade_and_capital(year);
         // Rulers weigh war every year since 0.33, at a fifth of the old chance (it used to be
         // one reckoning in five years, and every war in the world began in the same year).
         if crate::war::fought() || year % 5 == 4 {
-            self.wars(year);
+            self.wars(year, quiet);
         }
         self.tidy_polities();
         if year % 10 == 9 {
@@ -937,7 +946,12 @@ impl Sim {
                 let pop = r.pop.max(1.0);
                 let ration_tr = (ration * 0.08 + relief * if r.famine { 1.0 } else { 0.7 }) * lords_take;
                 let peasant_pc = (rest + ration_tr) / (pop * (ps + 0.5 * us));
+                // (an alarmed lord arms against the commune next door out of what he keeps, and
+                // no more than two fifths of it: `r.arms` is what was in fact bought)
                 let kept = (lords_take * (1.0 - retain) - ration_tr).max(0.0);
+                let armed = (r.arms * y).min(0.4 * kept);
+                r.arms = armed / y.max(1.0);
+                let kept = kept - armed;
                 incomes.insert(ClassKind::Lords, kept * 0.6 / (pop * ls));
                 inflow = kept * 0.4;
                 incomes.insert(ClassKind::Traders, traders_take * 0.75 / (pop * ts));
@@ -1053,6 +1067,16 @@ impl Sim {
                 let levy = (welfare + state).min(0.5 * core);
                 let wages = (wages - levy * r.w).max(0.0);
                 let profits = ((1.0 - r.w) * (core - levy) + r.superprofit - rent).max(0.0);
+                // Arms against a commune next door (`war::ALARM_ARMS`) come out of the rulers'
+                // table and nobody else's: under capital out of profit, before any of it is
+                // ploughed back or eaten, and no more than two fifths of it; under a
+                // Directorate out of the cadre's cut of the state (below). `r.arms` is what was
+                // in fact bought.
+                let armed = if dir { 0.0 } else { (r.arms * y).min(0.4 * profits) };
+                if !dir {
+                    r.arms = armed / y.max(1.0);
+                }
+                let profits = profits - armed;
                 r.state_share = state / y.max(1.0);
                 let ps = r.class(ClassKind::Proletariat).map(|c| r.classes[c].share).unwrap_or(0.7);
                 incomes.insert(ClassKind::Proletariat, wages / (pop * ps.max(0.01)));
@@ -1102,7 +1126,11 @@ impl Sim {
                 if dir {
                     let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].share).unwrap_or(0.03);
                     let skim = (1.5 - lvx(2, 1.0)).max(0.0);
-                    incomes.insert(ClassKind::Cadre, state * (0.2 + 0.2 * skim) / (pop * cad));
+                    // (an alarmed Directorate's arms come out of the cadre's cut, two fifths of it at most)
+                    let cut = state * (0.2 + 0.2 * skim);
+                    let armed = (r.arms * y).min(0.4 * cut);
+                    r.arms = armed / y.max(1.0);
+                    incomes.insert(ClassKind::Cadre, (cut - armed) / (pop * cad));
                     // new plant against the cadre's pockets: the squeeze on either compounds
                     inv_mult = lvx(2, 1.0).dpowi(2);
                     inflow = state * 0.3;
@@ -1503,6 +1531,12 @@ impl Sim {
                     (r.arms * 100.0).round() as i32,
                     if r.siege > 0.5 { ", and the owning realms next door keep a blockade" } else { "" }
                 );
+            }
+            // who arms against the example it sets (0.40)
+            let p = r.polity;
+            let alarmed: Vec<String> = self.neighbours_of(p).into_iter().filter(|&q| self.alarm_toward(q, p) >= 0.15).map(|q| format!("the {}", self.polities[q].name)).collect();
+            if !alarmed.is_empty() {
+                councils += &format!(" Alarm: {} {} against the example your people set, and {} with you less.", match alarmed.len() { 1 => alarmed[0].clone(), n => format!("{} and {}", alarmed[..n - 1].join(", "), alarmed[n - 1]) }, if alarmed.len() == 1 { "arms" } else { "arm" }, if alarmed.len() == 1 { "trades" } else { "trade" });
             }
             if r.caste() > 0.05 {
                 councils += if r.caste() > 0.15 { " The cadre has hardened into a caste." } else { " The cadre is hardening into a caste." };
@@ -2493,6 +2527,30 @@ impl Sim {
         let modes: Vec<Mode> = (0..np).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
         let mil: Vec<f64> = (0..np).map(|p| if self.polities[p].alive { self.military(p) } else { 0.0 }).collect();
         let hostile = |m: Mode| matches!(m, Mode::Tributary | Mode::Capitalist | Mode::Directorate);
+        // Alarm (0.40, `war::LEAD_FULL`): each owning realm against the commune on its border
+        // whose working people most out-live its own. Not the player's realm: her arms and
+        // her border are hers. And toward a commune under a new hand the neighbours wait.
+        let living: Vec<f64> = (0..np).map(|p| if self.polities[p].alive { self.living_of(p) } else { 0.0 }).collect();
+        let me = self.player_polity();
+        let waiting = self.in_grace();
+        let mut fear = vec![0.0f64; np];
+        for p in (0..np).filter(|&p| modes[p] == Mode::Communal && !(waiting && me == Some(p))) {
+            for q in self.neighbours_of(p) {
+                if hostile(modes[q]) && me != Some(q) && living[q] > 0.0 {
+                    let lead = (living[p] / living[q] - 1.0).max(0.0);
+                    fear[q] = fear[q].max((lead / crate::war::alarm_tune(0)).min(1.0));
+                }
+            }
+        }
+        for r in self.regions.iter_mut() {
+            let target = if hostile(r.mode) { fear[r.polity] } else { 0.0 };
+            // (toward a commune under a new hand, alarm already felt stays as it is)
+            r.alarm = if waiting && me.map(|m| modes[m] == Mode::Communal).unwrap_or(false) && target < r.alarm { r.alarm } else { r.alarm + 0.3 * (target - r.alarm) };
+            // (and a realm the player has just sat down in drops it at once: the choice is hers now)
+            if r.alarm < 0.005 || me == Some(r.polity) {
+                r.alarm = 0.0;
+            }
+        }
         let mut ring: Vec<(f64, Option<usize>)> = vec![(0.0, None); np];
         for p in 0..np {
             if modes[p] != Mode::Communal {
@@ -2505,6 +2563,10 @@ impl Sim {
                 }
             }
             if let Some((q, them)) = worst {
+                // The ring is all of them (0.40): the strongest owning neighbour in full, and
+                // each of the others as far as it is alarmed. A commune no single neighbour
+                // can outweigh is outweighed by those its success has brought together.
+                let them = them + self.neighbours_of(p).into_iter().filter(|&o| o != q && hostile(modes[o])).map(|o| self.alarm_toward(o, p) * mil[o]).sum::<f64>();
                 let ratio = them / (them + mil[p]).max(1.0);
                 let mut s = ((ratio - 0.35) / 0.4).clamp(0.0, 1.0);
                 if self.wars_on.iter().any(|w| (w.a.contains(&p) && w.b.iter().any(|&e| hostile(modes[e]))) || (w.b.contains(&p) && w.a.iter().any(|&e| hostile(modes[e])))) {
@@ -2521,7 +2583,8 @@ impl Sim {
             let now = if self.regions[i].mode == Mode::Communal { let n = was + 0.3 * (target - was); if self.new_hand(i) { n.min(was) } else { n } } else { 0.0 };
             self.regions[i].siege = now;
             if self.regions[i].mode != Mode::Communal {
-                self.regions[i].arms = 0.0;
+                // an alarmed realm arms, out of its rulers' table (see `produce`)
+                self.regions[i].arms = ARMS_LEVY * crate::war::alarm_tune(1) * self.regions[i].alarm;
             }
             // the chronicle marks the year the ring closes, once a generation
             if was < 0.5 && now >= 0.5 && year - self.regions[i].pressure.last_siege >= 25 {
@@ -2535,6 +2598,41 @@ impl Sim {
                 }
             }
         }
+    }
+
+    /// How far owning realm `q` is alarmed by commune `p` in particular: the alarm its rulers
+    /// feel (the most of its regions', which may be at another commune), and no more than
+    /// this commune's own lead over it warrants.
+    pub fn alarm_toward(&self, q: usize, p: usize) -> f64 {
+        let felt = self.regions.iter().filter(|r| r.polity == q).map(|r| r.alarm).fold(0.0, f64::max);
+        if felt <= 0.0 {
+            return 0.0;
+        }
+        let (mine, theirs) = (self.living_of(q), self.living_of(p));
+        if mine <= 0.0 { 0.0 } else { felt.min(((theirs / mine - 1.0).max(0.0) / crate::war::alarm_tune(0)).min(1.0)) }
+    }
+
+    /// The arms a ruler alarmed by commune `pb` can count on beside its own `pa`: every other
+    /// owning realm on the commune's border that is at peace, as far as it is alarmed. Not the
+    /// player's: nobody speaks for her.
+    pub fn alarmed_beside(&self, pa: usize, pb: usize, mil: &[f64]) -> f64 {
+        let me = self.player_polity();
+        let busy = |q: usize| self.wars_on.iter().any(|w| w.a.contains(&q) || w.b.contains(&q));
+        self.neighbours_of(pb).into_iter().filter(|&q| q != pa && Some(q) != me && !busy(q)).map(|q| self.alarm_toward(q, pb) * mil[q]).sum()
+    }
+
+    /// What the working people of realm `p` have to live on a head (1.00 is bare
+    /// subsistence): the income of the exploited class, over its regions by their numbers.
+    pub fn living_of(&self, p: usize) -> f64 {
+        let (mut sum, mut n) = (0.0, 0.0);
+        for r in self.regions.iter().filter(|r| r.polity == p) {
+            if let Some(e) = r.exploited() {
+                let heads = r.pop * r.classes[e].share;
+                sum += heads * r.classes[e].income;
+                n += heads;
+            }
+        }
+        if n > 0.0 { sum / n } else { 0.0 }
     }
 
     /// Each polity's strength in arms as the yearly reckoning of wars counts it.
@@ -2555,7 +2653,7 @@ impl Sim {
             || (ra.mode == Mode::Capitalist && ra.inst(InstKind::Cartel) > 0.3)
     }
 
-    fn wars(&mut self, year: i32) {
+    fn wars(&mut self, year: i32, quiet: bool) {
         let np = self.polities.len();
         let mut mil = self.raw_mil();
         let mut held = vec![0.0f64; np];
@@ -2563,7 +2661,10 @@ impl Sim {
             held[r.polity] += 1.0;
         }
         for a in 0..self.regions.len() {
-            if !self.aggressive(a) {
+            // Who makes war: the warlike (`aggressive`), on anyone weaker; and rulers alarmed by
+            // a commune next door (`war::ALARM_WAR`), on that commune only.
+            let warlike = self.aggressive(a);
+            if !warlike && self.regions[a].alarm < crate::war::alarm_tune(4) {
                 continue;
             }
             let ra = &self.regions[a];
@@ -2571,11 +2672,20 @@ impl Sim {
             let targets: Vec<usize> = self.world.regions[a].neighbours.iter().cloned().filter(|&b| self.regions[b].polity != pa).collect();
             for b in targets {
                 let pb = self.regions[b].polity;
+                let commune = self.regions[b].mode == Mode::Communal;
+                let alarm = if commune && self.regions[a].alarm > 0.0 { self.alarm_toward(self.regions[a].polity, pb) } else { 0.0 };
+                if !warlike && alarm < crate::war::alarm_tune(4) {
+                    continue;
+                }
+                // (and the alarmed are readier to declare on what alarms them: `war::ALARM_ODDS`)
+                let keen = 1.0 + crate::war::alarm_tune(2) * alarm;
+                // (and count on the others it alarms to come in beside them: `step_wars`)
+                let beside = if alarm > 0.0 { self.alarmed_beside(self.regions[a].polity, pb, &mil) } else { 0.0 };
                 let player = self.player_polity();
                 if player.is_some() && (player == Some(pa) || player == Some(pb)) {
                     // the player's wars are fought out over years (war.rs); an aggressive
                     // neighbour declares on a weaker player, never conquers in one stroke
-                    if player == Some(pb) && mil[pa] > 1.3 * mil[pb] && !self.at_war(pa, pb) && self.truce_until(pa) <= year && !self.in_grace() && self.rng.chance(if crate::war::fought() { 0.06 / 5.0 } else { 0.06 }) {
+                    if player == Some(pb) && mil[pa] + beside > 1.3 * mil[pb] && !self.at_war(pa, pb) && self.truce_until(pa) <= year && !quiet && !self.in_grace() && self.rng.chance(keen * if crate::war::fought() { 0.06 / 5.0 } else { 0.06 }) {
                         self.declare_war(pa, pb, year);
                     }
                     continue;
@@ -2644,7 +2754,7 @@ impl Sim {
                 if self.at_war(pa, pb) || busy(pa) {
                     continue;
                 }
-                if mil[pa] > crate::war::tune(0) * mil[pb] && self.truce_between(pa, pb) <= year && self.polities[pa].purse.treasury >= self.upkeep_of(pa) && self.rng.chance(crate::war::tune(1) / 5.0) {
+                if mil[pa] + beside > crate::war::tune(0) * mil[pb] && self.truce_between(pa, pb) <= year && self.polities[pa].purse.treasury >= self.upkeep_of(pa) && self.rng.chance(keen * crate::war::tune(1) / 5.0) {
                     // (nothing is paid to declare, by anyone, since 0.37; a ruler nobody plays
                     // still waits until it has a year of its soldiers' pay in hand)
                     self.declare_war(pa, pb, year);

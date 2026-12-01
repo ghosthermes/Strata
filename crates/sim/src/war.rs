@@ -191,6 +191,53 @@ pub const LEAGUE_ODDS: f64 = 0.4;
 /// Infamy shed in a year.
 pub const FADES: f64 = 0.05;
 
+/// Encirclement that grows with success (0.40, item 325).
+///
+/// Thesis (to 0.39): a commune is ringed as far as the strongest owning realm on its borders
+/// outweighs it in arms. So a commune that does well grows strong and the ring falls away:
+/// the best-run commune had no threat left (measured on the councils' switch: a Builder
+/// lasted 96 years of 100).
+/// Counter: that is backwards. No owning order ever left alone a neighbour whose working
+/// people lived visibly better than its own; the better the commune did, the less it could
+/// be suffered. Success is the threat.
+/// Synthesis: alarm. An owning realm is alarmed by a commune on its border as far as the
+/// commune's working people out-live its own (`Sim::living_of`: what the exploited class has
+/// to live on a head). Alarm is material on both sides of the border: the alarmed realm arms
+/// out of its rulers' table (`ALARM_ARMS` of the levy a ringed commune pays), trades with the
+/// commune less (`ALARM_EMBARGO`), and is readier to declare on it (`ALARM_ODDS`). Its arms
+/// are what tightens the ring: siege is still read from arms against arms.
+///
+/// The lead at which alarm is full: the commune's people live half again as well.
+pub const LEAD_FULL: f64 = 0.5;
+/// Arms an alarmed realm buys, as a share of `history::ARMS_LEVY`, at full alarm.
+pub const ALARM_ARMS: f64 = 0.5;
+/// How much likelier a declaration on the commune is at full alarm (times 1 + this).
+pub const ALARM_ODDS: f64 = 2.0;
+/// The share of trade across the border that full alarm shuts.
+pub const ALARM_EMBARGO: f64 = 0.7;
+/// The chance in a year of war that an owning realm at full alarm comes in against the commune.
+pub const ALARM_JOIN: f64 = 0.5;
+/// Alarm from which a realm that would not otherwise make war declares on a commune.
+pub const ALARM_WAR: f64 = 0.5;
+
+/// Tuning switches for alarm (native only): STRATA_SIEGEX="lead,arms,odds,embargo,war";
+/// STRATA_SIEGEX=off is the rule before 0.40.
+pub fn alarm_tune(i: usize) -> f64 {
+    static K: std::sync::OnceLock<[f64; 5]> = std::sync::OnceLock::new();
+    K.get_or_init(|| {
+        let mut k = [LEAD_FULL, ALARM_ARMS, ALARM_ODDS, ALARM_EMBARGO, ALARM_WAR];
+        if let Ok(x) = std::env::var("STRATA_SIEGEX") {
+            if x == "off" {
+                return [f64::INFINITY, 0.0, 0.0, 0.0, f64::INFINITY];
+            }
+            for (j, v) in x.split(',').enumerate().take(5) {
+                if let Ok(v) = v.parse() { k[j] = v; }
+            }
+        }
+        k
+    })[i]
+}
+
 /// Tuning switches while the rule is being balanced (native only): STRATA_WARX="edge,chance,demand".
 pub fn tune(i: usize) -> f64 {
     static K: std::sync::OnceLock<[f64; 6]> = std::sync::OnceLock::new();
@@ -1070,6 +1117,32 @@ impl Sim {
                         let cap = self.polities[q].capital_region;
                         self.event(year, Some(cap), EventKind::War, text, vec![]);
                     }
+                }
+            }
+        }
+        // The intervention (0.40, `ALARM_JOIN`): a war between a commune and an owning realm
+        // is every alarmed owner's war. Each owning realm on the commune's border that is at
+        // peace may come in against it, as far as it is alarmed. Not the player: she chooses.
+        if fought() && alarm_tune(1) > 0.0 {
+            for k in 0..self.wars_on.len() {
+                for commune_a in [true, false] {
+                    let w = self.wars_on[k].clone();
+                    let (side, other) = if commune_a { (&w.a, &w.b) } else { (&w.b, &w.a) };
+                    let owning = |p: usize| matches!(self.polity_mode(p), Mode::Tributary | Mode::Capitalist | Mode::Directorate);
+                    let Some(&commune) = side.iter().find(|&&p| self.polity_mode(p) == Mode::Communal) else { continue };
+                    if !other.iter().any(|&p| owning(p)) {
+                        continue;
+                    }
+                    let busy = |q: usize| self.wars_on.iter().any(|x| x.a.contains(&q) || x.b.contains(&q));
+                    let cand = self.neighbours_of(commune).into_iter().filter(|&q| self.polities[q].alive && Some(q) != me && owning(q) && !busy(q)).map(|q| (q, self.alarm_toward(q, commune))).filter(|x| x.1 > 0.0).max_by(|x, y| (x.1 * self.military(x.0)).total_cmp(&(y.1 * self.military(y.0))));
+                    let Some((q, al)) = cand else { continue };
+                    if !self.chunk_rng.chance((ALARM_JOIN * al * dt).min(1.0)) {
+                        continue;
+                    }
+                    let text = format!("Year {}: The {} entered the war beside the {}, to make an end of the example the {} sets.", year, self.polities[q].name, self.polities[other[0]].name, self.polities[commune].name);
+                    if commune_a { self.wars_on[k].b.push(q) } else { self.wars_on[k].a.push(q) }
+                    let cap = self.polities[q].capital_region;
+                    self.event(year, Some(cap), EventKind::War, text, vec![]);
                 }
             }
         }

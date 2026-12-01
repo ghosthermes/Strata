@@ -196,6 +196,16 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
             eprintln!("YEAR over {:.3} v {:.3} w {:.3} t1 {:.2} t2 {:.2} t3 {:.2}", (0..strata_sim::goods::N).map(|g| (r.plant[g] - r.usual(g)).max(0.0)).sum::<f64>() / (0..strata_sim::goods::N).map(|g| r.usual(g)).sum::<f64>().max(1e-9), r.v, r.w, r.tri.tension[1], r.tri.tension[2], r.tri.tension[3]);
             for e in sim.events[ev0..].iter().filter(|e| e.region == Some(home) && e.kind == strata_sim::society::EventKind::Crisis) { eprintln!("CRISIS +{} {}", y - start, e.text); }
         }
+        // `SIEGE=1`: the ring around a commune's seat in its first reign, and the alarm of its neighbours
+        if std::env::var("SIEGE").is_ok() && run.reigns == 1 && sim.regions[home].mode == Mode::Communal && [10, 20, 30, 45, 60, 80, 99].contains(&(y - start)) {
+            if let Some(me) = sim.player_polity() {
+                let nb = sim.neighbours_of(me);
+                let alarm = sim.regions.iter().filter(|r| nb.contains(&r.polity)).map(|r| r.alarm).fold(0.0, f64::max);
+                let living = nb.iter().filter(|&&q| !matches!(sim.polity_mode(q), Mode::Communal | Mode::Collapsed)).map(|&q| sim.living_of(q)).fold(f64::INFINITY, f64::min);
+                let at_war = sim.wars_on.iter().any(|w| w.a.contains(&me) || w.b.contains(&me));
+                eprintln!("SIEGE {:?} {} {:.3} {:.3} {:.2} {:.2} {}", who, y - start, sim.regions[home].siege, alarm, sim.living_of(me), if living.is_finite() { living } else { 0.0 }, at_war as u8);
+            }
+        }
         if std::env::var("WHY").is_ok() && run.reigns == 1 && sim.seat.as_ref().unwrap().reigns.len() > 1 {
             eprintln!("{:?} +{}y unrest {:.2} hunger {:.2} stagnant {} reaction {:.2} cadre {:.2} tools {:.2} commoners' org {:.2} -> {}", who, y - start, before.0, before.1, before.2, before.3, before.4, before.5, before.6, sim.regions[home].mode.name());
         }

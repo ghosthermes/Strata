@@ -3,6 +3,36 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.40.0
+
+Alarm: encirclement that grows with a commune's success (item 325). Engine: the unplayed
+table moved and is re-pinned. Saves from 0.39 load, but their history replays differently.
+
+Raven's third trouble for council realms is encirclement, and "success should breed its
+own threats". Until now the ring fell away as a commune grew strong.
+
+- **Alarm** (`Region.alarm`, `Sim::alarm_toward`): a realm of lords, capital or a
+  Directorate beside a commune is alarmed as far as the commune's working people live
+  better than its own, fully at half again as well.
+- **The alarmed arm** out of their rulers' table (profit, the cadre's cut, the lords'
+  keep), up to a twentieth of what they make; **trade less** with the commune, up to seven
+  tenths; are up to three times as **ready to declare** on it and count each other as
+  beside them; and **come into each other's wars** against it.
+- **The ring is all of them**: the strongest owning neighbour in full and each of the
+  others by its alarm.
+- A realm the player rules is never alarmed for her. Toward a commune under a new hand
+  alarm does not rise.
+- War page (council realms): an Alarm line. A neighbour's pane says how far it is alarmed
+  by you. Glossary: alarm; encirclement rewritten.
+- Measured over 144 worlds: a well-run commune is ringed past a half in 61% of seats
+  thirty years in (43% before) and 21% at the century (7%); a patron's in 72% and 49% (49%
+  and 28%). Reign lengths on main do not move. The table reads 0 out of band; unplayed
+  communes stay ringed late (0.54, was 0.25) and hold 17% of the late map (26%).
+- Fixed: a neighbour could declare war on a new hand on the last day of her fifth quiet
+  year (the years of grace were counted down before the year's wars were weighed). Found
+  by the seat test when history shifted.
+- Tests: `tests/alarm.rs`.
+
 ## 0.39.0
 
 Landlords and rent: the second slice of ownership (item 301). Engine: the unplayed table

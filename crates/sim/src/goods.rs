@@ -346,7 +346,15 @@ impl Sim {
                     }
                     let mine_taxed = (Some(ra.polity) == me && sa_ == 1) || (Some(rb.polity) == me && sb_ == 1);
                     let built = if sea { 1.0 + 0.2 * (ra.level(PORT) + rb.level(PORT)) as f64 } else { 1.0 + 0.25 * (ra.level(ROAD) + rb.level(ROAD)) as f64 };
-                    let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { 0.35 } else { 1.0 } * built).min(0.95);
+                    // Embargo short of blockade (0.40): an owning realm alarmed by a commune on
+                    // its border trades with it less, as far as it is alarmed (`war::ALARM_EMBARGO`).
+                    let embargo = if foreign && (ra.mode == Mode::Communal) != (rb.mode == Mode::Communal) {
+                        let (c, o) = if ra.mode == Mode::Communal { (ra, rb) } else { (rb, ra) };
+                        if o.alarm > 0.0 { 1.0 - crate::war::alarm_tune(3) * self.alarm_toward(o.polity, c.polity) } else { 1.0 }
+                    } else {
+                        1.0
+                    };
+                    let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { 0.35 } else { 1.0 } * built * embargo).min(0.95);
                     let (da, db) = (ra.market.demand, rb.market.demand);
                     let (pa, pb) = (ra.market.price, rb.market.price);
                     for g in 0..N {

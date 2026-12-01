@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.39.0. It is the current spec: where it and the
+This page describes the game as built at version 0.40.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1451,6 +1451,64 @@ Brumaire). Every other order keeps its floor.
 **Tests.** `tests/owners.rs` `under_capital_rent_keeps_a_class_of_landlords`. Three tests
 that hung on one world's history now read several worlds (`tests/politics.rs`
 `until_cause`, two in `tests/peace.rs`).
+
+### Alarm: encirclement that grows with success (0.40.0)
+
+Item 325. Raven's third trouble for council realms is encirclement, and her rule is that
+success should breed its own threats. Until 0.39 it ran the other way: a commune was ringed
+as far as the strongest owning realm on its border outweighed it in arms, so a commune that
+did well grew strong and the ring fell away (the engine design thread measured a well-run
+commune with no threat left: 96 years of 100).
+
+**Thesis:** the ring is arms against arms. **Counter:** no owning order ever left alone a
+neighbour whose working people lived visibly better than its own; the better the commune
+did, the less it could be suffered. **Synthesis:** alarm.
+
+**The rule** (`war.rs` constants, `Sim::encirclement`, `Sim::alarm_toward`).
+- `Sim::living_of(p)`: what the working people of a realm live on a head (the income of the
+  exploited class over its regions).
+- An owning realm (lords, capital, a Directorate) is alarmed by a commune on its border as
+  far as the commune's working people out-live its own: `lead = theirs / mine - 1`, full at
+  `LEAD_FULL` 0.5. `Region.alarm` moves a third of the way a year. `alarm_toward(q, p)` is
+  what q's rulers feel, and no more than commune p's own lead warrants.
+- **Arms.** An alarmed realm buys arms worth `ARMS_LEVY x ALARM_ARMS x alarm` of what it
+  makes (a twentieth at full alarm), out of its rulers' table and nobody else's: under
+  capital out of profit before any is ploughed back, under a Directorate out of the cadre's
+  cut, under lords out of what the lords keep; two fifths of that table at most. `r.arms`
+  holds what was in fact bought, and counts in the army as a commune's levy does.
+- **Embargo.** Trade across the border shrinks by `ALARM_EMBARGO x alarm` (seven tenths at
+  most). The blockade at siege over a half is as before.
+- **War.** An alarmed ruler is `1 + ALARM_ODDS x alarm` times as ready to declare on the
+  commune, declares from alarm `ALARM_WAR` even if it is not otherwise warlike, and counts
+  the other alarmed realms at peace as beside it when it weighs its strength
+  (`Sim::alarmed_beside`). When an owning realm is at war with a commune, each alarmed
+  owning neighbour at peace may come in against it (`ALARM_JOIN x alarm` a year).
+- **The ring** is all of them: the strongest owning neighbour in full, each of the others
+  weighted by its alarm. Siege is still read from arms against arms.
+
+**Kept different, labelled.** A realm the player rules is never alarmed: her arms and her
+border are hers to set, and nobody joins a war for her. Toward a commune under a new hand
+alarm does not rise (the neighbours wait too).
+
+**The page.** A council realm's War page has an Alarm line naming each alarmed neighbour,
+how far, and what its people live on against yours; a neighbour's own pane says how far it
+is alarmed by you; the region readout names who arms. Glossary: "alarm", "encirclement"
+rewritten. Frame: `near` rows gain `[.., alarm toward the player, their living]`;
+`living`, `alarmk`.
+
+**Measured** (144 worlds, councils' seat, first reign; share of seats ringed past a half,
+0.39 over 70 worlds then 0.40). Builder: at 10 years 57% and 72%, at 30 years 43% and 61%,
+at 60 years 22% and 32%, at 99 years 7% and 21%. Patron: 70% and 83%, 49% and 72%, 32% and
+52%, 28% and 49%. Neighbours' alarm at a Builder rises from 0.54 to 0.72 over the century;
+at an idle seat it falls from 0.45 to 0.14. On main the length of a councils' reign does
+not move (Builder 81 and 81, Steward 70 and 69): what a ring does to the councils' endings
+is the engine design thread's switch. The unplayed table: 0 out of band; the median commune
+is ringed 0.54 late (0.25 before: the ring no longer falls away), and communes hold 17% of
+the map at years 240 to 300 (26% before). Other orders' seats are unmoved.
+
+**Tools.** `SIEGE=1` on the playtest prints a commune seat's siege, its neighbours' alarm
+and both livings. `STRATA_SIEGEX="lead,arms,odds,embargo,war"` or `off` (native only).
+Tests: `tests/alarm.rs`.
 
 ### Reading the page
 
