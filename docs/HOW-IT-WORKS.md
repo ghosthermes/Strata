@@ -789,7 +789,8 @@ find the rule that made the difference and settle which side was right.
   good (other rulers favour one good: `rulers_priority`), laws, works paid from a treasury,
   acts, odds on answers to causes (other rulers answer by their order's habit, once a year,
   on a coin), war upkeep and will. Causes born of buildings (`Charter`, `Hours`, `Rotation`)
-  need building past the usual, so none arise where nobody orders. Item 297.
+  need building past the usual, so none arise where nobody orders. This is the second
+  half of item 291, and it will move the table again: rulers who build change the world.
 - `STRATA_SEAT_ONLY=1` (native runs only) restores the old rule; with it the unplayed table
   is byte for byte the table pinned at 0.25.0 (checked).
 

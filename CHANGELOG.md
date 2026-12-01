@@ -38,7 +38,7 @@ differently.
 - Still a stand-in, and labelled so on the page: **only you order buildings, lay levies, pass
   laws and pay for works from a treasury.** Other rulers keep to the usual pace, favour one
   good, and answer causes by a fixed habit of their order. Giving them the same verbs is the
-  next piece (item 297).
+  second half of item 291.
 - `STRATA_SEAT_ONLY=1` brings back the old rule for comparison (native runs only). With it
   the table is byte for byte the one pinned at 0.25.0.
 - Four tests asked what happened in one world's history and broke when history moved. They
