@@ -461,6 +461,10 @@ impl Sim {
         if let Some(s) = self.seat.as_mut() {
             s.sites.retain(|x| realm.contains(&x.region));
         }
+        // and so do its enemies: a war the last ruler was fighting ends with nothing changing
+        // hands and a truce, and the truces he had signed are hers (0.33: other rulers' wars
+        // stand for years now, so a seat can be taken in the middle of one)
+        self.new_hand_peace(p, year);
         // people wait to see what the new hand will do: every cause in the realm stands down
         let realm = self.realm();
         for c in self.causes.iter_mut().filter(|c| realm.contains(&c.region)) {

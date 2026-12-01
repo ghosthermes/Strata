@@ -809,7 +809,9 @@ impl Sim {
         self.step_scriptlets(year);
         self.seat_year(year);
         self.trade_and_capital(year);
-        if year % 5 == 4 {
+        // Rulers weigh war every year since 0.33, at a fifth of the old chance (it used to be
+        // one reckoning in five years, and every war in the world began in the same year).
+        if crate::war::fought() || year % 5 == 4 {
             self.wars(year);
         }
         self.tidy_polities();
@@ -2435,60 +2437,83 @@ impl Sim {
                 if player.is_some() && (player == Some(pa) || player == Some(pb)) {
                     // the player's wars are fought out over years (war.rs); an aggressive
                     // neighbour declares on a weaker player, never conquers in one stroke
-                    if player == Some(pb) && mil[pa] > 1.3 * mil[pb] && !self.at_war(pa, pb) && self.truce_until(pa) <= year && !self.in_grace() && self.rng.chance(0.06) {
+                    if player == Some(pb) && mil[pa] > 1.3 * mil[pb] && !self.at_war(pa, pb) && self.truce_until(pa) <= year && !self.in_grace() && self.rng.chance(if crate::war::fought() { 0.06 / 5.0 } else { 0.06 }) {
                         self.declare_war(pa, pb, year);
                     }
                     continue;
                 }
-                if self.at_war(pa, pb) {
+                // Thesis (to 0.32): a realm nobody plays with two and a half times its
+                // neighbour's strength took a province in one stroke, one reckoning in ten.
+                // Counter: the player's wars last years, cost lives, coin and patience, and
+                // can be lost by the stronger side; every other war in the world cost nothing
+                // and could not fail. Synthesis (item 28): one rule. A ruler declares on a
+                // weaker neighbour on the terms a neighbour declares on the player (strength
+                // by 1.3, no truce standing, six chances in a hundred a border), pays what the
+                // player pays to declare, and the war is fought in war.rs like any other.
+                // A ruler with a war on its hands does not open another.
+                if !crate::war::fought() {
+                    // (`STRATA_WARS=old`, native only: conquest in one stroke, as before 0.33)
+                    if self.at_war(pa, pb) {
+                        continue;
+                    }
+                    // an empire garrisons what it holds: every province ties down soldiers who cannot march
+                    let spare = (1.0 - 0.07 * (held[pa] - 1.0)).max(0.15);
+                    if mil[pa] * spare > 2.5 * mil[pb] && self.rng.chance(0.1) {
+                        let old = self.polities[pb].name.clone();
+                        self.regions[b].polity = pa;
+                        let imposed = self.rng.chance(0.3) && self.regions[b].mode != self.regions[a].mode;
+                        let newmode = self.regions[a].mode;
+                        if imposed {
+                            self.set_mode(b, newmode, year);
+                        }
+                        let ruler = self.regions[a].ruling().map(|c| self.regions[a].classes[c].kind).unwrap_or(ClassKind::Lords);
+                        let general = self.figure(a, ruler, Sub::Reaction, year);
+                        let mut tail = if imposed { format!(" and imposed {} relations", newmode.name()) } else { String::new() };
+                        // The national question: foreign rule stirs unrest but splits the exploited
+                        // along lines of speech, blunting class clarity on both sides.
+                        let (ca, cb) = (self.world.regions[a].culture, self.world.regions[b].culture);
+                        if ca != cb {
+                            let rb = &mut self.regions[b];
+                            rb.sway(0.15);
+                            if let Some(e) = rb.exploited() {
+                                rb.classes[e].clarity = (rb.classes[e].clarity - 0.08).max(0.01);
+                            }
+                            let ra = &mut self.regions[a];
+                            if let Some(e) = ra.exploited() {
+                                ra.classes[e].clarity = (ra.classes[e].clarity - 0.03).max(0.01);
+                            }
+                            tail.push_str(&format!(", putting the {}-speaking people under foreign rule", self.world.cultures[cb].name));
+                        }
+                        let text = format!(
+                            "Year {}: The {} conquered {} from the {}{}. {}, commanded.",
+                            year,
+                            self.polities[pa].name,
+                            self.regions[b].name,
+                            old,
+                            tail,
+                            self.who(general)
+                        );
+                        self.event(year, Some(b), EventKind::Annexation, text, vec![general]);
+                        if !self.regions.iter().any(|r| r.polity == pb) {
+                            self.polities[pb].alive = false;
+                        }
+                        mil[pa] += 0.0;
+                        break;
+                    }
                     continue;
                 }
-                // an empire garrisons what it holds: every province ties down soldiers who cannot march
-                let spare = (1.0 - 0.07 * (held[pa] - 1.0)).max(0.15);
-                if mil[pa] * spare > 2.5 * mil[pb] && self.rng.chance(0.1) {
-                    let old = self.polities[pb].name.clone();
-                    self.regions[b].polity = pa;
-                    let imposed = self.rng.chance(0.3) && self.regions[b].mode != self.regions[a].mode;
-                    let newmode = self.regions[a].mode;
-                    if imposed {
-                        self.set_mode(b, newmode, year);
-                    }
-                    let ruler = self.regions[a].ruling().map(|c| self.regions[a].classes[c].kind).unwrap_or(ClassKind::Lords);
-                    let general = self.figure(a, ruler, Sub::Reaction, year);
-                    let mut tail = if imposed { format!(" and imposed {} relations", newmode.name()) } else { String::new() };
-                    // The national question: foreign rule stirs unrest but splits the exploited
-                    // along lines of speech, blunting class clarity on both sides.
-                    let (ca, cb) = (self.world.regions[a].culture, self.world.regions[b].culture);
-                    if ca != cb {
-                        let rb = &mut self.regions[b];
-                        rb.sway(0.15);
-                        if let Some(e) = rb.exploited() {
-                            rb.classes[e].clarity = (rb.classes[e].clarity - 0.08).max(0.01);
-                        }
-                        let ra = &mut self.regions[a];
-                        if let Some(e) = ra.exploited() {
-                            ra.classes[e].clarity = (ra.classes[e].clarity - 0.03).max(0.01);
-                        }
-                        tail.push_str(&format!(", putting the {}-speaking people under foreign rule", self.world.cultures[cb].name));
-                    }
-                    let text = format!(
-                        "Year {}: The {} conquered {} from the {}{}. {}, commanded.",
-                        year,
-                        self.polities[pa].name,
-                        self.regions[b].name,
-                        old,
-                        tail,
-                        self.who(general)
-                    );
-                    self.event(year, Some(b), EventKind::Annexation, text, vec![general]);
-                    if !self.regions.iter().any(|r| r.polity == pb) {
-                        self.polities[pb].alive = false;
-                    }
-                    mil[pa] += 0.0;
+                let busy = |p: usize| self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p));
+                if self.at_war(pa, pb) || busy(pa) {
+                    continue;
+                }
+                if mil[pa] > crate::war::tune(0) * mil[pb] && self.truce_between(pa, pb) <= year && self.polities[pa].purse.treasury >= crate::war::DECLARE_COST && self.rng.chance(crate::war::tune(1) / 5.0) {
+                    self.polities[pa].purse.treasury -= crate::war::DECLARE_COST;
+                    self.declare_war(pa, pb, year);
                     break;
                 }
             }
         }
+        let _ = (&mut mil, &held);
     }
 
     fn epoch(&mut self, year: i32) {

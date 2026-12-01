@@ -8,9 +8,11 @@
 //! society is. A war is a score that drifts toward the stronger side while both sides pay
 //! in lives, treasure and war-weariness, and the losing side's ruled learn who sent them.
 //!
-//! In v0 only wars that involve the player's polity are fought out over years; the
-//! other polities still settle theirs in one stroke (history.rs `wars`). Same struct,
-//! so they can move over later.
+//! Until 0.32 only wars that involved the player's polity were fought out over years; the
+//! other polities settled theirs in one stroke. Since 0.33 every war is fought here, by one
+//! rule (item 28): a realm nobody plays declares, pays its soldiers out of its treasury,
+//! tires, writes for terms and gives in exactly as the player's does. What is written
+//! below as "mine" and "theirs" is the player's view of a rule that is kept by side.
 
 use crate::det::Det;
 use crate::history::Sim;
@@ -65,6 +67,43 @@ pub const WAR_UPKEEP: f64 = 12.0;
 /// Years a peace holds before either side may declare again.
 pub const TRUCE: i32 = 5;
 
+/// Years after which a war has dragged, and a white peace is taken by anyone offered one.
+pub const DRAGGED: f64 = 8.0;
+/// How fast the front moves toward the stronger side: the score gained in a year by a side
+/// with all the strength there is.
+pub const DRIFT: f64 = 0.5;
+pub fn drift() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_DRIFT").ok().and_then(|x| x.parse().ok()).unwrap_or(DRIFT))
+}
+/// (`STRATA_WARS=old`, native only: wars the player is not in are settled in one stroke, as before 0.33)
+/// Infamy at which a realm's neighbours begin to join whoever it is fighting.
+pub const LEAGUE_AT: f64 = 2.0;
+/// The chance in a year of war that one of them does, at that infamy; one more for each
+/// point above it.
+pub const LEAGUE_ODDS: f64 = 0.4;
+/// Infamy shed in a year.
+pub const FADES: f64 = 0.05;
+
+/// Tuning switches while the rule is being balanced (native only): STRATA_WARX="edge,chance,demand".
+pub fn tune(i: usize) -> f64 {
+    static K: std::sync::OnceLock<[f64; 6]> = std::sync::OnceLock::new();
+    K.get_or_init(|| {
+        let mut k = [1.3, 0.06, 1.0, LEAGUE_AT, LEAGUE_ODDS, FADES];
+        if let Ok(x) = std::env::var("STRATA_WARX") {
+            for (j, v) in x.split(',').enumerate().take(6) {
+                if let Ok(v) = v.parse() { k[j] = v; }
+            }
+        }
+        k
+    })[i]
+}
+
+pub fn fought() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_WARS").map(|x| x != "old").unwrap_or(true))
+}
+
 impl Sim {
     pub fn player_polity(&self) -> Option<usize> {
         self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity)
@@ -73,7 +112,7 @@ impl Sim {
     /// What a polity can put in the field: people, tools, the state's share, organisation.
     pub fn military(&self, p: usize) -> f64 {
         // soldiers who are not paid fight badly: an empty treasury in wartime costs a quarter of the army
-        let unpaid = self.seat.as_ref().map(|s| !s.over && s.treasury <= 0.0 && self.regions[s.region].polity == p && self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p))).unwrap_or(false);
+        let unpaid = self.treasury_of(p) <= 0.0 && self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p));
         let paid = if unpaid { 0.75 } else { 1.0 };
         paid * self.regions
             .iter()
@@ -166,23 +205,67 @@ impl Sim {
                 None => out.push((pa, pairs as f64, ratio)),
             }
         }
-        // each border crossing is one six-in-a-hundred roll at a reckoning
+        // each border crossing is one roll a year at a fifth of six in a hundred (one roll of
+        // six in a hundred every fifth year, until 0.33): the chance over five years
+        let miss = if fought() { (1.0f64 - 0.06 / 5.0).dpowi(5) } else { 0.94 };
         for t in out.iter_mut() {
-            t.1 = 1.0 - 0.94f64.dpowi(t.1 as i32);
+            t.1 = 1.0 - miss.dpowi(t.1 as i32);
         }
         out
     }
 
     /// The first year the player's realm and `q` may go to war again (0: no truce stands).
     pub fn truce_until(&self, q: usize) -> i32 {
-        self.seat.as_ref().and_then(|s| s.truce.get(&q).copied()).unwrap_or(0)
+        self.player_polity().map(|m| self.truce_between(m, q)).unwrap_or(0)
+    }
+
+    /// The first year realms `p` and `q` may go to war again (0: no truce stands). Each keeps
+    /// its own record: the player's on her seat, a ruler's with its treasury.
+    pub fn truce_between(&self, p: usize, q: usize) -> i32 {
+        let rec = |x: usize, y: usize| if self.played(x) { self.seat.as_ref().and_then(|s| s.truce.get(&y).copied()) } else { self.polities[x].purse.truce.get(&y).copied() }.unwrap_or(0);
+        rec(p, q).max(rec(q, p))
+    }
+
+    fn set_truce(&mut self, p: usize, q: usize, until: i32) {
+        if self.played(p) {
+            if let Some(s) = self.seat.as_mut() {
+                s.truce.insert(q, until);
+            }
+        } else {
+            self.polities[p].purse.truce.insert(q, until);
+        }
+    }
+
+    /// A realm's infamy: provinces taken by war and not yet forgotten.
+    pub fn infamy_of(&self, p: usize) -> f64 {
+        self.polities.get(p).map(|x| x.purse.infamy).unwrap_or(0.0)
+    }
+
+    /// The chance in a year of war that a neighbour joins the enemies of a realm with this
+    /// much infamy.
+    pub fn league_odds(infamy: f64) -> f64 {
+        if infamy < tune(3) { 0.0 } else { (tune(4) * (infamy - tune(3) + 1.0)).min(1.0) }
+    }
+
+    /// Years of war realm `p` has not yet slept off.
+    pub fn weary_of(&self, p: usize) -> f64 {
+        if self.played(p) { self.seat.as_ref().map(|s| s.weary).unwrap_or(0.0) } else { self.polities[p].purse.weary }
+    }
+
+    /// What realm `p` has in its treasury: the player's on her seat, a ruler's in its purse.
+    pub fn treasury_of(&self, p: usize) -> f64 {
+        if self.played(p) { self.seat.as_ref().map(|s| s.treasury).unwrap_or(0.0) } else { self.polities[p].purse.treasury }
+    }
+
+    /// What a year of one war costs realm `p`: the soldiers of every region it holds.
+    pub fn upkeep_of(&self, p: usize) -> f64 {
+        let held = self.regions.iter().filter(|r| r.polity == p).count() as f64;
+        WAR_UPKEEP * (1.0 + 0.5 * (held - 1.0).max(0.0))
     }
 
     /// What a year of one war costs the player's treasury: the soldiers of every region she holds.
     pub fn war_upkeep(&self) -> f64 {
-        let Some(me) = self.player_polity() else { return 0.0 };
-        let held = self.regions.iter().filter(|r| r.polity == me).count() as f64;
-        WAR_UPKEEP * (1.0 + 0.5 * (held - 1.0).max(0.0))
+        self.player_polity().map(|me| self.upkeep_of(me)).unwrap_or(0.0)
     }
 
     /// The player declares war on a neighbouring polity.
@@ -209,8 +292,10 @@ impl Sim {
         if w.a.contains(&q) || w.b.contains(&q) || !self.polities[q].alive {
             return false;
         }
-        let (mine, theirs) = if w.a.contains(&me) { (&w.a, &w.b) } else { (&w.b, &w.a) };
-        let _ = mine;
+        if !w.a.contains(&me) && !w.b.contains(&me) {
+            return false;
+        }
+        let theirs = if w.a.contains(&me) { &w.b } else { &w.a };
         // it must border the enemy, and either share our mode of production against a
         // different one (solidarity of a kind), or smell a weak neighbour
         let borders = theirs.iter().any(|&e| self.neighbours_of(q).contains(&e));
@@ -235,6 +320,13 @@ impl Sim {
         let cap = self.polities[q].capital_region;
         self.event(year, Some(cap), EventKind::War, text, vec![]);
         true
+    }
+
+    /// The first war the player's realm is in, by its place in `wars_on`. Other realms' wars
+    /// stand in the same list since 0.33, so nothing may take the first entry for hers.
+    pub fn my_war(&self) -> Option<usize> {
+        let me = self.player_polity()?;
+        self.wars_on.iter().position(|w| w.a.contains(&me) || w.b.contains(&me))
     }
 
     /// The war's score from the player's side (+ is winning), if the player is in it.
@@ -267,6 +359,9 @@ impl Sim {
     /// would give up). The same pick a breakthrough makes.
     pub fn prizes(&self, wi: usize) -> (Option<usize>, Option<usize>) {
         let (Some(me), Some(w)) = (self.player_polity(), self.wars_on.get(wi)) else { return (None, None) };
+        if !w.a.contains(&me) && !w.b.contains(&me) {
+            return (None, None);
+        }
         let i_am_a = w.a.contains(&me);
         (self.pick_prize(w, i_am_a).map(|p| p.1), self.pick_prize(w, !i_am_a).map(|p| p.1))
     }
@@ -275,8 +370,14 @@ impl Sim {
     /// its holder has: the one the terms name. A realm that gives in with one region left is
     /// annexed, as a capitulation in Victoria 3 ends a country whose last state was the goal.
     pub fn gives_up(&self, wi: usize, mine: bool) -> Option<(usize, bool)> {
-        let (take, give) = self.prizes(wi);
-        let r = if mine { give } else { take }?;
+        let (me, w) = (self.player_polity()?, self.wars_on.get(wi)?);
+        self.side_gives(wi, mine == w.a.contains(&me))
+    }
+
+    /// The same, by side (`a`: the side that declared, or the other).
+    pub fn side_gives(&self, wi: usize, a: bool) -> Option<(usize, bool)> {
+        let w = self.wars_on.get(wi)?;
+        let r = self.pick_prize(w, !a)?.1;
         let p = self.regions[r].polity;
         Some((r, self.regions.iter().filter(|x| x.polity == p).count() <= 1))
     }
@@ -290,14 +391,23 @@ impl Sim {
     /// Support for war `wi` on the player's side (`mine`) or the other.
     pub fn war_support(&self, wi: usize, mine: bool, year: i32) -> Support {
         let none = Support { now: 0.0, causes: vec![] };
-        let (Some(me), Some(w), Some(s)) = (self.player_polity(), self.wars_on.get(wi), self.my_score(wi)) else { return none };
-        let i_am_a = w.a.contains(&me);
-        let side = if mine == i_am_a { &w.a } else { &w.b };
-        let score = if mine { s } else { -s };
+        let (Some(me), Some(w)) = (self.player_polity(), self.wars_on.get(wi)) else { return none };
+        if !w.a.contains(&me) && !w.b.contains(&me) {
+            return none;
+        }
+        self.side_support(wi, mine == w.a.contains(&me), year)
+    }
+
+    /// Support for war `wi` on one side of it (`a`: the side that declared), whoever rules there.
+    pub fn side_support(&self, wi: usize, a: bool, year: i32) -> Support {
+        let none = Support { now: 0.0, causes: vec![] };
+        let Some(w) = self.wars_on.get(wi) else { return none };
+        let side = if a { &w.a } else { &w.b };
+        let score = if a { w.score } else { -w.score };
         let years = (year - w.since).max(0) as f64;
-        // the player's realm carries every war it has not slept off; the other side only this one
-        let carried = if mine { self.seat.as_ref().map(|s| s.weary).unwrap_or(0.0).max(years) } else { years };
-        let lost = if mine == i_am_a { w.taken.1 } else { w.taken.0 } as f64;
+        // a realm carries every war it has not slept off, not only this one
+        let carried = side.iter().map(|&p| self.weary_of(p)).fold(years, f64::max);
+        let lost = if a { w.taken.1 } else { w.taken.0 } as f64;
         let (mut pop, mut un) = (0.0, 0.0);
         for r in self.regions.iter().filter(|r| side.contains(&r.polity)) {
             pop += r.pop;
@@ -309,7 +419,7 @@ impl Sim {
         causes.push((if score >= 0.0 { "winning at the front" } else { "losing at the front" }, if score >= 0.0 { 15.0 * score } else { 30.0 * score }));
         causes.push(("provinces lost", -15.0 * lost));
         causes.push(("unrest at home", -40.0 * unrest));
-        if mine && self.seat.as_ref().map(|s| s.treasury <= 0.0).unwrap_or(false) {
+        if self.treasury_of(side[0]) <= 0.0 {
             causes.push(("soldiers unpaid", -20.0));
         }
         causes.retain(|c| c.1.abs() >= 0.5);
@@ -321,14 +431,28 @@ impl Sim {
     /// An exhausted enemy gives more than the front has won: a white peace while it is still
     /// ahead, a province before the line has broken. A confident one names its price.
     fn would_offer(&self, wi: usize, year: i32) -> Option<usize> {
-        let s = self.my_score(wi)?;
-        let theirs = self.war_support(wi, false, year).now;
+        let (me, w) = (self.player_polity()?, self.wars_on.get(wi)?);
+        if !w.a.contains(&me) && !w.b.contains(&me) {
+            return None;
+        }
+        self.side_offer(wi, !w.a.contains(&me), year)
+    }
+
+    /// What one side of war `wi` would put to the other today, in the terms of the side that
+    /// reads the letter: 0 a white peace, 1 the writer gives up a province, 2 the writer
+    /// names one as its price.
+    fn side_offer(&self, wi: usize, from_a: bool, year: i32) -> Option<usize> {
+        let w = self.wars_on.get(wi)?;
+        // the reader's score
+        let s = if from_a { -w.score } else { w.score };
+        let theirs = self.side_support(wi, from_a, year).now;
+        let yields = |a: bool| self.side_gives(wi, a).filter(|g| !g.1).is_some();
         // no realm writes itself out of existence: a letter never names a side's last region
-        if theirs <= 25.0 && s >= 0.2 && self.yields(wi, false).is_some() {
+        if theirs <= 25.0 && s >= 0.2 && yields(from_a) {
             Some(1)
         } else if theirs <= 50.0 && s < 0.5 {
             Some(0)
-        } else if theirs >= 60.0 && s <= -0.5 && self.yields(wi, true).is_some() {
+        } else if theirs >= 60.0 && s <= -0.5 && yields(!from_a) {
             Some(2)
         } else {
             None
@@ -370,34 +494,66 @@ impl Sim {
 
     fn conclude(&mut self, wi: usize, terms: usize, year: i32) {
         let me = self.player_polity().unwrap();
+        let i_am_a = self.wars_on[wi].a.contains(&me);
+        self.settle(wi, match terms { 1 => Some(i_am_a), 2 => Some(!i_am_a), _ => None }, year);
+    }
+
+    /// A new hand on the seat of polity `p`: every war it leads ends in a white peace, it
+    /// leaves any war it only joined, and the truces its last ruler signed pass to the seat.
+    pub(crate) fn new_hand_peace(&mut self, p: usize, year: i32) {
+        let signed = std::mem::take(&mut self.polities[p].purse.truce);
+        if let Some(s) = self.seat.as_mut() {
+            s.truce = signed;
+        }
+        for wi in (0..self.wars_on.len()).rev() {
+            let w = &self.wars_on[wi];
+            if w.a[0] == p || w.b[0] == p {
+                self.settle(wi, None, year);
+            } else if w.a.contains(&p) || w.b.contains(&p) {
+                let foes = if w.a.contains(&p) { w.b.clone() } else { w.a.clone() };
+                let w = &mut self.wars_on[wi];
+                w.a.retain(|&q| q != p);
+                w.b.retain(|&q| q != p);
+                for q in foes {
+                    self.set_truce(p, q, year + TRUCE);
+                    self.set_truce(q, p, year + TRUCE);
+                }
+            }
+        }
+    }
+
+    /// War `wi` ends in a peace: the winning side (if there is one) takes the province the
+    /// terms name, and both sides keep a truce.
+    fn settle(&mut self, wi: usize, winner_is_a: Option<bool>, year: i32) {
         let w = self.wars_on[wi].clone();
-        let i_am_a = w.a.contains(&me);
-        let (winner_is_a, takes) = match terms {
-            1 => (i_am_a, true),
-            2 => (!i_am_a, true),
-            _ => (true, false),
-        };
         let mut tail = String::new();
-        if takes {
-            if let Some((taker, lost)) = self.pick_prize(&w, winner_is_a) {
+        if let Some(a_wins) = winner_is_a {
+            if let Some((taker, lost)) = self.pick_prize(&w, a_wins) {
                 let name = self.regions[lost].name.clone();
                 self.take_region(taker, lost, year, true);
                 tail = format!(" {} passed to the {}.", name, self.polities[self.regions[lost].polity].name);
             }
         }
-        let other = if i_am_a { w.b[0] } else { w.a[0] };
-        let text = format!("Year {}: The {} and the {} made peace after {} years of war.{}", year, self.polities[me].name, self.polities[other].name, year - w.since, tail);
-        let cap = self.seat.as_ref().unwrap().region;
+        let mine = self.player_polity().filter(|m| w.a.contains(m) || w.b.contains(m));
+        let (first, second, cap) = match mine {
+            Some(m) => (m, if w.a.contains(&m) { w.b[0] } else { w.a[0] }, self.seat.as_ref().unwrap().region),
+            None => (w.a[0], w.b[0], self.polities[w.a[0]].capital_region),
+        };
+        let text = format!("Year {}: The {} and the {} made peace after {} years of war.{}", year, self.polities[first].name, self.polities[second].name, year - w.since, tail);
         self.event(year, Some(cap), EventKind::Peace, text, vec![]);
         self.wars_on.remove(wi);
-        if let Some(s) = self.seat.as_mut() {
-            for &q in if i_am_a { &w.b } else { &w.a } {
-                s.truce.insert(q, year + TRUCE);
+        for &p in &w.a {
+            for &q in &w.b {
+                self.set_truce(p, q, year + TRUCE);
+                self.set_truce(q, p, year + TRUCE);
             }
         }
-        // peace is popular
-        for j in self.realm() {
-            self.regions[j].sway(-0.06);
+        // peace is popular (in the player's realm only: one of the older direct pushes on
+        // mood that item 288 keeps in sight, and not one to hand to every realm)
+        if mine.is_some() {
+            for j in self.realm() {
+                self.regions[j].sway(-0.06);
+            }
         }
     }
 
@@ -424,17 +580,27 @@ impl Sim {
     fn take_region(&mut self, taker: usize, lost: usize, year: i32, treaty: bool) {
         let pa = self.regions[taker].polity;
         let pb = self.regions[lost].polity;
+        // the neighbours count what a realm takes by war
+        self.polities[pa].purse.infamy += 1.0;
         let old = self.polities[pb].name.clone();
         self.regions[lost].polity = pa;
         let (ca, cb) = (self.world.regions[taker].culture, self.world.regions[lost].culture);
         let mut tail = String::new();
+        // A conqueror nobody plays may remake what it takes after itself, three times in ten,
+        // as it did when conquest was one stroke. The player cannot (item 167): a province of
+        // another order inside her realm keeps its relations until it joins or rises.
+        if !self.played(pa) && self.regions[lost].mode != self.regions[taker].mode && self.chunk_rng.chance(0.3) {
+            let newmode = self.regions[taker].mode;
+            self.set_mode(lost, newmode, year);
+            tail = format!(" and imposed {} relations", newmode.name());
+        }
         if ca != cb {
             let rb = &mut self.regions[lost];
             rb.sway(0.15);
             if let Some(e) = rb.exploited() {
                 rb.classes[e].clarity = (rb.classes[e].clarity - 0.08).max(0.01);
             }
-            tail = format!(", putting the {}-speaking people under foreign rule", self.world.cultures[cb].name);
+            tail.push_str(&format!(", putting the {}-speaking people under foreign rule", self.world.cultures[cb].name));
         }
         let ruler = self.regions[taker].ruling().map(|c| self.regions[taker].classes[c].kind).unwrap_or(ClassKind::Lords);
         let general = self.figure(taker, ruler, Sub::Reaction, year);
@@ -489,17 +655,16 @@ impl Sim {
             let w = self.wars_on[k].clone();
             let dead = w.a.iter().all(|&p| !self.polities[p].alive) || w.b.iter().all(|&p| !self.polities[p].alive);
             let stale = self.fronts(&w).is_empty() || year - w.since > 25;
-            let orphan = me.map(|m| !w.a.contains(&m) && !w.b.contains(&m)).unwrap_or(true);
+            let orphan = !fought() && me.map(|m| !w.a.contains(&m) && !w.b.contains(&m)).unwrap_or(true);
             if dead || stale || orphan {
                 let how = if dead { "ended, one side being no more" } else { "guttered out" };
                 let text = format!("Year {}: The war between the {} and the {} {}.", year, self.polities[w.a[0]].name, self.polities[w.b[0]].name, how);
                 let cap = self.polities[w.a[0]].capital_region;
                 self.event(year, Some(cap), EventKind::Peace, text, vec![]);
-                if let (Some(m), Some(s)) = (me, self.seat.as_mut()) {
-                    if w.a.contains(&m) || w.b.contains(&m) {
-                        for &q in if w.a.contains(&m) { &w.b } else { &w.a } {
-                            s.truce.insert(q, year + TRUCE);
-                        }
+                for &p in &w.a {
+                    for &q in &w.b {
+                        self.set_truce(p, q, year + TRUCE);
+                        self.set_truce(q, p, year + TRUCE);
                     }
                 }
                 self.wars_on.remove(k);
@@ -507,20 +672,33 @@ impl Sim {
                 k += 1;
             }
         }
-        // The player's realm carries its wars: a year of weariness for each year at war, shed at
-        // half that pace in peace. One war after another finds a people with no cheer left in it.
-        let fighting = me.map(|m| self.wars_on.iter().any(|w| w.a.contains(&m) || w.b.contains(&m))).unwrap_or(false);
-        if let Some(s) = self.seat.as_mut() {
-            s.weary = if fighting { (s.weary + dt).min(20.0) } else { (s.weary - 0.5 * dt).max(0.0) };
+        // Every realm carries its wars: a year of weariness for each year at war, shed at half
+        // that pace in peace. One war after another finds a people with no cheer left in it.
+        let np = self.polities.len();
+        let fighting: Vec<bool> = (0..np).map(|p| self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p))).collect();
+        for p in 0..np {
+            let step = |x: f64| if fighting[p] { (x + dt).min(20.0) } else { (x - 0.5 * dt).max(0.0) };
+            if self.played(p) {
+                if let Some(s) = self.seat.as_mut() {
+                    s.weary = step(s.weary);
+                }
+            } else {
+                let x = &mut self.polities[p].purse;
+                x.weary = step(x.weary);
+            }
         }
-        let weary = self.seat.as_ref().map(|s| s.weary).unwrap_or(0.0);
-        let upkeep = self.war_upkeep();
-        let mut spent: Vec<usize> = vec![];
+        let weary: Vec<f64> = (0..np).map(|p| self.weary_of(p)).collect();
+        for p in 0..np {
+            let x = &mut self.polities[p].purse;
+            x.infamy = (x.infamy - tune(5) * dt).max(0.0);
+        }
+        // (war, the side that wins it if any): settled once the year's fighting is reckoned
+        let mut ended: Vec<(usize, Option<Option<bool>>)> = vec![];
         for k in 0..self.wars_on.len() {
             let w = self.wars_on[k].clone();
             let sa: f64 = w.a.iter().map(|&p| self.military(p)).sum::<f64>().max(1.0);
             let sb: f64 = w.b.iter().map(|&p| self.military(p)).sum::<f64>().max(1.0);
-            let drift = dt * 0.16 * (sa - sb) / (sa + sb) + (self.chunk_rng.f64() - 0.5) * 0.08 * dt.sqrt();
+            let drift = dt * drift() * (sa - sb) / (sa + sb) + (self.chunk_rng.f64() - 0.5) * 0.08 * dt.sqrt();
             let mut score = w.score + drift;
             // the cost of it, on both sides: lives at the front, weariness everywhere
             let years = (year - w.since) as f64;
@@ -535,9 +713,9 @@ impl Sim {
             }
             for r in self.regions.iter_mut().filter(|r| w.a.contains(&r.polity) || w.b.contains(&r.polity)) {
                 let losing = if w.a.contains(&r.polity) { score < -0.2 } else { score > 0.2 };
-                // a short rally, then weariness that grows with the years; the player's realm
-                // counts the years of every war it has not yet slept off
-                let carried = if Some(r.polity) == me { weary.max(years) } else { years };
+                // a short rally, then weariness that grows with the years; a realm counts the
+                // years of every war it has not yet slept off
+                let carried = weary[r.polity].max(years);
                 r.sway(dt * if carried < 2.0 { -0.03 } else { 0.02 + 0.006 * carried.min(12.0) });
                 if losing {
                     if let Some(e) = r.exploited() {
@@ -545,10 +723,17 @@ impl Sim {
                     }
                 }
             }
-            if let (Some(m), Some(s)) = (me, self.seat.as_mut()) {
-                if w.a.contains(&m) || w.b.contains(&m) {
-                    let paid = (upkeep * dt).min(s.treasury.max(0.0));
-                    s.spend(crate::player::B_WAR, paid);
+            // every realm in it pays its soldiers, out of its own treasury
+            for &p in w.a.iter().chain(w.b.iter()) {
+                let due = self.upkeep_of(p) * dt;
+                if self.played(p) {
+                    if let Some(s) = self.seat.as_mut() {
+                        let paid = due.min(s.treasury.max(0.0));
+                        s.spend(crate::player::B_WAR, paid);
+                    }
+                } else {
+                    let x = &mut self.polities[p].purse;
+                    x.treasury -= due.min(x.treasury.max(0.0));
                 }
             }
             // a breakthrough: a region changes hands and the front settles again
@@ -561,34 +746,62 @@ impl Sim {
                 score = if a_wins { 0.35 } else { -0.35 };
             }
             self.wars_on[k].score = score;
-            // letters between the camps: an offer stands a year, then the other side waits
-            if self.wars_on[k].offer.is_some() {
-                self.wars_on[k].offer_left -= dt;
-                let terms = self.wars_on[k].offer.unwrap();
-                if self.wars_on[k].offer_left <= 0.0 || self.would_offer(k, year).is_none() && terms == 2 {
-                    self.offer_refused(k, terms);
+            let mine = me.map(|m| w.a.contains(&m) || w.b.contains(&m)).unwrap_or(false);
+            if mine {
+                // letters between the camps: an offer stands a year, then the other side waits
+                if self.wars_on[k].offer.is_some() {
+                    self.wars_on[k].offer_left -= dt;
+                    let terms = self.wars_on[k].offer.unwrap();
+                    if self.wars_on[k].offer_left <= 0.0 || self.would_offer(k, year).is_none() && terms == 2 {
+                        self.offer_refused(k, terms);
+                    }
+                } else if self.wars_on[k].offer_wait > 0.0 {
+                    self.wars_on[k].offer_wait -= dt;
+                } else if let Some(terms) = self.would_offer(k, year) {
+                    let w = &mut self.wars_on[k];
+                    w.offer = Some(terms);
+                    w.offer_left = OFFER_STANDS;
+                    let m = me.unwrap();
+                    let other = if w.a.contains(&m) { w.b[0] } else { w.a[0] };
+                    let (take, give) = self.prizes(k);
+                    let what = match terms {
+                        1 => format!("offered to give up {} for peace", take.map(|r| self.regions[r].name.clone()).unwrap_or_default()),
+                        2 => format!("named its price for peace: {}", give.map(|r| self.regions[r].name.clone()).unwrap_or_default()),
+                        _ => "offered a peace with nothing changing hands".to_string(),
+                    };
+                    let text = format!("Year {}: The {} {}.", year, self.polities[other].name, what);
+                    let cap = self.seat.as_ref().map(|s| s.region).unwrap_or(0);
+                    self.event(year, Some(cap), EventKind::War, text, vec![]);
                 }
             } else if self.wars_on[k].offer_wait > 0.0 {
                 self.wars_on[k].offer_wait -= dt;
-            } else if let Some(terms) = self.would_offer(k, year) {
-                let w = &mut self.wars_on[k];
-                w.offer = Some(terms);
-                w.offer_left = OFFER_STANDS;
-                let m = me.unwrap();
-                let other = if w.a.contains(&m) { w.b[0] } else { w.a[0] };
-                let (take, give) = self.prizes(k);
-                let what = match terms {
-                    1 => format!("offered to give up {} for peace", take.map(|r| self.regions[r].name.clone()).unwrap_or_default()),
-                    2 => format!("named its price for peace: {}", give.map(|r| self.regions[r].name.clone()).unwrap_or_default()),
-                    _ => "offered a peace with nothing changing hands".to_string(),
-                };
-                let text = format!("Year {}: The {} {}.", year, self.polities[other].name, what);
-                let cap = self.seat.as_ref().map(|s| s.region).unwrap_or(0);
-                self.event(year, Some(cap), EventKind::War, text, vec![]);
+            } else {
+                // Two rulers nobody plays write to each other as one would write to the player.
+                // A province offered is taken. A white peace is taken by a side that would
+                // have written for one itself (its will at half or under), or once the war
+                // has dragged eight years. A price named is never paid for the asking: a
+                // side gives up a province when its own will says so.
+                let mut letter = None;
+                for from_a in [true, false] {
+                    match self.side_offer(k, from_a, year) {
+                        Some(1) => letter = Some(Some(!from_a)),
+                        // the price a winning side names is paid, as hers is when she stands
+                        // half way to a breakthrough (`peace_open`)
+                        Some(2) if tune(2) > 0.0 => letter = Some(Some(from_a)),
+                        Some(0) if years >= DRAGGED || self.side_support(k, !from_a, year).now <= 50.0 => letter = Some(None),
+                        _ => continue,
+                    }
+                    break;
+                }
+                match letter {
+                    Some(winner) => ended.push((k, Some(winner))),
+                    None => self.wars_on[k].offer_wait = OFFER_WAIT,
+                }
             }
             // a side whose will to fight has run out gives in (settled after the year's fighting)
-            if self.war_support(k, true, year).now <= 0.0 || self.war_support(k, false, year).now <= 0.0 {
-                spent.push(k);
+            if self.side_support(k, true, year).now <= 0.0 || self.side_support(k, false, year).now <= 0.0 {
+                ended.retain(|e| e.0 != k);
+                ended.push((k, None));
             }
             // escalation: a side that is losing may find a friend of its own kind
             if self.chunk_rng.chance(0.06 * dt) {
@@ -609,34 +822,68 @@ impl Sim {
                     }
                 }
             }
+            // The league, after Victoria 3's infamy: a realm that has taken provinces by war is
+            // feared, and a neighbour of it that is at peace may join whoever it is fighting.
+            // Success breeds its own threat. Nobody joins for the player: she chooses her wars.
+            if fought() {
+                for dreaded_a in [true, false] {
+                    let w = self.wars_on[k].clone();
+                    let (side, other) = if dreaded_a { (&w.a, &w.b) } else { (&w.b, &w.a) };
+                    let Some(&feared) = side.iter().max_by(|&&p, &&q| self.infamy_of(p).total_cmp(&self.infamy_of(q))) else { continue };
+                    let odds = Self::league_odds(self.infamy_of(feared));
+                    if odds <= 0.0 || !self.chunk_rng.chance((odds * dt).min(1.0)) {
+                        continue;
+                    }
+                    let busy = |q: usize| self.wars_on.iter().any(|x| x.a.contains(&q) || x.b.contains(&q));
+                    let cand = (0..self.polities.len())
+                        .filter(|&q| self.polities[q].alive && Some(q) != me && !busy(q) && side.iter().any(|&p| self.neighbours_of(q).contains(&p)))
+                        .max_by(|&p, &q| self.military(p).total_cmp(&self.military(q)));
+                    if let Some(q) = cand {
+                        let text = format!("Year {}: The {} entered the war beside the {}, fearing the {}.", year, self.polities[q].name, self.polities[other[0]].name, self.polities[feared].name);
+                        if dreaded_a { self.wars_on[k].b.push(q) } else { self.wars_on[k].a.push(q) }
+                        let cap = self.polities[q].capital_region;
+                        self.event(year, Some(cap), EventKind::War, text, vec![]);
+                    }
+                }
+            }
         }
         // Capitulation, after Victoria 3: a side that can no longer make its people carry the
         // war gives up the province the terms name, and a realm whose last province that is
         // ends with it. Nothing is thrown for it: the will to fight is the realm's own figures.
-        // Both spent at once go home with nothing changing hands.
-        for &k in spent.iter().rev() {
-            self.give_in(k, year);
+        // Both spent at once go home with nothing changing hands. And a letter taken ends
+        // the war on its terms.
+        for (k, how) in ended.into_iter().rev() {
+            match how {
+                None => self.give_in(k, year),
+                Some(winner) => self.settle(k, winner, year),
+            }
         }
     }
 
     fn give_in(&mut self, k: usize, year: i32) {
-        let Some(me) = self.player_polity() else { return };
-        let (ours, theirs) = (self.war_support(k, true, year).now <= 0.0, self.war_support(k, false, year).now <= 0.0);
-        let terms = match (ours, theirs) {
-            (true, true) => 0,
-            (true, false) if self.gives_up(k, true).is_some() => 2,
-            (false, true) if self.gives_up(k, false).is_some() => 1,
+        let (a_spent, b_spent) = (self.side_support(k, true, year).now <= 0.0, self.side_support(k, false, year).now <= 0.0);
+        let winner = match (a_spent, b_spent) {
+            (true, true) => None,
+            (true, false) if self.side_gives(k, true).is_some() => Some(false),
+            (false, true) if self.side_gives(k, false).is_some() => Some(true),
             _ => return,
         };
         let w = &self.wars_on[k];
-        let other = if w.a.contains(&me) { w.b[0] } else { w.a[0] };
-        let text = match terms {
-            0 => format!("Year {}: Neither the {} nor the {} could make its people carry the war another season. Both armies went home.", year, self.polities[me].name, self.polities[other].name),
-            2 => format!("Year {}: The {} could no longer make its people carry the war against the {}, and gave in.", year, self.polities[me].name, self.polities[other].name),
-            _ => format!("Year {}: The {} could no longer make its people carry the war against the {}, and gave in.", year, self.polities[other].name, self.polities[me].name),
+        let (a, b) = (w.a[0], w.b[0]);
+        let text = match winner {
+            None => {
+                // (the player's realm is named first, as it always was)
+                let (x, y) = if self.played(b) { (b, a) } else { (a, b) };
+                format!("Year {}: Neither the {} nor the {} could make its people carry the war another season. Both armies went home.", year, self.polities[x].name, self.polities[y].name)
+            }
+            Some(a_wins) => {
+                let (lost, won) = if a_wins { (b, a) } else { (a, b) };
+                format!("Year {}: The {} could no longer make its people carry the war against the {}, and gave in.", year, self.polities[lost].name, self.polities[won].name)
+            }
         };
-        let cap = self.seat.as_ref().map(|s| s.region).unwrap_or(0);
+        let mine = self.player_polity().filter(|m| w.a.contains(m) || w.b.contains(m)).is_some();
+        let cap = if mine { self.seat.as_ref().map(|s| s.region).unwrap_or(0) } else { self.polities[if winner == Some(true) { b } else { a }].capital_region };
         self.event(year, Some(cap), EventKind::War, text, vec![]);
-        self.conclude(k, terms, year);
+        self.settle(k, winner, year);
     }
 }

@@ -14,8 +14,11 @@
 //! 0.32: every ruler also lays the player's hand on goods, at the player's price
 //! (`Sim::ruler_hand`; item 238).
 //!
-//! Still the player's alone: levers, laws, acts, answers to causes with odds, and the will
-//! to fight a war. (Item 291, second half, in slices.)
+//! 0.33: every ruler fights its wars by the player's rule and pays for them from this purse
+//! (`war.rs`; item 28), and every realm, hers too, keeps its infamy here.
+//!
+//! Still the player's alone: levers, laws, acts, and answers to causes with odds.
+//! (Item 291, second half, in slices.)
 
 use crate::goods::{ARMS, GRAIN, MONTHS, N, TOOLS};
 use crate::history::Sim;
@@ -41,6 +44,13 @@ pub struct Purse {
     /// The ruler's hand on each good, as the player's is (`Seat::hand`): -2 a hard levy to
     /// +2 a heavy subsidy. Set each month by habit (see `Sim::ruler_hand`).
     pub hand: [i8; N],
+    /// Years of war the realm has not yet slept off, as `Seat::weary` is the player's.
+    pub weary: f64,
+    /// Realms a peace was made with, and the first year war may be declared on them again.
+    pub truce: std::collections::BTreeMap<usize, i32>,
+    /// Infamy, after Victoria 3: one for every province taken by war, fading with the years
+    /// (`war::FADES`). The player's realm keeps its own here too. See `war::LEAGUE_AT`.
+    pub infamy: f64,
 }
 
 impl Purse {
@@ -93,7 +103,7 @@ pub fn paid() -> bool {
 
 impl Sim {
     /// Is polity `p` the player's while she sits? Its ruler is then the player.
-    fn played(&self, p: usize) -> bool {
+    pub(crate) fn played(&self, p: usize) -> bool {
         self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity) == Some(p)
     }
 
