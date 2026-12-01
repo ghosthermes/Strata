@@ -70,12 +70,39 @@ pub struct Deal {
     pub humble: bool,
     /// The losing side pays reparations: see `REPARATIONS`.
     pub pay: bool,
+    /// The losing realm becomes the winner's subject: see `SUBJECT_TRIBUTE`.
+    pub subject: bool,
+    /// The losing realm, a small one (`ANNEX_MOST`), is taken whole.
+    pub annex: bool,
 }
 
 /// What each concession weighs against a side's position.
 pub const W_HUMBLE: f64 = 25.0;
 pub const W_PAY: f64 = 35.0;
 pub const W_PROVINCE: f64 = 50.0;
+pub const W_SUBJECT: f64 = 70.0;
+pub const W_ANNEX: f64 = 90.0;
+/// A subject realm (0.41, item 311 slice 2), after Victoria 3's subjects and Crusader Kings'
+/// tributaries. Raven, 1 Dec: "a player should be able to make war end concessions as a peace
+/// deal menu, investment rights, annexation, vassalize etc."
+///
+/// Thesis: a war won takes land or nothing. Counter: land is the dearest way to win. A
+/// beaten realm that keeps its own rulers costs nothing to hold and pays every year, which is
+/// why empires were mostly made of tributaries, not provinces. Synthesis: a subject keeps its
+/// order, its rulers and its borders. It pays its overlord a share of what its treasury
+/// takes in (`SUBJECT_TRIBUTE`), declares no wars of its own, is called into its overlord's
+/// wars, and cannot be attacked without its overlord standing beside it. Neither may declare
+/// on the other, except that a subject may throw its overlord off, which is a war. A subject
+/// nobody plays does so once its arms are `SUBJECT_BREAK` of its overlord's.
+///
+/// The share of a subject's income (what its treasury takes in over a year) paid as tribute.
+pub const SUBJECT_TRIBUTE: f64 = 0.2;
+/// A subject nobody plays throws its overlord off once its arms are this share of the
+/// overlord's, `SUBJECT_BREAK_ODDS` chances a year.
+pub const SUBJECT_BREAK: f64 = 0.8;
+pub const SUBJECT_BREAK_ODDS: f64 = 0.1;
+/// The most regions a realm may hold and still be annexed whole at a peace table.
+pub const ANNEX_MOST: usize = 2;
 /// A realm humbled in a peace: its rulers led it into a war and lost it, and everyone at home
 /// saw. Their organisation falls by this much in every region they rule (and a ruling class
 /// that cannot hold together is how a lost war becomes a change of order: 1905, 1917, 1918).
@@ -108,16 +135,17 @@ pub fn posx(i: usize) -> f64 {
 
 impl Deal {
     pub fn weight(self) -> f64 {
-        (if self.province { W_PROVINCE } else { 0.0 }) + (if self.humble { W_HUMBLE } else { 0.0 }) + (if self.pay { W_PAY } else { 0.0 })
+        (if self.province { W_PROVINCE } else { 0.0 }) + (if self.humble { W_HUMBLE } else { 0.0 }) + (if self.pay { W_PAY } else { 0.0 }) + (if self.subject { W_SUBJECT } else { 0.0 }) + (if self.annex { W_ANNEX } else { 0.0 })
     }
     pub fn is_empty(self) -> bool {
-        !self.province && !self.humble && !self.pay
+        !self.province && !self.humble && !self.pay && !self.subject && !self.annex
     }
-    /// From the bits the page sends: 1 the province, 2 humbled, 4 reparations.
+    /// From the bits the page sends: 1 the province, 2 humbled, 4 reparations, 16 a subject
+    /// realm, 32 annexed whole. (8 is the page's own: she offers, not asks.)
     pub fn from_bits(m: u32) -> Deal {
-        Deal { province: m & 1 != 0, humble: m & 2 != 0, pay: m & 4 != 0 }
+        Deal { province: m & 1 != 0, humble: m & 2 != 0, pay: m & 4 != 0, subject: m & 16 != 0, annex: m & 32 != 0 }
     }
-    const LAND: Deal = Deal { province: true, humble: false, pay: false };
+    const LAND: Deal = Deal { province: true, humble: false, pay: false, subject: false, annex: false };
 }
 
 /// Reparations owed under a peace: realm `from` pays realm `to` `yearly` a year until `until`.
@@ -175,6 +203,14 @@ pub const TRUCE: i32 = 5;
 
 /// Years after which a war has dragged, and a white peace is taken by anyone offered one.
 pub const DRAGGED: f64 = 8.0;
+/// The will to fight at or under which the side that declared a war signs a white peace (the
+/// same figure at which it offers one itself).
+pub const WHITE_WILL: f64 = 50.0;
+/// (`STRATA_WHITE=old`, native only: the rule before 0.41, for the paired bot runs)
+pub fn white_rule() -> bool {
+    static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_WHITE").map(|x| x != "old").unwrap_or(true))
+}
 /// How fast the front moves toward the stronger side: the score gained in a year by a side
 /// with all the strength there is.
 pub const DRIFT: f64 = 0.5;
@@ -329,11 +365,90 @@ impl Sim {
         out
     }
 
+    /// The realm `p` is a subject of, if that realm still stands.
+    pub fn overlord_of(&self, p: usize) -> Option<usize> {
+        self.polities[p].purse.overlord.filter(|&o| o != p && self.polities[o].alive && self.polities[p].alive)
+    }
+
+    /// The realms that are subjects of `o`.
+    pub fn subjects_of(&self, o: usize) -> Vec<usize> {
+        (0..self.polities.len()).filter(|&s| self.overlord_of(s) == Some(o)).collect()
+    }
+
+    /// What realm `p`'s treasury takes in over a year, at last year's pace.
+    pub fn income_of(&self, p: usize) -> f64 {
+        let month = if self.played(p) { self.seat.as_ref().map(|s| s.rate).unwrap_or(0.0) } else { self.polities[p].purse.rate };
+        (12.0 * month).max(0.0)
+    }
+
+    /// The tribute subject `s` pays its overlord in a year.
+    pub fn tribute_of(&self, s: usize) -> f64 {
+        SUBJECT_TRIBUTE * self.income_of(s)
+    }
+
+    /// Realm `s` becomes the subject of `o`. A subject holds no subjects: whatever `s` held
+    /// goes free.
+    pub(crate) fn make_subject(&mut self, s: usize, o: usize) {
+        for q in self.subjects_of(s) {
+            self.polities[q].purse.overlord = None;
+        }
+        self.polities[s].purse.overlord = Some(o);
+    }
+
+    /// The player's realm throws off its overlord: it is free at once, and at war with the
+    /// realm it was subject to.
+    pub fn throw_off(&mut self, year: i32) -> bool {
+        let Some(me) = self.player_polity() else { return false };
+        let Some(o) = self.overlord_of(me) else { return false };
+        self.break_free(me, o, year)
+    }
+
+    pub(crate) fn break_free(&mut self, s: usize, o: usize, year: i32) -> bool {
+        self.polities[s].purse.overlord = None;
+        let text = format!("Year {}: The {} threw off the {} and paid it no more tribute.", year, self.polities[s].name, self.polities[o].name);
+        let cap = self.polities[s].capital_region;
+        self.event(year, Some(cap), EventKind::War, text, vec![]);
+        // (no truce stands between a subject and the realm it was sworn to)
+        self.set_truce(s, o, year);
+        self.set_truce(o, s, year);
+        if self.played(s) {
+            if let Some(r) = self.seat.as_mut().and_then(|x| x.reigns.last_mut()) {
+                r.wars += 1;
+            }
+        }
+        self.declare_war(s, o, year);
+        true
+    }
+
     pub fn declare_war(&mut self, pa: usize, pb: usize, year: i32) -> bool {
         if pa == pb || self.at_war(pa, pb) || !self.polities[pa].alive || !self.polities[pb].alive {
             return false;
         }
-        self.wars_on.push(War { a: vec![pa], b: vec![pb], since: year, age: 0.0, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0 });
+        // neither a subject nor its overlord declares on the other (`throw_off` frees first)
+        if self.overlord_of(pa) == Some(pb) || self.overlord_of(pb) == Some(pa) {
+            return false;
+        }
+        // Subjects are called into their overlord's wars, and an overlord stands beside a
+        // subject that is attacked (`SUBJECT_TRIBUTE`). A realm with a war on its hands
+        // already stays where it is.
+        let busy = |p: usize| self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p));
+        let mut a = vec![pa];
+        a.extend(self.subjects_of(pa).into_iter().filter(|&s| s != pb && !busy(s)));
+        let mut b = vec![pb];
+        b.extend(self.subjects_of(pb).into_iter().filter(|&s| !a.contains(&s) && !busy(s)));
+        if let Some(o) = self.overlord_of(pb).filter(|&o| !a.contains(&o) && !busy(o)) {
+            b.push(o);
+        }
+        self.wars_on.push(War { a, b, since: year, age: 0.0, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0 });
+        // (who came in with whom is said once, in the chronicle)
+        let w = self.wars_on.last().unwrap().clone();
+        for (side, lead) in [(&w.a, pa), (&w.b, pb)] {
+            for &q in side.iter().filter(|&&q| q != lead) {
+                let text = format!("Year {}: The {} entered the war beside the {}, {}.", year, self.polities[q].name, self.polities[lead].name, if self.overlord_of(q) == Some(lead) { "its overlord" } else { "its subject" });
+                let cap = self.polities[q].capital_region;
+                self.event(year, Some(cap), EventKind::War, text, vec![]);
+            }
+        }
         let at = self.fronts(self.wars_on.last().unwrap()).first().map(|f| f.1).unwrap_or(self.polities[pb].capital_region);
         // a war has a face: whoever commands for the side that declared it
         let seat = self.regions.iter().position(|r| r.polity == pa).unwrap_or(at);
@@ -439,6 +554,10 @@ impl Sim {
         if !self.neighbours_of(me).contains(&target) || self.at_war(me, target) || self.seat.is_none() || self.truce_until(target) > year {
             return false;
         }
+        // a subject declares no wars of its own, and nobody declares on their own subject
+        if self.overlord_of(me).is_some() || self.overlord_of(target) == Some(me) {
+            return false;
+        }
         // (nothing is paid to declare: see `MOBIL_HANDS`)
         if let Some(r) = self.seat.as_mut().and_then(|s| s.reigns.last_mut()) {
             r.wars += 1;
@@ -533,11 +652,36 @@ impl Sim {
                 return false;
             }
         }
-        let white = s >= -0.15 || w.age >= DRAGGED;
+        let them = if w.a.contains(&me) { w.b[0] } else { w.a[0] };
+        let lead = w.a[0] == me || w.b[0] == me;
+        if deal.annex {
+            // a small realm taken whole, and then there is nobody left to cede, pay or swear
+            let held = self.regions.iter().filter(|r| r.polity == them).count();
+            if !demand || held > ANNEX_MOST || deal.province || deal.pay || deal.subject {
+                return false;
+            }
+        }
+        if deal.subject {
+            // a subject holds no subjects, and only the realm that leads a side can swear it away
+            if if demand { self.overlord_of(me).is_some() || self.overlord_of(them) == Some(me) } else { !lead || self.overlord_of(me) == Some(them) } {
+                return false;
+            }
+        }
+        // Thesis (0.15): a white peace is signed by anyone who is not winning. Counter: a realm
+        // that declared on her this morning signed one this afternoon, so a war declared on the
+        // player cost her nothing and bound the aggressor to a truce; no ring could close on a
+        // commune that way (the engine thread's finding, 0.40). Synthesis, after Victoria 3 and
+        // Crusader Kings: the side that declared came for something. It goes home with nothing
+        // only once the front has turned against it, its will to fight is at `WHITE_WILL` or
+        // under (when it would write the letter itself), or the war has dragged. The side that
+        // was declared on signs as before.
+        let i_am_a = w.a.contains(&me);
+        let white = w.age >= DRAGGED || if i_am_a || !white_rule() { s >= -0.15 } else { s >= 0.15 || self.side_support(wi, true, year).now <= WHITE_WILL };
         if deal.is_empty() {
             white
         } else if demand {
-            (!deal.province || s >= posx(1)) && deal.weight() <= self.position(wi, w.a.contains(&me), year) + 1e-9
+            // (a border, a crown or a whole realm is given up only when the front has won it)
+            (!(deal.province || deal.subject || deal.annex) || s >= posx(1)) && deal.weight() <= self.position(wi, w.a.contains(&me), year) + 1e-9
         } else {
             deal.province || w.age >= DRAGGED || deal.weight() >= -100.0 * s - 15.0
         }
@@ -749,7 +893,22 @@ impl Sim {
         let mut truce = TRUCE;
         if let Some(a_wins) = winner_is_a {
             let (won, lost_side) = if a_wins { (&w.a, &w.b) } else { (&w.b, &w.a) };
-            if deal.province {
+            if deal.annex {
+                // a small realm taken whole: every region it holds, its seat last
+                let (winner, loser) = (won[0], lost_side[0]);
+                let (old, seat) = (self.polities[loser].name.clone(), self.polities[loser].capital_region);
+                let mut theirs: Vec<usize> = (0..self.regions.len()).filter(|&j| self.regions[j].polity == loser).collect();
+                theirs.sort_by_key(|&j| j == seat);
+                let from = self.regions.iter().position(|r| r.polity == winner);
+                if let Some(from) = from {
+                    for j in theirs {
+                        self.take_region(from, j, year, true);
+                    }
+                    self.polities[loser].alive = false;
+                    tail = format!(" The {} was annexed whole by the {}.", old, self.polities[winner].name);
+                }
+            }
+            if deal.province && !deal.annex {
                 if let Some((taker, lost)) = self.pick_prize(&w, a_wins) {
                     let name = self.regions[lost].name.clone();
                     self.take_region(taker, lost, year, true);
@@ -765,6 +924,12 @@ impl Sim {
                     }
                 }
                 tail.push_str(&format!(" The {} was humbled before the {}: its rulers stand weaker at home, and the truce holds {} years.", self.polities[loser].name, self.polities[winner].name, HUMBLED_TRUCE));
+            }
+            if deal.subject && !deal.annex && self.polities[loser].alive && self.polities[winner].alive {
+                self.make_subject(loser, winner);
+                // (the neighbours count a realm brought under as they count a province taken)
+                self.polities[winner].purse.infamy += 1.0;
+                tail.push_str(&format!(" The {} became a subject of the {}: it keeps its rulers and its borders, pays tribute, and fights its overlord's wars.", self.polities[loser].name, self.polities[winner].name));
             }
             if deal.pay && self.polities[loser].alive {
                 let yearly = REPARATIONS * self.upkeep_of(loser);
@@ -964,6 +1129,20 @@ impl Sim {
             }
             k += 1;
         }
+        // tribute: a subject pays its overlord a share of what its treasury takes in, by the day
+        for s in 0..np {
+            let Some(o) = self.overlord_of(s) else { continue };
+            let paid = (self.tribute_of(s) * dt).min(self.treasury_of(s).max(0.0));
+            for (p, sign) in [(s, -1.0), (o, 1.0)] {
+                if self.played(p) {
+                    if let Some(x) = self.seat.as_mut() {
+                        if sign < 0.0 { x.spend(crate::player::B_WAR, paid) } else { x.gain(crate::player::B_WAR, paid) }
+                    }
+                } else {
+                    self.polities[p].purse.treasury += sign * paid;
+                }
+            }
+        }
         // (war, the side that wins it if any): settled once the year's fighting is reckoned
         let mut ended: Vec<(usize, Option<Option<bool>>)> = vec![];
         for k in 0..self.wars_on.len() {
@@ -1061,7 +1240,7 @@ impl Sim {
                         // the price a winning side names is paid, as hers is when she stands
                         // half way to a breakthrough (`peace_open`)
                         Some(2) if tune(2) > 0.0 => letter = Some(Some(from_a)),
-                        Some(0) if years >= DRAGGED || self.side_support(k, !from_a, year).now <= 50.0 => letter = Some(None),
+                        Some(0) if years >= DRAGGED || self.side_support(k, !from_a, year).now <= WHITE_WILL => letter = Some(None),
                         _ => continue,
                     }
                     break;
@@ -1186,6 +1365,6 @@ impl Sim {
         // A side that gives in is humbled whatever else it loses, and one beaten at the front
         // as well pays for the war: everything the winner's position commands.
         let pay = winner.map(|a| self.position(k, a, year) >= W_PROVINCE + W_HUMBLE + W_PAY).unwrap_or(false);
-        self.settle(k, winner, Deal { province: true, humble: true, pay }, year);
+        self.settle(k, winner, Deal { province: true, humble: true, pay, ..Deal::default() }, year);
     }
 }

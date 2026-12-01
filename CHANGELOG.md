@@ -3,6 +3,51 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.41.0
+
+The peace table, second slice: subject realms and annexation (item 311), and a war
+declared on the player is no longer signed away the same day. Engine: the unplayed table
+is unchanged and still equals its pin (no ruler nobody plays uses the new terms yet).
+Saves from 0.40 load; a played history replays differently wherever a neighbour declared.
+
+Raven, 1 Dec: "a player should be able to make war end concessions as a peace deal menu,
+investment rights, annexation, vassalize etc."
+
+- **Subject realm** (`Deal.subject`, weight `W_SUBJECT` 70, `Purse.overlord`): the loser
+  keeps its rulers and borders and becomes the winner's subject. It pays `SUBJECT_TRIBUTE`
+  (a fifth) of what its treasury takes in, by the day; declares no wars; is called into its
+  overlord's wars, and its overlord into any war on it (`declare_war`). Neither declares on
+  the other. Asked only with the front at +50 (`LAND_FRONT`), as a province is.
+- **Throwing an overlord off** (`Sim::throw_off`, `break_free`): free at once and at war
+  with the realm it was sworn to. A subject nobody plays does it once its arms are
+  `SUBJECT_BREAK` (four fifths) of its overlord's, one year in ten (measured: 7 of 12 within
+  a century). The player can swear herself to a winner in place of losing land, and throw
+  them off from the War page.
+- **Annexation** (`Deal.annex`, weight `W_ANNEX` 90): a realm of `ANNEX_MOST` (2) regions or
+  fewer is taken whole, one infamy a region, and nothing else is asked with it.
+- **The page:** three new toggles at the peace table with what each does and costs; the
+  verdict now comes from the engine (`deal_open`), so the page cannot disagree with it; a
+  line on the War page naming your subjects or your overlord, with the button to throw
+  them off; the declare button says why a subject or an overlord cannot be declared on.
+- **White peace** (`WHITE_WILL`, found from the engine thread's report that no war ever
+  seemed to reach a played commune): a realm nobody plays that declared on the player signed
+  a white peace the day it declared, because anyone "not winning" signed one. Over 48 worlds
+  neighbours declared on played communes 644 times and almost none of it was ever fought.
+  Now the side that declared signs a white peace only once the front has turned against it
+  by 15, its will to fight is 50 or under, or the war has dragged eight years. The side
+  that was declared on signs as before. The peace table says which of the three is missing.
+- **Measured** (144 worlds, six styles, every order; old rule, new rule, new rule with a
+  ruler who sues for the cheapest peace once the front is −30). A ruler who never answers
+  a war now loses the realm to it in 8 to 76 of 144 worlds (lords: Idle 39, Levier 76;
+  councils: Patron 27, Builder 17; before: 0 to 2), and first reigns shorten by 0 to 9
+  years. A ruler who sues when losing keeps the old reign lengths within 2 years and falls
+  in 0 to 3 worlds. So: a war ignored is lethal, a war answered costs a humbling. Whether a
+  humbling is too cheap an exit is item 310 (war balance), not settled here.
+- The bots (`examples/playtest.rs`) sue for peace when losing; `SUE=0` makes them fight to
+  the end, `STRATA_WHITE=old` (native only) restores the old white peace for paired runs.
+- **Not yet:** rulers nobody plays do not ask for subjects or annexation in their letters;
+  goals named at declaration; rights to invest.
+
 ## 0.40.0
 
 Alarm: encirclement that grows with a commune's success (item 325). Engine: the unplayed

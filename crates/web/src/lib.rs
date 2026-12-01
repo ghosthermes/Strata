@@ -392,6 +392,27 @@ pub extern "C" fn call_ally(w: u32, q: u32) -> u32 {
 /// Put a peace to the other side in war `w`. `bits`: 1 the province named, 2 the loser is
 /// humbled, 4 the loser pays reparations; 8 means the player offers these (she is the one
 /// conceding), otherwise she demands them. No concession at all is a white peace.
+/// Would the other side sign this peace today? A question, not an order: nothing changes.
+#[no_mangle]
+pub extern "C" fn deal_open(w: u32, bits: u32) -> u32 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return 0 };
+        game.sim.deal_open(w as usize, bits & 8 == 0, strata_sim::war::Deal::from_bits(bits), game.year + 1) as u32
+    })
+}
+
+/// The player's realm throws off its overlord: free at once, and at war with it.
+#[no_mangle]
+pub extern "C" fn throw_off() -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.throw_off(y) as u32
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn propose_peace(w: u32, bits: u32) -> u32 {
     GAME.with(|g| {
@@ -688,7 +709,18 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 };
                 let offer = w.offer.map(|t| format!("[{},{}]", t, (w.offer_left * (strata_sim::goods::MONTHS * strata_sim::goods::DAYS) as f64).ceil().max(1.0) as i64)).unwrap_or("null".into());
                 format!(
-                    "{{\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"pos\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
+                    "{{\"can\":{},\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"pos\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
+                    // what the new terms could be put on the table at all, for the player: [annex them
+                    // whole (a small realm), ask them to be her subject, offer to be theirs, the
+                    // regions they hold, the tribute they would pay a year, the tribute she would]
+                    if mine != 0 {
+                        let (me, them) = if mine > 0 { (w.a[0], w.b[0]) } else { (w.b[0], w.a[0]) };
+                        let pl = sim.player_polity().unwrap_or(me);
+                        let held = sim.regions.iter().filter(|r| r.polity == them).count();
+                        format!("[{},{},{},{},{},{}]", (held <= strata_sim::war::ANNEX_MOST) as u8, (sim.overlord_of(pl).is_none() && sim.overlord_of(them) != Some(pl)) as u8, (me == pl && sim.overlord_of(pl) != Some(them)) as u8, held, num(sim.tribute_of(them), 0), num(sim.tribute_of(pl), 0))
+                    } else {
+                        "null".to_string()
+                    },
                     sim.gives_up(wi, true).map(|g| format!("[{},{}]", g.0, g.1 as u8)).unwrap_or("[-1,0]".into()),
                     sim.gives_up(wi, false).map(|g| format!("[{},{}]", g.0, g.1 as u8)).unwrap_or("[-1,0]".into()),
                     reg(take),
@@ -731,6 +763,11 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         // reparations the player's realm pays or is paid: [from, to, until, a year]; and what each concession weighs
         let me_p = sim.player_polity();
         let _ = write!(o, "\"dues\":{},\"dealw\":[{},{},{},{},{}],", list(sim.dues.iter().filter(|d| Some(d.from) == me_p || Some(d.to) == me_p), |d| format!("[{},{},{},{}]", d.from, d.to, d.until, num(d.yearly, 0))), strata_sim::war::W_PROVINCE, strata_sim::war::W_HUMBLE, strata_sim::war::W_PAY, strata_sim::war::HUMBLED_ORG, strata_sim::war::HUMBLED_TRUCE);
+        // every subject realm in the world: [subject, overlord, tribute a year]; and the rule:
+        // [what a subject weighs at the table, what annexing weighs, the share of income paid,
+        // the most regions a realm annexed whole may hold, arms against the overlord's at which
+        // a subject nobody plays throws it off]
+        let _ = write!(o, "\"subj\":{},\"subjk\":[{},{},{},{},{}],", list((0..sim.polities.len()).filter_map(|s| sim.overlord_of(s).map(|ov| (s, ov))), |(s, ov)| format!("[{},{},{}]", s, ov, num(sim.tribute_of(s), 0))), strata_sim::war::W_SUBJECT, strata_sim::war::W_ANNEX, strata_sim::war::SUBJECT_TRIBUTE, strata_sim::war::ANNEX_MOST, strata_sim::war::SUBJECT_BREAK);
         let _ = write!(o, "\"mobil\":[{},{},{},{}],", strata_sim::war::MOBIL_HANDS, strata_sim::war::MOBIL_ARMS, num(called, 2), num(sim.war_upkeep(), 1));
         if sim.seat.as_ref().map(|s| !s.over).unwrap_or(false) {
             // the classes of the realm, summed over its regions:

@@ -51,6 +51,9 @@ pub struct Purse {
     /// Infamy, after Victoria 3: one for every province taken by war, fading with the years
     /// (`war::FADES`). The player's realm keeps its own here too. See `war::LEAGUE_AT`.
     pub infamy: f64,
+    /// The realm this one is a subject of, if any (0.41, `war::SUBJECT_TRIBUTE`). Read it
+    /// through `Sim::overlord_of`, which knows whether that realm still stands.
+    pub overlord: Option<usize>,
 }
 
 impl Purse {
