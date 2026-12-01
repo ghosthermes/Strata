@@ -42,6 +42,10 @@ pub fn law_wanted(kind: Kind, mode: Mode) -> Option<usize> {
         (Kind::Hours, Mode::Capitalist) => "ten_hours",
         (Kind::Hours, Mode::Directorate) => "thaw",
         (Kind::Rotation, Mode::Communal) => "rotation",
+        // the lamp societies want schooling made law, as Victoria 3's education movements do
+        (Kind::School, Mode::Capitalist) => "common_schools",
+        (Kind::School, Mode::Directorate) => "cadre_schools",
+        (Kind::School, Mode::Communal) => "open_schools",
         _ => return None,
     };
     crate::laws::laws().iter().position(|l| l.id == id)
@@ -96,9 +100,10 @@ impl Kind {
     /// Whether what it wants can only be given by the whole realm: an easier take, open or
     /// shut borders, peace, a law. Its causes across one realm are then chapters of one
     /// movement (item 261, after Victoria 3's movements; see `Sim::bodies_month`). A want
-    /// that one place can be given (bread, a school, a road) stays a local cause.
+    /// that one place can be given (bread, a road) stays a local cause. Schooling is a law
+    /// since 0.34 (item 306): one school built answers the chapter where it stands.
     pub fn wide(self) -> bool {
-        matches!(self, Kind::Ease | Kind::FreeTrade | Kind::Protection | Kind::Peace | Kind::Charter | Kind::Hours | Kind::Rotation)
+        matches!(self, Kind::Ease | Kind::FreeTrade | Kind::Protection | Kind::Peace | Kind::School | Kind::Charter | Kind::Hours | Kind::Rotation)
     }
     /// What a movement of this kind is called, as a body.
     pub fn movement(self) -> &'static str {
@@ -110,6 +115,7 @@ impl Kind {
             Kind::Charter => "The Guilds of the Towns",
             Kind::Hours => "The Shop Floor movement",
             Kind::Rotation => "The Recall movement",
+            Kind::School => "The Lamp Societies",
             _ => "A movement",
         }
     }
@@ -138,7 +144,7 @@ impl Kind {
             Kind::FreeTrade => "every border open",
             Kind::Protection => "a tariff on the borders",
             Kind::Peace => "peace",
-            Kind::School => "a school built here",
+            Kind::School => "schooling made law, or a school built here",
             Kind::Road => "a road built here",
             Kind::Charter => "the Charter of the market towns made law",
             Kind::Hours => "a law for those who work: the Ten-hour day under capital, the Thaw under a Directorate",
@@ -353,7 +359,9 @@ impl Sim {
                 _ => 0.0,
             },
             Kind::School => {
-                if r.level(SCHOOL) > 0 || r.mode == Mode::Tributary {
+                // (nothing where her schooling law stands: the school is on its way)
+                let by_law = self.ruled(i) && law_wanted(kind, r.mode).map(|l| self.seat.as_ref().map(|s| s.enacted.contains(&l)).unwrap_or(false)).unwrap_or(false);
+                if r.level(SCHOOL) > 0 || r.mode == Mode::Tributary || by_law {
                     0.0
                 } else {
                     r.exploited().map(|e| r.classes[e].clarity).unwrap_or(0.0)
@@ -412,7 +420,9 @@ impl Sim {
             Kind::FreeTrade => self.polity_stance(r.polity, modes) <= 0.0,
             Kind::Protection => self.polity_stance(r.polity, modes) >= 0.5,
             Kind::Peace => self.war_years(r.polity, year).is_none(),
-            Kind::School | Kind::Road => self.mark_of(c.kind, c.region) > c.mark,
+            Kind::Road => self.mark_of(c.kind, c.region) > c.mark,
+            // a school begun here answers the chapter here; the law answers every chapter
+            Kind::School => self.mark_of(c.kind, c.region) > c.mark || (self.ruled(c.region) && law_wanted(c.kind, r.mode).map(|l| self.seat.as_ref().map(|s| s.enacted.contains(&l)).unwrap_or(false)).unwrap_or(false)),
             Kind::Charter | Kind::Hours | Kind::Rotation => law_wanted(c.kind, r.mode).map(|l| self.seat.as_ref().map(|s| s.enacted.contains(&l)).unwrap_or(false)).unwrap_or(false),
         }
     }
@@ -436,10 +446,18 @@ impl Sim {
         (0..self.causes.len()).filter(|&k| self.causes[k].kind == kind && self.regions[self.causes[k].region].polity == p).collect()
     }
 
+    /// Whether a cause of this kind in region `i` is a chapter of a realm-wide movement.
+    /// Schooling is a matter of law only where a statute book is kept, and today that is the
+    /// player's realm (item 275): elsewhere a lamp society stays a local cause, answered by a
+    /// school built where it stands, so the world nobody plays is as it was.
+    pub fn wide_at(&self, kind: Kind, i: usize) -> bool {
+        kind.wide() && (kind != Kind::School || self.ruled(i))
+    }
+
     /// The rung a chapter's movement stands on: the highest any chapter of it has reached.
     pub fn body_rung(&self, k: usize) -> usize {
         let c = &self.causes[k];
-        if !c.kind.wide() {
+        if !self.wide_at(c.kind, c.region) {
             return c.rung;
         }
         self.body(self.regions[c.region].polity, c.kind).iter().map(|&j| self.causes[j].rung).max().unwrap_or(c.rung)
@@ -449,7 +467,7 @@ impl Sim {
     pub fn follows(&self, k: usize) -> bool {
         let c = &self.causes[k];
         let top = if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() };
-        c.kind.wide() && c.rung < top && c.rung < self.body_rung(k) && self.stands(k) && c.strength >= FOLLOW[c.rung] * CLIMB[c.rung]
+        self.wide_at(c.kind, c.region) && c.rung < top && c.rung < self.body_rung(k) && self.stands(k) && c.strength >= FOLLOW[c.rung] * CLIMB[c.rung]
     }
 
     /// One body, one ladder (item 261, the engine half; Victoria 3's movements).
@@ -478,7 +496,7 @@ impl Sim {
         for k0 in 0..self.causes.len() {
             let kind = self.causes[k0].kind;
             let p = self.regions[self.causes[k0].region].polity;
-            if !kind.wide() || seen.contains(&(p, kind)) {
+            if !self.wide_at(kind, self.causes[k0].region) || seen.contains(&(p, kind)) {
                 continue;
             }
             seen.push((p, kind));
@@ -658,9 +676,10 @@ impl Sim {
             // law is before the realm waits to see what becomes of the bill
             let tabled = law_wanted(kind, self.regions[i].mode).map(|l| self.seat.as_ref().and_then(|s| s.bill.as_ref()).map(|b| b.law == l && !b.repeal).unwrap_or(false)).unwrap_or(false);
             let held = (self.causes[k].rung >= 1 && self.new_hand(i)) || (mine && tabled);
+            let wide = self.wide_at(kind, i);
             let c = &mut self.causes[k];
             // (a movement climbs as one body: see `bodies_month`)
-            if !kind.wide() && !held && c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.strength >= CLIMB[c.rung] && c.on_rung >= 6 && c.rest == 0 {
+            if !wide && !held && c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.strength >= CLIMB[c.rung] && c.on_rung >= 6 && c.rest == 0 {
                 c.rung += 1;
                 c.on_rung = 0;
                 let (rung, name, leader) = (c.rung, c.name.clone(), c.leader);
@@ -703,7 +722,7 @@ impl Sim {
             {
                 let c = &self.causes[k];
                 let abroad = c.rung >= 1 && c.strength >= if c.face == Face::Zealot { 0.35 } else { 0.5 };
-                let home = c.kind.wide() && c.strength >= JOIN;
+                let home = self.wide_at(c.kind, i) && c.strength >= JOIN;
                 if c.on_rung % 6 == 3 && (abroad || home) {
                     spreads.push((c.kind, i, c.face == Face::Zealot, c.creed, c.name.clone(), abroad));
                 }
@@ -733,7 +752,7 @@ impl Sim {
         self.bodies_month(year);
         for (kind, i, zealot, creed, source, abroad) in spreads {
             let mut ns: Vec<usize> = vec![];
-            if kind.wide() {
+            if self.wide_at(kind, i) {
                 // a movement is one body: any region of its realm can join it, the sharpest grievance first
                 let p = self.regions[i].polity;
                 let mut home: Vec<(f64, usize)> = (0..self.regions.len()).filter(|&j| j != i && self.regions[j].polity == p).map(|j| (self.grievance(kind, j, year, &modes), j)).collect();
@@ -990,11 +1009,11 @@ impl Sim {
                     true
                 }
                 Kind::Peace => false,
-                Kind::School => self.build(SCHOOL, i),
+                Kind::School if law_wanted(kind, self.regions[i].mode).is_none() => self.build(SCHOOL, i),
                 Kind::Road => self.build(ROAD, i),
                 // what they want is a law, and a law has to be fought through: conceding is
                 // putting the bill before the realm. The cause stands down a step and waits.
-                Kind::Charter | Kind::Hours | Kind::Rotation => {
+                Kind::School | Kind::Charter | Kind::Hours | Kind::Rotation => {
                     let Some(l) = law_wanted(kind, self.regions[i].mode) else { return false };
                     if self.propose(l, year) {
                         let c = &mut self.causes[k];

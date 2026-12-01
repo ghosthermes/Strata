@@ -3,6 +3,47 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.34.0
+
+No cause asks for what you cannot do (item 306), and a new seat's rulers open settled
+(item 307). Engine: the unplayed table is unchanged, byte for byte. Saves from 0.33 load.
+
+- **The Lamp Societies want schooling made law.** A lamp society used to ask for a school
+  in its region, and the Build page had no schools (works could only be ordered from a
+  region's own page). Now, as Victoria 3's education movements do, the lamp societies of
+  your realm are one movement that wants a law: the **Common schools act** under capital,
+  the **Schools decree** under the Directorate, the **Schools of the commune** under the
+  councils. Conceding tables its bill. The law, once carried, begins a school in every
+  region of yours that has none and keeps it so, new regions too, each paid month by
+  month like any school. Building the school in a chapter's own region still answers
+  that chapter. Under the lords nobody asks: there is no law to ask for. In realms nobody
+  plays a lamp society is still a local body that wants a school built.
+- **Works on the Build page.** "Works of your realm" lists granary, road, port, workshop
+  quarter, school and fort, each with its regions under it and a Build button for each.
+  A region's own page keeps the same list. Every demand a cause can make was checked
+  against what the menus offer: bread, ease, free trade, protection and peace answer to
+  the goods rows, the levers and the War page; roads and schools to the Build page;
+  charter, hours, rotation and schooling to the Laws page.
+- **A rival answer for each order**, after Victoria 3's private schools, because every
+  question of law has more than one answer: the **Fee schools act** under capital,
+  **Technical institutes** under the Directorate, **Learning at the bench** under the
+  councils. No school is built. The trade is taught to those the rulers choose: tools
+  rise 16% when it passes and grow 10 in a thousand faster every year it stands, paid
+  out of the hands' share (capital, Directorate) or by a stronger cadre (councils). One
+  law to a question: passing either strikes the other, and the Lamp Societies are
+  answered only by schools.
+- **All six laws matter.** By the does-it-bite check: Common schools act 62%, Schools of
+  the commune 78%, Schools decree 38% (causes risen); Fee schools act 19%, Technical
+  institutes 23%, Learning at the bench 21% (tools).
+- **A new seat's ruling class opens settled.** When you take a seat, the ruling class of
+  each of your regions opens at the organisation an order of its kind settles at after
+  twenty-five years (lords 0.80, capital 0.72, Directorate 0.72, councils 0.89; the
+  engine design thread's medians over 16 worlds), unless it is already higher. The world
+  is in media res: rulers who have ruled for generations are not caught unorganised in
+  year one. Nearly neutral today (144 worlds: lords' Squeeze 38 to 43 years, Rescue 92
+  to 87, all else within noise); it matters under the lords' new engine, where a first
+  crisis otherwise unseats lords who open at 0.1 to 0.4.
+
 ## 0.33.0
 
 Every ruler fights wars by the player's rule (item 28, the fourth slice of every realm

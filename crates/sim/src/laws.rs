@@ -285,8 +285,34 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
                 }
             }
         }
+        // A trade taught at the bench or in the institutes: skill is added every year the law
+        // stands, where a school adds it for as long as the school stands. Not for a decree's
+        // lack of a fight: teaching is work done, whoever signed for it.
+        let bench: f64 = s.enacted.iter().flat_map(|&l| laws()[l].effects.iter()).filter(|e| e.var == "bench").map(|e| e.delta).sum();
         for j in self.realm() {
             self.chunk_apply(j, None, &part);
+            if bench != 0.0 && self.ruled(j) {
+                self.regions[j].tools *= 1.0 + bench;
+            }
+        }
+        self.schools_by_law();
+    }
+
+    /// A schooling law in force (an effect `school`) keeps a school in every district: one is
+    /// begun wherever the realm has none and none is rising, as soon as the builders have room
+    /// (see `work_blocked`), and paid month by month from the treasury like any work. Called
+    /// when the law passes and each year it stands, so a province that joins the realm gets
+    /// its school too. This is what the law does: nothing is pushed on anyone's mood.
+    pub(crate) fn schools_by_law(&mut self) {
+        let Some(s) = &self.seat else { return };
+        if s.over || !s.enacted.iter().any(|&l| laws()[l].effects.iter().any(|e| e.var == "school")) {
+            return;
+        }
+        for j in self.realm() {
+            let r = &self.regions[j];
+            if self.ruled(j) && !r.works.iter().any(|w| w.kind == crate::works::SCHOOL) && self.work_blocked(crate::works::SCHOOL, j).is_none() {
+                self.start_school(j);
+            }
         }
     }
 
@@ -312,6 +338,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
             }
             self.chunk_apply(j, None, &law.effects);
         }
+        self.schools_by_law();
         let text = format!("Year {}: {}{}", year, law.done.replace("{region}", &self.regions[i].name), if decree { " It came by decree, without a bill." } else { "" });
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
         let s = self.seat.as_mut().unwrap();

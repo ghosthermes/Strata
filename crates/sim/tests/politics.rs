@@ -218,3 +218,52 @@ fn a_movement_is_one_body_across_its_realm() {
     assert!(several_out * 4 >= checked, "a movement that is out is out in one place only: {several_out} of {checked} chapter-years had a second chapter out");
     assert!(behind * 50 <= checked, "chapters with the numbers stay behind their movement: {behind} of {checked} chapter-years");
 }
+
+/// Item 306 (Raven, 2026-12-01: "the lamp society should be more concerned with education
+/// law, like vic3"). Under capital, a Directorate and the councils a lamp society wants a
+/// schooling law that is on the Laws page; in her realm it is a chapter of a movement; the
+/// law in force begins a school wherever she governs and has none, and ends the grievance.
+/// No cause asks for what no menu offers: under the lords no lamp society forms at all.
+#[test]
+fn the_lamp_societies_want_schooling_made_law() {
+    use strata_sim::works::SCHOOL;
+    assert!(law_wanted(Kind::School, Mode::Tributary).is_none());
+    let mut seats = 0;
+    for mode in [Mode::Capitalist, Mode::Directorate, Mode::Communal] {
+        let l = law_wanted(Kind::School, mode).expect("a schooling law for this order");
+        let (mut sim, y0) = seated_as(mode, 160);
+        let home = sim.seat.as_ref().unwrap().region;
+        if sim.regions[home].mode != mode {
+            continue;
+        }
+        seats += 1;
+        assert!(sim.open_laws().iter().any(|&(i, done)| i == l && !done), "{mode:?}: the schooling law is on the Laws page");
+        let mine: Vec<usize> = sim.realm().into_iter().filter(|&j| sim.ruled(j)).collect();
+        for &j in &mine {
+            sim.regions[j].works.retain(|w| w.kind != SCHOOL);
+        }
+        // a movement where a statute book is kept, a local cause where none is
+        assert!(sim.wide_at(Kind::School, home));
+        if let Some(far) = (0..sim.regions.len()).find(|&i| !sim.realm().contains(&i)) {
+            assert!(!sim.wide_at(Kind::School, far), "{mode:?}: a lamp society abroad stays local");
+        }
+        let modes: Vec<Mode> = (0..sim.polities.len()).map(|p| sim.polity_mode(p)).collect();
+        // the law is put in force (as a bill carried would): a school rises in every district she governs
+        {
+            let s = sim.seat.as_mut().unwrap();
+            s.treasury = 2000.0;
+            s.enacted.push(l);
+        }
+        assert_eq!(sim.grievance(Kind::School, home, y0 + 1, &modes), 0.0, "{mode:?}: with the law in force there is nothing left to ask");
+        sim.step(y0 + 1);
+        if sim.seat.as_ref().unwrap().over {
+            continue;
+        }
+        for &j in &mine {
+            if sim.ruled(j) {
+                assert!(sim.regions[j].works.iter().any(|w| w.kind == SCHOOL) || sim.work_blocked(SCHOOL, j).is_some(), "{mode:?}: no school rising in {}", sim.regions[j].name);
+            }
+        }
+    }
+    assert!(seats >= 2);
+}

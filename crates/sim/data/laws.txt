@@ -293,3 +293,65 @@ effects = tools +0.14, cadre.org +0.12, unrest +0.1
 bind = Plan investment min 0.245
 text = The plan's targets bind every council. More is set aside for tomorrow than the assemblies would vote, and someone has to see that it is.
 done = The plan was given the force of law in {region}.
+
+[common_schools]
+mode = capitalist
+label = Common schools act
+kind = reform
+group = Schooling
+stance = -0.5 0.8 0.6
+effects = school +1
+text = A school in every district, built and kept out of the take. Hands that can read are worth more to an owner, and they read more than the owner would like.
+done = The Common schools act was passed at {region}. A school is to stand in every district.
+
+[cadre_schools]
+mode = directorate
+label = Schools decree
+kind = reform
+group = Schooling
+stance = 0.2 0.7 0.5
+effects = school +1
+text = A school in every district, built and kept by the state. The plan needs people who can read a drawing, and people who can read a drawing can read the plan.
+done = The Schools decree was issued at {region}. A school is to stand in every district.
+
+[open_schools]
+mode = communal
+label = Schools of the commune
+kind = reform
+group = Schooling
+stance = 0.4 0.9 0.5
+effects = school +1
+text = A school in every district, built and kept by the councils. Whoever is to take a turn at running things has to be able to read the books.
+done = The councils of {region} voted the Schools of the commune. A school is to stand in every district.
+
+# The rival answers to Schooling (0.34), after Victoria 3's private schools: no school is
+# built by the law, the trade is taught to those the rulers choose, and the hands pay for it.
+[fee_schools]
+mode = capitalist
+label = Fee schools act
+kind = reaction
+group = Schooling
+stance = 0.7 -0.5 0.5
+effects = tools +0.16, bench +0.01, w -0.03
+text = Schooling is left to whoever will pay for it. The works train the hands they need at the bench and dock the cost from pay; the owners' children learn to keep the books. No school is built out of the take.
+done = The Fee schools act was passed at {region}. Schooling is the business of whoever pays.
+
+[institutes]
+mode = directorate
+label = Technical institutes
+kind = reaction
+group = Schooling
+stance = 0.7 -0.3 0.4
+effects = tools +0.16, bench +0.01, w -0.03
+text = The bureau picks who studies, and they study what the plan needs. The institutes are fed from the plants' wage fund, and their graduates come back as foremen. No school is built for the districts.
+done = Technical institutes were decreed at {region}. The bureau chooses who studies.
+
+[bench_schools]
+mode = communal
+label = Learning at the bench
+kind = reaction
+group = Schooling
+stance = 0.5 -0.2 0.3
+effects = tools +0.16, bench +0.01, cadre.org +0.08
+text = Each works teaches its own trade after the shift, and the delegates of the trade decide who is taken on. Nothing is built; skill stays inside the works that has it, and so do the people who hand it out.
+done = The councils of {region} voted for learning at the bench. Each works teaches its own.
