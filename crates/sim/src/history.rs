@@ -153,6 +153,11 @@ pub struct Region {
     /// Goods held unsold last year, as a share of a year's demand (`triangles::unsold`).
     /// Read under capital (investment follows sales).
     pub held_was: f64,
+    /// Ground rent paid this year to the estates (output units): see `triangles::ground_rent`.
+    pub rent: f64,
+    /// What each kind of owner drew this year (output units, in the order of `owners::NAMES`):
+    /// rent to the estates, and profit of enterprise not ploughed back by owned share.
+    pub dividend: [f64; crate::owners::N_OWNERS],
 }
 
 impl Region {
@@ -515,6 +520,8 @@ impl Sim {
             book: 1.0,
             ages: vec![],
             held_was: 0.0,
+            rent: 0.0,
+            dividend: [0.0; crate::owners::N_OWNERS],
                 resonance: 0.0,
                 data_chunks: vec![],
                 chunk_last: BTreeMap::new(),
@@ -851,6 +858,11 @@ impl Sim {
             }
             s
         };
+        // the poorest land in use in this realm, whose grain sets the price the rest sells at:
+        // the margin differential rent is measured from (`STRATA_MARGIN=world`: anywhere)
+        let pol = self.regions[i].polity;
+        let world = std::env::var("STRATA_MARGIN").map(|v| v == "world").unwrap_or(false);
+        let margin = self.regions.iter().filter(|q| q.pop > 1.0 && (world || q.polity == pol)).map(crate::triangles::land_factor).fold(f64::INFINITY, f64::min);
         let r = &mut self.regions[i];
         let land = (r.capacity * r.fert / r.pop.max(1.0)).max(0.05).dpow(0.35);
         let salv = 1.0 + 0.3 * r.salvage;
@@ -940,9 +952,13 @@ impl Sim {
                     delta
                 };
                 let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
+                // ground rent comes off the surplus before capital sees its profit (Capital III
+                // ch. 37): what the owners plough back and what they owe is out of the rest
+                let rent = if marx { crate::triangles::ground_rent(r, y, margin) } else { 0.0 };
+                let rent_share = rent / y.max(1.0);
                 for _ in 0..4 {
                     let dt = 0.25;
-                    let pi = 1.0 - r.w - rate * r.d;
+                    let pi = 1.0 - r.w - rate * r.d - rent_share;
                     let kappa = kappa_of(pi);
                     let g = kappa / nu - delta;
                     let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
@@ -969,7 +985,8 @@ impl Sim {
                     r.v = r.v.clamp(0.45, 0.995);
                     r.d = r.d.clamp(if marx { 0.0 } else { -1.0 }, 12.0);
                 }
-                let pi = 1.0 - r.w - rate * r.d;
+                let pi = 1.0 - r.w - rate * r.d - rent_share;
+                r.rent = rent;
                 // goods made this year and left in the warehouses: surplus not realised
                 let (held, unsold_now) = if marx && crate::triangles::sales_on() {
                     let u = crate::triangles::unsold(r);
@@ -1016,7 +1033,7 @@ impl Sim {
                 // welfare and the state are levied on wages and profits alike, by their shares
                 let levy = (welfare + state).min(0.5 * core);
                 let wages = (wages - levy * r.w).max(0.0);
-                let profits = ((1.0 - r.w) * (core - levy) + r.superprofit).max(0.0);
+                let profits = ((1.0 - r.w) * (core - levy) + r.superprofit - rent).max(0.0);
                 r.state_share = state / y.max(1.0);
                 let ps = r.class(ClassKind::Proletariat).map(|c| r.classes[c].share).unwrap_or(0.7);
                 incomes.insert(ClassKind::Proletariat, wages / (pop * ps.max(0.01)));
@@ -1027,7 +1044,11 @@ impl Sim {
                 let cs = r.class(ClassKind::Capital).map(|c| r.classes[c].share).unwrap_or(0.02);
                 // what is not reinvested is consumed by the owners
                 let reinvest = if dir { 0.5 } else { lvx(1, 0.5) };
-                incomes.insert(ClassKind::Capital, profits * (1.0 - reinvest) / (pop * cs));
+                // (until the estates are a class of their own under capital, the landlords dine
+                // with the owners: rent is consumed, never ploughed back)
+                incomes.insert(ClassKind::Capital, (profits * (1.0 - reinvest) + rent) / (pop * cs));
+                let owned = r.owned();
+                r.dividend = std::array::from_fn(|k| profits * (1.0 - reinvest) * owned[k] + if k == crate::owners::LANDED { rent } else { 0.0 });
                 let mut inv_mult = (reinvest / 0.5).dpowi(2);
                 // Thesis: a levy on the owners' table is free money and a calmer street. Counter-case
                 // (Victoria 3's investment pool): what the owners may not enjoy they do not plough
