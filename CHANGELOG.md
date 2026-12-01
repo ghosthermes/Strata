@@ -3,6 +3,15 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.24.1
+
+Item 292, settled by the standing rule "when in doubt, copy Victoria 3".
+
+- **A realm that gives in with one region left is annexed**, yours included. In 0.24.0 such a
+  realm fought on until the front decided. Letters are as they were: none names a last region.
+- **The clock stops to warn you** when your will to fight is at 20 or less and your last
+  region is at stake. The War page says under each will what zero would cost that side.
+
 ## 0.24.0
 
 The balance pass that closes milestone M2 "Windows and events" (Raven's choice, 1 Dec:

@@ -271,14 +271,20 @@ impl Sim {
         (self.pick_prize(w, i_am_a).map(|p| p.1), self.pick_prize(w, !i_am_a).map(|p| p.1))
     }
 
-    /// The province a side of war `wi` gives up when it gives in: the one the terms name, while
-    /// whoever holds it keeps something else. A realm down to its last region has nothing to
-    /// give in with, and fights until the front decides.
-    pub fn yields(&self, wi: usize, mine: bool) -> Option<usize> {
+    /// The province a side of war `wi` gives up when it gives in, and whether it is the last
+    /// its holder has: the one the terms name. A realm that gives in with one region left is
+    /// annexed, as a capitulation in Victoria 3 ends a country whose last state was the goal.
+    pub fn gives_up(&self, wi: usize, mine: bool) -> Option<(usize, bool)> {
         let (take, give) = self.prizes(wi);
         let r = if mine { give } else { take }?;
         let p = self.regions[r].polity;
-        (self.regions.iter().filter(|x| x.polity == p).count() > 1).then_some(r)
+        Some((r, self.regions.iter().filter(|x| x.polity == p).count() <= 1))
+    }
+
+    /// The province a side would put in a letter: the same one, but never its holder's last.
+    /// No realm writes itself out of existence; only a spent will or a broken front ends one.
+    pub fn yields(&self, wi: usize, mine: bool) -> Option<usize> {
+        self.gives_up(wi, mine).filter(|g| !g.1).map(|g| g.0)
     }
 
     /// Support for war `wi` on the player's side (`mine`) or the other.
@@ -452,7 +458,7 @@ impl Sim {
             self.polities[pb].alive = false;
             if mine {
                 let by = self.polities[pa].name.clone();
-                self.fall(year, &old, &by);
+                self.fall_how(year, &old, &by, treaty);
             }
         } else if self.polities[pb].capital_region == lost || mine {
             let size = |j: &usize| self.regions[*j].pop;
@@ -605,8 +611,9 @@ impl Sim {
             }
         }
         // Capitulation, after Victoria 3: a side that can no longer make its people carry the
-        // war gives up the province the terms name. Nothing is thrown for it: the will to fight
-        // is the realm's own figures. Both spent at once go home with nothing changing hands.
+        // war gives up the province the terms name, and a realm whose last province that is
+        // ends with it. Nothing is thrown for it: the will to fight is the realm's own figures.
+        // Both spent at once go home with nothing changing hands.
         for &k in spent.iter().rev() {
             self.give_in(k, year);
         }
@@ -617,8 +624,8 @@ impl Sim {
         let (ours, theirs) = (self.war_support(k, true, year).now <= 0.0, self.war_support(k, false, year).now <= 0.0);
         let terms = match (ours, theirs) {
             (true, true) => 0,
-            (true, false) if self.yields(k, true).is_some() => 2,
-            (false, true) if self.yields(k, false).is_some() => 1,
+            (true, false) if self.gives_up(k, true).is_some() => 2,
+            (false, true) if self.gives_up(k, false).is_some() => 1,
             _ => return,
         };
         let w = &self.wars_on[k];

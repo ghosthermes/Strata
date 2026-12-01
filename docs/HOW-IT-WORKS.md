@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.24.0. It is the current spec: where it and the
+This page describes the game as built at version 0.24.1. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -595,13 +595,18 @@ Raven chose "Balance pass, then I play" (1 Dec, 1:26 AM PT). Two findings from 0
   figure claims to measure.
 - Synthesis: at zero a side gives in. `Sim::give_in` (`war.rs`, from `step_wars`) concludes
   the peace with the province the terms name passing to the other side. Both at zero: nothing
-  changes hands. `Sim::yields(wi, mine)` is the province a side would give up: the prize the
-  terms name, while its holder keeps another region. A side with nothing to yield is not
-  forced: it fights until the front decides, so a realm still dies only at the front, where
-  the map shows it. Nothing is thrown, and no mood is pushed by the rule itself (the peace
+  changes hands. `Sim::gives_up(wi, mine)` is the province a side gives up and whether it is
+  its holder's last. Nothing is thrown, and no mood is pushed by the rule itself (the peace
   that follows is the old one, with its old relief: item 288).
 
-The same test now binds the letters: no side offers, and none is asked for, its last region.
+**A realm of one region (item 292, 0.24.1).** 0.24.0 let a side with one region left fight on
+until the front decided, as Claude's default, to leave a new player room. The coordinator
+settled it by Raven's standing rule (when in doubt, copy Victoria 3): a realm that gives in
+with one region left is annexed, the player's included. To keep the room, the page stops the
+clock when her will is at 20 or less with her last region at stake (`dangerNow`, "spent").
+
+`Sim::yields(wi, mine)` is the same province, but never a last one, and it binds the
+letters: no side offers, and none is asked for, its last region.
 Two in three realms of a mature world hold one region, and in 0.21 an exhausted one would
 write itself out of existence with the front at +20. That, not the thresholds, was what made
 conquest easier.

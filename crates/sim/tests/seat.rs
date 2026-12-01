@@ -626,11 +626,12 @@ fn an_exhausted_enemy_writes_and_its_offer_can_be_taken() {
 }
 
 /// Capitulation: a side whose will to fight is spent gives up the province the terms name, and
-/// a side with only one region left has nothing to give in with. Both spent: nothing changes hands.
+/// a realm whose last region that is ends with it. Both spent: nothing changes hands. A letter
+/// never names a last region.
 #[test]
 fn a_side_whose_will_is_spent_gives_in() {
     use strata_sim::goods::{DAYS, MONTHS};
-    let (mut ceded, mut lost, mut held_on, mut both) = (0, 0, 0, 0);
+    let (mut ceded, mut lost, mut held_on, mut both, mut ended) = (0, 0, 0, 0, 0);
     for seed in 1..=12u64 {
         for case in 0..3 {
             // a world old enough to have realms of more than one region; the largest takes the seat
@@ -664,7 +665,10 @@ fn a_side_whose_will_is_spent_gives_in() {
             assert_eq!(theirs <= 0.0, case != 1, "{theirs}");
             assert_eq!(ours <= 0.0, case != 0, "{ours}");
             let owner = |sim: &strata_sim::history::Sim, r: usize| sim.regions[r].polity;
-            let (give, take) = (sim.yields(0, true), sim.yields(0, false));
+            let (give, take) = (sim.gives_up(0, true), sim.gives_up(0, false));
+            for mine in [true, false] {
+                assert!(sim.yields(0, mine).is_none() || !sim.gives_up(0, mine).unwrap().1, "a letter never names a last region");
+            }
             let count = |sim: &strata_sim::history::Sim, p: usize| sim.regions.iter().filter(|r| r.polity == p).count();
             let (mine0, theirs0) = (count(&sim, me), count(&sim, q));
             'year: for m in 0..MONTHS {
@@ -677,14 +681,17 @@ fn a_side_whose_will_is_spent_gives_in() {
             }
             let over = sim.wars_on.is_empty();
             match (case, give, take) {
-                (0, _, Some(r)) => {
+                (0, _, Some((r, last))) => {
                     assert!(over && owner(&sim, r) == me, "a spent enemy gives up the province named");
+                    assert_eq!(last, !sim.polities[q].alive, "and ends with it only if it was its last");
                     ceded += 1;
+                    ended += last as i32;
                 }
-                (1, Some(r), _) => {
+                (1, Some((r, last)), _) => {
                     assert!(over && owner(&sim, r) != me, "a spent realm gives up the province named");
-                    assert!(!sim.seat.as_ref().unwrap().over, "and lives");
+                    assert_eq!(last, sim.seat.as_ref().unwrap().over, "and lives unless it was its last");
                     lost += 1;
+                    ended += last as i32;
                 }
                 (2, _, _) => {
                     assert!(over && count(&sim, me) == mine0 && count(&sim, q) == theirs0, "both spent: nothing changes hands");
@@ -698,7 +705,7 @@ fn a_side_whose_will_is_spent_gives_in() {
             }
         }
     }
-    assert!(ceded >= 2 && lost >= 2 && both >= 4, "ceded {ceded}, lost {lost}, both {both}, held on {held_on}");
+    assert!(ceded >= 4 && lost >= 4 && both >= 4 && ended >= 2, "ceded {ceded}, lost {lost}, both {both}, ended {ended}, held on {held_on}");
 }
 
 /// Sending back a peace that was to be had costs unrest once the rally is over, and nothing before.

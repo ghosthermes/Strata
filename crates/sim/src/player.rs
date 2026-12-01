@@ -686,6 +686,11 @@ impl Sim {
 
     /// The player's realm has been conquered to its last region. The world goes on without a seat.
     pub fn fall(&mut self, year: i32, realm: &str, by: &str) {
+        self.fall_how(year, realm, by, false)
+    }
+
+    /// The same, saying whether the realm was taken at the front or gave in (see `Sim::give_in`).
+    pub fn fall_how(&mut self, year: i32, realm: &str, by: &str, gave_in: bool) {
         let Some(s) = self.seat.as_mut().filter(|s| !s.over) else { return };
         s.over = true;
         s.pending = None;
@@ -697,7 +702,8 @@ impl Sim {
             last.to = Some(year);
         }
         let i = s.region;
-        let text = format!("Year {}: Your realm is gone. The {} was conquered by the {}, {} years after you took the seat.", year, realm, by, (year - from).max(0));
+        let how = if gave_in { "could carry its war no longer, and gave in to the" } else { "was conquered by the" };
+        let text = format!("Year {}: Your realm is gone. The {} {} {}, {} years after you took the seat.", year, realm, how, by, (year - from).max(0));
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
     }
 
