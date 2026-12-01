@@ -1983,6 +1983,20 @@ impl Sim {
         // theirs (Triangles::revolution; Althusser's overdetermination, Lenin's "the lower
         // classes do not want and the upper classes cannot"). Otherwise it is a slump: its
         // material effects above stand, and the order rides it out.
+        // Under the lords this is the rule, not an experiment: a peasant war without towns to
+        // carry it is put down (Engels, The Peasant War in Germany). Tribute gives way only where
+        // the rising class carries the forces the old relations fetter (layer 2 at its limit),
+        // or where the crisis condenses.
+        let lords_hold = mode == Mode::Tributary && crate::triangles::switched(mode) && {
+            let t = &self.regions[i].tri;
+            !(t.revolution || t.at_limit[1] >= crate::triangles::HOLD_YEARS)
+        };
+        if lords_hold {
+            self.regions[i].tribute *= 0.92;
+            let text = format!("Year {}: {} in {}, and the lords put it down.", year, label, self.regions[i].name);
+            self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+            return;
+        }
         if crate::triangles::switched(mode) && crate::triangles::slumps_only() && !self.regions[i].tri.revolution {
             let text = plain.unwrap_or_else(|| format!("Year {}: {} in {}, and the order rode it out.", year, label, self.regions[i].name));
             self.event(year, Some(i), EventKind::Crisis, text, vec![]);
