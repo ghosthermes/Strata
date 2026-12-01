@@ -384,40 +384,82 @@ impl Sim {
         }
     }
 
-    /// A week on the realm's building sites: the first `SITES` orders are paid for and worked,
-    /// a quarter of a month each. Returns what each region's sites drew from its market.
+    /// A week on every realm's building sites: the first `SITES` orders of each are paid for
+    /// and worked, a quarter of a month each, the player's out of her treasury and every other
+    /// ruler's out of theirs. Returns what each region's sites drew from its market.
     pub(crate) fn sites_week(&mut self) -> Vec<[f64; N]> {
-        const WEEKS: f64 = 4.0;
         let mut draw = vec![[0.0; N]; self.regions.len()];
-        let Some(n) = self.seat.as_ref().filter(|s| !s.over).map(|s| s.sites.len().min(SITES)) else { return draw };
-        let mut k = 0;
-        for _ in 0..n {
-            let (i, g) = { let x = &self.seat.as_ref().unwrap().sites[k]; (x.region, x.good) };
-            let d = &DEFS[g];
-            let s = self.seat.as_mut().unwrap();
-            if s.treasury < d.cost / WEEKS {
-                k += 1;
+        let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
+        if let Some(s) = self.seat.as_mut().filter(|s| !s.over) {
+            let crate::player::Seat { sites, treasury, book, estate, raised, last_raised, .. } = s;
+            let up = work_sites(sites, &mut self.regions, &mut draw, |a| {
+                if *treasury < a {
+                    return false;
+                }
+                // (as `Seat::spend` under works: out of the treasury, into the book and the estate)
+                *treasury -= a;
+                book[crate::player::B_WORKS] -= a;
+                *estate += a;
+                true
+            });
+            *raised += up.len() as u32;
+            if let Some(x) = up.last() {
+                *last_raised = Some(*x);
+            }
+        }
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive || home == Some(p) || self.polities[p].purse.sites.is_empty() {
                 continue;
             }
-            s.spend(crate::player::B_WORKS, d.cost / WEEKS);
-            let r = &self.regions[i];
-            let want = d.draw * r.output / MONTHS as f64;
-            draw[i][TOOLS] += 0.5 * want;
-            draw[i][ORE] += 0.3 * want;
-            draw[i][FUEL] += 0.2 * want;
-            // short of tools or ore, the site stands half idle
-            let pace = 1.0 - 0.7 * r.market.shortage[TOOLS].max(r.market.shortage[ORE]);
-            let s = self.seat.as_mut().unwrap();
-            s.sites[k].done += pace / WEEKS;
-            if s.sites[k].done >= d.months {
-                s.sites.remove(k);
-                s.raised += 1;
-                s.last_raised = Some((i, g));
-                self.regions[i].plant[g] += 1.0;
-            } else {
-                k += 1;
-            }
+            let crate::rulers::Purse { sites, treasury, raised, .. } = &mut self.polities[p].purse;
+            let up = work_sites(sites, &mut self.regions, &mut draw, |a| {
+                if *treasury < a {
+                    return false;
+                }
+                *treasury -= a;
+                true
+            });
+            *raised += up.len() as u32;
         }
         draw
     }
+}
+
+/// (experiment, native only: what a level costs against the price on its card)
+pub fn price() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_PRICE").ok().and_then(|x| x.parse().ok()).unwrap_or(10.0))
+}
+
+/// Work the first `SITES` orders of one queue for a week. `pay` takes the week's bill out of
+/// whoever's treasury it is and says whether it could.
+fn work_sites(sites: &mut Vec<Site>, regions: &mut [Region], draw: &mut [[f64; N]], mut pay: impl FnMut(f64) -> bool) -> Vec<(usize, usize)> {
+    const WEEKS: f64 = 4.0;
+    let mut up = vec![];
+    let n = sites.len().min(SITES);
+    let mut k = 0;
+    for _ in 0..n {
+        let (i, g) = (sites[k].region, sites[k].good);
+        let d = &DEFS[g];
+        if !pay(price() * d.cost / WEEKS) {
+            k += 1;
+            continue;
+        }
+        let r = &regions[i];
+        let want = d.draw * r.output / MONTHS as f64;
+        draw[i][TOOLS] += 0.5 * want;
+        draw[i][ORE] += 0.3 * want;
+        draw[i][FUEL] += 0.2 * want;
+        // short of tools or ore, the site stands half idle
+        let pace = 1.0 - 0.7 * r.market.shortage[TOOLS].max(r.market.shortage[ORE]);
+        sites[k].done += pace / WEEKS;
+        if sites[k].done >= d.months {
+            sites.remove(k);
+            up.push((i, g));
+            regions[i].plant[g] += 1.0;
+        } else {
+            k += 1;
+        }
+    }
+    up
 }
