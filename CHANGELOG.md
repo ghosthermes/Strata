@@ -3,6 +3,29 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.13.0
+
+Storm 3b "Buildings and jobs", slice 2: jobs by class. Old saves do not load.
+
+- **What you build decides who your people are.** Half of every trade housed is the usual
+  world; build past it and the classes shift. Under capital, those working on their own
+  account become wage hands (down to a quarter of their usual number, fully built). Under
+  the lords, built-up trades other than farming are towns, and towns are traders: more of
+  them, taking more. Under the councils and the Directorate, plant needs offices, and the
+  cadre grows by up to half.
+- **Empty room hires.** Buildings standing short of hands take on the unwaged.
+- **A roof organises.** People gathered in buildings organise faster than people scattered
+  in cottages. What a ruler builds also builds the people who will one day answer her.
+- **On the page.** The Buildings page has a "Who works how" part: how many hands in a
+  hundred have room, each class against its usual size, and how many buildings stand short
+  of hands. Each building says how many work in it and under what relation, and how many
+  still work the trade outside.
+- **Fixed: buildings vanished when the order changed.** A coup or a revolution at your seat
+  threw away every level you had ordered. Buildings now outlast the order that raised them.
+- **Aims.** With offices and towns to feed, a line climbs about a tenth slower when you
+  build. The Directorate's third aim is now 3.4 times the line it was handed (was 4), the
+  councils' second 1.8 (was 1.5, which nine builders in ten reached).
+
 ## 0.12.0
 
 Storm 3b "Buildings and jobs", slice 1: buildings. Old saves do not load.

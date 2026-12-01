@@ -436,7 +436,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.12.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.13.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -518,6 +518,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.13: jobs by class. What you build now decides who your people are: wage hands for smallholders under capital, traders in the towns under the lords, a larger cadre under the councils. A region's Buildings page shows who works how. And buildings now outlast a change of order.",
     "New in 0.12: buildings. Every good has a building you can raise, level by level, through your realm's construction queue. Hands with room in a building turn out more than twice what they do at home, and people move toward the buildings you raise.",
     "New in 0.11: a new hand on the seat gets five quiet years to learn in, the seat screen says how hard each seat is, and a tap on hunger or unrest opens a window on that figure with what makes it and what you can do.",
     "New in 0.10: each reign has three aims under its line, and history keeps a legacy with two sides: the rulers' account and the toll on the ruled. A fall ends a reign, not the game. The tooltips for unrest and hunger now say what the figure is made of, in points.",
@@ -618,6 +619,7 @@ const WASM_B64 = "/*WASM*/";
     "adventurer": ["Adventurer", "A cause that has lost its leader, in a district where order is already breaking down, can be picked up by an adventurer: someone out for himself. He grows it fast and takes it to a rising whatever it began as.", "When the rising is spent he leaves for the angriest district next door and rides the grievance he finds there. He did not make any of those grievances. He can be bought."],
     "cause": ["Causes", "A cause is people below the state organised around one demand. It needs a grievance to be born and grows while the grievance stays sharp. You can concede, buy off its leader, or repress it.", "Grievances: hunger, what is taken, a shut border, cheap imports, a long war, no school, no road. A cause gains strength faster where its class is already organised. Unanswered, it climbs: a petition does nothing but ask; a strike raises unrest; a rising raises it fast and teaches people to organise. Buying or breaking the leader only buys time: while the grievance lasts, someone else takes it up. Meet the demand, or remove the grievance, and it ends. Other realms have causes too."],
     "buildings": ["Buildings", "Where the work is done. Every good has a building: farm, fuel works, mine, weaving mill, forge, arsenal, atelier, archive. Each level gives room to 100 hands, and hands with room in a building turn out more than twice what hands working at home do.", "People drift toward buildings with room, so what you build decides what your realm makes, past what the market alone would ask for. Owners, lords and communes keep up the usual pace by themselves: room for half of every trade. What you order is what goes beyond that. A growing people outgrows what was built for it. Buildings are counted only in the realm you rule; elsewhere half of every trade is taken as housed."],
+    "jobs": ["Who works how", "What you build decides the relation people work under. Half of every trade housed is the usual world; past that, the classes shift. Under capital those working on their own account become wage hands. Under the lords the traders of the towns grow. Under councils and the Directorate the cadre grows with the plant it runs.", "Buildings standing short of hands take on the unwaged. And people gathered under one roof organise faster than people scattered in cottages: what a ruler builds also builds the people who will one day answer her."],
     "construction": ["Construction", "Your realm's queue of buildings on order. Builders work two sites at a time, first come first built. A site costs treasury month by month and draws tools, ore and fuel from the region's market; short of tools or ore it stands half idle.", "Nothing is paid for an order until builders reach it. Strike an order and what was laid is lost."],
     "works": ["Works", "Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each. Each is drawn on the map on the spot where it stands: light when finished, dotted yellow while it is going up, grey in other realms.", "A work is paid for week by week until it is finished (a quarter of its monthly price each week) and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another."],
     "trade stance": ["Trade stance", "How much crosses your borders. Open fills your shortages from abroad and sells your surplus. Tariff halves the flow and pays your treasury 15% of what still crosses. Closed stops it.", "You can set one stance for all your borders and a different one for any single neighbour. Other realms do the same by who rules them: lords take tolls, capital opens every door, the Directorate shuts out the market, the councils trade freely with their own kind. A border carries only what its warier side allows. Closing is useful against a rival who depends on you, costly if you depend on them. Trade inside your own realm is never taxed."],
@@ -1024,19 +1026,39 @@ const WASM_B64 = "/*WASM*/";
   // trade has room at all. Orders go to the realm's queue.
   const onOrder = (g, i) => ((F.build || {}).sites || []).filter(x => x[0] === i && x[1] === g).length;
   function buildingsHTML(plant, i, mine, mk) {
-    const [rows, counted] = plant, [HANDS, SITES, QUEUE] = world.plantK, full = F.build && F.build.sites.length >= QUEUE;
+    const [rows, counted, jobs] = plant, [HANDS, SITES, QUEUE] = world.plantK, full = F.build && F.build.sites.length >= QUEUE;
     let h = "<div><h3>" + tt("buildings", "Buildings") + '</h3><div class="muted">' + rich(mine
       ? "Each level gives room to " + HANDS + " hands. Hands with room in a building turn out more than twice what hands working at home do, and people drift toward buildings with room. Your people keep half of every trade housed by themselves; what you order goes beyond that. An order joins your realm's queue; builders work " + SITES + " sites at a time." + (F.seat && F.seat.mode === 0 ? " Under the lords this cuts both ways: building is paid out of the hoard that is your line, and tools outgrowing the old order is what ends it." : "")
       : "What stands here, reckoned from how many work at each trade. Nobody has counted: the buildings of a realm are counted only by whoever rules it.") + '</div><div class="works">';
     h += rows.map(([lvl, hands, staffed, housed, yld], g) => {
       const [name, home, months, cost, help] = world.buildings[g], q = mine ? onOrder(g, i) : 0, m = mk ? mk[g] : null;
       const col = housed >= 0.95 ? "green" : housed >= 0.5 ? "yellow" : "orange";
-      const state = housed >= 0.995 ? (staffed < 0.8 ? "room to spare: " + pct(1 - staffed) + " of it stands empty" : "everyone in this trade has room") : Math.round(hands * (1 - housed)).toLocaleString() + " hands still work at home";
+      const jw = JOB_WORDS[F.r[i][0]] || JOB_WORDS[4], inb = Math.round(hands * housed), ath = Math.round(hands * (1 - housed));
+      const state = housed >= 0.995 ? (staffed < 0.8 ? "all " + inb.toLocaleString() + " hands work " + jw[0] + ", and " + pct(1 - staffed) + " of the room stands empty" : "all " + inb.toLocaleString() + " hands work " + jw[0]) : inb.toLocaleString() + " hands work " + jw[0] + ", " + ath.toLocaleString() + " " + jw[1];
       return '<details class="work"><summary class="wh wrap"><span><b>' + esc(name) + "</b> ×" + lvl + (q ? ' <small style="color:var(--yellow)">+' + q + " on order</small>" : "") + "</span><small>" + esc(world.goods[g]) + " · " + Math.round(hands).toLocaleString() + " hands · " + pct(housed) + " housed" + (m ? " · price " + m[2].toFixed(2) + (m[3] > 0.1 ? ' · <span style="color:var(--red)">short ' + pct(m[3]) + "</span>" : "") : "") + '</small><span class="gbar" title="how full the building is" style="width:5em"><i style="width:' + Math.round(staffed * 100) + "%;background:var(--" + col + ')"></i></span></summary>' +
         '<small class="muted">' + esc(help) + '</small><small class="muted">' + esc("At home this trade is " + home + ". " + state.replace(/^./, c => c.toUpperCase()) + ". The trade turns out " + yld.toFixed(2) + " times what it would with half its hands housed.") + "</small>" +
         (mine ? '<div class="decs"><button data-order="' + g + "," + i + '"' + (full ? " disabled" : "") + ">Order one more · " + cost + " a month for " + months + ' months</button><button data-order="' + g + "," + i + '" data-times="5"' + (full ? " disabled" : "") + ">Order five</button></div>" : "") + "</details>";
     }).join("");
-    return h + "</div></div>";
+    return h + "</div>" + (counted && jobs ? jobsHTML(jobs, i) : "") + "</div>";
+  }
+  // who works how: what has been built decides the relation people work under
+  const JOBS_NOTE = [
+    "Under the lords, built-up trades other than farming are towns, and towns are traders: they grow in number and in what they take from the land. Lords have never liked rich traders.",
+    "Under capital, a trade moved into buildings is a trade whose masters and smallholders have become hands: fewer work on their own account, more live by a wage or wait for one.",
+    "Under the councils, plant needs offices: the cadre grows with what it has to run, and a larger cadre is a step toward a caste.",
+    "Under the Directorate, plant needs offices: the cadre grows with what it has to run."];
+  const JOBS_SHAPED = [[2, 1], [4], [8, 7], [8]];
+  // the relation people work under, in a building and outside one, by order
+  const JOB_WORDS = [["in the lords' works and the town shops", "in cottages and on their own strips"], ["for a wage under an owner's roof", "on their own account or put out at home"], ["in the commune's works", "at home and in small circles"], ["in the Directorate's works", "at home, unlisted"], ["under a roof", "at home"]];
+  function jobsHTML(jobs, i) {
+    const [housed, vacancy, work, cls] = jobs, mode = F.r[i][0], shaped = JOBS_SHAPED[mode] || [];
+    let h = '<h3 style="margin-top:0.8em">' + tt("jobs", "Who works how") + '</h3><div class="muted">' + rich((JOBS_NOTE[mode] || "") + " Everywhere, people gathered under one roof find each other: the more of them are housed, the faster those who work organise.") + '</div>';
+    h += '<div class="readout">' + esc("Of every hundred working hands here, " + Math.round(housed * 100) + " have room in a building and " + (100 - Math.round(housed * 100)) + " work at home." + (vacancy > 0.005 ? " Buildings stand short of hands for " + pct(vacancy) + " of the people: the unwaged are being taken on." : "")) + "</div>";
+    h += '<div class="works">' + cls.map(([k, share, usual]) => {
+      const moved = shaped.includes(k) && Math.abs(share - usual) > 0.0005, up = share > usual;
+      return '<div class="work"><div class="wh wrap"><span><b>' + esc(CLASSES[k]) + "</b> " + (share * 100).toFixed(1) + "%</span><small" + (moved ? ' style="color:var(--' + (up ? "yellow" : "aqua") + ')"' : "") + ">" + (moved ? (up ? "▲ " : "▼ ") + "usually " + (usual * 100).toFixed(1) + "% · moved by what is built" : shaped.includes(k) ? "as usual" : (k === 5 || k === 6) && work ? "follows the wage cycle" : "not moved by buildings") + "</small></div></div>";
+    }).join("") + "</div>";
+    return h;
   }
   function queueHTML() {
     const b = F.build; if (!b || !started) return "";

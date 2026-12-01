@@ -2,7 +2,7 @@
 use strata_sim::goods::{GRAIN, N, TOOLS};
 use strata_sim::history::Sim;
 use strata_sim::plant::{DEFS, HANDS, HOUSED, HOUSED0, QUEUE, SITES};
-use strata_sim::society::Mode;
+use strata_sim::society::{ClassKind, Mode};
 use strata_sim::world::generate;
 
 fn seated_as(mode: Mode, start: i32) -> Option<(Sim, i32)> {
@@ -130,4 +130,134 @@ fn the_queue_can_be_reordered_struck_and_is_bounded() {
     let other = (0..sim.regions.len()).find(|&i| !sim.ruled(i)).unwrap();
     sim.cancel_site(0);
     assert!(!sim.order_building(0, other));
+}
+
+/// House every hand of every trade but `skip` in the seat's home region.
+fn house_all(sim: &mut Sim, home: usize, skip: Option<usize>) {
+    for g in (0..N).filter(|g| Some(*g) != skip) {
+        let need = sim.regions[home].hands(g) / HANDS;
+        sim.regions[home].plant[g] = sim.regions[home].plant[g].max(need * 1.02);
+    }
+}
+
+fn share(sim: &Sim, i: usize, k: ClassKind) -> f64 {
+    sim.regions[i].class(k).map(|c| sim.regions[i].classes[c].share).unwrap_or(0.0)
+}
+
+#[test]
+fn under_capital_buildings_turn_those_on_their_own_account_into_hands() {
+    let (sim, start) = seated_as(Mode::Capitalist, 120).expect("a capitalist seat");
+    let home = sim.seat.as_ref().unwrap().region;
+    let (mut with, mut without) = (sim.clone(), sim.clone());
+    for y in start + 1..=start + 4 {
+        house_all(&mut with, home, None);
+        with.step(y);
+        without.step(y);
+        if with.regions[home].mode != Mode::Capitalist || without.regions[home].mode != Mode::Capitalist || !with.regions[home].counted || !without.regions[home].counted {
+            panic!("the seat changed order before the test was done");
+        }
+        let total: f64 = with.regions[home].classes.iter().map(|c| c.share).sum();
+        assert!((total - 1.0).abs() < 0.02, "the classes are the whole people: {total}");
+    }
+    let (a, b) = (share(&with, home, ClassKind::PettyOwners), share(&without, home, ClassKind::PettyOwners));
+    assert!(a < 0.6 * b, "fully housed, the petty owners are {a:.3} of the people against {b:.3}");
+    assert!((b - 0.12).abs() < 0.03, "a seat that orders nothing keeps about the usual twelfth: {b:.3}");
+    let waged = |s: &Sim| share(s, home, ClassKind::Proletariat) + share(s, home, ClassKind::Unwaged);
+    assert!(waged(&with) > waged(&without) + 0.04, "{:.3} against {:.3}", waged(&with), waged(&without));
+    // and gathered under one roof they organise faster
+    let org = |s: &Sim| s.regions[home].exploited().map(|e| s.regions[home].classes[e].org).unwrap();
+    assert!(org(&with) > org(&without), "{:.3} against {:.3}", org(&with), org(&without));
+}
+
+#[test]
+fn under_the_lords_towns_are_traders_and_farms_are_not() {
+    let (sim, start) = seated_as(Mode::Tributary, 60).expect("a seat under the lords");
+    let home = sim.seat.as_ref().unwrap().region;
+    let (mut towns, mut farms, mut without) = (sim.clone(), sim.clone(), sim.clone());
+    for y in start + 1..=start + 3 {
+        house_all(&mut towns, home, Some(GRAIN));
+        let need = farms.regions[home].hands(GRAIN) / HANDS;
+        farms.regions[home].plant[GRAIN] = farms.regions[home].plant[GRAIN].max(need * 1.02);
+        towns.step(y);
+        farms.step(y);
+        without.step(y);
+        for s in [&towns, &farms, &without] {
+            if s.regions[home].mode != Mode::Tributary || !s.regions[home].counted {
+                panic!("the seat changed order before the test was done");
+            }
+        }
+    }
+    let (t, f, w) = (share(&towns, home, ClassKind::Traders), share(&farms, home, ClassKind::Traders), share(&without, home, ClassKind::Traders));
+    assert!(t > 1.4 * w, "with every trade but farming housed the traders are {t:.3} against {w:.3}");
+    assert!((f - w).abs() < 0.005, "farms alone make no towns: {f:.3} against {w:.3}");
+    let total: f64 = towns.regions[home].classes.iter().map(|c| c.share).sum();
+    assert!((total - 1.0).abs() < 1e-6, "{total}");
+}
+
+#[test]
+fn under_the_councils_plant_needs_offices() {
+    let (sim, start) = seated_as(Mode::Communal, 160).expect("a council seat");
+    let home = sim.seat.as_ref().unwrap().region;
+    let (mut with, mut without) = (sim.clone(), sim.clone());
+    for y in start + 1..=start + 3 {
+        house_all(&mut with, home, None);
+        with.step(y);
+        without.step(y);
+        if with.regions[home].mode != Mode::Communal || without.regions[home].mode != Mode::Communal || !with.regions[home].counted || !without.regions[home].counted {
+            panic!("the seat changed order before the test was done");
+        }
+    }
+    let (a, b) = (share(&with, home, ClassKind::Cadre), share(&without, home, ClassKind::Cadre));
+    assert!(a > 1.3 * b, "fully housed the cadre is {a:.3} of the people against {b:.3}");
+    assert!((share(&with, home, ClassKind::Cadre) + share(&with, home, ClassKind::Commoners) - 1.0).abs() < 1e-9);
+}
+
+#[test]
+fn buildings_short_of_hands_take_on_the_unwaged() {
+    let (sim, start) = seated_as(Mode::Capitalist, 120).expect("a capitalist seat");
+    let home = sim.seat.as_ref().unwrap().region;
+    let (mut with, mut without) = (sim.clone(), sim.clone());
+    assert_eq!(without.regions[home].vacancy(), 0.0, "the usual pace leaves no room empty");
+    for y in start + 1..=start + 4 {
+        // room for a fifth again as many as work at each trade
+        for g in 0..N {
+            let need = with.regions[home].hands(g) / HANDS;
+            with.regions[home].plant[g] = with.regions[home].plant[g].max(need * 1.2);
+        }
+        with.step(y);
+        without.step(y);
+        if with.regions[home].mode != Mode::Capitalist || without.regions[home].mode != Mode::Capitalist {
+            panic!("the seat changed order before the test was done");
+        }
+    }
+    assert!(with.regions[home].vacancy() > 0.0);
+    assert!(with.regions[home].v > without.regions[home].v + 0.01, "employment {:.3} against {:.3}", with.regions[home].v, without.regions[home].v);
+}
+
+#[test]
+fn buildings_outlast_the_order_that_raised_them() {
+    // house everything, then wait for the order at the seat to change under the same ruler
+    let mut seen = 0;
+    for (mode, start) in [(Mode::Capitalist, 120), (Mode::Tributary, 60), (Mode::Capitalist, 80)] {
+        let Some((mut sim, start)) = seated_as(mode, start) else { continue };
+        let home = sim.seat.as_ref().unwrap().region;
+        for y in start + 1..=start + 40 {
+            if sim.regions[home].mode == mode {
+                house_all(&mut sim, home, None);
+            }
+            sim.step(y);
+            let over = sim.seat.as_ref().map(|s| s.over).unwrap_or(true);
+            if over || sim.regions[home].mode == Mode::Collapsed {
+                break;
+            }
+            if sim.regions[home].mode != mode {
+                seen += 1;
+                let r = &sim.regions[home];
+                assert!(r.counted, "the order changed in year {y} and the buildings stopped being counted");
+                assert!(r.housed_all() > 0.8, "the order changed in year {y} and only {:.2} of the hands still have room", r.housed_all());
+                break;
+            }
+        }
+    }
+    assert!(seen > 0, "no seat lived through a change of order: pick other seats for this test");
 }

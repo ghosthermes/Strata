@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.12.0. It is the current spec: where it and the
+This page describes the game as built at version 0.13.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -114,10 +114,41 @@ where it turns out 1.4 (`COTTAGE`, `HOUSED`). A level gives room to 100 hands (`
   brings are what ends their order: a building lord's people eat better and his reign is
   shorter (49 years against 74 over 48 worlds). Left as it is: it is the contradiction.
 
+- **Buildings outlast the order that raised them.** A region stays counted while it is in
+  the player's polity, through a coup or a revolution (fixed at 0.13.0: every level was lost
+  when the order changed).
+
+### Jobs by class (0.13.0)
+
+Storm 3b, slice 2. Victoria 3 gives every building its own mix of professions. This world
+has a handful of classes for each order, each a whole distribution and not a set of job
+slots, so the building decides the relation people work under instead
+(`Region::shape_jobs`, run before each year's production wherever buildings are counted).
+`built_over` is how far the region stands from the usual half housed, from -1 to 1.
+
+| Order | What building past the usual does | Constant |
+|---|---|---|
+| Capital | petty owners shrink from 12% toward 3% of the people; everyone else who is not an owner lives by a wage or waits for one (`wage_share_of_people`) | `OWN_ACCOUNT` 0.75 |
+| Lords | traders grow from 6% toward 10.5% with every trade built up except farming, peasants give way, and the traders' take from the land grows with their number | `OWN_ACCOUNT` 0.75 |
+| Councils | the cadre grows from 4% toward 6% | `OFFICES` 0.5 |
+| Directorate | the cadre grows from 3% toward 4.5% | `OFFICES` 0.5 |
+
+Two rules hold under every order. Buildings standing short of hands take on the unwaged
+(`Region::vacancy`, `HIRING`: employment rises by 0.6 of the empty room a year). And people
+gathered under one roof organise: the exploited class gains up to 0.6% organisation a year,
+fully housed (`GATHERED`). Half housed is the old world exactly, so regions nobody counts are
+untouched. A region that stops being counted gets its usual class sizes back.
+
+Measured with the builder bots over 48 worlds, rules on against rules off: the line gains
+about a tenth less a year (capital 10.6% against 12.5%, Directorate 2.3 against 2.6, councils
+1.26 against 1.36, lords 2.9 against 3.5) and first reigns are within noise except under the
+lords (42 years against 47). The politics that should follow (traders grown rich, a cadre
+grown into a caste, a class of hands grown organised) are slice 4.
+
 Not yet copied: economy of scale (tried; it made an idle seat better off than a region
-nobody counts), production methods, ownership and jobs by class (the next slices), and
-building by the rulers of other realms beyond the usual pace (it will move the balance
-table, so it waits for the storm's balance pass).
+nobody counts), production methods, ownership, and building by the rulers of other realms
+beyond the usual pace (it will move the balance table, so it waits for the storm's balance
+pass).
 
 ## The clock (`history.rs`, `goods.rs`)
 
@@ -194,13 +225,14 @@ three **aims**, each a multiple of the line at its first turn of the year (`Reig
 |---|---|---|---|
 | Lords (from the 100 every seat is handed) | 4 | 6.5 | 10 |
 | Capital | 1.5 | 5 | 12 |
-| Directorate | 1.25 | 2.2 | 4 |
-| Councils | 1.08 | 1.5 | 2.3 |
+| Directorate | 1.25 | 2.2 | 3.4 |
+| Councils | 1.08 | 1.8 | 2.3 |
 
 The multiples come from the bots (`AIMS=1 cargo run --release --example playtest all 48`): the
 first is what a ruler who does nothing reaches in about half of worlds, the second what a
 steward who also builds reaches in about two thirds, the third what a builder reaches in about
-a quarter (reset at 0.12.0, when buildings let a line rise half again as fast). The lords'
+a quarter (reset at 0.12.0, when buildings let a line rise half again as fast, and touched
+again at 0.13.0, when offices and towns began to take a tenth of that back). The lords'
 line is their treasury, which a ruler may spend to nothing in the first year, so theirs are
 counted from the 100 every seat starts with. An aim reached is written into the chronicle.
 

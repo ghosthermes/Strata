@@ -210,6 +210,8 @@ fn main() {
             hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
         });
         for bot in [Bot::Idle, Bot::IdleBuilder, Bot::Steward, Bot::Builder, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::LateRescue, Bot::Warlord] {
+            // `BOTS=Builder,Steward` plays only those
+            if let Ok(only) = std::env::var("BOTS") { if !only.split(',').any(|x| x == format!("{bot:?}")) { continue; } }
             let runs: Vec<Run> = std::thread::scope(|sc| {
                 let hs: Vec<_> = bases.chunks(bases.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().filter_map(|b| play(b, start, mode, bot, 100)).collect::<Vec<Run>>())).collect();
                 hs.into_iter().flat_map(|h| h.join().unwrap()).collect()

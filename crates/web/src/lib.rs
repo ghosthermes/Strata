@@ -395,10 +395,21 @@ pub extern "C" fn make_peace(w: u32, terms: u32) -> u32 {
 /// building's room that is filled, the share of the trade's hands that have room, and what
 /// the building does to the trade's yield. The last entry says whether they are counted.
 fn plant_json(r: &strata_sim::history::Region) -> String {
+    // who works how: [share of hands housed, empty room as a share of the people, [class, share, usual share]]
+    let usual = strata_sim::history::layout_of(r.mode);
+    let work = if r.counted { r.wage_share_of_people() } else { 0.0 };
+    let jobs = format!(
+        "[{},{},{},{}]",
+        num(r.housed_all(), 3),
+        num(r.vacancy(), 3),
+        num(work, 3),
+        list(r.classes.iter(), |c| format!("[{},{},{}]", c.kind as u8, num(c.share, 4), num(usual.iter().find(|x| x.0 == c.kind).map(|x| x.1).unwrap_or(c.share), 4)))
+    );
     format!(
-        "[{},{}]",
+        "[{},{},{}]",
         list(0..strata_sim::goods::N, |g| format!("[{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2))),
-        if r.counted { 1 } else { 0 }
+        if r.counted { 1 } else { 0 },
+        jobs
     )
 }
 

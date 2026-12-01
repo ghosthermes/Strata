@@ -23,7 +23,7 @@
 
 use crate::goods::{FUEL, MONTHS, N, ORE, TOOLS};
 use crate::history::{Region, Sim};
-use crate::society::Mode;
+use crate::society::{ClassKind, Mode};
 
 /// Working people a level gives room to.
 pub const HANDS: f64 = 100.0;
@@ -42,6 +42,16 @@ pub const ARSENAL: f64 = 0.4;
 /// How much faster tools a head grow in a year when every toolmaker has room in a forge, and
 /// how much slower when none has.
 pub const FORGE: f64 = 0.012;
+/// Jobs. How far the middle strata shrink or swell as buildings take over a trade: under
+/// capital, people working on their own account; under the lords, the traders of the towns.
+pub const OWN_ACCOUNT: f64 = 0.75;
+/// How far the cadre grows with the plant it has to run (councils and the Directorate).
+pub const OFFICES: f64 = 0.5;
+/// How fast buildings standing short of hands take on the unwaged, a year, per share of the
+/// people the empty room could hold.
+pub const HIRING: f64 = 0.6;
+/// What gathering people under one roof adds to their organisation each year, fully housed.
+pub const GATHERED: f64 = 0.006;
 /// Sites the realm's builders work at once; the rest of the queue waits its turn.
 pub const SITES: usize = 2;
 /// Orders the queue holds.
@@ -149,6 +159,104 @@ impl Region {
         1.0 + ARSENAL * self.housed_over(crate::goods::ARMS)
     }
 
+    /// The share of all working hands here that have room in a building (0 to 1).
+    pub fn housed_all(&self) -> f64 {
+        if !self.counted {
+            return HOUSED0;
+        }
+        (0..N).map(|g| self.market.alloc[g] * self.housed(g)).sum()
+    }
+
+    /// The same against the usual half, from -1 to 1; with `skip`, leaving one trade out.
+    pub fn built_over(&self, skip: Option<usize>) -> f64 {
+        if !self.counted {
+            return 0.0;
+        }
+        let (mut h, mut w) = (0.0, 0.0);
+        for g in (0..N).filter(|g| Some(*g) != skip) {
+            h += self.market.alloc[g] * self.housed(g);
+            w += self.market.alloc[g];
+        }
+        if w <= 0.0 {
+            0.0
+        } else {
+            ((h / w - HOUSED0) / (1.0 - HOUSED0)).clamp(-1.0, 1.0)
+        }
+    }
+
+    /// Room in buildings that nobody fills, as a share of the people here (0 to 0.5).
+    pub fn vacancy(&self) -> f64 {
+        if !self.counted {
+            return 0.0;
+        }
+        let pop = self.pop.max(1.0);
+        (0..N).map(|g| (self.plant[g] * HANDS / pop - self.market.alloc[g]).max(0.0)).sum::<f64>().min(0.5)
+    }
+
+    /// Under capital and the Directorate: the share of the people who live by a wage or wait
+    /// for one. Everyone who is not an owner, an official, or working on their own account.
+    pub fn wage_share_of_people(&self) -> f64 {
+        let rest: f64 = self.classes.iter().filter(|c| !matches!(c.kind, ClassKind::Proletariat | ClassKind::Unwaged)).map(|c| c.share).sum();
+        (1.0 - rest).clamp(0.5, 0.99)
+    }
+
+    /// Who works how follows from what has been built. Thesis (Victoria 3): a building hires
+    /// its own mix of people, so what you build is who your people are. Counter: this world
+    /// has a handful of classes for each order, not a dozen professions, and they are whole
+    /// distributions, not job slots. Synthesis: the building decides the relation people work
+    /// under. Under capital a trade moved into buildings is a trade whose masters and
+    /// smallholders have become hands: those working on their own account shrink and wage
+    /// workers grow. Under the lords, built-up trades other than farming are towns, and towns
+    /// are traders. Under the councils and the Directorate, plant needs offices: the cadre
+    /// grows with what it has to run. Half housed is the old world exactly.
+    pub fn shape_jobs(&mut self) {
+        if !self.counted {
+            return;
+        }
+        let base = |k: ClassKind, mode: Mode| crate::history::layout(mode).into_iter().find(|x| x.0 == k).map(|x| x.1).unwrap_or(0.0);
+        let mode = self.mode;
+        let set = |r: &mut Region, k: ClassKind, share: f64| {
+            if let Some(c) = r.class(k) {
+                r.classes[c].share = share;
+            }
+        };
+        match mode {
+            Mode::Capitalist => {
+                let over = self.built_over(None);
+                set(self, ClassKind::PettyOwners, base(ClassKind::PettyOwners, mode) * (1.0 - OWN_ACCOUNT * over));
+                // (wage workers and the unwaged take the rest: see `wage_share_of_people`)
+            }
+            Mode::Tributary => {
+                let over = self.built_over(Some(crate::goods::GRAIN));
+                let traders = base(ClassKind::Traders, mode) * (1.0 + OWN_ACCOUNT * over);
+                set(self, ClassKind::Traders, traders);
+                let others: f64 = self.classes.iter().filter(|c| c.kind != ClassKind::Peasants).map(|c| c.share).sum();
+                set(self, ClassKind::Peasants, (1.0 - others).max(0.5));
+            }
+            Mode::Communal => {
+                let cadre = base(ClassKind::Cadre, mode) * (1.0 + OFFICES * self.built_over(None));
+                set(self, ClassKind::Cadre, cadre);
+                set(self, ClassKind::Commoners, 1.0 - cadre);
+            }
+            Mode::Directorate => {
+                let cadre = base(ClassKind::Cadre, mode) * (1.0 + OFFICES * self.built_over(None));
+                set(self, ClassKind::Cadre, cadre);
+            }
+            Mode::Collapsed => {}
+        }
+    }
+
+    /// Put the class shares back to their usual sizes (when a region stops being counted).
+    pub(crate) fn unshape_jobs(&mut self) {
+        for (k, share, _) in crate::history::layout(self.mode) {
+            if let Some(c) = self.class(k) {
+                if !matches!(k, ClassKind::Proletariat | ClassKind::Unwaged) || !matches!(self.mode, Mode::Capitalist | Mode::Directorate) {
+                    self.classes[c].share = share;
+                }
+            }
+        }
+    }
+
     /// The same over the whole region: every trade's yield weighted by its hands.
     pub fn plant_mean(&self) -> f64 {
         if !self.counted {
@@ -163,14 +271,18 @@ impl Sim {
     /// longer does. A region newly counted starts with what the usual pace had put up: the
     /// player arrives fresh, the world is in motion.
     pub(crate) fn count_plant(&mut self) {
+        // (a region whose order has just changed is still held: its buildings outlast the order
+        // that raised them, as every revolution has found)
+        let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
         for i in 0..self.regions.len() {
             let mine = self.ruled(i);
+            let held = home == Some(self.regions[i].polity);
             let r = &mut self.regions[i];
             if mine && !r.counted {
                 let now: [f64; N] = std::array::from_fn(|g| r.usual(g));
                 r.plant = now;
                 r.counted = true;
-            } else if mine {
+            } else if r.counted && held {
                 // Thesis: what the ruler does not order is not built, so a ruler must build or
                 // watch her people outgrow their buildings. Counter: that is a chore, not a
                 // choice, and nowhere else does a realm wait on its ruler to raise a barn
@@ -180,8 +292,9 @@ impl Sim {
                 for g in 0..N {
                     r.plant[g] = r.plant[g].max(r.usual(g));
                 }
-            } else if !mine && r.counted {
+            } else if r.counted {
                 r.counted = false;
+                r.unshape_jobs();
             }
         }
         if let Some(s) = self.seat.as_mut() {

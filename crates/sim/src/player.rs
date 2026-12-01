@@ -193,15 +193,17 @@ pub struct Reign {
 /// the first is what a ruler who does nothing reaches in about half of worlds, the second what a
 /// steward who also builds reaches in about two thirds, the third what a builder reaches in
 /// about a quarter. (Since buildings, 0.12: a line that only governs no longer reaches the
-/// second. Under the lords building is paid for out of the line itself, so theirs are unchanged.)
+/// second. Since jobs, 0.13, what is built also feeds offices and towns, and the line climbs a
+/// tenth slower: the Directorate's third and the councils' second were moved to keep the odds.
+/// Under the lords building is paid for out of the line itself, so theirs are unchanged.)
 /// The lords' line is their treasury, which every seat is handed at 100 and which a ruler may
 /// spend to nothing in the first year: their aims are counted from that 100, not from year one.
 pub fn aim_tiers(mode: Mode) -> [f64; 3] {
     match mode {
         Mode::Tributary | Mode::Collapsed => [4.0, 6.5, 10.0],
         Mode::Capitalist => [1.5, 5.0, 12.0],
-        Mode::Directorate => [1.25, 2.2, 4.0],
-        Mode::Communal => [1.08, 1.5, 2.3],
+        Mode::Directorate => [1.25, 2.2, 3.4],
+        Mode::Communal => [1.08, 1.8, 2.3],
     }
 }
 

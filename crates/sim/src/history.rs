@@ -278,7 +278,12 @@ pub struct Snapshot {
     pub strips: Vec<Vec<(ClassKind, f64, Vec<f64>, [f64; 4])>>,
 }
 
-fn layout(mode: Mode) -> Vec<(ClassKind, f64, f64)> {
+/// The usual size of each class under an order (share of the people, and a second figure).
+pub fn layout_of(mode: Mode) -> Vec<(ClassKind, f64, f64)> {
+    layout(mode)
+}
+
+pub(crate) fn layout(mode: Mode) -> Vec<(ClassKind, f64, f64)> {
     match mode {
         Mode::Tributary => vec![
             (ClassKind::Lords, 0.03, 0.4),
@@ -728,6 +733,8 @@ impl Sim {
         let lvx = |k: usize, d: f64| lv.as_ref().and_then(|v| v.get(k).cloned()).unwrap_or(d);
         // under a new hand the markets wait too (see `GRACE_YEARS`)
         let new_hand = self.new_hand(i);
+        // where buildings are counted, who works how follows from what has been built
+        self.regions[i].shape_jobs();
         let inflow;
         let mut communal_seen: Option<(f64, f64)> = None;
         let shock = {
@@ -782,7 +789,9 @@ impl Sim {
                 }
                 let lords_take = r.tribute * y * (1.0 + 0.3 * militia);
                 let (retain, relief) = (lvx(1, 0.3), lvx(2, 0.0));
-                let traders_take = (0.05 * y + 0.5 * r.trade).min(0.25 * y);
+                // (the traders' take grows with their numbers: towns that are built trade more)
+                let towns = if r.counted { r.class(ClassKind::Traders).map(|c| r.classes[c].share / 0.06).unwrap_or(1.0) } else { 1.0 };
+                let traders_take = (towns * (0.05 * y + 0.5 * r.trade)).min(0.25 * y);
                 let rest = (y - lords_take - traders_take).max(0.0);
                 let ls = r.class(ClassKind::Lords).map(|c| r.classes[c].share).unwrap_or(0.03);
                 let ts = r.class(ClassKind::Traders).map(|c| r.classes[c].share).unwrap_or(0.06);
@@ -809,6 +818,7 @@ impl Sim {
             Mode::Capitalist | Mode::Directorate => {
                 // Goodwin-Keen accumulation rotor, integrated in quarter-year steps.
                 let (nu, delta, alpha, rate) = (3.0, 0.05, 0.02, 0.03);
+                let vacancy = r.vacancy();
                 let beta = 0.01;
                 let dir = r.mode == Mode::Directorate;
                 for _ in 0..4 {
@@ -833,7 +843,8 @@ impl Sim {
                     // they leave goods unsold and hands idle: the squeeze that fattens
                     // profit today is the overproduction crisis of tomorrow.
                     let glut = if dir { 0.0 } else { 0.05 * lvx(0, 0.0) * (0.62 - r.w).max(0.0) / 0.3 };
-                    r.v += dt * r.v * (slow * (g - alpha - beta) - glut);
+                    // buildings standing short of hands take on the unwaged
+                    r.v += dt * r.v * (slow * (g - alpha - beta) - glut) + dt * crate::plant::HIRING * vacancy * (1.0 - r.v);
                     r.d += dt * slow * (kappa - pi - r.d * g);
                     r.w = r.w.clamp(0.3, 0.97);
                     r.v = r.v.clamp(0.45, 0.995);
@@ -844,8 +855,8 @@ impl Sim {
                 r.profit_share = pi;
                 r.profit_rate = pi / nu;
                 let pop = r.pop.max(1.0);
-                // class shares follow employment
-                let work = if dir { 0.96 } else { 0.86 };
+                // class shares follow employment (and, where buildings are counted, who is left working on their own account)
+                let work = if r.counted { r.wage_share_of_people() } else if dir { 0.96 } else { 0.86 };
                 if let Some(p) = r.class(ClassKind::Proletariat) {
                     r.classes[p].share = work * r.v;
                 }

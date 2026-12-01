@@ -199,6 +199,12 @@ impl Sim {
             // forges are where tools come from: a realm that houses its toolmakers accumulates faster
             if r.counted {
                 r.tools *= 1.0 + crate::plant::FORGE * r.housed_over(TOOLS);
+                // people gathered under one roof find each other: what the ruler builds organises the ruled
+                let gathered = crate::plant::GATHERED * r.built_over(None).max(0.0);
+                if let Some(e) = r.exploited() {
+                    let c = &mut r.classes[e];
+                    c.org = (c.org + gathered * (1.0 - c.org)).min(0.99);
+                }
             }
             // whoever holds the key to the grain decides who eats: a full store steadies the
             // streets, and binds the people who guard it to each other
