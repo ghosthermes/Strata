@@ -11,8 +11,11 @@
 //! what its order has always wanted, and keep a reserve. No ruler here is clever. The point
 //! is that the same money buys the same things at the same prices on both sides of a border.
 //!
-//! Still the player's alone: levers, levies and aid on single goods, laws, acts, answers to
-//! causes with odds, and the will to fight a war. (Item 291, second half, in slices.)
+//! 0.32: every ruler also lays the player's hand on goods, at the player's price
+//! (`Sim::ruler_hand`; item 238).
+//!
+//! Still the player's alone: levers, laws, acts, answers to causes with odds, and the will
+//! to fight a war. (Item 291, second half, in slices.)
 
 use crate::goods::{ARMS, GRAIN, MONTHS, N, TOOLS};
 use crate::history::Sim;
@@ -35,7 +38,20 @@ pub struct Purse {
     pub raised: u32,
     /// What the ruler has set aside for building and not yet committed (see `BUILD_SHARE`).
     pub fund: f64,
+    /// The ruler's hand on each good, as the player's is (`Seat::hand`): -2 a hard levy to
+    /// +2 a heavy subsidy. Set each month by habit (see `Sim::ruler_hand`).
+    pub hand: [i8; N],
 }
+
+impl Purse {
+    /// What a realm has in hand on the day it is founded: what a player finds on taking a seat.
+    pub fn founded() -> Purse {
+        Purse { treasury: START, ..Default::default() }
+    }
+}
+
+/// A new realm's treasury, the same as a new hand's (`Sim::take_seat`).
+pub const START: f64 = 100.0;
 
 /// What a ruler keeps in hand before ordering anything: a season's income. (Thesis: spend
 /// what comes in. Counter: a site that stops for want of pay has cost money and built
@@ -64,6 +80,11 @@ pub fn builds() -> bool {
 pub fn share() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
     *K.get_or_init(|| std::env::var("STRATA_SHARE").ok().and_then(|x| x.parse().ok()).unwrap_or(BUILD_SHARE))
+}
+/// (`STRATA_HANDS=off`, native only: other rulers push one favoured good for nothing, as before 0.32)
+pub fn hands() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_HANDS").map(|x| x != "off").unwrap_or(true))
 }
 pub fn paid() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -108,6 +129,35 @@ impl Sim {
                 x.paid = 0.0;
             }
         }
+    }
+
+    /// A ruler's hand on goods, by habit (item 238; the third slice of item 291).
+    ///
+    /// Thesis (to 0.31): a ruler nobody plays names one favoured good and pushes it for
+    /// nothing, while the player's subsidy does exactly as much and is paid for by the month.
+    /// Counter: then the one lever both sides hold is free on one side of every border, and
+    /// a realm with an empty treasury arms itself as well as one with a full one.
+    /// Synthesis: the favoured good is a subsidy at the first step, on the player's terms
+    /// and at the player's price, and it lapses when the treasury is empty. A ruler with
+    /// under a season's income in hand lets it lapse sooner and lays a levy on whatever the
+    /// realm has most of (the cheapest good that is not bread), as a new hand short of
+    /// money would. No ruler pushes harder for being rich: until these treasuries carry an
+    /// army, pensions and acts they would all sit at the heavy subsidy, so that waits.
+    pub(crate) fn ruler_hand(&self, p: usize, mode: Mode, hungry: bool) -> [i8; N] {
+        let mut hand = [0i8; N];
+        if !self.polities[p].alive || mode == Mode::Collapsed {
+            return hand;
+        }
+        let x = &self.polities[p].purse;
+        if x.treasury < RESERVE_MONTHS * x.rate.max(0.0) {
+            let price = |g: usize| self.regions.iter().filter(|r| r.polity == p).map(|r| r.market.price[g]).fold(f64::INFINITY, f64::min);
+            if let Some(g) = (0..N).filter(|&g| g != GRAIN && price(g).is_finite()).min_by(|&a, &b| price(a).partial_cmp(&price(b)).unwrap().then(a.cmp(&b))) {
+                hand[g] = -1;
+            }
+        } else if let Some(g) = crate::goods::rulers_priority(mode, hungry) {
+            hand[g] = 1;
+        }
+        hand
     }
 
     /// Once a year every ruler nobody plays looks at what the realm is short of and, with the

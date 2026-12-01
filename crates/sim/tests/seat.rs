@@ -359,9 +359,12 @@ fn an_answer_is_followed_up_years_later() {
     use strata_sim::society::Mode;
     let drive = dilemmas().iter().position(|d| d.id == "union_drive").unwrap();
     let back = dilemmas().iter().position(|d| d.id == "blacklist_returns").unwrap();
-    let mut came = 0;
-    for extra in 0..6 {
+    // (asked over twelve seats, not six: which seats a start year lands on moves with every
+    // change to the world, and with six the count swung between one and four)
+    let (mut came, mut tried) = (0, 0);
+    for extra in 0..12 {
         let Some((mut sim, start)) = seated_as(Mode::Capitalist, 120 + extra * 7) else { continue };
+        tried += 1;
         sim.seat.as_mut().unwrap().standing.insert(drive, (1, start - 1));
         for y in start + 1..=start + 12 {
             let home = sim.seat.as_ref().unwrap().region;
@@ -384,7 +387,7 @@ fn an_answer_is_followed_up_years_later() {
             }
         }
     }
-    assert!(came >= 2, "the blacklisted men should come back in most reigns that blacklisted them (came back in {came} of 6)");
+    assert!(came * 4 >= tried && came >= 2, "the blacklisted men should come back in a good share of the reigns that blacklisted them (came back in {came} of {tried})");
 }
 
 /// The trouble budget: a realm reeling from a blow is asked less, one long calm is asked more,

@@ -1000,7 +1000,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     "null".to_string()
                 } else {
                     let x = &sim.polities[r.polity].purse;
-                    format!("[{},{}]", num(x.treasury, 0), list(x.sites.iter().filter(|s| s.region == i), |s| format!("{}", s.good)))
+                    format!("[{},{},{}]", num(x.treasury, 0), list(x.sites.iter().filter(|s| s.region == i), |s| format!("{}", s.good)), list(x.hand.iter(), |h| h.to_string()))
                 },
                 plant_json(r),
                 list(0..strata_sim::works::KINDS, |k| {

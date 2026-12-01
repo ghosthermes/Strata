@@ -291,3 +291,40 @@ fn buildings_outlast_the_order_that_raised_them() {
     }
     assert!(seen > 0, "no seat lived through a change of order: pick other seats for this test");
 }
+
+/// Item 238 (third slice of item 291): a ruler nobody plays lays the player's hand on goods,
+/// at the player's price. What an order has always pushed is a subsidy it pays for, and a
+/// ruler without a season's income in hand lets it lapse and levies what the realm has most of.
+#[test]
+fn other_rulers_pay_for_what_they_push_and_levy_when_short() {
+    use strata_sim::goods::ARMS;
+    let mut sim = Sim::new(generate(7, 24), 7);
+    for y in 1..=40 {
+        sim.step(y);
+    }
+    let p = (0..sim.polities.len())
+        .find(|&p| sim.polities[p].alive && sim.polity_mode(p) == Mode::Tributary && sim.regions[sim.polities[p].capital_region].mode == Mode::Tributary)
+        .expect("a lords' realm at year 40");
+    let cap = sim.polities[p].capital_region;
+    assert_eq!(sim.polities[p].purse.hand[ARMS], 1, "the lords push arms, and it is the hand that does it");
+    assert!(sim.regions[cap].market.push[ARMS] > 0.0 && sim.regions[cap].market.favoured.is_none(), "the push is the subsidy's, not a free favour");
+    // it is paid for: the same month with the hand lifted costs the treasury less
+    let (mut pays, mut free) = (sim.clone(), sim.clone());
+    free.polities[p].purse.treasury = 0.0;
+    free.polities[p].purse.rate = 0.0;
+    let before = pays.polities[p].purse.treasury;
+    pays.polities[p].purse.rate = 0.0;
+    pays.market(41, 0);
+    assert!(pays.polities[p].purse.treasury < before, "a subsidy that costs nothing: {} then {}", before, pays.polities[p].purse.treasury);
+    // an empty treasury pays for nothing, so nothing is pushed
+    free.market(41, 0);
+    assert_eq!(free.regions[cap].market.push[ARMS], 0.0, "an empty treasury still armed its realm");
+    // and a ruler short of a season's income levies what the realm has most of, never bread
+    let mut short = sim.clone();
+    short.polities[p].purse.treasury = 1.0;
+    short.polities[p].purse.rate = 10.0;
+    short.market(41, 0);
+    let hand = short.polities[p].purse.hand;
+    assert!(hand.iter().all(|h| *h <= 0) && hand.iter().filter(|h| **h < 0).count() == 1 && hand[GRAIN] == 0, "a ruler short of money did not levy one good and spare bread: {hand:?}");
+    assert!(short.polities[p].purse.treasury > 1.0, "the levy brought nothing in");
+}
