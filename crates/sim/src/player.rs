@@ -197,14 +197,17 @@ pub struct Reign {
 /// tenth slower: the Directorate's third and the councils' second were moved to keep the odds.
 /// Under the lords building is paid for out of the line itself, so theirs are unchanged.
 /// Since capital's new base, 0.25.0, accumulation out of surplus lets a builder's line rise
-/// twentyfold where it rose sixfold: capital's first and third were moved to keep the odds.)
+/// twentyfold where it rose sixfold: capital's first and third were moved to keep the odds.
+/// Since every realm's buildings are counted, 0.26.0, room no longer piles up unordered: the
+/// Directorate's line, which had gained most from that, climbs half as fast for a ruler who
+/// does nothing, and its three were moved to keep the odds.)
 /// The lords' line is their treasury, which every seat is handed at 100 and which a ruler may
 /// spend to nothing in the first year: their aims are counted from that 100, not from year one.
 pub fn aim_tiers(mode: Mode) -> [f64; 3] {
     match mode {
         Mode::Tributary | Mode::Collapsed => [5.75, 8.0, 12.0],
         Mode::Capitalist => [2.0, 5.0, 28.0],
-        Mode::Directorate => [1.25, 2.2, 3.4],
+        Mode::Directorate => [1.15, 2.0, 3.3],
         Mode::Communal => [1.08, 2.0, 2.6],
     }
 }

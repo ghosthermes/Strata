@@ -345,7 +345,8 @@ impl Sim {
             // Born of what was built: nothing where nobody counts the buildings, nothing where
             // the law they want already stands or this order has no such law.
             Kind::Charter | Kind::Hours | Kind::Rotation => {
-                let wanted = law_wanted(kind, r.mode).filter(|l| !self.seat.as_ref().map(|s| s.enacted.contains(l)).unwrap_or(false));
+                // (the laws that stand are the player's realm's: no other realm keeps a statute book yet)
+                let wanted = law_wanted(kind, r.mode).filter(|l| !(self.ruled(i) && self.seat.as_ref().map(|s| s.enacted.contains(l)).unwrap_or(false)));
                 if !r.counted || wanted.is_none() {
                     0.0
                 } else {
@@ -987,7 +988,13 @@ impl Sim {
                         self.figures[f].sub = Sub::Reaction;
                     }
                     let c = &mut self.causes[k];
-                    c.headless = 8;
+                    // (the same pension the player's realm pays: see `BOUGHT_REST`)
+                    if crate::plant::count_all() {
+                        c.headless = BOUGHT_HEADLESS;
+                        c.rest = c.rest.max(BOUGHT_REST);
+                    } else {
+                        c.headless = 8;
+                    }
                     c.strength = (c.strength - 0.25).max(0.04);
                     c.rung -= 1;
                     c.on_rung = 0;

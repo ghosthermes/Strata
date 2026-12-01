@@ -93,6 +93,10 @@ pub struct Region {
     pub why_hunger: [f64; 2],
     /// Levels of the building for each good, where they are counted (see `plant.rs`).
     pub plant: [f64; crate::goods::N],
+    /// What the usual pace of building had put up when the buildings were last counted. The
+    /// rest of `plant` is what a ruler ordered beyond it, and that part is kept as trades and
+    /// people move.
+    pub usual_was: [f64; crate::goods::N],
     /// Are this region's buildings counted level by level? True where the player rules.
     pub counted: bool,
     /// The share of this region's housed hands that are out on strike or in the streets this
@@ -457,6 +461,7 @@ impl Sim {
                 why_unrest: [0.0; 7],
                 why_hunger: [0.0; 2],
                 plant: [0.0; crate::goods::N],
+                usual_was: [0.0; crate::goods::N],
                 counted: false,
                 struck: 0.0,
                 calm: 1.0,

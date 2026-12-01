@@ -49,15 +49,21 @@ fn until_cause(mode: Mode, start: i32, kind: Kind, skip: Option<usize>) -> (Sim,
 }
 
 #[test]
-fn no_cause_is_born_of_buildings_nobody_counts() {
+fn no_cause_is_born_of_buildings_nobody_ordered() {
+    // (since 0.26 every realm's buildings are counted, and a strike empties them everywhere;
+    // but only the player orders buildings past the usual pace, so a world nobody plays has
+    // strikes and no cause born of what was built)
+    let mut struck = 0;
     for seed in [2, 5] {
         let mut sim = Sim::new(generate(seed, 24), seed);
         for y in 1..=220 {
             sim.step(y);
             assert!(!sim.causes.iter().any(|c| born_of_buildings(c.kind)), "seed {seed} year {y}: an unplayed world has a cause born of buildings");
+            assert!(sim.regions.iter().all(|r| (0.0..=0.6).contains(&r.struck)));
+            struck += sim.regions.iter().filter(|r| r.struck > 0.0).count();
         }
-        assert!(sim.regions.iter().all(|r| r.struck == 0.0));
     }
+    assert!(struck > 0, "no strike ever emptied a building in a realm nobody plays");
 }
 
 #[test]

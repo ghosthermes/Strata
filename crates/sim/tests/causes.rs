@@ -195,6 +195,7 @@ fn an_adventurer_needs_disorder_and_can_be_bought() {
         let mut tried_buying = false;
         for y in 1..=220 {
             for m in 0..12 {
+                let before: Vec<f64> = sim.regions.iter().map(|r| r.unrest).collect();
                 sim.month(y, m);
                 for c in &sim.causes {
                     if c.face != Face::Adventurer {
@@ -212,8 +213,9 @@ fn an_adventurer_needs_disorder_and_can_be_bought() {
                         arrived += 1;
                         assert!(c.grievance >= 0.7 * c.kind.line() - 1e-9, "seed {seed} year {y}: an adventurer arrived at the head of the {} with no grievance to ride ({:.2})", c.name, c.grievance);
                     } else {
-                        // (unrest is read after the month's other business, so a little slack)
-                        let unrest = sim.regions[c.region].unrest;
+                        // (unrest is read after the month's other business, so a little slack; and
+                        // the month may have ended in a change of order that emptied the streets)
+                        let unrest = sim.regions[c.region].unrest.max(before[c.region]);
                         assert!(unrest >= 0.45, "seed {seed} year {y}: an adventurer took up the {} where the streets were calm (unrest {:.2})", c.name, unrest);
                     }
                 }

@@ -9,11 +9,13 @@
 //! dug with a spade. And in a building: the farm, the mill, the mine, where the same hands
 //! turn out more than twice as much. A level gives room to a fixed number of hands, so a growing
 //! people outgrows what was built for it. Hands move toward buildings with room, so what is
-//! built decides what the realm makes, past what the market alone would ask for. Everywhere
-//! the player does not rule, rulers and owners go on building at the pace they always have
-//! (half the hands in every trade are housed), so nothing there changes. In the player's
-//! realm the buildings are counted, level by level; the usual pace goes on there too, by
-//! itself, and what the ruler orders is what goes beyond it.
+//! built decides what the realm makes, past what the market alone would ask for.
+//!
+//! Since 0.26 this runs in every realm, not only the player's (item 291). Rulers and owners
+//! everywhere build at the usual pace by themselves: room for half the hands in every trade,
+//! following the trade up and down. What a ruler orders goes beyond that and stands whatever
+//! the trade does, through a change of order and through a conquest. Only the player orders
+//! buildings so far: other rulers keep to the usual pace until they are given the same verb.
 //!
 //! Copied from Victoria 3: levels, a construction queue worked a few sites at a time, an
 //! employment bar for each building, and building that goes on without the ruler (their
@@ -274,31 +276,30 @@ impl Region {
     }
 }
 
-/// Whether every realm's buildings are counted (item 291, behind a switch while it is tuned).
+/// Every realm's buildings are counted, level by level, since 0.26 (item 291: one set of rules
+/// for the player's realm and everyone else's). `STRATA_SEAT_ONLY=1` (native runs only) puts back
+/// the rule of 0.12 to 0.25, where only the player's were, so the two worlds can be compared.
 pub fn count_all() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("STRATA_ALL").is_ok())
+    *ON.get_or_init(|| std::env::var("STRATA_SEAT_ONLY").is_err())
 }
 
 impl Sim {
-    /// Count the buildings of every region the player rules, and stop counting where she no
-    /// longer does. A region newly counted starts with what the usual pace had put up: the
-    /// player arrives fresh, the world is in motion.
+    /// Count the buildings of every region. A region counted for the first time starts with
+    /// what the usual pace had put up.
     pub(crate) fn count_plant(&mut self) {
+        let all = count_all();
         // (a region whose order has just changed is still held: its buildings outlast the order
-        // that raised them, as every revolution has found)
+        // that raised them, as every revolution has found. So do they outlast a conquest.)
         let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
         for i in 0..self.regions.len() {
-            // Item 291, in progress on branch m4-same-rules: with STRATA_ALL=1 (native runs only)
-            // every region's buildings are counted, not only the player's. Off by default
-            // until the world it makes is back in band.
-            let all = count_all();
-            let mine = self.ruled(i) || all;
-            let held = home == Some(self.regions[i].polity) || all;
+            let mine = all || self.ruled(i);
+            let held = all || home == Some(self.regions[i].polity);
             let r = &mut self.regions[i];
             if mine && !r.counted {
                 let now: [f64; N] = std::array::from_fn(|g| r.usual(g));
                 r.plant = now;
+                r.usual_was = now;
                 r.counted = true;
             } else if r.counted && held {
                 // Thesis: what the ruler does not order is not built, so a ruler must build or
@@ -307,8 +308,17 @@ impl Sim {
                 // (measured: an idle seat under the lords fell in 26 years instead of 70).
                 // Synthesis (Victoria 3's investment pool): owners, lords and communes keep up
                 // the usual pace by themselves. The ruler's orders are what goes beyond it.
+                //
+                // And the usual pace follows its trade down as well as up. Until 0.26 a trade
+                // kept the most the usual pace had ever given it, so as hands moved between
+                // trades from year to year the room piled up for nothing (measured with every
+                // region counted: room for 68 in 100 after twenty years and for more people
+                // than there were after 160, a tenth to a fifth more turned out, and nobody had
+                // ordered a thing). Only what a ruler ordered stands whatever the trade does.
                 for g in 0..N {
-                    r.plant[g] = r.plant[g].max(r.usual(g));
+                    let ordered = if all { (r.plant[g] - r.usual_was[g]).max(0.0) } else { (r.plant[g] - r.usual(g)).max(0.0) };
+                    r.usual_was[g] = r.usual(g);
+                    r.plant[g] = r.usual_was[g] + ordered;
                 }
             } else if r.counted {
                 r.counted = false;
@@ -317,8 +327,9 @@ impl Sim {
             }
         }
         if let Some(s) = self.seat.as_mut() {
+            // (a building site goes with the ground it stands on)
             let regions = &self.regions;
-            s.sites.retain(|x| regions[x.region].counted);
+            s.sites.retain(|x| regions[x.region].counted && home == Some(regions[x.region].polity));
         }
     }
 

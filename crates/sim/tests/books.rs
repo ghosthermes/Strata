@@ -112,15 +112,32 @@ fn under_capital_a_levy_on_the_owners_table_thins_investment() {
 
 #[test]
 fn under_the_councils_a_levy_on_comforts_is_austerity_for_all() {
-    let (sim, start) = seated_as(Mode::Communal, 160);
-    let home = sim.seat.as_ref().unwrap().region;
-    let (mut with, mut without) = (sim.clone(), sim);
-    assert!(with.set_hand(LUX, -2));
-    for y in start + 1..=start + 3 {
-        with.step(y);
-        without.step(y);
+    // (asked of every commune ten worlds offer, not of one: a single pair of histories can part
+    // over a strike or a harvest in three years, and did once every realm's buildings were counted)
+    let (mut caste, mut felt, mut n) = (0.0, 0.0, 0);
+    for seed in 1..=10 {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=160 {
+            sim.step(y);
+        }
+        let Some(home) = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == Mode::Communal && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()) else { continue };
+        sim.take_seat(home, 161);
+        let (mut with, mut without) = (sim.clone(), sim);
+        assert!(with.set_hand(LUX, -2));
+        for y in 161..=163 {
+            with.step(y);
+            without.step(y);
+        }
+        if with.regions[home].mode != Mode::Communal || without.regions[home].mode != Mode::Communal {
+            continue;
+        }
+        let cadre = |s: &Sim| s.regions[home].ruling().map(|k| s.regions[home].classes[k].org).unwrap();
+        caste += cadre(&with) - cadre(&without);
+        felt += with.regions[home].unrest - without.regions[home].unrest;
+        n += 1;
     }
-    let cadre = |s: &Sim| s.regions[home].ruling().map(|k| s.regions[home].classes[k].org).unwrap();
-    assert!(cadre(&with) < cadre(&without), "the cadre kept plain is less of a caste: {:.3} against {:.3}", cadre(&with), cadre(&without));
-    assert!(with.regions[home].unrest >= without.regions[home].unrest, "and everyone feels it: {:.3} against {:.3}", with.regions[home].unrest, without.regions[home].unrest);
+    assert!(n >= 4, "only {n} communes to ask");
+    let (caste, felt) = (caste / n as f64, felt / n as f64);
+    assert!(caste < 0.0, "the cadre kept plain is less of a caste: {caste:+.3} over {n} communes");
+    assert!(felt >= 0.0, "and everyone feels it: {felt:+.3} over {n} communes");
 }

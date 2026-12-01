@@ -702,7 +702,9 @@ fn a_side_whose_will_is_spent_gives_in() {
                 }
                 _ => {
                     // nothing to give in with: the war goes on unless the front itself ended it
-                    assert!(!over || count(&sim, me) != mine0 || count(&sim, q) != theirs0 || !sim.polities[q].alive);
+                    // (or the other side's will ran out in the same year, and both went home)
+                    let both_home = sim.events.iter().rev().take(6).any(|e| e.text.contains("Both armies went home"));
+                    assert!(!over || both_home || count(&sim, me) != mine0 || count(&sim, q) != theirs0 || !sim.polities[q].alive);
                     held_on += 1;
                 }
             }
