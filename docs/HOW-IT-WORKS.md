@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.26.0. It is the current spec: where it and the
+This page describes the game as built at version 0.27.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -804,6 +804,38 @@ lords Idle 65 (72), Steward 87 (75), Levier 29 (48), Rescue 90 (70). The Directo
 for an idle ruler gains 0.55% a year (1.16%), so its aims moved to 1.15, 2.0, 3.3 by the
 usual rule. Item 294 (patient capital too safe) stands as it was and is the test of the
 engine thread's next build.
+
+### Capital's crises come from its contradictions (0.27.0)
+
+The first layer of the contradiction engine to act (design: the engine thread's document;
+code: `crates/sim/src/triangles.rs`). Until now the five triangles were read every year and
+acted on nothing, and every order broke from hand-weighted strain sums. Thesis: switch every
+order at once. Counter-case: each order's limits were measured separately and the lords'
+and councils' shadows did not yet pass their bars. Synthesis: one order at a time, capital
+first, each as its own build with its own test.
+
+- **The rule.** `Triangles::read` gives each layer a tension, 1 at its limit. Three layers
+  are antagonistic (`ANTAGONISTIC`): forces and relations (goods unsold and hands the plant
+  will not hire, through the rising class), surplus (profit against what renews the plant,
+  or the employed below the bread line), and class power (the organised and clear-sighted
+  against the rulers' organisation backed by force). `Triangles::crisis` is true when one
+  has stood at its limit `HOLD_YEARS` = 2 years in a settled order. For a switched order
+  (`triangles::switched`, capital by default) `Sim::risk` returns that as the chance and
+  `Sim::crisis` breaks on it, naming the layer (`crisis_label`). Capital keeps its seven
+  years between crashes. `crisis_outcomes` (how a crisis ends) is unchanged.
+- **What the page reads.** For a switched order `Sim::risk` gives the three tensions as its
+  feeds (`antagonism_words`) and the highest as `near`, so Rupture risk shows what decides.
+  The strain map and the strain meter still show summed strain, which under capital now
+  decides nothing by itself; the glossary says so.
+- **Not switched:** lords, councils, the Directorate (`STRATA_TRIANGLES` takes `lords`,
+  `councils`; `none` restores strain for capital). Item 296, the organisation taper, waits:
+  with it "gathered in the works, they organise faster" was carried only by the flat union
+  bonus, so density in `consciousness()` must first read how many are gathered in works.
+- **Measured (48 worlds):** a capital crisis every 10.6 years (bar 7 to 13). Bots, mean first
+  reign, 0.26 to 0.27: Builder 92 to 63, Steward 75 to 64, Idle 43 to 38, Sumptuary 93 to
+  60, Patron 95 to 59, Levier 67 to 32, Reform 70 to 53, Squeeze 23 to 20. Item 294's test
+  (a builder meets crises as an idler does and its first reign comes down to the
+  steward's) is met. Capital's aims are 1.5, 5, 11.5 by the usual odds rule.
 
 ### Reading the page
 

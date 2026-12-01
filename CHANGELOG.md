@@ -3,6 +3,40 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.27.0
+
+The contradiction engine's first layer switches in, from the engine design thread. Engine
+core: the unplayed balance table moved on purpose and is re-pinned (0 figures outside their
+bands). Saves from 0.26 load, but their history replays differently.
+
+- **Capital's crises now come from its contradictions**, not from summed strain. A crisis
+  breaks when one of capital's antagonisms has stood at its limit for two years: goods
+  unsold and hands the plant will not hire; profit too thin to replace worn plant, or
+  workers below the bread line; or the organised, clear-sighted class against the owners
+  and the state. The chronicle names which. How a crisis ends is unchanged, and capital
+  keeps its seven years to rebuild between crashes.
+- **Rupture risk under capital shows what decides.** The box used to list what fed strain
+  (debt, squeezed profit, unsold goods, anger). It now lists how near each of the three
+  contradictions stands to its limit, and says when one is standing there. Debt alone no
+  longer brings a crash. The glossary on strain and on unsold goods says the same.
+- **A patient builder meets capital's own crises** (item 294, closed). Mean first reign over
+  48 worlds: Builder 63 years (was 92), Steward 64 (75), Sumptuary 60 (93), Patron 59 (95),
+  Idle 38 (43). The builder now stands where the steward does, and a builder's line peaks at
+  a third to a half of what it did.
+- **Capital's aims moved to keep their odds**: 1.5, 5 and 11.5 times the starting line (were
+  2, 5 and 28), about where they stood before 0.25.
+- The world this makes: capital crashes about every ten and a half years (Marx's decennial
+  cycle; it was fourteen). Under capital the median region is calmer and better fed between
+  crashes (unrest 0.17 to 0.25, hunger 0.06 to 0.17) and holds half the tools a head, because
+  each crash wrecks plant. The median world ends with 204,000 people (153,000).
+- To watch: a ruler under capital who levies hard now falls in 32 years on average (67).
+- `STRATA_TRIANGLES=none` restores the strain rule for comparison (native runs only).
+- Still on the old rule, and labelled so: lords, councils and the Directorate break from
+  summed strain as before. They switch one at a time, lords next. The flat organisation
+  bonus from unions and councils is not yet tapered (item 296): it needs organisation to
+  read how many are gathered in works first.
+- Gates: tests, 48 checksums, the table in band, every option bites, four saves replay.
+
 ## 0.26.0
 
 Milestone M4 "The world's economy", first piece (item 291): one set of rules for your realm

@@ -220,6 +220,22 @@ impl Region {
     }
 }
 
+/// What the page calls each antagonism of an order whose crises come from the contradiction
+/// engine (layers 1 to 3 of `triangles::LAYERS`), in words that say what is measured.
+fn antagonism_words(mode: Mode, k: usize) -> &'static str {
+    match (mode, k) {
+        (Mode::Capitalist, 1) => "goods unsold and hands the plant will not hire",
+        (Mode::Capitalist, 2) => "profit too thin to renew the plant, or wages under the bread line",
+        (Mode::Capitalist, _) => "the organised and clear-sighted against the owners and the state",
+        (Mode::Tributary, 1) => "tools the tribute leaves idle",
+        (Mode::Tributary, 2) => "villages in want",
+        (Mode::Tributary, _) => "the organised villages against the lords and their men",
+        (_, 1) => "plant standing still while people are in want",
+        (_, 2) => "needs unmet",
+        (_, _) => "those who want the market back, and the cadre grown into a caste",
+    }
+}
+
 /// How close a region is to a crisis of its order (see `Sim::risk`).
 pub struct Risk {
     /// 0 to 1 and a little over: 1 is the point at which a crisis can break.
@@ -1778,6 +1794,15 @@ impl Sim {
         let to = options.iter().zip(&weights).filter(|(o, _)| o.0 != r.mode).max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).map(|(o, _)| o.0).unwrap_or(r.mode);
         // switched orders: the triangles decide whether a crisis comes (triangles.rs)
         let chance = if crate::triangles::switched(r.mode) { if r.tri.crisis { 1.0 } else { 0.0 } } else { chance };
+        // What the page is shown must be what decides. For a switched order that is no longer the
+        // strain feeds above but how near each of its antagonisms stands to its limit (1 is the
+        // limit; it breaks after standing there `HOLD_YEARS`), so those are the feeds it reads.
+        let (near, feeds) = if crate::triangles::switched(r.mode) {
+            let feeds: Vec<(&'static str, f64)> = (0..5).filter(|&k| crate::triangles::ANTAGONISTIC[k]).map(|k| (antagonism_words(r.mode, k), r.tri.tension[k])).collect();
+            (feeds.iter().map(|f| f.1).fold(0.0, f64::max), feeds)
+        } else {
+            (near, feeds)
+        };
         Risk { near: near.min(1.5), chance: if grace > 0 || self.new_hand(i) { 0.0 } else { chance }, fall: 1.0 - stay / total, to, grace, settling, feeds }
     }
 

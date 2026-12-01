@@ -716,7 +716,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 "\"risks\":{},",
                 list(sim.realm().iter(), |&i| {
                     let k = sim.risk(i, game.year + 1);
-                    format!("[{},{},{},{},{},{},{},{}]", i, num(k.near, 2), num(k.chance, 2), num(k.fall, 2), k.to.index(), k.grace, list(k.feeds.iter(), |f| format!("[{},{}]", esc(f.0), num(f.1, 2))), if k.settling { 1 } else { 0 })
+                    // (the last entry: is this an order whose crises come from its contradictions, not from strain?)
+                    format!("[{},{},{},{},{},{},{},{},{}]", i, num(k.near, 2), num(k.chance, 2), num(k.fall, 2), k.to.index(), k.grace, list(k.feeds.iter(), |f| format!("[{},{}]", esc(f.0), num(f.1, 2))), if k.settling { 1 } else { 0 }, if strata_sim::triangles::switched(sim.regions[i].mode) { 1 } else { 0 })
                 })
             );
         }
