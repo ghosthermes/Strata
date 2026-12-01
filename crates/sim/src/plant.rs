@@ -274,6 +274,12 @@ impl Region {
     }
 }
 
+/// Whether every realm's buildings are counted (item 291, behind a switch while it is tuned).
+pub fn count_all() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_ALL").is_ok())
+}
+
 impl Sim {
     /// Count the buildings of every region the player rules, and stop counting where she no
     /// longer does. A region newly counted starts with what the usual pace had put up: the
@@ -283,8 +289,12 @@ impl Sim {
         // that raised them, as every revolution has found)
         let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
         for i in 0..self.regions.len() {
-            let mine = self.ruled(i);
-            let held = home == Some(self.regions[i].polity);
+            // Item 291, in progress on branch m4-same-rules: with STRATA_ALL=1 (native runs only)
+            // every region's buildings are counted, not only the player's. Off by default
+            // until the world it makes is back in band.
+            let all = count_all();
+            let mine = self.ruled(i) || all;
+            let held = home == Some(self.regions[i].polity) || all;
             let r = &mut self.regions[i];
             if mine && !r.counted {
                 let now: [f64; N] = std::array::from_fn(|g| r.usual(g));
