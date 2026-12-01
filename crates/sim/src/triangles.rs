@@ -125,12 +125,12 @@ pub fn crisis_label(mode: Mode, k: usize) -> &'static str {
         _ => "The order shook",
     }
 }
-/// PATCH under test for the build thread (item 296): the flat organisation bonus from unions,
-/// sects and councils tapers as organisation fills, like every other gain, so it no longer
-/// pins organisation at its ceiling. `STRATA_TAPER=1`.
+/// Item 296, on since 0.29.0: the organisation bonus from unions, sects and councils tapers
+/// as organisation fills, like every other gain, so it no longer pins organisation at its
+/// ceiling. `STRATA_TAPER=0` (native only) restores the flat bonus.
 pub fn taper_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("STRATA_TAPER").is_ok())
+    *ON.get_or_init(|| std::env::var("STRATA_TAPER").map(|v| v != "0").unwrap_or(true))
 }
 /// EXPERIMENT (`STRATA_CONDENSE=1`): a switched order's crisis can end the order only where
 /// the triangles condense; otherwise it is a slump the order rides out. Measured 2026-12-01 on

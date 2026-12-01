@@ -208,14 +208,16 @@ pub struct Reign {
 /// slower under the councils (a quarter of builders reached 2.3 times, not 2.6): the councils'
 /// second and third were moved to keep the odds, and the Directorate's and capital's nudged.
 /// These were read over 144 worlds: over 48 a mean first reign wanders by ten years either
-/// way, and capital's steward read 81 years where 144 worlds give 68.)
+/// way, and capital's steward read 81 years where 144 worlds give 68.
+/// Since the ruled organise as they are gathered and the union bonus tapers, 0.30.0, the
+/// Directorate's builder climbs a little faster: its second and third were moved.)
 /// The lords' line is their treasury, which every seat is handed at 100 and which a ruler may
 /// spend to nothing in the first year: their aims are counted from that 100, not from year one.
 pub fn aim_tiers(mode: Mode) -> [f64; 3] {
     match mode {
         Mode::Tributary | Mode::Collapsed => [5.75, 8.0, 12.0],
         Mode::Capitalist => [1.4, 5.0, 11.5],
-        Mode::Directorate => [1.2, 2.25, 3.0],
+        Mode::Directorate => [1.2, 2.55, 3.35],
         Mode::Communal => [1.06, 1.65, 2.3],
     }
 }

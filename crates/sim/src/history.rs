@@ -1219,11 +1219,24 @@ impl Sim {
             Mode::Communal => 0.1,
             Mode::Collapsed => 0.1,
         } + 0.5 * sect;
+        // How thickly the ruled are gathered, which is how fast they can organise.
+        // Thesis (v0): a constant of the order. The wage relation gathers the class, the manor
+        // scatters it across its strips.
+        // Counter: since 0.12 the buildings say where people actually work. A capitalist
+        // region whose every trade is still done at home organised as fast as one that is all
+        // mills, and "gathered under one roof they organise faster" was carried only by the
+        // flat bonus of a union, which no other gain resembles (item 296).
+        // Synthesis: the order's relation sets the base, and the share of working hands with
+        // room in a building scales it: half housed, the usual pace, is the old figure
+        // exactly; all housed is a quarter faster, none a quarter slower (`GATHER0`). Marx's
+        // point that the factory gathers the class is then read off what was built, by
+        // whoever built it. (Measured at 0.30.0: at twice this slope one realm came to hold
+        // more than half the map by year 300, a Directorate fused against a gathered class.)
         let density = match r.mode {
             Mode::Capitalist | Mode::Directorate => 1.0,
             Mode::Communal => 0.9,
             _ => 0.55,
-        };
+        } * if gathered_on() { GATHER0 + 2.0 * (1.0 - GATHER0) * r.housed_all() } else { 1.0 };
         let ruling_inc = r.ruling().map(|c| r.classes[c].income).unwrap_or(1.0);
         let ex = r.exploited();
         let threat = r.vanguard();
@@ -1253,8 +1266,7 @@ impl Sim {
                         - 0.09 * repression * c.org
                         - 0.014 * c.org;
                     if primary {
-                        c.clarity -= crate::plant::ARCHIVE[0] * watched * c.clarity;
-                        c.org -= crate::plant::ARCHIVE[1] * watched * c.org;
+                        c.clarity -= crate::plant::ARCHIVE * watched * c.clarity;
                     }
                 }
                 Role::Ruling => {
@@ -2580,4 +2592,14 @@ pub fn simulate_with(seed: u64, years: i32, mut each_year: impl FnMut(&mut Sim, 
         sim.step(y);
     }
     Chronicle { seed, years, sim }
+}
+
+/// What a region with no trade housed keeps of its order's pace of organising; half housed
+/// it is 1, and with every trade housed as far above 1 as this is below (see
+/// `Sim::consciousness`).
+pub const GATHER0: f64 = 0.75;
+/// (switch while item 296 is measured, native runs only: `STRATA_GATHER=0` restores the constant)
+pub fn gathered_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_GATHER").map(|v| v != "0").unwrap_or(true))
 }
