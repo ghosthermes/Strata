@@ -277,11 +277,23 @@ impl Triangles {
         };
         t.ruled_lead[2] = r.rotors[0].x[0] > r.rotors[0].ema[0];
 
-        // 4. Class power: the rulers' organisation against the ruled's, mediated by the state.
-        // Its limit is read from the engine's own weighing of who would win (crisis_outcomes):
-        // tension 1 is even odds that a crisis now ends the order.
-        t.tension[3] = clamp(fall / 0.5);
-        t.ruled_lead[3] = fall > 0.5;
+        // 4. Class power: the force that would end the order against the force that holds it,
+        // mediated by the state. Read from organisation and clarity, not from the engine's odds
+        // (2026-12-01: those odds are the outcome weights of a crisis, and for the lords they
+        // stand above even every year, which says how a crisis ends, not how near one is).
+        // Under exploiting orders the threat is the ruled who are organised and see clearly,
+        // and the hold is the rulers' organisation backed by the state's force. Under the
+        // councils it is turned round: the producers hold the order, and those who want the
+        // market back and the cadre grown into a caste threaten it. Limit: the two are equal.
+        let (threat, hold) = if r.mode == Mode::Communal {
+            (r.reaction() + r.caste(), r.vanguard())
+        } else {
+            let ruling = r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3);
+            (r.vanguard(), ruling * (0.5 + 0.5 * r.repression()))
+        };
+        let _ = fall;
+        t.tension[3] = clamp(threat / hold.max(0.05));
+        t.ruled_lead[3] = threat > hold;
 
         // 5. Consciousness: conditions as lived against the ruling ideas, through organisation.
         // A modifier: how ready the ruled are to make a crisis a revolution.
