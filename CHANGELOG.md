@@ -3,6 +3,32 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.19.0
+
+Milestone M2 "Windows and events", slice 2: laws (item 264). The engine changed, so games
+saved before 0.19 may not load.
+
+- **Laws answer standing questions, one law to a question.** As in Victoria 3, every order
+  has a few questions it answers one way or another: for the lords, land and labour, towns and
+  trade, arms and justice; under capital, the working day, association, the vote; for a
+  Directorate, courts and police, the plant, the cadre's share; for the councils, delegates,
+  the working week, the plan. Where no law is in force custom rules and nothing binds your
+  hand. Carry a rival and the law in force on that question is struck the same day, with all
+  that a repeal undoes.
+- **Eleven new laws**, so every question has rival answers: Staple right, Peace of the realm
+  and Right of the sword for the lords; Right to combine and Votes for property under capital;
+  One-man management, Closed list and Levelled pay for a Directorate; Shock brigades, Open
+  books and The plan is law for the councils. Each holds a lever of yours for as long as it
+  stands. All eleven pass the "does it bite" check (191 of 191 options now).
+- **The Laws page lists the questions**, each with what is in force and its rival answers in a
+  row: the kind of law, what it would hold, and whether it would pass without a push.
+- **A law opens as a window**: what it holds while it stands, what it does again each year,
+  what it does the day it passes, which law it would strike, who is for it and with what
+  weight, and the other answers to the same question. The bill is tabled, pushed and
+  withdrawn from the window.
+- The bill on the table keeps its place at the top of the page, and says which law it would
+  strike.
+
 ## 0.18.0
 
 Milestone M2 "Windows and events", slice 1. Page only: no rule of the engine changed.

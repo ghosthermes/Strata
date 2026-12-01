@@ -202,6 +202,11 @@ ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25e
 .sides i { font-style: normal; }
 .laws { display: grid; gap: 0.35em; }
 .law { border: 1px solid var(--line2); border-radius: 3px; padding: 0.4em 0.6em; }
+.lawq { border: 1px solid var(--line2); padding: 0.4em 0.55em 0.5em; display: grid; gap: 0.3em; min-width: 0; }
+.lawqh { display: flex; justify-content: space-between; align-items: baseline; gap: 0.2em 0.8em; flex-wrap: wrap; } .lawqh b { font-family: var(--display); font-weight: 400; font-size: 1.15em; color: var(--yellow); } .lawqh span { font-family: var(--mono); font-size: 0.74em; color: var(--dim); } .lawqh .lawn, .lawwin .lawn { color: var(--orange); }
+.lawrow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.1em 0.6em; text-align: left; padding: 0.35em 0.55em; font-family: var(--read); font-size: 0.88em; min-width: 0; }
+.lawrow small { grid-column: 1 / -1; font-family: var(--mono); color: var(--dim); font-size: 0.8em; white-space: normal; } .lawrow.on { border-color: var(--green); } .lawrow.on > span:first-child { color: var(--green); } .lawrow.tabled { border-color: var(--yellow); }
+.lawwin > h3:first-child { margin: 0; padding-right: 2.6em; } .lawwin > h3:first-child .qm { float: none; margin-left: 0.5em; } .evwin > h3:first-child { padding-right: 2.6em; } .lawwin h2 { margin: 0; color: var(--orange); } .lawwin .clock { font-family: var(--mono); font-size: 0.86em; border: 1px solid var(--line2); padding: 0.3em 0.55em; display: flex; gap: 0.6em; flex-wrap: wrap; align-items: baseline; } .lawwin .fx { font-size: 0.86em; } .lawwin .sides { font-size: 0.9em; }
 .law[open] { display: grid; gap: 0.45em; border-color: var(--dim); }
 .law summary { cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 0.5em; }
 .law[data-done] summary span:first-child { color: var(--dim); }
@@ -455,7 +460,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.18.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.19.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -537,6 +542,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.19: laws answer standing questions, one law to a question, as in Victoria 3. The Laws page lists each question with what is in force and its rival answers; press a law for its window: what it holds while it stands, what it does each year, who is for it and which law it would strike. Eleven new laws, so every question has rivals. Games saved before 0.19 may not load.",
     "New in 0.18: press a box under What is brewing and it opens as a window: who is behind it, how it came to this, how long you have and what you can do, each choice with its price and what it feeds. There is no Decisions tab. Decisions are offered in the window of the trouble they bear on, and in the hunger and unrest windows; works that add land or tools are under Build, as Projects.",
     "New in 0.17: there is no Levers tab. Each lever sits on the page of the thing it moves: investment with Build, the take with Books, hours and shares with Classes, armed men with Causes. The strip under a lever colours each setting by its forecast. On the Overview every contradiction leads to the control that moves it.",
     "New in 0.16: controls where the thing is. The Build page lists every building with its regions under it, and + and − on each. The Market sets levy and aid on each good's own row. Every answer to a cause shows its price and what follows. Standing paragraphs are folded into a ? beside each heading.",
@@ -651,7 +657,7 @@ const WASM_B64 = "/*WASM*/";
     "budget": ["The books", "What came into your treasury and what went out, heading by heading, last year and this year so far. The realm's take is entered when the year turns; levies, subsidies, tariffs and building sites are entered as they happen.", "What is promised is what you have already committed to: the building sites on order, and what your levies and subsidies will come to over a year at today's prices."],
     "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it is carried out across your whole realm the next day, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one. You find them in the window of the trouble they bear on: press a box under What is brewing, or hunger or unrest in the top bar. Works that add land or tools are under Build, as Projects."],
     "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly.", "The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production."],
-    "law": ["Laws", "A law is a bill that has to be fought through. Each month it moves by the organised strength of the classes for it, minus those against, plus a quarter of the way for each year you pay to push it.", "The fight changes people even if the bill fails. A law in force binds your own hand: it sets a floor or a ceiling on one of your levers, and the barred settings stay barred while it stands. Every year a tenth of what it did to the mood, to organisation and clarity, and to wages or tribute is done again. What it built or broke is done once. To be rid of a law you must repeal it, which is a bill like any other with the sides turned round. Laws come in three kinds: reform, reaction and acceleration."],
+    "law": ["Laws", "A law is a bill that has to be fought through. Each month it moves by the organised strength of the classes for it, minus those against, plus a quarter of the way for each year you pay to push it.", "The fight changes people even if the bill fails. A law in force binds your own hand: it sets a floor or a ceiling on one of your levers, and the barred settings stay barred while it stands. Every year a tenth of what it did to the mood, to organisation and clarity, and to wages or tribute is done again. What it built or broke is done once. To be rid of a law you must repeal it, which is a bill like any other with the sides turned round. Every law answers a question, and there is one law to a question: carry a rival and the law in force on that question is struck the same day. Where no law is in force, custom rules and nothing binds you. Laws come in three kinds: reform, reaction and acceleration."],
     "lever": ["Levers", "The standing settings of your rule, five steps each. An order is taken at once, but what is in force turns toward it day by day: about a season for one step when nobody stands in the way.", "Somebody usually does. A turn that bears on the ruled is dragged by how organised and clear they are; a turn that eases them is dragged by how organised your own rulers are. At full strength either can make it take three times as long. Each lever sits on the page of the thing it moves: investment with Build, the take with Books, hours and shares with Classes, armed men with Causes. The marker on the strip under the steps shows what is in force now; the strip's colours are a forecast for each setting against leaving the lever as it is (green better, red worse, yellow a trade). A law in force can bar the far settings of a lever altogether."],
     "encirclement": ["Encirclement", "A council realm with lords, capital or a Directorate on its border is never left in peace. The more its strongest such neighbour outweighs it, the tighter the ring.", "A ringed commune pays an arms levy, its cadre hardens faster, and past the halfway mark it is put under blockade. The ring loosens when your army grows (forts, militia, an organised people), when that neighbour weakens, or when it stops being an owning realm at all."],
     "arms levy": ["Arms levy", "The share of everything a ringed commune makes that goes to arms instead of the table, up to a tenth. It feeds the army, and it is felt as want exactly as plan investment is."],
@@ -2082,29 +2088,68 @@ const WASM_B64 = "/*WASM*/";
         causeAnswers([id, kind, reg, leader, cls, face, law, buy], s) + "</div>";
     }
   }
+  // Victoria 3's laws panel: every law answers a standing question, one law to a question. The
+  // panel lists the questions with what is in force on each; a law opens as a window that says
+  // what it reshapes for as long as it stands, who is for it, and what it would strike.
+  const LAW_STANDS = new Set(["unrest", "organisation", "clarity", "rulers' unity", "cadre privilege", "wages", "tribute"]);
+  const bindWords = (s, bs) => (bs || []).map(([lev, max, val]) => { const l = s.levers.find(x => x[0] === lev); if (!l) return ""; const names = STEPS[lev] || ["Lowest", "Low", "Middle", "High", "Highest"]; return lev + " no " + (max ? "higher" : "lower") + " than " + names[stepOf(l[1], l[2], l[5], val)]; }).filter(Boolean);
+  // years for a bill to pass on the sides' weight alone; none if that is longer than a reign
+  const lawYears = back => { const y = back > 0.001 ? Math.ceil(1 / back) : 0; return y > 0 && y <= 40 ? y : 0; };
+  const lawWhen = m => m >= 24 ? "about " + Math.round(m / 12) + " years" : "about " + m + (m === 1 ? " month" : " months");
+  // what a tenth of a law's passing comes to, each year it stands
+  const lawYearly = fx => (fx || []).map(f => { const m = f.match(/^(.*) ([+−])([\d.]+)$/); if (!m || !LAW_STANDS.has(m[1])) return null; const v = +m[3] / 10; return m[1] + " " + m[2] + (v >= 1 ? v.toFixed(v % 1 ? 1 : 0) : v.toFixed(1)); }).filter(Boolean);
+  function billHTML(s) {
+    const l = s.laws.find(x => x[0] === s.bill.law), pr = s.bill.progress, rep = !!s.bill.repeal, back = rep ? -l[6] : l[6], rate = back + (s.bill.pushed ? 0.25 : 0);
+    const months = rate > 0.001 ? Math.ceil((1 - pr) / rate * 12) : null, old = !rep && l[11] >= 0 ? s.laws.find(x => x[0] === l[11]) : null, bw = bindWords(s, l[8]);
+    return '<div class="dil" style="border-color:var(--yellow)"><h3 style="color:var(--yellow)">On the table since year ' + s.bill.since + qm("A bill on the table", "A bill moves each month by the organised weight of the classes for it less those against, plus a year's push if you pay for one. At the right end it passes; at the left it is thrown out. While it is on the table, whoever is against it reacts: the ruled grow angrier and clearer, or the rulers lose unity.") + "</h3><h2>" + (rep ? "Repeal of the " : "") + esc(l[1]) + "</h2>" +
+      '<div class="billbar" title="progress"><i style="left:33.3%"></i><b style="width:' + Math.max(0, Math.min(100, (pr + 0.5) / 1.5 * 100)) + '%"></b></div><div class="muted" style="display:flex;justify-content:space-between;gap:0.8em"><span>defeated</span><span style="text-align:center">' + (rate >= 0 ? "moving " : "sliding back ") + Math.abs(rate * 100).toFixed(0) + " a year" + (months ? ", " + lawWhen(months) + " to pass" : ", will not pass unless pushed") + "</span><span>" + (rep ? "repealed" : "enacted") + "</span></div>" +
+      stanceHTML(rep ? l[4].map(x => -x) : l[4], s.sides, s.weights) +
+      (rep ? '<div class="lvnote">' + rich("Its hold on your levers ends, and half of what its passing did to the mood and to each side is undone.") + "</div>" : "") +
+      (old ? '<div class="lvnote">Strikes from the books: <span class="lawn">' + esc(old[1]) + "</span>.</div>" : "") +
+      (!rep && bw.length ? '<div class="lvnote">Once in force: <span class="lawn">' + esc(bw.join("; ")) + "</span>.</div>" : "") +
+      '<div class="row"><button id="pushbill"' + (s.bill.pushed || s.treasury < 60 ? " disabled" : "") + ">" + (s.bill.pushed ? "Pushed · " + s.bill.left + (s.bill.left === 1 ? " month" : " months") + " left" : "Push it for a year · costs 60") + '</button><button id="dropbill">Withdraw</button><button data-lawopen="' + l[0] + '">The law</button></div></div>';
+  }
+  const lawGroups = s => { const gs = []; for (const l of s.laws) { const g = l[10] || "Other laws"; let x = gs.find(y => y[0] === g); if (!x) gs.push(x = [g, []]); x[1].push(l); } return gs; };
   function lawsHTML(s) {
     if (!s.laws || !s.laws.length) return "";
-    // what a law holds the levers to, in the names of the steps
-    const bindWords = bs => (bs || []).map(([lev, max, val]) => { const l = s.levers.find(x => x[0] === lev); if (!l) return ""; const names = STEPS[lev] || ["Lowest", "Low", "Middle", "High", "Highest"]; return lev + " no " + (max ? "higher" : "lower") + " than " + names[stepOf(l[1], l[2], l[5], val)]; }).filter(Boolean);
-    const bindHTML = (bs, done) => { const w = bindWords(bs); return w.length ? '<div class="lvnote">' + (done ? "While it stands: " : "Once in force: ") + '<span class="lawn">' + esc(w.join("; ")) + "</span>.</div>" : ""; };
-    let h = "<div><h3>" + tt("law", "Laws") + "</h3>";
-    if (s.bill) {
-      const l = s.laws.find(x => x[0] === s.bill.law), pr = s.bill.progress, rep = !!s.bill.repeal, back = rep ? -l[6] : l[6], rate = back + (s.bill.pushed ? 0.25 : 0);
-      const months = rate > 0.001 ? Math.ceil((1 - pr) / rate * 12) : null, when = m => m >= 24 ? "about " + Math.round(m / 12) + " years" : "about " + m + (m === 1 ? " month" : " months");
-      h += '<div class="dil" style="border-color:var(--yellow)"><h3 style="color:var(--yellow)">On the table since year ' + s.bill.since + "</h3><h2>" + (rep ? "Repeal of the " : "") + esc(l[1]) + "</h2><div>" + (rep ? rich("Strikes the law from the books. Its hold on your levers ends, and half of what its passing did to the mood and to each side is undone.") : rich(l[3])) + "</div>" +
-        '<div class="billbar" title="progress"><i style="left:33.3%"></i><b style="width:' + Math.max(0, Math.min(100, (pr + 0.5) / 1.5 * 100)) + '%"></b></div><div class="muted" style="display:flex;justify-content:space-between;gap:0.8em"><span>defeated</span><span style="text-align:center">' + (rate >= 0 ? "moving " : "sliding back ") + Math.abs(rate * 100).toFixed(0) + " a year" + (months ? ", " + when(months) + " to pass" : ", will not pass unless pushed") + "</span><span>" + (rep ? "repealed" : "enacted") + "</span></div>" +
-        stanceHTML(rep ? l[4].map(x => -x) : l[4], s.sides, s.weights) + (rep ? "" : fxHTML(l[5])) + bindHTML(l[8], rep) +
-        '<div class="row"><button id="pushbill"' + (s.bill.pushed || s.treasury < 60 ? " disabled" : "") + ">" + (s.bill.pushed ? "Pushed · " + s.bill.left + (s.bill.left === 1 ? " month" : " months") + " left" : "Push it for a year · costs 60") + '</button><button id="dropbill">Withdraw</button></div>' +
-        '<div class="muted">' + rich("While a bill is on the table, whoever is against it reacts: the ruled grow angrier and clearer, or the rulers lose unity.") + "</div></div>";
-    }
-    h += '<div class="laws">' + s.laws.filter(l => !s.bill || l[0] !== s.bill.law).map(l => {
-      const [i, label, kind, text, st, fx, back, done, binds, decreed] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform;
-      return '<details class="law"' + (done ? ' data-done="1" open' : "") + '><summary><span>' + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + (done ? (decreed ? "in force by decree" : "in force") : kn[0]) + "</span></summary><div>" + rich(text) + '</div><div class="muted">' + rich(kn[2]) + "</div>" + (decreed ? '<div class="muted">' + rich("It came by decree, with no bill carried. It did its work the day it was signed and it binds the levers, but year on year it only teaches and angers the ruled: it breaks nothing further.") + "</div>" : "") + stanceHTML(st, s.sides, s.weights) + fxHTML(fx) + bindHTML(binds, done) +
-        (done
-          ? '<div class="row"><button data-repeal="' + i + '"' + (s.bill || s.treasury < 40 ? " disabled" : "") + ">Move to repeal it · costs 40</button><span class=\"muted\">" + (-back > 0.001 ? "a repeal would pass in about " + Math.ceil(1 / -back) + " years unpushed" : "a repeal will not pass unless you push it") + "</span></div>"
-          : '<div class="row"><button data-law="' + i + '"' + (s.bill || s.treasury < 40 ? " disabled" : "") + ">Put it on the table · costs 40</button><span class=\"muted\">" + (back > 0.001 ? "would pass in about " + Math.ceil(1 / back) + " years unpushed" : "will not pass unless you push it") + "</span></div>") + "</details>";
+    let h = "<div><h3>" + tt("law", "Laws") + qm("Laws", "Each box is a question every realm answers one way or another. One law to a question: where none is in force, custom rules and nothing binds your hand. A law is carried as a bill, against whoever it does not serve, and for as long as it stands it holds your levers and goes on working each year. Carry a rival and the law in force is struck. Press a law to see all of it.") + "</h3>";
+    if (s.bill) h += billHTML(s);
+    h += '<div class="laws">' + lawGroups(s).map(([g, ls]) => {
+      const on = ls.find(l => l[7]);
+      return '<div class="lawq"><div class="lawqh"><b>' + esc(g) + "</b><span>" + (on ? 'in force: <span class="lawn">' + esc(on[1]) + "</span>" : "custom rules: no law") + "</span></div>" + ls.map(l => {
+        const [i, label, kind, , , , back, done, binds, decreed] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform, tabled = s.bill && s.bill.law === i, bw = bindWords(s, binds);
+        const state = tabled ? (s.bill.repeal ? "its repeal is on the table" : "on the table") : done ? (decreed ? "in force by decree" : "in force") : lawYears(back) ? "would pass in about " + lawYears(back) + (lawYears(back) === 1 ? " year" : " years") : "will not pass unless pushed";
+        return '<button class="lawrow' + (done ? " on" : "") + (tabled ? " tabled" : "") + '" data-lawopen="' + i + '"><span>' + (done ? "● " : "○ ") + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + kn[0] + "</span><small>" + esc(state) + (bw.length ? " · " + esc(bw.join("; ")) : "") + "</small></button>";
+      }).join("") + "</div>";
     }).join("") + "</div></div>";
     return h;
+  }
+  function lawCard(i) {
+    const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".figwin");
+    if (!s || s.over || !started || (!c.hidden && !up)) return;
+    const l = (s.laws || []).find(x => x[0] === i); if (!l) return;
+    if (!up) { figRan = !!timer; pause(); }
+    const [, label, kind, text, st, fx, back, done, binds, decreed, group, rival] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform;
+    const tabled = s.bill && s.bill.law === i, old = !done && rival >= 0 ? s.laws.find(x => x[0] === rival) : null, bw = bindWords(s, binds), yr = lawYearly(fx);
+    const sec = (title, body) => body ? "<div><h3>" + title + "</h3>" + body + "</div>" : "";
+    const others = s.laws.filter(x => x[10] === group && x[0] !== i);
+    let act;
+    if (tabled) act = '<button id="pushbill"' + (s.bill.pushed || s.treasury < 60 ? " disabled" : "") + ">" + (s.bill.pushed ? "Pushed · " + s.bill.left + (s.bill.left === 1 ? " month" : " months") + " left" : "Push it for a year · costs 60") + '</button><button id="dropbill">Withdraw the bill</button>';
+    else if (done) act = '<button data-repeal="' + i + '"' + (s.bill || s.treasury < 40 ? " disabled" : "") + ">Move to repeal it · costs 40</button>";
+    else act = '<button data-law="' + i + '"' + (s.bill || s.treasury < 40 ? " disabled" : "") + ">Put it on the table · costs 40</button>";
+    const b2 = done ? -back : back, ny = lawYears(b2), pass = tabled ? "" : ny ? (done ? "A repeal" : "It") + " would pass in about " + ny + (ny === 1 ? " year" : " years") + " unpushed, sooner with a push." : (done ? "A repeal" : "It") + " will not pass unless you push it.";
+    const why = !tabled && s.bill ? "Another bill is on the table. One bill at a time." : !tabled && s.treasury < 40 ? "The treasury is short of the 40 it costs to bring a bill." : "";
+    c.hidden = false; c.classList.remove("start");
+    c.innerHTML = '<div class="figwin lawwin" data-lawwin="' + i + '"><h3>' + esc(group || "Law") + ' · <span class="chip" style="background:var(--' + kn[1] + ')">' + kn[0] + "</span>" + qm(kn[0], kn[2]) + "</h3><h2>" + esc(label) + "</h2>" +
+      '<div class="clock"><span class="chip" style="background:var(--' + (done ? "green" : tabled ? "yellow" : "line2") + ')">' + (done ? (decreed ? "In force by decree" : "In force") : tabled ? (s.bill.repeal ? "Repeal on the table" : "On the table") : "Not law") + "</span><span>" + esc(tabled ? Math.round(Math.max(0, s.bill.progress) * 100) + "% of the way" : pass) + "</span></div>" +
+      "<div>" + rich(text) + "</div>" +
+      (old ? sec("It would strike from the books", '<div><button class="linkish" data-lawopen="' + old[0] + '">' + esc(old[1]) + "</button>" + rich(": its hold on your levers ends, and half of what its passing did to the mood and to each side is undone.") + "</div>") : "") +
+      sec("While it stands, it holds" + qm("What a law holds", "A law in force sets a floor or a ceiling on a lever of yours. You cannot order the lever past it until the law is repealed or a rival carried."), bw.length ? '<div class="lvnote"><span class="lawn">' + esc(bw.join("; ")) + "</span></div>" : '<div class="muted">' + rich("No lever.") + "</div>") +
+      sec("Each year it stands", yr.length ? fxHTML(yr) + (decreed ? '<div class="muted">' + rich("It came by decree, with no bill carried: year on year it only teaches and angers the ruled.") + "</div>" : "") : "") +
+      sec("The day it passes", fx && fx.length ? fxHTML(fx) : "") +
+      sec((done ? "Who would keep it" : "Who is for it") + qm("Who is for a law", "Each side's weight on a bill is how organised it is in your capital, and for the ruled also how clearly they see. A cause that wants this law adds its weight. The bill moves by those for it less those against."), stanceHTML(st, s.sides, s.weights)) +
+      (others.length ? sec("Other answers to " + esc((group || "this").toLowerCase()), '<div class="row">' + others.map(x => '<button class="linkish" data-lawopen="' + x[0] + '">' + (x[7] ? "● " : "○ ") + esc(x[1]) + "</button>").join("") + "</div>") : "") +
+      '<div class="row">' + act + '<button id="figclose" aria-pressed="true">Close</button></div>' + (why ? '<div class="muted">' + rich(why) + "</div>" : "") + "</div>";
   }
 
   // ---------- war and peace: you decide the politics, the economy does the fighting ----------
@@ -2289,6 +2334,12 @@ const WASM_B64 = "/*WASM*/";
     const cb = e.target.closest("[data-cause]");
     if (cb && !cb.disabled) { const [id, what] = cb.dataset.cause.split(",").map(Number); if (answerCause(id, what) && fw.dataset.ev) eventCard(fw.dataset.ev); return; }
     const evb = e.target.closest("button[data-ev]"); if (evb) { eventCard(evb.dataset.ev); return; }
+    const lo = e.target.closest("[data-lawopen]"); if (lo) { lawCard(+lo.dataset.lawopen); return; }
+    if (fw.dataset.lawwin !== undefined) {
+      const li = +fw.dataset.lawwin, lw = e.target.closest("[data-law]"), rp = e.target.closest("[data-repeal]");
+      const did = lw && !lw.disabled ? X.propose(+lw.dataset.law) : rp && !rp.disabled ? X.propose_repeal(+rp.dataset.repeal) : e.target.id === "pushbill" && !e.target.disabled ? X.push_bill() : e.target.id === "dropbill" ? X.withdraw_bill() : null;
+      if (did !== null) { if (did) { pull(); render(); lawCard(li); } return; }
+    }
     // a way on: the window closes and the page it points to opens
     const sg = e.target.closest("[data-sub-go]"), gt = e.target.closest("[data-goto]");
     if (sg || gt) {
@@ -2816,6 +2867,7 @@ const WASM_B64 = "/*WASM*/";
     const spb = e.target.closest("[data-sponsor]"); if (spb && !spb.disabled) { if (X.sponsor_cause(+spb.dataset.sponsor)) { pull(); render(); } return; }
     const fo = e.target.closest("[data-figopen]"); if (fo) { figCard(fo.dataset.figopen); return; }
     const evb = e.target.closest("[data-ev]"); if (evb) { eventCard(evb.dataset.ev); return; }
+    const lo = e.target.closest("[data-lawopen]"); if (lo) { lawCard(+lo.dataset.lawopen); return; }
     const sg = e.target.closest("[data-sub-go]"); if (sg) { subSel.realm = sg.dataset.subGo; showTab("realm"); leverFocus(sg.dataset.leverGo); return; }
     const cb = e.target.closest("[data-cause]"); if (cb && !cb.disabled) { const [id, what] = cb.dataset.cause.split(",").map(Number); answerCause(id, what); return; }
     const gt = e.target.closest("[data-goto]"); if (gt) { sel = +gt.dataset.goto; X.frame_json(sel); F.sel = read().sel; subSel.region = gt.dataset.gosub || "overview"; showTab("region"); drawMap(); return; }

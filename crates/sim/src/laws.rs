@@ -14,6 +14,12 @@
 //! the realm is different afterwards. Synthesis: a law in force binds the ruler's own hand.
 //! It sets a floor or a ceiling on a lever (`bind`), for as long as it stands, and it can
 //! only be taken off the books the way it was put on: by a bill, against whoever it serves.
+//!
+//! Laws stand in groups. Thesis: each law is its own switch, on or off. Counter (Victoria 3's):
+//! a realm never has no rule on who works how long or who bears arms; it has custom until it
+//! has a law, and two laws that answer the same question cannot both stand. Synthesis: every
+//! law names the question it answers (`group`). One law to a question: the day a rival passes,
+//! the law it answers is struck from the books, with all that a repeal undoes.
 
 use crate::history::Sim;
 use crate::player::ruler_name;
@@ -27,6 +33,8 @@ pub struct Law {
     pub modes: Vec<Mode>,
     pub label: String,
     pub kind: String,
+    /// The question this law answers. Laws of one group cannot stand together.
+    pub group: String,
     /// ruling, exploited, middle: -1 against .. +1 for
     pub stance: [f64; 3],
     pub effects: Vec<Effect>,
@@ -81,7 +89,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), stance: [0.0; 3], effects: vec![], binds: vec![], text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], effects: vec![], binds: vec![], text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -102,6 +110,7 @@ pub fn laws() -> &'static [Law] {
                 }
                 "label" => d.label = v.into(),
                 "kind" => d.kind = v.into(),
+                "group" => d.group = v.into(),
                 "stance" => {
                     let p: Vec<f64> = v.split_whitespace().map(|x| x.parse().expect("laws.txt: stance")).collect();
                     assert!(p.len() == 3, "laws.txt: stance needs three numbers");
@@ -180,6 +189,15 @@ impl Sim {
         let Some(s) = &self.seat else { return vec![] };
         let mode = s.mode();
         laws().iter().enumerate().filter(|(_, l)| l.modes.contains(&mode)).map(|(i, _)| (i, s.enacted.contains(&i))).collect()
+    }
+
+    /// The law in force that answers the same question as law `l`, if one does.
+    pub fn rival_in_force(&self, l: usize) -> Option<usize> {
+        let g = &laws()[l].group;
+        if g.is_empty() {
+            return None;
+        }
+        self.seat.as_ref()?.enacted.iter().copied().find(|&x| x != l && &laws()[x].group == g)
     }
 
     pub fn propose(&mut self, l: usize, year: i32) -> bool {
@@ -279,6 +297,11 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         if s.enacted.contains(&l) {
             return;
         }
+        // one law to a question: the law this one answers goes off the books first
+        if let Some(old) = self.rival_in_force(l) {
+            self.strike_law(old, year);
+        }
+        let Some(s) = &self.seat else { return };
         let i = s.region;
         let law = &laws()[l];
         for j in self.realm() {

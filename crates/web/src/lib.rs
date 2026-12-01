@@ -819,7 +819,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(sim.open_laws().iter(), |(i, done)| {
                     let l = &strata_sim::laws::laws()[*i];
                     format!(
-                        "[{},{},{},{},{},{},{},{},{},{}]",
+                        "[{},{},{},{},{},{},{},{},{},{},{},{}]",
                         i,
                         esc(&l.label),
                         esc(&l.kind),
@@ -830,7 +830,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         done,
                         // what it holds the levers to: lever, ceiling (true) or floor, setting
                         list(l.binds.iter(), |b| format!("[{},{},{}]", esc(&b.lever), b.max, num(b.value, 3))),
-                        s.decreed.contains(i)
+                        s.decreed.contains(i),
+                        esc(&l.group),
+                        // the law in force that this one would strike from the books
+                        sim.rival_in_force(*i).map(|x| x as i64).unwrap_or(-1)
                     )
                 }),
                 match &s.bill {

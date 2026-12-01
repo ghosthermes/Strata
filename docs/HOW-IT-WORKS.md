@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.18.0. It is the current spec: where it and the
+This page describes the game as built at version 0.19.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -503,6 +503,30 @@ window, and the choices in it are the ones that bear on that thread.
 - Open question, not built: choices that can fail. Every effect shown is certain today,
   because the engine's decisions and answers are. Odds need an engine rule and the bite
   check, and an answer on what the roll is made against (item 258).
+
+### Laws by question (0.19.0)
+
+Milestone M2, slice 2. Thesis: each order had three laws, each its own switch. Counter-case
+(the player's, on 0.15): three buttons read as a decisions tab; "laws are not mere decisions,
+but until otherwise repealed or changed, reshape socioeconomic material reality". And Victoria
+3's point: a realm never has no rule on who works how long; two answers to one question cannot
+both stand. Synthesis: a law names the question it answers (`group` in `laws.txt`), and there
+is one law to a question.
+
+- `Sim::rival_in_force(l)` finds the law in force with the same group. `enact_law` strikes it
+  (`strike_law`, with what a repeal undoes) before the new law takes effect, whether the new
+  law came by a bill or by decree. A rival may be tabled while the law it answers stands; the
+  bill moves by the sides' weight on the new law, as any bill does.
+- With no law on a question, custom rules: nothing binds the levers. A repeal is still a bill
+  of its own and returns the question to custom.
+- Every order but the warband has three questions with at least two answers each (a test holds
+  this). New laws go at the end of `laws.txt`, because saves name laws by their place in it.
+- The page: `lawsHTML` lists the questions (`lawGroups`), `lawCard(i)` is the window for one
+  law, `billHTML` the bill on the table. "Each year it stands" is a tenth of the law's effects
+  on mood, organisation, clarity, unity, wages and tribute (`lawYearly`), which is what
+  `standing_laws` applies.
+- Not built: laws that change what can be built or who owns it, and other realms passing laws
+  of their own. Both belong with the world's economy (M4).
 
 ### Reading the page
 

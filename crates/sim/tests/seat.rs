@@ -197,6 +197,60 @@ fn a_law_in_force_binds_the_levers_until_repealed() {
     assert!((sim.lever_bounds(0).unwrap().1 - def.hi).abs() < 1e-9, "and the ceiling is lifted with it");
 }
 
+/// One law to a question: the day a rival passes, the law it answers is struck from the books.
+#[test]
+fn a_rival_law_strikes_the_one_it_answers() {
+    use strata_sim::laws::laws;
+    let at = |id: &str| laws().iter().position(|l| l.id == id).unwrap();
+    let (charter, corvee, towns) = (at("commons_charter"), at("corvee"), at("trade_charter"));
+    assert_eq!(laws()[charter].group, laws()[corvee].group, "the charter and the corvee answer the same question");
+    let mut sim = seated(3);
+    {
+        let s = sim.seat.as_mut().unwrap();
+        s.enacted.push(charter);
+        s.enacted.push(towns);
+        s.treasury = 5000.0;
+    }
+    assert_eq!(sim.rival_in_force(corvee), Some(charter));
+    assert_eq!(sim.rival_in_force(towns), None, "a law is no rival to itself");
+    assert!(sim.propose(corvee, 1), "a rival can be tabled while the law it answers stands");
+    let mut passed = false;
+    for y in 1..=40 {
+        sim.push_bill();
+        sim.step(y);
+        sim.seat.as_mut().unwrap().treasury = 5000.0;
+        if sim.seat.as_ref().unwrap().enacted.contains(&corvee) {
+            passed = true;
+            break;
+        }
+    }
+    assert!(passed, "lords pushing the corvee carry it");
+    let s = sim.seat.as_ref().unwrap();
+    assert!(!s.enacted.contains(&charter), "and the charter went off the books the day it passed");
+    assert!(s.enacted.contains(&towns), "a law that answers another question stands");
+    assert!(sim.lever_bounds(0).unwrap().3 != Some(charter), "with the charter's ceiling on the tribute");
+}
+
+/// Every law names its question, and every order but the warband has rival answers to choose from.
+#[test]
+fn every_question_has_more_than_one_answer() {
+    use strata_sim::laws::laws;
+    use strata_sim::society::Mode;
+    for l in laws() {
+        assert!(!l.group.is_empty(), "{} names no question", l.id);
+    }
+    for mode in [Mode::Tributary, Mode::Capitalist, Mode::Directorate, Mode::Communal] {
+        let mine: Vec<_> = laws().iter().filter(|l| l.modes.contains(&mode)).collect();
+        let mut groups: Vec<&str> = mine.iter().map(|l| l.group.as_str()).collect();
+        groups.sort();
+        groups.dedup();
+        assert!(groups.len() >= 3, "{:?} has {} questions", mode, groups.len());
+        for g in groups {
+            assert!(mine.iter().filter(|l| l.group == g).count() >= 2, "{:?}: `{}` has one answer", mode, g);
+        }
+    }
+}
+
 /// What the ruler orders is carried out the next day, not when the year turns.
 #[test]
 fn orders_are_carried_out_the_next_day() {

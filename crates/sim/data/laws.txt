@@ -8,11 +8,15 @@
 # the setting. A law is a limit on the ruler's own hand, and only a repeal takes it off.
 # A law can serve reform (cool the contradictions, soft counter-revolution), reaction
 # (hold power by force) or acceleration (sharpen the contradictions on purpose).
+# group = the question the law answers. One law to a question: when a law passes, a law of the
+# same group that was in force is struck from the books. With no law, custom rules and nothing binds.
+# New laws go at the end of the file: saves name laws by their place in it.
 
 [commons_charter]
 mode = tributary
 label = Charter of the commons
 kind = reform
+group = Land and labour
 stance = -0.8 0.9 0.2
 effects = tribute -0.04, unrest -0.2, ruling.org -0.08, ex.org +0.03
 bind = Tribute max 0.14
@@ -23,6 +27,7 @@ done = The Charter of the commons was sealed at {region}. The tribute is fixed i
 mode = tributary
 label = Corvee law
 kind = reaction
+group = Land and labour
 stance = 0.9 -0.9 -0.2
 effects = capacity +0.1, tools +0.05, unrest +0.12, ex.clarity +0.06
 bind = Retainers min 0.3
@@ -34,6 +39,7 @@ done = The Corvee law bound the villages of {region} to the lords' works.
 mode = tributary
 label = Charter of the market towns
 kind = acceleration
+group = Towns and trade
 stance = -0.3 0.1 1.0
 effects = tools +0.14, ruling.org -0.06, ex.clarity +0.03
 bind = Tribute max 0.245
@@ -44,6 +50,7 @@ done = The market towns of {region} were chartered free of the lords' tolls.
 mode = capitalist
 label = Ten-hour day
 kind = reform
+group = The working day
 stance = -0.8 1.0 0.3
 effects = w +0.03, unrest -0.2, ex.org +0.04, ex.clarity -0.06
 bind = Wage pressure max 0.5
@@ -54,6 +61,7 @@ done = The Ten-hour day became law at {region}.
 mode = capitalist
 label = Combination act
 kind = reaction
+group = Association
 stance = 0.9 -1.0 0.1
 effects = ex.org -0.25, union -0.4, ex.clarity +0.1, unrest +0.14
 bind = Security min 0.08
@@ -64,6 +72,7 @@ done = The Combination act outlawed the unions of {region}.
 mode = capitalist
 label = Votes for all
 kind = reform
+group = The vote
 stance = -0.5 0.8 0.6
 effects = unrest -0.25, ex.org +0.05, ruling.org -0.05, ex.clarity -0.08
 bind = Security max 0.14
@@ -74,6 +83,7 @@ done = Every adult in {region} won the vote.
 mode = capitalist
 label = Free trade in labour
 kind = acceleration
+group = The working day
 stance = 0.8 -0.6 -0.4
 effects = w -0.16, tools +0.14, ex.clarity +0.1, unrest +0.2, union -0.25
 bind = Wage pressure min 0.25
@@ -84,6 +94,7 @@ done = The wage boards of {region} were abolished.
 mode = directorate
 label = Emergency powers
 kind = reaction
+group = Courts and police
 stance = 1.0 -0.7 -0.1
 effects = militia +0.3, ex.org -0.25, ex.clarity +0.08, ruling.org +0.12
 bind = Security min 0.16
@@ -94,6 +105,7 @@ done = Emergency powers were declared at {region}.
 mode = directorate
 label = Thaw
 kind = reform
+group = Courts and police
 stance = -0.6 0.8 0.5
 effects = unrest -0.25, ex.clarity +0.06, ruling.org -0.1
 bind = Quotas max 1.15
@@ -105,6 +117,7 @@ done = A thaw was announced at {region}. Prisoners came home.
 mode = directorate
 label = Plant self-management
 kind = acceleration
+group = The plant
 stance = -1.0 1.0 0.2
 effects = ex.org +0.2, ruling.org -0.2, unrest -0.1, tools +0.04
 bind = Quotas max 1.0
@@ -116,6 +129,7 @@ done = The plants of {region} passed to their workers' councils.
 mode = communal
 label = Rotation of delegates
 kind = reform
+group = Delegates
 stance = -0.7 0.9 0.0
 effects = cadre.org -0.12, unrest -0.1, tools -0.02
 bind = Equality min 0.6
@@ -126,6 +140,7 @@ done = The assemblies of {region} adopted the rotation of delegates.
 mode = communal
 label = Charter for the planners
 kind = reaction
+group = Delegates
 stance = 0.9 -0.5 0.3
 effects = tools +0.2, cadre.org +0.2, unrest +0.16
 bind = Plan investment min 0.14
@@ -137,6 +152,7 @@ done = The planners of {region} were given tenure and the plan.
 mode = communal
 label = Four-day week
 kind = acceleration
+group = The working week
 stance = 0.0 1.0 0.0
 effects = unrest -0.26, tools -0.08, ex.clarity +0.04
 bind = Working hours max 0.825
@@ -147,8 +163,133 @@ done = The four-day week began at {region}.
 mode = collapsed
 label = Law of the camp
 kind = reform
+group = The camp
 stance = -0.4 0.8 0.0
 effects = unrest -0.15, ex.org +0.05, tools +0.03
 bind = Take max 0.35
 text = Fixes shares of salvage and a rule for settling blood feuds.
 done = A law of the camp was agreed at {region}.
+
+# ---- added in 0.19.0: a rival for each question that had one answer, and a third question for each order ----
+
+[staple]
+mode = tributary
+label = Staple right
+kind = reaction
+group = Towns and trade
+stance = 0.8 -0.2 -1.0
+effects = ruling.org +0.1, tools -0.06, ex.clarity +0.02
+bind = Tribute min 0.14
+text = All trade must pass through the lords' own markets and pay their tolls. The lords stand together on it; the workshops starve for buyers.
+done = The Staple right was proclaimed at {region}. Every cart pays at the lords' gate.
+
+[kings_peace]
+mode = tributary
+label = Peace of the realm
+kind = reform
+group = Arms and justice
+stance = -0.6 0.6 0.5
+effects = unrest -0.14, ruling.org -0.08, ex.org +0.03
+bind = Retainers max 0.3
+text = Bans the lords' private wars and sends their quarrels to a court. The roads are safe, and a lord's armed men are fewer than he would like.
+done = The Peace of the realm was sworn at {region}. The lords' quarrels go to a court.
+
+[sword_right]
+mode = tributary
+label = Right of the sword
+kind = reaction
+group = Arms and justice
+stance = 0.9 -0.8 -0.3
+effects = militia +0.3, ex.org -0.12, unrest +0.1, ex.clarity +0.05
+bind = Retainers min 0.6
+text = Every lord keeps his own armed men and judges his own villages. Nothing moves without leave, and everyone knows whose sword it is.
+done = The Right of the sword was confirmed at {region}. Each lord judges his own.
+
+[union_rights]
+mode = capitalist
+label = Right to combine
+kind = reform
+group = Association
+stance = -0.7 1.0 0.2
+effects = union +0.3, ex.org +0.12, unrest -0.16, ex.clarity -0.05
+bind = Security max 0.08
+text = Makes unions lawful and a strike no crime. The works are calmer, and the people in them are organised in the open.
+done = The Right to combine became law at {region}. The unions came out into the open.
+
+[property_vote]
+mode = capitalist
+label = Votes for property
+kind = reaction
+group = The vote
+stance = 0.8 -0.7 0.4
+effects = ruling.org +0.1, ex.clarity +0.08, unrest +0.08
+bind = Security min 0.04
+bind = Reinvestment max 0.7
+text = Only those who own may vote or sit. The state is the owners' own committee, and says so.
+done = The vote in {region} was fixed to property.
+
+[one_man]
+mode = directorate
+label = One-man management
+kind = reaction
+group = The plant
+stance = 0.9 -0.8 0.2
+effects = tools +0.1, ex.org -0.15, unrest +0.12, ex.clarity +0.05
+bind = Quotas min 1.0
+text = Each plant answers to one appointed director, and the director to the bureau. Orders are carried out; nobody on the floor is asked.
+done = One-man management was decreed for the plants of {region}.
+
+[closed_list]
+mode = directorate
+label = Closed list
+kind = reaction
+group = The cadre's share
+stance = 0.9 -0.6 -0.2
+effects = ruling.org +0.15, unrest +0.1, ex.clarity +0.06
+bind = Investment max 1.0
+text = Every post that matters is filled from the list, and the list carries its shops, flats and cars. The cadre closes ranks around what it has.
+done = The list of posts was closed at {region}.
+
+[levelled_pay]
+mode = directorate
+label = Levelled pay
+kind = reform
+group = The cadre's share
+stance = -0.8 0.8 0.3
+effects = unrest -0.18, ruling.org -0.1, ex.clarity -0.03
+bind = Investment min 1.0
+text = Caps what a director may draw at a multiple of a fitter's pay. The surplus goes to the plant; the cadre has less to hold together for.
+done = Pay in {region} was levelled by law.
+
+[shock_work]
+mode = communal
+label = Shock brigades
+kind = reaction
+group = The working week
+stance = 0.6 -0.6 0.2
+effects = tools +0.12, unrest +0.14, cadre.org +0.08
+bind = Working hours min 1.025
+text = Extra shifts for the plan, voluntary in name. Output rises, and so do those who count it.
+done = Shock brigades were raised in {region} to fulfil the plan.
+
+[open_books]
+mode = communal
+label = Open books
+kind = reform
+group = The plan
+stance = -0.6 0.9 0.2
+effects = cadre.org -0.15, ex.clarity +0.05, tools -0.03, unrest -0.08
+bind = Plan investment max 0.14
+text = Every council sees the plan's figures and can amend them. The planners lose their mystery, and the future is voted against the present each year.
+done = The books of the plan were opened to every council in {region}.
+
+[plan_first]
+mode = communal
+label = The plan is law
+kind = reaction
+group = The plan
+stance = 0.8 -0.5 0.1
+effects = tools +0.14, cadre.org +0.12, unrest +0.1
+bind = Plan investment min 0.245
+text = The plan's targets bind every council. More is set aside for tomorrow than the assemblies would vote, and someone has to see that it is.
+done = The plan was given the force of law in {region}.
