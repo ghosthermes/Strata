@@ -82,3 +82,51 @@ fn what_the_treasury_builds_is_the_realms() {
     assert!((held - 1.0).abs() < 1e-6, "one farm level is the realm's (it holds {held})");
     assert!(r.owners[GRAIN][LANDED] > 0.0, "and the estates keep theirs");
 }
+
+/// Under capital the owning class splits by what it lives on (0.39): where rent is paid there
+/// are landlords who eat it, capital eats the profit that is not ploughed back, the two
+/// together are the two in a hundred who own.
+#[test]
+fn under_capital_rent_keeps_a_class_of_landlords() {
+    use strata_sim::plant::{LANDED_CLASS, LANDLORDS};
+    use strata_sim::society::ClassKind;
+    let (mut with, mut without, mut gone) = (0, 0, 0);
+    for seed in [1, 2, 3, 4] {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=240 {
+            sim.step(y);
+            for r in sim.regions.iter() {
+                // no order but capital has a landlord class at all
+                assert!(r.mode == Mode::Capitalist || (r.class(ClassKind::Landlords).is_none() && !r.has_landlords()), "seed {seed} year {y} {}: landlords under {:?}", r.name, r.mode);
+                if r.mode != Mode::Capitalist || !r.counted || r.mode_since >= y - 1 {
+                    continue;
+                }
+                let (c, l) = (r.class(ClassKind::Capital).unwrap(), r.class(ClassKind::Landlords).unwrap());
+                let (cs, ls) = (r.classes[c].share, r.classes[l].share);
+                assert!((cs + ls - 0.02).abs() < 1e-9, "seed {seed} year {y} {}: those who own are {} of the people", r.name, cs + ls);
+                assert!(ls <= 0.02 * LANDLORDS + 1e-9, "capital stays the larger");
+                // the estates' line is the rent and nothing else; nobody draws for those who work
+                assert!((r.dividend[LANDED] - r.rent).abs() < 1e-9 && r.dividend[3] == 0.0);
+                if r.has_landlords() && r.rent > 0.0 {
+                    with += 1;
+                    assert!(ls >= 0.02 * LANDED_CLASS * 0.999);
+                    // the landlords eat the rent and capital the profit drawn (a head, the one
+                    // against the other: the people are counted again after the year's incomes)
+                    let (theirs, capitals) = (r.rent / ls, r.dividend[CAPITAL] + r.dividend[STATE]);
+                    let want = theirs / (capitals / cs);
+                    let got = r.classes[l].income / r.classes[c].income;
+                    // (an income is never entered under 0.05 a head: a year with no profit drawn)
+                    let floored = r.classes[c].income <= 0.0501 || r.classes[l].income <= 0.0501;
+                    assert!(floored || (got - want).abs() <= 1e-6 * want.max(1.0), "seed {seed} year {y} {}: a landlord eats {got} of what an owner of capital does, and the rent says {want}", r.name);
+                } else {
+                    without += 1;
+                    assert!((r.classes[l].income - r.classes[c].income).abs() < 1e-9, "one table where there is no class of landlords");
+                    if r.owned()[LANDED] < 1e-6 {
+                        gone += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(with > 200 && without > 200 && gone > 50, "landlords in {with} region-years, none in {without}, the estates gone in {gone}");
+}

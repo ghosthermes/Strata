@@ -11,6 +11,7 @@
 //!
 //! The corners are fed by today's numbers (triangles first, ledger later, as Raven chose).
 
+use crate::det::Det;
 use crate::history::Region;
 use crate::society::{ClassKind, InstKind, Mode};
 
@@ -125,6 +126,48 @@ pub fn crisis_label(mode: Mode, k: usize) -> &'static str {
         _ => "The order shook",
     }
 }
+/// Ground rent (Capital III, part VI; Raven's gate of 2026-12-01, question 4): a deduction
+/// from the surplus made on the land, paid to whoever holds the ground. Two parts:
+/// - differential rent: land richer than the poorest land in use anywhere yields more for the
+///   same labour, and the owner of the ground takes the difference (`1 - margin / own`, read
+///   from the engine's own land factor, land per head to the power 0.35);
+/// - absolute rent (`ABS_RENT` of what the land yields): even the worst ground pays, because it
+///   is owned and can be withheld.
+/// Only the estates' share of the land's buildings (farms, fuel works, mines) pays it to the
+/// estates: what capital owns pays itself, what the realm owns clears to the treasury.
+pub const ABS_RENT: f64 = 0.05;
+pub const LAND_GOODS: [usize; 3] = [crate::goods::GRAIN, crate::goods::FUEL, crate::goods::ORE];
+/// The engine's land factor: land per head, as `produce` reads it.
+pub fn land_factor(r: &Region) -> f64 {
+    let x = (r.capacity * r.fert / r.pop.max(1.0)).max(0.05);
+    x.dpow(0.35)
+}
+/// Rent paid to the estates this year out of output `y`, given the poorest land in use.
+pub fn ground_rent(r: &Region, y: f64, margin: f64) -> f64 {
+    if !rent_on() {
+        return 0.0;
+    }
+    let val = |g: usize| r.market.supply[g].max(0.0) * r.market.price[g].max(0.0);
+    let all: f64 = (0..crate::goods::N).map(val).sum();
+    if all <= 0.0 {
+        return 0.0;
+    }
+    let on_land: f64 = LAND_GOODS.iter().map(|&g| val(g)).sum::<f64>() / all;
+    let lv: f64 = LAND_GOODS.iter().map(|&g| r.levels(g)).sum();
+    let landed = if lv > 0.0 {
+        LAND_GOODS.iter().map(|&g| r.owners[g][crate::owners::LANDED] * r.levels(g)).sum::<f64>() / lv
+    } else {
+        r.owned()[crate::owners::LANDED]
+    };
+    let differential = (1.0 - margin / land_factor(r).max(1e-6)).max(0.0);
+    y * on_land * landed * (differential + ABS_RENT)
+}
+/// Rent is on unless `STRATA_RENT=off` (native only).
+pub fn rent_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_RENT").map(|v| v != "off").unwrap_or(true))
+}
+
 /// The lords' order, after Brenner (Raven's choice, 2026-12-01): crises of the feudal order
 /// come from within (Dobb's squeeze: the triangles above decide when), and how they end is
 /// decided by the balance of class power. Below is the villages' own organisation (Brenner's
@@ -299,6 +342,11 @@ pub struct Triangles {
     /// How far the villages are bound to the soil (the second serfdom), 0 to 1: raised each
     /// time the lords tighten, halved when they give ground, fading over about thirty years.
     pub bound: f64,
+    /// The sixth triangle, rent (Raven's gate, question 4): landed property's claim against
+    /// capital's profit of enterprise, mediated by the ground. Rent's share of the surplus made
+    /// here over half of it; 1 is the limit. Not antagonistic: it never breaks an order, and
+    /// acts through the surplus layer (capital's squeeze is read after rent).
+    pub rent: f64,
     /// Years each layer has stood at its limit, running.
     pub at_limit: [u32; 5],
     /// Would an antagonistic triangle break the order this year?
@@ -333,6 +381,12 @@ impl Triangles {
         // layers, not the land.
         let of_land = r.famine && (r.market.shortage[crate::goods::GRAIN] > 0.2 || r.fert < 0.8 || load > 1.0);
         t.bound = before.bound * 0.967;
+        t.rent = if r.output > 0.0 {
+            let rs = r.rent / r.output;
+            clamp(rs / (rs + r.profit_share.max(0.0)).max(1e-6) / 0.5)
+        } else {
+            0.0
+        };
         t.land_famines = before.land_famines * (-1.0f64 / 12.0).exp() + if of_land { 1.0 } else { 0.0 };
         t.tension[0] = clamp(((1.0 - r.fert) / 0.5).max(t.land_famines / 4.0));
         t.ruled_lead[0] = r.fert >= load.min(1.0);

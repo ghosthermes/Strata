@@ -85,6 +85,11 @@ pub const OFFICES_HARDEN: f64 = 0.012;
 pub const SITES: usize = 2;
 /// Orders the queue holds.
 pub const QUEUE: usize = 30;
+/// The most of those who live by owning that can be landlords. Under a half, so that capital
+/// stays the larger of the two ruling classes and is the one a change of order carries over.
+pub const LANDLORDS: f64 = 0.4;
+/// The share of the owners' table that must be ground rent for the landlords to be a class.
+pub const LANDED_CLASS: f64 = 0.02;
 
 pub struct Def {
     pub name: &'static str,
@@ -302,6 +307,23 @@ impl Region {
             Mode::Capitalist => {
                 let over = self.built_over(None);
                 set(self, ClassKind::PettyOwners, base(ClassKind::PettyOwners, mode) * (1.0 - OWN_ACCOUNT * over));
+                // Those who own split by what they live on (0.39, ownership slice 2).
+                // Thesis (Victoria 3): whoever holds a building's levels draws its dividends,
+                // so the estates' heirs are as many as the plant they hold.
+                // Counter (Capital, vol. 3, the trinity formula): the landowner's revenue is
+                // ground rent and the capitalist's is profit. An estate's buildings under
+                // capital are let to those who run them; what the estate draws for them is
+                // rent, and the profit of enterprise is the tenant's.
+                // Synthesis: of the two in a hundred who live by owning, as many are landlords
+                // as last year's rent is of all the owners drew, at most `LANDLORDS`; the rest
+                // are capital. Rent falls as the estates' plant wears out and capital's
+                // replaces it, and the landlords dwindle with it. Where rent is under
+                // `LANDED_CLASS` of the owners' table they are a class in name only.
+                let owning = 0.02;
+                let by_rent = self.rent_of_table();
+                let lords = if by_rent >= LANDED_CLASS { owning * by_rent.min(LANDLORDS) } else { crate::history::LANDLORDS_FLOOR };
+                set(self, ClassKind::Landlords, lords);
+                set(self, ClassKind::Capital, owning - lords);
                 // (wage workers and the unwaged take the rest: see `wage_share_of_people`)
             }
             Mode::Tributary => {
@@ -322,6 +344,19 @@ impl Region {
             }
             Mode::Collapsed => {}
         }
+    }
+
+    /// Ground rent as a share of all that the owners drew last year (0 where nothing was).
+    pub fn rent_of_table(&self) -> f64 {
+        let table: f64 = self.dividend.iter().sum();
+        if self.mode == Mode::Capitalist && table > 0.0 { (self.rent / table).clamp(0.0, 1.0) } else { 0.0 }
+    }
+
+    /// Is there a landlord class here worth the name: under capital, does rent keep at least
+    /// `LANDED_CLASS` of those who own? (Read from the class's own size, which `shape_jobs`
+    /// sets at the turn of each year, so that it and the incomes of that year agree.)
+    pub fn has_landlords(&self) -> bool {
+        self.mode == Mode::Capitalist && self.counted && self.class(ClassKind::Landlords).map(|c| self.classes[c].share >= 0.02 * LANDED_CLASS * 0.999).unwrap_or(false)
     }
 
     /// Put the class shares back to their usual sizes (when a region stops being counted).

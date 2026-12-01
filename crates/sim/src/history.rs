@@ -19,7 +19,9 @@ pub enum Role {
 
 pub fn role(k: ClassKind) -> Role {
     match k {
-        ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre => Role::Ruling,
+        // (landlords rule beside capital, as capital does beside the cadre under a Directorate:
+        // the first ruling class in an order's layout is the one `Region::ruling` finds)
+        ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre | ClassKind::Landlords => Role::Ruling,
         ClassKind::Traders | ClassKind::PettyOwners => Role::Middle,
         ClassKind::Peasants | ClassKind::Proletariat | ClassKind::Commoners => Role::Exploited,
         ClassKind::Unwaged => Role::Unwaged,
@@ -156,6 +158,11 @@ pub struct Region {
     /// Goods held unsold last year, as a share of a year's demand (`triangles::unsold`).
     /// Read under capital (investment follows sales).
     pub held_was: f64,
+    /// Ground rent paid this year to the estates (output units): see `triangles::ground_rent`.
+    pub rent: f64,
+    /// What each kind of owner drew this year (output units, in the order of `owners::NAMES`):
+    /// rent to the estates, and profit of enterprise not ploughed back by owned share.
+    pub dividend: [f64; crate::owners::N_OWNERS],
 }
 
 impl Region {
@@ -349,6 +356,8 @@ pub struct Snapshot {
     pub strips: Vec<Vec<(ClassKind, f64, Vec<f64>, [f64; 4])>>,
 }
 
+/// Landlords under capital when the estates hold next to nothing: a class in name only.
+pub const LANDLORDS_FLOOR: f64 = 0.0002;
 /// The usual size of each class under an order (share of the people, and a second figure).
 pub fn layout_of(mode: Mode) -> Vec<(ClassKind, f64, f64)> {
     layout(mode)
@@ -363,7 +372,9 @@ pub(crate) fn layout(mode: Mode) -> Vec<(ClassKind, f64, f64)> {
             (ClassKind::Unwaged, 0.05, 0.3),
         ],
         Mode::Capitalist => vec![
-            (ClassKind::Capital, 0.02, 0.8),
+            (ClassKind::Capital, 0.02 - LANDLORDS_FLOOR, 0.8),
+            // (how many live by rent follows what the estates still hold: `Region::shape_jobs`)
+            (ClassKind::Landlords, LANDLORDS_FLOOR, 0.7),
             (ClassKind::PettyOwners, 0.12, 0.5),
             (ClassKind::Proletariat, 0.78, 0.3),
             (ClassKind::Unwaged, 0.08, 0.3),
@@ -388,6 +399,7 @@ fn occupation(k: ClassKind, r: &Region, rng: &mut Rng) -> String {
         ClassKind::Traders => vec!["salt trader", "scrap broker", "river merchant"],
         ClassKind::PettyOwners => vec!["workshop owner", "grafter", "stall-keeper"],
         ClassKind::Cadre => vec!["council delegate", "planner", "political officer"],
+        ClassKind::Landlords => vec!["landlord", "rentier", "estate holder"],
         ClassKind::Commoners => vec!["commune farmer", "commune machinist", "commune teacher"],
         ClassKind::Unwaged => vec!["day labourer", "scavenger", "courier"],
     };
@@ -526,6 +538,8 @@ impl Sim {
             book: 1.0,
             ages: vec![],
             held_was: 0.0,
+            rent: 0.0,
+            dividend: [0.0; crate::owners::N_OWNERS],
                 resonance: 0.0,
                 data_chunks: vec![],
                 chunk_last: BTreeMap::new(),
@@ -863,6 +877,11 @@ impl Sim {
             }
             s
         };
+        // the poorest land in use in this realm, whose grain sets the price the rest sells at:
+        // the margin differential rent is measured from (`STRATA_MARGIN=world`: anywhere)
+        let pol = self.regions[i].polity;
+        let world = std::env::var("STRATA_MARGIN").map(|v| v == "world").unwrap_or(false);
+        let margin = self.regions.iter().filter(|q| q.pop > 1.0 && (world || q.polity == pol)).map(crate::triangles::land_factor).fold(f64::INFINITY, f64::min);
         let r = &mut self.regions[i];
         let land = (r.capacity * r.fert / r.pop.max(1.0)).max(0.05).dpow(0.35);
         let salv = 1.0 + 0.3 * r.salvage;
@@ -952,9 +971,13 @@ impl Sim {
                     delta
                 };
                 let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
+                // ground rent comes off the surplus before capital sees its profit (Capital III
+                // ch. 37): what the owners plough back and what they owe is out of the rest
+                let rent = if marx { crate::triangles::ground_rent(r, y, margin) } else { 0.0 };
+                let rent_share = rent / y.max(1.0);
                 for _ in 0..4 {
                     let dt = 0.25;
-                    let pi = 1.0 - r.w - rate * r.d;
+                    let pi = 1.0 - r.w - rate * r.d - rent_share;
                     let kappa = kappa_of(pi);
                     let g = kappa / nu - delta;
                     let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
@@ -981,7 +1004,8 @@ impl Sim {
                     r.v = r.v.clamp(0.45, 0.995);
                     r.d = r.d.clamp(if marx { 0.0 } else { -1.0 }, 12.0);
                 }
-                let pi = 1.0 - r.w - rate * r.d;
+                let pi = 1.0 - r.w - rate * r.d - rent_share;
+                r.rent = rent;
                 // goods made this year and left in the warehouses: surplus not realised
                 let (held, unsold_now) = if marx && crate::triangles::sales_on() {
                     let u = crate::triangles::unsold(r);
@@ -1028,7 +1052,7 @@ impl Sim {
                 // welfare and the state are levied on wages and profits alike, by their shares
                 let levy = (welfare + state).min(0.5 * core);
                 let wages = (wages - levy * r.w).max(0.0);
-                let profits = ((1.0 - r.w) * (core - levy) + r.superprofit).max(0.0);
+                let profits = ((1.0 - r.w) * (core - levy) + r.superprofit - rent).max(0.0);
                 r.state_share = state / y.max(1.0);
                 let ps = r.class(ClassKind::Proletariat).map(|c| r.classes[c].share).unwrap_or(0.7);
                 incomes.insert(ClassKind::Proletariat, wages / (pop * ps.max(0.01)));
@@ -1039,7 +1063,28 @@ impl Sim {
                 let cs = r.class(ClassKind::Capital).map(|c| r.classes[c].share).unwrap_or(0.02);
                 // what is not reinvested is consumed by the owners
                 let reinvest = if dir { 0.5 } else { lvx(1, 0.5) };
-                incomes.insert(ClassKind::Capital, profits * (1.0 - reinvest) / (pop * cs));
+                // What each owner draws. The trinity formula (Capital, vol. 3): the landowner's
+                // revenue is ground rent and the capitalist's is profit. An estate's buildings
+                // under capital are let to those who run them, so the estates' line is the
+                // rent and nothing else, and the profit that is not ploughed back is capital's,
+                // on the estates' plant as on its own. What the realm's own buildings earn is
+                // entered on the realm's line, and stays at capital's table until the treasury
+                // is paid it (item 326).
+                let owned = r.owned();
+                let drawn = profits * (1.0 - reinvest);
+                r.dividend = [drawn * owned[crate::owners::STATE], drawn * (1.0 - owned[crate::owners::STATE]), rent, 0.0];
+                // Who eats it (0.39, ownership slice 2): where the landlords are a class
+                // (`Region::has_landlords`) they eat the rent and capital eats the rest; rent
+                // is consumed, never ploughed back. Where they are a class in name only, or no
+                // rent was paid this year, there is one table and they eat as capital does.
+                let ls = r.class(ClassKind::Landlords).map(|c| r.classes[c].share).unwrap_or(0.0);
+                if r.has_landlords() && rent > 0.0 {
+                    incomes.insert(ClassKind::Capital, drawn / (pop * cs));
+                    incomes.insert(ClassKind::Landlords, rent / (pop * ls));
+                } else {
+                    incomes.insert(ClassKind::Capital, (drawn + rent) / (pop * (cs + ls)));
+                    incomes.insert(ClassKind::Landlords, (drawn + rent) / (pop * (cs + ls)));
+                }
                 let mut inv_mult = (reinvest / 0.5).dpowi(2);
                 // Thesis: a levy on the owners' table is free money and a calmer street. Counter-case
                 // (Victoria 3's investment pool): what the owners may not enjoy they do not plough

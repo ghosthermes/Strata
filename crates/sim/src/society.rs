@@ -59,6 +59,8 @@ pub enum ClassKind {
     Unwaged,
     Commoners,
     Cadre,
+    /// Those who live by rent under capital: the estates the old order left standing (0.39).
+    Landlords,
 }
 
 impl ClassKind {
@@ -73,6 +75,7 @@ impl ClassKind {
             ClassKind::Unwaged => "unwaged",
             ClassKind::Commoners => "commoners",
             ClassKind::Cadre => "cadre",
+            ClassKind::Landlords => "landlords",
         }
     }
     /// Does this class own or command the means of production?

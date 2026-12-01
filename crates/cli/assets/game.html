@@ -479,7 +479,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.38.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.39.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -563,6 +563,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.39: landlords and rent. Under capital, the estates of the old order are paid ground rent for the farms, fuel works and mines they still hold, and rent comes off what capital could have ploughed back. Where rent is enough to live on there is a class of landlords on the Classes page, who eat it. The Books page has a new section, What the owners drew: capital's profit and the estates' rent, last year, against all that was made. It is not your treasury's money. Games saved before 0.39 load, but their history replays differently.",
     "New in 0.38: the peace table. A peace is now a set of concessions you pick on the War page: humble them, make them pay reparations, take the province, or any of these together, as far as your position commands. Losing, you can offer to be humbled or to pay in place of giving up land. A side that gives in altogether is always humbled. A humbled realm's rulers stand weaker at home, which is how a lost war becomes a change of order.",
     "New in 0.37.1: a war's years are counted by the day. A war declared in December used to be a year old on the first of January, and each side's will to fight paid six points for a year of war it had not fought. The War page shows a war's length in years and months, and says apart what this war has cost in will and what earlier wars left behind.",
     "New in 0.37: declaring war costs nothing, for you or anyone. The war costs: while it lasts 3 of every hundred working hands are under arms and make nothing, the army buys arms in your own markets, and soldiers are paid by the year. You can declare war from a region of the other realm as well as from the War page. The +1 button is gone. Fixed: a press on a button was often lost while the clock ran. The construction queue says why a site is not moving, a name that cannot act says why when pressed, and a Bread League says whether its hunger is empty stalls or people too poor to buy. A peace that names a province always hands one over, a capital if the front holds nothing else.",
@@ -635,8 +636,8 @@ const WASM_B64 = "/*WASM*/";
   const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
   const MODE_COL = [C("yellow"), C("blue"), C("red"), C("purple"), C("gray")];
   const ROT_COL = [C("orange"), C("purple"), C("aqua"), C("green")];
-  const CLASSES = ["lords", "peasants", "traders", "capital", "petty owners", "proletariat", "unwaged", "commoners", "cadre"];
-  const RULING = new Set([0, 3, 8]), MIDDLE = new Set([2, 4]);
+  const CLASSES = ["lords", "peasants", "traders", "capital", "petty owners", "proletariat", "unwaged", "commoners", "cadre", "landlords"];
+  const RULING = new Set([0, 3, 8, 9]), MIDDLE = new Set([2, 4]);
   const SUBS = ["atomised", "aware", "reaction", "vanguard"];
   const SUB_COL = [C("faint"), C("blue"), C("purple"), C("red")];
   const BIOME_COL = ["#3b5f63", "#4f7a78", "#d5c4a1", "#d79921", "#b57614", "#98971a", "#79740e", "#427b58", "#689d6a", "#a89984", "#bdae93", "#ebdbb2"];
@@ -708,6 +709,9 @@ const WASM_B64 = "/*WASM*/";
     "war-weariness": ["War-weariness", "Every realm carries its wars, yours and the others alike: one year of weariness for each year at war, slept off at half that pace in peace. A rested people rallies to a new war for two years. A weary one does not, and its unrest climbs faster the more years it carries."],
     "will to fight": ["Will to fight", "How long a side can make its people carry a war, from 0 to 100. The years of war carried (six points a year, counted by the day), a front going badly, provinces lost, unrest at home and unpaid soldiers wear it down. The side that runs low writes to the other with terms, and a side at zero gives in: it is humbled, gives up a province and the war ends. The War page shows both sides and every cause."],
     "truce": ["Truce", "After a peace, neither side may declare war on the other for five years."],
+    "ground rent": ["Ground rent", "What the estates are paid for land they own and others work. It exists only under capital, and only where estates of the old order still hold farms, fuel works or mines: capital that rises under lords finds the land already owned.", "It has two parts. Land richer than the poorest land in use anywhere yields more for the same work, and whoever owns the ground takes the difference. And even the poorest ground pays a twentieth of what it yields, because it is owned and can be withheld.", "Rent is taken before profit is counted. It comes off capital's surplus, so the more the estates hold, the less there is to plough back into new plant, and the landlords eat what they are paid: none of it is invested.", "It fades without anyone taking anything: old plant wears out of the estates' hands and new plant is capital's. A change of order that does not suffer estates ends it at a stroke."],
+    "landlords": ["Landlords", "Under capital, those of the owning class who live by ground rent. The owning class splits by what each lives on: as many are landlords as rent is of all the owners drew last year, at most two fifths. Where rent is under two in a hundred of what the owners drew, they are no class at all.", "They eat the rent and plough none of it back. They rule beside capital, and dwindle as capital's plant replaces the estates'."],
+    "dividends": ["What the owners drew", "Under capital, what is made over wages and the realm's take is the owners'. Ground rent comes off first, to the estates. Of the profit that is left, a part is ploughed back and the rest is drawn by capital and eaten. The Books page shows each line for last year.", "It is not your treasury's money. What your own buildings earn is not yet paid to your treasury: it stays at capital's table."],
     "held by": ["Who owns it", "Every level of a building is somebody's: the realm's, capital's, the estates', or the people's who work in it.", "An order founds ownership in its own image. Under lords the usual pace of building builds for the estates, under capital for capital, under a Directorate for the state, under the councils for those who do the work. Every level a treasury pays for, yours or another ruler's, is the realm's.", "What was founded outlasts the order. A change of order takes only from owners the new order does not suffer: councils take from capital and the estates, a Directorate takes everything, lords take from capital and from those who work. Capital takes nothing from the estates, so capital that rises under lords finds the land already owned: landlords. Old plant wears out of private hands and new plant is the founding owner's, so their share shrinks with the years.", "Today this is a record. Rent and dividends, owners who build with their own money, and selling and taking by law come next."],
     "balance of class power": ["The balance of class power", "Under lords, what decides how a crisis ends. Below: how organised the villages are, and the towns with them. Above: how organised the lords are, and how many armed men they keep. The figure is below divided by above.", "Under 0.5 the lords are twice as strong and tighten their grip: more tribute, villages bound to the soil, their leagues broken, tools let run down. That is the second serfdom, and it holds for a time and fetters everything.", "Between 0.5 and 1 neither can win outright and the lords give ground: the tribute is lowered. And if tools the tribute leaves idle are what broke the order, the lords turn landlords and let the land to tenants who farm for the market: the order passes to capital without a rising.", "At 1 and over, where the villages are also in want or the crisis condenses, the order gives way to whatever the villages and towns can make of it. And lords who would tighten on a failing harvest find nothing left to wring out: that ends the order too.", "A new order counts those below for less in its first 25 years. What moves the balance: Retainers (armed men), the tribute and what it leaves the villages, towns and traders that your buildings enlarge, and everything that organises the ruled."],
     "bound villages": ["Bound villages", "How far the villages are tied to the soil and to their lord. It rises a quarter each time the lords tighten their grip in a crisis, halves when they give ground, and fades over about thirty years.", "Bound villages can neither take up new tools nor leave for the towns, so tools lie idle sooner under the tribute. A tighter grip buys time and brings the next crisis of the order nearer."],
@@ -1177,7 +1181,7 @@ const WASM_B64 = "/*WASM*/";
   // who works how: what has been built decides the relation people work under
   const JOBS_NOTE = [
     "Under the lords, built-up trades other than farming are towns, and towns are traders: they grow in number and in what they take from the land. Lords have never liked rich traders.",
-    "Under capital, a trade moved into buildings is a trade whose masters and smallholders have become hands: fewer work on their own account, more live by a wage or wait for one.",
+    "Under capital, a trade moved into buildings is a trade whose masters and smallholders have become hands: fewer work on their own account, more live by a wage or wait for one. Where the estates of the old order still hold buildings and are paid rent for them, some of those who own are landlords: they dwindle as the estates' plant wears out and capital's replaces it.",
     "Under the councils, plant needs offices: the cadre grows with what it has to run, and a larger cadre is a step toward a caste.",
     "Under the Directorate, plant needs offices: the cadre grows with what it has to run."];
   const JOBS_SHAPED = [[2, 1], [4], [8, 7], [8]];
@@ -1189,7 +1193,7 @@ const WASM_B64 = "/*WASM*/";
     h += '<div class="readout">' + esc("Of every hundred working hands here, " + Math.round(housed * 100) + " have room in a building and " + (100 - Math.round(housed * 100)) + " work at home." + (vacancy > 0.005 ? " Buildings stand short of hands for " + pct(vacancy) + " of the people: the unwaged are being taken on." : "")) + "</div>";
     h += '<div class="works">' + cls.map(([k, share, usual]) => {
       const moved = shaped.includes(k) && Math.abs(share - usual) > 0.0005, up = share > usual;
-      return '<div class="work"><div class="wh wrap"><span><b>' + esc(CLASSES[k]) + "</b> " + (share * 100).toFixed(1) + "%</span><small" + (moved ? ' style="color:var(--' + (up ? "yellow" : "aqua") + ')"' : "") + ">" + (moved ? (up ? "▲ " : "▼ ") + "usually " + (usual * 100).toFixed(1) + "% · moved by what is built" : shaped.includes(k) ? "as usual" : (k === 5 || k === 6) && work ? "follows the wage cycle" : "not moved by buildings") + "</small></div></div>";
+      return '<div class="work"><div class="wh wrap"><span><b>' + esc(CLASSES[k]) + "</b> " + (share * 100).toFixed(1) + "%</span><small" + (moved ? ' style="color:var(--' + (up ? "yellow" : "aqua") + ')"' : "") + ">" + (k === 9 ? "as many as the rent keeps" : k === 3 && mode === 1 && cls.some(c => c[0] === 9) ? "those who own, less the landlords" : moved ? (up ? "▲ " : "▼ ") + "usually " + (usual * 100).toFixed(1) + "% · moved by what is built" : shaped.includes(k) ? "as usual" : (k === 5 || k === 6) && work ? "follows the wage cycle" : "not moved by buildings") + "</small></div></div>";
     }).join("") + "</div>";
     return h;
   }
@@ -2091,7 +2095,7 @@ const WASM_B64 = "/*WASM*/";
     head: [[3, 5, 6, 6, 6, 6, 6, 6, 6, 5, 5, 4, 3], [3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 3], [4, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 4], [3, 4, 5, 5, 5, 5, 5, 5, 4, 4, 4, 3, 2]],
     styles: ["short", "long", "bun", "shaved", "mohawk", "bob", "braid", "balding"],
     // by class: [cloth, trim, gear]
-    sets: [["#8f3f71", "#d79921", "circlet"], ["#665c54", "#98971a", "straw"], ["#427b58", "#d65d0e", "cap"], ["#282828", "#ebdbb2", "tophat"], ["#7c6f64", "#d5c4a1", "flatcap"], ["#45707a", "#3c3836", "goggles"], ["#504945", "#3c3836", "hood"], ["#79740e", "#cc241d", "band"], ["#3c3836", "#cc241d", "peaked"]],
+    sets: [["#8f3f71", "#d79921", "circlet"], ["#665c54", "#98971a", "straw"], ["#427b58", "#d65d0e", "cap"], ["#282828", "#ebdbb2", "tophat"], ["#7c6f64", "#d5c4a1", "flatcap"], ["#45707a", "#3c3836", "goggles"], ["#504945", "#3c3836", "hood"], ["#79740e", "#cc241d", "band"], ["#3c3836", "#cc241d", "peaked"], ["#8f3f71", "#ebdbb2", "tophat"]],
   };
   const hexMix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
   const faceCache = new Map();
@@ -2729,7 +2733,7 @@ const WASM_B64 = "/*WASM*/";
     el.innerHTML = a.map(([col, text, sub]) => '<button data-alert="' + sub + '" style="border-color:var(--' + col + ");color:var(--" + col + ')">' + esc(text) + "</button>").join("");
   }
   // ---------- the classes of the realm ----------
-  const ROLE_OF = [0, 2, 1, 0, 1, 2, 3, 2, 0], ROLE_NAME = ["rules", "middle", "works", "unwaged"], ROLE_COL = ["purple", "blue", "orange", "gray"];
+  const ROLE_OF = [0, 2, 1, 0, 1, 2, 3, 2, 0, 0], ROLE_NAME = ["rules", "middle", "works", "unwaged"], ROLE_COL = ["purple", "blue", "orange", "gray"];
   // Victoria 3's population panel: a card for each class, uppermost first. A face, how many
   // they are, what they live on, how far they can act, which laws they stand for, and what
   // they are doing about it.
@@ -2747,8 +2751,9 @@ const WASM_B64 = "/*WASM*/";
         const lawBtn = l => '<button class="linkish" data-lawopen="' + l[0] + '">' + (l[7] ? "● " : "") + esc(l[1]) + "</button>";
         const forL = side < 0 ? [] : (s.laws || []).filter(l => l[4][side] > 0.25), agL = side < 0 ? [] : (s.laws || []).filter(l => l[4][side] < -0.25);
         const mine = (s.causes || []).filter(x => x[12] === nm);
-        return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + ')">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + pct(n / all) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
+        return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + ')">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + (n / all < 0.005 ? "under 1%" : pct(n / all)) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
           '<div class="strow"><span>lives on</span><b style="color:var(--' + sol[1] + ')">' + inc.toFixed(2) + '</b><span style="color:var(--' + sol[1] + ')">' + sol[0] + "</span></div>" +
+          (k === 9 ? "<small>" + rich("They live by ground rent and spend it: none of it is ploughed back. The Books page shows what they drew.") + "</small>" : "") +
           '<div class="meters">' + meter(tt("clarity", "clarity"), cl, C("aqua"), cl.toFixed(2)) + meter(tt("organisation", "organisation"), org, C("aqua"), org.toFixed(2)) + "</div>" +
           '<div class="lean">' + sub.map((x, q) => x > 0.005 ? '<i style="flex:' + x.toFixed(3) + ";background:var(--" + LEAN[q][1] + ')" title="' + esc(LEAN[q][0] + " " + pct(x)) + '"></i>' : "").join("") + "</div>" +
           "<small>" + rich("Mostly " + LEAN[best][0] + " (" + pct(sub[best]) + ")" + (sub[3] >= 0.1 && best !== 3 ? ", with a vanguard of " + pct(sub[3]) : "") + "." + (side >= 0 && s.weights ? " Weight on a bill: " + s.weights[side].toFixed(2) + "." : "")) + "</small>" +
@@ -2856,6 +2861,23 @@ const WASM_B64 = "/*WASM*/";
       (toBuild > 0.5 ? "<tr><td>" + esc(sites.length + (sites.length === 1 ? " building" : " buildings") + " on order, to finish") + "</td>" + f(-toBuild) + "</tr>" : "") +
       '<tr class="tot"><td>a year from now, about</td><td>' + Math.round(s.treasury + year - toBuild) + "</td></tr></table>";
     h += '<div class="muted" style="margin-top:0.4em">' + rich((s.treasury + year - toBuild < 0 ? "<b>At this pace the treasury runs dry within the year.</b> Sites stand idle and subsidies stop when it does. " : "") + (s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat. " : "") + "Levies and subsidies are set good by good on the Market page; buildings are ordered from a region's Buildings page.") + "</div>";
+    return h + "</div>" + ownersDrewHTML(s);
+  }
+  // What the owners of the realm's buildings drew last year (under capital): profit that was
+  // not ploughed back to capital, ground rent to the estates. Not the treasury's money: shown
+  // beside the books so that who lives off the realm is as plain as what the realm itself takes.
+  function ownersDrewHTML(s) {
+    const O = F.owners; if (!O || s.mode !== 1) return "";
+    const [div, rent, out, landed, held] = O, all = div.reduce((a, x) => a + x, 0); if (!(all > 0.5) || !(out > 0)) return "";
+    const of = x => x / out < 0.0005 ? '<td class="muted">·</td>' : '<td class="num">' + (x / out * 100).toFixed(1) + "%</td>", n = x => '<td class="num">' + Math.round(x) + "</td>";
+    const row = (name, x, note) => x < 0.5 ? "" : "<tr><td>" + rich(name) + (note ? ' <span class="muted">' + rich(note) + "</span>" : "") + "</td>" + n(x) + of(x) + "</tr>";
+    let h = '<div class="book"><h3>' + tt("dividends", "What the owners drew") + qm("What the owners drew", "Not your treasury's money. Under capital, what is made over wages and the realm's take is the owners'. Ground rent comes off first, to the estates of the old order for the land and buildings they still hold. Of the profit that is left, a part is ploughed back into new plant (the Reinvestment lever sets how much) and the rest is drawn by capital and eaten. Rent is never ploughed back: the more of it there is, the less the realm's plant grows. What your own buildings earn is not yet paid to your treasury: it stays at capital's table.") + "</h3>";
+    h += '<div class="readout">' + esc("Last year the owners of your realm's buildings drew " + Math.round(all) + " for themselves, " + (all / out * 100).toFixed(1) + "% of all that was made." + (rent >= 0.5 ? " Of that, " + Math.round(rent) + " was ground rent to the estates, which hold " + pct(held[2]) + " of the buildings." + (landed ? "" : " It is too little to keep a class of landlords: it is eaten at capital's table.") : held[2] >= 0.005 ? " No ground rent was paid: the estates hold " + pct(held[2]) + " of the buildings, but it is the land that pays rent, and none of the farms, fuel works or mines are theirs." : " No ground rent was paid: the estates hold nothing here.")) + "</div>";
+    h += '<table class="goods"><tr><th></th><th>last year</th><th>of all made</th></tr>' +
+      row("capital", div[1], "profit not ploughed back") +
+      row("the estates", div[2], "ground rent") +
+      row("the realm's own buildings", div[0], "on " + pct(held[0]) + " of the buildings: kept by capital, not yet paid to the treasury") +
+      '<tr class="tot"><td>in all</td>' + n(all) + of(all) + "</tr></table>";
     return h + "</div>";
   }
   const BOOK = ["the realm's take", "tariffs", "stores sold", "works and buildings", "acts", "decisions, laws and causes", "war", "levies on goods", "subsidies", "claimed from the hoard"];

@@ -7,7 +7,7 @@ use std::fmt::Write;
 use strata_sim::history::Sim;
 use strata_sim::json::{esc, list, num};
 use strata_sim::player::{decisions, levers, line_name, ruler_name};
-use strata_sim::society::{ROTOR_NAMES, CELLS};
+use strata_sim::society::{ClassKind, ROTOR_NAMES, CELLS};
 use strata_sim::world::{generate, H, W};
 
 struct Game {
@@ -438,7 +438,8 @@ fn plant_json(r: &strata_sim::history::Region) -> String {
         num(r.housed_all(), 3),
         num(r.vacancy(), 3),
         num(work, 3),
-        list(r.classes.iter(), |c| format!("[{},{},{}]", c.kind as u8, num(c.share, 4), num(usual.iter().find(|x| x.0 == c.kind).map(|x| x.1).unwrap_or(c.share), 4)))
+        // (landlords are listed only where they are a class: `Region::has_landlords`)
+        list(r.classes.iter().filter(|c| c.kind != ClassKind::Landlords || r.has_landlords()), |c| format!("[{},{},{}]", c.kind as u8, num(c.share, 4), num(usual.iter().find(|x| x.0 == c.kind).map(|x| x.1).unwrap_or(c.share), 4)))
     );
     format!(
         "[{},{},{},{},{}]",
@@ -738,7 +739,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let mut agg: Vec<(u8, f64, f64, f64, f64, [f64; 4])> = Vec::new();
             for &i in &realm {
                 let r = &sim.regions[i];
-                for c in &r.classes {
+                for c in r.classes.iter().filter(|c| c.kind != ClassKind::Landlords || r.has_landlords()) {
                     let n = r.pop * c.share;
                     let sub = c.sub_split();
                     let k = c.kind as u8;
@@ -755,6 +756,27 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     }
                 }
             }
+            // What the owners of the realm's buildings drew last year, in the order of
+            // `owners::NAMES`, then the ground rent inside the estates' line, the realm's
+            // output, and the regions where landlords are a class.
+            let mut div = [0.0; strata_sim::owners::N_OWNERS];
+            let mut held = [0.0; strata_sim::owners::N_OWNERS];
+            let (mut rent, mut out, mut landed, mut levels) = (0.0, 0.0, 0usize, 0.0);
+            // (only where capital is the order: nobody draws a dividend under any other)
+            for &i in realm.iter().filter(|&&i| sim.regions[i].mode == strata_sim::society::Mode::Capitalist) {
+                let r = &sim.regions[i];
+                let lv: f64 = (0..strata_sim::goods::N).map(|g| r.levels(g)).sum();
+                let own = r.owned();
+                for k in 0..div.len() {
+                    div[k] += r.dividend[k];
+                    held[k] += own[k] * lv;
+                }
+                rent += r.rent;
+                out += r.output;
+                levels += lv;
+                landed += r.has_landlords() as usize;
+            }
+            let _ = write!(o, "\"owners\":[{},{},{},{},{}],", list(div.iter(), |x| num(*x, 1)), num(rent, 1), num(out, 0), landed, list(held.iter(), |x| num(x / levels.max(1e-9), 3)));
             let _ = write!(
                 o,
                 "\"cls\":{},",
@@ -1070,7 +1092,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 market_json(&[r]),
                 num(r.market.living_cost, 2),
                 esc(&sim.readout(i)),
-                list(r.classes.iter(), |c| format!(
+                list(r.classes.iter().filter(|c| c.kind != ClassKind::Landlords || r.has_landlords()), |c| format!(
                     "[{},{},{},{}]",
                     c.kind as u8,
                     num(c.share, 3),

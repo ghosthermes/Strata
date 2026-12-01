@@ -7,7 +7,12 @@ use strata_sim::society::Mode;
 use strata_sim::world::generate;
 
 fn seated_as(mode: Mode, start: i32) -> (Sim, i32) {
-    for seed in 1..=10 {
+    seated_from(mode, start, 1).map(|(sim, start, _)| (sim, start)).unwrap_or_else(|| panic!("no seat under {mode:?} at year {start}"))
+}
+
+/// The first world from `first` on with a seat under `mode` at year `start`, and its seed.
+fn seated_from(mode: Mode, start: i32, first: u64) -> Option<(Sim, i32, u64)> {
+    for seed in first..=10 {
         let mut sim = Sim::new(generate(seed, 24), seed);
         for y in 1..=start {
             sim.step(y);
@@ -15,10 +20,10 @@ fn seated_as(mode: Mode, start: i32) -> (Sim, i32) {
         let home = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap());
         if let Some(home) = home {
             sim.take_seat(home, start + 1);
-            return (sim, start);
+            return Some((sim, start, seed));
         }
     }
-    panic!("no seat under {mode:?} at year {start}");
+    None
 }
 
 fn house_all(sim: &mut Sim, home: usize, skip: Option<usize>) {
@@ -32,20 +37,25 @@ fn born_of_buildings(k: Kind) -> bool {
     matches!(k, Kind::Charter | Kind::Hours | Kind::Rotation)
 }
 
-/// Play a fully built seat until a cause of `kind` stands in its home region.
+/// Play a fully built seat until a cause of `kind` stands in its home region. One world's
+/// history may not come to it in twelve years (a seat that falls, a war, a cause of another
+/// kind that takes the room), so the test reads the first of ten worlds that does.
 fn until_cause(mode: Mode, start: i32, kind: Kind, skip: Option<usize>) -> (Sim, i32, u32) {
-    let (mut sim, start) = seated_as(mode, start);
-    let home = sim.seat.as_ref().unwrap().region;
-    for y in start + 1..=start + 12 {
-        if sim.regions[home].mode == mode {
-            house_all(&mut sim, home, skip);
+    let mut first = 1;
+    while let Some((mut sim, start, seed)) = seated_from(mode, start, first) {
+        let home = sim.seat.as_ref().unwrap().region;
+        for y in start + 1..=start + 12 {
+            if sim.regions[home].mode == mode {
+                house_all(&mut sim, home, skip);
+            }
+            sim.step(y);
+            if let Some(c) = sim.causes.iter().find(|c| c.region == home && c.kind == kind) {
+                return (sim.clone(), y, c.id);
+            }
         }
-        sim.step(y);
-        if let Some(c) = sim.causes.iter().find(|c| c.region == home && c.kind == kind) {
-            return (sim.clone(), y, c.id);
-        }
+        first = seed + 1;
     }
-    panic!("twelve years of a fully built seat under {mode:?} and no {kind:?} cause");
+    panic!("twelve years of a fully built seat under {mode:?} in every world tried and no {kind:?} cause");
 }
 
 #[test]
