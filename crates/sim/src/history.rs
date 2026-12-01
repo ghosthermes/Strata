@@ -2028,8 +2028,17 @@ impl Sim {
         // and towns can make of it, Some(Some(mode)) where the road is set.
         let lords_end: Option<Option<Mode>> = if mode == Mode::Tributary && crate::triangles::switched(mode) {
             let b = crate::triangles::lords_balance(&self.regions[i], year);
-            let through_forces = crate::triangles::breaking(&self.regions[i].tri) == Some(1);
-            if b >= crate::triangles::LORDS_GIVE_WAY {
+            // the fettered forces stand at their limit, carried by the towns (whichever layer broke)
+            let through_forces = self.regions[i].tri.at_limit[1] >= crate::triangles::HOLD_YEARS;
+            // The order gives way only where the villages outweigh the lords and also cannot bear
+            // what is taken (the surplus layer at its limit) or the crisis condenses: lords who
+            // have merely lost their unity over content villages give ground instead (Lenin's
+            // two conditions: the upper classes cannot, the lower classes will not).
+            // Over-extraction has its own end (the crisis of the fourteenth century: Bois,
+            // Brenner): where the lords would tighten but the harvest itself is failing, there
+            // is nothing left to wring out, and the order gives way whatever the balance.
+            let exhausted = b < crate::triangles::LORDS_TIGHTEN && self.regions[i].tri.tension[0] >= 1.0;
+            if (b >= crate::triangles::LORDS_GIVE_WAY && (self.regions[i].tri.revolution || self.regions[i].tri.tension[2] >= 1.0)) || exhausted {
                 Some(None)
             } else if b >= crate::triangles::LORDS_TIGHTEN && through_forces {
                 Some(Some(Mode::Capitalist))
