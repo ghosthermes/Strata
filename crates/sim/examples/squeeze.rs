@@ -9,6 +9,7 @@ fn main() {
     // counts: years, at limit, by squeeze, by want, both; and want's parts
     let c = RefCell::new([0usize; 8]);
     let fert = RefCell::new(vec![]);
+    let phys = RefCell::new(vec![]);
     let wants = RefCell::new(vec![]);
     for seed in 1..=worlds {
         strata_sim::simulate_with(seed, 300, |sim, _| {
@@ -20,6 +21,9 @@ fn main() {
                 c[0] += 1;
                 if r.famine { c[5] += 1; }
                 fert.borrow_mut().push(r.fert);
+                let e = r.exploited().unwrap();
+                let u = r.class(strata_sim::society::ClassKind::Unwaged).map(|k| r.classes[k].below(0.72)).unwrap_or(0.0);
+                phys.borrow_mut().push((r.classes[e].below(0.72), r.market.want, u, r.famine));
                 if r.pop > r.capacity { c[6] += 1; }
                 if sq.max(want) >= 1.0 { c[1] += 1; }
                 if sq >= 1.0 { c[2] += 1; }
@@ -39,6 +43,11 @@ fn main() {
     let mut fe = fert.into_inner();
     fe.sort_by(|a, b| a.partial_cmp(b).unwrap());
     println!("famine years {:.2}; over capacity {:.2}; fertility p10 {:.2} p50 {:.2}", f(5), f(6), fe[fe.len() / 10], fe[fe.len() / 2]);
+    let p = phys.into_inner();
+    let qq = |mut v: Vec<f64>| { v.sort_by(|a, b| a.partial_cmp(b).unwrap()); let n = v.len(); (v[n / 2], v[n * 9 / 10], v[n * 99 / 100]) };
+    println!("employed starving {:?}; market want {:?}; unwaged starving {:?}", qq(p.iter().map(|x| x.0).collect()), qq(p.iter().map(|x| x.1).collect()), qq(p.iter().map(|x| x.2).collect()));
+    let fam: Vec<_> = p.iter().filter(|x| x.3).collect();
+    println!("in famine years: employed starving > 0.12 {:.2}; market want > 0.1 {:.2}", fam.iter().filter(|x| x.0 > 0.12).count() as f64 / fam.len() as f64, fam.iter().filter(|x| x.1 > 0.1).count() as f64 / fam.len() as f64);
     let mut w = wants.into_inner();
     let n = w.len() as f64;
     let mut ratio: Vec<f64> = w.iter().map(|x| x.0).collect();

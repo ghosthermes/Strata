@@ -108,6 +108,8 @@ const HOLD_YEARS: u32 = 2;
 const WANT_LIMIT: f64 = 0.40;
 /// Idle forces at which the relations are a fetter: a third of the plant or the hands.
 const IDLE_LIMIT: f64 = 0.3;
+/// The share starving at which the engine calls a famine (history.rs, `metabolism`).
+const FAMINE: f64 = 0.12;
 
 #[derive(Clone, Debug, Default)]
 pub struct Triangles {
@@ -117,6 +119,8 @@ pub struct Triangles {
     pub principal: usize,
     /// Which aspect leads in each layer: true = the ruled, the producers or the land's side.
     pub ruled_lead: [bool; 5],
+    /// Famines the land or the harvest made, fading over about twelve years.
+    pub land_famines: f64,
     /// Idle forces this year (layer 2's measure), 0 to 1.
     pub idle: f64,
     /// The rising class's weight (layer 2's mediation), 0 to 1.
@@ -143,13 +147,19 @@ impl Triangles {
         let (ex_org, ex_clar) = ex.map(|e| (r.classes[e].org, r.classes[e].clarity)).unwrap_or((0.1, 0.2));
         let union = r.inst(InstKind::Union);
         let dep = r.deprivation;
-        let famines = r.pressure.famine_years.len() as f64;
         let since = year - r.mode_since;
 
         // 1. Metabolism: extraction against the land's regeneration, mediated by people.
         // Limit: fertility halved, or four famines in twelve years.
         let load = r.pop / r.capacity.max(1.0);
-        t.tension[0] = clamp(((1.0 - r.fert) / 0.5).max(famines / 4.0));
+        // Only a famine the land or the harvest made counts here. Under capital the engine's
+        // famine is mostly the unemployed on relief below the bread line while the stalls are
+        // full (measured 2026-12-01: fertility 1.0, grain short in none of those years): that is
+        // the reserve army's pauperism (Capital I ch. 25), a matter for the surplus and class
+        // layers, not the land.
+        let of_land = r.famine && (r.market.shortage[crate::goods::GRAIN] > 0.2 || r.fert < 0.8 || load > 1.0);
+        t.land_famines = before.land_famines * (-1.0f64 / 12.0).exp() + if of_land { 1.0 } else { 0.0 };
+        t.tension[0] = clamp(((1.0 - r.fert) / 0.5).max(t.land_famines / 4.0));
         t.ruled_lead[0] = r.fert >= load.min(1.0);
 
         // 2. Forces and relations: plant the relations leave idle, through the rising class.
@@ -191,7 +201,17 @@ impl Triangles {
                     (0.28, keen_floor())
                 };
                 let squeeze = (easy - r.profit_share) / (easy - floor);
-                clamp(squeeze.max(dep / WANT_LIMIT))
+                if marx_accumulation() && r.mode == Mode::Capitalist {
+                    // The reserve army is not capital's limit but its lever (Capital I ch. 25):
+                    // capital makes it and needs it. Want against the class's custom drives the
+                    // struggle (strikes, layer 4), not the breakdown of reproduction. The limit
+                    // on the labour side is physical: the employed cannot live on the wage, or
+                    // the stalls are empty. Past bearing at the engine's own famine line.
+                    let starving = ex.map(|e| r.classes[e].below(0.72)).unwrap_or(0.0) + r.market.want.max(0.0);
+                    clamp(squeeze.max(starving / FAMINE))
+                } else {
+                    clamp(squeeze.max(dep / WANT_LIMIT))
+                }
             }
             _ => clamp(dep / WANT_LIMIT + if r.famine { 0.3 } else { 0.0 }),
         };
