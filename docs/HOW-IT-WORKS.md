@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.22.0. It is the current spec: where it and the
+This page describes the game as built at version 0.22.1. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -610,15 +610,18 @@ world's dice, so answering a cause changes nothing elsewhere and a saved game re
 same. `Sim::last_try` keeps how the last try came out; the page's `answer_cause` call
 returns 1 when it worked and 2 when it was tried and failed.
 
-When repression fails: strength +0.1, a rung up, unrest +0.04 in the region (the same as when
-it works), the class's clarity +8% of what it lacks and its organisation +0.03; the leader is
-not taken. When a pension is refused: nothing is spent, strength +0.05, clarity +4% of what
-it lacks, and the cause is `spurned` for 24 months (`SPURNED`): no pension can be offered
-there until they pass. The first cut barred the leader for good and added 0.1 strength; the
-bite check showed "always buy off" then moved risings by 5%, so it did not count as a choice.
+When repression fails: strength +0.1, a rung up, and a fifth of the region's stock of arms is
+lost; the leader is not taken. When a pension is refused: nothing is spent, strength +0.05,
+and the cause is `spurned` for 24 months (`SPURNED`): no pension can be offered there until
+they pass. The first cut barred the leader for good and added 0.1 strength; the bite check
+showed "always buy off" then moved risings by 5%, so it did not count as a choice.
+
+Neither failure pushes unrest, clarity or organisation directly (0.22.1). Raven's rule of
+1 Dec 2026: choices act on material things (grain, hours, wages, land, arms) and add no new
+direct mood effects. Effects of that kind shipped before the rule are item 288.
 
 Only these two answers roll so far. Region acts, acts of rule, laws and the answers to a
-question are still certain (item 279).
+question are still certain (item 287).
 
 The page (`causeAnswers`) writes both outcomes on the button with their odds and folds what
 moves them into a "?". `answerCause` tells the outcome in a banner and in the cause's story.

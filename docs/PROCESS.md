@@ -34,6 +34,15 @@ thing. Commit messages, the changelog and notes refer to items by ID.
 | M7 Expansions | Each expansion is its own project after 1.0. |
 | M9 Closing | Language, then the wiki, then the last patch rounds. Always last. |
 
+**Working order** (Raven, gate of 1 December 2026): M2, then M4, then M3. The world's
+economy comes before look and feel so that windows are not painted twice. The first piece
+of M4 is every realm running the same rules as the player's (item 291); the pinned balance
+table moves once there, on purpose. Milestone numbers are names, not the order.
+
+**Standing rule from the same gate** (item 289): choices act on material things (grain,
+hours, wages, land, arms). No new choice pushes unrest or clarity directly. Effects of that
+kind from before the rule are listed as item 288.
+
 The sheet is the live copy; this table is a summary. The order of milestones is the player's
 call. One milestone is worked at a time.
 

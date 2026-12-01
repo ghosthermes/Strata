@@ -3,6 +3,20 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.22.1
+
+Raven ruled on 1 Dec (1:00 AM PT) that choices act on material things and add no new
+direct mood effects. 0.22.0 went out the same minute with two, so they are taken back out.
+
+- **A failed repression no longer adds unrest, clarity or organisation by itself.** The
+  cause gains 10 strength and climbs a rung, as before, and a fifth of the arms kept in the
+  region are lost. The mood follows from the strike or rising that results.
+- **A refused pension no longer adds clarity.** The cause gains 5 strength and the two-year
+  wait stands.
+- Effects that were in the game before the ruling are untouched (a repression that works
+  still adds unrest +4 and clarity; a peace sent back by a weary realm still adds unrest +3).
+  They are listed as item 288 to be redone on material ground.
+
 ## 0.22.0
 
 Milestone M2 "Windows and events", slice 5: choices that can fail (item 273). Raven chose

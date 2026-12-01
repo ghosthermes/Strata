@@ -285,7 +285,8 @@ fn repression_can_fail_and_the_odds_are_the_realms_own() {
         } else {
             assert!(after.rung == c.rung + 1 && after.strength >= c.strength && after.leader == c.leader);
         }
-        assert!(sim.regions[c.region].unrest >= unrest, "blood is spilt either way");
+        // a failed try acts on material things only: no unrest is added by the choice itself
+        assert!(t.ok || sim.regions[c.region].unrest == unrest);
     }
     assert!(tries >= 15, "too few causes to judge by: {tries}");
     let (rate, mean) = (worked as f64 / tries as f64, said / tries as f64);

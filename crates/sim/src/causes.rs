@@ -866,11 +866,7 @@ impl Sim {
                     let c = &mut self.causes[k];
                     c.spurned = SPURNED;
                     c.strength = (c.strength + 0.05).min(1.0);
-                    let (f, name, class) = (c.leader.unwrap(), c.name.clone(), c.class);
-                    let r = &mut self.regions[i];
-                    if let Some(e) = r.class(class) {
-                        r.classes[e].clarity += 0.04 * (1.0 - r.classes[e].clarity);
-                    }
+                    let (f, name) = (c.leader.unwrap(), c.name.clone());
                     let who = self.who(f);
                     self.cause_event(year, i, format!("{} read the rulers' offer of a post and a pension aloud to the {}. Nobody there will hear of one for two years.", who, name), vec![f]);
                     return true;
@@ -898,21 +894,18 @@ impl Sim {
                 let ok = self.answer_roll(k, 2, now) < odds;
                 self.last_try = Some(Try { id, what, ok, odds });
                 if !ok {
-                    // the soldiers are met in the street and give way: blood all the same, and a
-                    // cause that has seen the state blink climbs
+                    // the soldiers are met in the street and give way: a cause that has seen the
+                    // state blink climbs, and a fifth of the arms kept in the place stay in the
+                    // street. (Material things only, by Raven's rule of 2026-12-01: a choice does
+                    // not push unrest or clarity directly. The mood follows from the strike.)
                     let c = &mut self.causes[k];
                     c.strength = (c.strength + 0.1).min(1.0);
                     if c.rung < 2 {
                         c.rung += 1;
                         c.on_rung = 0;
                     }
-                    let (name, class, rung) = (c.name.clone(), c.class, c.rung);
-                    let r = &mut self.regions[i];
-                    r.sway(0.04);
-                    if let Some(e) = r.class(class) {
-                        r.classes[e].clarity += 0.08 * (1.0 - r.classes[e].clarity);
-                        r.classes[e].org = (r.classes[e].org + 0.03).min(0.99);
-                    }
+                    let (name, rung) = (c.name.clone(), c.rung);
+                    self.regions[i].market.stock[crate::goods::ARMS] *= 0.8;
                     self.cause_event(year, i, format!("Security moved on the {} and was met in the street. The soldiers gave way; the {} did not, and it is {} now.", name, name, ["a petition", "a strike", "a rising"][rung]), vec![]);
                     return true;
                 }
