@@ -333,8 +333,20 @@ voice = ex vanguard
 omen = The war is over, and at {region} the shifts are asking when they may organise again.
 title = The war is over. The ban is not.
 text = Strikes were outlawed for the length of the war. The war has ended, and the owners at {region} have grown used to the quiet.
-option = Lift the ban | 0 | repeal:combination_act +1, unrest -0.1, ruling.org -0.06 | The wartime ban on strikes was lifted at {region}.
+option = Lift the ban | 0 | repeal:combination_act +1, ex.org +0.12, unrest -0.1, ruling.org -0.06 | The wartime ban on strikes was lifted at {region}, and the unions came back into the open.
 option = Keep it in force | 0 | ex.clarity +0.08, unrest +0.1, ruling.org +0.05 | The wartime ban on strikes stayed in force at {region} after the war it was passed for.
+
+# The ban holds the unions down, not the shifts. A long war under it brings strikes nobody called.
+[wildcats]
+mode = capitalist
+when = law:combination_act > 0, war > 0, after:strike_ban/0 > 2, after:strike_ban/0 < 40
+cooldown = 5
+voice = ex vanguard
+omen = At {region} the shifts are walking out with no union to call them.
+title = Strikes the ban cannot reach
+text = The unions of {region} are outlawed for the war, so nobody called this strike and nobody can call it off. The shifts walked out by word of mouth. The owners want examples made.
+option = Make examples | 0 | ex.clarity +0.1, unrest +0.12, ex.org +0.04, front +0.03 | Strikers at {region} were tried under the wartime ban, and the trials were read in every yard.
+option = Meet the strike committees | 0 | ex.org +0.16, unrest -0.08, ruling.org -0.05 | The strike committees of {region} were met, ban or no ban, and the owners took note.
 
 # ---------- The law answers back ----------
 

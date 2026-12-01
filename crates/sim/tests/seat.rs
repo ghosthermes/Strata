@@ -417,3 +417,29 @@ fn the_terms_of_unrest_and_hunger_add_up_to_what_the_page_shows() {
     }
     assert!(seen > 0);
 }
+
+#[test]
+fn a_decree_does_not_go_on_working_for_the_rulers_as_a_carried_law_does() {
+    use strata_sim::society::Mode;
+    let (base, start) = seated_as(Mode::Capitalist, 120).expect("a capitalist seat");
+    let l = strata_sim::laws::laws().iter().position(|l| l.id == "combination_act").unwrap();
+    let org_after = |decree: bool| {
+        let mut sim = base.clone();
+        {
+            let s = sim.seat.as_mut().unwrap();
+            s.enacted.push(l);
+            if decree {
+                s.decreed.push(l);
+            }
+        }
+        for y in start + 1..=start + 6 {
+            sim.step(y);
+        }
+        let s = sim.seat.as_ref().unwrap();
+        assert!(s.reigns.len() == 1 && !s.over, "the reign should last the six years of the test");
+        let realm = sim.realm();
+        realm.iter().map(|&i| sim.regions[i].exploited().map(|e| sim.regions[i].classes[e].org).unwrap_or(0.0)).sum::<f64>() / realm.len() as f64
+    };
+    let (carried, decreed) = (org_after(false), org_after(true));
+    assert!(decreed > carried + 0.03, "six years under a carried ban break organisation further than six under a decree: {:.3} against {:.3}", carried, decreed);
+}

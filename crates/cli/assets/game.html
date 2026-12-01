@@ -429,7 +429,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.10.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.10.1", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -675,7 +675,7 @@ const WASM_B64 = "/*WASM*/";
   const GRAIN = () => Math.max(0, (world.goods || []).findIndex(g => /grain/i.test(g)));
   const LIVE = {
     treasury: () => { const b = F.book; if (!b) return []; const sum = k => b[k].reduce((x, y) => x + y, 0), rows = BOOK.map((h, i) => [h, b[1][i] || 0]).filter(r => Math.abs(r[1]) >= 0.5).map(([h, v]) => [h + ", this year", signed(v), v > 0 ? "good" : "bad"]); rows.push(["in all, this year so far", signed(sum(1)), sum(1) >= 0 ? "good" : "bad"], ["in all, last year", signed(sum(0)), sum(0) >= 0 ? "good" : "bad"], ["the take, a day", ((b[0][0] || 0) / 360).toFixed(1)]); return rows; },
-    hunger: () => whyRows(1, 15, ["the ruled living below enough", "goods the market could not supply"]).concat([["Where it is worst"]], byRegion(15, pct), [["grain in store", realmTotals().food.toFixed(1) + " months"]]),
+    hunger: () => whyRows(1, 15, ["the ruled living below enough", "goods the market could not supply"], ["shortage since the year turned", "relief since the year turned"]).concat([["Where it is worst"]], byRegion(15, pct), [["grain in store", realmTotals().food.toFixed(1) + " months"]]),
     unrest: () => whyRows(0, 4, [F.seat.mode === 2 ? "the organised, saying the table is thin" : "the vanguard among the ruled", "the cadre grown into a caste apart", "the aware who go without", "the organised but unclear who go without", "famine", "forts and granaries damp it", "fear of police and soldiers holds it down"], ["anger at what has been done", "patience won by what has been done"]).concat([["Where it is worst"]], byRegion(4, pct)),
     strain: () => byRegion(13, x => x.toFixed(2)),
     tools: () => byRegion(3, x => x.toFixed(2)),
@@ -1901,8 +1901,8 @@ const WASM_B64 = "/*WASM*/";
         '<div class="muted">' + rich("While a bill is on the table, whoever is against it reacts: the ruled grow angrier and clearer, or the rulers lose unity.") + "</div></div>";
     }
     h += '<div class="laws">' + s.laws.filter(l => !s.bill || l[0] !== s.bill.law).map(l => {
-      const [i, label, kind, text, st, fx, back, done, binds] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform;
-      return '<details class="law"' + (done ? ' data-done="1" open' : "") + '><summary><span>' + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + (done ? "in force" : kn[0]) + "</span></summary><div>" + rich(text) + '</div><div class="muted">' + rich(kn[2]) + "</div>" + stanceHTML(st, s.sides, s.weights) + fxHTML(fx) + bindHTML(binds, done) +
+      const [i, label, kind, text, st, fx, back, done, binds, decreed] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform;
+      return '<details class="law"' + (done ? ' data-done="1" open' : "") + '><summary><span>' + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + (done ? (decreed ? "in force by decree" : "in force") : kn[0]) + "</span></summary><div>" + rich(text) + '</div><div class="muted">' + rich(kn[2]) + "</div>" + (decreed ? '<div class="muted">' + rich("It came by decree, with no bill carried. It did its work the day it was signed and it binds the levers, but year on year it only teaches and angers the ruled: it breaks nothing further.") + "</div>" : "") + stanceHTML(st, s.sides, s.weights) + fxHTML(fx) + bindHTML(binds, done) +
         (done
           ? '<div class="row"><button data-repeal="' + i + '"' + (s.bill || s.treasury < 40 ? " disabled" : "") + ">Move to repeal it · costs 40</button><span class=\"muted\">" + (-back > 0.001 ? "a repeal would pass in about " + Math.ceil(1 / -back) + " years unpushed" : "a repeal will not pass unless you push it") + "</span></div>"
           : '<div class="row"><button data-law="' + i + '"' + (s.bill || s.treasury < 40 ? " disabled" : "") + ">Put it on the table · costs 40</button><span class=\"muted\">" + (back > 0.001 ? "would pass in about " + Math.ceil(1 / back) + " years unpushed" : "will not pass unless you push it") + "</span></div>") + "</details>";

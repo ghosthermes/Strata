@@ -74,7 +74,7 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
         ],
         Mode::Directorate => vec![
             lv("Quotas", 0.75, 1.3, 1.0, 1.0, "How hard the shifts run. Output rises at once; exhaustion and anger build, and above the norm the plant wears out and the worn-out organise."),
-            lv("Security", 0.05, 0.35, 0.16, 1.0, "Share of output for the enforcement bureaus."),
+            lv("Security", 0.05, 0.35, 0.16, 1.0, "Share of output for the enforcement bureaus. It comes off the table: people go hungrier and angrier, and find it harder to organise."),
             lv("Investment", 0.5, 1.5, 1.0, -1.0, "How much of the surplus goes into new plant rather than the cadre's pockets."),
         ],
         Mode::Communal => vec![
@@ -291,6 +291,9 @@ pub struct Seat {
     /// The law on the table, if any, and the laws this reign has enacted.
     pub bill: Option<crate::laws::Bill>,
     pub enacted: Vec<usize>,
+    /// Those of the laws in force that came by decree, with no bill carried. A decree binds and
+    /// angers like any law, but its yearly echo breaks nothing further (see `standing_laws`).
+    pub decreed: Vec<usize>,
     /// Trade across your borders: 0 open, 1 tariff (less trade, and the treasury takes a cut), 2 closed.
     pub trade_stance: u8,
     /// Years of war the realm still carries: one for each year at war, shed at half that pace
@@ -379,6 +382,7 @@ impl Sim {
             linger: vec![],
             bill: None,
             enacted: vec![],
+            decreed: vec![],
         });
     }
 
@@ -669,6 +673,7 @@ impl Sim {
                 seat.linger.clear();
                 seat.bill = None;
                 seat.enacted.clear();
+                seat.decreed.clear();
                 // an order overturned is the heaviest blow there is
                 seat.reeling = 1.0;
                 seat.calm = 0;

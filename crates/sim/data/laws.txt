@@ -92,7 +92,7 @@ done = Emergency powers were declared at {region}.
 
 [thaw]
 mode = directorate
-label = The thaw
+label = Thaw
 kind = reform
 stance = -0.6 0.8 0.5
 effects = unrest -0.25, ex.clarity +0.06, ruling.org -0.1
@@ -135,7 +135,7 @@ done = The planners of {region} were given tenure and the plan.
 
 [short_week]
 mode = communal
-label = The four-day week
+label = Four-day week
 kind = acceleration
 stance = 0.0 1.0 0.0
 effects = unrest -0.26, tools -0.08, ex.clarity +0.04

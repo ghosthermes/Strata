@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.10.0. It is the current spec: where it and the
+This page describes the game as built at version 0.10.1. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -166,7 +166,7 @@ settings compare fairly and the forecast is one way things could go, not what wi
 | Works | `works.rs` | granary, road, port, workshop quarter, school, fort; up to three of each per region; paid weekly and drawing tools, ore and fuel from the market |
 | Acts | `acts.rs` | send grain, garrison, hear petitions, sell the stores; each rests before it can be used again in that region |
 | Decisions | `data/decisions.txt` | one-off orders across the realm, paid from the treasury, carried out the day after they are ordered |
-| Dilemmas | `data/dilemmas.txt`, `dilemmas.rs` | forty-one of them, raised by conditions in a region, by a war, a law, a scriptlet under way or an earlier answer; the answer is carried out the next day; unanswered at the year's end, the last option happens |
+| Dilemmas | `data/dilemmas.txt`, `dilemmas.rs` | forty-two of them, raised by conditions in a region, by a war, a law, a scriptlet under way or an earlier answer; the answer is carried out the next day; unanswered at the year's end, the last option happens |
 | Laws | `data/laws.txt`, `laws.rs` | a bill moves each month by the organised strength of the classes for and against, plus a quarter a year while the player pays to push. In force, a law sets a floor or a ceiling on a lever (`bind`), and a tenth of its effect on mood, organisation, clarity, wages and tribute repeats every year. It leaves the books only by a repeal: a bill with the sides turned round, which undoes half of what its passing did to the mood |
 | Trade stance, priority good | `goods.rs`, `player.rs` | open, tariff or closed, for all borders or one; one good made beyond what the market asks |
 
@@ -183,8 +183,12 @@ options can act back: `front`, `weary`, `bill`, and `enact:<law>` or `repeal:<la
 a law in force or strike it off at once, without a bill. So a Directorate at war with an angry
 rear is asked to rule by decree; signing puts Emergency powers in force and bars the light
 settings of the Security lever; and when the war ends the realm asks what becomes of the
-decree. A dilemma marked `urgent` is about something already under way and is asked as soon
-as its tests hold. Every other question keeps three years from the last and comes by the dice.
+decree. A law that came by decree (`Seat::decreed`) is not a law carried: it does its work
+the day it is signed and binds the levers, but of its yearly echo (`standing_laws`) only what
+teaches and angers the ruled goes on; what would keep breaking them or steadying the rulers
+needs a bill carried. (Before this a wartime ban on strikes was worth nine years of rule to
+capital at war, over 192 worlds, and war was nearly free.) A dilemma marked `urgent` is about
+something already under way and is asked as soon as its tests hold. Every other question keeps three years from the last and comes by the dice.
 
 ### The budget for trouble (`Sim::budget`)
 

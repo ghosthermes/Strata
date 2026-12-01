@@ -3,6 +3,27 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.10.1
+
+The balance and polish pass that closes the Consequence storm.
+
+- **A decree is not a law carried.** Measured over 192 worlds, the wartime ban on strikes
+  was giving capital at war nine more years of rule, which made war nearly free. A law in
+  force keeps working every year; a law that came by decree now does its work the day it is
+  signed and binds the levers, but year on year it only teaches and angers the ruled. War
+  costs capital about thirteen years of a first reign again, and the Directorate about
+  fifteen. The Laws page marks such a law "in force by decree" and says so.
+- **Strikes the ban cannot reach.** A long war under the ban brings a strike nobody called,
+  and a new question about it. Lifting the ban after the war gives the unions back their
+  footing. A decree no longer counts as a law enacted in a reign's record.
+- **The Directorate's Security lever** was measured over 48 worlds and left as it is: the
+  top setting buys about twelve more years of rule and doubles hunger, and unrest shown
+  rises by fifteen points because the hungry outnumber the frightened. Its help text now
+  says so, and the unrest tooltip shows both terms.
+- The hunger tooltip also shows shortage or relief since the year turned.
+- `cargo run --release --example sweep <mode> <lever> [worlds]` runs one lever through its
+  five settings across worlds.
+
 ## 0.10.0
 
 Third slice of the Consequence storm: a reason to play a reign, and figures that say what

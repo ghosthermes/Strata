@@ -234,7 +234,23 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         }
         let mut part: Vec<Effect> = vec![];
         for &l in &s.enacted {
+            // Thesis: a law in force keeps working every year. Counter: then a decree signed in a
+            // war, which cost no fight in the capital, is the cheapest law there is, and war pays
+            // for itself (measured: the wartime strike ban gave capital at war nine more years).
+            // Synthesis: a decree holds by the ruler's word alone. It did its work the day it was
+            // signed and it binds the levers, but year on year it only teaches and angers: what
+            // would go on breaking the ruled or steadying the rulers needs a law carried.
+            let decree = s.decreed.contains(&l);
             for e in &laws()[l].effects {
+                let for_rulers = match e.var.as_str() {
+                    "ex.org" | "ex.clarity" | "unrest" => e.delta < 0.0,
+                    "ruling.org" | "cadre.org" | "tribute" => e.delta > 0.0,
+                    "w" => e.delta < 0.0,
+                    _ => false,
+                };
+                if decree && for_rulers {
+                    continue;
+                }
                 if matches!(e.var.as_str(), "unrest" | "ex.org" | "ex.clarity" | "ruling.org" | "cadre.org" | "w" | "tribute") {
                     part.push(Effect { var: e.var.clone(), delta: e.delta * STANDING });
                 }
@@ -266,8 +282,14 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
         let s = self.seat.as_mut().unwrap();
         s.enacted.push(l);
-        if let Some(r) = s.reigns.last_mut() {
-            r.laws += 1;
+        if decree {
+            s.decreed.push(l);
+        }
+        // a law carried against resistance is to the rulers' credit; a decree signed in a war is not
+        if !decree {
+            if let Some(r) = s.reigns.last_mut() {
+                r.laws += 1;
+            }
         }
         // a bill for the same law has nothing left to do
         if s.bill.as_ref().map(|b| b.law == l && !b.repeal).unwrap_or(false) {
@@ -293,6 +315,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
         let s = self.seat.as_mut().unwrap();
         s.enacted.retain(|&x| x != l);
+        s.decreed.retain(|&x| x != l);
         if s.bill.as_ref().map(|b| b.law == l && b.repeal).unwrap_or(false) {
             s.bill = None;
         }
