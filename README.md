@@ -11,6 +11,7 @@ on screen is drawn by code.
 
 Version 0.15.1. See [CHANGELOG.md](CHANGELOG.md) for what is in it and
 [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) for how the simulation works today.
+[docs/PROCESS.md](docs/PROCESS.md) says how it is developed: milestones, gates and when an item counts as done.
 
 ## Play it
 
