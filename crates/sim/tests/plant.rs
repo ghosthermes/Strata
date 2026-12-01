@@ -23,24 +23,32 @@ fn seated_as(mode: Mode, start: i32) -> Option<(Sim, i32)> {
 #[test]
 fn every_realm_counts_its_buildings_and_the_usual_pace_never_piles_up() {
     // (item 291: one set of rules for every realm. Until 0.26 only the player's regions were
-    // counted, and a trade kept the most the usual pace had ever given it.)
+    // counted, and a trade kept the most the usual pace had ever given it. Since 0.28 other
+    // rulers order buildings too, so what stands past the usual is exactly what was ordered.)
     let mut sim = Sim::new(generate(3, 24), 3);
     for y in 1..=160 {
         sim.step(y);
         if y % 40 != 0 {
             continue;
         }
+        let mut ordered = 0.0;
         for r in sim.regions.iter().filter(|r| r.mode != Mode::Collapsed) {
             assert!(r.counted, "year {y}: a region nobody counts");
-            // nobody has ordered a thing, so every trade has what the usual pace gives it
+            // the usual pace's part is room for about half the people, however the trades have shifted
+            let usual = r.usual_was.iter().sum::<f64>() * HANDS / r.pop.max(1.0);
+            assert!((0.4..=0.6).contains(&usual), "year {y}: the usual pace gives room for {usual:.2} of the people");
             for g in 0..N {
-                assert!((r.plant[g] - r.usual_was[g]).abs() < 1e-9, "year {y}: a building nobody ordered");
+                assert!(r.plant[g] >= r.usual_was[g] - 1e-9);
             }
-            // and that is room for about half the people, however the trades have shifted
-            let room = r.plant.iter().sum::<f64>() * HANDS / r.pop.max(1.0);
-            assert!((0.4..=0.6).contains(&room), "year {y}: room for {room:.2} of the people");
-            // so what the buildings do to the yield is nothing, unless hands are out on strike
-            assert!(r.plant_mean() <= 1.03 && r.plant_mean() >= 1.0 - 0.75 * r.struck - 0.03, "year {y}: yield {:.3} with {:.2} struck", r.plant_mean(), r.struck);
+        }
+        for r in &sim.regions {
+            ordered += (0..N).map(|g| r.plant[g] - r.usual_was[g]).sum::<f64>();
+        }
+        // and nothing stands past it that some ruler did not order and pay for, nor has anything ordered been lost
+        let raised: u32 = sim.polities.iter().map(|p| p.purse.raised).sum();
+        assert!((ordered - raised as f64).abs() < 1e-6, "year {y}: {ordered:.3} levels past the usual, {raised} raised by rulers");
+        if y == 160 {
+            assert!(raised > 0, "no ruler ordered a building in 160 years");
         }
     }
 }
@@ -64,7 +72,7 @@ fn a_seat_that_orders_nothing_is_as_well_off_as_before() {
         for g in 0..N {
             assert!(r.plant[g] >= r.usual(g) - 1e-9);
         }
-        assert!(r.plant_mean() > 0.97, "nobody ordered anything and the yield is {}", r.plant_mean());
+        assert!(r.plant_mean() > 0.97 - 0.75 * r.struck, "nobody ordered anything and the yield is {} with {:.2} out on strike", r.plant_mean(), r.struck);
     }
 }
 
@@ -243,7 +251,10 @@ fn buildings_short_of_hands_take_on_the_unwaged() {
         }
     }
     assert!(with.regions[home].vacancy() > 0.0);
-    assert!(with.regions[home].v > without.regions[home].v + 0.01, "employment {:.3} against {:.3}", with.regions[home].v, without.regions[home].v);
+    // (asked of the unwaged, not of employment: a realm whose ruler has built already may have
+    // few left to take on)
+    let (idle, was) = (1.0 - with.regions[home].v, 1.0 - without.regions[home].v);
+    assert!(idle < 0.95 * was, "the unwaged are {idle:.4} of the hands against {was:.4}");
 }
 
 #[test]

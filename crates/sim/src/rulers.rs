@@ -1,0 +1,171 @@
+//! Rulers: what the realms nobody plays do with what they take.
+//!
+//! Thesis (0.12 to 0.26): only the player keeps a treasury. Every other realm builds its works
+//! "out of its own surplus", for nothing, and orders no building past the usual pace.
+//! Counter: then the player is the only ruler in the world who has to choose, and the only one
+//! who can change what a realm makes. A realm next door never grows a town or a plant of its
+//! own, so nothing it does can be read off the map, traded with, envied or taken.
+//! Synthesis (Victoria 3's rulers, who run the same economy the player does): every realm
+//! keeps a treasury fed by the same take the player's is, pays for its works out of it, and
+//! orders buildings from it by a plain habit: build what the realm is short of, lean toward
+//! what its order has always wanted, and keep a reserve. No ruler here is clever. The point
+//! is that the same money buys the same things at the same prices on both sides of a border.
+//!
+//! Still the player's alone: levers, levies and aid on single goods, laws, acts, answers to
+//! causes with odds, and the will to fight a war. (Item 291, second half, in slices.)
+
+use crate::goods::{ARMS, GRAIN, MONTHS, N, TOOLS};
+use crate::history::Sim;
+use crate::plant::{Site, DEFS, SITES};
+use crate::society::Mode;
+
+/// A realm's treasury and its building sites, in the player's own units: thousandths of the
+/// capital region's yearly output.
+#[derive(Clone, Debug, Default)]
+pub struct Purse {
+    pub treasury: f64,
+    /// Reckoned this year so far, and what of it has been paid in day by day.
+    pub earned: f64,
+    pub paid: f64,
+    /// What a month brings in, at last year's pace.
+    pub rate: f64,
+    /// Buildings on order, worked `SITES` at a time, as the player's are.
+    pub sites: Vec<Site>,
+    /// Levels raised since the realm was founded.
+    pub raised: u32,
+    /// What the ruler has set aside for building and not yet committed (see `BUILD_SHARE`).
+    pub fund: f64,
+}
+
+/// What a ruler keeps in hand before ordering anything: a season's income. (Thesis: spend
+/// what comes in. Counter: a site that stops for want of pay has cost money and built
+/// nothing. Synthesis: order only what can be paid for to the end, with a reserve over.)
+pub const RESERVE_MONTHS: f64 = 3.0;
+/// The share of a year's income a ruler nobody plays sets aside for building (Victoria 3's
+/// construction budget). Thesis: let them spend what they have. Counter, measured: these
+/// treasuries pay for no army, no pension and no act, so they sit at 600 to 900 and every
+/// realm is built out in two generations, whatever a level costs. Synthesis: until other
+/// rulers carry the player's other costs, they build out of a fixed share of what comes in,
+/// about a thirtieth: a level every few years, so that a realm nobody plays stands a tenth
+/// past the usual by year 160 and a quarter by year 300. A stand-in, and labelled so.
+pub const BUILD_SHARE: f64 = 0.03;
+/// The building fund never holds more than this many years of its share.
+pub const FUND_YEARS: f64 = 5.0;
+/// How short or dear a good must be before a ruler builds for it (see `Sim::rulers_year`).
+pub const WANT: f64 = 0.12;
+/// What an order's own taste adds to that reckoning for the good it has always pushed.
+pub const TASTE: f64 = 0.10;
+
+/// (switches while the slice is tuned, native runs only: rulers order nothing, works cost nothing)
+pub fn builds() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_RULERS_IDLE").is_err())
+}
+pub fn share() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_SHARE").ok().and_then(|x| x.parse().ok()).unwrap_or(BUILD_SHARE))
+}
+pub fn paid() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_WORKS_FREE").is_err())
+}
+
+impl Sim {
+    /// Is polity `p` the player's while she sits? Its ruler is then the player.
+    fn played(&self, p: usize) -> bool {
+        self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity) == Some(p)
+    }
+
+    /// Income to a realm's treasury from region `i`, by the rule the player's follows.
+    pub(crate) fn purse_income(&mut self, i: usize, inflow: f64) {
+        let p = self.regions[i].polity;
+        let base = self.regions[self.polities[p].capital_region].output.max(1.0);
+        self.polities[p].purse.earned += 1000.0 * inflow / base;
+    }
+
+    /// The treasuries' day, as `seat_day` is the player's: paid by the day at last year's
+    /// pace, settled when the year closes, and leaking above the same reserve.
+    pub(crate) fn purse_day(&mut self, closing: bool) {
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive || self.played(p) {
+                continue;
+            }
+            let lords = self.regions[self.polities[p].capital_region].mode == Mode::Tributary;
+            let x = &mut self.polities[p].purse;
+            let daily = x.rate / crate::goods::DAYS as f64;
+            x.treasury += daily;
+            x.paid += daily;
+            if closing {
+                x.treasury += x.earned - x.paid;
+                if x.treasury > Sim::HOARD && !lords {
+                    let over = x.treasury - Sim::HOARD;
+                    x.treasury -= over * ((1.0 + over / Sim::DEEP) / 12.0).min(0.5);
+                }
+                x.treasury = x.treasury.max(0.0);
+                x.fund = (x.fund + share() * x.earned).min(FUND_YEARS * share() * x.earned.max(0.0)).max(0.0);
+                x.rate = x.earned / MONTHS as f64;
+                x.earned = 0.0;
+                x.paid = 0.0;
+            }
+        }
+    }
+
+    /// Once a year every ruler nobody plays looks at what the realm is short of and, with the
+    /// money in hand to see it through, orders one building.
+    pub(crate) fn rulers_year(&mut self, _year: i32) {
+        if !builds() {
+            return;
+        }
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive || self.played(p) {
+                continue;
+            }
+            // a site goes with the ground it stands on
+            let regions = &self.regions;
+            self.polities[p].purse.sites.retain(|x| regions[x.region].polity == p && regions[x.region].mode != Mode::Collapsed);
+            if self.polities[p].purse.sites.len() >= SITES {
+                continue;
+            }
+            let mode = self.regions[self.polities[p].capital_region].mode;
+            if mode == Mode::Collapsed {
+                continue;
+            }
+            let realm: Vec<usize> = (0..self.regions.len()).filter(|&i| self.regions[i].polity == p && self.regions[i].mode == mode).collect();
+            let hungry = realm.iter().any(|&i| self.regions[i].deprivation > 0.3);
+            let taste = crate::goods::rulers_priority(mode, hungry);
+            let mut best: Option<(f64, usize, usize)> = None;
+            for &i in &realm {
+                let r = &self.regions[i];
+                for g in 0..N {
+                    // nothing more to house, or one already on order here
+                    if r.housed(g) >= 0.98 || self.polities[p].purse.sites.iter().any(|x| x.region == i && x.good == g) {
+                        continue;
+                    }
+                    let m = &r.market;
+                    let mut want = m.shortage[g] + 0.5 * (m.price[g] - 1.0).max(0.0);
+                    if taste == Some(g) {
+                        want += TASTE;
+                    }
+                    // (bread first where people go short, whoever rules)
+                    if g == GRAIN && r.deprivation > 0.3 {
+                        want += TASTE;
+                    }
+                    if want >= WANT && best.map(|b| want > b.0).unwrap_or(true) {
+                        best = Some((want, i, g));
+                    }
+                }
+            }
+            let Some((_, i, g)) = best else { continue };
+            let d = &DEFS[g];
+            let k = crate::plant::price();
+            let x = &mut self.polities[p].purse;
+            let owed: f64 = x.sites.iter().map(|s| k * DEFS[s.good].cost * (DEFS[s.good].months - s.done).max(0.0)).sum();
+            let price = k * d.cost * d.months;
+            if x.fund >= price && x.treasury >= owed + price + RESERVE_MONTHS * x.rate.max(0.0) {
+                x.fund -= price;
+                x.sites.push(Site { region: i, good: g, done: 0.0 });
+            }
+        }
+        let _ = (ARMS, TOOLS);
+    }
+}

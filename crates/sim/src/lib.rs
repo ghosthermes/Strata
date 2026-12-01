@@ -16,6 +16,7 @@ pub mod org;
 pub mod plant;
 pub mod player;
 pub mod rng;
+pub mod rulers;
 pub mod scriptlets;
 pub mod site;
 pub mod society;

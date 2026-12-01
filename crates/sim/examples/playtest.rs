@@ -35,7 +35,9 @@ fn build(sim: &mut Sim) {
     // the bot is asked once a year, so it fills a year's worth of queue
     for _ in 0..12 {
         let Some(s) = sim.seat.as_ref() else { return };
-        if s.sites.len() >= 12 || s.treasury < 40.0 { return; }
+        // (it orders only what it can pay for to the end, with 40 kept in hand)
+        let owed: f64 = s.sites.iter().map(|x| { let d = &strata_sim::plant::DEFS[x.good]; d.cost * (d.months - x.done).max(0.0) }).sum();
+        if s.sites.len() >= 12 || s.treasury < 40.0 + owed { return; }
         let mut best: Option<(f64, usize, usize)> = None;
         for i in sim.realm() {
             let r = &sim.regions[i];
@@ -47,6 +49,8 @@ fn build(sim: &mut Sim) {
             }
         }
         let Some((_, g, i)) = best else { return };
+        let d = &strata_sim::plant::DEFS[g];
+        if s.treasury < 40.0 + owed + d.cost * d.months { return; }
         if !sim.order_building(g, i) { return; }
     }
 }
@@ -182,6 +186,11 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
         let ev0 = sim.events.len();
         sim.step(y);
         if std::env::var("LOST").is_ok() && run.reigns == 1 && bot == Bot::Steward { let Some(me) = sim.player_polity() else { continue }; for &j in &mine_before { if sim.regions[j].polity != me { let t: Vec<String> = sim.events[ev0..].iter().filter(|e| e.region == Some(j)).map(|e| e.text.clone()).collect(); eprintln!("LOST treasury {:.0} | {}", sim.seat.as_ref().unwrap().treasury, t.join(" / ")); } } }
+        if std::env::var("CRISES").is_ok() && run.reigns == 1 && who == Bot::Steward {
+            let r = &sim.regions[home];
+            eprintln!("YEAR over {:.3} v {:.3} w {:.3} t1 {:.2} t2 {:.2} t3 {:.2}", (0..strata_sim::goods::N).map(|g| (r.plant[g] - r.usual(g)).max(0.0)).sum::<f64>() / (0..strata_sim::goods::N).map(|g| r.usual(g)).sum::<f64>().max(1e-9), r.v, r.w, r.tri.tension[1], r.tri.tension[2], r.tri.tension[3]);
+            for e in sim.events[ev0..].iter().filter(|e| e.region == Some(home) && e.kind == strata_sim::society::EventKind::Crisis) { eprintln!("CRISIS +{} {}", y - start, e.text); }
+        }
         if std::env::var("WHY").is_ok() && run.reigns == 1 && sim.seat.as_ref().unwrap().reigns.len() > 1 {
             eprintln!("{:?} +{}y unrest {:.2} hunger {:.2} stagnant {} reaction {:.2} cadre {:.2} tools {:.2} commoners' org {:.2} -> {}", who, y - start, before.0, before.1, before.2, before.3, before.4, before.5, before.6, sim.regions[home].mode.name());
         }

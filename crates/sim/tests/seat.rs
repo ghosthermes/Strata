@@ -552,13 +552,24 @@ fn a_new_hand_on_the_seat_is_given_years_of_grace() {
         assert_eq!(sim.seat.as_ref().unwrap().grace, GRACE_YEARS);
         let realm = sim.realm();
         assert!(sim.causes.iter().filter(|c| realm.contains(&c.region)).all(|c| c.rung == 0), "every cause stands down for a new hand");
-        let before = sim.events.len();
         let home = sim.seat.as_ref().unwrap().region;
         let (wage, ring) = (sim.regions[home].w, realm.iter().map(|&i| sim.regions[i].siege).fold(0.0, f64::max));
+        let name = sim.polities[sim.player_polity().unwrap()].name.clone();
         for y in start + 1..=start + GRACE_YEARS {
+            // the grace is the new hand's own realm: a province under the flag that keeps another
+            // order is not hers to govern, and breaks on its own clock (see `Sim::new_hand`).
+            // Whose a province was is asked as the year opened, not after the event: one that
+            // broke its way INTO her order this year was not hers when it broke.
+            let hers: Vec<bool> = (0..sim.regions.len()).map(|i| sim.ruled(i)).collect();
+            let from = sim.events.len();
             sim.step(y);
             let realm = sim.realm();
             assert!(sim.causes.iter().filter(|c| realm.contains(&c.region)).all(|c| c.rung < 2), "{}: no cause rises against a new hand", mode.name());
+            for e in &sim.events[from..] {
+                let mine = e.region.map(|i| hers[i]).unwrap_or(false);
+                assert!(!(mine && matches!(e.kind, EventKind::Transition | EventKind::Secession | EventKind::Crisis)), "{}: {}", mode.name(), e.text);
+                assert!(!(e.kind == EventKind::War && e.text.contains(&format!("declared war on the {}", name))), "{}: {}", mode.name(), e.text);
+            }
         }
         // the wage cycle turns at a quarter speed, and the ring round a commune does not tighten
         if matches!(mode, Mode::Capitalist | Mode::Directorate) {
@@ -568,15 +579,6 @@ fn a_new_hand_on_the_seat_is_given_years_of_grace() {
         let s = sim.seat.as_ref().unwrap();
         assert!(!s.over && s.reigns.len() == 1, "{}: the reign outlasts its grace", mode.name());
         assert_eq!(s.grace, 0);
-        let me = sim.player_polity().unwrap();
-        let name = sim.polities[me].name.clone();
-        // the grace is the new hand's own realm: a province under the flag that keeps another
-        // order is not hers to govern, and breaks on its own clock (see `Sim::new_hand`)
-        for e in &sim.events[before..] {
-            let mine = e.region.map(|i| sim.ruled(i)).unwrap_or(false);
-            assert!(!(mine && matches!(e.kind, EventKind::Transition | EventKind::Secession | EventKind::Crisis)), "{}: {}", mode.name(), e.text);
-            assert!(!(e.kind == EventKind::War && e.text.contains(&format!("declared war on the {}", name))), "{}: {}", mode.name(), e.text);
-        }
     }
     assert!(seats >= 3);
 }

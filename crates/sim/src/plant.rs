@@ -71,7 +71,15 @@ pub struct Def {
     /// What the same trade is called when it is done at home.
     pub home: &'static str,
     pub months: f64,
-    /// Treasury a month while building.
+    /// Treasury a month while building. Thesis (0.12): a level is cheap, so the ruler's limit is
+    /// the queue. Counter, measured when every realm was given a treasury: a level cost 2 to 9
+    /// in all against a yearly take of 30 to 170, so money limited nobody and any ruler free
+    /// to order had the realm built out in two generations. Counter to the counter: at what
+    /// equipping a hundred hands would really cost, ten times as much, a builder's line under
+    /// capital gained 5.2% a year against a steward's 5.0%, and building no longer paid.
+    /// Synthesis: three times the old price. A level is 7 to 27 in all, a real slice of a
+    /// year's take, the queue is paced by money, and a builder's line still climbs twice as
+    /// fast as a steward's (9.6% against 4.6%, 48 worlds).
     pub cost: f64,
     /// Share of the region's monthly output it draws as tools, ore and fuel while building.
     pub draw: f64,
@@ -80,14 +88,14 @@ pub struct Def {
 
 /// One building for each good, in the order of `goods::NAMES`.
 pub const DEFS: [Def; N] = [
-    Def { name: "Farm", home: "strips and gardens", months: 1.5, cost: 1.5, draw: 0.004, help: "Enclosed fields, barns and a threshing floor. Grain is hunger's first answer: build farms where people go short of bread." },
-    Def { name: "Fuel works", home: "woodcutting and scavenging", months: 2.0, cost: 2.0, draw: 0.006, help: "Coal faces, charcoal ovens, cell-breaking sheds. Homes burn fuel, and so do the forges and arsenals." },
-    Def { name: "Mine", home: "hand-dug pits", months: 2.5, cost: 2.5, draw: 0.008, help: "Shafts, pumps and a tramway. Ore feeds the forges and arsenals; without it they stand idle. Rich only where the ground is." },
-    Def { name: "Weaving mill", home: "spinning and weaving at home", months: 2.0, cost: 2.0, draw: 0.006, help: "Looms under one roof. Cloth is a need for everyone and a comfort for those with money left over." },
-    Def { name: "Forge", home: "smiths and tinkers", months: 3.0, cost: 3.0, draw: 0.010, help: "Furnaces, lathes and a pattern shop. Tools are what investment buys: a realm short of them cannot grow, and every building site eats them." },
-    Def { name: "Arsenal", home: "armourers' benches", months: 3.0, cost: 3.0, draw: 0.010, help: "Powder mills and gun shops. The state buys arms; an army short of them fights worse." },
-    Def { name: "Atelier", home: "craft work at home", months: 2.0, cost: 2.5, draw: 0.006, help: "Glass, print, drink, fine goods. What the comfortable buy; a ruling class short of luxuries loses its unity." },
-    Def { name: "Archive", home: "scavengers and copyists", months: 2.5, cost: 2.5, draw: 0.006, help: "Recovered machines, clerks and wires. Data is bought by the rich and by the state, and it is what is known about everyone." },
+    Def { name: "Farm", home: "strips and gardens", months: 1.5, cost: 4.5, draw: 0.004, help: "Enclosed fields, barns and a threshing floor. Grain is hunger's first answer: build farms where people go short of bread." },
+    Def { name: "Fuel works", home: "woodcutting and scavenging", months: 2.0, cost: 6.0, draw: 0.006, help: "Coal faces, charcoal ovens, cell-breaking sheds. Homes burn fuel, and so do the forges and arsenals." },
+    Def { name: "Mine", home: "hand-dug pits", months: 2.5, cost: 7.5, draw: 0.008, help: "Shafts, pumps and a tramway. Ore feeds the forges and arsenals; without it they stand idle. Rich only where the ground is." },
+    Def { name: "Weaving mill", home: "spinning and weaving at home", months: 2.0, cost: 6.0, draw: 0.006, help: "Looms under one roof. Cloth is a need for everyone and a comfort for those with money left over." },
+    Def { name: "Forge", home: "smiths and tinkers", months: 3.0, cost: 9.0, draw: 0.010, help: "Furnaces, lathes and a pattern shop. Tools are what investment buys: a realm short of them cannot grow, and every building site eats them." },
+    Def { name: "Arsenal", home: "armourers' benches", months: 3.0, cost: 9.0, draw: 0.010, help: "Powder mills and gun shops. The state buys arms; an army short of them fights worse." },
+    Def { name: "Atelier", home: "craft work at home", months: 2.0, cost: 7.5, draw: 0.006, help: "Glass, print, drink, fine goods. What the comfortable buy; a ruling class short of luxuries loses its unity." },
+    Def { name: "Archive", home: "scavengers and copyists", months: 2.5, cost: 7.5, draw: 0.006, help: "Recovered machines, clerks and wires. Data is bought by the rich and by the state, and it is what is known about everyone." },
 ];
 
 /// An order in the realm's construction queue: one more level of a building in a region.
@@ -384,40 +392,83 @@ impl Sim {
         }
     }
 
-    /// A week on the realm's building sites: the first `SITES` orders are paid for and worked,
-    /// a quarter of a month each. Returns what each region's sites drew from its market.
+    /// A week on every realm's building sites: the first `SITES` orders of each are paid for
+    /// and worked, a quarter of a month each, the player's out of her treasury and every other
+    /// ruler's out of theirs. Returns what each region's sites drew from its market.
     pub(crate) fn sites_week(&mut self) -> Vec<[f64; N]> {
-        const WEEKS: f64 = 4.0;
         let mut draw = vec![[0.0; N]; self.regions.len()];
-        let Some(n) = self.seat.as_ref().filter(|s| !s.over).map(|s| s.sites.len().min(SITES)) else { return draw };
-        let mut k = 0;
-        for _ in 0..n {
-            let (i, g) = { let x = &self.seat.as_ref().unwrap().sites[k]; (x.region, x.good) };
-            let d = &DEFS[g];
-            let s = self.seat.as_mut().unwrap();
-            if s.treasury < d.cost / WEEKS {
-                k += 1;
+        let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
+        if let Some(s) = self.seat.as_mut().filter(|s| !s.over) {
+            let crate::player::Seat { sites, treasury, book, estate, raised, last_raised, .. } = s;
+            let up = work_sites(sites, &mut self.regions, &mut draw, |a| {
+                if *treasury < a {
+                    return false;
+                }
+                // (as `Seat::spend` under works: out of the treasury, into the book and the estate)
+                *treasury -= a;
+                book[crate::player::B_WORKS] -= a;
+                *estate += a;
+                true
+            });
+            *raised += up.len() as u32;
+            if let Some(x) = up.last() {
+                *last_raised = Some(*x);
+            }
+        }
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive || home == Some(p) || self.polities[p].purse.sites.is_empty() {
                 continue;
             }
-            s.spend(crate::player::B_WORKS, d.cost / WEEKS);
-            let r = &self.regions[i];
-            let want = d.draw * r.output / MONTHS as f64;
-            draw[i][TOOLS] += 0.5 * want;
-            draw[i][ORE] += 0.3 * want;
-            draw[i][FUEL] += 0.2 * want;
-            // short of tools or ore, the site stands half idle
-            let pace = 1.0 - 0.7 * r.market.shortage[TOOLS].max(r.market.shortage[ORE]);
-            let s = self.seat.as_mut().unwrap();
-            s.sites[k].done += pace / WEEKS;
-            if s.sites[k].done >= d.months {
-                s.sites.remove(k);
-                s.raised += 1;
-                s.last_raised = Some((i, g));
-                self.regions[i].plant[g] += 1.0;
-            } else {
-                k += 1;
-            }
+            let crate::rulers::Purse { sites, treasury, raised, .. } = &mut self.polities[p].purse;
+            let up = work_sites(sites, &mut self.regions, &mut draw, |a| {
+                if *treasury < a {
+                    return false;
+                }
+                *treasury -= a;
+                true
+            });
+            *raised += up.len() as u32;
         }
         draw
     }
+}
+
+/// (native runs only: what a level costs against the price on its card. `STRATA_PRICE=0.333`
+/// is the price of 0.12 to 0.27, for comparison.)
+pub fn price() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_PRICE").ok().and_then(|x| x.parse().ok()).unwrap_or(1.0))
+}
+
+/// Work the first `SITES` orders of one queue for a week. `pay` takes the week's bill out of
+/// whoever's treasury it is and says whether it could.
+fn work_sites(sites: &mut Vec<Site>, regions: &mut [Region], draw: &mut [[f64; N]], mut pay: impl FnMut(f64) -> bool) -> Vec<(usize, usize)> {
+    const WEEKS: f64 = 4.0;
+    let mut up = vec![];
+    let n = sites.len().min(SITES);
+    let mut k = 0;
+    for _ in 0..n {
+        let (i, g) = (sites[k].region, sites[k].good);
+        let d = &DEFS[g];
+        if !pay(price() * d.cost / WEEKS) {
+            k += 1;
+            continue;
+        }
+        let r = &regions[i];
+        let want = d.draw * r.output / MONTHS as f64;
+        draw[i][TOOLS] += 0.5 * want;
+        draw[i][ORE] += 0.3 * want;
+        draw[i][FUEL] += 0.2 * want;
+        // short of tools or ore, the site stands half idle
+        let pace = 1.0 - 0.7 * r.market.shortage[TOOLS].max(r.market.shortage[ORE]);
+        sites[k].done += pace / WEEKS;
+        if sites[k].done >= d.months {
+            sites.remove(k);
+            up.push((i, g));
+            regions[i].plant[g] += 1.0;
+        } else {
+            k += 1;
+        }
+    }
+    up
 }
