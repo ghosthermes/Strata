@@ -99,6 +99,9 @@ pub struct Region {
     /// rest of `plant` is what a ruler ordered beyond it, and that part is kept as trades and
     /// people move.
     pub usual_was: [f64; crate::goods::N],
+    /// Who holds the levels of each building: shares that sum to 1, in the order of
+    /// `owners::NAMES` (the realm, capital, the estates, those who work it). See `owners.rs`.
+    pub owners: [[f64; crate::owners::N_OWNERS]; crate::goods::N],
     /// Are this region's buildings counted level by level? True where the player rules.
     pub counted: bool,
     /// The share of this region's housed hands that are out on strike or in the streets this
@@ -489,6 +492,7 @@ impl Sim {
                 why_hunger: [0.0; 2],
                 plant: [0.0; crate::goods::N],
                 usual_was: [0.0; crate::goods::N],
+                owners: [[0.0; crate::owners::N_OWNERS]; crate::goods::N],
                 counted: false,
                 struck: 0.0,
                 calm: 1.0,

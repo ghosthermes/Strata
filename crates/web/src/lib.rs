@@ -428,11 +428,16 @@ fn plant_json(r: &strata_sim::history::Region) -> String {
         list(r.classes.iter(), |c| format!("[{},{},{}]", c.kind as u8, num(c.share, 4), num(usual.iter().find(|x| x.0 == c.kind).map(|x| x.1).unwrap_or(c.share), 4)))
     );
     format!(
-        "[{},{},{},{}]",
-        list(0..strata_sim::goods::N, |g| format!("[{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2))),
+        "[{},{},{},{},{}]",
+        list(0..strata_sim::goods::N, |g| {
+            // (the last entry: who holds its levels, as shares: the realm, capital, the estates, those who work it)
+            let own = if r.counted { r.owners[g] } else { strata_sim::owners::founded(r.mode)[g] };
+            format!("[{},{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2), list(own.iter(), |x| num(*x, 3)))
+        }),
         if r.counted { 1 } else { 0 },
         jobs,
-        num(r.struck, 3)
+        num(r.struck, 3),
+        list(r.owned().iter(), |x| num(*x, 3))
     )
 }
 
