@@ -45,9 +45,10 @@ pub const RESERVE_MONTHS: f64 = 3.0;
 /// construction budget). Thesis: let them spend what they have. Counter, measured: these
 /// treasuries pay for no army, no pension and no act, so they sit at 600 to 900 and every
 /// realm is built out in two generations, whatever a level costs. Synthesis: until other
-/// rulers carry the player's other costs, they build out of a fixed share of what comes in.
-/// A stand-in, and labelled so.
-pub const BUILD_SHARE: f64 = 0.10;
+/// rulers carry the player's other costs, they build out of a fixed share of what comes in,
+/// about a thirtieth: a level every few years, so that a realm nobody plays stands a tenth
+/// past the usual by year 160 and a quarter by year 300. A stand-in, and labelled so.
+pub const BUILD_SHARE: f64 = 0.03;
 /// The building fund never holds more than this many years of its share.
 pub const FUND_YEARS: f64 = 5.0;
 /// How short or dear a good must be before a ruler builds for it (see `Sim::rulers_year`).
