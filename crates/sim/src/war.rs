@@ -45,6 +45,90 @@ pub struct War {
     pub offer_wait: f64,
 }
 
+/// What a peace carries beyond the end of the fighting (0.38).
+///
+/// Raven, 1 Dec, on the War page of 0.37: "it seems I can defeat enemies without taking any
+/// war goal? not ideal. at the bare minimum it should humiliate, but better yet a player
+/// should be able to make war end concessions as a peace deal menu, investment rights,
+/// annexation, vassalize etc."
+///
+/// Thesis (0.15 to 0.37): a peace is one of three things, nothing, their province or yours.
+/// Counter: a province is the least of what wars are fought over. A war can be won and the
+/// map left as it was: a rival's rulers discredited before their own people, a rival made to
+/// pay for the war it lost. And a realm that is losing should have something to offer
+/// short of its land.
+/// Synthesis, after Victoria 3's peace deals: a peace is a set of concessions, each with a
+/// weight, and a side can ask for as much as its position commands (`Sim::position`): where
+/// the front stands, and how spent the other side's will to fight is. A side that gives in
+/// is always humbled, whatever else it loses. This slice carries three concessions; a
+/// subject realm, annexation and rights to invest come after it (item 311).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Deal {
+    /// The province the terms name passes to the winning side (`pick_prize`).
+    pub province: bool,
+    /// The losing side is humbled: see `HUMBLED_ORG`, `HUMBLED_TRUCE`.
+    pub humble: bool,
+    /// The losing side pays reparations: see `REPARATIONS`.
+    pub pay: bool,
+}
+
+/// What each concession weighs against a side's position.
+pub const W_HUMBLE: f64 = 25.0;
+pub const W_PAY: f64 = 35.0;
+pub const W_PROVINCE: f64 = 50.0;
+/// A realm humbled in a peace: its rulers led it into a war and lost it, and everyone at home
+/// saw. Their organisation falls by this much in every region they rule (and a ruling class
+/// that cannot hold together is how a lost war becomes a change of order: 1905, 1917, 1918).
+pub const HUMBLED_ORG: f64 = 0.10;
+/// And the truce after it holds this long, where a peace holds `TRUCE`.
+pub const HUMBLED_TRUCE: i32 = 10;
+/// Reparations: for as long as the truce holds, the loser pays the winner this many times a
+/// year of its own soldiers' pay (`upkeep_of`), out of its treasury, as far as the treasury goes.
+pub const REPARATIONS: f64 = 2.0;
+
+/// A province is given up only when the front has won it: the score the asking side needs,
+/// whatever else its position commands. Measured (0.38, 48 worlds, a lords' seat that only
+/// makes war): with land weighed against the whole position, exhaustion and all, a conqueror
+/// gained 19 regions in a first reign, against 8 with this rule, the rule of 0.15 to 0.37.
+/// Exhaustion buys a humbling and reparations; it does not move a border.
+pub const LAND_FRONT: f64 = 0.5;
+/// (tuning, native only: STRATA_POSX="weight of exhaustion, front a province needs")
+pub fn posx(i: usize) -> f64 {
+    static K: std::sync::OnceLock<[f64; 2]> = std::sync::OnceLock::new();
+    K.get_or_init(|| {
+        let mut k = [1.0, LAND_FRONT];
+        if let Ok(x) = std::env::var("STRATA_POSX") {
+            for (j, v) in x.split(',').enumerate().take(2) {
+                if let Ok(v) = v.parse() { k[j] = v; }
+            }
+        }
+        k
+    })[i]
+}
+
+impl Deal {
+    pub fn weight(self) -> f64 {
+        (if self.province { W_PROVINCE } else { 0.0 }) + (if self.humble { W_HUMBLE } else { 0.0 }) + (if self.pay { W_PAY } else { 0.0 })
+    }
+    pub fn is_empty(self) -> bool {
+        !self.province && !self.humble && !self.pay
+    }
+    /// From the bits the page sends: 1 the province, 2 humbled, 4 reparations.
+    pub fn from_bits(m: u32) -> Deal {
+        Deal { province: m & 1 != 0, humble: m & 2 != 0, pay: m & 4 != 0 }
+    }
+    const LAND: Deal = Deal { province: true, humble: false, pay: false };
+}
+
+/// Reparations owed under a peace: realm `from` pays realm `to` `yearly` a year until `until`.
+#[derive(Clone, Debug)]
+pub struct Due {
+    pub from: usize,
+    pub to: usize,
+    pub until: i32,
+    pub yearly: f64,
+}
+
 /// A side's will to go on with a war, 0 to 100, and what moves it.
 ///
 /// Thesis: a war is a score on a front; it ends when the front says so.
@@ -370,26 +454,73 @@ impl Sim {
         if w.a.contains(&me) { Some(w.score) } else if w.b.contains(&me) { Some(-w.score) } else { None }
     }
 
-    /// Peace terms the player can get now in war `wi`: 0 white peace, 1 demand a region, 2 cede a region.
-    pub fn peace_open(&self, wi: usize, _year: i32) -> [bool; 3] {
-        let Some(s) = self.my_score(wi) else { return [false; 3] };
+    /// What one side's position in war `wi` commands at a peace (`a`: the side that declared):
+    /// a hundred times the front as it stands for that side, and a point for every point the
+    /// other side's will to fight has fallen below 60. A side can ask for concessions up to
+    /// this weight (`Deal::weight`); a province besides needs the front itself half way to a
+    /// breakthrough (`LAND_FRONT`), as it always did.
+    pub fn position(&self, wi: usize, a: bool, year: i32) -> f64 {
+        let Some(w) = self.wars_on.get(wi) else { return 0.0 };
+        let score = if a { w.score } else { -w.score };
+        100.0 * score + posx(0) * (60.0 - self.side_support(wi, !a, year).now).max(0.0)
+    }
+
+    /// Would the other side sign this today? `demand`: the player asks the concessions of them;
+    /// otherwise she offers them. An empty deal is a white peace either way.
+    /// - A white peace is taken by a side that is not winning (the front at -15 or better for
+    ///   her), or by anyone once the war has dragged.
+    /// - What she asks must weigh no more than her position commands, and a province is asked
+    ///   only with the front at `LAND_FRONT` or better.
+    /// - What she offers is taken if it weighs what the front has won them, less the same
+    ///   15; a province offered is always taken.
+    /// - Terms that name a province are open only while there is a province to name, and she
+    ///   cannot offer her last.
+    pub fn deal_open(&self, wi: usize, demand: bool, deal: Deal, year: i32) -> bool {
+        let Some(s) = self.my_score(wi) else { return false };
         let w = &self.wars_on[wi];
         let me = self.player_polity().unwrap();
-        let mine: usize = self.regions.iter().filter(|r| r.polity == me).count();
-        // the enemy takes a white peace when it is not winning, or when the war has dragged.
-        // Terms that name a province are open only while there is a province to name (0.37):
-        // they used to end the war with nothing changing hands where the front had none.
         let (take, give) = self.prizes(wi);
-        [s >= -0.15 || w.age >= DRAGGED, s >= 0.5 && take.is_some(), mine > 1 && give.is_some()]
+        if deal.province {
+            let mine: usize = self.regions.iter().filter(|r| r.polity == me).count();
+            if if demand { take.is_none() } else { give.is_none() || mine <= 1 } {
+                return false;
+            }
+        }
+        let white = s >= -0.15 || w.age >= DRAGGED;
+        if deal.is_empty() {
+            white
+        } else if demand {
+            (!deal.province || s >= posx(1)) && deal.weight() <= self.position(wi, w.a.contains(&me), year) + 1e-9
+        } else {
+            deal.province || w.age >= DRAGGED || deal.weight() >= -100.0 * s - 15.0
+        }
+    }
+
+    /// Put a peace to the other side: signed and in force if they would sign it (`deal_open`).
+    pub fn propose_peace(&mut self, wi: usize, demand: bool, deal: Deal, year: i32) -> bool {
+        if !self.deal_open(wi, demand, deal, year) {
+            return false;
+        }
+        let me = self.player_polity().unwrap();
+        let i_am_a = self.wars_on[wi].a.contains(&me);
+        self.settle(wi, if deal.is_empty() { None } else { Some(i_am_a == demand) }, deal, year);
+        true
+    }
+
+    /// The three peaces of 0.15, kept for the bots and the tests: 0 white peace, 1 demand the
+    /// province named, 2 cede the province named.
+    pub fn peace_open(&self, wi: usize, year: i32) -> [bool; 3] {
+        [self.deal_open(wi, true, Deal::default(), year), self.deal_open(wi, true, Deal::LAND, year), self.deal_open(wi, false, Deal::LAND, year)]
     }
 
     /// Make peace on `terms` (see `peace_open`).
     pub fn make_peace(&mut self, wi: usize, terms: usize, year: i32) -> bool {
-        if !self.peace_open(wi, year).get(terms).copied().unwrap_or(false) {
-            return false;
+        match terms {
+            0 => self.propose_peace(wi, true, Deal::default(), year),
+            1 => self.propose_peace(wi, true, Deal::LAND, year),
+            2 => self.propose_peace(wi, false, Deal::LAND, year),
+            _ => false,
         }
-        self.conclude(wi, terms, year);
-        true
     }
 
     /// The regions named in the terms of war `wi`: (the one the player would take, the one she
@@ -536,7 +667,7 @@ impl Sim {
     fn conclude(&mut self, wi: usize, terms: usize, year: i32) {
         let me = self.player_polity().unwrap();
         let i_am_a = self.wars_on[wi].a.contains(&me);
-        self.settle(wi, match terms { 1 => Some(i_am_a), 2 => Some(!i_am_a), _ => None }, year);
+        self.settle(wi, match terms { 1 => Some(i_am_a), 2 => Some(!i_am_a), _ => None }, Deal::LAND, year);
     }
 
     /// A new hand on the seat of polity `p`: every war it leads ends in a white peace, it
@@ -549,7 +680,7 @@ impl Sim {
         for wi in (0..self.wars_on.len()).rev() {
             let w = &self.wars_on[wi];
             if w.a[0] == p || w.b[0] == p {
-                self.settle(wi, None, year);
+                self.settle(wi, None, Deal::default(), year);
             } else if w.a.contains(&p) || w.b.contains(&p) {
                 let foes = if w.a.contains(&p) { w.b.clone() } else { w.a.clone() };
                 let w = &mut self.wars_on[wi];
@@ -563,16 +694,37 @@ impl Sim {
         }
     }
 
-    /// War `wi` ends in a peace: the winning side (if there is one) takes the province the
-    /// terms name, and both sides keep a truce.
-    fn settle(&mut self, wi: usize, winner_is_a: Option<bool>, year: i32) {
+    /// War `wi` ends in a peace: the winning side (if there is one) gets what the deal
+    /// carries, and both sides keep a truce.
+    fn settle(&mut self, wi: usize, winner_is_a: Option<bool>, deal: Deal, year: i32) {
         let w = self.wars_on[wi].clone();
         let mut tail = String::new();
+        let mut truce = TRUCE;
         if let Some(a_wins) = winner_is_a {
-            if let Some((taker, lost)) = self.pick_prize(&w, a_wins) {
-                let name = self.regions[lost].name.clone();
-                self.take_region(taker, lost, year, true);
-                tail = format!(" {} passed to the {}.", name, self.polities[self.regions[lost].polity].name);
+            let (won, lost_side) = if a_wins { (&w.a, &w.b) } else { (&w.b, &w.a) };
+            if deal.province {
+                if let Some((taker, lost)) = self.pick_prize(&w, a_wins) {
+                    let name = self.regions[lost].name.clone();
+                    self.take_region(taker, lost, year, true);
+                    tail = format!(" {} passed to the {}.", name, self.polities[self.regions[lost].polity].name);
+                }
+            }
+            let (winner, loser) = (won[0], lost_side[0]);
+            if deal.humble && self.polities[loser].alive {
+                truce = HUMBLED_TRUCE;
+                for r in self.regions.iter_mut().filter(|r| lost_side.contains(&r.polity)) {
+                    if let Some(k) = r.ruling() {
+                        r.classes[k].org = (r.classes[k].org - HUMBLED_ORG).max(0.02);
+                    }
+                }
+                tail.push_str(&format!(" The {} was humbled before the {}: its rulers stand weaker at home, and the truce holds {} years.", self.polities[loser].name, self.polities[winner].name, HUMBLED_TRUCE));
+            }
+            if deal.pay && self.polities[loser].alive {
+                let yearly = REPARATIONS * self.upkeep_of(loser);
+                let until = year + truce;
+                self.dues.retain(|d| !(d.from == loser && d.to == winner));
+                self.dues.push(Due { from: loser, to: winner, until, yearly });
+                tail.push_str(&format!(" The {} pays the {} {:.0} a year until year {}.", self.polities[loser].name, self.polities[winner].name, yearly, until));
             }
         }
         let mine = self.player_polity().filter(|m| w.a.contains(m) || w.b.contains(m));
@@ -585,8 +737,8 @@ impl Sim {
         self.wars_on.remove(wi);
         for &p in &w.a {
             for &q in &w.b {
-                self.set_truce(p, q, year + TRUCE);
-                self.set_truce(q, p, year + TRUCE);
+                self.set_truce(p, q, year + truce);
+                self.set_truce(q, p, year + truce);
             }
         }
         // peace is popular (in the player's realm only: one of the older direct pushes on
@@ -744,6 +896,26 @@ impl Sim {
         for r in self.regions.iter_mut() {
             // (reserves called stand past the usual measure until the peace; then all go home within the year)
             r.mobilised = if warring[r.polity] { r.mobilised.max((r.mobilised + 2.0 * dt).min(1.0)) } else { (r.mobilised - r.mobilised.max(1.0) * dt).max(0.0) };
+        }
+        // reparations: paid by the day out of the loser's treasury, as far as it goes
+        let mut k = 0;
+        while k < self.dues.len() {
+            let d = self.dues[k].clone();
+            if year >= d.until || !self.polities[d.from].alive || !self.polities[d.to].alive {
+                self.dues.remove(k);
+                continue;
+            }
+            let paid = (d.yearly * dt).min(self.treasury_of(d.from).max(0.0));
+            for (p, sign) in [(d.from, -1.0), (d.to, 1.0)] {
+                if self.played(p) {
+                    if let Some(s) = self.seat.as_mut() {
+                        if sign < 0.0 { s.spend(crate::player::B_WAR, paid) } else { s.gain(crate::player::B_WAR, paid) }
+                    }
+                } else {
+                    self.polities[p].purse.treasury += sign * paid;
+                }
+            }
+            k += 1;
         }
         // (war, the side that wins it if any): settled once the year's fighting is reckoned
         let mut ended: Vec<(usize, Option<Option<bool>>)> = vec![];
@@ -909,7 +1081,7 @@ impl Sim {
         for (k, how) in ended.into_iter().rev() {
             match how {
                 None => self.give_in(k, year),
-                Some(winner) => self.settle(k, winner, year),
+                Some(winner) => self.settle(k, winner, Deal::LAND, year),
             }
         }
     }
@@ -938,6 +1110,9 @@ impl Sim {
         let mine = self.player_polity().filter(|m| w.a.contains(m) || w.b.contains(m)).is_some();
         let cap = if mine { self.seat.as_ref().map(|s| s.region).unwrap_or(0) } else { self.polities[if winner == Some(true) { b } else { a }].capital_region };
         self.event(year, Some(cap), EventKind::War, text, vec![]);
-        self.settle(k, winner, year);
+        // A side that gives in is humbled whatever else it loses, and one beaten at the front
+        // as well pays for the war: everything the winner's position commands.
+        let pay = winner.map(|a| self.position(k, a, year) >= W_PROVINCE + W_HUMBLE + W_PAY).unwrap_or(false);
+        self.settle(k, winner, Deal { province: true, humble: true, pay }, year);
     }
 }

@@ -389,6 +389,19 @@ pub extern "C" fn call_ally(w: u32, q: u32) -> u32 {
     })
 }
 
+/// Put a peace to the other side in war `w`. `bits`: 1 the province named, 2 the loser is
+/// humbled, 4 the loser pays reparations; 8 means the player offers these (she is the one
+/// conceding), otherwise she demands them. No concession at all is a white peace.
+#[no_mangle]
+pub extern "C" fn propose_peace(w: u32, bits: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.propose_peace(w as usize, bits & 8 == 0, strata_sim::war::Deal::from_bits(bits), y) as u32
+    })
+}
+
 /// Make peace in war `w`: terms 0 white peace, 1 demand a region, 2 cede a region.
 #[no_mangle]
 pub extern "C" fn make_peace(w: u32, terms: u32) -> u32 {
@@ -674,7 +687,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 };
                 let offer = w.offer.map(|t| format!("[{},{}]", t, (w.offer_left * (strata_sim::goods::MONTHS * strata_sim::goods::DAYS) as f64).ceil().max(1.0) as i64)).unwrap_or("null".into());
                 format!(
-                    "{{\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
+                    "{{\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"pos\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
                     sim.gives_up(wi, true).map(|g| format!("[{},{}]", g.0, g.1 as u8)).unwrap_or("[-1,0]".into()),
                     sim.gives_up(wi, false).map(|g| format!("[{},{}]", g.0, g.1 as u8)).unwrap_or("[-1,0]".into()),
                     reg(take),
@@ -688,6 +701,15 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     list(w.b.iter(), |x| x.to_string()),
                     w.since,
                     num(w.age, 3),
+                    // the player's position at a peace: [what it commands, what she must offer to be heard,
+                    // has the war dragged, what they would pay her a year, what she would pay them]
+                    if mine != 0 {
+                        let (me, them) = if mine > 0 { (w.a[0], w.b[0]) } else { (w.b[0], w.a[0]) };
+                        let s = sim.my_score(wi).unwrap_or(0.0);
+                        format!("[{},{},{},{},{}]", num(sim.position(wi, mine > 0, game.year + 1), 0), num((-100.0 * s - 15.0).max(0.0), 0), (w.age >= strata_sim::war::DRAGGED) as u8, num(strata_sim::war::REPARATIONS * sim.upkeep_of(them), 0), num(strata_sim::war::REPARATIONS * sim.upkeep_of(me), 0))
+                    } else {
+                        "null".to_string()
+                    },
                     num(w.score, 2),
                     mine,
                     list(sim.fronts(w).iter(), |(x, y)| format!("[{},{}]", x, y)),
@@ -705,6 +727,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         let _ = write!(o, "\"inf\":{},\"league\":[{},{},{}],", list(0..sim.polities.len(), |p| num(sim.infamy_of(p), 1)), num(strata_sim::war::tune(3), 1), num(strata_sim::war::tune(4), 2), num(strata_sim::war::tune(5), 3));
         // what a war draws while it lasts: [hands under arms, arms bought as a share of output, how far the player's realm is called up, soldiers' pay a year]
         let called = sim.realm().iter().map(|&j| sim.regions[j].mobilised).fold(0.0, f64::max);
+        // reparations the player's realm pays or is paid: [from, to, until, a year]; and what each concession weighs
+        let me_p = sim.player_polity();
+        let _ = write!(o, "\"dues\":{},\"dealw\":[{},{},{},{},{}],", list(sim.dues.iter().filter(|d| Some(d.from) == me_p || Some(d.to) == me_p), |d| format!("[{},{},{},{}]", d.from, d.to, d.until, num(d.yearly, 0))), strata_sim::war::W_PROVINCE, strata_sim::war::W_HUMBLE, strata_sim::war::W_PAY, strata_sim::war::HUMBLED_ORG, strata_sim::war::HUMBLED_TRUCE);
         let _ = write!(o, "\"mobil\":[{},{},{},{}],", strata_sim::war::MOBIL_HANDS, strata_sim::war::MOBIL_ARMS, num(called, 2), num(sim.war_upkeep(), 1));
         if sim.seat.as_ref().map(|s| !s.over).unwrap_or(false) {
             // the classes of the realm, summed over its regions:
