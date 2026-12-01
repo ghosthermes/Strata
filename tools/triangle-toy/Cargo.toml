@@ -1,0 +1,8 @@
+[package]
+name = "triangle-toy"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Standalone: not a member of the game's workspace, and it touches no game code.
+[workspace]
