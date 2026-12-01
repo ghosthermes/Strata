@@ -476,7 +476,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.27.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.27.1", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -2607,10 +2607,10 @@ const WASM_B64 = "/*WASM*/";
   function riskHTML(s, reg) {
     const cap = reg === undefined || reg === s.region, bare = reg !== undefined, R = F.risks || [], c = R.find(x => x[0] === (bare ? reg : s.region));
     if (!c) return "";
-    const [ri, near, chance, fall, to, grace, feeds, settling, tri] = c, name = world.regions[ri].name;
+    const [ri, near, chance, fall, to, grace, feeds, settling, tri, ahead] = c, name = world.regions[ri].name;
     // (an order that breaks from its contradictions: a limit reached is one turn of the year from a crisis,
     // and capital's class antagonism stands near two thirds of its limit in ordinary years)
-    const level = tri ? (grace > 0 ? (near >= 1 ? 1 : 0) : chance > 0 || near >= 1 ? 2 : near >= 0.8 ? 1 : 0) : grace > 0 ? (near >= 0.6 ? 1 : 0) : chance > 0 ? 2 : near >= 0.6 ? 1 : 0;
+    const level = tri ? (grace > 0 ? (near >= 1 ? 1 : 0) : chance > 0 || near >= 1 ? 2 : near >= 0.8 || ahead ? 1 : 0) : grace > 0 ? (near >= 0.6 ? 1 : 0) : chance > 0 ? 2 : near >= 0.6 ? 1 : 0;
     const word = ["Calm", "Tense", "Breaking"][level], col = [C("green"), C("orange"), C("red")][level];
     const top = feeds.filter(f => f[1] >= 0.08).sort((a, b) => b[1] - a[1]).slice(0, 2);
     let t = grace > 0 ? (settling ? "A new order is still settling in at " + name + "." : "The last slump has only just cleared the books in " + name + ".") + (near >= 1 ? " Trouble is gathering behind it." : "")
@@ -2618,6 +2618,8 @@ const WASM_B64 = "/*WASM*/";
       : chance > 0 ? "A crisis can break in " + name + " in any year now: about " + Math.round(chance * 100) + " chances in 100 each year."
       : tri ? (near >= 1 ? "One of the contradictions of the order in " + name + " stands at its limit. If it is still there when this year turns, a crisis breaks." : "The sharpest contradiction of the order in " + name + " stands at " + pct(Math.min(1, near)) + " of its limit. A crisis breaks when one has stood at its limit two years running.")
       : name + " is " + pct(Math.min(1, near)) + " of the way to a crisis.";
+    // (the one forecast the engine makes: capital's squeeze, read forward from hiring and wages)
+    if (ahead && near < 1) t += " Heading for its limit: " + ahead + ". As hiring and wages are going it gets there in about two years. Nine such warnings in ten have come true within four.";
     if (top.length) t += (tri ? " Nearest their limits: " : " What feeds it most: ") + top.map(f => f[0] + " (" + pct(Math.min(1, f[1])) + ")").join(", then ") + ".";
     if (!cap) t += " If it breaks, " + name + " may rise against you and leave your realm.";
     else t += fall < 0.08 ? " If it broke now, your order would almost surely ride it out." : " If it broke now, your order would fall about " + (Math.round(fall * 10) <= 1 ? "once" : Math.round(fall * 10) + " times") + " in 10, most likely to " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to] + ".";

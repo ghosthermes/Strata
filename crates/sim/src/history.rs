@@ -255,6 +255,11 @@ pub struct Risk {
     pub settling: bool,
     /// What feeds it, each as a share of the way to breaking.
     pub feeds: Vec<(&'static str, f64)>,
+    /// A contradiction not yet at its limit that stands to reach it in about two years, where
+    /// the engine can project one. So far that is only capital's surplus layer, read forward
+    /// from hiring and wages (`Triangles::outlook`); the other layers' outlooks are a plain
+    /// trend and are not shown as a forecast.
+    pub ahead: Option<&'static str>,
 }
 
 #[derive(Clone)]
@@ -1822,7 +1827,8 @@ impl Sim {
         } else {
             (near, feeds)
         };
-        Risk { near: near.min(1.5), chance: if grace > 0 || self.new_hand(i) { 0.0 } else { chance }, fall: 1.0 - stay / total, to, grace, settling, feeds }
+        let ahead = (crate::triangles::switched(r.mode) && r.mode == Mode::Capitalist && r.tri.outlook[2] >= 1.0 && r.tri.tension[2] < 1.0).then(|| antagonism_words(r.mode, 2));
+        Risk { near: near.min(1.5), chance: if grace > 0 || self.new_hand(i) { 0.0 } else { chance }, fall: 1.0 - stay / total, to, grace, settling, feeds, ahead }
     }
 
     fn crisis(&mut self, i: usize, year: i32) {
