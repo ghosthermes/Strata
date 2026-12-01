@@ -195,6 +195,14 @@ ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25e
 .tip details.more summary { cursor: pointer; font-family: var(--mono); font-size: 0.8em; color: var(--yellow); list-style: none; } .tip details.more summary::before { content: "▸ "; } .tip details.more[open] summary::before { content: "▾ "; } .tip details.more > div { margin-top: 0.3em; color: var(--dim); }
 .dil { border: 1px solid var(--orange); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.4em; }
 .dil h3 { color: var(--orange); }
+.war { border: 1px solid var(--red); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.5em; } .war > h3:first-child { color: var(--red); }
+.war .wills { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7em; } .war .will1 { display: grid; gap: 0.25em; align-content: start; min-width: 0; }
+.war > .muted { font-size: 0.85em; } .war .will1 > small { font-family: var(--mono); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.war .will b { font-family: var(--mono); font-size: 1.5em; font-weight: 400; line-height: 1; }
+.war .live { font-family: var(--mono); font-size: 0.82em; display: grid; gap: 0.1em; } .war .live > div { display: flex; justify-content: space-between; gap: 0.6em; } .war .live b { font-weight: 400; } .war .live b.bad { color: var(--red); } .war .live b.good { color: var(--green); }
+.war .offer { border: 1px solid var(--yellow); padding: 0.5em 0.6em; display: grid; gap: 0.35em; background: var(--deep); } .war .offer h3 { color: var(--yellow); }
+.war .ends { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.5em; font-size: 0.82em; color: var(--dim); font-family: var(--mono); } .war .ends span:nth-child(2) { text-align: center; white-space: nowrap; } .war .ends span:last-child { text-align: right; }
+.figwin .war { border: 0; padding: 0; background: none; } .figwin .war > h3:first-child, .figwin .war > h2 { display: none; }
 .billbar { position: relative; height: 0.7em; background: var(--line); }
 .billbar b { display: block; height: 100%; background: var(--yellow); }
 .billbar i { position: absolute; top: -0.15em; bottom: -0.15em; width: 2px; background: var(--fg); }
@@ -466,12 +474,12 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.20.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.21.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
   const worldSum = () => (RAW.checksum() >>> 0).toString(16).padStart(8, "0");
-  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_hand", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause", "propose_repeal", "order_building", "cancel_site", "hurry_site"];
+  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_hand", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause", "propose_repeal", "order_building", "cancel_site", "hurry_site", "answer_offer"];
   let LOG = [], bootSeat = -1, fallen = false;
   // The clock's smallest tick is a day. RAN: the days of the month reached just after something
   // other than the front and the treasury has moved (building sites weekly, causes on the 9th,
@@ -548,6 +556,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.21: the War page, after Victoria 3's peace screen. Each side has a will to fight with every cause that moves it, the terms name the province that would change hands, and a side that runs low writes to you with an offer you can take or send back. Sending a peace back costs a weary realm unrest.",
     "New in 0.20: the Classes page shows a card for each class, uppermost first, after Victoria 3: a face, how many they are, what they live on against the realm's mean, how they lean, which laws they are for and against, and the causes they have afoot. A law or a cause named on a card opens its window.",
     "New in 0.19: laws answer standing questions, one law to a question, as in Victoria 3. The Laws page lists each question with what is in force and its rival answers; press a law for its window: what it holds while it stands, what it does each year, who is for it and which law it would strike. Eleven new laws, so every question has rivals. Games saved before 0.19 may not load.",
     "New in 0.18: press a box under What is brewing and it opens as a window: who is behind it, how it came to this, how long you have and what you can do, each choice with its price and what it feeds. There is no Decisions tab. Decisions are offered in the window of the trouble they bear on, and in the hunger and unrest windows; works that add land or tools are under Build, as Projects.",
@@ -670,6 +679,7 @@ const WASM_B64 = "/*WASM*/";
     "arms levy": ["Arms levy", "The share of everything a ringed commune makes that goes to arms instead of the table, up to a tenth. It feeds the army, and it is felt as want exactly as plan investment is."],
     "blockade": ["Blockade", "When encirclement passes the halfway mark, the owning realms next door shut their borders on the commune: nothing crosses, so shortages cannot be made up from abroad. Borders with other council realms stay open."],
     "war-weariness": ["War-weariness", "Your realm carries its wars: one year of weariness for each year at war, slept off at half that pace in peace. A rested people rallies to a new war for two years. A weary one does not, and its unrest climbs faster the more years it carries."],
+    "will to fight": ["Will to fight", "How long a side can make its people carry a war, from 0 to 100. The years of war carried, a front going badly, provinces lost, unrest at home and unpaid soldiers wear it down. The side that runs low writes to the other with terms. The War page shows both sides and every cause."],
     "truce": ["Truce", "After a peace, neither side may declare war on the other for five years."],
     "rising": ["Rising", "A province that breaks toward a new ruling order while its capital still holds the realm. Soldiers keep it cheaply and leave it angrier and clearer; a charter costs more and calms it; or you let it go. Either answer buys about six years.", "In your realm a rising stops the clock and asks you. Other realms answer by how firmly their rulers sit: rulers who pull together and pay for soldiers put risings down, while a capital in uproar, an empire of many provinces, people of another speech than the capital's, and a province at white heat all make it likelier to break free. A province that comes round to the order its capital already has is not rising: it is joined in full. When a capital itself goes over, the provinces where the same strain was ripe go with it, and the rest hold out for the old order as a realm of their own."],
     "dilemma": ["Dilemma", "A question the realm puts to you, raised by real conditions in one of your regions. If you let the year turn without answering, the last option happens."],
@@ -972,11 +982,13 @@ const WASM_B64 = "/*WASM*/";
   // day on which something else ran, the world is read again and everything that may stop the
   // clock is checked.
   let heldEv = [];
+  const writeBeat = (key, text, o) => beat(key, text, o); // stepYear keeps a flag of its own called beat
   function stepYear(n) {
     const before = F.seat ? F.seat.reigns.length : 0;
     const realmBefore = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
     const was = F.seat ? F.seat.queued.slice() : [];
     const open = F.seat && F.seat.pending && F.seat.pending.answer < 0 ? F.seat.pending : null;
+    const offersWas = new Set((F.wars || []).filter(w => w.mine && w.offer).map(w => (w.mine > 0 ? w.b : w.a)[0]));
     const aimsWas = F.seat && F.seat.aims ? F.seat.aims.got.filter(g => g >= 0).length : -1, graceWas = F.grace || 0, raisedWas = F.build ? F.build.raised[0] : -1;
     let beat = false, d = F.d;
     let left = Math.max(1, n || 1);
@@ -1001,6 +1013,18 @@ const WASM_B64 = "/*WASM*/";
     if (F.build && raisedWas >= 0 && F.build.raised[0] > raisedWas && F.build.raised[1] >= 0) toast("<b>" + esc(world.buildings[F.build.raised[2]][0]) + "</b> finished in " + esc(world.regions[F.build.raised[1]].name) + ": room for " + world.plantK[0] + " more hands.", "ok");
     if (graceWas > 0 && !(F.grace > 0) && F.seat && !F.seat.over) toast('<span class="bh" style="color:var(--yellow)">The quiet years are over</span>' + esc("The realm has seen what the new hand does. What was gathering resumes: causes can climb, strain can break, neighbours can attack."), "legend", "yellow");
     if (F.seat && F.seat.aims && aimsWas >= 0) { const A = F.seat.aims, n = A.got.filter(g => g >= 0).length; if (n > aimsWas) toast('<span class="bh" style="color:var(--yellow)">An aim reached</span>' + esc(F.seat.line + " at " + Math.round(A.at[n - 1]).toLocaleString() + ". History will call this " + A.names[n - 1] + ". +" + A.worth.slice(aimsWas, n).reduce((a, b) => a + b, 0) + " to your legacy."), "legend", "yellow"); }
+    // A letter from the other camp is a question with a day on it: it is written into the war's
+    // thread, and the clock stops for it unless the player has turned stops off.
+    if (F.seat && !F.seat.over) {
+      const w = (F.wars || []).find(w => w.mine && w.offer && !offersWas.has((w.mine > 0 ? w.b : w.a)[0]));
+      if (w) {
+        const q = (w.mine > 0 ? w.b : w.a)[0], t = w.offer[0], rn = r => r >= 0 && world.regions[r] ? world.regions[r].name : "a province", key = "war:" + q;
+        const txt = "The " + F.pn[q] + [" offers a peace with nothing changing hands.", " offers to give up " + rn(w.take) + " for peace.", " names its price for peace: " + rn(w.give) + "."][t];
+        writeBeat(key, txt, { title: "The " + F.pn[q], reg: F.seat.region, go: "war" });
+        if (pauseOn && timer && mayStop("offer", q, true)) { pause(); subSel.realm = "war"; showTab("realm"); render(); eventCard(key); return; }
+        toast('<span class="bh" style="color:var(--yellow)">A letter from the other camp</span>' + esc(txt), "legend", "yellow", () => eventCard(key));
+      }
+    }
     // a rising in your own realm is an emergency: stop the clock and show it
     if (F.seat) {
       const risen = (F.seat.causes || []).filter(c => c[5] === 2 && causeRung[c[0]] !== 2);
@@ -2160,20 +2184,56 @@ const WASM_B64 = "/*WASM*/";
   }
 
   // ---------- war and peace: you decide the politics, the economy does the fighting ----------
+  // One war, laid out after Victoria 3's peace screen: the front, each side's will to go on
+  // and what moves it, the terms with the provinces they name, and any letter from the other camp.
+  const WILL_HELP = "How long a side can make its people carry the war. It starts at 100. Six come off for every year of war carried: your realm carries every war it has not slept off (a year at war adds a year, a year of peace sheds half of one), the other side only this one. The front adds up to 15 for the side ahead and takes up to 30 from the side behind. Each province lost takes 15, unrest at home takes up to 40, and unpaid soldiers take 20. The side that runs low writes first: at 50 or less it offers a peace with nothing changing hands unless you are already breaking through, and at 25 or less, with the front against it, it offers a province. A side at 60 or more that is breaking your front names its price.";
+  const COST_HELP = "Each year at war costs the treasury its upkeep (more for every region under your flag, whatever order it keeps) and lives in the provinces on the front. Unrest across your realm grows with the years of war carried, after a short rally at the start. An empty treasury costs a quarter of your army. The ruled of the losing side grow clearer about who sent them.";
+  function willHTML(title, sup, dead) {
+    const [now, causes] = sup, col = now <= 25 ? "red" : now <= 50 ? "orange" : "green";
+    return '<div class="will1"><small class="muted">' + title + '</small><div class="will"><b style="color:var(--' + col + ')">' + now + '</b><span class="muted"> of 100</span></div>' +
+      '<div class="billbar"><b style="width:' + now + "%;background:var(--" + col + ')"></b></div><div class="live">' +
+      causes.map(([c, p]) => "<div><span>" + esc(c) + '</span><b class="' + (p < 0 ? "bad" : "good") + '">' + signed(p) + "</b></div>").join("") +
+      "<div><span>dead at the front</span><b>" + Math.round(dead).toLocaleString() + "</b></div></div></div>";
+  }
+  const warBtn = (attr, on, label, note, fx) => "<button " + attr + (on ? "" : " disabled") + "><span>" + esc(label) + "</span>" + (note ? "<small>" + esc(note) + "</small>" : "") + fx.map(([w, ok]) => '<small class="' + (ok ? "good" : "bad") + '">' + (ok ? "+ " : "− ") + esc(w) + "</small>").join("") + "</button>";
+  function warCard(w, wi, s) {
+    const us = w.mine > 0 ? w.a : w.b, them = w.mine > 0 ? w.b : w.a, sc = w.score * w.mine, f = Math.round(sc * 100);
+    const rn = r => r >= 0 && world.regions[r] ? world.regions[r].name : "a province", ppl = r => r >= 0 && F.r[r] ? Math.round(F.r[r][2]).toLocaleString() + " people" : "";
+    // the province that would do the taking is the one across the front from the prize
+    const taker = (w.fronts.find(p => p[w.mine > 0 ? 1 : 0] === w.take) || [])[w.mine > 0 ? 0 : 1];
+    const foreign = (r, home) => r >= 0 && world.regions[r] && world.regions[home] && world.regions[r].cul !== world.regions[home].cul;
+    const state = sc > 0.5 ? "you are breaking through" : sc > 0.15 ? "you are winning" : sc < -0.5 ? "your front is breaking" : sc < -0.15 ? "you are losing" : "stalemate";
+    const peace = [["peace is popular: unrest −6 across your realm", 1], ["a truce of five years", 1]];
+    const takes = w.take >= 0 ? [[rn(w.take) + " and its " + ppl(w.take) + " pass to you", 1]].concat(foreign(w.take, taker) ? [["they speak another tongue: unrest +15 there", 0]] : []) : [];
+    const gives = w.give >= 0 ? [[rn(w.give) + " and its " + ppl(w.give) + " pass to them", 0]] : [];
+    let h = '<div class="war"><h3>At war since year ' + w.since + " · " + Math.max(0, F.y - w.since) + ' years</h3><h2>' + them.map(p => esc(F.pn[p])).join(", ") + "</h2>" +
+      (us.length > 1 ? '<div class="muted">Beside you: ' + us.filter(p => p !== s.polity).map(p => esc(F.pn[p])).join(", ") + "</div>" : "");
+    if (w.offer) {
+      const [t, days] = w.offer, nm = F.pn[them[0]];
+      const what = ["The " + nm + " offers a peace with nothing changing hands.", "The " + nm + " offers to give up " + rn(w.take) + " for peace.", "The " + nm + " names its price: " + rn(w.give) + ", and the war ends."][t];
+      const price = t === 2 ? [["a demand refused costs nothing more", 1]] : F.weary >= 2 ? [["unrest +3 across your realm: peace was to be had, and was refused", 0]] : [["no price yet: your realm has carried under two years of war", 1]];
+      h += '<div class="offer"><h3>A letter from the other camp</h3><div>' + esc(what) + '</div><div class="decs answers">' +
+        warBtn('data-offer="' + wi + ',1"', true, "Accept", "the war ends today", (t === 1 ? takes : t === 2 ? gives : [["nothing changes hands", 1]]).concat(peace)) +
+        warBtn('data-offer="' + wi + ',0"', true, "Send it back", "the war goes on", price.concat([["they will not write again for three years", 0]])) +
+        '</div><div class="muted">It stands for ' + days + " more day" + (days === 1 ? "" : "s") + ". Left unanswered, it counts as sent back.</div></div>";
+    }
+    h += "<div><h3>The front" + qm("The front", "Where the war stands, from −100 (they break through and take a province) to +100 (you do). It drifts toward the side that is stronger in arms, with luck on top. A province that falls to a breakthrough is taken without a treaty, and the front settles again.") + '</h3><div class="billbar"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (sc + 1) / 2 * 100)) + "%;background:var(--" + (sc >= 0 ? "green" : "red") + ')"></b></div>' +
+      '<div class="ends"><span>' + (w.give >= 0 ? "they take " + esc(rn(w.give)) + (w.peace[2] ? "" : ", your last") : "they can take nothing") + "</span><span>" + state + " · " + signed(f) + "</span><span>" + (w.take >= 0 ? "you take " + esc(rn(w.take)) : "you can take nothing") + "</span></div></div>" +
+      "<div><h3>" + tt("will to fight", "Will to fight") + qm("Will to fight", WILL_HELP) + '</h3><div class="wills">' + willHTML("you", w.sup[0], w.dead[0]) + willHTML(esc(F.pn[them[0]]), w.sup[1], w.dead[1]) + "</div></div>";
+    const runway = F.upkeep > 0 ? s.treasury / F.upkeep : 99;
+    h += '<div class="muted">' + (s.treasury <= 0 ? '<b style="color:var(--red)">The treasury is empty: the soldiers go unpaid and a quarter of your army is gone.</b>' : "The war costs " + F.upkeep + " a year. The treasury holds " + (runway >= 10 ? "ten years of that and more" : runway < 1 ? "less than a year of that" : "about " + Math.round(runway) + " year" + (Math.round(runway) > 1 ? "s" : "") + " of that") + ".") + qm("What a war costs", COST_HELP) + "</div>";
+    h += "<div><h3>Terms you can put" + qm("Terms", "What the other side would sign today. A white peace is taken by a side that is not winning, or by any side once the war has dragged past its seventh year. A province is given up only when the front is breaking: +50 or better for you. You can always give a province up to end it, while you hold more than one. An exhausted enemy may offer more than the front has won: watch its will to fight.") + '</h3><div class="decs answers">' +
+      warBtn('data-peace="' + wi + ',0"', w.peace[0], "White peace", "nothing changes hands", w.peace[0] ? peace : [["they will not sign while they are ahead: the front is " + signed(f) + " and must be −15 or better, or the war must reach year " + (w.since + 7), 0]]) +
+      warBtn('data-peace="' + wi + ',1"', w.peace[1] && w.take >= 0, "Peace, and take " + rn(w.take), "", w.take < 0 ? [["no province of theirs lies on your front", 0]] : w.peace[1] ? takes.concat(peace) : [["they will not give it up until the front is +50 for you: it is " + signed(f), 0]]) +
+      warBtn('data-peace="' + wi + ',2"', w.peace[2] && w.give >= 0, "Sue for peace, cede " + rn(w.give), "", w.peace[2] && w.give >= 0 ? gives.concat(peace) : [[w.give >= 0 ? "it is all you hold: there is nothing to give but the realm itself" : "you hold nothing on the front you could give up", 0]]) + "</div></div>";
+    h += w.friends.length ? '<div class="row">' + w.friends.map(q => '<button data-call="' + wi + "," + q + '"' + (s.treasury < 50 ? " disabled" : "") + ">Call in the " + esc(F.pn[q]) + " · costs 50</button>").join("") + "</div>" : '<div class="muted">No one nearby would join you.</div>';
+    return h + "</div>";
+  }
   function warHTML(s) {
     let h = "<div><h3>" + tt("war", "War and peace") + "</h3>";
     const mine = F.wars.map((w, i) => [w, i]).filter(([w]) => w.mine);
-    mine.forEach(([w, wi]) => {
-      const us = w.mine > 0 ? w.a : w.b, them = w.mine > 0 ? w.b : w.a, sc = w.score * w.mine;
-      const state = sc > 0.5 ? "you are breaking through" : sc > 0.15 ? "you are winning" : sc < -0.5 ? "your front is breaking" : sc < -0.15 ? "you are losing" : "stalemate";
-      h += '<div class="dil" style="border-color:var(--red)"><h3 style="color:var(--red)">At war since year ' + w.since + "</h3><h2>" + them.map(p => esc(F.pn[p])).join(", ") + "</h2>" +
-        (us.length > 1 ? '<div class="muted">Beside you: ' + us.filter(p => p !== s.polity).map(p => esc(F.pn[p])).join(", ") + "</div>" : "") +
-        '<div class="billbar"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (sc + 1) / 2 * 100)) + '%;background:var(--' + (sc >= 0 ? "green" : "red") + ')"></b></div><div class="muted" style="display:flex;justify-content:space-between"><span>they take a region</span><span>' + state + "</span><span>you take a region</span></div>" +
-        '<div class="muted">' + rich("Each year of this war costs " + F.upkeep + " from the treasury (more for every region you hold), lives at the front, and unrest that grows with your war-weariness. An empty treasury costs a quarter of your army. The losing side's ruled grow clearer.") + "</div>" +
-        '<div class="row"><button data-peace="' + wi + ',0"' + (w.peace[0] ? "" : " disabled") + '>White peace</button><button data-peace="' + wi + ',1"' + (w.peace[1] ? "" : " disabled") + '>Peace, and take a region</button><button data-peace="' + wi + ',2"' + (w.peace[2] ? "" : " disabled") + ">Sue for peace, cede a region</button></div>" +
-        (w.friends.length ? '<div class="row">' + w.friends.map(q => '<button data-call="' + wi + "," + q + '"' + (s.treasury < 50 ? " disabled" : "") + ">Call in the " + esc(F.pn[q]) + " · costs 50</button>").join("") + "</div>" : '<div class="muted">No one nearby would join you.</div>') + "</div>";
-    });
-    if (F.weary >= 0.1) h += '<div class="muted">' + rich("Your realm carries " + F.weary.toFixed(1) + " years of war-weariness." + (F.weary >= 2 ? " There will be no rally to a new war." : "")) + "</div>";
+    mine.forEach(([w, wi]) => { h += warCard(w, wi, s); });
+    if (!mine.length && F.weary >= 0.1) h += '<div class="muted">' + rich("Your realm still carries " + F.weary.toFixed(1) + " years of war: a new one would start with " + Math.round(Math.min(60, 6 * F.weary)) + " off its will to fight" + (F.weary >= 2 ? ", and there would be no rally" : "") + ".") + qm("Will to fight", WILL_HELP) + "</div>";
     const peaceful = F.near.filter(n => !n[3]);
     if (peaceful.length) h += '<div class="laws">' + peaceful.map(([q, mode, ratio, , until]) => {
       const bound = until > F.y;
@@ -2182,6 +2242,24 @@ const WASM_B64 = "/*WASM*/";
     }).join("") + "</div>";
     else if (!mine.length) h += '<div class="muted">You have no neighbours by land.</div>';
     return h + "</div>";
+  }
+  // What the player does about a war, from the War page or from the war's window. True when something was done.
+  function warClick(e) {
+    const enemy = wi => { const w = F.wars[wi]; return w ? (w.mine > 0 ? w.b : w.a)[0] : -1; };
+    const pc = e.target.closest("[data-peace]");
+    if (pc) { if (!pc.disabled) { const [w, t] = pc.dataset.peace.split(",").map(Number); if (X.make_peace(w, t)) { pull(); render(); } } return true; }
+    const cl = e.target.closest("[data-call]");
+    if (cl) { if (!cl.disabled) { const [w, q] = cl.dataset.call.split(",").map(Number); if (X.call_ally(w, q)) { pull(); render(); } } return true; }
+    const of = e.target.closest("[data-offer]");
+    if (of) {
+      const [w, yes] = of.dataset.offer.split(",").map(Number), q = enemy(w), price = !yes && F.wars[w] && F.wars[w].offer && F.wars[w].offer[0] < 2 && F.weary >= 2;
+      if (X.answer_offer(w, yes)) {
+        if (!yes && q >= 0) { beat("war:" + q, "You sent the " + F.pn[q] + "'s offer back.", {}); toast("<b>Sent back.</b> The war goes on." + (price ? " " + fxHTML(["unrest +3"]) : ""), price ? "warn" : "ok"); }
+        pull(); render();
+      }
+      return true;
+    }
+    return false;
   }
 
   // ---------- realm pane ----------
@@ -2309,12 +2387,14 @@ const WASM_B64 = "/*WASM*/";
       } else clock = chip("Quiet", "green") + "<span>" + esc(mine ? "The pressure has eased." : rn + " is no longer yours.") + "</span>";
       links = leverLinks(s) + (mine ? '<button data-goto="' + reg + '">Open ' + esc(rn) + "</button>" : "");
     } else if (kind === "war") {
-      const q = +id, th = (F.threat || []).find(x => x[0] === q), at = (F.wars || []).some(w => w.mine && w.a.concat(w.b).includes(q)), nm = F.pn[q] || "neighbour";
-      clock = at ? chip("At war", "red") + "<span>" + esc("You are at war with the " + nm + ".") + "</span>"
+      const q = +id, th = (F.threat || []).find(x => x[0] === q), at = (F.wars || []).find(w => w.mine && w.a.concat(w.b).includes(q)), nm = F.pn[q] || "neighbour";
+      clock = at ? chip("At war", "red") + "<span>" + esc("Since year " + at.since + ": " + Math.max(0, F.y - at.since) + " years.") + "</span>"
         : th && th[2] >= 0.85 ? chip(th[1] > 0 ? "Threat" : "Watchful", th[1] > 0 ? "red" : "orange") + "<span>" + esc(th[2].toFixed(1) + " times your strength in arms." + (th[1] > 0 ? " About " + Math.max(1, Math.round(th[1] * 100)) + " chances in 100 of a declaration in the next five years." : "")) + "</span>"
         : chip("Quiet", "green") + "<span>" + esc("The " + nm + " does not outmatch you now.") + "</span>";
       const arm = s.levers.find(l => /Retainers|Security/.test(l[0]));
       const ag = (world.goods || []).indexOf("arms"), ab = ag >= 0 && world.buildings[ag] ? world.buildings[ag][0] : "";
+      const wi = (F.wars || []).findIndex(w => w.mine && w.a.concat(w.b).includes(q));
+      if (wi >= 0) body = warCard(F.wars[wi], wi, s);
       clock += qm("Strength in arms", "People, the arms they hold, the tools behind them and the armed men you keep. A realm that makes war strikes the neighbours it outmatches, so the answer to a threat is to stop being outmatched, or to find the war first.");
       links = (ab && !at ? '<button data-sub-go="build" data-open-dk="bld' + ag + '">Build: ' + esc(ab) + "</button>" : "") + (arm ? "<button " + goLever(arm[0])[0] + ">" + esc(arm[0]) + "</button>" : "") + '<button data-sub-go="war">Open the War tab</button>';
     } else {
@@ -2324,17 +2404,22 @@ const WASM_B64 = "/*WASM*/";
     }
     const decs = EV_HELPS[kind] ? decBtns(s, "all", EV_HELPS[kind], true) : "";
     const bs = t.beats, story = bs.length ? '<div class="runup"><h3>The story so far</h3>' + bs.slice(-5).map((b, k, a) => "<div><b" + (k === a.length - 1 ? ' class="now"' : "") + ">Y " + b[0] + "</b> " + esc(b[2]) + "</div>").join("") + "</div>" : "";
-    const kick = { cause: "A cause", strain: "Strain", war: "A neighbour in arms", dil: "A question gathering" }[kind] || "Brewing";
+    const kick = { cause: "A cause", strain: "Strain", war: kind === "war" && body ? "A war" : "A neighbour in arms", dil: "A question gathering" }[kind] || "Brewing";
     c.hidden = false; c.classList.remove("start");
     c.innerHTML = '<div class="figwin evwin" data-ev="' + esc(key) + '"><h3>' + kick + (rn && kind !== "war" ? " in " + esc(rn) : "") + " · year " + F.y + "</h3><h2>" + esc(t.title) + "</h2>" +
       whoHTML(t.face, kind === "cause" ? "leads it." : kind === "war" ? "is behind it." : "stands in the middle of it.", true) +
-      (clock ? '<div class="clock">' + clock + "</div>" : "") + (kind === "strain" ? body + story : story + body) +
+      (clock ? '<div class="clock">' + clock + "</div>" : "") + (kind === "strain" || kind === "war" ? body + story : story + body) +
       (can || decs || links ? "<div><h3>" + (body && kind === "cause" ? "What else you can do" : "What you can do") + qm("What you can do here", "An act is aimed at this one region, paid at once, and rests some months there. A decision is carried out across your whole realm tomorrow and rests for years. On each, aqua eases a pressure and red feeds one: most do both.") + "</h3>" + (can || decs ? '<div class="decs">' + can + decs + "</div>" : "") + (links ? '<div class="row">' + links + "</div>" : "") + "</div>" : "") +
       '<div class="row"><button id="figclose" aria-pressed="true">Close</button></div></div>';
   }
   $("card").addEventListener("click", e => {
     const c = $("card"), fw = c.querySelector(".figwin"); if (!fw) return;
     if (e.target === c || e.target.closest("#figclose, .xclose")) { closeFig(true); return; }
+    if (fw.dataset.ev) {
+      // a war ended from its own window closes the window: the peace is the last word
+      const q = fw.dataset.ev.startsWith("war:") ? +fw.dataset.ev.slice(4) : -1, atWar = () => q >= 0 && (F.wars || []).some(w => w.mine && w.a.concat(w.b).includes(q)), was = atWar();
+      if (warClick(e)) { if (was && !atWar()) { closeFig(true); toast("<b>Peace</b> with the " + esc(F.pn[q]) + ". " + fxHTML(["unrest −6"]), "ok"); } else eventCard(fw.dataset.ev); return; }
+    }
     const a = e.target.closest("[data-figact]");
     if (a && !a.disabled) { const [n, reg] = a.dataset.figact.split(",").map(Number); if (X.act(n, reg)) { toast("<b>" + esc(world.acts[n][0]) + "</b> in " + esc(world.regions[reg].name) + ": " + esc(world.acts[n][3]), "ok"); if (fw.dataset.ev && threads[fw.dataset.ev]) beat(fw.dataset.ev, "You " + ["sent grain to", "garrisoned", "heard petitions in", "sold the stores of"][n] + " " + world.regions[reg].name + ".", {}); pull(); render(); if (fw.dataset.ev) eventCard(fw.dataset.ev); else figCard(fw.dataset.fig); } else toast("That cannot be done there right now: it was done lately, or the treasury is short.", "warn"); return; }
     if (e.target.closest('[data-figdo="question"]')) { c.innerHTML = ""; figRan = false; dilemmaCard(); return; }
@@ -2372,7 +2457,7 @@ const WASM_B64 = "/*WASM*/";
     if (s.bill && !s.bill.pushed && s.treasury >= 60) out.push(["yellow", "Bill can be pushed", "laws"]);
     const lost = Math.max(0, ...(F.wars || []).filter(w => w.mine).map(w => -w.score * w.mine));
     if (lost > 0.3) out.push(["red", "War going badly", "war"]);
-    else if ((F.wars || []).some(w => w.mine && w.peace && w.peace.length)) out.push(["yellow", "Peace on offer", "war"]);
+    if ((F.wars || []).some(w => w.mine && w.offer)) out.push(["yellow", "A letter: peace offered", "war"]);
     if ((F.wars || []).some(w => w.mine) && s.treasury <= 0) out.push(["red", "Soldiers unpaid", "budget"]);
     const tot = realmTotals();
     if (tot.hunger >= 0.4) out.push(["orange", "Hunger " + pct(tot.hunger), "overview"]);
@@ -2711,7 +2796,7 @@ const WASM_B64 = "/*WASM*/";
       cell("hunger", "Hunger", pc(now.hunger), p ? now.hunger - p.hunger : null, false, pp) +
       cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp) +
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
-      (F.wars.some(w => w.mine) ? '<div class="res"><span class="k" style="color:var(--red)">' + tt("war", "At war") + '</span><span class="v" style="color:var(--red)">−12</span><span class="d bad">a year</span></div>' : "");
+      (F.wars.some(w => w.mine) ? '<div class="res"><span class="k" style="color:var(--red)">' + tt("war", "At war") + '</span><span class="v" style="color:var(--red)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "");
   }
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {
@@ -2877,10 +2962,7 @@ const WASM_B64 = "/*WASM*/";
   $("pane-realm").addEventListener("click", e => {
     const wr = e.target.closest("[data-war]");
     if (wr && !wr.disabled) { if (X.declare_war(+wr.dataset.war)) { pull(); render(); } return; }
-    const pc = e.target.closest("[data-peace]");
-    if (pc && !pc.disabled) { const [w, t] = pc.dataset.peace.split(",").map(Number); if (X.make_peace(w, t)) { pull(); render(); } return; }
-    const cl = e.target.closest("[data-call]");
-    if (cl && !cl.disabled) { const [w, q] = cl.dataset.call.split(",").map(Number); if (X.call_ally(w, q)) { pull(); render(); } return; }
+    if (warClick(e)) return;
     const lw = e.target.closest("[data-law]");
     if (lw && !lw.disabled) { if (X.propose(+lw.dataset.law)) { pull(); render(); } return; }
     const rp = e.target.closest("[data-repeal]");

@@ -26,7 +26,38 @@ pub struct War {
     pub score: f64,
     /// Regions taken so far by each side.
     pub taken: (u32, u32),
+    /// People each side has lost at the front (in the units of `pop`). A count, read by nothing.
+    pub dead: (f64, f64),
+    /// What the other side has put on the table, in the player's terms (see `peace_open`):
+    /// 0 a white peace, 1 they cede a region, 2 they demand one.
+    pub offer: Option<usize>,
+    /// Years the offer still stands.
+    pub offer_left: f64,
+    /// Years before the other side will write again.
+    pub offer_wait: f64,
 }
+
+/// A side's will to go on with a war, 0 to 100, and what moves it.
+///
+/// Thesis: a war is a score on a front; it ends when the front says so.
+/// Counter: no war in history ended because a line on a map reached a mark. They end when one
+/// side can no longer make its people carry it: the years, the dead, the hungry rear, the
+/// unpaid soldier. Raven, on the War page of 0.15: "no clear idea of war exhaustion, no clear
+/// idea of demands."
+/// Synthesis: the front still decides what can be taken, but each side's support for the war is
+/// reckoned from what the war has cost it, shown with its causes (Victoria 3's war support), and
+/// a side that runs low writes to the other with terms. The front is the argument; exhaustion
+/// is who gives in first.
+#[derive(Clone, Debug)]
+pub struct Support {
+    pub now: f64,
+    /// (cause, points); the points sum, with 100, to `now` before it is held to 0..100.
+    pub causes: Vec<(&'static str, f64)>,
+}
+
+/// Years an offer from the other side stands, and the wait before the next.
+pub const OFFER_STANDS: f64 = 1.0;
+pub const OFFER_WAIT: f64 = 3.0;
 
 pub const DECLARE_COST: f64 = 80.0;
 pub const CALL_COST: f64 = 50.0;
@@ -98,7 +129,7 @@ impl Sim {
         if pa == pb || self.at_war(pa, pb) || !self.polities[pa].alive || !self.polities[pb].alive {
             return false;
         }
-        self.wars_on.push(War { a: vec![pa], b: vec![pb], since: year, score: 0.0, taken: (0, 0) });
+        self.wars_on.push(War { a: vec![pa], b: vec![pb], since: year, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0 });
         let at = self.fronts(self.wars_on.last().unwrap()).first().map(|f| f.1).unwrap_or(self.polities[pb].capital_region);
         // a war has a face: whoever commands for the side that declared it
         let seat = self.regions.iter().position(|r| r.polity == pa).unwrap_or(at);
@@ -228,6 +259,102 @@ impl Sim {
         if !self.peace_open(wi, year).get(terms).copied().unwrap_or(false) {
             return false;
         }
+        self.conclude(wi, terms, year);
+        true
+    }
+
+    /// The regions named in the terms of war `wi`: (the one the player would take, the one she
+    /// would give up). The same pick a breakthrough makes.
+    pub fn prizes(&self, wi: usize) -> (Option<usize>, Option<usize>) {
+        let (Some(me), Some(w)) = (self.player_polity(), self.wars_on.get(wi)) else { return (None, None) };
+        let i_am_a = w.a.contains(&me);
+        (self.pick_prize(w, i_am_a).map(|p| p.1), self.pick_prize(w, !i_am_a).map(|p| p.1))
+    }
+
+    /// Support for war `wi` on the player's side (`mine`) or the other.
+    pub fn war_support(&self, wi: usize, mine: bool, year: i32) -> Support {
+        let none = Support { now: 0.0, causes: vec![] };
+        let (Some(me), Some(w), Some(s)) = (self.player_polity(), self.wars_on.get(wi), self.my_score(wi)) else { return none };
+        let i_am_a = w.a.contains(&me);
+        let side = if mine == i_am_a { &w.a } else { &w.b };
+        let score = if mine { s } else { -s };
+        let years = (year - w.since).max(0) as f64;
+        // the player's realm carries every war it has not slept off; the other side only this one
+        let carried = if mine { self.seat.as_ref().map(|s| s.weary).unwrap_or(0.0).max(years) } else { years };
+        let lost = if mine == i_am_a { w.taken.1 } else { w.taken.0 } as f64;
+        let (mut pop, mut un) = (0.0, 0.0);
+        for r in self.regions.iter().filter(|r| side.contains(&r.polity)) {
+            pop += r.pop;
+            un += r.pop * r.unrest;
+        }
+        let unrest = if pop > 0.0 { un / pop } else { 0.0 };
+        let mut causes: Vec<(&'static str, f64)> = vec![];
+        causes.push(("years at war", -(6.0 * carried).min(60.0)));
+        causes.push((if score >= 0.0 { "winning at the front" } else { "losing at the front" }, if score >= 0.0 { 15.0 * score } else { 30.0 * score }));
+        causes.push(("provinces lost", -15.0 * lost));
+        causes.push(("unrest at home", -40.0 * unrest));
+        if mine && self.seat.as_ref().map(|s| s.treasury <= 0.0).unwrap_or(false) {
+            causes.push(("soldiers unpaid", -20.0));
+        }
+        causes.retain(|c| c.1.abs() >= 0.5);
+        let now = (100.0 + causes.iter().map(|c| c.1).sum::<f64>()).clamp(0.0, 100.0);
+        Support { now, causes }
+    }
+
+    /// What the other side would put on the table today, if anything (see `War::offer`).
+    /// An exhausted enemy gives more than the front has won: a white peace while it is still
+    /// ahead, a province before the line has broken. A confident one names its price.
+    fn would_offer(&self, wi: usize, year: i32) -> Option<usize> {
+        let s = self.my_score(wi)?;
+        let theirs = self.war_support(wi, false, year).now;
+        let (take, give) = self.prizes(wi);
+        let me = self.player_polity()?;
+        let held = self.regions.iter().filter(|r| r.polity == me).count();
+        if theirs <= 25.0 && s >= 0.2 && take.is_some() {
+            Some(1)
+        } else if theirs <= 50.0 && s < 0.5 {
+            Some(0)
+        } else if theirs >= 60.0 && s <= -0.5 && held > 1 && give.is_some() {
+            Some(2)
+        } else {
+            None
+        }
+    }
+
+    /// The player answers what the other side put on the table in war `wi`. Taking it ends the
+    /// war on those terms. Sending a generous offer back has a price once the cheering is over:
+    /// the realm learns that peace was to be had and was refused.
+    pub fn answer_offer(&mut self, wi: usize, accept: bool, year: i32) -> bool {
+        let Some(terms) = self.wars_on.get(wi).and_then(|w| w.offer) else { return false };
+        if self.my_score(wi).is_none() {
+            return false;
+        }
+        if accept {
+            self.conclude(wi, terms, year);
+        } else {
+            self.offer_refused(wi, terms);
+        }
+        true
+    }
+
+    /// Unrest added across the realm when an offer of a white peace or a province is sent back,
+    /// or left to lapse, by a realm that has carried war for two years or more.
+    pub const REFUSAL_UNREST: f64 = 0.03;
+
+    fn offer_refused(&mut self, wi: usize, terms: usize) {
+        let w = &mut self.wars_on[wi];
+        w.offer = None;
+        w.offer_left = 0.0;
+        w.offer_wait = OFFER_WAIT;
+        let weary = self.seat.as_ref().map(|s| s.weary).unwrap_or(0.0);
+        if terms < 2 && weary >= 2.0 {
+            for j in self.realm() {
+                self.regions[j].sway(Self::REFUSAL_UNREST);
+            }
+        }
+    }
+
+    fn conclude(&mut self, wi: usize, terms: usize, year: i32) {
         let me = self.player_polity().unwrap();
         let w = self.wars_on[wi].clone();
         let i_am_a = w.a.contains(&me);
@@ -258,7 +385,6 @@ impl Sim {
         for j in self.realm() {
             self.regions[j].sway(-0.06);
         }
-        true
     }
 
     /// The front region the winning side would take: the weakest held by the losers that
@@ -385,8 +511,11 @@ impl Sim {
             let years = (year - w.since) as f64;
             let fronts = self.fronts(&w);
             for (ra, rb) in &fronts {
-                for &i in [ra, rb] {
+                for (side, &i) in [ra, rb].into_iter().enumerate() {
+                    let before = self.regions[i].pop;
                     self.regions[i].pop *= 0.997f64.dpow(dt);
+                    let fell = before - self.regions[i].pop;
+                    if side == 0 { self.wars_on[k].dead.0 += fell } else { self.wars_on[k].dead.1 += fell }
                 }
             }
             for r in self.regions.iter_mut().filter(|r| w.a.contains(&r.polity) || w.b.contains(&r.polity)) {
@@ -417,6 +546,31 @@ impl Sim {
                 score = if a_wins { 0.35 } else { -0.35 };
             }
             self.wars_on[k].score = score;
+            // letters between the camps: an offer stands a year, then the other side waits
+            if self.wars_on[k].offer.is_some() {
+                self.wars_on[k].offer_left -= dt;
+                let terms = self.wars_on[k].offer.unwrap();
+                if self.wars_on[k].offer_left <= 0.0 || self.would_offer(k, year).is_none() && terms == 2 {
+                    self.offer_refused(k, terms);
+                }
+            } else if self.wars_on[k].offer_wait > 0.0 {
+                self.wars_on[k].offer_wait -= dt;
+            } else if let Some(terms) = self.would_offer(k, year) {
+                let w = &mut self.wars_on[k];
+                w.offer = Some(terms);
+                w.offer_left = OFFER_STANDS;
+                let m = me.unwrap();
+                let other = if w.a.contains(&m) { w.b[0] } else { w.a[0] };
+                let (take, give) = self.prizes(k);
+                let what = match terms {
+                    1 => format!("offered to give up {} for peace", take.map(|r| self.regions[r].name.clone()).unwrap_or_default()),
+                    2 => format!("named its price for peace: {}", give.map(|r| self.regions[r].name.clone()).unwrap_or_default()),
+                    _ => "offered a peace with nothing changing hands".to_string(),
+                };
+                let text = format!("Year {}: The {} {}.", year, self.polities[other].name, what);
+                let cap = self.seat.as_ref().map(|s| s.region).unwrap_or(0);
+                self.event(year, Some(cap), EventKind::War, text, vec![]);
+            }
             // escalation: a side that is losing may find a friend of its own kind
             if self.chunk_rng.chance(0.06 * dt) {
                 let (losers_a, losing) = (score < -0.3, score.abs() > 0.3);

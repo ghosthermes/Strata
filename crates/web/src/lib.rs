@@ -115,6 +115,10 @@ pub extern "C" fn checksum() -> u32 {
         }
         eat(game.sim.figures.len() as u64);
         eat(game.sim.causes.len() as u64);
+        for w in &game.sim.wars_on {
+            eat(w.score.to_bits());
+            eat(w.offer.map(|t| t as u64 + 1).unwrap_or(0));
+        }
         h
     })
 }
@@ -389,6 +393,17 @@ pub extern "C" fn make_peace(w: u32, terms: u32) -> u32 {
     })
 }
 
+/// Answer what the other side put on the table in war `w`: 1 takes it, 0 sends it back.
+#[no_mangle]
+pub extern "C" fn answer_offer(w: u32, accept: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.answer_offer(w as usize, accept != 0, y) as u32
+    })
+}
+
 /// An effect in words a player can read: "unrest -15".
 /// The goods table for a set of regions: per good [supply, demand, price, shortage, net imports, labour share].
 /// A region's buildings, one row a good: levels, hands in the trade, the share of the
@@ -619,8 +634,24 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 let mine = me.map(|m| if w.a.contains(&m) { 1 } else if w.b.contains(&m) { -1 } else { 0 }).unwrap_or(0);
                 let peace = sim.peace_open(wi, game.year + 1);
                 let friends: Vec<usize> = (0..sim.polities.len()).filter(|&q| sim.would_join(wi, q)).collect();
+                // what the terms name, what the war has cost, each side's will to go on, and any letter from the other camp
+                let (take, give) = sim.prizes(wi);
+                let reg = |r: Option<usize>| r.map(|x| x as i64).unwrap_or(-1);
+                let dead = if mine >= 0 { w.dead } else { (w.dead.1, w.dead.0) };
+                let sup = |m: bool| {
+                    let s = sim.war_support(wi, m, game.year + 1);
+                    format!("[{},{}]", num(s.now, 0), list(s.causes.iter(), |c| format!("[{},{}]", esc(c.0), num(c.1, 0))))
+                };
+                let offer = w.offer.map(|t| format!("[{},{}]", t, (w.offer_left * (strata_sim::goods::MONTHS * strata_sim::goods::DAYS) as f64).ceil().max(1.0) as i64)).unwrap_or("null".into());
                 format!(
-                    "{{\"a\":{},\"b\":{},\"since\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
+                    "{{\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
+                    reg(take),
+                    reg(give),
+                    num(dead.0, 3),
+                    num(dead.1, 3),
+                    sup(true),
+                    sup(false),
+                    offer,
                     list(w.a.iter(), |x| x.to_string()),
                     list(w.b.iter(), |x| x.to_string()),
                     w.since,

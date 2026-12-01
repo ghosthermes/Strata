@@ -167,11 +167,15 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
                 // takes a prize when one is on offer, and gets out of a war that is being lost
                 let open = sim.peace_open(0, y);
                 let score = sim.my_score(0).unwrap_or(0.0);
-                if open[1] { sim.make_peace(0, 1, y); }
+                // and takes what an exhausted enemy puts on the table: a province always, a white peace when behind
+                let offer = sim.wars_on[0].offer;
+                if offer == Some(1) || (offer == Some(0) && score < -0.1) { sim.answer_offer(0, true, y); }
+                else if open[1] { sim.make_peace(0, 1, y); }
                 else if score < -0.1 && open[0] { sim.make_peace(0, 0, y); }
                 else if score < -0.6 && open[2] { sim.make_peace(0, 2, y); }
             }
-        } else if !sim.wars_on.is_empty() && sim.peace_open(0, y)[0] { sim.make_peace(0, 0, y); }
+        } else if !sim.wars_on.is_empty() && matches!(sim.wars_on[0].offer, Some(0) | Some(1)) { sim.answer_offer(0, true, y); }
+        else if !sim.wars_on.is_empty() && sim.peace_open(0, y)[0] { sim.make_peace(0, 0, y); }
         if run.reigns == 1 { let me = sim.player_polity().unwrap(); run.held = sim.regions.iter().filter(|r| r.polity == me).count() as i32 - regions0; }
         let before = { let r = &sim.regions[home]; (r.unrest, r.deprivation, r.pressure.stagnant_years, r.reaction(), r.class(strata_sim::society::ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.0), r.tools, r.exploited().map(|e| r.classes[e].org).unwrap_or(0.0)) };
         let mine_before: Vec<usize> = { let me = sim.player_polity().unwrap(); (0..sim.regions.len()).filter(|&j| sim.regions[j].polity == me).collect() };

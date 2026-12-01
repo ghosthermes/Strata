@@ -3,6 +3,31 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.21.0
+
+Milestone M2 "Windows and events", slice 4: the War page (items 265 and 34). The engine
+changed, so games saved before 0.21 may not load.
+
+- **Each side has a will to fight**, 0 to 100, after Victoria 3's war support. It starts at
+  100 and loses 6 for every year of war carried, up to 30 for a front going badly, 15 for each
+  province lost, up to 40 for unrest at home and 20 when soldiers go unpaid. The War page
+  shows both sides side by side with every cause and its points, and the dead at the front.
+- **Every term names its province.** "Peace, and take Mati Reach", "Sue for peace, cede
+  Linir", with the people who would change hands. A term that is closed says what would open
+  it: where the front must stand, or the year a white peace will be signed.
+- **The other side writes when it runs low** (item 34). At a will of 50 or less it offers a
+  peace with nothing changing hands; at 25 or less, with the front against it, it offers a
+  province before the line has broken. A side that is breaking your front names its price.
+  A letter stops the clock, opens the war's window and stands for a year.
+- **Sending a peace back has a price.** A realm that has carried two years of war or more
+  takes unrest +3 when it refuses, or lets lapse, an offer of a white peace or a province.
+  A demand refused costs nothing more. After any answer they wait three years to write again.
+- **A war's event window is the war.** The front, both wills, the letter and the terms are
+  all there, and peace can be made from it.
+- The ticker's war cost is the real upkeep (it read 12 whatever the realm's size).
+- Bots that make war now take what an exhausted enemy offers. Over 48 seeds the conquering
+  bots end a run with about one more region than before; every other bot is unchanged.
+
 ## 0.20.0
 
 Milestone M2 "Windows and events", slice 3. Page only: no rule of the engine changed.

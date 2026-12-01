@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.20.0. It is the current spec: where it and the
+This page describes the game as built at version 0.21.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -539,6 +539,49 @@ as enough here is social, not a fixed multiple. A class is matched to a side on 
 either way) with links to their windows, and the class's own causes with links to theirs.
 Not shown yet, because the engine does not keep them by class: what each class pays in the
 take, and which goods it goes short of.
+
+### The War page (0.21.0)
+
+Milestone M2, slice 4 (items 265 and 34). Raven on the War tab of 0.15: "no clear idea of war
+exhaustion, no clear idea of demands." The model is Victoria 3's peace screen and its war
+support tooltip.
+
+- Thesis: a war is a score on a front, and it ends when the front says so.
+- Counter: wars end when one side can no longer make its people carry them. A front at +12
+  says nothing about who gives in first.
+- Synthesis: the front still decides what can be taken, and each side has a **will to fight**
+  reckoned from what the war has cost it. The side that runs low writes to the other.
+
+`Sim::war_support(wi, mine, year)` (`war.rs`) returns the figure and its causes: 100, less 6 a
+year of war carried (to 60; the player's realm carries `seat.weary`, the other side the years
+of this war), plus 15 times the score for the side ahead or less 30 times it for the side
+behind, less 15 a province lost in this war, less 40 times the side's unrest (weighted by
+people), less 20 for the player when the treasury is empty. It is read by `would_offer`
+alone: the player's own figure is a reading, and forces nothing yet (item 277).
+
+`Sim::prizes(wi)` names the province each side would take, by the same pick a breakthrough
+makes. `War` keeps `dead` (people lost in the front provinces, each side), `offer`,
+`offer_left` and `offer_wait`.
+
+**Letters.** Each day of a war with nothing on the table and no wait running, `would_offer`
+is asked: their will at 25 or less and the front at +20 or better for the player: they offer
+the province (terms 1). Their will at 50 or less and the front under +50: a white peace
+(terms 0). Their will at 60 or more, the front at −50 or worse and the player holding more
+than one region: they demand the province (terms 2). An offer stands a year (`OFFER_STANDS`);
+then, or when refused, they wait three (`OFFER_WAIT`); none comes in a war's first year.
+`answer_offer(wi, accept, year)` concludes the peace on those terms without asking
+`peace_open` (that is the point: an exhausted enemy gives what the front has not won), or
+refuses. A refusal or a lapse of terms 0 or 1 by a realm with two or more years of war carried
+adds `REFUSAL_UNREST` (0.03) across the realm. No dice are thrown for any of it, so the
+day-by-day history of a game with no war is untouched and the unplayed table is as pinned.
+
+**The page.** `warCard(w, wi, s)` draws one war: the letter if there is one (Accept, Send it
+back, each with its consequences), the front with the province at each end, both wills
+(`willHTML`), what the war costs against the treasury, and the three terms the player can put
+(`peace_open` is unchanged), each naming its province and, when closed, what would open it.
+`warClick` serves the buttons from the War page and from the war's event window, which shows
+the same card. A new letter is written into the war's thread and stops the clock
+(`mayStop("offer", …)`), or comes as a letter banner when stops are off.
 
 ### Reading the page
 

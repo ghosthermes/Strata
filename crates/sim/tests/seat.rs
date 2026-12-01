@@ -577,3 +577,78 @@ fn a_new_hand_on_the_seat_is_given_years_of_grace() {
     }
     assert!(seats >= 3);
 }
+
+/// The other side writes when it runs low: a war fought long enough puts an offer on the table,
+/// the offer names a province when it gives one, and taking it ends the war.
+#[test]
+fn an_exhausted_enemy_writes_and_its_offer_can_be_taken() {
+    use strata_sim::goods::{DAYS, MONTHS};
+    let mut seen = [0u32; 3];
+    let mut taken = 0;
+    for seed in 1..=12u64 {
+        let mut sim = seated(seed);
+        for y in 1..=30 {
+            sim.step(y);
+        }
+        if sim.seat.as_ref().map(|s| s.over).unwrap_or(true) {
+            continue;
+        }
+        let me = sim.player_polity().unwrap();
+        sim.wars_on.clear();
+        let Some(&q) = sim.neighbours_of(me).first() else { continue };
+        if !sim.declare_war(me, q, 31) {
+            continue;
+        }
+        'war: for y in 31..60 {
+            for m in 0..MONTHS {
+                for d in 0..DAYS {
+                    sim.day(y, m, d);
+                    if sim.wars_on.is_empty() || sim.seat.as_ref().map(|s| s.over).unwrap_or(true) {
+                        break 'war;
+                    }
+                    if let Some(t) = sim.wars_on[0].offer {
+                        seen[t] += 1;
+                        let (take, give) = sim.prizes(0);
+                        assert!(t != 1 || take.is_some(), "an offer of a province names one");
+                        assert!(t != 2 || give.is_some(), "a demand names its price");
+                        let theirs = sim.war_support(0, false, y).now;
+                        assert!((0.0..=100.0).contains(&theirs));
+                        assert!(sim.answer_offer(0, true, y));
+                        assert!(sim.wars_on.is_empty() || sim.wars_on[0].since != 31 || !sim.at_war(me, q), "taking the offer ends the war");
+                        taken += 1;
+                        break 'war;
+                    }
+                }
+            }
+        }
+    }
+    assert!(taken >= 3, "letters should come in most long wars: {seen:?}");
+}
+
+/// Sending back a peace that was to be had costs unrest once the rally is over, and nothing before.
+#[test]
+fn a_refused_peace_is_paid_for_only_by_a_weary_realm() {
+    let mut sim = seated(4);
+    for y in 1..=30 {
+        sim.step(y);
+    }
+    let me = sim.player_polity().unwrap();
+    sim.wars_on.clear();
+    let q = sim.neighbours_of(me)[0];
+    assert!(sim.declare_war(me, q, 31));
+    let unrest = |sim: &strata_sim::history::Sim| sim.realm().iter().map(|&j| sim.regions[j].unrest).sum::<f64>();
+    for weary in [0.5, 4.0] {
+        sim.wars_on[0].offer = Some(0);
+        sim.wars_on[0].offer_left = 1.0;
+        sim.seat.as_mut().unwrap().weary = weary;
+        for j in sim.realm() {
+            sim.regions[j].unrest = 0.2;
+        }
+        let before = unrest(&sim);
+        assert!(sim.answer_offer(0, false, 32));
+        assert!(sim.wars_on[0].offer.is_none() && sim.wars_on[0].offer_wait > 2.9);
+        let rose = unrest(&sim) - before;
+        if weary < 2.0 { assert!(rose.abs() < 1e-9) } else { assert!(rose > 0.02) }
+    }
+    assert!(!sim.answer_offer(0, true, 32), "nothing on the table, nothing to answer");
+}
