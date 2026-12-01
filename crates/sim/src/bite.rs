@@ -53,7 +53,7 @@ const FLOOR: [f64; N] = [0.03, 0.03, 1.0, 0.2, 0.03, 0.03, 0.03, 0.1, 0.05, 0.05
 pub enum Opt {
     Lever(usize, bool),
     Stance(u8),
-    Priority(usize),
+    Hand(usize, i8),
     Act(usize),
     Work(usize),
     /// A building, kept on order: whenever the builders are free, one more level at the seat.
@@ -110,8 +110,8 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
             sim.seat.as_mut().unwrap().trade_stance = *n;
             uses += (m == 0) as u32;
         }
-        Opt::Priority(g) => {
-            sim.seat.as_mut().unwrap().priority = Some(*g);
+        Opt::Hand(g, level) => {
+            sim.seat.as_mut().unwrap().hand[*g] = *level;
             uses += (m == 0) as u32;
         }
         Opt::Act(k) => {
@@ -379,7 +379,9 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
     out.push(("trade stance: tariff".into(), cap, Opt::Stance(1)));
     out.push(("trade stance: closed".into(), cap, Opt::Stance(2)));
     for g in 0..crate::goods::N {
-        out.push((format!("priority good: {}", crate::goods::NAMES[g]), cap, Opt::Priority(g)));
+        for (level, word) in [(-2, "levy hard"), (-1, "levy"), (1, "subsidise"), (2, "subsidise hard")] {
+            out.push((format!("hand on {}: {}", crate::goods::NAMES[g], word), cap, Opt::Hand(g, level)));
+        }
     }
     for (k, a) in ACTS.iter().enumerate() {
         out.push((format!("act: {}", a.name), cap, Opt::Act(k)));

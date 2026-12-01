@@ -472,13 +472,14 @@ pub extern "C" fn set_trade(n: u32) {
     })
 }
 
-/// Tell your realm to make more of one good (0 to 7), or -1 to leave it to the market.
+/// Set the state's hand on a good (0 to 7): -2 a hard levy, -1 a levy, 0 leave it alone,
+/// 1 a subsidy, 2 a heavy subsidy.
 #[no_mangle]
-pub extern "C" fn set_priority(g: i32) {
+pub extern "C" fn set_hand(g: i32, level: i32) {
     GAME.with(|gm| {
         if let Some(game) = gm.borrow_mut().as_mut() {
-            if let Some(s) = game.sim.seat.as_mut() {
-                s.priority = if g >= 0 && (g as usize) < strata_sim::goods::N { Some(g as usize) } else { None };
+            if g >= 0 {
+                game.sim.set_hand(g as usize, level);
             }
         }
     })
@@ -526,6 +527,12 @@ pub extern "C" fn world_json() -> *const u8 {
         {
             use strata_sim::plant::{COTTAGE, HANDS, HOUSED, QUEUE, SITES};
             let _ = write!(o, "\"plantK\":[{},{},{},{},{}],", HANDS, SITES, QUEUE, COTTAGE, HOUSED);
+            {
+                // the state's hand on goods: what a levy takes, what it pays (elsewhere, under the lords), what a subsidy costs
+                use strata_sim::goods::{LEVY_PAYS, LEVY_PAYS_LORDS, SUBSIDY, TAKE};
+                let _ = write!(o, "\"handK\":[[{},{}],[{},{}],[{},{}]],", TAKE[1], TAKE[2], LEVY_PAYS, LEVY_PAYS_LORDS, SUBSIDY[1], SUBSIDY[2]);
+                let _ = write!(o, "\"hoard\":{},", strata_sim::history::Sim::HOARD);
+            }
         }
         let _ = write!(o, "\"acts\":{},", list(strata_sim::acts::ACTS.iter(), |a| format!("[{},{},{},{},{}]", esc(a.name), num(a.cost, 0), a.rest, esc(a.effects), esc(a.help))));
         let _ = write!(o, "\"decisions\":{}", list(decisions().iter(), |d| format!("[{},{},{},{}]", esc(&d.label), num(d.cost, 0), d.cooldown, list(d.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))))));
@@ -728,7 +735,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let open = sim.open_decisions(game.year + 1);
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"priority\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -840,7 +847,16 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     market_json(&sim.regions.iter().filter(|r| r.polity == pol).collect::<Vec<_>>())
                 },
                 s.trade_stance,
-                s.priority.map(|g| g as i32).unwrap_or(-1),
+                {
+                    // the state's hand on each good: [level, what a year of this good is worth to the treasury at a rate of 1]
+                    use strata_sim::goods::{MONTHS, N};
+                    let pol = sim.regions[s.region].polity;
+                    let base: f64 = sim.regions.iter().filter(|r| r.polity == pol).map(|r| r.output).sum();
+                    list(0..N, |g| {
+                        let v: f64 = sim.regions.iter().filter(|r| r.polity == pol).map(|r| r.market.price[g] * r.market.supply[g]).sum();
+                        format!("[{},{}]", s.hand[g], num(1000.0 * v * MONTHS as f64 / base.max(1.0), 1))
+                    })
+                },
                 {
                     use strata_sim::society::Mode;
                     let me = sim.regions[s.region].polity;

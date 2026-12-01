@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.14.0
+
+Storm 3b "Buildings and jobs", slice 3: the books. Old saves do not load.
+
+- **A Books page.** Your realm has a page for its treasury: what came in and what went out,
+  heading by heading, last year and this year so far, and what is already promised (the
+  buildings on order, and a year of your levies and subsidies at today's prices).
+- **The state's hand on each good.** On the Market page every good has five settings, from
+  a hard levy through leaving it alone to a heavy subsidy. A subsidy is paid from the
+  treasury and draws hands to the trade: the realm gets what that good is for (grain feeds,
+  cloth calms, tools and ore raise what the works turn out, arms close the rulers' ranks,
+  luxuries tighten their grip, data watches the ruled). A levy takes a share of what is
+  made out of your own stalls and sells it: money for the treasury, and the opposite for
+  the realm.
+- **This replaces the priority good.** One free favoured good is gone; you can now push
+  several goods at once, and pay for it, or squeeze several, and live with it.
+- **Under the councils** comforts are everyone's: a levy on luxuries keeps the cadre from
+  hardening into a caste, and everyone feels the austerity.
+- A subsidy the treasury cannot pay is not paid.
+
 ## 0.13.0
 
 Storm 3b "Buildings and jobs", slice 2: jobs by class. Old saves do not load.

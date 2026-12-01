@@ -12,7 +12,7 @@ use strata_sim::society::Mode;
 use strata_sim::world::generate;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1, Steward, Conqueror, LateRescue, Builder, IdleBuilder }
+enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1, Steward, Conqueror, LateRescue, Builder, IdleBuilder, Levier, Sumptuary, Patron }
 
 struct Run { fell: bool, risings: u32, start_regions: i32, held: i32, first_reign: i32, reigns: usize, peak: f64, dilemmas: u32, laws: usize, regions_delta: i32, wars: u32, opt: [u32; 3], end_mode: Mode, ratio: f64, aims: [bool; 3], standing: f64, toll: f64, total: f64, gain: f64 }
 
@@ -55,7 +55,9 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
     // the conqueror governs as the steward does, and makes war as the warlord does
     // the late rescuer squeezes until unrest passes 60%, then puts the levers back and governs as the steward does
     // the builder governs as the steward does and keeps the building sites busy; the idle builder only builds
-    let (mut bot, war) = match who { Bot::Builder => (Bot::Steward, false), Bot::IdleBuilder => (Bot::Idle, false), Bot::Conqueror => (Bot::Steward, true), Bot::Warlord => (Bot::Warlord, true), Bot::LateRescue => (Bot::Squeeze, false), b => (b, false) };
+    // the levier governs as the steward does and lays a hard levy on every good; the sumptuary builds on hard levies
+    // on luxuries and data alone; the patron builds, subsidises grain and tools hard, and levies luxuries to pay for it
+    let (mut bot, war) = match who { Bot::Levier | Bot::Sumptuary | Bot::Patron => (Bot::Steward, false), Bot::Builder => (Bot::Steward, false), Bot::IdleBuilder => (Bot::Idle, false), Bot::Conqueror => (Bot::Steward, true), Bot::Warlord => (Bot::Warlord, true), Bot::LateRescue => (Bot::Squeeze, false), b => (b, false) };
     let mut sim = base.clone();
     let home = seat_for(&sim, mode)?;
     sim.take_seat(home, start + 1);
@@ -85,7 +87,16 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
             bot = Bot::Steward;
             set(&mut sim, 0.5);
         }
-        if matches!(who, Bot::Builder | Bot::IdleBuilder) { build(&mut sim); }
+        {
+            use strata_sim::goods::{DATA, GRAIN, LUX, N, TOOLS};
+            match who {
+                Bot::Levier => for g in 0..N { sim.set_hand(g, -2); },
+                Bot::Sumptuary => { sim.set_hand(LUX, -2); sim.set_hand(DATA, -2); }
+                Bot::Patron => { sim.set_hand(GRAIN, 2); sim.set_hand(TOOLS, 2); sim.set_hand(LUX, -2); }
+                _ => {}
+            }
+        }
+        if matches!(who, Bot::Builder | Bot::IdleBuilder | Bot::Sumptuary | Bot::Patron) { build(&mut sim); }
         match bot {
             Bot::Idle | Bot::Opt0 | Bot::Opt1 => {}
             // The steward leaves the levers alone and governs with everything else the panel
@@ -127,7 +138,7 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
             Bot::Squeeze | Bot::Warlord => { sim.set_lever(0, defs[0].hi); }
             Bot::Reform => { sim.set_lever(0, defs[0].lo); }
             Bot::Rescue => { if unrest > 0.5 { sim.set_lever(0, defs[0].lo); } else { set(&mut sim, 0.5); sim.set_lever(0, defs[0].hi); } }
-            Bot::Conqueror | Bot::LateRescue | Bot::Builder | Bot::IdleBuilder => unreachable!(),
+            Bot::Conqueror | Bot::LateRescue | Bot::Builder | Bot::IdleBuilder | Bot::Levier | Bot::Sumptuary | Bot::Patron => unreachable!(),
         }
         // dilemmas
         if let Some(p) = sim.seat.as_ref().unwrap().pending.clone() {
@@ -209,7 +220,7 @@ fn main() {
             let hs: Vec<_> = seeds.chunks(seeds.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().map(|&s| base(s, start)).collect::<Vec<Sim>>())).collect();
             hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
         });
-        for bot in [Bot::Idle, Bot::IdleBuilder, Bot::Steward, Bot::Builder, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::LateRescue, Bot::Warlord] {
+        for bot in [Bot::Idle, Bot::IdleBuilder, Bot::Steward, Bot::Builder, Bot::Levier, Bot::Sumptuary, Bot::Patron, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::LateRescue, Bot::Warlord] {
             // `BOTS=Builder,Steward` plays only those
             if let Ok(only) = std::env::var("BOTS") { if !only.split(',').any(|x| x == format!("{bot:?}")) { continue; } }
             let runs: Vec<Run> = std::thread::scope(|sc| {

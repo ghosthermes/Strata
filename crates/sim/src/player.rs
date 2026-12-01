@@ -321,8 +321,9 @@ pub struct Seat {
     pub weary: f64,
     /// Realms a peace was made with, and the first year war may be declared on them again.
     pub truce: BTreeMap<usize, i32>,
-    /// A good your realm is told to make more of, whatever the price says.
-    pub priority: Option<usize>,
+    /// The state's hand on each good, from a hard levy (-2) through leaving it alone (0) to a
+    /// heavy subsidy (+2). See `goods::TAKE` and `goods::SUBSIDY`.
+    pub hand: [i8; crate::goods::N],
     /// A province in revolt, waiting on your answer (see the `rising` dilemma).
     pub rising: Option<crate::dilemmas::Rising>,
     /// The treasury's book for the year so far, by heading (see `BOOK`). Gains are positive.
@@ -338,7 +339,7 @@ pub struct Seat {
 }
 
 /// The headings of the treasury's book, in the order the page lists them.
-pub const BOOK: [&str; 8] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "claimed from the hoard"];
+pub const BOOK: [&str; 10] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard"];
 pub const B_TAKE: usize = 0;
 pub const B_TARIFF: usize = 1;
 pub const B_STORES: usize = 2;
@@ -346,7 +347,9 @@ pub const B_WORKS: usize = 3;
 pub const B_ACTS: usize = 4;
 pub const B_POLITICS: usize = 5;
 pub const B_WAR: usize = 6;
-pub const B_LEAK: usize = 7;
+pub const B_LEVY: usize = 7;
+pub const B_SUBSIDY: usize = 8;
+pub const B_LEAK: usize = 9;
 
 impl Seat {
     /// Pay from the treasury and enter it in the book.
@@ -365,6 +368,18 @@ impl Seat {
 }
 
 impl Sim {
+    /// Set the state's hand on good `g`: -2 a hard levy, -1 a levy, 0 leave it, 1 a subsidy,
+    /// 2 a heavy subsidy.
+    pub fn set_hand(&mut self, g: usize, level: i32) -> bool {
+        match self.seat.as_mut() {
+            Some(s) if !s.over && g < crate::goods::N && (-2..=2).contains(&level) => {
+                s.hand[g] = level as i8;
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Take the seat of power in a region.
     pub fn take_seat(&mut self, region: usize, year: i32) {
         let mode = self.regions[region].mode;
@@ -385,7 +400,7 @@ impl Sim {
             trade_stance: 0,
             weary: 0.0,
             truce: BTreeMap::new(),
-            priority: None,
+            hand: [0; crate::goods::N],
             rising: None,
             book: [0.0; BOOK.len()],
             booked: [0.0; BOOK.len()],

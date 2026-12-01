@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.13.0. It is the current spec: where it and the
+This page describes the game as built at version 0.14.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -150,6 +150,44 @@ nobody counts), production methods, ownership, and building by the rulers of oth
 beyond the usual pace (it will move the balance table, so it waits for the storm's balance
 pass).
 
+### The books (0.14.0)
+
+Storm 3b, slice 3. The treasury's book (`Seat::book`, headings in `player::BOOK`) has a page
+of its own: what came in and what went out, last year and this year so far, and what is
+already promised (the sites on order, and a year of levies and subsidies at today's prices).
+
+**The state's hand on each good** (`Seat::hand`, `Sim::set_hand`) replaces the single
+favoured good the player used to name. Victoria 3 taxes what people buy and subsidises
+buildings, good by good. This market has no money prices a tax could ride on, only labour
+moving toward what is short, so both ends of the lever are material.
+
+| Setting | What happens | Constants |
+|---|---|---|
+| Subsidy, heavy subsidy | the treasury pays 6% or 14% of the value of what is made; hands are drawn to the trade as to a favoured good, at strength 1 or 1.7; the realm gets what the good is for | `SUBSIDY`, `PUSH` |
+| Left alone | the market as it is | |
+| Levy, hard levy | 8% or 18% of what is made is taken out of the home market before trade and sold; the treasury sees half its value (a quarter under the lords, where most goods never meet a coin); the realm gets the opposite of what the good is for, at the same strength | `TAKE`, `LEVY_PAYS`, `LEVY_PAYS_LORDS` |
+
+What each good is for, pushed past demand (a levy reverses the sign): grain, hunger falls;
+fuel, hunger falls a little and output rises 6%; ore, output rises 18%; cloth, unrest cools;
+tools, output rises 20%; arms, the rulers organise and the ruled are kept apart; luxuries,
+the rulers' grip tightens and the streets resent it; data, the ruled see less clearly and
+organise less. Three bends: a levy on data frees the ruled two and a half times as much as
+a subsidy binds them (`BLIND`), a levy on arms disarms the rulers' own men first (`DISARM`),
+and under the councils comforts are everyone's, so there a levy on luxuries is austerity for
+all (unrest rises) while it keeps the cadre from hardening into a caste.
+
+A subsidy the treasury cannot pay is not paid and does not push. Other realms keep their one
+favoured good (`rulers_priority`) by the old code path, so the unplayed table is unchanged.
+
+Measured with three new bots over 48 worlds (`Levier`: a hard levy on everything;
+`Sumptuary`: builds on hard levies on luxuries and data; `Patron`: builds, subsidises grain
+and tools hard, levies luxuries). A hard levy on everything roughly doubles the take and
+costs the reign: 28 years against 89 under the Directorate, 44 against 85 under the councils,
+69 against 78 under capital with a third of the growth; under the lords, whose treasury is
+their line, it is a second squeeze (49 years, the line at nine times). Levies on luxuries and
+data are the cheap ones under capital and the councils and the dear ones under the
+Directorate (67 years against 90).
+
 ## The clock (`history.rs`, `goods.rs`)
 
 The smallest tick is a day: thirty to a month, twelve months to a year (`Sim::day`). Nothing in
@@ -261,7 +299,9 @@ settings compare fairly and the forecast is one way things could go, not what wi
 | Decisions | `data/decisions.txt` | one-off orders across the realm, paid from the treasury, carried out the day after they are ordered |
 | Dilemmas | `data/dilemmas.txt`, `dilemmas.rs` | forty-two of them, raised by conditions in a region, by a war, a law, a scriptlet under way or an earlier answer; the answer is carried out the next day; unanswered at the year's end, the last option happens |
 | Laws | `data/laws.txt`, `laws.rs` | a bill moves each month by the organised strength of the classes for and against, plus a quarter a year while the player pays to push. In force, a law sets a floor or a ceiling on a lever (`bind`), and a tenth of its effect on mood, organisation, clarity, wages and tribute repeats every year. It leaves the books only by a repeal: a bill with the sides turned round, which undoes half of what its passing did to the mood |
-| Trade stance, priority good | `goods.rs`, `player.rs` | open, tariff or closed, for all borders or one; one good made beyond what the market asks |
+| Trade stance | `goods.rs`, `player.rs` | open, tariff or closed, for all borders or one |
+| The state's hand on each good | `goods.rs`, `player.rs` | five settings for each of the eight goods, from a hard levy to a heavy subsidy (see The books) |
+| Buildings | `plant.rs` | one more level of a building in a region, through the realm's construction queue |
 
 Laws, decisions and dilemmas are plain text data. Each entry names its conditions and its effects
 in a shared vocabulary of variables, so new ones can be added without touching the engine.

@@ -67,6 +67,9 @@ pub struct Market {
     /// the year's output reads both.
     pub favoured: Option<usize>,
     pub sheltered: bool,
+    /// The state's hand on each good this month, as a strength: above zero a subsidy (1 is
+    /// what a favoured good gets), below zero a levy. Zero everywhere the player does not rule.
+    pub push: [f64; N],
 }
 
 impl Market {
@@ -104,6 +107,49 @@ pub fn favoured_yield(m: &Market) -> f64 {
         Some(FUEL) => 1.06,
         _ => 1.0,
     }) * if m.sheltered { 1.12 } else { 1.0 }
+        * ((1.0 + 0.2 * m.push[TOOLS]) * (1.0 + 0.18 * m.push[ORE]) * (1.0 + 0.06 * m.push[FUEL]))
+}
+
+/// The state's hand on a good. Thesis (Victoria 3): tax what people buy and subsidise what
+/// the realm needs, good by good. Counter: this market has no money prices that a tax could
+/// ride on, only labour moving toward what is short, and the old lever (one favoured good,
+/// free) already steered that. Synthesis: the favoured good becomes a five-step lever on
+/// every good, and both ends are material. A subsidy is the favoured good, paid for: more
+/// hands than demand asks, and the realm has what that good is for. A levy takes a share of
+/// what is made out of the market and sells it for the treasury: the realm goes short of it,
+/// and gets the opposite of what that good is for.
+///
+/// Indexed by how far the lever is pushed (0, 1, 2).
+/// The share of what is made that a levy takes out of the home market.
+pub const TAKE: [f64; 3] = [0.0, 0.08, 0.18];
+/// What the treasury sees of the value a levy takes (the rest goes on collecting and carting).
+pub const LEVY_PAYS: f64 = 0.5;
+/// Under the lords most goods never meet a coin: a levy in kind is gathered by the lord's own
+/// men, who keep half again.
+pub const LEVY_PAYS_LORDS: f64 = 0.25;
+/// What a subsidy pays, on the value of what is made.
+pub const SUBSIDY: [f64; 3] = [0.0, 0.06, 0.14];
+/// How hard a subsidy pushes (1 is what a favoured good gets). A levy bears down as hard.
+pub const PUSH: [f64; 3] = [0.0, 1.0, 1.7];
+/// A state that sells off what it knows is blinder than one that buys is sharp: a levy on
+/// data frees the ruled this many times as much as a subsidy binds them.
+pub const BLIND: f64 = 2.5;
+/// And a levy on arms takes them from the rulers' own men first.
+pub const DISARM: f64 = 1.5;
+
+/// The hand's strength on a good: above zero pushes, below zero bears down. A subsidy the
+/// treasury cannot pay is not a subsidy.
+pub fn hand_strength(level: i8, broke: bool) -> f64 {
+    match level {
+        1 | 2 if !broke => PUSH[level as usize],
+        -2 | -1 => -PUSH[(-level) as usize],
+        _ => 0.0,
+    }
+}
+
+/// Move a share (clarity, organisation) toward 1 by `rate`, or shrink it by `-rate`.
+fn lean(x: f64, rate: f64) -> f64 {
+    if rate >= 0.0 { (x + rate * (1.0 - x)).min(0.99) } else { (x * (1.0 + rate)).max(0.02) }
 }
 
 /// What a ruling order pushes its realm to make more of, left to itself.
@@ -226,7 +272,29 @@ impl Sim {
         // who rules each realm this month: its borders and its favoured good follow from that
         let modes: Vec<Mode> = (0..self.polities.len()).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
         let hungry: Vec<bool> = (0..self.polities.len()).map(|p| self.regions.iter().any(|r| r.polity == p && r.market.shortage[GRAIN] > 0.1)).collect();
-        let my_priority = self.seat.as_ref().and_then(|s| s.priority);
+        // the state's hand on each good, in the realm the player rules
+        let hand: [i8; N] = self.seat.as_ref().map(|s| s.hand).unwrap_or([0; N]);
+        let broke = self.seat.as_ref().map(|s| s.treasury <= 0.0).unwrap_or(true);
+        let (mut levied, mut paid) = (0.0, 0.0);
+        if hand.iter().any(|h| *h != 0) {
+            for i in 0..n {
+                if Some(self.regions[i].polity) != me {
+                    continue;
+                }
+                let pays = if self.regions[i].mode == Mode::Tributary { LEVY_PAYS_LORDS } else { LEVY_PAYS };
+                let m = &self.regions[i].market;
+                for g in 0..N {
+                    if hand[g] < 0 {
+                        // a levy is taken in kind and sold away: it never reaches the stalls here
+                        let take = TAKE[(-hand[g]) as usize] * m.supply[g];
+                        avail[i][g] -= take;
+                        levied += pays * m.price[g] * take;
+                    } else if hand[g] > 0 && !broke {
+                        paid += SUBSIDY[hand[g] as usize] * m.price[g] * m.supply[g];
+                    }
+                }
+            }
+        }
         let my_tariff = self.seat.as_ref().map(|s| s.trade_stance == 1).unwrap_or(false);
         let mut tariff = 0.0;
         for _pass in 0..2 {
@@ -300,7 +368,9 @@ impl Sim {
                 let rot: f64 = if g == GRAIN { 0.1 / (1.0 + bins) } else { 0.1 };
                 r.market.stock[g] *= (1.0 - rot).dpow(DT);
             }
-            let favoured = if Some(r.polity) == me { my_priority } else { rulers_priority(modes[r.polity], hungry[r.polity]) };
+            let mine = Some(r.polity) == me;
+            let favoured = if mine { None } else { rulers_priority(modes[r.polity], hungry[r.polity]) };
+            let push: [f64; N] = if mine { std::array::from_fn(|g| hand_strength(hand[g], broke)) } else { [0.0; N] };
             let prod = productivity(r);
             // labour moves toward what is wanted: fast where profit or a plan steers it,
             // slowly where custom does
@@ -326,6 +396,10 @@ impl Sim {
             for g in 0..N {
                 r.market.price[g] = (r.market.price[g] / level).clamp(0.25, 6.0);
                 let mut target = need[g] / need_sum.max(1e-6) * if favoured == Some(g) { 1.6 } else { 1.0 };
+                // a subsidy draws hands as a favoured good does; a levy leaves the trade as it was
+                if push[g] > 0.0 {
+                    target *= 1.0 + 0.6 * push[g];
+                }
                 // jobs draw hands: a building with room pulls people toward it, past what demand asks
                 if r.counted {
                     let room = r.plant[g] * crate::plant::HANDS / r.pop.max(1.0);
@@ -347,7 +421,7 @@ impl Sim {
             let was = r.market.want;
             // relief grain is given, not sold: it reaches the people the wage never fed
             // and stores sold off for coin are bread that is not there when the stalls run short
-            let relief = if r.market.relief > 0 {
+            let mut relief = if r.market.relief > 0 {
                 r.market.relief -= 1;
                 0.18
             } else if r.market.relief < 0 {
@@ -361,6 +435,9 @@ impl Sim {
                 Some(FUEL) => 0.08,
                 _ => 0.0,
             } - if Some(r.polity) == me && my_tariff { 0.08 } else { 0.0 };
+            if mine {
+                relief += 0.10 * push[GRAIN] + 0.08 * push[FUEL];
+            }
             // a granary covers part of what the stalls lack
             let covered = 1.0 + 1.5 * r.level(GRANARY) as f64;
             r.market.want += 2.0 * DT * (0.45 * unmet / covered + 0.12 * (cost - 1.0).clamp(0.0, 2.0) - relief - was);
@@ -393,6 +470,27 @@ impl Sim {
                 }
                 _ => {}
             }
+            // The state's hand does for each good what favouring it does, by its strength, and
+            // a levy does the opposite: cloth calms or chafes, arms and luxuries tighten or
+            // loosen the rulers, data watches the ruled or leaves them unwatched.
+            if mine && push.iter().any(|x| *x != 0.0) {
+                // (luxuries made past demand are the rulers' and everyone sees it; where there
+                // are no rulers' tables to envy, comforts are everyone's and a levy on them is
+                // austerity for all)
+                let envy = if r.mode == Mode::Communal { -push[LUX] } else { push[LUX] };
+                r.sway((-0.05 * push[CLOTH] + 0.05 * envy) * DT);
+                let watch = if push[DATA] < 0.0 { BLIND * push[DATA] } else { push[DATA] };
+                let armed = if push[ARMS] < 0.0 { DISARM * push[ARMS] } else { push[ARMS] };
+                if let Some(e) = r.exploited() {
+                    let c = &mut r.classes[e];
+                    c.org = lean(c.org, (-0.06 * armed - 0.02 * watch) * DT);
+                    c.clarity = lean(c.clarity, -0.05 * watch * DT);
+                }
+                if let Some(k) = r.ruling() {
+                    r.classes[k].org = lean(r.classes[k].org, (0.04 * armed + 0.16 * push[LUX]) * DT);
+                }
+            }
+            r.market.push = push;
             // a tariff shelters the works at home, and the people pay for it at the stalls
             r.market.favoured = favoured;
             r.market.sheltered = Some(r.polity) == me && my_tariff;
@@ -404,10 +502,18 @@ impl Sim {
                 r.classes[k].org = (r.classes[k].org - 0.004 * lux * DT).max(0.02);
             }
         }
-        if tariff > 0.0 {
+        if tariff > 0.0 || levied > 0.0 || paid > 0.0 {
             if let (Some(p), Some(seat)) = (me, self.seat.as_mut()) {
                 let base: f64 = self.regions.iter().filter(|r| r.polity == p).map(|r| r.output).sum();
-                seat.gain(crate::player::B_TARIFF, 1000.0 * tariff / base.max(1.0));
+                if tariff > 0.0 {
+                    seat.gain(crate::player::B_TARIFF, 1000.0 * tariff / base.max(1.0));
+                }
+                if levied > 0.0 {
+                    seat.gain(crate::player::B_LEVY, 1000.0 * levied / base.max(1.0));
+                }
+                if paid > 0.0 {
+                    seat.spend(crate::player::B_SUBSIDY, (1000.0 * paid / base.max(1.0)).min(seat.treasury.max(0.0)));
+                }
             }
         }
     }

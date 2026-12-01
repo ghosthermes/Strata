@@ -1,0 +1,110 @@
+//! The books: the state's hand on each good, from a hard levy to a heavy subsidy.
+use strata_sim::goods::{CLOTH, GRAIN, LUX, N, PUSH, TOOLS};
+use strata_sim::history::Sim;
+use strata_sim::player::{B_LEVY, B_SUBSIDY};
+use strata_sim::society::Mode;
+use strata_sim::world::generate;
+
+fn seated_as(mode: Mode, start: i32) -> (Sim, i32) {
+    for seed in 1..=10 {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=start {
+            sim.step(y);
+        }
+        let home = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap());
+        if let Some(home) = home {
+            sim.take_seat(home, start + 1);
+            return (sim, start);
+        }
+    }
+    panic!("no seat under {mode:?} at year {start}");
+}
+
+#[test]
+fn nobody_lays_a_hand_on_goods_outside_the_players_realm() {
+    let (mut sim, start) = seated_as(Mode::Capitalist, 120);
+    for g in 0..N {
+        assert!(sim.set_hand(g, if g % 2 == 0 { -2 } else { 2 }));
+    }
+    sim.step(start + 1);
+    let me = sim.player_polity().unwrap();
+    for r in &sim.regions {
+        if r.polity != me {
+            assert_eq!(r.market.push, [0.0; N], "{} is not the player's and has a hand on its goods", r.name);
+        }
+    }
+    let home = sim.seat.as_ref().unwrap().region;
+    assert_eq!(sim.regions[home].market.push[GRAIN], -PUSH[2]);
+    assert_eq!(sim.regions[home].market.favoured, None, "the player's realm has no favoured good any more: the hand replaces it");
+    // out of range is refused
+    assert!(!sim.set_hand(N, 1) && !sim.set_hand(0, 3) && !sim.set_hand(0, -3));
+}
+
+#[test]
+fn a_levy_fills_the_treasury_and_empties_the_stalls() {
+    let (sim, start) = seated_as(Mode::Capitalist, 120);
+    let home = sim.seat.as_ref().unwrap().region;
+    let (mut with, mut without) = (sim.clone(), sim);
+    assert!(with.set_hand(CLOTH, -2));
+    for y in start + 1..=start + 2 {
+        with.step(y);
+        without.step(y);
+    }
+    let (a, b) = (with.seat.as_ref().unwrap(), without.seat.as_ref().unwrap());
+    assert!(a.booked[B_LEVY] > 3.0, "a hard levy on cloth brought in {:.1} last year", a.booked[B_LEVY]);
+    assert_eq!(b.booked[B_LEVY], 0.0);
+    assert!(a.treasury > b.treasury);
+    // cloth is what keeps people calm: taken from the stalls, it is dearer and they are not
+    assert!(with.regions[home].market.price[CLOTH] > without.regions[home].market.price[CLOTH]);
+    assert!(with.regions[home].unrest > without.regions[home].unrest, "unrest {:.3} against {:.3}", with.regions[home].unrest, without.regions[home].unrest);
+}
+
+#[test]
+fn a_subsidy_is_paid_for_and_draws_hands() {
+    let (sim, start) = seated_as(Mode::Capitalist, 120);
+    let home = sim.seat.as_ref().unwrap().region;
+    let (mut with, mut without) = (sim.clone(), sim);
+    assert!(with.set_hand(TOOLS, 2));
+    for y in start + 1..=start + 3 {
+        with.step(y);
+        without.step(y);
+    }
+    let (a, b) = (with.seat.as_ref().unwrap(), without.seat.as_ref().unwrap());
+    assert!(a.booked[B_SUBSIDY] < -3.0, "a heavy subsidy on tools cost {:.1} last year", -a.booked[B_SUBSIDY]);
+    assert!(a.treasury < b.treasury);
+    let (x, y) = (with.regions[home].market.alloc[TOOLS], without.regions[home].market.alloc[TOOLS]);
+    assert!(x > 1.2 * y, "three years of a heavy subsidy drew the toolmakers' share from {y:.3} to only {x:.3}");
+    assert!(with.regions[home].output / with.regions[home].pop > without.regions[home].output / without.regions[home].pop);
+}
+
+#[test]
+fn a_subsidy_the_treasury_cannot_pay_is_not_paid() {
+    let (mut sim, start) = seated_as(Mode::Capitalist, 120);
+    let home = sim.seat.as_ref().unwrap().region;
+    sim.seat.as_mut().unwrap().treasury = 0.0;
+    assert!(sim.set_hand(GRAIN, 2) && sim.set_hand(LUX, -1));
+    sim.month(start + 1, 0);
+    let s = sim.seat.as_ref().unwrap();
+    assert_eq!(s.book[B_SUBSIDY], 0.0, "an empty treasury paid a subsidy");
+    assert_eq!(sim.regions[home].market.push[GRAIN], 0.0, "and the subsidy pushed all the same");
+    // the levy still bears, and what it brings in pays the subsidy the month after
+    assert!(sim.regions[home].market.push[LUX] < 0.0 && s.book[B_LEVY] > 0.0);
+    sim.month(start + 1, 1);
+    assert!(sim.regions[home].market.push[GRAIN] > 0.0);
+    assert!(sim.seat.as_ref().unwrap().treasury >= 0.0, "a subsidy is never paid past the bottom of the treasury");
+}
+
+#[test]
+fn under_the_councils_a_levy_on_comforts_is_austerity_for_all() {
+    let (sim, start) = seated_as(Mode::Communal, 160);
+    let home = sim.seat.as_ref().unwrap().region;
+    let (mut with, mut without) = (sim.clone(), sim);
+    assert!(with.set_hand(LUX, -2));
+    for y in start + 1..=start + 3 {
+        with.step(y);
+        without.step(y);
+    }
+    let cadre = |s: &Sim| s.regions[home].ruling().map(|k| s.regions[home].classes[k].org).unwrap();
+    assert!(cadre(&with) < cadre(&without), "the cadre kept plain is less of a caste: {:.3} against {:.3}", cadre(&with), cadre(&without));
+    assert!(with.regions[home].unrest >= without.regions[home].unrest, "and everyone feels it: {:.3} against {:.3}", with.regions[home].unrest, without.regions[home].unrest);
+}
