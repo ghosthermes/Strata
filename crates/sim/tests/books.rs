@@ -95,6 +95,22 @@ fn a_subsidy_the_treasury_cannot_pay_is_not_paid() {
 }
 
 #[test]
+fn under_capital_a_levy_on_the_owners_table_thins_investment() {
+    let (sim, start) = seated_as(Mode::Capitalist, 120);
+    let home = sim.seat.as_ref().unwrap().region;
+    let (mut with, mut without) = (sim.clone(), sim);
+    assert!(with.set_hand(LUX, -2));
+    for y in start + 1..=start + 6 {
+        with.step(y);
+        without.step(y);
+        if with.regions[home].mode != Mode::Capitalist || without.regions[home].mode != Mode::Capitalist {
+            return;
+        }
+    }
+    assert!(with.regions[home].tools < without.regions[home].tools, "six years of a hard levy on luxuries and capital stands at {:.3} against {:.3}", with.regions[home].tools, without.regions[home].tools);
+}
+
+#[test]
 fn under_the_councils_a_levy_on_comforts_is_austerity_for_all() {
     let (sim, start) = seated_as(Mode::Communal, 160);
     let home = sim.seat.as_ref().unwrap().region;

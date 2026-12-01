@@ -438,7 +438,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.15.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.15.1", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -520,7 +520,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
-    "New in 0.15: politics that follow what you built. Build past the usual half and the people you gathered organise around a law: a town Charter under the lords, the Ten-hour day under capital, the Rotation of delegates under the councils. Table their bill and they wait and push it; leave them and they strike, and a strike now leaves your buildings empty. The classes you swell weigh more on every bill.",
+    "New in 0.15: politics that follow what you built. Build past the usual half and the people you gathered organise around a law: a town Charter under the lords, the Ten-hour day under capital, the Rotation of delegates under the councils. Table their bill and they wait and push it; leave them and they strike, and a strike now leaves your buildings empty. The classes you swell weigh more on every bill. Since 0.15.1 a lord counts what he built in his line beside the granary, and under capital a levy on luxuries costs investment.",
     "New in 0.14: the books. Your realm has a Books page for the treasury, and on the Market page every good has five settings from a hard levy to a heavy subsidy. A subsidy costs money and gives the realm what that good is for; a levy brings money in and does the opposite. This replaces the single priority good.",
     "New in 0.13: jobs by class. What you build now decides who your people are: wage hands for smallholders under capital, traders in the towns under the lords, a larger cadre under the councils. A region's Buildings page shows who works how. And buildings now outlast a change of order.",
     "New in 0.12: buildings. Every good has a building you can raise, level by level, through your realm's construction queue. Hands with room in a building turn out more than twice what they do at home, and people move toward the buildings you raise.",
@@ -610,7 +610,7 @@ const WASM_B64 = "/*WASM*/";
     "unrest": ["Unrest", "How angry the exploited class is this year. Anger alone overthrows no one. It needs clarity and organisation."],
     "clarity": ["Clarity", "How clearly the exploited class sees where its hardship comes from. Hunger, repression and broken promises raise it. Relief and preaching lower it."],
     "organisation": ["Organisation", "How well the exploited class can act together: unions, councils, secret societies. Clarity plus organisation is what ends reigns."],
-    "line": ["Your line", "The number your ruling class lives for. The lords count their granary, capital counts the tools it owns per head, the Directorate counts output, and the councils count use-value times free time. Everything that pushes it up also feeds unrest, clarity or strain."],
+    "line": ["Your line", "The number your ruling class lives for. The lords count their estate (the granary, and what stands of the buildings and works raised from it), capital counts the tools it owns per head, the Directorate counts output, and the councils count use-value times free time. Everything that pushes it up also feeds unrest, clarity or strain."],
     "tools": ["Tools a head", "The means of production per person: fields cleared, workshops, machines. More tools means each person's work makes more. Tools grow from what is invested and wear out every year."],
     "treasury": ["Treasury", "Your ruling class's coffers. Dilemmas, decisions and wars are paid from it. Idle money does not keep: each year a share of whatever you hold above 300 is claimed by those around the seat, a twelfth at first and more the deeper the hoard, so a hoard is worth less than what it could have bought. Under the lords the treasury is the granary, and it rots a little every year instead."],
     "surplus": ["Surplus", "What producers make beyond what they need to live. Every ruling class lives on a surplus. Modes of production differ in who takes it and how."],
@@ -1033,7 +1033,7 @@ const WASM_B64 = "/*WASM*/";
   function buildingsHTML(plant, i, mine, mk) {
     const [rows, counted, jobs, struck] = plant, [HANDS, SITES, QUEUE] = world.plantK, full = F.build && F.build.sites.length >= QUEUE;
     let h = "<div><h3>" + tt("buildings", "Buildings") + '</h3><div class="muted">' + rich(mine
-      ? "Each level gives room to " + HANDS + " hands. Hands with room in a building turn out more than twice what hands working at home do, and people drift toward buildings with room. Your people keep half of every trade housed by themselves; what you order goes beyond that. An order joins your realm's queue; builders work " + SITES + " sites at a time." + (F.seat && F.seat.mode === 0 ? " Under the lords this cuts both ways: building is paid out of the hoard that is your line, and tools outgrowing the old order is what ends it." : "")
+      ? "Each level gives room to " + HANDS + " hands. Hands with room in a building turn out more than twice what hands working at home do, and people drift toward buildings with room. Your people keep half of every trade housed by themselves; what you order goes beyond that. An order joins your realm's queue; builders work " + SITES + " sites at a time." + (F.seat && F.seat.mode === 0 ? " Under the lords this cuts both ways: what you build is counted in your line beside the granary, and wears slower than grain rots, but tools outgrowing the old order is what ends it." : "")
       : "What stands here, reckoned from how many work at each trade. Nobody has counted: the buildings of a realm are counted only by whoever rules it.") + "</div>" +
       (struck > 0.005 ? '<div class="readout" style="color:var(--orange)">' + rich("Work has stopped: " + Math.round(struck * 100) + " of every hundred hands with room in a building here are out over a cause, and that room turns out nothing. It lasts until the cause is answered or wears itself down.") + ' <button class="linkish" data-sub-go="causes">Causes</button></div>' : "") + '<div class="works">';
     h += rows.map(([lvl, hands, staffed, housed, yld], g) => {
@@ -1105,6 +1105,7 @@ const WASM_B64 = "/*WASM*/";
     ["the rulers close ranks and the ruled are kept apart", "the rulers' grip loosens and the ruled organise"],
     ["the rulers' grip tightens, and the streets resent what the works are busy with", "the rulers' grip loosens, and the streets approve"],
     ["the ruled are watched: they see less clearly and organise less", "the ruled go unwatched: they see more clearly and organise"]];
+  const LUX_CAPITAL = ["the rulers' grip tightens, and the streets resent what the works are busy with", "the owners' grip loosens and the streets approve, but owners taxed at the table plough less back into new plant"];
   const LUX_COUNCILS = ["comforts for all cool the streets, and the cadre's tables harden it toward a caste", "the cadre is kept plain, and everyone feels the austerity"];
   // what a setting brings in (+) or costs (−) a year, from what the realm makes of the good now
   function handYear(g, level, s) {
@@ -1116,7 +1117,7 @@ const WASM_B64 = "/*WASM*/";
     const net = s.hand.reduce((a, [l], g) => a + handYear(g, l, s), 0), broke = s.treasury <= 0;
     let h = '<div style="margin-top:0.9em"><div class="lh" style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.85em"><span>' + tt("hand on goods", "The state's hand on each good") + "</span><b>" + (Math.abs(net) < 0.5 ? "nothing in or out" : (net > 0 ? "+" : "−") + Math.round(Math.abs(net)) + " a year") + '</b></div><div class="muted">' + rich("A subsidy pays for more hands than demand asks: the realm has plenty of that good, and gets what the good is for. A levy takes a share of what is made and sells it for the treasury: the realm goes short, and gets the opposite." + (broke && s.hand.some(x => x[0] > 0) ? " <b>The treasury is empty: no subsidy is being paid.</b>" : "")) + '</div><div class="works">';
     h += s.hand.map(([level], g) => {
-      const name = world.goods[g], yr = handYear(g, level, s), f = (g === 6 && s.mode === 2) ? LUX_COUNCILS : GOOD_FOR[g], m = s.market ? s.market[g] : null;
+      const name = world.goods[g], yr = handYear(g, level, s), f = (g === 6 && s.mode === 2) ? LUX_COUNCILS : (g === 6 && s.mode === 1) ? LUX_CAPITAL : GOOD_FOR[g], m = s.market ? s.market[g] : null;
       const col = level < 0 ? "orange" : level > 0 ? "aqua" : "dim";
       return '<details class="work"><summary class="wh wrap"><span>' + GOOD_GLYPH[g] + " <b>" + esc(name) + '</b> <small style="color:var(--' + col + ')">' + HAND_NAMES[level + 2].toLowerCase() + "</small></span><small>" + (m ? "price " + m[2].toFixed(2) + (m[3] > 0.1 ? ' · <span style="color:var(--red)">short ' + pct(m[3]) + "</span>" : "") : "") + (level ? " · " + (yr > 0 ? "+" : "−") + Math.abs(yr).toFixed(yr > -10 && yr < 10 ? 1 : 0) + " a year" : "") + "</small></summary>" +
         '<div class="steps" role="group" aria-label="' + esc("The state's hand on " + name) + '">' + [-2, -1, 0, 1, 2].map(l => { const y = handYear(g, l, s); return '<button data-hand="' + g + "," + l + '" aria-pressed="' + (l === level) + '" title="' + esc(HAND_NAMES[l + 2] + (l ? ": about " + (y > 0 ? "+" : "−") + Math.abs(y).toFixed(1) + " a year" : "")) + '">' + HAND_BTN[l + 2] + "</button>"; }).join("") + "</div>" +
@@ -2294,7 +2295,7 @@ const WASM_B64 = "/*WASM*/";
     const reign = s.reigns[s.reigns.length - 1];
     let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as " + s.ruler + " over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
     if (F.grace > 0) h += '<div class="readout" style="border-color:var(--green);margin-top:0.4em">' + rich("A new hand on the seat: " + F.grace + " more quiet year" + (F.grace === 1 ? "" : "s") + ". Causes have stood down, nothing breaks and no neighbour attacks while the realm waits to see what you do. Room to try things.") + "</div>";
-    h += '<div class="linehead" style="margin-top:0.5em"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas>' + aimsHTML(s, cur) + "</div>";
+    h += '<div class="linehead" style="margin-top:0.5em"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp + (s.mode === 0 ? " Today " + Math.round(s.treasury) + " in store and " + Math.round(s.estate || 0) + " in buildings and works; the figure is reckoned at each turn of the year." : "")) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas>' + aimsHTML(s, cur) + "</div>";
     if (s.pending) h += dilHTML(s.pending, false);
     h += riskHTML(s);
     h += brewingHTML();

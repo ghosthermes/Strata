@@ -890,6 +890,12 @@ impl Sim {
                 let reinvest = if dir { 0.5 } else { lvx(1, 0.5) };
                 incomes.insert(ClassKind::Capital, profits * (1.0 - reinvest) / (pop * cs));
                 let mut inv_mult = (reinvest / 0.5).dpowi(2);
+                // Thesis: a levy on the owners' table is free money and a calmer street. Counter-case
+                // (Victoria 3's investment pool): what the owners may not enjoy they do not plough
+                // back either. Synthesis: under capital a levy on luxuries thins investment.
+                if !dir && r.market.push[crate::goods::LUX] < 0.0 {
+                    inv_mult *= (1.0 + crate::goods::SPITE * r.market.push[crate::goods::LUX]).max(0.4);
+                }
                 if !dir && lv.is_some() {
                     // profit ploughed back is new plant; profit eaten is owners who dine together
                     r.tools *= 1.0 + 0.03 * (reinvest - 0.5);

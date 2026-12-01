@@ -100,6 +100,10 @@ pub fn productivity(r: &Region) -> [f64; N] {
 
 /// What pushing a sector past demand, or sheltering the works behind a tariff, adds to what
 /// the region turns out. A level, not a growth rate: it stops when the push does.
+/// Under capital, how much of its investment a levy on luxuries costs for each point of the
+/// levy's strength: owners taxed at the table plough back less.
+pub const SPITE: f64 = 0.2;
+
 pub fn favoured_yield(m: &Market) -> f64 {
     (match m.favoured {
         Some(TOOLS) => 1.2,

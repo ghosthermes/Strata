@@ -3,6 +3,20 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.15.1
+
+Storm 3b, balance and polish pass.
+
+- **A lord counts what he built.** The lords' line was their treasury alone, so every mill
+  and road was a loss on the day it was paid for and the reign that did nothing scored
+  best. Their line is now their estate: what the halls hold in store, and what stands of
+  the buildings and works raised from it (stone wears at 3% a year, grain rots at 5%). The
+  lords' aims are reset to 5.75, 8 and 12 times.
+- **Under capital a levy on luxuries is no longer free.** Owners taxed at the table plough
+  less back into new plant: the levy still calms the streets and loosens the owners' grip,
+  and now costs up to a third of investment.
+- The bot playtest can run past a hundred years (`YEARS=200`).
+
 ## 0.15.0
 
 Storm 3b "Buildings and jobs", slice 4: politics that follow what you built. Old saves do

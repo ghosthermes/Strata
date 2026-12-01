@@ -89,7 +89,7 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
 /// The line each ruling power pushes up, and what it means.
 pub fn line_name(mode: Mode) -> (&'static str, &'static str) {
     match mode {
-        Mode::Tributary => ("Lords' granary", "Stored surplus in the lords' halls."),
+        Mode::Tributary => ("Lords' estate", "What the lords' halls hold in store, and what still stands of the buildings and works raised from it."),
         Mode::Capitalist => ("Capital", "Means of production per head, owned by capital."),
         Mode::Directorate => ("Output", "What the region produces per head under the Directorate."),
         Mode::Communal => ("Use-value", "What each person has to live on, multiplied by their free time."),
@@ -200,7 +200,7 @@ pub struct Reign {
 /// spend to nothing in the first year: their aims are counted from that 100, not from year one.
 pub fn aim_tiers(mode: Mode) -> [f64; 3] {
     match mode {
-        Mode::Tributary | Mode::Collapsed => [4.0, 6.5, 10.0],
+        Mode::Tributary | Mode::Collapsed => [5.75, 8.0, 12.0],
         Mode::Capitalist => [1.5, 5.0, 12.0],
         Mode::Directorate => [1.25, 2.2, 3.4],
         Mode::Communal => [1.08, 2.0, 2.6],
@@ -272,6 +272,10 @@ pub struct Seat {
     pub orders: Vec<f64>,
     /// The ruling class's coffers, in thousandths of a year's output. Decisions cost this.
     pub treasury: f64,
+    /// What this ruling class has put into buildings and works and still has standing: every
+    /// payment under the works heading, less `ESTATE_WEAR` a year. The lords count it in
+    /// their line beside the granary.
+    pub estate: f64,
     /// (year, value of this reign's line)
     pub line: Vec<(i32, f64)>,
     pub reigns: Vec<Reign>,
@@ -340,6 +344,8 @@ pub struct Seat {
 
 /// The headings of the treasury's book, in the order the page lists them.
 pub const BOOK: [&str; 10] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard"];
+/// What a year takes off the worth of buildings and works in a lord's reckoning.
+pub const ESTATE_WEAR: f64 = 0.03;
 pub const B_TAKE: usize = 0;
 pub const B_TARIFF: usize = 1;
 pub const B_STORES: usize = 2;
@@ -356,6 +362,9 @@ impl Seat {
     pub fn spend(&mut self, heading: usize, amount: f64) {
         self.treasury -= amount;
         self.book[heading] -= amount;
+        if heading == B_WORKS {
+            self.estate += amount;
+        }
     }
     /// Take into the treasury and enter it in the book.
     pub fn gain(&mut self, heading: usize, amount: f64) {
@@ -388,6 +397,7 @@ impl Sim {
             levers: levers(mode).iter().map(|l| l.default).collect(),
             orders: levers(mode).iter().map(|l| l.default).collect(),
             treasury: 100.0,
+            estate: 0.0,
             line: vec![],
             reigns: vec![Reign::open(mode, year)],
             queued: vec![],
@@ -726,6 +736,7 @@ impl Sim {
                 seat.orders = seat.levers.clone();
                 seat.line.clear();
                 seat.treasury = 100.0;
+                seat.estate = 0.0;
                 seat.pending = None;
                 seat.rising = None;
                 seat.standing.clear();
@@ -750,6 +761,10 @@ impl Sim {
                 s.spend(B_LEAK, rot);
             }
         }
+        // Stone wears slower than grain rots.
+        if let Some(s) = self.seat.as_mut() {
+            s.estate *= 1.0 - ESTATE_WEAR;
+        }
         let realm = self.realm();
         let pop: f64 = realm.iter().map(|&j| self.regions[j].pop).sum::<f64>().max(1.0);
         // where the realm stands this year, for the reign's own record
@@ -767,7 +782,10 @@ impl Sim {
         let seat = self.seat.as_ref().unwrap();
         let acc = seat.acc;
         let value = match mode {
-            Mode::Tributary | Mode::Collapsed => seat.treasury,
+            // Thesis: the lords count what their halls hold. Counter-case: then every mill and
+            // road is a loss on the day it is paid for, and the reign that does nothing scores
+            // best. Synthesis: a lord counts his estate, the granary and what was raised from it.
+            Mode::Tributary | Mode::Collapsed => seat.treasury + seat.estate,
             Mode::Capitalist => realm.iter().map(|&j| self.regions[j].tools * self.regions[j].pop).sum::<f64>() / pop * 100.0,
             Mode::Directorate => realm.iter().map(|&j| self.regions[j].output).sum::<f64>() / pop * 100.0,
             Mode::Communal => {

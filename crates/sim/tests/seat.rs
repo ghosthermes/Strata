@@ -399,7 +399,39 @@ fn the_lords_aims_are_counted_from_the_hundred_every_seat_is_handed() {
     sim.step(start + 1);
     let r = &sim.seat.as_ref().unwrap().reigns[0];
     assert_eq!(r.first_line, Some(100.0));
-    assert_eq!(r.aim_targets().map(|t| t[0]), Some(400.0));
+    assert_eq!(r.aim_targets().map(|t| t[0]), Some(575.0));
+}
+
+#[test]
+fn a_lord_counts_what_he_built_beside_what_he_stored() {
+    use strata_sim::goods::GRAIN;
+    use strata_sim::player::ESTATE_WEAR;
+    use strata_sim::society::Mode;
+    let (sim, start) = seated_as(Mode::Tributary, 60).expect("a seat among the lords");
+    let home = sim.seat.as_ref().unwrap().region;
+    let (mut with, mut without) = (sim.clone(), sim);
+    for _ in 0..4 {
+        assert!(with.order_building(GRAIN, home));
+    }
+    for y in start + 1..=start + 3 {
+        with.step(y);
+        without.step(y);
+    }
+    let (a, b) = (with.seat.as_ref().unwrap(), without.seat.as_ref().unwrap());
+    assert!(a.treasury < b.treasury, "the farms were paid for out of the granary");
+    assert!(a.estate > 3.0 && b.estate == 0.0, "and they stand in the estate: {:.1}", a.estate);
+    // the line is the granary and the estate together, so the farms are not a loss on the day they are paid for
+    let line = |s: &strata_sim::player::Seat| s.line.last().unwrap().1;
+    assert!((line(a) - (a.treasury + a.estate)).abs() < 0.05 * line(a), "line {:.1}, store {:.1}, estate {:.1}", line(a), a.treasury, a.estate);
+    assert!(line(a) > a.treasury + 0.5 * a.estate);
+    assert!(line(a) > 0.9 * line(b), "a lord who built stands at {:.0} against {:.0}", line(a), line(b));
+    // stone wears, slower than grain rots
+    let before = a.estate;
+    let mut later = with.clone();
+    later.seat.as_mut().unwrap().sites.clear();
+    later.step(start + 4);
+    let after = later.seat.as_ref().unwrap().estate;
+    assert!(after < before && after >= before * (1.0 - ESTATE_WEAR) - 1e-6);
 }
 
 #[test]

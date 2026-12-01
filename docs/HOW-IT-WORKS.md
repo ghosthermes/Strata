@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.15.0. It is the current spec: where it and the
+This page describes the game as built at version 0.15.1. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -176,6 +176,12 @@ a subsidy binds them (`BLIND`), a levy on arms disarms the rulers' own men first
 and under the councils comforts are everyone's, so there a levy on luxuries is austerity for
 all (unrest rises) while it keeps the cadre from hardening into a caste.
 
+A fourth bend, since 0.15.1: under capital a levy on luxuries thins investment by a fifth for
+each point of its strength (`goods::SPITE`), as Victoria 3's investment pool shrinks when the
+owners are taxed. Before it, a builder who levied luxuries and data led capital's bots on both
+length of reign and growth of the line (84 years and 11.9% a year against 66 and 8.8%); with
+it the levy buys calm at the cost of the line (80 years, 6.4% a year).
+
 A subsidy the treasury cannot pay is not paid and does not push. Other realms keep their one
 favoured good (`rulers_priority`) by the old code path, so the unplayed table is unchanged.
 
@@ -303,7 +309,7 @@ three **aims**, each a multiple of the line at its first turn of the year (`Reig
 
 | Order | A good reign | A great reign | An age of its own |
 |---|---|---|---|
-| Lords (from the 100 every seat is handed) | 4 | 6.5 | 10 |
+| Lords (from the 100 every seat is handed) | 5.75 | 8 | 12 |
 | Capital | 1.5 | 5 | 12 |
 | Directorate | 1.25 | 2.2 | 3.4 |
 | Councils | 1.08 | 2.0 | 2.6 |
@@ -313,8 +319,14 @@ first is what a ruler who does nothing reaches in about half of worlds, the seco
 steward who also builds reaches in about two thirds, the third what a builder reaches in about
 a quarter (reset at 0.12.0, when buildings let a line rise half again as fast, and touched
 again at 0.13.0, when offices and towns began to take a tenth of that back). The lords'
-line is their treasury, which a ruler may spend to nothing in the first year, so theirs are
-counted from the 100 every seat starts with. An aim reached is written into the chronicle.
+line is their estate: the treasury, which a ruler may spend to nothing in the first year, and
+what stands of the buildings and works raised from it (`Seat::estate`: every payment under the
+works heading, less 3% a year, `ESTATE_WEAR`; grain rots at 5%). Theirs are counted from the
+100 every seat starts with. Until 0.15.1 the line was the treasury alone, so every mill was a
+loss on the day it was paid for: a lord who built reached the first aim in 2% of worlds and
+one who did nothing in all of them. With the estate a builder's line stands at 6.9 times in
+a 42-year reign against an idle lord's 5.7 times in 79, and the lords' aims were reset from
+4, 6.5 and 10. An aim reached is written into the chronicle.
 
 History keeps a ledger with two sides, and a reign's **legacy** is one less the other.
 The rulers' account (`Reign::standing`): a point for every year ruled, 15, 30 and 60 for the

@@ -220,11 +220,13 @@ fn main() {
             let hs: Vec<_> = seeds.chunks(seeds.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().map(|&s| base(s, start)).collect::<Vec<Sim>>())).collect();
             hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
         });
+        // `YEARS=200` plays past the usual hundred, to see whether a long reign still meets anything
+        let years: i32 = std::env::var("YEARS").ok().and_then(|x| x.parse().ok()).unwrap_or(100);
         for bot in [Bot::Idle, Bot::IdleBuilder, Bot::Steward, Bot::Builder, Bot::Levier, Bot::Sumptuary, Bot::Patron, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::LateRescue, Bot::Warlord] {
             // `BOTS=Builder,Steward` plays only those
             if let Ok(only) = std::env::var("BOTS") { if !only.split(',').any(|x| x == format!("{bot:?}")) { continue; } }
             let runs: Vec<Run> = std::thread::scope(|sc| {
-                let hs: Vec<_> = bases.chunks(bases.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().filter_map(|b| play(b, start, mode, bot, 100)).collect::<Vec<Run>>())).collect();
+                let hs: Vec<_> = bases.chunks(bases.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().filter_map(|b| play(b, start, mode, bot, years)).collect::<Vec<Run>>())).collect();
                 hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
             });
             if runs.is_empty() { continue; }
