@@ -24,6 +24,12 @@ pub struct War {
     pub a: Vec<usize>,
     pub b: Vec<usize>,
     pub since: i32,
+    /// How long the war has lasted, in years, counted by the day. Everything that asks how old
+    /// a war is reads this. Until 0.37.1 it was `year - since`: a war declared in December was
+    /// a year old on the first of January, and its side's will to fight paid for a year of war
+    /// after a month of it (Raven, 1 Dec: "war exhaustion is counting something smaller than a
+    /// year as a year of war exhaustion").
+    pub age: f64,
     /// -1 (b is winning) .. +1 (a is winning). At either end a region changes hands.
     pub score: f64,
     /// Regions taken so far by each side.
@@ -120,6 +126,18 @@ pub fn fought() -> bool {
     *ON.get_or_init(|| std::env::var("STRATA_WARS").map(|x| x != "old").unwrap_or(true))
 }
 
+/// A war's length in words: "7 months", "a year", "3 years".
+pub fn lasted(age: f64) -> String {
+    let months = (age * 12.0).round() as i64;
+    match months {
+        m if m < 1 => "some weeks".to_string(),
+        1 => "a month".to_string(),
+        m if m < 12 => format!("{m} months"),
+        m if m < 18 => "a year".to_string(),
+        m => format!("{} years", (m as f64 / 12.0).round() as i64),
+    }
+}
+
 impl Sim {
     pub fn player_polity(&self) -> Option<usize> {
         self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity)
@@ -184,7 +202,7 @@ impl Sim {
         if pa == pb || self.at_war(pa, pb) || !self.polities[pa].alive || !self.polities[pb].alive {
             return false;
         }
-        self.wars_on.push(War { a: vec![pa], b: vec![pb], since: year, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0 });
+        self.wars_on.push(War { a: vec![pa], b: vec![pb], since: year, age: 0.0, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0 });
         let at = self.fronts(self.wars_on.last().unwrap()).first().map(|f| f.1).unwrap_or(self.polities[pb].capital_region);
         // a war has a face: whoever commands for the side that declared it
         let seat = self.regions.iter().position(|r| r.polity == pa).unwrap_or(at);
@@ -353,7 +371,7 @@ impl Sim {
     }
 
     /// Peace terms the player can get now in war `wi`: 0 white peace, 1 demand a region, 2 cede a region.
-    pub fn peace_open(&self, wi: usize, year: i32) -> [bool; 3] {
+    pub fn peace_open(&self, wi: usize, _year: i32) -> [bool; 3] {
         let Some(s) = self.my_score(wi) else { return [false; 3] };
         let w = &self.wars_on[wi];
         let me = self.player_polity().unwrap();
@@ -362,7 +380,7 @@ impl Sim {
         // Terms that name a province are open only while there is a province to name (0.37):
         // they used to end the war with nothing changing hands where the front had none.
         let (take, give) = self.prizes(wi);
-        [s >= -0.15 || year - w.since >= 8, s >= 0.5 && take.is_some(), mine > 1 && give.is_some()]
+        [s >= -0.15 || w.age >= DRAGGED, s >= 0.5 && take.is_some(), mine > 1 && give.is_some()]
     }
 
     /// Make peace on `terms` (see `peace_open`).
@@ -418,12 +436,12 @@ impl Sim {
     }
 
     /// Support for war `wi` on one side of it (`a`: the side that declared), whoever rules there.
-    pub fn side_support(&self, wi: usize, a: bool, year: i32) -> Support {
+    pub fn side_support(&self, wi: usize, a: bool, _year: i32) -> Support {
         let none = Support { now: 0.0, causes: vec![] };
         let Some(w) = self.wars_on.get(wi) else { return none };
         let side = if a { &w.a } else { &w.b };
         let score = if a { w.score } else { -w.score };
-        let years = (year - w.since).max(0) as f64;
+        let years = w.age;
         // a realm carries every war it has not slept off, not only this one
         let carried = side.iter().map(|&p| self.weary_of(p)).fold(years, f64::max);
         let lost = if a { w.taken.1 } else { w.taken.0 } as f64;
@@ -434,7 +452,11 @@ impl Sim {
         }
         let unrest = if pop > 0.0 { un / pop } else { 0.0 };
         let mut causes: Vec<(&'static str, f64)> = vec![];
-        causes.push(("years at war", -(6.0 * carried).min(60.0)));
+        // (said as two causes since 0.37.1: this war's own years, and what earlier wars left)
+        causes.push(("years at war", -(6.0 * years).min(60.0)));
+        if carried > years + 0.05 {
+            causes.push(("earlier wars not yet slept off", -(6.0 * carried).min(60.0) + (6.0 * years).min(60.0)));
+        }
         causes.push((if score >= 0.0 { "winning at the front" } else { "losing at the front" }, if score >= 0.0 { 15.0 * score } else { 30.0 * score }));
         causes.push(("provinces lost", -15.0 * lost));
         causes.push(("unrest at home", -40.0 * unrest));
@@ -558,7 +580,7 @@ impl Sim {
             Some(m) => (m, if w.a.contains(&m) { w.b[0] } else { w.a[0] }, self.seat.as_ref().unwrap().region),
             None => (w.a[0], w.b[0], self.polities[w.a[0]].capital_region),
         };
-        let text = format!("Year {}: The {} and the {} made peace after {} years of war.{}", year, self.polities[first].name, self.polities[second].name, year - w.since, tail);
+        let text = format!("Year {}: The {} and the {} made peace after {} of war.{}", year, self.polities[first].name, self.polities[second].name, lasted(w.age), tail);
         self.event(year, Some(cap), EventKind::Peace, text, vec![]);
         self.wars_on.remove(wi);
         for &p in &w.a {
@@ -679,7 +701,7 @@ impl Sim {
         while k < self.wars_on.len() {
             let w = self.wars_on[k].clone();
             let dead = w.a.iter().all(|&p| !self.polities[p].alive) || w.b.iter().all(|&p| !self.polities[p].alive);
-            let stale = self.fronts(&w).is_empty() || year - w.since > 25;
+            let stale = self.fronts(&w).is_empty() || w.age > 25.0;
             let orphan = !fought() && me.map(|m| !w.a.contains(&m) && !w.b.contains(&m)).unwrap_or(true);
             if dead || stale || orphan {
                 let how = if dead { "ended, one side being no more" } else { "guttered out" };
@@ -732,7 +754,8 @@ impl Sim {
             let drift = dt * drift() * (sa - sb) / (sa + sb) + (self.chunk_rng.f64() - 0.5) * 0.08 * dt.sqrt();
             let mut score = w.score + drift;
             // the cost of it, on both sides: lives at the front, weariness everywhere
-            let years = (year - w.since) as f64;
+            self.wars_on[k].age += dt;
+            let years = w.age + dt;
             let fronts = self.fronts(&w);
             for (ra, rb) in &fronts {
                 for (side, &i) in [ra, rb].into_iter().enumerate() {

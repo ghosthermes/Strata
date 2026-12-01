@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.37.0. It is the current spec: where it and the
+This page describes the game as built at version 0.37.1. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1340,6 +1340,16 @@ Also in this build, from the same hour of play:
 - **`Sim::grievance_at`** gives a cause's grievance in words for its region: a Bread League
   where the poor's share of hunger (`why_hunger[0]`) is larger than the stalls' says "hunger
   beside full grain stalls".
+
+### A war's age (0.37.1)
+
+`War.age` is the war's length in years, advanced by the day in `step_wars`. `side_support`
+(six points of will a year), `peace_open` and the rulers' letters (`DRAGGED`), the Peace
+League (`war_years`), the end of a stale war and the record of a peace all read it. Before
+0.37.1 they read `year - since`, which made a war declared late in a year a year old at the
+year's turn. `since` is kept for the page's "since year N" and for tests. Weariness carried
+from earlier wars (`Purse::weary`, `Seat::weary`) was already counted by the day; the War
+page now lists it as its own cause.
 
 ### Reading the page
 
