@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.40.0. It is the current spec: where it and the
+This page describes the game as built at version 0.41.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1382,9 +1382,9 @@ concessions as a peace deal menu, investment rights, annexation, vassalize etc."
   from treasury to treasury and entered under war in the player's book.
 - **Giving in** (`give_in`) settles with the province and the humbling always, and
   reparations too when the winner's position reaches all three weights (110).
-- **Not yet:** letters between rulers nobody plays carry only the old terms. A subject
-  realm (her "vassalize"), annexation as a term, goals named when war is declared, and
-  rights to invest (which needs ownership slices 301 to 303) are the rest of item 311.
+- **Not yet:** letters between rulers nobody plays carry only the old terms. Goals named
+  when war is declared and rights to invest (which needs ownership slices 301 to 303) are
+  the rest of item 311. Subject realms and annexation came in 0.41.0, below.
 
 On the page `peaceTable` draws two rows of toggles (what you ask, what you offer; choosing
 in one row clears the other) and one button whose first line is the verdict. The frame's
@@ -1509,6 +1509,71 @@ the map at years 240 to 300 (26% before). Other orders' seats are unmoved.
 **Tools.** `SIEGE=1` on the playtest prints a commune seat's siege, its neighbours' alarm
 and both livings. `STRATA_SIEGEX="lead,arms,odds,embargo,war"` or `off` (native only).
 Tests: `tests/alarm.rs`.
+
+### Subject realms, annexation, and who signs a white peace (0.41.0)
+
+The second slice of the peace table (item 311): her "annexation, vassalize".
+
+- **Thesis (0.38):** a war won moves a border, humbles a rival or makes it pay.
+- **Counter:** the commonest thing a strong realm does to a weak one is none of these. It
+  leaves the rulers in place and takes a share of what they collect, and their soldiers
+  when it marches (tributary states, protectorates, dominions). And a realm of one valley
+  is not partitioned province by province: it is absorbed.
+- **Synthesis (Victoria 3's subjects, Crusader Kings' vassalize and its limit on what a
+  single war can take):** two more concessions in `Deal`.
+
+**Subject** (`W_SUBJECT` 70). `Purse.overlord` names the realm a realm is sworn to;
+`Sim::overlord_of`, `subjects_of`. A subject keeps its order, rulers and borders. What it
+gives is material: `SUBJECT_TRIBUTE` (0.2) of `income_of` (twelve times what its treasury
+took in a month at last reckoning), moved by the day in `step_wars` from treasury to
+treasury as far as the subject's goes, under war in the player's book. `declare_war` puts a
+realm's subjects on its side and, when a subject is attacked, its overlord beside it; a
+realm already at war stays where it is. A subject declares no wars (`wars()`,
+`player_declare`), and neither declares on the other. A subject holds no subjects
+(`make_subject` frees them). An overlord that ends frees its subjects.
+
+**Throwing off.** `break_free` clears the oath and declares the war in one act. For a
+realm nobody plays, `wars()` asks each year whether its arms pass `SUBJECT_BREAK` (0.8) of
+its overlord's and neither is at war, and then it happens at `SUBJECT_BREAK_ODDS` (0.1);
+not against a player in her years of grace. For the player it is `Sim::throw_off`, a
+button on the War page. So tribute is a stream with a fuse: a subject left to grow is a
+war postponed.
+
+**Annex** (`W_ANNEX` 90). Only a realm of `ANNEX_MOST` (2) regions or fewer, only as a
+demand, and alone on the table: there is nobody left to pay or be humbled. `settle` takes
+every region by `take_region` (so one infamy each, and the national question in each, as
+for any province) and the realm ends.
+
+Both are given up only with the front at `LAND_FRONT`, like a province: exhaustion buys a
+humbling and reparations, not a crown.
+
+**Who signs a white peace.** Until 0.41 anyone "not winning" (the front no worse than −15
+for the player) signed a white peace. A neighbour that declared on the player therefore
+signed one the day it declared: the war cost her nothing and bound the attacker to a
+truce. The engine thread found it from the other end: with the alarm of 0.40 raising
+declarations on communes, no played commune was ever seen at war. Over 48 worlds
+neighbours declared on played communes 644 times. The rule now (`deal_open`): the side
+that declared signs a white peace once the front has turned against it by 15, or its will
+to fight is at `WHITE_WILL` (50) or under, which is when it would write for one itself, or
+the war has `DRAGGED`. The side declared on signs as before. Something offered is another
+matter and unchanged: an offer is taken if it weighs what the front has won them less 15,
+so a humbling still ends a war at an even front.
+
+Measured over 144 worlds and six styles of play in every order: a ruler who never answers a
+war declared on her now loses the realm to it in 8 to 76 worlds of 144 (it was 0 to 2); one
+who sues for the cheapest peace once the front is −30 keeps her old reign lengths within two
+years. That a humbling is so cheap an exit is a finding for item 310, not a rule settled.
+
+**On the page.** `peaceTable` has the new toggles, each with what it does in figures (the
+tribute a year comes in the war's `can` array). The verdict line asks the engine
+(`deal_open`, a query export) so the page's words can only explain a verdict, never differ
+from it. `subjectLines` on the War page names every oath the player is part of.
+`declareBtn` explains a subject and an overlord. The frame carries `subj` (every oath in
+the world) and `subjk` (the rule's figures).
+
+**Not yet:** rulers nobody plays neither ask for nor offer these terms in their letters,
+so every subject in the world today was made at the player's table. That is a rule the
+player has and the world does not (her gate of 1 Dec, item 291): it is listed under 311.
 
 ### Reading the page
 

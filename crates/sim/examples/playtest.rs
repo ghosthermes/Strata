@@ -184,6 +184,16 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
         } else if let Some(w0) = sim.my_war() {
             if matches!(sim.wars_on[w0].offer, Some(0) | Some(1)) { sim.answer_offer(w0, true, y); }
             else if sim.peace_open(w0, y)[0] { sim.make_peace(w0, 0, y); }
+            else if sim.my_score(w0).unwrap_or(0.0) < -0.3 && std::env::var("SUE").map(|x| x != "0").unwrap_or(true) {
+                // (0.41: an attacker no longer signs a white peace the day it declares.) A ruler who
+                // is losing sues for the cheapest peace that would be signed: humbled, then
+                // reparations, then both, then her oath. `SUE=0`: she fights to the end.
+                use strata_sim::war::Deal;
+                let d = |humble: bool, pay: bool, subject: bool| Deal { humble, pay, subject, ..Deal::default() };
+                for deal in [d(true, false, false), d(false, true, false), d(true, true, false), d(false, false, true), d(true, false, true)] {
+                    if sim.propose_peace(w0, false, deal, y) { break; }
+                }
+            }
         }
         if run.reigns == 1 { let me = sim.player_polity().unwrap(); run.held = sim.regions.iter().filter(|r| r.polity == me).count() as i32 - regions0; }
         let before = { let r = &sim.regions[home]; (r.unrest, r.deprivation, r.pressure.stagnant_years, r.reaction(), r.class(strata_sim::society::ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.0), r.tools, r.exploited().map(|e| r.classes[e].org).unwrap_or(0.0)) };

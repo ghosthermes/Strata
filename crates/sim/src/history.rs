@@ -2660,7 +2660,23 @@ impl Sim {
         for r in &self.regions {
             held[r.polity] += 1.0;
         }
+        // A subject nobody plays throws its overlord off once it has the arms to (0.41,
+        // `war::SUBJECT_BREAK`): it is free at once, and at war with the realm it was sworn to.
+        for s in 0..np {
+            let Some(o) = self.overlord_of(s) else { continue };
+            let busy = self.wars_on.iter().any(|w| w.a.contains(&s) || w.b.contains(&s) || w.a.contains(&o) || w.b.contains(&o));
+            if self.played(s) || busy || mil[s] <= crate::war::SUBJECT_BREAK * mil[o] || (self.played(o) && quiet) {
+                continue;
+            }
+            if self.rng.chance(crate::war::SUBJECT_BREAK_ODDS) {
+                self.break_free(s, o, year);
+            }
+        }
         for a in 0..self.regions.len() {
+            // a subject declares no wars of its own
+            if self.overlord_of(self.regions[a].polity).is_some() {
+                continue;
+            }
             // Who makes war: the warlike (`aggressive`), on anyone weaker; and rulers alarmed by
             // a commune next door (`war::ALARM_WAR`), on that commune only.
             let warlike = self.aggressive(a);
@@ -2681,11 +2697,14 @@ impl Sim {
                 let keen = 1.0 + crate::war::alarm_tune(2) * alarm;
                 // (and count on the others it alarms to come in beside them: `step_wars`)
                 let beside = if alarm > 0.0 { self.alarmed_beside(self.regions[a].polity, pb, &mil) } else { 0.0 };
+                // (whoever attacks a subject or an overlord meets both: `declare_war`)
+                let shield: f64 = self.subjects_of(pb).into_iter().chain(self.overlord_of(pb)).map(|q| mil[q]).sum();
+                let beside = beside + self.subjects_of(self.regions[a].polity).into_iter().map(|q| mil[q]).sum::<f64>();
                 let player = self.player_polity();
                 if player.is_some() && (player == Some(pa) || player == Some(pb)) {
                     // the player's wars are fought out over years (war.rs); an aggressive
                     // neighbour declares on a weaker player, never conquers in one stroke
-                    if player == Some(pb) && mil[pa] + beside > 1.3 * mil[pb] && !self.at_war(pa, pb) && self.truce_until(pa) <= year && !quiet && !self.in_grace() && self.rng.chance(keen * if crate::war::fought() { 0.06 / 5.0 } else { 0.06 }) {
+                    if player == Some(pb) && mil[pa] + beside > 1.3 * (mil[pb] + shield) && !self.at_war(pa, pb) && self.truce_until(pa) <= year && !quiet && !self.in_grace() && self.rng.chance(keen * if crate::war::fought() { 0.06 / 5.0 } else { 0.06 }) {
                         self.declare_war(pa, pb, year);
                     }
                     continue;
@@ -2754,7 +2773,7 @@ impl Sim {
                 if self.at_war(pa, pb) || busy(pa) {
                     continue;
                 }
-                if mil[pa] + beside > crate::war::tune(0) * mil[pb] && self.truce_between(pa, pb) <= year && self.polities[pa].purse.treasury >= self.upkeep_of(pa) && self.rng.chance(keen * crate::war::tune(1) / 5.0) {
+                if mil[pa] + beside > crate::war::tune(0) * (mil[pb] + shield) && self.truce_between(pa, pb) <= year && self.polities[pa].purse.treasury >= self.upkeep_of(pa) && self.rng.chance(keen * crate::war::tune(1) / 5.0) {
                     // (nothing is paid to declare, by anyone, since 0.37; a ruler nobody plays
                     // still waits until it has a year of its soldiers' pay in hand)
                     self.declare_war(pa, pb, year);
