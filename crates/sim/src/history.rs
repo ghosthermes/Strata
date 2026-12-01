@@ -285,6 +285,12 @@ pub struct Risk {
     /// (1 the lords tighten, 2 they give ground, 3 they turn landlords and capital follows,
     /// 4 the order gives way), and how far the villages are bound to the soil (0 to 1).
     pub lords: Option<(f64, u8, f64)>,
+    /// Under switched councils (`Sim::councils_end`): the assemblies' weight (the commoners'
+    /// organisation times their clarity), the caste's (the cadre's organisation as far as it
+    /// has grown into a caste), the market's (those who want it back, stronger under siege),
+    /// and how a crisis would end as things stand: 0 the assemblies argue it out, 1 they recall
+    /// the cadre, 2 the cadre makes a Directorate, 3 the market returns.
+    pub councils: Option<(f64, f64, f64, u8)>,
 }
 
 #[derive(Clone)]
@@ -1935,7 +1941,19 @@ impl Sim {
         } else {
             (1.0 - stay / total, to, None)
         };
-        Risk { near: near.min(1.5), chance: if grace > 0 || self.new_hand(i) { 0.0 } else { chance }, fall, to, grace, settling, feeds, ahead, lords }
+        // Under switched councils the balance between the assemblies and their rivals decides
+        // (`councils_end`), the same rule `crisis` applies.
+        let (fall, to, councils) = if r.mode == Mode::Communal && crate::triangles::switched(r.mode) {
+            let (a, c, m, end) = self.councils_parts(i, year);
+            let recall = r.caste() > 0.05 && c.max(m) / a.max(0.05) < 0.5;
+            match end {
+                Some(e) => (1.0, e, Some((a, c, m, if e == Mode::Directorate { 2 } else { 3 }))),
+                None => (0.0, r.mode, Some((a, c, m, if recall { 1 } else { 0 }))),
+            }
+        } else {
+            (fall, to, None)
+        };
+        Risk { near: near.min(1.5), chance: if grace > 0 || self.new_hand(i) { 0.0 } else { chance }, fall, to, grace, settling, feeds, ahead, lords, councils }
     }
 
     /// How a lords' crisis would end in region `i` as things stand (the engine design
@@ -1978,7 +1996,13 @@ impl Sim {
     /// poverty of society". A caste can also win under siege (war communism). Returns the
     /// stronger threat against the producers, and None (the councils hold), Some(Capitalist)
     /// or Some(Directorate).
-    pub fn councils_end(&self, i: usize, _year: i32) -> (f64, Option<Mode>) {
+    pub fn councils_end(&self, i: usize, year: i32) -> (f64, Option<Mode>) {
+        let (a, c, m, end) = self.councils_parts(i, year);
+        (c.max(m) / a.max(0.05), end)
+    }
+    /// The parts of `councils_end`: the assemblies', the caste's and the market's weight, and
+    /// the ending.
+    pub fn councils_parts(&self, i: usize, _year: i32) -> (f64, f64, f64, Option<Mode>) {
         let r = &self.regions[i];
         let producers = r.class(ClassKind::Commoners).map(|c| r.classes[c].org * r.classes[c].clarity).unwrap_or(0.1);
         let market = r.reaction() * (1.0 + r.siege);
@@ -1995,7 +2019,7 @@ impl Sim {
         } else {
             None
         };
-        (b, end)
+        (producers, caste, market, end)
     }
 
     fn crisis(&mut self, i: usize, year: i32) {
