@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.16.0. It is the current spec: where it and the
+This page describes the game as built at version 0.17.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -460,6 +460,13 @@ as in Victoria 3: the words go one hover away and the control goes on the row of
 - `causeAnswers` lists, on each of the three answers to a cause, the price and what follows.
   These are read from what `Sim::answer_cause` does, which is fixed: the page says so and
   shows no odds.
+- Since 0.17.0 there is no Levers tab. `leverHTML` draws one lever and `LEVER_HOME` names the
+  page each belongs to (investment with Build, the take with Books, hours, quotas, wages and
+  shares with Classes, armed men with Causes); `withLevers` puts them under that page's heading.
+  The strip under a lever (`foreTone`) colours each setting by its forecast against leaving the
+  lever as it is: green a better line with no more unrest, red worse on both or the order
+  falling, yellow a trade. Each contradiction on the Overview carries a link to the control
+  that moves it (`goLever`, `leverFocus`), and hunger and unrest open their windows.
 - A border shows open, tariff and closed. A border set the same as the general stance is sent
   as "follow the general stance", so there is no fourth button.
 

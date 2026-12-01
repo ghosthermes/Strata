@@ -3,6 +3,21 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.17.0
+
+Milestone M1, slice 2. Page only: no rule of the engine changed.
+
+- **There is no Levers tab** (item 251). Each lever sits on the page of the thing it moves:
+  investment with Build, the take with Books, hours, quotas, wages and shares with Classes,
+  armed men with Causes. Alerts and windows that sent you to the Levers tab now name the
+  lever and take you to it.
+- **Every contradiction on the Overview leads to its control** (item 259): hunger and unrest
+  open their windows, strain and unsold goods go to the lever that feeds them, caste to
+  Equality, encirclement to War, clarity and organisation to Classes and Causes.
+- **The strip under a lever is a forecast** (item 252): each setting is coloured by what it
+  is forecast to do against leaving the lever as it is. Green is a better line with no more
+  unrest, red is worse on both or the order falling, yellow is a trade of one for the other.
+
 ## 0.16.0
 
 Milestone M1, "Controls in context", slice 1. From here work is named by milestone and item
