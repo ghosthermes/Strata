@@ -195,6 +195,8 @@ ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25e
 .tip details.more summary { cursor: pointer; font-family: var(--mono); font-size: 0.8em; color: var(--yellow); list-style: none; } .tip details.more summary::before { content: "▸ "; } .tip details.more[open] summary::before { content: "▾ "; } .tip details.more > div { margin-top: 0.3em; color: var(--dim); }
 .dil { border: 1px solid var(--orange); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.4em; }
 .dil h3 { color: var(--orange); }
+.chapters { display: grid; gap: 0.2em; } .chapter { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 0.5em; align-items: center; text-align: left; padding: 0.25em 0.5em; font-size: 0.85em; }
+.chapter small { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .chapter span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .chapter b { font-family: var(--mono); font-weight: 400; }
 .war { border: 1px solid var(--red); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.5em; } .war > h3:first-child { color: var(--red); }
 .war .wills { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7em; } .war .will1 { display: grid; gap: 0.25em; align-content: start; min-width: 0; }
 .war > .muted { font-size: 0.85em; } .war .will1 > small { font-family: var(--mono); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -474,7 +476,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.22.1", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.23.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -556,6 +558,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.23: the Causes page is the Movements page, after Victoria 3. A cause that wants something of the whole realm (an easier take, open or shut borders, peace, a law) is one movement with a chapter in each region, its support across the realm, and one answer for every chapter. Grain, a school or a road stay local causes.",
     "New in 0.22: two answers to a cause can now fail. A pension for its leader and repression each show their odds and both outcomes on the button. The odds come from your realm's own figures in that region: the armed force you keep there against the crowd, and how strong and clear-sighted the cause is. Conceding still always does what it says.",
     "New in 0.21: the War page, after Victoria 3's peace screen. Each side has a will to fight with every cause that moves it, the terms name the province that would change hands, and a side that runs low writes to you with an offer you can take or send back. Sending a peace back costs a weary realm unrest.",
     "New in 0.20: the Classes page shows a card for each class, uppermost first, after Victoria 3: a face, how many they are, what they live on against the realm's mean, how they lean, which laws they are for and against, and the causes they have afoot. A law or a cause named on a card opens its window.",
@@ -664,6 +667,8 @@ const WASM_B64 = "/*WASM*/";
     "market": ["Market", "Every region splits its labour over eight goods. What a sector turns out depends on the land: fertile ground for grain, minerals for ore and fuel, ruins for data. Classes buy their needs from their incomes, the state buys arms, investment buys tools.", "When a good runs short its price climbs and labour drifts toward it. Neighbours trade surplus for shortage, but never across a war. Unmet basic needs become hunger and unrest."],
     "zealot": ["Zealot", "A cause gets a zealot at its head where its people already see clearly how they are ruled. A zealot holds a creed, a picture of what the world should become. He cannot be bought.", "Give his cause what it asks and he does not go home: he takes up the next grievance in the district. His cause explains as it organises, so clarity rises around it, and its example crosses even shut borders. What ends it is the same as for any cause: no grievance left to speak to."],
     "adventurer": ["Adventurer", "A cause that has lost its leader, in a district where order is already breaking down, can be picked up by an adventurer: someone out for himself. He grows it fast and takes it to a rising whatever it began as.", "When the rising is spent he leaves for the angriest district next door and rides the grievance he finds there. He did not make any of those grievances. He can be bought."],
+    "movement": ["Movements", "A movement is a cause whose demand is on the whole realm: an easier take, open or shut borders, peace, a law. It has a chapter in each region where its grievance stands. Conceding answers every chapter at once. Pensions and soldiers go chapter by chapter, each with its own odds."],
+    "movement support": ["Support", "How much of your realm turns out for a movement: the people of each region where it has a chapter, counted by that chapter's strength, as a share of everyone you rule."],
     "cause": ["Causes", "A cause is people below the state organised around one demand. It needs a grievance to be born and grows while the grievance stays sharp. You can concede, buy off its leader, or repress it.", "Grievances: hunger, what is taken, a shut border, cheap imports, a long war, no school, no road. Three more grow out of what you build past the usual half: grown towns under the lords want their Charter, hands gathered under roofs want the Ten-hour day (the Thaw under a Directorate), and under the councils a grown office meets a league that wants the Rotation of delegates. Those three want a law: conceding puts its bill on the table, the cause waits and pushes the bill, and once the law is in force that grievance is gone for good. A cause gains strength faster where its class is already organised. Unanswered, it climbs: a petition does nothing but ask; a strike raises unrest, and a strike over bread, the take, a war or one of those three laws leaves buildings standing empty; a rising raises it fast and teaches people to organise. Buying or breaking the leader only buys time: while the grievance lasts, someone else takes it up. Meet the demand, or remove the grievance, and it ends. Other realms have causes too."],
     "buildings": ["Buildings", "Where the work is done. Every good has a building: farm, fuel works, mine, weaving mill, forge, arsenal, atelier, archive. Each level gives room to 100 hands, and hands with room in a building turn out more than twice what hands working at home do.", "People drift toward buildings with room, so what you build decides what your realm makes, past what the market alone would ask for. Owners, lords and communes keep up the usual pace by themselves: room for half of every trade. What you order is what goes beyond that. A growing people outgrows what was built for it. Buildings are counted only in the realm you rule; elsewhere half of every trade is taken as housed."],
     "jobs": ["Who works how", "What you build decides the relation people work under. Half of every trade housed is the usual world; past that, the classes shift. Under capital those working on their own account become wage hands. Under the lords the traders of the towns grow. Under councils and the Directorate the cadre grows with the plant it runs.", "Buildings standing short of hands take on the unwaged. And people gathered under one roof organise faster than people scattered in cottages: what a ruler builds also builds the people who will one day answer her. The classes you swell also count for more when a bill is weighed: the middle counts a fifth at its usual size, and up to twice that when your towns or small owners have doubled."],
@@ -2068,8 +2073,9 @@ const WASM_B64 = "/*WASM*/";
   function faceImg(f, big) { return f ? '<img class="face' + (big ? " big" : "") + '" alt="" src="' + faceURL(f, nowYear()) + '" title="' + esc(f[0] + ", " + f[4] + ", aged " + Math.max(16, nowYear() - f[5])) + '">' : ""; }
   // The three answers to a cause, each with its price and what follows. Nothing here is a roll:
   // the engine does exactly this, so the page says so (Crusader Kings lists effects the same way).
-  function causeAnswers([id, kind, reg, leader, cls, face, law, buy, buyOdds, repOdds, rung], s) {
-    const wantsLaw = law >= 0, tabled = wantsLaw && s.bill && s.bill.law === law && !s.bill.repeal, zealot = face === 1 && leader, rn = world.regions[reg].name;
+  // What conceding to a cause is, what it costs and what follows: [label, cost, consequences, can it be done].
+  function concedeOf([id, kind, reg, leader, cls, face, law, buy], s) {
+    const wantsLaw = law >= 0, tabled = wantsLaw && s.bill && s.bill.law === law && !s.bill.repeal, rn = world.regions[reg].name;
     const work = n => (world.works || []).find(w => w[0].toLowerCase().includes(n));
     const eases = ["the grievance eases and the cause loses people", 1];
     let con;
@@ -2080,6 +2086,10 @@ const WASM_B64 = "/*WASM*/";
     else if (kind === 3) con = ["A tariff on every border", "free", [eases, ["every border setting of yours is cleared", 0], ["bread gets dearer", 0]], true];
     else if (kind === 4) con = ["Make peace in the War tab", "", [["only peace answers it", 0]], false];
     else { const w = work(kind === 5 ? "school" : "road"); con = w ? ["Build a " + w[0].toLowerCase() + " in " + rn, w[2] + " a month for " + w[1] + " months", [eases], s.treasury >= w[2]] : ["Concede", "", [eases], true]; }
+    return con;
+  }
+  function causeAnswers([id, kind, reg, leader, cls, face, law, buy, buyOdds, repOdds, rung], s) {
+    const zealot = face === 1 && leader, rn = world.regions[reg].name, con = concedeOf([id, kind, reg, leader, cls, face, law, buy], s);
     // The two answers that use money or force can fail. The chance is the engine's, reckoned from
     // this region's own figures, and both outcomes are written on the button with their odds.
     const n100 = p => Math.max(1, Math.min(99, Math.round(p * 100)));
@@ -2106,10 +2116,58 @@ const WASM_B64 = "/*WASM*/";
     if (w) { beat(w.key, [/^cause:(7|8|9)\//.test(w.key) ? "You put the bill " + w.name + " asked for on the table." : "You conceded what " + w.name + " asked.", "You bought off " + (w.leader || "the leader of " + w.name) + ".", "You sent soldiers against " + w.name + "."][what] || "You answered " + w.name + ".", {}); lookBack(w.key, w.reg, ["you conceded to ", "you bought off ", "you repressed "][what] + w.name); }
     pull(); render(); return true;
   }
+  // Movements (item 261, after Victoria 3). A cause whose demand is on the whole realm (the
+  // take, the borders, a war, a law) is shown and answered as one movement with a chapter in
+  // each region where its grievance stands. A cause that wants a local thing (bread, a
+  // school, a road) stays a local cause. The engine still keeps a chapter as a cause in a
+  // region: every chapter needs its own grievance there, and spreads to a neighbour only.
+  const WIDE = new Set([1, 2, 3, 4, 7, 8, 9]);
+  const MOVE_NAME = { 1: "The Squeezed", 2: "The Open Gates movement", 3: "The Home Goods movement", 4: "The peace movement", 7: "The Guilds of the Towns", 8: "The Shop Floor movement", 9: "The Recall movement" };
+  const realmPeople = () => F.r.reduce((a, r) => a + (r[14] ? r[2] : 0), 0) || 1;
+  function movements(s) {
+    const by = {};
+    for (const c of s.causes || []) if (WIDE.has(c[1])) (by[c[1]] = by[c[1]] || []).push(c);
+    return Object.keys(by).map(k => { const cs = by[k].slice().sort((x, y) => y[5] - x[5] || y[6] - x[6]); return { kind: +k, cs, support: cs.reduce((a, c) => a + (F.r[c[2]] ? F.r[c[2]][2] : 0) * c[6], 0) / realmPeople(), rung: cs[0][5] }; }).sort((x, y) => y.rung - x.rung || y.support - x.support);
+  }
+  function moveCard(m, s) {
+    const { kind, cs, support, rung } = m, x = cs[0], law = x[19], wantsLaw = law >= 0, lawName = wantsLaw ? (s.laws.find(l => l[0] === law) || [])[1] : null;
+    const n100 = p => Math.max(1, Math.min(99, Math.round(p * 100))), span = ps => { const lo = Math.min(...ps), hi = Math.max(...ps); return lo === hi ? "about " + n100(lo) : n100(lo) + " to " + n100(hi); };
+    const con = concedeOf([x[0], kind, x[2], x[4], x[12], x[13], law, x[11]], s);
+    const askable = cs.filter(c => c[4] && c[13] !== 1 && c[20] >= 0), cost = askable.reduce((a, c) => a + c[11], 0), sure = askable.every(c => c[20] >= 0.995);
+    const pens = [askable.length ? "Offer its leaders pensions" : "No leader will hear of a pension", askable.length ? "up to " + cost + " for " + askable.length + " leader" + (askable.length === 1 ? "" : "s") + ", paid only where it is taken" : "",
+      askable.length ? (sure ? [["each chapter loses 25 strength and steps down a rung", 1]] : [[span(askable.map(c => c[20])) + " in 100 for each: that chapter loses 25 strength and steps down a rung", 1], ["where it is refused: read out in the hall, that chapter gains 5 strength and hears of no pension for two years", 0]]).concat([["the grievance stays: it grows back", 0]]) : [["zealots take none, and an offer read out is not repeated for two years", 0]], askable.length > 0 && s.treasury >= Math.min(...askable.map(c => c[11]).concat([Infinity]))];
+    const repB = ["Repress every chapter", "free", [[span(cs.map(c => c[21])) + " in 100 for each: that chapter loses 30 strength and goes back to petitions, its leader does not come home", 1], ["where the soldiers give way: that chapter gains 10 strength and climbs a rung, and a fifth of the arms kept there are lost", 0], ["where it works: unrest +4 there, and its people see more clearly who rules", 0], ["the grievance stays: it grows back", 0]], true];
+    const heat = [0, 1, 2].map(r => cs.filter(c => c[5] === r).length).map((n, r) => n ? n + " " + RUNGS[r].toLowerCase() + (n === 1 ? "" : "s") : "").filter(Boolean).join(" · ");
+    const classes = [...new Set(cs.map(c => c[12]))].join(", ");
+    const btn = ([label, cost, fx, can], attr) => "<button " + attr + (can ? "" : " disabled") + "><span>" + esc(label) + "</span>" + (cost ? "<small>" + esc(cost) + "</small>" : "") + fx.map(([w, ok]) => '<small class="' + (ok ? "good" : "bad") + '">' + (ok ? "+ " : "− ") + esc(w) + "</small>").join("") + "</button>";
+    return '<div class="cause move" style="border-left-color:var(--' + RUNG_COL[rung] + ')"><div class="wh"><b>' + esc(MOVE_NAME[kind] || "A movement") + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + ')">' + RUNGS[rung] + "</span></div>" +
+      "<small>" + cs.length + " chapter" + (cs.length === 1 ? "" : "s") + " · of the " + esc(classes) + " · " + heat + "</small>" +
+      '<div class="meter2"><span>' + tt("movement support", "support") + '</span><div class="gbar" style="width:100%"><i style="width:' + Math.min(100, Math.round(support * 100)) + "%;background:var(--" + RUNG_COL[rung] + ')"></i></div><span>' + (support * 100 < 1 ? "<1" : Math.round(support * 100)) + "%</span></div>" +
+      "<small>" + rich("Grew out of " + x[9] + ". ") + "<b>It wants:</b> " + (wantsLaw && lawName ? '<button class="linkish" data-lawopen="' + law + '">' + esc(lawName) + "</button> made law." : rich(x[10] + ".")) + "</small>" +
+      '<div class="chapters">' + cs.map(c => '<button class="chapter" data-ev="cause:' + c[1] + "/" + c[2] + '"><span class="chip" style="background:var(--' + RUNG_COL[c[5]] + ')">' + RUNGS[c[5]] + "</span><span>" + esc(world.regions[c[2]].name) + "</span><small>" + (c[4] ? esc(c[4]) + (c[13] === 1 ? ", a zealot" : c[13] === 2 ? ", an adventurer" : "") : "no leader for now") + "</small><b>" + Math.round(c[6] * 100) + "%</b></button>").join("") + "</div>" +
+      '<div class="decs answers">' + (kind === 4 ? btn(["Make peace", "on the War page", [["only peace answers it: every chapter goes home when the war ends", 1]], true], 'data-sub-go="war"') : btn(con, 'data-cause="' + x[0] + ',0"')) + btn(pens, 'data-move="' + kind + ',1"') + btn(repB, 'data-move="' + kind + ',2"') +
+      '<small class="muted" style="grid-column:1/-1">One answer for the whole movement. A chapter opens its own window' + qm("Answering a movement", "What a movement wants is asked of the whole realm, so conceding answers every chapter at once. Pensions and soldiers go chapter by chapter: each has its own leader, its own crowd and its own odds, reckoned from that region's figures. To deal with one chapter alone, open it.") + "</small></div></div>";
+  }
+  // One answer to every chapter of a movement: pensions (1) or soldiers (2). Each chapter throws for itself.
+  function answerMove(kind, what) {
+    const s = F.seat, cs = (s.causes || []).filter(c => c[1] === kind);
+    let ok = 0, bad = 0;
+    for (const c of cs) {
+      const r = X.answer_cause(c[0], what); if (!r) continue;
+      const key = "cause:" + c[1] + "/" + c[2], nm = c[3];
+      if (r === 2) { bad++; beat(key, what === 1 ? (c[4] || "Its leader") + " read your offer aloud to " + nm + ". Nothing was spent." : "You sent soldiers against " + nm + ". They were met in the street and gave way.", {}); }
+      else { ok++; beat(key, what === 1 ? "You bought off " + (c[4] || "the leader of " + nm) + "." : "You sent soldiers against " + nm + ".", {}); lookBack(key, c[2], (what === 1 ? "you bought off " : "you repressed ") + nm); }
+    }
+    if (!ok && !bad) { toast("That cannot be done right now: the treasury is short, or nobody there can be asked.", "warn"); return false; }
+    const nm = MOVE_NAME[kind] || "the movement";
+    toast("<b>" + esc(nm) + ":</b> " + esc(what === 1 ? ok + " took the pension, " + bad + " read it out." : ok + " chapter" + (ok === 1 ? "" : "s") + " broken up, " + bad + " stood and climbed."), bad > ok ? "warn" : "ok");
+    pull(); render(); return true;
+  }
   function causesHTML(s) {
-    const cs = s.causes || [];
-    let h = "<div><h3>" + tt("cause", "Causes") + qm("Causes", "People in your realm who want one thing and have organised to get it. Each grows while its grievance lasts, and climbs from petition to strike to rising if it is not answered. Causes are born from grievances: hunger, what you take, shut borders, a long war, and what you build. Every answer shows its price and what follows from it; what is listed is certain, not a chance.") + "</h3>" + (cs.length ? "" : '<div class="muted">' + rich("Nobody in your realm is organised around a demand right now.") + "</div>");
-    h += cs.map(c => causeCard(c, s)).join("");
+    const cs = s.causes || [], ms = movements(s), local = cs.filter(c => !WIDE.has(c[1]));
+    let h = "<div><h3>" + tt("movement", "Movements") + qm("Movements and causes", "People in your realm who want one thing and have organised to get it. What some want can only be given by the whole realm: an easier take, open or shut borders, peace, a law. Those are movements, with a chapter in each region where the grievance stands, and one answer serves them all. What others want is local: grain, a school, a road. Each grows while its grievance lasts and climbs from petition to strike to rising if it is not answered. Conceding always does what it says. A pension and repression show their odds.") + "</h3>" + (cs.length ? "" : '<div class="muted">' + rich("Nobody in your realm is organised around a demand right now.") + "</div>");
+    h += ms.map(m => moveCard(m, s)).join("");
+    if (local.length) h += "<h3>Local causes</h3>" + local.map(c => causeCard(c, s)).join("");
     const ab = s.abroad || [];
     h += "<h3>Across your borders</h3>";
     h += '<div class="muted">' + rich(ab.length ? "Causes in the realms next to yours. You cannot start one: the grievance is theirs. You can pay for a press and a strike fund, and it will grow faster. If that realm breaks or buys the cause it finds your money, and pays for one of yours." : "No cause is organised in the realms next to yours right now.") + "</div>";
@@ -2395,7 +2453,7 @@ const WASM_B64 = "/*WASM*/";
         body = cs.map(x => causeCard(x, s, !!t.face)).join("");
       } else clock = chip("Quiet", "green") + "<span>Nobody is organised around this now.</span>";
       if (mine && cs.length) can = actBtns(reg, [2, 1]);
-      links = '<button data-sub-go="causes">All causes</button>';
+      { const sib = (s.causes || []).filter(x => x[1] === ck).length; links = '<button data-sub-go="causes">' + esc(WIDE.has(ck) ? (MOVE_NAME[ck] || "The movement") + ": " + (sib > 1 ? "all " + sib + " chapters" : "its one chapter") : "All movements and causes") + "</button>"; }
     } else if (kind === "strain") {
       const x = (F.risks || []).find(r => r[0] === reg);
       if (x && mine) {
@@ -2617,7 +2675,7 @@ const WASM_B64 = "/*WASM*/";
   // where each lever lives: the page of the thing it moves
   const LEVER_HOME = { "Tribute": "budget", "Take": "budget", "Retainers": "causes", "Security": "causes", "Relief": "classes", "Wage pressure": "classes", "Working hours": "classes", "Equality": "classes", "Reinvestment": "build", "Investment": "build", "Plan investment": "build", "Quotas": "classes" };
   const leverHome = name => LEVER_HOME[name] || "budget", LEVER_PAGES = new Set(["budget", "build", "causes", "classes"]);
-  const PAGE_NAME = { budget: "Books", build: "Build", causes: "Causes", classes: "Classes", market: "Market", war: "War", laws: "Laws" };
+  const PAGE_NAME = { budget: "Books", build: "Build", causes: "Movements", classes: "Classes", market: "Market", war: "War", laws: "Laws" };
   // what a setting is forecast to do against leaving the lever as it is: good, bad, or a trade
   function foreTone(f, b, same) {
     if (!f || !b || same) return "";
@@ -2674,7 +2732,7 @@ const WASM_B64 = "/*WASM*/";
       (s.overhang >= 0 ? meter(tt("unsold goods", "unsold goods"), s.overhang, s.overhang >= 0.6 ? C("red") : C("purple"), pct(s.overhang) + (s.overhang >= 1 ? " · crash due" : ""), goLever(s.levers[0][0])) : "") +
       (F.reeling > 0 ? meter(tt("reeling", "reeling"), F.reeling, C("orange"), pct(F.reeling)) : "") +
       meter("exploited " + tt("clarity", "clarity"), avg(6), C("aqua"), avg(6).toFixed(2), ['data-sub-go="classes"', "Classes"]) +
-      meter("exploited " + tt("organisation", "organisation"), avg(7), C("aqua"), avg(7).toFixed(2), ['data-sub-go="causes"', "Causes"]) + "</div>" +
+      meter("exploited " + tt("organisation", "organisation"), avg(7), C("aqua"), avg(7).toFixed(2), ['data-sub-go="causes"', "Movements"]) + "</div>" +
       (F.calm >= 6 && !(F.reeling > 0) ? '<div class="muted">' + rich(F.calm + " years of " + "long calm" + ". Claimants gather, and more is asked of you.") + "</div>" : "") + "</div>";
     // Each lever sits on the page of the thing it moves (Victoria 3 keeps wages with the
     // buildings and taxes with the budget). Thesis: one Levers tab is easy to find. Counter-case
@@ -2817,7 +2875,7 @@ const WASM_B64 = "/*WASM*/";
   }
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {
-    realm: [["overview", "Overview", null], ["build", "Build", /^construction|^buildings of|^projects/], ["budget", "Books", /^the books/], ["market", "Market", /^market/], ["causes", "Causes", /^causes/], ["classes", "Classes", /^classes of/], ["laws", "Laws", /^laws/], ["war", "War", /^war and peace/]],
+    realm: [["overview", "Overview", null], ["build", "Build", /^construction|^buildings of|^projects/], ["budget", "Books", /^the books/], ["market", "Market", /^market/], ["causes", "Movements", /^movements/], ["classes", "Classes", /^classes of/], ["laws", "Laws", /^laws/], ["war", "War", /^war and peace/]],
     region: [["overview", "Overview", null], ["buildings", "Buildings", /^buildings/], ["works", "Works", /^works/], ["market", "Market", /^market/], ["classes", "Classes", /^classes/], ["city", "City", /^the capital|^institutions/]],
   };
   const subSel = { realm: "overview", region: "overview" };
@@ -2991,6 +3049,7 @@ const WASM_B64 = "/*WASM*/";
     const evb = e.target.closest("[data-ev]"); if (evb) { eventCard(evb.dataset.ev); return; }
     const lo = e.target.closest("[data-lawopen]"); if (lo) { lawCard(+lo.dataset.lawopen); return; }
     const sg = e.target.closest("[data-sub-go]"); if (sg) { subSel.realm = sg.dataset.subGo; showTab("realm"); leverFocus(sg.dataset.leverGo); return; }
+    const mv = e.target.closest("[data-move]"); if (mv && !mv.disabled) { const [kind, what] = mv.dataset.move.split(",").map(Number); answerMove(kind, what); return; }
     const cb = e.target.closest("[data-cause]"); if (cb && !cb.disabled) { const [id, what] = cb.dataset.cause.split(",").map(Number); answerCause(id, what); return; }
     const gt = e.target.closest("[data-goto]"); if (gt) { sel = +gt.dataset.goto; X.frame_json(sel); F.sel = read().sel; subSel.region = gt.dataset.gosub || "overview"; showTab("region"); drawMap(); return; }
     const bd = e.target.closest("[data-border]"); if (bd) { const [q, n] = bd.dataset.border.split(",").map(Number); X.set_border(q, n === F.seat.stance ? 3 : n); pull(); renderRealm(); return; }

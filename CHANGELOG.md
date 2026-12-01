@@ -3,6 +3,25 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.23.0
+
+Milestone M2 "Windows and events", slice 6: movements (item 261, the page half). Page only:
+no rule of the engine changed.
+
+- **The Causes page is the Movements page**, after Victoria 3. A cause whose demand is on
+  the whole realm (an easier take, open or shut borders, peace, a law) is shown as one
+  movement: its support as a share of everyone you rule, how many chapters stand at each
+  rung, the classes behind it, what it wants, and a row for each chapter.
+- **One answer for the whole movement.** Conceding was already an act of the whole realm and
+  is now offered once. Pensions and soldiers go to every chapter at a press, each chapter
+  with its own odds, and the outcome is told in one line and written into each chapter's
+  story. A chapter still opens its own window to be dealt with alone.
+- **A cause that wants a local thing stays local**: grain, a school, a road.
+- Not yet true, and moved to the world economy milestone: in the engine a chapter is still a
+  cause in one region. It spreads only to a neighbouring region where the same grievance
+  waits, and each chapter climbs on its own. Changing that changes every realm, so it goes
+  with the work that puts every realm on the same rules.
+
 ## 0.22.1
 
 Raven ruled on 1 Dec (1:00 AM PT) that choices act on material things and add no new

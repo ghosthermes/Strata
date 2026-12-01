@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.22.1. It is the current spec: where it and the
+This page describes the game as built at version 0.23.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -625,6 +625,34 @@ question are still certain (item 287).
 
 The page (`causeAnswers`) writes both outcomes on the button with their odds and folds what
 moves them into a "?". `answerCause` tells the outcome in a banner and in the cause's story.
+
+### Movements (0.23.0)
+
+Milestone M2, slice 6 (item 261, the page half). Raven: "I feel like causes shouldn't be
+confined to a single area unless they're some small nationalist uproar or something, like
+how movements work in victoria 3."
+
+- Thesis: a cause is a class in one region with one grievance. That keeps it on the ground.
+- Counter: a demand for a law, an easier take or peace is a demand on the realm. Five
+  district leagues that each want their own answer are five quarrels, not a movement.
+- Synthesis: the regional cause stays as the material base (no chapter without its own
+  grievance in its own region) and becomes a chapter. Chapters that want the same thing of
+  the realm are one movement, seen and answered as one.
+
+What is built is on the page (`movements`, `moveCard`, `answerMove` in `game.html`):
+kinds whose demand is on the realm (`WIDE`: the take, open borders, a tariff, peace, and the
+three that want a law) are grouped by kind. Support is the people of each region with a
+chapter, counted by that chapter's strength, over everyone the player rules. Conceding is
+one act (it already was: a lever step, a stance, a bill, a peace). `answerMove` sends
+pensions or soldiers to every chapter, calling `answer_cause` once for each, so each
+chapter throws against its own region's figures.
+
+**What is not built, so the name is ahead of the mechanism.** The engine has no movement:
+`Sim::causes` is still one cause to a region. A chapter spreads only to a neighbouring
+region where the grievance already waits (`causes_month`, step 2), and each climbs its own
+ladder. A movement in Victoria 3's sense, one body with one ladder that any region of the
+realm can join, changes how causes behave in every realm and moves the pinned table. It is
+kept under item 261, now in M4, to land with every realm running the same rules (item 291).
 
 ### Reading the page
 
