@@ -35,7 +35,9 @@ fn build(sim: &mut Sim) {
     // the bot is asked once a year, so it fills a year's worth of queue
     for _ in 0..12 {
         let Some(s) = sim.seat.as_ref() else { return };
-        if s.sites.len() >= 12 || s.treasury < 40.0 { return; }
+        // (it orders only what it can pay for to the end, with 40 kept in hand)
+        let owed: f64 = s.sites.iter().map(|x| { let d = &strata_sim::plant::DEFS[x.good]; d.cost * (d.months - x.done).max(0.0) }).sum();
+        if s.sites.len() >= 12 || s.treasury < 40.0 + owed { return; }
         let mut best: Option<(f64, usize, usize)> = None;
         for i in sim.realm() {
             let r = &sim.regions[i];
@@ -47,6 +49,8 @@ fn build(sim: &mut Sim) {
             }
         }
         let Some((_, g, i)) = best else { return };
+        let d = &strata_sim::plant::DEFS[g];
+        if s.treasury < 40.0 + owed + d.cost * d.months { return; }
         if !sim.order_building(g, i) { return; }
     }
 }

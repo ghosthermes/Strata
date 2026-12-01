@@ -444,6 +444,16 @@ impl Sim {
             decreed: vec![],
         });
         self.count_plant();
+        // the world is in motion: what the last ruler had on order is hers to finish or strike
+        let p = self.regions[region].polity;
+        let handed = std::mem::take(&mut self.polities[p].purse.sites);
+        if let Some(s) = self.seat.as_mut() {
+            s.sites = handed;
+        }
+        let realm = self.realm();
+        if let Some(s) = self.seat.as_mut() {
+            s.sites.retain(|x| realm.contains(&x.region));
+        }
         // people wait to see what the new hand will do: every cause in the realm stands down
         let realm = self.realm();
         for c in self.causes.iter_mut().filter(|c| realm.contains(&c.region)) {

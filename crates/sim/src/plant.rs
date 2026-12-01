@@ -71,7 +71,14 @@ pub struct Def {
     /// What the same trade is called when it is done at home.
     pub home: &'static str,
     pub months: f64,
-    /// Treasury a month while building.
+    /// Treasury a month while building. Thesis (0.12): a level is cheap, so the ruler's limit is
+    /// the queue. Counter, measured when every realm was given a treasury: a level cost 2 to 9
+    /// in all against a yearly take of 30 to 170, so money limited nobody, a builder's line
+    /// rose twentyfold and any ruler free to order had the realm built out in two generations.
+    /// Synthesis (Victoria 3, where construction is the budget's main cost): a level costs
+    /// what it takes to equip a hundred hands, about a fortieth of what the region turns out
+    /// in a year, ten times the old price. Building now competes with everything else the
+    /// treasury pays for.
     pub cost: f64,
     /// Share of the region's monthly output it draws as tools, ore and fuel while building.
     pub draw: f64,
@@ -80,14 +87,14 @@ pub struct Def {
 
 /// One building for each good, in the order of `goods::NAMES`.
 pub const DEFS: [Def; N] = [
-    Def { name: "Farm", home: "strips and gardens", months: 1.5, cost: 1.5, draw: 0.004, help: "Enclosed fields, barns and a threshing floor. Grain is hunger's first answer: build farms where people go short of bread." },
-    Def { name: "Fuel works", home: "woodcutting and scavenging", months: 2.0, cost: 2.0, draw: 0.006, help: "Coal faces, charcoal ovens, cell-breaking sheds. Homes burn fuel, and so do the forges and arsenals." },
-    Def { name: "Mine", home: "hand-dug pits", months: 2.5, cost: 2.5, draw: 0.008, help: "Shafts, pumps and a tramway. Ore feeds the forges and arsenals; without it they stand idle. Rich only where the ground is." },
-    Def { name: "Weaving mill", home: "spinning and weaving at home", months: 2.0, cost: 2.0, draw: 0.006, help: "Looms under one roof. Cloth is a need for everyone and a comfort for those with money left over." },
-    Def { name: "Forge", home: "smiths and tinkers", months: 3.0, cost: 3.0, draw: 0.010, help: "Furnaces, lathes and a pattern shop. Tools are what investment buys: a realm short of them cannot grow, and every building site eats them." },
-    Def { name: "Arsenal", home: "armourers' benches", months: 3.0, cost: 3.0, draw: 0.010, help: "Powder mills and gun shops. The state buys arms; an army short of them fights worse." },
-    Def { name: "Atelier", home: "craft work at home", months: 2.0, cost: 2.5, draw: 0.006, help: "Glass, print, drink, fine goods. What the comfortable buy; a ruling class short of luxuries loses its unity." },
-    Def { name: "Archive", home: "scavengers and copyists", months: 2.5, cost: 2.5, draw: 0.006, help: "Recovered machines, clerks and wires. Data is bought by the rich and by the state, and it is what is known about everyone." },
+    Def { name: "Farm", home: "strips and gardens", months: 1.5, cost: 15.0, draw: 0.004, help: "Enclosed fields, barns and a threshing floor. Grain is hunger's first answer: build farms where people go short of bread." },
+    Def { name: "Fuel works", home: "woodcutting and scavenging", months: 2.0, cost: 20.0, draw: 0.006, help: "Coal faces, charcoal ovens, cell-breaking sheds. Homes burn fuel, and so do the forges and arsenals." },
+    Def { name: "Mine", home: "hand-dug pits", months: 2.5, cost: 25.0, draw: 0.008, help: "Shafts, pumps and a tramway. Ore feeds the forges and arsenals; without it they stand idle. Rich only where the ground is." },
+    Def { name: "Weaving mill", home: "spinning and weaving at home", months: 2.0, cost: 20.0, draw: 0.006, help: "Looms under one roof. Cloth is a need for everyone and a comfort for those with money left over." },
+    Def { name: "Forge", home: "smiths and tinkers", months: 3.0, cost: 30.0, draw: 0.010, help: "Furnaces, lathes and a pattern shop. Tools are what investment buys: a realm short of them cannot grow, and every building site eats them." },
+    Def { name: "Arsenal", home: "armourers' benches", months: 3.0, cost: 30.0, draw: 0.010, help: "Powder mills and gun shops. The state buys arms; an army short of them fights worse." },
+    Def { name: "Atelier", home: "craft work at home", months: 2.0, cost: 25.0, draw: 0.006, help: "Glass, print, drink, fine goods. What the comfortable buy; a ruling class short of luxuries loses its unity." },
+    Def { name: "Archive", home: "scavengers and copyists", months: 2.5, cost: 25.0, draw: 0.006, help: "Recovered machines, clerks and wires. Data is bought by the rich and by the state, and it is what is known about everyone." },
 ];
 
 /// An order in the realm's construction queue: one more level of a building in a region.
@@ -425,10 +432,11 @@ impl Sim {
     }
 }
 
-/// (experiment, native only: what a level costs against the price on its card)
+/// (native runs only: what a level costs against the price on its card. `STRATA_PRICE=0.1`
+/// is the price of 0.12 to 0.26, for comparison.)
 pub fn price() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *K.get_or_init(|| std::env::var("STRATA_PRICE").ok().and_then(|x| x.parse().ok()).unwrap_or(10.0))
+    *K.get_or_init(|| std::env::var("STRATA_PRICE").ok().and_then(|x| x.parse().ok()).unwrap_or(1.0))
 }
 
 /// Work the first `SITES` orders of one queue for a week. `pay` takes the week's bill out of

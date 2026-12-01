@@ -988,8 +988,15 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let r = &sim.regions[i];
             let _ = write!(
                 o,
-                "\"sel\":{{\"i\":{},\"plant\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
+                "\"sel\":{{\"i\":{},\"theirs\":{},\"plant\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
                 i,
+                // what this region's own rulers hold and have on order here, where they are not the player
+                if sim.ruled(i) {
+                    "null".to_string()
+                } else {
+                    let x = &sim.polities[r.polity].purse;
+                    format!("[{},{}]", num(x.treasury, 0), list(x.sites.iter().filter(|s| s.region == i), |s| format!("{}", s.good)))
+                },
                 plant_json(r),
                 list(0..strata_sim::works::KINDS, |k| {
                     let w = r.works.iter().find(|w| w.kind == k && !w.built);
