@@ -203,15 +203,20 @@ pub struct Reign {
 /// does nothing, and its three were moved to keep the odds.
 /// Since capital's crises come from its contradictions, 0.27.0, a builder's line meets
 /// capital's own crashes and peaks at a third to a half of what it did: capital's first and
-/// third came back to about where they stood before 0.25.)
+/// third came back to about where they stood before 0.25.
+/// Since a level of building costs three times what it did, 0.28.0, a builder's line climbs
+/// slower under the councils (a quarter of builders reached 2.3 times, not 2.6): the councils'
+/// second and third were moved to keep the odds, and the Directorate's and capital's nudged.
+/// These were read over 144 worlds: over 48 a mean first reign wanders by ten years either
+/// way, and capital's steward read 81 years where 144 worlds give 68.)
 /// The lords' line is their treasury, which every seat is handed at 100 and which a ruler may
 /// spend to nothing in the first year: their aims are counted from that 100, not from year one.
 pub fn aim_tiers(mode: Mode) -> [f64; 3] {
     match mode {
         Mode::Tributary | Mode::Collapsed => [5.75, 8.0, 12.0],
-        Mode::Capitalist => [1.5, 5.0, 11.5],
-        Mode::Directorate => [1.15, 2.0, 3.3],
-        Mode::Communal => [1.08, 2.0, 2.6],
+        Mode::Capitalist => [1.4, 5.0, 11.5],
+        Mode::Directorate => [1.2, 2.25, 3.0],
+        Mode::Communal => [1.06, 1.65, 2.3],
     }
 }
 
@@ -444,6 +449,16 @@ impl Sim {
             decreed: vec![],
         });
         self.count_plant();
+        // the world is in motion: what the last ruler had on order is hers to finish or strike
+        let p = self.regions[region].polity;
+        let handed = std::mem::take(&mut self.polities[p].purse.sites);
+        if let Some(s) = self.seat.as_mut() {
+            s.sites = handed;
+        }
+        let realm = self.realm();
+        if let Some(s) = self.seat.as_mut() {
+            s.sites.retain(|x| realm.contains(&x.region));
+        }
         // people wait to see what the new hand will do: every cause in the realm stands down
         let realm = self.realm();
         for c in self.causes.iter_mut().filter(|c| realm.contains(&c.region)) {

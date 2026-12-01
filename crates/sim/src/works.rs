@@ -149,6 +149,12 @@ impl Sim {
                         continue;
                     }
                     s.spend(crate::player::B_WORKS, d.cost / WEEKS);
+                } else if crate::rulers::paid() {
+                    let x = &mut self.polities[self.regions[i].polity].purse;
+                    if x.treasury < d.cost / WEEKS {
+                        continue;
+                    }
+                    x.treasury -= d.cost / WEEKS;
                 }
                 let r = &mut self.regions[i];
                 let want = d.draw * r.output / MONTHS as f64;

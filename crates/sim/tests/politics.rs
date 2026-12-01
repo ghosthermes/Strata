@@ -50,20 +50,30 @@ fn until_cause(mode: Mode, start: i32, kind: Kind, skip: Option<usize>) -> (Sim,
 
 #[test]
 fn no_cause_is_born_of_buildings_nobody_ordered() {
-    // (since 0.26 every realm's buildings are counted, and a strike empties them everywhere;
-    // but only the player orders buildings past the usual pace, so a world nobody plays has
-    // strikes and no cause born of what was built)
-    let mut struck = 0;
+    // (since 0.26 every realm's buildings are counted and a strike empties them everywhere;
+    // since 0.28 other rulers order buildings, so causes born of what was built arise in
+    // their realms too, and only where something stands past the usual pace)
+    let (mut struck, mut born) = (0, 0);
     for seed in [2, 5] {
         let mut sim = Sim::new(generate(seed, 24), seed);
+        let mut seen = std::collections::BTreeSet::new();
         for y in 1..=220 {
+            let before: Vec<f64> = sim.regions.iter().map(|r| r.built_over(None).max(r.built_over(Some(strata_sim::goods::GRAIN)))).collect();
             sim.step(y);
-            assert!(!sim.causes.iter().any(|c| born_of_buildings(c.kind)), "seed {seed} year {y}: an unplayed world has a cause born of buildings");
+            for c in sim.causes.iter().filter(|c| born_of_buildings(c.kind)) {
+                if seen.insert(c.id) {
+                    born += 1;
+                    let r = &sim.regions[c.region];
+                    let over = before[c.region].max(r.built_over(None)).max(r.built_over(Some(strata_sim::goods::GRAIN)));
+                    assert!(over > 0.0, "seed {seed} year {y}: the {} was born of buildings where nothing stands past the usual", c.name);
+                }
+            }
             assert!(sim.regions.iter().all(|r| (0.0..=0.6).contains(&r.struck)));
             struck += sim.regions.iter().filter(|r| r.struck > 0.0).count();
         }
     }
     assert!(struck > 0, "no strike ever emptied a building in a realm nobody plays");
+    assert!(born > 0, "rulers built for two centuries and no cause was ever born of it");
 }
 
 #[test]

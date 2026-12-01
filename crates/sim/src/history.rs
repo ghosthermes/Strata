@@ -35,6 +35,8 @@ pub struct Polity {
     pub founded: i32,
     pub capital_region: usize,
     pub alive: bool,
+    /// Its treasury and building sites while nobody plays it (see `rulers.rs`).
+    pub purse: crate::rulers::Purse,
 }
 
 /// The share of what a realm turns out a head below which a household is in want, however rich the realm.
@@ -445,6 +447,7 @@ impl Sim {
                 founded: 0,
                 capital_region: g.id,
                 alive: true,
+                purse: Default::default(),
             });
             regions.push(Region {
                 id: g.id,
@@ -751,6 +754,7 @@ impl Sim {
             self.year_end(year);
         }
         self.seat_day(closing);
+        self.purse_day(closing);
     }
 
     fn year_end(&mut self, year: i32) {
@@ -771,6 +775,7 @@ impl Sim {
         }
         self.works_year(year);
         self.count_plant();
+        self.rulers_year(year);
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
@@ -1133,6 +1138,8 @@ impl Sim {
             if let Some((ft, per)) = communal_seen {
                 self.seat_communal(i, ft, per);
             }
+        } else {
+            self.purse_income(i, inflow);
         }
     }
 
@@ -2151,7 +2158,7 @@ impl Sim {
         }
         if !was_capital || new_mode == Mode::Collapsed {
             // A province that goes its own way, or a capital that falls apart, leaves the realm.
-            self.polities.push(Polity { name: name.clone(), word: self.regions[i].short.clone(), founded: year, capital_region: i, alive: true });
+            self.polities.push(Polity { name: name.clone(), word: self.regions[i].short.clone(), founded: year, capital_region: i, alive: true, purse: Default::default() });
             let old = self.polities[pol].name.clone();
             self.regions[i].polity = self.polities.len() - 1;
             if was_capital {
@@ -2190,7 +2197,7 @@ impl Sim {
         if !held.is_empty() {
             let seat = *held.iter().max_by(|&&a, &&b| self.regions[a].pop.partial_cmp(&self.regions[b].pop).unwrap()).unwrap();
             let rump = format!("{} {}", mode.polity_word(), self.regions[seat].short);
-            self.polities.push(Polity { name: rump.clone(), word: self.regions[seat].short.clone(), founded: year, capital_region: seat, alive: true });
+            self.polities.push(Polity { name: rump.clone(), word: self.regions[seat].short.clone(), founded: year, capital_region: seat, alive: true, purse: Default::default() });
             let q = self.polities.len() - 1;
             for &j in &held {
                 self.regions[j].polity = q;

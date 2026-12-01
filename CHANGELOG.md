@@ -3,6 +3,38 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.28.0
+
+Every ruler keeps a treasury, and building has a price that matters. Milestone M4, item 291
+(second half, first slice) and item 297. Engine: the unplayed balance table moved on purpose
+and is re-pinned (0 figures outside their bands). Saves from 0.27 load, but their history
+replays differently.
+
+- **Every realm has a treasury**, in the same units as yours, fed by the same take, leaking
+  above the same reserve. Until now yours was the only one in the world.
+- **Other rulers pay for their works** out of it, and **order buildings**: about one look a
+  year, for whatever the realm is shortest of or pays most for, leaning toward what their
+  order has always wanted and toward bread where people go hungry. Their sites are paid by
+  the month and raised by the same rule yours are.
+- **A stand-in, said plainly:** other rulers build out of about a thirtieth of what they
+  take in. They have no army, pension or act to pay for yet, so without that their
+  treasuries would build out the whole map in two generations. It goes when they carry
+  those costs.
+- **A level of building costs three times what it did**, for you and for everyone. A level
+  used to cost 2 to 9 in all against an income of 30 to 170 a year, so money never limited
+  a builder. At ten times, building under capital stopped paying; at three times every
+  building option still changes an outcome by a tenth or more (191 of 191).
+- **Taking a seat** hands you whatever the realm's ruler already had on order.
+- **The page:** a region you do not rule shows what its rulers' treasury holds and what
+  they have on order there.
+- **Aims** moved by the usual odds rule, now read over 144 worlds: capital's first to 1.4;
+  the Directorate's to 1.2, 2.25, 3.0; the councils' to 1.06, 1.65, 2.3.
+- Seen and left for later slices: lords almost never build (they are seldom short of what a
+  building makes) and their treasuries pile up; other rulers have no levers, levies, laws or
+  war chest yet.
+- Tests: the count of levels past the usual equals what rulers ordered; the grace test asks
+  whose a province was when the year opened; the hiring test asks of the unwaged.
+
 ## 0.27.1
 
 A warning before capital's crashes. Page and a reading added to the engine; the world does

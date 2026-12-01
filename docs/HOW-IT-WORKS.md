@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.27.1. It is the current spec: where it and the
+This page describes the game as built at version 0.28.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -309,9 +309,9 @@ three **aims**, each a multiple of the line at its first turn of the year (`Reig
 | Order | A good reign | A great reign | An age of its own |
 |---|---|---|---|
 | Lords (from the 100 every seat is handed) | 5.75 | 8 | 12 |
-| Capital | 1.5 | 5 | 12 |
-| Directorate | 1.25 | 2.2 | 3.4 |
-| Councils | 1.08 | 2.0 | 2.6 |
+| Capital | 1.4 | 5 | 11.5 |
+| Directorate | 1.2 | 2.25 | 3.0 |
+| Councils | 1.06 | 1.65 | 2.3 |
 
 The multiples come from the bots (`AIMS=1 cargo run --release --example playtest all 48`): the
 first is what a ruler who does nothing reaches in about half of worlds, the second what a
@@ -845,6 +845,64 @@ first, each as its own build with its own test.
   60, Patron 95 to 59, Levier 67 to 32, Reform 70 to 53, Squeeze 23 to 20. Item 294's test
   (a builder meets crises as an idler does and its first reign comes down to the
   steward's) is met. Capital's aims are 1.5, 5, 11.5 by the usual odds rule.
+
+### Every ruler keeps a treasury (0.28.0)
+
+Milestone M4, the second half of item 291 (first slice) and item 297. Until now only the
+player kept a treasury. Every other realm built its works for nothing and ordered no building
+past the usual pace. Thesis: give every ruler the player's purse and the player's price list
+and let them build. Counter-case, measured: a level of building cost 2 to 9 in all and a realm
+takes in 30 to 170 a year, so money limited nobody; with rulers free to order, every realm was
+fully built by year 80 (output up two fifths, hunger under capital 0.02). At eight or twenty
+times the price it was still built out by year 160, because those treasuries pay for no army,
+no pension and no act and sit at 600 to 900. Synthesis: one price for everyone, set where
+building is a real choice for the player, and a labelled stand-in for what other rulers may
+spend on it until they carry the player's other costs.
+
+- **The purse (`rulers.rs`, `Purse` on every `Polity`).** A treasury in the player's units
+  (thousandths of the capital region's yearly output), fed by the same take through
+  `purse_income`, paid in by the day at last year's pace and settled when the year closes
+  (`purse_day`), leaking above the same 300 (not under lords, as for the player).
+- **Works are paid for.** A realm nobody plays pays for its roads, schools and granaries
+  from that treasury (`works.rs`).
+- **Rulers order buildings (`rulers_year`).** Once a year, with fewer than two sites open, a
+  ruler looks over the regions of its own order for the good that is shortest or dearest
+  (shortage plus half of what the price stands above 1), leaning a tenth toward what its
+  order has always pushed (`rulers_priority`) and toward grain where people go short. If
+  that reaches `WANT` (0.12) it orders one level there, provided the building fund holds the
+  whole price and the treasury holds what is already owed, the price and a season's income
+  over. Sites are worked by the same `plant::work_sites` the player's are: paid by the
+  month, drawing tools, raised when done. A site goes with the ground it stands on.
+- **The stand-in, labelled.** The building fund takes `BUILD_SHARE` = 0.03 of a year's
+  income and holds at most five years of it. That is a fixed budget, not a decision: these
+  rulers have nothing else to spend on yet. It goes when they carry an army, pensions and
+  acts (later slices of 291).
+- **The price (item 297).** A level costs three times what it did, for everyone: a farm 4.5
+  a month for a month and a half, a forge 9 for three. At the old price the builder bots'
+  line under capital rose 28% a year and nothing was a choice; at ten times, building under
+  capital paid no better than stewardship (5.2% a year against 5.0%), which the bite check
+  also caught (Mine 9%, Archive 10%). At three times all 191 options bite.
+- **Taking a seat** hands over what the realm's ruler had on order in the regions that
+  become yours (`take_seat`).
+- **The page.** A region you do not rule says what its rulers' treasury holds and marks what
+  is on order there. The Buildings panel says other rulers build out of about a thirtieth of
+  what they take in.
+- **Switches (native only):** `STRATA_RULERS_IDLE` (no orders), `STRATA_WORKS_FREE` (works
+  cost other realms nothing), `STRATA_PRICE` (a multiplier on the price; 0.333 is the old
+  one), `STRATA_SHARE`. With the first two set the unplayed table is the 0.27.0 one, byte
+  for byte. `cargo run --release --example purses` prints treasuries, income and building by era.
+- **Measured.** Unplayed table re-pinned, 0 figures out of band; capital 15 / 52 / 29 / 24%
+  of the map by era, 223,000 people at year 300 (204,000). Realms stand 0.05 built over the
+  usual at year 160 and 0.09 to 0.20 at 300; capital's rulers have raised 2.5 levels by year
+  160, the councils 5.8, the Directorate 5.2. Lords raise almost nothing: they are seldom
+  short of what a building makes, and their treasuries pile up unspent (thousands). Bots,
+  mean first reign over 144 worlds, rulers building against idle: capital Idle 40 (37),
+  Steward 68 (63), Builder 74 (69). Over 48 worlds the same steward read 81 against 62:
+  a mean first reign over 48 worlds wanders by ten years, so aims and item 294 are now read
+  over 144. Aims by the usual odds rule: capital's first 1.4; the Directorate's 1.2, 2.25,
+  3.0; the councils' 1.06, 1.65, 2.3 (a builder's line there climbs slower at the new price).
+- **Still the player's alone:** levers, levies and aid on single goods, laws, acts, answers
+  to causes with odds, war upkeep and the will to fight.
 
 ### Reading the page
 
