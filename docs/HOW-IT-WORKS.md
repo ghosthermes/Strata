@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.30.2. It is the current spec: where it and the
+This page describes the game as built at version 0.31.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -691,12 +691,8 @@ one act (it already was: a lever step, a stance, a bill, a peace). `answerMove` 
 pensions or soldiers to every chapter, calling `answer_cause` once for each, so each
 chapter throws against its own region's figures.
 
-**What is not built, so the name is ahead of the mechanism.** The engine has no movement:
-`Sim::causes` is still one cause to a region. A chapter spreads only to a neighbouring
-region where the grievance already waits (`causes_month`, step 2), and each climbs its own
-ladder. A movement in Victoria 3's sense, one body with one ladder that any region of the
-realm can join, changes how causes behave in every realm and moves the pinned table. It is
-kept under item 261, now in M4, to land with every realm running the same rules (item 291).
+The engine half came in 0.31.0: see "One body, one ladder" below. Until then the name was
+ahead of the mechanism (a chapter spread only to a neighbouring region and climbed alone).
 
 ### Capital's base (0.25.0)
 
@@ -1002,6 +998,48 @@ much. `goods.rs`: a forge or arsenal short of ore or fuel now loses 0.85 of its 
 each point short, down to 0.15 (was 0.6, down to 0.3). Buildings on the bite check after
 both: Farm 71%, Fuel works 32%, Forge 27%, Weaving mill 20%, Arsenal 19%, Archive 16%,
 Mine 14%, Atelier 13%.
+
+### One body, one ladder (0.31.0)
+
+Item 261, the engine half, in every realm. `causes.rs`: `Kind::wide()` names the wants that
+only a whole realm can give (the take, open borders, a tariff, peace, and the three that
+want a law). The causes of one such kind in one realm are the chapters of one movement
+(`Sim::body`). `Sim::causes` is still one cause to a region: a chapter keeps its own
+grievance, strength, leader and people, which is its material base.
+
+- **Any region of the realm can join.** A chapter with strength `JOIN` (0.25), on strike or
+  not, founds a chapter every six months in the region of its own realm where the same
+  grievance is sharpest (at 0.7 of its line, as for any spread), next door or not. Across a
+  border a cause still spreads only from a strike that holds, and only to a neighbour.
+- **One ladder, climbed from the front** (`bodies_month`). The movement's rung is the
+  highest any chapter has reached (`body_rung`). A chapter at that rung steps up on the
+  rule a lone cause follows (strength `CLIMB`: 0.35 to strike, 0.70 to rise; six months on
+  its rung). A chapter behind the movement comes out at `FOLLOW` (half) of that bar, a rung
+  at a time, six months after its last step (`follows`). A chapter whose people are spent
+  or bought (`rest`), whose law is before the realm, or which sits under a new hand above a
+  strike, sits out (`stands`). A movement with one chapter climbs exactly as before.
+- Tried first and dropped: pooling. The movement stepped up when the strength of all its
+  chapters, weighed by their people, passed the bar. Every region that joined then made
+  the movement weaker, and a broad movement was slower than its hottest district.
+- **A ruler's reach thins** (`causes_year`). A realm nobody plays answered every strike one
+  year in two, however many there were. With chapters following each other out, the lords
+  broke each while it was weak and their median unrest in years 80 to 160 fell under its
+  band. Now the chance is 1 in 2 while one or two places in the realm are out and 1 in n
+  for n places: about one answer a year. The player's own answers are not limited this
+  way (her odds come from each region's figures); that is a difference, kept in sight
+  under item 291.
+- The page: each chapter row says "coming out" (behind its movement, with the numbers) or
+  "sitting out". The glossary entry for movements gives the rule. One line is written to
+  the record for the movement when several chapters step together, not one each.
+- Not built: a movement has no leader, treasury or strength of its own; its support on the
+  page is still the sum of its chapters. Local wants (bread, a school, a road) are
+  untouched.
+
+Measured in the unplayed world: the largest realm holds 7 to 9 of 24 regions from year 160
+(10 before), 0 figures outside their bands. Test: `a_movement_is_one_body_across_its_realm`
+(six worlds: 35 chapters founded inside a realm, 16 of them from a region that does not
+touch; in 421 of 852 chapter-years of a movement that is out, a second chapter is out too;
+no chapter with the numbers is left behind).
 
 ### Reading the page
 

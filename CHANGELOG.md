@@ -3,6 +3,39 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.31.0
+
+Movements are one body in the engine, in every realm (item 261). Engine: the unplayed table
+moved and is re-pinned (0 figures outside their bands). Saves from 0.30 load, but their
+history replays differently.
+
+- **Any region of the realm can join a movement.** A cause that wants something only the
+  whole realm can give (an easier take, open or shut borders, peace, a law) founds chapters
+  in any region of its realm where the same grievance waits, next door or not, from the day
+  it has a quarter strength. Before, it spread only to a neighbouring region and only from
+  a strike.
+- **One ladder.** The strongest chapter steps up as a lone cause would (35 to strike, 70 to
+  rise). The rung it reaches is the movement's, and every other chapter then comes out at
+  half that strength, a rung at a time. A chapter that has been bought or spent, or whose
+  law is before the realm, sits out. So a strike one province began is the realm's within
+  the year wherever the grievance is shared, and a chapter you break while the rest are
+  out is pulled back out.
+- **A ruler's reach thins.** A realm nobody plays answers one strike in two while one or
+  two places are out, and about one a year past that. A movement out across a realm cannot
+  be put down province by province.
+- The Movements page marks each chapter that is "coming out" or "sitting out", and the
+  glossary gives the rule. When several chapters step together the record has one line for
+  the movement.
+- Local wants (bread, a school, a road) are as they were.
+- In the unplayed world the largest realm holds 7 to 9 of 24 regions from year 160 (10
+  before): a wide realm is harder to hold.
+- Bots over 144 worlds keep their odds (an idle hand reaches the first aim in 47 to 59% of
+  worlds; a Builder the second in 62 to 71% and the third in 24 to 33% outside the lords).
+  Mean first reigns, Idle / Steward / Builder: lords 68 / 87 / 53, capital 39 / 67 / 81,
+  Directorate 58 / 92 / 94, councils 44 / 66 / 79. The councils' Steward is down from 78:
+  a hand that answers nothing now meets its movements realm-wide.
+- 191 of 191 options bite. The Atelier reads 10%, on the line (item 295).
+
 ## 0.30.2
 
 Year one is no longer a famine in every world (item 217). Engine: the unplayed table moved

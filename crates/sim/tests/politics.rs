@@ -174,3 +174,47 @@ fn a_strike_leaves_buildings_standing_empty() {
     calm.month(y0 + 1, 1);
     assert_eq!(calm.regions[home].struck, 0.0);
 }
+
+/// Item 261, the engine half. A cause that wants something of the whole realm is one movement
+/// across that realm: any region of it can join, not only the one next door, and its chapters
+/// stand on one ladder, each coming out once the movement is out and it has half the numbers.
+#[test]
+fn a_movement_is_one_body_across_its_realm() {
+    let (mut joined_far, mut joined, mut checked, mut behind, mut several_out) = (0, 0, 0, 0, 0);
+    for seed in [2, 5, 7, 9, 11, 13] {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=300 {
+            sim.step(y);
+            for (k, c) in sim.causes.iter().enumerate() {
+                if !c.kind.wide() {
+                    continue;
+                }
+                let p = sim.regions[c.region].polity;
+                if let Some(f) = c.from.filter(|_| c.born == y) {
+                    if sim.regions[f].polity == p {
+                        joined += 1;
+                        if !sim.world.regions[c.region].neighbours.contains(&f) {
+                            joined_far += 1;
+                        }
+                    }
+                }
+                let body = sim.body(p, c.kind);
+                if body.len() >= 2 && sim.body_rung(k) >= 1 {
+                    checked += 1;
+                    if body.iter().filter(|&&j| sim.causes[j].rung >= 1).count() >= 2 {
+                        several_out += 1;
+                    }
+                    // (two months of slack: a chapter follows the month after its movement steps up)
+                    if sim.follows(k) && c.on_rung >= 8 {
+                        behind += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(joined >= 12, "chapters seldom join a movement inside its own realm: {joined} in six worlds");
+    assert!(joined_far >= 3, "a movement is still joined only from next door: {joined_far} of {joined} joined from a region that does not touch them");
+    assert!(checked >= 100, "movements with several chapters seldom come out: {checked} chapter-years");
+    assert!(several_out * 4 >= checked, "a movement that is out is out in one place only: {several_out} of {checked} chapter-years had a second chapter out");
+    assert!(behind * 50 <= checked, "chapters with the numbers stay behind their movement: {behind} of {checked} chapter-years");
+}

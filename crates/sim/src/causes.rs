@@ -49,6 +49,10 @@ pub fn law_wanted(kind: Kind, mode: Mode) -> Option<usize> {
 pub const RUNGS: [&str; 3] = ["petition", "strike", "rising"];
 /// Strength at which a cause climbs to a strike, and to a rising.
 pub const CLIMB: [f64; 2] = [0.35, 0.7];
+/// The share of that bar a chapter needs to come out once its movement is out.
+pub const FOLLOW: [f64; 2] = [0.5, 0.5];
+/// The strength at which a chapter of a movement carries word to the rest of its realm.
+pub const JOIN: f64 = 0.25;
 
 impl Kind {
     pub fn index(self) -> usize {
@@ -87,6 +91,26 @@ impl Kind {
         match self {
             Kind::Bread | Kind::Ease | Kind::Peace | Kind::Hours => 2,
             _ => 1,
+        }
+    }
+    /// Whether what it wants can only be given by the whole realm: an easier take, open or
+    /// shut borders, peace, a law. Its causes across one realm are then chapters of one
+    /// movement (item 261, after Victoria 3's movements; see `Sim::bodies_month`). A want
+    /// that one place can be given (bread, a school, a road) stays a local cause.
+    pub fn wide(self) -> bool {
+        matches!(self, Kind::Ease | Kind::FreeTrade | Kind::Protection | Kind::Peace | Kind::Charter | Kind::Hours | Kind::Rotation)
+    }
+    /// What a movement of this kind is called, as a body.
+    pub fn movement(self) -> &'static str {
+        match self {
+            Kind::Ease => "The Squeezed",
+            Kind::FreeTrade => "The Open Gates movement",
+            Kind::Protection => "The Home Goods movement",
+            Kind::Peace => "The peace movement",
+            Kind::Charter => "The Guilds of the Towns",
+            Kind::Hours => "The Shop Floor movement",
+            Kind::Rotation => "The Recall movement",
+            _ => "A movement",
         }
     }
     /// Whether a strike for this leaves the buildings standing empty.
@@ -397,11 +421,119 @@ impl Sim {
         self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: {text}"), cast);
     }
 
+    /// Whether a chapter is free to step up from the rung it stands on: its people are not
+    /// spent or bought, no new hand is on the seat above a strike, and its law is not before
+    /// the realm.
+    pub fn stands(&self, k: usize) -> bool {
+        let c = &self.causes[k];
+        let i = c.region;
+        let tabled = law_wanted(c.kind, self.regions[i].mode).map(|l| self.seat.as_ref().and_then(|s| s.bill.as_ref()).map(|b| b.law == l && !b.repeal).unwrap_or(false)).unwrap_or(false);
+        c.rest == 0 && !((c.rung >= 1 && self.new_hand(i)) || (self.ruled(i) && tabled))
+    }
+
+    /// The chapters of the movement of `kind` in realm `p`.
+    pub fn body(&self, p: usize, kind: Kind) -> Vec<usize> {
+        (0..self.causes.len()).filter(|&k| self.causes[k].kind == kind && self.regions[self.causes[k].region].polity == p).collect()
+    }
+
+    /// The rung a chapter's movement stands on: the highest any chapter of it has reached.
+    pub fn body_rung(&self, k: usize) -> usize {
+        let c = &self.causes[k];
+        if !c.kind.wide() {
+            return c.rung;
+        }
+        self.body(self.regions[c.region].polity, c.kind).iter().map(|&j| self.causes[j].rung).max().unwrap_or(c.rung)
+    }
+
+    /// Whether chapter `k` is behind its movement and has the numbers to catch up a rung.
+    pub fn follows(&self, k: usize) -> bool {
+        let c = &self.causes[k];
+        let top = if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() };
+        c.kind.wide() && c.rung < top && c.rung < self.body_rung(k) && self.stands(k) && c.strength >= FOLLOW[c.rung] * CLIMB[c.rung]
+    }
+
+    /// One body, one ladder (item 261, the engine half; Victoria 3's movements).
+    ///
+    /// Thesis (0.15 to 0.30): a cause lives in one region and climbs alone, even when what
+    /// it wants can only be given by the whole realm. The page showed such causes as one
+    /// movement with chapters; the engine did not know they were one. A realm could face a
+    /// strike for the ten-hour day in one province and a petition for it in the next,
+    /// neither moving the other.
+    /// Counter (tried first, and measured): pool them. The movement steps up when the
+    /// strength of all its chapters, weighed by their people, passes the bar. Then every
+    /// region that joins a movement makes it weaker, a broad movement is slower than its
+    /// hottest district, and the lords' villages, which have never moved as one mass, went
+    /// quiet (median unrest under the lords fell below its band).
+    /// Synthesis: the chapters of one want in one realm stand on one ladder, and the ladder
+    /// is climbed from the front. The strongest chapter steps up when it has the numbers a
+    /// lone cause would need; the rung it reaches is the movement's. Every other chapter
+    /// then needs only half the bar to come out too, a rung at a time, six months after
+    /// its last step: nobody has to be first twice. A chapter whose people are spent or
+    /// bought, or whose law is before the realm, sits out. So a strike that one province
+    /// began is the realm's within the year wherever the grievance is shared, and breaking
+    /// one chapter of a movement that is out holds only until the rest pull it back.
+    /// A movement with a single chapter climbs exactly as a lone cause does.
+    fn bodies_month(&mut self, year: i32) {
+        let mut seen: Vec<(usize, Kind)> = vec![];
+        for k0 in 0..self.causes.len() {
+            let kind = self.causes[k0].kind;
+            let p = self.regions[self.causes[k0].region].polity;
+            if !kind.wide() || seen.contains(&(p, kind)) {
+                continue;
+            }
+            seen.push((p, kind));
+            let ks = self.body(p, kind);
+            let rung = ks.iter().map(|&k| self.causes[k].rung).max().unwrap_or(0);
+            // (people strike for a charter, they do not storm the palace for one, unless an adventurer leads them)
+            let free = |sim: &Sim, k: usize| {
+                let c = &sim.causes[k];
+                c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.on_rung >= 6 && sim.stands(k)
+            };
+            let lead: Vec<usize> = ks.iter().copied().filter(|&k| self.causes[k].rung == rung && self.causes[k].strength >= CLIMB[rung.min(1)] && free(self, k)).collect();
+            let follow: Vec<usize> = ks.iter().copied().filter(|&k| self.causes[k].rung < rung && self.causes[k].strength >= FOLLOW[self.causes[k].rung] * CLIMB[self.causes[k].rung] && free(self, k)).collect();
+            for (led, mut up) in [(true, lead), (false, follow)] {
+                if up.is_empty() {
+                    continue;
+                }
+                for &k in &up {
+                    let c = &mut self.causes[k];
+                    c.rung += 1;
+                    c.on_rung = 0;
+                }
+                // one line for the movement, not one for each chapter
+                up.sort_by(|a, b| self.causes[*b].strength.partial_cmp(&self.causes[*a].strength).unwrap().then(a.cmp(b)));
+                let head = up[0];
+                let (i, now) = (self.causes[head].region, self.causes[head].rung);
+                if !(self.ruled(i) || now == 2) {
+                    continue;
+                }
+                let cast: Vec<usize> = up.iter().filter_map(|&k| self.causes[k].leader).collect();
+                let places: Vec<String> = up.iter().map(|&k| self.regions[self.causes[k].region].name.clone()).collect();
+                let places = match places.len() {
+                    1 => places[0].clone(),
+                    n => format!("{} and {}", places[..n - 1].join(", "), places[n - 1]),
+                };
+                let name = self.causes[head].name.clone();
+                let text = match (led, up.len(), now) {
+                    (true, 1, 1) => format!("The {} called a strike in {}. Petitions had not been answered.", name, places),
+                    (true, 1, _) => format!("The {} rose in {}. It began with a petition nobody answered.", name, places),
+                    (true, _, 1) => format!("{} called a strike in {}. Petitions had not been answered.", kind.movement(), places),
+                    (true, _, _) => format!("{} rose in {}. It began with petitions nobody answered.", kind.movement(), places),
+                    (false, 1, 1) => format!("The {} came out on strike in {}. The rest of its movement was already out.", name, places),
+                    (false, 1, _) => format!("The {} rose in {}. The rest of its movement had risen already.", name, places),
+                    (false, _, 1) => format!("{} is on strike in {} as well now. The rest of the movement was already out.", kind.movement(), places),
+                    (false, _, _) => format!("{} has risen in {} as well now.", kind.movement(), places),
+                };
+                self.cause_event(year, i, text, cast);
+            }
+        }
+    }
+
     /// A month in the life of every cause, and the birth of new ones.
     pub(crate) fn causes_month(&mut self, year: i32, m: usize) {
         let modes: Vec<Mode> = (0..self.polities.len()).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
         let dt = 1.0 / MONTHS as f64;
-        let mut spreads: Vec<(Kind, usize, bool, usize, String)> = vec![];
+        let mut spreads: Vec<(Kind, usize, bool, usize, String, bool)> = vec![];
         let mut wanderers: Vec<(usize, usize)> = vec![];
         // 1. the living
         let mut k = 0;
@@ -527,7 +659,8 @@ impl Sim {
             let tabled = law_wanted(kind, self.regions[i].mode).map(|l| self.seat.as_ref().and_then(|s| s.bill.as_ref()).map(|b| b.law == l && !b.repeal).unwrap_or(false)).unwrap_or(false);
             let held = (self.causes[k].rung >= 1 && self.new_hand(i)) || (mine && tabled);
             let c = &mut self.causes[k];
-            if !held && c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.strength >= CLIMB[c.rung] && c.on_rung >= 6 && c.rest == 0 {
+            // (a movement climbs as one body: see `bodies_month`)
+            if !kind.wide() && !held && c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.strength >= CLIMB[c.rung] && c.on_rung >= 6 && c.rest == 0 {
                 c.rung += 1;
                 c.on_rung = 0;
                 let (rung, name, leader) = (c.rung, c.name.clone(), c.leader);
@@ -564,11 +697,15 @@ impl Sim {
                     }
                 }
             }
-            // example: a strike that holds teaches the districts next door, wherever the same grievance waits
+            // example: a strike that holds teaches the districts next door, wherever the same
+            // grievance waits. And a chapter of a movement carries word through its own realm
+            // from the day it has people enough to send, on strike or not.
             {
                 let c = &self.causes[k];
-                if c.rung >= 1 && c.on_rung % 6 == 3 && c.strength >= if c.face == Face::Zealot { 0.35 } else { 0.5 } {
-                    spreads.push((c.kind, i, c.face == Face::Zealot, c.creed, c.name.clone()));
+                let abroad = c.rung >= 1 && c.strength >= if c.face == Face::Zealot { 0.35 } else { 0.5 };
+                let home = c.kind.wide() && c.strength >= JOIN;
+                if c.on_rung % 6 == 3 && (abroad || home) {
+                    spreads.push((c.kind, i, c.face == Face::Zealot, c.creed, c.name.clone(), abroad));
                 }
             }
             // what a cause on the march does to the place it marches in
@@ -593,8 +730,23 @@ impl Sim {
         }
         // 2. example crosses borders, but only to where the same grievance is already waiting.
         // A shut border stops word of a strike. It does not stop a creed.
-        for (kind, i, zealot, creed, source) in spreads {
-            let ns = self.world.regions[i].neighbours.clone();
+        self.bodies_month(year);
+        for (kind, i, zealot, creed, source, abroad) in spreads {
+            let mut ns: Vec<usize> = vec![];
+            if kind.wide() {
+                // a movement is one body: any region of its realm can join it, the sharpest grievance first
+                let p = self.regions[i].polity;
+                let mut home: Vec<(f64, usize)> = (0..self.regions.len()).filter(|&j| j != i && self.regions[j].polity == p).map(|j| (self.grievance(kind, j, year, &modes), j)).collect();
+                home.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then(a.1.cmp(&b.1)));
+                ns.extend(home.into_iter().map(|x| x.1));
+            }
+            if abroad {
+                for j in self.world.regions[i].neighbours.clone() {
+                    if !ns.contains(&j) {
+                        ns.push(j);
+                    }
+                }
+            }
             for j in ns {
                 if !self.room_for_cause(j) || self.causes.iter().any(|c| c.region == j && c.kind == kind) {
                     continue;
@@ -952,8 +1104,15 @@ impl Sim {
             if self.ruled(i) || self.causes[k].rung == 0 {
                 continue;
             }
+            // A ruler answers one strike in two while one or two places are out. Past that
+            // the soldiers, the purse and the hall are spread over every place at once, and
+            // the realm gets to about one of them a year: a movement out across a realm
+            // cannot be put down province by province. (0.31: before, every strike was
+            // answered one year in two however many there were, and once a movement's
+            // chapters followed each other out the lords broke each while it was still weak.)
+            let out = (0..self.causes.len()).filter(|&j| self.causes[j].rung >= 1 && self.regions[self.causes[j].region].polity == self.regions[i].polity).count();
             let roll = self.chunk_rng.f64();
-            if roll > 0.5 {
+            if roll > 1.0 / (out.max(2) as f64) {
                 continue;
             }
             let class = self.causes[k].class;
