@@ -21,16 +21,23 @@ fn seated_as(mode: Mode, start: i32) -> (Sim, i32) {
 }
 
 #[test]
-fn nobody_lays_a_hand_on_goods_outside_the_players_realm() {
+fn the_players_hand_on_goods_stops_at_her_borders() {
     let (mut sim, start) = seated_as(Mode::Capitalist, 120);
     for g in 0..N {
         assert!(sim.set_hand(g, if g % 2 == 0 { -2 } else { 2 }));
     }
     sim.step(start + 1);
     let me = sim.player_polity().unwrap();
+    // (since 0.32 every ruler has a hand of its own, by habit: one good at most, at the first
+    // step. What must not happen is the player's settings reaching past her borders.)
     for r in &sim.regions {
         if r.polity != me {
-            assert_eq!(r.market.push, [0.0; N], "{} is not the player's and has a hand on its goods", r.name);
+            let theirs = sim.polities[r.polity].purse.hand;
+            assert!(theirs.iter().filter(|h| **h != 0).count() <= 1 && theirs.iter().all(|h| h.abs() <= 1), "{} is not the player's and carries her hand on its goods: {theirs:?}", r.name);
+            for g in 0..N {
+                // (a hand the treasury cannot pay pushes nothing, so only this way round)
+                assert!(r.market.push[g] == 0.0 || theirs[g] != 0, "{}: the push on good {g} is not its own ruler's hand", r.name);
+            }
         }
     }
     let home = sim.seat.as_ref().unwrap().region;

@@ -3,6 +3,27 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.32.0
+
+Every ruler lays the player's hand on goods (item 238, the third slice of every realm
+running the player's rules). Engine: the unplayed table moved once, for the founding
+treasury, and is re-pinned (0 figures outside their bands). Saves from 0.31 load, but
+their history replays differently.
+
+- **The favoured good is a subsidy, paid for.** What an order has always pushed (arms
+  under the lords, tools under a Directorate, grain where people go short) used to be free
+  for every ruler but you. It is now the first step of the same hand you hold, at your
+  price, out of that realm's own treasury. An empty treasury pushes nothing.
+- **A ruler short of money levies.** With under a season's income in hand a ruler drops
+  the subsidy and levies whatever the realm has most of, never bread.
+- A realm is founded with 100 in its treasury, as a new hand on a seat is.
+- A region you do not rule says what its rulers subsidise or levy.
+- **What it changes today: nothing you will see happen on its own.** With the hand and with
+  the old free favour the unplayed world is the same to the byte, and in six worlds of 300
+  years no ruler was ever short enough to levy. Their treasuries still pay for no army,
+  pension or act. The rule is in place for when they do.
+- `STRATA_HANDS=off` (native only) restores the free favour.
+
 ## 0.31.0
 
 Movements are one body in the engine, in every realm (item 261). Engine: the unplayed table

@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.31.0. It is the current spec: where it and the
+This page describes the game as built at version 0.32.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1040,6 +1040,34 @@ Measured in the unplayed world: the largest realm holds 7 to 9 of 24 regions fro
 (six worlds: 35 chapters founded inside a realm, 16 of them from a region that does not
 touch; in 421 of 852 chapter-years of a movement that is out, a second chapter is out too;
 no chapter with the numbers is left behind).
+
+### Every ruler's hand on goods (0.32.0)
+
+Item 238, the third slice of item 291. Until now a realm nobody plays named one favoured
+good (`goods::rulers_priority`: arms under the lords, tools under a Directorate, grain where
+people go short) and pushed it for nothing, while the player's first-step subsidy does
+exactly as much and is paid by the month.
+
+- `rulers.rs`: `Purse::hand`, set each month by `Sim::ruler_hand`. The good the order has
+  always pushed is a subsidy at +1. A ruler with under `RESERVE_MONTHS` (3) of income in
+  hand pays no subsidy and lays a levy (-1) on the cheapest good in the realm that is not
+  grain. No ruler goes to +2 for being rich: until these treasuries carry an army, pensions
+  and acts they would all sit there.
+- `goods.rs`, `market`: one path for every realm. The levy is taken and the subsidy paid
+  by the player's rule (`TAKE`, `SUBSIDY`, `LEVY_PAYS`), into and out of the realm's own
+  treasury, and a treasury at nothing pays no subsidy (`hand_strength`). `Market::favoured`
+  is no longer set (kept for `STRATA_HANDS=off`, native only, which restores the free favour).
+- A realm is founded with `rulers::START` (100) in its treasury, what a player finds on
+  taking a seat. Without it a new realm would push nothing in its first year.
+- The page: a region the player does not rule says what its rulers subsidise or levy.
+
+**What this does today, plainly.** Nothing moves in the unplayed world: with the hand on
+and with the old free favour the balance table is the same to the byte. Other rulers'
+treasuries (median 600 under capital, a Directorate and the councils; 1,400 under the
+lords) are never short, so in six worlds of 300 years no ruler levied once. The rule is
+the player's and it is in place; it will bite when those treasuries carry the player's
+other costs (later slices of item 291). Test:
+`other_rulers_pay_for_what_they_push_and_levy_when_short`.
 
 ### Reading the page
 

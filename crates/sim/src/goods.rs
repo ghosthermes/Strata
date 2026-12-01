@@ -282,26 +282,31 @@ impl Sim {
         // who rules each realm this month: its borders and its favoured good follow from that
         let modes: Vec<Mode> = (0..self.polities.len()).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
         let hungry: Vec<bool> = (0..self.polities.len()).map(|p| self.regions.iter().any(|r| r.polity == p && r.market.shortage[GRAIN] > 0.1)).collect();
-        // the state's hand on each good, in the realm the player rules
-        let hand: [i8; N] = self.seat.as_ref().map(|s| s.hand).unwrap_or([0; N]);
-        let broke = self.seat.as_ref().map(|s| s.treasury <= 0.0).unwrap_or(true);
-        let (mut levied, mut paid) = (0.0, 0.0);
-        if hand.iter().any(|h| *h != 0) {
-            for i in 0..n {
-                if Some(self.regions[i].polity) != me {
-                    continue;
-                }
-                let pays = if self.regions[i].mode == Mode::Tributary { LEVY_PAYS_LORDS } else { LEVY_PAYS };
-                let m = &self.regions[i].market;
-                for g in 0..N {
-                    if hand[g] < 0 {
-                        // a levy is taken in kind and sold away: it never reaches the stalls here
-                        let take = TAKE[(-hand[g]) as usize] * m.supply[g];
-                        avail[i][g] -= take;
-                        levied += pays * m.price[g] * take;
-                    } else if hand[g] > 0 && !broke {
-                        paid += SUBSIDY[hand[g] as usize] * m.price[g] * m.supply[g];
-                    }
+        // The state's hand on each good, in every realm: the player's own where she rules,
+        // and elsewhere the ruler's by habit (0.32: before, other rulers named one favoured
+        // good and pushed it for nothing; see `Sim::ruler_hand`). One rule for the levy
+        // taken and the subsidy paid, into and out of each realm's own treasury.
+        let hands: Vec<[i8; N]> = (0..self.polities.len())
+            .map(|p| if Some(p) == me { self.seat.as_ref().map(|s| s.hand).unwrap_or([0; N]) } else if crate::rulers::hands() { self.ruler_hand(p, modes[p], hungry[p]) } else { [0; N] })
+            .collect();
+        let broke: Vec<bool> = (0..self.polities.len()).map(|p| if Some(p) == me { self.seat.as_ref().map(|s| s.treasury <= 0.0).unwrap_or(true) } else { self.polities[p].purse.treasury <= 0.0 }).collect();
+        let (mut levied, mut paid) = (vec![0.0; self.polities.len()], vec![0.0; self.polities.len()]);
+        for i in 0..n {
+            let p = self.regions[i].polity;
+            let hand = &hands[p];
+            if hand.iter().all(|h| *h == 0) {
+                continue;
+            }
+            let pays = if self.regions[i].mode == Mode::Tributary { LEVY_PAYS_LORDS } else { LEVY_PAYS };
+            let m = &self.regions[i].market;
+            for g in 0..N {
+                if hand[g] < 0 {
+                    // a levy is taken in kind and sold away: it never reaches the stalls here
+                    let take = TAKE[(-hand[g]) as usize] * m.supply[g];
+                    avail[i][g] -= take;
+                    levied[p] += pays * m.price[g] * take;
+                } else if hand[g] > 0 && !broke[p] {
+                    paid[p] += SUBSIDY[hand[g] as usize] * m.price[g] * m.supply[g];
                 }
             }
         }
@@ -379,8 +384,9 @@ impl Sim {
                 r.market.stock[g] *= (1.0 - rot).dpow(DT);
             }
             let mine = Some(r.polity) == me;
-            let favoured = if mine { None } else { rulers_priority(modes[r.polity], hungry[r.polity]) };
-            let push: [f64; N] = if mine { std::array::from_fn(|g| hand_strength(hand[g], broke)) } else { [0.0; N] };
+            // (the old free favour, for `STRATA_HANDS=off` only)
+            let favoured = if mine || crate::rulers::hands() { None } else { rulers_priority(modes[r.polity], hungry[r.polity]) };
+            let push: [f64; N] = std::array::from_fn(|g| hand_strength(hands[r.polity][g], broke[r.polity]));
             let prod = productivity(r);
             // labour moves toward what is wanted: fast where profit or a plan steers it,
             // slowly where custom does
@@ -445,9 +451,7 @@ impl Sim {
                 Some(FUEL) => 0.08,
                 _ => 0.0,
             } - if Some(r.polity) == me && my_tariff { 0.08 } else { 0.0 };
-            if mine {
-                relief += 0.10 * push[GRAIN] + 0.08 * push[FUEL];
-            }
+            relief += 0.10 * push[GRAIN] + 0.08 * push[FUEL];
             // a granary covers part of what the stalls lack
             let covered = 1.0 + 1.5 * r.level(GRANARY) as f64;
             r.market.want += 2.0 * DT * (0.45 * unmet / covered + 0.12 * (cost - 1.0).clamp(0.0, 2.0) - relief - was);
@@ -483,7 +487,7 @@ impl Sim {
             // The state's hand does for each good what favouring it does, by its strength, and
             // a levy does the opposite: cloth calms or chafes, arms and luxuries tighten or
             // loosen the rulers, data watches the ruled or leaves them unwatched.
-            if mine && push.iter().any(|x| *x != 0.0) {
+            if push.iter().any(|x| *x != 0.0) {
                 // (luxuries made past demand are the rulers' and everyone sees it; where there
                 // are no rulers' tables to envy, comforts are everyone's and a levy on them is
                 // austerity for all)
@@ -512,18 +516,32 @@ impl Sim {
                 r.classes[k].org = (r.classes[k].org - 0.004 * lux * DT).max(0.02);
             }
         }
-        if tariff > 0.0 || levied > 0.0 || paid > 0.0 {
-            if let (Some(p), Some(seat)) = (me, self.seat.as_mut()) {
-                let base: f64 = self.regions.iter().filter(|r| r.polity == p).map(|r| r.output).sum();
-                if tariff > 0.0 {
-                    seat.gain(crate::player::B_TARIFF, 1000.0 * tariff / base.max(1.0));
+        for p in 0..self.polities.len() {
+            if !(levied[p] > 0.0 || paid[p] > 0.0 || (Some(p) == me && tariff > 0.0)) {
+                continue;
+            }
+            let base: f64 = self.regions.iter().filter(|r| r.polity == p).map(|r| r.output).sum();
+            if Some(p) == me {
+                if let Some(seat) = self.seat.as_mut() {
+                    if tariff > 0.0 {
+                        seat.gain(crate::player::B_TARIFF, 1000.0 * tariff / base.max(1.0));
+                    }
+                    if levied[p] > 0.0 {
+                        seat.gain(crate::player::B_LEVY, 1000.0 * levied[p] / base.max(1.0));
+                    }
+                    if paid[p] > 0.0 {
+                        seat.spend(crate::player::B_SUBSIDY, (1000.0 * paid[p] / base.max(1.0)).min(seat.treasury.max(0.0)));
+                    }
                 }
-                if levied > 0.0 {
-                    seat.gain(crate::player::B_LEVY, 1000.0 * levied / base.max(1.0));
-                }
-                if paid > 0.0 {
-                    seat.spend(crate::player::B_SUBSIDY, (1000.0 * paid / base.max(1.0)).min(seat.treasury.max(0.0)));
-                }
+            } else {
+                let x = &mut self.polities[p].purse;
+                x.treasury += 1000.0 * levied[p] / base.max(1.0);
+                x.treasury -= (1000.0 * paid[p] / base.max(1.0)).min(x.treasury.max(0.0));
+            }
+        }
+        for p in 0..self.polities.len() {
+            if Some(p) != me {
+                self.polities[p].purse.hand = hands[p];
             }
         }
     }

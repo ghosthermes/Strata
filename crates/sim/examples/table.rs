@@ -110,11 +110,13 @@ fn main() {
                 String::new()
             };
             println!(
-                "{:<9} {:<12} {:>6.0}% {:>6.2}{} {:>6.2}{} {:>8.2} {:>6.2}{} {:>7.2} {:>7.0}%{} {:>7.0}%{} {:>7.0}%{}{}",
+                "{:<9} {:<12} {:>6.0}% {:>6.2}{} {:>6.2}{} {:>6.2}{} {:>6.2}{} {:>7.2} {:>7.0}%{} {:>7.0}%{} {:>7.0}%{}{}",
                 era, mode.name(), share * 100.0,
                 u, mark(!ruled || (floor..=0.55).contains(&u)),
                 h, mark(!ruled || (0.05..=0.45).contains(&h)),
-                o,
+                // (item 219: organisation stood at 0.99 under the councils in every era and nothing
+                // noticed, because nothing looked. A class pinned at its ceiling can be moved by no choice.)
+                o, mark(!ruled || o <= 0.90),
                 c, mark(!ruled || c <= 0.9),
                 t,
                 pu * 100.0, mark(!ruled || pu <= 0.10),
@@ -134,5 +136,5 @@ fn main() {
         let (n, big) = (med(worlds.iter().map(|w| w.3[e].0).collect()), med(worlds.iter().map(|w| w.3[e].1).collect()));
         println!("realms at year {b}: {:.0}{}, the largest holding {:.0} of 24 regions{}", n, mark(n >= 4.0), big, mark(big <= 12.0));
     }
-    println!("\n{out_of_band} figures outside their bands (marked !). Bands: median unrest 0.10 to 0.55 (from 0.07 for an order holding under a fifth of the map), median hunger 0.05 to 0.45, median clarity at most 0.90, at most a tenth of regions pinned at the ceiling of unrest or hunger and a fifth at the ceiling of clarity, 8 to 40 changes of ruling order a century, at least 4 realms and none holding more than half the map. A ruling order on under a twentieth of the map is shown but not judged.");
+    println!("\n{out_of_band} figures outside their bands (marked !). Bands: median unrest 0.10 to 0.55 (from 0.07 for an order holding under a fifth of the map), median hunger 0.05 to 0.45, median clarity and median organisation at most 0.90, at most a tenth of regions pinned at the ceiling of unrest or hunger and a fifth at the ceiling of clarity, 8 to 40 changes of ruling order a century, at least 4 realms and none holding more than half the map. A ruling order on under a twentieth of the map is shown but not judged.");
 }
