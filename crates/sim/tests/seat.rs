@@ -625,6 +625,82 @@ fn an_exhausted_enemy_writes_and_its_offer_can_be_taken() {
     assert!(taken >= 3, "letters should come in most long wars: {seen:?}");
 }
 
+/// Capitulation: a side whose will to fight is spent gives up the province the terms name, and
+/// a side with only one region left has nothing to give in with. Both spent: nothing changes hands.
+#[test]
+fn a_side_whose_will_is_spent_gives_in() {
+    use strata_sim::goods::{DAYS, MONTHS};
+    let (mut ceded, mut lost, mut held_on, mut both) = (0, 0, 0, 0);
+    for seed in 1..=12u64 {
+        for case in 0..3 {
+            // a world old enough to have realms of more than one region; the largest takes the seat
+            let mut sim = Sim::new(generate(seed, 24), seed);
+            for y in 1..=30 {
+                sim.step(y);
+            }
+            let size = |sim: &Sim, p: usize| sim.regions.iter().filter(|r| r.polity == p).count();
+            let me = (0..sim.polities.len()).max_by_key(|&p| size(&sim, p)).unwrap();
+            sim.take_seat(sim.polities[me].capital_region, 31);
+            if sim.player_polity() != Some(me) {
+                continue;
+            }
+            sim.wars_on.clear();
+            let Some(q) = sim.neighbours_of(me).into_iter().max_by_key(|&q| size(&sim, q)) else { continue };
+            if !sim.declare_war(me, q, 31) {
+                continue;
+            }
+            // twelve years in, three provinces gone: the side has nothing left to carry it
+            sim.wars_on[0].since = 19;
+            sim.wars_on[0].offer_wait = 9.0;
+            sim.wars_on[0].score = 0.0;
+            if case != 1 {
+                sim.wars_on[0].taken.0 = 3;
+            }
+            if case != 0 {
+                sim.wars_on[0].taken.1 = 3;
+                sim.seat.as_mut().unwrap().weary = 12.0;
+            }
+            let (ours, theirs) = (sim.war_support(0, true, 31).now, sim.war_support(0, false, 31).now);
+            assert_eq!(theirs <= 0.0, case != 1, "{theirs}");
+            assert_eq!(ours <= 0.0, case != 0, "{ours}");
+            let owner = |sim: &strata_sim::history::Sim, r: usize| sim.regions[r].polity;
+            let (give, take) = (sim.yields(0, true), sim.yields(0, false));
+            let count = |sim: &strata_sim::history::Sim, p: usize| sim.regions.iter().filter(|r| r.polity == p).count();
+            let (mine0, theirs0) = (count(&sim, me), count(&sim, q));
+            'year: for m in 0..MONTHS {
+                for d in 0..DAYS {
+                    sim.day(31, m, d);
+                    if sim.wars_on.is_empty() {
+                        break 'year;
+                    }
+                }
+            }
+            let over = sim.wars_on.is_empty();
+            match (case, give, take) {
+                (0, _, Some(r)) => {
+                    assert!(over && owner(&sim, r) == me, "a spent enemy gives up the province named");
+                    ceded += 1;
+                }
+                (1, Some(r), _) => {
+                    assert!(over && owner(&sim, r) != me, "a spent realm gives up the province named");
+                    assert!(!sim.seat.as_ref().unwrap().over, "and lives");
+                    lost += 1;
+                }
+                (2, _, _) => {
+                    assert!(over && count(&sim, me) == mine0 && count(&sim, q) == theirs0, "both spent: nothing changes hands");
+                    both += 1;
+                }
+                _ => {
+                    // nothing to give in with: the war goes on unless the front itself ended it
+                    assert!(!over || count(&sim, me) != mine0 || count(&sim, q) != theirs0 || !sim.polities[q].alive);
+                    held_on += 1;
+                }
+            }
+        }
+    }
+    assert!(ceded >= 2 && lost >= 2 && both >= 4, "ceded {ceded}, lost {lost}, both {both}, held on {held_on}");
+}
+
 /// Sending back a peace that was to be had costs unrest once the rally is over, and nothing before.
 #[test]
 fn a_refused_peace_is_paid_for_only_by_a_weary_realm() {

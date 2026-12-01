@@ -651,7 +651,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 };
                 let offer = w.offer.map(|t| format!("[{},{}]", t, (w.offer_left * (strata_sim::goods::MONTHS * strata_sim::goods::DAYS) as f64).ceil().max(1.0) as i64)).unwrap_or("null".into());
                 format!(
-                    "{{\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
+                    "{{\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
+                    reg(sim.yields(wi, true)),
+                    reg(sim.yields(wi, false)),
                     reg(take),
                     reg(give),
                     num(dead.0, 3),
@@ -670,7 +672,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 )
             })
         );
-        let _ = write!(o, "\"weary\":{},\"upkeep\":{},", num(sim.seat.as_ref().map(|s| s.weary).unwrap_or(0.0), 1), num(sim.war_upkeep(), 0));
+        let _ = write!(o, "\"weary\":{},\"upkeep\":{},\"held\":{},", num(sim.seat.as_ref().map(|s| s.weary).unwrap_or(0.0), 1), num(sim.war_upkeep(), 0), me.map(|m| sim.regions.iter().filter(|r| r.polity == m).count()).unwrap_or(0));
         // the budget for trouble: how far the realm is reeling, its years of calm, and what both do to the dice
         let _ = write!(o, "\"grace\":{},\"reeling\":{},\"calm\":{},\"budget\":{},", sim.seat.as_ref().map(|s| if s.over { 0 } else { s.grace }).unwrap_or(0), num(sim.seat.as_ref().map(|s| s.reeling).unwrap_or(0.0), 2), sim.seat.as_ref().map(|s| s.calm).unwrap_or(0), num(sim.budget(), 2));
         // every polity's strength in arms, for the strength view of the map

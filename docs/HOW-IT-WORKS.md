@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.23.0. It is the current spec: where it and the
+This page describes the game as built at version 0.24.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -557,7 +557,7 @@ year of war carried (to 60; the player's realm carries `seat.weary`, the other s
 of this war), plus 15 times the score for the side ahead or less 30 times it for the side
 behind, less 15 a province lost in this war, less 40 times the side's unrest (weighted by
 people), less 20 for the player when the treasury is empty. It is read by `would_offer`
-alone: the player's own figure is a reading, and forces nothing yet (item 277).
+and, since 0.24.0, by the giving-in rule below.
 
 `Sim::prizes(wi)` names the province each side would take, by the same pick a breakthrough
 makes. `War` keeps `dead` (people lost in the front provinces, each side), `offer`,
@@ -565,7 +565,7 @@ makes. `War` keeps `dead` (people lost in the front provinces, each side), `offe
 
 **Letters.** Each day of a war with nothing on the table and no wait running, `would_offer`
 is asked: their will at 25 or less and the front at +20 or better for the player: they offer
-the province (terms 1). Their will at 50 or less and the front under +50: a white peace
+the province (terms 1), unless it is their last (`yields`, since 0.24.0). Their will at 50 or less and the front under +50: a white peace
 (terms 0). Their will at 60 or more, the front at −50 or worse and the player holding more
 than one region: they demand the province (terms 2). An offer stands a year (`OFFER_STANDS`);
 then, or when refused, they wait three (`OFFER_WAIT`); none comes in a war's first year.
@@ -582,6 +582,46 @@ back, each with its consequences), the front with the province at each end, both
 `warClick` serves the buttons from the War page and from the war's event window, which shows
 the same card. A new letter is written into the war's thread and stops the clock
 (`mayStop("offer", …)`), or comes as a letter banner when stops are off.
+
+### The balance pass that closed M2 (0.24.0)
+
+Raven chose "Balance pass, then I play" (1 Dec, 1:26 AM PT). Two findings from 0.21 were open.
+
+**Giving in (item 277).** After Victoria 3's capitulation.
+
+- Thesis: the will to fight is a reading. The player sees it; only the enemy's letters use it.
+- Counter: then it is a label without a mechanism. A realm at zero that fights on as before
+  has no limit on how long it can make its people carry a war, which is the one thing the
+  figure claims to measure.
+- Synthesis: at zero a side gives in. `Sim::give_in` (`war.rs`, from `step_wars`) concludes
+  the peace with the province the terms name passing to the other side. Both at zero: nothing
+  changes hands. `Sim::yields(wi, mine)` is the province a side would give up: the prize the
+  terms name, while its holder keeps another region. A side with nothing to yield is not
+  forced: it fights until the front decides, so a realm still dies only at the front, where
+  the map shows it. Nothing is thrown, and no mood is pushed by the rule itself (the peace
+  that follows is the old one, with its old relief: item 288).
+
+The same test now binds the letters: no side offers, and none is asked for, its last region.
+Two in three realms of a mature world hold one region, and in 0.21 an exhausted one would
+write itself out of existence with the front at +20. That, not the thresholds, was what made
+conquest easier.
+
+Measured over 48 worlds an order (regions taken in all reigns, the bot that makes war when
+stronger and takes every prize): lords 4.5 at 0.20, 5.5 at 0.21, 4.4 now; capital 3.7, 4.6,
+4.3; the Directorate 6.4, 6.5, 5.9; councils 5.2, 5.8, 5.6. The bot that never makes peace
+took 4.4, 3.0, 3.4, 2.9 at 0.20 and takes 3.3, 2.2, 2.9, 2.0 now: war without end costs it
+provinces. First reigns are inside the noise of the set. The thresholds of the letters
+(25, 50, 60; +20) were left alone.
+
+The page says what zero means under each side's figure, and warns once (a notice, not a
+stop) when the player's own will is at 20 or less with a province to lose.
+
+**Upkeep (item 278).** The engine was right and the page was vague. Soldiers are raised in
+every region under the flag, whatever order it keeps (`military` counts them too), so upkeep
+is 12 a year and 6 for each further region. The Regions figure counts only regions that keep
+the player's order. The cost line now gives the sum, and the "?" beside it the difference.
+
+**What M2 serves and what it does not** is recorded in the changelog for 0.24.0.
 
 ### Choices that can fail (0.22.0)
 
