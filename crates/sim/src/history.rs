@@ -2020,20 +2020,37 @@ impl Sim {
         // theirs (Triangles::revolution; Althusser's overdetermination, Lenin's "the lower
         // classes do not want and the upper classes cannot"). Otherwise it is a slump: its
         // material effects above stand, and the order rides it out.
-        // Under the lords this is the rule, not an experiment: a peasant war without towns to
-        // carry it is put down (Engels, The Peasant War in Germany). Tribute gives way only where
-        // the rising class carries the forces the old relations fetter (layer 2 at its limit),
-        // or where the crisis condenses.
-        let lords_hold = mode == Mode::Tributary && crate::triangles::switched(mode) && {
-            let t = &self.regions[i].tri;
-            !(t.revolution || t.at_limit[1] >= crate::triangles::HOLD_YEARS)
+        // Under the lords the balance of class power decides how the crisis ends (Brenner,
+        // Raven's choice of 2026-12-01; `triangles::lords_balance` says how). `lords_end` is
+        // None where the order stands, Some(None) where it gives way to whatever the villages
+        // and towns can make of it, Some(Some(mode)) where the road is set.
+        let lords_end: Option<Option<Mode>> = if mode == Mode::Tributary && crate::triangles::switched(mode) {
+            let b = crate::triangles::lords_balance(&self.regions[i], year);
+            let through_forces = crate::triangles::breaking(&self.regions[i].tri) == Some(1);
+            if b >= crate::triangles::LORDS_GIVE_WAY {
+                Some(None)
+            } else if b >= crate::triangles::LORDS_TIGHTEN && through_forces {
+                Some(Some(Mode::Capitalist))
+            } else {
+                let r = &mut self.regions[i];
+                r.pressure.last_crisis = year;
+                let text = if b < crate::triangles::LORDS_TIGHTEN {
+                    r.tribute = (r.tribute * 1.08).min(0.3);
+                    // the villages' leagues are broken up and their leaders hanged
+                    if let Some(e) = r.exploited() {
+                        r.classes[e].org *= 0.75;
+                    }
+                    format!("Year {}: {} in {}, and the lords tightened their grip: the villages were bound closer and the tribute raised.", year, label, r.name)
+                } else {
+                    r.tribute *= 0.85;
+                    format!("Year {}: {} in {}, and the lords gave ground: the tribute was lowered.", year, label, r.name)
+                };
+                self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                return;
+            }
+        } else {
+            None
         };
-        if lords_hold {
-            self.regions[i].tribute *= 0.92;
-            let text = format!("Year {}: {} in {}, and the lords put it down.", year, label, self.regions[i].name);
-            self.event(year, Some(i), EventKind::Crisis, text, vec![]);
-            return;
-        }
         if crate::triangles::switched(mode) && crate::triangles::slumps_only() && !self.regions[i].tri.revolution {
             let text = plain.unwrap_or_else(|| format!("Year {}: {} in {}, and the order rode it out.", year, label, self.regions[i].name));
             self.event(year, Some(i), EventKind::Crisis, text, vec![]);
@@ -2041,6 +2058,11 @@ impl Sim {
         }
         // Weighted, contingent outcomes: the theory grounds causes, never endings.
         let (options, weights, unrest) = self.crisis_outcomes(i, year, vanguard, reaction, repression, ruling_org, unrest);
+        let weights: Vec<f64> = match lords_end {
+            Some(None) => options.iter().zip(&weights).map(|(o, w)| if o.0 == mode { 0.0 } else { *w }).collect(),
+            Some(Some(to)) => options.iter().map(|o| if o.0 == to { 1.0 } else { 0.0 }).collect(),
+            None => weights,
+        };
         let pick = self.rng.weighted(&weights);
         let (new_mode, _, how) = options[pick];
         if new_mode == mode {

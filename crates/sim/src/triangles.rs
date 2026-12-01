@@ -125,6 +125,29 @@ pub fn crisis_label(mode: Mode, k: usize) -> &'static str {
         _ => "The order shook",
     }
 }
+/// The lords' order, after Brenner (Raven's choice, 2026-12-01): crises of the feudal order
+/// come from within (Dobb's squeeze: the triangles above decide when), and how they end is
+/// decided by the balance of class power. Below is the villages' own organisation (Brenner's
+/// peasant community: cohesion, not doctrine) together with the towns, a trading class that
+/// carries the forces the tribute fetters (Sweezy's factor, as the rising class). Above is the lords'
+/// organisation times their armed men: feudal surplus is taken by force, not by contract.
+/// Where the lords are twice as strong (`LORDS_TIGHTEN`) they bind the villages closer, the
+/// second serfdom. Where neither side can win outright the lords give ground, and if the forces
+/// the tribute fetters broke the order (layer 2) the lords turn landlords and let the land to
+/// tenants who farm for the market: Brenner's English road into capital. Where the villages
+/// and towns outweigh them (`LORDS_GIVE_WAY`) the order gives way. A new order consolidates
+/// (the engine's rule in `crisis_outcomes`): over its first 25 years what is below counts for
+/// only as much of its weight as the years the order has stood.
+pub const LORDS_TIGHTEN: f64 = 0.5;
+pub const LORDS_GIVE_WAY: f64 = 1.0;
+pub fn lords_balance(r: &Region, year: i32) -> f64 {
+    let settle = ((year - r.mode_since) as f64 / 25.0).clamp(0.0, 1.0);
+    // the towns weigh as the engine weighs its middle class everywhere else (`crisis_outcomes`)
+    let towns = r.class(ClassKind::Traders).map(|c| r.classes[c].org * r.classes[c].share * 10.0).unwrap_or(0.0);
+    let below = settle * (r.exploited().map(|e| r.classes[e].org).unwrap_or(0.1) + towns);
+    let above = r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3) * (0.5 + 0.5 * r.repression());
+    below / above.max(0.05)
+}
 /// Item 296, on since 0.29.0: the organisation bonus from unions, sects and councils tapers
 /// as organisation fills, like every other gain, so it no longer pins organisation at its
 /// ceiling. `STRATA_TAPER=0` (native only) restores the flat bonus.
