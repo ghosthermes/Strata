@@ -251,7 +251,7 @@ impl Sim {
                     spent += q * m.price[g];
                 }
                 let left = (budget - spent).max(0.0);
-                let rich = matches!(c.kind, ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre | ClassKind::Traders | ClassKind::PettyOwners);
+                let rich = matches!(c.kind, ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre | ClassKind::Traders | ClassKind::PettyOwners | ClassKind::Landlords);
                 let split: [(usize, f64); 4] = if rich { [(LUX, 0.55), (DATA, 0.20), (CLOTH, 0.15), (FUEL, 0.10)] } else { [(LUX, 0.35), (DATA, 0.15), (CLOTH, 0.25), (FUEL, 0.25)] };
                 for (g, f) in split {
                     demand[g] += left * f / m.price[g].max(0.05);

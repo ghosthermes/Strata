@@ -19,7 +19,9 @@ pub enum Role {
 
 pub fn role(k: ClassKind) -> Role {
     match k {
-        ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre => Role::Ruling,
+        // (landlords rule beside capital, as capital does beside the cadre under a Directorate:
+        // the first ruling class in an order's layout is the one `Region::ruling` finds)
+        ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre | ClassKind::Landlords => Role::Ruling,
         ClassKind::Traders | ClassKind::PettyOwners => Role::Middle,
         ClassKind::Peasants | ClassKind::Proletariat | ClassKind::Commoners => Role::Exploited,
         ClassKind::Unwaged => Role::Unwaged,
@@ -367,6 +369,8 @@ pub struct Snapshot {
     pub strips: Vec<Vec<(ClassKind, f64, Vec<f64>, [f64; 4])>>,
 }
 
+/// Landlords under capital when the estates hold next to nothing: a class in name only.
+pub const LANDLORDS_FLOOR: f64 = 0.0002;
 /// The usual size of each class under an order (share of the people, and a second figure).
 pub fn layout_of(mode: Mode) -> Vec<(ClassKind, f64, f64)> {
     layout(mode)
@@ -381,7 +385,9 @@ pub(crate) fn layout(mode: Mode) -> Vec<(ClassKind, f64, f64)> {
             (ClassKind::Unwaged, 0.05, 0.3),
         ],
         Mode::Capitalist => vec![
-            (ClassKind::Capital, 0.02, 0.8),
+            (ClassKind::Capital, 0.02 - LANDLORDS_FLOOR, 0.8),
+            // (how many live by rent follows what the estates still hold: `Region::shape_jobs`)
+            (ClassKind::Landlords, LANDLORDS_FLOOR, 0.7),
             (ClassKind::PettyOwners, 0.12, 0.5),
             (ClassKind::Proletariat, 0.78, 0.3),
             (ClassKind::Unwaged, 0.08, 0.3),
@@ -406,6 +412,7 @@ fn occupation(k: ClassKind, r: &Region, rng: &mut Rng) -> String {
         ClassKind::Traders => vec!["salt trader", "scrap broker", "river merchant"],
         ClassKind::PettyOwners => vec!["workshop owner", "grafter", "stall-keeper"],
         ClassKind::Cadre => vec!["council delegate", "planner", "political officer"],
+        ClassKind::Landlords => vec!["landlord", "rentier", "estate holder"],
         ClassKind::Commoners => vec!["commune farmer", "commune machinist", "commune teacher"],
         ClassKind::Unwaged => vec!["day labourer", "scavenger", "courier"],
     };
@@ -1069,11 +1076,28 @@ impl Sim {
                 let cs = r.class(ClassKind::Capital).map(|c| r.classes[c].share).unwrap_or(0.02);
                 // what is not reinvested is consumed by the owners
                 let reinvest = if dir { 0.5 } else { lvx(1, 0.5) };
-                // (until the estates are a class of their own under capital, the landlords dine
-                // with the owners: rent is consumed, never ploughed back)
-                incomes.insert(ClassKind::Capital, (profits * (1.0 - reinvest) + rent) / (pop * cs));
+                // What each owner draws. The trinity formula (Capital, vol. 3): the landowner's
+                // revenue is ground rent and the capitalist's is profit. An estate's buildings
+                // under capital are let to those who run them, so the estates' line is the
+                // rent and nothing else, and the profit that is not ploughed back is capital's,
+                // on the estates' plant as on its own. What the realm's own buildings earn is
+                // entered on the realm's line, and stays at capital's table until the treasury
+                // is paid it (item 326).
                 let owned = r.owned();
-                r.dividend = std::array::from_fn(|k| profits * (1.0 - reinvest) * owned[k] + if k == crate::owners::LANDED { rent } else { 0.0 });
+                let drawn = profits * (1.0 - reinvest);
+                r.dividend = [drawn * owned[crate::owners::STATE], drawn * (1.0 - owned[crate::owners::STATE]), rent, 0.0];
+                // Who eats it (0.39, ownership slice 2): where the landlords are a class
+                // (`Region::has_landlords`) they eat the rent and capital eats the rest; rent
+                // is consumed, never ploughed back. Where they are a class in name only, or no
+                // rent was paid this year, there is one table and they eat as capital does.
+                let ls = r.class(ClassKind::Landlords).map(|c| r.classes[c].share).unwrap_or(0.0);
+                if r.has_landlords() && rent > 0.0 {
+                    incomes.insert(ClassKind::Capital, drawn / (pop * cs));
+                    incomes.insert(ClassKind::Landlords, rent / (pop * ls));
+                } else {
+                    incomes.insert(ClassKind::Capital, (drawn + rent) / (pop * (cs + ls)));
+                    incomes.insert(ClassKind::Landlords, (drawn + rent) / (pop * (cs + ls)));
+                }
                 let mut inv_mult = (reinvest / 0.5).dpowi(2);
                 // Thesis: a levy on the owners' table is free money and a calmer street. Counter-case
                 // (Victoria 3's investment pool): what the owners may not enjoy they do not plough

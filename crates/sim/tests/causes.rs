@@ -101,7 +101,12 @@ fn a_cause_only_spreads_to_a_waiting_grievance() {
 fn a_zealot_cannot_be_bought() {
     use strata_sim::causes::Face;
     let mut tried = 0;
-    for seed in [3u64, 11, 29, 41, 4242] {
+    // (which worlds have a zealot at the head of a cause in year 120 is their history's
+    // business: the test looks through twenty and takes the first three)
+    for seed in (1..=16u64).chain([29, 41, 4242]) {
+        if tried >= 3 {
+            break;
+        }
         let mut sim = Sim::new(generate(seed, 24), seed);
         for y in 1..=120 {
             sim.step(y);

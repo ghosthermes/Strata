@@ -102,7 +102,15 @@ fn main() {
             // An order that holds under a fifth of the map in an era is what is left of it: the
             // angry realms of that order have already fallen, so the ones still standing are the
             // calm ones. Their median is allowed to sit lower before it counts as "too quiet".
-            let floor = if share < 0.2 { 0.07 } else { 0.10 };
+            // The lords' floor is lower still, on purpose (item 299, closed as explained): past
+            // year 80 the lords' realms left standing are settled villages that are fed (want
+            // about 0.13) and barely organised (about 0.13). Smallholders each on their own
+            // plot do not combine: Marx's "sack of potatoes" in the Eighteenth Brumaire. It is
+            // not the second serfdom (47 bound region-years of 3,849; probe examples/calm.rs).
+            // The measured medians are 0.05 to 0.07; the floor sits a step under them at 0.04 so
+            // that it does not flip on noise. Every other order keeps its floor, so a real
+            // regression still shows.
+            let floor = if *mode == Mode::Tributary { 0.04 } else if share < 0.2 { 0.07 } else { 0.10 };
             let extra = if *mode == Mode::Communal {
                 let over = |k: usize, at: f64| 100.0 * all.v[k].iter().filter(|&&x| x > at).count() as f64 / all.n.max(1.0);
                 format!("   caste {:.2} (over 0.1: {:.0}%)  siege {:.2} (over 0.5: {:.0}%)", med(all.v[5].clone()), over(5, 0.1), med(all.v[6].clone()), over(6, 0.5))
@@ -136,5 +144,5 @@ fn main() {
         let (n, big) = (med(worlds.iter().map(|w| w.3[e].0).collect()), med(worlds.iter().map(|w| w.3[e].1).collect()));
         println!("realms at year {b}: {:.0}{}, the largest holding {:.0} of 24 regions{}", n, mark(n >= 4.0), big, mark(big <= 12.0));
     }
-    println!("\n{out_of_band} figures outside their bands (marked !). Bands: median unrest 0.10 to 0.55 (from 0.07 for an order holding under a fifth of the map), median hunger 0.05 to 0.45, median clarity and median organisation at most 0.90, at most a tenth of regions pinned at the ceiling of unrest or hunger and a fifth at the ceiling of clarity, 8 to 40 changes of ruling order a century, at least 4 realms and none holding more than half the map. A ruling order on under a twentieth of the map is shown but not judged.");
+    println!("\n{out_of_band} figures outside their bands (marked !). Bands: median unrest 0.10 to 0.55 (from 0.07 for an order holding under a fifth of the map, from 0.04 for the lords, whose late realms are calm for a reason: item 299), median hunger 0.05 to 0.45, median clarity and median organisation at most 0.90, at most a tenth of regions pinned at the ceiling of unrest or hunger and a fifth at the ceiling of clarity, 8 to 40 changes of ruling order a century, at least 4 realms and none holding more than half the map. A ruling order on under a twentieth of the map is shown but not judged.");
 }

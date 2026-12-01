@@ -3,6 +3,32 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.39.0
+
+Landlords and rent: the second slice of ownership (item 301). Engine: the unplayed table
+moved and is re-pinned. Saves from 0.38 load, but their history replays differently.
+
+Raven, 1 Dec: "there's no landlords and rent mechanics? not even in capitalist states?"
+
+- **Ground rent** (the engine design thread's rule, `triangles::ground_rent`): under
+  capital the estates of the old order are paid for the farms, fuel works and mines they
+  still hold: differential rent on land better than the poorest in use, and a twentieth of
+  the yield as absolute rent. It comes off capital's surplus, so it is never ploughed back.
+- **A class of landlords** under capital (`ClassKind::Landlords`). The trinity formula:
+  rent to the landowner, profit to capital. Of the two in a hundred who own, as many are
+  landlords as rent was of all the owners drew last year, at most two fifths. Under two in
+  a hundred of the owners' table they are no class and are not shown.
+- **Books page: "What the owners drew"**: capital's profit not ploughed back, the estates'
+  rent, and what the realm's own buildings earned (kept by capital for now: item 326), each
+  against all that was made. Classes page: a Landlords card. Glossary: ground rent,
+  landlords, what the owners drew.
+- **The balance table's band for the lords' unrest** starts at 0.04 on purpose (item 299,
+  closed as explained). The table reads 0 figures out of band.
+- Three tests that hung on a single world's history read several worlds.
+- Measured: capital's seats play as before (Idle 44 to 45 years, Steward 74 to 75 over 144
+  worlds). Unplayed capital holds fewer tools a head late (21 to 17 at years 160 to 240):
+  what the landlords eat is not built.
+
 ## 0.38.0
 
 The peace table: the first slice of war goals and a peace-deal menu (item 311). Engine:

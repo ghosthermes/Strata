@@ -6,18 +6,18 @@ use strata_sim::society::{ClassKind, Mode};
 use strata_sim::world::generate;
 
 fn seated_as(mode: Mode, start: i32) -> Option<(Sim, i32)> {
-    for seed in 1..=10 {
-        let mut sim = Sim::new(generate(seed, 24), seed);
-        for y in 1..=start {
-            sim.step(y);
-        }
-        let home = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap());
-        if let Some(home) = home {
-            sim.take_seat(home, start + 1);
-            return Some((sim, start));
-        }
+    (1..=10).find_map(|seed| seated_in(seed, mode, start))
+}
+
+/// The seat under `mode` in world `seed` at year `start`, if that world has one.
+fn seated_in(seed: u64, mode: Mode, start: i32) -> Option<(Sim, i32)> {
+    let mut sim = Sim::new(generate(seed, 24), seed);
+    for y in 1..=start {
+        sim.step(y);
     }
-    None
+    let home = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap())?;
+    sim.take_seat(home, start + 1);
+    Some((sim, start))
 }
 
 #[test]
@@ -138,6 +138,8 @@ fn hands_move_toward_buildings_with_room() {
 fn the_queue_can_be_reordered_struck_and_is_bounded() {
     let (mut sim, _) = seated_as(Mode::Communal, 160).or_else(|| seated_as(Mode::Capitalist, 120)).expect("a seat");
     let home = sim.seat.as_ref().unwrap().region;
+    // (the test is about the orders it gives: whatever the seat came with is struck first)
+    sim.seat.as_mut().unwrap().sites.clear();
     assert!(sim.order_building(0, home) && sim.order_building(4, home) && sim.order_building(5, home));
     assert!(sim.hurry_site(2));
     let order: Vec<usize> = sim.seat.as_ref().unwrap().sites.iter().map(|x| x.good).collect();
@@ -166,29 +168,44 @@ fn share(sim: &Sim, i: usize, k: ClassKind) -> f64 {
     sim.regions[i].class(k).map(|c| sim.regions[i].classes[c].share).unwrap_or(0.0)
 }
 
+/// Paired forks of capital's seat in every world that has one, the one fully housed and the
+/// other left alone, and the means over those worlds: one world's four years can go either
+/// way on a war or a strike (measured: 0.350 against 0.365 in organisation in a single world).
 #[test]
 fn under_capital_buildings_turn_those_on_their_own_account_into_hands() {
-    let (sim, start) = seated_as(Mode::Capitalist, 120).expect("a capitalist seat");
-    let home = sim.seat.as_ref().unwrap().region;
-    let (mut with, mut without) = (sim.clone(), sim.clone());
-    for y in start + 1..=start + 4 {
-        house_all(&mut with, home, None);
-        with.step(y);
-        without.step(y);
-        if with.regions[home].mode != Mode::Capitalist || without.regions[home].mode != Mode::Capitalist || !with.regions[home].counted || !without.regions[home].counted {
-            panic!("the seat changed order before the test was done");
+    let waged = |s: &Sim, home: usize| share(s, home, ClassKind::Proletariat) + share(s, home, ClassKind::Unwaged);
+    let org = |s: &Sim, home: usize| s.regions[home].exploited().map(|e| s.regions[home].classes[e].org).unwrap();
+    // [petty owners, waged, organisation] with every hand housed, then without
+    let (mut a, mut b, mut n) = ([0.0; 3], [0.0; 3], 0.0);
+    'worlds: for seed in 1..=10 {
+        let Some((sim, start)) = seated_in(seed, Mode::Capitalist, 120) else { continue };
+        let home = sim.seat.as_ref().unwrap().region;
+        let (mut with, mut without) = (sim.clone(), sim.clone());
+        for y in start + 1..=start + 4 {
+            house_all(&mut with, home, None);
+            with.step(y);
+            without.step(y);
+            if with.regions[home].mode != Mode::Capitalist || without.regions[home].mode != Mode::Capitalist || !with.regions[home].counted || !without.regions[home].counted {
+                // (the seat changed order before the four years were out: another world)
+                continue 'worlds;
+            }
+            let total: f64 = with.regions[home].classes.iter().map(|c| c.share).sum();
+            assert!((total - 1.0).abs() < 0.02, "seed {seed}: the classes are the whole people: {total}");
         }
-        let total: f64 = with.regions[home].classes.iter().map(|c| c.share).sum();
-        assert!((total - 1.0).abs() < 0.02, "the classes are the whole people: {total}");
+        for (sum, s) in [(&mut a, &with), (&mut b, &without)] {
+            sum[0] += share(s, home, ClassKind::PettyOwners);
+            sum[1] += waged(s, home);
+            sum[2] += org(s, home);
+        }
+        n += 1.0;
     }
-    let (a, b) = (share(&with, home, ClassKind::PettyOwners), share(&without, home, ClassKind::PettyOwners));
-    assert!(a < 0.6 * b, "fully housed, the petty owners are {a:.3} of the people against {b:.3}");
-    assert!((b - 0.12).abs() < 0.03, "a seat that orders nothing keeps about the usual twelfth: {b:.3}");
-    let waged = |s: &Sim| share(s, home, ClassKind::Proletariat) + share(s, home, ClassKind::Unwaged);
-    assert!(waged(&with) > waged(&without) + 0.04, "{:.3} against {:.3}", waged(&with), waged(&without));
+    assert!(n >= 4.0, "only {n} worlds kept a capitalist seat for four years");
+    let (a, b) = (a.map(|x| x / n), b.map(|x| x / n));
+    assert!(a[0] < 0.6 * b[0], "fully housed, the petty owners are {:.3} of the people against {:.3}", a[0], b[0]);
+    assert!((b[0] - 0.12).abs() < 0.03, "a seat that orders nothing keeps about the usual twelfth: {:.3}", b[0]);
+    assert!(a[1] > b[1] + 0.04, "waged: {:.3} against {:.3}", a[1], b[1]);
     // and gathered under one roof they organise faster
-    let org = |s: &Sim| s.regions[home].exploited().map(|e| s.regions[home].classes[e].org).unwrap();
-    assert!(org(&with) > org(&without), "{:.3} against {:.3}", org(&with), org(&without));
+    assert!(a[2] > b[2], "organisation: {:.3} against {:.3}", a[2], b[2]);
 }
 
 #[test]

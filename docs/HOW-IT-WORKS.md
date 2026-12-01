@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.38.0. It is the current spec: where it and the
+This page describes the game as built at version 0.39.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1390,6 +1390,67 @@ On the page `peaceTable` draws two rows of toggles (what you ask, what you offer
 in one row clears the other) and one button whose first line is the verdict. The frame's
 war entry carries `pos`: what her position commands, what she must offer to be heard,
 whether the war has dragged, and what reparations would come to each way.
+
+### Landlords and rent (0.39.0)
+
+The second of five slices of ownership (item 301). Raven, 1 Dec: "there's no landlords and
+rent mechanics? not even in capitalist states?"
+
+**The rent rule** (`triangles::ground_rent`, the engine design thread's; Capital III, part
+VI). Under capital, the estates are paid for the farms, fuel works and mines they still
+hold. Two parts: differential rent (land richer than the poorest land in use anywhere
+yields more for the same labour, and the owner of the ground takes the difference) and
+absolute rent (`ABS_RENT`, a twentieth of what the land yields, because it is owned and can
+be withheld). Rent comes off capital's surplus before profit is counted
+(`pi = 1 - w - rate*d - rent_share`), so it is never ploughed back. `Region.rent` holds the
+year's rent. Probe: `cargo run --release --example rent`. `STRATA_RENT=off` (native only)
+turns it off.
+
+**Who draws what** (`Region.dividend`, in the order of `owners::NAMES`). The trinity
+formula: the landowner's revenue is ground rent and the capitalist's is profit. So the
+estates' line is the rent and nothing else; the profit that is not ploughed back is
+capital's, on the estates' plant as on its own; what the realm's own buildings earn is
+entered on the realm's line and stays at capital's table until the treasury is paid it
+(item 326). Nothing is drawn for those who work a building under capital.
+
+**The landlords** (`ClassKind::Landlords`, the last variant; ruling role; capital's layout
+only). Thesis (Victoria 3): whoever holds a building's levels draws its dividends, so the
+estates' heirs are as many as the plant they hold. Counter: an estate's buildings under
+capital are let to those who run them; what the estate draws is rent, and the profit of
+enterprise is the tenant's. Synthesis: of the two in a hundred who live by owning, as many
+are landlords as last year's rent was of all the owners drew (`Region::rent_of_table`), at
+most `plant::LANDLORDS` (two fifths, so that capital stays the larger and is what a change
+of order carries over); the rest are capital. `shape_jobs` sets it at the turn of each
+year. Under `plant::LANDED_CLASS` (two in a hundred of the owners' table) they are a class
+in name only (`history::LANDLORDS_FLOOR`): `Region::has_landlords` is false, they eat at
+capital's table, and no page lists them.
+
+Where they are a class, the landlords eat the rent and capital eats the profit drawn, so a
+head of each lives about as well as the other, and the landlords dwindle as the estates'
+plant wears out and capital's replaces it. They count among the rich who buy luxuries.
+They have no causes and back no law yet: laws on who may own are item 303.
+
+**The page.** The Classes page shows a Landlords card where they are a class. The Books
+page has a section "What the owners drew" under capital: capital's profit not ploughed
+back, the estates' ground rent, what the realm's own buildings earned (and that capital
+keeps it), each against all that was made, with the estates' share of the buildings in
+words. The frame carries `owners: [[drawn by owner], rent, output, regions with landlords,
+[share of buildings by owner]]`, summed over the capitalist regions of the realm. Glossary:
+"ground rent", "landlords", "dividends".
+
+**Measured** (144 worlds, mean first reign, capital's seat, 0.38 then 0.39): Idle 44 and
+45, Steward 74 and 75. The unplayed table: 0 figures out of band; capital's tools a head at
+years 160 to 240 fall from 21 to 17, which is the rent: what the landlords eat is not
+built. Rent as a share of surplus, median: 0.06, 0.05, 0.02, 0.00 by era.
+
+**The table's band for the lords** was moved on purpose in this release: median unrest
+from 0.04 (item 299, closed as explained by the engine design thread: settled villages that
+are fed and barely organised do not combine, the "sack of potatoes" of the Eighteenth
+Brumaire). Every other order keeps its floor.
+
+**Tests.** `tests/owners.rs` `under_capital_rent_keeps_a_class_of_landlords`. Three tests
+that hung on one world's history now read several worlds (`tests/politics.rs`
+`until_cause`, two in `tests/peace.rs`).
 
 ### Reading the page
 

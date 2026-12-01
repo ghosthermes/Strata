@@ -200,7 +200,7 @@ pub const CREEDS: [Creed; 4] = [
 pub fn creed_of(class: ClassKind) -> usize {
     match class {
         ClassKind::Traders | ClassKind::Capital | ClassKind::PettyOwners => 1,
-        ClassKind::Lords => 2,
+        ClassKind::Lords | ClassKind::Landlords => 2,
         ClassKind::Cadre => 3,
         _ => 0,
     }

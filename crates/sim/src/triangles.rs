@@ -390,7 +390,8 @@ impl Triangles {
         // layers, not the land.
         let of_land = r.famine && (r.market.shortage[crate::goods::GRAIN] > 0.2 || r.fert < 0.8 || load > 1.0);
         t.bound = before.bound * 0.967;
-        t.rent = if r.output > 0.0 {
+        // rent is read under capital only: r.rent is left standing when a region leaves capital
+        t.rent = if r.mode == Mode::Capitalist && r.output > 0.0 {
             let rs = r.rent / r.output;
             clamp(rs / (rs + r.profit_share.max(0.0)).max(1e-6) / 0.5)
         } else {
