@@ -86,14 +86,14 @@ pub fn scrap_oldest(ages: &mut Vec<f64>, share: f64) {
     let sum: f64 = ages.iter().sum::<f64>().max(1e-9);
     ages.iter_mut().for_each(|a| *a /= sum);
 }
-/// The switch-over: for the orders named in `STRATA_TRIANGLES` (capital and lords by default)
+/// The switch-over: for the orders named in `STRATA_TRIANGLES` (capital, lords and councils by default)
 /// (comma-separated: capital, lords, councils), a crisis comes when an antagonistic triangle has
 /// stood at its limit (`Triangles::crisis`), not from strain. How a crisis ends is unchanged.
 pub fn switched(mode: Mode) -> bool {
     static ON: std::sync::OnceLock<[bool; 3]> = std::sync::OnceLock::new();
     let on = ON.get_or_init(|| {
-        // capital and the lords are switched by default (lords since Brenner, 2026-12-01); `STRATA_TRIANGLES=none` gives the strain rule back, `capital` the lords on strain
-        let v = std::env::var("STRATA_TRIANGLES").unwrap_or_else(|_| "capital,lords".into());
+        // capital, the lords and the councils are switched by default; `STRATA_TRIANGLES=none` gives the strain rule back, `capital,lords` the councils on strain
+        let v = std::env::var("STRATA_TRIANGLES").unwrap_or_else(|_| "capital,lords,councils".into());
         [v.contains("capital"), v.contains("lords"), v.contains("councils")]
     });
     match mode {

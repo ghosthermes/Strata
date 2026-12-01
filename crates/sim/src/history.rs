@@ -1962,6 +1962,39 @@ impl Sim {
         (b, end)
     }
 
+    /// How a crisis of the councils ends, once the councils' crises come from the triangles
+    /// (`STRATA_TRIANGLES` names `councils`). Raven's line (2026-11-29): what troubles a
+    /// commune is scarcity first, then the cadre becoming a caste, then encirclement; and the
+    /// theory, Marx and Engels first, then Lenin and Mao, then Stalin and Trotsky, with world
+    /// conditions picking. The producers hold the order: the commoners' organisation, as far
+    /// as they see clearly. Against them stand two forces. One is the market's return: those
+    /// who want it back, stronger with every hostile realm on the borders (Lenin on the NEP,
+    /// Mao on capitalist roaders). The other is the cadre grown into a caste (Trotsky,
+    /// The Revolution Betrayed). Either wins only where it outweighs the assemblies and the
+    /// commune is in want or the crisis condenses: "the basis of bureaucratic command is the
+    /// poverty of society". A caste can also win under siege (war communism). Returns the
+    /// stronger threat against the producers, and None (the councils hold), Some(Capitalist)
+    /// or Some(Directorate).
+    pub fn councils_end(&self, i: usize, _year: i32) -> (f64, Option<Mode>) {
+        let r = &self.regions[i];
+        let producers = r.class(ClassKind::Commoners).map(|c| r.classes[c].org * r.classes[c].clarity).unwrap_or(0.1);
+        let market = r.reaction() * (1.0 + r.siege);
+        let cadre = r.class(ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.0);
+        let caste = cadre * (r.caste() / 0.25).min(1.0);
+        let b = market.max(caste) / producers.max(0.05);
+        let want = r.tri.tension[2] >= 1.0 || r.tri.revolution;
+        let end = if b < 1.0 {
+            None
+        } else if caste >= market {
+            Some(Mode::Directorate)
+        } else if market > caste && want {
+            Some(Mode::Capitalist)
+        } else {
+            None
+        };
+        (b, end)
+    }
+
     fn crisis(&mut self, i: usize, year: i32) {
         let r = &self.regions[i];
         let mode = r.mode;
@@ -2135,6 +2168,30 @@ impl Sim {
         } else {
             None
         };
+        // Under the councils the balance between the assemblies and their two rivals decides
+        // (`councils_end`). Where the assemblies hold, the crisis is met in the open: a caste
+        // is recalled, or the reformers are answered, and the councils stand.
+        let councils_to: Option<Mode> = if mode == Mode::Communal && crate::triangles::switched(mode) {
+            let (b, end) = self.councils_end(i, year);
+            if end.is_none() {
+                let r = &mut self.regions[i];
+                r.pressure.last_crisis = year;
+                // only assemblies with twice the caste's weight can recall it
+                let recall = r.caste() > 0.05 && b < 0.5;
+                if recall {
+                    if let Some(c) = r.class(ClassKind::Cadre) {
+                        r.classes[c].org *= 0.85;
+                    }
+                }
+                let how = if recall { "the assemblies recalled their cadre" } else { "the assemblies argued it out, and the councils held" };
+                let text = format!("Year {}: {} in {}, but {}.", year, label, r.name, how);
+                self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                return;
+            }
+            end
+        } else {
+            None
+        };
         if crate::triangles::switched(mode) && crate::triangles::slumps_only() && !self.regions[i].tri.revolution {
             let text = plain.unwrap_or_else(|| format!("Year {}: {} in {}, and the order rode it out.", year, label, self.regions[i].name));
             self.event(year, Some(i), EventKind::Crisis, text, vec![]);
@@ -2145,7 +2202,10 @@ impl Sim {
         let weights: Vec<f64> = match lords_end {
             Some(None) => options.iter().zip(&weights).map(|(o, w)| if o.0 == mode { 0.0 } else { *w }).collect(),
             Some(Some(to)) => options.iter().map(|o| if o.0 == to { 1.0 } else { 0.0 }).collect(),
-            None => weights,
+            None => match councils_to {
+                Some(to) => options.iter().map(|o| if o.0 == to { 1.0 } else { 0.0 }).collect(),
+                None => weights,
+            },
         };
         let pick = self.rng.weighted(&weights);
         let (new_mode, _, how) = options[pick];
