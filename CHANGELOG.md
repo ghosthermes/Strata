@@ -3,6 +3,48 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.26.0
+
+Milestone M4 "The world's economy", first piece (item 291): one set of rules for your realm
+and everyone else's. Engine core: the unplayed balance table moved on purpose and is
+re-pinned (0 figures outside their bands). Saves from 0.25 load, but their history replays
+differently.
+
+- **Every realm's buildings are counted**, level by level, from year one. Since 0.12 only the
+  player's were: the rest of the world was taken as half housed, and nothing built there
+  could be struck, taken or lost.
+- **A strike empties buildings everywhere.** It used to cost output only in your realm. In a
+  world nobody plays, the buildings now turn out one to four parts in a hundred less.
+- **The usual pace follows its trade down as well as up.** Until now a trade kept the most the
+  usual pace had ever given it, so as hands moved between trades the room piled up for
+  nothing. This was the hidden reason a counted realm was richer: with every region on the
+  old rule, there was room for 68 hands in 100 after twenty years and for more people than
+  there were after 160, capital held 80% of the map where it should hold half, and hunger
+  under it fell to 3%. Your own realm had been getting that bonus without ordering a thing.
+- **What a ruler orders stands whatever the trade does**, through a change of order and
+  through a conquest. A region you take keeps what was ordered there; a region you lose
+  takes your buildings with it. (Before, a region was counted afresh when it came to you.)
+- **Capital's rulers pay the same pension you do** when they buy a cause's leader: no leader
+  for a year, no climbing for a year and a half. They had been on the old eight months.
+- **The Directorate's aims moved to keep their odds** (1.15, 2.0 and 3.3 times the starting
+  line; were 1.25, 2.2, 3.4). Its line had gained most from room piling up unordered, and
+  now climbs half as fast for a ruler who does nothing.
+- The world this makes, against 0.25: capital holds on longer late (38% of the map in years
+  160 to 240 where it held 31%, 27% after 240 where it held 18%), more realms survive to year
+  160 (15 where there were 10), and the median world ends with 153,000 people (144,000).
+- For the bots, first reigns hold within a few years under capital and the councils. Under
+  the lords a ruler who levies hard now falls much sooner (29 years where it was 48) and one
+  who rescues lasts longer (90 where it was 70).
+- Still a stand-in, and labelled so on the page: **only you order buildings, lay levies, pass
+  laws and pay for works from a treasury.** Other rulers keep to the usual pace, favour one
+  good, and answer causes by a fixed habit of their order. Giving them the same verbs is the
+  second half of item 291.
+- `STRATA_SEAT_ONLY=1` brings back the old rule for comparison (native runs only). With it
+  the table is byte for byte the one pinned at 0.25.0.
+- Four tests asked what happened in one world's history and broke when history moved. They
+  now ask the rule itself, over several worlds.
+- Gates: tests, 48 checksums, the table in band, every option bites, four saves replay.
+
 ## 0.25.0
 
 Capital's base, from the contradiction-engine thread. Engine core: the unplayed balance

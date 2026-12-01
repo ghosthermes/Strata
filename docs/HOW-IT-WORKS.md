@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.25.0. It is the current spec: where it and the
+This page describes the game as built at version 0.26.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -90,11 +90,10 @@ archive. Every trade can be worked two ways: at home (the strip, the hand loom, 
 with a spade), where a pair of hands turns out 0.6 of the old average, or in a building,
 where it turns out 1.4 (`COTTAGE`, `HOUSED`). A level gives room to 100 hands (`HANDS`).
 
-- **Where nobody counts.** In every region the player does not rule, half of each trade is
-  taken as housed (`HOUSED0`), which gives exactly the old average of 1. The unplayed world
-  is untouched: the balance table is byte for byte what it was.
-- **Where the player rules,** buildings are counted level by level (`Region::plant`,
-  `Region::counted`, set in `Sim::count_plant`). A region newly ruled starts with the usual:
+- **Everywhere, since 0.26.0** (see "One set of rules" below; from 0.12 to 0.25 only the
+  player's regions were counted and every other region was taken as half housed).
+- **Every region's** buildings are counted level by level (`Region::plant`,
+  `Region::counted`, set in `Sim::count_plant`). A region starts with the usual:
   room for half of each trade. Owners, lords and communes keep that pace up by themselves
   every year, so a seat that orders nothing is exactly as well off as before. What the ruler
   orders is what goes beyond it. (A first version left all building to the ruler: an idle
@@ -136,8 +135,8 @@ slots, so the building decides the relation people work under instead
 Two rules hold under every order. Buildings standing short of hands take on the unwaged
 (`Region::vacancy`, `HIRING`: employment rises by 0.6 of the empty room a year). And people
 gathered under one roof organise: the exploited class gains up to 0.6% organisation a year,
-fully housed (`GATHERED`). Half housed is the old world exactly, so regions nobody counts are
-untouched. A region that stops being counted gets its usual class sizes back.
+fully housed (`GATHERED`). Half housed is the old world exactly, so a realm whose rulers
+order nothing is untouched.
 
 Measured with the builder bots over 48 worlds, rules on against rules off: the line gains
 about a tenth less a year (capital 10.6% against 12.5%, Directorate 2.3 against 2.6, councils
@@ -264,8 +263,8 @@ and says what the first years are like instead.
 Storm 3b, slice 4. Thesis: the player builds, the line goes up, nothing answers. Counter-case:
 bolt on a penalty for building and the storm's whole point is punished. Synthesis, as Victoria 3
 does it with interest groups and movements: what you build makes people, the people it makes
-want a law, and the way through is the game's own law track. It applies only where buildings
-are counted, which is the player's realm.
+want a law, and the way through is the game's own law track. It applies only where somebody
+has built past the usual pace, which so far is the player's realm.
 
 - **Three causes born of buildings** (`causes::Kind::Charter`, `Hours`, `Rotation`). The
   grievance is how far the region is built past the usual half (`Region::built_over`), times
@@ -758,6 +757,53 @@ threats; on this base it does not yet (item 294, for M4). Five options under cap
 **Two tests asked more than the rules promise** and had passed by the luck of one history.
 The grace of a new hand covers the regions she rules, not a province under her flag that
 keeps another order; a seat may come with an estate already standing. Both now ask the rule.
+
+### One set of rules (0.26.0)
+
+Milestone M4, item 291. The design audit at 0.20 found that since 0.12 the player's realm ran
+rules the rest of the world did not: buildings counted, jobs shaped by them, strikes that
+emptied them. Thesis: flip the flag and count every region. Counter-case, measured: with
+every region counted on the old rule, capital held 80% of the map in years 80 to 160 (51%
+pinned), hunger under it fell to 0.03, communes vanished from the first eighty years and the
+median world ended with 233,000 people (144,000). A counted region was much richer than an
+uncounted one, so the player had been running a richer economy than the world. Synthesis:
+find the rule that made the difference and settle which side was right.
+
+- **The cause was one line.** `count_plant` kept `plant = max(plant, usual)`: a trade kept
+  the most the usual pace had ever given it. Hands move between trades every year, so room
+  piled up for nothing: for 68 hands in 100 after twenty years, for more people than there
+  were after 160, and output a tenth to a fifth higher, with nothing ordered.
+- **The rule now.** `Region::usual_was` holds what the usual pace had put up at the last
+  count. Each year `plant = usual + (plant - usual_was).max(0)`: the usual part follows its
+  trade up and down, and only what a ruler ordered past it stands whatever the trade does.
+  A realm nobody orders for is half housed exactly, as the uncounted world was.
+- **Counted everywhere** (`plant::count_all`), from year one, and never uncounted: buildings
+  outlast a change of order and a conquest. Building sites go with the ground they stand on.
+- **What this turns on in every realm:** strikes empty buildings (`Region::struck`; in an
+  unplayed world the mean yield of buildings runs 0.96 to 1.00), jobs follow buildings
+  (`shape_jobs`), hands are pulled to open room, and the working share under capital and the
+  Directorate comes from the classes present (`wage_share_of_people`).
+- **Capital's rulers pay the player's pension** (`BOUGHT_HEADLESS`, `BOUGHT_REST`) when they
+  buy a cause's leader in `causes_year`.
+- **Still seat-only, and so still a stand-in:** ordering buildings, levers, the hand on each
+  good (other rulers favour one good: `rulers_priority`), laws, works paid from a treasury,
+  acts, odds on answers to causes (other rulers answer by their order's habit, once a year,
+  on a coin), war upkeep and will. Causes born of buildings (`Charter`, `Hours`, `Rotation`)
+  need building past the usual, so none arise where nobody orders. This is the second
+  half of item 291, and it will move the table again: rulers who build change the world.
+- `STRATA_SEAT_ONLY=1` (native runs only) restores the old rule; with it the unplayed table
+  is byte for byte the table pinned at 0.25.0 (checked).
+
+The table against 0.25: capital 51% of the map in years 80 to 160 (same), 38% in 160 to 240
+(31%), 27% after 240 (18%); changes of ruling order a century 25, 32, 30, 32 (19, 29, 31, 28);
+realms at year 160: 15 (10); people at year 300: 153,000 (144,000). 0 figures out of band.
+
+Bots, 48 worlds, mean first reign against 0.25: capital Idle 43 (37), Steward 75 (74), Builder
+92 (90); councils Idle 50 (48), Builder 83 (85); Directorate Idle 58 (50), Builder 89 (94);
+lords Idle 65 (72), Steward 87 (75), Levier 29 (48), Rescue 90 (70). The Directorate's line
+for an idle ruler gains 0.55% a year (1.16%), so its aims moved to 1.15, 2.0, 3.3 by the
+usual rule. Item 294 (patient capital too safe) stands as it was and is the test of the
+engine thread's next build.
 
 ### Reading the page
 

@@ -1,7 +1,7 @@
 //! Buildings: counted where the player rules, neutral until she builds, and worth building.
 use strata_sim::goods::{GRAIN, N, TOOLS};
 use strata_sim::history::Sim;
-use strata_sim::plant::{DEFS, HANDS, HOUSED, HOUSED0, QUEUE, SITES};
+use strata_sim::plant::{DEFS, HANDS, HOUSED, QUEUE, SITES};
 use strata_sim::society::{ClassKind, Mode};
 use strata_sim::world::generate;
 
@@ -21,19 +21,27 @@ fn seated_as(mode: Mode, start: i32) -> Option<(Sim, i32)> {
 }
 
 #[test]
-fn nobody_counts_the_buildings_of_a_realm_the_player_does_not_rule() {
+fn every_realm_counts_its_buildings_and_the_usual_pace_never_piles_up() {
+    // (item 291: one set of rules for every realm. Until 0.26 only the player's regions were
+    // counted, and a trade kept the most the usual pace had ever given it.)
     let mut sim = Sim::new(generate(3, 24), 3);
-    for y in 1..=60 {
+    for y in 1..=160 {
         sim.step(y);
-    }
-    for r in &sim.regions {
-        assert!(!r.counted);
-        assert_eq!(r.plant_mean(), 1.0);
-        for g in 0..N {
-            assert_eq!(r.plant_yield(g), 1.0);
-            assert_eq!(r.housed(g), HOUSED0);
+        if y % 40 != 0 {
+            continue;
         }
-        assert_eq!(r.arsenal(), 1.0);
+        for r in sim.regions.iter().filter(|r| r.mode != Mode::Collapsed) {
+            assert!(r.counted, "year {y}: a region nobody counts");
+            // nobody has ordered a thing, so every trade has what the usual pace gives it
+            for g in 0..N {
+                assert!((r.plant[g] - r.usual_was[g]).abs() < 1e-9, "year {y}: a building nobody ordered");
+            }
+            // and that is room for about half the people, however the trades have shifted
+            let room = r.plant.iter().sum::<f64>() * HANDS / r.pop.max(1.0);
+            assert!((0.4..=0.6).contains(&room), "year {y}: room for {room:.2} of the people");
+            // so what the buildings do to the yield is nothing, unless hands are out on strike
+            assert!(r.plant_mean() <= 1.03 && r.plant_mean() >= 1.0 - 0.75 * r.struck - 0.03, "year {y}: yield {:.3} with {:.2} struck", r.plant_mean(), r.struck);
+        }
     }
 }
 
@@ -45,7 +53,7 @@ fn a_seat_that_orders_nothing_is_as_well_off_as_before() {
     for &i in &realm {
         let r = &sim.regions[i];
         assert!(r.counted, "the player's regions are counted from the day the seat is taken");
-        assert!((r.plant_mean() - 1.0).abs() < 1e-9, "the usual pace houses exactly half: {}", r.plant_mean());
+        assert!((r.plant_mean() - 1.0).abs() < 0.03 + 0.75 * r.struck, "the usual pace houses half: {}", r.plant_mean());
     }
     // and the usual pace keeps up with a growing, shifting people by itself
     for y in start + 1..=start + 20 {
