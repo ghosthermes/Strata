@@ -50,6 +50,10 @@ const STORM_ORG: f64 = 0.06;
 /// The share of output a commune under full siege turns over to arms, and what a share so
 /// spent adds to what it can field (the state's own share counts three for one).
 pub const ARMS_LEVY: f64 = 0.10;
+/// How much the standing army a commune's arms levy raises counts toward the caste (`councils_parts`).
+pub const ARMY_CASTE: f64 = 3.0;
+/// The share of the assemblies away under arms at a full arms levy (`councils_parts`).
+pub const MOBILISED: f64 = 0.4;
 pub const ARMS_YIELD: f64 = 3.0;
 #[derive(Clone, Debug)]
 pub struct Region {
@@ -2062,10 +2066,18 @@ impl Sim {
     /// the ending.
     pub fn councils_parts(&self, i: usize, _year: i32) -> (f64, f64, f64, Option<Mode>) {
         let r = &self.regions[i];
-        let producers = r.class(ClassKind::Commoners).map(|c| r.classes[c].org * r.classes[c].clarity).unwrap_or(0.1);
+        // The siege's two works on the councils (Engels, Origin ch. 9: the public power is "special
+        // bodies of armed men"; Lenin, State and Revolution ch. 1). What the arms levy raises is a
+        // standing army, a body apart from the producers that the cadre commands, so it counts
+        // with the caste; and the producers under arms are out of the assemblies, so the
+        // assemblies thin by them. Both act on what the levy takes, never on a mood.
+        // `STRATA_ARMY=off` reads the councils without them.
+        let (ka, kp) = if std::env::var("STRATA_ARMY").map(|v| v == "off").unwrap_or(false) { (0.0, 0.0) } else { (ARMY_CASTE, MOBILISED) };
+        let under_arms = r.arms / ARMS_LEVY;
+        let producers = r.class(ClassKind::Commoners).map(|c| r.classes[c].org * r.classes[c].clarity).unwrap_or(0.1) * (1.0 - kp * under_arms);
         let market = r.reaction() * (1.0 + r.siege);
         let cadre = r.class(ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.0);
-        let caste = cadre * (r.caste() / 0.25).min(1.0);
+        let caste = cadre * ((r.caste() + ka * r.arms) / 0.25).min(1.0);
         let b = market.max(caste) / producers.max(0.05);
         let want = r.tri.tension[2] >= 1.0 || r.tri.revolution;
         let end = if b < 1.0 {
