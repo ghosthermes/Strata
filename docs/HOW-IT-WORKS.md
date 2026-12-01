@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.24.1. It is the current spec: where it and the
+This page describes the game as built at version 0.25.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -698,6 +698,66 @@ region where the grievance already waits (`causes_month`, step 2), and each clim
 ladder. A movement in Victoria 3's sense, one body with one ladder that any region of the
 realm can join, changes how causes behave in every realm and moves the pinned table. It is
 kept under item 261, now in M4, to land with every realm running the same rules (item 291).
+
+### Capital's base (0.25.0)
+
+Built in the contradiction-engine thread and landed here; the pension retune is this
+thread's. The first change to the engine core since the milestone process began, so the
+pinned unplayed table moved, once and on purpose (0 figures outside their bands, as before).
+
+- Thesis: capital ran on Keen's debt-led investment rule. It held the profit share near the
+  floor at which worn plant can just be replaced: 59% of capital's years were under it.
+- Counter: Marx's accumulation alone (invest out of surplus, a capital-output ratio that
+  rises with plant) read most workers as in want, because "enough" was a fixed 0.7 of output
+  a head, and output a head is exactly what accumulation raises.
+- Synthesis: necessary labour is the class's own custom (Capital I ch. 6), and a crisis
+  writes capital down until what survives pays again (Capital III ch. 15). Capital's years
+  under the floor: 59% to 15% over sixteen worlds (`--example necessary`).
+
+What runs, under capital only (`crates/sim/src/triangles.rs`, called from `produce` and
+`crisis` in `history.rs`):
+
+- **Accumulation out of surplus.** `invest_share(pi, nu)`: owners plough back surplus by how
+  well capital pays (nothing under a 2% rate of profit, all they do not eat above 12%; they
+  eat a quarter). `capital_output(tools)`: the capital-output ratio is 3 at four tools a head
+  and rises with plant, so the rate of profit falls as plant grows. Surplus neither ploughed
+  back nor eaten adds to the pile of unsold goods.
+- **"Enough" as custom.** `Region::custom` carries the working class's real income forward
+  over 25 years (`keep_custom`). `Region::necessary()` is 0.85 of it at today's prices, never
+  under the bread line, and `Region::enough()` returns it under capital. Labour power has a
+  value only where it is sold, so other orders keep the old line.
+- **Crises write capital down.** `devalue(r)` sets `Region::book` (what the plant is worth on
+  the owners' books, 1 when new) to what pays the rate at which accumulation keeps pace,
+  never under 0.3. `renew_book` restores it as new plant replaces old.
+- `STRATA_KEEN=1` brings back the old rules for comparison, in native runs only: with it the
+  unplayed table is byte for byte the table pinned before 0.25.0 (checked).
+
+Not built, and labelled as such: the five contradiction triangles are read every year into
+`Region::tri` and act on nothing. Crises still come from summed strain. Moral depreciation
+and plant by year of purchase sit behind their own switches, off.
+
+**The pension, retuned.** On the new base a cause under capital regrows in months (mean
+strength 0.91; half are led by zealots, who take no pension), and eight months without a
+voice moved risings 4% where the gate asks 10%. A bought cause now has no leader for a year
+(`BOUGHT_HEADLESS`) and cannot climb a rung for a year and a half (`BOUGHT_REST`): 20%. It
+acts on the cause's organisation; the grievance is untouched and no mood is pushed.
+
+**Capital's aims.** The tiers keep their rule (an idle ruler reaches the first in about half
+of worlds, a steward who builds the second in about two thirds, a builder the third in about
+a quarter). On the new base an idle line still ends near twice where it began, a steward's
+passes five times in two thirds of worlds, and a builder's median is twenty times, so the
+tiers are 2, 5 and 28 (were 1.5, 5 and 12).
+
+**What the bots say, and what is not answered.** Over 48 worlds, mean first reign under
+capital: idle 35 to 37, steward 72 to 74, builder 66 to 90, sumptuary 80 to 94, patron 73
+to 94, conqueror 70 to 55, rescue 54 to 35, squeeze 18 to 22. Patient rule is now very safe
+and reckless rule is as deadly as before. Raven's rule is that success should breed its own
+threats; on this base it does not yet (item 294, for M4). Five options under capital bite at
+10 to 12% (item 295).
+
+**Two tests asked more than the rules promise** and had passed by the luck of one history.
+The grace of a new hand covers the regions she rules, not a province under her flag that
+keeps another order; a seat may come with an estate already standing. Both now ask the rule.
 
 ### Reading the page
 

@@ -68,6 +68,9 @@ pub enum Opt {
 
 #[derive(Clone, Debug)]
 pub struct Row {
+    /// Every outcome summed over the forks, with the option and without (for `WHY=1`).
+    pub with: [f64; N],
+    pub without: [f64; N],
     pub name: String,
     pub mode: Mode,
     /// How many times the option was actually used, over all forks.
@@ -356,7 +359,7 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
         .map(|((name, m, _), (with, without, uses, forks))| {
             let rel = |k: usize| (with[k] - without[k]).abs() / without[k].abs().max(FLOOR[k] * forks.max(1) as f64);
             let best = (0..N).max_by(|&a, &b| rel(a).partial_cmp(&rel(b)).unwrap()).unwrap();
-            Row { name: name.clone(), mode: *m, uses, forks, best, moved: rel(best), bites: uses > 0 && rel(best) >= BITE }
+            Row { name: name.clone(), mode: *m, uses, forks, best, moved: rel(best), bites: uses > 0 && rel(best) >= BITE, with, without }
         })
         .collect()
 }

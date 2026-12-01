@@ -473,7 +473,8 @@ fn a_lord_counts_what_he_built_beside_what_he_stored() {
     }
     let (a, b) = (with.seat.as_ref().unwrap(), without.seat.as_ref().unwrap());
     assert!(a.treasury < b.treasury, "the farms were paid for out of the granary");
-    assert!(a.estate > 3.0 && b.estate == 0.0, "and they stand in the estate: {:.1}", a.estate);
+    // (a seat may come with an estate already standing: what is asked is what the farms added)
+    assert!(a.estate > b.estate + 3.0, "and they stand in the estate: {:.1} against {:.1}", a.estate, b.estate);
     // the line is the granary and the estate together, so the farms are not a loss on the day they are paid for
     let line = |s: &strata_sim::player::Seat| s.line.last().unwrap().1;
     assert!((line(a) - (a.treasury + a.estate)).abs() < 0.05 * line(a), "line {:.1}, store {:.1}, estate {:.1}", line(a), a.treasury, a.estate);
@@ -569,8 +570,10 @@ fn a_new_hand_on_the_seat_is_given_years_of_grace() {
         assert_eq!(s.grace, 0);
         let me = sim.player_polity().unwrap();
         let name = sim.polities[me].name.clone();
+        // the grace is the new hand's own realm: a province under the flag that keeps another
+        // order is not hers to govern, and breaks on its own clock (see `Sim::new_hand`)
         for e in &sim.events[before..] {
-            let mine = e.region.map(|i| sim.regions[i].polity == me).unwrap_or(false);
+            let mine = e.region.map(|i| sim.ruled(i)).unwrap_or(false);
             assert!(!(mine && matches!(e.kind, EventKind::Transition | EventKind::Secession | EventKind::Crisis)), "{}: {}", mode.name(), e.text);
             assert!(!(e.kind == EventKind::War && e.text.contains(&format!("declared war on the {}", name))), "{}: {}", mode.name(), e.text);
         }

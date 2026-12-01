@@ -3,6 +3,39 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.25.0
+
+Capital's base, from the contradiction-engine thread. Engine core: the unplayed balance
+table moved on purpose and is re-pinned (0 figures outside their bands). Saves from 0.24
+load, but their history replays differently.
+
+- **Capital now runs on Marx's accounts.** Owners invest out of surplus as profit allows,
+  and plant per head raises the capital-output ratio, so the rate of profit falls as plant
+  grows. Surplus that is neither ploughed back nor eaten piles up as unsold goods.
+- **"Enough" under capital is the working class's own custom**: what it has lived on over a
+  generation, at today's prices. Below 0.85 of that a household is in want. Labour power has
+  a value only where it is sold, so the other orders keep their old line.
+- **A crisis writes capital down** on the owners' books until what survives pays again, and
+  the books recover as new plant replaces old.
+- **A pension buys more time** (retuned so it still bites on the new base): a cause whose
+  leader takes one has no leader for a year and cannot climb for a year and a half. Before,
+  it was eight months without a leader, and under capital that had come to move risings 4%.
+- **Capital's aims moved to keep their odds.** A builder's line under capital now rises about
+  twentyfold in a reign where it rose sixfold, so the first aim is twice the starting line
+  (was 1.5 times) and the third 28 times (was 12). The second stays at five.
+- `STRATA_KEEN=1` brings back the old rules for comparison (native runs only). With it the
+  table is byte for byte the old one.
+- Known and not yet answered: a patient ruler under capital is now very safe. The bots that
+  build, favour the towns or tax luxuries last 90 to 94 of 100 years on average (66 to 80
+  before), while the ones that squeeze or drift fare as badly as ever. Success there does not
+  yet breed its own threats (item 294). Five options under capital bite by only 10 to 12%
+  (item 295).
+- Still a stand-in: the five contradiction triangles are read each year and act on nothing.
+  Crises come from summed strain, as before.
+- Gates: tests, 48 checksums, the table in band, every option bites, four saves replay.
+  The pinned table now lives in the repository (`tools/table-pinned.txt`): an unplayed
+  change must leave `cargo run --release --example table` byte for byte equal to it.
+
 ## 0.24.1
 
 Item 292, settled by the standing rule "when in doubt, copy Victoria 3".

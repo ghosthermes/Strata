@@ -216,6 +216,10 @@ pub struct Cause {
 
 /// Months a cause will hear of no pension after its leader has read one out.
 pub const SPURNED: i32 = 24;
+/// Months a cause goes without a leader after its leader takes a pension, and months before it
+/// can climb a rung again.
+pub const BOUGHT_HEADLESS: i32 = 12;
+pub const BOUGHT_REST: i32 = 18;
 
 /// How the player's last forceful answer to a cause came out (see `Sim::answer_odds`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -878,7 +882,12 @@ impl Sim {
                 // a bought leader is the rulers' creature now, and will not lead this again
                 self.figures[f].sub = Sub::Reaction;
                 let c = &mut self.causes[k];
-                c.headless = 8;
+                // Nobody steps into a bought leader's place for a year, and a cause that has seen
+                // its voice sold calls nothing new for a year and a half. (Retuned in 0.25.0: on
+                // capital's new base a cause regrows in months, and eight months without a voice
+                // moved risings 4%. Organisation, not mood: the grievance is untouched.)
+                c.headless = BOUGHT_HEADLESS;
+                c.rest = c.rest.max(BOUGHT_REST);
                 c.face = Face::Movement;
                 c.strength = (c.strength - 0.25).max(0.04);
                 if c.rung > 0 {
