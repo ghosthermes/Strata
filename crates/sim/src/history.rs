@@ -710,7 +710,8 @@ impl Sim {
             self.gearbox(i);
             self.institutions(i, year);
             self.chunks(i, year);
-            self.regions[i].tri = crate::triangles::Triangles::read(&self.regions[i], year);
+            let fall = self.risk(i, year).fall;
+            self.regions[i].tri = crate::triangles::Triangles::read(&self.regions[i], year, fall);
             self.crisis(i, year);
         }
         self.works_year(year);

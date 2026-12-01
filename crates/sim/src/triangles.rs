@@ -40,8 +40,8 @@ const PI_EASY: f64 = 0.28;
 /// year is not a crisis of reproduction (the same rule as the toy, tools/triangle-toy).
 const HOLD_YEARS: u32 = 2;
 /// The share of the exploited living below enough at which want is past bearing: the
-/// interface's own hunger alarm (dangerCard, 40%) less a margin for the quiet years.
-const WANT_LIMIT: f64 = 0.35;
+/// interface's own hunger alarm (dangerCard, 40%).
+const WANT_LIMIT: f64 = 0.40;
 /// Idle forces at which the relations are a fetter: a third of the plant or the hands.
 const IDLE_LIMIT: f64 = 0.3;
 
@@ -70,11 +70,12 @@ fn clamp(x: f64) -> f64 {
 }
 
 impl Triangles {
-    pub fn read(r: &Region, year: i32) -> Triangles {
+    /// `fall` is the engine's own reckoning (`Sim::risk`) of the chance that a crisis now
+    /// would end the ruling order: who is organised, the state's force, the mood.
+    pub fn read(r: &Region, year: i32, fall: f64) -> Triangles {
         let mut t = Triangles::default();
         let before = &r.tri;
         let ex = r.exploited();
-        let ruling_org = r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3);
         let (ex_org, ex_clar) = ex.map(|e| (r.classes[e].org, r.classes[e].clarity)).unwrap_or((0.1, 0.2));
         let union = r.inst(InstKind::Union);
         let dep = r.deprivation;
@@ -127,16 +128,10 @@ impl Triangles {
         t.ruled_lead[2] = r.rotors[0].x[0] > r.rotors[0].ema[0];
 
         // 4. Class power: the rulers' organisation against the ruled's, mediated by the state.
-        let mood = (0.25 + 1.5 * r.unrest).min(1.5);
-        let threat = r.vanguard() * 2.0 * mood.min(1.0) + union * 0.3 + r.unrest * 0.5;
-        let hold = 0.2 + 0.5 * ruling_org + 0.4 * r.repression();
-        t.tension[3] = match r.mode {
-            // Under the councils: the cadre against the assemblies.
-            Mode::Communal => clamp(r.caste() * 4.0 + r.unrest * 0.8),
-            Mode::Collapsed => clamp(threat),
-            _ => clamp(threat / hold),
-        };
-        t.ruled_lead[3] = threat > hold;
+        // Its limit is read from the engine's own weighing of who would win (crisis_outcomes):
+        // tension 1 is even odds that a crisis now ends the order.
+        t.tension[3] = clamp(fall / 0.5);
+        t.ruled_lead[3] = fall > 0.5;
 
         // 5. Consciousness: conditions as lived against the ruling ideas, through organisation.
         // A modifier: how ready the ruled are to make a crisis a revolution.
