@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.27.0. It is the current spec: where it and the
+This page describes the game as built at version 0.27.1. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -827,6 +827,15 @@ first, each as its own build with its own test.
   feeds (`antagonism_words`) and the highest as `near`, so Rupture risk shows what decides.
   The strain map and the strain meter still show summed strain, which under capital now
   decides nothing by itself; the glossary says so.
+- **The warning (0.27.1).** `Triangles::outlook` is each layer's tension as it stands to be
+  in two years. Only one entry is a projection: capital's surplus layer, which runs the
+  engine's own wage law forward with employment on its trend (the reserve army dries up,
+  wages outrun productivity, profit falls). Over 16 worlds it reaches the limit three years
+  before a capital crisis where the tension itself gives one, and 89% of those warnings come
+  true within four years. `Risk::ahead` carries it to the page, which says "heading for its
+  limit" and turns Tense. The other entries are this year's tension plus twice last year's
+  rise: a trend, not a model, and the page does not show them. Nothing in the engine reads
+  `outlook`, so the table is byte for byte the 0.27.0 one.
 - **Not switched:** lords, councils, the Directorate (`STRATA_TRIANGLES` takes `lords`,
   `councils`; `none` restores strain for capital). Item 296, the organisation taper, waits:
   with it "gathered in the works, they organise faster" was carried only by the flat union

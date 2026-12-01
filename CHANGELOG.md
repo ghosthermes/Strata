@@ -3,6 +3,20 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.27.1
+
+A warning before capital's crashes. Page and a reading added to the engine; the world does
+not move (the unplayed table is byte for byte the 0.27.0 one), and saves from 0.27.0 play on.
+
+- **Rupture risk now says when capital's profit squeeze is on its way.** In 0.27.0 the
+  squeeze went from nothing to its limit inside a year, so the box gave one year's notice.
+  The engine now reads hiring and wages forward two years (from the engine design thread),
+  and the box says "heading for its limit" and turns Tense about three years before a
+  crash. Nine such warnings in ten come true within four years.
+- Only that one forecast is shown. The other contradictions have no model of where they are
+  going yet, only this year's reading, and the box does not pretend otherwise.
+- A slump your order rides out still does not stop the clock: it comes as a letter.
+
 ## 0.27.0
 
 The contradiction engine's first layer switches in, from the engine design thread. Engine
