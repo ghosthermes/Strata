@@ -19,6 +19,7 @@ pub mod rng;
 pub mod scriptlets;
 pub mod site;
 pub mod society;
+pub mod triangles;
 pub mod war;
 pub mod world;
 

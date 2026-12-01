@@ -130,6 +130,8 @@ pub struct Region {
     pub chunk_last: BTreeMap<usize, i32>,
     /// Fitted stand-ins, per class and poverty line.
     pub fits: BTreeMap<(ClassKind, usize), Fit>,
+    /// The contradiction engine's five triangles, read in shadow (see `triangles.rs`).
+    pub tri: crate::triangles::Triangles,
 }
 
 impl Region {
@@ -451,6 +453,7 @@ impl Sim {
                 strike_fund: 0.0,
                 gear: [0.0; 4],
                 ebar: [0.3; 4],
+                tri: Default::default(),
                 resonance: 0.0,
                 data_chunks: vec![],
                 chunk_last: BTreeMap::new(),
@@ -707,6 +710,7 @@ impl Sim {
             self.gearbox(i);
             self.institutions(i, year);
             self.chunks(i, year);
+            self.regions[i].tri = crate::triangles::Triangles::read(&self.regions[i], year);
             self.crisis(i, year);
         }
         self.works_year(year);
