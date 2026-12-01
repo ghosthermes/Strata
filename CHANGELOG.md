@@ -3,6 +3,54 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.37.0
+
+War costs by its own dynamics, and fixes from Raven's play of 0.36 (1 Dec). Engine: the
+unplayed table moved and is re-pinned. Saves from 0.36 load, but their history replays
+differently.
+
+- **Declaring war costs nothing**, for the player or any ruler (it cost 80). Raven:
+  "declaring war shouldn't cost treasury. war itself should be economically costly by its
+  own dynamics." A ruler nobody plays still declares only with a year of soldiers' pay in
+  hand.
+- **A realm at war is called up.** Over half a year `Region.mobilised` rises to 1 in every
+  region of a realm at war, and falls back over a year of peace. At full call-up 3 of every
+  hundred working hands are under arms and make nothing (`MOBIL_HANDS`), and the army buys
+  arms worth 2 in a hundred of what the region makes (`MOBIL_ARMS`), which raises the price
+  of arms and pulls hands to the arsenals. Soldiers' pay is as before.
+- **Declare war from the other realm.** Select any region of another realm: its header
+  carries Declare war (or says there is no border, a truce holds, or that you are at war
+  with it). The War page's buttons are the same button. Declaring lands on the War page.
+- **The +1 month button is gone.** Pause and five speeds do what it did.
+- **Presses are no longer lost while the clock runs.** The panels are rebuilt when a beat
+  brings new figures, and a button replaced between press and release never heard its
+  click: at speed 4 nearly every press was lost (7 of 20 heard across speeds 3 and 4; 19 of
+  20 now). A redraw waits while a pointer is down.
+- **A name that cannot act says why when pressed**, in a note, where it was a dead button.
+- **The construction queue says why a site is not moving**: the treasury cannot pay the
+  week's bill, or the region is short of tools or ore and the site works at the pace shown.
+- **A strike's readout says what it does**: the hands out make nothing in the buildings
+  they left. It does not stop building sites.
+- **A Bread League names its hunger.** Where most of the hunger is people earning less
+  than a living costs and the grain stalls are full, its grievance says so, where it said
+  "empty grain stalls" whatever the cause.
+- **Terms that name a province always hand one over.** A capital was never named while
+  its realm held anything else, so a war fought across a capital's border had no prize:
+  a side could give in, or sign "cede a province", and nothing changed hands. Where the
+  front is nothing but capitals the capital is now the prize, and its realm moves its
+  seat. Terms that name a province are open only while there is one to name.
+- Measured over 144 worlds a seat, first reign of a bot that only makes war (Conqueror):
+  17 to 19 wars and 7.5 to 9.2 regions gained (5.5 to 8.3 with the price in 0.33). The
+  call-up as tuned does not hold a conqueror back; war's pace and balance is item 310.
+- **"Call up the reserves"** (the answer when the front gives way) is a second levy: the
+  call-up doubles for as long as the war lasts, 6 of every hundred hands under arms and
+  the army a quarter stronger (`RESERVES`). It cost unrest by decree and had slipped to
+  9% on the bite check; it moves 20% now and by material things only (item 289).
+- **Charter of the market towns**: tools +24% (was +14%). It had slipped to the 10% line;
+  it moves 16% (the rule of 1 Dec: an option retuned is brought to 15%).
+- One figure of the table is out of its band, the lords' unrest (0.06 in years 160 to 240,
+  on 6% of the map): item 299, as in 0.36. The band is not widened.
+
 ## 0.36.0
 
 The lords' order runs on the contradiction engine (the engine design thread's work,

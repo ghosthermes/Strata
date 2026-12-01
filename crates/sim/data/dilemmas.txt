@@ -258,7 +258,7 @@ voice = ruling reaction
 omen = The news from the front reaching {region} is bad, and getting worse.
 title = The front is giving way
 text = The line has been pushed back twice this season. The commanders at {region} say they can hold with more men, or hold less ground with the men they have.
-option = Call up the reserves | 100 | front +0.16, pop -0.02, unrest +0.08, militia +0.30 | The reserves of {region} were called up and sent to the front.
+option = Call up the reserves | 100 | front +0.16, pop -0.02, reserves +1, militia +0.30 | The reserves of {region} were called up and sent to the front.
 option = Shorten the line | 0 | front +0.06, ruling.org -0.08, unrest -0.04 | The line was shortened, and ground given up without a fight. {region} heard of it.
 option = Hold where they stand | 0 | unrest +0.05, ex.clarity +0.03 | The army was told to hold where it stood.
 

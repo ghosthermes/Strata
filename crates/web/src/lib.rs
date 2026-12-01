@@ -481,6 +481,9 @@ fn effect_words(var: &str, d: f64) -> String {
     if var == "bench" {
         return format!("tools grow {} in a thousand faster each year it stands", (d * 1000.0).round());
     }
+    if var == "reserves" {
+        return format!("the call-up doubled while the war lasts: {} of every hundred hands under arms, the army a quarter stronger", (200.0 * strata_sim::war::MOBIL_HANDS).round());
+    }
     if var == "weary" {
         return format!("war weariness {} yr", format!("{:+.1}", d).replace('-', "−").replace(".0", ""));
     }
@@ -699,6 +702,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         let _ = write!(o, "\"mil\":{},", list(0..sim.polities.len(), |p| num(sim.military(p), 2)));
         // every polity's infamy, and the rule of the league: [where it starts, the chance a year at that mark, what fades a year]
         let _ = write!(o, "\"inf\":{},\"league\":[{},{},{}],", list(0..sim.polities.len(), |p| num(sim.infamy_of(p), 1)), num(strata_sim::war::tune(3), 1), num(strata_sim::war::tune(4), 2), num(strata_sim::war::tune(5), 3));
+        // what a war draws while it lasts: [hands under arms, arms bought as a share of output, how far the player's realm is called up, soldiers' pay a year]
+        let called = sim.realm().iter().map(|&j| sim.regions[j].mobilised).fold(0.0, f64::max);
+        let _ = write!(o, "\"mobil\":[{},{},{},{}],", strata_sim::war::MOBIL_HANDS, strata_sim::war::MOBIL_ARMS, num(called, 2), num(sim.war_upkeep(), 1));
         if sim.seat.as_ref().map(|s| !s.over).unwrap_or(false) {
             // the classes of the realm, summed over its regions:
             // [kind, people, income, clarity, organisation, causes, [atomised, aware, reaction, vanguard]]
@@ -748,7 +754,13 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let _ = write!(
                 o,
                 "\"build\":{{\"sites\":{},\"raised\":[{},{},{}],\"realm\":{},\"works\":{}}},",
-                list(s.sites.iter(), |x| format!("[{},{},{},{}]", x.region, x.good, num(x.done, 2), strata_sim::plant::DEFS[x.good].months)),
+                // (each order also says why it may not be moving: the pace its region's tools and ore allow, and whether the treasury can meet this week's bill)
+                list(s.sites.iter(), |x| {
+                    let d = &strata_sim::plant::DEFS[x.good];
+                    let m = &sim.regions[x.region].market;
+                    let pace = 1.0 - 0.7 * m.shortage[strata_sim::goods::TOOLS].max(m.shortage[strata_sim::goods::ORE]);
+                    format!("[{},{},{},{},{},{}]", x.region, x.good, num(x.done, 2), d.months, num(pace, 2), (s.treasury >= strata_sim::plant::price() * d.cost / 4.0) as u8)
+                }),
                 s.raised,
                 s.last_raised.map(|x| x.0 as i32).unwrap_or(-1),
                 s.last_raised.map(|x| x.1 as i32).unwrap_or(-1),
@@ -944,7 +956,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     num(c.strength, 2),
                     num(c.grievance, 2),
                     num(c.kind.line(), 2),
-                    esc(c.kind.grievance_words()),
+                    esc(sim.grievance_at(c.kind, c.region)),
                     esc(c.kind.demand_words()),
                     num(sim.buy_cost(c), 0),
                     esc(c.class.name()),

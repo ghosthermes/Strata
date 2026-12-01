@@ -181,7 +181,7 @@ b.bn { font-weight: 700; }
 h3 .qm { float: right; margin-left: 0.6em; } .qm:hover, .qm:focus { color: var(--fg); border-color: var(--dim); }
 .lh2 { display: flex; justify-content: space-between; gap: 0.8em; font-family: var(--mono); font-size: 0.8em; color: var(--dim); } .lh2 b { color: var(--yellow); font-weight: 600; }
 .brow { display: grid; grid-template-columns: minmax(5em, 1.3fr) 4.2em minmax(2.5em, 1fr) auto; gap: 0.5em; align-items: center; font-size: 0.85em; padding: 0.25em 0 0; border-top: 1px dotted var(--line2); }
-.bname { font: inherit; padding: 0.1em 0.5em; min-height: 1.9em; cursor: pointer; } .bname b { font-family: var(--display); font-weight: 400; font-size: 1.3em; } .bname[disabled] { opacity: 0.55; cursor: default; }
+.bname { font: inherit; padding: 0.1em 0.5em; min-height: 1.9em; cursor: pointer; } .bname b { font-family: var(--display); font-weight: 400; font-size: 1.3em; } .bname[aria-disabled="true"] { opacity: 0.55; }
 .ownl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin: 0.25em 0; } .ownl small { color: var(--dim); font-size: 0.85em; } .obar { display: inline-flex; width: 5em; height: 0.55em; background: #0b0c0d; border: 1px solid #000; flex: none; } .obar i { display: block; height: 100%; }
 .brow .bl { font-family: var(--mono); } .brow .bl small { color: var(--yellow); } .brow .bq { display: flex; gap: 0.25em; }
 .brow .bq button { min-height: 1.9em; min-width: 2em; padding: 0.1em 0.5em; font-family: var(--mono); font-size: 0.9em; }
@@ -413,7 +413,6 @@ body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient
       <button id="play" aria-pressed="false" aria-label="Play or pause">▶︎</button>
       <div class="pips" id="speed" role="group" aria-label="Speed"><button data-s="1" aria-label="Speed 1"></button><button data-s="2" aria-label="Speed 2"></button><button data-s="3" aria-label="Speed 3"></button><button data-s="4" aria-label="Speed 4"></button><button data-s="5" aria-label="Speed 5"></button></div>
       <span class="state" id="clockstate">paused</span>
-      <button id="stepb" aria-label="Advance to the end of the month" title="Advance to the end of the month">+1</button>
     </div>
     <span id="who"></span><button id="waiting" hidden>1 decision waiting</button>
     <span class="sp"></span>
@@ -478,7 +477,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.36.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.37.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -562,6 +561,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.37: declaring war costs nothing, for you or anyone. The war costs: while it lasts 3 of every hundred working hands are under arms and make nothing, the army buys arms in your own markets, and soldiers are paid by the year. You can declare war from a region of the other realm as well as from the War page. The +1 button is gone. Fixed: a press on a button was often lost while the clock ran. The construction queue says why a site is not moving, a name that cannot act says why when pressed, and a Bread League says whether its hunger is empty stalls or people too poor to buy. A peace that names a province always hands one over, a capital if the front holds nothing else.",
     "New in 0.36: the lords' order runs on the contradiction engine. A crisis breaks when tools the tribute leaves idle, villages in want, or the organised villages against the lords has stood at its limit two years. The balance of class power decides how it ends: lords twice as strong tighten their grip and bind the villages; near even, they give ground, or turn landlords and the order passes to capital; where the villages outweigh them and are in want, the order gives way. Rupture risk says which it would be now. And on the Build page a building's name is now the button: click it to queue one level, hover for the cost; works too. Works that are rising now show in the Construction box with the building sites.",
     "New in 0.35: every building has an owner. The Build page and each region's Buildings page show who holds the levels: the realm, capital, the estates, or those who work it. An order founds ownership in its own image (lords the estates, capital its firms, a Directorate the state, councils the workers), every level a treasury pays for is the realm's, and a change of order takes only from owners the new order does not suffer. So capital that rises under lords has landlords. Nothing is paid to owners yet: rent and dividends come next.",
     "New in 0.34: the Lamp Societies are a movement and want schooling made law, as in Victoria 3: the Common schools act under capital, the Schools decree under a Directorate, the Schools of the commune under the councils. The law begins a school in every region of yours without one and keeps it so. Each order has a rival answer that builds nothing and trains the hands the rulers choose: fee schools, technical institutes, learning at the bench. The Build page now lists works too (granary, road, port, workshop quarter, school, fort), with a Build button for each region. And the ruling class a new hand finds is as organised as one that has held its seat for a generation.",
@@ -694,7 +694,7 @@ const WASM_B64 = "/*WASM*/";
     "hand on goods": ["The state's hand on each good", "Five settings for every good, from a hard levy to a heavy subsidy. A subsidy is paid from the treasury on what is made: more hands go to that trade than demand asks for, and the realm gets what the good is for. A levy takes a share of what is made (8%, or 18% for a hard one) out of your own stalls and sells it for the treasury: the realm goes short of it and gets the opposite.", "What each good is for: grain and fuel, hunger; ore and tools, what the works turn out; cloth, calm; arms, the rulers' ranks against the ruled; luxuries, the rulers' grip; data, watching the ruled. A subsidy the treasury cannot pay is not paid. Under the lords a levy brings in half as much: most goods there never meet a coin."],
     "budget": ["The books", "What came into your treasury and what went out, heading by heading, last year and this year so far. The realm's take is entered when the year turns; levies, subsidies, tariffs and building sites are entered as they happen.", "What is promised is what you have already committed to: the building sites on order, and what your levies and subsidies will come to over a year at today's prices."],
     "decision": ["Decisions", "One-off acts of rule, paid from the treasury. You order one, it is carried out across your whole realm the next day, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one. You find them in the window of the trouble they bear on: press a box under What is brewing, or hunger or unrest in the top bar. Works that add land or tools are under Build, as Projects."],
-    "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly.", "The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production.", "Every other ruler fights by the same rule: they declare, pay their soldiers from their own treasury, carry their weariness, write letters and give in. Their wars spark on the map too. And a realm that takes provinces gathers infamy."],
+    "war": ["War and peace", "You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly.", "The score drifts toward the stronger side. At either end a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production.", "Declaring costs nothing. The war costs: a realm at war is called up within half a year, 3 of every hundred working hands are under arms and make nothing, the army buys arms in the realm's own markets (which pulls hands to the arsenals, away from bread and tools), and soldiers are paid by the year from the treasury. It stands down over a year of peace.", "Every other ruler fights by the same rule: they declare, call up, pay their soldiers from their own treasury, carry their weariness, write letters and give in. Their wars spark on the map too. And a realm that takes provinces gathers infamy."],
     "law": ["Laws", "A law is a bill that has to be fought through. Each month it moves by the organised strength of the classes for it, minus those against, plus a quarter of the way for each year you pay to push it.", "The fight changes people even if the bill fails. A law in force binds your own hand: it sets a floor or a ceiling on one of your levers, and the barred settings stay barred while it stands. Every year a tenth of what it did to the mood, to organisation and clarity, and to wages or tribute is done again. What it built or broke is done once. To be rid of a law you must repeal it, which is a bill like any other with the sides turned round. Every law answers a question, and there is one law to a question: carry a rival and the law in force on that question is struck the same day. Where no law is in force, custom rules and nothing binds you. Laws come in three kinds: reform, reaction and acceleration."],
     "lever": ["Levers", "The standing settings of your rule, five steps each. An order is taken at once, but what is in force turns toward it day by day: about a season for one step when nobody stands in the way.", "Somebody usually does. A turn that bears on the ruled is dragged by how organised and clear they are; a turn that eases them is dragged by how organised your own rulers are. At full strength either can make it take three times as long. Each lever sits on the page of the thing it moves: investment with Build, the take with Books, hours and shares with Classes, armed men with Causes. The marker on the strip under the steps shows what is in force now; the strip's colours are a forecast for each setting against leaving the lever as it is (green better, red worse, yellow a trade). A law in force can bar the far settings of a lever altogether."],
     "encirclement": ["Encirclement", "A council realm with lords, capital or a Directorate on its border is never left in peace. The more its strongest such neighbour outweighs it, the tighter the ring.", "A ringed commune pays an arms levy, its cadre hardens faster, and past the halfway mark it is put under blockade. The ring loosens when your army grows (forts, militia, an organised people), when that neighbour weakens, or when it stops being an owning realm at all."],
@@ -813,6 +813,23 @@ const WASM_B64 = "/*WASM*/";
   // a close set off by one of them used to shut the tip the tap had just opened.
   let lastTouch = 0;
   document.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") lastTouch = Date.now(); }, true);
+  // A press is not lost to a redraw. The panes are rebuilt whenever the clock's beat brings new
+  // figures; a button replaced between finger down and finger up never hears its click (Raven,
+  // 1 Dec, with the clock running: she could not order farms, "oh yeah im able to order farms
+  // now. weird"). While a pointer is down the redraw waits, and runs as soon as the click is done.
+  let pressAt = 0, renderDue = false;
+  const pressing = () => pressAt && performance.now() - pressAt < 1500;
+  const released = () => setTimeout(() => { pressAt = 0; if (renderDue) { renderDue = false; render(); } }, 60);
+  document.addEventListener("pointerdown", () => { pressAt = performance.now(); }, true);
+  document.addEventListener("click", () => { pressAt = 0; }, true);   // the click has arrived: what it orders redraws at once
+  document.addEventListener("pointerup", released, true);
+  document.addEventListener("pointercancel", released, true);
+  // A name that cannot act just now says why when pressed, where a disabled button would say nothing.
+  document.addEventListener("click", e => {
+    const b = e.target.closest('.bname[aria-disabled="true"]'); if (!b) return;
+    e.stopPropagation(); e.preventDefault();
+    const g = G[b.dataset.t]; if (g) toast("<b>" + esc(g[0]) + ":</b> " + esc(String(g[1]).split(/(?<=\.) /)[0]), "bad");
+  }, true);
   fr0.addEventListener("pointerover", e => {
     if (e.pointerType !== "mouse" || Date.now() - lastTouch < 700) return;
     const t = e.target.closest(".tt, .tth");
@@ -1125,7 +1142,7 @@ const WASM_B64 = "/*WASM*/";
   // A name that is its own button (0.36). Raven: "the buttons to build buildings shouldn't be hidden ... the name
   // of the building itself should be clickable to assign it to construction queue, and the costs can be on tooltip too."
   // The tip opens on hover and on keyboard focus only (`.tth`), so the click is the order; a tap gets a toast with the cost.
-  const nameBtn = (label, attrs, title, text, off) => { const k = "do:" + String(title).toLowerCase(); G[k] = [title, text]; return '<button class="bname tth" data-t="' + esc(k) + '" ' + attrs + (off ? " disabled" : "") + ' aria-label="' + esc(title) + '">' + label + "</button>"; };
+  const nameBtn = (label, attrs, title, text, off) => { const k = "do:" + String(title).toLowerCase(); G[k] = [title, text]; return '<button class="bname tth" data-t="' + esc(k) + '" ' + attrs + (off ? ' aria-disabled="true"' : "") + ' aria-label="' + esc(title) + '">' + label + "</button>"; };
   // who holds a building's levels: a slim bar and the words (0.35)
   const OWNER = [["the realm", "gray"], ["capital", "yellow"], ["the estates", "purple"], ["those who work it", "aqua"]];
   function ownersLine(sh, lead) {
@@ -1138,7 +1155,7 @@ const WASM_B64 = "/*WASM*/";
     const [rows, counted, jobs, struck, owned] = plant, [HANDS, SITES, QUEUE] = world.plantK, full = F.build && F.build.sites.length >= QUEUE, theirs = !mine && F.sel && F.sel.i === i ? F.sel.theirs : null;
     let h = "<div><h3>" + tt("buildings", "Buildings") + (mine ? qm("Buildings", "Each level gives room to " + HANDS + " hands. Hands with room in a building turn out more than twice what hands working at home do, and people drift toward buildings with room. Your people keep half of every trade housed by themselves; what you order goes beyond that. An order joins your realm's queue; builders work " + SITES + " sites at a time." + (F.seat && F.seat.mode === 0 ? " Under the lords this cuts both ways: what you build is counted in your line beside the granary, and wears slower than grain rots, but tools outgrowing the old order is what ends it." : "")) : "") + "</h3>" +
       (mine ? "" : '<div class="muted">' + rich("You do not rule here, so you cannot order anything. Its owners build at the usual pace: room for half the hands in every trade. Its rulers order more out of a small share of what their treasury takes in (about a thirtieth), for whatever the realm is short of.") + (theirs ? " " + rich("Their treasury holds " + theirs[0].toLocaleString() + (theirs[1].length ? ", and " + theirs[1].length + (theirs[1].length === 1 ? " level is" : " levels are") + " on order here." : ", and nothing is on order here.") + handWords(theirs[2])) : "") + "</div>") +
-      (struck > 0.005 ? '<div class="readout" style="color:var(--orange)">' + rich("Work has stopped: " + Math.round(struck * 100) + " of every hundred hands with room in a building here are out over a cause, and that room turns out nothing. It lasts until the cause is answered or wears itself down.") + ' <button class="linkish" data-sub-go="causes">Causes</button></div>' : "") + ownersLine(owned, "All buildings here are held by") + '<div class="works">';
+      (struck > 0.005 ? '<div class="readout" style="color:var(--orange)">' + rich("A strike is on: " + Math.round(struck * 100) + " of every hundred hands with room in a building here are out over a cause, and while they are out their places turn out nothing. Everyone else works as before, and your building sites are not touched: what you have on order goes on rising. It lasts until the cause is answered or wears itself down.") + ' <button class="linkish" data-sub-go="causes">Causes</button></div>' : "") + ownersLine(owned, "All buildings here are held by") + '<div class="works">';
     h += rows.map(([lvl, hands, staffed, housed, yld, own], g) => {
       const [name, home, months, cost, help] = world.buildings[g], q = mine ? onOrder(g, i) : theirs ? theirs[1].filter(x => x === g).length : 0, m = mk ? mk[g] : null;
       const col = housed >= 0.95 ? "green" : housed >= 0.5 ? "yellow" : "orange";
@@ -1178,9 +1195,11 @@ const WASM_B64 = "/*WASM*/";
     // works rising anywhere in the realm belong in this box too (0.36: they were begun from here and then nowhere to be seen)
     const rising = []; for (const [i, ws] of b.works || []) ws.forEach((w, k) => { if (w[1] >= 0) rising.push([i, k, w[1], w[2]]); });
     h += '<div class="lh2"><span>sites at work <b>' + Math.min(SITES, b.sites.length) + " of " + SITES + "</b></span><span>on order <b" + (full ? ' style="color:var(--red)"' : "") + ">" + b.sites.length + " of " + QUEUE + "</b></span><span>works rising <b>" + rising.length + "</b></span></div>";
-    h += b.sites.length ? '<div class="works">' + b.sites.slice(0, 8).map(([i, g, done, months], k) => {
+    h += b.sites.length ? '<div class="works">' + b.sites.slice(0, 8).map(([i, g, done, months, pace, paid], k) => {
       const [name, , , cost] = world.buildings[g], on = k < SITES;
-      return '<div class="work"><div class="wh wrap"><span><b>' + esc(name) + "</b> in " + esc(world.regions[i].name) + "</span><small>" + (on ? done.toFixed(1) + " of " + months + " months · " + cost + " a month" : "waiting its turn") + '</small><span><button data-hurry="' + k + '"' + (k ? "" : " disabled") + ' aria-label="Build this first" title="Build this first">▲</button> <button data-cancel="' + k + '" aria-label="Strike this order" title="Strike this order">✕</button></span></div><div class="gbar" style="width:100%"><i style="width:' + Math.round(done / months * 100) + "%;background:var(--" + (on ? "yellow" : "gray") + ')"></i></div></div>';
+      // why a site at work is not moving, said on the site (Raven, 1 Dec: a strike read as if it had stopped her farms)
+      const stall = !on ? "" : !paid ? ' · <b style="color:var(--red)">stopped: your treasury cannot pay this week\'s ' + Math.ceil(cost / 4) + "</b>" : pace < 0.95 ? ' · <b style="color:var(--yellow)">at ' + Math.round(pace * 100) + "% pace: " + esc(world.regions[i].name) + " is short of tools or ore</b>" : "";
+      return '<div class="work"><div class="wh wrap"><span><b>' + esc(name) + "</b> in " + esc(world.regions[i].name) + "</span><small>" + (on ? done.toFixed(1) + " of " + months + " months · " + cost + " a month" + stall : "waiting its turn") + '</small><span><button data-hurry="' + k + '"' + (k ? "" : " disabled") + ' aria-label="Build this first" title="Build this first">▲</button> <button data-cancel="' + k + '" aria-label="Strike this order" title="Strike this order">✕</button></span></div><div class="gbar" style="width:100%"><i style="width:' + Math.round(done / months * 100) + "%;background:var(--" + (on ? "yellow" : "gray") + ')"></i></div></div>';
     }).join("") + (b.sites.length > 8 ? '<div class="muted">' + esc("And " + (b.sites.length - 8) + " more waiting their turn.") + "</div>" : "") + "</div>" : rising.length ? "" : '<div class="readout">' + rich("Nothing is on order. Your builders are idle.") + "</div>";
     if (rising.length) h += '<div class="works">' + rising.map(([i, k, done, halted]) => {
       const [name, months, cost] = world.works[k];
@@ -1450,6 +1469,7 @@ const WASM_B64 = "/*WASM*/";
     if (bb && !bb.disabled && X.build(+bb.dataset.build, at)) { closeFrom(0); toast("<b>" + esc(world.works[+bb.dataset.build][0]) + "</b> begun in " + esc(world.regions[at].name) + ".", "ok"); pull(); render(); }
     if (hb && X.halt_work(+hb.dataset.halt, hat)) { pull(); render(); }
   });
+  document.addEventListener("click", e => { const wr = e.target.closest("[data-war]"); if (wr && !wr.disabled && X.declare_war(+wr.dataset.war)) { closeFrom(0); toast("War declared on the <b>" + esc(F.pn[+wr.dataset.war]) + "</b>.", "ok"); pull(); subSel.realm = "war"; showTab("realm"); render(); } });
   document.addEventListener("click", e => { const ab = e.target.closest("[data-act]"); if (ab && !ab.disabled) { if (X.act(+ab.dataset.act, sel)) { toast("<b>" + esc(world.acts[+ab.dataset.act][0]) + "</b> in " + esc(world.regions[sel].name) + ": " + esc(world.acts[+ab.dataset.act][3]), "ok"); pull(); render(); } return; } });
   document.addEventListener("click", e => { const b = e.target.closest("[data-stand]"); if (!b || !F.seat || !F.seat.pending) return; X.stand_for(+b.dataset.stand); F.seat.pending.stand = +b.dataset.stand; for (const x of document.querySelectorAll("[data-stand]")) x.setAttribute("aria-pressed", x.dataset.stand === b.dataset.stand); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("card").hidden && !$("card").classList.contains("start")) { if (started) $("card").hidden = true; else startCard(); } });
@@ -2387,11 +2407,28 @@ const WASM_B64 = "/*WASM*/";
     h += w.friends.length ? '<div class="row">' + w.friends.map(q => '<button data-call="' + wi + "," + q + '"' + (s.treasury < 50 ? " disabled" : "") + ">Call in the " + esc(F.pn[q]) + " · costs 50</button>").join("") + "</div>" : '<div class="muted">No one nearby would join you.</div>';
     return h + "</div>";
   }
+  // What declaring costs: nothing at the door (0.37). What the war then draws, said on the button's tip.
+  const callUp = () => { const m = F.mobil || [0.03, 0.02, 0, 12]; return "Declaring costs nothing. The war does: while it lasts " + Math.round(m[0] * 100) + " of every hundred working hands in your realm are under arms and make nothing, the army buys arms worth " + Math.round(m[1] * 100) + " in a hundred of what the realm makes (which pulls hands to the arsenals, away from bread and tools), and your soldiers are paid " + Math.round(m[3]) + " a year from the treasury; unpaid, they fight a quarter weaker. Every year of war wears the will to fight, and every province taken adds to your infamy."; };
+  function declareBtn(q) {
+    const n = (F.near || []).find(x => x[0] === q); if (!n) return "";
+    const [, , ratio, atWar, until] = n, bound = until > F.y;
+    if (atWar) return '<button data-sub-go="war">At war: open the War page</button>';
+    const odds = ratio < 0.6 ? "much weaker than you" : ratio < 0.9 ? "weaker than you" : ratio < 1.15 ? "about your strength" : ratio < 1.8 ? "stronger than you" : "much stronger than you";
+    return nameBtn(bound ? "Truce to year " + until : "Declare war", 'data-war="' + q + '" style="flex:none;white-space:nowrap"', "Declare war on the " + F.pn[q], (bound ? "A truce holds until year " + until + ". " : "In arms they are " + odds + ". ") + callUp(), bound);
+  }
+  // On a region of another realm: what you can do to that realm, where you are looking at it (0.37).
+  // Raven: "i should be able to declare war via selecting other polities as well as looking at my own war menu."
+  function foreignRow(q, yours) {
+    if (yours || !started || !F.seat || F.seat.over || q === F.seat.polity) return "";
+    const b = declareBtn(q);
+    return '<div class="row" style="margin-top:0.4em;align-items:center;gap:0.5em;flex-wrap:wrap">' + (b || '<small class="muted">No land border with your realm: you cannot declare war on it.</small>') + "</div>";
+  }
   function warHTML(s) {
     let h = "<div><h3>" + tt("war", "War and peace") + "</h3>";
     const mine = F.wars.map((w, i) => [w, i]).filter(([w]) => w.mine);
     const inf = infamyOf(s.polity), lo = leagueOdds(inf);
     if (inf >= 0.05) h += '<div class="muted">' + tt("infamy", "Infamy") + " " + inf.toFixed(1) + ": " + (lo > 0 ? '<b style="color:var(--red)">your neighbours fear you. In each year you are at war, ' + Math.round(lo * 100) + " chances in 100 that one of them joins your enemies.</b>" : "the neighbours stir at " + (F.league || [2])[0] + ".") + " It fades by one in twenty years.</div>";
+    if (mine.length && F.mobil) h += '<div class="muted">' + rich("Called up: " + pct(F.mobil[2]) + ". At full call-up " + Math.round(F.mobil[0] * 100) + " of every hundred working hands are under arms and make nothing, and the army buys arms worth " + Math.round(F.mobil[1] * 100) + " in a hundred of what the realm makes. Soldiers' pay: " + Math.round(F.mobil[3]) + " a year for each war.") + "</div>";
     mine.forEach(([w, wi]) => { h += warCard(w, wi, s); });
     if (!mine.length && F.weary >= 0.1) h += '<div class="muted">' + rich("Your realm still carries " + F.weary.toFixed(1) + " years of war: a new one would start with " + Math.round(Math.min(60, 6 * F.weary)) + " off its will to fight" + (F.weary >= 2 ? ", and there would be no rally" : "") + ".") + qm("Will to fight", WILL_HELP) + "</div>";
     const peaceful = F.near.filter(n => !n[3]);
@@ -2400,7 +2437,7 @@ const WASM_B64 = "/*WASM*/";
       const odds = ratio < 0.6 ? "much weaker than you" : ratio < 0.9 ? "weaker than you" : ratio < 1.15 ? "about your strength" : ratio < 1.8 ? "stronger than you" : "much stronger than you";
       const fear = leagueOdds(infamyOf(q)), busy = F.wars.find(w => !w.mine && w.a.concat(w.b).includes(q));
       const more = (fear > 0 ? " · " + tt("infamy", "feared") + ": its neighbours may join a war against it" : "") + (busy ? " · at war with the " + esc(F.pn[(busy.a.includes(q) ? busy.b : busy.a)[0]]) : "");
-      return '<div class="law" style="display:flex;justify-content:space-between;align-items:center;gap:0.4em 0.5em;flex-wrap:wrap"><span style="flex:1 1 11em;min-width:0"><span class="chip" style="background:' + MODE_COL[mode] + '">' + MODES[mode] + "</span> " + esc(F.pn[q]) + '<br><small class="muted">' + odds + more + '</small></span><button style="flex:none;white-space:nowrap" data-war="' + q + '"' + (s.treasury < 80 || bound ? " disabled" : "") + ">" + (bound ? "Truce to year " + until : "Declare war · costs 80") + "</button></div>";
+      return '<div class="law" style="display:flex;justify-content:space-between;align-items:center;gap:0.4em 0.5em;flex-wrap:wrap"><span style="flex:1 1 11em;min-width:0"><span class="chip" style="background:' + MODE_COL[mode] + '">' + MODES[mode] + "</span> " + esc(F.pn[q]) + '<br><small class="muted">' + odds + more + "</small></span>" + declareBtn(q) + "</div>";
     }).join("") + "</div>";
     else if (!mine.length) h += '<div class="muted">You have no neighbours by land.</div>';
     const far = F.wars.filter(w => !w.mine);
@@ -2868,7 +2905,7 @@ const WASM_B64 = "/*WASM*/";
     const p = $("pane-region");
     if (sel < 0 || !F.sel) { p.innerHTML = '<div class="muted">Tap a region on the map.</div>'; return; }
     const g = world.regions[sel], s = F.r[sel], d = F.sel;
-    let h = '<div data-always="1"><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_COL[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div></div>";
+    let h = '<div data-always="1"><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_COL[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div>" + foreignRow(s[1], !!s[14]) + "</div>";
     h += '<div class="stats">' + [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"], [pct(s[8]), "ruling class income"], [s[13].toFixed(2), "strain"], [s[12].toFixed(2), "resonance"], [pct(s[15]), "hunger"], [s[6].toFixed(2), "clarity"], [s[7].toFixed(2), "organisation"]].map(([b, l]) => "<div><b>" + b + "</b><span>" + rich(l) + "</span></div>").join("") + "</div>";
     if (d.acts && d.acts.length && started) h += '<div class="acts"><div class="muted">' + rich("Act here, this month. Each rests a while before it can be used in this region again.") + '</div><div class="decs">' + world.acts.map(([name, cost, rest, fx, help], k) => { const w = d.acts[k], poor = F.seat.treasury < cost; return '<button data-act="' + k + '"' + (w > 0 || poor ? " disabled" : "") + ' title="' + esc(help) + '"><span>' + esc(name) + "</span><small>" + esc(fx) + "</small><small>" + (cost > 0 ? "costs " + cost : "free") + " · " + (w > 0 ? "ready in " + w + " mo" : "rests " + rest + " mo") + "</small></button>"; }).join("") + "</div></div>";
     h += '<div class="readout">' + rich(d.readout) + "</div>";
@@ -2925,6 +2962,8 @@ const WASM_B64 = "/*WASM*/";
     document.body.dataset.mode = started && F.seat ? F.seat.mode : "";
     document.body.classList.toggle("choosing", !started);
     $("year").innerHTML = dateLabel();
+    if (pressing()) { renderDue = true; drawMap(); return; }
+    renderDue = false;
     renderTicker();
     renderAlerts();
     if (F.seat) {
@@ -3127,7 +3166,9 @@ const WASM_B64 = "/*WASM*/";
   function setSpeed(n) { speed = Math.max(1, Math.min(5, n)); if (timer) play(); else clockLook(); }
   $("play").onclick = () => timer ? pause() : play();
   $("clockstate").onclick = () => timer ? pause() : play();
-  $("stepb").onclick = () => { if (!started) return; pause(); if (blockingDil()) { dilemmaCard(); return; } stepYear(DAYS); };
+  // (the "+1" button went in 0.37: with pause and five speeds it did nothing the clock does not. Raven: "vestigial".
+  // The step itself stays for the replay check, which plays a game a month at a time.)
+  window.__strata.month = () => { if (!started) return; pause(); if (blockingDil()) { dilemmaCard(); return; } stepYear(DAYS); };
   $("waiting").onclick = () => dilemmaCard();
   $("alerts").onclick = e => { const b = e.target.closest("[data-alert]"); if (!b) return; subSel.realm = b.dataset.alert; showTab("realm"); };
   $("speed").onclick = e => { const b = e.target.closest("[data-s]"); if (b) setSpeed(+b.dataset.s); };
@@ -3136,8 +3177,7 @@ const WASM_B64 = "/*WASM*/";
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
   document.querySelectorAll("#lf button").forEach(b => b.onclick = () => { lfilter = b.dataset.f; document.querySelectorAll("#lf button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderLegends(); });
   $("pane-realm").addEventListener("click", e => {
-    const wr = e.target.closest("[data-war]");
-    if (wr && !wr.disabled) { if (X.declare_war(+wr.dataset.war)) { pull(); render(); } return; }
+
     if (warClick(e)) return;
     const lw = e.target.closest("[data-law]");
     if (lw && !lw.disabled) { if (X.propose(+lw.dataset.law)) { pull(); render(); } return; }

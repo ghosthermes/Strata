@@ -112,6 +112,9 @@ pub struct Region {
     /// Encirclement, 0 to 1: how far realms of the owning orders on a commune's borders outweigh
     /// what it can put in the field. Nothing for any other order.
     pub siege: f64,
+    /// How far this region is called up for a war its realm is fighting, 0 to 1 (see
+    /// `war::MOBIL_HANDS`): hands under arms make nothing, and the army buys arms here.
+    pub mobilised: f64,
     /// The share of output a besieged commune turns over to arms.
     pub arms: f64,
     pub deprivation: f64,
@@ -502,6 +505,7 @@ impl Sim {
                 struck: 0.0,
                 calm: 1.0,
                 siege: 0.0,
+                mobilised: 0.0,
                 arms: 0.0,
                 tension: 0.0,
                 trade: 0.0,
@@ -2534,8 +2538,8 @@ impl Sim {
                 // can be lost by the stronger side; every other war in the world cost nothing
                 // and could not fail. Synthesis (item 28): one rule. A ruler declares on a
                 // weaker neighbour on the terms a neighbour declares on the player (strength
-                // by 1.3, no truce standing, six chances in a hundred a border), pays what the
-                // player pays to declare, and the war is fought in war.rs like any other.
+                // by 1.3, no truce standing, six chances in a hundred a border), pays nothing to
+                // declare, as the player pays nothing, and the war is fought in war.rs like any other.
                 // A ruler with a war on its hands does not open another.
                 if !crate::war::fought() {
                     // (`STRATA_WARS=old`, native only: conquest in one stroke, as before 0.33)
@@ -2592,8 +2596,9 @@ impl Sim {
                 if self.at_war(pa, pb) || busy(pa) {
                     continue;
                 }
-                if mil[pa] > crate::war::tune(0) * mil[pb] && self.truce_between(pa, pb) <= year && self.polities[pa].purse.treasury >= crate::war::DECLARE_COST && self.rng.chance(crate::war::tune(1) / 5.0) {
-                    self.polities[pa].purse.treasury -= crate::war::DECLARE_COST;
+                if mil[pa] > crate::war::tune(0) * mil[pb] && self.truce_between(pa, pb) <= year && self.polities[pa].purse.treasury >= self.upkeep_of(pa) && self.rng.chance(crate::war::tune(1) / 5.0) {
+                    // (nothing is paid to declare, by anyone, since 0.37; a ruler nobody plays
+                    // still waits until it has a year of its soldiers' pay in hand)
                     self.declare_war(pa, pb, year);
                     break;
                 }

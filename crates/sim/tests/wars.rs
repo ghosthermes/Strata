@@ -11,14 +11,14 @@ fn other_rulers_fight_their_wars_by_her_rule() {
     for seed in 1..=4u64 {
         let mut sim = Sim::new(generate(seed, 24), seed);
         for y in 1..=200 {
-            // a ruler declares only with the price of it in hand, and no realm fights two wars at once of its own making
+            // a ruler declares only with a year of its soldiers' pay in hand, and no realm fights two wars at once of its own making
             let before: Vec<(usize, f64)> = (0..sim.polities.len()).map(|p| (p, sim.polities[p].purse.treasury)).collect();
             let standing = sim.wars_on.len();
             sim.step(y);
             for w in sim.wars_on.iter().skip(standing).filter(|w| w.since == y) {
                 // (a realm founded this year starts with what a player finds on taking a seat)
                 let had = before.get(w.a[0]).map(|x| x.1).unwrap_or(strata_sim::rulers::START);
-                assert!(had >= strata_sim::war::DECLARE_COST, "the {} declared with {:.0} in hand", sim.polities[w.a[0]].name, had);
+                assert!(had >= strata_sim::war::WAR_UPKEEP, "the {} declared with {:.0} in hand", sim.polities[w.a[0]].name, had);
             }
             for w in &sim.wars_on {
                 if y - w.since >= 2 {

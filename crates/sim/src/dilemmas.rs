@@ -178,7 +178,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
 
 /// Effects of an answer that fall on the realm's war, bill or laws, not on a region.
 pub fn is_seat_effect(var: &str) -> bool {
-    matches!(var, "weary" | "bill" | "front") || var.starts_with("enact:") || var.starts_with("repeal:")
+    matches!(var, "weary" | "bill" | "front" | "reserves") || var.starts_with("enact:") || var.starts_with("repeal:")
 }
 
 /// How much of a blow still weighs on the realm a year later, and how much a single blow weighs.
@@ -278,6 +278,14 @@ impl Sim {
                 "bill" => {
                     if let Some(b) = self.seat.as_mut().and_then(|s| s.bill.as_mut()) {
                         b.progress += e.delta;
+                    }
+                }
+                // the reserves are called: the call-up in every region of the realm goes past
+                // its usual measure, and stays there while the war lasts (`step_wars`)
+                "reserves" => {
+                    for j in self.realm() {
+                        let r = &mut self.regions[j];
+                        r.mobilised = (r.mobilised.max(1.0) + e.delta).clamp(0.0, 2.0);
                     }
                 }
                 // the front of every war the realm is in moves its way (or against it)
