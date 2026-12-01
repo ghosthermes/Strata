@@ -910,7 +910,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q)))
                 },
                 list(sim.causes.iter().enumerate().filter(|(_, c)| sim.ruled(c.region)), |(k, c)| format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     c.id,
                     c.kind.index(),
                     c.region,
@@ -930,12 +930,17 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     c.from.map(|f| f as i32).unwrap_or(-1),
                     c.leader.map(|f| fig_json(&sim.figures[f])).unwrap_or_else(|| "null".into()),
                     // a strike that could become a rising within months
-                    (c.rung == 1 && c.rest == 0 && (c.face == strata_sim::causes::Face::Adventurer || c.kind.top_rung() == 2) && c.strength >= 0.8 * strata_sim::causes::CLIMB[1]) as u8,
+                    // (a chapter behind a movement that has risen needs only half the numbers)
+                    (c.rung == 1 && c.rest == 0 && (c.face == strata_sim::causes::Face::Adventurer || c.kind.top_rung() == 2) && (c.strength >= 0.8 * strata_sim::causes::CLIMB[1] || sim.follows(k))) as u8,
                     // the law it wants made, if what it wants is a law
                     strata_sim::causes::law_wanted(c.kind, sim.regions[c.region].mode).map(|l| l as i32).unwrap_or(-1),
                     // the chance that a pension is taken (below zero: the months before one can be offered again) and that repression works
                     if c.spurned > 0 { (-c.spurned).to_string() } else { num(sim.answer_odds(k, 1), 2) },
-                    num(sim.answer_odds(k, 2), 2)
+                    num(sim.answer_odds(k, 2), 2),
+                    // the rung its movement stands on, and where this chapter is on the ladder:
+                    // 0 with its movement, 1 behind it and about to come out, 2 sitting out
+                    sim.body_rung(k),
+                    if sim.follows(k) { 1 } else if c.kind.wide() && c.rung < sim.body_rung(k) && !sim.stands(k) { 2 } else { 0 }
                 )),
                 {
                     // causes across the border, which the player may back
