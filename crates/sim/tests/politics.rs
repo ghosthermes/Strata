@@ -54,10 +54,12 @@ fn no_cause_is_born_of_buildings_nobody_ordered() {
     // since 0.28 other rulers order buildings, so causes born of what was built arise in
     // their realms too, and only where something stands past the usual pace)
     let (mut struck, mut born) = (0, 0);
-    for seed in [2, 5] {
+    // (six worlds over three centuries: rulers build little, and one world's history may
+    // never bring a built-up region and its grievance together)
+    for seed in [2, 5, 7, 9, 11, 13] {
         let mut sim = Sim::new(generate(seed, 24), seed);
         let mut seen = std::collections::BTreeSet::new();
-        for y in 1..=220 {
+        for y in 1..=300 {
             let before: Vec<f64> = sim.regions.iter().map(|r| r.built_over(None).max(r.built_over(Some(strata_sim::goods::GRAIN)))).collect();
             sim.step(y);
             for c in sim.causes.iter().filter(|c| born_of_buildings(c.kind)) {
@@ -73,7 +75,7 @@ fn no_cause_is_born_of_buildings_nobody_ordered() {
         }
     }
     assert!(struck > 0, "no strike ever emptied a building in a realm nobody plays");
-    assert!(born > 0, "rulers built for two centuries and no cause was ever born of it");
+    assert!(born > 0, "rulers built for three centuries in six worlds and no cause was ever born of it");
 }
 
 #[test]

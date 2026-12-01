@@ -3,6 +3,39 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.29.0
+
+Investment follows sales, from the engine design thread. Engine core: the unplayed balance
+table moved on purpose and is re-pinned (0 figures outside their bands). Saves from 0.28
+load, but their history replays differently.
+
+- **Capital's owners plough back only the profit they sold goods for.** Goods made and left
+  in the warehouses are surplus not realised (Marx, Capital II ch. 21); they pile up toward
+  an overproduction crash. Capital now has two roads to crisis, rising wages squeezing
+  profit and goods nobody can buy, and the gaps between crashes vary with what was built.
+  `STRATA_SALES=off` (native only) restores the old rule for comparison.
+- Measured by the engine thread: a capital crisis every 9.6 years; of the crises counted,
+  2,884 broke on the profit squeeze, 397 on class power and 339 on overproduction (9 before);
+  gaps between crashes run 7, 8 and 15 years at the 10th, 50th and 90th percentile. The
+  warning in Rupture risk comes three years ahead and 83% of warnings come true within four.
+- **The Atelier and the Archive do what their cards say.** With unsold luxuries no longer
+  ploughed back, more ateliers changed no outcome by a tenth (9.5%); a lower price and the
+  warehouses were tried and moved nothing, because only the comfortable buy fine goods and
+  they buy only so much. Now a luxury trade housed past the usual gathers the rulers' unity
+  as the state's favour for luxuries does (the same 0.16 a year; not under the councils), and
+  a data trade housed past the usual takes from the clarity and organisation of the ruled as
+  the state's favour for data does (0.05 and 0.02 a year). Both act through buildings that
+  stand, in every realm.
+- Bots, capital, 144 worlds, mean first reign against 0.28.0 (engine thread, before the two
+  buildings changed): Idle 37 (40), Steward 63 (68), Builder 66 (74).
+- **The "every option bites" check samples sixteen worlds, not eight.** With capital's idle
+  games shorter it was down to 16 forks under capital, and buildings read anywhere from 8 to
+  28% between one build and the next. Over sixteen worlds (36 forks) every building passes:
+  Farm 61%, Fuel works 25, Mine 12, Weaving mill 16, Forge 21, Arsenal 29, Atelier 17,
+  Archive 14. The test takes about five minutes.
+- Tests: the test that building-born causes arise in other realms asks six worlds over three
+  centuries.
+
 ## 0.28.0
 
 Every ruler keeps a treasury, and building has a price that matters. Milestone M4, item 291

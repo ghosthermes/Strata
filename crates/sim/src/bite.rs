@@ -7,7 +7,7 @@
 //! or more against leaving it alone. Money spent does not count as an outcome: an option
 //! that only costs has no teeth.
 //!
-//! How it is measured: one idle game is walked through sixty years in each of eight worlds.
+//! How it is measured: one idle game is walked through sixty years in each of sixteen worlds (eight until 0.29.0: with capital's idle games shorter, eight left 16 forks and buildings read anywhere from 8 to 28% between one build and the next).
 //! Along the way the world is copied, one copy takes the option and the other does not, and
 //! the two are compared over the years that follow, in the place the option is about. So
 //! both copies share everything up to the moment of choice, and what differs afterwards is
@@ -34,7 +34,7 @@ use crate::society::Mode;
 use crate::works::{DEFS, KINDS};
 use crate::world::generate;
 
-pub const WORLDS: [u64; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
+pub const WORLDS: [u64; 16] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 pub const YEARS: i32 = 60;
 /// An option bites if it moves some outcome by this share of what it would have been.
 pub const BITE: f64 = 0.10;

@@ -1231,6 +1231,7 @@ impl Sim {
         // Under the councils nothing threatens the cadre into unity. It hardens on its own: the
         // more plant there is to administer, the more those who administer it are needed and
         // know it. What holds it back is how clearly the assemblies see what it is doing.
+        let (furnished, watched) = (r.atelier(), r.archive());
         let harden = if r.mode == Mode::Communal {
             let sight = ex.map(|e| r.classes[e].clarity).unwrap_or(0.5);
             // A siege needs commanders and quartermasters, and they are drawn from the cadre.
@@ -1251,10 +1252,14 @@ impl Sim {
                         + if primary { 0.04 * union + 0.03 * sect + 0.05 * council } else { 0.01 * union } * if crate::triangles::taper_on() { 1.0 - c.org } else { 1.0 }
                         - 0.09 * repression * c.org
                         - 0.014 * c.org;
+                    if primary {
+                        c.clarity -= crate::plant::ARCHIVE[0] * watched * c.clarity;
+                        c.org -= crate::plant::ARCHIVE[1] * watched * c.org;
+                    }
                 }
                 Role::Ruling => {
                     c.clarity += 0.02 * (0.8 - c.clarity);
-                    c.org += harden.unwrap_or(0.05 * threat) * (1.0 - c.org) - 0.012 * c.org;
+                    c.org += (harden.unwrap_or(0.05 * threat) + furnished) * (1.0 - c.org) - 0.012 * c.org;
                 }
                 Role::Middle => {
                     c.clarity += 0.01 * (0.5 - c.clarity);

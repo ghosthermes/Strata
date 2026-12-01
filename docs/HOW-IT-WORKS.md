@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.28.0. It is the current spec: where it and the
+This page describes the game as built at version 0.29.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -903,6 +903,36 @@ spend on it until they carry the player's other costs.
   3.0; the councils' 1.06, 1.65, 2.3 (a builder's line there climbs slower at the new price).
 - **Still the player's alone:** levers, levies and aid on single goods, laws, acts, answers
   to causes with odds, war upkeep and the will to fight.
+
+### Investment follows sales (0.29.0)
+
+From the engine design thread (its block in `produce()`, `triangles::unsold`, `sales_on`).
+Thesis (0.25): owners invest out of surplus as the rate of profit allows. Counter: surplus
+value is only realised when the goods are sold; a year's output left in the warehouses is
+profit on paper, and an engine in which it is ploughed back has one road to crisis (wages
+squeezing profit), so every crash read "profit too thin" eight or nine years apart.
+Synthesis (Capital II ch. 21, III ch. 15): `unsold(r)` reads the market's stock against a
+year's demand (every good but grain); what was added to it this year is surplus not
+realised, taken off the profit that sets accumulation and counted as unrealised.
+
+- **Measured (engine thread):** a capital crisis every 9.6 years; breaking layer at crises
+  surplus 2,884, class power 397, overproduction 339 (9 before); gaps p10 7, p50 8, p90 15.
+  The outlook warns three years ahead and 83% come true within four. Bots, capital, 144
+  worlds, mean first reign: Idle 40 to 37, Steward 68 to 63, Builder 74 to 66.
+- **`STRATA_SALES=off`** (native only) restores the 0.28.0 rule.
+- **What it did to the bite check, and the answer (build thread).** "building: Atelier" fell
+  to 9.5% (output a head), under the bar. Tried and measured: the Atelier's price (at 0.6 to
+  0.8 of it the bite stays 9 to 11%: housing saturates, since only the comfortable buy fine
+  goods); counting goods unsold as an outcome (the Atelier moves them 6%); slowing the wear
+  of the rulers' unity (2%). What bites is making the card true the way the Arsenal's is.
+  `Region::atelier`: a luxury trade housed past the usual adds `ATELIER` (0.16, the
+  coefficient of the state's favour for luxuries) times its share housed over to the yearly
+  gathering of the rulers' unity, except under the councils. `Region::archive`: a data
+  trade housed past the usual takes `ARCHIVE` (0.05 of clarity, 0.02 of organisation, the
+  favour's coefficients) times its share housed over from the primary ruled class each
+  year. Both sit in `consciousness()`, act through standing buildings, and hold in every
+  realm. They are still thin (Atelier 11% on the rulers' grip, Archive 14% on clarity over
+  a ten-year window, because a trade fills its buildings slowly): item 295 stays open.
 
 ### Reading the page
 
