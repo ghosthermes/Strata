@@ -59,6 +59,28 @@ const R_HIGH: f64 = 0.12;
 pub fn capital_output(tools: f64) -> f64 {
     3.0 * (tools / 4.0).max(1.0).powf(0.15)
 }
+/// The capital-output ratio as the owners' books carry it: the plant at what it is worth after
+/// the last crisis wrote it down (`Region::book`).
+pub fn capital_output_of(r: &Region) -> f64 {
+    capital_output(r.tools) * r.book
+}
+/// A crisis is a forcible solution (Capital III ch. 15): firms go under and their plant is sold
+/// off cheap, until what is left pays the rate at which accumulation keeps pace again. The
+/// write-down is derived from that rate, not chosen. Returns the new book value.
+pub fn devalue(r: &Region) -> f64 {
+    let nu = capital_output(r.tools);
+    let pi = r.profit_share.max(0.0);
+    // the rate of profit at which owners plough back enough to keep pace with wear and growth
+    let target = (DELTA + GROWTH) / (1.0 - OWNERS_EAT);
+    let pays = if pi > 0.0 { pi / (nu * target) } else { r.book };
+    // a book cannot be written down to nothing: the plant still runs
+    pays.min(r.book).max(0.3)
+}
+/// New plant goes on the books at full value and old plant wears out, so the books recover at
+/// the pace gross investment renews the stock: kappa / nu a year.
+pub fn renew_book(book: f64, kappa: f64, nu: f64) -> f64 {
+    (book + (1.0 - book) * (kappa / nu.max(0.1)).clamp(0.0, 1.0)).min(1.0)
+}
 /// Investment as a share of output: surplus ploughed back by how well capital pays. Never more
 /// than the surplus the owners do not eat: accumulation is out of surplus value (Capital I ch. 24).
 pub fn invest_share(pi: f64, nu: f64) -> f64 {
@@ -163,7 +185,7 @@ impl Triangles {
         t.tension[2] = match r.mode {
             Mode::Capitalist | Mode::Directorate => {
                 let (easy, floor) = if marx_accumulation() && r.mode == Mode::Capitalist {
-                    let nu = capital_output(r.tools);
+                    let nu = capital_output_of(r);
                     (profit_easy(nu), profit_floor(nu))
                 } else {
                     (0.28, keen_floor())

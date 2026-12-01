@@ -135,6 +135,9 @@ pub struct Region {
     /// The working class's customary real income: what it has lived on over a generation, in
     /// goods at par prices. Kept always; read only under `STRATA_MARX=1`.
     pub custom: f64,
+    /// What the owners' plant is worth on their books against what it would cost new (1):
+    /// written down in a crisis, restored as new plant replaces old. Read only under `STRATA_MARX=1`.
+    pub book: f64,
 }
 
 impl Region {
@@ -470,6 +473,7 @@ impl Sim {
                 ebar: [0.3; 4],
                 tri: Default::default(),
             custom: 0.0,
+            book: 1.0,
                 resonance: 0.0,
                 data_chunks: vec![],
                 chunk_last: BTreeMap::new(),
@@ -853,7 +857,7 @@ impl Sim {
                 // Under capital, accumulation follows Marx (triangles.rs): owners invest out of
                 // surplus by how well capital pays, and the capital-output ratio rises with plant.
                 let marx = !dir && crate::triangles::marx_accumulation();
-                let nu = if marx { crate::triangles::capital_output(r.tools) } else { nu };
+                let nu = if marx { crate::triangles::capital_output_of(r) } else { nu };
                 let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
                 for _ in 0..4 {
                     let dt = 0.25;
@@ -888,6 +892,9 @@ impl Sim {
                 let kappa = kappa_of(pi).max(0.0);
                 // Surplus neither ploughed back nor eaten by the owners finds no buyer (Marx's
                 // realisation problem): it piles up as unsold goods, toward the overproduction crisis.
+                if marx {
+                    r.book = crate::triangles::renew_book(r.book, kappa, nu);
+                }
                 let unrealised = if marx { (pi * (1.0 - crate::triangles::OWNERS_EAT) - kappa).max(0.0) } else { 0.0 };
                 r.profit_share = pi;
                 r.profit_rate = pi / nu;
@@ -1855,6 +1862,10 @@ impl Sim {
             r.d *= 0.6;
             r.w = (r.w - 0.04).max(0.3);
             r.tools *= 0.96 - 0.12 * oh;
+            if crate::triangles::marx_accumulation() {
+                // and what survives changes hands at what it can still earn
+                r.book = crate::triangles::devalue(r);
+            }
             r.sway(0.25 * oh);
             r.pressure.overhang = oh * 0.35;
             plain = Some(format!(
