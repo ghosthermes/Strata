@@ -31,6 +31,7 @@ fn main() {
     let mut prin = [[0usize; 5]; 4];
     let mut corr = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0f64);
     let mut ry = 0usize;
+    let (mut cap_years, mut cap_onsets) = (0usize, 0usize);
     for seed in 1..=worlds {
         let log: RefCell<Vec<Vec<Snap>>> = RefCell::new(vec![]);
         let ch = strata_sim::simulate_with(seed, 300, |sim, _| {
@@ -53,8 +54,10 @@ fn main() {
                 let mx = s.tension[1].max(s.tension[2]).max(s.tension[3]);
                 corr.0 += mx; corr.1 += s.strain; corr.2 += mx * mx; corr.3 += s.strain * s.strain; corr.4 += mx * s.strain; corr.5 += 1.0;
                 let prev = if y > 0 { Some(&log[y - 1][i]) } else { None };
+                if s.mode == Mode::Capitalist { cap_years += 1; }
                 if s.crisis && !prev.map(|p| p.crisis).unwrap_or(false) {
                     onset_c[i].push(y as i32 + 1);
+                    if s.mode == Mode::Capitalist { cap_onsets += 1; }
                 }
                 if s.revolution && !prev.map(|p| p.revolution).unwrap_or(false) {
                     onset_r[i].push(y as i32 + 1);
@@ -92,6 +95,8 @@ fn main() {
     println!("triangle crises strain also had:                          {:.0}%", 100.0 * prec_c as f64 / sh_c.max(1) as f64);
     println!("changes of order the triangles call a revolution:         {:.0}%", 100.0 * rec_t as f64 / act_t.max(1) as f64);
     println!("triangle revolutions where the order did change:          {:.0}%", 100.0 * prec_r as f64 / sh_r.max(1) as f64);
+    println!("under capital, years between triangle crises: {:.1} (Marx: about ten)", cap_years as f64 / cap_onsets.max(1) as f64);
+    println!("years an order would last if each triangle revolution changed it: {:.0} (target: 50 or more)", 100.0 / per(sh_r));
     let (sx, sy, sxx, syy, sxy, nn) = corr;
     let r = (nn * sxy - sx * sy) / ((nn * sxx - sx * sx).sqrt() * (nn * syy - sy * sy).sqrt());
     println!("correlation, highest antagonistic tension against strain: {:.2}", r);
