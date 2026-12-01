@@ -140,7 +140,18 @@ impl Sim {
         let r = &self.regions[s.region];
         let ru = r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3);
         let ex = r.exploited().map(|c| r.classes[c].org * (0.5 + r.classes[c].clarity)).unwrap_or(0.0);
-        [ru, ex, 0.2]
+        // The middle counts for what it is: a fifth at its usual size, more where buildings
+        // have swollen it (the traders of built-up towns), less where they have thinned it
+        // (those on their own account under capital).
+        let mid = r
+            .by_role(crate::history::Role::Middle)
+            .map(|c| {
+                let kind = r.classes[c].kind;
+                let usual = crate::history::layout_of(r.mode).into_iter().find(|x| x.0 == kind).map(|x| x.1).unwrap_or(r.classes[c].share);
+                0.2 * (r.classes[c].share / usual.max(0.01)).clamp(0.25, 2.0)
+            })
+            .unwrap_or(0.2);
+        [ru, ex, mid]
     }
 
     /// Names of the three sides in the capital, for the page.
@@ -327,7 +338,9 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         let Some(bill) = self.seat.as_ref().filter(|s| !s.over).and_then(|s| s.bill.clone()) else { return };
         let part = 1.0 / crate::goods::MONTHS as f64;
         let law = &laws()[bill.law];
-        let backing = self.table_backing(&bill);
+        // (a cause that wants this law pushes it; one that wanted the law now up for repeal resists)
+        let behind = self.causes_behind(bill.law) * if bill.repeal { -1.0 } else { 1.0 };
+        let backing = self.table_backing(&bill) + behind;
         let progress = bill.progress + part * (backing + if bill.pushed { PUSH } else { 0.0 });
         let i = self.seat.as_ref().unwrap().region;
         // a repeal turns every side round

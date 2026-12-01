@@ -1,0 +1,158 @@
+//! Politics that follow what was built: success breeds its own threats.
+use strata_sim::causes::{law_wanted, Kind};
+use strata_sim::goods::{GRAIN, N};
+use strata_sim::history::Sim;
+use strata_sim::plant::HANDS;
+use strata_sim::society::Mode;
+use strata_sim::world::generate;
+
+fn seated_as(mode: Mode, start: i32) -> (Sim, i32) {
+    for seed in 1..=10 {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=start {
+            sim.step(y);
+        }
+        let home = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap());
+        if let Some(home) = home {
+            sim.take_seat(home, start + 1);
+            return (sim, start);
+        }
+    }
+    panic!("no seat under {mode:?} at year {start}");
+}
+
+fn house_all(sim: &mut Sim, home: usize, skip: Option<usize>) {
+    for g in (0..N).filter(|g| Some(*g) != skip) {
+        let need = sim.regions[home].hands(g) / HANDS;
+        sim.regions[home].plant[g] = sim.regions[home].plant[g].max(need * 1.02);
+    }
+}
+
+fn born_of_buildings(k: Kind) -> bool {
+    matches!(k, Kind::Charter | Kind::Hours | Kind::Rotation)
+}
+
+/// Play a fully built seat until a cause of `kind` stands in its home region.
+fn until_cause(mode: Mode, start: i32, kind: Kind, skip: Option<usize>) -> (Sim, i32, u32) {
+    let (mut sim, start) = seated_as(mode, start);
+    let home = sim.seat.as_ref().unwrap().region;
+    for y in start + 1..=start + 12 {
+        if sim.regions[home].mode == mode {
+            house_all(&mut sim, home, skip);
+        }
+        sim.step(y);
+        if let Some(c) = sim.causes.iter().find(|c| c.region == home && c.kind == kind) {
+            return (sim.clone(), y, c.id);
+        }
+    }
+    panic!("twelve years of a fully built seat under {mode:?} and no {kind:?} cause");
+}
+
+#[test]
+fn no_cause_is_born_of_buildings_nobody_counts() {
+    for seed in [2, 5] {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=220 {
+            sim.step(y);
+            assert!(!sim.causes.iter().any(|c| born_of_buildings(c.kind)), "seed {seed} year {y}: an unplayed world has a cause born of buildings");
+        }
+        assert!(sim.regions.iter().all(|r| r.struck == 0.0));
+    }
+}
+
+#[test]
+fn hands_gathered_under_one_roof_ask_for_a_law() {
+    let (sim, _, id) = until_cause(Mode::Capitalist, 120, Kind::Hours, None);
+    let c = sim.causes.iter().find(|c| c.id == id).unwrap();
+    assert!(c.grievance >= c.kind.line(), "born at grievance {:.2}", c.grievance);
+    assert_eq!(c.class, strata_sim::society::ClassKind::Proletariat);
+    let l = law_wanted(Kind::Hours, Mode::Capitalist).expect("the Ten-hour day");
+    assert_eq!(strata_sim::laws::laws()[l].id, "ten_hours");
+    // an idle seat has no such league
+    let (mut idle, start) = seated_as(Mode::Capitalist, 120);
+    let home = idle.seat.as_ref().unwrap().region;
+    for y in start + 1..=start + 8 {
+        idle.step(y);
+        assert!(!idle.causes.iter().any(|c| c.region == home && c.kind == Kind::Hours), "year {y}: nothing was built and the shop floor leagued all the same");
+    }
+}
+
+#[test]
+fn towns_under_the_lords_want_a_charter_and_weigh_more_for_it() {
+    let (sim, _, id) = until_cause(Mode::Tributary, 60, Kind::Charter, Some(GRAIN));
+    let c = sim.causes.iter().find(|c| c.id == id).unwrap();
+    assert_eq!(c.class, strata_sim::society::ClassKind::Traders);
+    // the middle counts for more on a bill where towns have swollen it
+    let (idle, _) = seated_as(Mode::Tributary, 60);
+    assert!((idle.class_weights()[2] - 0.2).abs() < 0.03, "at its usual size the middle counts a fifth: {:.3}", idle.class_weights()[2]);
+    assert!(sim.class_weights()[2] > 0.28, "built-up towns count {:.3}", sim.class_weights()[2]);
+}
+
+#[test]
+fn under_the_councils_a_grown_office_meets_a_recall_league() {
+    let (sim, _, id) = until_cause(Mode::Communal, 160, Kind::Rotation, None);
+    let c = sim.causes.iter().find(|c| c.id == id).unwrap();
+    assert_eq!(c.class, strata_sim::society::ClassKind::Commoners);
+    assert_eq!(strata_sim::laws::laws()[law_wanted(Kind::Rotation, Mode::Communal).unwrap()].id, "rotation");
+}
+
+#[test]
+fn conceding_tables_the_bill_and_the_cause_waits_and_pushes() {
+    let (mut sim, y0, id) = until_cause(Mode::Capitalist, 120, Kind::Hours, None);
+    let home = sim.seat.as_ref().unwrap().region;
+    let l = law_wanted(Kind::Hours, Mode::Capitalist).unwrap();
+    sim.seat.as_mut().unwrap().treasury = 500.0;
+    sim.seat.as_mut().unwrap().bill = None;
+    assert!(sim.answer_cause(id, 0, y0 + 1, (y0 + 1) * 12), "conceding to the league puts its bill on the table");
+    let bill = sim.seat.as_ref().unwrap().bill.clone().expect("a bill");
+    assert_eq!((bill.law, bill.repeal), (l, false));
+    assert!(sim.causes_behind(l) > 0.0, "the league is behind its own bill");
+    // while the bill is before the realm the league does not climb
+    let rung = sim.causes.iter().find(|c| c.id == id).unwrap().rung;
+    for y in y0 + 1..=y0 + 12 {
+        if sim.regions[home].mode != Mode::Capitalist || sim.seat.as_ref().unwrap().over {
+            return;
+        }
+        house_all(&mut sim, home, None);
+        sim.step(y);
+        let tabled = sim.seat.as_ref().unwrap().bill.as_ref().map(|b| b.law == l).unwrap_or(false);
+        let enacted = sim.seat.as_ref().unwrap().enacted.contains(&l);
+        match sim.causes.iter().find(|c| c.id == id) {
+            Some(c) if tabled => assert!(c.rung <= rung, "year {y}: the bill is on the table and the league went from rung {rung} to {}", c.rung),
+            Some(c) if enacted => panic!("year {y}: the Ten-hour day is law and the {} is still out", c.name),
+            _ => {}
+        }
+        if enacted {
+            // and with the law in force the grievance is gone for good
+            let modes: Vec<Mode> = (0..sim.polities.len()).map(|p| sim.polity_mode(p)).collect();
+            assert_eq!(sim.grievance(Kind::Hours, home, y, &modes), 0.0);
+            return;
+        }
+    }
+}
+
+#[test]
+fn a_strike_leaves_buildings_standing_empty() {
+    let (mut sim, y0, id) = until_cause(Mode::Capitalist, 120, Kind::Hours, None);
+    let home = sim.seat.as_ref().unwrap().region;
+    assert!(Kind::Hours.stops_work() && !Kind::School.stops_work());
+    // out and at full strength for half a year
+    {
+        let c = sim.causes.iter_mut().find(|c| c.id == id).unwrap();
+        c.rung = 1;
+        c.on_rung = 0;
+        c.strength = 1.0;
+    }
+    let before = sim.regions[home].plant_mean();
+    sim.month(y0 + 1, 0);
+    let r = &sim.regions[home];
+    if sim.causes.iter().any(|c| c.id == id && c.rung >= 1) {
+        assert!(r.struck > 0.15, "a league at full strength is out and {:.2} of the housed hands are", r.struck);
+        assert!(r.plant_mean() < 0.9 * before, "the buildings turn out {:.2} against {:.2}", r.plant_mean(), before);
+    }
+    // and nobody is out where nobody is on strike
+    let mut calm = sim.clone();
+    calm.causes.clear();
+    calm.month(y0 + 1, 1);
+    assert_eq!(calm.regions[home].struck, 0.0);
+}

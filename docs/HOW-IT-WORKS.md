@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.14.0. It is the current spec: where it and the
+This page describes the game as built at version 0.15.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -253,6 +253,48 @@ on the edge) over its whole realm, and the first seat offered is the most populo
 At the Severance (year 0) nothing has been lived, so every reading is zero; the screen says so
 and says what the first years are like instead.
 
+### Politics that follow what you built (0.15.0)
+
+Storm 3b, slice 4. Thesis: the player builds, the line goes up, nothing answers. Counter-case:
+bolt on a penalty for building and the storm's whole point is punished. Synthesis, as Victoria 3
+does it with interest groups and movements: what you build makes people, the people it makes
+want a law, and the way through is the game's own law track. It applies only where buildings
+are counted, which is the player's realm.
+
+- **Three causes born of buildings** (`causes::Kind::Charter`, `Hours`, `Rotation`). The
+  grievance is how far the region is built past the usual half (`Region::built_over`), times
+  how organised the class concerned already is. Grown towns under the lords want the Charter
+  of the market towns; hands gathered under roofs want the Ten-hour day under capital and the
+  Thaw under a Directorate; under the councils a grown office meets a league of commoners
+  that wants the Rotation of delegates. `causes::law_wanted` maps kind and order to the law.
+  Where that law is in force the grievance is zero for good.
+- **Conceding tables the bill.** Answering such a cause with the first option calls
+  `Sim::propose` for its law: the same 40 from the treasury, the same one bill at a time.
+  While its bill is on the table the cause does not climb, and it lends the bill its weight
+  (`Sim::causes_behind`: 0.15 times strength times one plus its rung, summed, capped at 0.6
+  a year; it resists a repeal by the same amount).
+- **A strike empties buildings** (`Region::struck`, `plant::STRUCK`). A strike takes out 20%
+  of the hands with room in a building, a rising 45%, times the cause's strength, thinning
+  after the first year on the same rung. Only causes that are about work do this
+  (`Kind::stops_work`: bread, the take, a war, and the three above). A strike for a school
+  or a road does not.
+- **The classes you swell weigh more on a bill** (`Sim::class_weights`). The middle counted
+  a flat fifth; it now counts a fifth times its share against its usual share, between a
+  quarter and double.
+- **Towns organise, offices harden** (`TOWNS_ORGANISE`, `OFFICES_HARDEN`). Past the usual
+  half, traders under the lords and the cadre under councils or a Directorate gain
+  organisation at up to 1.2 points a year.
+
+Measured over 48 worlds against 0.14.0. Bots that build now carry 0.8 to 1.0 laws a reign
+(none before). Left unanswered, the new politics eat about a fifth of what a building gives:
+the bite margins of the eight buildings went from 14 to 19% down to 12 to 15% (the Arsenal 29
+to 25%). A strike was first sized at 30% and a rising at 60%; that ate a third and left the
+Forge under the 10% line, so they are 20% and 45%. First reigns: the steward under capital,
+who builds nothing, 78 years to 72 (his strikes over bread and the take now idle the buildings
+his people keep by themselves); builders, capital 70 to 66, councils 87 to 84, Directorate 90
+to 86, lords 42 to 46. The councils' second and third aims moved up to 2.0 and 2.6 times,
+since a builder reached the old ones 83% and 40% of the time (now 60% and 19%).
+
 ### Aims and legacy (`Reign`, `aim_tiers`)
 
 There is no victory screen and the world has no end. What says whether a reign went well is
@@ -264,7 +306,7 @@ three **aims**, each a multiple of the line at its first turn of the year (`Reig
 | Lords (from the 100 every seat is handed) | 4 | 6.5 | 10 |
 | Capital | 1.5 | 5 | 12 |
 | Directorate | 1.25 | 2.2 | 3.4 |
-| Councils | 1.08 | 1.8 | 2.3 |
+| Councils | 1.08 | 2.0 | 2.6 |
 
 The multiples come from the bots (`AIMS=1 cargo run --release --example playtest all 48`): the
 first is what a ruler who does nothing reaches in about half of worlds, the second what a
@@ -343,7 +385,8 @@ three years: crises come from the books, one province at a time.
 ## Causes (`causes.rs`)
 
 A cause is people below the state organised around one demand: bread, ease, free trade,
-protection, peace, a school, a road. It needs a real grievance to be born and grows while the
+protection, peace, a school, a road, and three that grow out of what the player builds and
+want a law (see "Politics that follow what you built"). It needs a real grievance to be born and grows while the
 grievance stays sharp. Unanswered it climbs from petition to strike to rising. The player can
 concede, buy off the leader, or repress. A cause may be led by a zealot, who cannot be bought and
 moves on to the next grievance, or picked up by an adventurer, who rides it to a rising and

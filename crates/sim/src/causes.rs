@@ -23,9 +23,29 @@ pub enum Kind {
     Peace,
     School,
     Road,
+    /// The three below are born only of what a ruler has built (storm 3b): each grows out of
+    /// a class that buildings have enlarged or gathered, and each wants a law.
+    /// The traders of built-up towns under the lords.
+    Charter,
+    /// Wage hands gathered under one roof.
+    Hours,
+    /// Commoners under a planning office grown large.
+    Rotation,
 }
 
-pub const KINDS: [Kind; 7] = [Kind::Bread, Kind::Ease, Kind::FreeTrade, Kind::Protection, Kind::Peace, Kind::School, Kind::Road];
+pub const KINDS: [Kind; 10] = [Kind::Bread, Kind::Ease, Kind::FreeTrade, Kind::Protection, Kind::Peace, Kind::School, Kind::Road, Kind::Charter, Kind::Hours, Kind::Rotation];
+
+/// The law a cause of this kind wants under this order, if it wants one: its index in `laws()`.
+pub fn law_wanted(kind: Kind, mode: Mode) -> Option<usize> {
+    let id = match (kind, mode) {
+        (Kind::Charter, Mode::Tributary) => "trade_charter",
+        (Kind::Hours, Mode::Capitalist) => "ten_hours",
+        (Kind::Hours, Mode::Directorate) => "thaw",
+        (Kind::Rotation, Mode::Communal) => "rotation",
+        _ => return None,
+    };
+    crate::laws::laws().iter().position(|l| l.id == id)
+}
 pub const RUNGS: [&str; 3] = ["petition", "strike", "rising"];
 /// Strength at which a cause climbs to a strike, and to a rising.
 pub const CLIMB: [f64; 2] = [0.35, 0.7];
@@ -44,6 +64,8 @@ impl Kind {
             Kind::Peace => 0.50,
             Kind::School => 0.40,
             Kind::Road => 0.45,
+            Kind::Charter | Kind::Hours => 0.30,
+            Kind::Rotation => 0.35,
         }
     }
     fn title(self, region: &str) -> String {
@@ -55,14 +77,21 @@ impl Kind {
             Kind::Peace => format!("{region} Mothers Against the War"),
             Kind::School => format!("Lamp Society of {region}"),
             Kind::Road => format!("{region} Carters' Road Petition"),
+            Kind::Charter => format!("Guild of the Towns of {region}"),
+            Kind::Hours => format!("Shop Floor League of {region}"),
+            Kind::Rotation => format!("Recall League of {region}"),
         }
     }
     /// How far up the ladder this kind of cause will go: people strike for a school, they do not storm the palace for one.
     pub fn top_rung(self) -> usize {
         match self {
-            Kind::Bread | Kind::Ease | Kind::Peace => 2,
+            Kind::Bread | Kind::Ease | Kind::Peace | Kind::Hours => 2,
             _ => 1,
         }
+    }
+    /// Whether a strike for this leaves the buildings standing empty.
+    pub fn stops_work(self) -> bool {
+        matches!(self, Kind::Bread | Kind::Ease | Kind::Peace | Kind::Charter | Kind::Hours | Kind::Rotation)
     }
     pub fn grievance_words(self) -> &'static str {
         match self {
@@ -73,6 +102,9 @@ impl Kind {
             Kind::Peace => "a war that has gone on too long",
             Kind::School => "people who see clearly and have nowhere to learn",
             Kind::Road => "goods that cannot get in or out",
+            Kind::Charter => "towns grown rich under lords who still take their tolls",
+            Kind::Hours => "hands gathered by the thousand under roofs they do not own",
+            Kind::Rotation => "a planning office grown large and answering to itself",
         }
     }
     pub fn demand_words(self) -> &'static str {
@@ -84,6 +116,9 @@ impl Kind {
             Kind::Peace => "peace",
             Kind::School => "a school built here",
             Kind::Road => "a road built here",
+            Kind::Charter => "the Charter of the market towns made law",
+            Kind::Hours => "a law for those who work: the Ten-hour day under capital, the Thaw under a Directorate",
+            Kind::Rotation => "the Rotation of delegates made law",
         }
     }
 }
@@ -201,6 +236,9 @@ impl Sim {
             Kind::Bread | Kind::Ease | Kind::Peace | Kind::School => ex,
             Kind::FreeTrade | Kind::Road => [ClassKind::Traders, ClassKind::Capital, ClassKind::PettyOwners].into_iter().find(|k| has(*k)),
             Kind::Protection => [ClassKind::PettyOwners, ClassKind::Peasants, ClassKind::Proletariat].into_iter().find(|k| has(*k)),
+            Kind::Charter => Some(ClassKind::Traders).filter(|k| has(*k)),
+            Kind::Hours => Some(ClassKind::Proletariat).filter(|k| has(*k)),
+            Kind::Rotation => Some(ClassKind::Commoners).filter(|k| has(*k)),
         }
     }
 
@@ -286,6 +324,24 @@ impl Sim {
                     0.3 + 2.0 * m.shortage.iter().sum::<f64>() / N as f64
                 }
             }
+            // Born of what was built: nothing where nobody counts the buildings, nothing where
+            // the law they want already stands or this order has no such law.
+            Kind::Charter | Kind::Hours | Kind::Rotation => {
+                let wanted = law_wanted(kind, r.mode).filter(|l| !self.seat.as_ref().map(|s| s.enacted.contains(l)).unwrap_or(false));
+                if !r.counted || wanted.is_none() {
+                    0.0
+                } else {
+                    let org = |k: ClassKind| r.class(k).map(|c| r.classes[c].org).unwrap_or(0.0);
+                    match kind {
+                        // towns as far past the usual as they can go, and traders who act as one
+                        Kind::Charter => r.built_over(Some(GRAIN)).max(0.0) * (0.5 + 0.5 * org(ClassKind::Traders)),
+                        // hands under one roof, and how organised they already are
+                        Kind::Hours => r.built_over(None).max(0.0) * (0.4 + 0.8 * org(ClassKind::Proletariat)),
+                        // a plant, and a cadre grown with it that answers to itself
+                        _ => r.built_over(None).max(0.0) * (0.4 + 0.8 * org(ClassKind::Cadre)),
+                    }
+                }
+            }
         };
         g.clamp(0.0, 1.0)
     }
@@ -314,6 +370,7 @@ impl Sim {
             Kind::Protection => self.polity_stance(r.polity, modes) >= 0.5,
             Kind::Peace => self.war_years(r.polity, year).is_none(),
             Kind::School | Kind::Road => self.mark_of(c.kind, c.region) > c.mark,
+            Kind::Charter | Kind::Hours | Kind::Rotation => law_wanted(c.kind, r.mode).map(|l| self.seat.as_ref().map(|s| s.enacted.contains(&l)).unwrap_or(false)).unwrap_or(false),
         }
     }
 
@@ -443,8 +500,10 @@ impl Sim {
                     }
                 }
             }
-            // under a new hand a cause may come to a strike, but none rises
-            let held = self.causes[k].rung >= 1 && self.new_hand(i);
+            // under a new hand a cause may come to a strike, but none rises; and a cause whose
+            // law is before the realm waits to see what becomes of the bill
+            let tabled = law_wanted(kind, self.regions[i].mode).map(|l| self.seat.as_ref().and_then(|s| s.bill.as_ref()).map(|b| b.law == l && !b.repeal).unwrap_or(false)).unwrap_or(false);
+            let held = (self.causes[k].rung >= 1 && self.new_hand(i)) || (mine && tabled);
             let c = &mut self.causes[k];
             if !held && c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.strength >= CLIMB[c.rung] && c.on_rung >= 6 && c.rest == 0 {
                 c.rung += 1;
@@ -581,6 +640,23 @@ impl Sim {
                 self.cause_event(year, i, format!("{} founded the {}. It grew out of {}. It wants {}.{}", who, name, kind.grievance_words(), kind.demand_words(), tail), vec![f]);
             }
         }
+        // 5. where buildings are counted, a strike or a rising leaves them standing empty: the
+        // more of a trade is under a roof, the more those who work under it can stop
+        for i in 0..self.regions.len() {
+            if !self.regions[i].counted {
+                continue;
+            }
+            // (people stop work over bread, the squeeze, a war and their own standing, not over
+            // a school or a road; and nobody can stay out for ever: past a year the strike thins)
+            let out = self.causes.iter().filter(|c| c.region == i && c.rung >= 1 && c.kind.stops_work()).map(|c| crate::plant::STRUCK[c.rung - 1] * c.strength * (12.0 / (c.on_rung.max(12) as f64))).fold(0.0, f64::max);
+            self.regions[i].struck = out.min(0.6);
+        }
+    }
+
+    /// The push the realm's causes give a bill on the table: a cause that wants this law is
+    /// its people turned out for it, in every region where one stands.
+    pub fn causes_behind(&self, l: usize) -> f64 {
+        self.causes.iter().filter(|c| self.ruled(c.region) && law_wanted(c.kind, self.regions[c.region].mode) == Some(l)).map(|c| 0.15 * c.strength * (1.0 + c.rung as f64)).sum::<f64>().min(0.6)
     }
 
     /// The player backs a cause in a neighbouring realm with money and printed sheets.
@@ -695,6 +771,22 @@ impl Sim {
                 Kind::Peace => false,
                 Kind::School => self.build(SCHOOL, i),
                 Kind::Road => self.build(ROAD, i),
+                // what they want is a law, and a law has to be fought through: conceding is
+                // putting the bill before the realm. The cause stands down a step and waits.
+                Kind::Charter | Kind::Hours | Kind::Rotation => {
+                    let Some(l) = law_wanted(kind, self.regions[i].mode) else { return false };
+                    if self.propose(l, year) {
+                        let c = &mut self.causes[k];
+                        c.strength = (c.strength - 0.2).max(0.05);
+                        if c.rung > 0 {
+                            c.rung -= 1;
+                            c.on_rung = 0;
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
             },
             1 => {
                 let cost = self.buy_cost(&self.causes[k]);

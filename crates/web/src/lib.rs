@@ -406,10 +406,11 @@ fn plant_json(r: &strata_sim::history::Region) -> String {
         list(r.classes.iter(), |c| format!("[{},{},{}]", c.kind as u8, num(c.share, 4), num(usual.iter().find(|x| x.0 == c.kind).map(|x| x.1).unwrap_or(c.share), 4)))
     );
     format!(
-        "[{},{},{}]",
+        "[{},{},{},{}]",
         list(0..strata_sim::goods::N, |g| format!("[{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2))),
         if r.counted { 1 } else { 0 },
-        jobs
+        jobs,
+        num(r.struck, 3)
     )
 }
 
@@ -824,7 +825,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         esc(&l.text),
                         list(l.stance.iter(), |x| num(*x, 1)),
                         list(l.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))),
-                        num(sim.bill_backing(*i), 3),
+                        num(sim.bill_backing(*i) + sim.causes_behind(*i), 3),
                         done,
                         // what it holds the levers to: lever, ceiling (true) or floor, setting
                         list(l.binds.iter(), |b| format!("[{},{},{}]", esc(&b.lever), b.max, num(b.value, 3))),
@@ -864,7 +865,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q)))
                 },
                 list(sim.causes.iter().filter(|c| sim.ruled(c.region)), |c| format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     c.id,
                     c.kind.index(),
                     c.region,
@@ -884,7 +885,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     c.from.map(|f| f as i32).unwrap_or(-1),
                     c.leader.map(|f| fig_json(&sim.figures[f])).unwrap_or_else(|| "null".into()),
                     // a strike that could become a rising within months
-                    (c.rung == 1 && c.rest == 0 && (c.face == strata_sim::causes::Face::Adventurer || c.kind.top_rung() == 2) && c.strength >= 0.8 * strata_sim::causes::CLIMB[1]) as u8
+                    (c.rung == 1 && c.rest == 0 && (c.face == strata_sim::causes::Face::Adventurer || c.kind.top_rung() == 2) && c.strength >= 0.8 * strata_sim::causes::CLIMB[1]) as u8,
+                    // the law it wants made, if what it wants is a law
+                    strata_sim::causes::law_wanted(c.kind, sim.regions[c.region].mode).map(|l| l as i32).unwrap_or(-1)
                 )),
                 {
                     // causes across the border, which the player may back

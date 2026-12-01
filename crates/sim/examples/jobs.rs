@@ -49,6 +49,9 @@ fn main() {
                     r.output / r.pop.max(1.0),
                     classes.join(", ")
                 );
+                for c in s.causes.iter().filter(|c| c.region == home) {
+                    println!("       cause {} rung {} strength {:.2} grievance {:.2} | struck {:.2} | bill {:?} | enacted {:?}", c.name, c.rung, c.strength, c.grievance, r.struck, s.seat.as_ref().and_then(|x| x.bill.as_ref().map(|b| (b.law, (b.progress * 100.0).round() / 100.0))), s.seat.as_ref().map(|x| x.enacted.clone()));
+                }
             }
         }
         return;

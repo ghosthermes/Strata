@@ -3,6 +3,27 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.15.0
+
+Storm 3b "Buildings and jobs", slice 4: politics that follow what you built. Old saves do
+not load.
+
+- **Success breeds its own threats.** Build a region past the usual half and the people you
+  gathered organise around a law. Under the lords the grown towns want their Charter. Under
+  capital the hands under your roofs want the Ten-hour day (the Thaw under a Directorate).
+  Under the councils a grown planning office meets a league that wants the Rotation of
+  delegates.
+- **They want a law, not a favour.** Conceding to one of these puts its bill on the table.
+  While the bill stands the cause waits and pushes it along; once the law is in force the
+  grievance is gone for good.
+- **A strike empties buildings.** A strike over bread, the take, a war or one of these laws
+  takes up to 20% of the hands out of your buildings, and a rising up to 45%. The region's
+  Buildings page says so.
+- **The classes you swell count for more.** When a bill is weighed, the middle counts by
+  its size: doubled towns or small owners count double.
+- The councils' second and third aims are now 2.0 and 2.6 times the line (were 1.8 and 2.3).
+- The forecast under each law on the Laws page now counts the causes behind it.
+
 ## 0.14.0
 
 Storm 3b "Buildings and jobs", slice 3: the books. Old saves do not load.

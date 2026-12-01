@@ -109,7 +109,11 @@ fn hands_move_toward_buildings_with_room() {
     assert!(a > 1.15 * b, "six years of empty forges drew the toolmakers' share from {:.3} to only {:.3}", b, a);
     // and a realm that houses its toolmakers accumulates faster
     assert!(with.regions[home].tools > without.regions[home].tools);
-    assert!(with.regions[home].plant_yield(TOOLS) > 1.0 && with.regions[home].plant_yield(TOOLS) <= HOUSED + 1e-9);
+    // (reckoned with nobody out on strike: a strike empties housed room, see tests/politics.rs)
+    let mut calm = with.regions[home].clone();
+    calm.struck = 0.0;
+    assert!(calm.plant_yield(TOOLS) > 1.0 && calm.plant_yield(TOOLS) <= HOUSED + 1e-9);
+    assert!(with.regions[home].plant_yield(TOOLS) <= calm.plant_yield(TOOLS));
 }
 
 #[test]

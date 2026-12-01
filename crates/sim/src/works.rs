@@ -205,6 +205,26 @@ impl Sim {
                     let c = &mut r.classes[e];
                     c.org = (c.org + gathered * (1.0 - c.org)).min(0.99);
                 }
+                // Success breeds its own threats. Thesis: what the ruler builds is the ruler's
+                // gain. Counter: every building is also somebody's footing, and it is never
+                // only the ruler's. Synthesis: the class a building enlarges also learns to
+                // act as one. Towns organise the traders who will not need lords; a larger
+                // plant gives the cadre that runs it reasons to answer to itself.
+                match r.mode {
+                    Mode::Tributary => {
+                        let towns = crate::plant::TOWNS_ORGANISE * r.built_over(Some(crate::goods::GRAIN)).max(0.0);
+                        if let Some(t) = r.class(crate::society::ClassKind::Traders) {
+                            r.classes[t].org = (r.classes[t].org + towns * (1.0 - r.classes[t].org)).min(0.99);
+                        }
+                    }
+                    Mode::Communal | Mode::Directorate => {
+                        let offices = crate::plant::OFFICES_HARDEN * r.built_over(None).max(0.0);
+                        if let Some(c) = r.class(crate::society::ClassKind::Cadre) {
+                            r.classes[c].org = (r.classes[c].org + offices * (1.0 - r.classes[c].org)).min(0.99);
+                        }
+                    }
+                    _ => {}
+                }
             }
             // whoever holds the key to the grain decides who eats: a full store steadies the
             // streets, and binds the people who guard it to each other

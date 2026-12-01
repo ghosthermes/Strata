@@ -95,6 +95,9 @@ pub struct Region {
     pub plant: [f64; crate::goods::N],
     /// Are this region's buildings counted level by level? True where the player rules.
     pub counted: bool,
+    /// The share of this region's housed hands that are out on strike or in the streets this
+    /// month (0 to 0.6). Set only where buildings are counted: see `causes::Sim::causes_month`.
+    pub struck: f64,
     /// How far forts and granaries damp the mood that conditions make (1: not at all).
     pub calm: f64,
     /// Encirclement, 0 to 1: how far realms of the owning orders on a commune's borders outweigh
@@ -430,6 +433,7 @@ impl Sim {
                 why_hunger: [0.0; 2],
                 plant: [0.0; crate::goods::N],
                 counted: false,
+                struck: 0.0,
                 calm: 1.0,
                 siege: 0.0,
                 arms: 0.0,

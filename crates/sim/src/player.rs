@@ -203,7 +203,7 @@ pub fn aim_tiers(mode: Mode) -> [f64; 3] {
         Mode::Tributary | Mode::Collapsed => [4.0, 6.5, 10.0],
         Mode::Capitalist => [1.5, 5.0, 12.0],
         Mode::Directorate => [1.25, 2.2, 3.4],
-        Mode::Communal => [1.08, 1.8, 2.3],
+        Mode::Communal => [1.08, 2.0, 2.6],
     }
 }
 

@@ -52,6 +52,13 @@ pub const OFFICES: f64 = 0.5;
 pub const HIRING: f64 = 0.6;
 /// What gathering people under one roof adds to their organisation each year, fully housed.
 pub const GATHERED: f64 = 0.006;
+/// Politics. What a strike takes out of the buildings, as a share of housed hands for each
+/// point of the cause's strength: a strike, and a rising.
+pub const STRUCK: [f64; 2] = [0.2, 0.45];
+/// What built-up towns add each year to the organisation of the traders who live by them,
+/// and what a grown plant adds to the unity of the cadre that runs it, fully built.
+pub const TOWNS_ORGANISE: f64 = 0.012;
+pub const OFFICES_HARDEN: f64 = 0.012;
 /// Sites the realm's builders work at once; the rest of the queue waits its turn.
 pub const SITES: usize = 2;
 /// Orders the queue holds.
@@ -142,7 +149,8 @@ impl Region {
             return 1.0;
         }
         let h = self.housed(g);
-        COTTAGE * (1.0 - h) + HOUSED * h
+        // (hands out on strike leave their buildings standing empty: see `struck`)
+        COTTAGE * (1.0 - h) + HOUSED * h * (1.0 - self.struck)
     }
 
     /// How far trade `g` is housed above or below the usual half, from -1 (none) to 1 (all).
@@ -294,6 +302,7 @@ impl Sim {
                 }
             } else if r.counted {
                 r.counted = false;
+                r.struck = 0.0;
                 r.unshape_jobs();
             }
         }
