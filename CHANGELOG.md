@@ -3,6 +3,47 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.38.0
+
+The peace table: the first slice of war goals and a peace-deal menu (item 311). Engine:
+the unplayed table moved and is re-pinned. Saves from 0.37 load, but their history
+replays differently.
+
+Raven, 1 Dec: "it seems I can defeat enemies without taking any war goal? not ideal. at
+the bare minimum it should humiliate, but better yet a player should be able to make war
+end concessions as a peace deal menu, investment rights, annexation, vassalize etc."
+
+- **A peace is a set of concessions** (`war::Deal`), each with a weight: a realm humbled
+  (25), reparations (35), the province the terms name (50). They can be asked together.
+- **A side can ask what its position commands** (`Sim::position`): a hundred times the
+  front as it stands for that side, and a point for every point the other side's will to
+  fight has fallen under 60. A province besides needs the front itself half won
+  (`LAND_FRONT`), as before: exhaustion buys a humbling and reparations, it does not move
+  a border. Measured over 48 worlds: with land weighed against exhaustion too, a seat
+  that only makes war gained 19 regions in a first reign, against 8 with this rule.
+- **A losing side has something to offer short of land**: to be humbled, to pay, or both.
+  It is taken when it weighs what the front has won the other side, less 15. A province
+  offered is always taken, as before.
+- **Humbled**: the loser's ruling class loses 0.10 of its organisation in every region it
+  rules, and the truce holds ten years. A ruling class that cannot hold together is how a
+  lost war becomes a change of order.
+- **Reparations**: the loser pays the winner twice its own soldiers' pay each year the
+  truce holds, by the day, out of its treasury as far as it goes (`Sim::dues`).
+- **A side that gives in is always humbled**, besides the province it gives up, and pays
+  as well when the winner's position commands all three.
+- **The War page has a peace table** in place of the three terms buttons: pick what you
+  ask or what you offer, and one button says whether they will sign and everything the
+  deal does. Reparations owed either way are listed on the War page.
+- **Fixed: the Build page could stop the game.** When a seat ruled no region for a moment
+  (between reigns, or after a rising took the last one), the Buildings list threw an
+  error, and an error inside a redraw stops the clock. In the game since 0.36.0; found by
+  the replay check.
+- Kept different, labelled: rulers nobody plays still write to each other and to the
+  player only about provinces and white peaces. A subject realm, annexation as a term,
+  goals named at the declaration and rights to invest are the next slices of item 311.
+- One figure of the table is out of its band, the lords' unrest (0.08 in years 80 to 160):
+  item 299, with the engine thread.
+
 ## 0.37.1
 
 A war's years are counted by the day. Engine: the unplayed table moved and is re-pinned.

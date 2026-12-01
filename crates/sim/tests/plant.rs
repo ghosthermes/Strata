@@ -61,7 +61,9 @@ fn a_seat_that_orders_nothing_is_as_well_off_as_before() {
     for &i in &realm {
         let r = &sim.regions[i];
         assert!(r.counted, "the player's regions are counted from the day the seat is taken");
-        assert!((r.plant_mean() - 1.0).abs() < 0.03 + 0.75 * r.struck, "the usual pace houses half: {}", r.plant_mean());
+        // (a seat taken in a realm at war finds provinces on the front that have lost people
+        // faster than their buildings have fallen idle: a little more room than usual there)
+        assert!((r.plant_mean() - 1.0).abs() < 0.03 + 0.75 * r.struck + 0.02 * r.mobilised, "the usual pace houses half: {}", r.plant_mean());
     }
     // and the usual pace keeps up with a growing, shifting people by itself
     for y in start + 1..=start + 20 {

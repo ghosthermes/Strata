@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.37.1. It is the current spec: where it and the
+This page describes the game as built at version 0.38.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1350,6 +1350,46 @@ League (`war_years`), the end of a stale war and the record of a peace all read 
 year's turn. `since` is kept for the page's "since year N" and for tests. Weariness carried
 from earlier wars (`Purse::weary`, `Seat::weary`) was already counted by the day; the War
 page now lists it as its own cause.
+
+### The peace table (0.38.0)
+
+Raven, 1 Dec: "it seems I can defeat enemies without taking any war goal? not ideal. at the
+bare minimum it should humiliate, but better yet a player should be able to make war end
+concessions as a peace deal menu, investment rights, annexation, vassalize etc."
+
+- **Thesis (0.15 to 0.37):** a peace is one of three things: nothing, their province, or
+  yours.
+- **Counter:** a province is the least of what wars are fought over. A war can be won and
+  the map left as it was: a rival's rulers discredited before their own people, a rival
+  made to pay for the war it lost. And a realm that is losing should have something to
+  offer short of its land.
+- **Synthesis (Victoria 3's peace deals):** a peace is a `Deal`, a set of concessions with
+  weights (`W_HUMBLE` 25, `W_PAY` 35, `W_PROVINCE` 50), and a side can ask as much as its
+  position commands. `Sim::position(wi, a, year)` is `100 * score` for that side plus
+  `60 - the other side's will`, where that is above zero. `deal_open` says whether the
+  other side signs what the player asks (weight within her position, and for a province
+  the front itself at `LAND_FRONT`, 0.5: measured, a conqueror gained 19 regions a reign
+  where exhaustion could buy land, 8 where it cannot) or offers (weight at
+  least `-100 * score - 15`; a province always; anything once the war has `DRAGGED`).
+  `propose_peace` signs it. `peace_open` and `make_peace` are the old three terms written
+  as deals, kept for the bots and tests.
+- **What the concessions do** (`settle`). Humbled: the ruling class of every region the
+  losing side rules loses `HUMBLED_ORG` (0.10) of its organisation, and the truce is
+  `HUMBLED_TRUCE` (10 years). This is not a push on mood: rulers' organisation is what the
+  contradiction engine reads when it asks whether an order can hold, so a lost war weakens
+  the order that lost it. Reparations: a `Due` in `Sim::dues`, `REPARATIONS` (2) times
+  the loser's `upkeep_of` a year until the truce ends, moved by the day in `step_wars`
+  from treasury to treasury and entered under war in the player's book.
+- **Giving in** (`give_in`) settles with the province and the humbling always, and
+  reparations too when the winner's position reaches all three weights (110).
+- **Not yet:** letters between rulers nobody plays carry only the old terms. A subject
+  realm (her "vassalize"), annexation as a term, goals named when war is declared, and
+  rights to invest (which needs ownership slices 301 to 303) are the rest of item 311.
+
+On the page `peaceTable` draws two rows of toggles (what you ask, what you offer; choosing
+in one row clears the other) and one button whose first line is the verdict. The frame's
+war entry carries `pos`: what her position commands, what she must offer to be heard,
+whether the war has dragged, and what reparations would come to each way.
 
 ### Reading the page
 
