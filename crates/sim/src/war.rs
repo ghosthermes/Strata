@@ -61,7 +61,23 @@ pub struct Support {
 pub const OFFER_STANDS: f64 = 1.0;
 pub const OFFER_WAIT: f64 = 3.0;
 
-pub const DECLARE_COST: f64 = 80.0;
+/// What a war draws out of the realm that fights it, while it fights (0.37). Raven, 1 Dec:
+/// "declaring war shouldn't cost treasury. war itself should be economically costly by its own
+/// dynamics." Thesis (0.15 to 0.36): a declaration costs 80, so that war is not a free button.
+/// Counter: a fee at the door is a price tag, not a dynamic; it is paid once, by the treasury,
+/// and touches nothing anyone eats or makes. Synthesis, after Victoria 3's mobilisation: nothing
+/// is paid to declare, by anyone. A realm at war calls up its people: this share of its working
+/// hands is under arms and makes nothing (`MOBIL_HANDS`), and the army's wants are bought in
+/// the realm's own markets, this share of a year's output in arms (`MOBIL_ARMS`), which pulls
+/// hands toward the arsenals and away from bread and tools. `Region::mobilised` rises to 1 within
+/// half a year of the first day of war and falls away over a year of peace.
+pub const MOBIL_HANDS: f64 = 0.03;
+pub const MOBIL_ARMS: f64 = 0.02;
+/// The reserves: a realm that calls them up (the answer "Call up the reserves" when the front
+/// gives way) doubles its call-up for as long as the war lasts, and its army is this much
+/// stronger for it. Until 0.37 the answer cost unrest by decree; now it costs what a second
+/// levy costs, hands and arms, and buys what it buys, men.
+pub const RESERVES: f64 = 0.25;
 pub const CALL_COST: f64 = 50.0;
 pub const WAR_UPKEEP: f64 = 12.0;
 /// Years a peace holds before either side may declare again.
@@ -120,7 +136,7 @@ impl Sim {
             .map(|r| {
                 let org_bonus = if r.mode == Mode::Communal { 1.0 + r.classes.iter().map(|c| c.org * c.share).sum::<f64>() } else { 1.0 };
                 // an angry rear fights badly
-                r.arsenal() * r.pop * (r.state_share * 3.0 + r.arms * crate::history::ARMS_YIELD + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus * (1.0 - 0.5 * r.unrest) * (1.0 - 0.35 * r.market.shortage[crate::goods::ARMS]) * (1.0 + 0.2 * r.level(crate::works::FORT) as f64)
+                (1.0 + RESERVES * (r.mobilised - 1.0).max(0.0)) * r.arsenal() * r.pop * (r.state_share * 3.0 + r.arms * crate::history::ARMS_YIELD + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus * (1.0 - 0.5 * r.unrest) * (1.0 - 0.35 * r.market.shortage[crate::goods::ARMS]) * (1.0 + 0.2 * r.level(crate::works::FORT) as f64)
             })
             .sum::<f64>()
     }
@@ -271,10 +287,10 @@ impl Sim {
     /// The player declares war on a neighbouring polity.
     pub fn player_declare(&mut self, target: usize, year: i32) -> bool {
         let Some(me) = self.player_polity() else { return false };
-        if !self.neighbours_of(me).contains(&target) || self.at_war(me, target) || self.seat.as_ref().map(|s| s.treasury < DECLARE_COST).unwrap_or(true) || self.truce_until(target) > year {
+        if !self.neighbours_of(me).contains(&target) || self.at_war(me, target) || self.seat.is_none() || self.truce_until(target) > year {
             return false;
         }
-        self.seat.as_mut().unwrap().spend(crate::player::B_WAR, DECLARE_COST);
+        // (nothing is paid to declare: see `MOBIL_HANDS`)
         if let Some(r) = self.seat.as_mut().and_then(|s| s.reigns.last_mut()) {
             r.wars += 1;
         }
@@ -342,8 +358,11 @@ impl Sim {
         let w = &self.wars_on[wi];
         let me = self.player_polity().unwrap();
         let mine: usize = self.regions.iter().filter(|r| r.polity == me).count();
-        // the enemy takes a white peace when it is not winning, or when the war has dragged
-        [s >= -0.15 || year - w.since >= 8, s >= 0.5, mine > 1]
+        // the enemy takes a white peace when it is not winning, or when the war has dragged.
+        // Terms that name a province are open only while there is a province to name (0.37):
+        // they used to end the war with nothing changing hands where the front had none.
+        let (take, give) = self.prizes(wi);
+        [s >= -0.15 || year - w.since >= 8, s >= 0.5 && take.is_some(), mine > 1 && give.is_some()]
     }
 
     /// Make peace on `terms` (see `peace_open`).
@@ -558,22 +577,28 @@ impl Sim {
     }
 
     /// The front region the winning side would take: the weakest held by the losers that
-    /// touches the winners, never a polity's capital while it has anything else.
+    /// touches the winners. A polity's capital is passed over while anything else of the
+    /// losers' lies on the front; where the front is nothing but capitals, a capital is the
+    /// prize and its realm moves its seat (`take_region`).
+    ///
+    /// Until 0.37 a capital was never named while its realm held anything else, so a war
+    /// fought across a capital's border had no prize: terms that said "cede a province"
+    /// ended the war and nothing changed hands (Raven, 1 Dec: "cede peace deals don't always
+    /// seem to work? even if war ends", "I can defeat enemies without taking any war goal").
     fn pick_prize(&self, w: &War, a_wins: bool) -> Option<(usize, usize)> {
-        let mut best: Option<(usize, usize, f64)> = None;
+        // (taker, lost, people there), for provinces that are not a seat and for those that are
+        let mut best: [Option<(usize, usize, f64)>; 2] = [None, None];
         for (ra, rb) in self.fronts(w) {
             let (taker, lost) = if a_wins { (ra, rb) } else { (rb, ra) };
             let lp = self.regions[lost].polity;
             let holdings = self.regions.iter().filter(|r| r.polity == lp).count();
-            if holdings > 1 && self.polities[lp].capital_region == lost {
-                continue;
-            }
+            let seat = (holdings > 1 && self.polities[lp].capital_region == lost) as usize;
             let v = self.regions[lost].pop;
-            if best.map(|b| v < b.2).unwrap_or(true) {
-                best = Some((taker, lost, v));
+            if best[seat].map(|b| v < b.2).unwrap_or(true) {
+                best[seat] = Some((taker, lost, v));
             }
         }
-        best.map(|b| (b.0, b.1))
+        best[0].or(best[1]).map(|b| (b.0, b.1))
     }
 
     /// Region `lost` passes to the polity that holds `taker`.
@@ -691,6 +716,12 @@ impl Sim {
         for p in 0..np {
             let x = &mut self.polities[p].purse;
             x.infamy = (x.infamy - tune(5) * dt).max(0.0);
+        }
+        // every realm in a war is called up, and stands down over a year of peace
+        let warring: Vec<bool> = (0..np).map(|p| self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p))).collect();
+        for r in self.regions.iter_mut() {
+            // (reserves called stand past the usual measure until the peace; then all go home within the year)
+            r.mobilised = if warring[r.polity] { r.mobilised.max((r.mobilised + 2.0 * dt).min(1.0)) } else { (r.mobilised - r.mobilised.max(1.0) * dt).max(0.0) };
         }
         // (war, the side that wins it if any): settled once the year's fighting is reckoned
         let mut ended: Vec<(usize, Option<Option<bool>>)> = vec![];

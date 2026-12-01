@@ -112,6 +112,9 @@ pub struct Region {
     /// Encirclement, 0 to 1: how far realms of the owning orders on a commune's borders outweigh
     /// what it can put in the field. Nothing for any other order.
     pub siege: f64,
+    /// How far this region is called up for a war its realm is fighting, 0 to 1 (see
+    /// `war::MOBIL_HANDS`): hands under arms make nothing, and the army buys arms here.
+    pub mobilised: f64,
     /// The share of output a besieged commune turns over to arms.
     pub arms: f64,
     pub deprivation: f64,
@@ -270,6 +273,11 @@ pub struct Risk {
     /// from hiring and wages (`Triangles::outlook`); the other layers' outlooks are a plain
     /// trend and are not shown as a forecast.
     pub ahead: Option<&'static str>,
+    /// Under lords whose crises come from the contradictions: the balance of class power
+    /// (those below against the lords and their men), how a crisis would end as things stand
+    /// (1 the lords tighten, 2 they give ground, 3 they turn landlords and capital follows,
+    /// 4 the order gives way), and how far the villages are bound to the soil (0 to 1).
+    pub lords: Option<(f64, u8, f64)>,
 }
 
 #[derive(Clone)]
@@ -502,6 +510,7 @@ impl Sim {
                 struck: 0.0,
                 calm: 1.0,
                 siege: 0.0,
+                mobilised: 0.0,
                 arms: 0.0,
                 tension: 0.0,
                 trade: 0.0,
@@ -1904,7 +1913,46 @@ impl Sim {
             (near, feeds)
         };
         let ahead = (crate::triangles::switched(r.mode) && r.mode == Mode::Capitalist && r.tri.outlook[2] >= 1.0 && r.tri.tension[2] < 1.0).then(|| antagonism_words(r.mode, 2));
-        Risk { near: near.min(1.5), chance: if grace > 0 || self.new_hand(i) { 0.0 } else { chance }, fall: 1.0 - stay / total, to, grace, settling, feeds, ahead }
+        // Under switched lords the weights above do not decide how a crisis ends: the balance of
+        // class power does (`lords_end`). The page is shown that, not the old odds.
+        let (fall, to, lords) = if r.mode == Mode::Tributary && crate::triangles::switched(r.mode) {
+            let (b, end) = self.lords_end(i, year);
+            match end {
+                Some(Some(m)) => (1.0, m, Some((b, 3, r.tri.bound))),
+                Some(None) => (1.0, to, Some((b, 4, r.tri.bound))),
+                None => (0.0, r.mode, Some((b, if b < crate::triangles::LORDS_TIGHTEN { 1 } else { 2 }, r.tri.bound))),
+            }
+        } else {
+            (1.0 - stay / total, to, None)
+        };
+        Risk { near: near.min(1.5), chance: if grace > 0 || self.new_hand(i) { 0.0 } else { chance }, fall, to, grace, settling, feeds, ahead, lords }
+    }
+
+    /// How a lords' crisis would end in region `i` as things stand (the engine design
+    /// thread's rule, after Brenner: see `triangles::lords_balance`). Returns the balance of
+    /// class power and: None where the order stands (the lords tighten below
+    /// `LORDS_TIGHTEN`, give ground above it), Some(None) where it gives way to whatever the
+    /// villages and towns can make of it, Some(Some(mode)) where the road is set.
+    pub fn lords_end(&self, i: usize, year: i32) -> (f64, Option<Option<Mode>>) {
+        let b = crate::triangles::lords_balance(&self.regions[i], year);
+        // the fettered forces stand at their limit, carried by the towns (whichever layer broke)
+        let through_forces = self.regions[i].tri.at_limit[1] >= crate::triangles::HOLD_YEARS;
+        // The order gives way only where the villages outweigh the lords and also cannot bear
+        // what is taken (the surplus layer at its limit) or the crisis condenses: lords who
+        // have merely lost their unity over content villages give ground instead (Lenin's
+        // two conditions: the upper classes cannot, the lower classes will not).
+        // Over-extraction has its own end (the crisis of the fourteenth century: Bois,
+        // Brenner): where the lords would tighten but the harvest itself is failing, there
+        // is nothing left to wring out, and the order gives way whatever the balance.
+        let exhausted = b < crate::triangles::LORDS_TIGHTEN && self.regions[i].tri.tension[0] >= 1.0;
+        let end = if (b >= crate::triangles::LORDS_GIVE_WAY && (self.regions[i].tri.revolution || self.regions[i].tri.tension[2] >= 1.0)) || exhausted {
+            Some(None)
+        } else if b >= crate::triangles::LORDS_TIGHTEN && through_forces {
+            Some(Some(Mode::Capitalist))
+        } else {
+            None
+        };
+        (b, end)
     }
 
     fn crisis(&mut self, i: usize, year: i32) {
@@ -2052,21 +2100,10 @@ impl Sim {
         // None where the order stands, Some(None) where it gives way to whatever the villages
         // and towns can make of it, Some(Some(mode)) where the road is set.
         let lords_end: Option<Option<Mode>> = if mode == Mode::Tributary && crate::triangles::switched(mode) {
-            let b = crate::triangles::lords_balance(&self.regions[i], year);
-            // the fettered forces stand at their limit, carried by the towns (whichever layer broke)
-            let through_forces = self.regions[i].tri.at_limit[1] >= crate::triangles::HOLD_YEARS;
-            // The order gives way only where the villages outweigh the lords and also cannot bear
-            // what is taken (the surplus layer at its limit) or the crisis condenses: lords who
-            // have merely lost their unity over content villages give ground instead (Lenin's
-            // two conditions: the upper classes cannot, the lower classes will not).
-            // Over-extraction has its own end (the crisis of the fourteenth century: Bois,
-            // Brenner): where the lords would tighten but the harvest itself is failing, there
-            // is nothing left to wring out, and the order gives way whatever the balance.
-            let exhausted = b < crate::triangles::LORDS_TIGHTEN && self.regions[i].tri.tension[0] >= 1.0;
-            if (b >= crate::triangles::LORDS_GIVE_WAY && (self.regions[i].tri.revolution || self.regions[i].tri.tension[2] >= 1.0)) || exhausted {
-                Some(None)
-            } else if b >= crate::triangles::LORDS_TIGHTEN && through_forces {
-                Some(Some(Mode::Capitalist))
+            // (the decision itself is `lords_end`, so that the page's rupture risk reads the same rule)
+            let (b, end) = self.lords_end(i, year);
+            if end.is_some() {
+                end
             } else {
                 let r = &mut self.regions[i];
                 r.pressure.last_crisis = year;
@@ -2522,8 +2559,8 @@ impl Sim {
                 // can be lost by the stronger side; every other war in the world cost nothing
                 // and could not fail. Synthesis (item 28): one rule. A ruler declares on a
                 // weaker neighbour on the terms a neighbour declares on the player (strength
-                // by 1.3, no truce standing, six chances in a hundred a border), pays what the
-                // player pays to declare, and the war is fought in war.rs like any other.
+                // by 1.3, no truce standing, six chances in a hundred a border), pays nothing to
+                // declare, as the player pays nothing, and the war is fought in war.rs like any other.
                 // A ruler with a war on its hands does not open another.
                 if !crate::war::fought() {
                     // (`STRATA_WARS=old`, native only: conquest in one stroke, as before 0.33)
@@ -2580,8 +2617,9 @@ impl Sim {
                 if self.at_war(pa, pb) || busy(pa) {
                     continue;
                 }
-                if mil[pa] > crate::war::tune(0) * mil[pb] && self.truce_between(pa, pb) <= year && self.polities[pa].purse.treasury >= crate::war::DECLARE_COST && self.rng.chance(crate::war::tune(1) / 5.0) {
-                    self.polities[pa].purse.treasury -= crate::war::DECLARE_COST;
+                if mil[pa] > crate::war::tune(0) * mil[pb] && self.truce_between(pa, pb) <= year && self.polities[pa].purse.treasury >= self.upkeep_of(pa) && self.rng.chance(crate::war::tune(1) / 5.0) {
+                    // (nothing is paid to declare, by anyone, since 0.37; a ruler nobody plays
+                    // still waits until it has a year of its soldiers' pay in hand)
                     self.declare_war(pa, pb, year);
                     break;
                 }

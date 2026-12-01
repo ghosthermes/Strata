@@ -325,6 +325,19 @@ impl Sim {
         self.regions[i].mode != Mode::Collapsed && self.causes.iter().filter(|c| c.region == i).count() < if self.ruled(i) { 2 } else { 1 }
     }
 
+    /// The grievance in words, for the place it is in. Hunger has two sources, and a league
+    /// names its own: Raven, 1 Dec, with a full grain row and three Bread Leagues: "my grain
+    /// market says met! why is everyone still making bread leagues". The stalls were full and
+    /// half of those who work could not pay at them.
+    pub fn grievance_at(&self, kind: Kind, i: usize) -> &'static str {
+        let r = &self.regions[i];
+        if matches!(kind, Kind::Bread) && r.why_hunger[0] > r.why_hunger[1].max(2.0 * r.market.shortage[GRAIN]) {
+            "hunger beside full grain stalls, where too many earn less than a living costs"
+        } else {
+            kind.grievance_words()
+        }
+    }
+
     /// How sharp the grievance behind a kind of cause is in region `i` right now (0 to 1).
     pub fn grievance(&self, kind: Kind, i: usize, year: i32, modes: &[Mode]) -> f64 {
         let r = &self.regions[i];
@@ -787,7 +800,7 @@ impl Sim {
                 if self.ruled(j) || self.ruled(i) {
                     let (who, from, to) = (self.who(f), self.regions[i].name.clone(), self.regions[j].name.clone());
                     let how = if p != q { if zealot { "The border did not stop it: a creed travels in people's heads." } else { "It came over the border with the carters." } } else { "" };
-                    self.cause_event(year, j, format!("Word of the {} in {} reached {}. {} founded the {}. The same grievance was waiting there: {}. {}", source, from, to, who, name, kind.grievance_words(), how).trim_end().to_string(), vec![f]);
+                    self.cause_event(year, j, format!("Word of the {} in {} reached {}. {} founded the {}. The same grievance was waiting there: {}. {}", source, from, to, who, name, self.grievance_at(kind, j), how).trim_end().to_string(), vec![f]);
                 }
                 break;
             }
@@ -808,7 +821,7 @@ impl Sim {
                 self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.3, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, j), face: Face::Adventurer, creed: 0, backer: None, from: Some(i), rest: 0, spurned: 0 });
                 if self.ruled(j) || self.ruled(i) {
                     let (who, from, to) = (self.figures[f].name.clone(), self.regions[i].name.clone(), self.regions[j].name.clone());
-                    self.cause_event(year, j, format!("{} left the ashes in {} and turned up in {}, at the head of the {}. He did not make the grievance there: {}. He means to use it.", who, from, to, name, kind.grievance_words()), vec![f]);
+                    self.cause_event(year, j, format!("{} left the ashes in {} and turned up in {}, at the head of the {}. He did not make the grievance there: {}. He means to use it.", who, from, to, name, self.grievance_at(kind, j)), vec![f]);
                 }
                 break;
             }
@@ -830,7 +843,7 @@ impl Sim {
             if self.ruled(i) {
                 let who = self.who(f);
                 let tail = if face == Face::Zealot { format!(" Its founder holds to {}: {}.", CREEDS[creed_of(class)].name, CREEDS[creed_of(class)].words) } else { String::new() };
-                self.cause_event(year, i, format!("{} founded the {}. It grew out of {}. It wants {}.{}", who, name, kind.grievance_words(), kind.demand_words(), tail), vec![f]);
+                self.cause_event(year, i, format!("{} founded the {}. It grew out of {}. It wants {}.{}", who, name, self.grievance_at(kind, i), kind.demand_words(), tail), vec![f]);
             }
         }
         // 5. where buildings are counted, a strike or a rising leaves them standing empty: the

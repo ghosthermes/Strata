@@ -207,12 +207,15 @@ impl Sim {
             let y = r.output.max(1.0);
             let pop = r.pop.max(1.0);
             let counted = r.counted;
+            let r_mobilised = r.mobilised;
             let yields: [f64; N] = std::array::from_fn(|g| r.plant_yield(g));
             let mean = r.plant_mean().max(0.05);
             let m = &mut r.market;
             let mut supply = [0.0; N];
+            // hands under arms make nothing (`war::MOBIL_HANDS`)
+            let at_work = 1.0 - crate::war::MOBIL_HANDS * r_mobilised;
             for g in 0..N {
-                supply[g] = DT * YIELD * y * m.alloc[g] * prod[g];
+                supply[g] = DT * YIELD * y * m.alloc[g] * prod[g] * at_work;
             }
             // (output already carries the buildings' average; each good gets its own building's share of it)
             if counted {
@@ -257,6 +260,8 @@ impl Sim {
             // the state arms itself; investment buys tools
             let state = r.state_share * y * DT;
             demand[ARMS] += state * 0.6 / m.price[ARMS].max(0.05);
+            // an army in the field buys its arms in the realm's own markets (`war::MOBIL_ARMS`)
+            demand[ARMS] += crate::war::MOBIL_ARMS * r_mobilised * y * DT / m.price[ARMS].max(0.05);
             demand[FUEL] += state * 0.2 / m.price[FUEL].max(0.05);
             demand[DATA] += state * 0.2 / m.price[DATA].max(0.05);
             let now = ((r.tools - r.tools_prev * 0.978).max(0.0) * pop / 0.55).max(0.02 * y);

@@ -3,6 +3,110 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.37.0
+
+War costs by its own dynamics, and fixes from Raven's play of 0.36 (1 Dec). Engine: the
+unplayed table moved and is re-pinned. Saves from 0.36 load, but their history replays
+differently.
+
+- **Declaring war costs nothing**, for the player or any ruler (it cost 80). Raven:
+  "declaring war shouldn't cost treasury. war itself should be economically costly by its
+  own dynamics." A ruler nobody plays still declares only with a year of soldiers' pay in
+  hand.
+- **A realm at war is called up.** Over half a year `Region.mobilised` rises to 1 in every
+  region of a realm at war, and falls back over a year of peace. At full call-up 3 of every
+  hundred working hands are under arms and make nothing (`MOBIL_HANDS`), and the army buys
+  arms worth 2 in a hundred of what the region makes (`MOBIL_ARMS`), which raises the price
+  of arms and pulls hands to the arsenals. Soldiers' pay is as before.
+- **Declare war from the other realm.** Select any region of another realm: its header
+  carries Declare war (or says there is no border, a truce holds, or that you are at war
+  with it). The War page's buttons are the same button. Declaring lands on the War page.
+- **The +1 month button is gone.** Pause and five speeds do what it did.
+- **Presses are no longer lost while the clock runs.** The panels are rebuilt when a beat
+  brings new figures, and a button replaced between press and release never heard its
+  click: at speed 4 nearly every press was lost (7 of 20 heard across speeds 3 and 4; 19 of
+  20 now). A redraw waits while a pointer is down.
+- **A name that cannot act says why when pressed**, in a note, where it was a dead button.
+- **The construction queue says why a site is not moving**: the treasury cannot pay the
+  week's bill, or the region is short of tools or ore and the site works at the pace shown.
+- **A strike's readout says what it does**: the hands out make nothing in the buildings
+  they left. It does not stop building sites.
+- **A Bread League names its hunger.** Where most of the hunger is people earning less
+  than a living costs and the grain stalls are full, its grievance says so, where it said
+  "empty grain stalls" whatever the cause.
+- **Terms that name a province always hand one over.** A capital was never named while
+  its realm held anything else, so a war fought across a capital's border had no prize:
+  a side could give in, or sign "cede a province", and nothing changed hands. Where the
+  front is nothing but capitals the capital is now the prize, and its realm moves its
+  seat. Terms that name a province are open only while there is one to name.
+- Measured over 144 worlds a seat, first reign of a bot that only makes war (Conqueror):
+  17 to 19 wars and 7.5 to 9.2 regions gained (5.5 to 8.3 with the price in 0.33). The
+  call-up as tuned does not hold a conqueror back; war's pace and balance is item 310.
+- **"Call up the reserves"** (the answer when the front gives way) is a second levy: the
+  call-up doubles for as long as the war lasts, 6 of every hundred hands under arms and
+  the army a quarter stronger (`RESERVES`). It cost unrest by decree and had slipped to
+  9% on the bite check; it moves 20% now and by material things only (item 289).
+- **Charter of the market towns**: tools +24% (was +14%). It had slipped to the 10% line;
+  it moves 16% (the rule of 1 Dec: an option retuned is brought to 15%).
+- One figure of the table is out of its band, the lords' unrest (0.06 in years 160 to 240,
+  on 6% of the map): item 299, as in 0.36. The band is not widened.
+
+## 0.36.0
+
+The lords' order runs on the contradiction engine (the engine design thread's work,
+released here; Raven's choice of 1 Dec: the balance of class power decides). Engine: the
+unplayed table moved and is re-pinned. Saves from 0.35 load, but their history replays
+differently.
+
+- **When a lords' crisis comes** is decided by the order's contradictions, as capital's
+  has been since 0.27: tools the tribute leaves idle, villages in want, or the organised
+  villages against the lords and their men, standing at its limit two years running. Not
+  by summed strain any more.
+- **How it ends is decided by the balance of class power**, after Brenner: the villages'
+  organisation and the towns', against the lords' organisation and their armed men.
+  - Lords twice as strong **tighten their grip**: tribute up by a twelfth, the villages'
+    organisation cut by a quarter, the villages bound closer to the soil, a twentieth of
+    the tools let run down. The second serfdom. Bound villages take up fewer new tools,
+    so it fetters the forces of production and brings the next crisis nearer.
+  - Near even, the lords **give ground**: the tribute is lowered by 15 in 100. And where
+    the tools the tribute leaves idle are what stands at its limit, the lords **turn
+    landlords** and the order passes to capital: the English road.
+  - Where the villages and towns outweigh the lords and are also in want, or the crisis
+    condenses, **the order gives way**. So does a tightening on a failing harvest.
+- **Rupture risk says which it would be**, with the balance as a figure and how far the
+  villages are bound. "The balance of class power" and "bound to the soil" explain
+  themselves on hover or tap. The old line of odds is gone for lords: it no longer
+  decided anything.
+- **What it does to a seat under lords** (the engine thread's bots, 144 worlds, mean
+  first reign, old rule in brackets): Steward 98 (88), Conqueror 90, Reform 72 (92),
+  Rescue 65 (92), Patron 64 (53), Squeeze 58 (37), Warlord 59 (29), Idle 54 (68), Builder
+  46 (53), Sumptuary 33 (49), Levier 11 (30). Crushing now lasts about 58 years and then
+  the English road takes it. A seat that levies every good to the hilt starves its
+  villages into rising at year 11.
+- **The lords' aims are reset to the new pace.** An idle lords' reign now runs 25 years at
+  the median (82 before), so the first aim asks for 4.75 times the line you were handed
+  (5.75 before) and the second for 7.6 times (8.0). Measured over 144 worlds: an idle
+  seat reaches the first aim in 49 of 100 (27 at the old figure, 51 before the change),
+  a builder the second in 51 of 100 (14 at the old figure, 38 before).
+- **A building's name is the button** (Raven, 1 Dec: "the buttons to build buildings
+  shouldn't be hidden ... the name of the building itself should be clickable to assign
+  it to construction queue, and the costs can be on tooltip too"). On the Build page,
+  click a building's name to queue one level where that trade has least room; hover for
+  the cost and where it will go; a note confirms the order and its cost. Works the same
+  way, and on a region's own Buildings and Works pages. Opening the row still gives each
+  region with +, +5 and −.
+- **Works show in the Construction box** (her note: "buildings especially works don't
+  show up in queue properly"). Works do not wait in the realm's queue: each region
+  raises its own. They were begun from the Build page and then nowhere to be seen. Now
+  every work rising in the realm is listed under the building sites with its progress
+  and a Halt button, the header counts them, and the box says what was finished last.
+- **The world nobody plays**: lords hold 62% of the map in years 0 to 80 (74% before),
+  capital 20% (15%), and a Directorate appears before year 80. Orders last 59 years on
+  average. One figure is outside its band and is pinned so on purpose: lords' unrest in
+  years 80 to 160 reads 0.07 against a floor of 0.10 (item 299, the calm villages, the
+  engine thread's to answer). The band was not widened.
+- `STRATA_TRIANGLES=capital` (native runs) puts the lords back on strain.
+
 ## 0.35.0
 
 Every building has an owner (item 300, the first of five slices of ownership, rent and

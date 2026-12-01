@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.35.0. It is the current spec: where it and the
+This page describes the game as built at version 0.37.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1222,6 +1222,124 @@ a Directorate took when capital returns, which is why the realm holds 43% of cap
 regions' buildings by year 300.
 
 Tool: `cargo run --release --example owners` (`SEEDS=n`). Tests: `tests/owners.rs`.
+
+### The lords' order on the contradiction engine (0.36.0)
+
+The engine design thread's rule (`triangles.rs`, and its block in `crisis()`), released by
+the build thread. Raven chose the frame on 1 Dec: the balance of class power decides.
+
+**Thesis (Dobb).** The feudal order breaks from within: lords squeeze, the villages are
+exhausted. **Counter-case (Sweezy).** It was dissolved from without, by towns and trade.
+**Synthesis (Brenner).** Crises come from within, and what comes after is decided by the
+balance of class power, which is why the same crisis ended in a second serfdom east of
+the Elbe, in peasant property in France and in landlords, tenants and wage hands in
+England.
+
+- `triangles::switched(Mode::Tributary)` is on by default: a crisis comes when an
+  antagonistic triangle has stood at its limit `HOLD_YEARS` (`Triangles::crisis`).
+- `triangles::lords_balance(r, year)`: below (the exploited's organisation plus the
+  traders' organisation times their share times ten, both scaled by years the order has
+  stood over 25) divided by above (the rulers' organisation times half plus half the
+  repression).
+- `Sim::lords_end(i, year)` (history.rs) returns the balance and the ending: the order
+  gives way at `LORDS_GIVE_WAY` (1.0) if the villages are in want or the crisis condenses,
+  or below `LORDS_TIGHTEN` (0.5) on a failing harvest; it passes to capital at 0.5 and
+  over when layer 2 (the fettered forces) stands at its limit; otherwise it stands, and
+  the lords tighten below 0.5 or give ground above it. `crisis()` and `risk()` both call
+  it, so the page shows what decides.
+- Tightening: tribute ×1.08 (to 0.3), the exploited's organisation ×0.75,
+  `tri.bound` +0.25, tools ×0.95. Giving ground: tribute ×0.85, `tri.bound` halved.
+  `tri.bound` fades 3.3% a year and cuts what the traders' market can absorb by up to 40%.
+- `Risk.lords`: (balance, ending 1 to 4, bound). The risk box words it; glossary keys
+  `balance of class power` and `bound villages`.
+
+**Kept as it is, on purpose:** the player on a lords' seat does not choose between
+tightening and giving ground. It is decided by figures she moves with her levers
+(Retainers, the tribute, what she builds). A splash decision at the crisis is a
+candidate for later (her rule on events), not built here.
+
+**Aims under lords** (`player::aim_tiers`): 4.75, 7.6 and 12 times the line handed over
+(5.75 and 8.0 before), reset so that an idle seat reaches the first in about half of 144
+worlds and a builder the second in about half. Figures at 0.36.0 (144 worlds, mean first
+reign, Idle / Steward / Builder / Squeeze): 54 / 98 / 46 / 58; a builder's reign ends
+between years 32 and 61, by the English road.
+
+**Build page (0.36.0).** `nameBtn` in game.html makes a name its own button with a
+hover-only tip (class `tth`: opens on hover and keyboard focus, never swallows the click).
+A building's name orders one level in the realm region where the trade is least housed;
+a work's name begins one where it can be begun and there is least of it. `queueHTML` lists
+works rising (`build.works`) under the sites; `data-halt` takes `data-at`.
+
+**Table at 0.36.0:** 1 figure outside its band, pinned on purpose: lords' unrest 0.07 in
+years 80 to 160 while lords hold 20% of the map (item 299). Tools:
+`cargo run --release --example lords`, `brenner`, `epochs`, `settled`.
+
+### War by its own cost (0.37.0)
+
+Raven, 1 Dec, playing 0.36: "declaring war shouldn't cost treasury. war itself should be
+economically costly by its own dynamics", and "i should be able to declare war via selecting
+other polities as well as looking at my own war menu."
+
+- **Thesis (0.15 to 0.36):** a declaration costs 80 (`DECLARE_COST`), so that war is not a
+  free button.
+- **Counter:** a fee at the door is no part of what a war costs a society. It is paid once,
+  by the treasury alone, and says nothing of the hands taken from the fields or of what an
+  army eats and breaks. A rich treasury wars for nothing, and a poor realm with every reason
+  to fight cannot.
+- **Synthesis (Victoria 3's):** declaring is free for everyone. What costs is the war while
+  it lasts. `Region.mobilised` (0 to 1) rises over half a year in every region of a realm at
+  war and falls over a year of peace (`step_wars`). In `goods.rs` every trade's supply is
+  multiplied by `1 - MOBIL_HANDS * mobilised` (3 of every hundred hands under arms), and the
+  demand for arms gains `MOBIL_ARMS * mobilised` of the region's output (2 in a hundred),
+  which raises the price of arms and so draws labour to them and away from everything else.
+  Soldiers' pay (`WAR_UPKEEP` a year for each war) and the will to fight are as in 0.33.
+  The rule is one rule for every realm, the player's included (the gate of 1 Dec, item 291).
+- A ruler nobody plays declares only when its treasury holds a year of soldiers' pay
+  (`upkeep_of`), where it needed `DECLARE_COST`.
+- **What it did not settle.** Over 144 worlds a seat the bot that only makes war fights 17
+  to 19 wars in a first reign and gains 7.5 to 9.2 regions (5.5 to 8.3 in 0.33). At 3 and 2
+  in a hundred the call-up is a weight on a realm at war, and not yet a reason to make
+  peace. Raven of the same hour: "years at war ticks by too fast", the balance "is wack as
+  hell". Both are item 310, for a pass of its own.
+
+- **A prize is always named** (`pick_prize`). Raven, an hour on: "cede peace deals don't
+  always seem to work? even if war ends", "I can defeat enemies without taking any war
+  goal". Until now a capital was passed over while its realm held anything else, so a front
+  that was nothing but capitals named no province, and a peace on terms ended the war with
+  nothing changing hands. Now a capital is the prize where the front offers nothing else
+  (`take_region` moves the loser's seat), and `peace_open` opens the terms that name a
+  province only while `prizes` names one. War goals chosen at the declaration and a menu of
+  concessions at the peace (her words: "investment rights, annexation, vassalize", and
+  "at the bare minimum it should humiliate") are item 311.
+
+- **The reserves.** `mobilised` can stand above 1: the answer "Call up the reserves" (effect
+  `reserves +1`, `seat_effects`) sets it to 2 in every region of the realm. It stays there
+  while the war lasts and falls within a year of the peace. `military()` counts
+  `1 + RESERVES * (mobilised - 1)`, a quarter more army at a doubled call-up. The answer no
+  longer adds unrest by decree.
+
+On the page: `declareBtn(q)` is the one button for declaring on realm `q`, on the War page's
+list of neighbours and in the header of any region of another realm (`foreignRow`). Its
+tooltip is `callUp()`, which reads the figures from the frame's `mobil` entry. The War page
+carries the share called up now.
+
+Also in this build, from the same hour of play:
+
+- **A press outlives a redraw.** `render()` rebuilds the open pane when a beat brings new
+  figures. A button replaced between pointer down and pointer up never gets its click, and
+  at the fast speeds that was most presses. `render()` now leaves the panes alone while a
+  pointer is down (`pressing()`), marks the redraw due, and runs it when the click has
+  landed. The check: a press
+  held 250 ms on a building's name at speeds 3 and 4.
+- **A name button that cannot act is not `disabled`.** It carries `aria-disabled`, and a
+  press on it raises a note with the first sentence of its tooltip (a disabled button fires
+  nothing, so it could not even show its tip on a phone).
+- **The queue's sites say why they stand.** Each site in the frame's `build.sites` ends with
+  its pace (what `work_sites` allows for the region's shortage of tools and ore) and whether
+  the treasury can meet this week's bill.
+- **`Sim::grievance_at`** gives a cause's grievance in words for its region: a Bread League
+  where the poor's share of hunger (`why_hunger[0]`) is larger than the stalls' says "hunger
+  beside full grain stalls".
 
 ### Reading the page
 
