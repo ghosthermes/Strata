@@ -210,6 +210,11 @@ fn keen_floor() -> f64 {
 /// Years an antagonistic triangle must stand at its limit before the order breaks: one bad
 /// year is not a crisis of reproduction (the same rule as the toy, tools/triangle-toy).
 pub const HOLD_YEARS: u32 = 2;
+/// The engine's wage law under capital (history.rs, `produce`): wages rise by
+/// A / (1 - employment)^2 - B a year, against productivity growing by ALPHA.
+const PHILLIPS_A: f64 = 0.0000641;
+const PHILLIPS_B: f64 = 0.0401;
+const ALPHA: f64 = 0.02;
 /// The share of the exploited living below enough at which want is past bearing: the
 /// interface's own hunger alarm (dangerCard, 40%).
 const WANT_LIMIT: f64 = 0.40;
@@ -226,6 +231,13 @@ pub struct Triangles {
     pub principal: usize,
     /// Which aspect leads in each layer: true = the ruled, the producers or the land's side.
     pub ruled_lead: [bool; 5],
+    /// Each layer's tension as it stands to be in `HOLD_YEARS` years if things run on as they
+    /// are going: what the page can warn with. For capital's surplus layer it runs the wage
+    /// rotor forward (the reserve army drying up comes before the squeeze); elsewhere it is
+    /// this year's tension carried on at last year's pace.
+    pub outlook: [f64; 5],
+    /// Employment last year (capital's outlook reads its trend).
+    pub v_was: f64,
     /// Famines the land or the harvest made, fading over about twelve years.
     pub land_famines: f64,
     /// Idle forces this year (layer 2's measure), 0 to 1.
@@ -346,6 +358,26 @@ impl Triangles {
         // A modifier: how ready the ruled are to make a crisis a revolution.
         t.tension[4] = clamp(ex_clar * ex_org * 2.0);
         t.ruled_lead[4] = ex_clar > 0.5;
+
+        // Outlook. Capital's squeeze is read from its mediation, the reserve army (Capital I
+        // ch. 25): as accumulation takes up the unemployed, wages rise faster than productivity
+        // and profit falls. Run the engine's own wage law (the Phillips curve in `produce`)
+        // forward with employment on its present trend, and read the squeeze it would make.
+        t.v_was = r.v;
+        for k in 0..5 {
+            let pace = if before.v_was > 0.0 { t.tension[k] - before.tension[k] } else { 0.0 };
+            t.outlook[k] = clamp(t.tension[k] + pace.max(0.0) * HOLD_YEARS as f64);
+        }
+        if r.mode == Mode::Capitalist && marx_accumulation() && before.v_was > 0.0 {
+            let years = HOLD_YEARS as f64;
+            let v_ahead = (r.v + (r.v - before.v_was) * years / 2.0).clamp(0.45, 0.99);
+            let push = (PHILLIPS_A / (1.0 - v_ahead).max(0.01).powi(2) - PHILLIPS_B - ALPHA).max(-0.1);
+            let w_ahead = (r.w * (1.0 + push).powf(years)).min(0.97);
+            let pi_ahead = r.profit_share - (w_ahead - r.w);
+            let nu = capital_output_of(r);
+            let squeeze = (profit_easy(nu) - pi_ahead) / (profit_easy(nu) - profit_floor(nu));
+            t.outlook[2] = t.outlook[2].max(clamp(squeeze));
+        }
 
         let mut best = 0;
         for k in 1..5 {
