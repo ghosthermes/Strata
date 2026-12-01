@@ -3,6 +3,32 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.18.0
+
+Milestone M2 "Windows and events", slice 1. Page only: no rule of the engine changed.
+
+- **A box under What is brewing opens as an event window** (items 257 and 211), as an event
+  does in Crusader Kings. It names the trouble and the place, shows the face behind it, a
+  line for how long you have (a cause's next rung, a province's yearly chance of breaking, a
+  neighbour's strength against yours), the story so far with its years, and what you can do.
+  The clock stops while it is open and goes on when you close it. The place is selected on
+  the map.
+- **What you can do is only what bears on that trouble**, and every choice shows its price,
+  its rest time and both of its edges in colour. A cause's window holds its three answers. A
+  strained province offers hearing petitions, a garrison, grain if it is hungry, and the
+  levers that feed the strain. A neighbour in arms leads to the arsenal, the armed men and
+  the War tab. What you do in a window is written into its story.
+- **The Rupture risk box has a button**, "What can be done", that opens the capital's window.
+  Before, it told you the danger and offered nothing.
+- **A letter about something coming opens its window** when you press it.
+- **There is no Decisions tab** (item 260). Decisions are offered in the window of the
+  trouble they bear on, and all of them in the hunger and unrest windows, which are always
+  one press away in the top bar. Works that add land or tools are on the Build page, as
+  Projects.
+- Not in this slice: choices that can fail, with their odds shown (item 257's "not even
+  always guaranteed to work out", and item 258). That needs a rule in the engine and an
+  answer on how rolls and leaders fit; it is the next thing asked.
+
 ## 0.17.1
 
 - Every page of the Region tab is headed by the region's name, its ruling order and who holds

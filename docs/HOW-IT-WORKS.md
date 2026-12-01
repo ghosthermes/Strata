@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.17.1. It is the current spec: where it and the
+This page describes the game as built at version 0.18.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -475,6 +475,34 @@ as in Victoria 3: the words go one hover away and the control goes on the row of
   because of the flow. Duties wait for trade itself to matter (items 88 and 253, milestone M4).
 - A border shows open, tariff and closed. A border set the same as the general stance is sent
   as "follow the general stance", so there is no fourth button.
+
+### Event windows (0.18.0)
+
+Milestone M2, slice 1. Thesis: the brewing boxes told the story of a trouble well and stopped
+there; the decisions sat on a tab of their own, the same four buttons whatever was happening.
+Counter-case (the player's, on 0.15): a box that warns and offers nothing "doesn't seem to do
+anything", and a decision belongs where something is happening, "like a little quest".
+Synthesis, from Crusader Kings' event window and Victoria 3's journal: a thread opens as a
+window, and the choices in it are the ones that bear on that thread.
+
+- `eventCard(key)` draws the window for a thread (`cause:`, `strain:`, `war:`, `dil:`). It
+  shares the frame, the closing and the links of the hunger and unrest windows (`.figwin`),
+  stops the clock while open, and selects the thread's region so the map shows it and the
+  rest times of its acts are known.
+- What it offers: for a cause, the cause itself with its three answers (`causeCard`,
+  `causeAnswers`); for a strained province, the risk reading (`riskHTML(s, reg)`), region acts
+  (`actBtns`: hear petitions, garrison, grain when hungry) and the levers; for a neighbour in
+  arms, the arsenal, the armed-men lever and the War tab. Then the decisions whose effects
+  match that kind of trouble (`EV_HELPS`, `decBtns`). Nothing that does not bear on it.
+- Every act, answer or decision taken in a window is written into the thread as a beat, so
+  the story so far includes what the player did.
+- There is no Decisions tab. `isProject` sorts decisions by their effects: one that raises
+  land or tools is a project and sits on the Build page; the rest are acts of rule and are
+  listed whole in the unrest window (and those that feed people in the hunger window), so
+  each stays reachable when nothing is brewing.
+- Open question, not built: choices that can fail. Every effect shown is certain today,
+  because the engine's decisions and answers are. Odds need an engine rule and the bite
+  check, and an answer on what the roll is made against (item 258).
 
 ### Reading the page
 
