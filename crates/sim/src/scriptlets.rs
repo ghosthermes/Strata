@@ -252,6 +252,10 @@ impl Sim {
                         x.strength = (x.strength + f.delta).clamp(0.0, 1.0);
                     }
                 }
+                // a school in every district is built by the law that orders it (`Sim::schools_by_law`)
+                "school" => {}
+                // a trade taught year on year (`Sim::standing_laws`): nothing happens the day it passes
+                "bench" => {}
                 other => panic!("chunks.txt: cannot change `{other}`"),
             }
         }

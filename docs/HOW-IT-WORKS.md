@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.33.0. It is the current spec: where it and the
+This page describes the game as built at version 0.34.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1137,6 +1137,51 @@ lords 68 / 88 / 52 / 79, capital 41 / 75 / 82 / 66, Directorate 57 / 93 / 93 / 8
 under the old stroke); lords' unrest in 80 to 160 reads 0.15 (0.07 before, on the band's
 floor). Tests: `tests/wars.rs`, `tests/wars_old.rs`. Tool:
 `cargo run --release --example wars` counts what wars do in a century.
+
+### Schooling by law, and a settled start (0.34.0)
+
+Raven's rule: "no cause may ask for something the player cannot do", and "the lamp society
+should be more concerned with education law, like vic3".
+
+**Thesis.** A lamp society asks for a school; build it and they go home. **Counter-case.**
+Works could be ordered only from a region's own page, so the Build page had "no schools";
+and a school in one district answers one district, where the grievance (people who see
+clearly with nowhere to learn) is the realm's. **Synthesis.** The demand is a law, the
+school is still a building: the law orders the building everywhere, and the building is
+paid for month by month as before. A choice that acts on material things only (item 289).
+
+- `causes::law_wanted` maps `Kind::School` to `common_schools` (capital), `cadre_schools`
+  (Directorate) and `open_schools` (councils) in `data/laws.txt`. All three carry the
+  effect `school +1`, which `scriptlets::chunk_apply` ignores: it is a marker.
+- `laws::schools_by_law` runs when a law is enacted and each year in `standing_laws`: if
+  an enacted law carries `school`, every ruled region of the realm with no school and no
+  school rising starts one (`works::start_school`), unless `work_blocked` says no.
+- `causes::wide_at(kind, i)`: School is a realm-wide movement ("The Lamp Societies") only
+  where `ruled(i)`. Elsewhere it stays the local body it was, so the unplayed table does
+  not move (making it wide everywhere moved the Directorate's late unrest to 57%). This is
+  a labelled difference between the player's realm and the rest, to close with item 305.
+- The rival answers (`fee_schools`, `institutes`, `bench_schools`) carry `bench +0.01`:
+  `standing_laws` multiplies tools by 1.01 in every ruled region each year the law stands
+  (skill is added by teaching, as a standing school adds it), on top of `tools +0.16`
+  the day it passes. One-off gains are the engine's old idiom for what a law builds; the
+  check compares five years, where a yearly rate alone showed 3 to 6%. `bench` is a
+  marker in `chunk_apply`, like `school`.
+- A chapter is satisfied by a school in its region (the mark) or by the law enacted. Its
+  grievance is zero where a school stands, under the lords, or once the law is in force.
+- Conceding tables the bill (`propose`), as for hours, charter and rotation.
+- The page: `build.works` in the frame is `[[region, works], …]` for the realm; the Build
+  page draws "Works of your realm" from it (`data-build` with `data-at` for the region).
+
+**A settled start.** `player::settled(mode)` gives the organisation a ruling class of
+that order settles at (0.80, 0.72, 0.72, 0.89); `take_seat` raises the ruling class of each
+of the seat's regions of that order to it. It is start code, not `consciousness()`: nothing
+holds the figure there afterwards.
+
+**Figures at 0.34.0** (144 worlds, mean first reign, Idle / Steward / Builder / Reform):
+lords 68 / 88 / 52 / 93, capital 45 / 74 / 81 / 64, Directorate 55 / 88 / 92 / 85, councils
+48 / 71 / 89 / 58. A Steward now carries about one law a reign (the schooling bill it
+tables when it concedes). Test: `the_lamp_societies_want_schooling_made_law` in
+`tests/politics.rs`.
 
 ### Reading the page
 

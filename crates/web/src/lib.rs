@@ -455,11 +455,26 @@ fn market_json(rs: &[&strata_sim::history::Region]) -> String {
     })
 }
 
+/// A region's works for the page: [level, months done or -1, halted, why it cannot be begun] for each kind.
+fn works_json(sim: &strata_sim::history::Sim, i: usize) -> String {
+    let r = &sim.regions[i];
+    list(0..strata_sim::works::KINDS, |k| {
+        let w = r.works.iter().find(|w| w.kind == k && !w.built);
+        format!("[{},{},{},{}]", r.level(k), w.map(|w| num(w.done, 1)).unwrap_or_else(|| "-1".into()), w.map(|w| w.halted).unwrap_or(false), esc(sim.work_blocked(k, i).unwrap_or("")))
+    })
+}
+
 fn effect_words(var: &str, d: f64) -> String {
     // what an answer does beyond its own region: to the war, the bill, the statute book
     if let Some((verb, id)) = var.split_once(':') {
         let label = strata_sim::laws::laws().iter().find(|l| l.id == id).map(|l| l.label.as_str()).unwrap_or(id);
         return if verb == "enact" { format!("puts the {label} in force by decree") } else { format!("repeals the {label}") };
+    }
+    if var == "school" {
+        return "a school begun in every region of yours without one, and kept so".to_string();
+    }
+    if var == "bench" {
+        return format!("tools grow {} in a thousand faster each year it stands", (d * 1000.0).round());
     }
     if var == "weary" {
         return format!("war weariness {} yr", format!("{:+.1}", d).replace('-', "−").replace(".0", ""));
@@ -727,12 +742,14 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             // the realm's buildings and its construction queue
             let _ = write!(
                 o,
-                "\"build\":{{\"sites\":{},\"raised\":[{},{},{}],\"realm\":{}}},",
+                "\"build\":{{\"sites\":{},\"raised\":[{},{},{}],\"realm\":{},\"works\":{}}},",
                 list(s.sites.iter(), |x| format!("[{},{},{},{}]", x.region, x.good, num(x.done, 2), strata_sim::plant::DEFS[x.good].months)),
                 s.raised,
                 s.last_raised.map(|x| x.0 as i32).unwrap_or(-1),
                 s.last_raised.map(|x| x.1 as i32).unwrap_or(-1),
-                list(sim.realm().into_iter(), |i| format!("[{},{}]", i, plant_json(&sim.regions[i])))
+                list(sim.realm().into_iter(), |i| format!("[{},{}]", i, plant_json(&sim.regions[i]))),
+                // the works of each region she governs: [region, [[level, months done or -1, halted, why not], ...]]
+                list(sim.realm().into_iter().filter(|&i| sim.ruled(i)), |i| format!("[{},{}]", i, works_json(sim, i)))
             );
         }
         if let Some(s) = sim.seat.as_ref() {
@@ -942,7 +959,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // the rung its movement stands on, and where this chapter is on the ladder:
                     // 0 with its movement, 1 behind it and about to come out, 2 sitting out
                     sim.body_rung(k),
-                    if sim.follows(k) { 1 } else if c.kind.wide() && c.rung < sim.body_rung(k) && !sim.stands(k) { 2 } else { 0 }
+                    if sim.follows(k) { 1 } else if sim.wide_at(c.kind, c.region) && c.rung < sim.body_rung(k) && !sim.stands(k) { 2 } else { 0 }
                 )),
                 {
                     // causes across the border, which the player may back
@@ -1005,10 +1022,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     format!("[{},{},{}]", num(x.treasury, 0), list(x.sites.iter().filter(|s| s.region == i), |s| format!("{}", s.good)), list(x.hand.iter(), |h| h.to_string()))
                 },
                 plant_json(r),
-                list(0..strata_sim::works::KINDS, |k| {
-                    let w = r.works.iter().find(|w| w.kind == k && !w.built);
-                    format!("[{},{},{},{}]", r.level(k), w.map(|w| num(w.done, 1)).unwrap_or_else(|| "-1".into()), w.map(|w| w.halted).unwrap_or(false), esc(sim.work_blocked(k, i).unwrap_or("")))
-                }),
+                works_json(sim, i),
                 if sim.ruled(i) { list(0..strata_sim::acts::ACTS.len(), |k| sim.act_wait(k, i, game.year * 12 + game.month as i32).to_string()) } else { "[]".to_string() },
                 market_json(&[r]),
                 num(r.market.living_cost, 2),

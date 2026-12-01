@@ -99,6 +99,11 @@ impl Sim {
         self.regions[i].works.push(Work { kind, cell, done: 0.0, built: false, halted: false });
     }
 
+    /// A school begun by a schooling law (see `Sim::schools_by_law`).
+    pub(crate) fn start_school(&mut self, i: usize) {
+        self.start_work(SCHOOL, i);
+    }
+
     /// The player orders a work begun in a region they rule.
     pub fn build(&mut self, kind: usize, i: usize) -> bool {
         if i >= self.regions.len() || !self.ruled(i) || self.work_blocked(kind, i).is_some() {
