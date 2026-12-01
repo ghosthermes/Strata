@@ -3,6 +3,38 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.30.2
+
+Year one is no longer a famine in every world (item 217). Engine: the unplayed table moved
+and is re-pinned (0 figures outside their bands). Saves from 0.30.1 load, but their history
+replays differently.
+
+- **The world opens with a year behind it.** A new world started with no output reckoned
+  and markets that had never traded, so the first year's stalls were stocked out of nothing
+  by a division of labour nobody had tried: every seed read hunger 0.55 to 1.0 in year one,
+  0.39 of it from empty stalls alone. Now a scratch copy of the world lives one year of work
+  and trade before the count begins, and the world keeps what a year leaves standing: what
+  was turned out, prices, who works at what, what is in store. The market's part of
+  year-one hunger is 0.03 to 0.04.
+- What is left is the lords' own leanness, which is history: at the largest quiet seat the
+  ruled go about half hungry through the first seven years, with a famine in a bad year.
+  The seat screen's words for a seat at the Severance no longer promise a worse first year.
+- `STRATA_COLD_START=1` (native only) opens the world as before.
+- The lords' bots over 144 worlds are unchanged (Idle 67 years, Steward 89, Builder 51), and
+  their aims keep their odds.
+- **Cheap luxuries and cheap data act a little sooner and harder.** In the changed world the
+  Archive read 9% on the bite check. A good now counts as plentiful when a coin buys a
+  seventh more than at par (a quarter more in 0.30.1), and plentiful data adds 1.67 to the
+  rulers' propaganda (1.0), which is 0.05 a year off the clarity of the ruled, what the
+  state's favour for data takes. Options this thin flip with any
+  change to the world; item 295 is the place that is tracked.
+- **A forge short of ore or fuel stands nearer to idle.** With a year of trade behind every
+  world, ore was seldom short enough for a Mine to change anything (9% on the bite check).
+  A forge or arsenal now loses 0.85 of its output for each point it is short of ore or
+  fuel, down to 0.15 (0.6 and 0.3 before): it cannot make iron out of what it has not got.
+  Buildings on the bite check: Farm 71%, Fuel works 32%, Forge 27%, Weaving mill 20%,
+  Arsenal 19%, Archive 16%, Mine 14%, Atelier 13%.
+
 ## 0.30.1
 
 A fix against the standing rule that choices act on material things (item 289). Engine: the

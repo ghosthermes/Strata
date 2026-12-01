@@ -551,7 +551,35 @@ impl Sim {
             );
             sim.event(0, Some(i), EventKind::Founding, text, vec![lord]);
         }
+        sim.warm_start();
         sim
+    }
+
+    /// A world in motion (item 217). Thesis (v0): the simulation opens at the Severance with
+    /// nothing reckoned: no output, and markets that have never traded. Counter, measured:
+    /// every seed then reads hunger 0.55 to 1.0 in year one (the market's want alone 0.39),
+    /// because the first year's stalls are stocked out of an output of nothing by a division
+    /// of labour nobody has tried. A famine in every world at once is the start-up, not
+    /// history, and a seat taken at the Severance inherits it. Synthesis (Raven's rule: the
+    /// player is fresh, the world is in media res): the world opens with last year behind it.
+    /// A scratch copy lives one year of work and trade; the world keeps of it only what a
+    /// year leaves standing in any economy: what was turned out, and the markets (prices,
+    /// who works at what, what is in store). Nothing else of the copy's year happened.
+    fn warm_start(&mut self) {
+        if !warm_on() {
+            return;
+        }
+        let mut past = self.clone();
+        for i in 0..past.regions.len() {
+            past.produce(i, 0);
+        }
+        for m in 0..crate::goods::MONTHS {
+            past.market(0, m);
+        }
+        for (r, was) in self.regions.iter_mut().zip(past.regions) {
+            r.output = was.output;
+            r.market = was.market;
+        }
     }
 
     pub(crate) fn event(&mut self, year: i32, region: Option<usize>, kind: EventKind, text: String, cast: Vec<usize>) {
@@ -2585,4 +2613,11 @@ pub const GATHER0: f64 = 0.75;
 pub fn gathered_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("STRATA_GATHER").map(|v| v != "0").unwrap_or(true))
+}
+
+/// (switch while item 217 is measured, native runs only: `STRATA_COLD_START=1` opens the world
+/// with nothing reckoned, as before 0.30.2)
+pub fn warm_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_COLD_START").is_err())
 }

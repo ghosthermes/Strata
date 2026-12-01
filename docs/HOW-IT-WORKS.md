@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.30.1. It is the current spec: where it and the
+This page describes the game as built at version 0.30.2. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -983,6 +983,25 @@ Synthesis:
   and so does trade or a subsidy, in every realm. Bite: Atelier 11% (causes risen; the
   rulers' grip 8%), Archive 12% (hunger; clarity 8%). Table re-pinned, 0 out of band:
   councils 22 to 25% of the map after year 160, the Directorate 34 to 45%.
+
+### A world in motion (0.30.2)
+
+Item 217. `Sim::new` ends with `warm_start`: a scratch clone runs `produce` for every region
+and twelve `market` months, and the world takes from it only `output` and `market` for each
+region. Before this the first year's markets ran on an output of nothing (floored at 1) and
+the opening split of labour, and every seed read hunger 0.55 to 1.0 in year one (market
+want 0.39). After it the market's want in year one is 0.03 to 0.04 and year one looks like
+the years that follow (about 0.55 at the largest quiet seat under the lords, their own
+leanness). The clone uses its own copy of the dice, so the world's are untouched.
+`STRATA_COLD_START=1` restores the old opening.
+
+In the same build `PLENTY` went from 0.25 to 0.15 and `FILES` from 1.0 to 5/3 (the Archive
+had fallen to 9% on the bite check in the changed world). The Mine then read 9%: with a
+year of trade behind every world, ore is seldom so short that the old rule idled a forge by
+much. `goods.rs`: a forge or arsenal short of ore or fuel now loses 0.85 of its output for
+each point short, down to 0.15 (was 0.6, down to 0.3). Buildings on the bite check after
+both: Farm 71%, Fuel works 32%, Forge 27%, Weaving mill 20%, Arsenal 19%, Archive 16%,
+Mine 14%, Atelier 13%.
 
 ### Reading the page
 

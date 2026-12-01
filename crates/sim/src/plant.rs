@@ -44,12 +44,16 @@ pub const ARSENAL: f64 = 0.4;
 /// How fast plentiful fine goods gather the rulers' unity, a year (see
 /// `Region::furnished`): what the state's favour for luxuries does.
 pub const ATELIER: f64 = 0.16;
-/// What plentiful data adds to the rulers' propaganda (see `Region::on_file`): as
-/// much again as the Directorate's own (0.6), and twice a strong sect's.
-pub const FILES: f64 = 1.0;
+/// What plentiful data adds to the rulers' propaganda (see `Region::on_file`). Propaganda
+/// wears clarity at 0.03 a year for each point, so this is 0.05 a year where data is
+/// plentiful: what the state's favour for data takes. (1.0 until 0.30.2; the Archive then
+/// read 9 to 12% on the bite check.)
+pub const FILES: f64 = 5.0 / 3.0;
 /// How much more a coin must buy than at par for a good to count as plentiful (see
-/// `Region::plenty`): a quarter more, which is a price a fifth under par.
-pub const PLENTY: f64 = 0.25;
+/// `Region::plenty`): about a seventh more, which is a price an eighth under par. (A quarter
+/// more until 0.30.2: the Atelier and Archive then read 9 to 12% on the bite check, flipping
+/// under the bar with any change to the world.)
+pub const PLENTY: f64 = 0.15;
 /// How much faster tools a head grow in a year when every toolmaker has room in a forge, and
 /// how much slower when none has.
 pub const FORGE: f64 = 0.012;
