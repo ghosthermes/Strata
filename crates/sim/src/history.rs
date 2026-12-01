@@ -145,6 +145,9 @@ pub struct Region {
     /// The owners' plant by year of purchase, youngest first, as shares (empty until used).
     /// Read only under `STRATA_WAVES=1`.
     pub ages: Vec<f64>,
+    /// Goods held unsold last year, as a share of a year's demand (`triangles::unsold`).
+    /// Read only under `STRATA_SALES=1`.
+    pub held_was: f64,
 }
 
 impl Region {
@@ -499,6 +502,7 @@ impl Sim {
             custom: 0.0,
             book: 1.0,
             ages: vec![],
+            held_was: 0.0,
                 resonance: 0.0,
                 data_chunks: vec![],
                 chunk_last: BTreeMap::new(),
@@ -922,7 +926,22 @@ impl Sim {
                     r.d = r.d.clamp(if marx { 0.0 } else { -1.0 }, 12.0);
                 }
                 let pi = 1.0 - r.w - rate * r.d;
-                let kappa = kappa_of(pi).max(0.0);
+                // goods made this year and left in the warehouses: surplus not realised
+                let (held, unsold_now) = if marx && crate::triangles::sales_on() {
+                    let u = crate::triangles::unsold(r);
+                    (u, (u - r.held_was).max(0.0))
+                } else {
+                    (0.0, 0.0)
+                };
+                let kappa = if marx && crate::triangles::sales_on() {
+                    // owners plough back only the surplus they sold
+                    kappa_of(pi - unsold_now).max(0.0)
+                } else {
+                    kappa_of(pi).max(0.0)
+                };
+                if marx && crate::triangles::sales_on() {
+                    r.held_was = held;
+                }
                 // Surplus neither ploughed back nor eaten by the owners finds no buyer (Marx's
                 // realisation problem): it piles up as unsold goods, toward the overproduction crisis.
                 if marx {
@@ -931,7 +950,7 @@ impl Sim {
                         crate::triangles::age_plant(&mut r.ages, kappa / nu);
                     }
                 }
-                let unrealised = if marx { (pi * (1.0 - crate::triangles::OWNERS_EAT) - kappa).max(0.0) } else { 0.0 };
+                let unrealised = if marx { (pi * (1.0 - crate::triangles::OWNERS_EAT) - kappa).max(0.0).max(unsold_now) } else { 0.0 };
                 r.profit_share = pi;
                 r.profit_rate = pi / nu;
                 let pop = r.pop.max(1.0);

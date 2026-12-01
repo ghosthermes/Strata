@@ -141,6 +141,25 @@ pub fn slumps_only() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("STRATA_CONDENSE").is_ok())
 }
+/// Goods made and not sold, held over in the warehouses, as a share of a year's demand (every
+/// good but grain, whose stores follow the harvest). Read from the market, not chosen.
+pub fn unsold(r: &Region) -> f64 {
+    let m = &r.market;
+    let (mut held, mut wanted) = (0.0, 0.0);
+    for g in 1..crate::goods::N {
+        held += m.stock[g] * m.price[g];
+        wanted += m.demand[g] * m.price[g] * crate::goods::MONTHS as f64;
+    }
+    if wanted > 0.0 { held / wanted } else { 0.0 }
+}
+/// Investment follows sales (EXPERIMENT, `STRATA_SALES=1`; decided 2026-12-01 under "err to
+/// Marx": the second road to crisis, Capital II ch. 21 and III ch. 15). Owners add plant only as
+/// far as they expect to sell, and goods made this year and not sold are surplus value not
+/// realised: it cannot be ploughed back, and it piles up toward an overproduction crash.
+pub fn sales_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| marx_accumulation() && std::env::var("STRATA_SALES").is_ok())
+}
 pub fn wear() -> f64 {
     DELTA + if moral_wear_on() { MORAL_WEAR } else { 0.0 }
 }
