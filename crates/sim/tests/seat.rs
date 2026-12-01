@@ -459,7 +459,7 @@ fn the_lords_aims_are_counted_from_the_hundred_every_seat_is_handed() {
     sim.step(start + 1);
     let r = &sim.seat.as_ref().unwrap().reigns[0];
     assert_eq!(r.first_line, Some(100.0));
-    assert_eq!(r.aim_targets().map(|t| t[0]), Some(575.0));
+    assert_eq!(r.aim_targets().map(|t| t[0]), Some(100.0 * strata_sim::player::aim_tiers(Mode::Tributary)[0]));
 }
 
 #[test]

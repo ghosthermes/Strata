@@ -732,14 +732,14 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     format!("[{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)))
                 })
             );
-            // rupture risk for each region of the realm: [region, near, chance, fall, to, grace, feeds, settling, switched, ahead]
+            // rupture risk for each region of the realm: [region, near, chance, fall, to, grace, feeds, settling, switched, ahead, lords: [balance, ending, bound]]
             let _ = write!(
                 o,
                 "\"risks\":{},",
                 list(sim.realm().iter(), |&i| {
                     let k = sim.risk(i, game.year + 1);
                     // (the last entry: is this an order whose crises come from its contradictions, not from strain?)
-                    format!("[{},{},{},{},{},{},{},{},{},{}]", i, num(k.near, 2), num(k.chance, 2), num(k.fall, 2), k.to.index(), k.grace, list(k.feeds.iter(), |f| format!("[{},{}]", esc(f.0), num(f.1, 2))), if k.settling { 1 } else { 0 }, if strata_sim::triangles::switched(sim.regions[i].mode) { 1 } else { 0 }, k.ahead.map(esc).unwrap_or_else(|| "null".to_string()))
+                    format!("[{},{},{},{},{},{},{},{},{},{},{}]", i, num(k.near, 2), num(k.chance, 2), num(k.fall, 2), k.to.index(), k.grace, list(k.feeds.iter(), |f| format!("[{},{}]", esc(f.0), num(f.1, 2))), if k.settling { 1 } else { 0 }, if strata_sim::triangles::switched(sim.regions[i].mode) { 1 } else { 0 }, k.ahead.map(esc).unwrap_or_else(|| "null".to_string()), k.lords.map(|(b, e, bound)| format!("[{},{},{}]", num(b, 2), e, num(bound, 2))).unwrap_or_else(|| "null".to_string()))
                 })
             );
         }

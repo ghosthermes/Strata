@@ -265,6 +265,11 @@ pub struct Risk {
     /// from hiring and wages (`Triangles::outlook`); the other layers' outlooks are a plain
     /// trend and are not shown as a forecast.
     pub ahead: Option<&'static str>,
+    /// Under lords whose crises come from the contradictions: the balance of class power
+    /// (those below against the lords and their men), how a crisis would end as things stand
+    /// (1 the lords tighten, 2 they give ground, 3 they turn landlords and capital follows,
+    /// 4 the order gives way), and how far the villages are bound to the soil (0 to 1).
+    pub lords: Option<(f64, u8, f64)>,
 }
 
 #[derive(Clone)]
@@ -1883,7 +1888,46 @@ impl Sim {
             (near, feeds)
         };
         let ahead = (crate::triangles::switched(r.mode) && r.mode == Mode::Capitalist && r.tri.outlook[2] >= 1.0 && r.tri.tension[2] < 1.0).then(|| antagonism_words(r.mode, 2));
-        Risk { near: near.min(1.5), chance: if grace > 0 || self.new_hand(i) { 0.0 } else { chance }, fall: 1.0 - stay / total, to, grace, settling, feeds, ahead }
+        // Under switched lords the weights above do not decide how a crisis ends: the balance of
+        // class power does (`lords_end`). The page is shown that, not the old odds.
+        let (fall, to, lords) = if r.mode == Mode::Tributary && crate::triangles::switched(r.mode) {
+            let (b, end) = self.lords_end(i, year);
+            match end {
+                Some(Some(m)) => (1.0, m, Some((b, 3, r.tri.bound))),
+                Some(None) => (1.0, to, Some((b, 4, r.tri.bound))),
+                None => (0.0, r.mode, Some((b, if b < crate::triangles::LORDS_TIGHTEN { 1 } else { 2 }, r.tri.bound))),
+            }
+        } else {
+            (1.0 - stay / total, to, None)
+        };
+        Risk { near: near.min(1.5), chance: if grace > 0 || self.new_hand(i) { 0.0 } else { chance }, fall, to, grace, settling, feeds, ahead, lords }
+    }
+
+    /// How a lords' crisis would end in region `i` as things stand (the engine design
+    /// thread's rule, after Brenner: see `triangles::lords_balance`). Returns the balance of
+    /// class power and: None where the order stands (the lords tighten below
+    /// `LORDS_TIGHTEN`, give ground above it), Some(None) where it gives way to whatever the
+    /// villages and towns can make of it, Some(Some(mode)) where the road is set.
+    pub fn lords_end(&self, i: usize, year: i32) -> (f64, Option<Option<Mode>>) {
+        let b = crate::triangles::lords_balance(&self.regions[i], year);
+        // the fettered forces stand at their limit, carried by the towns (whichever layer broke)
+        let through_forces = self.regions[i].tri.at_limit[1] >= crate::triangles::HOLD_YEARS;
+        // The order gives way only where the villages outweigh the lords and also cannot bear
+        // what is taken (the surplus layer at its limit) or the crisis condenses: lords who
+        // have merely lost their unity over content villages give ground instead (Lenin's
+        // two conditions: the upper classes cannot, the lower classes will not).
+        // Over-extraction has its own end (the crisis of the fourteenth century: Bois,
+        // Brenner): where the lords would tighten but the harvest itself is failing, there
+        // is nothing left to wring out, and the order gives way whatever the balance.
+        let exhausted = b < crate::triangles::LORDS_TIGHTEN && self.regions[i].tri.tension[0] >= 1.0;
+        let end = if (b >= crate::triangles::LORDS_GIVE_WAY && (self.regions[i].tri.revolution || self.regions[i].tri.tension[2] >= 1.0)) || exhausted {
+            Some(None)
+        } else if b >= crate::triangles::LORDS_TIGHTEN && through_forces {
+            Some(Some(Mode::Capitalist))
+        } else {
+            None
+        };
+        (b, end)
     }
 
     fn crisis(&mut self, i: usize, year: i32) {
@@ -2026,6 +2070,39 @@ impl Sim {
         // theirs (Triangles::revolution; Althusser's overdetermination, Lenin's "the lower
         // classes do not want and the upper classes cannot"). Otherwise it is a slump: its
         // material effects above stand, and the order rides it out.
+        // Under the lords the balance of class power decides how the crisis ends (Brenner,
+        // Raven's choice of 2026-12-01; `triangles::lords_balance` says how). `lords_end` is
+        // None where the order stands, Some(None) where it gives way to whatever the villages
+        // and towns can make of it, Some(Some(mode)) where the road is set.
+        let lords_end: Option<Option<Mode>> = if mode == Mode::Tributary && crate::triangles::switched(mode) {
+            // (the decision itself is `lords_end`, so that the page's rupture risk reads the same rule)
+            let (b, end) = self.lords_end(i, year);
+            if end.is_some() {
+                end
+            } else {
+                let r = &mut self.regions[i];
+                r.pressure.last_crisis = year;
+                let text = if b < crate::triangles::LORDS_TIGHTEN {
+                    r.tribute = (r.tribute * 1.08).min(0.3);
+                    // the villages' leagues are broken up and their leaders hanged, and bound
+                    // villages let their plant run down: a lord's grip is paid for in tools
+                    if let Some(e) = r.exploited() {
+                        r.classes[e].org *= 0.75;
+                    }
+                    r.tri.bound = (r.tri.bound + 0.25).min(1.0);
+                    r.tools *= 0.95;
+                    format!("Year {}: {} in {}, and the lords tightened their grip: the villages were bound closer and the tribute raised.", year, label, r.name)
+                } else {
+                    r.tribute *= 0.85;
+                    r.tri.bound *= 0.5;
+                    format!("Year {}: {} in {}, and the lords gave ground: the tribute was lowered.", year, label, r.name)
+                };
+                self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                return;
+            }
+        } else {
+            None
+        };
         if crate::triangles::switched(mode) && crate::triangles::slumps_only() && !self.regions[i].tri.revolution {
             let text = plain.unwrap_or_else(|| format!("Year {}: {} in {}, and the order rode it out.", year, label, self.regions[i].name));
             self.event(year, Some(i), EventKind::Crisis, text, vec![]);
@@ -2033,6 +2110,11 @@ impl Sim {
         }
         // Weighted, contingent outcomes: the theory grounds causes, never endings.
         let (options, weights, unrest) = self.crisis_outcomes(i, year, vanguard, reaction, repression, ruling_org, unrest);
+        let weights: Vec<f64> = match lords_end {
+            Some(None) => options.iter().zip(&weights).map(|(o, w)| if o.0 == mode { 0.0 } else { *w }).collect(),
+            Some(Some(to)) => options.iter().map(|o| if o.0 == to { 1.0 } else { 0.0 }).collect(),
+            None => weights,
+        };
         let pick = self.rng.weighted(&weights);
         let (new_mode, _, how) = options[pick];
         if new_mode == mode {

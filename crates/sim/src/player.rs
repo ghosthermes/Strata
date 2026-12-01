@@ -215,7 +215,9 @@ pub struct Reign {
 /// spend to nothing in the first year: their aims are counted from that 100, not from year one.
 pub fn aim_tiers(mode: Mode) -> [f64; 3] {
     match mode {
-        Mode::Tributary | Mode::Collapsed => [5.75, 8.0, 12.0],
+        // (lords: reset at 0.36.0, when their crises began to come from the contradictions and an
+        // idle lords' reign fell from 82 years at the median to 25: 5.75 and 8.0 before)
+        Mode::Tributary | Mode::Collapsed => [4.75, 7.6, 12.0],
         Mode::Capitalist => [1.4, 5.0, 11.5],
         Mode::Directorate => [1.2, 2.55, 3.35],
         Mode::Communal => [1.06, 1.65, 2.3],

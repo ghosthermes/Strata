@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.35.0. It is the current spec: where it and the
+This page describes the game as built at version 0.36.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1222,6 +1222,57 @@ a Directorate took when capital returns, which is why the realm holds 43% of cap
 regions' buildings by year 300.
 
 Tool: `cargo run --release --example owners` (`SEEDS=n`). Tests: `tests/owners.rs`.
+
+### The lords' order on the contradiction engine (0.36.0)
+
+The engine design thread's rule (`triangles.rs`, and its block in `crisis()`), released by
+the build thread. Raven chose the frame on 1 Dec: the balance of class power decides.
+
+**Thesis (Dobb).** The feudal order breaks from within: lords squeeze, the villages are
+exhausted. **Counter-case (Sweezy).** It was dissolved from without, by towns and trade.
+**Synthesis (Brenner).** Crises come from within, and what comes after is decided by the
+balance of class power, which is why the same crisis ended in a second serfdom east of
+the Elbe, in peasant property in France and in landlords, tenants and wage hands in
+England.
+
+- `triangles::switched(Mode::Tributary)` is on by default: a crisis comes when an
+  antagonistic triangle has stood at its limit `HOLD_YEARS` (`Triangles::crisis`).
+- `triangles::lords_balance(r, year)`: below (the exploited's organisation plus the
+  traders' organisation times their share times ten, both scaled by years the order has
+  stood over 25) divided by above (the rulers' organisation times half plus half the
+  repression).
+- `Sim::lords_end(i, year)` (history.rs) returns the balance and the ending: the order
+  gives way at `LORDS_GIVE_WAY` (1.0) if the villages are in want or the crisis condenses,
+  or below `LORDS_TIGHTEN` (0.5) on a failing harvest; it passes to capital at 0.5 and
+  over when layer 2 (the fettered forces) stands at its limit; otherwise it stands, and
+  the lords tighten below 0.5 or give ground above it. `crisis()` and `risk()` both call
+  it, so the page shows what decides.
+- Tightening: tribute ×1.08 (to 0.3), the exploited's organisation ×0.75,
+  `tri.bound` +0.25, tools ×0.95. Giving ground: tribute ×0.85, `tri.bound` halved.
+  `tri.bound` fades 3.3% a year and cuts what the traders' market can absorb by up to 40%.
+- `Risk.lords`: (balance, ending 1 to 4, bound). The risk box words it; glossary keys
+  `balance of class power` and `bound villages`.
+
+**Kept as it is, on purpose:** the player on a lords' seat does not choose between
+tightening and giving ground. It is decided by figures she moves with her levers
+(Retainers, the tribute, what she builds). A splash decision at the crisis is a
+candidate for later (her rule on events), not built here.
+
+**Aims under lords** (`player::aim_tiers`): 4.75, 7.6 and 12 times the line handed over
+(5.75 and 8.0 before), reset so that an idle seat reaches the first in about half of 144
+worlds and a builder the second in about half. Figures at 0.36.0 (144 worlds, mean first
+reign, Idle / Steward / Builder / Squeeze): 54 / 98 / 46 / 58; a builder's reign ends
+between years 32 and 61, by the English road.
+
+**Build page (0.36.0).** `nameBtn` in game.html makes a name its own button with a
+hover-only tip (class `tth`: opens on hover and keyboard focus, never swallows the click).
+A building's name orders one level in the realm region where the trade is least housed;
+a work's name begins one where it can be begun and there is least of it. `queueHTML` lists
+works rising (`build.works`) under the sites; `data-halt` takes `data-at`.
+
+**Table at 0.36.0:** 1 figure outside its band, pinned on purpose: lords' unrest 0.07 in
+years 80 to 160 while lords hold 20% of the map (item 299). Tools:
+`cargo run --release --example lords`, `brenner`, `epochs`, `settled`.
 
 ### Reading the page
 

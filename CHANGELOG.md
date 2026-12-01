@@ -3,6 +3,62 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.36.0
+
+The lords' order runs on the contradiction engine (the engine design thread's work,
+released here; Raven's choice of 1 Dec: the balance of class power decides). Engine: the
+unplayed table moved and is re-pinned. Saves from 0.35 load, but their history replays
+differently.
+
+- **When a lords' crisis comes** is decided by the order's contradictions, as capital's
+  has been since 0.27: tools the tribute leaves idle, villages in want, or the organised
+  villages against the lords and their men, standing at its limit two years running. Not
+  by summed strain any more.
+- **How it ends is decided by the balance of class power**, after Brenner: the villages'
+  organisation and the towns', against the lords' organisation and their armed men.
+  - Lords twice as strong **tighten their grip**: tribute up by a twelfth, the villages'
+    organisation cut by a quarter, the villages bound closer to the soil, a twentieth of
+    the tools let run down. The second serfdom. Bound villages take up fewer new tools,
+    so it fetters the forces of production and brings the next crisis nearer.
+  - Near even, the lords **give ground**: the tribute is lowered by 15 in 100. And where
+    the tools the tribute leaves idle are what stands at its limit, the lords **turn
+    landlords** and the order passes to capital: the English road.
+  - Where the villages and towns outweigh the lords and are also in want, or the crisis
+    condenses, **the order gives way**. So does a tightening on a failing harvest.
+- **Rupture risk says which it would be**, with the balance as a figure and how far the
+  villages are bound. "The balance of class power" and "bound to the soil" explain
+  themselves on hover or tap. The old line of odds is gone for lords: it no longer
+  decided anything.
+- **What it does to a seat under lords** (the engine thread's bots, 144 worlds, mean
+  first reign, old rule in brackets): Steward 98 (88), Conqueror 90, Reform 72 (92),
+  Rescue 65 (92), Patron 64 (53), Squeeze 58 (37), Warlord 59 (29), Idle 54 (68), Builder
+  46 (53), Sumptuary 33 (49), Levier 11 (30). Crushing now lasts about 58 years and then
+  the English road takes it. A seat that levies every good to the hilt starves its
+  villages into rising at year 11.
+- **The lords' aims are reset to the new pace.** An idle lords' reign now runs 25 years at
+  the median (82 before), so the first aim asks for 4.75 times the line you were handed
+  (5.75 before) and the second for 7.6 times (8.0). Measured over 144 worlds: an idle
+  seat reaches the first aim in 49 of 100 (27 at the old figure, 51 before the change),
+  a builder the second in 51 of 100 (14 at the old figure, 38 before).
+- **A building's name is the button** (Raven, 1 Dec: "the buttons to build buildings
+  shouldn't be hidden ... the name of the building itself should be clickable to assign
+  it to construction queue, and the costs can be on tooltip too"). On the Build page,
+  click a building's name to queue one level where that trade has least room; hover for
+  the cost and where it will go; a note confirms the order and its cost. Works the same
+  way, and on a region's own Buildings and Works pages. Opening the row still gives each
+  region with +, +5 and −.
+- **Works show in the Construction box** (her note: "buildings especially works don't
+  show up in queue properly"). Works do not wait in the realm's queue: each region
+  raises its own. They were begun from the Build page and then nowhere to be seen. Now
+  every work rising in the realm is listed under the building sites with its progress
+  and a Halt button, the header counts them, and the box says what was finished last.
+- **The world nobody plays**: lords hold 62% of the map in years 0 to 80 (74% before),
+  capital 20% (15%), and a Directorate appears before year 80. Orders last 59 years on
+  average. One figure is outside its band and is pinned so on purpose: lords' unrest in
+  years 80 to 160 reads 0.07 against a floor of 0.10 (item 299, the calm villages, the
+  engine thread's to answer). The band was not widened.
+- `STRATA_TRIANGLES=capital` (native runs) puts the lords back on strain.
+
 ## 0.35.0
 
 Every building has an owner (item 300, the first of five slices of ownership, rent and

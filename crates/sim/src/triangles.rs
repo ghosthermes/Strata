@@ -85,14 +85,14 @@ pub fn scrap_oldest(ages: &mut Vec<f64>, share: f64) {
     let sum: f64 = ages.iter().sum::<f64>().max(1e-9);
     ages.iter_mut().for_each(|a| *a /= sum);
 }
-/// The switch-over: for the orders named in `STRATA_TRIANGLES` (capital by default)
+/// The switch-over: for the orders named in `STRATA_TRIANGLES` (capital and lords by default)
 /// (comma-separated: capital, lords, councils), a crisis comes when an antagonistic triangle has
 /// stood at its limit (`Triangles::crisis`), not from strain. How a crisis ends is unchanged.
 pub fn switched(mode: Mode) -> bool {
     static ON: std::sync::OnceLock<[bool; 3]> = std::sync::OnceLock::new();
     let on = ON.get_or_init(|| {
-        // capital is switched by default; `STRATA_TRIANGLES=none` gives the strain rule back
-        let v = std::env::var("STRATA_TRIANGLES").unwrap_or_else(|_| "capital".into());
+        // capital and the lords are switched by default (lords since Brenner, 2026-12-01); `STRATA_TRIANGLES=none` gives the strain rule back, `capital` the lords on strain
+        let v = std::env::var("STRATA_TRIANGLES").unwrap_or_else(|_| "capital,lords".into());
         [v.contains("capital"), v.contains("lords"), v.contains("councils")]
     });
     match mode {
@@ -124,6 +124,29 @@ pub fn crisis_label(mode: Mode, k: usize) -> &'static str {
         (Mode::Communal, _) => "The assemblies split over who rules",
         _ => "The order shook",
     }
+}
+/// The lords' order, after Brenner (Raven's choice, 2026-12-01): crises of the feudal order
+/// come from within (Dobb's squeeze: the triangles above decide when), and how they end is
+/// decided by the balance of class power. Below is the villages' own organisation (Brenner's
+/// peasant community: cohesion, not doctrine) together with the towns, a trading class that
+/// carries the forces the tribute fetters (Sweezy's factor, as the rising class). Above is the lords'
+/// organisation times their armed men: feudal surplus is taken by force, not by contract.
+/// Where the lords are twice as strong (`LORDS_TIGHTEN`) they bind the villages closer, the
+/// second serfdom. Where neither side can win outright the lords give ground, and if the forces
+/// the tribute fetters broke the order (layer 2) the lords turn landlords and let the land to
+/// tenants who farm for the market: Brenner's English road into capital. Where the villages
+/// and towns outweigh them (`LORDS_GIVE_WAY`) the order gives way. A new order consolidates
+/// (the engine's rule in `crisis_outcomes`): over its first 25 years what is below counts for
+/// only as much of its weight as the years the order has stood.
+pub const LORDS_TIGHTEN: f64 = 0.5;
+pub const LORDS_GIVE_WAY: f64 = 1.0;
+pub fn lords_balance(r: &Region, year: i32) -> f64 {
+    let settle = ((year - r.mode_since) as f64 / 25.0).clamp(0.0, 1.0);
+    // the towns weigh as the engine weighs its middle class everywhere else (`crisis_outcomes`)
+    let towns = r.class(ClassKind::Traders).map(|c| r.classes[c].org * r.classes[c].share * 10.0).unwrap_or(0.0);
+    let below = settle * (r.exploited().map(|e| r.classes[e].org).unwrap_or(0.1) + towns);
+    let above = r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3) * (0.5 + 0.5 * r.repression());
+    below / above.max(0.05)
 }
 /// Item 296, on since 0.29.0: the organisation bonus from unions, sects and councils tapers
 /// as organisation fills, like every other gain, so it no longer pins organisation at its
@@ -273,6 +296,9 @@ pub struct Triangles {
     pub idle: f64,
     /// The rising class's weight (layer 2's mediation), 0 to 1.
     pub rising: f64,
+    /// How far the villages are bound to the soil (the second serfdom), 0 to 1: raised each
+    /// time the lords tighten, halved when they give ground, fading over about thirty years.
+    pub bound: f64,
     /// Years each layer has stood at its limit, running.
     pub at_limit: [u32; 5],
     /// Would an antagonistic triangle break the order this year?
@@ -306,6 +332,7 @@ impl Triangles {
         // the reserve army's pauperism (Capital I ch. 25), a matter for the surplus and class
         // layers, not the land.
         let of_land = r.famine && (r.market.shortage[crate::goods::GRAIN] > 0.2 || r.fert < 0.8 || load > 1.0);
+        t.bound = before.bound * 0.967;
         t.land_famines = before.land_famines * (-1.0f64 / 12.0).exp() + if of_land { 1.0 } else { 0.0 };
         t.tension[0] = clamp(((1.0 - r.fert) / 0.5).max(t.land_famines / 4.0));
         t.ruled_lead[0] = r.fert >= load.min(1.0);
@@ -320,7 +347,9 @@ impl Triangles {
                 // The strip and the hand loom use only so many tools; what the traders' market
                 // can take up is the rest. Beyond that, tools lie idle under tribute.
                 let ts = inc_share(ClassKind::Traders);
-                let absorb = 1.05 + 1.5 * ts;
+                // Bound villages can neither take up new tools nor leave for the towns: the
+                // second serfdom is itself a fetter on the forces (Brenner, Anderson).
+                let absorb = (1.05 + 1.5 * ts) * (1.0 - 0.4 * before.bound);
                 (((r.tools - absorb) / r.tools.max(0.1)).max(0.0), (ts * 4.0).min(1.0) * (0.5 + 0.5 * org_of(ClassKind::Traders)))
             }
             Mode::Capitalist => {
