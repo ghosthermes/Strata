@@ -39,9 +39,15 @@ const MECH_BASE: f64 = 0.005; // technique rises this much a year anyway (compet
 const MECH_WAGE: f64 = 0.15; // and faster when labour is dear (Capital I ch. 15)
 const WAGE_PIVOT: f64 = 0.65;
 const FULL: f64 = 0.9; // employment at which wages hold still
-const BARGAIN: f64 = 2.5; // how hard wages move with the reserve army (Goodwin)
-const SUBSISTENCE: f64 = 0.5; // the real wage below which workers cannot reproduce themselves
-const MORAL: f64 = 0.8; // how much of productivity's rise enters what counts as subsistence
+const BARGAIN: f64 = 6.0; // set so the cycle runs about ten years, Marx's decennial cycle (Capital I ch. 25)
+// Subsistence at the start: seven tenths of the going wage share, the engine's own social
+// measure of enough (want is measured against what the realm produces).
+const SUBSISTENCE: f64 = 0.7 * START_WAGE;
+const START_WAGE: f64 = 0.66;
+// The one judgement left: how much of productivity's rise becomes customary need. It sets
+// how long the counter-tendencies last before the cycle stalls (about two centuries here),
+// so it is a pacing choice for Raven's taste, not a fact.
+const MORAL: f64 = 0.8;
 const R_LOW: f64 = 0.02; // below this rate of profit, owners stop investing
 const R_HIGH: f64 = 0.12; // above this, they invest nearly all they can
 const OWNERS_EAT: f64 = 0.25; // share of surplus the owners consume
@@ -63,7 +69,7 @@ struct Year {
 
 impl World {
     fn new() -> Self {
-        World { year: 0, people: 1000.0, machines: 880.0, technique: 1.0, capital: 2640.0, wage: 0.66, sold: 1.0, price: MACHINE_HOURS, last_crisis: -10, low_years: 0 }
+        World { year: 0, people: 1000.0, machines: 880.0, technique: 1.0, capital: 2640.0, wage: START_WAGE, sold: 1.0, price: MACHINE_HOURS, last_crisis: -10, low_years: 0 }
     }
 
     fn step(&mut self) -> Year {
