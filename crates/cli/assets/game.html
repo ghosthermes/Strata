@@ -451,7 +451,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.17.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.17.1", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -2437,7 +2437,7 @@ const WASM_B64 = "/*WASM*/";
     const p = $("pane-region");
     if (sel < 0 || !F.sel) { p.innerHTML = '<div class="muted">Tap a region on the map.</div>'; return; }
     const g = world.regions[sel], s = F.r[sel], d = F.sel;
-    let h = '<div><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_COL[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div></div>";
+    let h = '<div data-always="1"><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_COL[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div></div>";
     h += '<div class="stats">' + [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"], [pct(s[8]), "ruling class income"], [s[13].toFixed(2), "strain"], [s[12].toFixed(2), "resonance"], [pct(s[15]), "hunger"], [s[6].toFixed(2), "clarity"], [s[7].toFixed(2), "organisation"]].map(([b, l]) => "<div><b>" + b + "</b><span>" + rich(l) + "</span></div>").join("") + "</div>";
     if (d.acts && d.acts.length && started) h += '<div class="acts"><div class="muted">' + rich("Act here, this month. Each rests a while before it can be used in this region again.") + '</div><div class="decs">' + world.acts.map(([name, cost, rest, fx, help], k) => { const w = d.acts[k], poor = F.seat.treasury < cost; return '<button data-act="' + k + '"' + (w > 0 || poor ? " disabled" : "") + ' title="' + esc(help) + '"><span>' + esc(name) + "</span><small>" + esc(fx) + "</small><small>" + (cost > 0 ? "costs " + cost : "free") + " · " + (w > 0 ? "ready in " + w + " mo" : "rests " + rest + " mo") + "</small></button>"; }).join("") + "</div></div>";
     h += '<div class="readout">' + rich(d.readout) + "</div>";
@@ -2573,7 +2573,8 @@ const WASM_B64 = "/*WASM*/";
     bar.innerHTML = defs.filter(d => have.has(d[0])).map(d => { const b = subBadge(key, d[0]); return '<button data-sub="' + d[0] + '" aria-pressed="' + (d[0] === subSel[key]) + '">' + d[1] + (b ? '<i class="' + (b === "!" ? "hot" : "") + '">' + b + "</i>" : "") + "</button>"; }).join("");
     p.prepend(bar);
     const on = bar.querySelector('[aria-pressed="true"]'); if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - 24);
-    kids.forEach(k => k.hidden = k.dataset.sub !== subSel[key]);
+    // a block marked data-always heads every page of its tab (whose region this is)
+    kids.forEach(k => k.hidden = !k.dataset.always && k.dataset.sub !== subSel[key]);
     bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; p.scrollTop = 0; render(); };
   }
   $("tick").addEventListener("click", e => { if (started && !e.target.closest(".tt")) showTab("legends"); });

@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.17.0. It is the current spec: where it and the
+This page describes the game as built at version 0.17.1. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -467,6 +467,12 @@ as in Victoria 3: the words go one hover away and the control goes on the row of
   lever as it is: green a better line with no more unrest, red worse on both or the order
   falling, yellow a trade. Each contradiction on the Overview carries a link to the control
   that moves it (`goLever`, `leverFocus`), and hunger and unrest open their windows.
+- Tried and left out (1 December): a duty on each good at the border, on imports or exports,
+  two strengths each way. Measured with the bite check before any page was built for it: all 32
+  settings moved every outcome by 0 to 1%. What crosses a border is too small a share of any
+  good here for a duty on one good to matter, so the buttons would have been decoration. The
+  general stance bites because of what it adds at home (sheltered works, dearer bread), not
+  because of the flow. Duties wait for trade itself to matter (items 88 and 253, milestone M4).
 - A border shows open, tariff and closed. A border set the same as the general stance is sent
   as "follow the general stance", so there is no fourth button.
 

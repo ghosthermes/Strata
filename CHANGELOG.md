@@ -3,6 +3,16 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.17.1
+
+- Every page of the Region tab is headed by the region's name, its ruling order and who holds
+  it (item 201), so a neighbour's keep no longer reads as your own.
+- Not shipped, and why: duties on single goods (item 253) were built in the engine and
+  measured before any buttons were drawn. All 32 settings moved every outcome by 0 to 1%,
+  against the 10% every option must reach. Foreign trade is too small a share of any good for
+  a duty on one to matter yet. The rule is out again; it returns with the goods tuning in
+  milestone M4.
+
 ## 0.17.0
 
 Milestone M1, slice 2. Page only: no rule of the engine changed.
