@@ -2012,7 +2012,9 @@ impl Sim {
         let want = r.tri.tension[2] >= 1.0 || r.tri.revolution;
         let end = if b < 1.0 {
             None
-        } else if caste >= market {
+        } else if caste >= market && (want || r.siege >= 0.5) {
+            // (a caste rules where there is want to administer or a siege to command: success
+            // makes the councils safe from it only until the owning orders close in, item 325)
             Some(Mode::Directorate)
         } else if market > caste && want {
             Some(Mode::Capitalist)
