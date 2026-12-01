@@ -245,6 +245,15 @@ const GENERATION: f64 = 25.0;
 /// Share of its customary income below which a household is in want.
 pub const CUSTOM: f64 = 0.85;
 /// Carry the working class's customary real income forward a year (`Region::custom`).
+/// "Enough" from custom under every order (Raven's gate, question 6): an experiment, OFF by
+/// default (`STRATA_CUSTOM=all` turns it on, native only). Measured 2026-12-01 on 0.37.0:
+/// custom alone wipes out want under councils and the Directorate (a steady income is always
+/// its own custom); custom as a floor under the old share breaks the lords' seat (Steward 98 to
+/// 41, Reform 75 to 20). Held for a better reading.
+pub fn custom_everywhere() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_CUSTOM").map(|v| v == "all").unwrap_or(false))
+}
 pub fn keep_custom(r: &mut Region) {
     let Some(e) = r.exploited() else { return };
     let real = r.classes[e].income / r.market.living_cost.max(0.05);

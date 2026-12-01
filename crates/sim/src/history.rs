@@ -189,9 +189,16 @@ impl Region {
     /// evenly, only scarcity and the pace of building bring want. (Starving is not social: that
     /// line stays put.)
     pub fn enough(&self) -> f64 {
-        // Labour power has a value only where it is bought and sold: under capital.
+        // What people have actually lived on (Raven's gate of 2026-12-01, question 6): under
+        // every order, enough is the producers' own custom, as it has been under capital since
+        // 0.25.0. A tribute or a quota is borne against what the villages and the works are
+        // used to, not against a fixed share of output. Held off for now: see
+        // `triangles::custom_everywhere`.
         if crate::triangles::marx_accumulation() && self.mode == Mode::Capitalist {
             return self.necessary();
+        }
+        if crate::triangles::marx_accumulation() && crate::triangles::custom_everywhere() {
+            return self.necessary().max(ENOUGH_SHARE * self.output / self.pop.max(1.0));
         }
         (ENOUGH_SHARE * self.output / self.pop.max(1.0)).max(1.1)
     }
