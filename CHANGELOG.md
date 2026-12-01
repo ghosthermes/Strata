@@ -3,6 +3,29 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.16.0
+
+Milestone M1, "Controls in context", slice 1. From here work is named by milestone and item
+number (see docs/PROCESS.md); storms are retired. Page only: no rule of the engine changed.
+
+- **The Build page is a buildings list** (item 250). One row for each building with every
+  level of it in the realm; open a row for its regions, each with − (strike the newest
+  order), + and +5. The wide table of numbers with a scroll bar under it is gone.
+- **Levy and aid are set on each good's own row** in the realm's Market (items 255, 253 in
+  part). The last column shows the state's hand on that good; press it for the five settings,
+  what each brings in or costs a year, and what the good is for. The separate list under the
+  table is gone.
+- **Every answer to a cause shows its price and what follows** (item 262), in green and red.
+  What is listed is what the engine does: none of it is a roll.
+- **Standing paragraphs are folded into a ? beside each heading** (item 249): hover or tap
+  for the words. Good and bad are green and red.
+- **Borders**: the "as above" button is gone (item 254). Each border shows open, tariff and
+  closed; one set the same as the general stance follows it again. What each stance does is
+  under its button.
+- **No promise of safe years** (item 267). The quiet years are unchanged; the page no longer
+  counts them down or says nothing can break.
+- Fixed: the glossary said a tariff halves trade. It lets about a third through.
+
 ## 0.15.1
 
 Storm 3b, balance and polish pass.

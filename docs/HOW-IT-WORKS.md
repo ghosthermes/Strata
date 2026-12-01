@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.15.1. It is the current spec: where it and the
+This page describes the game as built at version 0.16.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -441,6 +441,27 @@ and cannot be replayed.
 A Directorate's quota lever is a loan against the future: each point above the norm adds output
 at once, wears out a tenth of that share of the plant each year (`STORM_WEAR`), and lets the
 worn-out organise (`STORM_ORG`), as well as the anger and clarity it always cost.
+
+### Where the controls are (0.16.0)
+
+Milestone M1. Thesis: every block of the page explained itself in a paragraph and every control
+had a tab of its own. Counter-case (the player's, on 0.15): the paragraphs are read once and
+then only take room, and a control kept apart from the thing it moves is not found. Synthesis,
+as in Victoria 3: the words go one hover away and the control goes on the row of the thing.
+
+- `qm(title, text)` turns a standing paragraph into a "?" beside its heading. It files the
+  text in the glossary under `why:<title>` and uses the same tooltip as every other term, so it
+  opens on hover with a mouse and on a tap on a phone.
+- The Build page (`queueHTML`) is the queue and then one row for each building, summed over the
+  realm; under a row, each region with − (strike the newest order there), + and +5.
+- The realm's market table (`marketHTML` with a seat) carries the state's hand on each good in
+  its last column. `handRow` opens the five settings under the good's own row, with what each
+  brings in or costs a year. The region's table keeps the labour column instead.
+- `causeAnswers` lists, on each of the three answers to a cause, the price and what follows.
+  These are read from what `Sim::answer_cause` does, which is fixed: the page says so and
+  shows no odds.
+- A border shows open, tariff and closed. A border set the same as the general stance is sent
+  as "follow the general stance", so there is no fourth button.
 
 ### Reading the page
 
