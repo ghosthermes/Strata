@@ -1196,7 +1196,7 @@ impl Sim {
                         - 0.03 * propaganda * c.clarity
                         - 0.01 * c.clarity;
                     c.org += 0.045 * (dep + 0.15) * density * (1.0 - c.org)
-                        + if primary { 0.04 * union + 0.03 * sect + 0.05 * council } else { 0.01 * union }
+                        + if primary { 0.04 * union + 0.03 * sect + 0.05 * council } else { 0.01 * union } * if crate::triangles::taper_on() { 1.0 - c.org } else { 1.0 }
                         - 0.09 * repression * c.org
                         - 0.014 * c.org;
                 }
@@ -1771,6 +1771,8 @@ impl Sim {
         let total: f64 = weights.iter().sum::<f64>().max(1e-9);
         let stay: f64 = options.iter().zip(&weights).filter(|(o, _)| o.0 == r.mode).map(|(_, w)| *w).sum();
         let to = options.iter().zip(&weights).filter(|(o, _)| o.0 != r.mode).max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).map(|(o, _)| o.0).unwrap_or(r.mode);
+        // switched orders: the triangles decide whether a crisis comes (triangles.rs)
+        let chance = if crate::triangles::switched(r.mode) { if r.tri.crisis { 1.0 } else { 0.0 } } else { chance };
         Risk { near: near.min(1.5), chance: if grace > 0 || self.new_hand(i) { 0.0 } else { chance }, fall: 1.0 - stay / total, to, grace, settling, feeds }
     }
 
@@ -1854,6 +1856,20 @@ impl Sim {
                 tension = since as f64 / 20.0;
                 (since > 12 && self.rng.chance(0.12), "New powers rose from the wreckage".to_string())
             }
+        };
+        // Switched orders: the triangles decide (triangles.rs). The dice above were still thrown,
+        // and what they said is set aside. Capital keeps its seven years to rebuild.
+        let (crisis, label) = if crate::triangles::switched(mode) {
+            let r = &self.regions[i];
+            // a layer that stays at its limit breaks the order again every seven years, not every year
+            let due = |k: usize| (r.tri.at_limit[k] - crate::triangles::HOLD_YEARS) % 7 == 0;
+            let rebuilt = mode != Mode::Capitalist || year - r.pressure.last_crisis >= 7;
+            match crate::triangles::breaking(&r.tri) {
+                Some(k) if rebuilt && (mode == Mode::Capitalist || due(k)) => (true, crate::triangles::crisis_label(mode, k).to_string()),
+                _ => (false, String::new()),
+            }
+        } else {
+            (crisis, label)
         };
         self.regions[i].tension = tension;
         if mode == Mode::Communal && self.regions[i].caste() > 0.1 && year - self.regions[i].pressure.last_quarrel >= 20 && !self.new_hand(i) && self.rng.chance(0.15) {

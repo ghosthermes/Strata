@@ -85,6 +85,52 @@ pub fn scrap_oldest(ages: &mut Vec<f64>, share: f64) {
     let sum: f64 = ages.iter().sum::<f64>().max(1e-9);
     ages.iter_mut().for_each(|a| *a /= sum);
 }
+/// The switch-over (EXPERIMENT until it lands): for the orders named in `STRATA_TRIANGLES`
+/// (comma-separated: capital, lords, councils), a crisis comes when an antagonistic triangle has
+/// stood at its limit (`Triangles::crisis`), not from strain. How a crisis ends is unchanged.
+pub fn switched(mode: Mode) -> bool {
+    static ON: std::sync::OnceLock<[bool; 3]> = std::sync::OnceLock::new();
+    let on = ON.get_or_init(|| {
+        let v = std::env::var("STRATA_TRIANGLES").unwrap_or_default();
+        [v.contains("capital"), v.contains("lords"), v.contains("councils")]
+    });
+    match mode {
+        Mode::Capitalist => on[0],
+        Mode::Tributary => on[1],
+        Mode::Communal => on[2],
+        _ => false,
+    }
+}
+/// Which antagonistic layer is breaking the order this year, if any: the one at its limit for
+/// long enough with the highest tension.
+pub fn breaking(t: &Triangles) -> Option<usize> {
+    if !t.crisis {
+        return None;
+    }
+    (0..5).filter(|&k| ANTAGONISTIC[k] && t.at_limit[k] >= HOLD_YEARS).max_by(|&a, &b| t.tension[a].partial_cmp(&t.tension[b]).unwrap())
+}
+/// What the chronicle calls a crisis that layer `k` brought on.
+pub fn crisis_label(mode: Mode, k: usize) -> &'static str {
+    match (mode, k) {
+        (Mode::Capitalist, 1) => "An overproduction crisis struck",
+        (Mode::Capitalist, 2) => "A profit-squeeze crisis struck",
+        (Mode::Capitalist, _) => "A wave of strikes and riots shook the order",
+        (Mode::Tributary, 1) => "The old tribute could no longer hold",
+        (Mode::Tributary, 2) => "The tribute could no longer be wrung from the villages",
+        (Mode::Tributary, _) => "The villages rose against the lords",
+        (Mode::Communal, 1) => "The commune stagnated and quarrelled",
+        (Mode::Communal, 2) => "The commune could not meet its needs",
+        (Mode::Communal, _) => "The assemblies split over who rules",
+        _ => "The order shook",
+    }
+}
+/// PATCH under test for the build thread (item 296): the flat organisation bonus from unions,
+/// sects and councils tapers as organisation fills, like every other gain, so it no longer
+/// pins organisation at its ceiling. `STRATA_TAPER=1`.
+pub fn taper_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_TAPER").is_ok())
+}
 pub fn wear() -> f64 {
     DELTA + if moral_wear_on() { MORAL_WEAR } else { 0.0 }
 }
@@ -162,7 +208,7 @@ fn keen_floor() -> f64 {
 }
 /// Years an antagonistic triangle must stand at its limit before the order breaks: one bad
 /// year is not a crisis of reproduction (the same rule as the toy, tools/triangle-toy).
-const HOLD_YEARS: u32 = 2;
+pub const HOLD_YEARS: u32 = 2;
 /// The share of the exploited living below enough at which want is past bearing: the
 /// interface's own hunger alarm (dangerCard, 40%).
 const WANT_LIMIT: f64 = 0.40;
