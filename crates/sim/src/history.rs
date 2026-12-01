@@ -1218,7 +1218,7 @@ impl Sim {
             Mode::Tributary => 0.25,
             Mode::Communal => 0.1,
             Mode::Collapsed => 0.1,
-        } + 0.5 * sect;
+        } + 0.5 * sect + r.on_file();
         // How thickly the ruled are gathered, which is how fast they can organise.
         // Thesis (v0): a constant of the order. The wage relation gathers the class, the manor
         // scatters it across its strips.
@@ -1244,7 +1244,7 @@ impl Sim {
         // Under the councils nothing threatens the cadre into unity. It hardens on its own: the
         // more plant there is to administer, the more those who administer it are needed and
         // know it. What holds it back is how clearly the assemblies see what it is doing.
-        let (furnished, watched) = (r.atelier(), r.archive());
+        let furnished = r.furnished();
         let harden = if r.mode == Mode::Communal {
             let sight = ex.map(|e| r.classes[e].clarity).unwrap_or(0.5);
             // A siege needs commanders and quartermasters, and they are drawn from the cadre.
@@ -1265,9 +1265,6 @@ impl Sim {
                         + if primary { 0.04 * union + 0.03 * sect + 0.05 * council } else { 0.01 * union } * if crate::triangles::taper_on() { 1.0 - c.org } else { 1.0 }
                         - 0.09 * repression * c.org
                         - 0.014 * c.org;
-                    if primary {
-                        c.clarity -= crate::plant::ARCHIVE * watched * c.clarity;
-                    }
                 }
                 Role::Ruling => {
                     c.clarity += 0.02 * (0.8 - c.clarity);

@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.30.0. It is the current spec: where it and the
+This page describes the game as built at version 0.30.1. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -971,6 +971,18 @@ Synthesis:
 - **Bots (144 worlds), mean first reign:** capital Idle 45, Steward 71, Builder 76 (aims
   reached 54%, 60%, 26%); councils 44, 78, 71 (53%, 62%, 20%); Directorate 61, 90, 96, its
   aims moved to 1.2, 2.55, 3.35.
+
+- **Reworked at 0.30.1 (the gate rule, item 289).** `Region::atelier` and `Region::archive`
+  pushed cohesion and clarity straight from a building standing. They are gone. The route
+  is now consumption: `Region::plenty(g)` is how much more of a good a coin buys than at
+  par (0 at par, 1 at `PLENTY` = a quarter more, cut by shortage; demand in `goods.rs` is a
+  budget over the price, so this is the good actually bought). `Region::furnished` adds
+  `ATELIER` (0.16) times the plenty of luxuries to the yearly gathering of the rulers'
+  unity, except under the councils; `Region::on_file` adds `FILES` (1.0) times the plenty
+  of data to `propaganda` in `consciousness()`. A building acts by making its good cheap,
+  and so does trade or a subsidy, in every realm. Bite: Atelier 11% (causes risen; the
+  rulers' grip 8%), Archive 12% (hunger; clarity 8%). Table re-pinned, 0 out of band:
+  councils 22 to 25% of the map after year 160, the Directorate 34 to 45%.
 
 ### Reading the page
 

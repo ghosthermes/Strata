@@ -3,6 +3,27 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.30.1
+
+A fix against the standing rule that choices act on material things (item 289). Engine: the
+unplayed table moved and is re-pinned (0 figures outside their bands). Saves from 0.30.0
+load, but their history replays differently.
+
+- **The Atelier and the Archive act through goods actually bought.** In 0.29.0 and 0.30.0 a
+  luxury trade housed past the usual gathered the rulers' unity, and a housed data trade
+  took from the clarity of the ruled, straight from the buildings standing. That is a push
+  on cohesion and clarity with nothing material in between, which the rule forbids. Now the
+  route is consumption. The comfortable spend a budget on luxuries and the state a budget
+  on data, so where either is cheap more of it is bought and used: plentiful fine goods (a
+  coin buying a quarter more than at par) gather the rulers' unity by up to 0.16 a year,
+  not under the councils; plentiful data adds up to 1.0 to the rulers' propaganda, which is
+  what wears at the clarity of the ruled. An atelier or an archive does this by making its
+  good cheap, and so does trade, or a subsidy, in any realm.
+- Both still bite thinly (Atelier 11%, Archive 12%): item 295 stays open.
+- **"Call up the reserves" calls up more.** Under the lords, when the front is giving way,
+  the call-up now adds 0.30 to the levy (0.12) and takes 2% of the people from their work
+  (1%). Read over sixteen worlds it had moved the army by only 9%.
+
 ## 0.30.0
 
 The ruled organise as they are gathered. Milestone M4, item 296 (from the rotors audit).
