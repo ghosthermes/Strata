@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.29.0. It is the current spec: where it and the
+This page describes the game as built at version 0.30.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -310,7 +310,7 @@ three **aims**, each a multiple of the line at its first turn of the year (`Reig
 |---|---|---|---|
 | Lords (from the 100 every seat is handed) | 5.75 | 8 | 12 |
 | Capital | 1.4 | 5 | 11.5 |
-| Directorate | 1.2 | 2.25 | 3.0 |
+| Directorate | 1.2 | 2.55 | 3.35 |
 | Councils | 1.06 | 1.65 | 2.3 |
 
 The multiples come from the bots (`AIMS=1 cargo run --release --example playtest all 48`): the
@@ -928,11 +928,49 @@ realised, taken off the profit that sets accumulation and counted as unrealised.
   `Region::atelier`: a luxury trade housed past the usual adds `ATELIER` (0.16, the
   coefficient of the state's favour for luxuries) times its share housed over to the yearly
   gathering of the rulers' unity, except under the councils. `Region::archive`: a data
-  trade housed past the usual takes `ARCHIVE` (0.05 of clarity, 0.02 of organisation, the
-  favour's coefficients) times its share housed over from the primary ruled class each
-  year. Both sit in `consciousness()`, act through standing buildings, and hold in every
+  trade housed past the usual takes `ARCHIVE` (0.05 of clarity; at 0.29.0 also 0.02 of
+  organisation, dropped at 0.30.0) times its share housed over from the primary ruled
+  class each year. Both sit in `consciousness()`, act through standing buildings, and hold in every
   realm. They are still thin (Atelier 11% on the rulers' grip, Archive 14% on clarity over
   a ten-year window, because a trade fills its buildings slowly): item 295 stays open.
+
+### Gathered, they organise (0.30.0)
+
+Milestone M4, item 296, the rotors audit's first recommendation. Thesis (v0): how thickly the
+ruled are gathered is a constant of the order (capital and the Directorate 1.0, the councils
+0.9, lords 0.55), and unions, sects and councils add a flat bonus to the primary class's
+organisation each year. Counter: since 0.12 buildings say where people work, so the constant
+ignored the one thing the player and every ruler now decide; "gathered under one roof they
+organise faster" was carried only by the union's flat bonus; and that bonus, the one gain
+with no `(1 - org)` on it, pinned the commoners under the councils at 0.99 in every era.
+Synthesis:
+
+- **Density** in `Sim::consciousness` is the order's constant times
+  `GATHER0 + 2 (1 - GATHER0) housed_all()` with `GATHER0` = 0.75: 1.0 at the usual pace,
+  1.25 fully housed, 0.75 with nothing housed. Marx's point that the factory gathers the
+  class, read off what was built.
+- **The taper** (`triangles::taper_on`, on): the bonus 0.04 union + 0.03 sect + 0.05 council
+  is multiplied by `1 - org`.
+- **Switches (native only):** `STRATA_GATHER=0` and `STRATA_TAPER=0` restore each; with both
+  the table is the 0.29.0 one byte for byte.
+- **Measured.** Unplayed table re-pinned, 0 out of band. Organisation under the councils
+  0.77 to 0.83 (0.99), under capital 0.45 to 0.57 (0.46 to 0.63). Councils 21 to 22% of the
+  map after year 160 (26 to 27%), the Directorate 39 to 49% (36 to 42%), 218,000 people at
+  year 300 (227,000), a capital crisis every 9.1 years. The road is `crisis_outcomes`: "the cadre turned the councils into a
+  Directorate" weighs `cad (1 - com) 3`, which was near nothing at 0.99 and is about
+  twenty times that at 0.78; and a gathered class under capital raises the threat that
+  fuses owners and security contractors. At `GATHER0` = 0.5 (fully housed half again as
+  fast) the largest realm at year 300 held 13 of 24 regions, outside the band, so the slope
+  was halved. These shares wander by five points or so between one variant and the next:
+  the Directorate's weight in the late world is a thing to watch, and the order is due a
+  rework in the expansions.
+- **The Archive** (0.29.0) took 0.02 a year from the organisation of the ruled as well as
+  0.05 from their clarity. Fully built that outweighed gathering six to one and failed the
+  test that those gathered under one roof organise faster; bots had capital's builder at 80
+  years against the steward's 68. `ARCHIVE` is now the clarity figure alone.
+- **Bots (144 worlds), mean first reign:** capital Idle 45, Steward 71, Builder 76 (aims
+  reached 54%, 60%, 26%); councils 44, 78, 71 (53%, 62%, 20%); Directorate 61, 90, 96, its
+  aims moved to 1.2, 2.55, 3.35.
 
 ### Reading the page
 

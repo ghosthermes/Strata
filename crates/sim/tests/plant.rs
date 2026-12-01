@@ -234,37 +234,44 @@ fn under_the_councils_plant_needs_offices() {
 
 #[test]
 fn buildings_short_of_hands_take_on_the_unwaged() {
-    let (sim, start) = seated_as(Mode::Capitalist, 120).expect("a capitalist seat");
-    let home = sim.seat.as_ref().unwrap().region;
-    let (mut with, mut without) = (sim.clone(), sim.clone());
-    assert_eq!(without.regions[home].vacancy(), 0.0, "the usual pace leaves no room empty");
-    for y in start + 1..=start + 4 {
+    // (asked over several seats and of the first year, when nothing else has yet answered: a
+    // few years on, wages, organisation and the cycle have all moved with the hiring, and one
+    // world's employment says little)
+    let (mut seats, mut gain) = (0, 0.0);
+    for start in [80, 100, 120, 140, 160, 180, 200] {
+        let Some((sim, start)) = seated_as(Mode::Capitalist, start) else { continue };
+        let home = sim.seat.as_ref().unwrap().region;
+        let (mut with, mut without) = (sim.clone(), sim.clone());
         // room for a fifth again as many as work at each trade
         for g in 0..N {
             let need = with.regions[home].hands(g) / HANDS;
             with.regions[home].plant[g] = with.regions[home].plant[g].max(need * 1.2);
         }
-        with.step(y);
-        without.step(y);
+        assert!(with.regions[home].vacancy() > 0.0);
+        with.step(start + 1);
+        without.step(start + 1);
         if with.regions[home].mode != Mode::Capitalist || without.regions[home].mode != Mode::Capitalist {
-            panic!("the seat changed order before the test was done");
+            continue;
         }
+        let (idle, was) = (1.0 - with.regions[home].v, 1.0 - without.regions[home].v);
+        assert!(idle <= was + 1e-9, "year {start}: empty room put hands out of work ({idle:.4} against {was:.4})");
+        seats += 1;
+        gain += (was - idle) / was.max(1e-9);
     }
-    assert!(with.regions[home].vacancy() > 0.0);
-    // (asked of the unwaged, not of employment: a realm whose ruler has built already may have
-    // few left to take on)
-    let (idle, was) = (1.0 - with.regions[home].v, 1.0 - without.regions[home].v);
-    assert!(idle < 0.95 * was, "the unwaged are {idle:.4} of the hands against {was:.4}");
+    assert!(seats >= 4, "too few capitalist seats: {seats}");
+    let gain = gain / seats as f64;
+    assert!(gain > 0.05, "over {seats} seats empty room took on only {:.1}% of the unwaged in a year", 100.0 * gain);
 }
 
 #[test]
 fn buildings_outlast_the_order_that_raised_them() {
     // house everything, then wait for the order at the seat to change under the same ruler
     let mut seen = 0;
-    for (mode, start) in [(Mode::Capitalist, 120), (Mode::Tributary, 60), (Mode::Capitalist, 80)] {
+    // (several seats, so that the test asks the rule and not one world's history)
+    for (mode, start) in [(Mode::Capitalist, 120), (Mode::Tributary, 60), (Mode::Capitalist, 80), (Mode::Tributary, 30), (Mode::Capitalist, 160), (Mode::Tributary, 90), (Mode::Capitalist, 200)] {
         let Some((mut sim, start)) = seated_as(mode, start) else { continue };
         let home = sim.seat.as_ref().unwrap().region;
-        for y in start + 1..=start + 40 {
+        for y in start + 1..=start + 60 {
             if sim.regions[home].mode == mode {
                 house_all(&mut sim, home, None);
             }

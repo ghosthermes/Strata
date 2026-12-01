@@ -3,6 +3,39 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.30.0
+
+The ruled organise as they are gathered. Milestone M4, item 296 (from the rotors audit).
+Engine: the unplayed balance table moved on purpose and is re-pinned (0 figures outside
+their bands). Saves from 0.29 load, but their history replays differently.
+
+- **Organisation reads how many are gathered in works.** Until now how fast the ruled could
+  organise was a constant of the order. Now the order sets the base and the share of working
+  hands with room in a building scales it: half housed (the usual pace) is the old rate
+  exactly, every trade housed a quarter faster, none housed a quarter slower. It holds in
+  every realm, for whoever built. The Who works how panel already said so; before this only
+  a union made it true.
+- **What unions, sects and councils add tapers as organisation fills**, like every other
+  gain. The flat bonus had pinned the commoners under the councils at the ceiling (0.99 in
+  every era of the table); they now stand near 0.80, and capital's workers at 0.45 to 0.57
+  where they stood at 0.46 to 0.63.
+- **What it does to the world, said plainly.** With the commoners no longer at the ceiling,
+  a cadre turning the councils into a Directorate is a live danger (its weight among the
+  ways a crisis can end rises about twentyfold). In the unplayed world the councils hold 21
+  to 22% of the map after year 160 (26 to 27%) and the Directorate 39 to 49% (36 to 42%).
+  At twice the strength of gathering one realm came to hold more than half the map by year
+  300, which is why it is a quarter and not a half.
+- **The Archive no longer takes from the organisation of the ruled** (it did for one build,
+  0.29.0). Fully built, that outweighed what gathering adds six to one: a ruler who built
+  everything faced a less organised class, and a builder under capital outlasted a steward
+  by twelve years. An archive still dims what the ruled see (clarity, 0.05 a year).
+- Bots, 144 worlds, mean first reign: capital Idle 45, Steward 71, Builder 76; councils 44,
+  78, 71; Directorate 61, 90, 96. The Directorate's second and third aims moved to 2.55 and
+  3.35 by the usual odds rule; the others keep their odds.
+- Capital's crises come 9.1 years apart.
+- Tests: the hiring test asks the first year over several seats; the test that buildings
+  outlast their order tries more seats.
+
 ## 0.29.0
 
 Investment follows sales, from the engine design thread. Engine core: the unplayed balance
