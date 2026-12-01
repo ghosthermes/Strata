@@ -41,7 +41,7 @@ pub fn moral_wear_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| marx_accumulation() && std::env::var("STRATA_MORAL").is_ok())
 }
-/// Replacement waves (EXPERIMENT, `STRATA_MARX=1 STRATA_WAVES=1`): plant is kept by year of
+/// Replacement waves (EXPERIMENT, `STRATA_WAVES=1`): plant is kept by year of
 /// purchase and scrapped at the end of its life, not worn evenly. A crisis scraps the oldest
 /// plant first and the recovery buys new plant together, so renewal falls due together a life
 /// later (Capital II ch. 9). The life is the engine's own wear: 1 / 0.05 = 20 years.
@@ -89,14 +89,14 @@ pub fn wear() -> f64 {
     DELTA + if moral_wear_on() { MORAL_WEAR } else { 0.0 }
 }
 
-/// Base fix, EXPERIMENT, off by default: capital accumulates as Marx has it (out of surplus,
-/// with a rising capital-output ratio), not by Keen's debt-led rule. `STRATA_MARX=1` turns it on.
-/// Measured 2026-12-01: the wage share falls to about 0.65, and the engine's measure of want
-/// (enough = 0.7 of output per head) then reads most workers as hungry, so it stays off until
-/// necessary labour is measured materially (the ledger).
+/// Capital accumulates as Marx has it (out of surplus, with a rising capital-output ratio), not
+/// by Keen's debt-led rule, against necessary labour measured as the class's custom
+/// (`Region::necessary`), with crises that write capital down (`devalue`). On since 0.25.0.
 pub fn marx_accumulation() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("STRATA_MARX").is_ok())
+    // On since 0.25.0. `STRATA_KEEN=1` brings back Keen's debt-led rule and the old want line,
+    // for comparison only (the browser build has no environment, so it is always on there).
+    *ON.get_or_init(|| std::env::var("STRATA_KEEN").is_err())
 }
 /// Years over which a class's habits of living are formed: a generation.
 const GENERATION: f64 = 25.0;

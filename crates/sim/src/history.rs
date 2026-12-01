@@ -133,13 +133,13 @@ pub struct Region {
     /// The contradiction engine's five triangles, read in shadow (see `triangles.rs`).
     pub tri: crate::triangles::Triangles,
     /// The working class's customary real income: what it has lived on over a generation, in
-    /// goods at par prices. Kept always; read only under `STRATA_MARX=1`.
+    /// goods at par prices. Read under capital (on since 0.25.0).
     pub custom: f64,
     /// What the owners' plant is worth on their books against what it would cost new (1):
-    /// written down in a crisis, restored as new plant replaces old. Read only under `STRATA_MARX=1`.
+    /// written down in a crisis, restored as new plant replaces old. Read under capital (on since 0.25.0).
     pub book: f64,
     /// The owners' plant by year of purchase, youngest first, as shares (empty until used).
-    /// Read only under `STRATA_MARX=1 STRATA_WAVES=1`.
+    /// Read only under `STRATA_WAVES=1`.
     pub ages: Vec<f64>,
 }
 
@@ -175,7 +175,7 @@ impl Region {
         }
         (ENOUGH_SHARE * self.output / self.pop.max(1.0)).max(1.1)
     }
-    /// Necessary labour, measured materially (EXPERIMENT, `STRATA_MARX=1`): what the working
+    /// Necessary labour, measured materially (on since 0.25.0, capital only): what the working
     /// class here has been used to living on, at today's prices. Marx: the value of labour power
     /// holds "a historical and moral element" (Capital I ch. 6), the habits and comfort the class
     /// was formed in. So the line is the class's own real income over a generation, never below
