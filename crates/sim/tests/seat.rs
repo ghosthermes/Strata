@@ -110,20 +110,23 @@ fn wars_are_fought_over_years() {
     let mut made_peace = false;
     for y in 31..=60 {
         sim.step(y);
-        if sim.wars_on.is_empty() {
+        if sim.my_war().is_none() {
             break;
         }
         // a neighbour may have declared a war of its own by now: make peace in every war that will have it
         if y >= 34 {
-            while !sim.wars_on.is_empty() && sim.peace_open(0, y)[0] {
-                made_peace = sim.make_peace(0, 0, y);
+            while let Some(w) = sim.my_war() {
+                if !sim.peace_open(w, y)[0] {
+                    break;
+                }
+                made_peace = sim.make_peace(w, 0, y);
             }
-            if sim.wars_on.is_empty() {
+            if sim.my_war().is_none() {
                 break;
             }
         }
     }
-    assert!(sim.wars_on.is_empty(), "the war should have ended one way or another");
+    assert!(sim.my_war().is_none(), "the war should have ended one way or another");
     let _ = made_peace;
     assert!(sim.events[before..].iter().any(|e| matches!(e.kind, strata_sim::society::EventKind::Peace | strata_sim::society::EventKind::Annexation)));
 }
@@ -611,18 +614,19 @@ fn an_exhausted_enemy_writes_and_its_offer_can_be_taken() {
             for m in 0..MONTHS {
                 for d in 0..DAYS {
                     sim.day(y, m, d);
-                    if sim.wars_on.is_empty() || sim.seat.as_ref().map(|s| s.over).unwrap_or(true) {
+                    if sim.my_war().is_none() || sim.seat.as_ref().map(|s| s.over).unwrap_or(true) {
                         break 'war;
                     }
-                    if let Some(t) = sim.wars_on[0].offer {
+                    let w0 = sim.my_war().unwrap();
+                    if let Some(t) = sim.wars_on[w0].offer {
                         seen[t] += 1;
-                        let (take, give) = sim.prizes(0);
+                        let (take, give) = sim.prizes(w0);
                         assert!(t != 1 || take.is_some(), "an offer of a province names one");
                         assert!(t != 2 || give.is_some(), "a demand names its price");
-                        let theirs = sim.war_support(0, false, y).now;
+                        let theirs = sim.war_support(w0, false, y).now;
                         assert!((0.0..=100.0).contains(&theirs));
-                        assert!(sim.answer_offer(0, true, y));
-                        assert!(sim.wars_on.is_empty() || sim.wars_on[0].since != 31 || !sim.at_war(me, q), "taking the offer ends the war");
+                        assert!(sim.answer_offer(w0, true, y));
+                        assert!(!sim.at_war(me, q), "taking the offer ends the war");
                         taken += 1;
                         break 'war;
                     }
@@ -682,12 +686,12 @@ fn a_side_whose_will_is_spent_gives_in() {
             'year: for m in 0..MONTHS {
                 for d in 0..DAYS {
                     sim.day(31, m, d);
-                    if sim.wars_on.is_empty() {
+                    if sim.my_war().is_none() {
                         break 'year;
                     }
                 }
             }
-            let over = sim.wars_on.is_empty();
+            let over = sim.my_war().is_none();
             match (case, give, take) {
                 (0, _, Some((r, last))) => {
                     assert!(over && owner(&sim, r) == me, "a spent enemy gives up the province named");

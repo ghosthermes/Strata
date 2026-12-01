@@ -36,6 +36,13 @@ pub const HOUSED0: f64 = 0.5;
 /// What a pair of hands turns out at home and in a building, against the old average of 1.
 pub const COTTAGE: f64 = 0.6;
 pub const HOUSED: f64 = 1.4;
+/// How much wider the gap between home and building is for fine goods: a craftsman at home
+/// turns out `COTTAGE - FINE`, one in an atelier `HOUSED + FINE`. Glass, print and drink are
+/// the trades where the division of labour in one workshop does most (Marx's manufacture, and
+/// Smith's pins before him). At the usual half housed a region still turns out exactly what
+/// it did. Added at 0.33.0: the Atelier read 9% on the bite check, and Raven's rule of that
+/// day is that an option matters by 15% when made.
+pub const FINE: f64 = 0.3;
 /// How hard open room in a building pulls hands toward it, against what demand alone asks.
 pub const PULL: f64 = 2.0;
 /// What an army armed from arsenals gains over one armed from armourers' benches, and loses
@@ -172,8 +179,10 @@ impl Region {
             return 1.0;
         }
         let h = self.housed(g);
+        // fine goods gain most from many hands under one roof, and lose most without it
+        let fine = if g == crate::goods::LUX { FINE } else { 0.0 };
         // (hands out on strike leave their buildings standing empty: see `struck`)
-        COTTAGE * (1.0 - h) + HOUSED * h * (1.0 - self.struck)
+        (COTTAGE - fine) * (1.0 - h) + (HOUSED + fine) * h * (1.0 - self.struck)
     }
 
     /// How far trade `g` is housed above or below the usual half, from -1 (none) to 1 (all).

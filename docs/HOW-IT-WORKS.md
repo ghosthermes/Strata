@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.32.0. It is the current spec: where it and the
+This page describes the game as built at version 0.33.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1068,6 +1068,75 @@ lords) are never short, so in six worlds of 300 years no ruler levied once. The 
 the player's and it is in place; it will bite when those treasuries carry the player's
 other costs (later slices of item 291). Test:
 `other_rulers_pay_for_what_they_push_and_levy_when_short`.
+
+### Every ruler's wars (0.33.0)
+
+Item 28, the fourth slice of item 291. Until now `Sim::wars` rolled a conquest for rulers
+nobody plays, once in five years: stronger by 1.3, six chances in a hundred, and the
+province changed hands that day. Only wars with the player in them stood in `wars_on`.
+
+- **One list, one loop.** `wars()` now declares (`declare_war`) where it used to conquer:
+  the same edge, a treasury holding `DECLARE_COST`, no truce, and no war of its own already
+  standing. Rulers weigh it every year at a fifth of the old chance, so the world's wars no
+  longer all begin in the same year; declarations on the player follow the same clock. `step_wars` fights every war in `wars_on` by one rule: the
+  front drifts, the dead are counted, every realm in it pays `upkeep_of` from its own
+  treasury (`Purse` for rulers nobody plays, the seat for her), weariness is carried by
+  every realm (`Purse::weary`, `Seat::weary`), truces are kept by pair (`Purse::truce`).
+- **By side, not by "mine".** `side_support`, `side_offer`, `side_gives` and `settle` take
+  the side that declared or the other; the player's `war_support`, `would_offer`,
+  `gives_up` and `conclude` are wrappers. Her functions refuse a war she is not in, and
+  `Sim::my_war` finds hers in the list.
+- **Letters between two rulers nobody plays.** After `OFFER_WAIT`, each side in turn: a
+  spent side that offers a province has it taken; a side half way to a breakthrough that
+  names its price is paid (her `peace_open` rule); a white peace is taken by a reader whose
+  own will is at 50 or under, or once the war has dragged `DRAGGED` (8) years. A will at
+  zero gives in, as hers does.
+- **The front's pace.** `DRIFT` 0.5 (0.16 before). Thesis: leave her wars as they were.
+  Counter, measured over six worlds of 300 years: at 0.16 two rulers at 1.3 to 2 to one
+  move the front 0.02 to 0.05 a year while their wills fall 6 a year, so 25 of 27 wars a
+  century ended with nothing changing hands and the world stayed 23 realms, the largest
+  holding 2 of 24 regions. Against that fragmented world a conquering player took 6 to 11
+  regions. Synthesis: Victoria 3's tempo, a few years to a decision. At 0.5 about 13
+  provinces change hands a century a world (13.8 under the old stroke), a war lasts five
+  years in the mean, and the world gathers to 12 to 14 realms, the largest holding 7.
+- **Infamy and the league.** Counter to the faster front: a conquering bot took 12 to 18
+  of 24 regions. `Purse::infamy` (every realm's, hers too) gains 1 in `take_region` and
+  sheds `FADES` (0.05) a year. In `step_wars`, for each side of each war, the most feared
+  member's `league_odds` (nothing under `LEAGUE_AT` 2, then `LEAGUE_ODDS` 0.4 for each
+  point from 1 above the mark, capped at 1) is the chance a year that the strongest
+  neighbour of that side that is alive, at peace and not the player joins the other side.
+  This is Victoria 3's infamy cut to one rule, and Raven's "success should breed its own
+  threats". With it the same bot gains 5.5 (lords), 6.3 (capital), 8.3 (Directorate) and
+  7.0 (councils) regions in a first reign, against 4.7, 3.8, 4.7 and 4.4 at 0.32, and its
+  legacy stays under a builder's in every order.
+- **Taking a seat.** A realm can now be at war on the day its seat is taken.
+  `new_hand_peace` (from `take_seat`) settles every war it leads as a white peace with a
+  truce, takes it out of any war it only joined, and hands the last ruler's truces to the
+  seat. This is the new-hand rule of 0.11 (five quiet years), not a new one. Infamy is
+  inherited: it is the realm's, not the ruler's.
+- **The page.** `wars` in the frame lists every war with `mine` 0 for the others; the map
+  draws all fronts; the War page adds the realm's infamy, what a treaty would add, feared
+  and fighting neighbours, and "Wars elsewhere". `inf` and `league` carry the figures.
+- **Fine goods.** `plant::FINE` 0.3 widens the gap between home and building for luxuries
+  only (0.3 at home, 1.7 in an atelier, still exactly 1 at the usual half). A material
+  route for the Atelier, which read 9% on the bite check in the changed world and reads
+  17% now. Raven's rule of 2026-12-01: an option matters by 15% when made.
+
+**Kept different, on purpose and labelled in the code.** The "peace is popular" sway and
+the unrest for refusing a good offer act only in her realm (direct effects on mood, item
+288, to be reworked with the engine and not spread). A conqueror nobody plays imposes its
+order on what it takes three times in ten, as the old stroke did; she cannot (item 167).
+Declarations on her keep `in_grace`. Nobody joins a league beside her or against her
+enemies on her behalf except by her call (`call_ally`).
+
+**Figures at 0.33.0** (144 worlds, mean first reign, Idle / Steward / Builder / Conqueror):
+lords 68 / 88 / 52 / 79, capital 41 / 75 / 82 / 66, Directorate 57 / 93 / 93 / 83, councils
+48 / 73 / 89 / 65. Idle reaches the first aim in 44 to 53%. A Warlord falls in 46 to 59 of
+144 worlds (30 to 40 before); a seat that makes no war falls in none or one. Table: 0 out of band; realms 18, 14, 12 and 14 at years 80,
+160, 240 and 300, the largest holding 4, 5, 7 and 7 of 24 (14, 11, 10, 12 and 6, 7, 9, 7
+under the old stroke); lords' unrest in 80 to 160 reads 0.15 (0.07 before, on the band's
+floor). Tests: `tests/wars.rs`, `tests/wars_old.rs`. Tool:
+`cargo run --release --example wars` counts what wars do in a century.
 
 ### Reading the page
 

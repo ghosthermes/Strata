@@ -677,6 +677,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         let _ = write!(o, "\"grace\":{},\"reeling\":{},\"calm\":{},\"budget\":{},", sim.seat.as_ref().map(|s| if s.over { 0 } else { s.grace }).unwrap_or(0), num(sim.seat.as_ref().map(|s| s.reeling).unwrap_or(0.0), 2), sim.seat.as_ref().map(|s| s.calm).unwrap_or(0), num(sim.budget(), 2));
         // every polity's strength in arms, for the strength view of the map
         let _ = write!(o, "\"mil\":{},", list(0..sim.polities.len(), |p| num(sim.military(p), 2)));
+        // every polity's infamy, and the rule of the league: [where it starts, the chance a year at that mark, what fades a year]
+        let _ = write!(o, "\"inf\":{},\"league\":[{},{},{}],", list(0..sim.polities.len(), |p| num(sim.infamy_of(p), 1)), num(strata_sim::war::tune(3), 1), num(strata_sim::war::tune(4), 2), num(strata_sim::war::tune(5), 3));
         if sim.seat.as_ref().map(|s| !s.over).unwrap_or(false) {
             // the classes of the realm, summed over its regions:
             // [kind, people, income, clarity, organisation, causes, [atomised, aware, reaction, vanguard]]

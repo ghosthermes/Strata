@@ -3,6 +3,49 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.33.0
+
+Every ruler fights wars by the player's rule (item 28, the fourth slice of every realm
+running the player's rules). Engine: the unplayed table moved and is re-pinned (0 figures
+outside their bands). Saves from 0.32 load, but their history replays differently.
+
+- **No more conquest at a stroke.** A ruler nobody plays used to take a neighbour's
+  province in one roll. Now it declares war with the price of it in hand (80), pays its
+  soldiers each year from its own treasury (12, and 6 for each further region), fights a
+  quarter weaker when the money runs out, carries its weariness, writes and reads letters,
+  gives a province up when its will is spent, and keeps a truce of five years. One war at a
+  time of its own making. Rulers weigh war every year now, not once in five, so the
+  world's wars no longer all begin in the same year.
+- **Their wars are on the map and on the War page.** Sparks fly on every contested border,
+  and "Wars elsewhere" lists who is fighting whom and who is ahead. A neighbour at war says
+  so under its name.
+- **Fronts move about three times faster** (`war::DRIFT` 0.16 to 0.5), for you as for
+  them. A side twice as strong reaches a breakthrough in about three years, not nine.
+  Found by measurement: at the old pace two rulers wore each other out before any front
+  moved, and the world stayed 23 realms of one region for three hundred years.
+- **Infamy, after Victoria 3.** A realm gathers one for every province it takes by war and
+  sheds one in twenty years. At 2, in each year it is at war, a neighbour at peace may
+  join whoever it is fighting: 40 chances in 100, and 40 more for each point above. It is
+  the same for you and for everyone. The War page shows yours, what a treaty would add to
+  it, and which neighbours are feared. Found by measurement: with faster fronts and no
+  league a conquering bot took 18 of 24 regions; with it, 5 to 9 (4 to 5 before this build).
+- **A seat taken in the middle of a war starts at peace.** The war the last ruler was
+  fighting ends that day with nothing changing hands and a truce of five years, and the
+  truces he had signed are yours. His infamy is yours too.
+- A ruler nobody plays who is half way to a breakthrough names its price and gets it, as
+  you do; one that is ahead takes a white peace only once its own will is at half or the
+  war has dragged eight years.
+- **The Atelier matters more.** Fine goods gain most from one roof: a craftsman at home
+  turns out half what he did, one in an atelier a fifth more (`plant::FINE`). In the
+  changed world the Atelier had slipped to 9% on the "does it bite" check; it reads 17%.
+- **Kept different, and labelled:** peace is popular only in your realm (unrest -6), and
+  only you pay in unrest for sending a good offer back (older direct effects, item 288). A
+  conqueror nobody plays remakes what it takes after itself three times in ten; you cannot
+  (item 167). Nobody declares on a new hand in her quiet years. Nobody joins a war for
+  you: you call them in.
+- `STRATA_WARS=old` (native only) restores conquest at a stroke; `STRATA_DRIFT` and
+  `STRATA_WARX` are tuning switches.
+
 ## 0.32.0
 
 Every ruler lays the player's hand on goods (item 238, the third slice of every realm
