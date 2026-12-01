@@ -3,6 +3,22 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.37.1
+
+A war's years are counted by the day. Engine: the unplayed table moved and is re-pinned.
+
+- **Fixed: war exhaustion counted a part of a year as a year.** A war's length was the
+  calendar year less the year it was declared in, so a war declared in December was a
+  year old on the first of January: its side's will to fight paid six points for a year
+  not fought, the Peace League counted it, and "the war has dragged" came up to a year
+  early. Raven, 1 Dec: "war exhaustion is counting something smaller than a year as a
+  year of war exhaustion". `War.age` is now counted by the day and everything reads it.
+- The War page shows a war's length in years and months. The will to fight lists "years at
+  war" (this war) apart from "earlier wars not yet slept off".
+- A peace is recorded with its length in words ("after 7 months of war").
+- Two figures of the table are out of their bands, both the lords' unrest (0.07 in years
+  80 to 160, 0.06 in 160 to 240): item 299, as in 0.36 and 0.37. The band is not widened.
+
 ## 0.37.0
 
 War costs by its own dynamics, and fixes from Raven's play of 0.36 (1 Dec). Engine: the

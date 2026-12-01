@@ -664,6 +664,7 @@ fn a_side_whose_will_is_spent_gives_in() {
             }
             // twelve years in, three provinces gone: the side has nothing left to carry it
             sim.wars_on[0].since = 19;
+            sim.wars_on[0].age = 12.0;
             sim.wars_on[0].offer_wait = 9.0;
             sim.wars_on[0].score = 0.0;
             if case != 1 {

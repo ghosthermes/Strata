@@ -272,8 +272,8 @@ impl Sim {
         ns.iter().map(|&q| self.stance_toward(p, q, modes) as f64).sum::<f64>() / ns.len() as f64
     }
 
-    fn war_years(&self, p: usize, year: i32) -> Option<f64> {
-        self.wars_on.iter().filter(|w| w.a.contains(&p) || w.b.contains(&p)).map(|w| (year - w.since) as f64).fold(None, |a: Option<f64>, y| Some(a.map_or(y, |x| x.max(y))))
+    fn war_years(&self, p: usize, _year: i32) -> Option<f64> {
+        self.wars_on.iter().filter(|w| w.a.contains(&p) || w.b.contains(&p)).map(|w| w.age).fold(None, |a: Option<f64>, y| Some(a.map_or(y, |x| x.max(y))))
     }
 
     /// The class that would carry a cause of this kind here, if it is present in numbers.

@@ -674,7 +674,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 };
                 let offer = w.offer.map(|t| format!("[{},{}]", t, (w.offer_left * (strata_sim::goods::MONTHS * strata_sim::goods::DAYS) as f64).ceil().max(1.0) as i64)).unwrap_or("null".into());
                 format!(
-                    "{{\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
+                    "{{\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
                     sim.gives_up(wi, true).map(|g| format!("[{},{}]", g.0, g.1 as u8)).unwrap_or("[-1,0]".into()),
                     sim.gives_up(wi, false).map(|g| format!("[{},{}]", g.0, g.1 as u8)).unwrap_or("[-1,0]".into()),
                     reg(take),
@@ -687,6 +687,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     list(w.a.iter(), |x| x.to_string()),
                     list(w.b.iter(), |x| x.to_string()),
                     w.since,
+                    num(w.age, 3),
                     num(w.score, 2),
                     mine,
                     list(sim.fronts(w).iter(), |(x, y)| format!("[{},{}]", x, y)),
