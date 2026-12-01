@@ -28,6 +28,22 @@ pub const DETERMINATION: [f64; 5] = [0.7, 1.0, 0.9, 0.8, 0.4];
 /// Wear on plant a year, and the growth of hands and productivity a year (history.rs, `produce`).
 const DELTA: f64 = 0.05;
 const GROWTH: f64 = 0.03;
+/// Moral depreciation (Capital I ch. 15): a machine loses value as the same machine, or a better
+/// one, comes to be made with less labour, and owners scrap it before it wears out. The rate is
+/// the engine's own growth of labour productivity (Goodwin's alpha in `produce`), not a picked number.
+pub const MORAL_WEAR: f64 = 0.02;
+/// What wears plant out of the owners' accounts in a year: use, and under the experiment, obsolescence.
+/// Measured 2026-12-01: as an even yearly rate it does not shorten the cycle (the capital crisis
+/// interval went from 14.4 to 23.5 years); it slows accumulation into stagnation. Marx's
+/// ten-year cycle rests on plant renewed in waves after each crisis (Capital II ch. 9), which an
+/// even rate cannot make. So it waits behind its own switch, `STRATA_MORAL=1`, until plant has vintages.
+pub fn moral_wear_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| marx_accumulation() && std::env::var("STRATA_MORAL").is_ok())
+}
+pub fn wear() -> f64 {
+    DELTA + if moral_wear_on() { MORAL_WEAR } else { 0.0 }
+}
 
 /// Base fix, EXPERIMENT, off by default: capital accumulates as Marx has it (out of surplus,
 /// with a rising capital-output ratio), not by Keen's debt-led rule. `STRATA_MARX=1` turns it on.
@@ -71,7 +87,7 @@ pub fn devalue(r: &Region) -> f64 {
     let nu = capital_output(r.tools);
     let pi = r.profit_share.max(0.0);
     // the rate of profit at which owners plough back enough to keep pace with wear and growth
-    let target = (DELTA + GROWTH) / (1.0 - OWNERS_EAT);
+    let target = (wear() + GROWTH) / (1.0 - OWNERS_EAT);
     let pays = if pi > 0.0 { pi / (nu * target) } else { r.book };
     // a book cannot be written down to nothing: the plant still runs
     pays.min(r.book).max(0.3)
@@ -90,11 +106,11 @@ pub fn invest_share(pi: f64, nu: f64) -> f64 {
 /// The profit share below which capital cannot replace worn plant even ploughing back all the
 /// owners do not eat. Derived, not chosen.
 pub fn profit_floor(nu: f64) -> f64 {
-    nu * DELTA / (1.0 - OWNERS_EAT)
+    nu * wear() / (1.0 - OWNERS_EAT)
 }
 /// The profit share at which accumulation keeps pace with hands and productivity: tension 0.
 pub fn profit_easy(nu: f64) -> f64 {
-    nu * (DELTA + GROWTH) / (1.0 - OWNERS_EAT)
+    nu * (wear() + GROWTH) / (1.0 - OWNERS_EAT)
 }
 /// Keen's rule solved for the same floor: kappa = nu * delta at nu = 3.
 fn keen_floor() -> f64 {

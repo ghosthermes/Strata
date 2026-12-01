@@ -858,6 +858,8 @@ impl Sim {
                 // surplus by how well capital pays, and the capital-output ratio rises with plant.
                 let marx = !dir && crate::triangles::marx_accumulation();
                 let nu = if marx { crate::triangles::capital_output_of(r) } else { nu };
+                // plant leaves the owners' accounts by wear and, under Marx, by obsolescence
+                let delta = if marx { crate::triangles::wear() } else { delta };
                 let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
                 for _ in 0..4 {
                     let dt = 0.25;
