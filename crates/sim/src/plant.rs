@@ -41,16 +41,19 @@ pub const PULL: f64 = 2.0;
 /// What an army armed from arsenals gains over one armed from armourers' benches, and loses
 /// when the arms trade has no building at all (see `Region::arsenal`).
 pub const ARSENAL: f64 = 0.4;
-/// How fast a fully housed luxury trade gathers the rulers' unity, a year (see
-/// `Region::atelier`): what the state's favour for luxuries does.
+/// How fast plentiful fine goods gather the rulers' unity, a year (see
+/// `Region::furnished`): what the state's favour for luxuries does.
 pub const ATELIER: f64 = 0.16;
-/// What a fully housed data trade takes each year from the clarity of the ruled (see
-/// `Region::archive`): what the state's favour for data takes. (0.29.0 also took a fiftieth
-/// of their organisation. Measured at 0.30.0: fully built, that outweighed what gathering
-/// adds six to one, so a ruler who built everything faced a less organised class and a
-/// builder outlasted a steward again. An archive dims what the ruled see; it does not undo
-/// the roof they stand under.)
-pub const ARCHIVE: f64 = 0.05;
+/// What plentiful data adds to the rulers' propaganda (see `Region::on_file`). Propaganda
+/// wears clarity at 0.03 a year for each point, so this is 0.05 a year where data is
+/// plentiful: what the state's favour for data takes. (1.0 until 0.30.2; the Archive then
+/// read 9 to 12% on the bite check.)
+pub const FILES: f64 = 5.0 / 3.0;
+/// How much more a coin must buy than at par for a good to count as plentiful (see
+/// `Region::plenty`): about a seventh more, which is a price an eighth under par. (A quarter
+/// more until 0.30.2: the Atelier and Archive then read 9 to 12% on the bite check, flipping
+/// under the bar with any change to the world.)
+pub const PLENTY: f64 = 0.15;
 /// How much faster tools a head grow in a year when every toolmaker has room in a forge, and
 /// how much slower when none has.
 pub const FORGE: f64 = 0.012;
@@ -104,8 +107,8 @@ pub const DEFS: [Def; N] = [
     Def { name: "Weaving mill", home: "spinning and weaving at home", months: 2.0, cost: 6.0, draw: 0.006, help: "Looms under one roof. Cloth is a need for everyone and a comfort for those with money left over." },
     Def { name: "Forge", home: "smiths and tinkers", months: 3.0, cost: 9.0, draw: 0.010, help: "Furnaces, lathes and a pattern shop. Tools are what investment buys: a realm short of them cannot grow, and every building site eats them." },
     Def { name: "Arsenal", home: "armourers' benches", months: 3.0, cost: 9.0, draw: 0.010, help: "Powder mills and gun shops. The state buys arms; an army short of them fights worse." },
-    Def { name: "Atelier", home: "craft work at home", months: 2.0, cost: 7.5, draw: 0.006, help: "Glass, print, drink, fine goods. What the comfortable buy. A ruling class kept in them holds together; one short of them loses its unity." },
-    Def { name: "Archive", home: "scavengers and copyists", months: 2.5, cost: 7.5, draw: 0.006, help: "Recovered machines, clerks and wires. Data is bought by the rich and by the state, and it is what is known about everyone: where it is gathered under one roof the ruled see less clearly." },
+    Def { name: "Atelier", home: "craft work at home", months: 2.0, cost: 7.5, draw: 0.006, help: "Glass, print, drink, fine goods. What the comfortable buy. Where they are cheap a ruling class is kept in them and holds together; one short of them loses its unity." },
+    Def { name: "Archive", home: "scavengers and copyists", months: 2.5, cost: 7.5, draw: 0.006, help: "Recovered machines, clerks and wires. Data is bought by the rich and by the state, and it is what is known about everyone: where it is cheap the state buys more of it, and the ruled see less clearly." },
 ];
 
 /// An order in the realm's construction queue: one more level of a building in a region.
@@ -182,34 +185,42 @@ impl Region {
         (self.housed(g) - HOUSED0) / (1.0 - HOUSED0)
     }
 
-    /// What the ateliers do for those who rule here: how fast their unity gathers each year
-    /// (0 at the usual pace, `ATELIER` with the whole trade housed).
+    /// How much more of good `g` a coin buys here than at par: 0 at par or dearer, 1 where it
+    /// buys `PLENTY` more or better, cut by what the stalls could not supply. Demand in `goods.rs` is a
+    /// budget over the price, so this is how much more of the good is actually bought and
+    /// used by those who buy it.
+    pub fn plenty(&self, g: usize) -> f64 {
+        ((1.0 / self.market.price[g].max(0.05) - 1.0) / PLENTY).clamp(0.0, 1.0) * (1.0 - self.market.shortage[g]).clamp(0.0, 1.0)
+    }
+
+    /// What fine goods on the rulers' tables do for their unity, a year.
     /// Thesis (0.12): an atelier is a building like any other, and fine goods are a good like
     /// any other. Counter, measured at 0.29.0: once owners stopped ploughing back what they
-    /// could not sell, more luxuries changed no outcome by a tenth. Nobody but the comfortable
-    /// buys them and they buy only so much: a lower price, and the warehouses, were tried and
-    /// moved nothing. Yet the card said a ruling class needs them, and only a shortage (rare)
-    /// or the state's hand on the good ever acted on that. Synthesis: as the arsenal arms the
-    /// state, the atelier furnishes the class that rules. A luxury trade housed past the
-    /// usual does by its buildings what the state's favour for luxuries does (the same 0.16
-    /// a year): the rulers hold together, which is what lets an order ride out a crisis, and
-    /// under capital what lets owners and the security contractors fuse. Not under the
-    /// councils, where comforts are everyone's and the cadre hardens by its own rule.
-    pub fn atelier(&self) -> f64 {
-        if self.mode == Mode::Communal {
+    /// could not sell, more luxuries changed no outcome by a tenth; a lower price for the
+    /// building and counting the warehouses moved nothing. Yet the card said a ruling class
+    /// needs them, and only a shortage (rare) or the state's hand ever acted on that.
+    /// First answer (0.29.0): the building itself gathers the rulers. Counter (the gate rule,
+    /// item 289): that is a push on cohesion from a wall standing, with nothing material in
+    /// between. Synthesis (0.30.1): the route is consumption. The comfortable spend a budget
+    /// on luxuries, so where an atelier (or trade, or a subsidy) makes them cheap, more glass,
+    /// print and drink is actually on their tables, and a class kept in them holds together:
+    /// up to `ATELIER` a year where they are plentiful. Not under the councils,
+    /// where comforts are everyone's and the cadre hardens by its own rule.
+    pub fn furnished(&self) -> f64 {
+        if self.mode == Mode::Collapsed || self.mode == Mode::Communal {
             0.0
         } else {
-            ATELIER * self.housed_over(crate::goods::LUX).max(0.0)
+            ATELIER * self.plenty(crate::goods::LUX)
         }
     }
 
-    /// What the archives do to the ruled here, from 0 at the usual pace to 1 with the whole
-    /// trade housed. The same case as `atelier`: the card says data "is what is known about
-    /// everyone", and until 0.29.0 only the state's hand on the good made that true. Files,
-    /// clerks and wires under one roof are a registry: those who are known are easier to
-    /// tell a story to.
-    pub fn archive(&self) -> f64 {
-        self.housed_over(crate::goods::DATA).max(0.0)
+    /// What the files the state and the rich have bought add to the rulers' story, on the
+    /// scale of `propaganda` in `Sim::consciousness`. The same case as `furnished`: the card
+    /// says data "is what is known about everyone". The state spends a budget on data, so
+    /// where it is cheap more is bought and more is known, and what is known is used: the
+    /// telling works better. Up to `FILES` where it is plentiful.
+    pub fn on_file(&self) -> f64 {
+        FILES * self.plenty(crate::goods::DATA)
     }
 
     /// What the arsenals do for the army raised here: arms made in quantity and to a pattern.

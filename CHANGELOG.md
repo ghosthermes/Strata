@@ -3,6 +3,59 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.30.2
+
+Year one is no longer a famine in every world (item 217). Engine: the unplayed table moved
+and is re-pinned (0 figures outside their bands). Saves from 0.30.1 load, but their history
+replays differently.
+
+- **The world opens with a year behind it.** A new world started with no output reckoned
+  and markets that had never traded, so the first year's stalls were stocked out of nothing
+  by a division of labour nobody had tried: every seed read hunger 0.55 to 1.0 in year one,
+  0.39 of it from empty stalls alone. Now a scratch copy of the world lives one year of work
+  and trade before the count begins, and the world keeps what a year leaves standing: what
+  was turned out, prices, who works at what, what is in store. The market's part of
+  year-one hunger is 0.03 to 0.04.
+- What is left is the lords' own leanness, which is history: at the largest quiet seat the
+  ruled go about half hungry through the first seven years, with a famine in a bad year.
+  The seat screen's words for a seat at the Severance no longer promise a worse first year.
+- `STRATA_COLD_START=1` (native only) opens the world as before.
+- The lords' bots over 144 worlds are unchanged (Idle 67 years, Steward 89, Builder 51), and
+  their aims keep their odds.
+- **Cheap luxuries and cheap data act a little sooner and harder.** In the changed world the
+  Archive read 9% on the bite check. A good now counts as plentiful when a coin buys a
+  seventh more than at par (a quarter more in 0.30.1), and plentiful data adds 1.67 to the
+  rulers' propaganda (1.0), which is 0.05 a year off the clarity of the ruled, what the
+  state's favour for data takes. Options this thin flip with any
+  change to the world; item 295 is the place that is tracked.
+- **A forge short of ore or fuel stands nearer to idle.** With a year of trade behind every
+  world, ore was seldom short enough for a Mine to change anything (9% on the bite check).
+  A forge or arsenal now loses 0.85 of its output for each point it is short of ore or
+  fuel, down to 0.15 (0.6 and 0.3 before): it cannot make iron out of what it has not got.
+  Buildings on the bite check: Farm 71%, Fuel works 32%, Forge 27%, Weaving mill 20%,
+  Arsenal 19%, Archive 16%, Mine 14%, Atelier 13%.
+
+## 0.30.1
+
+A fix against the standing rule that choices act on material things (item 289). Engine: the
+unplayed table moved and is re-pinned (0 figures outside their bands). Saves from 0.30.0
+load, but their history replays differently.
+
+- **The Atelier and the Archive act through goods actually bought.** In 0.29.0 and 0.30.0 a
+  luxury trade housed past the usual gathered the rulers' unity, and a housed data trade
+  took from the clarity of the ruled, straight from the buildings standing. That is a push
+  on cohesion and clarity with nothing material in between, which the rule forbids. Now the
+  route is consumption. The comfortable spend a budget on luxuries and the state a budget
+  on data, so where either is cheap more of it is bought and used: plentiful fine goods (a
+  coin buying a quarter more than at par) gather the rulers' unity by up to 0.16 a year,
+  not under the councils; plentiful data adds up to 1.0 to the rulers' propaganda, which is
+  what wears at the clarity of the ruled. An atelier or an archive does this by making its
+  good cheap, and so does trade, or a subsidy, in any realm.
+- Both still bite thinly (Atelier 11%, Archive 12%): item 295 stays open.
+- **"Call up the reserves" calls up more.** Under the lords, when the front is giving way,
+  the call-up now adds 0.30 to the levy (0.12) and takes 2% of the people from their work
+  (1%). Read over sixteen worlds it had moved the army by only 9%.
+
 ## 0.30.0
 
 The ruled organise as they are gathered. Milestone M4, item 296 (from the rotors audit).

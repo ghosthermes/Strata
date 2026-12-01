@@ -221,8 +221,14 @@ impl Sim {
                 }
             }
             supply[GRAIN] *= HARVEST[month % 12];
-            // toolmaking eats ore and fuel; without them the works stand idle
-            let fed = (1.0 - 0.6 * m.shortage[ORE].max(m.shortage[FUEL])).max(0.3);
+            // toolmaking eats ore and fuel; without them the works stand idle. (0.30.2: a forge
+            // short of either loses 0.85 of its output for each point short, down to 0.15, where
+            // it was 0.6 and 0.3. Thesis: a forge half fed runs at most of its pace. Counter,
+            // measured once the world opened with a year of trade behind it: ore was then seldom
+            // so short that a Mine changed anything (9% on the bite check), so the one building
+            // whose whole purpose is to feed the forges fed nothing. Synthesis: a forge cannot
+            // make iron out of what it has not got; the loss is nearly the shortfall.)
+            let fed = (1.0 - 0.85 * m.shortage[ORE].max(m.shortage[FUEL])).max(0.15);
             supply[TOOLS] *= fed;
             supply[ARMS] *= fed;
             let mut demand = [0.0; N];
