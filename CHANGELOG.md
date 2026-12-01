@@ -3,6 +3,29 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.12.0
+
+Storm 3b "Buildings and jobs", slice 1: buildings. Old saves do not load.
+
+- **Buildings.** Every good has a building: farm, fuel works, mine, weaving mill, forge,
+  arsenal, atelier, archive. A level gives room to 100 hands, and hands with room in a
+  building turn out more than twice what they do working at home. Copied from Victoria 3.
+- **A construction queue.** Order levels from a region's new Buildings page; they join your
+  realm's queue on the new Build page, where builders work two sites at a time. A site is
+  paid for by the week and eats tools, ore and fuel. Orders can be moved to the front or
+  struck.
+- **What you build decides what your realm makes.** People move toward buildings with room,
+  past what the market alone would ask for. Arsenals arm the army better, forges speed up
+  the growth of tools, farms answer hunger (the hunger window now has a button for it).
+- **Nothing is taken from a seat that does not build.** Your people keep half of every
+  trade housed by themselves, as they do everywhere else. What you order goes beyond that.
+- **Aims reset.** With buildings a line can rise half again as fast, so the second and
+  third aims of a reign are higher: capital 5 and 12 times the line it was handed, the
+  Directorate 2.2 and 4, the councils 1.5 and 2.3. The lords' are unchanged: their
+  building is paid out of the hoard that is their line.
+- Buildings are counted only in the realm you rule. Other realms build at the usual pace
+  and no faster; that waits for the storm's balance pass.
+
 ## 0.11.0
 
 Raven's first notes on 0.10.1: room to learn at the start, and a tap on a figure that lands

@@ -91,6 +91,10 @@ pub struct Region {
     pub why_unrest: [f64; 7],
     /// What made this year's hunger: the ruled below enough, and goods the market could not supply.
     pub why_hunger: [f64; 2],
+    /// Levels of the building for each good, where they are counted (see `plant.rs`).
+    pub plant: [f64; crate::goods::N],
+    /// Are this region's buildings counted level by level? True where the player rules.
+    pub counted: bool,
     /// How far forts and granaries damp the mood that conditions make (1: not at all).
     pub calm: f64,
     /// Encirclement, 0 to 1: how far realms of the owning orders on a commune's borders outweigh
@@ -419,6 +423,8 @@ impl Sim {
                 temper: 0.0,
                 why_unrest: [0.0; 7],
                 why_hunger: [0.0; 2],
+                plant: [0.0; crate::goods::N],
+                counted: false,
                 calm: 1.0,
                 siege: 0.0,
                 arms: 0.0,
@@ -692,6 +698,7 @@ impl Sim {
             self.crisis(i, year);
         }
         self.works_year(year);
+        self.count_plant();
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
@@ -750,6 +757,8 @@ impl Sim {
         };
         // roads, workshops and quays are a standing gain in what labour turns out, as is a favoured sector
         let built = 1.0 + 0.15 * r.level(crate::works::ROAD) as f64 + 0.12 * r.level(crate::works::WORKSHOP) as f64 + 0.10 * r.level(crate::works::PORT) as f64;
+        // and so are buildings, where they are counted: hands with room in one turn out more
+        let built = if r.counted { built * r.plant_mean() } else { built };
         let prod_pc = r.tools.max(0.05).dpow(0.35) * land * salv * eff * shock * built * crate::goods::favoured_yield(&r.market);
         let y = r.pop * prod_pc * labour * intensity;
         r.output = y;

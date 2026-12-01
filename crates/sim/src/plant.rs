@@ -1,0 +1,280 @@
+//! Buildings: where the work is done.
+//!
+//! Thesis (Victoria 3): an economy is its buildings. Each level gives work to so many hands,
+//! what is not built is not made, and the ruler's main verb is "build".
+//! Counter: this world already works without them. Labour drifts to what is wanted, most of
+//! the map is not the player's, and a world that stands still until somebody queues a farm is
+//! not history. A build menu laid over that would be a shop of flat bonuses.
+//! Synthesis: every trade has two ways of working. At home: the strip, the hand loom, the pit
+//! dug with a spade. And in a building: the farm, the mill, the mine, where the same hands
+//! turn out more than twice as much. A level gives room to a fixed number of hands, so a growing
+//! people outgrows what was built for it. Hands move toward buildings with room, so what is
+//! built decides what the realm makes, past what the market alone would ask for. Everywhere
+//! the player does not rule, rulers and owners go on building at the pace they always have
+//! (half the hands in every trade are housed), so nothing there changes. In the player's
+//! realm the buildings are counted, level by level; the usual pace goes on there too, by
+//! itself, and what the ruler orders is what goes beyond it.
+//!
+//! Copied from Victoria 3: levels, a construction queue worked a few sites at a time, an
+//! employment bar for each building, and building that goes on without the ruler (their
+//! investment pool; here, the usual pace). Not yet copied: economy of scale (it made a seat
+//! that builds nothing better off than a region nobody counts), production methods,
+//! ownership. Jobs by class come with the next slice.
+
+use crate::goods::{FUEL, MONTHS, N, ORE, TOOLS};
+use crate::history::{Region, Sim};
+use crate::society::Mode;
+
+/// Working people a level gives room to.
+pub const HANDS: f64 = 100.0;
+/// The share of every trade's hands that is housed where nobody is counting: the pace at
+/// which rulers and owners have always built. At this share a region turns out exactly what
+/// it did before buildings were counted.
+pub const HOUSED0: f64 = 0.5;
+/// What a pair of hands turns out at home and in a building, against the old average of 1.
+pub const COTTAGE: f64 = 0.6;
+pub const HOUSED: f64 = 1.4;
+/// How hard open room in a building pulls hands toward it, against what demand alone asks.
+pub const PULL: f64 = 2.0;
+/// What an army armed from arsenals gains over one armed from armourers' benches, and loses
+/// when the arms trade has no building at all (see `Region::arsenal`).
+pub const ARSENAL: f64 = 0.4;
+/// How much faster tools a head grow in a year when every toolmaker has room in a forge, and
+/// how much slower when none has.
+pub const FORGE: f64 = 0.012;
+/// Sites the realm's builders work at once; the rest of the queue waits its turn.
+pub const SITES: usize = 2;
+/// Orders the queue holds.
+pub const QUEUE: usize = 30;
+
+pub struct Def {
+    pub name: &'static str,
+    /// What the same trade is called when it is done at home.
+    pub home: &'static str,
+    pub months: f64,
+    /// Treasury a month while building.
+    pub cost: f64,
+    /// Share of the region's monthly output it draws as tools, ore and fuel while building.
+    pub draw: f64,
+    pub help: &'static str,
+}
+
+/// One building for each good, in the order of `goods::NAMES`.
+pub const DEFS: [Def; N] = [
+    Def { name: "Farm", home: "strips and gardens", months: 1.5, cost: 1.5, draw: 0.004, help: "Enclosed fields, barns and a threshing floor. Grain is hunger's first answer: build farms where people go short of bread." },
+    Def { name: "Fuel works", home: "woodcutting and scavenging", months: 2.0, cost: 2.0, draw: 0.006, help: "Coal faces, charcoal ovens, cell-breaking sheds. Homes burn fuel, and so do the forges and arsenals." },
+    Def { name: "Mine", home: "hand-dug pits", months: 2.5, cost: 2.5, draw: 0.008, help: "Shafts, pumps and a tramway. Ore feeds the forges and arsenals; without it they stand idle. Rich only where the ground is." },
+    Def { name: "Weaving mill", home: "spinning and weaving at home", months: 2.0, cost: 2.0, draw: 0.006, help: "Looms under one roof. Cloth is a need for everyone and a comfort for those with money left over." },
+    Def { name: "Forge", home: "smiths and tinkers", months: 3.0, cost: 3.0, draw: 0.010, help: "Furnaces, lathes and a pattern shop. Tools are what investment buys: a realm short of them cannot grow, and every building site eats them." },
+    Def { name: "Arsenal", home: "armourers' benches", months: 3.0, cost: 3.0, draw: 0.010, help: "Powder mills and gun shops. The state buys arms; an army short of them fights worse." },
+    Def { name: "Atelier", home: "craft work at home", months: 2.0, cost: 2.5, draw: 0.006, help: "Glass, print, drink, fine goods. What the comfortable buy; a ruling class short of luxuries loses its unity." },
+    Def { name: "Archive", home: "scavengers and copyists", months: 2.5, cost: 2.5, draw: 0.006, help: "Recovered machines, clerks and wires. Data is bought by the rich and by the state, and it is what is known about everyone." },
+];
+
+/// An order in the realm's construction queue: one more level of a building in a region.
+#[derive(Clone, Debug)]
+pub struct Site {
+    pub region: usize,
+    pub good: usize,
+    /// Months of work done; finished at the building's `months`.
+    pub done: f64,
+}
+
+impl Region {
+    /// People working in trade `g` here.
+    pub fn hands(&self, g: usize) -> f64 {
+        self.market.alloc[g] * self.pop
+    }
+
+    /// What the usual pace of building puts up for trade `g` here: room for exactly half its
+    /// hands (so a part of a level: a barn half raised). A seat that orders nothing is then
+    /// exactly as well off as a region nobody counts.
+    pub fn usual(&self, g: usize) -> f64 {
+        HOUSED0 * self.hands(g) / HANDS
+    }
+
+    /// Levels of the building for good `g`. Where nobody is counting, the usual.
+    pub fn levels(&self, g: usize) -> f64 {
+        if self.counted {
+            self.plant[g]
+        } else {
+            self.usual(g)
+        }
+    }
+
+    /// The share of the trade's hands that have room in a building (0 to 1).
+    pub fn housed(&self, g: usize) -> f64 {
+        if !self.counted {
+            return HOUSED0;
+        }
+        let hands = self.hands(g);
+        if hands <= 0.0 {
+            1.0
+        } else {
+            (self.plant[g] * HANDS / hands).min(1.0)
+        }
+    }
+
+    /// The share of the building's room that is filled (its employment bar, 0 to 1).
+    pub fn staffed(&self, g: usize) -> f64 {
+        let room = self.levels(g) * HANDS;
+        if room <= 0.0 {
+            0.0
+        } else {
+            (self.hands(g) / room).min(1.0)
+        }
+    }
+
+    /// What the buildings do to what the trade turns out, against the old average of 1.
+    /// Exactly 1 where nobody is counting.
+    pub fn plant_yield(&self, g: usize) -> f64 {
+        if !self.counted {
+            return 1.0;
+        }
+        let h = self.housed(g);
+        COTTAGE * (1.0 - h) + HOUSED * h
+    }
+
+    /// How far trade `g` is housed above or below the usual half, from -1 (none) to 1 (all).
+    /// Nothing where nobody is counting.
+    pub fn housed_over(&self, g: usize) -> f64 {
+        if !self.counted {
+            return 0.0;
+        }
+        (self.housed(g) - HOUSED0) / (1.0 - HOUSED0)
+    }
+
+    /// What the arsenals do for the army raised here: arms made in quantity and to a pattern.
+    pub fn arsenal(&self) -> f64 {
+        1.0 + ARSENAL * self.housed_over(crate::goods::ARMS)
+    }
+
+    /// The same over the whole region: every trade's yield weighted by its hands.
+    pub fn plant_mean(&self) -> f64 {
+        if !self.counted {
+            return 1.0;
+        }
+        (0..N).map(|g| self.market.alloc[g] * self.plant_yield(g)).sum()
+    }
+}
+
+impl Sim {
+    /// Count the buildings of every region the player rules, and stop counting where she no
+    /// longer does. A region newly counted starts with what the usual pace had put up: the
+    /// player arrives fresh, the world is in motion.
+    pub(crate) fn count_plant(&mut self) {
+        for i in 0..self.regions.len() {
+            let mine = self.ruled(i);
+            let r = &mut self.regions[i];
+            if mine && !r.counted {
+                let now: [f64; N] = std::array::from_fn(|g| r.usual(g));
+                r.plant = now;
+                r.counted = true;
+            } else if mine {
+                // Thesis: what the ruler does not order is not built, so a ruler must build or
+                // watch her people outgrow their buildings. Counter: that is a chore, not a
+                // choice, and nowhere else does a realm wait on its ruler to raise a barn
+                // (measured: an idle seat under the lords fell in 26 years instead of 70).
+                // Synthesis (Victoria 3's investment pool): owners, lords and communes keep up
+                // the usual pace by themselves. The ruler's orders are what goes beyond it.
+                for g in 0..N {
+                    r.plant[g] = r.plant[g].max(r.usual(g));
+                }
+            } else if !mine && r.counted {
+                r.counted = false;
+            }
+        }
+        if let Some(s) = self.seat.as_mut() {
+            let regions = &self.regions;
+            s.sites.retain(|x| regions[x.region].counted);
+        }
+    }
+
+    /// Why one more level of building `g` cannot be ordered in region `i`, if it cannot.
+    pub fn site_blocked(&self, g: usize, i: usize) -> Option<&'static str> {
+        if g >= N || i >= self.regions.len() {
+            return Some("no such building");
+        }
+        if !self.ruled(i) || !self.regions[i].counted {
+            return Some("not your region");
+        }
+        if self.regions[i].mode == Mode::Collapsed {
+            return Some("nothing can be built in a collapsed region");
+        }
+        match &self.seat {
+            Some(s) if s.sites.len() >= QUEUE => Some("the queue is full"),
+            Some(_) => None,
+            None => Some("no seat"),
+        }
+    }
+
+    /// The player orders one more level of the building for good `g` in region `i`. It joins
+    /// the end of the queue; nothing is paid until builders reach it.
+    pub fn order_building(&mut self, g: usize, i: usize) -> bool {
+        if self.site_blocked(g, i).is_some() {
+            return false;
+        }
+        self.seat.as_mut().unwrap().sites.push(Site { region: i, good: g, done: 0.0 });
+        true
+    }
+
+    /// Strike the `k`th order from the queue. What was already laid is lost.
+    pub fn cancel_site(&mut self, k: usize) -> bool {
+        match self.seat.as_mut() {
+            Some(s) if k < s.sites.len() => {
+                s.sites.remove(k);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Move the `k`th order to the front of the queue.
+    pub fn hurry_site(&mut self, k: usize) -> bool {
+        match self.seat.as_mut() {
+            Some(s) if k > 0 && k < s.sites.len() => {
+                let x = s.sites.remove(k);
+                s.sites.insert(0, x);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// A week on the realm's building sites: the first `SITES` orders are paid for and worked,
+    /// a quarter of a month each. Returns what each region's sites drew from its market.
+    pub(crate) fn sites_week(&mut self) -> Vec<[f64; N]> {
+        const WEEKS: f64 = 4.0;
+        let mut draw = vec![[0.0; N]; self.regions.len()];
+        let Some(n) = self.seat.as_ref().filter(|s| !s.over).map(|s| s.sites.len().min(SITES)) else { return draw };
+        let mut k = 0;
+        for _ in 0..n {
+            let (i, g) = { let x = &self.seat.as_ref().unwrap().sites[k]; (x.region, x.good) };
+            let d = &DEFS[g];
+            let s = self.seat.as_mut().unwrap();
+            if s.treasury < d.cost / WEEKS {
+                k += 1;
+                continue;
+            }
+            s.spend(crate::player::B_WORKS, d.cost / WEEKS);
+            let r = &self.regions[i];
+            let want = d.draw * r.output / MONTHS as f64;
+            draw[i][TOOLS] += 0.5 * want;
+            draw[i][ORE] += 0.3 * want;
+            draw[i][FUEL] += 0.2 * want;
+            // short of tools or ore, the site stands half idle
+            let pace = 1.0 - 0.7 * r.market.shortage[TOOLS].max(r.market.shortage[ORE]);
+            let s = self.seat.as_mut().unwrap();
+            s.sites[k].done += pace / WEEKS;
+            if s.sites[k].done >= d.months {
+                s.sites.remove(k);
+                s.raised += 1;
+                s.last_raised = Some((i, g));
+                self.regions[i].plant[g] += 1.0;
+            } else {
+                k += 1;
+            }
+        }
+        draw
+    }
+}

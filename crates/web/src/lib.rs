@@ -233,6 +233,24 @@ pub extern "C" fn build(k: u32, i: u32) -> u32 {
     GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.build(k as usize, i as usize) as u32).unwrap_or(0))
 }
 
+/// Order one more level of the building for good `g` in region `i`. 1 if it joined the queue.
+#[no_mangle]
+pub extern "C" fn order_building(g: u32, i: u32) -> u32 {
+    GAME.with(|x| x.borrow_mut().as_mut().map(|game| game.sim.order_building(g as usize, i as usize) as u32).unwrap_or(0))
+}
+
+/// Strike the `k`th order from the construction queue. 1 if struck.
+#[no_mangle]
+pub extern "C" fn cancel_site(k: u32) -> u32 {
+    GAME.with(|x| x.borrow_mut().as_mut().map(|game| game.sim.cancel_site(k as usize) as u32).unwrap_or(0))
+}
+
+/// Move the `k`th order to the front of the construction queue. 1 if moved.
+#[no_mangle]
+pub extern "C" fn hurry_site(k: u32) -> u32 {
+    GAME.with(|x| x.borrow_mut().as_mut().map(|game| game.sim.hurry_site(k as usize) as u32).unwrap_or(0))
+}
+
 /// Halt or resume the unfinished work `k` in region `i`. 1 if changed.
 #[no_mangle]
 pub extern "C" fn halt_work(k: u32, i: u32) -> u32 {
@@ -373,6 +391,17 @@ pub extern "C" fn make_peace(w: u32, terms: u32) -> u32 {
 
 /// An effect in words a player can read: "unrest -15".
 /// The goods table for a set of regions: per good [supply, demand, price, shortage, net imports, labour share].
+/// A region's buildings, one row a good: levels, hands in the trade, the share of the
+/// building's room that is filled, the share of the trade's hands that have room, and what
+/// the building does to the trade's yield. The last entry says whether they are counted.
+fn plant_json(r: &strata_sim::history::Region) -> String {
+    format!(
+        "[{},{}]",
+        list(0..strata_sim::goods::N, |g| format!("[{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2))),
+        if r.counted { 1 } else { 0 }
+    )
+}
+
 fn market_json(rs: &[&strata_sim::history::Region]) -> String {
     use strata_sim::goods::N;
     list(0..N, |g| {
@@ -482,6 +511,11 @@ pub extern "C" fn world_json() -> *const u8 {
         let _ = write!(o, "\"rotors\":{},", list(ROTOR_NAMES.iter(), |n| esc(n)));
         let _ = write!(o, "\"goods\":{},", list(strata_sim::goods::NAMES.iter(), |n| esc(n)));
         let _ = write!(o, "\"works\":{},", list(strata_sim::works::DEFS.iter(), |d| format!("[{},{},{},{},{},{},{}]", esc(d.name), d.months, num(d.cost, 0), esc(d.effects), esc(d.help), esc(d.wants.name()), esc(d.pays.name()))));
+        let _ = write!(o, "\"buildings\":{},", list(strata_sim::plant::DEFS.iter(), |d| format!("[{},{},{},{},{}]", esc(d.name), esc(d.home), d.months, num(d.cost, 1), esc(d.help))));
+        {
+            use strata_sim::plant::{COTTAGE, HANDS, HOUSED, QUEUE, SITES};
+            let _ = write!(o, "\"plantK\":[{},{},{},{},{}],", HANDS, SITES, QUEUE, COTTAGE, HOUSED);
+        }
         let _ = write!(o, "\"acts\":{},", list(strata_sim::acts::ACTS.iter(), |a| format!("[{},{},{},{},{}]", esc(a.name), num(a.cost, 0), a.rest, esc(a.effects), esc(a.help))));
         let _ = write!(o, "\"decisions\":{}", list(decisions().iter(), |d| format!("[{},{},{},{}]", esc(&d.label), num(d.cost, 0), d.cooldown, list(d.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))))));
         o.push('}');
@@ -625,6 +659,18 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     let k = sim.risk(i, game.year + 1);
                     format!("[{},{},{},{},{},{},{},{}]", i, num(k.near, 2), num(k.chance, 2), num(k.fall, 2), k.to.index(), k.grace, list(k.feeds.iter(), |f| format!("[{},{}]", esc(f.0), num(f.1, 2))), if k.settling { 1 } else { 0 })
                 })
+            );
+        }
+        if let Some(s) = sim.seat.as_ref().filter(|s| !s.over) {
+            // the realm's buildings and its construction queue
+            let _ = write!(
+                o,
+                "\"build\":{{\"sites\":{},\"raised\":[{},{},{}],\"realm\":{}}},",
+                list(s.sites.iter(), |x| format!("[{},{},{},{}]", x.region, x.good, num(x.done, 2), strata_sim::plant::DEFS[x.good].months)),
+                s.raised,
+                s.last_raised.map(|x| x.0 as i32).unwrap_or(-1),
+                s.last_raised.map(|x| x.1 as i32).unwrap_or(-1),
+                list(sim.realm().into_iter(), |i| format!("[{},{}]", i, plant_json(&sim.regions[i])))
             );
         }
         if let Some(s) = sim.seat.as_ref() {
@@ -864,8 +910,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let r = &sim.regions[i];
             let _ = write!(
                 o,
-                "\"sel\":{{\"i\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
+                "\"sel\":{{\"i\":{},\"plant\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
                 i,
+                plant_json(r),
                 list(0..strata_sim::works::KINDS, |k| {
                     let w = r.works.iter().find(|w| w.kind == k && !w.built);
                     format!("[{},{},{},{}]", r.level(k), w.map(|w| num(w.done, 1)).unwrap_or_else(|| "-1".into()), w.map(|w| w.halted).unwrap_or(false), esc(sim.work_blocked(k, i).unwrap_or("")))

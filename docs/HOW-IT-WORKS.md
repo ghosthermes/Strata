@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.11.0. It is the current spec: where it and the
+This page describes the game as built at version 0.12.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -81,6 +81,44 @@ basic needs become hunger and unrest.
 Under capital, wages held down leave goods unsold. The pile grows with wage pressure, and at 100%
 an overproduction crisis clears it at a cost scaled to the pile.
 
+## Buildings (`plant.rs`)
+
+Storm 3b, slice 1. Copied from Victoria 3 and bent to this engine.
+
+Every good has a **building**: farm, fuel works, mine, weaving mill, forge, arsenal, atelier,
+archive. Every trade can be worked two ways: at home (the strip, the hand loom, the pit dug
+with a spade), where a pair of hands turns out 0.6 of the old average, or in a building,
+where it turns out 1.4 (`COTTAGE`, `HOUSED`). A level gives room to 100 hands (`HANDS`).
+
+- **Where nobody counts.** In every region the player does not rule, half of each trade is
+  taken as housed (`HOUSED0`), which gives exactly the old average of 1. The unplayed world
+  is untouched: the balance table is byte for byte what it was.
+- **Where the player rules,** buildings are counted level by level (`Region::plant`,
+  `Region::counted`, set in `Sim::count_plant`). A region newly ruled starts with the usual:
+  room for half of each trade. Owners, lords and communes keep that pace up by themselves
+  every year, so a seat that orders nothing is exactly as well off as before. What the ruler
+  orders is what goes beyond it. (A first version left all building to the ruler: an idle
+  seat under the lords fell in 26 years instead of 70.)
+- **The queue.** An order is one more level of a building in a region
+  (`Sim::order_building`). Orders wait in the realm's queue (`Seat::sites`, up to 30);
+  builders work two sites at a time (`SITES`), each paid by the week out of the treasury and
+  drawing tools, ore and fuel from the region's market, at half pace when those are short.
+  Orders can be moved to the front or struck. Costs: 1.5 to 3 a month for 1.5 to 3 months.
+- **What a building does.** The trade's supply and the region's output rise with the share
+  of hands housed (`Region::plant_yield`, `plant_mean`). Hands move toward buildings with
+  room, at twice the weight of what demand asks (`PULL`): what is built decides what the
+  realm makes. Beyond that, an army armed from arsenals fights up to 40% better
+  (`Region::arsenal`), and a realm that houses its toolmakers gains up to 1.2% more tools a
+  head each year (`FORGE`).
+- **Under the lords** building is paid out of the hoard that is their line, and the tools it
+  brings are what ends their order: a building lord's people eat better and his reign is
+  shorter (49 years against 74 over 48 worlds). Left as it is: it is the contradiction.
+
+Not yet copied: economy of scale (tried; it made an idle seat better off than a region
+nobody counts), production methods, ownership and jobs by class (the next slices), and
+building by the rulers of other realms beyond the usual pace (it will move the balance
+table, so it waits for the storm's balance pass).
+
 ## The clock (`history.rs`, `goods.rs`)
 
 The smallest tick is a day: thirty to a month, twelve months to a year (`Sim::day`). Nothing in
@@ -155,13 +193,14 @@ three **aims**, each a multiple of the line at its first turn of the year (`Reig
 | Order | A good reign | A great reign | An age of its own |
 |---|---|---|---|
 | Lords (from the 100 every seat is handed) | 4 | 6.5 | 10 |
-| Capital | 1.5 | 2.5 | 5 |
-| Directorate | 1.25 | 1.6 | 2.1 |
-| Councils | 1.08 | 1.2 | 1.4 |
+| Capital | 1.5 | 5 | 12 |
+| Directorate | 1.25 | 2.2 | 4 |
+| Councils | 1.08 | 1.5 | 2.3 |
 
 The multiples come from the bots (`AIMS=1 cargo run --release --example playtest all 48`): the
 first is what a ruler who does nothing reaches in about half of worlds, the second what a
-steward reaches in about half, the third what few reach without playing for it. The lords'
+steward who also builds reaches in about two thirds, the third what a builder reaches in about
+a quarter (reset at 0.12.0, when buildings let a line rise half again as fast). The lords'
 line is their treasury, which a ruler may spend to nothing in the first year, so theirs are
 counted from the 100 every seat starts with. An aim reached is written into the chronicle.
 

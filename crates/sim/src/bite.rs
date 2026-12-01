@@ -56,6 +56,8 @@ pub enum Opt {
     Priority(usize),
     Act(usize),
     Work(usize),
+    /// A building, kept on order: whenever the builders are free, one more level at the seat.
+    Building(usize),
     Decision(usize),
     Dilemma(usize, usize),
     Cause(usize),
@@ -119,6 +121,11 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
         }
         Opt::Work(k) => {
             if sim.build(*k, site) {
+                uses += 1;
+            }
+        }
+        Opt::Building(g) => {
+            if sim.seat.as_ref().map(|s| s.sites.len() < crate::plant::SITES).unwrap_or(false) && sim.order_building(*g, site) {
                 uses += 1;
             }
         }
@@ -319,7 +326,7 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         add(n, with, &q, 0);
                     }
                     Opt::Decision(_) | Opt::Sponsor => {}
-                    Opt::Act(_) | Opt::Work(_) if due => {
+                    Opt::Act(_) | Opt::Work(_) | Opt::Building(_) if due => {
                         // done in one place and measured there: the seat, or for a work the first place that can take it (a port wants a coast)
                         let home = sim.seat.as_ref().map(|s| s.region).unwrap_or(realm[0]);
                         let site = match opt {
@@ -379,6 +386,9 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
     }
     for k in 0..KINDS {
         out.push((format!("work: {}", DEFS[k].name), cap, Opt::Work(k)));
+    }
+    for g in 0..crate::goods::N {
+        out.push((format!("building: {}", crate::plant::DEFS[g].name), cap, Opt::Building(g)));
     }
     for (d, def) in decisions().iter().enumerate() {
         for &mode in &def.modes {

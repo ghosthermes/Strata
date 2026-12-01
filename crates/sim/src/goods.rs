@@ -156,10 +156,19 @@ impl Sim {
             let prod = productivity(r);
             let y = r.output.max(1.0);
             let pop = r.pop.max(1.0);
+            let counted = r.counted;
+            let yields: [f64; N] = std::array::from_fn(|g| r.plant_yield(g));
+            let mean = r.plant_mean().max(0.05);
             let m = &mut r.market;
             let mut supply = [0.0; N];
             for g in 0..N {
                 supply[g] = DT * YIELD * y * m.alloc[g] * prod[g];
+            }
+            // (output already carries the buildings' average; each good gets its own building's share of it)
+            if counted {
+                for g in 0..N {
+                    supply[g] *= yields[g] / mean;
+                }
             }
             supply[GRAIN] *= HARVEST[month % 12];
             // toolmaking eats ore and fuel; without them the works stand idle
@@ -316,7 +325,12 @@ impl Sim {
             let mut total = 0.0;
             for g in 0..N {
                 r.market.price[g] = (r.market.price[g] / level).clamp(0.25, 6.0);
-                let target = need[g] / need_sum.max(1e-6) * if favoured == Some(g) { 1.6 } else { 1.0 };
+                let mut target = need[g] / need_sum.max(1e-6) * if favoured == Some(g) { 1.6 } else { 1.0 };
+                // jobs draw hands: a building with room pulls people toward it, past what demand asks
+                if r.counted {
+                    let room = r.plant[g] * crate::plant::HANDS / r.pop.max(1.0);
+                    target += crate::plant::PULL * (room - r.market.alloc[g]).max(0.0);
+                }
                 r.market.alloc[g] = (r.market.alloc[g] + 0.22 * DT * slow * (target - r.market.alloc[g])).max(0.01);
                 total += r.market.alloc[g];
             }

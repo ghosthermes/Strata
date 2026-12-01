@@ -12,7 +12,7 @@ use strata_sim::society::Mode;
 use strata_sim::world::generate;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1, Steward, Conqueror, LateRescue }
+enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1, Steward, Conqueror, LateRescue, Builder, IdleBuilder }
 
 struct Run { fell: bool, risings: u32, start_regions: i32, held: i32, first_reign: i32, reigns: usize, peak: f64, dilemmas: u32, laws: usize, regions_delta: i32, wars: u32, opt: [u32; 3], end_mode: Mode, ratio: f64, aims: [bool; 3], standing: f64, toll: f64, total: f64, gain: f64 }
 
@@ -28,10 +28,34 @@ fn base(seed: u64, start: i32) -> Sim {
     sim
 }
 
+/// Keep the sites busy while there is money: in each region, the trade with the most hands
+/// still working at home, and farms first where people go hungry.
+fn build(sim: &mut Sim) {
+    use strata_sim::plant::HANDS;
+    // the bot is asked once a year, so it fills a year's worth of queue
+    for _ in 0..12 {
+        let Some(s) = sim.seat.as_ref() else { return };
+        if s.sites.len() >= 12 || s.treasury < 40.0 { return; }
+        let mut best: Option<(f64, usize, usize)> = None;
+        for i in sim.realm() {
+            let r = &sim.regions[i];
+            for g in 0..strata_sim::goods::N {
+                let on_order = s.sites.iter().filter(|x| x.region == i && x.good == g).count() as f64;
+                let at_home = r.hands(g) * (1.0 - r.housed(g)) - on_order * HANDS;
+                let want = at_home * if g == strata_sim::goods::GRAIN && r.deprivation > 0.25 { 3.0 } else { 1.0 };
+                if at_home > 0.5 * HANDS && best.map(|b| want > b.0).unwrap_or(true) { best = Some((want, g, i)); }
+            }
+        }
+        let Some((_, g, i)) = best else { return };
+        if !sim.order_building(g, i) { return; }
+    }
+}
+
 fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run> {
     // the conqueror governs as the steward does, and makes war as the warlord does
     // the late rescuer squeezes until unrest passes 60%, then puts the levers back and governs as the steward does
-    let (mut bot, war) = match who { Bot::Conqueror => (Bot::Steward, true), Bot::Warlord => (Bot::Warlord, true), Bot::LateRescue => (Bot::Squeeze, false), b => (b, false) };
+    // the builder governs as the steward does and keeps the building sites busy; the idle builder only builds
+    let (mut bot, war) = match who { Bot::Builder => (Bot::Steward, false), Bot::IdleBuilder => (Bot::Idle, false), Bot::Conqueror => (Bot::Steward, true), Bot::Warlord => (Bot::Warlord, true), Bot::LateRescue => (Bot::Squeeze, false), b => (b, false) };
     let mut sim = base.clone();
     let home = seat_for(&sim, mode)?;
     sim.take_seat(home, start + 1);
@@ -61,6 +85,7 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
             bot = Bot::Steward;
             set(&mut sim, 0.5);
         }
+        if matches!(who, Bot::Builder | Bot::IdleBuilder) { build(&mut sim); }
         match bot {
             Bot::Idle | Bot::Opt0 | Bot::Opt1 => {}
             // The steward leaves the levers alone and governs with everything else the panel
@@ -102,7 +127,7 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
             Bot::Squeeze | Bot::Warlord => { sim.set_lever(0, defs[0].hi); }
             Bot::Reform => { sim.set_lever(0, defs[0].lo); }
             Bot::Rescue => { if unrest > 0.5 { sim.set_lever(0, defs[0].lo); } else { set(&mut sim, 0.5); sim.set_lever(0, defs[0].hi); } }
-            Bot::Conqueror | Bot::LateRescue => unreachable!(),
+            Bot::Conqueror | Bot::LateRescue | Bot::Builder | Bot::IdleBuilder => unreachable!(),
         }
         // dilemmas
         if let Some(p) = sim.seat.as_ref().unwrap().pending.clone() {
@@ -184,7 +209,7 @@ fn main() {
             let hs: Vec<_> = seeds.chunks(seeds.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().map(|&s| base(s, start)).collect::<Vec<Sim>>())).collect();
             hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
         });
-        for bot in [Bot::Idle, Bot::Steward, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::LateRescue, Bot::Warlord] {
+        for bot in [Bot::Idle, Bot::IdleBuilder, Bot::Steward, Bot::Builder, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::LateRescue, Bot::Warlord] {
             let runs: Vec<Run> = std::thread::scope(|sc| {
                 let hs: Vec<_> = bases.chunks(bases.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().filter_map(|b| play(b, start, mode, bot, 100)).collect::<Vec<Run>>())).collect();
                 hs.into_iter().flat_map(|h| h.join().unwrap()).collect()

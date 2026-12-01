@@ -191,15 +191,17 @@ pub struct Reign {
 /// reign is measured against what it inherited, and history keeps the tally on both sides.
 /// The multiples are set from the bots (`AIMS=1 cargo run --release --example playtest all 48`):
 /// the first is what a ruler who does nothing reaches in about half of worlds, the second what a
-/// steward reaches in about half, the third what few reach without playing for it.
+/// steward who also builds reaches in about two thirds, the third what a builder reaches in
+/// about a quarter. (Since buildings, 0.12: a line that only governs no longer reaches the
+/// second. Under the lords building is paid for out of the line itself, so theirs are unchanged.)
 /// The lords' line is their treasury, which every seat is handed at 100 and which a ruler may
 /// spend to nothing in the first year: their aims are counted from that 100, not from year one.
 pub fn aim_tiers(mode: Mode) -> [f64; 3] {
     match mode {
         Mode::Tributary | Mode::Collapsed => [4.0, 6.5, 10.0],
-        Mode::Capitalist => [1.5, 2.5, 5.0],
-        Mode::Directorate => [1.25, 1.6, 2.1],
-        Mode::Communal => [1.08, 1.2, 1.4],
+        Mode::Capitalist => [1.5, 5.0, 12.0],
+        Mode::Directorate => [1.25, 2.2, 4.0],
+        Mode::Communal => [1.08, 1.5, 2.3],
     }
 }
 
@@ -281,6 +283,11 @@ pub struct Seat {
     /// Continue as the new ruling power after a transition (true), or stop.
     pub carry_on: bool,
     pub over: bool,
+    /// The realm's construction queue: building levels on order, first come first built.
+    pub sites: Vec<crate::plant::Site>,
+    /// Building levels raised since the seat was taken, and the last one (region, good).
+    pub raised: u32,
+    pub last_raised: Option<(usize, usize)>,
     /// A dilemma raised at the end of last year, waiting for an answer.
     pub pending: Option<crate::dilemmas::Pending>,
     pub last_dilemma: i32,
@@ -383,6 +390,9 @@ impl Sim {
             reeling: 0.0,
             grace: GRACE_YEARS,
             calm: 0,
+            sites: vec![],
+            raised: 0,
+            last_raised: None,
             pending: None,
             last_dilemma: year,
             dilemma_used: BTreeMap::new(),
@@ -398,6 +408,7 @@ impl Sim {
             enacted: vec![],
             decreed: vec![],
         });
+        self.count_plant();
         // people wait to see what the new hand will do: every cause in the realm stands down
         let realm = self.realm();
         for c in self.causes.iter_mut().filter(|c| realm.contains(&c.region)) {

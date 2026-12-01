@@ -6,7 +6,7 @@
 //! feeds people, stalls when they run short, sits at a place on the map, and is wanted
 //! by one class and paid for by another. That last pair is what causes will read later.
 
-use crate::goods::{FUEL, MONTHS, N, ORE, TOOLS};
+use crate::goods::{FUEL, MONTHS, ORE, TOOLS};
 use crate::history::Sim;
 use crate::society::{ClassKind, Mode};
 
@@ -129,10 +129,12 @@ impl Sim {
     /// A week on the building sites: a quarter of the month's bill and a quarter of its progress.
     pub(crate) fn works_week(&mut self, year: i32) {
         const WEEKS: f64 = 4.0;
+        // the realm's building sites draw on the same markets
+        let sites = self.sites_week();
         let mut done: Vec<(usize, usize)> = vec![];
         for i in 0..self.regions.len() {
             let mine = self.ruled(i);
-            let mut draw = [0.0; N];
+            let mut draw = sites[i];
             let n = self.regions[i].works.len();
             for k in 0..n {
                 let (kind, built, halted) = { let w = &self.regions[i].works[k]; (w.kind, w.built, w.halted) };
@@ -194,6 +196,10 @@ impl Sim {
             let bins = r.level(GRANARY) as f64;
             r.calm = (1.0 - 0.16 * forts).max(0.55) * (1.0 - 0.13 * bins).max(0.61);
             r.tools *= 1.0 + 0.003 * schools;
+            // forges are where tools come from: a realm that houses its toolmakers accumulates faster
+            if r.counted {
+                r.tools *= 1.0 + crate::plant::FORGE * r.housed_over(TOOLS);
+            }
             // whoever holds the key to the grain decides who eats: a full store steadies the
             // streets, and binds the people who guard it to each other
             if let Some(k) = r.ruling() {
