@@ -821,6 +821,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             // the treasury's book: last full year, then the year so far
             let _ = write!(o, "\"book\":[{},{}],", list(s.booked.iter(), |x| num(*x, 1)), list(s.book.iter(), |x| num(*x, 1)));
         }
+        // what the player's working people have to live on a head, and the rule of alarm:
+        // [the lead at which it is full, arms bought at full alarm as a share of output, how much
+        // likelier a declaration, the share of trade shut, the chance a year of joining a war]
+        let _ = write!(o, "\"living\":{},\"alarmk\":[{},{},{},{},{}],", num(me.map(|m| sim.living_of(m)).unwrap_or(0.0), 2), strata_sim::war::LEAD_FULL, num(strata_sim::history::ARMS_LEVY * strata_sim::war::ALARM_ARMS, 3), strata_sim::war::ALARM_ODDS, strata_sim::war::ALARM_EMBARGO, strata_sim::war::ALARM_JOIN);
         let _ = write!(
             o,
             "\"near\":{},",
@@ -828,7 +832,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 None => "[]".to_string(),
                 Some(m) => {
                     let mine = sim.military(m).max(1.0);
-                    list(sim.neighbours_of(m).iter(), |&q| format!("[{},{},{},{},{}]", q, sim.polity_mode(q).index(), num(sim.military(q) / mine, 2), sim.at_war(m, q), sim.truce_until(q)))
+                    // (the last two: how far its rulers are alarmed by the player's commune, and
+                    // what its working people have to live on a head)
+                    let commune = sim.polity_mode(m) == strata_sim::society::Mode::Communal;
+                    list(sim.neighbours_of(m).iter(), |&q| format!("[{},{},{},{},{},{},{}]", q, sim.polity_mode(q).index(), num(sim.military(q) / mine, 2), sim.at_war(m, q), sim.truce_until(q), num(if commune { sim.alarm_toward(q, m) } else { 0.0 }, 2), num(sim.living_of(q), 2)))
                 }
             }
         );
