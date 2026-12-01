@@ -148,7 +148,7 @@ pub struct Region {
     /// Read only under `STRATA_WAVES=1`.
     pub ages: Vec<f64>,
     /// Goods held unsold last year, as a share of a year's demand (`triangles::unsold`).
-    /// Read only under `STRATA_SALES=1`.
+    /// Read under capital (investment follows sales).
     pub held_was: f64,
 }
 
