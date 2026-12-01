@@ -138,6 +138,9 @@ pub struct Region {
     /// What the owners' plant is worth on their books against what it would cost new (1):
     /// written down in a crisis, restored as new plant replaces old. Read only under `STRATA_MARX=1`.
     pub book: f64,
+    /// The owners' plant by year of purchase, youngest first, as shares (empty until used).
+    /// Read only under `STRATA_MARX=1 STRATA_WAVES=1`.
+    pub ages: Vec<f64>,
 }
 
 impl Region {
@@ -474,6 +477,7 @@ impl Sim {
                 tri: Default::default(),
             custom: 0.0,
             book: 1.0,
+            ages: vec![],
                 resonance: 0.0,
                 data_chunks: vec![],
                 chunk_last: BTreeMap::new(),
@@ -859,7 +863,13 @@ impl Sim {
                 let marx = !dir && crate::triangles::marx_accumulation();
                 let nu = if marx { crate::triangles::capital_output_of(r) } else { nu };
                 // plant leaves the owners' accounts by wear and, under Marx, by obsolescence
-                let delta = if marx { crate::triangles::wear() } else { delta };
+                let delta = if marx && crate::triangles::waves_on() {
+                    crate::triangles::retiring(&r.ages)
+                } else if marx {
+                    crate::triangles::wear()
+                } else {
+                    delta
+                };
                 let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
                 for _ in 0..4 {
                     let dt = 0.25;
@@ -896,6 +906,9 @@ impl Sim {
                 // realisation problem): it piles up as unsold goods, toward the overproduction crisis.
                 if marx {
                     r.book = crate::triangles::renew_book(r.book, kappa, nu);
+                    if crate::triangles::waves_on() {
+                        crate::triangles::age_plant(&mut r.ages, kappa / nu);
+                    }
                 }
                 let unrealised = if marx { (pi * (1.0 - crate::triangles::OWNERS_EAT) - kappa).max(0.0) } else { 0.0 };
                 r.profit_share = pi;
@@ -1864,6 +1877,10 @@ impl Sim {
             r.d *= 0.6;
             r.w = (r.w - 0.04).max(0.3);
             r.tools *= 0.96 - 0.12 * oh;
+            if crate::triangles::waves_on() {
+                // what goes under first is the oldest works
+                crate::triangles::scrap_oldest(&mut r.ages, 0.04 + 0.12 * oh);
+            }
             if crate::triangles::marx_accumulation() {
                 // and what survives changes hands at what it can still earn
                 r.book = crate::triangles::devalue(r);

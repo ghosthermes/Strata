@@ -41,6 +41,50 @@ pub fn moral_wear_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| marx_accumulation() && std::env::var("STRATA_MORAL").is_ok())
 }
+/// Replacement waves (EXPERIMENT, `STRATA_MARX=1 STRATA_WAVES=1`): plant is kept by year of
+/// purchase and scrapped at the end of its life, not worn evenly. A crisis scraps the oldest
+/// plant first and the recovery buys new plant together, so renewal falls due together a life
+/// later (Capital II ch. 9). The life is the engine's own wear: 1 / 0.05 = 20 years.
+/// Measured 2026-12-01: tables in band, cost within noise, but the capital crisis interval stays
+/// at 14.3 years: the echo of a crisis comes a full life (20 years) later, and the engine's
+/// cycle is set by the wage and employment rotor, not by renewal. Kept off (backlog item).
+pub fn waves_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| marx_accumulation() && std::env::var("STRATA_WAVES").is_ok())
+}
+pub const LIFE: usize = 20;
+/// Share of the plant reaching the end of its life this year (`Region::ages`, youngest first).
+pub fn retiring(ages: &[f64]) -> f64 {
+    ages.last().copied().unwrap_or(DELTA)
+}
+/// A year passes: the oldest plant is scrapped, the rest ages, and new plant (`gross`, as a
+/// share of the stock) comes in at age 0.
+pub fn age_plant(ages: &mut Vec<f64>, gross: f64) {
+    if ages.len() != LIFE {
+        *ages = vec![1.0 / LIFE as f64; LIFE];
+    }
+    ages.pop();
+    ages.insert(0, gross.max(0.0));
+    let sum: f64 = ages.iter().sum::<f64>().max(1e-9);
+    ages.iter_mut().for_each(|a| *a /= sum);
+}
+/// A crisis scraps `share` of the plant, oldest first.
+pub fn scrap_oldest(ages: &mut Vec<f64>, share: f64) {
+    if ages.len() != LIFE {
+        return;
+    }
+    let mut left = share.clamp(0.0, 0.9);
+    for a in ages.iter_mut().rev() {
+        let take = a.min(left);
+        *a -= take;
+        left -= take;
+        if left <= 0.0 {
+            break;
+        }
+    }
+    let sum: f64 = ages.iter().sum::<f64>().max(1e-9);
+    ages.iter_mut().for_each(|a| *a /= sum);
+}
 pub fn wear() -> f64 {
     DELTA + if moral_wear_on() { MORAL_WEAR } else { 0.0 }
 }
