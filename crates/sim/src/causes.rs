@@ -443,8 +443,10 @@ impl Sim {
                     }
                 }
             }
+            // under a new hand a cause may come to a strike, but none rises
+            let held = self.causes[k].rung >= 1 && self.new_hand(i);
             let c = &mut self.causes[k];
-            if c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.strength >= CLIMB[c.rung] && c.on_rung >= 6 && c.rest == 0 {
+            if !held && c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.strength >= CLIMB[c.rung] && c.on_rung >= 6 && c.rest == 0 {
                 c.rung += 1;
                 c.on_rung = 0;
                 let (rung, name, leader) = (c.rung, c.name.clone(), c.leader);

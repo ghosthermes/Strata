@@ -113,9 +113,14 @@ fn wars_are_fought_over_years() {
         if sim.wars_on.is_empty() {
             break;
         }
-        if y >= 34 && sim.peace_open(0, y)[0] {
-            made_peace = sim.make_peace(0, 0, y);
-            break;
+        // a neighbour may have declared a war of its own by now: make peace in every war that will have it
+        if y >= 34 {
+            while !sim.wars_on.is_empty() && sim.peace_open(0, y)[0] {
+                made_peace = sim.make_peace(0, 0, y);
+            }
+            if sim.wars_on.is_empty() {
+                break;
+            }
         }
     }
     assert!(sim.wars_on.is_empty(), "the war should have ended one way or another");
@@ -333,6 +338,9 @@ fn an_answer_is_followed_up_years_later() {
 #[test]
 fn the_budget_reads_how_the_realm_is_faring() {
     let mut sim = seated(2);
+    // a new hand on the seat is spared most questions for its years of grace
+    assert!((sim.budget() - strata_sim::player::GRACE_BUDGET).abs() < 1e-9);
+    sim.seat.as_mut().unwrap().grace = 0;
     assert!((sim.budget() - 1.0).abs() < 1e-9);
     sim.seat.as_mut().unwrap().reeling = 1.0;
     assert!(sim.budget() < 0.3, "a realm reeling from a blow is spared most new questions");
@@ -442,4 +450,44 @@ fn a_decree_does_not_go_on_working_for_the_rulers_as_a_carried_law_does() {
     };
     let (carried, decreed) = (org_after(false), org_after(true));
     assert!(decreed > carried + 0.03, "six years under a carried ban break organisation further than six under a decree: {:.3} against {:.3}", carried, decreed);
+}
+
+#[test]
+fn a_new_hand_on_the_seat_is_given_years_of_grace() {
+    use strata_sim::player::GRACE_YEARS;
+    use strata_sim::society::{EventKind, Mode};
+    // over several worlds and orders: nothing breaks in the realm, no cause climbs past a petition
+    // at the start, and nobody declares war, until the grace has run out
+    let mut seats = 0;
+    for (mode, start) in [(Mode::Tributary, 40), (Mode::Capitalist, 120), (Mode::Directorate, 160), (Mode::Communal, 160)] {
+        let Some((mut sim, start)) = seated_as(mode, start) else { continue };
+        seats += 1;
+        assert_eq!(sim.seat.as_ref().unwrap().grace, GRACE_YEARS);
+        let realm = sim.realm();
+        assert!(sim.causes.iter().filter(|c| realm.contains(&c.region)).all(|c| c.rung == 0), "every cause stands down for a new hand");
+        let before = sim.events.len();
+        let home = sim.seat.as_ref().unwrap().region;
+        let (wage, ring) = (sim.regions[home].w, realm.iter().map(|&i| sim.regions[i].siege).fold(0.0, f64::max));
+        for y in start + 1..=start + GRACE_YEARS {
+            sim.step(y);
+            let realm = sim.realm();
+            assert!(sim.causes.iter().filter(|c| realm.contains(&c.region)).all(|c| c.rung < 2), "{}: no cause rises against a new hand", mode.name());
+        }
+        // the wage cycle turns at a quarter speed, and the ring round a commune does not tighten
+        if matches!(mode, Mode::Capitalist | Mode::Directorate) {
+            assert!(sim.regions[home].w > wage - 0.15, "{}: the wage share slid from {:.2} to {:.2} in the years of grace", mode.name(), wage, sim.regions[home].w);
+        }
+        assert!(sim.realm().iter().map(|&i| sim.regions[i].siege).fold(0.0, f64::max) <= ring + 1e-9, "{}: the ring tightened on a new hand", mode.name());
+        let s = sim.seat.as_ref().unwrap();
+        assert!(!s.over && s.reigns.len() == 1, "{}: the reign outlasts its grace", mode.name());
+        assert_eq!(s.grace, 0);
+        let me = sim.player_polity().unwrap();
+        let name = sim.polities[me].name.clone();
+        for e in &sim.events[before..] {
+            let mine = e.region.map(|i| sim.regions[i].polity == me).unwrap_or(false);
+            assert!(!(mine && matches!(e.kind, EventKind::Transition | EventKind::Secession | EventKind::Crisis)), "{}: {}", mode.name(), e.text);
+            assert!(!(e.kind == EventKind::War && e.text.contains(&format!("declared war on the {}", name))), "{}: {}", mode.name(), e.text);
+        }
+    }
+    assert!(seats >= 3);
 }

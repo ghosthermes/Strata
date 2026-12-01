@@ -233,6 +233,8 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
         sim.take_seat(*home, start + 1);
         if let Some(s) = sim.seat.as_mut() {
             s.stand_years = 0;
+            // the check is whether a choice matters in ordinary play, not in a new ruler's years of grace
+            s.grace = 0;
         }
         for y in start + 1..=start + YEARS {
             if sim.seat.as_ref().map(|s| s.over || s.mode() != mode).unwrap_or(true) {

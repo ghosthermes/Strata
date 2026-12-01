@@ -719,6 +719,8 @@ impl Sim {
         // the player's levers, if the player rules here (None: the AI ruling class decides)
         let lv = self.seat_levers(i);
         let lvx = |k: usize, d: f64| lv.as_ref().and_then(|v| v.get(k).cloned()).unwrap_or(d);
+        // under a new hand the markets wait too (see `GRACE_YEARS`)
+        let new_hand = self.new_hand(i);
         let inflow;
         let mut communal_seen: Option<(f64, f64)> = None;
         let shock = {
@@ -806,15 +808,24 @@ impl Sim {
                     let kappa = (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6);
                     let g = kappa / nu - delta;
                     let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
-                        - if dir { 0.02 } else { 0.0 }
-                        - if dir { 0.0 } else { 0.035 * lvx(0, 0.0) };
-                    r.w += dt * r.w * (phi - alpha);
+                        - if dir { 0.02 } else { 0.0 };
+                    let squeeze = if dir { 0.0 } else { 0.035 * lvx(0, 0.0) };
+                    // A new hand on the seat. Thesis: a calm seat read at the top of the wage
+                    // cycle is three years from a lean stretch whatever the player does, and that
+                    // is no room to learn in. Counter: stop the cycle and the levers mean nothing;
+                    // hold only the wage and employment falls for five years instead (measured).
+                    // Synthesis: for the years of grace the whole rotor turns at a quarter speed
+                    // (owners and hands both wait to see what the new hand will do), so the lean
+                    // stretch is seen coming for years, while the player's own squeeze bites at
+                    // full speed as always.
+                    let slow = if new_hand { crate::player::GRACE_ROTOR } else { 1.0 };
+                    r.w += dt * r.w * (slow * (phi - alpha) - squeeze);
                     // Wages are also demand. Held below what the labour market would pay,
                     // they leave goods unsold and hands idle: the squeeze that fattens
                     // profit today is the overproduction crisis of tomorrow.
                     let glut = if dir { 0.0 } else { 0.05 * lvx(0, 0.0) * (0.62 - r.w).max(0.0) / 0.3 };
-                    r.v += dt * r.v * (g - alpha - beta - glut);
-                    r.d += dt * (kappa - pi - r.d * g);
+                    r.v += dt * r.v * (slow * (g - alpha - beta) - glut);
+                    r.d += dt * slow * (kappa - pi - r.d * g);
                     r.w = r.w.clamp(0.3, 0.97);
                     r.v = r.v.clamp(0.45, 0.995);
                     r.d = r.d.clamp(-1.0, 12.0);
@@ -910,6 +921,10 @@ impl Sim {
                     // lets the pile clear slowly; holding the squeeze ends in a crash.
                     inv_mult *= 1.0 + 0.45 * sq;
                     let pile = 0.07 * sq + 0.15 * (0.42 - r.w).max(0.0) - 0.035 * (1.0 - sq);
+                    // A crash held off while the pile went on growing would only be a deeper crash
+                    // on the day the grace ran out (measured: it cost capital's stewards ten years).
+                    // While people wait on a new hand, credit holds: the pile can clear, not grow.
+                    let pile = if new_hand { pile.min(0.0) } else { pile };
                     r.pressure.overhang = (r.pressure.overhang + pile).clamp(0.0, 1.5);
                 }
                 invest = kappa * y * inv_mult + r.capital_in * 0.5;
@@ -1671,7 +1686,7 @@ impl Sim {
         let total: f64 = weights.iter().sum::<f64>().max(1e-9);
         let stay: f64 = options.iter().zip(&weights).filter(|(o, _)| o.0 == r.mode).map(|(_, w)| *w).sum();
         let to = options.iter().zip(&weights).filter(|(o, _)| o.0 != r.mode).max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).map(|(o, _)| o.0).unwrap_or(r.mode);
-        Risk { near: near.min(1.5), chance: if grace > 0 { 0.0 } else { chance }, fall: 1.0 - stay / total, to, grace, settling, feeds }
+        Risk { near: near.min(1.5), chance: if grace > 0 || self.new_hand(i) { 0.0 } else { chance }, fall: 1.0 - stay / total, to, grace, settling, feeds }
     }
 
     fn crisis(&mut self, i: usize, year: i32) {
@@ -1756,12 +1771,13 @@ impl Sim {
             }
         };
         self.regions[i].tension = tension;
-        if mode == Mode::Communal && self.regions[i].caste() > 0.1 && year - self.regions[i].pressure.last_quarrel >= 20 && self.rng.chance(0.15) {
+        if mode == Mode::Communal && self.regions[i].caste() > 0.1 && year - self.regions[i].pressure.last_quarrel >= 20 && !self.new_hand(i) && self.rng.chance(0.15) {
             self.regions[i].pressure.last_quarrel = year;
             let text = format!("Year {}: The assemblies of {} charged their cadre with living as a caste apart: its own shops, its own flats, its children in its offices.", year, self.regions[i].name);
             self.event(year, Some(i), EventKind::Crisis, text, vec![]);
         }
-        if !crisis {
+        // a new hand on the seat: what would break in its realm this year waits (the dice were rolled all the same)
+        if !crisis || self.new_hand(i) {
             return;
         }
         let mut plain: Option<String> = None;
@@ -2138,7 +2154,8 @@ impl Sim {
             let p = self.regions[i].polity;
             let (target, by) = if self.regions[i].mode == Mode::Communal { ring[p] } else { (0.0, None) };
             let was = self.regions[i].siege;
-            let now = if self.regions[i].mode == Mode::Communal { was + 0.3 * (target - was) } else { 0.0 };
+            // (under a new hand the ring may loosen but does not tighten: the neighbours wait too)
+            let now = if self.regions[i].mode == Mode::Communal { let n = was + 0.3 * (target - was); if self.new_hand(i) { n.min(was) } else { n } } else { 0.0 };
             self.regions[i].siege = now;
             if self.regions[i].mode != Mode::Communal {
                 self.regions[i].arms = 0.0;
@@ -2195,7 +2212,7 @@ impl Sim {
                 if player.is_some() && (player == Some(pa) || player == Some(pb)) {
                     // the player's wars are fought out over years (war.rs); an aggressive
                     // neighbour declares on a weaker player, never conquers in one stroke
-                    if player == Some(pb) && mil[pa] > 1.3 * mil[pb] && !self.at_war(pa, pb) && self.truce_until(pa) <= year && self.rng.chance(0.06) {
+                    if player == Some(pb) && mil[pa] > 1.3 * mil[pb] && !self.at_war(pa, pb) && self.truce_until(pa) <= year && !self.in_grace() && self.rng.chance(0.06) {
                         self.declare_war(pa, pb, year);
                     }
                     continue;

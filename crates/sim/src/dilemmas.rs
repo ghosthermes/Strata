@@ -200,7 +200,8 @@ impl Sim {
     /// already under way (`urgent`), and everything structural, is not touched.
     pub fn budget(&self) -> f64 {
         let Some(s) = self.seat.as_ref().filter(|_| self.budget_on) else { return 1.0 };
-        (1.0 - REEL_SPARES * s.reeling) * (1.0 + CALM_ADDS * (s.calm - CALM_FROM).clamp(0, 8) as f64)
+        let grace = if s.grace > 0 { crate::player::GRACE_BUDGET } else { 1.0 };
+        grace * (1.0 - REEL_SPARES * s.reeling) * (1.0 + CALM_ADDS * (s.calm - CALM_FROM).clamp(0, 8) as f64)
     }
 
     /// When the year closes: what landed on the realm this year, and what it still carries.

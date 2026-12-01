@@ -297,7 +297,8 @@ impl Sim {
         // start new ones, within the budget
         let mut started = 0;
         for i in 0..self.regions.len() {
-            if started >= STARTS_PER_YEAR || !self.regions[i].data_chunks.is_empty() {
+            // (under a new hand nothing staged begins: the purge, the march, the congress all wait)
+            if started >= STARTS_PER_YEAR || !self.regions[i].data_chunks.is_empty() || self.new_hand(i) {
                 continue;
             }
             for (di, d) in defs.iter().enumerate() {

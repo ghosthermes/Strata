@@ -3,6 +3,34 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.11.0
+
+Raven's first notes on 0.10.1: room to learn at the start, and a tap on a figure that lands
+on that figure.
+
+- **A new hand on the seat.** The first five years after you take a seat are quiet. Every
+  cause in the realm stands down to a petition and none rises, nothing that would break in
+  your realm breaks, no purge or march begins, no neighbour declares war on you or tightens
+  its ring, and questions come at a quarter of their usual
+  rate. Under capital the wage cycle turns at a quarter speed, so the lean stretch that used
+  to arrive in year three or four arrives after the quiet years, seen coming. Strain keeps building underneath, and when the years are up it all resumes, with a
+  notice. An order overturned later gets no such grace. The Realm overview counts the years
+  down.
+- **How hard a seat is, said where you choose it.** The seat screen now puts the reading
+  right under the realm's name: a calm seat (a good place to learn), a tense seat, or a seat
+  on the edge (a hard campaign), measured over the whole realm with its causes and wars. The
+  realm offered first is a calm one where the world has one. A seat at the Severance is
+  called untried, since nothing has been lived there yet to read.
+- **A window on hunger and on unrest.** A tap or click anywhere on either figure in the top
+  row opens a window: what makes the figure, in points; where it is worst; what is going on
+  that bears on it (causes, a question waiting, a province near rising, a bill, grain in
+  store); and what you can do, with buttons that send grain, hear petitions or garrison the
+  worst region, or take you to the levers, causes, laws, market or region. The clock stops
+  while it is open and goes on when you close it. On the other figures a tap on the number
+  now opens the same tooltip as a tap on the label.
+- The bot readout (`AIMS=1`) also prints what the line gained for each year of the reign.
+- Old saves load with the usual notice that the engine has changed.
+
 ## 0.10.1
 
 The balance and polish pass that closes the Consequence storm.

@@ -54,6 +54,11 @@ body { background: #0f1011; color: var(--fg); font-family: var(--read); margin: 
 .clock[data-run="1"] .state { animation: tickpulse 1.2s steps(2) infinite; }
 .ticker { grid-area: res; display: flex; gap: 0; border-bottom: 1px solid var(--line2); background: var(--panel); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; font-family: var(--mono); }
 .ticker::-webkit-scrollbar { display: none; }
+.res[data-fig] { cursor: pointer; }
+.figwin h2 b { color: var(--yellow); font-weight: 400; } .figwin .live { font-family: var(--mono); font-size: 0.9em; display: grid; gap: 0.1em; }
+.figwin .live > div { display: flex; justify-content: space-between; gap: 1em; } .figwin .live b { font-weight: 400; } .figwin .live b.bad { color: var(--red); } .figwin .live b.good { color: var(--green); }
+.figwin .sit { display: grid; gap: 0.35em; } .figwin .sit > div { border-left: 3px solid var(--line2); padding-left: 0.6em; }
+.figwin .row { flex-wrap: wrap; }
 .res { display: grid; grid-template-columns: auto auto; column-gap: 0.4em; align-items: baseline; padding: 0.3em 0.8em; border-right: 1px solid var(--line); white-space: nowrap; flex: 1 0 auto; }
 .res .k { grid-column: 1 / -1; font-size: 0.66em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
 .res .v { font-size: 1.1em; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -429,7 +434,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.10.1", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.11.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -511,6 +516,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.11: a new hand on the seat gets five quiet years to learn in, the seat screen says how hard each seat is, and a tap on hunger or unrest opens a window on that figure with what makes it and what you can do.",
     "New in 0.10: each reign has three aims under its line, and history keeps a legacy with two sides: the rulers' account and the toll on the ruled. A fall ends a reign, not the game. The tooltips for unrest and hunger now say what the figure is made of, in points.",
     "New in 0.9: the parts of the game answer each other. A war now asks its own questions: weariness, a peace party, a front giving way, an empty war chest, a decree signed for the duration that has to be lifted afterwards. A general strike, a march on the granary, a purge and a congress each put a question to you while they are under way. Laws in force get tested, and what you answered years ago comes back. 24 new questions in all. A realm reeling from a blow is asked less; one long calm is asked more.",
     "New in 0.8: what you do takes hold and stays. A lever turns toward your order day by day, slower against whoever it bears on. A law in force bars the far settings of a lever until it is repealed, and a repeal is a bill like any other. Answers and decisions are carried out the next day, and a bill moves every month.",
@@ -627,6 +633,7 @@ const WASM_B64 = "/*WASM*/";
     "people count": ["People", "Everyone living in the regions you rule. People are the hands that make output and the mouths that eat it. They grow where there is bread, and they leave or die where there is not."],
     "realm": ["Your realm", "The regions you rule: those of your polity that share your capital's mode of production. A region that goes another way leaves your realm."],
     "reign": ["Reign", "Your time as one ruling class. When a crisis changes the mode of production in your capital, the reign ends and you carry on as whoever took power, with a new line. A fall ends a reign, not the game: the legacy of every reign is kept."],
+    "new hand": ["A new hand on the seat", "The first five years after you take a seat. People wait to see what the new ruler will do: every cause in the realm stands down to a petition and none rises, nothing that would break in your realm breaks, no neighbour declares war on you or tightens its ring, few questions come, and under capital or a Directorate the wage cycle turns at a quarter of its speed.", "It is room to learn the levers and to try things. What was gathering has not gone away: strain keeps building under the quiet, and when the years are up it all resumes. An order that is overturned later gets no such grace."],
     "aim": ["Aims of a reign", "What your ruling class would call success: its line raised to a set multiple of what the reign was handed. There are three, each harder than the last: a good reign, a great reign, an age of its own.", "Reaching one is written into the chronicle and counts toward your legacy. Nothing ends when you reach one or fail to: there is no victory screen. The lords' aims are counted from the 100 every seat starts with, the others from the line at the first turn of the year."],
     "legacy": ["Legacy", "What history makes of your rule, summed over every reign: the rulers' account less the toll on the ruled.", "The rulers' account: a point for every year ruled, 15, 30 and 60 for the three aims, 3 for each work finished, 4 for each law enacted, 8 for each region gained. The toll: every year adds twice the realm's hunger plus twice its unrest, and every blow adds 3 (two a year at most). A year with a quarter hungry and a quarter restless cancels itself out. A reign can leave a legacy below nothing."],
     "toll": ["Toll on the ruled", "What a reign cost the people under it, counted against its legacy. Every year adds twice the realm's hunger plus twice its unrest. Every blow adds 3, and no more than two count in a year: a famine, a crisis, a revolt, a massacre, an overturning, a province lost."],
@@ -669,14 +676,17 @@ const WASM_B64 = "/*WASM*/";
     const pop = why.reduce((a, w) => a + F.r[w[0]][2], 0) || 1, avg = f => why.reduce((a, w) => a + f(w) * F.r[w[0]][2], 0) / pop;
     const terms = names.map((nm, j) => [nm, avg(w => w[1 + which][j]) * 100]);
     if (rest) { const left = avg(w => F.r[w[0]][k]) * 100 - terms.reduce((a, t) => a + t[1], 0); terms.push([left > 0 ? rest[0] : rest[1], left]); }
-    const rows = terms.filter(t => Math.abs(t[1]) >= 0.5).map(([nm, v]) => [nm, signed(v), v > 0 ? "bad" : "good"]);
+    const rows = terms.filter(t => Math.abs(Math.round(t[1])) >= 1).map(([nm, v]) => [nm, signed(v), v > 0 ? "bad" : "good"]);
     return rows.length ? [["Right now: what makes it, in points"]].concat(rows, [["in all, across your realm", pct(avg(w => F.r[w[0]][k]))]]) : [];
   }
+  const whyOf = key => key === "hunger"
+    ? whyRows(1, 15, ["the ruled living below enough", "goods the market could not supply"], ["shortage since the year turned", "relief since the year turned"])
+    : whyRows(0, 4, [F.seat.mode === 2 ? "the organised, saying the table is thin" : "the vanguard among the ruled", "the cadre grown into a caste apart", "the aware who go without", "the organised but unclear who go without", "famine", "forts and granaries damp it", "fear of police and soldiers holds it down"], ["anger at what has been done", "patience won by what has been done"]);
   const GRAIN = () => Math.max(0, (world.goods || []).findIndex(g => /grain/i.test(g)));
   const LIVE = {
     treasury: () => { const b = F.book; if (!b) return []; const sum = k => b[k].reduce((x, y) => x + y, 0), rows = BOOK.map((h, i) => [h, b[1][i] || 0]).filter(r => Math.abs(r[1]) >= 0.5).map(([h, v]) => [h + ", this year", signed(v), v > 0 ? "good" : "bad"]); rows.push(["in all, this year so far", signed(sum(1)), sum(1) >= 0 ? "good" : "bad"], ["in all, last year", signed(sum(0)), sum(0) >= 0 ? "good" : "bad"], ["the take, a day", ((b[0][0] || 0) / 360).toFixed(1)]); return rows; },
-    hunger: () => whyRows(1, 15, ["the ruled living below enough", "goods the market could not supply"], ["shortage since the year turned", "relief since the year turned"]).concat([["Where it is worst"]], byRegion(15, pct), [["grain in store", realmTotals().food.toFixed(1) + " months"]]),
-    unrest: () => whyRows(0, 4, [F.seat.mode === 2 ? "the organised, saying the table is thin" : "the vanguard among the ruled", "the cadre grown into a caste apart", "the aware who go without", "the organised but unclear who go without", "famine", "forts and granaries damp it", "fear of police and soldiers holds it down"], ["anger at what has been done", "patience won by what has been done"]).concat([["Where it is worst"]], byRegion(4, pct)),
+    hunger: () => whyOf("hunger").concat([["Where it is worst"]], byRegion(15, pct), [["grain in store", realmTotals().food.toFixed(1) + " months"]]),
+    unrest: () => whyOf("unrest").concat([["Where it is worst"]], byRegion(4, pct)),
     strain: () => byRegion(13, x => x.toFixed(2)),
     tools: () => byRegion(3, x => x.toFixed(2)),
     "people count": () => byRegion(2, x => Math.round(x).toLocaleString(), 6),
@@ -725,6 +735,10 @@ const WASM_B64 = "/*WASM*/";
   // anywhere on the page, so a tap on the bars around the frame closes a tip too
   document.addEventListener("click", e => {
     const at = e.target.closest ? e.target : document.body, t = at.closest(".tt");
+    // a tap anywhere on a figure of the top row lands on that figure: a window for hunger and unrest, the tooltip for the rest
+    const fc = at.closest("#ticker .res[data-fig]");
+    if (fc && started && FIGWIN[fc.dataset.fig] && F.seat && !F.seat.over) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); closeFrom(0); figCard(fc.dataset.fig); return; }
+    if (fc && !t) { const t2 = fc.querySelector(".tt"); if (t2) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); openTip(t2); return; } }
     if (t) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); openTip(t); return; }
     if (!at.closest(".tip")) { clearTimeout(closeTimer); closeFrom(0); }
   }, true);
@@ -914,7 +928,7 @@ const WASM_B64 = "/*WASM*/";
     const realmBefore = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
     const was = F.seat ? F.seat.queued.slice() : [];
     const open = F.seat && F.seat.pending && F.seat.pending.answer < 0 ? F.seat.pending : null;
-    const aimsWas = F.seat && F.seat.aims ? F.seat.aims.got.filter(g => g >= 0).length : -1;
+    const aimsWas = F.seat && F.seat.aims ? F.seat.aims.got.filter(g => g >= 0).length : -1, graceWas = F.grace || 0;
     let beat = false, d = F.d;
     let left = Math.max(1, n || 1);
     const billOn = !!(F.seat && F.seat.bill), turning = !!(F.seat && F.seat.levers.some(l => l[11] > 0));
@@ -935,6 +949,7 @@ const WASM_B64 = "/*WASM*/";
     for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");
     if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); fallCard(); return; }
     if (F.seat && F.seat.reigns.length > before) { story.quiet = F.y + REST_AFTER_END; pause(); render(); reignCard(); return; }
+    if (graceWas > 0 && !(F.grace > 0) && F.seat && !F.seat.over) toast('<span class="bh" style="color:var(--yellow)">The quiet years are over</span>' + esc("The realm has seen what the new hand does. What was gathering resumes: causes can climb, strain can break, neighbours can attack."), "legend", "yellow");
     if (F.seat && F.seat.aims && aimsWas >= 0) { const A = F.seat.aims, n = A.got.filter(g => g >= 0).length; if (n > aimsWas) toast('<span class="bh" style="color:var(--yellow)">An aim reached</span>' + esc(F.seat.line + " at " + Math.round(A.at[n - 1]).toLocaleString() + ". History will call this " + A.names[n - 1] + ". +" + A.worth.slice(aimsWas, n).reduce((a, b) => a + b, 0) + " to your legacy."), "legend", "yellow"); }
     // a rising in your own realm is an emergency: stop the clock and show it
     if (F.seat) {
@@ -1974,6 +1989,59 @@ const WASM_B64 = "/*WASM*/";
     h += '<div class="ledger"><span>' + tt("legacy", "Legacy") + " <b>" + signed(L[2]) + '</b></span><span class="muted">' + rich("the rulers' account " + Math.round(L[0]).toLocaleString() + " · the toll on the ruled " + Math.round(L[1]).toLocaleString()) + "</span></div>";
     return h;
   }
+  // ---------- a window on one figure ----------
+  // Raven: a tap on hunger or unrest should land on that figure, not on the top of a page, and
+  // a window can offer the situations around it to step through. So: what makes the figure,
+  // where it is worst, what is going on that bears on it, and what can be done, each a way on.
+  const FIGWIN = { hunger: [15, "Hunger"], unrest: [4, "Unrest"] };
+  let figRan = false;
+  function closeFig(resume) { const c = $("card"); if (!c.querySelector(".figwin")) return; c.hidden = true; c.innerHTML = ""; if (resume && figRan) play(); figRan = false; }
+  function figCard(key) {
+    const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".figwin");
+    if (!c.hidden && !up) return;                       // another card has the floor
+    if (!up) { figRan = !!timer; pause(); }
+    const [k, title] = FIGWIN[key], g = G[key], idx = realmIdx(), pop = idx.reduce((a, i) => a + F.r[i][2], 0) || 1, all = idx.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
+    const worst = idx.map(i => [i, F.r[i][k]]).sort((a, b) => b[1] - a[1]), w0 = worst.length ? worst[0][0] : s.region, wn = esc(world.regions[w0].name);
+    const why = whyOf(key).filter(r => r[1] !== undefined && !/^in all/.test(r[0]));
+    const sit = [];
+    if (F.grace > 0) sit.push(rich("A new hand on the seat: " + F.grace + " more quiet year" + (F.grace === 1 ? "" : "s") + " while the realm waits to see what you do."));
+    if (s.pending && s.pending.answer < 0) sit.push("<b>A question waits for you:</b> " + esc(s.pending.title) + '. <button class="linkish" data-figdo="question">Open it</button>');
+    if (key === "hunger") {
+      const m = (s.market || [])[GRAIN()];
+      if (m) sit.push(rich("Grain in store for " + m[6].toFixed(1) + " months." + (m[3] > 0.05 ? " " + pct(m[3]) + " of the grain wanted is not to be had." : "")) + ' <button class="linkish" data-sub-go="market">Market</button>');
+    }
+    const cs = (s.causes || []).filter(x => key === "unrest" || x[1] === 0).sort((a, b) => b[5] - a[5] || b[6] - a[6]);
+    for (const x of cs.slice(0, 4)) sit.push("<b>" + esc(x[3]) + '</b> <span class="chip" style="background:var(--' + RUNG_COL[x[5]] + ')">' + RUNGS[x[5]] + '</span> in <button class="linkish" data-goto="' + x[2] + '">' + esc(world.regions[x[2]].name) + "</button>");
+    if (cs.length) sit.push((cs.length > 4 ? cs.length - 4 + " more. " : "") + '<button class="linkish" data-sub-go="causes">All causes</button>');
+    if (key === "unrest") for (const a of alertsNow().filter(a => /Crisis|rising/.test(a[1]))) sit.push('<b style="color:var(--' + a[0] + ')">' + esc(a[1]) + '.</b> <button class="linkish" data-sub-go="' + a[2] + '">See why</button>');
+    if (s.bill) { const l = s.laws.find(x => x[0] === s.bill.law); sit.push(rich("On the table: " + (s.bill.repeal ? "the repeal of the " : "the ") + (l ? l[1] : "bill") + ".") + ' <button class="linkish" data-sub-go="laws">Laws</button>'); }
+    const act = (n, label) => '<button data-figact="' + n + "," + w0 + '"' + (s.treasury < world.acts[n][1] ? " disabled" : "") + ' title="' + esc(world.acts[n][3]) + '">' + label + " " + wn + " · " + world.acts[n][1] + "</button>";
+    const can = key === "hunger"
+      ? act(0, "Send grain to") + '<button data-sub-go="levers">Levers</button><button data-sub-go="market">Market</button>'
+      : act(2, "Hear petitions in") + act(1, "Garrison") + '<button data-sub-go="levers">Levers</button><button data-sub-go="causes">Causes</button><button data-sub-go="laws">Laws</button>';
+    c.hidden = false; c.classList.remove("start");
+    c.innerHTML = '<div class="figwin" data-fig="' + key + '"><h2>' + title + " <b>" + pct(all) + "</b></h2><div>" + rich(g ? g[1] : "") + "</div>" +
+      (why.length ? '<div><h3>What makes it, in points</h3><div class="live">' + why.map(([nm, v, tone]) => "<div><span>" + esc(nm) + '</span><b class="' + (tone || "") + '">' + esc(v) + "</b></div>").join("") + "</div></div>" : "") +
+      '<div><h3>Where it is worst</h3><div class="live">' + worst.slice(0, 5).map(([i, v]) => '<div><button class="linkish" data-goto="' + i + '">' + esc(world.regions[i].name) + "</button><b>" + pct(v) + "</b></div>").join("") + "</div></div>" +
+      (sit.length ? '<div><h3>What is going on</h3><div class="sit">' + sit.map(x => "<div>" + x + "</div>").join("") + "</div></div>" : "") +
+      '<div><h3>What you can do</h3><div class="row">' + can + '</div><div class="muted">' + rich(key === "hunger" ? "Grain feeds people now and does nothing about why they were hungry. What your levers take and what the market cannot supply are the lasting causes." : "Listening cools tempers, troops silence them for a season. What makes the anger is above: answer that with levers, laws and what the causes ask.") + "</div></div>" +
+      '<div class="row"><button id="figclose" aria-pressed="true">Close</button></div></div>';
+  }
+  $("card").addEventListener("click", e => {
+    const c = $("card"), fw = c.querySelector(".figwin"); if (!fw) return;
+    if (e.target === c || e.target.closest("#figclose, .xclose")) { closeFig(true); return; }
+    const a = e.target.closest("[data-figact]");
+    if (a && !a.disabled) { const [n, reg] = a.dataset.figact.split(",").map(Number); if (X.act(n, reg)) { toast("<b>" + esc(world.acts[n][0]) + "</b> in " + esc(world.regions[reg].name) + ": " + esc(world.acts[n][3]), "ok"); pull(); render(); figCard(fw.dataset.fig); } else toast("That cannot be done there right now: it was done lately, or the treasury is short.", "warn"); return; }
+    if (e.target.closest('[data-figdo="question"]')) { c.innerHTML = ""; figRan = false; dilemmaCard(); return; }
+    // a way on: the window closes and the page it points to opens
+    const sg = e.target.closest("[data-sub-go]"), gt = e.target.closest("[data-goto]");
+    if (sg || gt) {
+      c.hidden = true; c.innerHTML = ""; figRan = false;
+      if (sg) { subSel.realm = sg.dataset.subGo; showTab("realm"); }
+      else { sel = +gt.dataset.goto; X.frame_json(sel); F.sel = read().sel; subSel.region = "overview"; showTab("region"); drawMap(); }
+    }
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeFig(true); });
   // ---------- alerts: what needs you now, wherever you are looking ----------
   function alertsNow() {
     const s = F.seat, out = [];
@@ -2105,6 +2173,7 @@ const WASM_B64 = "/*WASM*/";
     const series = s.series, cur = series.length ? series[series.length - 1][1] : 0;
     const reign = s.reigns[s.reigns.length - 1];
     let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as " + s.ruler + " over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
+    if (F.grace > 0) h += '<div class="readout" style="border-color:var(--green);margin-top:0.4em">' + rich("A new hand on the seat: " + F.grace + " more quiet year" + (F.grace === 1 ? "" : "s") + ". Causes have stood down, nothing breaks and no neighbour attacks while the realm waits to see what you do. Room to try things.") + "</div>";
     h += '<div class="linehead" style="margin-top:0.5em"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas>' + aimsHTML(s, cur) + "</div>";
     if (s.pending) h += dilHTML(s.pending, false);
     h += riskHTML(s);
@@ -2250,7 +2319,7 @@ const WASM_B64 = "/*WASM*/";
       let dh = "";
       if (p && d !== null && Math.abs(d) > 1e-9 && !/^0(\.0+)?( pt)?$/.test(fmt(Math.abs(d)))) { const good = goodUp ? d > 0 : d < 0; dh = '<span class="d ' + (good ? "good" : "bad") + '">' + (d > 0 ? "▲" : "▼") + fmt(Math.abs(d)) + "</span>"; }
       else dh = '<span class="d">' + (p ? "–" : "") + "</span>";
-      return '<div class="res"><span class="k">' + (key ? tt(key, label) : esc(label)) + '</span><span class="v">' + val + "</span>" + dh + "</div>";
+      return '<div class="res"' + (key ? ' data-fig="' + key + '"' : "") + '><span class="k">' + (key ? tt(key, label) : esc(label)) + '</span><span class="v">' + val + "</span>" + dh + "</div>";
     };
     // on a phone the ticker is two rows of five, so long figures are shortened to fit
     const narrow = matchMedia("(orientation: portrait)").matches;
@@ -2336,15 +2405,26 @@ const WASM_B64 = "/*WASM*/";
     overlay = "mode"; $("overlay").value = "mode"; drawMap();
     $("card").hidden = false; $("card").classList.add("start");
     const e = ERAS[era] || ERAS[160], pols = [...new Set(F.r.map(x => x[1]))], nPol = pols.length, un = F.r.reduce((a, x) => a + x[4], 0) / F.r.length;
+    // how hard this seat is, said where the choice is made: the whole realm, not only its capital
+    const hard = (() => {
+      const idx = realmIdx(), pop = idx.reduce((a, i) => a + F.r[i][2], 0) || 1, avg = k => idx.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
+      const hu = avg(15), un = avg(4), st = Math.max(0, ...idx.map(i => F.r[i][13])), nc = (F.seat.causes || []).length, war = F.wars.some(w => w.mine);
+      // at the Severance nothing has been lived yet, so every reading is an empty zero: say what the first years are instead
+      if (F.y === 0) return { lvl: 1, col: "orange", name: "An untried seat", tag: "lean years ahead", text: "Nothing has been lived here yet, so there is nothing to read. The first harvests after the Severance are thin: expect most people hungry in the first year, about half for years after, a famine in a bad year, and anger in the villages by the time the quiet years end. The slowest and leanest start." };
+      const lvl = hu > 0.5 || un > 0.4 || st > 2.5 ? 2 : hu > 0.25 || un > 0.2 || st > 1.2 || war ? 1 : 0;
+      return { lvl, col: ["green", "orange", "red"][lvl], name: ["A calm seat", "A tense seat", "A seat on the edge"][lvl], tag: ["a good place to learn", "trouble is gathering", "a hard campaign"][lvl],
+        text: "Hunger " + pct(hu) + ", unrest " + pct(un) + ", strain " + st.toFixed(2) + (nc ? ", " + nc + " cause" + (nc === 1 ? "" : "s") + " afoot" : "") + (war ? ", already at war" : "") + "." };
+    })();
     const live = "In this world, at this hour: " + nPol + " realms on the map" + MODES.map((m, i) => counts[i] ? ", " + counts[i] + " " + m : "").join("").replace(", ", ": ") + " regions. " + (un > 0.45 ? "Unrest is high almost everywhere." : un > 0.25 ? "Unrest is rising." : un > 0.08 ? "Unrest is low." : "No one is yet angry enough to organise.");
     $("card").innerHTML = '<div><h2>Choose who you play</h2>' +
       '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + '</b><span class="chip" style="background:' + MODE_COL[sr[0]] + '">' + MODES[sr[0]] + '</span> <span class="muted">seat ' + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
+      '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + ')">' + hard.name + " · " + hard.tag + ".</b> " + rich(hard.text) + ' <span class="muted">' + rich("Whichever seat you take, you get five quiet years as a new hand before its troubles resume.") + "</span></div>" +
       '<div class="muted">' + rich("Every outline on the map is a realm you can play. Tap one, or use the arrows. Colour is its mode of production; a denser glow means more people and tools.") + '</div><div>' + have + '</div>' +
       '<div><h3>When you arrive</h3><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span>' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + "</small></button>").join("") + '</div></div>' +
       '<div class="playstyle"><h3>Year ' + era + " after the Severance · " + e.name + "</h3>" + rich(e.text) + ' <span class="muted">' + rich(live + " You arrive fresh; the world is already in motion, and its past is in the Legends tab.") + "</span></div>" +
       '<div>' + rich("You will rule the " + F.pn[sr[1]] + " from " + r.name + ", as " + F.seat.ruler + ". Push your line up. Every lever that does it feeds the contradictions that can overthrow you.") +
       '</div><div class="playstyle"><h3>How this seat plays</h3>' + rich(PLAYSTYLE[F.seat.mode] || "") + " " + rich((() => { const n = F.r.filter(x => x[14]).length; return (n > 2 ? "You hold " + n + " regions, so you can afford to lose a harvest in one and to fight on a border. " : "You hold " + (n === 1 ? "a single region" : "two regions") + ": every shortage and every strike is felt at once, and a lost war can end you. ") + (sr[3] > 8 ? "Your tools are among the best there are. " : sr[3] < 2 ? "Your people work almost with bare hands. " : ""); })()) +
-      '</div><div class="readout" style="border-color:var(--' + (sr[4] > 0.4 || sr[15] > 0.5 || sr[13] > 2.5 ? "red" : sr[4] > 0.2 || sr[15] > 0.25 || sr[13] > 1.2 ? "orange" : "green") + ')">' + rich((sr[4] > 0.4 || sr[15] > 0.5 || sr[13] > 2.5 ? "A seat on the edge. " : sr[4] > 0.2 || sr[15] > 0.25 || sr[13] > 1.2 ? "A tense seat. " : "A calm seat. ") + "Hunger " + pct(sr[15]) + ", unrest " + pct(sr[4]) + ", strain " + sr[13].toFixed(2) + ".") + '</div>' +
+      '</div>' +
       '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a code</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div></div>";
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); boot(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };

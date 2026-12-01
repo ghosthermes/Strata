@@ -63,10 +63,23 @@ pub extern "C" fn new_game_at(seed: u32, seat: i32, start: i32) {
     let home = if seat >= 0 && (seat as usize) < sim.regions.len() {
         seat as usize
     } else {
-        // the most populous region that is not already on the edge; any region if all are
+        // The seat offered first is where a new player starts, so it should be a calm one: the
+        // most populous capital whose whole realm the seat screen would call calm (hunger to a
+        // quarter, unrest to a fifth, strain to 1.2, by the same measure as the page). Failing
+        // that, the most populous region not already on the edge; failing that, any.
+        let realm_calm = |i: &usize| {
+            let (p, m) = (sim.regions[*i].polity, sim.regions[*i].mode);
+            if sim.polities[p].capital_region != *i {
+                return false;
+            }
+            let mine: Vec<&strata_sim::history::Region> = sim.regions.iter().filter(|r| r.polity == p && r.mode == m).collect();
+            let pop: f64 = mine.iter().map(|r| r.pop).sum::<f64>().max(1.0);
+            let avg = |f: &dyn Fn(&strata_sim::history::Region) -> f64| mine.iter().map(|r| f(r) * r.pop).sum::<f64>() / pop;
+            avg(&|r| r.deprivation) <= 0.25 && avg(&|r| r.unrest) <= 0.2 && mine.iter().all(|r| r.tension <= 1.2)
+        };
         let calm = |i: &usize| sim.regions[*i].unrest < 0.3 && sim.regions[*i].deprivation < 0.4 && sim.regions[*i].tension < 2.0;
         let by_pop = |a: &usize, b: &usize| sim.regions[*a].pop.partial_cmp(&sim.regions[*b].pop).unwrap();
-        (0..sim.regions.len()).filter(calm).max_by(by_pop).unwrap_or_else(|| (0..sim.regions.len()).max_by(by_pop).unwrap())
+        (0..sim.regions.len()).filter(realm_calm).max_by(by_pop).or_else(|| (0..sim.regions.len()).filter(calm).max_by(by_pop)).unwrap_or_else(|| (0..sim.regions.len()).max_by(by_pop).unwrap())
     };
     // sit in the capital of that region's polity if it has one of the same mode; else here
     sim.take_seat(home, start + 1);
@@ -568,7 +581,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         );
         let _ = write!(o, "\"weary\":{},\"upkeep\":{},", num(sim.seat.as_ref().map(|s| s.weary).unwrap_or(0.0), 1), num(sim.war_upkeep(), 0));
         // the budget for trouble: how far the realm is reeling, its years of calm, and what both do to the dice
-        let _ = write!(o, "\"reeling\":{},\"calm\":{},\"budget\":{},", num(sim.seat.as_ref().map(|s| s.reeling).unwrap_or(0.0), 2), sim.seat.as_ref().map(|s| s.calm).unwrap_or(0), num(sim.budget(), 2));
+        let _ = write!(o, "\"grace\":{},\"reeling\":{},\"calm\":{},\"budget\":{},", sim.seat.as_ref().map(|s| if s.over { 0 } else { s.grace }).unwrap_or(0), num(sim.seat.as_ref().map(|s| s.reeling).unwrap_or(0.0), 2), sim.seat.as_ref().map(|s| s.calm).unwrap_or(0), num(sim.budget(), 2));
         // every polity's strength in arms, for the strength view of the map
         let _ = write!(o, "\"mil\":{},", list(0..sim.polities.len(), |p| num(sim.military(p), 2)));
         if sim.seat.as_ref().map(|s| !s.over).unwrap_or(false) {

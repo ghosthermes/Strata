@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.10.1. It is the current spec: where it and the
+This page describes the game as built at version 0.11.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -123,6 +123,28 @@ entered in a book by heading, and the Levers page shows last year's book and thi
 Each reign keeps its own record (`Reign` in `player.rs`): where the realm stood at its first and
 last turn of the year, the works finished, laws enacted and wars declared under it, and what the
 treasury paid out. The page sums a reign up when it ends.
+
+### A new hand on the seat (`Seat::grace`, `GRACE_YEARS`)
+
+The player arrives fresh and the world is already in motion, but in motion must not mean
+someone else's rising in year one. For the first five years after a seat is taken, people
+wait to see what the new ruler does: every cause in the realm stands down to a petition at
+six tenths of its strength (`take_seat`); what would break in a ruled region is rolled as
+usual and then held off (`crisis`, `Sim::new_hand`); no neighbour declares war on the player
+(`wars`, `war_threats`); and the budget for trouble is a quarter (`GRACE_BUDGET`), so few
+questions come and causes grow at half pace. Under capital and the Directorate the wage and
+employment rotor turns at a quarter speed (`GRACE_ROTOR`): unplayed, a seat read as calm at the
+top of the wage cycle has six to nine tenths of its workers short within four years, and with
+the rotor slowed that lean stretch comes in years six and seven, seen coming. The player's own
+squeeze bites at full speed. A cause may come to a strike but none rises (`causes.rs`), no
+staged event begins (the purge, the march, the congress: `step_scriptlets`), a commune's
+caste quarrel waits, and the ring round a commune may loosen but not tighten. Strain is not reset: what was gathering resumes
+when the years are up. Only the first seat of a game gets this; an order overturned later
+does not. The "does it bite" check runs with the grace switched off, because it asks whether
+a choice matters in ordinary play. The seat screen says how hard each seat is (calm, tense,
+on the edge) over its whole realm, and the first seat offered is the most populous calm one.
+At the Severance (year 0) nothing has been lived, so every reading is zero; the screen says so
+and says what the first years are like instead.
 
 ### Aims and legacy (`Reign`, `aim_tiers`)
 
@@ -266,7 +288,10 @@ year's sum for every region (`Region::why_unrest`: the vanguard, a cadre grown i
 the aware who go without, the organised who go without, famine, what works damp, what fear
 holds down; `Region::why_hunger`: the ruled below enough, goods the market could not supply),
 the page averages them over the realm by people, and whatever unrest holds beyond its terms is
-shown as the mood left by what has been done. The frame's `wk`
+shown as the mood left by what has been done. A tap on hunger or unrest in the top row opens
+a window (`figCard`) with those terms, the worst regions, what is going on that bears on the
+figure and what can be done about it, each line a way on to the page or region it names. The
+frame's `wk`
 field lists every work in the world as `[cell, kind, built, region]`, and `workMarks` draws
 each on its own cell with a five by five pixel sign. With a mouse, `mapTip` names the region
 under the pointer, who holds it, its people, hunger and unrest, and any work on that spot.

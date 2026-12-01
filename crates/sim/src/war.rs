@@ -127,7 +127,7 @@ impl Sim {
             if borders == 0 {
                 continue;
             }
-            let open = mil[pa] > 1.3 * mil[me] && !self.at_war(pa, me) && self.truce_until(pa) <= year;
+            let open = mil[pa] > 1.3 * mil[me] && !self.at_war(pa, me) && self.truce_until(pa) <= year && !self.in_grace();
             let ratio = mil[pa] / mil[me].max(1e-9);
             let pairs = if open { borders as i32 } else { 0 };
             match out.iter_mut().find(|t| t.0 == pa) {

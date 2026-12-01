@@ -203,6 +203,17 @@ pub fn aim_tiers(mode: Mode) -> [f64; 3] {
     }
 }
 
+/// The years a new hand on the seat is given. Thesis: the player arrives fresh and the world is
+/// already in motion. Counter: in motion means inheriting someone else's rising or crash in the
+/// first year, before the player has learned what a lever does. Synthesis: the world stays in
+/// motion, but a new ruler buys time. People wait to see what the new hand will do: causes stand
+/// down a step, what would break in the realm waits, neighbours hold off, and few questions
+/// come. Only the first seat of a game gets it; an order overturned gets none.
+pub const GRACE_YEARS: i32 = 5;
+pub const GRACE_BUDGET: f64 = 0.25;
+/// How fast the wage and employment cycle turns under a new hand (see the rotor in `produce`).
+pub const GRACE_ROTOR: f64 = 0.25;
+
 pub const AIM_NAMES: [&str; 3] = ["a good reign", "a great reign", "an age of its own"];
 /// What each side of the ledger is worth. The rulers' account: a point a year, the aims, works, laws, land.
 pub const LEGACY_AIM: [f64; 3] = [15.0, 30.0, 60.0];
@@ -312,6 +323,8 @@ pub struct Seat {
     /// How far the realm is still reeling from what has landed on it (0..1), and the years
     /// since anything did. See `Sim::budget`.
     pub reeling: f64,
+    /// Years of grace a new hand on the seat has left (see `GRACE_YEARS`).
+    pub grace: i32,
     pub calm: i32,
 }
 
@@ -368,6 +381,7 @@ impl Sim {
             book: [0.0; BOOK.len()],
             booked: [0.0; BOOK.len()],
             reeling: 0.0,
+            grace: GRACE_YEARS,
             calm: 0,
             pending: None,
             last_dilemma: year,
@@ -384,6 +398,13 @@ impl Sim {
             enacted: vec![],
             decreed: vec![],
         });
+        // people wait to see what the new hand will do: every cause in the realm stands down
+        let realm = self.realm();
+        for c in self.causes.iter_mut().filter(|c| realm.contains(&c.region)) {
+            c.rung = 0;
+            c.on_rung = 0;
+            c.strength *= 0.6;
+        }
     }
 
     /// Order a lever to a new setting. The order is taken at once; what is in force follows
@@ -615,6 +636,16 @@ impl Sim {
         }
     }
 
+    /// Is the player still in the years of grace a new hand on the seat is given?
+    pub fn in_grace(&self) -> bool {
+        self.seat.as_ref().map(|s| !s.over && s.grace > 0).unwrap_or(false)
+    }
+
+    /// Is region `i` under a ruler still in the years of grace?
+    pub fn new_hand(&self, i: usize) -> bool {
+        self.in_grace() && self.ruled(i)
+    }
+
     /// The player's realm has been conquered to its last region. The world goes on without a seat.
     pub fn fall(&mut self, year: i32, realm: &str, by: &str) {
         let Some(s) = self.seat.as_mut().filter(|s| !s.over) else { return };
@@ -718,6 +749,7 @@ impl Sim {
             }
         };
         let seat = self.seat.as_mut().unwrap();
+        seat.grace = (seat.grace - 1).max(0);
         if acc.0 > 0.0 {
             seat.free_time = acc.1 / acc.0;
             seat.use_value = acc.2 / acc.0;

@@ -14,7 +14,7 @@ use strata_sim::world::generate;
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1, Steward, Conqueror, LateRescue }
 
-struct Run { fell: bool, risings: u32, start_regions: i32, held: i32, first_reign: i32, reigns: usize, peak: f64, dilemmas: u32, laws: usize, regions_delta: i32, wars: u32, opt: [u32; 3], end_mode: Mode, ratio: f64, aims: [bool; 3], standing: f64, toll: f64, total: f64 }
+struct Run { fell: bool, risings: u32, start_regions: i32, held: i32, first_reign: i32, reigns: usize, peak: f64, dilemmas: u32, laws: usize, regions_delta: i32, wars: u32, opt: [u32; 3], end_mode: Mode, ratio: f64, aims: [bool; 3], standing: f64, toll: f64, total: f64, gain: f64 }
 
 fn seat_for(sim: &Sim, mode: Mode) -> Option<usize> {
     (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap())
@@ -37,7 +37,7 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
     sim.take_seat(home, start + 1);
     let me0 = sim.player_polity().unwrap();
     let regions0 = sim.regions.iter().filter(|r| r.polity == me0).count() as i32;
-    let mut run = Run { fell: false, risings: 0, start_regions: regions0, held: 0, first_reign: 0, reigns: 1, peak: 0.0, dilemmas: 0, laws: 0, regions_delta: 0, wars: 0, opt: [0; 3], end_mode: mode, ratio: 0.0, aims: [false; 3], standing: 0.0, toll: 0.0, total: 0.0 };
+    let mut run = Run { fell: false, risings: 0, start_regions: regions0, held: 0, first_reign: 0, reigns: 1, peak: 0.0, dilemmas: 0, laws: 0, regions_delta: 0, wars: 0, opt: [0; 3], end_mode: mode, ratio: 0.0, aims: [false; 3], standing: 0.0, toll: 0.0, total: 0.0, gain: 0.0 };
     let mut reign_mode = mode;
     for y in start + 1..=start + years {
         // conquered to the last region: the game is over for this seat
@@ -165,6 +165,8 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
         run.standing = r.standing(now);
         run.toll = r.toll;
         run.total = s.reigns.iter().map(|r| r.legacy(now)).sum();
+        // what the line gained for each year the first reign lasted, as a share of what it was handed
+        run.gain = r.first_line.filter(|f| *f > 0.0).map(|f| (r.peak / f - 1.0) / r.years(now).max(1) as f64 * 100.0).unwrap_or(0.0);
     }
     Some(run)
 }
@@ -198,7 +200,7 @@ fn main() {
                 let mut q: Vec<f64> = runs.iter().map(|r| r.ratio).collect(); q.sort_by(|a, b| a.partial_cmp(b).unwrap());
                 let at = |p: f64| q[((q.len() - 1) as f64 * p).round() as usize];
                 let share = |k: usize| runs.iter().filter(|r| r.aims[k]).count() as f64 / n * 100.0;
-                println!("    AIMS line x{:.2} {:.2} {:.2} {:.2} (p25 p50 p75 p90) | reached {:>3.0}% {:>3.0}% {:>3.0}% | first reign: standing {:>4.0} toll {:>4.0} legacy {:>+5.0} | all reigns {:>+5.0}", at(0.25), at(0.5), at(0.75), at(0.9), share(0), share(1), share(2), avg(&|r| r.standing), avg(&|r| r.toll), avg(&|r| r.standing - r.toll), avg(&|r| r.total));
+                println!("    AIMS line x{:.2} {:.2} {:.2} {:.2} (p25 p50 p75 p90) | reached {:>3.0}% {:>3.0}% {:>3.0}% | first reign: standing {:>4.0} toll {:>4.0} legacy {:>+5.0} | all reigns {:>+5.0} | line gained a year {:>5.2}%", at(0.25), at(0.5), at(0.75), at(0.9), share(0), share(1), share(2), avg(&|r| r.standing), avg(&|r| r.toll), avg(&|r| r.standing - r.toll), avg(&|r| r.total), avg(&|r| r.gain));
             }
         }
     }
