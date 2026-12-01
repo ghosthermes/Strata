@@ -20,8 +20,8 @@
 //! Copied from Victoria 3: levels, a construction queue worked a few sites at a time, an
 //! employment bar for each building, and building that goes on without the ruler (their
 //! investment pool; here, the usual pace). Not yet copied: economy of scale (it made a seat
-//! that builds nothing better off than a region nobody counts), production methods,
-//! ownership. Jobs by class come with the next slice.
+//! that builds nothing better off than a region nobody counts), production methods.
+//! Ownership began in 0.35 (`owners.rs`): who holds each level is kept, and not yet read.
 
 use crate::goods::{FUEL, MONTHS, N, ORE, TOOLS};
 use crate::history::{Region, Sim};
@@ -368,6 +368,7 @@ impl Sim {
                 let now: [f64; N] = std::array::from_fn(|g| r.usual(g));
                 r.plant = now;
                 r.usual_was = now;
+                r.owners = crate::owners::founded(r.mode);
                 r.counted = true;
             } else if r.counted && held {
                 // Thesis: what the ruler does not order is not built, so a ruler must build or
@@ -383,10 +384,18 @@ impl Sim {
                 // region counted: room for 68 in 100 after twenty years and for more people
                 // than there were after 160, a tenth to a fifth more turned out, and nobody had
                 // ordered a thing). Only what a ruler ordered stands whatever the trade does.
+                //
+                // Whose it is (0.35, `owners.rs`): an order that has just changed takes from the
+                // owners it does not suffer, and what the usual pace adds is the founding
+                // owner's of the order in force.
+                r.expropriate();
+                let to = crate::owners::founder(r.mode);
                 for g in 0..N {
+                    let before = r.plant[g];
                     let ordered = if all { (r.plant[g] - r.usual_was[g]).max(0.0) } else { (r.plant[g] - r.usual(g)).max(0.0) };
                     r.usual_was[g] = r.usual(g);
                     r.plant[g] = r.usual_was[g] + ordered;
+                    r.own_change(g, to, before, r.plant[g]);
                 }
             } else if r.counted {
                 r.counted = false;
@@ -525,7 +534,11 @@ fn work_sites(sites: &mut Vec<Site>, regions: &mut [Region], draw: &mut [[f64; N
         if sites[k].done >= d.months {
             sites.remove(k);
             up.push((i, g));
+            // what a treasury pays for is the realm's (Raven: "when polities pay for buildings
+            // they're usually nationalized buildings, not privatized, yet")
+            let before = regions[i].plant[g];
             regions[i].plant[g] += 1.0;
+            regions[i].own_change(g, crate::owners::STATE, before, before + 1.0);
         } else {
             k += 1;
         }

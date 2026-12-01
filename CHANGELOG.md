@@ -3,6 +3,36 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.35.0
+
+Every building has an owner (item 300, the first of five slices of ownership, rent and
+landlords). Engine: a record only. Nothing reads it yet, the unplayed table is unchanged
+byte for byte, and saves from 0.34 load and replay the same.
+
+Raven: "there's no landlords and rent mechanics? not even in capitalist states? ... we can
+just copy victoria there ... when polities pay for buildings they're usually nationalized
+buildings, not privatized, yet."
+
+- **Four kinds of owner**, after Victoria 3: the realm, capital, the estates, and those
+  who work it. Every level of every building in every region is held by them in shares.
+- **An order founds ownership in its own image.** What the usual pace of building puts up
+  is the estates' under lords, capital's under capital, the state's under a Directorate,
+  the workers' under the councils (and where no order holds).
+- **What a treasury pays for is the realm's**: yours, and every other ruler's.
+- **A change of order takes only from owners the new order does not suffer.** Councils
+  take from capital and the estates; a Directorate takes everything; lords take from
+  capital and from those who work. Capital takes nothing from the estates, so capital
+  that rises under lords finds the land already owned. Those are the landlords.
+- **Old plant wears out of private hands, and new plant is the founding owner's.** As
+  trades rise and fall the estates' share under capital shrinks without anyone taking
+  anything. Measured over 6 worlds nobody plays, in capitalist regions, the realm /
+  capital / the estates hold: 2 / 34 / 64 in year 80, 4 / 54 / 42 in 160, 22 / 58 / 20 in
+  240, 43 / 44 / 13 in 300. The realm's large share late on is plant a Directorate had
+  taken and capital found standing: nobody sells yet (that is slice four).
+- **On the page.** The Build page shows who holds each building across your realm, and a
+  region's Buildings page shows it for the region and for each building, yours or
+  anyone's. "Held by" explains itself on hover or tap.
+
 ## 0.34.0
 
 No cause asks for what you cannot do (item 306), and a new seat's rulers open settled

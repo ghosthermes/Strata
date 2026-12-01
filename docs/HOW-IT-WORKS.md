@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.34.0. It is the current spec: where it and the
+This page describes the game as built at version 0.35.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1182,6 +1182,46 @@ lords 68 / 88 / 52 / 93, capital 45 / 74 / 81 / 64, Directorate 55 / 88 / 92 / 8
 48 / 71 / 89 / 58. A Steward now carries about one law a reign (the schooling bill it
 tables when it concedes). Test: `the_lamp_societies_want_schooling_made_law` in
 `tests/politics.rs`.
+
+### Who owns the buildings (0.35.0)
+
+The first of five slices (items 300 to 304) of Raven's ask for landlords, rent and
+ownership copied from Victoria 3. This slice keeps the record and shows it. Nothing reads
+it: the table equals its pin.
+
+**Thesis (Victoria 3).** Every level of a building is somebody's, who may hold what is a
+matter of law, and what a level earns goes to its holder. **Counter-case.** A class here is
+a relation, not a pop with a purse, and an order of society already says who holds the
+means of production; a table of owners beside it would say nothing new. **Synthesis.** An
+order founds ownership in its own image, and what was founded outlasts the order. That
+remainder is the new thing: estates under capital are landlords, state plant under capital
+is what a Directorate left behind.
+
+- `owners.rs` (the build thread's): `N_OWNERS` 4, in the fixed order `STATE`, `CAPITAL`,
+  `LANDED`, `WORKERS`. `Region.owners: [[f64; N_OWNERS]; goods::N]`, shares of each
+  building's levels, each row summing to 1.
+- `founder(mode)`: lords `LANDED`, capital `CAPITAL`, Directorate `STATE`, councils and
+  collapse `WORKERS`. A region's buildings are all the founder's when first counted.
+- `Region::own_change(g, k, before, after)`: growth is owner `k`'s; a loss falls on private
+  owners in proportion and last on the realm. Called from `count_plant` (the usual pace:
+  `k` is the founder of the order in force) and from `work_sites` (a finished order: `k`
+  is `STATE`, for the player and for every other ruler).
+- `may_own(mode, k)` and `Region::expropriate()`: lords suffer the estates and the crown;
+  capital everything but worker-held; a Directorate the state alone; councils the workers
+  and the realm; collapse the workers. Run at every count, so it acts in the year an order
+  changes. It is the order standing in for laws on who may own until slice four (item 303).
+- `Region::owned()`: the shares over all buildings of a region.
+- The page: each building row of `plant_json` ends with its four shares, and the region's
+  totals are the fifth entry. `ownersLine` in game.html draws the bar and the words.
+
+**For the engine design thread:** `rent: f64` and `dividend: [f64; N_OWNERS]` on `Region`
+are theirs to add and compute. A class's wealth is its shares times `r.book`.
+
+**Not decided here:** who sells and who buys (slice four). Until then the realm keeps what
+a Directorate took when capital returns, which is why the realm holds 43% of capitalist
+regions' buildings by year 300.
+
+Tool: `cargo run --release --example owners` (`SEEDS=n`). Tests: `tests/owners.rs`.
 
 ### Reading the page
 
