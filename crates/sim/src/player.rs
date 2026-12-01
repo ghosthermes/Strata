@@ -391,6 +391,22 @@ impl Seat {
     }
 }
 
+/// How organised a ruling class is once its order has stood a generation: the median over
+/// sixteen worlds of 300 years, orders 25 years old or older (the engine thread's probe,
+/// `examples/settled`, 2026-12-01). A seat opens with its rulers at least this organised.
+/// Thesis: a seat is taken as the world left it. Counter: a young world's lords stand at 0.1
+/// to 0.4, and a new hand who eases the villages (which organise to 0.4 to 0.9 in ten years)
+/// is thrown out at the first crisis for a weakness no ruler in a settled realm has; the game
+/// starts in media res by Raven's rule. Synthesis: the realm she takes is a settled one.
+pub fn settled(mode: Mode) -> f64 {
+    match mode {
+        Mode::Tributary => 0.80,
+        Mode::Capitalist | Mode::Directorate => 0.72,
+        Mode::Communal => 0.89,
+        _ => 0.0,
+    }
+}
+
 impl Sim {
     /// Set the state's hand on good `g`: -2 a hard levy, -1 a levy, 0 leave it, 1 a subsidy,
     /// 2 a heavy subsidy.
@@ -460,6 +476,17 @@ impl Sim {
         let realm = self.realm();
         if let Some(s) = self.seat.as_mut() {
             s.sites.retain(|x| realm.contains(&x.region));
+        }
+        // The world is in media res: the ruling class a new hand finds has held its seat for
+        // a generation, and is organised as one that has (see `SETTLED`).
+        let settled = settled(mode);
+        for j in self.realm() {
+            let r = &mut self.regions[j];
+            if r.mode == mode {
+                if let Some(c) = r.ruling() {
+                    r.classes[c].org = r.classes[c].org.max(settled);
+                }
+            }
         }
         // and so do its enemies: a war the last ruler was fighting ends with nothing changing
         // hands and a truce, and the truces he had signed are hers (0.33: other rulers' wars
