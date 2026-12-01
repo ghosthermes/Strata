@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.21.0. It is the current spec: where it and the
+This page describes the game as built at version 0.22.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -582,6 +582,46 @@ back, each with its consequences), the front with the province at each end, both
 `warClick` serves the buttons from the War page and from the war's event window, which shows
 the same card. A new letter is written into the war's thread and stops the clock
 (`mayStop("offer", …)`), or comes as a letter banner when stops are off.
+
+### Choices that can fail (0.22.0)
+
+Milestone M2, slice 5 (item 273). Raven on event windows: options should be "usually double
+edged, not obviously good, and not even always obviously guaranteed to work out", and every
+button should say "how likely each consequence is". On a decision card (30 Nov) she chose
+what a risky choice rolls against: "the realm's own figures", not a leader with stats.
+
+- Thesis: an answer does what its button says, so a ruler can plan.
+- Counter: then repression is a lever and not a gamble. Soldiers sent against a crowd have
+  broken it and been broken by it; a leader offered a pension has taken it and has read it out.
+- Synthesis: the two answers to a cause that use money or force can fail. The chance is
+  reckoned from what the realm has in that place and is shown before the choice is made.
+
+`Sim::answer_odds(k, what)` (`causes.rs`):
+- Repression: 0.55 + 0.6 x the region's repression (`Region::repression`: three times the
+  state's share, plus a fifth for a militia) - 0.5 x the crowd (the cause's strength times
+  0.5 plus its class's organisation) - 0.1 a rung - 0.2 when the treasury is empty, held
+  between 0.10 and 0.95.
+- A pension: 1.05 - 0.45 x the cause's strength - 0.4 x its class's clarity, held between
+  0.15 and 0.95, for a leader who is of the movement. An adventurer: 1. A zealot, or a cause
+  that read an offer out in the last two years: 0 (the answer cannot be given).
+
+The throw (`answer_roll`) is made from the cause's own state and the month, not from the
+world's dice, so answering a cause changes nothing elsewhere and a saved game replays the
+same. `Sim::last_try` keeps how the last try came out; the page's `answer_cause` call
+returns 1 when it worked and 2 when it was tried and failed.
+
+When repression fails: strength +0.1, a rung up, unrest +0.04 in the region (the same as when
+it works), the class's clarity +8% of what it lacks and its organisation +0.03; the leader is
+not taken. When a pension is refused: nothing is spent, strength +0.05, clarity +4% of what
+it lacks, and the cause is `spurned` for 24 months (`SPURNED`): no pension can be offered
+there until they pass. The first cut barred the leader for good and added 0.1 strength; the
+bite check showed "always buy off" then moved risings by 5%, so it did not count as a choice.
+
+Only these two answers roll so far. Region acts, acts of rule, laws and the answers to a
+question are still certain (item 279).
+
+The page (`causeAnswers`) writes both outcomes on the button with their odds and folds what
+moves them into a "?". `answerCause` tells the outcome in a banner and in the cause's story.
 
 ### Reading the page
 

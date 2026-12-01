@@ -261,14 +261,21 @@ pub extern "C" fn halt_work(k: u32, i: u32) -> u32 {
     GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.halt_work(k as usize, i as usize) as u32).unwrap_or(0))
 }
 
-/// Answer cause `id`: 0 concede, 1 buy off its leader, 2 repress. 1 if done.
+/// Answer cause `id`: 0 concede, 1 buy off its leader, 2 repress. 0 if it could not be tried,
+/// 1 if it was done and worked, 2 if it was tried and failed (only buying and repressing can).
 #[no_mangle]
 pub extern "C" fn answer_cause(id: u32, what: u32) -> u32 {
     GAME.with(|g| {
         let mut g = g.borrow_mut();
         let Some(game) = g.as_mut() else { return 0 };
         let now = game.year * 12 + game.month as i32;
-        game.sim.answer_cause(id, what as usize, game.year + 1, now) as u32
+        if !game.sim.answer_cause(id, what as usize, game.year + 1, now) {
+            return 0;
+        }
+        match game.sim.last_try {
+            Some(t) if what != 0 && t.id == id && t.what == what as usize && !t.ok => 2,
+            _ => 1,
+        }
     })
 }
 
@@ -899,8 +906,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     let modes: Vec<Mode> = (0..sim.polities.len()).map(|p| if sim.polities[p].alive { sim.polity_mode(p) } else { Mode::Collapsed }).collect();
                     list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q)))
                 },
-                list(sim.causes.iter().filter(|c| sim.ruled(c.region)), |c| format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                list(sim.causes.iter().enumerate().filter(|(_, c)| sim.ruled(c.region)), |(k, c)| format!(
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     c.id,
                     c.kind.index(),
                     c.region,
@@ -922,7 +929,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // a strike that could become a rising within months
                     (c.rung == 1 && c.rest == 0 && (c.face == strata_sim::causes::Face::Adventurer || c.kind.top_rung() == 2) && c.strength >= 0.8 * strata_sim::causes::CLIMB[1]) as u8,
                     // the law it wants made, if what it wants is a law
-                    strata_sim::causes::law_wanted(c.kind, sim.regions[c.region].mode).map(|l| l as i32).unwrap_or(-1)
+                    strata_sim::causes::law_wanted(c.kind, sim.regions[c.region].mode).map(|l| l as i32).unwrap_or(-1),
+                    // the chance that a pension is taken (below zero: the months before one can be offered again) and that repression works
+                    if c.spurned > 0 { (-c.spurned).to_string() } else { num(sim.answer_odds(k, 1), 2) },
+                    num(sim.answer_odds(k, 2), 2)
                 )),
                 {
                     // causes across the border, which the player may back

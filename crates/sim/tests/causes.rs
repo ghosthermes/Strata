@@ -41,7 +41,13 @@ fn a_cause_outlives_its_leader() {
         sim.take_seat(c.region, 61);
         sim.seat.as_mut().unwrap().treasury = 500.0;
         let first = c.leader;
-        assert!(sim.answer_cause(c.id, 1, 61, 61 * 12), "the leader could not be bought");
+        assert!(sim.answer_cause(c.id, 1, 61, 61 * 12), "the leader could not be asked");
+        // a pension can be refused (0.22): then nothing is spent and he is never asked again
+        if !sim.last_try.unwrap().ok {
+            assert_eq!(sim.seat.as_ref().unwrap().treasury, 500.0);
+            assert!(!sim.answer_cause(c.id, 1, 61, 61 * 12), "a leader who read the offer out was asked again");
+            continue;
+        }
         assert!(sim.causes.iter().find(|x| x.id == c.id).unwrap().leader.is_none());
         tried += 1;
         let mut back = false;
@@ -231,4 +237,58 @@ fn an_adventurer_needs_disorder_and_can_be_bought() {
     assert!(seen_n >= 10, "too few adventurers to judge ({seen_n})");
     assert!(bought >= 2, "too few worlds had an adventurer to buy ({bought})");
     assert!(risings_beyond > 0, "no adventurer ever took a cause past where it would have stopped");
+}
+
+/// Repression works about as often as its odds say, the odds follow the realm's own figures,
+/// and a repression that fails leaves the cause stronger and a rung higher.
+#[test]
+fn repression_can_fail_and_the_odds_are_the_realms_own() {
+    let (mut tries, mut worked, mut said) = (0, 0, 0.0);
+    for seed in 1..=40u64 {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=60 {
+            sim.step(y);
+        }
+        let Some(c) = sim.causes.iter().find(|c| c.rung < 2 && c.strength > 0.15).cloned() else { continue };
+        sim.take_seat(c.region, 61);
+        if !sim.ruled(c.region) {
+            continue;
+        }
+        let k = sim.causes.iter().position(|x| x.id == c.id).unwrap();
+        // as it stands once the seat is taken
+        let c = sim.causes[k].clone();
+        if c.rung == 2 {
+            continue;
+        }
+        let odds = sim.answer_odds(k, 2);
+        assert!((0.1..=0.95).contains(&odds));
+        // more armed force in the place, better odds; a better organised class, worse
+        let mut armed = sim.clone();
+        armed.regions[c.region].state_share += 0.1;
+        assert!(armed.answer_odds(k, 2) >= odds);
+        let mut organised = sim.clone();
+        let r = &mut organised.regions[c.region];
+        if let Some(e) = r.class(c.class) {
+            r.classes[e].org = 0.99;
+        }
+        assert!(organised.answer_odds(k, 2) <= odds);
+        let unrest = sim.regions[c.region].unrest;
+        assert!(sim.answer_cause(c.id, 2, 61, 61 * 12));
+        let t = sim.last_try.unwrap();
+        assert_eq!((t.id, t.what), (c.id, 2));
+        let after = sim.causes.iter().find(|x| x.id == c.id).unwrap();
+        tries += 1;
+        said += t.odds;
+        if t.ok {
+            worked += 1;
+            assert!(after.rung == 0 && after.strength < c.strength);
+        } else {
+            assert!(after.rung == c.rung + 1 && after.strength >= c.strength && after.leader == c.leader);
+        }
+        assert!(sim.regions[c.region].unrest >= unrest, "blood is spilt either way");
+    }
+    assert!(tries >= 15, "too few causes to judge by: {tries}");
+    let (rate, mean) = (worked as f64 / tries as f64, said / tries as f64);
+    assert!(worked > 0 && worked < tries, "repression should both work and fail: {worked} of {tries}");
+    assert!((rate - mean).abs() < 0.3, "it worked {rate:.2} of the time against odds of {mean:.2}");
 }

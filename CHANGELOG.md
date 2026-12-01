@@ -3,6 +3,33 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.22.0
+
+Milestone M2 "Windows and events", slice 5: choices that can fail (item 273). Raven chose
+what a risky choice rolls against: "the realm's own figures". The engine changed, so games
+saved before 0.22 may not load.
+
+- **Repressing a cause can fail.** The chance is the armed force kept in that region (the
+  armed-men lever, a militia) against the crowd (the cause's strength and how organised its
+  class is), less for a strike, less again for a rising, and less when soldiers are unpaid.
+  When it fails the soldiers give way: the cause gains 10 strength and climbs a rung, and
+  the unrest of blood spilt comes either way.
+- **A pension can be refused.** A leader with a strong cause behind him, among people who see
+  clearly who rules, may read the offer out in the hall. Then nothing is spent, the cause
+  gains 5 strength and nobody there will hear of a pension for two years. An adventurer
+  always takes the money. A zealot never does, as before.
+- **Each button shows its odds and both outcomes** ("about 62 in 100: ..." in green, "about
+  38 in 100: ..." in red), and a "?" beside the answers says what moves them. The outcome
+  is told at once and written into the cause's story.
+- Conceding is unchanged: it always does what it says.
+- Measured over 72 worlds: repression works about 53 times in 100 (36 to 74 for most
+  causes), a pension for a movement's leader about 62 (52 to 87).
+- The bite check caught the first cut: with a pension refused half the time and never
+  offered again, "always buy off" moved risings by 5% (it was 32% when certain). A refusal
+  is now a two-year wait and the odds are a little better: it moves them 15%.
+- `ONLY=<text> cargo run --release --example bite` tries only the options whose name holds
+  that text; `cargo run --release --example odds` prints how the odds spread.
+
 ## 0.21.0
 
 Milestone M2 "Windows and events", slice 4: the War page (items 265 and 34). The engine

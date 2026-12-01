@@ -426,7 +426,12 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
 
 /// Run the whole check. Slow: a few thousand short games.
 pub fn report() -> Vec<Row> {
-    let opts = options();
+    report_of(|_| true)
+}
+
+/// The same table for the options whose name passes `pick` (for tuning one rule at a time).
+pub fn report_of(pick: impl Fn(&str) -> bool) -> Vec<Row> {
+    let opts: Vec<(String, Mode, Opt)> = options().into_iter().filter(|o| pick(&o.0)).collect();
     let mut rows = vec![];
     for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
         let start = start_of(mode);

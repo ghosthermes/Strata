@@ -130,7 +130,7 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .risk { border-left: 4px solid; padding: 0.1em 0 0.1em 0.6em; display: grid; gap: 0.35em; font-size: 0.84em; }
 .riskhead { display: flex; align-items: center; gap: 0.8em; } .riskhead b { font-family: var(--display); font-size: 1.5em; font-weight: 400; line-height: 0.9; text-shadow: 1px 1px 0 #000; }
 .decs { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0.4em; }
-.decs button { text-align: left; padding: 0.45em 0.6em; display: grid; gap: 0.1em; font-family: var(--read); font-size: 0.85em; }
+.decs button { text-align: left; padding: 0.45em 0.6em; display: grid; gap: 0.1em; align-content: start; font-family: var(--read); font-size: 0.85em; }
 .decs button small { font-family: var(--mono); color: var(--dim); font-size: 0.85em; }
 .decs button .fx { font-size: 0.82em; }
 .decs button em { font-style: normal; font-family: var(--mono); font-size: 0.75em; color: var(--bg, #1d2021); background: var(--green); padding: 0 0.4em; border-radius: 2px; }
@@ -474,7 +474,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.21.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.22.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -556,6 +556,7 @@ const WASM_B64 = "/*WASM*/";
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.22: two answers to a cause can now fail. A pension for its leader and repression each show their odds and both outcomes on the button. The odds come from your realm's own figures in that region: the armed force you keep there against the crowd, and how strong and clear-sighted the cause is. Conceding still always does what it says.",
     "New in 0.21: the War page, after Victoria 3's peace screen. Each side has a will to fight with every cause that moves it, the terms name the province that would change hands, and a side that runs low writes to you with an offer you can take or send back. Sending a peace back costs a weary realm unrest.",
     "New in 0.20: the Classes page shows a card for each class, uppermost first, after Victoria 3: a face, how many they are, what they live on against the realm's mean, how they lean, which laws they are for and against, and the causes they have afoot. A law or a cause named on a card opens its window.",
     "New in 0.19: laws answer standing questions, one law to a question, as in Victoria 3. The Laws page lists each question with what is in force and its rival answers; press a law for its window: what it holds while it stands, what it does each year, who is for it and which law it would strike. Eleven new laws, so every question has rivals. Games saved before 0.19 may not load.",
@@ -2067,7 +2068,7 @@ const WASM_B64 = "/*WASM*/";
   function faceImg(f, big) { return f ? '<img class="face' + (big ? " big" : "") + '" alt="" src="' + faceURL(f, nowYear()) + '" title="' + esc(f[0] + ", " + f[4] + ", aged " + Math.max(16, nowYear() - f[5])) + '">' : ""; }
   // The three answers to a cause, each with its price and what follows. Nothing here is a roll:
   // the engine does exactly this, so the page says so (Crusader Kings lists effects the same way).
-  function causeAnswers([id, kind, reg, leader, cls, face, law, buy], s) {
+  function causeAnswers([id, kind, reg, leader, cls, face, law, buy, buyOdds, repOdds, rung], s) {
     const wantsLaw = law >= 0, tabled = wantsLaw && s.bill && s.bill.law === law && !s.bill.repeal, zealot = face === 1 && leader, rn = world.regions[reg].name;
     const work = n => (world.works || []).find(w => w[0].toLowerCase().includes(n));
     const eases = ["the grievance eases and the cause loses people", 1];
@@ -2079,13 +2080,29 @@ const WASM_B64 = "/*WASM*/";
     else if (kind === 3) con = ["A tariff on every border", "free", [eases, ["every border setting of yours is cleared", 0], ["bread gets dearer", 0]], true];
     else if (kind === 4) con = ["Make peace in the War tab", "", [["only peace answers it", 0]], false];
     else { const w = work(kind === 5 ? "school" : "road"); con = w ? ["Build a " + w[0].toLowerCase() + " in " + rn, w[2] + " a month for " + w[1] + " months", [eases], s.treasury >= w[2]] : ["Concede", "", [eases], true]; }
-    const buyB = [zealot ? "Cannot be bought" : leader ? "Buy off " + leader : "No leader to buy", zealot ? "" : "costs " + buy, zealot ? [["a zealot takes no post or pension", 0]] : [["the cause loses 25 strength and steps down a rung", 1], ["leaderless for a while", 1], ["the grievance stays: it grows back", 0]], !!leader && !zealot && s.treasury >= buy];
-    const rep = ["Repress", "free", [["the cause loses 30 strength, back to petitions", 1], [leader ? leader + " does not come home" : "no leader to take", 0], ["unrest +4 in " + rn, 0], ["the " + cls + " see more clearly who rules", 0], ["the grievance stays: it grows back", 0]], true];
-    return '<div class="decs answers">' + [con, buyB, rep].map(([label, cost, fx, can], k) => '<button data-cause="' + id + "," + k + '"' + (can ? "" : " disabled") + "><span>" + esc(label) + "</span>" + (cost ? "<small>" + esc(cost) + "</small>" : "") + fx.map(([w, ok]) => '<small class="' + (ok ? "good" : "bad") + '">' + (ok ? "+ " : "− ") + esc(w) + "</small>").join("") + "</button>").join("") + "</div>";
+    // The two answers that use money or force can fail. The chance is the engine's, reckoned from
+    // this region's own figures, and both outcomes are written on the button with their odds.
+    const n100 = p => Math.max(1, Math.min(99, Math.round(p * 100)));
+    const odds = (p, good, bad) => p === undefined || p >= 0.995 ? good.map(w => [w, 1]) : [["about " + n100(p) + " in 100: " + good.join("; "), 1], ["about " + (100 - n100(p)) + " in 100: " + bad.join("; "), 0]];
+    const spurned = buyOdds < 0 && !!leader && !zealot;
+    const buyB = [zealot ? "Cannot be bought" : spurned ? leader + " will hear of no pension" : leader ? "Offer " + leader + " a pension" : "No leader to buy", zealot || spurned || !leader ? "" : "costs " + buy + (buyOdds < 0.995 ? ", if it is taken" : ""),
+      zealot ? [["a zealot takes no post or pension", 0]] : spurned ? [["your offer was read out in the hall: ask again in " + Math.round(-buyOdds) + " month" + (Math.round(-buyOdds) === 1 ? "" : "s"), 0]] : odds(buyOdds, ["the cause loses 25 strength and steps down a rung", "leaderless for a while"], ["the offer is read out in the hall", "the cause gains 5 strength", "nothing is spent, and nobody there will hear of one for two years"]).concat([["the grievance stays: it grows back", 0]]), !!leader && !zealot && !spurned && s.treasury >= buy];
+    const rep = ["Repress", "free", odds(repOdds, ["the cause loses 30 strength, back to petitions", leader ? leader + " does not come home" : "its hall is taken"], ["the soldiers give way", "the cause gains 10 strength" + (rung < 2 ? " and becomes " + ["a strike", "a rising"][rung] : "")]).concat([["unrest +4 in " + rn + " either way", 0], ["the " + cls + " see more clearly who rules", 0], ["the grievance stays: it grows back", 0]]), true];
+    const oddsHelp = '<small class="muted" style="grid-column:1/-1">The odds are this region\'s own' + qm("The odds on an answer", "Conceding always does what it says. A pension and repression can fail, and the chance comes from what your realm has in that place. Repression: the armed force you keep there (the armed-men lever, a militia) against the crowd (the cause's strength, and how organised its class is). A strike is harder to break than a petition and a rising harder still, and unpaid soldiers break little. A pension: a leader with a strong cause behind him, among people who see clearly who rules, has more to lose than you can pay. An adventurer always takes it. A zealot never does. A cause whose leader has read an offer out will hear of no other for two years.") + "</small>";
+    return '<div class="decs answers">' + [con, buyB, rep].map(([label, cost, fx, can], k) => '<button data-cause="' + id + "," + k + '"' + (can ? "" : " disabled") + "><span>" + esc(label) + "</span>" + (cost ? "<small>" + esc(cost) + "</small>" : "") + fx.map(([w, ok]) => '<small class="' + (ok ? "good" : "bad") + '">' + (ok ? "+ " : "− ") + esc(w) + "</small>").join("") + "</button>").join("") + oddsHelp + "</div>";
   }
   function answerCause(id, what) {
-    if (!X.answer_cause(id, what)) { toast("That cannot be done right now: not enough treasury, or it is already under way.", "warn"); return false; }
-    const w = seenCause[id];
+    const pre = ((F.seat && F.seat.causes) || []).find(x => x[0] === id), r = X.answer_cause(id, what);
+    if (!r) { toast("That cannot be done right now: not enough treasury, or it is already under way.", "warn"); return false; }
+    const w = seenCause[id] || (pre ? { key: "cause:" + pre[1] + "/" + pre[2], name: pre[3], leader: pre[4], reg: pre[2] } : undefined);
+    // tried, and it failed: say so at once and write it into the story
+    if (r === 2) {
+      const nm = w ? w.name : "the cause", txt = what === 1 ? (w && w.leader ? w.leader : "Its leader") + " read your offer aloud to " + nm + ". Nothing was spent, and nobody there will hear of a pension for two years." : "You sent soldiers against " + nm + ". They were met in the street and gave way.";
+      if (w) { beat(w.key, txt, {}); lookBack(w.key, w.reg, (what === 1 ? "your offer was read out to " : "your soldiers gave way before ") + nm); }
+      toast("<b>It failed.</b> " + esc(txt), "warn");
+      pull(); render(); return true;
+    }
+    if (what > 0) toast("<b>It worked.</b> " + esc(what === 1 ? (w && w.leader ? w.leader : "The leader") + " took the post and the pension." : "The soldiers broke it up."), "ok");
     if (w) { beat(w.key, [/^cause:(7|8|9)\//.test(w.key) ? "You put the bill " + w.name + " asked for on the table." : "You conceded what " + w.name + " asked.", "You bought off " + (w.leader || "the leader of " + w.name) + ".", "You sent soldiers against " + w.name + "."][what] || "You answered " + w.name + ".", {}); lookBack(w.key, w.reg, ["you conceded to ", "you bought off ", "you repressed "][what] + w.name); }
     pull(); render(); return true;
   }
@@ -2102,7 +2119,7 @@ const WASM_B64 = "/*WASM*/";
   const abroadCard = ([id, kind, reg, name, rung, str, pol, face, backed, leader, who]) => { const s = F.seat; return '<div class="cause abroad" style="border-left-color:var(--' + RUNG_COL[rung] + ')">' + faceImg(who) + '<div class="wh"><b>' + esc(name) + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + ')">' + RUNGS[rung] + "</span>" + (face === 1 ? ' <span class="chip" style="background:var(--purple)">zealot</span>' : face === 2 ? ' <span class="chip" style="background:var(--aqua)">adventurer</span>' : "") + "</div>" +
       "<small>" + (leader ? "led by " + esc(leader) + " · " : "") + esc(F.pn[pol]) + ' · <button class="linkish" data-goto="' + reg + '">' + esc(world.regions[reg].name) + "</button> · strength " + Math.round(str * 100) + "%</small>" +
       '<div class="row"><button data-sponsor="' + id + '"' + (backed || s.treasury < s.sponsor ? " disabled" : "") + ">" + (backed === 1 ? "You are backing it" : backed === 2 ? "Someone else is backing it" : "Back it · " + s.sponsor) + "</button></div></div>"; };
-  function causeCard([id, kind, reg, name, leader, rung, str, g, line, why, want, buy, cls, face, creed, backer, from, who, , law], s, noFace) {
+  function causeCard([id, kind, reg, name, leader, rung, str, g, line, why, want, buy, cls, face, creed, backer, from, who, , law, buyOdds, repOdds], s, noFace) {
     {
       const wantsLaw = law >= 0, tabled = wantsLaw && s.bill && s.bill.law === law && !s.bill.repeal, lawName = wantsLaw ? (s.laws.find(x => x[0] === law) || [])[1] : null;
       const live = g >= 0.7 * line, zealot = face === 1 && leader, adv = face === 2 && leader;
@@ -2116,7 +2133,7 @@ const WASM_B64 = "/*WASM*/";
         (backer ? '<small style="color:var(--red)">' + rich("Paid for from abroad by the " + backer + ". It grows faster for it.") + "</small>" : "") +
         "<small><b>It wants:</b> " + esc(wantsLaw && lawName ? "the " + lawName + " made law" : want) + ".</small>" +
         (wantsLaw ? "<small>" + rich(tabled ? "Its bill is on the table. While it stands the cause climbs no further, and lends the bill its weight. If the bill falls or is withdrawn it climbs again." : "This one grew out of what you built, and it wants a law, not a favour. Put its bill on the table and it waits and pushes the bill along. On strike, it empties your buildings here.") + "</small>" : "") +
-        causeAnswers([id, kind, reg, leader, cls, face, law, buy], s) + "</div>";
+        causeAnswers([id, kind, reg, leader, cls, face, law, buy, buyOdds, repOdds, rung], s) + "</div>";
     }
   }
   // Victoria 3's laws panel: every law answers a standing question, one law to a question. The

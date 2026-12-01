@@ -210,6 +210,20 @@ pub struct Cause {
     /// Months before it can climb past a petition again. A rising that burned out leaves its
     /// people spent: the same cause does not fill the streets again for years.
     pub rest: i32,
+    /// Months before its leader can be offered a pension again, after one was read out in the hall.
+    pub spurned: i32,
+}
+
+/// Months a cause will hear of no pension after its leader has read one out.
+pub const SPURNED: i32 = 24;
+
+/// How the player's last forceful answer to a cause came out (see `Sim::answer_odds`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Try {
+    pub id: u32,
+    pub what: usize,
+    pub ok: bool,
+    pub odds: f64,
 }
 
 /// How long a cause lies low after its rising has burned out, in months.
@@ -478,6 +492,9 @@ impl Sim {
                 }
                 continue;
             }
+            if c.spurned > 0 {
+                c.spurned -= 1;
+            }
             // a new face comes forward while the grievance holds
             if c.leader.is_none() {
                 c.headless -= 1;
@@ -590,7 +607,7 @@ impl Sim {
                 let name = kind.title(&self.regions[j].name);
                 self.next_cause += 1;
                 let face = if zealot { Face::Zealot } else { Face::Movement };
-                self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.2, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: g, mark: self.mark_of(kind, j), face, creed, backer: None, from: Some(i), rest: 0 });
+                self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.2, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: g, mark: self.mark_of(kind, j), face, creed, backer: None, from: Some(i), rest: 0, spurned: 0 });
                 if self.ruled(j) || self.ruled(i) {
                     let (who, from, to) = (self.who(f), self.regions[i].name.clone(), self.regions[j].name.clone());
                     let how = if p != q { if zealot { "The border did not stop it: a creed travels in people's heads." } else { "It came over the border with the carters." } } else { "" };
@@ -612,7 +629,7 @@ impl Sim {
                 self.figures[f].region = j;
                 let name = kind.title(&self.regions[j].name);
                 self.next_cause += 1;
-                self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.3, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, j), face: Face::Adventurer, creed: 0, backer: None, from: Some(i), rest: 0 });
+                self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.3, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, j), face: Face::Adventurer, creed: 0, backer: None, from: Some(i), rest: 0, spurned: 0 });
                 if self.ruled(j) || self.ruled(i) {
                     let (who, from, to) = (self.figures[f].name.clone(), self.regions[i].name.clone(), self.regions[j].name.clone());
                     self.cause_event(year, j, format!("{} left the ashes in {} and turned up in {}, at the head of the {}. He did not make the grievance there: {}. He means to use it.", who, from, to, name, kind.grievance_words()), vec![f]);
@@ -632,7 +649,7 @@ impl Sim {
             let f = self.figure(i, class, Sub::Aware, year);
             let name = kind.title(&self.regions[i].name);
             self.next_cause += 1;
-            let c = Cause { id: self.next_cause, kind, region: i, class, name: name.clone(), strength: 0.12, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, i), face, creed: creed_of(class), backer: None, from: None, rest: 0 };
+            let c = Cause { id: self.next_cause, kind, region: i, class, name: name.clone(), strength: 0.12, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, i), face, creed: creed_of(class), backer: None, from: None, rest: 0, spurned: 0 };
             self.causes.push(c);
             if self.ruled(i) {
                 let who = self.who(f);
@@ -716,6 +733,53 @@ impl Sim {
         }
     }
 
+    /// The chance that a forceful answer to cause `k` works: 1 buying off its leader, 2 repressing it.
+    ///
+    /// Thesis: an answer does what its button says, so a ruler can plan.
+    /// Counter: then repression is a lever, not a gamble. Soldiers sent against a crowd have
+    /// broken it and have been broken by it; a leader offered a pension has taken it and has
+    /// read it out in the hall. Raven: options are "not even always obviously guaranteed to
+    /// work out", and a risky choice rolls against "the realm's own figures".
+    /// Synthesis: the two answers that use force or money on a cause can fail. The chance is
+    /// reckoned from what the realm has in that place, not from a ruler's talents, and it is
+    /// shown before the choice is made.
+    /// - Repression: the armed force kept in the region (`Region::repression`, the armed-men
+    ///   lever and the militia) against the crowd (the cause's strength, and how organised its
+    ///   class is). A strike is harder to break than a petition, a rising harder still, and
+    ///   unpaid soldiers break nothing.
+    /// - A pension: a leader with a strong cause behind him, among people who see clearly who
+    ///   rules, has more to lose than the treasury can pay. An adventurer always takes it; a
+    ///   zealot never does.
+    pub fn answer_odds(&self, k: usize, what: usize) -> f64 {
+        let c = &self.causes[k];
+        let r = &self.regions[c.region];
+        let class = r.class(c.class).map(|e| &r.classes[e]);
+        match what {
+            1 => match c.face {
+                _ if c.leader.is_none() || c.spurned > 0 => 0.0,
+                Face::Zealot => 0.0,
+                Face::Adventurer => 1.0,
+                Face::Movement => (1.05 - 0.45 * c.strength - 0.4 * class.map(|x| x.clarity).unwrap_or(0.0)).clamp(0.15, 0.95),
+            },
+            2 => {
+                let crowd = c.strength * (0.5 + class.map(|x| x.org).unwrap_or(0.0));
+                let unpaid = if self.seat.as_ref().map(|s| s.treasury <= 0.0).unwrap_or(false) { 0.2 } else { 0.0 };
+                (0.55 + 0.6 * r.repression() - 0.5 * crowd - 0.1 * c.rung as f64 - unpaid).clamp(0.1, 0.95)
+            }
+            _ => 1.0,
+        }
+    }
+
+    /// The throw for one answer. It comes from the cause's own state and the month, not from the
+    /// world's dice, so asking does not change what happens anywhere else.
+    fn answer_roll(&self, k: usize, what: usize, now: i32) -> f64 {
+        let c = &self.causes[k];
+        let h = (c.id as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ ((now as u64) << 20) ^ ((what as u64) << 4) ^ c.strength.to_bits() ^ self.regions[c.region].pop.to_bits().rotate_left(17) ^ ((c.on_rung as u64) << 40);
+        let mut rng = crate::rng::Rng::new(h);
+        rng.f64();
+        rng.f64()
+    }
+
     /// What it costs the player to buy off a cause's leader.
     pub fn buy_cost(&self, c: &Cause) -> f64 {
         (10.0 + 40.0 * c.strength).round()
@@ -791,9 +855,27 @@ impl Sim {
             1 => {
                 let cost = self.buy_cost(&self.causes[k]);
                 let Some(s) = self.seat.as_mut() else { return false };
-                if s.treasury < cost || self.causes[k].leader.is_none() || self.causes[k].face == Face::Zealot {
+                if s.treasury < cost || self.causes[k].leader.is_none() || self.causes[k].face == Face::Zealot || self.causes[k].spurned > 0 {
                     return false;
                 }
+                let odds = self.answer_odds(k, 1);
+                let ok = self.answer_roll(k, 1, now) < odds;
+                self.last_try = Some(Try { id, what, ok, odds });
+                if !ok {
+                    // the offer is read out: no coin changes hands, and the cause is the stronger for it
+                    let c = &mut self.causes[k];
+                    c.spurned = SPURNED;
+                    c.strength = (c.strength + 0.05).min(1.0);
+                    let (f, name, class) = (c.leader.unwrap(), c.name.clone(), c.class);
+                    let r = &mut self.regions[i];
+                    if let Some(e) = r.class(class) {
+                        r.classes[e].clarity += 0.04 * (1.0 - r.classes[e].clarity);
+                    }
+                    let who = self.who(f);
+                    self.cause_event(year, i, format!("{} read the rulers' offer of a post and a pension aloud to the {}. Nobody there will hear of one for two years.", who, name), vec![f]);
+                    return true;
+                }
+                let s = self.seat.as_mut().unwrap();
                 s.spend(crate::player::B_POLITICS, cost);
                 let c = &mut self.causes[k];
                 let f = c.leader.take().unwrap();
@@ -812,6 +894,28 @@ impl Sim {
                 true
             }
             2 => {
+                let odds = self.answer_odds(k, 2);
+                let ok = self.answer_roll(k, 2, now) < odds;
+                self.last_try = Some(Try { id, what, ok, odds });
+                if !ok {
+                    // the soldiers are met in the street and give way: blood all the same, and a
+                    // cause that has seen the state blink climbs
+                    let c = &mut self.causes[k];
+                    c.strength = (c.strength + 0.1).min(1.0);
+                    if c.rung < 2 {
+                        c.rung += 1;
+                        c.on_rung = 0;
+                    }
+                    let (name, class, rung) = (c.name.clone(), c.class, c.rung);
+                    let r = &mut self.regions[i];
+                    r.sway(0.04);
+                    if let Some(e) = r.class(class) {
+                        r.classes[e].clarity += 0.08 * (1.0 - r.classes[e].clarity);
+                        r.classes[e].org = (r.classes[e].org + 0.03).min(0.99);
+                    }
+                    self.cause_event(year, i, format!("Security moved on the {} and was met in the street. The soldiers gave way; the {} did not, and it is {} now.", name, name, ["a petition", "a strike", "a rising"][rung]), vec![]);
+                    return true;
+                }
                 let c = &mut self.causes[k];
                 let f = c.leader.take();
                 c.headless = 10;

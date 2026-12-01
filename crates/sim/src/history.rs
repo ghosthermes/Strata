@@ -239,6 +239,8 @@ pub struct Sim {
     pub seat: Option<crate::player::Seat>,
     /// Wars being fought now (see war.rs).
     pub wars_on: Vec<crate::war::War>,
+    /// How the player's last forceful answer to a cause came out.
+    pub last_try: Option<crate::causes::Try>,
     /// Movements below the state: see `causes.rs`.
     pub causes: Vec<crate::causes::Cause>,
     pub(crate) next_cause: u32,
@@ -474,6 +476,7 @@ impl Sim {
             heuristics_on: false,
             seat: None,
             wars_on: vec![],
+            last_try: None,
             causes: vec![],
             next_cause: 0,
             heuristic_answers: 0,
