@@ -132,6 +132,9 @@ pub struct Region {
     pub fits: BTreeMap<(ClassKind, usize), Fit>,
     /// The contradiction engine's five triangles, read in shadow (see `triangles.rs`).
     pub tri: crate::triangles::Triangles,
+    /// The working class's customary real income: what it has lived on over a generation, in
+    /// goods at par prices. Kept always; read only under `STRATA_MARX=1`.
+    pub custom: f64,
 }
 
 impl Region {
@@ -160,7 +163,19 @@ impl Region {
     /// evenly, only scarcity and the pace of building bring want. (Starving is not social: that
     /// line stays put.)
     pub fn enough(&self) -> f64 {
+        // Labour power has a value only where it is bought and sold: under capital.
+        if crate::triangles::marx_accumulation() && self.mode == Mode::Capitalist {
+            return self.necessary();
+        }
         (ENOUGH_SHARE * self.output / self.pop.max(1.0)).max(1.1)
+    }
+    /// Necessary labour, measured materially (EXPERIMENT, `STRATA_MARX=1`): what the working
+    /// class here has been used to living on, at today's prices. Marx: the value of labour power
+    /// holds "a historical and moral element" (Capital I ch. 6), the habits and comfort the class
+    /// was formed in. So the line is the class's own real income over a generation, never below
+    /// the bread line.
+    pub fn necessary(&self) -> f64 {
+        (crate::triangles::CUSTOM * self.custom * self.market.living_cost).max(1.1)
     }
     /// How far the cadre has hardened into a caste (0 to about 0.25): its unity past the point
     /// where it answers to itself rather than to the assemblies.
@@ -454,6 +469,7 @@ impl Sim {
                 gear: [0.0; 4],
                 ebar: [0.3; 4],
                 tri: Default::default(),
+            custom: 0.0,
                 resonance: 0.0,
                 data_chunks: vec![],
                 chunk_last: BTreeMap::new(),
@@ -711,6 +727,7 @@ impl Sim {
             self.institutions(i, year);
             self.chunks(i, year);
             let fall = self.risk(i, year).fall;
+            crate::triangles::keep_custom(&mut self.regions[i]);
             self.regions[i].tri = crate::triangles::Triangles::read(&self.regions[i], year, fall);
             self.crisis(i, year);
         }

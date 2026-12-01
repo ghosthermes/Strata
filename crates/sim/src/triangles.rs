@@ -35,7 +35,18 @@ const GROWTH: f64 = 0.03;
 /// (enough = 0.7 of output per head) then reads most workers as hungry, so it stays off until
 /// necessary labour is measured materially (the ledger).
 pub fn marx_accumulation() -> bool {
-    std::env::var("STRATA_MARX").is_ok()
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_MARX").is_ok())
+}
+/// Years over which a class's habits of living are formed: a generation.
+const GENERATION: f64 = 25.0;
+/// Share of its customary income below which a household is in want.
+pub const CUSTOM: f64 = 0.85;
+/// Carry the working class's customary real income forward a year (`Region::custom`).
+pub fn keep_custom(r: &mut Region) {
+    let Some(e) = r.exploited() else { return };
+    let real = r.classes[e].income / r.market.living_cost.max(0.05);
+    r.custom = if r.custom <= 0.0 { real } else { r.custom + (real - r.custom) / GENERATION };
 }
 /// Share of surplus the owners consume (the same as the toy).
 pub const OWNERS_EAT: f64 = 0.25;
