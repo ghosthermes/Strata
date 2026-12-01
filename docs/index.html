@@ -204,6 +204,12 @@ ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25e
 .sides i { font-style: normal; }
 .laws { display: grid; gap: 0.35em; }
 .law { border: 1px solid var(--line2); border-radius: 3px; padding: 0.4em 0.6em; }
+.strata { display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 0.5em; }
+.stratum { border: 1px solid var(--line2); border-top: 3px solid; padding: 0.5em 0.6em 0.6em; display: grid; gap: 0.35em; align-content: start; min-width: 0; }
+.sthead { display: flex; gap: 0.65em; align-items: flex-start; } .sthead img.face { flex: none; float: none; margin: 0; } .sthead > div { display: grid; gap: 0.18em; min-width: 0; flex: 1; justify-items: start; } .sthead b { font-family: var(--display); font-size: 1.3em; font-weight: 400; line-height: 1; } .sthead small { font-family: var(--mono); font-size: 0.74em; color: var(--dim); }
+.strow { display: flex; gap: 0.5em; align-items: baseline; font-family: var(--mono); font-size: 0.8em; } .strow > span:first-child { color: var(--dim); } .strow b { font-weight: 400; font-size: 1.3em; }
+.lean { display: flex; height: 0.6em; background: #0b0c0d; border: 1px solid #000; } .lean i { display: block; height: 100%; min-width: 1px; }
+.stratum > small { color: var(--dim); font-size: 0.8em; line-height: 1.4; } .stratum small .good { color: var(--green); } .stratum small .bad { color: var(--red); } .stratum .meters { grid-template-columns: 1fr; } .stratum .linkish { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; text-align: left; }
 .lawq { border: 1px solid var(--line2); padding: 0.4em 0.55em 0.5em; display: grid; gap: 0.3em; min-width: 0; }
 .lawqh { display: flex; justify-content: space-between; align-items: baseline; gap: 0.2em 0.8em; flex-wrap: wrap; } .lawqh b { font-family: var(--display); font-weight: 400; font-size: 1.15em; color: var(--yellow); } .lawqh span { font-family: var(--mono); font-size: 0.74em; color: var(--dim); } .lawqh .lawn, .lawwin .lawn { color: var(--orange); }
 .lawrow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.1em 0.6em; text-align: left; padding: 0.35em 0.55em; font-family: var(--read); font-size: 0.88em; min-width: 0; }
@@ -462,7 +468,7 @@ const WASM_B64 = "AGFzbQEAAAABygIsYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.19.0", ENGINE = "a40657cd";
+  const RAW = instance.exports, VERSION = "0.20.0", ENGINE = "a40657cd";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -544,6 +550,7 @@ const WASM_B64 = "AGFzbQEAAAABygIsYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     "Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.",
     "Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.",
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
+    "New in 0.20: the Classes page shows a card for each class, uppermost first, after Victoria 3: a face, how many they are, what they live on against the realm's mean, how they lean, which laws they are for and against, and the causes they have afoot. A law or a cause named on a card opens its window.",
     "New in 0.19: laws answer standing questions, one law to a question, as in Victoria 3. The Laws page lists each question with what is in force and its rival answers; press a law for its window: what it holds while it stands, what it does each year, who is for it and which law it would strike. Eleven new laws, so every question has rivals. Games saved before 0.19 may not load.",
     "New in 0.18: press a box under What is brewing and it opens as a window: who is behind it, how it came to this, how long you have and what you can do, each choice with its price and what it feeds. There is no Decisions tab. Decisions are offered in the window of the trouble they bear on, and in the hunger and unrest windows; works that add land or tools are under Build, as Projects.",
     "New in 0.17: there is no Levers tab. Each lever sits on the page of the thing it moves: investment with Build, the take with Books, hours and shares with Classes, armed men with Causes. The strip under a lever colours each setting by its forecast. On the Overview every contradiction leads to the control that moves it.",
@@ -2385,17 +2392,33 @@ const WASM_B64 = "AGFzbQEAAAABygIsYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   }
   // ---------- the classes of the realm ----------
   const ROLE_OF = [0, 2, 1, 0, 1, 2, 3, 2, 0], ROLE_NAME = ["rules", "middle", "works", "unwaged"], ROLE_COL = ["purple", "blue", "orange", "gray"];
+  // Victoria 3's population panel: a card for each class, uppermost first. A face, how many
+  // they are, what they live on, how far they can act, which laws they stand for, and what
+  // they are doing about it.
+  const LEAN = [["atomised", "line2"], ["aware", "aqua"], ["turned to reaction", "purple"], ["a vanguard", "red"]];
+  const classFace = k => '<img class="face big" alt="" src="' + faceURL(["The " + CLASSES[k], k, 0, 0, CLASSES[k], Math.floor(nowYear() / 5) * 5 - 36, -1, F.seat ? F.seat.region : -1], nowYear()) + '">';
   function classesHTML(s) {
-    const cs = (F.cls || []).slice().sort((a, b) => b[1] - a[1]); if (!cs.length) return "";
-    const all = cs.reduce((a, c) => a + c[1], 0) || 1, lean = ["atomised", "aware", "turned to reaction", "a vanguard"];
+    const cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]); if (!cs.length) return "";
+    const all = cs.reduce((a, c) => a + c[1], 0) || 1, mean = cs.reduce((a, c) => a + c[1] * c[2], 0) / all;
     const wants = k => (world.works || []).filter(w => w[5] === CLASSES[k]).map(w => w[0].toLowerCase());
-    return "<div><h3>Classes of your realm" + qm("Classes of your realm", "Who lives in your realm, how each class lives, and how far it can act. Clarity with organisation is what ends reigns.") + "</h3>" +
+    return "<div><h3>Classes of your realm" + qm("Classes of your realm", "Who lives in your realm, uppermost first. Lives on: what a head of that class has to live on, where 1.00 is bare subsistence, set against the mean of your realm. Clarity is how far they see who rules them and organisation how far they can act together: the two together are what end reigns. The bar under them is how the class leans. A class is for a law that serves it and against one that does not, and its weight moves the bill.") + '</h3><div class="strata">' +
       cs.map(c => {
-        const [k, n, inc, cl, org, causes, sub] = c, r = ROLE_OF[k], best = sub.indexOf(Math.max(...sub)), w = wants(k);
-        return '<div class="cls"><div class="wh"><b>' + esc(CLASSES[k]) + '</b><span class="chip" style="background:var(--' + ROLE_COL[r] + ')">' + ROLE_NAME[r] + '</span><span class="muted">' + Math.round(n).toLocaleString() + " people, " + pct(n / all) + "</span></div>" +
-          '<div class="meters">' + meter("income", Math.min(1, inc / 4), inc < 1 ? C("red") : C("yellow"), inc.toFixed(2) + (inc < 1 ? " · below " + "subsistence" : "")) + meter(tt("clarity", "clarity"), cl, C("aqua"), cl.toFixed(2)) + meter(tt("organisation", "organisation"), org, C("aqua"), org.toFixed(2)) + "</div>" +
-          "<small>" + rich("Mostly " + lean[best] + " (" + pct(sub[best]) + ")" + (sub[3] >= 0.1 && best !== 3 ? ", with a vanguard of " + pct(sub[3]) : "") + ". " + (causes ? causes + " cause" + (causes === 1 ? "" : "s") + " of theirs " + (causes === 1 ? "is" : "are") + " afoot. " : "") + (w.length ? "Wants built: " + w.join(", ") + "." : "")) + "</small></div>";
-      }).join("") + "</div>";
+        const [k, n, inc, cl, org, , sub] = c, r = ROLE_OF[k], best = sub.indexOf(Math.max(...sub)), w = wants(k), nm = CLASSES[k];
+        const side = s.sides && s.sides[0] === "the " + nm ? 0 : s.sides && s.sides[1] === "the " + nm ? 1 : r === 1 ? 2 : -1;
+        const sol = inc < 1 ? ["below subsistence", "red"] : inc < 0.75 * mean ? ["well under the realm's mean", "orange"] : inc <= 1.25 * mean ? ["about the realm's mean", "yellow"] : ["above the realm's mean", "green"];
+        const lawBtn = l => '<button class="linkish" data-lawopen="' + l[0] + '">' + (l[7] ? "● " : "") + esc(l[1]) + "</button>";
+        const forL = side < 0 ? [] : (s.laws || []).filter(l => l[4][side] > 0.25), agL = side < 0 ? [] : (s.laws || []).filter(l => l[4][side] < -0.25);
+        const mine = (s.causes || []).filter(x => x[12] === nm);
+        return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + ')">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + pct(n / all) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
+          '<div class="strow"><span>lives on</span><b style="color:var(--' + sol[1] + ')">' + inc.toFixed(2) + '</b><span style="color:var(--' + sol[1] + ')">' + sol[0] + "</span></div>" +
+          '<div class="meters">' + meter(tt("clarity", "clarity"), cl, C("aqua"), cl.toFixed(2)) + meter(tt("organisation", "organisation"), org, C("aqua"), org.toFixed(2)) + "</div>" +
+          '<div class="lean">' + sub.map((x, q) => x > 0.005 ? '<i style="flex:' + x.toFixed(3) + ";background:var(--" + LEAN[q][1] + ')" title="' + esc(LEAN[q][0] + " " + pct(x)) + '"></i>' : "").join("") + "</div>" +
+          "<small>" + rich("Mostly " + LEAN[best][0] + " (" + pct(sub[best]) + ")" + (sub[3] >= 0.1 && best !== 3 ? ", with a vanguard of " + pct(sub[3]) : "") + "." + (side >= 0 && s.weights ? " Weight on a bill: " + s.weights[side].toFixed(2) + "." : "")) + "</small>" +
+          (forL.length ? '<small><span class="good">for</span> ' + forL.map(lawBtn).join(", ") + "</small>" : "") +
+          (agL.length ? '<small><span class="bad">against</span> ' + agL.map(lawBtn).join(", ") + "</small>" : "") +
+          (mine.length ? "<small>" + (mine.length === 1 ? "A cause of theirs: " : "Causes of theirs: ") + mine.map(x => '<button class="linkish" data-ev="cause:' + x[1] + "/" + x[2] + '">' + esc(x[3]) + '</button> <span class="chip" style="background:var(--' + RUNG_COL[x[5]] + ')">' + RUNGS[x[5]] + "</span>").join(", ") + "</small>" : "") +
+          (w.length ? "<small>" + rich("Wants built: " + w.join(", ") + ".") + "</small>" : "") + "</div>";
+      }).join("") + "</div></div>";
   }
   // ---------- a reign, summed up ----------
   function reignSum(r) {

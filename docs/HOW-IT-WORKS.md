@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.19.0. It is the current spec: where it and the
+This page describes the game as built at version 0.20.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -527,6 +527,18 @@ is one law to a question.
   `standing_laws` applies.
 - Not built: laws that change what can be built or who owns it, and other realms passing laws
   of their own. Both belong with the world's economy (M4).
+
+### Classes as cards (0.20.0)
+
+Milestone M2, slice 3. `classesHTML` draws a card for each class of the realm (`F.cls`), ordered
+by its place (rules, middle, works, unwaged) and then by size. `classFace(k)` draws a face for
+the class from the same part sets as named people. "Lives on" is the class's income a head,
+where 1.00 is bare subsistence; its words compare it with the realm's mean, because what counts
+as enough here is social, not a fixed multiple. A class is matched to a side on a bill by name
+(`s.sides`), and the card lists the laws that side is for and against (stance beyond a quarter
+either way) with links to their windows, and the class's own causes with links to theirs.
+Not shown yet, because the engine does not keep them by class: what each class pays in the
+take, and which goods it goes short of.
 
 ### Reading the page
 

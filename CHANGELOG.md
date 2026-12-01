@@ -3,6 +3,19 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.20.0
+
+Milestone M2 "Windows and events", slice 3. Page only: no rule of the engine changed.
+
+- **The Classes page shows a card for each class** (item 263), after Victoria 3's population
+  panel, uppermost first. Each card has a face for the class, how many they are and their
+  share of the realm, what a head of them lives on set against the realm's mean, clarity and
+  organisation, a bar for how the class leans, and its weight on a bill.
+- **Each card names the laws that class is for and against.** A law opens its window from the
+  card, and a dot marks one in force.
+- **Each card names the causes that class has afoot**, with the rung each has reached. A cause
+  opens its event window from the card.
+
 ## 0.19.0
 
 Milestone M2 "Windows and events", slice 2: laws (item 264). The engine changed, so games
