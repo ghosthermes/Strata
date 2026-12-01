@@ -296,6 +296,9 @@ pub struct Triangles {
     pub idle: f64,
     /// The rising class's weight (layer 2's mediation), 0 to 1.
     pub rising: f64,
+    /// How far the villages are bound to the soil (the second serfdom), 0 to 1: raised each
+    /// time the lords tighten, halved when they give ground, fading over about thirty years.
+    pub bound: f64,
     /// Years each layer has stood at its limit, running.
     pub at_limit: [u32; 5],
     /// Would an antagonistic triangle break the order this year?
@@ -329,6 +332,7 @@ impl Triangles {
         // the reserve army's pauperism (Capital I ch. 25), a matter for the surplus and class
         // layers, not the land.
         let of_land = r.famine && (r.market.shortage[crate::goods::GRAIN] > 0.2 || r.fert < 0.8 || load > 1.0);
+        t.bound = before.bound * 0.967;
         t.land_famines = before.land_famines * (-1.0f64 / 12.0).exp() + if of_land { 1.0 } else { 0.0 };
         t.tension[0] = clamp(((1.0 - r.fert) / 0.5).max(t.land_famines / 4.0));
         t.ruled_lead[0] = r.fert >= load.min(1.0);
@@ -343,7 +347,9 @@ impl Triangles {
                 // The strip and the hand loom use only so many tools; what the traders' market
                 // can take up is the rest. Beyond that, tools lie idle under tribute.
                 let ts = inc_share(ClassKind::Traders);
-                let absorb = 1.05 + 1.5 * ts;
+                // Bound villages can neither take up new tools nor leave for the towns: the
+                // second serfdom is itself a fetter on the forces (Brenner, Anderson).
+                let absorb = (1.05 + 1.5 * ts) * (1.0 - 0.4 * before.bound);
                 (((r.tools - absorb) / r.tools.max(0.1)).max(0.0), (ts * 4.0).min(1.0) * (0.5 + 0.5 * org_of(ClassKind::Traders)))
             }
             Mode::Capitalist => {

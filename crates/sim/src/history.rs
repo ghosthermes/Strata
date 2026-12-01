@@ -2036,13 +2036,17 @@ impl Sim {
                 r.pressure.last_crisis = year;
                 let text = if b < crate::triangles::LORDS_TIGHTEN {
                     r.tribute = (r.tribute * 1.08).min(0.3);
-                    // the villages' leagues are broken up and their leaders hanged
+                    // the villages' leagues are broken up and their leaders hanged, and bound
+                    // villages let their plant run down: a lord's grip is paid for in tools
                     if let Some(e) = r.exploited() {
                         r.classes[e].org *= 0.75;
                     }
+                    r.tri.bound = (r.tri.bound + 0.25).min(1.0);
+                    r.tools *= 0.95;
                     format!("Year {}: {} in {}, and the lords tightened their grip: the villages were bound closer and the tribute raised.", year, label, r.name)
                 } else {
                     r.tribute *= 0.85;
+                    r.tri.bound *= 0.5;
                     format!("Year {}: {} in {}, and the lords gave ground: the tribute was lowered.", year, label, r.name)
                 };
                 self.event(year, Some(i), EventKind::Crisis, text, vec![]);
