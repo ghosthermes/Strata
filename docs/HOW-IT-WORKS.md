@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.53.0. It is the current spec: where it and the
+This page describes the game as built at version 0.56.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1945,6 +1945,85 @@ sheds are the reserve army: they fall back on their own account or wait for a wa
 want organises them faster than the gathered (measured: 0.637 against 0.594 organisation over
 eight years). The Goodwin rotor's productivity growth is this growth, not a constant.
 `STRATA_LAW=off` and `STRATA_POOLS=off` (native) give the old rules.
+
+### Other realms pass laws (0.54.0)
+
+Item 305 slice 4, with item 275 and item 291. **Thesis (Victoria 3):** every country has laws,
+and its AI tables what its ruling interest groups want. **Counter:** until 0.54 only the
+player's realm had a statute book, so a movement abroad could never be answered, and her laws
+answered movements abroad. **Synthesis** (`laws.rs`, `realm_laws_year`, `realm_bills_month`):
+a realm nobody plays keeps `Purse::enacted` and one `Purse::bill`, fought by the same clout and
+creeds over its own regions (`clout_in`, `stance_in`, `backing_in`) and the causes in its realm
+that want the law (`causes_behind_in`). Its ruler tables the law its ruling class wants most
+(stance `RULER_WANTS` 0.4) or the law the street presses for as hard as a strike (`CONCEDE`
+0.3), if it would be carried; pays `PROPOSE_COST` and a year's `PUSH_COST` from its treasury
+above its reserve; and pushes it as far as its legitimacy reaches (`reach_in`). A defeated bill
+holds it back `BILL_WAIT` (5) years. `Sim::law_in_force` is how a cause anywhere reads the law of
+its own realm. A seat taken finds its realm's laws on its books (`take_seat`, `Seat::inherited`), as a Victoria 3
+campaign starts with the laws of its date: they bind her levers at once, she may repeal them,
+and their standing echo (material parts only, as abroad) rises with the hidden exposure.
+Measured: most of what capital lost for the bots is these limits (Builder's first reign 76
+years at 0.53, 55 with them, 70 with the limits lifted), because bots never repeal; item 304
+weighs it.
+
+Labelled differences, still the player's alone: the bloc, promises, movements over laws, a
+repeal tabled on purpose, schools begun by a schooling law, and the laws' old direct pushes on
+the mood (`material`): spread over every realm they pinned capital's clarity at 0.99 and broke
+nine bands, so abroad a law does only what it does to tools, wages, tribute, militias, unions,
+skill and capacity until item 288 reworks those pushes. `STRATA_REALM_LAWS=off` (native) gives
+0.53's world. Measured (`examples/realm_laws.rs`, 16 worlds): capital's rulers carry about four
+laws each by year 160 (the combination act, free trade in labour, votes for property, fee
+schools), a Directorate's four; by year 300 one capitalist realm in fourteen has conceded
+the ten-hour day and one Directorate in six the thaw, because the street pressed for them. Under the councils the delegates carry their own
+laws against the commoners in about half the communes: the caste is a road history takes.
+
+### Selling and buying out (0.55.0)
+
+Item 303, first part. **Thesis (Victoria 3):** a government nationalises a building by paying
+its owners and privatises one by selling it to the investment pools, and its economic-system
+law says whether it may hold anything (laissez-faire may not) and on what terms it takes.
+**Counter:** a purchase changes nothing that matters here: the plant runs as before with the
+same hands. **Synthesis** (`owners.rs`): what changes hands is what each owner draws. A level
+the realm holds pays its dividend to the treasury (item 326) and gives capital no clout; a
+level capital holds is capital's profit and its weight on a bill. So a sale is cash now against
+a dividend for ever and a stronger class of owners; a buy-out is the reverse, and the owners'
+compensation goes into their pool and builds elsewhere.
+
+A level is worth what it would cost new on the owners' books (`level_worth`: price, cost and
+months on its card, times `Region::book`). `sale(i, g)` sells the realm's levels to the owner
+with the fullest pool that may hold them (the estates only on the land), as many as the pool can
+pay for; `buyout(i, g)` prices the private levels, at half (`CHEAP`) under a law that lets the
+realm buy cheap. Laws say who may own with `owns = <owner> +|-|cheap` in laws.txt, owners named
+by `owners::KEYS`; `may_own_at(i, k)` is the order's rule as the laws in force there change it.
+A change of order still expropriates by the order's rule alone. Two laws under capital, group
+"Who may own": Laissez-faire (`owns = realm -`, tools +0.2: the realm may hold nothing, sells a
+building a year and may buy out nobody) and the Public enterprise act (`owns = realm cheap`,
+tools +0.2, w +0.09). Same rules in every realm (`owners_law_year`): a realm under laissez-faire
+sells a building a year, the player's too; a ruler nobody plays also sells one when its treasury
+is under its reserve, and buys one out when it may buy cheap and its treasury is over the hoard.
+The Build page has Sell and Buy out on each building of hers. `STRATA_SALES=off` (native) turns
+selling and buying out off. Measured (`examples/sales.rs`, 16 worlds): capital's rulers pass
+laissez-faire in most realms by year 160 and fewer later; the realm holds 2 to 10 in a hundred of
+capital's building levels (1.5 at year 80, 9.5 at year 300). Nobody passes the Public enterprise act unprompted: it waits for a street that presses for it.
+
+### Debt and default (0.56.0)
+
+Item 303, second part. **Thesis (Victoria 3):** a treasury that runs dry borrows up to a credit
+limit set by what the country earns, pays interest, and past the limit defaults. **Counter:** in
+Victoria 3 the lenders are nobody and a default is a mood penalty from nowhere, which rule 289
+forbids. **Synthesis** (`debt.rs`): the lenders are a class. A treasury may run into debt as far
+as `CREDIT_MONTHS` (12) months of its income (`Seat::funds`, `Purse::funds`: the treasury and
+its credit; every price and running cost reads them). Each year it pays `INTEREST` (6%) on what
+it owes, into capital's pool where capital may own, abroad elsewhere. A realm that owes more
+than its credit defaults (`debt_year`, run on the books just closed): its own buildings pass to
+capital (on the land, where only the estates may own, to them) at their written-down worth
+(`triangles::devalue`) until the debt is met; what no creditor at home may take is repudiated;
+its credit is shut `SHUT_YEARS` (10) and it spends only what it has. Booked as "interest and
+default" (`B_DEBT`). Same rules in every realm. A ruler nobody plays declares war only with a
+year of its soldiers' pay in hand (cash, not credit), and since 0.55 sells a building when under
+its reserve. Measured (`examples/sales.rs`, 16 worlds x 300 years): 47 defaults among about 700
+realms, none in debt at the end. `STRATA_DEBT=off` (native): a treasury stops at zero as before.
+Deepened with it: the Staple right (tools -0.1, was -0.06: its bite had fallen to 10%).
 
 ### Reading the page
 

@@ -129,6 +129,10 @@ fn under_the_councils_a_levy_on_comforts_is_austerity_for_all() {
         }
         let Some(home) = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == Mode::Communal && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()) else { continue };
         sim.take_seat(home, 161);
+        // (the question is what the levy does: since 0.54 a seat finds the laws its realm's
+        // last rulers carried, and the delegates' laws bind the levers and move the mood, so
+        // they are taken off the books in both forks)
+        sim.seat.as_mut().unwrap().enacted.clear();
         let (mut with, mut without) = (sim.clone(), sim);
         assert!(with.set_hand(LUX, -2));
         for y in 161..=163 {

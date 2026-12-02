@@ -267,6 +267,10 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
             s.stand_years = 0;
             // the check is whether a choice matters in ordinary play, not in a new ruler's years of grace
             s.grace = 0;
+            // and each option is tried from a seat with nothing on its books (since 0.54 a seat
+            // finds the laws its realm's last rulers carried: they bind levers and stand in for
+            // the very laws on trial, so the check would read the inheritance, not the option)
+            s.enacted.clear();
         }
         for y in start + 1..=start + YEARS {
             if sim.seat.as_ref().map(|s| s.over || s.mode() != mode).unwrap_or(true) {

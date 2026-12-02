@@ -806,7 +806,7 @@ impl Sim {
 
     /// The player calls polity `q` into war `wi`.
     pub fn call_ally(&mut self, wi: usize, q: usize, year: i32) -> bool {
-        if !self.would_join(wi, q) || self.seat.as_ref().map(|s| s.treasury < CALL_COST).unwrap_or(true) {
+        if !self.would_join(wi, q) || self.seat.as_ref().map(|s| s.funds() < CALL_COST).unwrap_or(true) {
             return false;
         }
         let me = self.player_polity().unwrap();
@@ -1472,12 +1472,12 @@ impl Sim {
                 let due = self.upkeep_of(p) * dt;
                 if self.played(p) {
                     if let Some(s) = self.seat.as_mut() {
-                        let paid = due.min(s.treasury.max(0.0));
+                        let paid = due.min(s.funds().max(0.0));
                         s.spend(crate::player::B_WAR, paid);
                     }
                 } else {
                     let x = &mut self.polities[p].purse;
-                    x.treasury -= due.min(x.treasury.max(0.0));
+                    x.treasury -= due.min(x.funds().max(0.0));
                 }
             }
             // a breakthrough: a region changes hands and the front settles again

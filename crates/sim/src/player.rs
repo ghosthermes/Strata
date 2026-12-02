@@ -368,6 +368,9 @@ pub struct Seat {
     /// Those of the laws in force that came by decree, with no bill carried. A decree binds and
     /// angers like any law, but its yearly echo breaks nothing further (see `standing_laws`).
     pub decreed: Vec<usize>,
+    /// Laws found on the books when the seat was taken (0.54): carried by the realm's last
+    /// rulers, they go on acting on material things only, as they did abroad (`laws::material`).
+    pub inherited: Vec<usize>,
     /// The classes' movements over named laws (item 305, slice 2): to see a law made, or to
     /// keep one the table threatens.
     pub leagues: Vec<crate::laws::League>,
@@ -403,10 +406,14 @@ pub struct Seat {
     /// Years a new hand's training wheels still have to run (see `WHEEL_YEARS`).
     pub grace: i32,
     pub calm: i32,
+    /// Years the treasury's credit stays shut after a default, and how often it defaulted
+    /// (item 303, `debt.rs`).
+    pub shut: i32,
+    pub defaults: u32,
 }
 
 /// The headings of the treasury's book, in the order the page lists them.
-pub const BOOK: [&str; 11] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard", "dividends"];
+pub const BOOK: [&str; 12] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard", "dividends", "interest and default"];
 /// What a year takes off the worth of buildings and works in a lord's reckoning.
 pub const ESTATE_WEAR: f64 = 0.03;
 pub const B_TAKE: usize = 0;
@@ -421,6 +428,8 @@ pub const B_SUBSIDY: usize = 8;
 pub const B_LEAK: usize = 9;
 /// What the realm's own buildings drew under capital (item 326).
 pub const B_DIV: usize = 10;
+/// Interest paid on the realm's debt, and what a default wrote off (item 303, `debt.rs`).
+pub const B_DEBT: usize = 11;
 
 impl Seat {
     /// Pay from the treasury and enter it in the book.
@@ -499,6 +508,8 @@ impl Sim {
             drew: 0.0,
             grace: WHEEL_YEARS,
             calm: 0,
+            shut: 0,
+            defaults: 0,
             sites: vec![],
             raised: 0,
             last_raised: None,
@@ -516,6 +527,7 @@ impl Sim {
             bill: None,
             enacted: vec![],
             decreed: vec![],
+            inherited: vec![],
             leagues: vec![],
             bloc: vec![],
             bloc_since: -99,
@@ -525,6 +537,14 @@ impl Sim {
         self.count_plant();
         // the world is in motion: what the last ruler had on order is hers to finish or strike
         let p = self.regions[region].polity;
+        // and the laws its rulers carried are on her books (item 305 slice 4); a bill they had
+        // on the table dies with their hand
+        let inherited: Vec<usize> = std::mem::take(&mut self.polities[p].purse.enacted).into_iter().filter(|&l| crate::laws::laws()[l].modes.contains(&mode) && crate::laws::inherit_on()).collect();
+        self.polities[p].purse.bill = None;
+        if let Some(s) = self.seat.as_mut() {
+            s.enacted = inherited.clone();
+            s.inherited = inherited;
+        }
         let handed = std::mem::take(&mut self.polities[p].purse.sites);
         if let Some(s) = self.seat.as_mut() {
             s.sites = handed;
@@ -652,7 +672,7 @@ impl Sim {
 
     /// Queue a decision for this year. Returns false if it cannot be taken now.
     pub fn decide(&mut self, d: usize, year: i32) -> bool {
-        let ok = self.open_decisions(year).iter().any(|&(i, cost, wait)| i == d && wait == 0 && self.seat.as_ref().map(|s| s.treasury >= cost).unwrap_or(false));
+        let ok = self.open_decisions(year).iter().any(|&(i, cost, wait)| i == d && wait == 0 && self.seat.as_ref().map(|s| s.funds() >= cost).unwrap_or(false));
         if ok {
             if let Some(s) = self.seat.as_mut() {
                 if !s.queued.contains(&d) {
@@ -782,7 +802,7 @@ impl Sim {
         for d in queued {
             let def = &decisions()[d];
             let seat = self.seat.as_mut().unwrap();
-            if seat.treasury < def.cost {
+            if seat.funds() < def.cost {
                 continue;
             }
             seat.spend(B_POLITICS, def.cost);
@@ -900,6 +920,7 @@ impl Sim {
                 seat.bill = None;
                 seat.enacted.clear();
                 seat.decreed.clear();
+                seat.inherited.clear();
                 // an order overturned is the heaviest blow there is
                 seat.reeling = 1.0;
                 seat.calm = 0;

@@ -43,6 +43,10 @@ pub struct Law {
     pub effects: Vec<Effect>,
     /// What the law holds the ruler's levers to while it stands.
     pub binds: Vec<Bind>,
+    /// Who may own what while the law stands (item 303, Victoria 3's economic system laws):
+    /// `owns = realm -` (may not), `owns = workers +` (may), `owns = realm cheap` (the realm
+    /// buys out at the written-down price). Owner kinds by their key in `owners::KEYS`.
+    pub owns: Vec<(usize, crate::owners::Own)>,
     pub text: String,
     pub done: String,
 }
@@ -156,7 +160,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: [f64::NAN; 4], effects: vec![], binds: vec![], text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: [f64::NAN; 4], effects: vec![], binds: vec![], owns: vec![], text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -199,6 +203,18 @@ pub fn laws() -> &'static [Law] {
                         other => panic!("laws.txt: bind needs max or min, not `{other}`"),
                     };
                     d.binds.push(Bind { lever: p[..p.len() - 2].join(" "), max, value: p[p.len() - 1].parse().expect("laws.txt: bind number") });
+                }
+                "owns" => {
+                    let p: Vec<&str> = v.split_whitespace().collect();
+                    assert!(p.len() == 2, "laws.txt: owns needs an owner and +, - or cheap");
+                    let k = crate::owners::key(p[0]).unwrap_or_else(|| panic!("laws.txt: no owner `{}`", p[0]));
+                    let o = match p[1] {
+                        "+" => crate::owners::Own::May,
+                        "-" => crate::owners::Own::MayNot,
+                        "cheap" => crate::owners::Own::Cheap,
+                        other => panic!("laws.txt: owns takes +, - or cheap, not `{other}`"),
+                    };
+                    d.owns.push((k, o));
                 }
                 "text" => d.text = v.into(),
                 "done" => d.done = v.into(),
@@ -263,8 +279,13 @@ impl Sim {
     /// Property and means are spent through organisation; numbers are organisation. Counted
     /// over every region of the realm, not the capital alone.
     pub fn clout(&self) -> Vec<(ClassKind, f64, f64, f64)> {
+        self.clout_in(&self.realm())
+    }
+
+    /// `clout` over any set of regions: the player's realm, or another ruler's (`law_realm`).
+    pub fn clout_in(&self, realm: &[usize]) -> Vec<(ClassKind, f64, f64, f64)> {
         use crate::history::Role;
-        let realm = self.realm();
+        let realm = realm.to_vec();
         let out_tot: f64 = realm.iter().map(|&j| self.regions[j].output.max(0.0)).sum::<f64>().max(1e-9);
         let pop_tot: f64 = realm.iter().map(|&j| self.regions[j].pop.max(0.0)).sum::<f64>().max(1e-9);
         let above: f64 = realm.iter().flat_map(|&j| self.regions[j].classes.iter().map(move |c| (j, c))).map(|(j, c)| self.regions[j].pop.max(0.0) * c.share * (c.income - 1.0).max(0.0)).sum::<f64>().max(1e-9);
@@ -323,12 +344,7 @@ impl Sim {
     /// rules it, and the creed of the order it lives under for the rest. Half is its own at
     /// any clarity: people know their hours are long before they know why.
     pub fn class_stance(&self, kind: ClassKind, clarity: f64, l: usize) -> f64 {
-        let st = laws()[l].creeds;
-        let own = crate::causes::creed_of(kind);
-        let mode = self.seat.as_ref().map(|s| s.mode()).unwrap_or(Mode::Collapsed);
-        let Some(held) = crate::causes::CREEDS.iter().position(|c| c.toward == mode) else { return st[own] };
-        let k = 0.5 + 0.5 * clarity.clamp(0.0, 1.0);
-        k * st[own] + (1.0 - k) * st[held]
+        stance_in(self.seat.as_ref().map(|s| s.mode()).unwrap_or(Mode::Collapsed), kind, clarity, l)
     }
 
     /// How far a bill for law `l` would move in a year without pushing: each class with more
@@ -367,7 +383,7 @@ impl Sim {
     pub fn propose(&mut self, l: usize, year: i32) -> bool {
         let ok = self.open_laws().iter().any(|&(i, done)| i == l && !done);
         let Some(s) = self.seat.as_mut() else { return false };
-        if !ok || s.bill.is_some() || s.treasury < PROPOSE_COST {
+        if !ok || s.bill.is_some() || s.funds() < PROPOSE_COST {
             return false;
         }
         s.spend(crate::player::B_POLITICS, PROPOSE_COST);
@@ -382,7 +398,7 @@ impl Sim {
     /// classes line up the other way round.
     pub fn propose_repeal(&mut self, l: usize, year: i32) -> bool {
         let Some(s) = self.seat.as_mut() else { return false };
-        if !s.enacted.contains(&l) || s.bill.is_some() || s.treasury < PROPOSE_COST {
+        if !s.enacted.contains(&l) || s.bill.is_some() || s.funds() < PROPOSE_COST {
             return false;
         }
         s.spend(crate::player::B_POLITICS, PROPOSE_COST);
@@ -396,8 +412,9 @@ impl Sim {
     /// Spend to push the bill for the next twelve months.
     pub fn push_bill(&mut self) -> bool {
         let Some(s) = self.seat.as_mut() else { return false };
+        let funds = s.funds();
         match s.bill.as_mut() {
-            Some(b) if !b.pushed && s.treasury >= PUSH_COST => {
+            Some(b) if !b.pushed && funds >= PUSH_COST => {
                 b.pushed = true;
                 b.push_left = crate::goods::MONTHS as u8;
                 s.spend(crate::player::B_POLITICS, PUSH_COST);
@@ -425,34 +442,18 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         if s.over || s.enacted.is_empty() {
             return;
         }
-        let mut part: Vec<Effect> = vec![];
-        for &l in &s.enacted {
-            // Thesis: a law in force keeps working every year. Counter: then a decree signed in a
-            // war, which cost no fight in the capital, is the cheapest law there is, and war pays
-            // for itself (measured: the wartime strike ban gave capital at war nine more years).
-            // Synthesis: a decree holds by the ruler's word alone. It did its work the day it was
-            // signed and it binds the levers, but year on year it only teaches and angers: what
-            // would go on breaking the ruled or steadying the rulers needs a law carried.
-            let decree = s.decreed.contains(&l);
-            for e in &laws()[l].effects {
-                let for_rulers = match e.var.as_str() {
-                    "ex.org" | "ex.clarity" | "unrest" => e.delta < 0.0,
-                    "ruling.org" | "cadre.org" | "tribute" => e.delta > 0.0,
-                    "w" => e.delta < 0.0,
-                    _ => false,
-                };
-                if decree && for_rulers {
-                    continue;
-                }
-                if matches!(e.var.as_str(), "unrest" | "ex.org" | "ex.clarity" | "ruling.org" | "cadre.org" | "w" | "tribute") {
-                    part.push(Effect { var: e.var.clone(), delta: e.delta * STANDING });
-                }
-            }
-        }
-        // A trade taught at the bench or in the institutes: skill is added every year the law
-        // stands, where a school adds it for as long as the school stands. Not for a decree's
-        // lack of a fight: teaching is work done, whoever signed for it.
-        let bench: f64 = s.enacted.iter().flat_map(|&l| laws()[l].effects.iter()).filter(|e| e.var == "bench").map(|e| e.delta).sum();
+        let (part, bench) = standing_parts(&s.enacted, &s.decreed);
+        // (what was inherited echoes on material things only, as it did abroad)
+        let part: Vec<Effect> = if s.inherited.is_empty() {
+            part
+        } else {
+            let (mine, _) = standing_parts(&s.enacted.iter().copied().filter(|l| !s.inherited.contains(l)).collect::<Vec<_>>(), &s.decreed);
+            let (theirs, _) = standing_parts(&s.enacted.iter().copied().filter(|l| s.inherited.contains(l)).collect::<Vec<_>>(), &[]);
+            // (and under the hidden training wheels: what she found on the books bears on her
+            // as fully as history would only as her exposure rises, item 43.0's rule)
+            let k = self.exposure();
+            mine.into_iter().chain(theirs.into_iter().filter(material).map(|e| Effect { var: e.var, delta: e.delta * k })).collect()
+        };
         for j in self.realm() {
             self.chunk_apply(j, None, &part);
             if bench != 0.0 && self.ruled(j) {
@@ -532,7 +533,9 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         }
         let i = s.region;
         let law = &laws()[l];
-        let back: Vec<Effect> = law.effects.iter().filter(|e| matches!(e.var.as_str(), "unrest" | "ex.org" | "ex.clarity" | "ruling.org" | "cadre.org" | "w" | "tribute")).map(|e| Effect { var: e.var.clone(), delta: -e.delta * REPEAL }).collect();
+        // (an inherited law's passing never pushed the mood here: only its material part is undone)
+        let theirs = s.inherited.contains(&l);
+        let back: Vec<Effect> = law.effects.iter().filter(|e| matches!(e.var.as_str(), "unrest" | "ex.org" | "ex.clarity" | "ruling.org" | "cadre.org" | "w" | "tribute") && (!theirs || material(e))).map(|e| Effect { var: e.var.clone(), delta: -e.delta * REPEAL }).collect();
         for j in self.realm() {
             self.chunk_apply(j, None, &back);
         }
@@ -541,6 +544,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         let s = self.seat.as_mut().unwrap();
         s.enacted.retain(|&x| x != l);
         s.decreed.retain(|&x| x != l);
+        s.inherited.retain(|&x| x != l);
         if s.bill.as_ref().map(|b| b.law == l && b.repeal).unwrap_or(false) {
             s.bill = None;
         }
@@ -902,4 +906,272 @@ pub fn founding(mode: Mode) -> Option<ClassKind> {
         Mode::Communal => Some(ClassKind::Commoners),
         _ => None,
     }
+}
+
+/// The stance of a class on law `l` under order `mode` (see `Sim::class_stance`).
+pub fn stance_in(mode: Mode, kind: ClassKind, clarity: f64, l: usize) -> f64 {
+    let st = laws()[l].creeds;
+    let own = crate::causes::creed_of(kind);
+    let Some(held) = crate::causes::CREEDS.iter().position(|c| c.toward == mode) else { return st[own] };
+    let k = 0.5 + 0.5 * clarity.clamp(0.0, 1.0);
+    k * st[own] + (1.0 - k) * st[held]
+}
+
+/// What the laws in force do again each year (`Sim::standing_laws`), for any realm: the
+/// effects with a level of their own to return to, a tenth of their passing, and the yearly
+/// skill a trade taught at the bench adds.
+fn standing_parts(enacted: &[usize], decreed: &[usize]) -> (Vec<Effect>, f64) {
+    let mut part: Vec<Effect> = vec![];
+    for &l in enacted {
+        // Thesis: a law in force keeps working every year. Counter: then a decree signed in a
+        // war, which cost no fight in the capital, is the cheapest law there is, and war pays
+        // for itself (measured: the wartime strike ban gave capital at war nine more years).
+        // Synthesis: a decree holds by the ruler's word alone. It did its work the day it was
+        // signed and it binds the levers, but year on year it only teaches and angers: what
+        // would go on breaking the ruled or steadying the rulers needs a law carried.
+        let decree = decreed.contains(&l);
+        for e in &laws()[l].effects {
+            let for_rulers = match e.var.as_str() {
+                "ex.org" | "ex.clarity" | "unrest" => e.delta < 0.0,
+                "ruling.org" | "cadre.org" | "tribute" => e.delta > 0.0,
+                "w" => e.delta < 0.0,
+                _ => false,
+            };
+            if decree && for_rulers {
+                continue;
+            }
+            if matches!(e.var.as_str(), "unrest" | "ex.org" | "ex.clarity" | "ruling.org" | "cadre.org" | "w" | "tribute") {
+                part.push(Effect { var: e.var.clone(), delta: e.delta * STANDING });
+            }
+        }
+    }
+    // A trade taught at the bench or in the institutes: skill is added every year the law
+    // stands, where a school adds it for as long as the school stands. Not for a decree's
+    // lack of a fight: teaching is work done, whoever signed for it.
+    let bench: f64 = enacted.iter().flat_map(|&l| laws()[l].effects.iter()).filter(|e| e.var == "bench").map(|e| e.delta).sum();
+    (part, bench)
+}
+
+/// The stance a ruling class must hold on a law before its ruler tables it (item 305 slice 4).
+pub const RULER_WANTS: f64 = 0.4;
+/// Years a ruler waits after a bill of its own is defeated before it tables another.
+pub const BILL_WAIT: i32 = 5;
+/// How hard the causes that want a law must press (`causes_behind_in`) before a ruler nobody
+/// plays tables it against its own class's wishes: about a chapter on strike.
+pub const CONCEDE: f64 = 0.3;
+
+/// (`STRATA_REALM_LAWS=off`, native only: only the player's realm passes laws, as before 0.54)
+pub fn realm_laws_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_REALM_LAWS").map(|x| x != "off").unwrap_or(true))
+}
+
+/// Other realms pass laws (item 305 slice 4, with 275; item 291: one set of rules).
+///
+/// Thesis (Victoria 3): every country has laws and a government that changes them; the AI
+/// tables the laws its ruling interest groups want and pushes them through. Counter: until
+/// 0.54 only the player's realm had laws, so a cause abroad that wanted one could never be
+/// answered, and a seat taken in the middle of history found a realm with no law on its books.
+/// Synthesis: a realm nobody plays keeps laws in force and one bill on its table, fought by the
+/// same clout and creeds as the player's (`clout_in`, `stance_in`). Its ruler tables the law its
+/// ruling class wants most (stance `RULER_WANTS` or more), or the law the causes in its realm
+/// press for hardest once they press as hard as a strike (`CONCEDE`), if it would be carried,
+/// pays `PROPOSE_COST` and a year's `PUSH_COST` out of its treasury as she does, and pushes it as
+/// far as its legitimacy reaches. A law carried does there what it does in hers, and stands
+/// there as in hers. A seat taken in such a realm finds its laws in force.
+/// Still the player's alone, labelled: the bloc, promises, movements over laws (leagues), a
+/// repeal tabled on purpose, schools begun by a schooling law (a realm nobody plays builds its
+/// works out of its own fund), and the laws' old direct pushes on the mood (unrest, clarity,
+/// organisation). Those are item 288's to rework onto material ground; spread over every realm
+/// for three centuries they pinned capital's clarity at 0.99 and broke nine bands of the table,
+/// so other realms' laws do only what they do to material things (tools, wages, tribute,
+/// militias, unions, skill, capacity) until then (`material`).
+impl Sim {
+    /// The regions a ruler's laws hold in: its realm under its capital's order.
+    pub fn law_realm(&self, p: usize) -> Vec<usize> {
+        let mode = self.regions[self.polities[p].capital_region].mode;
+        (0..self.regions.len()).filter(|&j| self.regions[j].polity == p && self.regions[j].mode == mode).collect()
+    }
+
+    /// Is law `l` in force where region `i` is: in the player's realm by her books, elsewhere by
+    /// its ruler's.
+    pub fn law_in_force(&self, i: usize, l: usize) -> bool {
+        if self.ruled(i) {
+            return self.seat.as_ref().map(|s| s.enacted.contains(&l)).unwrap_or(false);
+        }
+        let p = self.regions[i].polity;
+        laws()[l].modes.contains(&self.regions[i].mode) && self.polities.get(p).map(|x| x.purse.enacted.contains(&l)).unwrap_or(false)
+    }
+
+    /// How far a bill for law `l` would move in a year in realm `p` without pushing (see `bill_backing`).
+    pub fn backing_in(&self, p: usize, l: usize) -> f64 {
+        if laws()[l].creeds.iter().any(|x| !x.is_finite()) {
+            return 0.0;
+        }
+        let mode = self.regions[self.polities[p].capital_region].mode;
+        BACKING * self.clout_in(&self.law_realm(p)).iter().filter(|c| c.1 >= MARGINAL).map(|c| c.1 * stance_in(mode, c.0, c.2, l)).sum::<f64>()
+    }
+
+    /// How far a year's push carries in realm `p`: by the share of the clout its ruling class
+    /// (and the order's founding partner) hold, as in hers (`push_reach`).
+    fn reach_in(&self, p: usize) -> f64 {
+        let cap = self.polities[p].capital_region;
+        let r = &self.regions[cap];
+        let mut gov: Vec<ClassKind> = r.ruling().map(|c| r.classes[c].kind).into_iter().collect();
+        gov.extend(founding(r.mode));
+        let legit: f64 = self.clout_in(&self.law_realm(p)).iter().filter(|c| gov.contains(&c.0)).map(|c| c.1).sum::<f64>().min(1.0);
+        (0.5 + legit).min(1.0)
+    }
+
+    /// Every other ruler's year at law: what its laws in force do again, and whether to table a bill.
+    pub(crate) fn realm_laws_year(&mut self, year: i32) {
+        if !realm_laws_on() {
+            return;
+        }
+        let me = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive || Some(p) == me {
+                continue;
+            }
+            let mode = self.regions[self.polities[p].capital_region].mode;
+            // a change of order leaves the old order's laws with nobody to keep them
+            {
+                let x = &mut self.polities[p].purse;
+                x.enacted.retain(|&l| laws()[l].modes.contains(&mode));
+                if x.bill.as_ref().map(|b| !laws()[b.law].modes.contains(&mode)).unwrap_or(false) {
+                    x.bill = None;
+                }
+            }
+            if mode == Mode::Collapsed {
+                continue;
+            }
+            let realm = self.law_realm(p);
+            if !self.polities[p].purse.enacted.is_empty() {
+                let (part, bench) = standing_parts(&self.polities[p].purse.enacted, &[]);
+                let part: Vec<Effect> = part.into_iter().filter(material).collect();
+                for &j in &realm {
+                    self.chunk_apply(j, None, &part);
+                    if bench != 0.0 {
+                        self.regions[j].tools *= 1.0 + bench;
+                    }
+                }
+            }
+            // a bill being pushed is paid for a year at a time, while the treasury can
+            let reserve = crate::rulers::RESERVE_MONTHS * self.polities[p].purse.rate.max(0.0);
+            let x = &mut self.polities[p].purse;
+            if let Some(b) = x.bill.as_mut() {
+                if !b.pushed && x.treasury >= PUSH_COST + reserve {
+                    b.pushed = true;
+                    b.push_left = crate::goods::MONTHS as u8;
+                    x.treasury -= PUSH_COST;
+                }
+                continue;
+            }
+            if year < self.polities[p].purse.bill_after || self.polities[p].purse.treasury < PROPOSE_COST + PUSH_COST + reserve {
+                continue;
+            }
+            // the law its ruling class wants most, of those it would carry
+            let cap = self.polities[p].capital_region;
+            let Some((rk, rc)) = self.regions[cap].ruling().map(|c| (self.regions[cap].classes[c].kind, self.regions[cap].classes[c].clarity)) else { continue };
+            let reach = self.reach_in(p);
+            let enacted = self.polities[p].purse.enacted.clone();
+            let mut best: Option<(f64, usize)> = None;
+            for (l, law) in laws().iter().enumerate() {
+                // (not a schooling law: its schools are begun out of her treasury, see above)
+                if !law.modes.contains(&mode) || enacted.contains(&l) || law.creeds.iter().any(|x| !x.is_finite()) || law.effects.iter().any(|e| e.var == "school") {
+                    continue;
+                }
+                // what its ruling class wants, or what the street presses for hard enough that
+                // giving it is cheaper than facing it (Victoria 3's AI enacts a movement's law)
+                let street = self.causes_behind_in(p, l);
+                let want = stance_in(mode, rk, rc, l).max(if street >= CONCEDE { RULER_WANTS + street } else { f64::MIN });
+                if want < RULER_WANTS || self.backing_in(p, l) + street + PUSH * reach <= 0.1 {
+                    continue;
+                }
+                if best.map(|b| want > b.0).unwrap_or(true) {
+                    best = Some((want, l));
+                }
+            }
+            let Some((_, l)) = best else { continue };
+            let x = &mut self.polities[p].purse;
+            x.treasury -= PROPOSE_COST + PUSH_COST;
+            x.bill = Some(Bill { law: l, since: year, progress: 0.0, backing: 0.0, pushed: true, push_left: crate::goods::MONTHS as u8, repeal: false });
+        }
+    }
+
+    /// A month of every other realm's bill (as `step_bill` is hers, without the movements over
+    /// laws and the bloc, which are hers alone).
+    pub(crate) fn realm_bills_month(&mut self, year: i32) {
+        if !realm_laws_on() {
+            return;
+        }
+        let me = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
+        let part = 1.0 / crate::goods::MONTHS as f64;
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive || Some(p) == me {
+                continue;
+            }
+            let Some(bill) = self.polities[p].purse.bill.clone() else { continue };
+            // (a cause that wants the law pushes it, as in hers)
+            let backing = self.backing_in(p, bill.law) + self.causes_behind_in(p, bill.law);
+            let progress = bill.progress + part * (backing + if bill.pushed { PUSH * self.reach_in(p) } else { 0.0 });
+            if progress >= 1.0 {
+                self.polities[p].purse.bill = None;
+                self.enact_in(p, bill.law, year);
+            } else if progress <= -0.5 {
+                let x = &mut self.polities[p].purse;
+                x.bill = None;
+                x.bill_after = year + BILL_WAIT;
+            } else if let Some(b) = self.polities[p].purse.bill.as_mut() {
+                b.progress = progress;
+                b.backing = backing;
+                if b.pushed {
+                    b.push_left = b.push_left.saturating_sub(1);
+                    b.pushed = b.push_left > 0;
+                }
+            }
+        }
+    }
+
+    /// Put law `l` in force in realm `p`, as `enact_law` does in hers.
+    fn enact_in(&mut self, p: usize, l: usize, year: i32) {
+        let law = &laws()[l];
+        let g = &law.group;
+        let realm = self.law_realm(p);
+        // one law to a question: the law this one answers goes off the books first, half its
+        // passing undone, as in hers
+        if !g.is_empty() {
+            if let Some(old) = self.polities[p].purse.enacted.iter().copied().find(|&x| x != l && &laws()[x].group == g) {
+                let back: Vec<Effect> = laws()[old].effects.iter().filter(|e| matches!(e.var.as_str(), "w" | "tribute")).map(|e| Effect { var: e.var.clone(), delta: -e.delta * REPEAL }).collect();
+                for &j in &realm {
+                    self.chunk_apply(j, None, &back);
+                }
+                self.polities[p].purse.enacted.retain(|&x| x != old);
+            }
+        }
+        let fx: Vec<Effect> = law.effects.iter().filter(|e| material(e)).cloned().collect();
+        for &j in &realm {
+            for (var, kind) in [("militia", InstKind::Militia), ("union", InstKind::Union)] {
+                if law.effects.iter().any(|e| e.var == var && e.delta > 0.0) && !self.regions[j].has(kind) {
+                    self.found_public(j, kind, year, "under the new law".into());
+                }
+            }
+            self.chunk_apply(j, None, &fx);
+        }
+        self.polities[p].purse.enacted.push(l);
+        let cap = self.polities[p].capital_region;
+        let text = format!("Year {}: In {}, {} carried the {}.", year, self.polities[p].name, ruler_name(self.regions[cap].mode), law.label);
+        self.event(year, Some(cap), EventKind::Organisation, text, vec![]);
+    }
+}
+
+/// Does a law's effect act on a material thing (item 289), rather than push the mood directly?
+fn material(e: &Effect) -> bool {
+    !matches!(e.var.as_str(), "unrest" | "ex.org" | "ex.clarity" | "ruling.org" | "cadre.org")
+}
+
+/// (`STRATA_INHERIT=off`, native only: a seat taken finds no laws on its books, as before 0.54)
+pub fn inherit_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_INHERIT").map(|x| x != "off").unwrap_or(true))
 }

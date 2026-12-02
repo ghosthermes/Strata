@@ -3,6 +3,78 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.56.0
+
+Debt and default (item 303, second part: 303 is done). Engine change: the unplayed table is
+re-pinned (0 out of band). Saves from 0.55 load; their history replays differently.
+
+- **A treasury can borrow** (after Victoria 3), as far as a year of its income, and pays 6 in a
+  hundred a year on what it owes. The lenders are a class: where capital may own, the interest
+  goes into capital's pool and builds for capital; elsewhere it leaves the realm. Every price
+  and running cost now reads what may be spent, the treasury and its credit.
+- **Default:** a realm that owes more than a year of its income defaults. Its creditors take
+  its own buildings at their written-down worth (to capital, or on the land to the estates)
+  until the debt is met; the rest is repudiated, and its credit is shut for ten years. A
+  forced privatisation, with no mood penalty from nowhere.
+- Same rules in every realm: over 16 worlds and 300 years, 47 defaults among about 700 realms.
+  A ruler nobody plays still declares war only with a year of its soldiers' pay in cash.
+- Page: the treasury's tooltip shows what is owed and what may still be borrowed; a Debt entry
+  in the glossary; the books have a line for interest and default.
+- Deepened: the Staple right (tools -0.1), whose bite had slipped to 10% (now 22%).
+- Tests restated where they hung on one world's history: the war tests take the first seat
+  that lasts thirty years; the councils' offices test reads five worlds; the rule on a
+  ruler's hand at a declaration is read on the day it declares.
+- Bots within noise of 0.55.
+
+## 0.55.0
+
+Privatise and nationalise, first part (item 303). Engine change: the unplayed table is
+re-pinned (0 out of band). Saves from 0.54 load; their history replays differently.
+
+- **Sell and Buy out** on each building of the player's, on the Build page (after Victoria 3).
+  Selling puts the realm's levels in the hands of the owner whose pool can pay, at what the
+  books say they are worth: cash now, against the realm's dividend for ever and a stronger
+  class of owners. Buying out pays the private owners from the treasury into their pool.
+- **Laws on who may own** (group "Who may own", under capital): Laissez-faire (the realm may
+  hold no works, sells a building a year, and may buy out nobody; tools +0.2) and the Public
+  enterprise act (buy-outs at half the price; tools +0.2, wages +0.09). Laws name owners in
+  data (`owns = realm -`), so an expansion can add owner kinds and laws without code.
+- **Same rules in every realm:** a ruler nobody plays sells a building a year when its
+  treasury is under its reserve, and buys one out when the Public enterprise act lets it buy
+  cheap and its treasury is full. Over 16 worlds capital's rulers pass Laissez-faire in most
+  realms by year 160, fewer later; the realm holds 2 to 10 in a hundred of capital's levels.
+- Bite: Laissez-faire 20%, Public enterprise act 16%. Bots: capital a little easier (Builder's
+  first reign 55 to 63 years, Patron 66 to 72); others within noise.
+- Still to come in 303: debt, and a default that forces a sale.
+
+## 0.54.0
+
+Other realms pass laws (item 305 slice 4, with items 275 and 291). Engine change: the unplayed
+table is unchanged (only the history behind it differs where a law is carried abroad). Saves
+from 0.53 load; their history replays differently.
+
+- **Every realm keeps a statute book** (after Victoria 3, where every country's AI tables what
+  its ruling interest groups want). A ruler nobody plays tables the law its ruling class wants
+  most, or one the street presses for as hard as a strike, if it could carry it; pays to table
+  and push it from its treasury; and carries it by the clout and creeds of its own regions.
+  A defeated bill holds it back five years. Measured over 16 worlds: capital's rulers carry
+  about four laws each by year 160; by year 300 one capitalist realm in fourteen has conceded
+  the ten-hour day. Under the councils the delegates carry their own laws against the
+  commoners in about half the communes.
+- **Bug fixed:** a cause abroad was answered by the player's laws. Every cause now reads the
+  law of its own realm.
+- **A seat inherits the laws in force**, as a Victoria 3 campaign starts with the laws of its
+  date. They bind her levers at once and she may repeal them; what they do year on year is
+  their material part only, eased in with the hidden training wheels.
+- **Labelled differences** still the player's alone: the bloc, promises, movements over laws,
+  a repeal tabled on purpose, schools begun by a law, and a law's direct push on the mood
+  (abroad those pinned capital's clarity at 0.99; item 288 reworks them).
+- A foreign region's building readout names its realm's laws and the bill it is pushing.
+- Bots: capital is harder again (first reigns: Builder 76 to 55 years, Steward 68 to 52,
+  Patron 81 to 66), mostly because the inherited laws limit levers and bots never repeal
+  (with the limits lifted, Builder 70). A Directorate's Idle and Conqueror lose about 12.
+  Lords and councils are unchanged. Item 304 weighs it with capital's aims.
+
 ## 0.53.0
 
 Owners build, and Marx's general law of accumulation (item 302 with the engine thread's law,

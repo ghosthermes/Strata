@@ -833,6 +833,7 @@ impl Sim {
         if d == 1 {
             self.leagues_month(year);
             self.step_bill(year);
+            self.realm_bills_month(year);
         }
         // daily
         self.step_wars(year, 1.0 / (MONTHS * DAYS) as f64);
@@ -845,6 +846,10 @@ impl Sim {
         }
         self.seat_day(closing);
         self.purse_day(closing);
+        if closing {
+            // interest and defaults, on the books just closed (item 303, `debt.rs`)
+            self.debt_year(year);
+        }
     }
 
     fn year_end(&mut self, year: i32) {
@@ -866,9 +871,11 @@ impl Sim {
         self.works_year(year);
         self.count_plant();
         self.rulers_year(year);
+        self.realm_laws_year(year);
         if crate::owners::pools_on() {
             self.pools_year();
         }
+        self.owners_law_year();
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
@@ -2950,6 +2957,7 @@ impl Sim {
                     // still waits until it has a year of its soldiers' pay in hand; alarmed by a
                     // commune, it goes to war to put its order down: `war::W_REGIME`)
                     let goal = self.goal_toward(pa, pb, alarm);
+                    self.polities[pa].purse.declared_with = self.polities[pa].purse.treasury;
                     if self.declare_for(pa, pb, goal, year) {
                         let wi = self.wars_on.len() - 1;
                         self.intervene(wi, year);

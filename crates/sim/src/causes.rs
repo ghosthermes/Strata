@@ -386,7 +386,7 @@ impl Sim {
             },
             Kind::School => {
                 // (nothing where her schooling law stands: the school is on its way)
-                let by_law = self.ruled(i) && law_wanted(kind, r.mode).map(|l| self.seat.as_ref().map(|s| s.enacted.contains(&l)).unwrap_or(false)).unwrap_or(false);
+                let by_law = law_wanted(kind, r.mode).map(|l| self.law_in_force(i, l)).unwrap_or(false);
                 if r.level(SCHOOL) > 0 || r.mode == Mode::Tributary || by_law {
                     0.0
                 } else {
@@ -403,8 +403,8 @@ impl Sim {
             // Born of what was built: nothing where nobody counts the buildings, nothing where
             // the law they want already stands or this order has no such law.
             Kind::Charter | Kind::Hours | Kind::Rotation => {
-                // (the laws that stand are the player's realm's: no other realm keeps a statute book yet)
-                let wanted = law_wanted(kind, r.mode).filter(|l| !(self.ruled(i) && self.seat.as_ref().map(|s| s.enacted.contains(l)).unwrap_or(false)));
+                // (every realm keeps a statute book since 0.54: the laws of the realm it is in)
+                let wanted = law_wanted(kind, r.mode).filter(|&l| !self.law_in_force(i, l));
                 if !r.counted || wanted.is_none() {
                     0.0
                 } else {
@@ -448,8 +448,8 @@ impl Sim {
             Kind::Peace => self.war_years(r.polity, year).is_none(),
             Kind::Road => self.mark_of(c.kind, c.region) > c.mark,
             // a school begun here answers the chapter here; the law answers every chapter
-            Kind::School => self.mark_of(c.kind, c.region) > c.mark || (self.ruled(c.region) && law_wanted(c.kind, r.mode).map(|l| self.seat.as_ref().map(|s| s.enacted.contains(&l)).unwrap_or(false)).unwrap_or(false)),
-            Kind::Charter | Kind::Hours | Kind::Rotation => law_wanted(c.kind, r.mode).map(|l| self.seat.as_ref().map(|s| s.enacted.contains(&l)).unwrap_or(false)).unwrap_or(false),
+            Kind::School => self.mark_of(c.kind, c.region) > c.mark || law_wanted(c.kind, r.mode).map(|l| self.law_in_force(c.region, l)).unwrap_or(false),
+            Kind::Charter | Kind::Hours | Kind::Rotation => law_wanted(c.kind, r.mode).map(|l| self.law_in_force(c.region, l)).unwrap_or(false),
         }
     }
 
@@ -903,6 +903,12 @@ impl Sim {
 
     /// The push the realm's causes give a bill on the table: a cause that wants this law is
     /// its people turned out for it, in every region where one stands.
+    /// The same in realm `p`, for a ruler nobody plays (item 305 slice 4).
+    pub fn causes_behind_in(&self, p: usize, l: usize) -> f64 {
+        let mode = self.regions[self.polities[p].capital_region].mode;
+        self.causes.iter().filter(|c| self.regions[c.region].polity == p && self.regions[c.region].mode == mode && law_wanted(c.kind, mode) == Some(l)).map(|c| 0.15 * c.strength * (1.0 + c.rung as f64)).sum::<f64>().min(0.6)
+    }
+
     pub fn causes_behind(&self, l: usize) -> f64 {
         self.causes.iter().filter(|c| self.ruled(c.region) && law_wanted(c.kind, self.regions[c.region].mode) == Some(l)).map(|c| 0.15 * c.strength * (1.0 + c.rung as f64)).sum::<f64>().min(0.6)
     }
@@ -919,7 +925,7 @@ impl Sim {
             return false;
         }
         let Some(s) = self.seat.as_mut() else { return false };
-        if s.treasury < SPONSOR_COST {
+        if s.funds() < SPONSOR_COST {
             return false;
         }
         s.spend(crate::player::B_POLITICS, SPONSOR_COST);
@@ -994,7 +1000,7 @@ impl Sim {
             },
             2 => {
                 let crowd = c.strength * (0.5 + class.map(|x| x.org).unwrap_or(0.0));
-                let unpaid = if self.seat.as_ref().map(|s| s.treasury <= 0.0).unwrap_or(false) { 0.2 } else { 0.0 };
+                let unpaid = if self.seat.as_ref().map(|s| s.funds() <= 0.0).unwrap_or(false) { 0.2 } else { 0.0 };
                 (0.55 + 0.6 * r.repression() - 0.5 * crowd - 0.1 * c.rung as f64 - unpaid).clamp(0.1, 0.95)
             }
             _ => 1.0,
@@ -1086,7 +1092,7 @@ impl Sim {
             1 => {
                 let cost = self.buy_cost(&self.causes[k]);
                 let Some(s) = self.seat.as_mut() else { return false };
-                if s.treasury < cost || self.causes[k].leader.is_none() || self.causes[k].face == Face::Zealot || self.causes[k].spurned > 0 {
+                if s.funds() < cost || self.causes[k].leader.is_none() || self.causes[k].face == Face::Zealot || self.causes[k].spurned > 0 {
                     return false;
                 }
                 let odds = self.answer_odds(k, 1);

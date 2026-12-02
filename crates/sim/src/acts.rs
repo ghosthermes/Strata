@@ -37,7 +37,7 @@ impl Sim {
             return false;
         }
         let a = &ACTS[k];
-        if self.seat.as_ref().map(|s| s.treasury < a.cost).unwrap_or(true) {
+        if self.seat.as_ref().map(|s| s.funds() < a.cost).unwrap_or(true) {
             return false;
         }
         let base: f64 = { let p = self.regions[i].polity; self.regions.iter().filter(|r| r.polity == p).map(|r| r.output).sum() };

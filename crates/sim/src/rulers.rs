@@ -63,6 +63,21 @@ pub struct Purse {
     pub private: Vec<Site>,
     /// Building levels the owners have raised here out of their pools.
     pub owners_raised: u32,
+    /// Buildings this realm has sold to the owners' pools, and bought out of private hands
+    /// (item 303, `owners::sell_off`, `owners::buy_out`).
+    pub sold: u32,
+    pub taken: u32,
+    /// What it had in hand the last time it declared a war (the rule is read that day).
+    pub declared_with: f64,
+    /// Years its credit stays shut after a default, and how often it defaulted (`debt.rs`).
+    pub shut: i32,
+    pub defaults: u32,
+    /// The laws in force in this realm while nobody plays it, and the bill on its table
+    /// (item 305 slice 4: other realms pass laws by the player's rules, `laws::realm_laws_year`).
+    pub enacted: Vec<usize>,
+    pub bill: Option<crate::laws::Bill>,
+    /// The year its rulers may table another bill after one was defeated.
+    pub bill_after: i32,
 }
 
 impl Purse {
@@ -179,7 +194,7 @@ impl Sim {
                 let mut best: Option<(f64, usize, usize)> = None;
                 for i in (0..self.regions.len()).filter(|&i| self.regions[i].polity == p) {
                     let r = &self.regions[i];
-                    if !r.counted || !may_own(r.mode, o) {
+                    if !r.counted || !self.may_own_at(i, o) {
                         continue;
                     }
                     for g in 0..N {
@@ -225,7 +240,8 @@ impl Sim {
                     let over = x.treasury - Sim::HOARD;
                     x.treasury -= over * ((1.0 + over / Sim::DEEP) / 12.0).min(0.5);
                 }
-                x.treasury = x.treasury.max(0.0);
+                // (a treasury may run into debt as far as its credit, `debt.rs`)
+                x.treasury = x.treasury.max(-x.credit());
                 x.fund = (x.fund + share() * x.earned).min(FUND_YEARS * share() * x.earned.max(0.0)).max(0.0);
                 x.rate = x.earned / MONTHS as f64;
                 x.earned = 0.0;
