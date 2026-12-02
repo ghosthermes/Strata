@@ -68,6 +68,30 @@ cooldown = 10
 effects = tools +0.15, w -0.01
 text = A new works opened in {region}, and the hiring halls filled.
 
+# Item 23 (land and hunger: a way to act on the metabolism in every order). Until 0.62 only
+# the lords could clear fields and the councils build commons. Thesis: capital gets its land by
+# enclosure and the plan by campaigns on the virgin lands; both widen what the land can feed.
+# Counter: neither is free, and in history neither was gentle. Synthesis: material effects
+# only (rule 289): enclosure buys land with investment that would have gone into plant; the
+# campaign spends tools in the field. Sized by the bite check: the plan's realms are seldom
+# bound by land, so the campaign must be large to matter (the virgin lands campaign of the
+# 1950s added about two fifths to the sown area); at +0.18 it moved nothing past 6%.
+[enclose]
+mode = capitalist
+label = Enclose and drain the wetlands
+cost = 220
+cooldown = 12
+effects = capacity +0.15, tools -0.02
+text = Surveyors and drainage companies enclosed the wet commons of {region}, and the new fields went to whoever could pay.
+
+[virgin_lands]
+mode = directorate
+label = Plough the virgin lands
+cost = 200
+cooldown = 12
+effects = capacity +0.4, tools -0.05
+text = Brigades and tractor columns were sent out to plough the virgin lands beyond {region}.
+
 [purge]
 mode = directorate
 label = Order a purge

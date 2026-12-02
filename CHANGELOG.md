@@ -3,6 +3,15 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.62.0
+
+New land in every order (item 23). The unplayed table is byte-identical.
+
+- Capital: Enclose and drain the wetlands (220, every 12 years): the region's land feeds 15%
+  more, and the investment it takes leaves 2% fewer tools.
+- The Directorate: Plough the virgin lands (200, every 12 years): 40% more land, 5% fewer tools.
+- The lords already cleared fields and the councils built commons.
+
 ## 0.61.0
 
 Class cards say what each class goes short of (item 276, first slice). Page only: the

@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.61.0. It is the current spec: where it and the
+This page describes the game as built at version 0.62.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2129,6 +2129,17 @@ for everyone. The page (`lib.rs`, the "cls" rows' eighth field) runs it over eve
 class's income strip and averages, so the poorest of a class go short first and two classes in
 the same market read differently. Display only: the table is unchanged. Not yet: what each
 class pays in the take (the engine does not book the take by class).
+
+### New land in every order (0.62.0)
+
+Item 23: until now only the lords (Clear new fields) and the councils (Build new commons) had
+a decision that widens what the land can feed. `data/decisions.txt` adds one for capital,
+Enclose and drain the wetlands (cost 220, rests 12 years, capacity +15%, tools −2%: the
+investment it takes from plant), and one for the Directorate, Plough the virgin lands (cost 200,
+rests 12 years, capacity +40%, tools −5%: machines spent in the field). Material effects only
+(rule 289). Sized by the bite check: 18% (hunger) and 15% (output a head). The plan's realms are
+seldom bound by land, so the campaign had to be large to matter; the campaign of the 1950s
+added about two fifths to the sown area. Decisions are the player's, so the table is unchanged.
 
 ### Reading the page
 
