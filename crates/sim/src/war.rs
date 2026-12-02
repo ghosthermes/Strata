@@ -1176,6 +1176,13 @@ impl Sim {
                     self.polities[winner].purse.infamy += 1.0;
                 }
                 tail.push_str(&format!(" The {} must live under {} relations, as the {} does.", old, to.name(), self.polities[winner].name));
+                // (a commune's reign is counted by the people it feeds and frees: these it freed)
+                if to == Mode::Communal && self.played(winner) {
+                    let freed: f64 = theirs.iter().map(|&j| self.regions[j].pop).sum();
+                    if let Some(r) = self.seat.as_mut().and_then(|s| s.reigns.last_mut()) {
+                        r.freed += freed;
+                    }
+                }
             }
             if deal.humble && self.polities[loser].alive {
                 truce = HUMBLED_TRUCE;

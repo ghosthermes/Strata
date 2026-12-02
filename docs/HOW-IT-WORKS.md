@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.46.0. It is the current spec: where it and the
+This page describes the game as built at version 0.47.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1826,6 +1826,27 @@ buildings.** The realm's share is paid to its ruler.
   unplayed capital realms take in 1.5 to 3 times what they did and build further past the
   usual. The hoard's leak (`HOARD`, `DEEP`) still trims what sits idle.
 - `STRATA_DIV=off` (native only) keeps 0.45's rule, for paired runs.
+
+### A commune's legacy, and changes of order by kind (0.47.0)
+
+Raven's second gate, answers 7 and 8 (items 206 and 218).
+
+**Thesis.** Every ruling class counts its reign partly in land: 8 a region gained.
+**Counter.** A commune that counts provinces is a conquest with assemblies; her words,
+"conquered land does not count in a commune's legacy; count the people it feeds and frees".
+**Synthesis.** Under the councils `Reign::standing` counts people: `LEGACY_FED` (1.6) for
+every thousand more fed than the reign was handed, fed being people less those in want
+(`stand[1] * (1 - stand[3])`), and for every thousand put under the councils abroad by a won
+war to change an order (`Reign.freed`, added in `settle` when the player's realm wins one).
+A fifth of a region's worth per thousand, about what a region gained was worth. A province
+taken counts only through the people in it who are fed, so a conqueror whose wars leave
+people hungry gains nothing by them.
+
+The balance table (`examples/table.rs`) counts each change of order by its kind, from the
+region's order before the year to its order after, for the changes it already counted. A
+total in band can hide one road taken every time and another never; `KINDS` gives the eight
+roads history knows a band each, from about a third to about two and a half times what was
+read when they were set.
 
 ### Reading the page
 

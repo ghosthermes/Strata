@@ -3,6 +3,27 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.47.0
+
+Two of Raven's second-gate answers (1 Dec): a commune's legacy counts the people it feeds and
+frees (item 206), and the balance table measures each kind of change of order on its own
+(item 218). The engine is unchanged; the unplayed table gains a section and is re-pinned.
+
+- **Legacy under the councils** (`Reign::standing`, `LEGACY_FED`): in place of 8 for each
+  region gained, 1.6 for every thousand more people fed than the reign was handed (its people
+  less those in want, `start` against `end`) and for every thousand put under the councils
+  abroad by a won war to change an order (`Reign.freed`, counted in `settle`). Her words:
+  "conquered land does not count in a commune's legacy; count the people it feeds and frees".
+  A province taken counts only by the people in it who are fed. Measured, 131 worlds a bot:
+  first-reign legacy, Builder +89 to +97, Patron +84 to +96, Steward +24 to +33, Levier -111
+  to -82, Conqueror -4 to +6, Idle -8 to -7. Order unchanged; reign lengths unchanged.
+- **Changes of order by kind** (`examples/table.rs`, `KINDS`): the table now lists changes a
+  century by kind, from and to, mean of eight worlds, and judges the eight roads history
+  knows each in its own band (about a third to two and a half times what was read: lords to
+  capital 6.4, capital to a Directorate 4.9, the councils to a Directorate 3.4, the councils
+  back to capital 2.7, capital to the councils 2.5, a Directorate to the councils 2.5, lords
+  to the councils 1.4, out of a collapse to lords 1.0). 0 out of band.
+
 ## 0.46.0
 
 Under capital, what the realm's own buildings draw is paid to its ruler's treasury (item

@@ -183,6 +183,8 @@ pub struct Reign {
     /// What the reign cost the ruled: every year adds the realm's hunger and unrest, every blow adds more.
     pub toll: f64,
     pub blows: u32,
+    /// People this reign put under the councils' order abroad by war (item 206).
+    pub freed: f64,
 }
 
 /// The three aims of a reign, as multiples of the line it was handed. Thesis: no victory screen,
@@ -256,13 +258,22 @@ pub const LEGACY_AIM: [f64; 3] = [15.0, 30.0, 60.0];
 pub const LEGACY_WORK: f64 = 3.0;
 pub const LEGACY_LAW: f64 = 4.0;
 pub const LEGACY_REGION: f64 = 8.0;
+/// Under the councils, a thousand more people fed than the reign was handed, and a thousand
+/// freed abroad, each count what a fifth of a region does for the other orders (Raven's second
+/// gate, item 206: "conquered land does not count in a commune's legacy; count the people it
+/// feeds and frees"). Thesis: every ruling class counts its line in land. Counter: a commune
+/// that counts provinces is a conquest with assemblies. Synthesis: what the councils answer
+/// for is people, so a reign is credited with the people fed past what it was handed (its
+/// people less those in want, wherever they came from) and with those it put under the
+/// councils abroad, and not with the land.
+pub const LEGACY_FED: f64 = 1.6;
 /// The toll: a year at a quarter hungry and a quarter restless cancels the year's point.
 pub const TOLL_YEAR: f64 = 2.0;
 pub const TOLL_BLOW: f64 = 3.0;
 
 impl Reign {
     pub fn open(mode: Mode, from: i32) -> Reign {
-        Reign { mode, from, to: None, peak: 0.0, start: None, end: [0.0; 5], built: 0, laws: 0, wars: 0, spent: 0.0, first_line: None, aims: [None; 3], toll: 0.0, blows: 0 }
+        Reign { mode, from, to: None, peak: 0.0, start: None, end: [0.0; 5], built: 0, laws: 0, wars: 0, spent: 0.0, first_line: None, aims: [None; 3], toll: 0.0, blows: 0, freed: 0.0 }
     }
 
     /// The line each aim asks for.
@@ -280,11 +291,18 @@ impl Reign {
     /// The rulers' side of the ledger.
     pub fn standing(&self, now: i32) -> f64 {
         let gained = self.start.map(|s| (self.end[0] - s[0]).max(0.0)).unwrap_or(0.0);
+        let land = if self.mode == Mode::Communal {
+            let fed = |x: &[f64; 5]| x[1] * (1.0 - x[3].clamp(0.0, 1.0));
+            let more = self.start.map(|s| (fed(&self.end) - fed(&s)).max(0.0)).unwrap_or(0.0);
+            LEGACY_FED * (more + self.freed) / 1000.0
+        } else {
+            LEGACY_REGION * gained
+        };
         self.years(now) as f64
             + (0..3).filter(|&k| self.aims[k].is_some()).map(|k| LEGACY_AIM[k]).sum::<f64>()
             + LEGACY_WORK * self.built as f64
             + LEGACY_LAW * self.laws as f64
-            + LEGACY_REGION * gained
+            + land
     }
 
     /// What history makes of the reign: the rulers' account less the toll on the ruled.
