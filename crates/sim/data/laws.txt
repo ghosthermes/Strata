@@ -387,6 +387,6 @@ kind = reaction
 group = Schooling
 stance = 0.5 -0.2 0.3
 creeds = -0.2 0.4 0.3 0.4
-effects = tools +0.16, bench +0.01, cadre.org +0.08
+effects = tools +0.32, bench +0.012, cadre.org +0.08
 text = Each works teaches its own trade after the shift, and the delegates of the trade decide who is taken on. Nothing is built; skill stays inside the works that has it, and so do the people who hand it out.
 done = The councils of {region} voted for learning at the bench. Each works teaches its own.

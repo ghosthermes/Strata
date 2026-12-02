@@ -63,6 +63,9 @@ pub enum ClassKind {
     Landlords,
 }
 
+/// Every class kind, in the order of its `as u8` place.
+pub const CLASS_KINDS: [ClassKind; 10] = [ClassKind::Lords, ClassKind::Peasants, ClassKind::Traders, ClassKind::Capital, ClassKind::PettyOwners, ClassKind::Proletariat, ClassKind::Unwaged, ClassKind::Commoners, ClassKind::Cadre, ClassKind::Landlords];
+
 impl ClassKind {
     pub fn name(self) -> &'static str {
         match self {

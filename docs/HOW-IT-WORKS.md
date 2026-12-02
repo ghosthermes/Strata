@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.51.0. It is the current spec: where it and the
+This page describes the game as built at version 0.52.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1901,6 +1901,25 @@ the table would strike. Strength grows by `0.25 clout org` a month (doubled to k
 movement behind the bill and takes it for each keeping a law the bill would strike, capped at
 0.4 either way. Ignoring a movement costs nothing until approval and the bloc (slice 3).
 `examples/leagues.rs` measures who founds what and how fast.
+
+### The governing bloc, approval and promises (0.52.0)
+
+Item 305, slice 3, with item 245. **Thesis (Victoria 3):** a government is formed of interest
+groups; legitimacy is their share of clout; approval says how each stands. **Counter:** a seat
+in government is a word on a panel unless it changes what the classes do. **Synthesis**
+(`laws.rs`): the order's ruling class always governs, and up to `BLOC_MAX` (2) classes with
+clout can be taken in, once every `BLOC_WAIT` (2) years. Under the councils the commoners govern
+beside the cadre (`laws::founding`): counted in legitimacy and approval like the ruling class,
+never taken in or let go, and bringing no grip. An ally weighs `BLOC_WEIGHT` (1.5)
+on bills; its causes do not come out until as strong as a rising needs (`Sim::stands`); the
+ruling class gains `BLOC_GRIP` (0.011) times the root of the allies' clout in organisation
+each month. `Sim::approval` sums half the mean creed stance on the laws in force, -0.6 times
+the share below subsistence, -0.25 times its unbilled movement's strength, -0.3 for a broken
+promise, +0.2 in the bloc. Outside the bloc, disapproval organises (`ANGER_ORG` 0.003 a month
+at -1); an ally at `BLOC_LEAVES` (-0.5) walks out and the rulers lose `WALKOUT_GRIP` (0.05).
+A push carries `min(1, 0.5 + legitimacy)` of a year. `Sim::promise_law` holds the chapters of
+causes wanting a law as a tabled bill does for `PROMISE_YEARS` (5); `promises_year` breaks an
+unkept one (+0.15 strength, +0.03 organisation, remembered `BROKEN_YEARS`).
 
 ### Reading the page
 

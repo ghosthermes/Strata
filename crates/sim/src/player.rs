@@ -371,6 +371,14 @@ pub struct Seat {
     /// The classes' movements over named laws (item 305, slice 2): to see a law made, or to
     /// keep one the table threatens.
     pub leagues: Vec<crate::laws::League>,
+    /// The classes taken into the governing bloc beside the order's ruling class (item 305,
+    /// slice 3), and the year the bloc last changed.
+    pub bloc: Vec<crate::society::ClassKind>,
+    pub bloc_since: i32,
+    /// Laws promised to the causes that want them, and the year the promise falls due (item 245).
+    pub promised: Vec<(usize, i32)>,
+    /// Classes that were promised a law and did not get it, and the year they stop holding it against the realm.
+    pub broken: Vec<(crate::society::ClassKind, i32)>,
     /// Trade across your borders: 0 open, 1 tariff (less trade, and the treasury takes a cut), 2 closed.
     pub trade_stance: u8,
     /// Years of war the realm still carries: one for each year at war, shed at half that pace
@@ -509,6 +517,10 @@ impl Sim {
             enacted: vec![],
             decreed: vec![],
             leagues: vec![],
+            bloc: vec![],
+            bloc_since: -99,
+            promised: vec![],
+            broken: vec![],
         });
         self.count_plant();
         // the world is in motion: what the last ruler had on order is hers to finish or strike
@@ -750,6 +762,7 @@ impl Sim {
     pub(crate) fn seat_decisions(&mut self, year: i32) {
         self.resolve_dilemma(year);
         self.standing_laws();
+        self.promises_year(year);
         self.seat_orders(year);
     }
 

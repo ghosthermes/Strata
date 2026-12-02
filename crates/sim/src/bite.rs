@@ -64,6 +64,10 @@ pub enum Opt {
     Sponsor,
     /// A law, proposed and pushed every year until it is enacted.
     Law(usize),
+    /// A class taken into the governing bloc (item 305, slice 3), by its place in `ClassKind`.
+    Bloc(u8),
+    /// Every law a cause of the realm wants, promised to it (item 245).
+    Promise,
 }
 
 #[derive(Clone, Debug)]
@@ -167,6 +171,24 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                         sim.propose(*l, y);
                     }
                     sim.push_bill();
+                }
+            }
+        }
+        Opt::Bloc(k) => {
+            if let Some(&kind) = crate::society::CLASS_KINDS.get(*k as usize) {
+                if sim.set_bloc(kind, true, y) {
+                    uses += 1;
+                }
+                // (counted for each year it is in the bloc)
+                uses += (m == 0 && sim.seat.as_ref().map(|s| s.bloc.contains(&kind)).unwrap_or(false)) as u32;
+            }
+        }
+        Opt::Promise => {
+            let mode = sim.seat.as_ref().map(|s| s.mode());
+            let ls: Vec<usize> = sim.causes.iter().filter(|c| sim.ruled(c.region)).filter_map(|c| mode.and_then(|m| crate::causes::law_wanted(c.kind, m))).collect();
+            for l in ls {
+                if sim.promise_law(l, y) {
+                    uses += 1;
                 }
             }
         }
@@ -424,6 +446,24 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
         out.push((format!("cause answer: {name}"), cap, Opt::Cause(w)));
     }
     out.push(("back a cause abroad".into(), cap, Opt::Sponsor));
+    out.push(("promise a cause its law".into(), cap, Opt::Promise));
+    // the bloc: the order's middle and its largest ruled class, each taken in beside the rulers
+    for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
+        for role in [crate::history::Role::Middle, crate::history::Role::Exploited] {
+            let lay = crate::history::layout_of(mode);
+            // (the traders under the lords hold about 3% of the clout in every world measured:
+            // marginal, so never offered a seat)
+            if mode == Mode::Tributary && role == crate::history::Role::Middle {
+                continue;
+            }
+            if let Some(k) = lay.iter().filter(|x| crate::history::role(x.0) == role).max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|x| x.0) {
+                // (the commoners govern under the councils from the first day: not offered)
+                if crate::laws::founding(mode) != Some(k) {
+                    out.push((format!("bloc: the {} taken in ({})", k.name(), mode.name()), mode, Opt::Bloc(k as u8)));
+                }
+            }
+        }
+    }
     out
 }
 

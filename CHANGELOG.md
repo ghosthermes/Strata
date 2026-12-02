@@ -3,6 +3,46 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.52.0
+
+The governing bloc, approval and promises (item 305, slice 3 of 4; item 245 folded in).
+Engine: only the player's realm has a bloc, so the unplayed table is unchanged. Saves from 0.51
+load; their history replays differently.
+
+- **The bloc** (`Sim::set_bloc`, after Victoria 3's government): the order's ruling class
+  always governs; up to two more classes can be taken in, once every two years, and no
+  marginal class (under 5% clout). A class in the bloc weighs half again on every bill. Its
+  causes press through the bloc, not the street: they come out only as strong as a rising
+  would need. The allies put their organisation behind the state: the ruling class gains
+  1.1 organisation a month for each root of the clout they bring. An ally whose approval
+  falls to -50 walks out, and the rulers lose 5 organisation.
+- **Under the councils** the commoners govern beside the cadre from the first day (they are
+  the councils; the cadre alone held 6% of the clout, and every push carried 62%). Like the
+  ruling class they are neither taken in nor let go, and bring no grip.
+- **Legitimacy**: the bloc's share of the realm's clout. Under half, a year's push carries a
+  bill that much less far (0.5 + legitimacy).
+- **Approval** (`Sim::approval`, -1 to +1): half the mean stance on the laws in force, less
+  the share of the class below subsistence (times 0.6), less a quarter of its own movement's
+  strength while it has no bill, less 0.3 for a broken promise, plus 0.2 for a seat in the
+  bloc. A class outside the bloc that disapproves organises faster, by up to 0.3 a month
+  (anger is organised, not felt: rule 289).
+- **Promises** (item 245, after Crusader Kings 3): a law a movement wants can be promised for
+  free. Its chapters wait five years as if the bill were on the table. Not on the table by
+  then: each chapter gains 15 strength, its class 3 organisation, and the class holds it
+  against the realm for five years (no new promise to it).
+- **The page**: the Laws page opens with the governing bloc (legitimacy, each class's
+  approval with its parts, take in or let go); a movement's card has "Promise it for later".
+  New glossary entries: bloc, legitimacy, approval.
+- Does it bite: taking the peasants in 33%, the proletariat 18% (capital) and 28%
+  (Directorate), the commoners 20%, the petty owners 14%; promising a cause its law 24%.
+  The traders under the lords hold about 3% of the clout everywhere: marginal, never offered.
+  "Learning at the bench" (councils) fell to
+  7% once a push reached only as far as legitimacy allows; it now gives tools +0.32 at passing
+  (was +0.16) and 1.2% a year (was 1%): 14%.
+- Bots (144 worlds, mean first reign, 0.51 to 0.52): an idle lord 60 to 52 and an idle
+  capitalist 56 to 50 (the ruled they ignore now organise in anger); stewards, builders and
+  the rest within a few years of 0.51.
+
 ## 0.51.0
 
 Classes found movements over laws (item 305, slice 2 of 4). Engine: only the player's realm

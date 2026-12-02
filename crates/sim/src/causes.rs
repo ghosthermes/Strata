@@ -464,7 +464,12 @@ impl Sim {
         let c = &self.causes[k];
         let i = c.region;
         let tabled = law_wanted(c.kind, self.regions[i].mode).map(|l| self.seat.as_ref().and_then(|s| s.bill.as_ref()).map(|b| b.law == l && !b.repeal).unwrap_or(false)).unwrap_or(false);
-        c.rest == 0 && !((c.rung >= 1 && c.on_rung < self.climb_wait(i) as i32) || (self.ruled(i) && tabled))
+        // (a law promised to it holds it as a bill on the table does, until the promise falls due: item 245)
+        let promised = law_wanted(c.kind, self.regions[i].mode).map(|l| self.seat.as_ref().map(|s| s.promised.iter().any(|p| p.0 == l)).unwrap_or(false)).unwrap_or(false);
+        // (a class taken into the governing bloc presses through the bloc, not the street: its
+        // causes come out only as strong as a rising would need: item 305, slice 3)
+        let governs = self.ruled(i) && self.seat.as_ref().map(|s| s.bloc.contains(&c.class)).unwrap_or(false) && c.strength < CLIMB[1];
+        c.rest == 0 && !governs && !((c.rung >= 1 && c.on_rung < self.climb_wait(i) as i32) || (self.ruled(i) && (tabled || promised)))
     }
 
     /// The months a cause in region `i` that has come to a strike stays there before it can
