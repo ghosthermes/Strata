@@ -406,10 +406,14 @@ pub struct Seat {
     /// Years a new hand's training wheels still have to run (see `WHEEL_YEARS`).
     pub grace: i32,
     pub calm: i32,
+    /// Years the treasury's credit stays shut after a default, and how often it defaulted
+    /// (item 303, `debt.rs`).
+    pub shut: i32,
+    pub defaults: u32,
 }
 
 /// The headings of the treasury's book, in the order the page lists them.
-pub const BOOK: [&str; 11] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard", "dividends"];
+pub const BOOK: [&str; 12] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard", "dividends", "interest and default"];
 /// What a year takes off the worth of buildings and works in a lord's reckoning.
 pub const ESTATE_WEAR: f64 = 0.03;
 pub const B_TAKE: usize = 0;
@@ -424,6 +428,8 @@ pub const B_SUBSIDY: usize = 8;
 pub const B_LEAK: usize = 9;
 /// What the realm's own buildings drew under capital (item 326).
 pub const B_DIV: usize = 10;
+/// Interest paid on the realm's debt, and what a default wrote off (item 303, `debt.rs`).
+pub const B_DEBT: usize = 11;
 
 impl Seat {
     /// Pay from the treasury and enter it in the book.
@@ -502,6 +508,8 @@ impl Sim {
             drew: 0.0,
             grace: WHEEL_YEARS,
             calm: 0,
+            shut: 0,
+            defaults: 0,
             sites: vec![],
             raised: 0,
             last_raised: None,
@@ -664,7 +672,7 @@ impl Sim {
 
     /// Queue a decision for this year. Returns false if it cannot be taken now.
     pub fn decide(&mut self, d: usize, year: i32) -> bool {
-        let ok = self.open_decisions(year).iter().any(|&(i, cost, wait)| i == d && wait == 0 && self.seat.as_ref().map(|s| s.treasury >= cost).unwrap_or(false));
+        let ok = self.open_decisions(year).iter().any(|&(i, cost, wait)| i == d && wait == 0 && self.seat.as_ref().map(|s| s.funds() >= cost).unwrap_or(false));
         if ok {
             if let Some(s) = self.seat.as_mut() {
                 if !s.queued.contains(&d) {
@@ -794,7 +802,7 @@ impl Sim {
         for d in queued {
             let def = &decisions()[d];
             let seat = self.seat.as_mut().unwrap();
-            if seat.treasury < def.cost {
+            if seat.funds() < def.cost {
                 continue;
             }
             seat.spend(B_POLITICS, def.cost);

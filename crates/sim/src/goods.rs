@@ -294,7 +294,7 @@ impl Sim {
         let hands: Vec<[i8; N]> = (0..self.polities.len())
             .map(|p| if Some(p) == me { self.seat.as_ref().map(|s| s.hand).unwrap_or([0; N]) } else if crate::rulers::hands() { self.ruler_hand(p, modes[p], hungry[p]) } else { [0; N] })
             .collect();
-        let broke: Vec<bool> = (0..self.polities.len()).map(|p| if Some(p) == me { self.seat.as_ref().map(|s| s.treasury <= 0.0).unwrap_or(true) } else { self.polities[p].purse.treasury <= 0.0 }).collect();
+        let broke: Vec<bool> = (0..self.polities.len()).map(|p| if Some(p) == me { self.seat.as_ref().map(|s| s.funds() <= 0.0).unwrap_or(true) } else { self.polities[p].purse.funds() <= 0.0 }).collect();
         let (mut levied, mut paid) = (vec![0.0; self.polities.len()], vec![0.0; self.polities.len()]);
         for i in 0..n {
             let p = self.regions[i].polity;
@@ -543,13 +543,13 @@ impl Sim {
                         seat.gain(crate::player::B_LEVY, 1000.0 * levied[p] / base.max(1.0));
                     }
                     if paid[p] > 0.0 {
-                        seat.spend(crate::player::B_SUBSIDY, (1000.0 * paid[p] / base.max(1.0)).min(seat.treasury.max(0.0)));
+                        seat.spend(crate::player::B_SUBSIDY, (1000.0 * paid[p] / base.max(1.0)).min(seat.funds().max(0.0)));
                     }
                 }
             } else {
                 let x = &mut self.polities[p].purse;
                 x.treasury += 1000.0 * levied[p] / base.max(1.0);
-                x.treasury -= (1000.0 * paid[p] / base.max(1.0)).min(x.treasury.max(0.0));
+                x.treasury -= (1000.0 * paid[p] / base.max(1.0)).min(x.funds().max(0.0));
             }
         }
         for p in 0..self.polities.len() {

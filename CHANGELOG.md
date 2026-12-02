@@ -3,6 +3,29 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.56.0
+
+Debt and default (item 303, second part: 303 is done). Engine change: the unplayed table is
+re-pinned (0 out of band). Saves from 0.55 load; their history replays differently.
+
+- **A treasury can borrow** (after Victoria 3), as far as a year of its income, and pays 6 in a
+  hundred a year on what it owes. The lenders are a class: where capital may own, the interest
+  goes into capital's pool and builds for capital; elsewhere it leaves the realm. Every price
+  and running cost now reads what may be spent, the treasury and its credit.
+- **Default:** a realm that owes more than a year of its income defaults. Its creditors take
+  its own buildings at their written-down worth (to capital, or on the land to the estates)
+  until the debt is met; the rest is repudiated, and its credit is shut for ten years. A
+  forced privatisation, with no mood penalty from nowhere.
+- Same rules in every realm: over 16 worlds and 300 years, 47 defaults among about 700 realms.
+  A ruler nobody plays still declares war only with a year of its soldiers' pay in cash.
+- Page: the treasury's tooltip shows what is owed and what may still be borrowed; a Debt entry
+  in the glossary; the books have a line for interest and default.
+- Deepened: the Staple right (tools -0.1), whose bite had slipped to 10% (now 22%).
+- Tests restated where they hung on one world's history: the war tests take the first seat
+  that lasts thirty years; the councils' offices test reads five worlds; the rule on a
+  ruler's hand at a declaration is read on the day it declares.
+- Bots within noise of 0.55.
+
 ## 0.55.0
 
 Privatise and nationalise, first part (item 303). Engine change: the unplayed table is

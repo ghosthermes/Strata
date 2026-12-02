@@ -67,6 +67,11 @@ pub struct Purse {
     /// (item 303, `owners::sell_off`, `owners::buy_out`).
     pub sold: u32,
     pub taken: u32,
+    /// What it had in hand the last time it declared a war (the rule is read that day).
+    pub declared_with: f64,
+    /// Years its credit stays shut after a default, and how often it defaulted (`debt.rs`).
+    pub shut: i32,
+    pub defaults: u32,
     /// The laws in force in this realm while nobody plays it, and the bill on its table
     /// (item 305 slice 4: other realms pass laws by the player's rules, `laws::realm_laws_year`).
     pub enacted: Vec<usize>,
@@ -235,7 +240,8 @@ impl Sim {
                     let over = x.treasury - Sim::HOARD;
                     x.treasury -= over * ((1.0 + over / Sim::DEEP) / 12.0).min(0.5);
                 }
-                x.treasury = x.treasury.max(0.0);
+                // (a treasury may run into debt as far as its credit, `debt.rs`)
+                x.treasury = x.treasury.max(-x.credit());
                 x.fund = (x.fund + share() * x.earned).min(FUND_YEARS * share() * x.earned.max(0.0)).max(0.0);
                 x.rate = x.earned / MONTHS as f64;
                 x.earned = 0.0;

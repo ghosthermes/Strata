@@ -285,13 +285,13 @@ impl crate::history::Sim {
         let p = self.regions[i].polity;
         if self.ruled(i) {
             let Some(s) = self.seat.as_mut() else { return false };
-            if s.treasury < cost {
+            if s.funds() < cost {
                 return false;
             }
             s.spend(crate::player::B_WORKS, cost);
         } else {
             let x = &mut self.polities[p].purse;
-            if x.treasury < cost {
+            if x.funds() < cost {
                 return false;
             }
             x.treasury -= cost;

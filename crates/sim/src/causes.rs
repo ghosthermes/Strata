@@ -925,7 +925,7 @@ impl Sim {
             return false;
         }
         let Some(s) = self.seat.as_mut() else { return false };
-        if s.treasury < SPONSOR_COST {
+        if s.funds() < SPONSOR_COST {
             return false;
         }
         s.spend(crate::player::B_POLITICS, SPONSOR_COST);
@@ -1000,7 +1000,7 @@ impl Sim {
             },
             2 => {
                 let crowd = c.strength * (0.5 + class.map(|x| x.org).unwrap_or(0.0));
-                let unpaid = if self.seat.as_ref().map(|s| s.treasury <= 0.0).unwrap_or(false) { 0.2 } else { 0.0 };
+                let unpaid = if self.seat.as_ref().map(|s| s.funds() <= 0.0).unwrap_or(false) { 0.2 } else { 0.0 };
                 (0.55 + 0.6 * r.repression() - 0.5 * crowd - 0.1 * c.rung as f64 - unpaid).clamp(0.1, 0.95)
             }
             _ => 1.0,
@@ -1092,7 +1092,7 @@ impl Sim {
             1 => {
                 let cost = self.buy_cost(&self.causes[k]);
                 let Some(s) = self.seat.as_mut() else { return false };
-                if s.treasury < cost || self.causes[k].leader.is_none() || self.causes[k].face == Face::Zealot || self.causes[k].spurned > 0 {
+                if s.funds() < cost || self.causes[k].leader.is_none() || self.causes[k].face == Face::Zealot || self.causes[k].spurned > 0 {
                     return false;
                 }
                 let odds = self.answer_odds(k, 1);

@@ -991,7 +991,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let cl = sim.clout();
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"funds\":{},\"credit\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -999,6 +999,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 esc(ln),
                 esc(ld),
                 num(s.treasury, 0),
+                // what may be spent, and the debt: [credit room, the most it may owe, years shut, defaults]
+                num(s.funds(), 0),
+                format!("[{},{},{},{}]", num(s.credit(), 0), num(strata_sim::debt::CREDIT_MONTHS * s.rate.max(0.0), 0), s.shut, s.defaults),
                 num(s.estate, 0),
                 // each lever: name, lowest, highest, what is ordered, help, default; then what is in
                 // force, the floor and ceiling the laws allow and the laws that set them, days until

@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.55.0. It is the current spec: where it and the
+This page describes the game as built at version 0.56.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2005,6 +2005,25 @@ The Build page has Sell and Buy out on each building of hers. `STRATA_SALES=off`
 selling and buying out off. Measured (`examples/sales.rs`, 16 worlds): capital's rulers pass
 laissez-faire in most realms by year 160 and fewer later; the realm holds 2 to 10 in a hundred of
 capital's building levels (1.5 at year 80, 9.5 at year 300). Nobody passes the Public enterprise act unprompted: it waits for a street that presses for it.
+
+### Debt and default (0.56.0)
+
+Item 303, second part. **Thesis (Victoria 3):** a treasury that runs dry borrows up to a credit
+limit set by what the country earns, pays interest, and past the limit defaults. **Counter:** in
+Victoria 3 the lenders are nobody and a default is a mood penalty from nowhere, which rule 289
+forbids. **Synthesis** (`debt.rs`): the lenders are a class. A treasury may run into debt as far
+as `CREDIT_MONTHS` (12) months of its income (`Seat::funds`, `Purse::funds`: the treasury and
+its credit; every price and running cost reads them). Each year it pays `INTEREST` (6%) on what
+it owes, into capital's pool where capital may own, abroad elsewhere. A realm that owes more
+than its credit defaults (`debt_year`, run on the books just closed): its own buildings pass to
+capital (on the land, where only the estates may own, to them) at their written-down worth
+(`triangles::devalue`) until the debt is met; what no creditor at home may take is repudiated;
+its credit is shut `SHUT_YEARS` (10) and it spends only what it has. Booked as "interest and
+default" (`B_DEBT`). Same rules in every realm. A ruler nobody plays declares war only with a
+year of its soldiers' pay in hand (cash, not credit), and since 0.55 sells a building when under
+its reserve. Measured (`examples/sales.rs`, 16 worlds x 300 years): 47 defaults among about 700
+realms, none in debt at the end. `STRATA_DEBT=off` (native): a treasury stops at zero as before.
+Deepened with it: the Staple right (tools -0.1, was -0.06: its bite had fallen to 10%).
 
 ### Reading the page
 

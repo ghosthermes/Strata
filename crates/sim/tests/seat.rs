@@ -10,6 +10,21 @@ fn seated(seed: u64) -> Sim {
     sim
 }
 
+/// A seat thirty years on, from the first world (seed 4 and up) where the realm still stands:
+/// how history runs differs between versions, and a test of war needs a realm to fight with.
+fn thirty_years_on() -> Sim {
+    for seed in 4..=12 {
+        let mut sim = seated(seed);
+        for y in 1..=30 {
+            sim.step(y);
+        }
+        if sim.player_polity().is_some() {
+            return sim;
+        }
+    }
+    panic!("no seat lasted thirty years in nine worlds");
+}
+
 fn last_line(sim: &Sim) -> f64 {
     sim.seat.as_ref().unwrap().line.last().map(|p| p.1).unwrap_or(0.0)
 }
@@ -97,10 +112,7 @@ fn laws_are_fought_over() {
 /// sides pay, and peace can be made.
 #[test]
 fn wars_are_fought_over_years() {
-    let mut sim = seated(4);
-    for y in 1..=30 {
-        sim.step(y);
-    }
+    let mut sim = thirty_years_on();
     let me = sim.player_polity().unwrap();
     let target = *sim.neighbours_of(me).first().expect("a neighbour");
     sim.seat.as_mut().unwrap().treasury = 5000.0;
@@ -792,10 +804,7 @@ fn a_side_whose_will_is_spent_gives_in() {
 /// Sending back a peace that was to be had costs unrest once the rally is over, and nothing before.
 #[test]
 fn a_refused_peace_is_paid_for_only_by_a_weary_realm() {
-    let mut sim = seated(4);
-    for y in 1..=30 {
-        sim.step(y);
-    }
+    let mut sim = thirty_years_on();
     let me = sim.player_polity().unwrap();
     sim.wars_on.clear();
     let q = sim.neighbours_of(me)[0];

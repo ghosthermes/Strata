@@ -383,7 +383,7 @@ impl Sim {
     pub fn propose(&mut self, l: usize, year: i32) -> bool {
         let ok = self.open_laws().iter().any(|&(i, done)| i == l && !done);
         let Some(s) = self.seat.as_mut() else { return false };
-        if !ok || s.bill.is_some() || s.treasury < PROPOSE_COST {
+        if !ok || s.bill.is_some() || s.funds() < PROPOSE_COST {
             return false;
         }
         s.spend(crate::player::B_POLITICS, PROPOSE_COST);
@@ -398,7 +398,7 @@ impl Sim {
     /// classes line up the other way round.
     pub fn propose_repeal(&mut self, l: usize, year: i32) -> bool {
         let Some(s) = self.seat.as_mut() else { return false };
-        if !s.enacted.contains(&l) || s.bill.is_some() || s.treasury < PROPOSE_COST {
+        if !s.enacted.contains(&l) || s.bill.is_some() || s.funds() < PROPOSE_COST {
             return false;
         }
         s.spend(crate::player::B_POLITICS, PROPOSE_COST);
@@ -412,8 +412,9 @@ impl Sim {
     /// Spend to push the bill for the next twelve months.
     pub fn push_bill(&mut self) -> bool {
         let Some(s) = self.seat.as_mut() else { return false };
+        let funds = s.funds();
         match s.bill.as_mut() {
-            Some(b) if !b.pushed && s.treasury >= PUSH_COST => {
+            Some(b) if !b.pushed && funds >= PUSH_COST => {
                 b.pushed = true;
                 b.push_left = crate::goods::MONTHS as u8;
                 s.spend(crate::player::B_POLITICS, PUSH_COST);

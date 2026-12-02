@@ -516,9 +516,10 @@ impl Sim {
         let mut draw = vec![[0.0; N]; self.regions.len()];
         let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
         if let Some(s) = self.seat.as_mut().filter(|s| !s.over) {
+            let room = s.credit();
             let crate::player::Seat { sites, treasury, book, estate, raised, last_raised, .. } = s;
             let up = work_sites(sites, &mut self.regions, &mut draw, |a| {
-                if *treasury < a {
+                if *treasury + room < a {
                     return false;
                 }
                 // (as `Seat::spend` under works: out of the treasury, into the book and the estate)
@@ -536,9 +537,10 @@ impl Sim {
             if !self.polities[p].alive || home == Some(p) || self.polities[p].purse.sites.is_empty() {
                 continue;
             }
+            let room = self.polities[p].purse.credit();
             let crate::rulers::Purse { sites, treasury, raised, .. } = &mut self.polities[p].purse;
             let up = work_sites(sites, &mut self.regions, &mut draw, |a| {
-                if *treasury < a {
+                if *treasury + room < a {
                     return false;
                 }
                 *treasury -= a;

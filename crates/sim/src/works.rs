@@ -109,7 +109,7 @@ impl Sim {
         if i >= self.regions.len() || !self.ruled(i) || self.work_blocked(kind, i).is_some() {
             return false;
         }
-        if self.seat.as_ref().map(|s| s.treasury < DEFS[kind].cost).unwrap_or(true) {
+        if self.seat.as_ref().map(|s| s.funds() < DEFS[kind].cost).unwrap_or(true) {
             return false;
         }
         self.start_work(kind, i);
@@ -150,13 +150,13 @@ impl Sim {
                 // the player's treasury pays for the player's works; other realms pay out of their own surplus
                 if mine {
                     let s = self.seat.as_mut().unwrap();
-                    if s.treasury < d.cost / WEEKS {
+                    if s.funds() < d.cost / WEEKS {
                         continue;
                     }
                     s.spend(crate::player::B_WORKS, d.cost / WEEKS);
                 } else if crate::rulers::paid() {
                     let x = &mut self.polities[self.regions[i].polity].purse;
-                    if x.treasury < d.cost / WEEKS {
+                    if x.funds() < d.cost / WEEKS {
                         continue;
                     }
                     x.treasury -= d.cost / WEEKS;
