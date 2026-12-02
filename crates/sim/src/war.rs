@@ -552,7 +552,7 @@ impl Sim {
         }
         let Some(prepaid) = self.goal_cost(pa, pb, goal) else { return false };
         // neither a subject nor its overlord declares on the other (`throw_off` frees first)
-        if self.overlord_of(pa) == Some(pb) || self.overlord_of(pb) == Some(pa) {
+        if self.overlord_of(pa) == Some(pb) || self.overlord_of(pb) == Some(pa) || self.in_pact(pa, pb) {
             return false;
         }
         // Subjects are called into their overlord's wars, and an overlord stands beside a
@@ -566,6 +566,12 @@ impl Sim {
         if let Some(o) = self.overlord_of(pb).filter(|&o| !a.contains(&o) && !busy(o)) {
             b.push(o);
         }
+        // and its pact partners come to its defence (`pacts.rs`, item 40)
+        for q in self.pact_partners(pb) {
+            if !a.contains(&q) && !b.contains(&q) && !busy(q) && self.polities[q].alive {
+                b.push(q);
+            }
+        }
         self.wars_on.push(War { a, b, since: year, age: 0.0, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0, goal, prepaid });
         // the neighbours count what a realm sets out to take, the day it says so
         self.polities[pa].purse.infamy += prepaid;
@@ -573,7 +579,7 @@ impl Sim {
         let w = self.wars_on.last().unwrap().clone();
         for (side, lead) in [(&w.a, pa), (&w.b, pb)] {
             for &q in side.iter().filter(|&&q| q != lead) {
-                let text = format!("Year {}: The {} entered the war beside the {}, {}.", year, self.polities[q].name, self.polities[lead].name, if self.overlord_of(q) == Some(lead) { "its overlord" } else { "its subject" });
+                let text = format!("Year {}: The {} entered the war beside the {}, {}.", year, self.polities[q].name, self.polities[lead].name, if self.overlord_of(q) == Some(lead) { "its overlord" } else if self.in_pact(q, lead) { "bound by their pact" } else { "its subject" });
                 let cap = self.polities[q].capital_region;
                 self.event(year, Some(cap), EventKind::War, text, vec![]);
             }
@@ -679,7 +685,8 @@ impl Sim {
             if borders == 0 {
                 continue;
             }
-            let open = mil[pa] > 1.3 * mil[me] && !self.at_war(pa, me) && self.truce_until(pa) <= year;
+            // (as `wars` weighs it: whoever stands beside her counts)
+            let open = mil[pa] > 1.3 * (mil[me] + self.shield_of(pa, me, &mil)) && !self.at_war(pa, me) && !self.in_pact(pa, me) && self.truce_until(pa) <= year;
             let ratio = mil[pa] / mil[me].max(1e-9);
             let pairs = if open { borders as i32 } else { 0 };
             match out.iter_mut().find(|t| t.0 == pa) {

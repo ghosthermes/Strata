@@ -15,6 +15,7 @@ pub mod laws;
 pub mod names;
 pub mod org;
 pub mod owners;
+pub mod pacts;
 pub mod plant;
 pub mod player;
 pub mod rng;

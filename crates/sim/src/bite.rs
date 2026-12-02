@@ -68,6 +68,8 @@ pub enum Opt {
     Bloc(u8),
     /// Every law a cause of the realm wants, promised to it (item 245).
     Promise,
+    /// Defensive pacts (item 40): every year, offered to each neighbour that would sign.
+    Pact,
 }
 
 #[derive(Clone, Debug)]
@@ -189,6 +191,24 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
             for l in ls {
                 if sim.promise_law(l, y) {
                     uses += 1;
+                }
+            }
+        }
+        Opt::Pact => {
+            if m == 0 {
+                if let Some(me) = sim.player_polity() {
+                    for q in sim.neighbours_of(me) {
+                        if let Some(s) = sim.seat.as_mut() {
+                            s.treasury += crate::pacts::PACT_COST;
+                        }
+                        if !sim.propose_pact(q, y) {
+                            if let Some(s) = sim.seat.as_mut() {
+                                s.treasury -= crate::pacts::PACT_COST;
+                            }
+                        }
+                    }
+                    // (counted for each pact, each year it stands)
+                    uses += sim.pact_partners(me).len() as u32;
                 }
             }
         }
@@ -457,6 +477,9 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
     }
     out.push(("back a cause abroad".into(), cap, Opt::Sponsor));
     out.push(("promise a cause its law".into(), cap, Opt::Promise));
+    for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
+        out.push((format!("defensive pacts ({})", mode.name()), mode, Opt::Pact));
+    }
     // the bloc: the order's middle and its largest ruled class, each taken in beside the rulers
     for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
         for role in [crate::history::Role::Middle, crate::history::Role::Exploited] {

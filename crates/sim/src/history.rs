@@ -332,7 +332,7 @@ pub struct Sim {
     pub figures: Vec<Figure>,
     pub snapshots: Vec<Snapshot>,
     pub decades: Vec<DecadeSnap>,
-    rng: Rng,
+    pub(crate) rng: Rng,
     exports: BTreeMap<(usize, usize), i32>,
     /// Organisations, the player's among them. They act only through stats.
     pub orgs: Vec<crate::org::Org>,
@@ -353,6 +353,8 @@ pub struct Sim {
     pub wars_on: Vec<crate::war::War>,
     /// Reparations still owed under a peace (`war::Due`), paid day by day.
     pub dues: Vec<crate::war::Due>,
+    /// Defensive pacts between realms (`pacts.rs`, item 40).
+    pub pacts: Vec<crate::pacts::Pact>,
     /// How the player's last forceful answer to a cause came out.
     pub last_try: Option<crate::causes::Try>,
     /// Movements below the state: see `causes.rs`.
@@ -612,6 +614,7 @@ impl Sim {
             seat: None,
             wars_on: vec![],
             dues: vec![],
+            pacts: vec![],
             last_try: None,
             causes: vec![],
             next_cause: 0,
@@ -901,6 +904,7 @@ impl Sim {
         self.trade_and_capital(year);
         // Rulers weigh war every year since 0.33, at a fifth of the old chance (it used to be
         // one reckoning in five years, and every war in the world began in the same year).
+        self.step_pacts(year);
         if crate::war::fought() || year % 5 == 4 {
             self.wars(year, quiet);
         }
@@ -2897,7 +2901,11 @@ impl Sim {
                 // (and count on the others it alarms to come in beside them: `step_wars`)
                 let beside = if alarm > 0.0 { self.alarmed_beside(self.regions[a].polity, pb, &mil) } else { 0.0 };
                 // (whoever attacks a subject or an overlord meets both: `declare_war`)
-                let shield: f64 = self.subjects_of(pb).into_iter().chain(self.overlord_of(pb)).map(|q| mil[q]).sum();
+                // (and so does whoever attacks a realm with a pact: `pacts.rs`, item 40)
+                if self.in_pact(pa, pb) {
+                    continue;
+                }
+                let shield = self.shield_of(pa, pb, &mil);
                 let beside = beside + self.subjects_of(self.regions[a].polity).into_iter().map(|q| mil[q]).sum::<f64>();
                 let player = self.player_polity();
                 if player.is_some() && (player == Some(pa) || player == Some(pb)) {

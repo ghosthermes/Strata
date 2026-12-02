@@ -448,6 +448,28 @@ pub extern "C" fn call_ally(w: u32, q: u32) -> u32 {
     })
 }
 
+/// Offer neighbour `q` a defensive pact (item 40). 1 if signed.
+#[no_mangle]
+pub extern "C" fn propose_pact(q: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.propose_pact(q as usize, y) as u32
+    })
+}
+
+/// End the pact with `q`. 1 if there was one.
+#[no_mangle]
+pub extern "C" fn end_pact(q: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.end_pact(q as usize, y) as u32
+    })
+}
+
 /// Put a peace to the other side in war `w`. `bits`: 1 the province named, 2 the loser is
 /// humbled, 4 the loser pays reparations; 8 means the player offers these (she is the one
 /// conceding), otherwise she demands them. No concession at all is a white peace.
@@ -998,7 +1020,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // what its working people have to live on a head)
                     let commune = sim.polity_mode(m) == strata_sim::society::Mode::Communal;
                     // (and the regions it holds, for the goals a war on it can name)
-                    list(sim.neighbours_of(m).iter(), |&q| format!("[{},{},{},{},{},{},{},{}]", q, sim.polity_mode(q).index(), num(sim.military(q) / mine, 2), sim.at_war(m, q), sim.truce_until(q), num(if commune { sim.alarm_toward(q, m) } else { 0.0 }, 2), num(sim.living_of(q), 2), sim.regions.iter().filter(|r| r.polity == q).count()))
+                    // (and whether a pact binds them, and whether they would sign one today: item 40)
+                    list(sim.neighbours_of(m).iter(), |&q| format!("[{},{},{},{},{},{},{},{},{},{}]", q, sim.polity_mode(q).index(), num(sim.military(q) / mine, 2), sim.at_war(m, q), sim.truce_until(q), num(if commune { sim.alarm_toward(q, m) } else { 0.0 }, 2), num(sim.living_of(q), 2), sim.regions.iter().filter(|r| r.polity == q).count(), sim.in_pact(m, q), sim.pact_open_for_player(q, game.year + 1)))
                 }
             }
         );

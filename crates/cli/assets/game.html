@@ -484,7 +484,7 @@ const WASM_B64 = "/*WASM*/";
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
   const worldSum = () => (RAW.checksum() >>> 0).toString(16).padStart(8, "0");
-  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_hand", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause", "propose_repeal", "order_building", "cancel_site", "hurry_site", "answer_offer", "propose_peace", "throw_off", "declare_for", "set_bloc", "promise_law", "sell_building", "buy_building", "set_method"];
+  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_hand", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause", "propose_repeal", "order_building", "cancel_site", "hurry_site", "answer_offer", "propose_peace", "throw_off", "declare_for", "set_bloc", "promise_law", "sell_building", "buy_building", "set_method", "propose_pact", "end_pact"];
   let LOG = [], bootSeat = -1, fallen = false;
   // The clock's smallest tick is a day. RAN: the days of the month reached just after something
   // other than the front and the treasury has moved (building sites weekly, causes on the 9th,
@@ -2663,6 +2663,13 @@ const WASM_B64 = "/*WASM*/";
   const warAge = a => { const m = Math.floor((a || 0) * 12 + 0.05), y = Math.floor(m / 12), r = m % 12; return y ? y + (y === 1 ? " year" : " years") + (r ? " " + r + " mo" : "") : r ? r + (r === 1 ? " month" : " months") : "under a month"; };
   // What declaring costs: nothing at the door (0.37). What the war then draws, said on the button's tip.
   const callUp = () => { const m = F.mobil || [0.03, 0.02, 0, 12]; return "Declaring costs nothing. The war does: while it lasts " + Math.round(m[0] * 100) + " of every hundred working hands in your realm are under arms and make nothing, the army buys arms worth " + Math.round(m[1] * 100) + " in a hundred of what the realm makes (which pulls hands to the arsenals, away from bread and tools), and your soldiers are paid " + Math.round(m[3]) + " a year from the treasury; unpaid, they fight a quarter weaker. Every year of war wears the will to fight. What you name as your goal is counted against your name the day you declare."; };
+  // Defensive pacts (item 40), after Victoria 3: two neighbours with a common threat stand together.
+  function pactBtn(q) {
+    const n = (F.near || []).find(x => x[0] === q); if (!n || n[3] || !F.seat || F.seat.over) return "";
+    if (n[8]) return nameBtn("End the pact", 'data-pactend="' + q + '" style="flex:none;white-space:nowrap"', "End your pact with the " + F.pn[q], "Whoever declares on either of you meets both, and you go to its defence if it is attacked. Ending it costs a tenth of a province's infamy: your word is worth less.", false);
+    const can = n[9] && F.seat.funds >= 40;
+    return nameBtn("Offer a pact · 40", 'data-pact="' + q + '" style="flex:none;white-space:nowrap"', "A defensive pact with the " + F.pn[q], n[9] ? (F.seat.funds >= 40 ? "They would sign. Whoever declares war on either of you meets both, and every ruler weighing a war counts their arms beside yours. In return you go to their defence if they are attacked." : "They would sign, but the treasury cannot pay the envoys (40).") : "They would not sign today. A pact needs a threat to both of you on both your borders, as strong as they are or nearly, orders that do not shut their borders on each other, no truce between you, and fewer than two pacts on either side.", !can);
+  }
   function declareBtn(q) {
     const n = (F.near || []).find(x => x[0] === q); if (!n) return "";
     const [, , ratio, atWar, until] = n, bound = until > F.y;
@@ -2670,6 +2677,7 @@ const WASM_B64 = "/*WASM*/";
     const mine = F.seat ? F.seat.polity : -1, myLord = overlordOf(mine);
     if (overlordOf(q) === mine) return nameBtn("Your subject", 'style="flex:none;white-space:nowrap"', "The " + F.pn[q] + " is your subject", "Nobody declares war on their own subject. It pays you tribute and fights your wars.", true);
     if (myLord === q) return '<button data-sub-go="war">Your overlord: open the War page</button>';
+    if (n[8]) return nameBtn("Bound by a pact", 'style="flex:none;white-space:nowrap"', "Your pact with the " + F.pn[q], "You are bound to defend each other. You cannot declare war on a partner: end the pact first.", true);
     if (myLord >= 0) return nameBtn("Declare war", 'style="flex:none;white-space:nowrap"', "Declare war on the " + F.pn[q], "A subject declares no wars of its own. You are a subject of the " + F.pn[myLord] + ": throw them off first, on the War page.", true);
     const odds = ratio < 0.6 ? "much weaker than you" : ratio < 0.9 ? "weaker than you" : ratio < 1.15 ? "about your strength" : ratio < 1.8 ? "stronger than you" : "much stronger than you";
     return nameBtn(bound ? "Truce to year " + until : "Declare war", 'data-declare="' + q + '" style="flex:none;white-space:nowrap"', "Declare war on the " + F.pn[q], (bound ? "A truce holds until year " + until + ". " : "In arms they are " + odds + ". You name what the war is for before it is declared. ") + callUp(), bound);
@@ -2715,6 +2723,8 @@ const WASM_B64 = "/*WASM*/";
       '<div class="row"><button id="figclose" aria-pressed="true">Close</button></div></div>';
   }
   document.addEventListener("click", e => {
+    const pb = e.target.closest("[data-pact]"); if (pb) { if (pb.getAttribute("aria-disabled") !== "true") { const q = +pb.dataset.pact; if (X.propose_pact(q)) toast("You signed a pact with the <b>" + esc(F.pn[q]) + "</b> to defend each other.", "ok"); pull(); render(); } return; }
+    const pe = e.target.closest("[data-pactend]"); if (pe) { const q = +pe.dataset.pactend; if (X.end_pact(q)) toast("You ended your pact with the <b>" + esc(F.pn[q]) + "</b>."); pull(); render(); return; }
     const d = e.target.closest("[data-declare]"); if (d && d.getAttribute("aria-disabled") !== "true") { closeFrom(0); declareCard(+d.dataset.declare); return; }
     const g = e.target.closest("[data-goal]"); if (g) { if (g.getAttribute("aria-disabled") !== "true") { const [q, b] = g.dataset.goal.split(",").map(Number); closeFrom(0); declareCard(q, b); } return; }
     const wf = e.target.closest("[data-war-for]");
@@ -2757,7 +2767,7 @@ const WASM_B64 = "/*WASM*/";
       const odds = ratio < 0.6 ? "much weaker than you" : ratio < 0.9 ? "weaker than you" : ratio < 1.15 ? "about your strength" : ratio < 1.8 ? "stronger than you" : "much stronger than you";
       const fear = leagueOdds(infamyOf(q)), busy = F.wars.find(w => !w.mine && w.a.concat(w.b).includes(q));
       const more = (fear > 0 ? " · " + tt("infamy", "feared") + ": its neighbours may join a war against it" : "") + (busy ? " · at war with the " + esc(F.pn[(busy.a.includes(q) ? busy.b : busy.a)[0]]) : "");
-      return '<div class="law" style="display:flex;justify-content:space-between;align-items:center;gap:0.4em 0.5em;flex-wrap:wrap"><span style="flex:1 1 11em;min-width:0"><span class="chip" style="background:' + MODE_COL[mode] + '">' + MODES[mode] + "</span> " + esc(F.pn[q]) + '<br><small class="muted">' + odds + more + "</small></span>" + declareBtn(q) + "</div>";
+      return '<div class="law" style="display:flex;justify-content:space-between;align-items:center;gap:0.4em 0.5em;flex-wrap:wrap"><span style="flex:1 1 11em;min-width:0"><span class="chip" style="background:' + MODE_COL[mode] + '">' + MODES[mode] + "</span> " + esc(F.pn[q]) + '<br><small class="muted">' + odds + more + "</small></span>" + pactBtn(q) + declareBtn(q) + "</div>";
     }).join("") + "</div>";
     else if (!mine.length) h += '<div class="muted">You have no neighbours by land.</div>';
     const far = F.wars.filter(w => !w.mine);
