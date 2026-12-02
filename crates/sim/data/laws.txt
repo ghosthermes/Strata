@@ -426,3 +426,56 @@ effects = w +0.12, tools +0.15
 owns = workers builds
 text = Those who work a building may own it together. What the realm builds is handed to those who work it: their share of the profit is theirs, not capital's, and capital has that much less to plough back and to weigh with.
 done = The Co-operative act was passed at {region}. What the realm builds is handed to those who work it.
+
+# Trade policy (item 253, Victoria 3's trade laws; Raven chose laws over duties on single goods,
+# 2 Dec). `trade` sets the stance the realm takes at every border while the law stands. Custom
+# also shuts a border, but only a law keeps a customs house: the tariff's revenue, and the
+# shelter it gives the works at home, come with the law, in every realm alike.
+# Under capital free trade is the custom, so the law is not offered there (repealing a tariff law
+# brings it back); isolationism is not offered there either, since capital's classes never
+# carried it in the bite check (7 years in force over 56 forks). The councils and the
+# Directorate trade by their plan's custom until the Marxism and Cold War expansions rework
+# them: on trial there every trade law moved their realms 3% to 8%, under the 15% bar.
+[trade_free]
+mode = tributary
+label = Free trade
+kind = acceleration
+group = Trade policy
+stance = 0.2 0.1 0.6
+creeds = levellers 0.2, ledger 0.9, covenant -0.5, order -0.4
+trade = free
+text = Every border open, no tolls, no customs. What is cheap abroad is cheap at home, and what is made at home must sell against the whole world.
+done = Free trade was proclaimed at {region}. The customs houses are shut.
+
+[trade_mercantile]
+mode = tributary capitalist
+label = Mercantilism
+kind = reaction
+group = Trade policy
+stance = 0.6 -0.3 0.2
+creeds = levellers -0.3, ledger 0.3, covenant 0.3, order 0.6
+trade = mercantile
+text = Sell abroad, buy at home. Exports go out freely; imports are cut to a quarter and taxed at the border. The works at home are sheltered and the treasury takes its cut, but what the realm lacks it must make.
+done = Mercantilism was proclaimed at {region}. Goods may leave freely; what comes in pays.
+
+[trade_protect]
+mode = tributary capitalist
+label = Protectionism
+kind = reform
+group = Trade policy
+stance = -0.2 0.3 0.3
+creeds = levellers 0.2, ledger -0.3, covenant 0.2, order 0.4
+trade = protect
+text = A tariff on every border, both ways. About a quarter as much crosses and the treasury takes a cut of what does. The works at home turn out more behind it, and the stalls pay the toll on whatever still comes from abroad.
+done = A tariff was laid on the borders of {region}'s realm.
+
+[trade_closed]
+mode = tributary
+label = Isolationism
+kind = reaction
+group = Trade policy
+stance = 0.3 -0.4 -0.6
+creeds = levellers -0.4, ledger -1.0, covenant 0.2, order 0.3
+trade = closed
+text = Nothing crosses the borders. The realm lives on what it makes, and so does anyone who relied on it. The works at home are sheltered; the merchants are ruined.
+done = The borders of {region}'s realm were shut.

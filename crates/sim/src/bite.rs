@@ -52,8 +52,8 @@ const FLOOR: [f64; N] = [0.03, 0.03, 1.0, 0.2, 0.03, 0.03, 0.03, 0.1, 0.05, 0.05
 #[derive(Clone, Debug, PartialEq)]
 pub enum Opt {
     Lever(usize, bool),
-    Stance(u8),
     Hand(usize, i8),
+    Method(u8),
     Act(usize),
     Work(usize),
     /// A building, kept on order: whenever the builders are free, one more level at the seat.
@@ -113,12 +113,12 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                 uses += (m == 0) as u32;
             }
         }
-        Opt::Stance(n) => {
-            sim.seat.as_mut().unwrap().trade_stance = *n;
-            uses += (m == 0) as u32;
-        }
         Opt::Hand(g, level) => {
             sim.seat.as_mut().unwrap().hand[*g] = *level;
+            uses += (m == 0) as u32;
+        }
+        Opt::Method(k) => {
+            sim.seat.as_mut().unwrap().method = [*k; crate::goods::N];
             uses += (m == 0) as u32;
         }
         Opt::Act(k) => {
@@ -405,11 +405,17 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
         }
     }
     let cap = Mode::Capitalist;
-    out.push(("trade stance: tariff".into(), cap, Opt::Stance(1)));
-    out.push(("trade stance: closed".into(), cap, Opt::Stance(2)));
     for g in 0..crate::goods::N {
         for (level, word) in [(-2, "levy hard"), (-1, "levy"), (1, "subsidise"), (2, "subsidise hard")] {
             out.push((format!("hand on {}: {}", crate::goods::NAMES[g], word), cap, Opt::Hand(g, level)));
+        }
+    }
+    // production methods (item 228): every step away from the order's habit, for every building
+    // at once; not under capital, where the method is capital's own (Raven's answer of 2 Dec)
+    for mode in [Mode::Tributary, Mode::Communal, Mode::Directorate] {
+        let habit = crate::plant::method_habit(mode, false);
+        for k in (0..3u8).filter(|&k| k != habit) {
+            out.push((format!("methods: {} ({})", crate::plant::METHODS[k as usize].to_lowercase(), mode.name()), mode, Opt::Method(k)));
         }
     }
     for (k, a) in ACTS.iter().enumerate() {

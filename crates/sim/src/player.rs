@@ -389,8 +389,6 @@ pub struct Seat {
     /// Buy-outs she made: the owner kind bought out, the year, and whether at the cheap price
     /// (item 304: the owners remember it, `Sim::approval`).
     pub taken_from: Vec<(usize, i32, bool)>,
-    /// Trade across your borders: 0 open, 1 tariff (less trade, and the treasury takes a cut), 2 closed.
-    pub trade_stance: u8,
     /// Years of war the realm still carries: one for each year at war, shed at half that pace
     /// in peace. The rally to the flag only comes to a rested people.
     pub weary: f64,
@@ -399,6 +397,9 @@ pub struct Seat {
     /// The state's hand on each good, from a hard levy (-2) through leaving it alone (0) to a
     /// heavy subsidy (+2). See `goods::TAKE` and `goods::SUBSIDY`.
     pub hand: [i8; crate::goods::N],
+    /// The production method the realm's buildings work by, one for each building (item 228):
+    /// 0 by hand, 1 with tools, 2 powered. Under capital it governs only the realm's own levels.
+    pub method: [u8; crate::goods::N],
     /// A province in revolt, waiting on your answer (see the `rising` dilemma).
     pub rising: Option<crate::dilemmas::Rising>,
     /// The treasury's book for the year so far, by heading (see `BOOK`). Gains are positive.
@@ -486,6 +487,18 @@ impl Sim {
         }
     }
 
+    /// Set the production method of one building across the realm (item 228): 0 by hand, 1
+    /// with tools, 2 powered.
+    pub fn set_method(&mut self, g: usize, m: i32) -> bool {
+        match self.seat.as_mut() {
+            Some(s) if !s.over && g < crate::goods::N && (0..=2).contains(&m) => {
+                s.method[g] = m as u8;
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Take the seat of power in a region.
     pub fn take_seat(&mut self, region: usize, year: i32) {
         let mode = self.regions[region].mode;
@@ -504,10 +517,11 @@ impl Sim {
             acc: (0.0, 0.0, 0.0),
             carry_on: true,
             over: false,
-            trade_stance: 0,
             weary: 0.0,
             truce: BTreeMap::new(),
             hand: [0; crate::goods::N],
+            // (a new seat finds the methods its predecessors worked by)
+            method: [crate::plant::method_habit(mode, false); crate::goods::N],
             rising: None,
             book: [0.0; BOOK.len()],
             booked: [0.0; BOOK.len()],

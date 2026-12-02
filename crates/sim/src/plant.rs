@@ -43,6 +43,50 @@ pub const HOUSED: f64 = 1.4;
 /// it did. Added at 0.33.0: the Atelier read 9% on the bite check, and Raven's rule of that
 /// day is that an option matters by 15% when made.
 pub const FINE: f64 = 0.3;
+/// Production methods (item 228), after Victoria 3, on the engine thread's reading of Marx
+/// (Capital I, chapters 13 to 15: handicraft, manufacture, machinery). Thesis (Victoria 3):
+/// every building has its methods, and the player picks the one that pays. Counter: under
+/// capital the method is not anybody's lever; it is the technical composition of capital,
+/// which the owners raise as they accumulate (`triangles::accumulate_law`), and Raven ruled on
+/// 2 Dec that players get no lever on mechanisation there for now. Synthesis: one ladder, not
+/// two. Under capital, capital's levels show the method its accumulation has reached
+/// (`method_of_prod`) and draw that method's inputs; the gain is already in what its hands
+/// turn out. The realm's own levels, and every level under the lords, the plan and the
+/// councils, go by the method the realm picks: a housed hand turns out `METHOD_YIELD` times as
+/// much, and the trade draws `METHOD_IN` of tools and fuel for each unit it makes. Short of
+/// those inputs, the gain falls back toward working by hand.
+pub const METHODS: [&str; 3] = ["By hand", "With tools", "Powered"];
+pub const METHOD_YIELD: [f64; 3] = [1.0, 1.3, 1.75];
+/// Tools and fuel drawn for each unit a housed hand turns out, by method.
+pub const METHOD_IN: [(f64, f64); 3] = [(0.0, 0.0), (0.06, 0.0), (0.08, 0.12)];
+/// How much of a method's gain a shortage of its inputs takes, for each point short.
+pub const METHOD_STARVED: f64 = 0.85;
+
+/// The method capital's accumulation has reached, read from the plant's depth (`Region::prod`):
+/// by hand under 1.5, with tools to 3, powered above.
+pub fn method_of_prod(prod: f64) -> usize {
+    if prod < 1.5 {
+        0
+    } else if prod < 3.0 {
+        1
+    } else {
+        2
+    }
+}
+
+/// The method a ruler nobody plays works its buildings by, and the one a new seat finds in
+/// place. The lords by hand; the councils with tools; the plan, which lives on heavy
+/// industry, powered; capital's realm with tools. A step lower while any region of the realm
+/// is short of tools or fuel by a tenth.
+pub fn method_habit(mode: Mode, short: bool) -> u8 {
+    let m: u8 = match mode {
+        Mode::Tributary | Mode::Collapsed => 0,
+        Mode::Communal | Mode::Capitalist => 1,
+        Mode::Directorate => 2,
+    };
+    if short { m.saturating_sub(1) } else { m }
+}
+
 /// How hard open room in a building pulls hands toward it, against what demand alone asks.
 pub const PULL: f64 = 2.0;
 /// What an army armed from arsenals gains over one armed from armourers' benches, and loses
@@ -199,7 +243,59 @@ impl Region {
         // fine goods gain most from many hands under one roof, and lose most without it
         let fine = if g == crate::goods::LUX { FINE } else { 0.0 };
         // (hands out on strike leave their buildings standing empty: see `struck`)
-        (COTTAGE - fine) * (1.0 - h) + (HOUSED + fine) * h * (1.0 - self.struck)
+        (COTTAGE - fine) * (1.0 - h) + (HOUSED + fine) * h * (1.0 - self.struck) * self.method_gain(g)
+    }
+
+    /// The shares of trade `g`'s levels by the method each works by: [by hand, with tools,
+    /// powered], and whether that share's gain counts here (capital's own levels under its law
+    /// carry theirs in `prod` already).
+    fn method_shares(&self, g: usize) -> [(f64, usize, bool); 2] {
+        let realm = self.method[g].min(2) as usize;
+        if self.mode == Mode::Capitalist && crate::triangles::law_on() {
+            // (the realm's own levels too: under capital the realm owns as an owner among owners,
+            // and its works keep pace with everyone's)
+            [(1.0, method_of_prod(self.prod), false), (0.0, 0, false)]
+        } else {
+            [(1.0, realm, true), (0.0, 0, false)]
+        }
+    }
+
+    /// What the methods add to what a housed hand turns out in trade `g` (1 by hand), after
+    /// any shortage of their inputs.
+    pub fn method_gain(&self, g: usize) -> f64 {
+        let m = &self.market;
+        self.method_shares(g)
+            .iter()
+            .map(|&(share, k, counts)| {
+                let (t, f) = METHOD_IN[k];
+                let short = if t > 0.0 { m.shortage[TOOLS] } else { 0.0 }.max(if f > 0.0 { m.shortage[FUEL] } else { 0.0 });
+                let gain = if counts { 1.0 + (METHOD_YIELD[k] - 1.0) * (1.0 - METHOD_STARVED * short).max(0.0) } else { 1.0 };
+                share * gain
+            })
+            .sum()
+    }
+
+    /// Tools and fuel trade `g`'s methods draw for each unit its housed hands turn out. A works
+    /// short of its inputs draws less of them, as it gains less from them: it falls back toward
+    /// working by hand rather than outbidding the households for their heating.
+    pub fn method_inputs(&self, g: usize) -> (f64, f64) {
+        let m = &self.market;
+        self.method_shares(g).iter().fold((0.0, 0.0), |(t, f), &(share, k, _)| {
+            let (ti, fi) = METHOD_IN[k];
+            let short = if ti > 0.0 { m.shortage[TOOLS] } else { 0.0 }.max(if fi > 0.0 { m.shortage[FUEL] } else { 0.0 });
+            let run = (1.0 - METHOD_STARVED * short).max(0.0);
+            (t + share * ti * run, f + share * fi * run)
+        })
+    }
+
+    /// The share of what trade `g` turns out that comes from housed hands.
+    pub fn housed_part(&self, g: usize) -> f64 {
+        if !self.counted {
+            return HOUSED0 * HOUSED;
+        }
+        let fine = if g == crate::goods::LUX { FINE } else { 0.0 };
+        let y = self.plant_yield(g);
+        if y <= 0.0 { 0.0 } else { (HOUSED + fine) * self.housed(g) * (1.0 - self.struck) * self.method_gain(g) / y }
     }
 
     /// How far trade `g` is housed above or below the usual half, from -1 (none) to 1 (all).

@@ -105,6 +105,10 @@ pub struct Region {
     /// rest of `plant` is what a ruler ordered beyond it, and that part is kept as trades and
     /// people move.
     pub usual_was: [f64; crate::goods::N],
+    /// The production method the realm works each building by here (item 228, `plant::METHODS`):
+    /// set each month from the player's choice or the ruler's habit. Under capital, capital's
+    /// own levels go by `plant::method_of_prod` instead.
+    pub method: [u8; crate::goods::N],
     /// Who holds the levels of each building: shares that sum to 1, in the order of
     /// `owners::NAMES` (the realm, capital, the estates, those who work it). See `owners.rs`.
     pub owners: [[f64; crate::owners::N_OWNERS]; crate::goods::N],
@@ -551,6 +555,7 @@ impl Sim {
                 why_hunger: [0.0; 2],
                 plant: [0.0; crate::goods::N],
                 usual_was: [0.0; crate::goods::N],
+                method: [0; crate::goods::N],
                 owners: [[0.0; crate::owners::N_OWNERS]; crate::goods::N],
                 counted: false,
                 struck: 0.0,

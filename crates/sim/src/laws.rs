@@ -48,6 +48,11 @@ pub struct Law {
     /// `owns = realm -` (may not), `owns = workers +` (may), `owns = realm cheap` (the realm
     /// buys out at the written-down price). Owner kinds by their key in `owners::KEYS`.
     pub owns: Vec<(usize, crate::owners::Own)>,
+    /// The trade policy the law sets (item 253, Victoria 3's trade laws): the stance the realm
+    /// takes at every border while it stands, 0 free trade, 1 protectionism, 2 isolationism,
+    /// 3 mercantilism (imports cut and taxed, exports free). With none, custom rules
+    /// (`goods::rulers_stance`), and custom keeps no customs house.
+    pub trade: Option<u8>,
     pub text: String,
     pub done: String,
 }
@@ -123,7 +128,12 @@ pub const ANGER_ORG: f64 = 0.003;
 pub const BLOC_LEAVES: f64 = -0.5;
 /// A month's organisation the ruling class gains by the root of the clout its allies bring:
 /// a broader bloc is a firmer state. Lost again, and some, when an ally walks out.
-pub const BLOC_GRIP: f64 = 0.011;
+/// (0.011 until 0.60.0: with capital's mechanisation held by a tools or fuel shortage, taking
+/// the petty owners or the workers into a capitalist bloc fell to 8 and 9% on the bite check.
+/// Raised, they read 10 and 11%: still thin, item 295. Capital's rulers sit near the top of
+/// their grip, so a larger push here buys little more. 0.02 until 0.63.0: with capital's
+/// realms passing tariff laws they fell to 9% again; at 0.03 they read 14 and 15%.)
+pub const BLOC_GRIP: f64 = 0.03;
 pub const WALKOUT_GRIP: f64 = 0.05;
 /// Years a promise of a law holds a cause (item 245), and years a broken one is remembered.
 pub const PROMISE_YEARS: i32 = 5;
@@ -161,7 +171,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -223,6 +233,15 @@ pub fn laws() -> &'static [Law] {
                         other => panic!("laws.txt: owns takes +, -, cheap or builds, not `{other}`"),
                     };
                     d.owns.push((k, o));
+                }
+                "trade" => {
+                    d.trade = Some(match v {
+                        "free" => 0,
+                        "protect" => 1,
+                        "closed" => 2,
+                        "mercantile" => 3,
+                        other => panic!("laws.txt: trade takes free, protect, closed or mercantile, not `{other}`"),
+                    })
                 }
                 "text" => d.text = v.into(),
                 "done" => d.done = v.into(),

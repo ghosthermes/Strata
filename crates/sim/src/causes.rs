@@ -46,9 +46,13 @@ pub fn law_wanted(kind: Kind, mode: Mode) -> Option<usize> {
         (Kind::School, Mode::Capitalist) => "common_schools",
         (Kind::School, Mode::Directorate) => "cadre_schools",
         (Kind::School, Mode::Communal) => "open_schools",
+        // the Open Gates and Home Goods want a trade law, as Victoria 3's trade movements do (item 253)
+        (Kind::FreeTrade, _) => "trade_free",
+        (Kind::Protection, _) => "trade_protect",
         _ => return None,
     };
-    crate::laws::laws().iter().position(|l| l.id == id)
+    // (only where the order has that law: under capital free trade is the custom)
+    crate::laws::laws().iter().position(|l| l.id == id && l.modes.contains(&mode))
 }
 pub const RUNGS: [&str; 3] = ["petition", "strike", "rising"];
 /// Strength at which a cause climbs to a strike, and to a rising.
@@ -316,7 +320,8 @@ impl Sim {
         if ns.is_empty() {
             return 0.0;
         }
-        ns.iter().map(|&q| self.stance_toward(p, q, modes) as f64).sum::<f64>() / ns.len() as f64
+        // (mercantilism taxes what comes in as a tariff does)
+        ns.iter().map(|&q| match self.stance_toward(p, q, modes) { 3 => 1.0, x => x as f64 }).sum::<f64>() / ns.len() as f64
     }
 
     fn war_years(&self, p: usize, _year: i32) -> Option<f64> {
@@ -401,6 +406,8 @@ impl Sim {
                     0.6 * r.unrest + 0.8 * (m.living_cost - 1.0).clamp(0.0, 0.5)
                 }
             }
+            // (the councils and the Directorate have no trade laws yet: their plan trades, item 253)
+            Kind::FreeTrade | Kind::Protection if matches!(r.mode, Mode::Communal | Mode::Directorate) => 0.0,
             Kind::FreeTrade => {
                 let shut = self.polity_stance(r.polity, modes) / 2.0;
                 let short = (1..N).map(|g| m.shortage[g]).fold(0.0, f64::max);
@@ -1091,24 +1098,27 @@ impl Sim {
                     s.orders[0] = s.orders[0].min(s.levers[0]);
                     true
                 }
-                Kind::FreeTrade => {
-                    let Some(s) = self.seat.as_mut() else { return false };
-                    s.trade_stance = 0;
-                    s.border.clear();
-                    true
-                }
-                Kind::Protection => {
-                    let Some(s) = self.seat.as_mut() else { return false };
-                    s.trade_stance = 1;
-                    s.border.clear();
-                    true
-                }
                 Kind::Peace => false,
                 Kind::School if law_wanted(kind, self.regions[i].mode).is_none() => self.build(SCHOOL, i),
                 Kind::Road => self.build(ROAD, i),
                 // what they want is a law, and a law has to be fought through: conceding is
                 // putting the bill before the realm. The cause stands down a step and waits.
-                Kind::School | Kind::Charter | Kind::Hours | Kind::Rotation => {
+                // under capital the Open Gates want the tariff law struck off: free trade is the custom
+                Kind::FreeTrade if law_wanted(kind, self.regions[i].mode).is_none() => {
+                    let Some(l) = self.seat.as_ref().and_then(|s| s.enacted.iter().copied().find(|&l| matches!(crate::laws::laws()[l].trade, Some(1..=3)))) else { return false };
+                    if self.propose_repeal(l, year) {
+                        let c = &mut self.causes[k];
+                        c.strength = (c.strength - 0.2).max(0.05);
+                        if c.rung > 0 {
+                            c.rung -= 1;
+                            c.on_rung = 0;
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+                Kind::School | Kind::Charter | Kind::Hours | Kind::Rotation | Kind::FreeTrade | Kind::Protection => {
                     let Some(l) = law_wanted(kind, self.regions[i].mode) else { return false };
                     if self.propose(l, year) {
                         let c = &mut self.causes[k];

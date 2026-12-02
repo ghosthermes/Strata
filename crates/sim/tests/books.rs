@@ -103,18 +103,31 @@ fn a_subsidy_the_treasury_cannot_pay_is_not_paid() {
 
 #[test]
 fn under_capital_a_levy_on_the_owners_table_thins_investment() {
-    let (sim, start) = seated_as(Mode::Capitalist, 120);
-    let home = sim.seat.as_ref().unwrap().region;
-    let (mut with, mut without) = (sim.clone(), sim);
-    assert!(with.set_hand(LUX, -2));
-    for y in start + 1..=start + 6 {
-        with.step(y);
-        without.step(y);
-        if with.regions[home].mode != Mode::Capitalist || without.regions[home].mode != Mode::Capitalist {
-            return;
+    // (over several worlds since 0.60: in one world a levy that shrinks the luxury trade also
+    // frees the tools its works drew as inputs, and that can outweigh what the owners hold back)
+    let (mut gap, mut n) = (0.0, 0);
+    for seed in 1..=12u64 {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=120 {
+            sim.step(y);
+        }
+        let Some(home) = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == Mode::Capitalist && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()) else { continue };
+        sim.take_seat(home, 121);
+        let (mut with, mut without) = (sim.clone(), sim);
+        assert!(with.set_hand(LUX, -2));
+        let mut kept = true;
+        for y in 121..=126 {
+            with.step(y);
+            without.step(y);
+            kept &= with.regions[home].mode == Mode::Capitalist && without.regions[home].mode == Mode::Capitalist;
+        }
+        if kept {
+            gap += with.regions[home].tools / without.regions[home].tools - 1.0;
+            n += 1;
         }
     }
-    assert!(with.regions[home].tools < without.regions[home].tools, "six years of a hard levy on luxuries and capital stands at {:.3} against {:.3}", with.regions[home].tools, without.regions[home].tools);
+    assert!(n >= 4, "only {n} capitalist seats to ask");
+    assert!(gap < 0.0, "six years of a hard levy on luxuries left capital {:+.1}% over {n} worlds", 100.0 * gap / n as f64);
 }
 
 #[test]
@@ -122,7 +135,8 @@ fn under_the_councils_a_levy_on_comforts_is_austerity_for_all() {
     // (asked of every commune ten worlds offer, not of one: a single pair of histories can part
     // over a strike or a harvest in three years, and did once every realm's buildings were counted)
     let (mut caste, mut felt, mut n) = (0.0, 0.0, 0);
-    for seed in 1..=10 {
+    // (twenty worlds: with production methods in place three of the first ten had a commune at 160)
+    for seed in 1..=20 {
         let mut sim = Sim::new(generate(seed, 24), seed);
         for y in 1..=160 {
             sim.step(y);

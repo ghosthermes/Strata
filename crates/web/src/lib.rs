@@ -610,9 +610,8 @@ fn effect_words(var: &str, d: f64) -> String {
 pub extern "C" fn set_trade(n: u32) {
     GAME.with(|g| {
         if let Some(game) = g.borrow_mut().as_mut() {
-            if let Some(s) = game.sim.seat.as_mut() {
-                s.trade_stance = n.min(2) as u8;
-            }
+            // (since 0.63 trade policy is a law, item 253: kept so old saves replay)
+            let _ = (n, game);
         }
     })
 }
@@ -625,6 +624,23 @@ pub extern "C" fn set_hand(g: i32, level: i32) {
         if let Some(game) = gm.borrow_mut().as_mut() {
             if g >= 0 {
                 game.sim.set_hand(g as usize, level);
+            }
+        }
+    })
+}
+
+/// Set the production method of one building across the realm (item 228): 0 by hand, 1 with
+/// tools, 2 powered. A building of -1 sets every building's.
+#[no_mangle]
+pub extern "C" fn set_method(g: i32, m: i32) {
+    GAME.with(|gm| {
+        if let Some(game) = gm.borrow_mut().as_mut() {
+            if g >= 0 {
+                game.sim.set_method(g as usize, m);
+            } else {
+                for k in 0..strata_sim::goods::N {
+                    game.sim.set_method(k, m);
+                }
             }
         }
     })
@@ -678,6 +694,11 @@ pub extern "C" fn world_json() -> *const u8 {
                 // the state's hand on goods: what a levy takes, what it pays (elsewhere, under the lords), what a subsidy costs
                 use strata_sim::goods::{LEVY_PAYS, LEVY_PAYS_LORDS, SUBSIDY, TAKE};
                 let _ = write!(o, "\"handK\":[[{},{}],[{},{}],[{},{}]],", TAKE[1], TAKE[2], LEVY_PAYS, LEVY_PAYS_LORDS, SUBSIDY[1], SUBSIDY[2]);
+                // production methods: [name, what a housed hand turns out, tools drawn, fuel drawn] for each
+                {
+                    use strata_sim::plant::{METHODS, METHOD_IN, METHOD_YIELD};
+                    let _ = write!(o, "\"methodK\":{},", list(0..3, |k| format!("[{},{},{},{}]", esc(METHODS[k]), METHOD_YIELD[k], METHOD_IN[k].0, METHOD_IN[k].1)));
+                }
                 let _ = write!(o, "\"hoard\":{},", strata_sim::history::Sim::HOARD);
             }
         }
@@ -845,7 +866,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             // the classes of the realm, summed over its regions:
             // [kind, people, income, clarity, organisation, causes, [atomised, aware, reaction, vanguard]]
             let realm = sim.realm();
-            let mut agg: Vec<(u8, f64, f64, f64, f64, [f64; 4])> = Vec::new();
+            let mut agg: Vec<(u8, f64, f64, f64, f64, [f64; 4], [f64; 3])> = Vec::new();
             for &i in &realm {
                 let r = &sim.regions[i];
                 for c in r.classes.iter().filter(|c| c.kind != ClassKind::Landlords || r.has_landlords()) {
@@ -853,7 +874,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     let sub = c.sub_split();
                     let k = c.kind as u8;
                     if !agg.iter().any(|a| a.0 == k) {
-                        agg.push((k, 0.0, 0.0, 0.0, 0.0, [0.0; 4]));
+                        agg.push((k, 0.0, 0.0, 0.0, 0.0, [0.0; 4], [0.0; 3]));
                     }
                     let a = agg.iter_mut().find(|a| a.0 == k).unwrap();
                     a.1 += n;
@@ -861,6 +882,17 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     a.3 += n * c.clarity;
                     a.4 += n * c.org;
                     for (x, s) in a.5.iter_mut().zip(sub.iter()) {
+                        *x += n * s;
+                    }
+                    // what a head of the class goes short of: grain, fuel, cloth (item 276)
+                    // (cell by cell over the class's incomes: the poorest of a class go short first)
+                    let mut cs = [0.0; 3];
+                    for v in c.shape.iter() {
+                        for (x, s) in cs.iter_mut().zip(strata_sim::goods::short_of(&r.market, v * c.income).iter()) {
+                            *x += s / c.shape.len().max(1) as f64;
+                        }
+                    }
+                    for (x, s) in a.6.iter_mut().zip(cs.iter()) {
                         *x += n * s;
                     }
                 }
@@ -885,6 +917,13 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 levels += lv;
                 landed += r.has_landlords() as usize;
             }
+            // production methods (item 228): the realm's for each building, and the method capital's
+            // own levels have reached in the seat's region (-1 where capital's law is not the order)
+            if let Some(s) = sim.seat.as_ref() {
+                let r = &sim.regions[s.region];
+                let cap = if r.mode == strata_sim::society::Mode::Capitalist && strata_sim::triangles::law_on() { strata_sim::plant::method_of_prod(r.prod) as i64 } else { -1 };
+                let _ = write!(o, "\"methods\":[{},{}],", list(s.method.iter(), |m| m.to_string()), cap);
+            }
             let _ = write!(o, "\"owners\":[{},{},{},{},{}],", list(div.iter(), |x| num(*x, 1)), num(rent, 1), num(out, 0), landed, list(held.iter(), |x| num(x / levels.max(1e-9), 3)));
             let _ = write!(
                 o,
@@ -892,7 +931,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(agg.iter(), |a| {
                     let n = a.1.max(1e-9);
                     let causes = sim.causes.iter().filter(|c| c.class as u8 == a.0 && realm.contains(&c.region)).count();
-                    format!("[{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)))
+                    format!("[{},{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)), list(a.6.iter(), |x| num(x / n, 2)))
                 })
             );
             // rupture risk for each region of the realm: [region, near, chance, fall, to, grace, feeds, settling, switched, ahead, lords: [balance, ending, bound]]
@@ -1138,7 +1177,11 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     let pol = sim.regions[s.region].polity;
                     market_json(&sim.regions.iter().filter(|r| r.polity == pol).collect::<Vec<_>>())
                 },
-                s.trade_stance,
+                {
+                    // the trade law in force: its stance, or -1 where custom rules (item 253)
+                    let modes: Vec<strata_sim::society::Mode> = (0..sim.polities.len()).map(|p| if sim.polities[p].alive { sim.polity_mode(p) } else { strata_sim::society::Mode::Collapsed }).collect();
+                    sim.trade_policy(sim.regions[s.region].polity, &modes).map(|x| x as i32).unwrap_or(-1)
+                },
                 {
                     // the state's hand on each good: [level, what a year of this good is worth to the treasury at a rate of 1]
                     use strata_sim::goods::{MONTHS, N};
@@ -1153,7 +1196,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     use strata_sim::society::Mode;
                     let me = sim.regions[s.region].polity;
                     let modes: Vec<Mode> = (0..sim.polities.len()).map(|p| if sim.polities[p].alive { sim.polity_mode(p) } else { Mode::Collapsed }).collect();
-                    list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q)))
+                    list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q), sim.stance_toward(me, q, &modes)))
                 },
                 list(sim.causes.iter().enumerate().filter(|(_, c)| sim.ruled(c.region)), |(k, c)| format!(
                     "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
