@@ -54,6 +54,13 @@ pub struct Purse {
     /// The realm this one is a subject of, if any (0.41, `war::SUBJECT_TRIBUTE`). Read it
     /// through `Sim::overlord_of`, which knows whether that realm still stands.
     pub overlord: Option<usize>,
+    /// Each kind of owner's investment pool in this realm (item 302, `owners::POOL`), in the
+    /// same units as the treasury, and what each put in last year and this year so far.
+    pub pools: [f64; crate::owners::N_OWNERS],
+    pub pooled: [f64; crate::owners::N_OWNERS],
+    pub pooling: [f64; crate::owners::N_OWNERS],
+    /// What the owners have on order with their own money: theirs when it stands.
+    pub private: Vec<Site>,
 }
 
 impl Purse {
@@ -115,6 +122,86 @@ impl Sim {
         let p = self.regions[i].polity;
         let base = self.regions[self.polities[p].capital_region].output.max(1.0);
         self.polities[p].purse.earned += 1000.0 * inflow / base;
+    }
+
+    /// What owner `k` in region `i` puts into its investment pool (item 302), in the realm's
+    /// treasury units.
+    pub(crate) fn pool_income(&mut self, i: usize, k: usize, amount: f64) {
+        let p = self.regions[i].polity;
+        let base = self.regions[self.polities[p].capital_region].output.max(1.0);
+        let x = &mut self.polities[p].purse;
+        x.pools[k] += 1000.0 * amount / base;
+        x.pooling[k] += 1000.0 * amount / base;
+    }
+
+    /// The owners' year (item 302, Victoria 3's private construction): each kind of owner with
+    /// a pool orders one level at a time, `SITES` at most on order, of whatever its realm is
+    /// short of or pays dear for, where the order in force lets it own; the estates only on
+    /// the land (farms, fuel works, mines). Paid for out of the pool when ordered. In every
+    /// realm, the player's too: the owners in her realm build as they do everywhere else.
+    /// An owner the order no longer suffers loses its pool with its buildings.
+    pub(crate) fn pools_year(&mut self) {
+        use crate::owners::{may_own, N_OWNERS, STATE};
+        let k = crate::plant::price();
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive {
+                continue;
+            }
+            let mode = self.regions[self.polities[p].capital_region].mode;
+            {
+                let regions = &self.regions;
+                let x = &mut self.polities[p].purse;
+                x.private.retain(|s| regions[s.region].polity == p && regions[s.region].counted && may_own(regions[s.region].mode, s.owner) && regions[s.region].mode != Mode::Collapsed);
+                x.pooled = x.pooling;
+                x.pooling = [0.0; N_OWNERS];
+                // (a pool holds at most `FUND_YEARS` of what was put in last year: what owners
+                // find nothing to build with is eaten after all)
+                for o in 0..N_OWNERS {
+                    x.pools[o] = x.pools[o].min(FUND_YEARS * x.pooled[o]);
+                }
+                for o in 0..N_OWNERS {
+                    if !may_own(mode, o) {
+                        x.pools[o] = 0.0;
+                    }
+                }
+            }
+            if mode == Mode::Collapsed {
+                continue;
+            }
+            for o in (0..N_OWNERS).filter(|&o| o != STATE) {
+                let x = &self.polities[p].purse;
+                if x.pools[o] <= 0.0 || x.private.iter().filter(|s| s.owner == o).count() >= SITES {
+                    continue;
+                }
+                let mut best: Option<(f64, usize, usize)> = None;
+                for i in (0..self.regions.len()).filter(|&i| self.regions[i].polity == p) {
+                    let r = &self.regions[i];
+                    if !r.counted || !may_own(r.mode, o) {
+                        continue;
+                    }
+                    for g in 0..N {
+                        if o == crate::owners::LANDED && !crate::triangles::LAND_GOODS.contains(&g) {
+                            continue;
+                        }
+                        if r.housed(g) >= 0.98 || x.private.iter().any(|s| s.region == i && s.good == g) {
+                            continue;
+                        }
+                        let m = &r.market;
+                        let want = m.shortage[g] + 0.5 * (m.price[g] - 1.0).max(0.0);
+                        if want >= WANT && best.map(|b| want > b.0).unwrap_or(true) {
+                            best = Some((want, i, g));
+                        }
+                    }
+                }
+                let Some((_, i, g)) = best else { continue };
+                let price = k * DEFS[g].cost * DEFS[g].months;
+                let x = &mut self.polities[p].purse;
+                if x.pools[o] >= price {
+                    x.pools[o] -= price;
+                    x.private.push(Site { region: i, good: g, owner: o, done: 0.0 });
+                }
+            }
+        }
     }
 
     /// The treasuries' day, as `seat_day` is the player's: paid by the day at last year's
@@ -226,7 +313,7 @@ impl Sim {
             let price = k * d.cost * d.months;
             if x.fund >= price && x.treasury >= owed + price + RESERVE_MONTHS * x.rate.max(0.0) {
                 x.fund -= price;
-                x.sites.push(Site { region: i, good: g, done: 0.0 });
+                x.sites.push(Site { region: i, good: g, owner: crate::owners::STATE, done: 0.0 });
             }
         }
         let _ = (ARMS, TOOLS);
