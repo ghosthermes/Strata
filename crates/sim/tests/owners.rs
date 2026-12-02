@@ -112,7 +112,7 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
                     assert!(ls >= 0.02 * LANDED_CLASS * 0.999);
                     // the landlords eat the rent and capital the profit drawn (a head, the one
                     // against the other: the people are counted again after the year's incomes)
-                    let (theirs, capitals) = (r.rent / ls, r.dividend[CAPITAL] + r.dividend[STATE]);
+                    let (theirs, capitals) = (r.rent / ls, r.dividend[CAPITAL]);
                     let want = theirs / (capitals / cs);
                     let got = r.classes[l].income / r.classes[c].income;
                     // (an income is never entered under 0.05 a head: a year with no profit drawn)

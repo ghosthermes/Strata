@@ -894,6 +894,8 @@ impl Sim {
         // where buildings are counted, who works how follows from what has been built
         self.regions[i].shape_jobs();
         let inflow;
+        // what the realm's own buildings drew under capital, paid to its ruler (item 326)
+        let mut realm_drew = 0.0;
         let mut communal_seen: Option<(f64, f64)> = None;
         let shock = {
             let rng = &mut self.rng;
@@ -1111,22 +1113,26 @@ impl Sim {
                 // under capital are let to those who run them, so the estates' line is the
                 // rent and nothing else, and the profit that is not ploughed back is capital's,
                 // on the estates' plant as on its own. What the realm's own buildings earn is
-                // entered on the realm's line, and stays at capital's table until the treasury
-                // is paid it (item 326).
+                // entered on the realm's line, and since 0.46 is paid to its ruler's treasury
+                // (item 326, after Victoria 3's state-owned buildings): capital eats only what
+                // its own plant drew.
                 let owned = r.owned();
                 let drawn = profits * (1.0 - reinvest);
                 r.dividend = [drawn * owned[crate::owners::STATE], drawn * (1.0 - owned[crate::owners::STATE]), rent, 0.0];
+                // (under capital only: a Directorate's surplus is the cadre's cut of the state, below)
+                realm_drew = if !dir && crate::owners::realm_paid() { r.dividend[crate::owners::STATE] } else { 0.0 };
+                let eaten = drawn - realm_drew;
                 // Who eats it (0.39, ownership slice 2): where the landlords are a class
                 // (`Region::has_landlords`) they eat the rent and capital eats the rest; rent
                 // is consumed, never ploughed back. Where they are a class in name only, or no
                 // rent was paid this year, there is one table and they eat as capital does.
                 let ls = r.class(ClassKind::Landlords).map(|c| r.classes[c].share).unwrap_or(0.0);
                 if r.has_landlords() && rent > 0.0 {
-                    incomes.insert(ClassKind::Capital, drawn / (pop * cs));
+                    incomes.insert(ClassKind::Capital, eaten / (pop * cs));
                     incomes.insert(ClassKind::Landlords, rent / (pop * ls));
                 } else {
-                    incomes.insert(ClassKind::Capital, (drawn + rent) / (pop * (cs + ls)));
-                    incomes.insert(ClassKind::Landlords, (drawn + rent) / (pop * (cs + ls)));
+                    incomes.insert(ClassKind::Capital, (eaten + rent) / (pop * (cs + ls)));
+                    incomes.insert(ClassKind::Landlords, (eaten + rent) / (pop * (cs + ls)));
                 }
                 let mut inv_mult = (reinvest / 0.5).dpowi(2);
                 // Thesis: a levy on the owners' table is free money and a calmer street. Counter-case
@@ -1274,11 +1280,12 @@ impl Sim {
         if lv.is_some() {
             let y = self.regions[i].output;
             self.seat_income(i, inflow, y);
+            self.seat_dividend(realm_drew);
             if let Some((ft, per)) = communal_seen {
                 self.seat_communal(i, ft, per);
             }
         } else {
-            self.purse_income(i, inflow);
+            self.purse_income(i, inflow + realm_drew);
         }
     }
 

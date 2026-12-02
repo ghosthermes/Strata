@@ -369,13 +369,15 @@ pub struct Seat {
     /// How far the realm is still reeling from what has landed on it (0..1), and the years
     /// since anything did. See `Sim::budget`.
     pub reeling: f64,
+    /// Of `earned`, what the realm's own buildings drew this year (item 326).
+    pub drew: f64,
     /// Years a new hand's training wheels still have to run (see `WHEEL_YEARS`).
     pub grace: i32,
     pub calm: i32,
 }
 
 /// The headings of the treasury's book, in the order the page lists them.
-pub const BOOK: [&str; 10] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard"];
+pub const BOOK: [&str; 11] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard", "dividends"];
 /// What a year takes off the worth of buildings and works in a lord's reckoning.
 pub const ESTATE_WEAR: f64 = 0.03;
 pub const B_TAKE: usize = 0;
@@ -388,6 +390,8 @@ pub const B_WAR: usize = 6;
 pub const B_LEVY: usize = 7;
 pub const B_SUBSIDY: usize = 8;
 pub const B_LEAK: usize = 9;
+/// What the realm's own buildings drew under capital (item 326).
+pub const B_DIV: usize = 10;
 
 impl Seat {
     /// Pay from the treasury and enter it in the book.
@@ -463,6 +467,7 @@ impl Sim {
             book: [0.0; BOOK.len()],
             booked: [0.0; BOOK.len()],
             reeling: 0.0,
+            drew: 0.0,
             grace: WHEEL_YEARS,
             calm: 0,
             sites: vec![],
@@ -653,7 +658,21 @@ impl Sim {
         }
     }
 
-        /// What a treasury can hold before it starts to leak (see `seat_day`).
+    /// What the realm's own buildings drew under capital this year, to the treasury by the
+    /// same road as the take (paid by the day at last year's pace), and booked apart.
+    pub(crate) fn seat_dividend(&mut self, drew: f64) {
+        if drew <= 0.0 {
+            return;
+        }
+        let base = self.seat.as_ref().map(|s| self.regions[s.region].output).unwrap_or(1.0);
+        if let Some(s) = self.seat.as_mut() {
+            let x = 1000.0 * drew / base.max(1.0);
+            s.earned += x;
+            s.drew += x;
+        }
+    }
+
+    /// What a treasury can hold before it starts to leak (see `seat_day`).
     pub const HOARD: f64 = 300.0;
     /// How far above the reserve a hoard sits when its leak has doubled.
     pub const DEEP: f64 = 1200.0;
@@ -670,7 +689,9 @@ impl Sim {
         s.paid += daily;
         if closing {
             s.treasury += s.earned - s.paid;
-            s.book[B_TAKE] += s.earned;
+            s.book[B_TAKE] += s.earned - s.drew;
+            s.book[B_DIV] += s.drew;
+            s.drew = 0.0;
             // Idle money does not keep. Whatever sits above a working reserve finds claimants:
             // courtiers, shareholders, bureaus, committees. A twelfth of the excess goes each
             // year, and a larger share the deeper the hoard: the claimants multiply with what

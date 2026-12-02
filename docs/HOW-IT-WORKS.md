@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.45.0. It is the current spec: where it and the
+This page describes the game as built at version 0.46.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1802,6 +1802,30 @@ rarely is left to her play: the next lever would be how fast a winning side's wi
 
 **Table at 0.45.0:** re-pinned, 0 figures outside their bands. Late map: Directorate 58% of
 regions at 240 to 300 (70% at 0.44), capital 23% (13%), councils 18% (16%).
+
+### The realm's dividends (0.46.0)
+
+Item 326. **Thesis (0.39 to 0.45).** Under capital, what is drawn of profit is eaten at
+capital's table; the realm's share of it is only a line on the Books page. **Counter.** Every
+level a treasury pays for is the realm's (0.35), so a ruler who builds under capital paid
+for plant whose profit went to somebody else: building paid nothing back, and a label said
+one thing while the money did another. **Synthesis, after Victoria 3's government-owned
+buildings.** The realm's share is paid to its ruler.
+
+- In `produce`, under capital: `drawn = profits * (1 - reinvest)`; the realm's part is
+  `drawn * owned[STATE]` (`r.dividend[STATE]`); capital eats `drawn - realm`, with the
+  landlords' rent as before.
+- The player's: `Sim::seat_dividend` adds it to `earned` in thousandths of the seat's
+  output, as `seat_income` does the take, so it is paid by the day at last year's pace; at
+  the year's close it is booked under `B_DIV` and the rest of `earned` under `B_TAKE`.
+- Another ruler's: added to the inflow `purse_income` reckons into its purse.
+- Under capital only (`!dir`): a Directorate holds every building, but its surplus is the
+  cadre's cut of the state, so nothing is paid twice.
+- It compounds where rulers build: a richer purse fills a larger building fund
+  (`rulers::BUILD_SHARE` of income), which raises more levels the realm holds. Late
+  unplayed capital realms take in 1.5 to 3 times what they did and build further past the
+  usual. The hoard's leak (`HOARD`, `DEEP`) still trims what sits idle.
+- `STRATA_DIV=off` (native only) keeps 0.45's rule, for paired runs.
 
 ### Reading the page
 
