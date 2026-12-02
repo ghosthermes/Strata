@@ -390,3 +390,27 @@ creeds = -0.2 0.4 0.3 0.4
 effects = tools +0.32, bench +0.012, cadre.org +0.08
 text = Each works teaches its own trade after the shift, and the delegates of the trade decide who is taken on. Nothing is built; skill stays inside the works that has it, and so do the people who hand it out.
 done = The councils of {region} voted for learning at the bench. Each works teaches its own.
+
+[laissez_faire]
+mode = capitalist
+label = Laissez-faire
+kind = acceleration
+group = Who may own
+stance = 0.8 -0.4 0.3
+creeds = -0.7 1.0 -0.2 -0.8
+effects = tools +0.2
+owns = realm -
+text = The realm may hold no works of its own. What it holds is sold to capital, a building a year, at what the books say it is worth, and so is whatever it builds. It may buy out nobody.
+done = Laissez-faire was proclaimed at {region}. The realm's works are for sale.
+
+[public_enterprise]
+mode = capitalist
+label = Public enterprise act
+kind = reform
+group = Who may own
+stance = -0.6 0.5 0.1
+creeds = 0.6 -0.7 0.0 0.7
+effects = tools +0.2, w +0.09
+owns = realm cheap
+text = The realm may buy out any works at half what the owners' books say they are worth. The owners are paid, and they do not forgive it.
+done = The Public enterprise act was passed at {region}. The realm may buy out the works at half their worth.

@@ -41,6 +41,23 @@ pub const LANDED: usize = 2;
 /// Those who work in it: a commune's works, a co-operative.
 pub const WORKERS: usize = 3;
 pub const NAMES: [&str; N_OWNERS] = ["the realm", "capital", "the estates", "those who work it"];
+/// How each kind is named in data (`owns = realm -` in laws.txt), so a kind the expansions add
+/// is named in the laws without code.
+pub const KEYS: [&str; N_OWNERS] = ["realm", "capital", "estates", "workers"];
+pub fn key(s: &str) -> Option<usize> {
+    KEYS.iter().position(|k| *k == s)
+}
+
+/// What a law says of an owner (item 303): it may hold buildings, it may not, or (the realm
+/// only) it buys out at a cheaper price than the owners' books.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Own {
+    May,
+    MayNot,
+    Cheap,
+}
+/// What a buy-out pays under a law that lets the realm buy cheap, against the owners' books.
+pub const CHEAP: f64 = 0.5;
 
 /// Who the usual pace of building builds for under each order: the owner an order founds.
 pub fn founder(mode: Mode) -> usize {
@@ -176,4 +193,179 @@ pub fn pool_share() -> f64 {
 pub fn pools_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("STRATA_POOLS").map(|x| x != "off").unwrap_or(true))
+}
+
+/// Selling and taking (item 303, the fourth slice of ownership).
+///
+/// Raven, 1 Dec: "laws, debt defaults, and individual building toggles determine
+/// privatization."
+///
+/// Thesis (Victoria 3): a government nationalises a building by paying its owners, and
+/// privatises one by selling it to the investment pools; its economic-system law says whether it
+/// may hold anything at all (laissez-faire may not) and on what terms it takes.
+/// Counter: in this engine a change of ownership that is only a purchase changes nothing that
+/// matters. The plant runs as before, the same hands work it; the money only goes round.
+/// Synthesis: what changes hands is what each owner draws. A level the realm holds pays its
+/// dividend to the treasury (item 326) and gives no clout to capital; a level capital holds is
+/// capital's profit and capital's weight when a bill is fought (`Sim::clout`). So a sale is
+/// cash now against a dividend for ever and a stronger class of owners, and a buy-out is the
+/// reverse; the compensation goes into the owners' pool and builds elsewhere. Same rules in
+/// every realm (item 291): a ruler nobody plays sells a building a year when its treasury is
+/// under its reserve, and under a law that lets the realm buy cheap buys one a year when its
+/// treasury is full.
+impl crate::history::Sim {
+    /// What the laws in force where region `i` is say of owner `k`.
+    fn own_laws(&self, i: usize, k: usize) -> Vec<Own> {
+        let all = crate::laws::laws();
+        (0..all.len()).filter(|&l| !all[l].owns.is_empty() && self.law_in_force(i, l)).flat_map(|l| all[l].owns.iter().filter(|o| o.0 == k).map(|o| o.1)).collect()
+    }
+
+    /// May owner `k` hold buildings in region `i`: the order's rule (`may_own`) as the laws in
+    /// force there change it.
+    pub fn may_own_at(&self, i: usize, k: usize) -> bool {
+        let mut v = may_own(self.regions[i].mode, k);
+        for o in self.own_laws(i, k) {
+            match o {
+                Own::May => v = true,
+                Own::MayNot => v = false,
+                Own::Cheap => {}
+            }
+        }
+        v
+    }
+
+    /// What a level of building `g` in region `i` is worth: what it would cost new, as written
+    /// on the owners' books (`Region::book`, written down by a crash).
+    pub fn level_worth(&self, i: usize, g: usize) -> f64 {
+        crate::plant::price() * crate::plant::DEFS[g].cost * crate::plant::DEFS[g].months * self.regions[i].book.clamp(0.3, 1.0)
+    }
+
+    /// What buying out the private owners of building `g` in region `i` would cost the realm,
+    /// if it may.
+    pub fn buyout(&self, i: usize, g: usize) -> Option<f64> {
+        let r = &self.regions[i];
+        if !r.counted || !self.may_own_at(i, STATE) {
+            return None;
+        }
+        let private = r.levels(g) * (1.0 - r.owners[g][STATE]);
+        if private < 0.05 {
+            return None;
+        }
+        let cheap = if self.own_laws(i, STATE).contains(&Own::Cheap) { CHEAP } else { 1.0 };
+        Some(private * self.level_worth(i, g) * cheap)
+    }
+
+    /// Selling the realm's levels of building `g` in region `i`: to which owner, how many levels
+    /// its pool can pay for, and the price. The owner with the fullest pool that may hold it buys.
+    pub fn sale(&self, i: usize, g: usize) -> Option<(usize, f64, f64)> {
+        let r = &self.regions[i];
+        if !r.counted || r.mode == Mode::Collapsed {
+            return None;
+        }
+        let mine = r.levels(g) * r.owners[g][STATE];
+        if mine < 0.05 {
+            return None;
+        }
+        let pools = &self.polities[r.polity].purse.pools;
+        let buyer = (0..N_OWNERS)
+            .filter(|&k| k != STATE && pools[k] > 0.0 && self.may_own_at(i, k) && (k != LANDED || crate::triangles::LAND_GOODS.contains(&g)))
+            .max_by(|a, b| pools[*a].total_cmp(&pools[*b]))?;
+        let worth = self.level_worth(i, g);
+        let levels = mine.min(pools[buyer] / worth);
+        if levels < 0.05 {
+            return None;
+        }
+        Some((buyer, levels, levels * worth))
+    }
+
+    /// The realm buys out the private owners of building `g` in region `i`, paying from its
+    /// treasury into their pools. False if it may not or cannot pay.
+    pub fn buy_out(&mut self, i: usize, g: usize) -> bool {
+        let Some(cost) = self.buyout(i, g) else { return false };
+        let p = self.regions[i].polity;
+        if self.ruled(i) {
+            let Some(s) = self.seat.as_mut() else { return false };
+            if s.treasury < cost {
+                return false;
+            }
+            s.spend(crate::player::B_WORKS, cost);
+        } else {
+            let x = &mut self.polities[p].purse;
+            if x.treasury < cost {
+                return false;
+            }
+            x.treasury -= cost;
+        }
+        let held = self.regions[i].owners[g];
+        let private: f64 = (0..N_OWNERS).filter(|&k| k != STATE).map(|k| held[k]).sum();
+        for k in (0..N_OWNERS).filter(|&k| k != STATE) {
+            self.polities[p].purse.pools[k] += cost * held[k] / private.max(1e-9);
+        }
+        self.regions[i].owners[g] = std::array::from_fn(|k| if k == STATE { 1.0 } else { 0.0 });
+        self.polities[p].purse.taken += 1;
+        true
+    }
+
+    /// The realm sells what it holds of building `g` in region `i`, as far as a pool can pay.
+    pub fn sell_off(&mut self, i: usize, g: usize) -> bool {
+        let Some((buyer, levels, price)) = self.sale(i, g) else { return false };
+        let p = self.regions[i].polity;
+        self.polities[p].purse.pools[buyer] -= price;
+        if self.ruled(i) {
+            let Some(s) = self.seat.as_mut() else { return false };
+            s.gain(crate::player::B_WORKS, price);
+            s.estate = (s.estate - price).max(0.0);
+        } else {
+            self.polities[p].purse.treasury += price;
+        }
+        let r = &mut self.regions[i];
+        let f = (levels / r.levels(g).max(1e-9)).min(r.owners[g][STATE]);
+        r.owners[g][STATE] -= f;
+        r.owners[g][buyer] += f;
+        self.polities[p].purse.sold += 1;
+        true
+    }
+
+    /// The year's selling and taking in every realm (see the impl's note). A realm whose law
+    /// forbids it to hold works sells one building a year, the player's too; a ruler nobody
+    /// plays also sells one when its treasury is under its reserve, and buys one out when the
+    /// law lets it buy cheap and its treasury is over the hoard.
+    pub(crate) fn owners_law_year(&mut self) {
+        if !sales_on() {
+            return;
+        }
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive {
+                continue;
+            }
+            let home = self.polities[p].capital_region;
+            let played = self.played(p);
+            let realm: Vec<usize> = (0..self.regions.len()).filter(|&i| self.regions[i].polity == p && self.regions[i].counted).collect();
+            if realm.is_empty() {
+                continue;
+            }
+            let x = &self.polities[p].purse;
+            let short = !played && x.treasury < crate::rulers::RESERVE_MONTHS * x.rate.max(0.0);
+            let full = !played && x.treasury > Self::HOARD;
+            if !self.may_own_at(home, STATE) || short {
+                // the largest holding a pool can pay for
+                let best = realm.iter().flat_map(|&i| (0..N).map(move |g| (i, g))).filter_map(|(i, g)| self.sale(i, g).map(|d| (d.2, i, g))).max_by(|a, b| a.0.total_cmp(&b.0));
+                if let Some((_, i, g)) = best {
+                    self.sell_off(i, g);
+                }
+            } else if full && self.own_laws(home, STATE).contains(&Own::Cheap) {
+                let cash = self.polities[p].purse.treasury - Self::HOARD;
+                let best = realm.iter().flat_map(|&i| (0..N).map(move |g| (i, g))).filter_map(|(i, g)| self.buyout(i, g).filter(|&c| c <= cash).map(|c| (c, i, g))).max_by(|a, b| a.0.total_cmp(&b.0));
+                if let Some((_, i, g)) = best {
+                    self.buy_out(i, g);
+                }
+            }
+        }
+    }
+}
+
+/// (`STRATA_SALES=off`, native only: nobody sells or buys out buildings, as before 0.55)
+pub fn sales_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_SALES").map(|x| x != "off").unwrap_or(true))
 }

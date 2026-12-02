@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.54.0. It is the current spec: where it and the
+This page describes the game as built at version 0.55.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1976,6 +1976,35 @@ laws each by year 160 (the combination act, free trade in labour, votes for prop
 schools), a Directorate's four; by year 300 one capitalist realm in fourteen has conceded
 the ten-hour day and one Directorate in six the thaw, because the street pressed for them. Under the councils the delegates carry their own
 laws against the commoners in about half the communes: the caste is a road history takes.
+
+### Selling and buying out (0.55.0)
+
+Item 303, first part. **Thesis (Victoria 3):** a government nationalises a building by paying
+its owners and privatises one by selling it to the investment pools, and its economic-system
+law says whether it may hold anything (laissez-faire may not) and on what terms it takes.
+**Counter:** a purchase changes nothing that matters here: the plant runs as before with the
+same hands. **Synthesis** (`owners.rs`): what changes hands is what each owner draws. A level
+the realm holds pays its dividend to the treasury (item 326) and gives capital no clout; a
+level capital holds is capital's profit and its weight on a bill. So a sale is cash now against
+a dividend for ever and a stronger class of owners; a buy-out is the reverse, and the owners'
+compensation goes into their pool and builds elsewhere.
+
+A level is worth what it would cost new on the owners' books (`level_worth`: price, cost and
+months on its card, times `Region::book`). `sale(i, g)` sells the realm's levels to the owner
+with the fullest pool that may hold them (the estates only on the land), as many as the pool can
+pay for; `buyout(i, g)` prices the private levels, at half (`CHEAP`) under a law that lets the
+realm buy cheap. Laws say who may own with `owns = <owner> +|-|cheap` in laws.txt, owners named
+by `owners::KEYS`; `may_own_at(i, k)` is the order's rule as the laws in force there change it.
+A change of order still expropriates by the order's rule alone. Two laws under capital, group
+"Who may own": Laissez-faire (`owns = realm -`, tools +0.2: the realm may hold nothing, sells a
+building a year and may buy out nobody) and the Public enterprise act (`owns = realm cheap`,
+tools +0.2, w +0.09). Same rules in every realm (`owners_law_year`): a realm under laissez-faire
+sells a building a year, the player's too; a ruler nobody plays also sells one when its treasury
+is under its reserve, and buys one out when it may buy cheap and its treasury is over the hoard.
+The Build page has Sell and Buy out on each building of hers. `STRATA_SALES=off` (native) turns
+selling and buying out off. Measured (`examples/sales.rs`, 16 worlds): capital's rulers pass
+laissez-faire in most realms by year 160 and fewer later; the realm holds 2 to 10 in a hundred of
+capital's building levels (1.5 at year 80, 9.5 at year 300). Nobody passes the Public enterprise act unprompted: it waits for a street that presses for it.
 
 ### Reading the page
 

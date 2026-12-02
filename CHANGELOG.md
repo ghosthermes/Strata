@@ -3,6 +3,27 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.55.0
+
+Privatise and nationalise, first part (item 303). Engine change: the unplayed table is
+re-pinned (0 out of band). Saves from 0.54 load; their history replays differently.
+
+- **Sell and Buy out** on each building of the player's, on the Build page (after Victoria 3).
+  Selling puts the realm's levels in the hands of the owner whose pool can pay, at what the
+  books say they are worth: cash now, against the realm's dividend for ever and a stronger
+  class of owners. Buying out pays the private owners from the treasury into their pool.
+- **Laws on who may own** (group "Who may own", under capital): Laissez-faire (the realm may
+  hold no works, sells a building a year, and may buy out nobody; tools +0.2) and the Public
+  enterprise act (buy-outs at half the price; tools +0.2, wages +0.09). Laws name owners in
+  data (`owns = realm -`), so an expansion can add owner kinds and laws without code.
+- **Same rules in every realm:** a ruler nobody plays sells a building a year when its
+  treasury is under its reserve, and buys one out when the Public enterprise act lets it buy
+  cheap and its treasury is full. Over 16 worlds capital's rulers pass Laissez-faire in most
+  realms by year 160, fewer later; the realm holds 2 to 10 in a hundred of capital's levels.
+- Bite: Laissez-faire 20%, Public enterprise act 16%. Bots: capital a little easier (Builder's
+  first reign 55 to 63 years, Patron 66 to 72); others within noise.
+- Still to come in 303: debt, and a default that forces a sale.
+
 ## 0.54.0
 
 Other realms pass laws (item 305 slice 4, with items 275 and 291). Engine change: the unplayed

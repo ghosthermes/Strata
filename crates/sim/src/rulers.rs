@@ -63,6 +63,10 @@ pub struct Purse {
     pub private: Vec<Site>,
     /// Building levels the owners have raised here out of their pools.
     pub owners_raised: u32,
+    /// Buildings this realm has sold to the owners' pools, and bought out of private hands
+    /// (item 303, `owners::sell_off`, `owners::buy_out`).
+    pub sold: u32,
+    pub taken: u32,
     /// The laws in force in this realm while nobody plays it, and the bill on its table
     /// (item 305 slice 4: other realms pass laws by the player's rules, `laws::realm_laws_year`).
     pub enacted: Vec<usize>,
@@ -185,7 +189,7 @@ impl Sim {
                 let mut best: Option<(f64, usize, usize)> = None;
                 for i in (0..self.regions.len()).filter(|&i| self.regions[i].polity == p) {
                     let r = &self.regions[i];
-                    if !r.counted || !may_own(r.mode, o) {
+                    if !r.counted || !self.may_own_at(i, o) {
                         continue;
                     }
                     for g in 0..N {

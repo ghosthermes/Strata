@@ -243,6 +243,19 @@ pub extern "C" fn order_building(g: u32, i: u32) -> u32 {
     GAME.with(|x| x.borrow_mut().as_mut().map(|game| game.sim.order_building(g as usize, i as usize) as u32).unwrap_or(0))
 }
 
+/// Sell the realm's levels of the building for good `g` in region `i` to the owners' pools
+/// (item 303). 1 if sold.
+#[no_mangle]
+pub extern "C" fn sell_building(g: u32, i: u32) -> u32 {
+    GAME.with(|x| x.borrow_mut().as_mut().map(|game| (game.sim.ruled(i as usize) && game.sim.sell_off(i as usize, g as usize)) as u32).unwrap_or(0))
+}
+
+/// Buy out the private owners of the building for good `g` in region `i` (item 303). 1 if done.
+#[no_mangle]
+pub extern "C" fn buy_building(g: u32, i: u32) -> u32 {
+    GAME.with(|x| x.borrow_mut().as_mut().map(|game| (game.sim.ruled(i as usize) && game.sim.buy_out(i as usize, g as usize)) as u32).unwrap_or(0))
+}
+
 /// Strike the `k`th order from the construction queue. 1 if struck.
 #[no_mangle]
 pub extern "C" fn cancel_site(k: u32) -> u32 {
@@ -496,7 +509,8 @@ pub extern "C" fn answer_offer(w: u32, accept: u32) -> u32 {
 /// A region's buildings, one row a good: levels, hands in the trade, the share of the
 /// building's room that is filled, the share of the trade's hands that have room, and what
 /// the building does to the trade's yield. The last entry says whether they are counted.
-fn plant_json(r: &strata_sim::history::Region) -> String {
+fn plant_json(sim: &Sim, i: usize) -> String {
+    let r = &sim.regions[i];
     // who works how: [share of hands housed, empty room as a share of the people, [class, share, usual share]]
     let usual = strata_sim::history::layout_of(r.mode);
     let work = if r.counted { r.wage_share_of_people() } else { 0.0 };
@@ -513,7 +527,11 @@ fn plant_json(r: &strata_sim::history::Region) -> String {
         list(0..strata_sim::goods::N, |g| {
             // (the last entry: who holds its levels, as shares: the realm, capital, the estates, those who work it)
             let own = if r.counted { r.owners[g] } else { strata_sim::owners::founded(r.mode)[g] };
-            format!("[{},{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2), list(own.iter(), |x| num(*x, 3)))
+            // (then item 303: the sale of the realm's levels, [buyer, levels, price] or 0, and the
+            // price of buying out the private owners: -1 where the law forbids the realm to hold)
+            let sale = sim.sale(i, g).map(|(k, l, p)| format!("[{},{},{}]", k, num(l, 2), num(p, 0))).unwrap_or_else(|| "0".into());
+            let buy = if !r.counted { 0.0 } else if !sim.may_own_at(i, strata_sim::owners::STATE) { -1.0 } else { sim.buyout(i, g).unwrap_or(0.0) };
+            format!("[{},{},{},{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2), list(own.iter(), |x| num(*x, 3)), sale, num(buy, 0))
         }),
         if r.counted { 1 } else { 0 },
         jobs,
@@ -904,7 +922,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 s.raised,
                 s.last_raised.map(|x| x.0 as i32).unwrap_or(-1),
                 s.last_raised.map(|x| x.1 as i32).unwrap_or(-1),
-                list(sim.realm().into_iter(), |i| format!("[{},{}]", i, plant_json(&sim.regions[i]))),
+                list(sim.realm().into_iter(), |i| format!("[{},{}]", i, plant_json(sim, i))),
                 // the works of each region she governs: [region, [[level, months done or -1, halted, why not], ...]]
                 list(sim.realm().into_iter().filter(|&i| sim.ruled(i)), |i| format!("[{},{}]", i, works_json(sim, i))),
                 // the owners' investment pools in her realm (item 302): [pools by owner, put in last year by owner, levels they raised, [[region, good, owner, months done, months]]]
@@ -1233,7 +1251,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         x.bill.as_ref().map(|b| format!("[{},{}]", esc(&strata_sim::laws::laws()[b.law].label), num(b.progress, 2))).unwrap_or_else(|| "null".to_string())
                     )
                 },
-                plant_json(r),
+                plant_json(sim, i),
                 works_json(sim, i),
                 if sim.ruled(i) { list(0..strata_sim::acts::ACTS.len(), |k| sim.act_wait(k, i, game.year * 12 + game.month as i32).to_string()) } else { "[]".to_string() },
                 market_json(&[r]),

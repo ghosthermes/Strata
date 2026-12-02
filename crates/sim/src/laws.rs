@@ -43,6 +43,10 @@ pub struct Law {
     pub effects: Vec<Effect>,
     /// What the law holds the ruler's levers to while it stands.
     pub binds: Vec<Bind>,
+    /// Who may own what while the law stands (item 303, Victoria 3's economic system laws):
+    /// `owns = realm -` (may not), `owns = workers +` (may), `owns = realm cheap` (the realm
+    /// buys out at the written-down price). Owner kinds by their key in `owners::KEYS`.
+    pub owns: Vec<(usize, crate::owners::Own)>,
     pub text: String,
     pub done: String,
 }
@@ -156,7 +160,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: [f64::NAN; 4], effects: vec![], binds: vec![], text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: [f64::NAN; 4], effects: vec![], binds: vec![], owns: vec![], text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -199,6 +203,18 @@ pub fn laws() -> &'static [Law] {
                         other => panic!("laws.txt: bind needs max or min, not `{other}`"),
                     };
                     d.binds.push(Bind { lever: p[..p.len() - 2].join(" "), max, value: p[p.len() - 1].parse().expect("laws.txt: bind number") });
+                }
+                "owns" => {
+                    let p: Vec<&str> = v.split_whitespace().collect();
+                    assert!(p.len() == 2, "laws.txt: owns needs an owner and +, - or cheap");
+                    let k = crate::owners::key(p[0]).unwrap_or_else(|| panic!("laws.txt: no owner `{}`", p[0]));
+                    let o = match p[1] {
+                        "+" => crate::owners::Own::May,
+                        "-" => crate::owners::Own::MayNot,
+                        "cheap" => crate::owners::Own::Cheap,
+                        other => panic!("laws.txt: owns takes +, - or cheap, not `{other}`"),
+                    };
+                    d.owns.push((k, o));
                 }
                 "text" => d.text = v.into(),
                 "done" => d.done = v.into(),
