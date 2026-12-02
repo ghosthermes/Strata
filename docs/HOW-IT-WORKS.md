@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.59.0. It is the current spec: where it and the
+This page describes the game as built at version 0.60.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2085,6 +2085,39 @@ makes there.
 - Duties on single goods (253) were built again on top of this and measured: all 32 settings
   moved every outcome by 0 to 5% (5% at four times this trade). Taken out again; whether trade
   policy becomes laws instead is put to Raven.
+
+### Production methods (0.60.0)
+
+Item 228, first slice, in `plant.rs`, shaped with the engine thread. Victoria 3 gives every
+building its methods; under capital the method here is capital's technical composition, which
+the owners raise as they accumulate (`triangles::accumulate_law`), and Raven ruled on 2 Dec that
+players get no lever on mechanisation there for now. So there is one ladder, not two.
+
+- Three methods (`METHODS`): by hand, with tools, powered. A housed hand turns out
+  `METHOD_YIELD` 1, 1.3 or 1.75 times as much (`Region::method_gain`, inside `plant_yield`), and
+  the trade draws `METHOD_IN` tools and fuel for each unit its housed hands make (none; 0.06
+  tools; 0.08 tools and 0.12 fuel), added to the region's demand (`method_inputs`, `housed_part`).
+  Short of an input, a works gains less and draws less, by `METHOD_STARVED` 0.85 for each point
+  short: it falls back toward working by hand rather than outbidding households for heating.
+- Who sets it. `Region::method` is set each month (top of `Sim::market`): the player's
+  `Seat::method` in her realm, elsewhere `method_habit`: the lords by hand, the councils and
+  capital's realms with tools, the Directorate powered, a step lower while any region of the
+  realm is short of tools or fuel by a tenth. A new seat finds its order's habit in place.
+- Under capital (with the engine's law on), capital's and the other owners' levels go by
+  `method_of_prod(prod)`: by hand under 1.5, with tools to 3, powered above. They draw that
+  method's inputs; their gain is already in `prod`. The realm's own levels follow
+  `Seat::method` (with tools, the habit), but the page offers no lever under capital: the bite
+  check is not run there, as the realm's own share is too small to move it. The page shows the
+  method capital's own works have reached.
+- One lever for every building at once. Set building by building, a method moved the realm by
+  0 to 9% on the bite check (one good of eight); for all buildings at once it moves 17 to 63%.
+  `Seat::method` stays per building, for a later slice.
+- Not yet: the realm's own levels under capital shedding hands at the method's rate, and under
+  the councils a higher method shortening the working day instead of raising output (both the
+  engine thread's side). `examples/methods.rs` prints the method, gain and input shortages by order.
+- The balance table moved and was re-pinned, 0 out of band. Capital's late share of regions
+  pinned at the ceiling of hunger sits on its 10% band: at 0.59.0 it read 7 to 8% on the gate's
+  eight worlds and 10 to 11% on 24 others (`TABLE_FROM`, `TABLE_N` in `examples/table.rs`).
 
 ### Reading the page
 

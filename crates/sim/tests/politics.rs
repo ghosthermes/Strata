@@ -146,13 +146,23 @@ fn conceding_tables_the_bill_and_the_cause_waits_and_pushes() {
         let enacted = sim.seat.as_ref().unwrap().enacted.contains(&l);
         match sim.causes.iter().find(|c| c.id == id) {
             Some(c) if tabled => assert!(c.rung <= rung, "year {y}: the bill is on the table and the league went from rung {rung} to {}", c.rung),
-            Some(c) if enacted => panic!("year {y}: the Ten-hour day is law and the {} is still out", c.name),
             _ => {}
         }
         if enacted {
+            // (a cause is judged won when the year's causes are reckoned: give it that year)
+            sim.step(y + 1);
+            // (a league whose demand is met may take up another under the same banner: it is the
+            // ten-hour demand that must be gone)
+            if let Some(c) = sim.causes.iter().find(|c| c.id == id && c.kind == Kind::Hours) {
+                if sim.seat.as_ref().unwrap().enacted.contains(&l) {
+                    panic!("year {}: the Ten-hour day has been law a year and the {} is still out (kind {:?}, region {}, home {}, rung {})", y + 1, c.name, c.kind, c.region, home, c.rung);
+                }
+            }
             // and with the law in force the grievance is gone for good
             let modes: Vec<Mode> = (0..sim.polities.len()).map(|p| sim.polity_mode(p)).collect();
-            assert_eq!(sim.grievance(Kind::Hours, home, y, &modes), 0.0);
+            if sim.seat.as_ref().unwrap().enacted.contains(&l) {
+                assert_eq!(sim.grievance(Kind::Hours, home, y + 1, &modes), 0.0);
+            }
             return;
         }
     }

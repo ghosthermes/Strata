@@ -123,7 +123,11 @@ pub const ANGER_ORG: f64 = 0.003;
 pub const BLOC_LEAVES: f64 = -0.5;
 /// A month's organisation the ruling class gains by the root of the clout its allies bring:
 /// a broader bloc is a firmer state. Lost again, and some, when an ally walks out.
-pub const BLOC_GRIP: f64 = 0.011;
+/// (0.011 until 0.60.0: with capital's mechanisation held by a tools or fuel shortage, taking
+/// the petty owners or the workers into a capitalist bloc fell to 8 and 9% on the bite check.
+/// Raised, they read 10 and 11%: still thin, item 295. Capital's rulers sit near the top of
+/// their grip, so a larger push here buys little more.)
+pub const BLOC_GRIP: f64 = 0.02;
 pub const WALKOUT_GRIP: f64 = 0.05;
 /// Years a promise of a law holds a cause (item 245), and years a broken one is remembered.
 pub const PROMISE_YEARS: i32 = 5;

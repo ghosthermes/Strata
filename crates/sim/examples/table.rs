@@ -37,7 +37,11 @@ struct Cell {
 fn main() {
     // one world per thread: the table should take seconds, not minutes
     let worlds: Vec<(Vec<Vec<Cell>>, f64, [f64; 4], [(f64, f64); 4], [[f64; 5]; 5])> = std::thread::scope(|s| {
-        let hs: Vec<_> = WORLDS
+        // (`TABLE_FROM=9 TABLE_N=16`: other worlds, to see whether a figure near its band is noise; the gate reads the eight)
+        let from: u64 = std::env::var("TABLE_FROM").ok().and_then(|x| x.parse().ok()).unwrap_or(WORLDS[0]);
+        let count: u64 = std::env::var("TABLE_N").ok().and_then(|x| x.parse().ok()).unwrap_or(WORLDS.len() as u64);
+        let seeds: Vec<u64> = (from..from + count).collect();
+        let hs: Vec<_> = seeds
             .iter()
             .map(|&seed| {
                 s.spawn(move || {

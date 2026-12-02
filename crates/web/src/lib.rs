@@ -630,6 +630,23 @@ pub extern "C" fn set_hand(g: i32, level: i32) {
     })
 }
 
+/// Set the production method of one building across the realm (item 228): 0 by hand, 1 with
+/// tools, 2 powered. A building of -1 sets every building's.
+#[no_mangle]
+pub extern "C" fn set_method(g: i32, m: i32) {
+    GAME.with(|gm| {
+        if let Some(game) = gm.borrow_mut().as_mut() {
+            if g >= 0 {
+                game.sim.set_method(g as usize, m);
+            } else {
+                for k in 0..strata_sim::goods::N {
+                    game.sim.set_method(k, m);
+                }
+            }
+        }
+    })
+}
+
 /// Should the reign carry on as the new ruling power after a revolution?
 #[no_mangle]
 pub extern "C" fn set_carry_on(on: u32) {
@@ -678,6 +695,11 @@ pub extern "C" fn world_json() -> *const u8 {
                 // the state's hand on goods: what a levy takes, what it pays (elsewhere, under the lords), what a subsidy costs
                 use strata_sim::goods::{LEVY_PAYS, LEVY_PAYS_LORDS, SUBSIDY, TAKE};
                 let _ = write!(o, "\"handK\":[[{},{}],[{},{}],[{},{}]],", TAKE[1], TAKE[2], LEVY_PAYS, LEVY_PAYS_LORDS, SUBSIDY[1], SUBSIDY[2]);
+                // production methods: [name, what a housed hand turns out, tools drawn, fuel drawn] for each
+                {
+                    use strata_sim::plant::{METHODS, METHOD_IN, METHOD_YIELD};
+                    let _ = write!(o, "\"methodK\":{},", list(0..3, |k| format!("[{},{},{},{}]", esc(METHODS[k]), METHOD_YIELD[k], METHOD_IN[k].0, METHOD_IN[k].1)));
+                }
                 let _ = write!(o, "\"hoard\":{},", strata_sim::history::Sim::HOARD);
             }
         }
@@ -884,6 +906,13 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 out += r.output;
                 levels += lv;
                 landed += r.has_landlords() as usize;
+            }
+            // production methods (item 228): the realm's for each building, and the method capital's
+            // own levels have reached in the seat's region (-1 where capital's law is not the order)
+            if let Some(s) = sim.seat.as_ref() {
+                let r = &sim.regions[s.region];
+                let cap = if r.mode == strata_sim::society::Mode::Capitalist && strata_sim::triangles::law_on() { strata_sim::plant::method_of_prod(r.prod) as i64 } else { -1 };
+                let _ = write!(o, "\"methods\":[{},{}],", list(s.method.iter(), |m| m.to_string()), cap);
             }
             let _ = write!(o, "\"owners\":[{},{},{},{},{}],", list(div.iter(), |x| num(*x, 1)), num(rent, 1), num(out, 0), landed, list(held.iter(), |x| num(x / levels.max(1e-9), 3)));
             let _ = write!(

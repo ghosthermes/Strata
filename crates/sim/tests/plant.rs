@@ -137,12 +137,16 @@ fn hands_move_toward_buildings_with_room() {
     }
     let (a, b) = (with.regions[home].market.alloc[TOOLS], without.regions[home].market.alloc[TOOLS]);
     assert!(a > 1.15 * b, "six years of empty forges drew the toolmakers' share from {:.3} to only {:.3}", b, a);
-    // and a realm that houses its toolmakers accumulates faster
-    assert!(with.regions[home].tools > without.regions[home].tools);
+    // and a realm that houses its toolmakers is not short of tools (until 0.60 this read
+    // 'accumulates faster', tools a head; with production methods and capital's mechanisation
+    // held by its input bill, the stock of tools a head moves by a percent either way here)
+    assert!(with.regions[home].market.shortage[TOOLS] <= without.regions[home].market.shortage[TOOLS] + 1e-9, "tools short by {:.3} housed against {:.3}", with.regions[home].market.shortage[TOOLS], without.regions[home].market.shortage[TOOLS]);
+    assert!(with.regions[home].tools > 0.97 * without.regions[home].tools, "tools a head {:.3} housed against {:.3}", with.regions[home].tools, without.regions[home].tools);
     // (reckoned with nobody out on strike: a strike empties housed room, see tests/politics.rs)
     let mut calm = with.regions[home].clone();
     calm.struck = 0.0;
-    assert!(calm.plant_yield(TOOLS) > 1.0 && calm.plant_yield(TOOLS) <= HOUSED + 1e-9);
+    // (a production method can raise a housed hand's yield past `HOUSED`: item 228)
+    assert!(calm.plant_yield(TOOLS) > 1.0 && calm.plant_yield(TOOLS) <= HOUSED * strata_sim::plant::METHOD_YIELD[2] + 1e-9);
     assert!(with.regions[home].plant_yield(TOOLS) <= calm.plant_yield(TOOLS));
 }
 

@@ -243,6 +243,16 @@ impl Sim {
     /// One year of markets, after production and before the next year's decisions.
     pub fn market(&mut self, _year: i32, month: usize) {
         let n = self.regions.len();
+        // 0. the production method each realm works its buildings by this month (item 228)
+        let me = self.seat.as_ref().filter(|s| !s.over).map(|s| (self.regions[s.region].polity, s.method));
+        let short: Vec<bool> = (0..self.polities.len()).map(|p| self.regions.iter().any(|r| r.polity == p && r.market.shortage[TOOLS].max(r.market.shortage[FUEL]) > 0.1)).collect();
+        for i in 0..n {
+            let p = self.regions[i].polity;
+            self.regions[i].method = match me {
+                Some((q, m)) if q == p => m,
+                _ => [crate::plant::method_habit(self.regions[i].mode, short[p]); N],
+            };
+        }
         // 1. supply and demand in each region
         for i in 0..n {
             let r = &mut self.regions[i];
@@ -256,6 +266,8 @@ impl Sim {
             let counted = r.counted;
             let r_mobilised = r.mobilised;
             let yields: [f64; N] = std::array::from_fn(|g| r.plant_yield(g));
+            let inputs: [(f64, f64); N] = std::array::from_fn(|g| r.method_inputs(g));
+            let parts: [f64; N] = std::array::from_fn(|g| if counted { r.housed_part(g) } else { 0.0 });
             let mean = r.plant_mean().max(0.05);
             let m = &mut r.market;
             let mut supply = [0.0; N];
@@ -282,6 +294,12 @@ impl Sim {
             supply[TOOLS] *= fed;
             supply[ARMS] *= fed;
             let mut demand = [0.0; N];
+            // what the production methods draw (item 228, `plant::METHOD_IN`)
+            for g in 0..N {
+                let (t, f) = inputs[g];
+                demand[TOOLS] += t * supply[g] * parts[g];
+                demand[FUEL] += f * supply[g] * parts[g];
+            }
             demand[ORE] += 0.30 * supply[TOOLS] + 0.25 * supply[ARMS];
             demand[FUEL] += 0.20 * supply[TOOLS] + 0.10 * supply[ARMS];
             // households: needs first, then what is left goes on comfort
@@ -363,7 +381,10 @@ impl Sim {
                 }
             }
         }
-        let my_tariff = self.seat.as_ref().map(|s| s.trade_stance == 1).unwrap_or(false);
+        // (a closed border shelters the works at home at least as well as a tariff does, and the
+        // stalls pay for it as dearly: until 0.60 only the tariff did, and closing read 10% on
+        // the bite check once trade followed prices)
+        let my_shelter = self.seat.as_ref().map(|s| s.trade_stance >= 1).unwrap_or(false);
         let mut tariff = 0.0;
         let arb = arbitrage();
         for _pass in 0..2 {
@@ -541,7 +562,7 @@ impl Sim {
                 Some(GRAIN) => 0.10,
                 Some(FUEL) => 0.08,
                 _ => 0.0,
-            } - if Some(r.polity) == me && my_tariff { 0.08 } else { 0.0 };
+            } - if Some(r.polity) == me && my_shelter { 0.08 } else { 0.0 };
             relief += 0.10 * push[GRAIN] + 0.08 * push[FUEL];
             // a granary covers part of what the stalls lack
             let covered = 1.0 + 1.5 * r.level(GRANARY) as f64;
@@ -598,7 +619,7 @@ impl Sim {
             r.market.push = push;
             // a tariff shelters the works at home, and the people pay for it at the stalls
             r.market.favoured = favoured;
-            r.market.sheltered = Some(r.polity) == me && my_tariff;
+            r.market.sheltered = Some(r.polity) == me && my_shelter;
             r.deprivation = (r.deprivation + r.market.want - was).clamp(0.0, 1.0);
             r.sway(DT * (0.02 * grain + 0.01 * unmet));
             // investment that finds no tools to buy is not investment

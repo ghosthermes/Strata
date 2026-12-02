@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.60.0
+
+Production methods (item 228, first slice), after Victoria 3. The unplayed table moves and is
+re-pinned (0 figures out of band).
+
+- Every building works by hand, with tools, or powered. A higher method makes a housed hand
+  turn out 30% or 75% more, and the works draw tools, and when powered fuel too, for what they
+  make. Short of those, they gain less and draw less.
+- The Build page has one lever for the method of all the realm's works. Other rulers keep their
+  order's habit: the lords by hand, the councils and capital's realms with tools, the Directorate
+  powered, a step lower while short of tools or fuel.
+- Under capital there is no lever: capital's works go by hand, with tools, or powered as its
+  accumulation deepens the plant, and draw that method's inputs.
+- From the engine thread (d8f485b): a shortage of tools or fuel holds back how fast capital
+  mechanises, so the input bill of its methods bites.
+- A closed border now shelters your works and makes bread dearer as a tariff does (it read 10%
+  on the bite check, now 15%). Taking a class into a capitalist bloc steadies the rulers more
+  (`BLOC_GRIP` 0.011 to 0.02; those two options read 10 and 11%, still thin).
+- `examples/methods.rs`; `examples/table.rs` takes `TABLE_FROM` and `TABLE_N` to read other worlds.
+
 ## 0.59.0
 
 Trade that follows prices (item 88, first slice). The unplayed table moves and is re-pinned
