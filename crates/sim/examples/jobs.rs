@@ -3,7 +3,6 @@
 //! --release --example jobs`.
 use strata_sim::goods::N;
 use strata_sim::history::Sim;
-use strata_sim::plant::HANDS;
 use strata_sim::society::Mode;
 use strata_sim::world::generate;
 
@@ -28,7 +27,7 @@ fn main() {
         let (mut with, mut without) = (sim.clone(), sim);
         for y in start + 1..=start + years {
             for g in 0..N {
-                let need = with.regions[home].hands(g) / HANDS;
+                let need = with.regions[home].hands(g) / with.regions[home].hands_per();
                 with.regions[home].plant[g] = with.regions[home].plant[g].max(need * 1.02);
             }
             with.step(y);

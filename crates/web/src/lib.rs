@@ -341,6 +341,29 @@ pub extern "C" fn propose(l: u32) -> u32 {
 }
 
 /// Spend to push the bill this year. 1 if accepted.
+/// Take class `kind` (its `as u8` place) into the governing bloc (`on` 1) or let it go (0). 1 if done.
+#[no_mangle]
+pub extern "C" fn set_bloc(kind: u32, on: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        let Some(&k) = strata_sim::society::CLASS_KINDS.get(kind as usize) else { return 0 };
+        game.sim.set_bloc(k, on == 1, y) as u32
+    })
+}
+
+/// Promise law `l` to the causes that want it (item 245). 1 if done.
+#[no_mangle]
+pub extern "C" fn promise_law(l: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.promise_law(l as usize, y) as u32
+    })
+}
+
 /// Put the repeal of an enacted law on the table. 1 if accepted.
 #[no_mangle]
 pub extern "C" fn propose_repeal(l: u32) -> u32 {
@@ -870,7 +893,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             // the realm's buildings and its construction queue
             let _ = write!(
                 o,
-                "\"build\":{{\"sites\":{},\"raised\":[{},{},{}],\"realm\":{},\"works\":{}}},",
+                "\"build\":{{\"sites\":{},\"raised\":[{},{},{}],\"realm\":{},\"works\":{},\"pools\":{}}},",
                 // (each order also says why it may not be moving: the pace its region's tools and ore allow, and whether the treasury can meet this week's bill)
                 list(s.sites.iter(), |x| {
                     let d = &strata_sim::plant::DEFS[x.good];
@@ -883,7 +906,18 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 s.last_raised.map(|x| x.1 as i32).unwrap_or(-1),
                 list(sim.realm().into_iter(), |i| format!("[{},{}]", i, plant_json(&sim.regions[i]))),
                 // the works of each region she governs: [region, [[level, months done or -1, halted, why not], ...]]
-                list(sim.realm().into_iter().filter(|&i| sim.ruled(i)), |i| format!("[{},{}]", i, works_json(sim, i)))
+                list(sim.realm().into_iter().filter(|&i| sim.ruled(i)), |i| format!("[{},{}]", i, works_json(sim, i))),
+                // the owners' investment pools in her realm (item 302): [pools by owner, put in last year by owner, levels they raised, [[region, good, owner, months done, months]]]
+                {
+                    let x = &sim.polities[sim.regions[s.region].polity].purse;
+                    format!(
+                        "[{},{},{},{}]",
+                        list(x.pools.iter(), |v| num(*v, 1)),
+                        list(x.pooled.iter(), |v| num(*v, 1)),
+                        x.owners_raised,
+                        list(x.private.iter(), |q| format!("[{},{},{},{},{}]", q.region, q.good, q.owner, num(q.done, 2), strata_sim::plant::DEFS[q.good].months))
+                    )
+                }
             );
         }
         if let Some(s) = sim.seat.as_ref() {
@@ -939,7 +973,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let cl = sim.clout();
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -1019,16 +1053,29 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 },
                 list(sim.class_sides().iter(), |x| esc(x)),
                 list(sim.class_weights().iter(), |x| num(*x, 2)),
-                // the classes of the realm by clout (item 305): class, clout, clarity, organisation, own creed, the order's creed
+                // the classes of the realm by clout (item 305): class, clout, clarity, organisation, own creed, the order's creed, approval, its parts
                 list(cl.iter(), |c| format!(
-                    "[{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{}]",
                     c.0 as u8,
                     num(c.1, 3),
                     num(c.2, 2),
                     num(c.3, 2),
                     strata_sim::causes::creed_of(c.0),
-                    strata_sim::causes::CREEDS.iter().position(|x| x.toward == mode).map(|x| x as i32).unwrap_or(-1)
+                    strata_sim::causes::CREEDS.iter().position(|x| x.toward == mode).map(|x| x as i32).unwrap_or(-1),
+                    num(sim.approval(c.0).0, 2),
+                    list(sim.approval(c.0).1.iter(), |p| format!("[{},{}]", esc(p.0), num(p.1, 2)))
                 )),
+                // the bloc: legitimacy, how far a push carries, classes governing (the ruling class first), year it last changed, promises [law, due], broken [class, until], how many govern by the order itself
+                format!(
+                    "[{},{},{},{},{},{},{}]",
+                    num(sim.legitimacy(), 3),
+                    num(sim.push_reach(), 2),
+                    list(sim.bloc_classes().iter(), |k| (*k as u8).to_string()),
+                    s.bloc_since,
+                    list(s.promised.iter(), |p| format!("[{},{}]", p.0, p.1)),
+                    list(s.broken.iter(), |b| format!("[{},{}]", b.0 as u8, b.1)),
+                    sim.bloc_classes().len() - s.bloc.len()
+                ),
                 // the classes' movements over laws: law, keep, class, strength, since
                 list(s.leagues.iter().filter(|g| g.shown), |g| format!("[{},{},{},{},{}]", g.law, g.keep, g.class as u8, num(g.strength, 2), g.since)),
                 list(sim.open_laws().iter(), |(i, done)| {

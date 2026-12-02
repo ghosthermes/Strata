@@ -128,6 +128,8 @@ pub const DEFS: [Def; N] = [
 pub struct Site {
     pub region: usize,
     pub good: usize,
+    /// Whose it will be when it stands (`owners::STATE` for a treasury's order).
+    pub owner: usize,
     /// Months of work done; finished at the building's `months`.
     pub done: f64,
 }
@@ -480,7 +482,7 @@ impl Sim {
         if self.site_blocked(g, i).is_some() {
             return false;
         }
-        self.seat.as_mut().unwrap().sites.push(Site { region: i, good: g, done: 0.0 });
+        self.seat.as_mut().unwrap().sites.push(Site { region: i, good: g, owner: crate::owners::STATE, done: 0.0 });
         true
     }
 
@@ -544,6 +546,16 @@ impl Sim {
             });
             *raised += up.len() as u32;
         }
+        // Owners' orders (item 302): paid for out of their pool when ordered, worked here by
+        // the same rule as a treasury's, in every realm, hers too.
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive || self.polities[p].purse.private.is_empty() {
+                continue;
+            }
+            let crate::rulers::Purse { private, owners_raised, .. } = &mut self.polities[p].purse;
+            let up = work_sites(private, &mut self.regions, &mut draw, |_| true);
+            *owners_raised += up.len() as u32;
+        }
         draw
     }
 }
@@ -578,13 +590,14 @@ fn work_sites(sites: &mut Vec<Site>, regions: &mut [Region], draw: &mut [[f64; N
         let pace = 1.0 - 0.7 * r.market.shortage[TOOLS].max(r.market.shortage[ORE]);
         sites[k].done += pace / WEEKS;
         if sites[k].done >= d.months {
-            sites.remove(k);
+            let x = sites.remove(k);
             up.push((i, g));
             // what a treasury pays for is the realm's (Raven: "when polities pay for buildings
-            // they're usually nationalized buildings, not privatized, yet")
+            // they're usually nationalized buildings, not privatized, yet"); what an owner's
+            // pool pays for is that owner's (item 302)
             let before = regions[i].plant[g];
             regions[i].plant[g] += 1.0;
-            regions[i].own_change(g, crate::owners::STATE, before, before + 1.0);
+            regions[i].own_change(g, x.owner, before, before + 1.0);
         } else {
             k += 1;
         }

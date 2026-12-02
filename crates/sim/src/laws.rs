@@ -106,6 +106,24 @@ pub const LEAGUE_CAP: f64 = 0.4;
 /// The strength at which a league is news.
 pub const LEAGUE_SHOWN: f64 = 0.2;
 
+/// The bloc (item 305, slice 3, after Victoria 3's government): how many classes can be taken
+/// in beside the ruling class, how much more their stance weighs on a bill, and the years
+/// between changes.
+pub const BLOC_MAX: usize = 2;
+pub const BLOC_WEIGHT: f64 = 1.5;
+pub const BLOC_WAIT: i32 = 2;
+/// A month's organising by a class outside the bloc at full anger (approval -1).
+pub const ANGER_ORG: f64 = 0.003;
+/// An ally this angry leaves the bloc.
+pub const BLOC_LEAVES: f64 = -0.5;
+/// A month's organisation the ruling class gains by the root of the clout its allies bring:
+/// a broader bloc is a firmer state. Lost again, and some, when an ally walks out.
+pub const BLOC_GRIP: f64 = 0.011;
+pub const WALKOUT_GRIP: f64 = 0.05;
+/// Years a promise of a law holds a cause (item 245), and years a broken one is remembered.
+pub const PROMISE_YEARS: i32 = 5;
+pub const BROKEN_YEARS: i32 = 5;
+
 /// The share of a law's one-off push on the mood that is undone when it is repealed.
 pub const REPEAL: f64 = 0.5;
 
@@ -320,7 +338,7 @@ impl Sim {
         if laws()[l].creeds.iter().any(|x| !x.is_finite()) {
             return 0.0;
         }
-        BACKING * self.clout().iter().filter(|c| c.1 >= MARGINAL).map(|c| c.1 * self.class_stance(c.0, c.2, l)).sum::<f64>()
+        BACKING * self.clout().iter().filter(|c| c.1 >= MARGINAL).map(|c| c.1 * self.class_stance(c.0, c.2, l) * self.bloc_weight(c.0)).sum::<f64>()
     }
 
     /// How far the bill on the table moves in a year without pushing: a repeal is backed by
@@ -563,6 +581,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
     /// each law it backs that the table threatens. A league grows while its reason stands,
     /// and fades when the law is won, lost, or no longer wanted.
     pub(crate) fn leagues_month(&mut self, year: i32) {
+        self.approval_month(year);
         let Some(s) = self.seat.as_ref().filter(|s| !s.over) else { return };
         let (mode, enacted) = (s.mode(), s.enacted.clone());
         let cl = self.clout();
@@ -617,6 +636,199 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         }
     }
 
+    /// The classes that govern: the order's ruling class in the capital, and those taken in.
+    /// The governing classes: the ruling class, the order's founding partner, then the classes
+    /// taken in (`Seat::bloc`).
+    pub fn bloc_classes(&self) -> Vec<ClassKind> {
+        let Some(s) = &self.seat else { return vec![] };
+        let r = &self.regions[s.region];
+        let mut v: Vec<ClassKind> = r.ruling().map(|c| r.classes[c].kind).into_iter().collect();
+        v.extend(founding(s.mode()));
+        for &k in &s.bloc {
+            if !v.contains(&k) {
+                v.push(k);
+            }
+        }
+        v
+    }
+
+    /// How much more a class's stance weighs on a bill: half again for a class taken into the
+    /// bloc. The ruling class is the baseline every bill was weighed against before the bloc.
+    pub fn bloc_weight(&self, k: ClassKind) -> f64 {
+        if self.seat.as_ref().map(|s| s.bloc.contains(&k)).unwrap_or(false) { BLOC_WEIGHT } else { 1.0 }
+    }
+
+    /// Legitimacy (Victoria 3): the share of the realm's clout that governs.
+    pub fn legitimacy(&self) -> f64 {
+        let b = self.bloc_classes();
+        self.clout().iter().filter(|c| b.contains(&c.0)).map(|c| c.1).sum::<f64>().min(1.0)
+    }
+
+    /// How far a year's push carries a bill: in full while the bloc holds half the clout or
+    /// more, less below it (a government of a few cannot force much through).
+    pub fn push_reach(&self) -> f64 {
+        (0.5 + self.legitimacy()).min(1.0)
+    }
+
+    /// How a class stands toward the realm, -1 to +1 (Victoria 3's approval), from material
+    /// things and what was done to it: the laws in force, read through its creed (half); the
+    /// share of it below subsistence; a movement of its own left without a bill; a promise
+    /// broken; a seat in the bloc. Each part is listed for the page.
+    pub fn approval(&self, kind: ClassKind) -> (f64, Vec<(&'static str, f64)>) {
+        let Some(s) = &self.seat else { return (0.0, vec![]) };
+        let cl = self.clout();
+        let clarity = cl.iter().find(|c| c.0 == kind).map(|c| c.2).unwrap_or(0.5);
+        let mut parts: Vec<(&'static str, f64)> = vec![];
+        if !s.enacted.is_empty() {
+            let m = s.enacted.iter().map(|&l| self.class_stance(kind, clarity, l)).sum::<f64>() / s.enacted.len() as f64;
+            parts.push(("the laws in force", 0.5 * m));
+        }
+        let (mut n, mut short) = (0.0, 0.0);
+        for j in self.realm() {
+            let r = &self.regions[j];
+            for c in r.classes.iter().filter(|c| c.kind == kind) {
+                n += r.pop * c.share;
+                short += r.pop * c.share * c.below(1.0);
+            }
+        }
+        if n > 0.0 && short > 0.0 {
+            parts.push(("going short of bread", -0.6 * short / n));
+        }
+        let waiting = s.leagues.iter().filter(|g| g.class == kind && !g.keep && s.bill.as_ref().map(|b| b.law != g.law).unwrap_or(true)).map(|g| g.strength).fold(0.0, f64::max);
+        if waiting > 0.0 {
+            parts.push(("its movement has no bill", -0.25 * waiting));
+        }
+        if s.broken.iter().any(|b| b.0 == kind) {
+            parts.push(("a promise broken", -0.3));
+        }
+        if self.bloc_classes().contains(&kind) {
+            parts.push(("a seat in the bloc", 0.2));
+        }
+        (parts.iter().map(|p| p.1).sum::<f64>().clamp(-1.0, 1.0), parts)
+    }
+
+    /// Take a class into the bloc, or let it go. Once every `BLOC_WAIT` years; the ruling
+    /// class is always in. 1 if done.
+    pub fn set_bloc(&mut self, kind: ClassKind, on: bool, year: i32) -> bool {
+        let born: Vec<ClassKind> = self.bloc_classes().into_iter().filter(|k| !self.seat.as_ref().map(|s| s.bloc.contains(k)).unwrap_or(false)).collect();
+        // (a marginal class cannot govern, as in Victoria 3)
+        let present = self.clout().iter().any(|c| c.0 == kind && c.1 >= MARGINAL);
+        let Some(s) = self.seat.as_mut() else { return false };
+        if s.over || born.contains(&kind) || year - s.bloc_since < BLOC_WAIT || s.bloc.contains(&kind) == on || (on && (s.bloc.len() >= BLOC_MAX || !present)) {
+            return false;
+        }
+        if on { s.bloc.push(kind) } else { s.bloc.retain(|&k| k != kind) }
+        s.bloc_since = year;
+        let i = s.region;
+        let text = if on { format!("Year {year}: The {} were taken into the governing bloc.", kind.name()) } else { format!("Year {year}: The {} were let go from the governing bloc.", kind.name()) };
+        self.event(year, Some(i), EventKind::Decision, text, vec![]);
+        true
+    }
+
+    /// Promise a law to the causes that want it (item 245, after Crusader Kings 3's promises):
+    /// they wait as if it were on the table, for `PROMISE_YEARS`. Free, one promise to a law,
+    /// and none to a class that holds a broken one against the realm. 1 if done.
+    pub fn promise_law(&mut self, l: usize, year: i32) -> bool {
+        let Some(s) = &self.seat else { return false };
+        let mode = s.mode();
+        let wanted = self.causes.iter().any(|c| self.ruled(c.region) && crate::causes::law_wanted(c.kind, self.regions[c.region].mode) == Some(l));
+        let classes: Vec<ClassKind> = self.causes.iter().filter(|c| self.ruled(c.region) && crate::causes::law_wanted(c.kind, mode) == Some(l)).map(|c| c.class).collect();
+        if s.over || !wanted || s.enacted.contains(&l) || s.promised.iter().any(|p| p.0 == l) || s.broken.iter().any(|b| classes.contains(&b.0)) {
+            return false;
+        }
+        let i = s.region;
+        self.seat.as_mut().unwrap().promised.push((l, year + PROMISE_YEARS));
+        self.event(year, Some(i), EventKind::Decision, format!("Year {year}: {} promised the {} within {} years.", cap(ruler_name(mode)), laws()[l].label, PROMISE_YEARS), vec![]);
+        true
+    }
+
+    /// A year of the bloc and of promises: a promise falls due (kept if the law stands or is on
+    /// the table; broken otherwise, and its causes come back stronger and better organised), a
+    /// broken promise is forgotten in time.
+    pub(crate) fn promises_year(&mut self, year: i32) {
+        let Some(s) = self.seat.as_mut().filter(|s| !s.over) else { return };
+        s.broken.retain(|b| b.1 > year);
+        let due: Vec<usize> = s.promised.iter().filter(|p| p.1 <= year).map(|p| p.0).collect();
+        let i = s.region;
+        for l in due {
+            let s = self.seat.as_mut().unwrap();
+            let tabled = s.bill.as_ref().map(|b| b.law == l && !b.repeal).unwrap_or(false);
+            if tabled {
+                continue;
+            }
+            s.promised.retain(|p| p.0 != l);
+            if s.enacted.contains(&l) {
+                continue;
+            }
+            let mut classes: Vec<ClassKind> = vec![];
+            for k in 0..self.causes.len() {
+                let c = &self.causes[k];
+                if !self.ruled(c.region) || crate::causes::law_wanted(c.kind, self.regions[c.region].mode) != Some(l) {
+                    continue;
+                }
+                let (j, class) = (c.region, c.class);
+                self.causes[k].strength = (self.causes[k].strength + 0.15).min(1.0);
+                if let Some(e) = self.regions[j].class(class) {
+                    self.regions[j].classes[e].org = (self.regions[j].classes[e].org + 0.03).min(0.99);
+                }
+                if !classes.contains(&class) {
+                    classes.push(class);
+                }
+            }
+            let s = self.seat.as_mut().unwrap();
+            for c in &classes {
+                s.broken.retain(|b| b.0 != *c);
+                s.broken.push((*c, year + BROKEN_YEARS));
+            }
+            self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: The {} was promised and never put on the table. Those who waited for it learned what a promise from above is worth.", laws()[l].label), vec![]);
+        }
+    }
+
+    /// A month of approval: a class outside the bloc that disapproves organises faster (anger
+    /// is organised, not felt: rule 289), and an ally that disapproves enough leaves the bloc.
+    pub(crate) fn approval_month(&mut self, year: i32) {
+        let Some(s) = self.seat.as_ref().filter(|s| !s.over) else { return };
+        let i = s.region;
+        let bloc = self.bloc_classes();
+        let allies = s.bloc.clone();
+        let cl = self.clout();
+        let kinds: Vec<ClassKind> = cl.iter().map(|c| c.0).collect();
+        // the allies put their organisation behind the state
+        // (in proportion to the root of the clout brought: a second ally adds less than the first)
+        let brought: f64 = cl.iter().filter(|c| allies.contains(&c.0)).map(|c| c.1).sum::<f64>().sqrt();
+        if brought > 0.0 {
+            for j in self.realm() {
+                let r = &mut self.regions[j];
+                if let Some(c) = r.ruling() {
+                    r.classes[c].org = (r.classes[c].org + BLOC_GRIP * brought).min(0.99);
+                }
+            }
+        }
+        for k in kinds {
+            let a = self.approval(k).0;
+            if !bloc.contains(&k) && a < 0.0 {
+                for j in self.realm() {
+                    if let Some(e) = self.regions[j].class(k) {
+                        let c = &mut self.regions[j].classes[e];
+                        c.org = (c.org + ANGER_ORG * -a).min(0.99);
+                    }
+                }
+            }
+            if allies.contains(&k) && a <= BLOC_LEAVES {
+                for j in self.realm() {
+                    let r = &mut self.regions[j];
+                    if let Some(c) = r.ruling() {
+                        r.classes[c].org = (r.classes[c].org - WALKOUT_GRIP).max(0.01);
+                    }
+                }
+                let s = self.seat.as_mut().unwrap();
+                s.bloc.retain(|&x| x != k);
+                s.bloc_since = year;
+                self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: The {} walked out of the governing bloc. They will not be the government's while it does this to them.", k.name()), vec![]);
+            }
+        }
+    }
+
     /// One month of the fight over the bill: a twelfth of what the classes and the ruler's
     /// push move it in a year. It passes, or is thrown out, in the month it gets there.
     pub(crate) fn step_bill(&mut self, year: i32) {
@@ -626,7 +838,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         // (a cause that wants this law pushes it; one that wanted the law now up for repeal resists)
         let behind = self.causes_behind(bill.law) * if bill.repeal { -1.0 } else { 1.0 };
         let backing = self.table_backing(&bill) + behind + self.leagues_on(&bill);
-        let progress = bill.progress + part * (backing + if bill.pushed { PUSH } else { 0.0 });
+        let progress = bill.progress + part * (backing + if bill.pushed { PUSH * self.push_reach() } else { 0.0 });
         let i = self.seat.as_ref().unwrap().region;
         // a repeal turns every side round; the rulers and the ruled react by their own stance
         let turn = if bill.repeal { -1.0 } else { 1.0 };
@@ -678,5 +890,16 @@ fn cap(s: &str) -> String {
     match c.next() {
         Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
         None => String::new(),
+    }
+}
+
+/// The class an order governs with from its founding, beside its ruling class: under the
+/// councils the commoners are the councils (the cadre alone holds about 6% of the clout).
+/// Like the ruling class it can be neither taken in nor let go, and it brings no grip: it is
+/// the order itself, not an ally bought.
+pub fn founding(mode: Mode) -> Option<ClassKind> {
+    match mode {
+        Mode::Communal => Some(ClassKind::Commoners),
+        _ => None,
     }
 }

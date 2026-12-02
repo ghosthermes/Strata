@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.51.0. It is the current spec: where it and the
+This page describes the game as built at version 0.53.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1901,6 +1901,50 @@ the table would strike. Strength grows by `0.25 clout org` a month (doubled to k
 movement behind the bill and takes it for each keeping a law the bill would strike, capped at
 0.4 either way. Ignoring a movement costs nothing until approval and the bloc (slice 3).
 `examples/leagues.rs` measures who founds what and how fast.
+
+### The governing bloc, approval and promises (0.52.0)
+
+Item 305, slice 3, with item 245. **Thesis (Victoria 3):** a government is formed of interest
+groups; legitimacy is their share of clout; approval says how each stands. **Counter:** a seat
+in government is a word on a panel unless it changes what the classes do. **Synthesis**
+(`laws.rs`): the order's ruling class always governs, and up to `BLOC_MAX` (2) classes with
+clout can be taken in, once every `BLOC_WAIT` (2) years. Under the councils the commoners govern
+beside the cadre (`laws::founding`): counted in legitimacy and approval like the ruling class,
+never taken in or let go, and bringing no grip. An ally weighs `BLOC_WEIGHT` (1.5)
+on bills; its causes do not come out until as strong as a rising needs (`Sim::stands`); the
+ruling class gains `BLOC_GRIP` (0.011) times the root of the allies' clout in organisation
+each month. `Sim::approval` sums half the mean creed stance on the laws in force, -0.6 times
+the share below subsistence, -0.25 times its unbilled movement's strength, -0.3 for a broken
+promise, +0.2 in the bloc. Outside the bloc, disapproval organises (`ANGER_ORG` 0.003 a month
+at -1); an ally at `BLOC_LEAVES` (-0.5) walks out and the rulers lose `WALKOUT_GRIP` (0.05).
+A push carries `min(1, 0.5 + legitimacy)` of a year. `Sim::promise_law` holds the chapters of
+causes wanting a law as a tabled bill does for `PROMISE_YEARS` (5); `promises_year` breaks an
+unkept one (+0.15 strength, +0.03 organisation, remembered `BROKEN_YEARS`).
+
+### The owners' pools and the general law of accumulation (0.53.0)
+
+Item 302, with the engine thread's general law. **Thesis (Victoria 3):** owners put a share
+of their dividends into an investment pool and raise buildings of their own beside what the
+state builds. **Counter (Capital III, the trinity formula):** what capital ploughs back is
+already new plant here (`reinvest`); a pool on top of it would count accumulation twice.
+**Synthesis** (`owners::POOL` 0.25, `Sim::pools_year` in `rulers.rs`): a quarter of what is
+ploughed back raises new buildings (widening) and the rest deepens the plant there is. Capital
+pools under capital, the estates under the lords (on the land only: farms, fuel works, mines).
+Each kind orders one level at a time, at most `SITES` on order, of what its realm is shortest
+of or pays dearest for (`WANT` 0.12), paid for out of the pool when ordered; a pool holds at
+most `FUND_YEARS` (5) of a year's putting-in, and the rest is eaten. In every realm, the
+player's too; she sees it on the Build page and cannot order or strike it. A pool is credited
+to its home realm (`Sim::pool_income`), the seam the expansions' foreign investment will use.
+
+**The general law** (Capital I ch. 25; `triangles::accumulate_law`, approved by Raven on
+2 December): under capital, deepening raises labour productivity `Region::prod` by `SIGMA`
+(0.5) times the growth of tools a head, harder (`MECH` 2) when real wages run above custom, at
+most 8% a year, and a building level then needs `HANDS / prod` hands (`Region::hands_per`).
+The usual pace still builds for half the hands at the old rate, so the hands a deepened plant
+sheds are the reserve army: they fall back on their own account or wait for a wage, and their
+want organises them faster than the gathered (measured: 0.637 against 0.594 organisation over
+eight years). The Goodwin rotor's productivity growth is this growth, not a constant.
+`STRATA_LAW=off` and `STRATA_POOLS=off` (native) give the old rules.
 
 ### Reading the page
 

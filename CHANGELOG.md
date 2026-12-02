@@ -3,6 +3,81 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.53.0
+
+Owners build, and Marx's general law of accumulation (item 302 with the engine thread's law,
+approved by Raven on 2 December). Engine change: the unplayed table is re-pinned (0 out of
+band). Saves from 0.52 load; their history replays differently.
+
+- **The owners' pools** (after Victoria 3's investment pool): a quarter of what is ploughed
+  back goes into a pool of the owners' own and raises buildings that are theirs, of whatever
+  the realm is short of or pays dear for. Capital's under capital; the estates' under the
+  lords, on the land only. One level on order at a time per kind, at most `SITES`; a pool holds
+  five years of a year's putting-in and the rest is eaten. In every realm, the player's too:
+  the Build page has a new section, "The owners' building", with what they hold and have on
+  order (not hers to order or strike).
+- **The general law** (Capital I ch. 25, built by the engine thread): under capital,
+  deepening the plant raises productivity (`Region::prod`) by half the growth of tools a head,
+  harder when real wages run above custom, at most 8% a year; a building then needs
+  `HANDS / prod` hands. The hands shed are the reserve army. The Goodwin rotor's productivity
+  growth is this growth. `STRATA_LAW=off`, `STRATA_POOLS=off` (native) give the old rules.
+- **Room for the expansions**: owner kinds are open beyond four (every table is sized by
+  `N_OWNERS`); a pool is credited to its home realm, the seam foreign investment will use.
+- Tests restated for the law: buildings in tests are sized by the hands a deepened level
+  needs; the owners' own levels are counted beside the rulers'; the paired forks on housing
+  keep the owners' pools out. Under the law the reserve army's want organises it faster than
+  gathering does (0.637 against 0.594 over eight years), so the housing test now checks the
+  gathering itself.
+- Table: capital's median hunger by era 0.29, 0.15, 0.14, 0.19 (was 0.14, 0.08, 0.06, 0.08);
+  crises keep their bands.
+- Bite: two councils laws had thinned in the changed world. Charter for the planners now gives
+  tools +0.3 (was +0.2): 15%. Shock brigades: the Levellers' stance -0.35 (was -0.6), since
+  the commoners now governing blocked it in all but a few worlds: 13%.
+- Bots (144 worlds, mean first reign, 0.52 to 0.53): capital is harder. Idle 50 to 40, Steward
+  79 to 68, Builder 80 to 76, Conqueror 61 to 54; a steward reaches capital's second aim in 13%
+  of worlds (was 35%). The aims were set before the law: retuning them is item 304. Other orders
+  within a few years (lords' Conqueror 75 to 81, councils' Steward 84 to 92).
+
+## 0.52.0
+
+The governing bloc, approval and promises (item 305, slice 3 of 4; item 245 folded in).
+Engine: only the player's realm has a bloc, so the unplayed table is unchanged. Saves from 0.51
+load; their history replays differently.
+
+- **The bloc** (`Sim::set_bloc`, after Victoria 3's government): the order's ruling class
+  always governs; up to two more classes can be taken in, once every two years, and no
+  marginal class (under 5% clout). A class in the bloc weighs half again on every bill. Its
+  causes press through the bloc, not the street: they come out only as strong as a rising
+  would need. The allies put their organisation behind the state: the ruling class gains
+  1.1 organisation a month for each root of the clout they bring. An ally whose approval
+  falls to -50 walks out, and the rulers lose 5 organisation.
+- **Under the councils** the commoners govern beside the cadre from the first day (they are
+  the councils; the cadre alone held 6% of the clout, and every push carried 62%). Like the
+  ruling class they are neither taken in nor let go, and bring no grip.
+- **Legitimacy**: the bloc's share of the realm's clout. Under half, a year's push carries a
+  bill that much less far (0.5 + legitimacy).
+- **Approval** (`Sim::approval`, -1 to +1): half the mean stance on the laws in force, less
+  the share of the class below subsistence (times 0.6), less a quarter of its own movement's
+  strength while it has no bill, less 0.3 for a broken promise, plus 0.2 for a seat in the
+  bloc. A class outside the bloc that disapproves organises faster, by up to 0.3 a month
+  (anger is organised, not felt: rule 289).
+- **Promises** (item 245, after Crusader Kings 3): a law a movement wants can be promised for
+  free. Its chapters wait five years as if the bill were on the table. Not on the table by
+  then: each chapter gains 15 strength, its class 3 organisation, and the class holds it
+  against the realm for five years (no new promise to it).
+- **The page**: the Laws page opens with the governing bloc (legitimacy, each class's
+  approval with its parts, take in or let go); a movement's card has "Promise it for later".
+  New glossary entries: bloc, legitimacy, approval.
+- Does it bite: taking the peasants in 33%, the proletariat 18% (capital) and 28%
+  (Directorate), the commoners 20%, the petty owners 14%; promising a cause its law 24%.
+  The traders under the lords hold about 3% of the clout everywhere: marginal, never offered.
+  "Learning at the bench" (councils) fell to
+  7% once a push reached only as far as legitimacy allows; it now gives tools +0.32 at passing
+  (was +0.16) and 1.2% a year (was 1%): 14%.
+- Bots (144 worlds, mean first reign, 0.51 to 0.52): an idle lord 60 to 52 and an idle
+  capitalist 56 to 50 (the ruled they ignore now organise in anger); stewards, builders and
+  the rest within a few years of 0.51.
+
 ## 0.51.0
 
 Classes found movements over laws (item 305, slice 2 of 4). Engine: only the player's realm

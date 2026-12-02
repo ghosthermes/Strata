@@ -866,6 +866,9 @@ impl Sim {
         self.works_year(year);
         self.count_plant();
         self.rulers_year(year);
+        if crate::owners::pools_on() {
+            self.pools_year();
+        }
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
@@ -905,6 +908,8 @@ impl Sim {
         let inflow;
         // what the realm's own buildings drew under capital, paid to its ruler (item 326)
         let mut realm_drew = 0.0;
+        // what the owners put into their investment pool this year, and whose it is (item 302)
+        let mut pooled = (crate::owners::STATE, 0.0);
         let mut communal_seen: Option<(f64, f64)> = None;
         let shock = {
             let rng = &mut self.rng;
@@ -949,7 +954,7 @@ impl Sim {
         let ration = r.inst(InstKind::RationLaw);
         let militia = r.inst(InstKind::Militia);
         let cartel = r.inst(InstKind::Cartel);
-        let invest;
+        let mut invest;
         let mut incomes: BTreeMap<ClassKind, f64> = BTreeMap::new();
         match r.mode {
             Mode::Tributary => {
@@ -991,6 +996,11 @@ impl Sim {
                     r.sway(-0.08 * (retain - 0.3) - 0.1 * (relief - 0.25));
                 }
                 invest = lords_take * 0.08 + traders_take * 0.25 + rest * 0.02 + r.capital_in * 0.5;
+                // (of what the lords put back into their estates, a share raises new ones: item 302)
+                if crate::owners::pools_on() {
+                    pooled = (crate::owners::LANDED, crate::owners::pool_share() * lords_take * 0.08);
+                    invest -= pooled.1;
+                }
                 r.profit_share = (lords_take + traders_take) / y.max(1.0);
                 r.profit_rate = 0.03 + 0.2 * traders_take / y.max(1.0);
             }
@@ -1219,6 +1229,14 @@ impl Sim {
                     r.pressure.overhang = (r.pressure.overhang + pile).clamp(0.0, 1.5);
                 }
                 invest = kappa * y * inv_mult + r.capital_in * 0.5;
+                // Of the profit ploughed back on capital's own plant, a share raises new buildings
+                // of its own (item 302: the investment pool) and the rest deepens the plant there
+                // is. Widening and deepening out of the same accumulation, not new money.
+                if !dir && crate::owners::pools_on() {
+                    let own = 1.0 - r.owned()[crate::owners::STATE];
+                    pooled = (crate::owners::CAPITAL, crate::owners::pool_share() * kappa * y * inv_mult * own);
+                    invest -= pooled.1;
+                }
             }
             Mode::Communal => {
                 let pop = r.pop.max(1.0);
@@ -1292,6 +1310,9 @@ impl Sim {
             }
         }
         let _ = year;
+        if pooled.1 > 0.0 {
+            self.pool_income(self.regions[i].polity, pooled.0, pooled.1);
+        }
         if lv.is_some() {
             let y = self.regions[i].output;
             self.seat_income(i, inflow, y);

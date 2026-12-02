@@ -45,8 +45,9 @@ fn every_realm_counts_its_buildings_and_the_usual_pace_never_piles_up() {
             ordered += (0..N).map(|g| r.plant[g] - r.usual_was[g]).sum::<f64>();
         }
         // and nothing stands past it that some ruler did not order and pay for, nor has anything ordered been lost
-        let raised: u32 = sim.polities.iter().map(|p| p.purse.raised).sum();
-        assert!((ordered - raised as f64).abs() < 1e-6, "year {y}: {ordered:.3} levels past the usual, {raised} raised by rulers");
+        // (since 302 the owners raise buildings of their own out of their pools as well)
+        let raised: u32 = sim.polities.iter().map(|p| p.purse.raised + p.purse.owners_raised).sum();
+        assert!((ordered - raised as f64).abs() < 1e-6, "year {y}: {ordered:.3} levels past the usual, {raised} raised by rulers and owners");
         if y == 160 {
             assert!(raised > 0, "no ruler ordered a building in 160 years");
         }
@@ -63,7 +64,14 @@ fn a_seat_that_orders_nothing_is_as_well_off_as_before() {
         assert!(r.counted, "the player's regions are counted from the day the seat is taken");
         // (a seat taken in a realm at war finds provinces on the front that have lost people
         // faster than their buildings have fallen idle: a little more room than usual there)
-        assert!((r.plant_mean() - 1.0).abs() < 0.03 + 0.75 * r.struck + 0.02 * r.mobilised, "the usual pace houses half: {}", r.plant_mean());
+        // (under capital the general law deepens the plant, and a level then needs fewer hands:
+        // the usual pace's levels house half of the hands they needed before, `prod` times fewer
+        // now, and the hands shed are the reserve army, so the yield is no longer the usual one)
+        if r.mode == Mode::Capitalist && r.prod > 1.0 {
+            assert!(usual_holds(r), "the usual pace keeps its levels: {:?}", (0..N).map(|g| r.housed(g) * r.prod).collect::<Vec<_>>());
+        } else {
+            assert!((r.plant_mean() - 1.0).abs() < 0.03 + 0.75 * r.struck + 0.02 * r.mobilised, "the usual pace houses half: {}", r.plant_mean());
+        }
     }
     // and the usual pace keeps up with a growing, shifting people by itself
     for y in start + 1..=start + 20 {
@@ -74,7 +82,11 @@ fn a_seat_that_orders_nothing_is_as_well_off_as_before() {
         for g in 0..N {
             assert!(r.plant[g] >= r.usual(g) - 1e-9);
         }
-        assert!(r.plant_mean() > 0.97 - 0.75 * r.struck, "nobody ordered anything and the yield is {} with {:.2} out on strike", r.plant_mean(), r.struck);
+        if r.mode == Mode::Capitalist && r.prod > 1.0 {
+            assert!(usual_holds(r), "nobody ordered anything and the usual pace fell short");
+        } else {
+            assert!(r.plant_mean() > 0.97 - 0.75 * r.struck, "nobody ordered anything and the yield is {} with {:.2} out on strike", r.plant_mean(), r.struck);
+        }
     }
 }
 
@@ -117,7 +129,7 @@ fn hands_move_toward_buildings_with_room() {
     // far more forges than the trade has hands for
     with.seat.as_mut().unwrap().treasury = 1000.0;
     without.seat.as_mut().unwrap().treasury = 1000.0;
-    let room = (with.regions[home].hands(TOOLS) / HANDS).ceil() + 10.0;
+    let room = (with.regions[home].hands(TOOLS) / with.regions[home].hands_per()).ceil() + 10.0;
     with.regions[home].plant[TOOLS] += room;
     for y in start + 1..=start + 6 {
         with.step(y);
@@ -157,9 +169,15 @@ fn the_queue_can_be_reordered_struck_and_is_bounded() {
 }
 
 /// House every hand of every trade but `skip` in the seat's home region.
+/// Every trade's levels house at least the usual half of the hands they needed before the
+/// plant was deepened (or everyone).
+fn usual_holds(r: &strata_sim::history::Region) -> bool {
+    (0..N).all(|g| r.housed(g) >= 0.999 || r.housed(g) * r.prod >= strata_sim::plant::HOUSED0 - 0.03)
+}
+
 fn house_all(sim: &mut Sim, home: usize, skip: Option<usize>) {
     for g in (0..N).filter(|g| Some(*g) != skip) {
-        let need = sim.regions[home].hands(g) / HANDS;
+        let need = sim.regions[home].hands(g) / sim.regions[home].hands_per();
         sim.regions[home].plant[g] = sim.regions[home].plant[g].max(need * 1.02);
     }
 }
@@ -176,13 +194,20 @@ fn under_capital_buildings_turn_those_on_their_own_account_into_hands() {
     let waged = |s: &Sim, home: usize| share(s, home, ClassKind::Proletariat) + share(s, home, ClassKind::Unwaged);
     let org = |s: &Sim, home: usize| s.regions[home].exploited().map(|e| s.regions[home].classes[e].org).unwrap();
     // [petty owners, waged, organisation] with every hand housed, then without
-    let (mut a, mut b, mut n) = ([0.0; 3], [0.0; 3], 0.0);
+    let (mut a, mut b, mut n) = ([0.0; 4], [0.0; 4], 0.0);
     'worlds: for seed in 1..=10 {
         let Some((sim, start)) = seated_in(seed, Mode::Capitalist, 120) else { continue };
         let home = sim.seat.as_ref().unwrap().region;
         let (mut with, mut without) = (sim.clone(), sim.clone());
         for y in start + 1..=start + 4 {
             house_all(&mut with, home, None);
+            // (the owners' pools stay out of both forks: since 302 they raise buildings of their
+            // own in the fork left alone too, and the question is what housing does)
+            for s in [&mut with, &mut without] {
+                let p = s.regions[home].polity;
+                s.polities[p].purse.private.clear();
+                s.polities[p].purse.pools = Default::default();
+            }
             with.step(y);
             without.step(y);
             if with.regions[home].mode != Mode::Capitalist || without.regions[home].mode != Mode::Capitalist || !with.regions[home].counted || !without.regions[home].counted {
@@ -196,16 +221,24 @@ fn under_capital_buildings_turn_those_on_their_own_account_into_hands() {
             sum[0] += share(s, home, ClassKind::PettyOwners);
             sum[1] += waged(s, home);
             sum[2] += org(s, home);
+            sum[3] += s.regions[home].housed_all();
         }
         n += 1.0;
     }
     assert!(n >= 4.0, "only {n} worlds kept a capitalist seat for four years");
     let (a, b) = (a.map(|x| x / n), b.map(|x| x / n));
     assert!(a[0] < 0.6 * b[0], "fully housed, the petty owners are {:.3} of the people against {:.3}", a[0], b[0]);
-    assert!((b[0] - 0.12).abs() < 0.03, "a seat that orders nothing keeps about the usual twelfth: {:.3}", b[0]);
+    // (about the usual twelfth before the general law; with it the hands a deepened plant sheds
+    // fall back on their own account as well as into the reserve, so at least that)
+    assert!(b[0] > 0.09 && b[0] < 0.2, "a seat that orders nothing keeps at least the usual twelfth: {:.3}", b[0]);
     assert!(a[1] > b[1] + 0.04, "waged: {:.3} against {:.3}", a[1], b[1]);
-    // and gathered under one roof they organise faster
-    assert!(a[2] > b[2], "organisation: {:.3} against {:.3}", a[2], b[2]);
+    // and gathered under one roof they organise faster than they would from want alone
+    // (item 296: organisation grows by want times how many are gathered). Since the general
+    // law (302) the fork left alone holds a reserve army whose want outweighs the gathering:
+    // measured over eight years, 0.594 housed against 0.637 left alone. So the gathering is
+    // checked as the factor it is, and organisation only for not falling far behind.
+    assert!(a[3] > b[3] + 0.3, "gathered: {:.3} against {:.3}", a[3], b[3]);
+    assert!(a[2] > b[2] - 0.02, "organisation: {:.3} against {:.3}", a[2], b[2]);
 }
 
 #[test]
@@ -215,7 +248,7 @@ fn under_the_lords_towns_are_traders_and_farms_are_not() {
     let (mut towns, mut farms, mut without) = (sim.clone(), sim.clone(), sim.clone());
     for y in start + 1..=start + 3 {
         house_all(&mut towns, home, Some(GRAIN));
-        let need = farms.regions[home].hands(GRAIN) / HANDS;
+        let need = farms.regions[home].hands(GRAIN) / farms.regions[home].hands_per();
         farms.regions[home].plant[GRAIN] = farms.regions[home].plant[GRAIN].max(need * 1.02);
         towns.step(y);
         farms.step(y);
@@ -263,7 +296,7 @@ fn buildings_short_of_hands_take_on_the_unwaged() {
         let (mut with, mut without) = (sim.clone(), sim.clone());
         // room for a fifth again as many as work at each trade
         for g in 0..N {
-            let need = with.regions[home].hands(g) / HANDS;
+            let need = with.regions[home].hands(g) / with.regions[home].hands_per();
             with.regions[home].plant[g] = with.regions[home].plant[g].max(need * 1.2);
         }
         assert!(with.regions[home].vacancy() > 0.0);
