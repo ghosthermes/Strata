@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.50.0. It is the current spec: where it and the
+This page describes the game as built at version 0.51.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1887,6 +1887,20 @@ whole. Under 5% a class is marginal and not counted. Each law has a stance per c
 the order it lives under for the rest (`Sim::class_stance`). A bill moves by `0.3` times the
 sum of clout times stance over the classes that count. `examples/clout.rs` measures clout
 and every law's backing, old against new. Levers keep the old weights until the bloc.
+
+### Movements over laws (0.51.0)
+
+Item 305, slice 2. **Thesis (Victoria 3):** movements form around one law, for it or against
+its repeal, and their support moves its chances. **Counter:** in this world every movement
+came from below, out of a grievance; owners only weighed a bill as it passed. **Synthesis**
+(`laws::League`, `Sim::leagues_month`, monthly before the bill moves): every class with clout
+of 5% and organisation of 0.35 presses for the one law its creed wants most (stance 0.6, not
+already a cause's demand), and closes ranks to keep each law it backs (0.4) that the bill on
+the table would strike. Strength grows by `0.25 clout org` a month (doubled to keep), fades
+0.1 a month once its reason is gone. `Sim::leagues_on` adds `0.15 strength` a year for each
+movement behind the bill and takes it for each keeping a law the bill would strike, capped at
+0.4 either way. Ignoring a movement costs nothing until approval and the bloc (slice 3).
+`examples/leagues.rs` measures who founds what and how fast.
 
 ### Reading the page
 

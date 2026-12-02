@@ -70,6 +70,42 @@ pub struct Bill {
     pub repeal: bool,
 }
 
+/// A class's movement over one named law (item 305, slice 2, after Victoria 3's political
+/// movements): to see it made law (`keep` false), or to keep it on the books while a bill on
+/// the table would strike it (`keep` true).
+///
+/// Thesis (Victoria 3): movements form around one law, for or against, and their support
+/// moves the law's chances. Counter: until now every movement in this world came from below,
+/// out of a grievance; owners only ever sat and weighed a bill. Synthesis: every class with
+/// clout and organisation presses for the law its creed wants most, and closes ranks behind a
+/// law it backs when the table threatens it. Its strength grows with the class's clout and
+/// organisation while the cause stands, and fades when it is won or lost. It adds to a bill
+/// it wants, and resists a bill that would strike what it keeps. A movement from below that
+/// wants a law (a cause) is not doubled by one of these. Ignoring a movement costs nothing yet:
+/// that comes with approval and the bloc (slice 3).
+#[derive(Clone, Debug)]
+pub struct League {
+    pub law: usize,
+    pub keep: bool,
+    pub class: ClassKind,
+    /// 0..1
+    pub strength: f64,
+    pub since: i32,
+    /// it has been announced (it grew past `LEAGUE_SHOWN`)
+    pub shown: bool,
+}
+
+/// A class presses for a law when its stance reaches this, and keeps one it backs this much.
+pub const LEAGUE_PRESS: f64 = 0.6;
+pub const LEAGUE_KEEP: f64 = 0.4;
+/// A class must be this organised to found a league.
+pub const LEAGUE_ORG: f64 = 0.35;
+/// What a league at full strength adds to (or takes from) a bill in a year, and the cap on all of them.
+pub const LEAGUE_PULL: f64 = 0.15;
+pub const LEAGUE_CAP: f64 = 0.4;
+/// The strength at which a league is news.
+pub const LEAGUE_SHOWN: f64 = 0.2;
+
 /// The share of a law's one-off push on the mood that is undone when it is repealed.
 pub const REPEAL: f64 = 0.5;
 
@@ -492,6 +528,95 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         }
     }
 
+    /// Whether a bill on the table would strike law `l` from the books: its repeal, or a rival
+    /// that answers the same question.
+    pub fn threatens(&self, l: usize) -> bool {
+        let Some(s) = &self.seat else { return false };
+        let Some(b) = &s.bill else { return false };
+        s.enacted.contains(&l) && ((b.repeal && b.law == l) || (!b.repeal && b.law != l && !laws()[l].group.is_empty() && laws()[b.law].group == laws()[l].group))
+    }
+
+    /// What the classes' movements pull a bill by in a year: those that want its law push it,
+    /// those keeping a law it would strike resist. Capped either way.
+    pub fn leagues_on(&self, b: &Bill) -> f64 {
+        let Some(s) = &self.seat else { return 0.0 };
+        let mut x = 0.0;
+        for g in &s.leagues {
+            if !g.keep && g.law == b.law && !b.repeal {
+                x += LEAGUE_PULL * g.strength;
+            }
+            if g.keep && self.threatens(g.law) {
+                x -= LEAGUE_PULL * g.strength;
+            }
+        }
+        x.clamp(-LEAGUE_CAP, LEAGUE_CAP)
+    }
+
+    /// What the movements would pull a bill for law `l` by, were it tabled now (for the page).
+    pub fn leagues_for(&self, l: usize) -> f64 {
+        let Some(s) = &self.seat else { return 0.0 };
+        (s.leagues.iter().filter(|g| !g.keep && g.law == l).map(|g| LEAGUE_PULL * g.strength).sum::<f64>()).min(LEAGUE_CAP)
+    }
+
+    /// A month of the classes' movements over laws: each class with clout and organisation
+    /// presses for the one law its creed wants most and is not law, and closes ranks behind
+    /// each law it backs that the table threatens. A league grows while its reason stands,
+    /// and fades when the law is won, lost, or no longer wanted.
+    pub(crate) fn leagues_month(&mut self, year: i32) {
+        let Some(s) = self.seat.as_ref().filter(|s| !s.over) else { return };
+        let (mode, enacted) = (s.mode(), s.enacted.clone());
+        let cl = self.clout();
+        let open: Vec<usize> = self.open_laws().into_iter().map(|x| x.0).collect();
+        // laws a movement from below already presses for: not doubled
+        let from_below: Vec<usize> = crate::causes::KINDS.iter().filter_map(|&k| crate::causes::law_wanted(k, mode)).collect();
+        // what each class wants now: (class, law, keep, its pull per month)
+        let mut want: Vec<(ClassKind, usize, bool, f64)> = vec![];
+        for c in cl.iter().filter(|c| c.1 >= MARGINAL && c.3 >= LEAGUE_ORG) {
+            let grow = c.1 * c.3 * 0.25;
+            let best = open
+                .iter()
+                .copied()
+                .filter(|l| !enacted.contains(l) && !from_below.contains(l))
+                .map(|l| (l, self.class_stance(c.0, c.2, l)))
+                .filter(|x| x.1 >= LEAGUE_PRESS)
+                .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap().then(b.0.cmp(&a.0)));
+            if let Some((l, _)) = best {
+                want.push((c.0, l, false, grow));
+            }
+            for &l in &enacted {
+                if self.threatens(l) && self.class_stance(c.0, c.2, l) >= LEAGUE_KEEP {
+                    want.push((c.0, l, true, grow * 2.0));
+                }
+            }
+        }
+        let i = self.seat.as_ref().unwrap().region;
+        let mut news: Vec<String> = vec![];
+        let s = self.seat.as_mut().unwrap();
+        for g in s.leagues.iter_mut() {
+            match want.iter().find(|w| w.0 == g.class && w.1 == g.law && w.2 == g.keep) {
+                Some(w) => g.strength = (g.strength + w.3).min(1.0),
+                None => g.strength -= 0.1,
+            }
+        }
+        for w in &want {
+            if !s.leagues.iter().any(|g| g.class == w.0 && g.law == w.1 && g.keep == w.2) {
+                s.leagues.push(League { law: w.1, keep: w.2, class: w.0, strength: w.3, since: year, shown: false });
+            }
+        }
+        s.leagues.retain(|g| g.strength > 0.0);
+        for g in s.leagues.iter_mut().filter(|g| !g.shown && g.strength >= LEAGUE_SHOWN) {
+            g.shown = true;
+            news.push(if g.keep {
+                format!("The {} closed ranks to keep the {}, which the bill on the table would strike.", g.class.name(), laws()[g.law].label)
+            } else {
+                format!("The {} formed a league to see the {} made law.", g.class.name(), laws()[g.law].label)
+            });
+        }
+        for t in news {
+            self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: {t}"), vec![]);
+        }
+    }
+
     /// One month of the fight over the bill: a twelfth of what the classes and the ruler's
     /// push move it in a year. It passes, or is thrown out, in the month it gets there.
     pub(crate) fn step_bill(&mut self, year: i32) {
@@ -500,7 +625,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         let law = &laws()[bill.law];
         // (a cause that wants this law pushes it; one that wanted the law now up for repeal resists)
         let behind = self.causes_behind(bill.law) * if bill.repeal { -1.0 } else { 1.0 };
-        let backing = self.table_backing(&bill) + behind;
+        let backing = self.table_backing(&bill) + behind + self.leagues_on(&bill);
         let progress = bill.progress + part * (backing + if bill.pushed { PUSH } else { 0.0 });
         let i = self.seat.as_ref().unwrap().region;
         // a repeal turns every side round; the rulers and the ruled react by their own stance

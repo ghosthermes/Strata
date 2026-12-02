@@ -479,7 +479,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.50.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.51.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -563,6 +563,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.51: classes found movements over laws, after Victoria 3. A class with clout and organisation presses for the law its creed wants most, and closes ranks behind a law it backs when a bill would strike it. A movement moves a bill for or against by up to 15 a year. The Laws page shows them. Games saved before 0.51 load, but their history replays differently.",
     "New in 0.50: a bill is fought by clout, after Victoria 3's interest groups. Every class of the realm weighs in, by what it holds, what it has above bread and how many of it act together, and reads each law through its creed. The Laws window and the class cards show who is for a law and how much each counts. Games saved before 0.50 load, but their history replays differently.",
     "New in 0.49: a strike is spent after a year. If nobody answers it, the strike fund runs dry and the strikers go back to work with nothing won, poorer and better organised, and the cause is a petition again; it can come out again two years on. A realm that answers nothing now sees strikes come in waves, not standing for ever. Games saved before 0.49 load, but their history replays differently.",
     "New in 0.48: under the councils, the ruler chip at the top opens the councils' own window: the balance of the councils (the assemblies against the caste and the market's party, and how a crisis would end today), then the plan, the cadre and the ring, each with the lever that moves it. The other orders get their windows with their expansions.",
@@ -2101,6 +2102,17 @@ const WASM_B64 = "/*WASM*/";
       return '<span><b style="color:var(--' + col + ')">' + esc(cap1(CLASSES[c[0]])) + "</b> " + word + ' <i class="muted">clout ' + pct(c[1]) + (marg ? ", marginal: not counted" : "") + "</i></span>";
     }).join("") + "</div>";
   }
+  // Item 305 slice 2: the classes' movements over a law, to see it made or to keep it.
+  function leaguesHTML(i, s) {
+    const gs = (s.leagues || []).filter(g => g[0] === i); if (!gs.length) return "";
+    return '<div class="sides">' + gs.map(g => '<span><b style="color:var(--' + (g[1] ? "purple" : "aqua") + ')">' + esc(cap1(CLASSES[g[2]])) + "</b> " + (g[1] ? "closing ranks to keep it" : "pressing to make it law") + ' <i class="muted">strength ' + pct(g[3]) + ", since year " + g[4] + "</i></span>").join("") + "</div>";
+  }
+  function billLeagues(s, l, rep) {
+    const bl = (s.leagues || []).filter(g => g[1] || (!rep && g[0] === l[0])); if (!bl.length) return "";
+    const nm = i => { const x = (s.laws || []).find(y => y[0] === i); return x ? x[1] : "law"; };
+    return '<div class="lvnote">Movements' + qm("Movements over a law", LEAGUE_HELP) + '</div><div class="sides">' + bl.map(g => '<span><b style="color:var(--' + (g[1] ? "red" : "green") + ')">' + esc(cap1(CLASSES[g[2]])) + "</b> " + (g[1] ? "closing ranks to keep the " + esc(nm(g[0])) : "pressing for it") + ' <i class="muted">strength ' + pct(g[3]) + "</i></span>").join("") + "</div>";
+  }
+  const LEAGUE_HELP = "A class with clout and organisation presses for the one law its creed wants most, and closes ranks behind a law it backs when a bill on the table would strike it. A movement grows with its class's clout and organisation while its reason stands, and fades when the law is won or lost. At full strength it moves a bill by 15 a year, for or against, and all of them together by no more than 40. Ignoring one costs nothing yet. Movements from below that want a law are under Causes.";
   const CLOUT_HELP = "A bill moves each year by the clout of every class for it, less the clout of those against, plus what you push. Clout comes from what a class holds (its share of the realm's buildings and land; what the realm itself holds is commanded by the ruling class), from what it has above bread, and from its numbers, as far as they are organised and see who rules them. A class reads a law through its own creed, and, as far as it does not yet see who rules it, through the creed of the order it lives under. A class with under a twentieth of the clout is marginal: its view is not counted. A cause that wants the law adds its weight.";
   const RUNGS = ["Petition", "Strike", "Rising"], RUNG_COL = ["yellow", "orange", "red"];
   // ---------- faces: every named person gets one, drawn from code ----------
@@ -2338,6 +2350,7 @@ const WASM_B64 = "/*WASM*/";
     return '<div class="dil" style="border-color:var(--yellow)"><h3 style="color:var(--yellow)">On the table since year ' + s.bill.since + qm("A bill on the table", "A bill moves each month by the clout of the classes for it less those against, plus a year's push if you pay for one. At the right end it passes; at the left it is thrown out. While it is on the table, whoever is against it reacts: the ruled grow angrier and clearer, or the rulers lose unity.") + "</h3><h2>" + (rep ? "Repeal of the " : "") + esc(l[1]) + "</h2>" +
       '<div class="billbar" title="progress"><i style="left:33.3%"></i><b style="width:' + Math.max(0, Math.min(100, (pr + 0.5) / 1.5 * 100)) + '%"></b></div><div class="muted" style="display:flex;justify-content:space-between;gap:0.8em"><span>defeated</span><span style="text-align:center">' + (rate >= 0 ? "moving " : "sliding back ") + Math.abs(rate * 100).toFixed(0) + " a year" + (months ? ", " + lawWhen(months) + " to pass" : ", will not pass unless pushed") + "</span><span>" + (rep ? "repealed" : "enacted") + "</span></div>" +
       cloutHTML(rep ? (l[12] || []).map(x => -x) : l[12], s) +
+      billLeagues(s, l, rep) +
       (rep ? '<div class="lvnote">' + rich("Its hold on your levers ends, and half of what its passing did to the mood and to each side is undone.") + "</div>" : "") +
       (old ? '<div class="lvnote">Strikes from the books: <span class="lawn">' + esc(old[1]) + "</span>.</div>" : "") +
       (!rep && bw.length ? '<div class="lvnote">Once in force: <span class="lawn">' + esc(bw.join("; ")) + "</span>.</div>" : "") +
@@ -2353,7 +2366,8 @@ const WASM_B64 = "/*WASM*/";
       return '<div class="lawq"><div class="lawqh"><b>' + esc(g) + "</b><span>" + (on ? 'in force: <span class="lawn">' + esc(on[1]) + "</span>" : "custom rules: no law") + "</span></div>" + ls.map(l => {
         const [i, label, kind, , , , back, done, binds, decreed] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform, tabled = s.bill && s.bill.law === i, bw = bindWords(s, binds);
         const state = tabled ? (s.bill.repeal ? "its repeal is on the table" : "on the table") : done ? (decreed ? "in force by decree" : "in force") : lawYears(back) ? "would pass in about " + lawYears(back) + (lawYears(back) === 1 ? " year" : " years") : "will not pass unless pushed";
-        return '<button class="lawrow' + (done ? " on" : "") + (tabled ? " tabled" : "") + '" data-lawopen="' + i + '"><span>' + (done ? "● " : "○ ") + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + kn[0] + "</span><small>" + esc(state) + (bw.length ? " · " + esc(bw.join("; ")) : "") + "</small></button>";
+        const lg = (s.leagues || []).filter(g => g[0] === i), lgw = lg.length ? (lg.some(g => g[1]) ? "a movement to keep it: " + lg.filter(g => g[1]).map(g => CLASSES[g[2]]).join(" and ") : "a movement for it: " + lg.map(g => CLASSES[g[2]]).join(" and ")) : "";
+        return '<button class="lawrow' + (done ? " on" : "") + (tabled ? " tabled" : "") + '" data-lawopen="' + i + '"><span>' + (done ? "● " : "○ ") + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + kn[0] + "</span><small>" + esc(state) + (lgw ? " · " + esc(lgw) : "") + (bw.length ? " · " + esc(bw.join("; ")) : "") + "</small></button>";
       }).join("") + "</div>";
     }).join("") + "</div></div>";
     return h;
@@ -2382,6 +2396,7 @@ const WASM_B64 = "/*WASM*/";
       sec("Each year it stands", yr.length ? fxHTML(yr) + (decreed ? '<div class="muted">' + rich("It came by decree, with no bill carried: year on year it only teaches and angers the ruled.") + "</div>" : "") : "") +
       sec("The day it passes", fx && fx.length ? fxHTML(fx) : "") +
       sec((done ? "Who would keep it" : "Who is for it") + qm("Who is for a law", CLOUT_HELP), cloutHTML(st, s)) +
+      sec("Movements" + qm("Movements over a law", LEAGUE_HELP), leaguesHTML(i, s)) +
       (others.length ? sec("Other answers to " + esc((group || "this").toLowerCase()), '<div class="row">' + others.map(x => '<button class="linkish" data-lawopen="' + x[0] + '">' + (x[7] ? "● " : "○ ") + esc(x[1]) + "</button>").join("") + "</div>") : "") +
       '<div class="row">' + act + '<button id="figclose" aria-pressed="true">Close</button></div>' + (why ? '<div class="muted">' + rich(why) + "</div>" : "") + "</div>";
   }

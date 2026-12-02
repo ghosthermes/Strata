@@ -3,6 +3,38 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.51.0
+
+Classes found movements over laws (item 305, slice 2 of 4). Engine: only the player's realm
+passes laws, so the unplayed table is unchanged. Saves from 0.50 load; their history replays
+differently.
+
+Until now every movement came from below, out of a grievance, and owners only weighed a bill.
+In Victoria 3 every interest group backs movements for and against named laws.
+
+- **The rule** (`laws::League`, `Sim::leagues_month`): each month, every class with clout
+  (5% or more) and organisation (0.35 or more) presses for the one law its creed wants most
+  (stance 0.6 or more) that is not law, and closes ranks behind each law it backs (0.4 or more)
+  that a bill on the table would strike: its repeal, or a rival on the same question. A
+  movement grows by a quarter of its class's clout times organisation a month (twice that to
+  keep a law), and fades by a tenth a month once won, lost or no longer wanted. A law a cause
+  from below already wants is not doubled.
+- **What it does**: a movement at full strength moves a bill by 15 a year, for or against;
+  all of them together by no more than 40. Ignoring one costs nothing yet: that comes with
+  approval and the bloc (slice 3).
+- **The page**: the Laws list names the movement for or against each law; a law's window and
+  the bill on the table list the movements with their strength; the event log says when one
+  forms.
+- Measured (`examples/leagues.rs`, 71 seats): after twelve idle years under capital, capital
+  and petty owners press for the Combination act, landlords for Votes for property, workers
+  for the Right to combine; the cadre for Emergency powers and workers for Plant
+  self-management under a Directorate; the lords for Corvee; the commoners for the Four-day
+  week. Peasants under the lords are rarely organised enough to found one. When a repeal was
+  tabled, the law's backers closed ranks within a month in every seat (69 of 69).
+- Bots, 144 worlds: unchanged within a point (the bots table few laws, and a movement acts
+  only on a bill). All gates pass (tests, the bite check, same engine, the pinned table
+  unchanged, save replay).
+
 ## 0.50.0
 
 A bill is fought by clout (item 305, slice 1 of 4: movements, ideologies and laws after

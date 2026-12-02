@@ -939,7 +939,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let cl = sim.clout();
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -1029,6 +1029,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     strata_sim::causes::creed_of(c.0),
                     strata_sim::causes::CREEDS.iter().position(|x| x.toward == mode).map(|x| x as i32).unwrap_or(-1)
                 )),
+                // the classes' movements over laws: law, keep, class, strength, since
+                list(s.leagues.iter().filter(|g| g.shown), |g| format!("[{},{},{},{},{}]", g.law, g.keep, g.class as u8, num(g.strength, 2), g.since)),
                 list(sim.open_laws().iter(), |(i, done)| {
                     let l = &strata_sim::laws::laws()[*i];
                     format!(
@@ -1039,7 +1041,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         esc(&l.text),
                         list(l.stance.iter(), |x| num(*x, 1)),
                         list(l.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))),
-                        num(sim.bill_backing(*i) + sim.causes_behind(*i), 3),
+                        num(sim.bill_backing(*i) + sim.causes_behind(*i) + sim.leagues_for(*i), 3),
                         done,
                         // what it holds the levers to: lever, ceiling (true) or floor, setting
                         list(l.binds.iter(), |b| format!("[{},{},{}]", esc(&b.lever), b.max, num(b.value, 3))),

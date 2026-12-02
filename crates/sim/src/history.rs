@@ -823,6 +823,7 @@ impl Sim {
             self.market(year, m);
         }
         if d == 1 {
+            self.leagues_month(year);
             self.step_bill(year);
         }
         // daily

@@ -368,6 +368,9 @@ pub struct Seat {
     /// Those of the laws in force that came by decree, with no bill carried. A decree binds and
     /// angers like any law, but its yearly echo breaks nothing further (see `standing_laws`).
     pub decreed: Vec<usize>,
+    /// The classes' movements over named laws (item 305, slice 2): to see a law made, or to
+    /// keep one the table threatens.
+    pub leagues: Vec<crate::laws::League>,
     /// Trade across your borders: 0 open, 1 tariff (less trade, and the treasury takes a cut), 2 closed.
     pub trade_stance: u8,
     /// Years of war the realm still carries: one for each year at war, shed at half that pace
@@ -505,6 +508,7 @@ impl Sim {
             bill: None,
             enacted: vec![],
             decreed: vec![],
+            leagues: vec![],
         });
         self.count_plant();
         // the world is in motion: what the last ruler had on order is hers to finish or strike
