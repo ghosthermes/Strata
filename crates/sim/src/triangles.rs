@@ -547,7 +547,10 @@ pub fn accumulate_law(r: &mut Region, tools_was: f64) {
     let deepened = (r.tools / tools_was.max(1e-6) - 1.0).max(0.0);
     let dear = r.exploited().filter(|_| r.custom > 0.0).map(|e| r.classes[e].income / r.market.living_cost.max(0.05) / r.custom - 1.0).unwrap_or(0.0);
     let sigma = sigma() * (1.0 + mech() * dear).clamp(0.25, 3.0);
-    let g = (sigma * deepened).min(0.08);
+    // Machines run on tools and fuel: where the market is short of them, the new plant stands
+    // half-fitted and productivity waits (item 228, production methods' input bill).
+    let short = r.market.shortage[crate::goods::TOOLS].max(r.market.shortage[crate::goods::FUEL]).clamp(0.0, 1.0);
+    let g = (sigma * deepened * (1.0 - short)).min(0.08);
     r.prod *= 1.0 + g;
     r.prod_growth = g;
 }
