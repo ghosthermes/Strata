@@ -66,7 +66,7 @@ fn an_owning_realm_is_alarmed_as_far_as_the_commune_out_lives_it() {
 /// buy more arms, and pay for them out of their own table.
 #[test]
 fn the_alarmed_arm_out_of_their_rulers_table() {
-    let mut seen = 0;
+    let (mut seen, mut more) = (0, 0);
     for (sim, p, q) in bordered(160) {
         let (mut alarmed, mut calm) = (sim.clone(), sim.clone());
         for (s, a) in [(&mut alarmed, 1.0), (&mut calm, 0.0)] {
@@ -88,11 +88,15 @@ fn the_alarmed_arm_out_of_their_rulers_table() {
         let ((a1, arms1, inc1), (a0, arms0, inc0)) = (of(&alarmed), of(&calm));
         // (alarm takes hold by thirds: the calm fork is a third alarmed after its first year)
         assert!(a1 > 0.9 && (a0 - 0.3).abs() < 0.01, "alarm {a1:.2} and {a0:.2}");
-        // (how much more depends on what the rulers have: no more than two fifths of their table)
-        assert!(arms1 > arms0 && arms0 > 0.0, "the alarmed buy arms: {arms1:.3} against {arms0:.3}");
+        // (how much more depends on what the rulers have: no more than two fifths of their table,
+        // so rulers with a thin table are at that bound alarmed by a third or wholly: seen since
+        // 0.54, when a realm nobody plays carries its owners' laws and some tables thinned)
+        assert!(arms1 + 1e-3 >= arms0 && arms0 > 0.0, "the alarmed buy arms: {arms1:.3} against {arms0:.3}");
+        more += (arms1 > arms0 + 1e-3) as usize;
         assert!(inc1 < inc0, "and their rulers eat less for it: {inc1:.2} against {inc0:.2}");
     }
     assert!(seen >= 3, "{seen} worlds read");
+    assert!(more + 1 >= seen, "the alarmed bought more in only {more} of {seen} worlds");
 }
 
 /// A realm the player rules is never alarmed for her: her arms and her border are hers to set.

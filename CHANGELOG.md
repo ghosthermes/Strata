@@ -3,6 +3,34 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.54.0
+
+Other realms pass laws (item 305 slice 4, with items 275 and 291). Engine change: the unplayed
+table is unchanged (only the history behind it differs where a law is carried abroad). Saves
+from 0.53 load; their history replays differently.
+
+- **Every realm keeps a statute book** (after Victoria 3, where every country's AI tables what
+  its ruling interest groups want). A ruler nobody plays tables the law its ruling class wants
+  most, or one the street presses for as hard as a strike, if it could carry it; pays to table
+  and push it from its treasury; and carries it by the clout and creeds of its own regions.
+  A defeated bill holds it back five years. Measured over 16 worlds: capital's rulers carry
+  about four laws each by year 160; by year 300 one capitalist realm in fourteen has conceded
+  the ten-hour day. Under the councils the delegates carry their own laws against the
+  commoners in about half the communes.
+- **Bug fixed:** a cause abroad was answered by the player's laws. Every cause now reads the
+  law of its own realm.
+- **A seat inherits the laws in force**, as a Victoria 3 campaign starts with the laws of its
+  date. They bind her levers at once and she may repeal them; what they do year on year is
+  their material part only, eased in with the hidden training wheels.
+- **Labelled differences** still the player's alone: the bloc, promises, movements over laws,
+  a repeal tabled on purpose, schools begun by a law, and a law's direct push on the mood
+  (abroad those pinned capital's clarity at 0.99; item 288 reworks them).
+- A foreign region's building readout names its realm's laws and the bill it is pushing.
+- Bots: capital is harder again (first reigns: Builder 76 to 55 years, Steward 68 to 52,
+  Patron 81 to 66), mostly because the inherited laws limit levers and bots never repeal
+  (with the limits lifted, Builder 70). A Directorate's Idle and Conqueror lose about 12.
+  Lords and councils are unchanged. Item 304 weighs it with capital's aims.
+
 ## 0.53.0
 
 Owners build, and Marx's general law of accumulation (item 302 with the engine thread's law,

@@ -833,6 +833,7 @@ impl Sim {
         if d == 1 {
             self.leagues_month(year);
             self.step_bill(year);
+            self.realm_bills_month(year);
         }
         // daily
         self.step_wars(year, 1.0 / (MONTHS * DAYS) as f64);
@@ -866,6 +867,7 @@ impl Sim {
         self.works_year(year);
         self.count_plant();
         self.rulers_year(year);
+        self.realm_laws_year(year);
         if crate::owners::pools_on() {
             self.pools_year();
         }

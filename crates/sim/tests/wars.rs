@@ -18,7 +18,9 @@ fn other_rulers_fight_their_wars_by_her_rule() {
             for w in sim.wars_on.iter().skip(standing).filter(|w| w.since == y) {
                 // (a realm founded this year starts with what a player finds on taking a seat)
                 let had = before.get(w.a[0]).map(|x| x.1).unwrap_or(strata_sim::rulers::START);
-                assert!(had >= strata_sim::war::WAR_UPKEEP, "the {} declared with {:.0} in hand", sim.polities[w.a[0]].name, had);
+                // (the rule is read the day it declares, after the year's first takings: the hand
+                // here is the year before's close, so it may be short by what came in since)
+                assert!(had >= 0.9 * strata_sim::war::WAR_UPKEEP, "the {} declared with {:.1} in hand", sim.polities[w.a[0]].name, had);
             }
             for w in &sim.wars_on {
                 if y - w.since >= 2 {

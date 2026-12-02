@@ -1223,7 +1223,15 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     "null".to_string()
                 } else {
                     let x = &sim.polities[r.polity].purse;
-                    format!("[{},{},{}]", num(x.treasury, 0), list(x.sites.iter().filter(|s| s.region == i), |s| format!("{}", s.good)), list(x.hand.iter(), |h| h.to_string()))
+                    // (and the laws in force there, and the bill on its table: item 305 slice 4)
+                    format!(
+                        "[{},{},{},{},{}]",
+                        num(x.treasury, 0),
+                        list(x.sites.iter().filter(|s| s.region == i), |s| format!("{}", s.good)),
+                        list(x.hand.iter(), |h| h.to_string()),
+                        list(x.enacted.iter().filter(|&&l| strata_sim::laws::laws()[l].modes.contains(&r.mode)), |&l| esc(&strata_sim::laws::laws()[l].label)),
+                        x.bill.as_ref().map(|b| format!("[{},{}]", esc(&strata_sim::laws::laws()[b.law].label), num(b.progress, 2))).unwrap_or_else(|| "null".to_string())
+                    )
                 },
                 plant_json(r),
                 works_json(sim, i),

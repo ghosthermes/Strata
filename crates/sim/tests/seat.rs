@@ -285,6 +285,10 @@ fn seated_as_from(mode: strata_sim::society::Mode, start: i32, from: u64) -> Opt
             let me = sim.regions[home].polity;
             if !sim.neighbours_of(me).is_empty() {
                 sim.take_seat(home, start + 1);
+                // (from a seat with nothing on its books: since 0.54 a seat finds the laws its
+                // realm's rulers carried, and a Directorate has mostly carried Emergency powers,
+                // the very law these chains are about)
+                sim.seat.as_mut().unwrap().enacted.clear();
                 return Some((sim, start, seed));
             }
         }
@@ -520,12 +524,20 @@ fn a_lord_counts_what_he_built_beside_what_he_stored() {
 
 #[test]
 fn the_terms_of_unrest_and_hunger_add_up_to_what_the_page_shows() {
+    // (a seat that falls inside the thirty years has no realm left to read: the next world is
+    // tried, up to six; seen since 0.54, when world 2's first seat fell)
     let mut sim = seated(2);
-    for y in 2..=30 {
-        if sim.seat.as_ref().unwrap().pending.as_ref().map(|p| p.answer.is_none()).unwrap_or(false) {
-            sim.answer(0);
+    for seed in 2..=7 {
+        sim = seated(seed);
+        for y in 2..=30 {
+            if sim.seat.as_ref().unwrap().pending.as_ref().map(|p| p.answer.is_none()).unwrap_or(false) {
+                sim.answer(0);
+            }
+            sim.step(y);
         }
-        sim.step(y);
+        if !sim.realm().is_empty() {
+            break;
+        }
     }
     let mut seen = 0;
     for i in sim.realm() {
@@ -551,6 +563,10 @@ fn a_decree_does_not_go_on_working_for_the_rulers_as_a_carried_law_does() {
         let mut sim = base.clone();
         {
             let s = sim.seat.as_mut().unwrap();
+            // (from books of her own: since 0.54 a capitalist seat often finds this very ban
+            // inherited, and what is inherited echoes on material things only)
+            s.enacted.clear();
+            s.inherited.clear();
             s.enacted.push(l);
             if decree {
                 s.decreed.push(l);

@@ -63,6 +63,12 @@ pub struct Purse {
     pub private: Vec<Site>,
     /// Building levels the owners have raised here out of their pools.
     pub owners_raised: u32,
+    /// The laws in force in this realm while nobody plays it, and the bill on its table
+    /// (item 305 slice 4: other realms pass laws by the player's rules, `laws::realm_laws_year`).
+    pub enacted: Vec<usize>,
+    pub bill: Option<crate::laws::Bill>,
+    /// The year its rulers may table another bill after one was defeated.
+    pub bill_after: i32,
 }
 
 impl Purse {

@@ -368,6 +368,9 @@ pub struct Seat {
     /// Those of the laws in force that came by decree, with no bill carried. A decree binds and
     /// angers like any law, but its yearly echo breaks nothing further (see `standing_laws`).
     pub decreed: Vec<usize>,
+    /// Laws found on the books when the seat was taken (0.54): carried by the realm's last
+    /// rulers, they go on acting on material things only, as they did abroad (`laws::material`).
+    pub inherited: Vec<usize>,
     /// The classes' movements over named laws (item 305, slice 2): to see a law made, or to
     /// keep one the table threatens.
     pub leagues: Vec<crate::laws::League>,
@@ -516,6 +519,7 @@ impl Sim {
             bill: None,
             enacted: vec![],
             decreed: vec![],
+            inherited: vec![],
             leagues: vec![],
             bloc: vec![],
             bloc_since: -99,
@@ -525,6 +529,14 @@ impl Sim {
         self.count_plant();
         // the world is in motion: what the last ruler had on order is hers to finish or strike
         let p = self.regions[region].polity;
+        // and the laws its rulers carried are on her books (item 305 slice 4); a bill they had
+        // on the table dies with their hand
+        let inherited: Vec<usize> = std::mem::take(&mut self.polities[p].purse.enacted).into_iter().filter(|&l| crate::laws::laws()[l].modes.contains(&mode) && crate::laws::inherit_on()).collect();
+        self.polities[p].purse.bill = None;
+        if let Some(s) = self.seat.as_mut() {
+            s.enacted = inherited.clone();
+            s.inherited = inherited;
+        }
         let handed = std::mem::take(&mut self.polities[p].purse.sites);
         if let Some(s) = self.seat.as_mut() {
             s.sites = handed;
@@ -900,6 +912,7 @@ impl Sim {
                 seat.bill = None;
                 seat.enacted.clear();
                 seat.decreed.clear();
+                seat.inherited.clear();
                 // an order overturned is the heaviest blow there is
                 seat.reeling = 1.0;
                 seat.calm = 0;
