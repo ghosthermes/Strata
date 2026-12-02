@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.44.0. It is the current spec: where it and the
+This page describes the game as built at version 0.45.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1727,6 +1727,81 @@ holds, and pays for it: its legacy is -106 (a toll of 290 against a standing of 
 against +81 for the Builder and +93 for the Patron. War communism holds the councils at a
 terrible cost to those it holds them for; that is the trade on offer, not a free win.
 Lords, capital and the Directorate are within noise of 0.43.
+
+### Changing an order by war (0.45.0)
+
+Item 335, from Raven's rule "success should breed its own threats" (30 Nov; the decision
+card of 2 Dec was closed on it). Item 334 had measured that it did not: a commune that fed
+its people well had every owning neighbour at full alarm and the ring past a half for
+decades, and held its first reign 98 years in 100.
+
+**Thesis (0.40 to 0.44).** An owning realm alarmed by a commune next door arms, shuts its
+border and goes to war, for a province. **Counter.** No owning order ever went to war with a
+commune for a province: 1918 to 1920, Hungary and Bavaria in 1919 were wars to put the old
+order back. And a province was all they came for, so a humbling or an oath bought them off.
+**Synthesis, after Victoria 3's regime change.** A war can be declared to change the other
+realm's order.
+
+- `Deal.regime` (page bit 64), weight `W_REGIME` 80. Named only against a realm of another
+  order (`Sim::orders_differ`, by capitals, neither collapsed), with nothing beside it but a
+  humbling or reparations; 1 infamy when named (`goal_cost`). Asked at the table only with
+  the front at +50, as a province.
+- Won (`settle`), every region of the loser not already under the winner's order is put
+  under it at once with `set_mode` (councils founded where it is the councils), its capital
+  first. Not `transition`: a change from within splits a realm by how ripe each province is,
+  one put in from outside does not ask. The loser keeps its borders and its name word. If it
+  is the player's realm, her reign ends at the year's end like any change of order.
+- **Who names it.** A ruler nobody plays that is alarmed by a commune past `ALARM_WAR`
+  (`Sim::goal_toward`), in place of `default_goal`. The player, against any realm of another
+  order: a commune can carry its order abroad by the same rule.
+- **The intervention** (`Sim::intervene`): every owning realm on the commune's border at
+  peace, alarmed past `ALARM_WAR` and not worn from its last war, comes in beside the
+  declarer on the first day. Others may still come in later by `ALARM_JOIN`.
+- **Nothing in its place** (`deal_open`): while the side that came to put her order down has
+  the front and the will, it takes no tribute, land, oath or humbling instead.
+- `STRATA_REGIME=off` (native only): alarmed realms name a province, as before.
+
+**What else changed in war, and why** (measured while making the above bite):
+
+- **No declaring while worn** (item 310 b, `Sim::fresh_will`): a ruler nobody plays does not
+  declare, and an alarmed realm does not come in, while the will it would bring to a new war
+  (100, less its earlier wars, unrest and an empty pay chest) is at `WHITE_WILL` or under.
+  In 0.42 such a ruler was spent the day it declared, and its war ended in a white peace
+  within weeks. `STRATA_WILL=off` restores the old rule.
+- **Overrun** (items 310 a and c): in a war that names no land, a breakthrough by the side
+  that declared no longer just holds the front at +1: the land behind it is overrun, the loser
+  counts it as a province lost (`side_support`, cause "provinces lost or overrun"), and the
+  front holds at +50 where it broke. No border moves. A commune beaten to -1 used to lose no
+  will by it and wait out the eight years. `STRATA_OVERRUN=off`.
+- **Holding the front** (`Sim::holds_front`): the side that declared, holding the front at
+  +50 or better, is not sent home by its will or by the eight years alone, and does not write
+  for a white peace. The side declared on signs as before, so a conqueror beaten back is not
+  held to a war it has lost. `STRATA_HOLD=off`.
+- **Tried and dropped:** letting a side's leader alone speak for its will (Victoria 3's war
+  leader). It made every league against a conqueror tireless, and a ruler who only makes war
+  lost its realm in 40 to 54 worlds of 144 against 15 to 33.
+
+**Page.** The declare window has a "Change their order" chip (what it does in the tooltip,
+greyed where the orders are the same); the peace table has "Change their order" to ask and
+"Take their order" to offer, with what each does; the will-to-fight entry and the peace
+table's refusal say what a held front means. Glossary key `change of order` (alias "regime
+change"). The War JSON's `can` carries [.., orders differ, their order, hers] and `subjk`
+the weight.
+
+**Bots at 0.45.0** (144 worlds a seat, mean / lower quartile of the first reign, against
+0.44; the councils' figures include the engine thread's army fix, which alone lifts a
+Builder commune to 94 and a Steward to 88): commune Patron 94 / 100 (98 / 100; its shortest
+reign 18 years, was 30), Builder 91 / 100 (74 / 38), Steward 85 / 100 (69 / 21), Levier 99,
+Idle 22. A ruler who only makes war loses its realm to war in 41, 25, 17 and 16 worlds under
+lords, capital, the Directorate and the councils (33, 15, 16, 16). Other styles within noise.
+Traced over 48 commune seats run by the Patron bot: about two interventions a reign, two to
+four realms in each, fronts broken and land overrun; a well-fed commune mostly outlasts them,
+because the ring's own will wears as fast as hers. Whether it should outlast them more
+rarely is left to her play: the next lever would be how fast a winning side's will wears
+(item 310 a).
+
+**Table at 0.45.0:** re-pinned, 0 figures outside their bands. Late map: Directorate 58% of
+regions at 240 to 300 (70% at 0.44), capital 23% (13%), councils 18% (16%).
 
 ### Reading the page
 

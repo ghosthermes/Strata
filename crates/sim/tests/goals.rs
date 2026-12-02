@@ -28,10 +28,10 @@ fn seated(seed: u64, age: i32) -> Option<(Sim, usize, Vec<usize>)> {
     Some((sim, me, near))
 }
 
-const HUMBLE: Deal = Deal { humble: true, province: false, pay: false, subject: false, annex: false };
-const PAY: Deal = Deal { pay: true, province: false, humble: false, subject: false, annex: false };
-const SUBJECT: Deal = Deal { subject: true, province: false, humble: false, pay: false, annex: false };
-const ANNEX: Deal = Deal { annex: true, province: false, humble: false, pay: false, subject: false };
+const HUMBLE: Deal = Deal { humble: true, province: false, pay: false, subject: false, annex: false, regime: false };
+const PAY: Deal = Deal { pay: true, province: false, humble: false, subject: false, annex: false, regime: false };
+const SUBJECT: Deal = Deal { subject: true, province: false, humble: false, pay: false, annex: false, regime: false };
+const ANNEX: Deal = Deal { annex: true, province: false, humble: false, pay: false, subject: false, regime: false };
 
 #[test]
 fn a_goal_is_counted_against_a_name_the_day_it_is_named_and_once() {
@@ -211,4 +211,82 @@ fn a_commune_humbled_loses_its_assemblies_not_its_cadre() {
         }
     }
     assert!(seen >= 2, "only {seen} communes humbled");
+}
+
+/// Regime change (0.45, item 335): named only against a realm of another order, with nothing
+/// beside it but a humbling or reparations; won, every region of the loser takes the winner's
+/// order at once and the loser keeps its borders; an intervention takes nothing in its place.
+#[test]
+fn a_war_to_change_an_order_puts_the_winners_order_in_everywhere() {
+    let regime = Deal { regime: true, ..Deal::default() };
+    let (mut changed, mut same) = (0, 0);
+    for (seed, age) in (1..=16u64).flat_map(|s| [(s, 120), (s, 200)]) {
+        let Some((sim, me, near)) = seated(seed, age) else { continue };
+        let mine = sim.polity_mode(me);
+        for q in near {
+            let theirs = sim.polity_mode(q);
+            if theirs == Mode::Collapsed {
+                continue;
+            }
+            if theirs == mine {
+                assert_eq!(sim.goal_cost(me, q, regime), None, "seed {seed}: an order changed into itself");
+                same += 1;
+                continue;
+            }
+            assert_eq!(sim.goal_cost(me, q, regime), Some(1.0));
+            assert_eq!(sim.goal_cost(me, q, Deal { humble: true, pay: true, ..regime }), Some(1.0));
+            assert_eq!(sim.goal_cost(me, q, Deal { province: true, ..regime }), None, "seed {seed}: land named with it");
+            assert_eq!(sim.goal_cost(me, q, Deal { subject: true, ..regime }), None, "seed {seed}: a crown named with it");
+            let mut w = sim.clone();
+            let infamy = w.infamy_of(me);
+            if !w.declare_for(me, q, regime, age + 1) {
+                continue;
+            }
+            assert!((w.infamy_of(me) - infamy - 1.0).abs() < 1e-9, "seed {seed}: naming it costs one infamy");
+            // (the front must be won for it, as for a province)
+            w.wars_on[0].score = 0.3;
+            assert!(!w.deal_open(0, true, regime, age + 1), "seed {seed}: an order signed away with the front at +30");
+            w.wars_on[0].score = 1.0;
+            if !w.deal_open(0, true, regime, age + 1) {
+                continue;
+            }
+            let (regions, n) = ((0..w.regions.len()).filter(|&i| w.regions[i].polity == q).collect::<Vec<_>>(), held(&w, q));
+            assert!(w.propose_peace(0, true, regime, age + 1));
+            assert_eq!(held(&w, q), n, "seed {seed}: the loser lost land to a change of order");
+            assert!(regions.iter().all(|&i| w.regions[i].mode == mine || w.regions[i].mode == Mode::Collapsed), "seed {seed}: a region kept its old order");
+            assert_eq!(w.polity_mode(q), mine);
+            assert!((w.infamy_of(me) - infamy - 1.0).abs() < 1e-9, "seed {seed}: counted twice");
+            changed += 1;
+        }
+    }
+    println!("{changed} orders changed, {same} neighbours of the same order");
+    assert!(changed >= 5, "only {changed} orders changed");
+    assert!(same >= 1);
+}
+
+/// An intervention: a ruler that came to put down the player's order takes no tribute, land
+/// or humbling in its place while it has the front and the will.
+#[test]
+fn an_intervention_takes_nothing_in_place_of_the_order() {
+    let regime = Deal { regime: true, ..Deal::default() };
+    let mut seen = 0;
+    for (seed, age) in (1..=16u64).flat_map(|s| [(s, 120), (s, 200)]) {
+        let Some((sim, me, near)) = seated(seed, age) else { continue };
+        for q in near {
+            let mut w = sim.clone();
+            if !w.declare_for(q, me, regime, age + 1) {
+                continue;
+            }
+            w.wars_on[0].score = 0.3;
+            let subject = Deal { subject: true, humble: true, ..Deal::default() };
+            if w.side_support(0, true, age + 1).now <= strata_sim::war::WHITE_WILL || w.overlord_of(me).is_some() {
+                continue;
+            }
+            assert!(!w.deal_open(0, false, subject, age + 1), "seed {seed}: an intervention bought off with her oath");
+            assert!(!w.deal_open(0, false, Deal { humble: true, pay: true, ..Deal::default() }, age + 1));
+            assert!(w.deal_open(0, false, regime, age + 1), "seed {seed}: her order offered and refused");
+            seen += 1;
+        }
+    }
+    assert!(seen >= 3, "only {seen} interventions");
 }

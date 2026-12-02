@@ -271,7 +271,11 @@ fn orders_are_carried_out_the_next_day() {
 
 /// A seat in the first realm of `mode` found after `start` years of unplayed history.
 fn seated_as(mode: strata_sim::society::Mode, start: i32) -> Option<(Sim, i32)> {
-    for seed in 1..=10 {
+    seated_as_from(mode, start, 1).map(|(sim, start, _)| (sim, start))
+}
+
+fn seated_as_from(mode: strata_sim::society::Mode, start: i32, from: u64) -> Option<(Sim, i32, u64)> {
+    for seed in from..=from + 9 {
         let mut sim = Sim::new(generate(seed, 24), seed);
         for y in 1..=start {
             sim.step(y);
@@ -281,7 +285,7 @@ fn seated_as(mode: strata_sim::society::Mode, start: i32) -> Option<(Sim, i32)> 
             let me = sim.regions[home].polity;
             if !sim.neighbours_of(me).is_empty() {
                 sim.take_seat(home, start + 1);
-                return Some((sim, start));
+                return Some((sim, start, seed));
             }
         }
     }
@@ -293,15 +297,31 @@ fn seated_as(mode: strata_sim::society::Mode, start: i32) -> Option<(Sim, i32)> 
 /// lever; when the war ends the realm asks about the decree, and lifting it repeals the law.
 #[test]
 fn a_wartime_decree_outlives_its_war_until_it_is_lifted() {
+    use strata_sim::society::Mode;
+    // (history-fragile: the first Directorate seat found may never be asked, so up to three
+    // worlds are tried, from the next seed after each)
+    let mut from = 1;
+    for _ in 0..3 {
+        let Some((sim, start, seed)) = seated_as_from(Mode::Directorate, 160, from) else { break };
+        from = seed + 1;
+        if wartime_decree(sim, start) {
+            return;
+        }
+    }
+    panic!("a Directorate at war with an angry rear is asked to rule by decree (in none of three worlds)");
+}
+
+/// The case itself: false where this world never asks for the decree.
+fn wartime_decree(mut sim: Sim, start: i32) -> bool {
     use strata_sim::dilemmas::dilemmas;
     use strata_sim::laws::laws;
     use strata_sim::society::Mode;
-    let (mut sim, start) = seated_as(Mode::Directorate, 160).expect("a Directorate with a neighbour in ten worlds");
     let emergency = laws().iter().position(|l| l.id == "emergency").unwrap();
     let id = |sim: &Sim| sim.seat.as_ref().unwrap().pending.as_ref().map(|p| dilemmas()[p.dilemma].id.clone());
     let me = sim.player_polity().unwrap();
-    let foe = sim.neighbours_of(me)[0];
     sim.seat.as_mut().unwrap().treasury = 5000.0;
+    // (the first neighbour war can be declared on: one may be sworn to her, or under a truce)
+    let Some(foe) = sim.neighbours_of(me).into_iter().find(|&q| sim.clone().player_declare(q, start + 1)) else { return false };
     assert!(sim.player_declare(foe, start + 1), "war can be declared on a neighbour");
     let mut y = start + 1;
     let mut asked = false;
@@ -324,7 +344,9 @@ fn a_wartime_decree_outlives_its_war_until_it_is_lifted() {
             break;
         }
     }
-    assert!(asked, "a Directorate at war with an angry rear is asked to rule by decree");
+    if !asked {
+        return false;
+    }
     assert!(sim.answer(0));
     sim.day(y, 0, 0);
     assert!(sim.seat.as_ref().unwrap().enacted.contains(&emergency), "signing puts Emergency powers in force the next day, without a bill");
@@ -353,6 +375,7 @@ fn a_wartime_decree_outlives_its_war_until_it_is_lifted() {
     assert!(sim.answer(0));
     sim.day(y, 0, 0);
     assert!(!sim.seat.as_ref().unwrap().enacted.contains(&emergency), "lifting the decree takes the law off the books");
+    true
 }
 
 /// What you answered comes back: owners who blacklisted the organisers meet them again.

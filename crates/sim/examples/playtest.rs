@@ -69,6 +69,7 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
     let regions0 = sim.regions.iter().filter(|r| r.polity == me0).count() as i32;
     let mut run = Run { fell: false, risings: 0, start_regions: regions0, held: 0, first_reign: 0, reigns: 1, peak: 0.0, dilemmas: 0, laws: 0, regions_delta: 0, wars: 0, opt: [0; 3], end_mode: mode, ratio: 0.0, aims: [false; 3], standing: 0.0, toll: 0.0, total: 0.0, gain: 0.0 };
     let mut reign_mode = mode;
+    let mut traced = sim.events.len();
     for y in start + 1..=start + years {
         // conquered to the last region: the game is over for this seat
         if sim.seat.as_ref().unwrap().over {
@@ -208,6 +209,22 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
             eprintln!("YEAR over {:.3} v {:.3} w {:.3} t1 {:.2} t2 {:.2} t3 {:.2}", (0..strata_sim::goods::N).map(|g| (r.plant[g] - r.usual(g)).max(0.0)).sum::<f64>() / (0..strata_sim::goods::N).map(|g| r.usual(g)).sum::<f64>().max(1e-9), r.v, r.w, r.tri.tension[1], r.tri.tension[2], r.tri.tension[3]);
             for e in sim.events[ev0..].iter().filter(|e| e.region == Some(home) && e.kind == strata_sim::society::EventKind::Crisis) { eprintln!("CRISIS +{} {}", y - start, e.text); }
         }
+        // `WARTRACE=1`: the wars of a first reign, as the chronicle tells them
+        if std::env::var("WARTRACE").is_ok() && run.reigns == 1 {
+            if let Some(me) = sim.player_polity() {
+                let nm = sim.polities[me].name.clone();
+                for e in sim.events[traced..].iter().filter(|e| matches!(e.kind, strata_sim::society::EventKind::War | strata_sim::society::EventKind::Peace | strata_sim::society::EventKind::Transition) && e.text.contains(&nm)) { eprintln!("WAR {:?} +{} {}", who, y - start, e.text); }
+            }
+            traced = sim.events.len();
+            if let Some(me) = sim.player_polity() {
+                for (wi, w) in sim.wars_on.iter().enumerate().filter(|(_, w)| w.a.contains(&me) || w.b.contains(&me)) {
+                    let (us, them) = if w.a.contains(&me) { (&w.a, &w.b) } else { (&w.b, &w.a) };
+                    let sc = if w.a.contains(&me) { w.score } else { -w.score };
+                    eprintln!("FRONT {:?} +{} goal {} age {:.1} score {:.2} us {:.1} them {:.1} n {} will {:.0} vs {:.0} white {} offer {}", who, y - start, w.goal.bits(), w.age, sc, us.iter().map(|&p| sim.military(p)).sum::<f64>(), them.iter().map(|&p| sim.military(p)).sum::<f64>(), them.len(), sim.side_support(wi, w.a.contains(&me), y).now, sim.side_support(wi, !w.a.contains(&me), y).now, sim.peace_open(wi, y + 1)[0], w.offer.map(|x| x as i64).unwrap_or(-1));
+                    if w.goal.regime { eprintln!("CAUSES them {:?}", sim.side_support(wi, !w.a.contains(&me), y).causes); }
+                }
+            }
+        }
         // `SIEGE=1`: the ring around a commune's seat in its first reign, and the alarm of its neighbours
         if std::env::var("SIEGE").is_ok() && run.reigns == 1 && sim.regions[home].mode == Mode::Communal && [10, 20, 30, 45, 60, 80, 99].contains(&(y - start)) {
             if let Some(me) = sim.player_polity() {
@@ -215,7 +232,8 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
                 let alarm = sim.regions.iter().filter(|r| nb.contains(&r.polity)).map(|r| r.alarm).fold(0.0, f64::max);
                 let living = nb.iter().filter(|&&q| !matches!(sim.polity_mode(q), Mode::Communal | Mode::Collapsed)).map(|&q| sim.living_of(q)).fold(f64::INFINITY, f64::min);
                 let at_war = sim.wars_on.iter().any(|w| w.a.contains(&me) || w.b.contains(&me));
-                eprintln!("SIEGE {:?} {} {:.3} {:.3} {:.2} {:.2} {}", who, y - start, sim.regions[home].siege, alarm, sim.living_of(me), if living.is_finite() { living } else { 0.0 }, at_war as u8);
+                let (pa, pc, pm, _) = sim.councils_parts(home, y);
+                eprintln!("SIEGE {:?} {} {:.3} {:.3} {:.2} {:.2} {} {:.3} {:.3} {:.3} {:.3} {:.2}", who, y - start, sim.regions[home].siege, alarm, sim.living_of(me), if living.is_finite() { living } else { 0.0 }, at_war as u8, pa, pc, pm, sim.regions[home].caste(), sim.regions[home].tri.tension[2]);
             }
         }
         if std::env::var("WHY").is_ok() && run.reigns == 1 && sim.seat.as_ref().unwrap().reigns.len() > 1 {

@@ -2828,8 +2828,12 @@ impl Sim {
                 if player.is_some() && (player == Some(pa) || player == Some(pb)) {
                     // the player's wars are fought out over years (war.rs); an aggressive
                     // neighbour declares on a weaker player, never conquers in one stroke
-                    if player == Some(pb) && mil[pa] + beside > 1.3 * (mil[pb] + shield) && !self.at_war(pa, pb) && self.truce_until(pa) <= year && self.rng.chance(quiet * keen * if crate::war::fought() { 0.06 / 5.0 } else { 0.06 }) {
-                        self.declare_war(pa, pb, year);
+                    if player == Some(pb) && mil[pa] + beside > 1.3 * (mil[pb] + shield) && !self.at_war(pa, pb) && !(crate::war::will_rule() && self.fresh_will(pa) <= crate::war::WHITE_WILL) && self.truce_until(pa) <= year && self.rng.chance(quiet * keen * if crate::war::fought() { 0.06 / 5.0 } else { 0.06 }) {
+                        let goal = self.goal_toward(pa, pb, alarm);
+                        if self.declare_for(pa, pb, goal, year) {
+                            let wi = self.wars_on.len() - 1;
+                            self.intervene(wi, year);
+                        }
                     }
                     continue;
                 }
@@ -2894,13 +2898,19 @@ impl Sim {
                     continue;
                 }
                 let busy = |p: usize| self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p));
-                if self.at_war(pa, pb) || busy(pa) {
+                // (nor while it is still worn from its last war: `war::fresh_will`, item 310 b)
+                if self.at_war(pa, pb) || busy(pa) || crate::war::will_rule() && self.fresh_will(pa) <= crate::war::WHITE_WILL {
                     continue;
                 }
                 if mil[pa] + beside > crate::war::tune(0) * (mil[pb] + shield) && self.truce_between(pa, pb) <= year && self.polities[pa].purse.treasury >= self.upkeep_of(pa) && self.rng.chance(keen * crate::war::tune(1) / 5.0) {
                     // (nothing is paid to declare, by anyone, since 0.37; a ruler nobody plays
-                    // still waits until it has a year of its soldiers' pay in hand)
-                    self.declare_war(pa, pb, year);
+                    // still waits until it has a year of its soldiers' pay in hand; alarmed by a
+                    // commune, it goes to war to put its order down: `war::W_REGIME`)
+                    let goal = self.goal_toward(pa, pb, alarm);
+                    if self.declare_for(pa, pb, goal, year) {
+                        let wi = self.wars_on.len() - 1;
+                        self.intervene(wi, year);
+                    }
                     break;
                 }
             }
