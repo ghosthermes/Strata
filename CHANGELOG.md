@@ -3,6 +3,67 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.44.0
+
+The councils on the contradiction engine (item 328), from the engine design thread. Engine:
+the unplayed table moved and is re-pinned (0 figures out of band). Saves from 0.43 load; a
+history with a commune in it replays differently.
+
+- **A council crisis comes from the commune's own triangles** (`STRATA_TRIANGLES` now
+  `capital,lords,councils` by default), as capital's and the lords' already did. Only the
+  Directorate is still on strain.
+- **Who wins it is the balance of the councils** (`Sim::councils_parts`, `councils_end`):
+  the assemblies (the commoners' organisation times their clarity, less those under arms)
+  against two rivals, the caste (the cadre's organisation as far as it has grown apart,
+  with the standing army of a ringed commune) and the market's party (stronger the tighter
+  the ring). While the assemblies outweigh both the councils hold, and with twice a
+  rival's weight they recall a cadre grown into a caste. A caste takes command (a
+  Directorate) only where there is want or a ring past a half; the market returns
+  (capital) only where there is want.
+- **The risk box says it from year one:** how a crisis would end today, the three weights,
+  and what a rival that outweighs the assemblies still lacks. Glossary: "balance of the
+  councils".
+- **Measured.** Commune seats, 144 worlds, mean first reign: Idle 20 (43 before), Steward
+  69 (67), Builder 74 (78), Patron 98 (88), Levier 100 (45), its legacy -106 from a toll
+  of 290. The late map leans to the Directorate (70% of regions at years 240 to 300,
+  against 43%), capital less (13%, against 34%).
+- Test `a_cause_outlives_its_leader` reads up to twelve worlds, not four.
+- Test `a_war_that_names_no_land_takes_none…` counts only land that passed to the player:
+  a realm that gave in to her can lose a province to someone else's war in the same years.
+
+## 0.43.0
+
+Hidden training wheels in place of the five quiet years. Engine: the unplayed table is
+unchanged and equals its pin. Saves from 0.42 load; a played history replays differently.
+
+Raven, 1 Dec: "I don't like the concept of the five quiet years being announced to the
+player, and I don't want it to be a hard block on difficulty, it should be a gradient, that
+gradually allows more undampened historical engine consequences as time goes on. a hidden
+training wheels period, where good players can capitalize, and new players can learn".
+
+- **Exposure** (`Sim::exposure`, `exposed`, `WHEEL_YEARS` 10): the share of what the
+  realm's own history would do to a new hand that is let through, the square of how far
+  through ten years the seat is. 0.0025 in year one, 0.2 in year five, 0.9 in year ten,
+  then all of it. Never nothing, never a jump of more than a fifth in a year.
+- **Every switch of 0.11 is now a factor of it:** a crisis that would break and a staged
+  event that would begin are let through by dice at that chance; a cause at a strike waits
+  six months over it before it can climb; the wage cycle turns at a quarter speed plus the
+  rest by it; unsold stock piles by it; the trouble budget is a quarter plus the rest by
+  it; a neighbour's chance to declare on her, a subject's to throw her off, the caste
+  quarrel, the ring's rise and her neighbours' alarm are all multiplied by it.
+- **Nothing announces it.** Gone from the page: the "quiet years are over" toast, the "new
+  hand" readouts and glossary entry, the seat screen's promise of five quiet years, and
+  the `grace` field of the frame.
+- What the player does herself acts at full strength from the first day.
+- **Measured.** 24 seats, paired forks, blows landing on her (an order overturned, a
+  province lost, a crisis, a war declared on her): eased in, 2 in years one to five and 6
+  in years six to ten; with no easing at all, 7 and 13. Every one of the 24 reigns passes
+  year five. Bots, 144 worlds a seat and six styles: mean first reigns within 5 years of
+  0.42 under every order. The wall is gone from the figures: under capital, a Directorate
+  and the councils the shortest first reign in 0.42 was 6 years for nearly every style (the
+  year the grace ran out); now it is 3 to 12, spread by style and seat.
+- Tests: `a_new_hand_is_eased_in_with_no_wall_and_no_day_it_ends` (tests/seat.rs).
+
 ## 0.42.0
 
 War goals named at the declaration (item 311 c), and the first of war balance (item 310).

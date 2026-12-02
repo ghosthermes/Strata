@@ -860,9 +860,9 @@ impl Sim {
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
-        // (the years of grace are counted down in `seat_year`; whether this was one of them
-        // is asked before, so that nobody declares on a new hand on the last day of the fifth)
-        let quiet = self.in_grace();
+        // (a new hand's years are counted down in `seat_year`; her exposure for this year's
+        // wars is read before)
+        let quiet = self.exposure();
         self.seat_year(year);
         self.trade_and_capital(year);
         // Rulers weigh war every year since 0.33, at a fifth of the old chance (it used to be
@@ -889,8 +889,8 @@ impl Sim {
         // the player's levers, if the player rules here (None: the AI ruling class decides)
         let lv = self.seat_levers(i);
         let lvx = |k: usize, d: f64| lv.as_ref().and_then(|v| v.get(k).cloned()).unwrap_or(d);
-        // under a new hand the markets wait too (see `GRACE_YEARS`)
-        let new_hand = self.new_hand(i);
+        // under a new hand the markets wait too, less each year (see `WHEEL_YEARS`)
+        let exposed = self.exposed(i);
         // where buildings are counted, who works how follows from what has been built
         self.regions[i].shape_jobs();
         let inflow;
@@ -1022,7 +1022,9 @@ impl Sim {
                     // (owners and hands both wait to see what the new hand will do), so the lean
                     // stretch is seen coming for years, while the player's own squeeze bites at
                     // full speed as always.
-                    let slow = if new_hand { crate::player::GRACE_ROTOR } else { 1.0 };
+                    // (0.43: from a quarter speed on her first day to full speed as her
+                    // training wheels come off, with no day on which it jumps)
+                    let slow = crate::player::GRACE_ROTOR + (1.0 - crate::player::GRACE_ROTOR) * exposed;
                     r.w += dt * r.w * (slow * (phi - alpha) - squeeze);
                     // Wages are also demand. Held below what the labour market would pay,
                     // they leave goods unsold and hands idle: the squeeze that fattens
@@ -1195,7 +1197,8 @@ impl Sim {
                     // A crash held off while the pile went on growing would only be a deeper crash
                     // on the day the grace ran out (measured: it cost capital's stewards ten years).
                     // While people wait on a new hand, credit holds: the pile can clear, not grow.
-                    let pile = if new_hand { pile.min(0.0) } else { pile };
+                    // (0.43: it grows by her exposure, and clears in full)
+                    let pile = if pile > 0.0 { pile * exposed } else { pile };
                     r.pressure.overhang = (r.pressure.overhang + pile).clamp(0.0, 1.5);
                 }
                 invest = kappa * y * inv_mult + r.capital_in * 0.5;
@@ -2015,7 +2018,7 @@ impl Sim {
         } else {
             (fall, to, None)
         };
-        Risk { near: near.min(1.5), chance: if grace > 0 || self.new_hand(i) { 0.0 } else { chance }, fall, to, grace, settling, feeds, ahead, lords, councils }
+        Risk { near: near.min(1.5), chance: if grace > 0 { 0.0 } else { chance * self.exposed(i) }, fall, to, grace, settling, feeds, ahead, lords, councils }
     }
 
     /// How a lords' crisis would end in region `i` as things stand (the engine design
@@ -2190,13 +2193,14 @@ impl Sim {
             (crisis, label)
         };
         self.regions[i].tension = tension;
-        if mode == Mode::Communal && self.regions[i].caste() > 0.1 && year - self.regions[i].pressure.last_quarrel >= 20 && !self.new_hand(i) && self.rng.chance(0.15) {
+        if mode == Mode::Communal && self.regions[i].caste() > 0.1 && year - self.regions[i].pressure.last_quarrel >= 20 && self.rng.chance(0.15 * self.exposed(i)) {
             self.regions[i].pressure.last_quarrel = year;
             let text = format!("Year {}: The assemblies of {} charged their cadre with living as a caste apart: its own shops, its own flats, its children in its offices.", year, self.regions[i].name);
             self.event(year, Some(i), EventKind::Crisis, text, vec![]);
         }
-        // a new hand on the seat: what would break in its realm this year waits (the dice were rolled all the same)
-        if !crisis || self.new_hand(i) {
+        // a new hand on the seat: what would break in its realm this year is let through by
+        // her exposure (`player::WHEEL_YEARS`), and otherwise waits
+        if !crisis || !self.let_through(i) {
             return;
         }
         let mut plain: Option<String> = None;
@@ -2637,20 +2641,21 @@ impl Sim {
         // her border are hers. And toward a commune under a new hand the neighbours wait.
         let living: Vec<f64> = (0..np).map(|p| if self.polities[p].alive { self.living_of(p) } else { 0.0 }).collect();
         let me = self.player_polity();
-        let waiting = self.in_grace();
+        let exposure = self.exposure();
         let mut fear = vec![0.0f64; np];
-        for p in (0..np).filter(|&p| modes[p] == Mode::Communal && !(waiting && me == Some(p))) {
+        for p in (0..np).filter(|&p| modes[p] == Mode::Communal) {
+            // (toward a commune under a new hand the neighbours' fear is eased by her exposure)
+            let ease = if me == Some(p) { exposure } else { 1.0 };
             for q in self.neighbours_of(p) {
                 if hostile(modes[q]) && me != Some(q) && living[q] > 0.0 {
                     let lead = (living[p] / living[q] - 1.0).max(0.0);
-                    fear[q] = fear[q].max((lead / crate::war::alarm_tune(0)).min(1.0));
+                    fear[q] = fear[q].max(ease * (lead / crate::war::alarm_tune(0)).min(1.0));
                 }
             }
         }
         for r in self.regions.iter_mut() {
             let target = if hostile(r.mode) { fear[r.polity] } else { 0.0 };
-            // (toward a commune under a new hand, alarm already felt stays as it is)
-            r.alarm = if waiting && me.map(|m| modes[m] == Mode::Communal).unwrap_or(false) && target < r.alarm { r.alarm } else { r.alarm + 0.3 * (target - r.alarm) };
+            r.alarm += 0.3 * (target - r.alarm);
             // (and a realm the player has just sat down in drops it at once: the choice is hers now)
             if r.alarm < 0.005 || me == Some(r.polity) {
                 r.alarm = 0.0;
@@ -2685,7 +2690,7 @@ impl Sim {
             let (target, by) = if self.regions[i].mode == Mode::Communal { ring[p] } else { (0.0, None) };
             let was = self.regions[i].siege;
             // (under a new hand the ring may loosen but does not tighten: the neighbours wait too)
-            let now = if self.regions[i].mode == Mode::Communal { let n = was + 0.3 * (target - was); if self.new_hand(i) { n.min(was) } else { n } } else { 0.0 };
+            let now = if self.regions[i].mode == Mode::Communal { let n = was + 0.3 * (target - was); if n > was { was + self.exposed(i) * (n - was) } else { n } } else { 0.0 };
             self.regions[i].siege = now;
             if self.regions[i].mode != Mode::Communal {
                 // an alarmed realm arms, out of its rulers' table (see `produce`)
@@ -2758,7 +2763,14 @@ impl Sim {
             || (ra.mode == Mode::Capitalist && ra.inst(InstKind::Cartel) > 0.3)
     }
 
-    fn wars(&mut self, year: i32, quiet: bool) {
+    /// A thing that would happen to region `i` this year: does it, for a hand still on its
+    /// training wheels (`Sim::exposed`)? Always, anywhere else, and then no dice are thrown.
+    pub(crate) fn let_through(&mut self, i: usize) -> bool {
+        let e = self.exposed(i);
+        e >= 1.0 || self.rng.chance(e)
+    }
+
+    fn wars(&mut self, year: i32, quiet: f64) {
         let np = self.polities.len();
         let mut mil = self.raw_mil();
         let mut held = vec![0.0f64; np];
@@ -2770,10 +2782,11 @@ impl Sim {
         for s in 0..np {
             let Some(o) = self.overlord_of(s) else { continue };
             let busy = self.wars_on.iter().any(|w| w.a.contains(&s) || w.b.contains(&s) || w.a.contains(&o) || w.b.contains(&o));
-            if self.played(s) || busy || mil[s] <= crate::war::SUBJECT_BREAK * mil[o] || (self.played(o) && quiet) {
+            if self.played(s) || busy || mil[s] <= crate::war::SUBJECT_BREAK * mil[o] {
                 continue;
             }
-            if self.rng.chance(crate::war::SUBJECT_BREAK_ODDS) {
+            // (against an overlord on her training wheels, by her exposure)
+            if self.rng.chance(crate::war::SUBJECT_BREAK_ODDS * if self.played(o) { quiet } else { 1.0 }) {
                 self.break_free(s, o, year);
             }
         }
@@ -2809,7 +2822,7 @@ impl Sim {
                 if player.is_some() && (player == Some(pa) || player == Some(pb)) {
                     // the player's wars are fought out over years (war.rs); an aggressive
                     // neighbour declares on a weaker player, never conquers in one stroke
-                    if player == Some(pb) && mil[pa] + beside > 1.3 * (mil[pb] + shield) && !self.at_war(pa, pb) && self.truce_until(pa) <= year && !quiet && !self.in_grace() && self.rng.chance(keen * if crate::war::fought() { 0.06 / 5.0 } else { 0.06 }) {
+                    if player == Some(pb) && mil[pa] + beside > 1.3 * (mil[pb] + shield) && !self.at_war(pa, pb) && self.truce_until(pa) <= year && self.rng.chance(quiet * keen * if crate::war::fought() { 0.06 / 5.0 } else { 0.06 }) {
                         self.declare_war(pa, pb, year);
                     }
                     continue;

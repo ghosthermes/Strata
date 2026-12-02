@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.42.0. It is the current spec: where it and the
+This page describes the game as built at version 0.44.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -236,27 +236,54 @@ Each reign keeps its own record (`Reign` in `player.rs`): where the realm stood 
 last turn of the year, the works finished, laws enacted and wars declared under it, and what the
 treasury paid out. The page sums a reign up when it ends.
 
-### A new hand on the seat (`Seat::grace`, `GRACE_YEARS`)
+### A new hand on the seat: hidden training wheels (`Seat::grace`, `WHEEL_YEARS`, `Sim::exposure`)
 
-The player arrives fresh and the world is already in motion, but in motion must not mean
-someone else's rising in year one. For the first five years after a seat is taken, people
-wait to see what the new ruler does: every cause in the realm stands down to a petition at
-six tenths of its strength (`take_seat`); what would break in a ruled region is rolled as
-usual and then held off (`crisis`, `Sim::new_hand`); no neighbour declares war on the player
-(`wars`, `war_threats`); and the budget for trouble is a quarter (`GRACE_BUDGET`), so few
-questions come and causes grow at half pace. Under capital and the Directorate the wage and
-employment rotor turns at a quarter speed (`GRACE_ROTOR`): unplayed, a seat read as calm at the
-top of the wage cycle has six to nine tenths of its workers short within four years, and with
-the rotor slowed that lean stretch comes in years six and seven, seen coming. The player's own
-squeeze bites at full speed. A cause may come to a strike but none rises (`causes.rs`), no
-staged event begins (the purge, the march, the congress: `step_scriptlets`), a commune's
-caste quarrel waits, and the ring round a commune may loosen but not tighten. Strain is not reset: what was gathering resumes
-when the years are up. Only the first seat of a game gets this; an order overturned later
-does not. The "does it bite" check runs with the grace switched off, because it asks whether
-a choice matters in ordinary play. The seat screen says how hard each seat is (calm, tense,
-on the edge) over its whole realm, and the first seat offered is the most populous calm one.
-At the Severance (year 0) nothing has been lived, so every reading is zero; the screen says so
-and says what the first years are like instead.
+- **Thesis (0.11):** the player arrives fresh and the world is already in motion, but in
+  motion must not mean someone else's rising in year one. So a new ruler bought five quiet
+  years: nothing broke, no cause rose, nobody declared war; then everything resumed at
+  once, and a toast said so.
+- **Counter (Raven, 1 Dec):** "I don't like the concept of the five quiet years being
+  announced to the player, and I don't want it to be a hard block on difficulty, it should
+  be a gradient, that gradually allows more undampened historical engine consequences as
+  time goes on. a hidden training wheels period, where good players can capitalize, and new
+  players can learn". A wall teaches that nothing matters for five years and then that
+  everything does, and a wall the page announces is a rule of the game, not a world.
+- **Synthesis (0.43): exposure.** `Sim::exposure()` is the share of what the realm's own
+  history would do to the player's seat that is let through this year. It is the square of
+  how far through `WHEEL_YEARS` (10) the seat is, read at mid-year: 0.0025 in the first
+  year, 0.06 in the third, 0.2 in the fifth, 0.42 in the seventh, 0.9 in the tenth, and 1
+  from then on. It is never nothing, it never jumps by more than a fifth in a year, and no
+  day is the day it ends. `Sim::exposed(i)` is the same for a region she rules and 1
+  anywhere else. Nothing in the frame carries it and nothing on the page names it.
+
+What reads it, each where a switch stood in 0.11:
+
+| What | Rule |
+|---|---|
+| A crisis that would break in a region she rules (`crisis`) | let through with chance `exposed` (`let_through`), else it waits; `Risk.chance` shows the eased chance, which is the true one |
+| A staged event beginning (purge, march, congress: `step_scriptlets`) | the same dice |
+| A commune's caste quarrel | its yearly chance times `exposed` |
+| A cause that has come to a strike (`stands`, `climb_wait`) | waits six months over `exposed` before it can climb: ten years on the first day, a year by the seventh year, six months after |
+| The wage and employment rotor under capital and a Directorate (`produce`) | turns at `GRACE_ROTOR` (a quarter) plus the rest by `exposed` |
+| Unsold stock piling up | grows by `exposed`; clears in full |
+| The trouble budget (`Sim::budget`) | `GRACE_BUDGET` (a quarter) plus the rest by `exposure` |
+| A neighbour declaring war on her (`wars`, `war_threats`) | the yearly chance times `exposure` |
+| A subject throwing her off | its yearly chance times `exposure` |
+| The ring round her commune tightening (`encirclement`) | rises by `exposed` of what it would; loosens in full |
+| Her neighbours' alarm at her commune | their fear times `exposure` |
+
+Unchanged from 0.11: at `take_seat` every cause in the realm stands down to a petition at
+six tenths of its strength, and a war the last ruler led ends in a white peace
+(`new_hand_peace`). Strain is not reset. Only the first seat of a game gets the wheels; an
+order overturned later gets none. Everything the player does herself (levers, buildings,
+laws, wars she declares) acts at full strength from the first day: the squeeze bites at full
+speed while the cycle turns slowly, which is where a player who knows the levers gets ahead.
+
+The "does it bite" check sets `grace` to 0, because it asks whether a choice matters in
+ordinary play. The seat screen still says how hard each seat is (calm, tense, on the edge)
+over its whole realm, and the first seat offered is the most populous calm one; it no
+longer promises quiet years. Older sections below that say "five quiet years", "years of
+grace" or "`in_grace`" describe 0.11 to 0.42: read them as this gradient.
 
 ### Politics that follow what you built (0.15.0)
 
@@ -419,6 +446,9 @@ A council realm has three troubles of its own:
 3. **Encirclement.** The more the strongest owning realm next door outweighs a commune, the
    tighter the ring. A ringed commune pays an arms levy of up to a tenth of what it makes, and
    past the halfway mark it is blockaded.
+
+Since 0.44.0 who wins a council crisis is decided by the balance of the councils: see "The
+councils on the contradiction engine (0.44.0)" below.
 
 ## War (`war.rs`)
 
@@ -1640,6 +1670,63 @@ war entry in the frame carries `goal` (bits) and `pre` (infamy paid and not yet 
 
 **Not yet:** rulers nobody plays name only land (no wars to humble, to be paid or for a
 subject among them), so the world's wars are narrower than the player's. Listed under 311.
+
+### The councils on the contradiction engine (0.44.0)
+
+The engine design thread's rule (`triangles.rs`, `Sim::councils_parts`, `councils_end` and
+its block in `crisis()`), released by the build thread as item 328. With it all three
+orders the engine thread has drafted (capital, lords, councils) break from their own
+contradictions; only the Directorate is still on strain.
+
+**Thesis.** A commune is threatened by those who want the market back: the old classes and
+the reformers. **Counter-case** (Rakovsky, Trotsky, Bettelheim): it is threatened from
+within, by its own administrators grown into a caste. **Synthesis** (Engels, Lenin): both
+are rivals of the same body, the organised producers in their assemblies, and which of
+the two can win depends on material conditions, want to administer or a siege to command.
+
+- `councils_parts(i, year)` returns three weights and the ending. **The assemblies:** the
+  commoners' organisation times their clarity, less `MOBILISED` (0.4) of them for every
+  full arms levy (those under arms are out of the assemblies). **The caste:** the cadre's
+  organisation, as far as it has grown into a caste (`Region::caste`, cadre organisation
+  over 0.75) plus `ARMY_CASTE` (3.0) times the arms levy (the standing army a ringed
+  commune keeps counts with the cadre that commands it), full weight at 0.25. **The
+  market:** the exploited's reactionary share, times one plus the ring.
+- **Ending.** While the assemblies outweigh both rivals the crisis is argued out and the
+  councils hold; with twice the stronger rival's weight and a caste begun (over 0.05)
+  they recall the cadre, its organisation ×0.85. A caste that outweighs the assemblies
+  and is at least the market's weight takes command (to a Directorate) only where the
+  commune is in want (its third triangle at its limit, or the crisis has condensed) or
+  ringed past a half. The market's party wins (to capital) only where the commune is in
+  want. Otherwise the councils hold.
+- `Risk.councils` (assemblies, caste, market, ending 0 to 3) reaches the page as the
+  twelfth field of each risk row, with the ring added. The risk box says how a crisis
+  would end today, gives the three weights, and says what is missing for a rival that
+  outweighs the assemblies. Glossary key `balance of the councils`.
+- `STRATA_TRIANGLES=capital,lords` puts the councils back on strain; `STRATA_ARMY=off`
+  reads them without the army.
+
+**Why the page warns from year one.** The engine thread found that an idle or crushing
+council seat falls at about nine to twelve years. The risk box is that warning: a crisis
+still comes from the triangles, but who wins it is readable before it comes.
+
+**Kept as it is, on purpose:** the player does not choose the ending at the crisis. It is
+decided by figures she moves (the cadre's pay, schooling and the assemblies' organisation,
+bread, the arms levy and her wars).
+
+**Table at 0.44.0:** 0 figures outside their bands. The Directorate holds more of the late
+map (57% at years 160 to 240 and 70% at 240 to 300, against 34% and 43%), capital less
+(25% and 13%, against 38% and 34%): communes that are ringed or in want now end in a
+Directorate where strain used to hand many back to capital. A few collapsed regions show
+in the first eighty years (2% of regions, not judged).
+
+**Bots at 0.44.0** (144 worlds, commune seat, mean / median first reign, against 0.43;
+122 worlds offer a council seat, against 141): Idle 20 / 14 (43 / 38), Steward 69 / 100
+(67 / 71), Builder 74 / 100 (78 / 100), Levier 100 / 100 (45 / 37), Patron 98 / 100
+(88 / 100), Conqueror 70 / 100 (57 / 54). The Levier, a levy on every good, now always
+holds, and pays for it: its legacy is -106 (a toll of 290 against a standing of 184),
+against +81 for the Builder and +93 for the Patron. War communism holds the councils at a
+terrible cost to those it holds them for; that is the trade on offer, not a free win.
+Lords, capital and the Directorate are within noise of 0.43.
 
 ### Reading the page
 

@@ -31,7 +31,12 @@ fn no_cause_without_a_grievance() {
 fn a_cause_outlives_its_leader() {
     let mut tried = 0;
     let mut returned = 0;
-    for seed in [3u64, 11, 29, 41] {
+    // twelve worlds, not four: under the councils' own rules (0.44) fewer worlds keep a cause
+    // with a leader and a sharp grievance at year 60, so four was too few to find one
+    for seed in [3u64, 11, 29, 41, 5, 7, 13, 17, 19, 23, 31, 37] {
+        if tried >= 4 {
+            break;
+        }
         let mut sim = Sim::new(generate(seed, 24), seed);
         for y in 1..=60 {
             sim.step(y);

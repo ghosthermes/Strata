@@ -559,7 +559,7 @@ impl Sim {
             if borders == 0 {
                 continue;
             }
-            let open = mil[pa] > 1.3 * mil[me] && !self.at_war(pa, me) && self.truce_until(pa) <= year && !self.in_grace();
+            let open = mil[pa] > 1.3 * mil[me] && !self.at_war(pa, me) && self.truce_until(pa) <= year;
             let ratio = mil[pa] / mil[me].max(1e-9);
             let pairs = if open { borders as i32 } else { 0 };
             match out.iter_mut().find(|t| t.0 == pa) {
@@ -569,7 +569,9 @@ impl Sim {
         }
         // each border crossing is one roll a year at a fifth of six in a hundred (one roll of
         // six in a hundred every fifth year, until 0.33): the chance over five years
-        let miss = if fought() { (1.0f64 - 0.06 / 5.0).dpowi(5) } else { 0.94 };
+        // (and against a hand still on its training wheels, by her exposure, as `wars` rolls it)
+        let e = self.exposure();
+        let miss = if fought() { (1.0f64 - e * 0.06 / 5.0).dpowi(5) } else { 1.0 - 0.06 * e };
         for t in out.iter_mut() {
             t.1 = 1.0 - miss.dpowi(t.1 as i32);
         }

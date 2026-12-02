@@ -224,15 +224,30 @@ pub fn aim_tiers(mode: Mode) -> [f64; 3] {
     }
 }
 
-/// The years a new hand on the seat is given. Thesis: the player arrives fresh and the world is
-/// already in motion. Counter: in motion means inheriting someone else's rising or crash in the
-/// first year, before the player has learned what a lever does. Synthesis: the world stays in
-/// motion, but a new ruler buys time. People wait to see what the new hand will do: causes stand
-/// down a step, what would break in the realm waits, neighbours hold off, and few questions
-/// come. Only the first seat of a game gets it; an order overturned gets none.
-pub const GRACE_YEARS: i32 = 5;
+/// The years over which a new hand's training wheels come off.
+///
+/// Thesis (0.11): the player arrives fresh and the world is already in motion, so a new ruler
+/// buys time: five quiet years in which causes stand down, what would break waits, neighbours
+/// hold off and few questions come; then everything resumes at once, and the page says so.
+/// Counter (Raven, 1 Dec 2026): "I don't like the concept of the five quiet years being
+/// announced to the player, and I don't want it to be a hard block on difficulty, it should be
+/// a gradient, that gradually allows more undampened historical engine consequences as time
+/// goes on. a hidden training wheels period, where good players can capitalize, and new
+/// players can learn". A block teaches that nothing matters for five years and then that
+/// everything does; and a wall the player is told about is a rule of the game, not a world.
+/// Synthesis (0.43): exposure. From the day a new hand sits, a share of what the realm's own
+/// history would do to it is let through, and the share grows every year until it is all of
+/// it (`Sim::exposure`): the square of the way through `WHEEL_YEARS`, so the first years are
+/// nearly as quiet as they were, nothing is ever wholly switched off, and there is no day on
+/// which the world changes. Nothing on the page names it. Whatever the player does herself
+/// (her levers, her buildings, her wars, her laws) acts at full strength from the first day:
+/// that is where a good player gets ahead. Only the first seat of a game gets it; an order
+/// overturned gets none.
+pub const WHEEL_YEARS: i32 = 10;
+/// The share of the trouble budget a new hand starts with (`Sim::budget`), rising to all of it.
 pub const GRACE_BUDGET: f64 = 0.25;
-/// How fast the wage and employment cycle turns under a new hand (see the rotor in `produce`).
+/// How fast the wage and employment cycle turns under a new hand on its first day (see the
+/// rotor in `produce`), rising to full speed.
 pub const GRACE_ROTOR: f64 = 0.25;
 
 pub const AIM_NAMES: [&str; 3] = ["a good reign", "a great reign", "an age of its own"];
@@ -354,7 +369,7 @@ pub struct Seat {
     /// How far the realm is still reeling from what has landed on it (0..1), and the years
     /// since anything did. See `Sim::budget`.
     pub reeling: f64,
-    /// Years of grace a new hand on the seat has left (see `GRACE_YEARS`).
+    /// Years a new hand's training wheels still have to run (see `WHEEL_YEARS`).
     pub grace: i32,
     pub calm: i32,
 }
@@ -448,7 +463,7 @@ impl Sim {
             book: [0.0; BOOK.len()],
             booked: [0.0; BOOK.len()],
             reeling: 0.0,
-            grace: GRACE_YEARS,
+            grace: WHEEL_YEARS,
             calm: 0,
             sites: vec![],
             raised: 0,
@@ -732,15 +747,35 @@ impl Sim {
         }
     }
 
-    /// Is the player still in the years of grace a new hand on the seat is given?
+    /// Is the player's seat still on its training wheels (`WHEEL_YEARS`)?
     pub fn in_grace(&self) -> bool {
         self.seat.as_ref().map(|s| !s.over && s.grace > 0).unwrap_or(false)
     }
 
-    /// Is region `i` under a ruler still in the years of grace?
+    /// Is region `i` under a ruler still on its training wheels?
     pub fn new_hand(&self, i: usize) -> bool {
         self.in_grace() && self.ruled(i)
     }
+
+    /// The share of what the realm's own history would do to the player's seat that is let
+    /// through this year, 0 to 1 (`WHEEL_YEARS`): the square of how far through the years the
+    /// seat is, read at mid-year. 0.0025 in the first year, a fifth in the fifth, 0.9 in the
+    /// tenth, all of it after. 1 where nobody is seated.
+    pub fn exposure(&self) -> f64 {
+        match self.seat.as_ref() {
+            Some(s) if !s.over && s.grace > 0 => {
+                let t = ((WHEEL_YEARS - s.grace) as f64 + 0.5) / WHEEL_YEARS as f64;
+                (t * t).clamp(0.0, 1.0)
+            }
+            _ => 1.0,
+        }
+    }
+
+    /// `exposure` for region `i`: 1 anywhere the player does not rule.
+    pub fn exposed(&self, i: usize) -> f64 {
+        if self.ruled(i) { self.exposure() } else { 1.0 }
+    }
+
 
     /// The player's realm has been conquered to its last region. The world goes on without a seat.
     pub fn fall(&mut self, year: i32, realm: &str, by: &str) {
