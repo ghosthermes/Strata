@@ -139,3 +139,10 @@ impl Region {
         std::array::from_fn(|k| (0..N).map(|g| self.owners[g][k] * self.levels(g)).sum::<f64>() / all)
     }
 }
+
+/// (`STRATA_DIV=off`, native only: what the realm's own buildings draw under capital stays at
+/// capital's table, as before 0.46)
+pub fn realm_paid() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_DIV").map(|x| x != "off").unwrap_or(true))
+}

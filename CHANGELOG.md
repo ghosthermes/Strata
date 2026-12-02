@@ -3,6 +3,33 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.46.0
+
+Under capital, what the realm's own buildings draw is paid to its ruler's treasury (item
+326, ownership slice 3, first half). Engine: the unplayed table moved and is re-pinned (0
+figures out of band). Saves from 0.45 load; a history under capital replays differently.
+
+Since 0.35 every level a treasury pays for is the realm's, and since 0.39 the realm's share
+of the profit drawn was entered on its own line, "kept by capital, not yet paid to the
+treasury". After Victoria 3's government-owned buildings:
+
+- **Paid to the ruler.** Of the profit drawn (not ploughed back) in a region under capital,
+  the realm's share by levels held (`Region::owned()[STATE]`) is paid to the ruler: the
+  player's by the same road as the take (reckoned in `earned`, paid by the day at last
+  year's pace, `Sim::seat_dividend`), a ruler nobody plays into its purse. Capital's table
+  eats only its own plant's share. `owners::realm_paid()`, `STRATA_DIV=off` to compare.
+- **Books:** a new heading, "dividends of the realm's own buildings" (`B_DIV`), under
+  Coming in. "What the owners drew" says which line is the treasury's.
+- **Only under capital.** A Directorate holds every building, but its surplus is the cadre's
+  cut of the state, as before; nothing is paid twice.
+- **What it does, measured (144 worlds a seat):** a capital Builder's peak line 9,070 to
+  11,146, a Patron's 5,681 to 6,457, a Levier's 1,515 to 1,925; first reigns barely move
+  (Builder 85 to 84, Steward 74 to 73). Unplayed capital treasuries take in about 1.5 to 3
+  times as much late (year 240 to 300) and build further past the usual. Late map: capital
+  30% (was 23%), the Directorate 57% (58%), the councils 12% (18%). A Conqueror under capital
+  loses its realm in 29 worlds (was 25). A commune Patron's first reign is 98 (was 94): the
+  threat 0.45 built thins as the councils' share of the late map does (item 310 a).
+
 ## 0.45.0
 
 A war can be declared to change the other realm's order (item 335), and wars on a commune
