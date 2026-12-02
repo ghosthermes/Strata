@@ -875,7 +875,7 @@ impl Sim {
         if crate::owners::pools_on() {
             self.pools_year();
         }
-        self.owners_law_year();
+        self.owners_law_year(year);
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);

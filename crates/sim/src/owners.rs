@@ -55,9 +55,28 @@ pub enum Own {
     May,
     MayNot,
     Cheap,
+    /// What the realm's treasury builds is this owner's (`owns = workers builds`): the realm
+    /// raises works and hands them to those who work them, as a co-operative law does.
+    Builds,
 }
 /// What a buy-out pays under a law that lets the realm buy cheap, against the owners' books.
 pub const CHEAP: f64 = 0.5;
+/// Years the owners remember a buy-out, and what it costs the ruler in their approval: paid in
+/// full, and paid at the cheap price (item 304).
+pub const REMEMBER: i32 = 5;
+pub const BOUGHT_OUT: f64 = 0.1;
+pub const BOUGHT_CHEAP: f64 = 0.3;
+
+/// The class that holds what owner `k` holds under an order (as `Sim::clout` reads it).
+pub fn holder(mode: Mode, k: usize) -> Option<crate::society::ClassKind> {
+    use crate::society::ClassKind as C;
+    match k {
+        CAPITAL => Some(C::Capital),
+        LANDED => Some(if mode == Mode::Tributary { C::Lords } else { C::Landlords }),
+        WORKERS => Some(if mode == Mode::Communal { C::Commoners } else { C::Proletariat }),
+        _ => None,
+    }
+}
 
 /// Who the usual pace of building builds for under each order: the owner an order founds.
 pub fn founder(mode: Mode) -> usize {
@@ -134,14 +153,14 @@ impl Region {
     /// order founds. Run every time the buildings are counted, so it bites in the year the
     /// order changes and does nothing in any other. Returns the share of all building levels
     /// here that changed hands.
-    pub(crate) fn expropriate(&mut self) -> f64 {
+    pub(crate) fn expropriate(&mut self, allowed: [bool; N_OWNERS]) -> f64 {
         let (mode, to) = (self.mode, founder(self.mode));
         let (mut moved, mut all) = (0.0, 0.0);
         for g in 0..N {
             let lv = self.levels(g);
             all += lv;
             for k in 0..N_OWNERS {
-                if !may_own(mode, k) && self.owners[g][k] > 0.0 {
+                if !may_own(mode, k) && !allowed[k] && self.owners[g][k] > 0.0 {
                     moved += self.owners[g][k] * lv;
                     self.owners[g][to] += self.owners[g][k];
                     self.owners[g][k] = 0.0;
@@ -226,12 +245,30 @@ impl crate::history::Sim {
         let mut v = may_own(self.regions[i].mode, k);
         for o in self.own_laws(i, k) {
             match o {
-                Own::May => v = true,
+                Own::May | Own::Builds => v = true,
                 Own::MayNot => v = false,
                 Own::Cheap => {}
             }
         }
         v
+    }
+
+    /// The owners a law in force in region `i` lets hold buildings beyond what the order
+    /// suffers (a co-operative law under capital). A change of order still takes by the order's
+    /// rule; a law that forbids (laissez-faire) sells rather than takes, so it is not read here.
+    pub fn law_allows(&self, i: usize) -> [bool; N_OWNERS] {
+        std::array::from_fn(|k| self.own_laws(i, k).iter().any(|o| matches!(o, Own::May | Own::Builds)))
+    }
+
+    /// Whose a level the realm's treasury pays for in region `i` will be: the realm's, unless a
+    /// law in force there hands what it builds to another owner who may hold it.
+    pub fn builds_for(&self, i: usize) -> usize {
+        let all = crate::laws::laws();
+        (0..all.len())
+            .filter(|&l| !all[l].owns.is_empty() && self.law_in_force(i, l))
+            .flat_map(|l| all[l].owns.iter().filter(|o| o.1 == Own::Builds).map(|o| o.0))
+            .find(|&k| self.may_own_at(i, k))
+            .unwrap_or(STATE)
     }
 
     /// What a level of building `g` in region `i` is worth: what it would cost new, as written
@@ -280,8 +317,9 @@ impl crate::history::Sim {
 
     /// The realm buys out the private owners of building `g` in region `i`, paying from its
     /// treasury into their pools. False if it may not or cannot pay.
-    pub fn buy_out(&mut self, i: usize, g: usize) -> bool {
+    pub fn buy_out(&mut self, i: usize, g: usize, year: i32) -> bool {
         let Some(cost) = self.buyout(i, g) else { return false };
+        let cheap = self.own_laws(i, STATE).contains(&Own::Cheap);
         let p = self.regions[i].polity;
         if self.ruled(i) {
             let Some(s) = self.seat.as_mut() else { return false };
@@ -297,6 +335,13 @@ impl crate::history::Sim {
             x.treasury -= cost;
         }
         let held = self.regions[i].owners[g];
+        if self.ruled(i) {
+            if let Some(s) = self.seat.as_mut() {
+                for k in (0..N_OWNERS).filter(|&k| k != STATE && held[k] > 0.01) {
+                    s.taken_from.push((k, year, cheap));
+                }
+            }
+        }
         let private: f64 = (0..N_OWNERS).filter(|&k| k != STATE).map(|k| held[k]).sum();
         for k in (0..N_OWNERS).filter(|&k| k != STATE) {
             self.polities[p].purse.pools[k] += cost * held[k] / private.max(1e-9);
@@ -330,7 +375,7 @@ impl crate::history::Sim {
     /// forbids it to hold works sells one building a year, the player's too; a ruler nobody
     /// plays also sells one when its treasury is under its reserve, and buys one out when the
     /// law lets it buy cheap and its treasury is over the hoard.
-    pub(crate) fn owners_law_year(&mut self) {
+    pub(crate) fn owners_law_year(&mut self, year: i32) {
         if !sales_on() {
             return;
         }
@@ -357,7 +402,7 @@ impl crate::history::Sim {
                 let cash = self.polities[p].purse.treasury - Self::HOARD;
                 let best = realm.iter().flat_map(|&i| (0..N).map(move |g| (i, g))).filter_map(|(i, g)| self.buyout(i, g).filter(|&c| c <= cash).map(|c| (c, i, g))).max_by(|a, b| a.0.total_cmp(&b.0));
                 if let Some((_, i, g)) = best {
-                    self.buy_out(i, g);
+                    self.buy_out(i, g, year);
                 }
             }
         }

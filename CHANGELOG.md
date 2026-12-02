@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.57.0
+
+The ownership balance pass (item 304): co-operatives, the owners' memory, capital's aims.
+Engine change: the unplayed table is re-pinned (0 out of band). Saves from 0.56 load; their
+history replays differently.
+
+- **Co-operatives** (with the engine thread, acef2f5): what those who work a building own
+  draws for the wage earners, not for capital's table or its pool. The **Co-operative act**,
+  under capital in the group "Who may own" (after Victoria 3's cooperative ownership), hands
+  what the realm's treasury builds to those who work it (bite 17%). A law that lets an owner
+  hold works protects them from being taken; a change of order still takes by its own rule.
+- **The owners remember a buy-out** for five years in their approval of the ruler: a little
+  when paid in full, three times as much when paid half under the Public enterprise act.
+- **Capital's aims reset** by their rule over 144 worlds, to 1.35, 1.7 and 5.9 times what a
+  reign was handed (were 1.4, 5.0 and 11.5): an idle line reaches the first in half of worlds,
+  a builder the second in 62 in 100 and the third in a quarter.
+- Measured: bots that repeal the laws a seat inherits reign shorter under capital (steward 57
+  to 51 years), so the inherited laws are a real cost; the bots keep them.
+- Bots otherwise within noise of 0.56.
+
 ## 0.56.0
 
 Debt and default (item 303, second part: 303 is done). Engine change: the unplayed table is

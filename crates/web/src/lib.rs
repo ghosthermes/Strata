@@ -253,7 +253,7 @@ pub extern "C" fn sell_building(g: u32, i: u32) -> u32 {
 /// Buy out the private owners of the building for good `g` in region `i` (item 303). 1 if done.
 #[no_mangle]
 pub extern "C" fn buy_building(g: u32, i: u32) -> u32 {
-    GAME.with(|x| x.borrow_mut().as_mut().map(|game| (game.sim.ruled(i as usize) && game.sim.buy_out(i as usize, g as usize)) as u32).unwrap_or(0))
+    GAME.with(|x| x.borrow_mut().as_mut().map(|game| { let y = game.year; (game.sim.ruled(i as usize) && game.sim.buy_out(i as usize, g as usize, y)) as u32 }).unwrap_or(0))
 }
 
 /// Strike the `k`th order from the construction queue. 1 if struck.

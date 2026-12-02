@@ -162,6 +162,21 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
             if let Some(&(l, _)) = sim.open_laws().iter().find(|&&(l, done)| !done && laws()[l].kind == want) { sim.propose(l, y); }
         }
         if !matches!(bot, Bot::Idle | Bot::Opt0 | Bot::Opt1 | Bot::Steward) { sim.push_bill(); }
+        // (item 304) The steward and those who govern as it does repeal a law in force that holds
+        // a lever away from where they would set it: the laws a seat inherits bind its hand, and
+        // a player who knows that strikes them. Off unless `REPEAL=1`: measured at 0.56 over 144
+        // worlds, it cost capital's steward six years of its first reign (57 to 51) and the
+        // patron six (72 to 66): a law struck takes its own good with it, and the fight costs.
+        if bot == Bot::Steward && std::env::var("REPEAL").map(|x| x == "1").unwrap_or(false) {
+            let s = sim.seat.as_ref().unwrap();
+            if s.bill.is_none() {
+                let at = |b: &strata_sim::laws::Bind| defs.iter().find(|d| d.name == b.lever).map(|d| if b.max { d.default > b.value + 1e-9 } else { d.default < b.value - 1e-9 }).unwrap_or(false);
+                let hold = s.enacted.iter().copied().find(|&l| laws()[l].binds.iter().any(|b| at(b)));
+                if let Some(l) = hold { if sim.propose_repeal(l, y) { run.laws += 1; } }
+            } else if s.bill.as_ref().map(|b| b.repeal).unwrap_or(false) {
+                sim.push_bill();
+            }
+        }
         // war
         if war {
             let me = sim.player_polity().unwrap();

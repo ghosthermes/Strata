@@ -220,7 +220,11 @@ pub fn aim_tiers(mode: Mode) -> [f64; 3] {
         // (lords: reset at 0.36.0, when their crises began to come from the contradictions and an
         // idle lords' reign fell from 82 years at the median to 25: 5.75 and 8.0 before)
         Mode::Tributary | Mode::Collapsed => [4.75, 7.6, 12.0],
-        Mode::Capitalist => [1.4, 5.0, 11.5],
+        // (capital: reset at 0.57.0, item 304. Since Marx's general law, 0.53, and inherited laws,
+        // 0.54, a builder's line climbs far less: 5.0 was reached by 31 builders in 100, 11.5 by
+        // 17. Read over 144 worlds at 0.57: an idle line's median 1.35, a builder's third
+        // percentile 1.65 and its upper quarter 5.9. 1.4, 5.0 and 11.5 before.)
+        Mode::Capitalist => [1.35, 1.7, 5.9],
         Mode::Directorate => [1.2, 2.55, 3.35],
         Mode::Communal => [1.06, 1.65, 2.3],
     }
@@ -382,6 +386,9 @@ pub struct Seat {
     pub promised: Vec<(usize, i32)>,
     /// Classes that were promised a law and did not get it, and the year they stop holding it against the realm.
     pub broken: Vec<(crate::society::ClassKind, i32)>,
+    /// Buy-outs she made: the owner kind bought out, the year, and whether at the cheap price
+    /// (item 304: the owners remember it, `Sim::approval`).
+    pub taken_from: Vec<(usize, i32, bool)>,
     /// Trade across your borders: 0 open, 1 tariff (less trade, and the treasury takes a cut), 2 closed.
     pub trade_stance: u8,
     /// Years of war the realm still carries: one for each year at war, shed at half that pace
@@ -533,6 +540,7 @@ impl Sim {
             bloc_since: -99,
             promised: vec![],
             broken: vec![],
+            taken_from: vec![],
         });
         self.count_plant();
         // the world is in motion: what the last ruler had on order is hers to finish or strike
