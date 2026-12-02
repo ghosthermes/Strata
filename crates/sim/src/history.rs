@@ -50,6 +50,10 @@ const STORM_ORG: f64 = 0.06;
 /// The share of output a commune under full siege turns over to arms, and what a share so
 /// spent adds to what it can field (the state's own share counts three for one).
 pub const ARMS_LEVY: f64 = 0.10;
+/// How much the standing army a commune's arms levy raises counts toward the caste (`councils_parts`).
+pub const ARMY_CASTE: f64 = 3.0;
+/// The share of the assemblies away under arms at a full arms levy (`councils_parts`).
+pub const MOBILISED: f64 = 0.4;
 pub const ARMS_YIELD: f64 = 3.0;
 #[derive(Clone, Debug)]
 pub struct Region {
@@ -196,9 +200,16 @@ impl Region {
     /// evenly, only scarcity and the pace of building bring want. (Starving is not social: that
     /// line stays put.)
     pub fn enough(&self) -> f64 {
-        // Labour power has a value only where it is bought and sold: under capital.
+        // What people have actually lived on (Raven's gate of 2026-12-01, question 6): under
+        // every order, enough is the producers' own custom, as it has been under capital since
+        // 0.25.0. A tribute or a quota is borne against what the villages and the works are
+        // used to, not against a fixed share of output. Held off for now: see
+        // `triangles::custom_everywhere`.
         if crate::triangles::marx_accumulation() && self.mode == Mode::Capitalist {
             return self.necessary();
+        }
+        if crate::triangles::marx_accumulation() && crate::triangles::custom_everywhere() {
+            return self.necessary().max(ENOUGH_SHARE * self.output / self.pop.max(1.0));
         }
         (ENOUGH_SHARE * self.output / self.pop.max(1.0)).max(1.1)
     }
@@ -285,6 +296,12 @@ pub struct Risk {
     /// (1 the lords tighten, 2 they give ground, 3 they turn landlords and capital follows,
     /// 4 the order gives way), and how far the villages are bound to the soil (0 to 1).
     pub lords: Option<(f64, u8, f64)>,
+    /// Under switched councils (`Sim::councils_end`): the assemblies' weight (the commoners'
+    /// organisation times their clarity), the caste's (the cadre's organisation as far as it
+    /// has grown into a caste), the market's (those who want it back, stronger under siege),
+    /// and how a crisis would end as things stand: 0 the assemblies argue it out, 1 they recall
+    /// the cadre, 2 the cadre makes a Directorate, 3 the market returns.
+    pub councils: Option<(f64, f64, f64, u8)>,
 }
 
 #[derive(Clone)]
@@ -1989,7 +2006,19 @@ impl Sim {
         } else {
             (1.0 - stay / total, to, None)
         };
-        Risk { near: near.min(1.5), chance: if grace > 0 { 0.0 } else { chance * self.exposed(i) }, fall, to, grace, settling, feeds, ahead, lords }
+        // Under switched councils the balance between the assemblies and their rivals decides
+        // (`councils_end`), the same rule `crisis` applies.
+        let (fall, to, councils) = if r.mode == Mode::Communal && crate::triangles::switched(r.mode) {
+            let (a, c, m, end) = self.councils_parts(i, year);
+            let recall = r.caste() > 0.05 && c.max(m) / a.max(0.05) < 0.5;
+            match end {
+                Some(e) => (1.0, e, Some((a, c, m, if e == Mode::Directorate { 2 } else { 3 }))),
+                None => (0.0, r.mode, Some((a, c, m, if recall { 1 } else { 0 }))),
+            }
+        } else {
+            (fall, to, None)
+        };
+        Risk { near: near.min(1.5), chance: if grace > 0 { 0.0 } else { chance * self.exposed(i) }, fall, to, grace, settling, feeds, ahead, lords, councils }
     }
 
     /// How a lords' crisis would end in region `i` as things stand (the engine design
@@ -2017,6 +2046,55 @@ impl Sim {
             None
         };
         (b, end)
+    }
+
+    /// How a crisis of the councils ends, once the councils' crises come from the triangles
+    /// (`STRATA_TRIANGLES` names `councils`). Raven's line (2026-11-29): what troubles a
+    /// commune is scarcity first, then the cadre becoming a caste, then encirclement; and the
+    /// theory, Marx and Engels first, then Lenin and Mao, then Stalin and Trotsky, with world
+    /// conditions picking. The producers hold the order: the commoners' organisation, as far
+    /// as they see clearly. Against them stand two forces. One is the market's return: those
+    /// who want it back, stronger with every hostile realm on the borders (Lenin on the NEP,
+    /// Mao on capitalist roaders). The other is the cadre grown into a caste (Trotsky,
+    /// The Revolution Betrayed). Either wins only where it outweighs the assemblies and the
+    /// commune is in want or the crisis condenses: "the basis of bureaucratic command is the
+    /// poverty of society". A caste can also win under siege (war communism). Returns the
+    /// stronger threat against the producers, and None (the councils hold), Some(Capitalist)
+    /// or Some(Directorate).
+    pub fn councils_end(&self, i: usize, year: i32) -> (f64, Option<Mode>) {
+        let (a, c, m, end) = self.councils_parts(i, year);
+        (c.max(m) / a.max(0.05), end)
+    }
+    /// The parts of `councils_end`: the assemblies', the caste's and the market's weight, and
+    /// the ending.
+    pub fn councils_parts(&self, i: usize, _year: i32) -> (f64, f64, f64, Option<Mode>) {
+        let r = &self.regions[i];
+        // The siege's two works on the councils (Engels, Origin ch. 9: the public power is "special
+        // bodies of armed men"; Lenin, State and Revolution ch. 1). What the arms levy raises is a
+        // standing army, a body apart from the producers that the cadre commands, so it counts
+        // with the caste; and the producers under arms are out of the assemblies, so the
+        // assemblies thin by them. Both act on what the levy takes, never on a mood.
+        // `STRATA_ARMY=off` reads the councils without them.
+        let (ka, kp) = if std::env::var("STRATA_ARMY").map(|v| v == "off").unwrap_or(false) { (0.0, 0.0) } else { (ARMY_CASTE, MOBILISED) };
+        let under_arms = r.arms / ARMS_LEVY;
+        let producers = r.class(ClassKind::Commoners).map(|c| r.classes[c].org * r.classes[c].clarity).unwrap_or(0.1) * (1.0 - kp * under_arms);
+        let market = r.reaction() * (1.0 + r.siege);
+        let cadre = r.class(ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.0);
+        let caste = cadre * ((r.caste() + ka * r.arms) / 0.25).min(1.0);
+        let b = market.max(caste) / producers.max(0.05);
+        let want = r.tri.tension[2] >= 1.0 || r.tri.revolution;
+        let end = if b < 1.0 {
+            None
+        } else if caste >= market && (want || r.siege >= 0.5) {
+            // (a caste rules where there is want to administer or a siege to command: success
+            // makes the councils safe from it only until the owning orders close in, item 325)
+            Some(Mode::Directorate)
+        } else if market > caste && want {
+            Some(Mode::Capitalist)
+        } else {
+            None
+        };
+        (producers, caste, market, end)
     }
 
     fn crisis(&mut self, i: usize, year: i32) {
@@ -2193,6 +2271,30 @@ impl Sim {
         } else {
             None
         };
+        // Under the councils the balance between the assemblies and their two rivals decides
+        // (`councils_end`). Where the assemblies hold, the crisis is met in the open: a caste
+        // is recalled, or the reformers are answered, and the councils stand.
+        let councils_to: Option<Mode> = if mode == Mode::Communal && crate::triangles::switched(mode) {
+            let (b, end) = self.councils_end(i, year);
+            if end.is_none() {
+                let r = &mut self.regions[i];
+                r.pressure.last_crisis = year;
+                // only assemblies with twice the caste's weight can recall it
+                let recall = r.caste() > 0.05 && b < 0.5;
+                if recall {
+                    if let Some(c) = r.class(ClassKind::Cadre) {
+                        r.classes[c].org *= 0.85;
+                    }
+                }
+                let how = if recall { "the assemblies recalled their cadre" } else { "the assemblies argued it out, and the councils held" };
+                let text = format!("Year {}: {} in {}, but {}.", year, label, r.name, how);
+                self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                return;
+            }
+            end
+        } else {
+            None
+        };
         if crate::triangles::switched(mode) && crate::triangles::slumps_only() && !self.regions[i].tri.revolution {
             let text = plain.unwrap_or_else(|| format!("Year {}: {} in {}, and the order rode it out.", year, label, self.regions[i].name));
             self.event(year, Some(i), EventKind::Crisis, text, vec![]);
@@ -2203,7 +2305,10 @@ impl Sim {
         let weights: Vec<f64> = match lords_end {
             Some(None) => options.iter().zip(&weights).map(|(o, w)| if o.0 == mode { 0.0 } else { *w }).collect(),
             Some(Some(to)) => options.iter().map(|o| if o.0 == to { 1.0 } else { 0.0 }).collect(),
-            None => weights,
+            None => match councils_to {
+                Some(to) => options.iter().map(|o| if o.0 == to { 1.0 } else { 0.0 }).collect(),
+                None => weights,
+            },
         };
         let pick = self.rng.weighted(&weights);
         let (new_mode, _, how) = options[pick];

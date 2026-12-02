@@ -858,7 +858,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(sim.realm().iter(), |&i| {
                     let k = sim.risk(i, game.year + 1);
                     // (the last entry: is this an order whose crises come from its contradictions, not from strain?)
-                    format!("[{},{},{},{},{},{},{},{},{},{},{}]", i, num(k.near, 2), num(k.chance, 2), num(k.fall, 2), k.to.index(), k.grace, list(k.feeds.iter(), |f| format!("[{},{}]", esc(f.0), num(f.1, 2))), if k.settling { 1 } else { 0 }, if strata_sim::triangles::switched(sim.regions[i].mode) { 1 } else { 0 }, k.ahead.map(esc).unwrap_or_else(|| "null".to_string()), k.lords.map(|(b, e, bound)| format!("[{},{},{}]", num(b, 2), e, num(bound, 2))).unwrap_or_else(|| "null".to_string()))
+                    format!("[{},{},{},{},{},{},{},{},{},{},{},{}]", i, num(k.near, 2), num(k.chance, 2), num(k.fall, 2), k.to.index(), k.grace, list(k.feeds.iter(), |f| format!("[{},{}]", esc(f.0), num(f.1, 2))), if k.settling { 1 } else { 0 }, if strata_sim::triangles::switched(sim.regions[i].mode) { 1 } else { 0 }, k.ahead.map(esc).unwrap_or_else(|| "null".to_string()), k.lords.map(|(b, e, bound)| format!("[{},{},{}]", num(b, 2), e, num(bound, 2))).unwrap_or_else(|| "null".to_string()),
+                        // under the councils: [the assemblies' weight, the caste's, the market's, how a crisis
+                        // would end (0 argued out, 1 the cadre recalled, 2 a Directorate, 3 the market), the ring]
+                        k.councils.map(|(a, c, m, e)| format!("[{},{},{},{},{}]", num(a, 2), num(c, 2), num(m, 2), e, num(sim.regions[i].siege, 2))).unwrap_or_else(|| "null".to_string()))
                 })
             );
         }

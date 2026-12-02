@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.43.0. It is the current spec: where it and the
+This page describes the game as built at version 0.44.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -446,6 +446,9 @@ A council realm has three troubles of its own:
 3. **Encirclement.** The more the strongest owning realm next door outweighs a commune, the
    tighter the ring. A ringed commune pays an arms levy of up to a tenth of what it makes, and
    past the halfway mark it is blockaded.
+
+Since 0.44.0 who wins a council crisis is decided by the balance of the councils: see "The
+councils on the contradiction engine (0.44.0)" below.
 
 ## War (`war.rs`)
 
@@ -1667,6 +1670,63 @@ war entry in the frame carries `goal` (bits) and `pre` (infamy paid and not yet 
 
 **Not yet:** rulers nobody plays name only land (no wars to humble, to be paid or for a
 subject among them), so the world's wars are narrower than the player's. Listed under 311.
+
+### The councils on the contradiction engine (0.44.0)
+
+The engine design thread's rule (`triangles.rs`, `Sim::councils_parts`, `councils_end` and
+its block in `crisis()`), released by the build thread as item 328. With it all three
+orders the engine thread has drafted (capital, lords, councils) break from their own
+contradictions; only the Directorate is still on strain.
+
+**Thesis.** A commune is threatened by those who want the market back: the old classes and
+the reformers. **Counter-case** (Rakovsky, Trotsky, Bettelheim): it is threatened from
+within, by its own administrators grown into a caste. **Synthesis** (Engels, Lenin): both
+are rivals of the same body, the organised producers in their assemblies, and which of
+the two can win depends on material conditions, want to administer or a siege to command.
+
+- `councils_parts(i, year)` returns three weights and the ending. **The assemblies:** the
+  commoners' organisation times their clarity, less `MOBILISED` (0.4) of them for every
+  full arms levy (those under arms are out of the assemblies). **The caste:** the cadre's
+  organisation, as far as it has grown into a caste (`Region::caste`, cadre organisation
+  over 0.75) plus `ARMY_CASTE` (3.0) times the arms levy (the standing army a ringed
+  commune keeps counts with the cadre that commands it), full weight at 0.25. **The
+  market:** the exploited's reactionary share, times one plus the ring.
+- **Ending.** While the assemblies outweigh both rivals the crisis is argued out and the
+  councils hold; with twice the stronger rival's weight and a caste begun (over 0.05)
+  they recall the cadre, its organisation ×0.85. A caste that outweighs the assemblies
+  and is at least the market's weight takes command (to a Directorate) only where the
+  commune is in want (its third triangle at its limit, or the crisis has condensed) or
+  ringed past a half. The market's party wins (to capital) only where the commune is in
+  want. Otherwise the councils hold.
+- `Risk.councils` (assemblies, caste, market, ending 0 to 3) reaches the page as the
+  twelfth field of each risk row, with the ring added. The risk box says how a crisis
+  would end today, gives the three weights, and says what is missing for a rival that
+  outweighs the assemblies. Glossary key `balance of the councils`.
+- `STRATA_TRIANGLES=capital,lords` puts the councils back on strain; `STRATA_ARMY=off`
+  reads them without the army.
+
+**Why the page warns from year one.** The engine thread found that an idle or crushing
+council seat falls at about nine to twelve years. The risk box is that warning: a crisis
+still comes from the triangles, but who wins it is readable before it comes.
+
+**Kept as it is, on purpose:** the player does not choose the ending at the crisis. It is
+decided by figures she moves (the cadre's pay, schooling and the assemblies' organisation,
+bread, the arms levy and her wars).
+
+**Table at 0.44.0:** 0 figures outside their bands. The Directorate holds more of the late
+map (57% at years 160 to 240 and 70% at 240 to 300, against 34% and 43%), capital less
+(25% and 13%, against 38% and 34%): communes that are ringed or in want now end in a
+Directorate where strain used to hand many back to capital. A few collapsed regions show
+in the first eighty years (2% of regions, not judged).
+
+**Bots at 0.44.0** (144 worlds, commune seat, mean / median first reign, against 0.43;
+122 worlds offer a council seat, against 141): Idle 20 / 14 (43 / 38), Steward 69 / 100
+(67 / 71), Builder 74 / 100 (78 / 100), Levier 100 / 100 (45 / 37), Patron 98 / 100
+(88 / 100), Conqueror 70 / 100 (57 / 54). The Levier, a levy on every good, now always
+holds, and pays for it: its legacy is -106 (a toll of 290 against a standing of 184),
+against +81 for the Builder and +93 for the Patron. War communism holds the councils at a
+terrible cost to those it holds them for; that is the trade on offer, not a free win.
+Lords, capital and the Directorate are within noise of 0.43.
 
 ### Reading the page
 

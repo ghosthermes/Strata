@@ -3,6 +3,34 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.44.0
+
+The councils on the contradiction engine (item 328), from the engine design thread. Engine:
+the unplayed table moved and is re-pinned (0 figures out of band). Saves from 0.43 load; a
+history with a commune in it replays differently.
+
+- **A council crisis comes from the commune's own triangles** (`STRATA_TRIANGLES` now
+  `capital,lords,councils` by default), as capital's and the lords' already did. Only the
+  Directorate is still on strain.
+- **Who wins it is the balance of the councils** (`Sim::councils_parts`, `councils_end`):
+  the assemblies (the commoners' organisation times their clarity, less those under arms)
+  against two rivals, the caste (the cadre's organisation as far as it has grown apart,
+  with the standing army of a ringed commune) and the market's party (stronger the tighter
+  the ring). While the assemblies outweigh both the councils hold, and with twice a
+  rival's weight they recall a cadre grown into a caste. A caste takes command (a
+  Directorate) only where there is want or a ring past a half; the market returns
+  (capital) only where there is want.
+- **The risk box says it from year one:** how a crisis would end today, the three weights,
+  and what a rival that outweighs the assemblies still lacks. Glossary: "balance of the
+  councils".
+- **Measured.** Commune seats, 144 worlds, mean first reign: Idle 20 (43 before), Steward
+  69 (67), Builder 74 (78), Patron 98 (88), Levier 100 (45), its legacy -106 from a toll
+  of 290. The late map leans to the Directorate (70% of regions at years 240 to 300,
+  against 43%), capital less (13%, against 34%).
+- Test `a_cause_outlives_its_leader` reads up to twelve worlds, not four.
+- Test `a_war_that_names_no_land_takes_none…` counts only land that passed to the player:
+  a realm that gave in to her can lose a province to someone else's war in the same years.
+
 ## 0.43.0
 
 Hidden training wheels in place of the five quiet years. Engine: the unplayed table is

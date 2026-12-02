@@ -157,7 +157,8 @@ fn a_war_that_names_no_land_takes_none_and_giving_in_gives_what_was_named() {
             continue;
         }
         fought += 1;
-        let (theirs, mine, infamy) = (held(&sim, q), held(&sim, me), sim.infamy_of(me));
+        let (mine, infamy) = (held(&sim, me), sim.infamy_of(me));
+        let theirs: Vec<usize> = (0..sim.regions.len()).filter(|&i| sim.regions[i].polity == q).collect();
         for y in 31..=45 {
             sim.step(y);
             if !sim.at_war(me, q) || sim.player_polity() != Some(me) {
@@ -173,7 +174,8 @@ fn a_war_that_names_no_land_takes_none_and_giving_in_gives_what_was_named() {
         let gave_in = sim.events.iter().any(|e| e.text.contains(&format!("The {} could no longer", sim.polities[q].name)) && e.text.contains("gave in"));
         if gave_in && sim.polities[q].alive {
             gave += 1;
-            assert_eq!(held(&sim, q), theirs, "seed {seed}: a realm that gave in to a war for reparations lost land");
+            // (it can lose land to someone else's war at the same time: count only what passed to her)
+            assert!(theirs.iter().all(|&i| sim.regions[i].polity != me), "seed {seed}: a realm that gave in to a war for reparations lost land to her");
             assert!(sim.dues.iter().any(|d| d.from == q && d.to == me), "seed {seed}: it gave in and pays nothing");
             assert!(sim.events.iter().any(|e| e.text.contains("was humbled before")));
         }

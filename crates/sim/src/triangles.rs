@@ -86,14 +86,14 @@ pub fn scrap_oldest(ages: &mut Vec<f64>, share: f64) {
     let sum: f64 = ages.iter().sum::<f64>().max(1e-9);
     ages.iter_mut().for_each(|a| *a /= sum);
 }
-/// The switch-over: for the orders named in `STRATA_TRIANGLES` (capital and lords by default)
+/// The switch-over: for the orders named in `STRATA_TRIANGLES` (capital, lords and councils by default)
 /// (comma-separated: capital, lords, councils), a crisis comes when an antagonistic triangle has
 /// stood at its limit (`Triangles::crisis`), not from strain. How a crisis ends is unchanged.
 pub fn switched(mode: Mode) -> bool {
     static ON: std::sync::OnceLock<[bool; 3]> = std::sync::OnceLock::new();
     let on = ON.get_or_init(|| {
-        // capital and the lords are switched by default (lords since Brenner, 2026-12-01); `STRATA_TRIANGLES=none` gives the strain rule back, `capital` the lords on strain
-        let v = std::env::var("STRATA_TRIANGLES").unwrap_or_else(|_| "capital,lords".into());
+        // capital, the lords and the councils are switched by default; `STRATA_TRIANGLES=none` gives the strain rule back, `capital,lords` the councils on strain
+        let v = std::env::var("STRATA_TRIANGLES").unwrap_or_else(|_| "capital,lords,councils".into());
         [v.contains("capital"), v.contains("lords"), v.contains("councils")]
     });
     match mode {
@@ -245,6 +245,15 @@ const GENERATION: f64 = 25.0;
 /// Share of its customary income below which a household is in want.
 pub const CUSTOM: f64 = 0.85;
 /// Carry the working class's customary real income forward a year (`Region::custom`).
+/// "Enough" from custom under every order (Raven's gate, question 6): an experiment, OFF by
+/// default (`STRATA_CUSTOM=all` turns it on, native only). Measured 2026-12-01 on 0.37.0:
+/// custom alone wipes out want under councils and the Directorate (a steady income is always
+/// its own custom); custom as a floor under the old share breaks the lords' seat (Steward 98 to
+/// 41, Reform 75 to 20). Held for a better reading.
+pub fn custom_everywhere() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_CUSTOM").map(|v| v == "all").unwrap_or(false))
+}
 pub fn keep_custom(r: &mut Region) {
     let Some(e) = r.exploited() else { return };
     let real = r.classes[e].income / r.market.living_cost.max(0.05);
@@ -381,7 +390,8 @@ impl Triangles {
         // layers, not the land.
         let of_land = r.famine && (r.market.shortage[crate::goods::GRAIN] > 0.2 || r.fert < 0.8 || load > 1.0);
         t.bound = before.bound * 0.967;
-        t.rent = if r.output > 0.0 {
+        // rent is read under capital only: r.rent is left standing when a region leaves capital
+        t.rent = if r.mode == Mode::Capitalist && r.output > 0.0 {
             let rs = r.rent / r.output;
             clamp(rs / (rs + r.profit_share.max(0.0)).max(1e-6) / 0.5)
         } else {
