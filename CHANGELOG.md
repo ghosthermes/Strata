@@ -3,6 +3,29 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.63.0
+
+Trade policy is a law, as in Victoria 3 (item 253, Raven's choice of 2 December over duties on
+single goods). The unplayed table moves and is re-pinned (0 figures out of band).
+
+- Four laws in a new group, Trade policy: Free trade, Mercantilism (exports free, imports cut to
+  a quarter and taxed), Protectionism (a tariff both ways), Isolationism. Fought over by the
+  creeds like any bill; other realms pass them too.
+- Only a trade law keeps a customs house: the 15% toll to the treasury and the shelter for the
+  works (+12%), in every realm alike (until now the player's alone). The stalls pay the toll on
+  what still comes from abroad, in full once a quarter of the basket is imported.
+- A law's tariff lets a quarter through; custom's tolls let half through (both were a third).
+- The lords may pass all four. Under capital free trade is the custom: mercantilism and
+  protectionism can be passed, and repealing them opens the doors again. The councils and the
+  Directorate keep their plan's custom until their expansions (every trade law moved them under
+  9%), and their Open Gates and Home Goods movements stand down meanwhile.
+- The Open Gates and Home Goods movements ask for their law; conceding tables it (under capital
+  the Open Gates table the repeal of the tariff law).
+- Market page: the trade policy in force, each law with what it does and a link to its card,
+  and border by border only follow-policy or embargo. The stance buttons are gone.
+- Bite: free trade 77%, mercantilism 19% and 18%, protectionism 19% and 20%, isolationism 225%;
+  capital's blocs 14% and 15% (`BLOC_GRIP` 0.02 to 0.03).
+
 ## 0.62.0
 
 New land in every order (item 23). The unplayed table is byte-identical.

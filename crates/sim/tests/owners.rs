@@ -41,10 +41,19 @@ fn capital_finds_the_estates_standing() {
     let (mut landlords, mut capitalist) = (0, 0);
     for seed in 1..=4 {
         let mut sim = Sim::new(generate(seed, 24), seed);
+        // (a region that turned capitalist this year has had no year to build in: since 0.63
+        // two of seed 2's do so in year 120 itself)
+        let mut since = vec![0; sim.regions.len()];
+        let mut was: Vec<Mode> = sim.regions.iter().map(|r| r.mode).collect();
         for y in 1..=120 {
             sim.step(y);
+            for (i, r) in sim.regions.iter().enumerate() {
+                if r.mode != was[i] {
+                    (since[i], was[i]) = (y, r.mode);
+                }
+            }
         }
-        for r in sim.regions.iter().filter(|r| r.mode == Mode::Capitalist) {
+        for (_, r) in sim.regions.iter().enumerate().filter(|(i, r)| r.mode == Mode::Capitalist && since[*i] <= 118) {
             capitalist += 1;
             let o = r.owned();
             if o[LANDED] > 0.05 {

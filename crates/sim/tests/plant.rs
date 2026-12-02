@@ -135,8 +135,27 @@ fn hands_move_toward_buildings_with_room() {
         with.step(y);
         without.step(y);
     }
-    let (a, b) = (with.regions[home].market.alloc[TOOLS], without.regions[home].market.alloc[TOOLS]);
-    assert!(a > 1.15 * b, "six years of empty forges drew the toolmakers' share from {:.3} to only {:.3}", b, a);
+    // (over every world with a capital seat, not the first: where the toolmakers are already a
+    // fifth of the hands, a glut of forges draws few more, and since 0.63 the first world is one)
+    let mut ratios: Vec<f64> = (1..=10)
+        .filter_map(|seed| seated_in(seed, Mode::Capitalist, 120))
+        .map(|(sim, start)| {
+            let home = sim.seat.as_ref().unwrap().region;
+            let (mut with, mut without) = (sim.clone(), sim);
+            with.seat.as_mut().unwrap().treasury = 1000.0;
+            without.seat.as_mut().unwrap().treasury = 1000.0;
+            let room = (with.regions[home].hands(TOOLS) / with.regions[home].hands_per()).ceil() + 10.0;
+            with.regions[home].plant[TOOLS] += room;
+            for y in start + 1..=start + 6 {
+                with.step(y);
+                without.step(y);
+            }
+            with.regions[home].market.alloc[TOOLS] / without.regions[home].market.alloc[TOOLS]
+        })
+        .collect();
+    ratios.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let median = ratios[ratios.len() / 2];
+    assert!(ratios.len() >= 5 && median > 1.15, "six years of empty forges drew the toolmakers' share up by a median {median:.2} times ({ratios:.2?})");
     // and a realm that houses its toolmakers is not short of tools (until 0.60 this read
     // 'accumulates faster', tools a head; with production methods and capital's mechanisation
     // held by its input bill, the stock of tools a head moves by a percent either way here)

@@ -610,9 +610,8 @@ fn effect_words(var: &str, d: f64) -> String {
 pub extern "C" fn set_trade(n: u32) {
     GAME.with(|g| {
         if let Some(game) = g.borrow_mut().as_mut() {
-            if let Some(s) = game.sim.seat.as_mut() {
-                s.trade_stance = n.min(2) as u8;
-            }
+            // (since 0.63 trade policy is a law, item 253: kept so old saves replay)
+            let _ = (n, game);
         }
     })
 }
@@ -1178,7 +1177,11 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     let pol = sim.regions[s.region].polity;
                     market_json(&sim.regions.iter().filter(|r| r.polity == pol).collect::<Vec<_>>())
                 },
-                s.trade_stance,
+                {
+                    // the trade law in force: its stance, or -1 where custom rules (item 253)
+                    let modes: Vec<strata_sim::society::Mode> = (0..sim.polities.len()).map(|p| if sim.polities[p].alive { sim.polity_mode(p) } else { strata_sim::society::Mode::Collapsed }).collect();
+                    sim.trade_policy(sim.regions[s.region].polity, &modes).map(|x| x as i32).unwrap_or(-1)
+                },
                 {
                     // the state's hand on each good: [level, what a year of this good is worth to the treasury at a rate of 1]
                     use strata_sim::goods::{MONTHS, N};
@@ -1193,7 +1196,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     use strata_sim::society::Mode;
                     let me = sim.regions[s.region].polity;
                     let modes: Vec<Mode> = (0..sim.polities.len()).map(|p| if sim.polities[p].alive { sim.polity_mode(p) } else { Mode::Collapsed }).collect();
-                    list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q)))
+                    list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q), sim.stance_toward(me, q, &modes)))
                 },
                 list(sim.causes.iter().enumerate().filter(|(_, c)| sim.ruled(c.region)), |(k, c)| format!(
                     "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",

@@ -52,7 +52,6 @@ const FLOOR: [f64; N] = [0.03, 0.03, 1.0, 0.2, 0.03, 0.03, 0.03, 0.1, 0.05, 0.05
 #[derive(Clone, Debug, PartialEq)]
 pub enum Opt {
     Lever(usize, bool),
-    Stance(u8),
     Hand(usize, i8),
     Method(u8),
     Act(usize),
@@ -113,10 +112,6 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                 sim.set_lever(*k, if *hi { d.hi } else { d.lo });
                 uses += (m == 0) as u32;
             }
-        }
-        Opt::Stance(n) => {
-            sim.seat.as_mut().unwrap().trade_stance = *n;
-            uses += (m == 0) as u32;
         }
         Opt::Hand(g, level) => {
             sim.seat.as_mut().unwrap().hand[*g] = *level;
@@ -410,8 +405,6 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
         }
     }
     let cap = Mode::Capitalist;
-    out.push(("trade stance: tariff".into(), cap, Opt::Stance(1)));
-    out.push(("trade stance: closed".into(), cap, Opt::Stance(2)));
     for g in 0..crate::goods::N {
         for (level, word) in [(-2, "levy hard"), (-1, "levy"), (1, "subsidise"), (2, "subsidise hard")] {
             out.push((format!("hand on {}: {}", crate::goods::NAMES[g], word), cap, Opt::Hand(g, level)));

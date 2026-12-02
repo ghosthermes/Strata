@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.62.0. It is the current spec: where it and the
+This page describes the game as built at version 0.63.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -75,7 +75,7 @@ calm, tense or breaking.
 Each region splits its labour over eight goods: grain, fuel, ore, cloth, tools, arms, luxuries
 and data. Land decides what a sector yields. Classes buy needs from income, the state buys arms,
 investment buys tools. A short good gets dearer and draws labour. Neighbours trade surplus for
-shortage, according to each side's trade stance, and never across a war or a blockade. Unmet
+shortage, according to each side's trade policy (a law, or custom where none stands), and never across a war, a blockade or an embargo. Unmet
 basic needs become hunger and unrest.
 
 Under capital, wages held down leave goods unsold. The pile grows with wage pressure, and at 100%
@@ -379,7 +379,7 @@ settings compare fairly and the forecast is one way things could go, not what wi
 | Decisions | `data/decisions.txt` | one-off orders across the realm, paid from the treasury, carried out the day after they are ordered |
 | Dilemmas | `data/dilemmas.txt`, `dilemmas.rs` | forty-two of them, raised by conditions in a region, by a war, a law, a scriptlet under way or an earlier answer; the answer is carried out the next day; unanswered at the year's end, the last option happens |
 | Laws | `data/laws.txt`, `laws.rs` | a bill moves each month by the clout of the classes for and against (each reading the law through its creed), plus a quarter a year while the player pays to push. In force, a law sets a floor or a ceiling on a lever (`bind`), and a tenth of its effect on mood, organisation, clarity, wages and tribute repeats every year. It leaves the books only by a repeal: a bill with the sides turned round, which undoes half of what its passing did to the mood |
-| Trade stance | `goods.rs`, `player.rs` | open, tariff or closed, for all borders or one |
+| Trade policy | `data/laws.txt`, `goods.rs` | since 0.63 a law (free trade, mercantilism, protectionism, isolationism), passed as any law is; with none, custom. One border can be embargoed at once |
 | The state's hand on each good | `goods.rs`, `player.rs` | five settings for each of the eight goods, from a hard levy to a heavy subsidy (see The books) |
 | Buildings | `plant.rs` | one more level of a building in a region, through the realm's construction queue |
 
@@ -2140,6 +2140,51 @@ rests 12 years, capacity +40%, tools −5%: machines spent in the field). Materi
 (rule 289). Sized by the bite check: 18% (hunger) and 15% (output a head). The plan's realms are
 seldom bound by land, so the campaign had to be large to matter; the campaign of the 1950s
 added about two fifths to the sown area. Decisions are the player's, so the table is unchanged.
+
+### Trade policy as laws (0.63.0)
+
+Item 253, as Raven chose on 2 December: duties on single goods were measured at 0 to 5% and
+dropped, and trade policy became laws, as in Victoria 3. Thesis: a stance button let the player
+set the realm's trade by fiat, and every other realm by its order's custom. Counter: trade
+policy is the most fought-over law there is (the Corn Laws, the tariff of 1879), and a button
+that no class resists is not politics. Synthesis: four laws in a new group, Trade policy, with a
+`trade =` key in `data/laws.txt`, fought over by the creeds like any bill:
+
+- Free trade (stance 0): every border open. Ledger 0.9, levellers 0.2, covenant and order against.
+- Mercantilism (3): exports cross freely, imports are cut to a quarter and taxed 15%. Order 0.6;
+  ledger and covenant 0.3.
+- Protectionism (1): the old tariff, both ways. Order 0.4, covenant and levellers 0.2.
+- Isolationism (2): nothing crosses. Every creed but the covenant and the order against.
+
+A customs house is enforced and tolls are porous: a tariff set by law lets a quarter through
+(`TARIFF_OPEN` 0.25, also what a mercantile realm lets in), custom's tolls half (`TOLLS_OPEN`
+0.5; both were 0.35 until now). With the two the same the lords' protectionism, which their
+custom already matched in stance, moved their realms 14%. `BLOC_GRIP` rises from 0.02 to 0.03:
+with capital's realms passing tariff laws, taking a class into a capitalist bloc read 9% again.
+
+`Sim::trade_policy` reads the law in force (the player's books or the ruler's purse), and
+`stance_toward` uses it, else `rulers_stance` (custom). Only a law keeps a customs house: the
+15% toll goes to that realm's treasury and its works are sheltered (+12%), in every realm alike
+(rule 291; until 0.62 both were the player's alone). The stalls pay the toll on what still comes
+from abroad: hunger loses up to `SHELTER_DEAR` (0.08) of its relief, in full once a quarter of
+the basket is imported. Laid flat on every realm, as the player's tariff had been, it pinned 13%
+of late regions at the ceiling of hunger. The lords' covenant backs mercantilism at 0.3, under
+the 0.4 a ruling class needs to carry a law alone: at 0.6 every lord sheltered behind it and
+the changes of order before year 80 fell from 24 to 5 a century in some worlds.
+
+Where it applies. Under capital free trade is the custom, so the law is not offered there; a
+tariff law or mercantilism can be passed and repealing it opens the doors again (conceding to
+the Open Gates tables that repeal). Isolationism under capital never passed (7 years in force
+over 56 forks). The councils and the Directorate have no trade laws yet: on trial every one
+moved their realms 3 to 8%, because the plan's realms trade little; they trade by custom until
+the Marxism and Cold War expansions rework them, and their Open Gates and Home Goods movements
+stand down meanwhile (no cause may ask for what no menu offers). The Open Gates and Home Goods
+movements elsewhere ask for their law, and conceding puts it on the table.
+
+Page: the Market page shows the trade policy in force, each law of the order with what it does
+(a link to its card on the Laws page), and border by border only follow-policy or embargo. The
+stance buttons are gone; `set_trade` stays as a no-op so old saves replay. The bite check's
+stance options are replaced by the laws. Bite: see the CHANGELOG. The table is re-pinned.
 
 ### Reading the page
 

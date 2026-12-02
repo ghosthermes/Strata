@@ -389,8 +389,6 @@ pub struct Seat {
     /// Buy-outs she made: the owner kind bought out, the year, and whether at the cheap price
     /// (item 304: the owners remember it, `Sim::approval`).
     pub taken_from: Vec<(usize, i32, bool)>,
-    /// Trade across your borders: 0 open, 1 tariff (less trade, and the treasury takes a cut), 2 closed.
-    pub trade_stance: u8,
     /// Years of war the realm still carries: one for each year at war, shed at half that pace
     /// in peace. The rally to the flag only comes to a rested people.
     pub weary: f64,
@@ -519,7 +517,6 @@ impl Sim {
             acc: (0.0, 0.0, 0.0),
             carry_on: true,
             over: false,
-            trade_stance: 0,
             weary: 0.0,
             truce: BTreeMap::new(),
             hand: [0; crate::goods::N],
