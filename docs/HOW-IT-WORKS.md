@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.49.0. It is the current spec: where it and the
+This page describes the game as built at version 0.50.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -378,7 +378,7 @@ settings compare fairly and the forecast is one way things could go, not what wi
 | Acts | `acts.rs` | send grain, garrison, hear petitions, sell the stores; each rests before it can be used again in that region |
 | Decisions | `data/decisions.txt` | one-off orders across the realm, paid from the treasury, carried out the day after they are ordered |
 | Dilemmas | `data/dilemmas.txt`, `dilemmas.rs` | forty-two of them, raised by conditions in a region, by a war, a law, a scriptlet under way or an earlier answer; the answer is carried out the next day; unanswered at the year's end, the last option happens |
-| Laws | `data/laws.txt`, `laws.rs` | a bill moves each month by the organised strength of the classes for and against, plus a quarter a year while the player pays to push. In force, a law sets a floor or a ceiling on a lever (`bind`), and a tenth of its effect on mood, organisation, clarity, wages and tribute repeats every year. It leaves the books only by a repeal: a bill with the sides turned round, which undoes half of what its passing did to the mood |
+| Laws | `data/laws.txt`, `laws.rs` | a bill moves each month by the clout of the classes for and against (each reading the law through its creed), plus a quarter a year while the player pays to push. In force, a law sets a floor or a ceiling on a lever (`bind`), and a tenth of its effect on mood, organisation, clarity, wages and tribute repeats every year. It leaves the books only by a repeal: a bill with the sides turned round, which undoes half of what its passing did to the mood |
 | Trade stance | `goods.rs`, `player.rs` | open, tariff or closed, for all borders or one |
 | The state's hand on each good | `goods.rs`, `player.rs` | five settings for each of the eight goods, from a hard levy to a heavy subsidy (see The books) |
 | Buildings | `plant.rs` | one more level of a building in a region, through the realm's construction queue |
@@ -1870,6 +1870,23 @@ strike (`STRIKE_MONTHS`): it goes back to a petition, its strength falls by 0.2,
 organisation rises by 0.02 (they learned to stand together), and it rests `REGROUP` (24)
 months before it can climb again. A movement's chapters came out together, so they go back
 together, and strikes come in waves. `examples/strikes.rs` measures it.
+
+### Clout and creeds: who fights a bill (0.50.0)
+
+Item 305, slice 1. **Thesis (to 0.49):** a bill is weighed by three fixed sides in the capital,
+each law naming its stance for the rulers, the ruled and the middle. **Counter (Victoria 3):**
+a realm is many interest groups, each with clout and an ideology. **Counter to the counter,
+measured:** counted by income, as Victoria 3 counts wealth, the workers of a grown capitalist
+realm outweigh capital about six to one whether organised or not. **Synthesis** (`Sim::clout`):
+every class of the realm weighs in by property (its share of the buildings and land, weighed
+by output; the realm's own holdings count for the order's ruling class), means (its share of
+what the people have above bread) and numbers (its share of the people times organisation
+times clarity): `(1.0 property + 0.5 means)(0.25 + org) + 1.5 numbers`, as shares of the
+whole. Under 5% a class is marginal and not counted. Each law has a stance per creed
+(`creeds` in `laws.txt`); a class holds its own creed by `0.5 + 0.5 clarity` and the creed of
+the order it lives under for the rest (`Sim::class_stance`). A bill moves by `0.3` times the
+sum of clout times stance over the classes that count. `examples/clout.rs` measures clout
+and every law's backing, old against new. Levers keep the old weights until the bloc.
 
 ### Reading the page
 

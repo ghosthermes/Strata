@@ -936,9 +936,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let mode = s.mode();
             let (ln, ld) = line_name(mode);
             let open = sim.open_decisions(game.year + 1);
+            let cl = sim.clout();
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -1018,10 +1019,20 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 },
                 list(sim.class_sides().iter(), |x| esc(x)),
                 list(sim.class_weights().iter(), |x| num(*x, 2)),
+                // the classes of the realm by clout (item 305): class, clout, clarity, organisation, own creed, the order's creed
+                list(cl.iter(), |c| format!(
+                    "[{},{},{},{},{},{}]",
+                    c.0 as u8,
+                    num(c.1, 3),
+                    num(c.2, 2),
+                    num(c.3, 2),
+                    strata_sim::causes::creed_of(c.0),
+                    strata_sim::causes::CREEDS.iter().position(|x| x.toward == mode).map(|x| x as i32).unwrap_or(-1)
+                )),
                 list(sim.open_laws().iter(), |(i, done)| {
                     let l = &strata_sim::laws::laws()[*i];
                     format!(
-                        "[{},{},{},{},{},{},{},{},{},{},{},{}]",
+                        "[{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                         i,
                         esc(&l.label),
                         esc(&l.kind),
@@ -1035,7 +1046,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         s.decreed.contains(i),
                         esc(&l.group),
                         // the law in force that this one would strike from the books
-                        sim.rival_in_force(*i).map(|x| x as i64).unwrap_or(-1)
+                        sim.rival_in_force(*i).map(|x| x as i64).unwrap_or(-1),
+                        // each class's stance on it, in the order of `clout`
+                        list(cl.iter(), |c| num(sim.class_stance(c.0, c.2, *i), 2))
                     )
                 }),
                 match &s.bill {

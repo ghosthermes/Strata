@@ -575,8 +575,9 @@ impl Sim {
 
     /// Who stands in the way of moving lever `k` up (or down), and how hard: (who, drag 0..1).
     /// A turn that bears on the ruled is dragged by how organised and clear they are; a turn
-    /// that eases them is dragged by how organised their rulers are. The numbers are the same
-    /// ones a bill meets in the capital (`class_weights`).
+    /// that eases them is dragged by how organised their rulers are, in the capital
+    /// (`class_weights`). Bills are fought by clout across the realm (`clout`, 0.50); levers
+    /// come to it with the bloc (item 305, slice 3).
     pub fn lever_drag(&self, k: usize, up: bool) -> (u8, f64) {
         let Some(s) = &self.seat else { return (0, 0.0) };
         let defs = levers(s.mode());

@@ -3,6 +3,44 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.50.0
+
+A bill is fought by clout (item 305, slice 1 of 4: movements, ideologies and laws after
+Victoria 3; plan: https://claude.ai/artifact/LXhAiMRfw5krW7E9sFBqVJ). Engine: only the player's
+realm passes laws, so the unplayed table is unchanged. Saves from 0.49 load; their history
+replays differently.
+
+Raven, 1 Dec: "all the factions and movements need rework to adhere to vic3's movement and
+ideology and laws system better." Until now a bill was weighed by three fixed sides in the
+capital (the rulers' organisation, the ruled's organisation and clarity, a middle at a fifth),
+and each law named one stance for each side.
+
+- **Clout** (`Sim::clout`, after Victoria 3's interest groups): every class of the realm, in
+  every region, weighs in by three material sources, each a share of the realm's whole:
+  property (its share of the buildings and land, weighed by output; what the realm itself
+  holds is commanded by the order's ruling class), means (its share of what the people have
+  above bread), and numbers (its share of the people, at its organisation and clarity).
+  Property and means are spent through organisation. A class under 5% is marginal and not
+  counted. Measured (`examples/clout.rs`, 64 seats): under capital, capital and landlords
+  about 59% between them and the workers 28%; under the lords, lords 74%, peasants 21%;
+  under a Directorate, the cadre 59%; under the councils, the commoners 92%.
+- **Creeds** (`laws.txt` `creeds`): each law has a stance for each of the four creeds. A
+  class reads a law through its own creed at least half, more as it sees who rules it, and
+  through the creed of the order it lives under for the rest. So workers who do not yet see
+  clearly can stand with their masters, and the Old Covenant backs the Ten-hour day against
+  the Open Ledger, as the paternalists did.
+- **The bill** moves each year by 0.3 times the clout-weighted stance of every class that
+  counts, plus causes that want it and the push, as before. The ruling and ruled classes
+  react to the fight by their own stance; a defeated bill names the class that sank it.
+- **The page**: the Laws window lists every class with its stance and clout, marginal ones
+  dimmed; each class card shows its clout, its creeds and the laws it backs and fights. New
+  glossary entry: clout.
+- Levers still meet the old weights in the capital (`class_weights`) until the bloc (slice 3).
+- Bots, 144 worlds: laws carried a reign about the same in every order (capital's
+  Conqueror 1.7 to 1.5). Reigns: capital Builder 77 to 81, Levier 33 to 37, Conqueror 64 to
+  70; Directorate Patron 92 to 86; the rest within a point or two. All gates pass (tests,
+  the bite check, same engine, the pinned table unchanged, save replay).
+
 ## 0.49.0
 
 A strike is spent after a year (item 298). Engine: the unplayed table moved and is re-pinned

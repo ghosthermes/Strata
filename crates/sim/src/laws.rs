@@ -24,7 +24,7 @@
 use crate::history::Sim;
 use crate::player::ruler_name;
 use crate::scriptlets::{effects, Effect};
-use crate::society::{EventKind, InstKind, Mode};
+use crate::society::{ClassKind, EventKind, InstKind, Mode};
 use std::sync::OnceLock;
 
 #[derive(Clone, Debug)]
@@ -35,8 +35,11 @@ pub struct Law {
     pub kind: String,
     /// The question this law answers. Laws of one group cannot stand together.
     pub group: String,
-    /// ruling, exploited, middle: -1 against .. +1 for
+    /// ruling, exploited, middle: -1 against .. +1 for. The record of who a law was written
+    /// against; since 0.50 a bill is fought by `creeds`.
     pub stance: [f64; 3],
+    /// Each creed's stance (the order of `causes::CREEDS`), -1 against .. +1 for.
+    pub creeds: [f64; 4],
     pub effects: Vec<Effect>,
     /// What the law holds the ruler's levers to while it stands.
     pub binds: Vec<Bind>,
@@ -76,6 +79,16 @@ pub const PUSH_COST: f64 = 60.0;
 pub const PUSH: f64 = 0.25;
 /// The share of a law's effects that is felt again every year it stands.
 pub const STANDING: f64 = 0.1;
+/// Clout (`Sim::clout`): the weight of what a class holds, of what it has above bread, and of
+/// its numbers acting together; and the share of property and means it brings unorganised.
+pub const CLOUT_PROPERTY: f64 = 1.0;
+pub const CLOUT_MEANS: f64 = 0.5;
+pub const CLOUT_NUMBERS: f64 = 1.5;
+pub const CLOUT_ORG: f64 = 0.25;
+/// A class with less clout than this is marginal: its stance on a bill is not counted.
+pub const MARGINAL: f64 = 0.05;
+/// What a bill moves in a year when every class with clout is wholly for it.
+pub const BACKING: f64 = 0.3;
 
 const SOURCE: &str = include_str!("../data/laws.txt");
 
@@ -89,7 +102,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], effects: vec![], binds: vec![], text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: [f64::NAN; 4], effects: vec![], binds: vec![], text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -116,6 +129,11 @@ pub fn laws() -> &'static [Law] {
                     assert!(p.len() == 3, "laws.txt: stance needs three numbers");
                     d.stance = [p[0], p[1], p[2]];
                 }
+                "creeds" => {
+                    let p: Vec<f64> = v.split_whitespace().map(|x| x.parse().expect("laws.txt: creeds")).collect();
+                    assert!(p.len() == 4, "laws.txt: creeds needs four numbers");
+                    d.creeds = [p[0], p[1], p[2], p[3]];
+                }
                 "effects" => d.effects = effects(v),
                 "bind" => {
                     // `bind = Wage pressure max 0.5`: the lever's name, floor or ceiling, the setting
@@ -134,6 +152,7 @@ pub fn laws() -> &'static [Law] {
             }
         }
         for l in &out {
+            assert!(l.modes.contains(&Mode::Collapsed) || l.creeds.iter().all(|x| x.is_finite()), "laws.txt: {} has no creeds", l.id);
             for b in &l.binds {
                 assert!(l.modes.iter().any(|m| crate::player::levers(*m).iter().any(|d| d.name == b.lever && b.value >= d.lo && b.value <= d.hi)), "laws.txt: {} binds `{}`, which is no lever of its mode or is out of its range", l.id, b.lever);
             }
@@ -143,7 +162,8 @@ pub fn laws() -> &'static [Law] {
 }
 
 impl Sim {
-    /// The weight each side brings to a bill in the capital: (ruling, exploited, middle).
+    /// The weight each side brings against a lever turned, in the capital: (ruling, exploited,
+    /// middle). Bills were fought by these until 0.50; they are fought by `clout` now.
     pub fn class_weights(&self) -> [f64; 3] {
         let Some(s) = &self.seat else { return [0.0; 3] };
         let r = &self.regions[s.region];
@@ -170,11 +190,101 @@ impl Sim {
         [r.ruling().map(|c| format!("the {}", r.classes[c].kind.name())).unwrap_or_else(|| ruler_name(s.mode()).to_string()), r.exploited().map(|c| format!("the {}", r.classes[c].kind.name())).unwrap_or_else(|| "the people".into()), "the middle layers".to_string()]
     }
 
-    /// How far a bill for law `l` would move in a year without pushing.
+    /// The classes of the realm with their clout (item 305, after Victoria 3's interest
+    /// groups), largest first: (class, clout 0..1, clarity, organisation).
+    ///
+    /// Thesis: Victoria 3 weighs a group's political strength by its wealth, so the rich rule.
+    /// Counter: wealth is not what rules. Counted by income, the workers of a grown capitalist
+    /// realm outweigh capital six times over, organised or not, and no state has ever been
+    /// run on that sum. A class rules because it holds the means of production and the state
+    /// that guards them; the many count only when they act together and see who rules them.
+    /// Synthesis: three sources, all material, each a share of the realm's whole.
+    /// - Property: the share of the realm's plant and land a class holds (`Region::owned`,
+    ///   weighed by output). What the realm itself holds is commanded by the order's ruling
+    ///   class: the crown's by the lords, the state's by the cadre or by capital, and a
+    ///   commune's plan by the delegates who run it.
+    /// - Means: the share of what the realm has above bare subsistence. The middle layers count
+    ///   by this, as do wages above bread.
+    /// - Numbers: a class's share of the people, at its organisation and clarity.
+    /// Property and means are spent through organisation; numbers are organisation. Counted
+    /// over every region of the realm, not the capital alone.
+    pub fn clout(&self) -> Vec<(ClassKind, f64, f64, f64)> {
+        use crate::history::Role;
+        let realm = self.realm();
+        let out_tot: f64 = realm.iter().map(|&j| self.regions[j].output.max(0.0)).sum::<f64>().max(1e-9);
+        let pop_tot: f64 = realm.iter().map(|&j| self.regions[j].pop.max(0.0)).sum::<f64>().max(1e-9);
+        let above: f64 = realm.iter().flat_map(|&j| self.regions[j].classes.iter().map(move |c| (j, c))).map(|(j, c)| self.regions[j].pop.max(0.0) * c.share * (c.income - 1.0).max(0.0)).sum::<f64>().max(1e-9);
+        // class: property, means, numbers, people, clarity * people, organisation * people
+        let mut by: Vec<(ClassKind, [f64; 6])> = vec![];
+        let mut add = |k: ClassKind, i: usize, x: f64| match by.iter_mut().find(|b| b.0 == k) {
+            Some(b) => b.1[i] += x,
+            None => {
+                let mut v = [0.0; 6];
+                v[i] = x;
+                by.push((k, v));
+            }
+        };
+        for &j in &realm {
+            let r = &self.regions[j];
+            let has = |k: ClassKind| r.classes.iter().any(|c| c.kind == k && c.share > 0.0);
+            let ruling = r.ruling().map(|c| r.classes[c].kind);
+            let holder = |k: usize| -> Option<ClassKind> {
+                match k {
+                    crate::owners::CAPITAL if has(ClassKind::Capital) => Some(ClassKind::Capital),
+                    crate::owners::LANDED if has(ClassKind::Lords) => Some(ClassKind::Lords),
+                    crate::owners::LANDED if has(ClassKind::Landlords) => Some(ClassKind::Landlords),
+                    crate::owners::WORKERS => r.by_role(Role::Exploited).map(|c| r.classes[c].kind).or(ruling),
+                    _ => ruling,
+                }
+            };
+            let own = r.owned();
+            for (k, x) in own.iter().enumerate() {
+                if let Some(c) = holder(k) {
+                    add(c, 0, r.output.max(0.0) / out_tot * x);
+                }
+            }
+            for c in &r.classes {
+                let n = r.pop.max(0.0) * c.share;
+                add(c.kind, 1, n * (c.income - 1.0).max(0.0) / above);
+                add(c.kind, 2, n / pop_tot * c.org * c.clarity);
+                add(c.kind, 3, n);
+                add(c.kind, 4, n * c.clarity);
+                add(c.kind, 5, n * c.org);
+            }
+        }
+        let raw: Vec<(ClassKind, f64, f64, f64)> = by
+            .iter()
+            .map(|(k, v)| {
+                let (cl, org) = (v[4] / v[3].max(1e-9), v[5] / v[3].max(1e-9));
+                (*k, (CLOUT_PROPERTY * v[0] + CLOUT_MEANS * v[1]) * (CLOUT_ORG + org) + CLOUT_NUMBERS * v[2], cl, org)
+            })
+            .collect();
+        let tot: f64 = raw.iter().map(|x| x.1).sum::<f64>().max(1e-9);
+        let mut out: Vec<(ClassKind, f64, f64, f64)> = raw.into_iter().map(|x| (x.0, x.1 / tot, x.2, x.3)).collect();
+        out.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap().then((a.0 as u8).cmp(&(b.0 as u8))));
+        out
+    }
+
+    /// The stance of a class on law `l`, from -1 to +1: its own creed's, as far as it sees who
+    /// rules it, and the creed of the order it lives under for the rest. Half is its own at
+    /// any clarity: people know their hours are long before they know why.
+    pub fn class_stance(&self, kind: ClassKind, clarity: f64, l: usize) -> f64 {
+        let st = laws()[l].creeds;
+        let own = crate::causes::creed_of(kind);
+        let mode = self.seat.as_ref().map(|s| s.mode()).unwrap_or(Mode::Collapsed);
+        let Some(held) = crate::causes::CREEDS.iter().position(|c| c.toward == mode) else { return st[own] };
+        let k = 0.5 + 0.5 * clarity.clamp(0.0, 1.0);
+        k * st[own] + (1.0 - k) * st[held]
+    }
+
+    /// How far a bill for law `l` would move in a year without pushing: each class with more
+    /// than a twentieth of the clout pulls by its clout and its stance (Victoria 3: a marginal
+    /// group's view is not counted).
     pub fn bill_backing(&self, l: usize) -> f64 {
-        let w = self.class_weights();
-        let st = laws()[l].stance;
-        0.3 * (st[0] * w[0] + st[1] * w[1] + st[2] * w[2])
+        if laws()[l].creeds.iter().any(|x| !x.is_finite()) {
+            return 0.0;
+        }
+        BACKING * self.clout().iter().filter(|c| c.1 >= MARGINAL).map(|c| c.1 * self.class_stance(c.0, c.2, l)).sum::<f64>()
     }
 
     /// How far the bill on the table moves in a year without pushing: a repeal is backed by
@@ -393,9 +503,14 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         let backing = self.table_backing(&bill) + behind;
         let progress = bill.progress + part * (backing + if bill.pushed { PUSH } else { 0.0 });
         let i = self.seat.as_ref().unwrap().region;
-        // a repeal turns every side round
+        // a repeal turns every side round; the rulers and the ruled react by their own stance
         let turn = if bill.repeal { -1.0 } else { 1.0 };
-        let stance = [law.stance[0] * turn, law.stance[1] * turn, law.stance[2] * turn];
+        let cl = self.clout();
+        let r0 = &self.regions[i];
+        let side = |c: Option<usize>| c.map(|c| r0.classes[c].kind).and_then(|k| cl.iter().find(|x| x.0 == k)).map(|x| self.class_stance(x.0, x.2, bill.law) * turn).unwrap_or(0.0);
+        let stance = [side(r0.ruling()), side(r0.exploited())];
+        // who sank it: the class that pulled hardest against it
+        let sank = cl.iter().filter(|c| c.1 >= MARGINAL).map(|c| (c.0, c.1 * self.class_stance(c.0, c.2, bill.law) * turn)).min_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|c| format!("the {}", c.0.name()));
         // the fight itself: whoever is against it reacts while it is on the table
         for j in self.realm() {
             let r = &mut self.regions[j];
@@ -418,9 +533,8 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
             self.enact_law(bill.law, year, false);
             self.seat.as_mut().unwrap().bill = None;
         } else if progress <= -0.5 {
-            let sides = self.class_sides();
-            let who = if stance[0] < stance[1] { &sides[0] } else { &sides[1] };
-            let text = format!("Year {}: The {}{} was defeated at {}. {} would not have it.", year, if bill.repeal { "repeal of the " } else { "" }, law.label, self.regions[i].name, cap(who));
+            let who = sank.unwrap_or_else(|| self.class_sides()[0].clone());
+            let text = format!("Year {}: The {}{} was defeated at {}. {} would not have it.", year, if bill.repeal { "repeal of the " } else { "" }, law.label, self.regions[i].name, cap(&who));
             self.event(year, Some(i), EventKind::Decision, text, vec![]);
             self.seat.as_mut().unwrap().bill = None;
         } else if let Some(b) = self.seat.as_mut().unwrap().bill.as_mut() {
