@@ -128,6 +128,8 @@ pub const DEFS: [Def; N] = [
 pub struct Site {
     pub region: usize,
     pub good: usize,
+    /// Whose it will be when it stands (`owners::STATE` for a treasury's order).
+    pub owner: usize,
     /// Months of work done; finished at the building's `months`.
     pub done: f64,
 }
@@ -154,6 +156,16 @@ impl Region {
         }
     }
 
+    /// The hands a level of building needs here: `HANDS`, and under capital fewer as owners
+    /// deepen the plant (`triangles::accumulate_law`).
+    pub fn hands_per(&self) -> f64 {
+        if self.mode == crate::society::Mode::Capitalist && crate::triangles::law_on() {
+            HANDS / self.prod.max(1.0)
+        } else {
+            HANDS
+        }
+    }
+
     /// The share of the trade's hands that have room in a building (0 to 1).
     pub fn housed(&self, g: usize) -> f64 {
         if !self.counted {
@@ -163,13 +175,13 @@ impl Region {
         if hands <= 0.0 {
             1.0
         } else {
-            (self.plant[g] * HANDS / hands).min(1.0)
+            (self.plant[g] * self.hands_per() / hands).min(1.0)
         }
     }
 
     /// The share of the building's room that is filled (its employment bar, 0 to 1).
     pub fn staffed(&self, g: usize) -> f64 {
-        let room = self.levels(g) * HANDS;
+        let room = self.levels(g) * self.hands_per();
         if room <= 0.0 {
             0.0
         } else {
@@ -273,7 +285,8 @@ impl Region {
             return 0.0;
         }
         let pop = self.pop.max(1.0);
-        (0..N).map(|g| (self.plant[g] * HANDS / pop - self.market.alloc[g]).max(0.0)).sum::<f64>().min(0.5)
+        let per = self.hands_per();
+        (0..N).map(|g| (self.plant[g] * per / pop - self.market.alloc[g]).max(0.0)).sum::<f64>().min(0.5)
     }
 
     /// Under capital and the Directorate: the share of the people who live by a wage or wait
@@ -469,7 +482,7 @@ impl Sim {
         if self.site_blocked(g, i).is_some() {
             return false;
         }
-        self.seat.as_mut().unwrap().sites.push(Site { region: i, good: g, done: 0.0 });
+        self.seat.as_mut().unwrap().sites.push(Site { region: i, good: g, owner: crate::owners::STATE, done: 0.0 });
         true
     }
 
@@ -533,6 +546,16 @@ impl Sim {
             });
             *raised += up.len() as u32;
         }
+        // Owners' orders (item 302): paid for out of their pool when ordered, worked here by
+        // the same rule as a treasury's, in every realm, hers too.
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive || self.polities[p].purse.private.is_empty() {
+                continue;
+            }
+            let crate::rulers::Purse { private, owners_raised, .. } = &mut self.polities[p].purse;
+            let up = work_sites(private, &mut self.regions, &mut draw, |_| true);
+            *owners_raised += up.len() as u32;
+        }
         draw
     }
 }
@@ -567,13 +590,14 @@ fn work_sites(sites: &mut Vec<Site>, regions: &mut [Region], draw: &mut [[f64; N
         let pace = 1.0 - 0.7 * r.market.shortage[TOOLS].max(r.market.shortage[ORE]);
         sites[k].done += pace / WEEKS;
         if sites[k].done >= d.months {
-            sites.remove(k);
+            let x = sites.remove(k);
             up.push((i, g));
             // what a treasury pays for is the realm's (Raven: "when polities pay for buildings
-            // they're usually nationalized buildings, not privatized, yet")
+            // they're usually nationalized buildings, not privatized, yet"); what an owner's
+            // pool pays for is that owner's (item 302)
             let before = regions[i].plant[g];
             regions[i].plant[g] += 1.0;
-            regions[i].own_change(g, crate::owners::STATE, before, before + 1.0);
+            regions[i].own_change(g, x.owner, before, before + 1.0);
         } else {
             k += 1;
         }

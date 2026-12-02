@@ -26,7 +26,11 @@ use crate::goods::N;
 use crate::history::Region;
 use crate::society::Mode;
 
-/// The kinds of owner. The order is fixed: other code indexes by it.
+/// The kinds of owner. The order is fixed: other code indexes by it. Every table of owners is
+/// sized by `N_OWNERS` and every loop runs to it, so a kind the expansions add (a church's
+/// lands, a foreign financier) is a new index here, a name, its place in `founder` and
+/// `may_own`, and the class it gives clout to (`Sim::clout`, where an unknown kind counts for
+/// the ruling class); the investment pools (`Purse::pools`) take it without change.
 pub const N_OWNERS: usize = 4;
 /// The realm itself: what a treasury paid for.
 pub const STATE: usize = 0;
@@ -145,4 +149,31 @@ impl Region {
 pub fn realm_paid() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("STRATA_DIV").map(|x| x != "off").unwrap_or(true))
+}
+
+/// The share of what the owners draw that they put into their investment pool (item 302).
+///
+/// Thesis (Victoria 3): owners put a share of their dividends into an investment pool, and the
+/// pool raises buildings that are theirs, alongside what the state builds; a quarter by default.
+/// Counter (Capital, vol. 3, the trinity formula): the landowner consumes his rent, and the
+/// capitalist's accumulation is the profit ploughed back, already reckoned in this engine as
+/// new plant (`reinvest`, the engine's book). A pool on top of that is accumulation counted twice.
+/// Synthesis: what is ploughed back stays the engine's: better tools on the plant there is. The
+/// pool is a share of what the owners would have eaten, put by to raise new buildings of their
+/// own, so it comes off their table and nothing else. Who has a pool is whoever draws something
+/// under the order in force: capital under capital, the lords' estates under the lords. Ground
+/// rent under capital is eaten, so landlords keep none; those who work it under the councils hold
+/// their works through the commune's own plan, and get a pool when there are laws on who may
+/// own (item 303).
+pub const POOL: f64 = 0.25;
+/// (native runs only: `STRATA_POOL=0.1` for another share while it is tuned)
+pub fn pool_share() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_POOL").ok().and_then(|x| x.parse().ok()).unwrap_or(POOL))
+}
+
+/// (`STRATA_POOLS=off`, native only: no owner keeps a pool, as before 0.47)
+pub fn pools_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_POOLS").map(|x| x != "off").unwrap_or(true))
 }

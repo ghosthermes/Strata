@@ -893,7 +893,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             // the realm's buildings and its construction queue
             let _ = write!(
                 o,
-                "\"build\":{{\"sites\":{},\"raised\":[{},{},{}],\"realm\":{},\"works\":{}}},",
+                "\"build\":{{\"sites\":{},\"raised\":[{},{},{}],\"realm\":{},\"works\":{},\"pools\":{}}},",
                 // (each order also says why it may not be moving: the pace its region's tools and ore allow, and whether the treasury can meet this week's bill)
                 list(s.sites.iter(), |x| {
                     let d = &strata_sim::plant::DEFS[x.good];
@@ -906,7 +906,18 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 s.last_raised.map(|x| x.1 as i32).unwrap_or(-1),
                 list(sim.realm().into_iter(), |i| format!("[{},{}]", i, plant_json(&sim.regions[i]))),
                 // the works of each region she governs: [region, [[level, months done or -1, halted, why not], ...]]
-                list(sim.realm().into_iter().filter(|&i| sim.ruled(i)), |i| format!("[{},{}]", i, works_json(sim, i)))
+                list(sim.realm().into_iter().filter(|&i| sim.ruled(i)), |i| format!("[{},{}]", i, works_json(sim, i))),
+                // the owners' investment pools in her realm (item 302): [pools by owner, put in last year by owner, levels they raised, [[region, good, owner, months done, months]]]
+                {
+                    let x = &sim.polities[sim.regions[s.region].polity].purse;
+                    format!(
+                        "[{},{},{},{}]",
+                        list(x.pools.iter(), |v| num(*v, 1)),
+                        list(x.pooled.iter(), |v| num(*v, 1)),
+                        x.owners_raised,
+                        list(x.private.iter(), |q| format!("[{},{},{},{},{}]", q.region, q.good, q.owner, num(q.done, 2), strata_sim::plant::DEFS[q.good].months))
+                    )
+                }
             );
         }
         if let Some(s) = sim.seat.as_ref() {

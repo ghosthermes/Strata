@@ -521,3 +521,41 @@ impl Triangles {
         t
     }
 }
+
+/// The Goodwin rotor's labour-productivity growth before the general law (a year).
+pub const ALPHA0: f64 = 0.02;
+/// How far productivity follows the plant per hand (the technical composition of capital).
+pub const SIGMA: f64 = 0.5;
+/// How much harder owners mechanise for each share their hands' real income runs above custom.
+pub const MECH: f64 = 2.0;
+
+/// Marx's general law of capitalist accumulation (Capital I ch. 25), approved by Raven
+/// 2026-12-02 ("yes to all three": capital only; owners mechanise harder when wages run above
+/// custom; no lever yet). Accumulation widens (new buildings out of the owners' pool, staffed
+/// at today's hands) and deepens (what is ploughed back into the plant there is, the growth of
+/// tools a head). Deepening raises productivity, and a building then needs fewer hands: the
+/// hands shed are the floating reserve army, and the Goodwin rotor's productivity growth is
+/// this growth, not a constant. Dear labour is replaced by machines faster (Capital I ch. 25 s. 1:
+/// a rise in wages spurs machinery), which closes the loop: accumulation drains the reserve,
+/// wages rise, owners mechanise, the reserve refills. `STRATA_LAW=off` (native) keeps the old
+/// fixed bundle of jobs and the constant growth.
+pub fn accumulate_law(r: &mut Region, tools_was: f64) {
+    let deepened = (r.tools / tools_was.max(1e-6) - 1.0).max(0.0);
+    let dear = r.exploited().filter(|_| r.custom > 0.0).map(|e| r.classes[e].income / r.market.living_cost.max(0.05) / r.custom - 1.0).unwrap_or(0.0);
+    let sigma = sigma() * (1.0 + mech() * dear).clamp(0.25, 3.0);
+    let g = (sigma * deepened).min(0.08);
+    r.prod *= 1.0 + g;
+    r.prod_growth = g;
+}
+pub fn law_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_LAW").map(|v| v != "off").unwrap_or(true))
+}
+fn sigma() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_SIGMA").ok().and_then(|x| x.parse().ok()).unwrap_or(SIGMA))
+}
+fn mech() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_MECH").ok().and_then(|x| x.parse().ok()).unwrap_or(MECH))
+}

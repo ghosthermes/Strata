@@ -167,6 +167,12 @@ pub struct Region {
     /// Goods held unsold last year, as a share of a year's demand (`triangles::unsold`).
     /// Read under capital (investment follows sales).
     pub held_was: f64,
+    /// Labour productivity under capital, against the plant a building had when it was first
+    /// reckoned (1): it rises as owners deepen their plant, and a building then needs
+    /// `plant::HANDS / prod` hands (`triangles::accumulate_law`, Marx's general law, Capital I ch. 25).
+    pub prod: f64,
+    /// Last year's growth of `prod`: the Goodwin rotor's productivity growth under the law.
+    pub prod_growth: f64,
     /// Ground rent paid this year to the estates (output units): see `triangles::ground_rent`.
     pub rent: f64,
     /// What each kind of owner drew this year (output units, in the order of `owners::NAMES`):
@@ -561,6 +567,8 @@ impl Sim {
             book: 1.0,
             ages: vec![],
             held_was: 0.0,
+            prod: 1.0,
+            prod_growth: crate::triangles::ALPHA0,
             rent: 0.0,
             dividend: [0.0; crate::owners::N_OWNERS],
                 resonance: 0.0,
@@ -858,6 +866,9 @@ impl Sim {
         self.works_year(year);
         self.count_plant();
         self.rulers_year(year);
+        if crate::owners::pools_on() {
+            self.pools_year();
+        }
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
@@ -897,6 +908,8 @@ impl Sim {
         let inflow;
         // what the realm's own buildings drew under capital, paid to its ruler (item 326)
         let mut realm_drew = 0.0;
+        // what the owners put into their investment pool this year, and whose it is (item 302)
+        let mut pooled = (crate::owners::STATE, 0.0);
         let mut communal_seen: Option<(f64, f64)> = None;
         let shock = {
             let rng = &mut self.rng;
@@ -941,7 +954,7 @@ impl Sim {
         let ration = r.inst(InstKind::RationLaw);
         let militia = r.inst(InstKind::Militia);
         let cartel = r.inst(InstKind::Cartel);
-        let invest;
+        let mut invest;
         let mut incomes: BTreeMap<ClassKind, f64> = BTreeMap::new();
         match r.mode {
             Mode::Tributary => {
@@ -983,6 +996,11 @@ impl Sim {
                     r.sway(-0.08 * (retain - 0.3) - 0.1 * (relief - 0.25));
                 }
                 invest = lords_take * 0.08 + traders_take * 0.25 + rest * 0.02 + r.capital_in * 0.5;
+                // (of what the lords put back into their estates, a share raises new ones: item 302)
+                if crate::owners::pools_on() {
+                    pooled = (crate::owners::LANDED, crate::owners::pool_share() * lords_take * 0.08);
+                    invest -= pooled.1;
+                }
                 r.profit_share = (lords_take + traders_take) / y.max(1.0);
                 r.profit_rate = 0.03 + 0.2 * traders_take / y.max(1.0);
             }
@@ -996,6 +1014,8 @@ impl Sim {
                 // surplus by how well capital pays, and the capital-output ratio rises with plant.
                 let marx = !dir && crate::triangles::marx_accumulation();
                 let nu = if marx { crate::triangles::capital_output_of(r) } else { nu };
+                // under the general law, productivity grows as fast as owners deepen their plant
+                let alpha = if marx && crate::triangles::law_on() { r.prod_growth } else { alpha };
                 // plant leaves the owners' accounts by wear and, under Marx, by obsolescence
                 let delta = if marx && crate::triangles::waves_on() {
                     crate::triangles::retiring(&r.ages)
@@ -1209,6 +1229,14 @@ impl Sim {
                     r.pressure.overhang = (r.pressure.overhang + pile).clamp(0.0, 1.5);
                 }
                 invest = kappa * y * inv_mult + r.capital_in * 0.5;
+                // Of the profit ploughed back on capital's own plant, a share raises new buildings
+                // of its own (item 302: the investment pool) and the rest deepens the plant there
+                // is. Widening and deepening out of the same accumulation, not new money.
+                if !dir && crate::owners::pools_on() {
+                    let own = 1.0 - r.owned()[crate::owners::STATE];
+                    pooled = (crate::owners::CAPITAL, crate::owners::pool_share() * kappa * y * inv_mult * own);
+                    invest -= pooled.1;
+                }
             }
             Mode::Communal => {
                 let pop = r.pop.max(1.0);
@@ -1255,7 +1283,11 @@ impl Sim {
         r.capital_in *= 0.5;
         r.superprofit *= 0.5;
         let depreciation = if r.mode == Mode::Collapsed { 0.05 } else { 0.022 };
+        let tools_was = r.tools;
         r.tools = (r.tools * (1.0 - depreciation) + invest / r.pop.max(1.0) * 0.55).max(0.1);
+        if r.mode == Mode::Capitalist && crate::triangles::law_on() {
+            crate::triangles::accumulate_law(r, tools_was);
+        }
         // Income shapes drift (multiplicative noise), then each class takes this year's mean.
         let rng = &mut self.rng;
         for c in r.classes.iter_mut() {
@@ -1278,6 +1310,9 @@ impl Sim {
             }
         }
         let _ = year;
+        if pooled.1 > 0.0 {
+            self.pool_income(self.regions[i].polity, pooled.0, pooled.1);
+        }
         if lv.is_some() {
             let y = self.regions[i].output;
             self.seat_income(i, inflow, y);

@@ -2,7 +2,6 @@
 use strata_sim::causes::{law_wanted, Kind};
 use strata_sim::goods::{GRAIN, N};
 use strata_sim::history::Sim;
-use strata_sim::plant::HANDS;
 use strata_sim::society::Mode;
 use strata_sim::world::generate;
 
@@ -28,7 +27,7 @@ fn seated_from(mode: Mode, start: i32, first: u64) -> Option<(Sim, i32, u64)> {
 
 fn house_all(sim: &mut Sim, home: usize, skip: Option<usize>) {
     for g in (0..N).filter(|g| Some(*g) != skip) {
-        let need = sim.regions[home].hands(g) / HANDS;
+        let need = sim.regions[home].hands(g) / sim.regions[home].hands_per();
         sim.regions[home].plant[g] = sim.regions[home].plant[g].max(need * 1.02);
     }
 }

@@ -3,6 +3,41 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.53.0
+
+Owners build, and Marx's general law of accumulation (item 302 with the engine thread's law,
+approved by Raven on 2 December). Engine change: the unplayed table is re-pinned (0 out of
+band). Saves from 0.52 load; their history replays differently.
+
+- **The owners' pools** (after Victoria 3's investment pool): a quarter of what is ploughed
+  back goes into a pool of the owners' own and raises buildings that are theirs, of whatever
+  the realm is short of or pays dear for. Capital's under capital; the estates' under the
+  lords, on the land only. One level on order at a time per kind, at most `SITES`; a pool holds
+  five years of a year's putting-in and the rest is eaten. In every realm, the player's too:
+  the Build page has a new section, "The owners' building", with what they hold and have on
+  order (not hers to order or strike).
+- **The general law** (Capital I ch. 25, built by the engine thread): under capital,
+  deepening the plant raises productivity (`Region::prod`) by half the growth of tools a head,
+  harder when real wages run above custom, at most 8% a year; a building then needs
+  `HANDS / prod` hands. The hands shed are the reserve army. The Goodwin rotor's productivity
+  growth is this growth. `STRATA_LAW=off`, `STRATA_POOLS=off` (native) give the old rules.
+- **Room for the expansions**: owner kinds are open beyond four (every table is sized by
+  `N_OWNERS`); a pool is credited to its home realm, the seam foreign investment will use.
+- Tests restated for the law: buildings in tests are sized by the hands a deepened level
+  needs; the owners' own levels are counted beside the rulers'; the paired forks on housing
+  keep the owners' pools out. Under the law the reserve army's want organises it faster than
+  gathering does (0.637 against 0.594 over eight years), so the housing test now checks the
+  gathering itself.
+- Table: capital's median hunger by era 0.29, 0.15, 0.14, 0.19 (was 0.14, 0.08, 0.06, 0.08);
+  crises keep their bands.
+- Bite: two councils laws had thinned in the changed world. Charter for the planners now gives
+  tools +0.3 (was +0.2): 15%. Shock brigades: the Levellers' stance -0.35 (was -0.6), since
+  the commoners now governing blocked it in all but a few worlds: 13%.
+- Bots (144 worlds, mean first reign, 0.52 to 0.53): capital is harder. Idle 50 to 40, Steward
+  79 to 68, Builder 80 to 76, Conqueror 61 to 54; a steward reaches capital's second aim in 13%
+  of worlds (was 35%). The aims were set before the law: retuning them is item 304. Other orders
+  within a few years (lords' Conqueror 75 to 81, councils' Steward 84 to 92).
+
 ## 0.52.0
 
 The governing bloc, approval and promises (item 305, slice 3 of 4; item 245 folded in).

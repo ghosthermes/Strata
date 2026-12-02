@@ -431,7 +431,7 @@ impl Sim {
                 }
                 // jobs draw hands: a building with room pulls people toward it, past what demand asks
                 if r.counted {
-                    let room = r.plant[g] * crate::plant::HANDS / r.pop.max(1.0);
+                    let room = r.plant[g] * r.hands_per() / r.pop.max(1.0);
                     target += crate::plant::PULL * (room - r.market.alloc[g]).max(0.0);
                 }
                 r.market.alloc[g] = (r.market.alloc[g] + 0.22 * DT * slow * (target - r.market.alloc[g])).max(0.01);
