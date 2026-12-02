@@ -43,6 +43,11 @@ pub struct War {
     pub offer_left: f64,
     /// Years before the other side will write again.
     pub offer_wait: f64,
+    /// What the side that declared said it was fighting for (0.42): see `Sim::declare_for`.
+    pub goal: Deal,
+    /// Infamy the side that declared paid when it named its goal, not yet matched by land
+    /// taken: a province named is not counted a second time when it changes hands.
+    pub prepaid: f64,
 }
 
 /// What a peace carries beyond the end of the fighting (0.38).
@@ -142,10 +147,18 @@ impl Deal {
     }
     /// From the bits the page sends: 1 the province, 2 humbled, 4 reparations, 16 a subject
     /// realm, 32 annexed whole. (8 is the page's own: she offers, not asks.)
+    /// The page's bits for these terms (see `from_bits`).
+    pub fn bits(self) -> u32 {
+        (self.province as u32) | (self.humble as u32) << 1 | (self.pay as u32) << 2 | (self.subject as u32) << 4 | (self.annex as u32) << 5
+    }
+    /// Does a war for this goal move a border?
+    pub fn land(self) -> bool {
+        self.province || self.annex
+    }
     pub fn from_bits(m: u32) -> Deal {
         Deal { province: m & 1 != 0, humble: m & 2 != 0, pay: m & 4 != 0, subject: m & 16 != 0, annex: m & 32 != 0 }
     }
-    const LAND: Deal = Deal { province: true, humble: false, pay: false, subject: false, annex: false };
+    pub const LAND: Deal = Deal { province: true, humble: false, pay: false, subject: false, annex: false };
 }
 
 /// Reparations owed under a peace: realm `from` pays realm `to` `yearly` a year until `until`.
@@ -206,6 +219,11 @@ pub const DRAGGED: f64 = 8.0;
 /// The will to fight at or under which the side that declared a war signs a white peace (the
 /// same figure at which it offers one itself).
 pub const WHITE_WILL: f64 = 50.0;
+/// (`STRATA_GOALS=old`, native only: a goal named binds nothing at the table, as before 0.42)
+pub fn goal_rule() -> bool {
+    static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_GOALS").map(|x| x != "old").unwrap_or(true))
+}
 /// (`STRATA_WHITE=old`, native only: the rule before 0.41, for the paired bot runs)
 pub fn white_rule() -> bool {
     static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -416,14 +434,60 @@ impl Sim {
                 r.wars += 1;
             }
         }
-        self.declare_war(s, o, year);
+        // (it fights to be let go, and to have its old overlord seen to fail)
+        self.declare_for(s, o, Deal { humble: true, ..Deal::default() }, year);
         true
     }
 
+    /// What a ruler who names nothing in particular goes to war for: a province on the
+    /// border, or the realm itself where it holds only one (as a one-region realm that gave
+    /// in was always annexed: item 292).
+    pub fn default_goal(&self, pb: usize) -> Deal {
+        if self.regions.iter().filter(|r| r.polity == pb).count() <= 1 { Deal { annex: true, ..Deal::default() } } else { Deal::LAND }
+    }
+
+    /// Can realm `pa` go to war on `pb` for `goal`, and what infamy does naming it cost?
+    /// None: not a goal a war can be declared for.
+    ///
+    /// War goals after Victoria 3 (0.42, item 311 c). Thesis (to 0.41): a war is declared
+    /// for nothing in particular, and what it was for is decided at the table by whoever is
+    /// winning. Counter: then the neighbours cannot judge a war until it is over, an attacker
+    /// has nothing it came for and so can be sent home with a gesture (a ruler who offered
+    /// to be humbled once the front was -30 lost nothing by being attacked: measured, 0.41),
+    /// and a realm that gives in has no terms to give in to. Synthesis: the side that
+    /// declares names its goal, a set of the concessions of the peace table.
+    /// - Its infamy is counted when the goal is named, whether or not the war is won: one
+    ///   for a province, one for a subject, one for each region of a realm annexed. A
+    ///   humbling and reparations cost none.
+    /// - It can ask at the table for no more than it named (by weight).
+    /// - While it has the front and the will, it accepts nothing lighter than it came for.
+    /// - A defender that gives in gives what was named, and is humbled.
+    pub fn goal_cost(&self, pa: usize, pb: usize, goal: Deal) -> Option<f64> {
+        let held = self.regions.iter().filter(|r| r.polity == pb).count();
+        if goal.is_empty() || goal.annex && (held > ANNEX_MOST || goal.province || goal.pay || goal.subject || goal.humble) {
+            return None;
+        }
+        // (a realm of one region has no province to give short of itself)
+        if goal.province && held <= 1 {
+            return None;
+        }
+        if goal.subject && (self.overlord_of(pa).is_some() || self.overlord_of(pb).is_some()) {
+            return None;
+        }
+        Some(if goal.annex { held as f64 } else { goal.province as u8 as f64 + goal.subject as u8 as f64 })
+    }
+
+    /// War declared for nothing named: `default_goal`.
     pub fn declare_war(&mut self, pa: usize, pb: usize, year: i32) -> bool {
+        let goal = self.default_goal(pb);
+        self.declare_for(pa, pb, goal, year)
+    }
+
+    pub fn declare_for(&mut self, pa: usize, pb: usize, goal: Deal, year: i32) -> bool {
         if pa == pb || self.at_war(pa, pb) || !self.polities[pa].alive || !self.polities[pb].alive {
             return false;
         }
+        let Some(prepaid) = self.goal_cost(pa, pb, goal) else { return false };
         // neither a subject nor its overlord declares on the other (`throw_off` frees first)
         if self.overlord_of(pa) == Some(pb) || self.overlord_of(pb) == Some(pa) {
             return false;
@@ -439,7 +503,9 @@ impl Sim {
         if let Some(o) = self.overlord_of(pb).filter(|&o| !a.contains(&o) && !busy(o)) {
             b.push(o);
         }
-        self.wars_on.push(War { a, b, since: year, age: 0.0, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0 });
+        self.wars_on.push(War { a, b, since: year, age: 0.0, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0, goal, prepaid });
+        // the neighbours count what a realm sets out to take, the day it says so
+        self.polities[pa].purse.infamy += prepaid;
         // (who came in with whom is said once, in the chronicle)
         let w = self.wars_on.last().unwrap().clone();
         for (side, lead) in [(&w.a, pa), (&w.b, pb)] {
@@ -454,9 +520,25 @@ impl Sim {
         let seat = self.regions.iter().position(|r| r.polity == pa).unwrap_or(at);
         let ruler = self.regions[seat].ruling().map(|c| self.regions[seat].classes[c].kind).unwrap_or(ClassKind::Lords);
         let general = self.figure(seat, ruler, Sub::Reaction, year);
-        let text = format!("Year {}: The {} declared war on the {}. {} commands for the {}.", year, self.polities[pa].name, self.polities[pb].name, self.figures[general].name, self.polities[pa].name);
+        let text = format!("Year {}: The {} declared war on the {} {}. {} commands for the {}.", year, self.polities[pa].name, self.polities[pb].name, Self::goal_words(goal), self.figures[general].name, self.polities[pa].name);
         self.event(year, Some(at), EventKind::War, text, vec![general]);
         true
+    }
+
+    /// A goal in the chronicle's words: "to take a province and humble it".
+    pub fn goal_words(goal: Deal) -> String {
+        let mut parts: Vec<&str> = vec![];
+        if goal.annex { parts.push("annex it whole") }
+        if goal.province { parts.push("take a province") }
+        if goal.subject { parts.push("make it a subject") }
+        if goal.pay { parts.push("make it pay") }
+        if goal.humble { parts.push("humble it") }
+        let n = parts.len();
+        match n {
+            0 => "for nothing it would name".to_string(),
+            1 => format!("to {}", parts[0]),
+            _ => format!("to {} and {}", parts[..n - 1].join(", "), parts[n - 1]),
+        }
     }
 
     /// The neighbours that could declare war on the player, by the same test `wars` makes at each
@@ -550,7 +632,16 @@ impl Sim {
 
     /// The player declares war on a neighbouring polity.
     pub fn player_declare(&mut self, target: usize, year: i32) -> bool {
+        let goal = self.default_goal(target);
+        self.player_declare_for(target, goal, year)
+    }
+
+    /// The player declares war on `target` for `goal` (`goal_cost`).
+    pub fn player_declare_for(&mut self, target: usize, goal: Deal, year: i32) -> bool {
         let Some(me) = self.player_polity() else { return false };
+        if self.goal_cost(me, target, goal).is_none() {
+            return false;
+        }
         if !self.neighbours_of(me).contains(&target) || self.at_war(me, target) || self.seat.is_none() || self.truce_until(target) > year {
             return false;
         }
@@ -566,7 +657,7 @@ impl Sim {
         for j in self.realm() {
             self.regions[j].sway(0.03);
         }
-        self.declare_war(me, target, year)
+        self.declare_for(me, target, goal, year)
     }
 
     /// Would polity `q` answer the player's call against the player's enemies in war `wi`?
@@ -676,14 +767,20 @@ impl Sim {
         // under (when it would write the letter itself), or the war has dragged. The side that
         // was declared on signs as before.
         let i_am_a = w.a.contains(&me);
-        let white = w.age >= DRAGGED || if i_am_a || !white_rule() { s >= -0.15 } else { s >= 0.15 || self.side_support(wi, true, year).now <= WHITE_WILL };
+        // (has the side that declared on her lost the front, its will, or eight years to it?)
+        let spent = w.age >= DRAGGED || s >= 0.15 || self.side_support(wi, true, year).now <= WHITE_WILL;
+        let white = w.age >= DRAGGED || if i_am_a || !white_rule() { s >= -0.15 } else { spent };
         if deal.is_empty() {
             white
         } else if demand {
-            // (a border, a crown or a whole realm is given up only when the front has won it)
-            (!(deal.province || deal.subject || deal.annex) || s >= posx(1)) && deal.weight() <= self.position(wi, w.a.contains(&me), year) + 1e-9
+            // (a border, a crown or a whole realm is given up only when the front has won it;
+            // and the side that declared asks for no more than it named: `goal_cost`)
+            (!(deal.province || deal.subject || deal.annex) || s >= posx(1)) && deal.weight() <= self.position(wi, w.a.contains(&me), year) + 1e-9 && (!i_am_a || !goal_rule() || deal.weight() <= w.goal.weight() + 1e-9)
         } else {
-            deal.province || w.age >= DRAGGED || deal.weight() >= -100.0 * s - 15.0
+            let heard = deal.province || w.age >= DRAGGED || deal.weight() >= -100.0 * s - 15.0;
+            // (while the side that declared has the front and the will, nothing lighter than
+            // what it came for sends it home)
+            heard && (i_am_a || spent || !goal_rule() || deal.weight() >= w.goal.weight() - 1e-9)
         }
     }
 
@@ -815,7 +912,7 @@ impl Sim {
             Some(1)
         } else if theirs <= 50.0 && s < 0.5 {
             Some(0)
-        } else if theirs >= 60.0 && s <= -0.5 && yields(!from_a) {
+        } else if theirs >= 60.0 && s <= -0.5 && yields(!from_a) && (!from_a || w.goal.land()) {
             Some(2)
         } else {
             None
@@ -903,6 +1000,7 @@ impl Sim {
                 if let Some(from) = from {
                     for j in theirs {
                         self.take_region(from, j, year, true);
+                        self.named(wi, a_wins);
                     }
                     self.polities[loser].alive = false;
                     tail = format!(" The {} was annexed whole by the {}.", old, self.polities[winner].name);
@@ -912,23 +1010,36 @@ impl Sim {
                 if let Some((taker, lost)) = self.pick_prize(&w, a_wins) {
                     let name = self.regions[lost].name.clone();
                     self.take_region(taker, lost, year, true);
+                    self.named(wi, a_wins);
                     tail = format!(" {} passed to the {}.", name, self.polities[self.regions[lost].polity].name);
                 }
             }
             let (winner, loser) = (won[0], lost_side[0]);
             if deal.humble && self.polities[loser].alive {
                 truce = HUMBLED_TRUCE;
+                // Under the councils it is not the cadre that a lost war weakens (0.42, the
+                // engine thread's reading: defeat and a war economy concentrate command, they do
+                // not disperse it). It is the assemblies: the organised went to the front and
+                // did not come back, as Petrograd's workers did not in 1918 to 1920. A loss of
+                // people who held the councils up, not a mood.
                 for r in self.regions.iter_mut().filter(|r| lost_side.contains(&r.polity)) {
-                    if let Some(k) = r.ruling() {
+                    let who = if r.mode == Mode::Communal { r.class(ClassKind::Commoners) } else { r.ruling() };
+                    if let Some(k) = who {
                         r.classes[k].org = (r.classes[k].org - HUMBLED_ORG).max(0.02);
                     }
                 }
-                tail.push_str(&format!(" The {} was humbled before the {}: its rulers stand weaker at home, and the truce holds {} years.", self.polities[loser].name, self.polities[winner].name, HUMBLED_TRUCE));
+                let how = if self.polity_mode(loser) == Mode::Communal { "its assemblies stand weaker, the organised having gone to the front" } else { "its rulers stand weaker at home" };
+                tail.push_str(&format!(" The {} was humbled before the {}: {}, and the truce holds {} years.", self.polities[loser].name, self.polities[winner].name, how, HUMBLED_TRUCE));
             }
             if deal.subject && !deal.annex && self.polities[loser].alive && self.polities[winner].alive {
                 self.make_subject(loser, winner);
-                // (the neighbours count a realm brought under as they count a province taken)
-                self.polities[winner].purse.infamy += 1.0;
+                // (the neighbours count a realm brought under as they count a province taken:
+                // when it was named, for the side that declared for it, and now otherwise)
+                if a_wins && self.wars_on[wi].prepaid >= 1.0 {
+                    self.wars_on[wi].prepaid -= 1.0;
+                } else {
+                    self.polities[winner].purse.infamy += 1.0;
+                }
                 tail.push_str(&format!(" The {} became a subject of the {}: it keeps its rulers and its borders, pays tribute, and fights its overlord's wars.", self.polities[loser].name, self.polities[winner].name));
             }
             if deal.pay && self.polities[loser].alive {
@@ -985,6 +1096,18 @@ impl Sim {
             }
         }
         best[0].or(best[1]).map(|b| (b.0, b.1))
+    }
+
+    /// A region has just passed to one side of war `wi` and been counted against its taker's
+    /// name (`take_region`). Where the side that declared paid for it when it named its goal,
+    /// it is not counted twice.
+    fn named(&mut self, wi: usize, a_took: bool) {
+        let w = &mut self.wars_on[wi];
+        if a_took && w.prepaid >= 1.0 {
+            w.prepaid -= 1.0;
+            let pa = w.a[0];
+            self.polities[pa].purse.infamy = (self.polities[pa].purse.infamy - 1.0).max(0.0);
+        }
     }
 
     /// Region `lost` passes to the polity that holds `taker`.
@@ -1189,13 +1312,21 @@ impl Sim {
                 }
             }
             // a breakthrough: a region changes hands and the front settles again
+            // (0.42: only where land is what the war is for. A side that declared to humble
+            // or to be paid holds the front it has won and takes nothing; the side declared
+            // on takes what it can, as it never chose the war.)
             if score.abs() >= 1.0 {
                 let a_wins = score > 0.0;
-                if let Some((taker, lost)) = self.pick_prize(&w, a_wins) {
-                    self.take_region(taker, lost, year, false);
-                    if a_wins { self.wars_on[k].taken.0 += 1 } else { self.wars_on[k].taken.1 += 1 }
+                if a_wins && !w.goal.land() && goal_rule() {
+                    score = 1.0;
+                } else {
+                    if let Some((taker, lost)) = self.pick_prize(&w, a_wins) {
+                        self.take_region(taker, lost, year, false);
+                        self.named(k, a_wins);
+                        if a_wins { self.wars_on[k].taken.0 += 1 } else { self.wars_on[k].taken.1 += 1 }
+                    }
+                    score = if a_wins { 0.35 } else { -0.35 };
                 }
-                score = if a_wins { 0.35 } else { -0.35 };
             }
             self.wars_on[k].score = score;
             let mine = me.map(|m| w.a.contains(&m) || w.b.contains(&m)).unwrap_or(false);
@@ -1340,10 +1471,13 @@ impl Sim {
 
     fn give_in(&mut self, k: usize, year: i32) {
         let (a_spent, b_spent) = (self.side_support(k, true, year).now <= 0.0, self.side_support(k, false, year).now <= 0.0);
+        let goal = self.wars_on[k].goal;
+        let named = goal_rule();
         let winner = match (a_spent, b_spent) {
             (true, true) => None,
             (true, false) if self.side_gives(k, true).is_some() => Some(false),
-            (false, true) if self.side_gives(k, false).is_some() => Some(true),
+            // (a side declared on gives what was named; only a province needs one to give)
+            (false, true) if self.side_gives(k, false).is_some() || named && !goal.province => Some(true),
             _ => return,
         };
         let w = &self.wars_on[k];
@@ -1364,7 +1498,18 @@ impl Sim {
         self.event(year, Some(cap), EventKind::War, text, vec![]);
         // A side that gives in is humbled whatever else it loses, and one beaten at the front
         // as well pays for the war: everything the winner's position commands.
+        // (0.42) What it gives up is what the war was declared for, where it is the side
+        // declared on that gives in; a side that declared and gives in loses a province, as
+        // before.
         let pay = winner.map(|a| self.position(k, a, year) >= W_PROVINCE + W_HUMBLE + W_PAY).unwrap_or(false);
-        self.settle(k, winner, Deal { province: true, humble: true, pay, ..Deal::default() }, year);
+        let deal = if winner == Some(true) && named {
+            let held = self.regions.iter().filter(|r| r.polity == b).count();
+            // (a realm that grew past annexing while the war ran loses a province instead)
+            let g = if goal.annex && held > ANNEX_MOST { Deal::LAND } else { goal };
+            Deal { humble: !g.annex, pay: !g.annex && (pay || g.pay), ..g }
+        } else {
+            Deal { province: true, humble: true, pay, ..Deal::default() }
+        };
+        self.settle(k, winner, deal, year);
     }
 }

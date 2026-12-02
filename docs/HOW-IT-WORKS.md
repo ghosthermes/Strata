@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.41.0. It is the current spec: where it and the
+This page describes the game as built at version 0.42.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1100,7 +1100,8 @@ province changed hands that day. Only wars with the player in them stood in `war
   provinces change hands a century a world (13.8 under the old stroke), a war lasts five
   years in the mean, and the world gathers to 12 to 14 realms, the largest holding 7.
 - **Infamy and the league.** Counter to the faster front: a conquering bot took 12 to 18
-  of 24 regions. `Purse::infamy` (every realm's, hers too) gains 1 in `take_region` and
+  of 24 regions. `Purse::infamy` (every realm's, hers too) gains 1 in `take_region` (since 0.42 when a
+  goal is named: see "War goals" below) and
   sheds `FADES` (0.05) a year. In `step_wars`, for each side of each war, the most feared
   member's `league_odds` (nothing under `LEAGUE_AT` 2, then `LEAGUE_ODDS` 0.4 for each
   point from 1 above the mark, capped at 1) is the chance a year that the strongest
@@ -1574,6 +1575,71 @@ the world) and `subjk` (the rule's figures).
 **Not yet:** rulers nobody plays neither ask for nor offer these terms in their letters,
 so every subject in the world today was made at the player's table. That is a rule the
 player has and the world does not (her gate of 1 Dec, item 291): it is listed under 311.
+
+### War goals (0.42.0)
+
+Item 311 (c), and the first answer to item 310 ("the balance is wack as hell").
+
+- **Thesis (to 0.41):** a war is declared for nothing in particular. What it was for is
+  settled at the table by whoever is winning.
+- **Counter:** then the neighbours cannot judge a war until it is over, so infamy can only
+  follow land. An attacker has nothing it came for, so it can be sent home with a gesture:
+  measured in 0.41, a ruler who offered to be humbled once the front stood at -30 kept her
+  reign lengths as if nobody had declared on her. And a realm that gives in has no terms
+  to give in to, so it always lost a province, whatever the war was about.
+- **Synthesis (Victoria 3's war goals, Crusader Kings' casus belli):** the side that
+  declares names its goal.
+
+`War.goal` is a `Deal`. `Sim::goal_cost(pa, pb, goal)` says whether a war can be declared
+for it and what it adds to the declarer's infamy: nothing can be named with annexation,
+annexation needs `ANNEX_MOST` regions or fewer, a province needs a realm of more than one
+region, a subject needs neither side sworn already, and an empty goal is no goal.
+`declare_for` counts the infamy at once (1 a province, 1 a subject, 1 a region annexed;
+0 for a humbling or reparations) and keeps it in `War.prepaid`, a pool that anything the
+declarer takes in that war draws on before it is counted again (`named`, and the subject
+branch of `settle`). `declare_war` is `declare_for` with `default_goal`: a province, or the
+realm where it holds one region. Every ruler nobody plays declares that way; a subject that
+throws off its overlord fights to humble it.
+
+What the goal binds (`goal_rule`; `STRATA_GOALS=old` turns it off for paired runs):
+
+1. **At the table** the side that declared can ask for any terms weighing no more than its
+   goal (`deal_open`). The side declared on asks what its position commands.
+2. **An offer to the side that declared** is heard only if it weighs what that side came
+   for, while it is not `spent`: the front has not turned 15 against it, its will is above
+   `WHITE_WILL`, and the war has not `DRAGGED`. Once spent, the old rule holds (an offer
+   weighing what the front has won it, less 15).
+3. **Giving in** (`give_in`): the side declared on gives the goal and is humbled;
+   reparations too if they were named or the winner's position reaches 110. A goal of
+   annexation against a realm that has grown past `ANNEX_MOST` falls back to a province.
+   The side that declared and gives in is humbled and loses a province, as before 0.42.
+4. **A breakthrough** (`step_wars`, the front at an end) takes a province only where the
+   side breaking through is the side declared on, or declared for land. Otherwise the
+   front holds at its end, where the position commands everything named.
+
+**A commune humbled.** `settle` took `HUMBLED_ORG` off the ruling class, which under the
+councils is the cadre: so a lost war thinned the caste and, on the councils' reading,
+helped the commune. The engine thread's answer: defeat and a war economy concentrate
+command, they do not disperse it; what a commune loses is the organised who went to the
+front. In a Communal region the humbling now comes off the commoners' organisation.
+
+**Measured** (144 worlds a seat, `examples/playtest.rs`, against 0.41 with the same bots):
+the bot that only makes war gains 4.3 regions in a first reign as lords (6.9), 6.5 under
+capital (7.1), 6.4 as a Directorate (8.9), 4.7 under the councils (7.2); its mean reign is
+6 to 8 years shorter and it loses the realm to war in 13 to 27 worlds of 144 where it was 6
+to 12. The league does this: infamy is now paid for every war of conquest declared, not
+for every province won. Styles that make no war keep their reign lengths within 7 years.
+
+**On the page.** `declareBtn` opens `declareCard`, a window after Victoria 3's: the goals
+as toggles (`GOALS`), each with its weight and a tooltip that says what it takes and what
+it adds to infamy (`RAW.goal_cost`, a query); one button that names the war and lists the
+infamy today, what can be asked, what giving in will mean, and the call-up. `warCard`
+says who declared and for what, `fold` words what each side would give at zero will from
+the goal, and `peaceTable` explains a demand past the goal and an offer short of it. The
+war entry in the frame carries `goal` (bits) and `pre` (infamy paid and not yet matched).
+
+**Not yet:** rulers nobody plays name only land (no wars to humble, to be paid or for a
+subject among them), so the world's wars are narrower than the player's. Listed under 311.
 
 ### Reading the page
 
