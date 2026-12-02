@@ -20,11 +20,16 @@ fn at_war(seed: u64) -> Option<(Sim, usize, usize)> {
     }
     sim.wars_on.clear();
     let q = sim.neighbours_of(me).into_iter().max_by_key(|&q| size(&sim, q))?;
-    sim.declare_war(me, q, 31).then_some((sim, me, q))
+    // (0.42: declared for everything a war can name, so these tests read the table and not
+    // the goal; tests/goals.rs reads the goal)
+    let wide = Deal { humble: true, pay: true, subject: true, province: size(&sim, q) > 1, ..Deal::default() };
+    sim.declare_for(me, q, wide, 31).then_some((sim, me, q))
 }
 
 fn rulers(sim: &Sim, p: usize) -> f64 {
-    let rs: Vec<f64> = sim.regions.iter().filter(|r| r.polity == p).filter_map(|r| r.ruling().map(|k| r.classes[k].org)).collect();
+    // (under the councils a lost war takes from the assemblies, not the cadre: 0.42)
+    let who = |r: &strata_sim::history::Region| if r.mode == strata_sim::society::Mode::Communal { r.class(strata_sim::society::ClassKind::Commoners) } else { r.ruling() };
+    let rs: Vec<f64> = sim.regions.iter().filter(|r| r.polity == p).filter_map(|r| who(r).map(|k| r.classes[k].org)).collect();
     rs.iter().sum::<f64>() / rs.len().max(1) as f64
 }
 
@@ -232,29 +237,35 @@ fn only_a_small_realm_is_annexed_whole_and_nothing_else_is_asked_with_it() {
         for q in sim.neighbours_of(me) {
             let mut w = sim.clone();
             w.wars_on.clear();
-            if !w.declare_war(me, q, 31) || w.wars_on[0].b.len() > 1 || w.wars_on[0].a.len() > 1 {
+            let annex = Deal { annex: true, ..Deal::default() };
+            let n = held(&w, q);
+            let infamy = w.infamy_of(me);
+            if n > ANNEX_MOST {
+                // no war can be declared for it, and none asks it at the table
+                assert!(!w.declare_for(me, q, annex, 31), "seed {seed}: a war declared to annex a realm of {n} regions");
+                if w.declare_war(me, q, 31) {
+                    w.wars_on[0].score = 1.0;
+                    assert!(!w.deal_open(0, true, annex, 31), "seed {seed}: a realm of {n} regions taken whole");
+                    refused += 1;
+                }
+                continue;
+            }
+            if !w.declare_for(me, q, annex, 31) || w.wars_on[0].b.len() > 1 || w.wars_on[0].a.len() > 1 {
                 continue;
             }
             w.wars_on[0].score = 1.0;
-            let annex = Deal { annex: true, ..Deal::default() };
-            let n = held(&w, q);
-            if n > ANNEX_MOST {
-                assert!(!w.deal_open(0, true, annex, 31), "seed {seed}: a realm of {n} regions taken whole");
-                refused += 1;
-                continue;
-            }
             assert!(!w.deal_open(0, true, Deal { annex: true, pay: true, ..Deal::default() }, 31), "nothing else is asked with it");
             assert!(!w.deal_open(0, false, annex, 31), "she does not offer herself");
             if !w.deal_open(0, true, annex, 31) {
                 continue;
             }
-            let (mine, infamy) = (held(&w, me), w.infamy_of(me));
+            let mine = held(&w, me);
             assert!(w.propose_peace(0, true, annex, 31));
             assert!(w.wars_on.is_empty());
             assert!(!w.polities[q].alive, "seed {seed}: the realm annexed still stands");
             assert_eq!(held(&w, q), 0);
             assert_eq!(held(&w, me), mine + n);
-            assert!(w.infamy_of(me) >= infamy + n as f64 - 1e-9, "each region taken is counted");
+            assert!((w.infamy_of(me) - (infamy + n as f64)).abs() < 1e-9, "each region taken is counted, once: {} then {}", infamy, w.infamy_of(me));
             taken += 1;
         }
     }
@@ -308,8 +319,8 @@ fn the_side_that_declared_signs_no_white_peace_while_it_has_the_will_and_the_fro
         }
         asked += 1;
         assert!(!sim.deal_open(0, true, white, 31), "seed {seed}: declared this morning, signed this afternoon (will {will:.0})");
-        // something given is another matter: a humbling is what the front has not won them
-        assert!(sim.deal_open(0, false, Deal { humble: true, ..Deal::default() }, 31));
+        // nor does a gesture send it home: it came for more than a humbling (tests/goals.rs)
+        assert!(!sim.deal_open(0, false, Deal { humble: true, ..Deal::default() }, 31));
         // the front turned against them by fifteen (the score is kept from the declaring side)
         sim.wars_on[0].score = -0.15;
         assert!(sim.deal_open(0, true, white, 31), "seed {seed}: losing, and still no white peace");

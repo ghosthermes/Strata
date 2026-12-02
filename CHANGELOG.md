@@ -3,6 +3,47 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.42.0
+
+War goals named at the declaration (item 311 c), and the first of war balance (item 310).
+Engine: the unplayed table moved and is re-pinned (0 figures out of band). Saves from 0.41
+load; a history with a war in it replays differently.
+
+- **A war is declared for something** (`War.goal`, `Sim::declare_for`, `goal_cost`): the
+  side that declares names its goal, a set of the peace table's concessions. A ruler nobody
+  plays goes to war for a province, or for the realm itself where it holds one region
+  (`default_goal`).
+- **Infamy is counted when the goal is named**, won or lost: 1 for a province, 1 for a
+  subject, 1 a region for a realm annexed; a humbling and reparations cost none. What was
+  named is not counted again when it is taken (`War.prepaid`). Land never named (a
+  breakthrough, or taken by the side declared on) is counted when it changes hands.
+- **The side that declared asks for no more than it named**, by weight (`deal_open`).
+- **An attacker with the front and the will takes nothing lighter than it came for.** In
+  0.41 a ruler who offered to be humbled once the front was -30 lost nothing by being
+  attacked. Now a gesture is refused until the attacker has lost the front by 15, its will
+  is 50 or under, or eight years have passed.
+- **Giving in gives what was named**, and a humbling: a realm declared on that runs out
+  of will loses the goal, not always a province. The side that declared and gives in is
+  humbled and loses a province, as before.
+- **A war that names no land takes none**: a breakthrough hands over a province only in a
+  war declared for a province or a realm.
+- **A commune humbled loses its assemblies, not its cadre** (the engine thread's reading
+  of defeat under the councils): the commoners' organisation falls by `HUMBLED_ORG`.
+- **The page:** Declare war opens a window: the goals as toggles with their weight, the
+  infamy named today and what it does to the league, what you can ask and what giving in
+  will mean. Each war on the War page says who declared it and for what; the lines under
+  each side's will say what giving in would cost by the goal; the peace table says when a
+  demand is past what you named, or an offer short of what they came for. Glossary: "war
+  goal"; "infamy" rewritten.
+- **Measured** (144 worlds a seat, against 0.41). A ruler who only makes war gains fewer
+  regions in a first reign under every order (lords 6.9 to 4.3, capital 7.1 to 6.5, a
+  Directorate 8.9 to 6.4, councils 7.2 to 4.7), reigns 6 to 8 years shorter in the mean,
+  and loses the realm to war twice as often (10 to 27, 11 to 21, 6 to 13, 12 to 22 of
+  144). The five styles that make no war keep their reign lengths within 7 years.
+- `STRATA_GOALS=old` (native only): a goal named binds nothing at the table.
+- **Not yet:** rulers nobody plays name only land; rights to invest; what a war costs the
+  realm that fights it beyond the call-up (the rest of item 310).
+
 ## 0.41.0
 
 The peace table, second slice: subject realms and annexation (item 311), and a war

@@ -378,6 +378,29 @@ pub extern "C" fn declare_war(p: u32) -> u32 {
     })
 }
 
+/// Declare war on polity `p` for the goal `bits` names (`Deal::from_bits`). 1 if accepted.
+#[no_mangle]
+pub extern "C" fn declare_for(p: u32, bits: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.player_declare_for(p as usize, strata_sim::war::Deal::from_bits(bits), y) as u32
+    })
+}
+
+/// What naming this goal against polity `p` would add to the player's infamy, in tenths; -1
+/// where no war can be declared for it. A question: nothing changes.
+#[no_mangle]
+pub extern "C" fn goal_cost(p: u32, bits: u32) -> i32 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return -1 };
+        let Some(me) = game.sim.player_polity() else { return -1 };
+        game.sim.goal_cost(me, p as usize, strata_sim::war::Deal::from_bits(bits)).map(|x| (10.0 * x).round() as i32).unwrap_or(-1)
+    })
+}
+
 /// Call polity `q` into war `w` on your side. 1 if it joins.
 #[no_mangle]
 pub extern "C" fn call_ally(w: u32, q: u32) -> u32 {
@@ -709,7 +732,11 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 };
                 let offer = w.offer.map(|t| format!("[{},{}]", t, (w.offer_left * (strata_sim::goods::MONTHS * strata_sim::goods::DAYS) as f64).ceil().max(1.0) as i64)).unwrap_or("null".into());
                 format!(
-                    "{{\"can\":{},\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"pos\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
+                    "{{\"goal\":{},\"pre\":{},\"can\":{},\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"pos\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
+                    // what the side that declared named as its goal, in the page's bits
+                    w.goal.bits(),
+                    // (and the infamy it paid for that, not yet matched by anything taken)
+                    num(w.prepaid, 0),
                     // what the new terms could be put on the table at all, for the player: [annex them
                     // whole (a small realm), ask them to be her subject, offer to be theirs, the
                     // regions they hold, the tribute they would pay a year, the tribute she would]
@@ -872,7 +899,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // (the last two: how far its rulers are alarmed by the player's commune, and
                     // what its working people have to live on a head)
                     let commune = sim.polity_mode(m) == strata_sim::society::Mode::Communal;
-                    list(sim.neighbours_of(m).iter(), |&q| format!("[{},{},{},{},{},{},{}]", q, sim.polity_mode(q).index(), num(sim.military(q) / mine, 2), sim.at_war(m, q), sim.truce_until(q), num(if commune { sim.alarm_toward(q, m) } else { 0.0 }, 2), num(sim.living_of(q), 2)))
+                    // (and the regions it holds, for the goals a war on it can name)
+                    list(sim.neighbours_of(m).iter(), |&q| format!("[{},{},{},{},{},{},{},{}]", q, sim.polity_mode(q).index(), num(sim.military(q) / mine, 2), sim.at_war(m, q), sim.truce_until(q), num(if commune { sim.alarm_toward(q, m) } else { 0.0 }, 2), num(sim.living_of(q), 2), sim.regions.iter().filter(|r| r.polity == q).count()))
                 }
             }
         );

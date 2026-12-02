@@ -189,8 +189,10 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
                 // is losing sues for the cheapest peace that would be signed: humbled, then
                 // reparations, then both, then her oath. `SUE=0`: she fights to the end.
                 use strata_sim::war::Deal;
-                let d = |humble: bool, pay: bool, subject: bool| Deal { humble, pay, subject, ..Deal::default() };
-                for deal in [d(true, false, false), d(false, true, false), d(true, true, false), d(false, false, true), d(true, false, true)] {
+                // (0.42: an attacker with the front and the will takes nothing lighter than it came for,
+                // so the list runs up to a province and to her oath)
+                let d = |humble: bool, pay: bool, province: bool, subject: bool| Deal { humble, pay, province, subject, ..Deal::default() };
+                for deal in [d(true, false, false, false), d(false, true, false, false), d(false, false, true, false), d(true, true, false, false), d(false, false, false, true), d(true, false, false, true)] {
                     if sim.propose_peace(w0, false, deal, y) { break; }
                 }
             }
