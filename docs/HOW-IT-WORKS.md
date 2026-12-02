@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.42.0. It is the current spec: where it and the
+This page describes the game as built at version 0.43.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -236,27 +236,54 @@ Each reign keeps its own record (`Reign` in `player.rs`): where the realm stood 
 last turn of the year, the works finished, laws enacted and wars declared under it, and what the
 treasury paid out. The page sums a reign up when it ends.
 
-### A new hand on the seat (`Seat::grace`, `GRACE_YEARS`)
+### A new hand on the seat: hidden training wheels (`Seat::grace`, `WHEEL_YEARS`, `Sim::exposure`)
 
-The player arrives fresh and the world is already in motion, but in motion must not mean
-someone else's rising in year one. For the first five years after a seat is taken, people
-wait to see what the new ruler does: every cause in the realm stands down to a petition at
-six tenths of its strength (`take_seat`); what would break in a ruled region is rolled as
-usual and then held off (`crisis`, `Sim::new_hand`); no neighbour declares war on the player
-(`wars`, `war_threats`); and the budget for trouble is a quarter (`GRACE_BUDGET`), so few
-questions come and causes grow at half pace. Under capital and the Directorate the wage and
-employment rotor turns at a quarter speed (`GRACE_ROTOR`): unplayed, a seat read as calm at the
-top of the wage cycle has six to nine tenths of its workers short within four years, and with
-the rotor slowed that lean stretch comes in years six and seven, seen coming. The player's own
-squeeze bites at full speed. A cause may come to a strike but none rises (`causes.rs`), no
-staged event begins (the purge, the march, the congress: `step_scriptlets`), a commune's
-caste quarrel waits, and the ring round a commune may loosen but not tighten. Strain is not reset: what was gathering resumes
-when the years are up. Only the first seat of a game gets this; an order overturned later
-does not. The "does it bite" check runs with the grace switched off, because it asks whether
-a choice matters in ordinary play. The seat screen says how hard each seat is (calm, tense,
-on the edge) over its whole realm, and the first seat offered is the most populous calm one.
-At the Severance (year 0) nothing has been lived, so every reading is zero; the screen says so
-and says what the first years are like instead.
+- **Thesis (0.11):** the player arrives fresh and the world is already in motion, but in
+  motion must not mean someone else's rising in year one. So a new ruler bought five quiet
+  years: nothing broke, no cause rose, nobody declared war; then everything resumed at
+  once, and a toast said so.
+- **Counter (Raven, 1 Dec):** "I don't like the concept of the five quiet years being
+  announced to the player, and I don't want it to be a hard block on difficulty, it should
+  be a gradient, that gradually allows more undampened historical engine consequences as
+  time goes on. a hidden training wheels period, where good players can capitalize, and new
+  players can learn". A wall teaches that nothing matters for five years and then that
+  everything does, and a wall the page announces is a rule of the game, not a world.
+- **Synthesis (0.43): exposure.** `Sim::exposure()` is the share of what the realm's own
+  history would do to the player's seat that is let through this year. It is the square of
+  how far through `WHEEL_YEARS` (10) the seat is, read at mid-year: 0.0025 in the first
+  year, 0.06 in the third, 0.2 in the fifth, 0.42 in the seventh, 0.9 in the tenth, and 1
+  from then on. It is never nothing, it never jumps by more than a fifth in a year, and no
+  day is the day it ends. `Sim::exposed(i)` is the same for a region she rules and 1
+  anywhere else. Nothing in the frame carries it and nothing on the page names it.
+
+What reads it, each where a switch stood in 0.11:
+
+| What | Rule |
+|---|---|
+| A crisis that would break in a region she rules (`crisis`) | let through with chance `exposed` (`let_through`), else it waits; `Risk.chance` shows the eased chance, which is the true one |
+| A staged event beginning (purge, march, congress: `step_scriptlets`) | the same dice |
+| A commune's caste quarrel | its yearly chance times `exposed` |
+| A cause that has come to a strike (`stands`, `climb_wait`) | waits six months over `exposed` before it can climb: ten years on the first day, a year by the seventh year, six months after |
+| The wage and employment rotor under capital and a Directorate (`produce`) | turns at `GRACE_ROTOR` (a quarter) plus the rest by `exposed` |
+| Unsold stock piling up | grows by `exposed`; clears in full |
+| The trouble budget (`Sim::budget`) | `GRACE_BUDGET` (a quarter) plus the rest by `exposure` |
+| A neighbour declaring war on her (`wars`, `war_threats`) | the yearly chance times `exposure` |
+| A subject throwing her off | its yearly chance times `exposure` |
+| The ring round her commune tightening (`encirclement`) | rises by `exposed` of what it would; loosens in full |
+| Her neighbours' alarm at her commune | their fear times `exposure` |
+
+Unchanged from 0.11: at `take_seat` every cause in the realm stands down to a petition at
+six tenths of its strength, and a war the last ruler led ends in a white peace
+(`new_hand_peace`). Strain is not reset. Only the first seat of a game gets the wheels; an
+order overturned later gets none. Everything the player does herself (levers, buildings,
+laws, wars she declares) acts at full strength from the first day: the squeeze bites at full
+speed while the cycle turns slowly, which is where a player who knows the levers gets ahead.
+
+The "does it bite" check sets `grace` to 0, because it asks whether a choice matters in
+ordinary play. The seat screen still says how hard each seat is (calm, tense, on the edge)
+over its whole realm, and the first seat offered is the most populous calm one; it no
+longer promises quiet years. Older sections below that say "five quiet years", "years of
+grace" or "`in_grace`" describe 0.11 to 0.42: read them as this gradient.
 
 ### Politics that follow what you built (0.15.0)
 

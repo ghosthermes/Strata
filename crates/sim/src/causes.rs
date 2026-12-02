@@ -451,7 +451,14 @@ impl Sim {
         let c = &self.causes[k];
         let i = c.region;
         let tabled = law_wanted(c.kind, self.regions[i].mode).map(|l| self.seat.as_ref().and_then(|s| s.bill.as_ref()).map(|b| b.law == l && !b.repeal).unwrap_or(false)).unwrap_or(false);
-        c.rest == 0 && !((c.rung >= 1 && self.new_hand(i)) || (self.ruled(i) && tabled))
+        c.rest == 0 && !((c.rung >= 1 && c.on_rung < self.climb_wait(i) as i32) || (self.ruled(i) && tabled))
+    }
+
+    /// The months a cause in region `i` that has come to a strike stays there before it can
+    /// climb: six, and under a new hand six over her `exposure` (0.43: it was "none rises" for
+    /// five years). Ten years on the first day, a year by the seventh, six months after ten.
+    pub fn climb_wait(&self, i: usize) -> u32 {
+        (6.0 / self.exposed(i).max(0.05)).ceil() as u32
     }
 
     /// The chapters of the movement of `kind` in realm `p`.
@@ -685,10 +692,11 @@ impl Sim {
                     }
                 }
             }
-            // under a new hand a cause may come to a strike, but none rises; and a cause whose
+            // under a new hand a cause may come to a strike, and waits there longer (`climb_wait`);
+            // and a cause whose
             // law is before the realm waits to see what becomes of the bill
             let tabled = law_wanted(kind, self.regions[i].mode).map(|l| self.seat.as_ref().and_then(|s| s.bill.as_ref()).map(|b| b.law == l && !b.repeal).unwrap_or(false)).unwrap_or(false);
-            let held = (self.causes[k].rung >= 1 && self.new_hand(i)) || (mine && tabled);
+            let held = (self.causes[k].rung >= 1 && self.causes[k].on_rung < self.climb_wait(i) as i32) || (mine && tabled);
             let wide = self.wide_at(kind, i);
             let c = &mut self.causes[k];
             // (a movement climbs as one body: see `bodies_month`)

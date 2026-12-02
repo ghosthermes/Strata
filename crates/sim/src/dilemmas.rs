@@ -200,7 +200,8 @@ impl Sim {
     /// already under way (`urgent`), and everything structural, is not touched.
     pub fn budget(&self) -> f64 {
         let Some(s) = self.seat.as_ref().filter(|_| self.budget_on) else { return 1.0 };
-        let grace = if s.grace > 0 { crate::player::GRACE_BUDGET } else { 1.0 };
+        // (a quarter on a new hand's first day, rising with her exposure: no day it jumps)
+        let grace = crate::player::GRACE_BUDGET + (1.0 - crate::player::GRACE_BUDGET) * self.exposure();
         grace * (1.0 - REEL_SPARES * s.reeling) * (1.0 + CALM_ADDS * (s.calm - CALM_FROM).clamp(0, 8) as f64)
     }
 

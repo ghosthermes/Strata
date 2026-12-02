@@ -479,7 +479,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.42.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.43.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -594,7 +594,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.14: the books. Your realm has a Books page for the treasury, and on the Market page every good has five settings from a hard levy to a heavy subsidy. A subsidy costs money and gives the realm what that good is for; a levy brings money in and does the opposite. This replaces the single priority good.",
     "New in 0.13: jobs by class. What you build now decides who your people are: wage hands for smallholders under capital, traders in the towns under the lords, a larger cadre under the councils. A region's Buildings page shows who works how. And buildings now outlast a change of order.",
     "New in 0.12: buildings. Every good has a building you can raise, level by level, through your realm's construction queue. Hands with room in a building turn out more than twice what they do at home, and people move toward the buildings you raise.",
-    "New in 0.11: a new hand on the seat gets five quiet years to learn in, the seat screen says how hard each seat is, and a tap on hunger or unrest opens a window on that figure with what makes it and what you can do.",
+    "New in 0.11: the seat screen says how hard each seat is, and a tap on hunger or unrest opens a window on that figure with what makes it and what you can do.",
     "New in 0.10: each reign has three aims under its line, and history keeps a legacy with two sides: the rulers' account and the toll on the ruled. A fall ends a reign, not the game. The tooltips for unrest and hunger now say what the figure is made of, in points.",
     "New in 0.9: the parts of the game answer each other. A war now asks its own questions: weariness, a peace party, a front giving way, an empty war chest, a decree signed for the duration that has to be lifted afterwards. A general strike, a march on the granary, a purge and a congress each put a question to you while they are under way. Laws in force get tested, and what you answered years ago comes back. 24 new questions in all. A realm reeling from a blow is asked less; one long calm is asked more.",
     "New in 0.8: what you do takes hold and stays. A lever turns toward your order day by day, slower against whoever it bears on. A law in force bars the far settings of a lever until it is repealed, and a repeal is a bill like any other. Answers and decisions are carried out the next day, and a bill moves every month.",
@@ -729,7 +729,6 @@ const WASM_B64 = "/*WASM*/";
     "people count": ["People", "Everyone living in the regions you rule. People are the hands that make output and the mouths that eat it. They grow where there is bread, and they leave or die where there is not."],
     "realm": ["Your realm", "The regions you rule: those of your polity that share your capital's mode of production. A region that goes another way leaves your realm."],
     "reign": ["Reign", "Your time as one ruling class. When a crisis changes the mode of production in your capital, the reign ends and you carry on as whoever took power, with a new line. A fall ends a reign, not the game: the legacy of every reign is kept."],
-    "new hand": ["A new hand on the seat", "The first five years after you take a seat. People wait to see what the new ruler will do: every cause in the realm stands down to a petition and none rises, nothing that would break in your realm breaks, a war the last ruler was fighting ends the day you sit, with nothing changing hands and a truce, no neighbour declares war on you or tightens its ring, few questions come, and under capital or a Directorate the wage cycle turns at a quarter of its speed.", "It is room to learn the levers and to try things. What was gathering has not gone away: strain keeps building under the quiet, and when the years are up it all resumes. An order that is overturned later gets no such grace."],
     "aim": ["Aims of a reign", "What your ruling class would call success: its line raised to a set multiple of what the reign was handed. There are three, each harder than the last: a good reign, a great reign, an age of its own.", "Reaching one is written into the chronicle and counts toward your legacy. Nothing ends when you reach one or fail to: there is no victory screen. The lords' aims are counted from the 100 every seat starts with, the others from the line at the first turn of the year."],
     "legacy": ["Legacy", "What history makes of your rule, summed over every reign: the rulers' account less the toll on the ruled.", "The rulers' account: a point for every year ruled, 15, 30 and 60 for the three aims, 3 for each work finished, 4 for each law enacted, 8 for each region gained. The toll: every year adds twice the realm's hunger plus twice its unrest, and every blow adds 3 (two a year at most). A year with a quarter hungry and a quarter restless cancels itself out. A reign can leave a legacy below nothing."],
     "toll": ["Toll on the ruled", "What a reign cost the people under it, counted against its legacy. Every year adds twice the realm's hunger plus twice its unrest. Every blow adds 3, and no more than two count in a year: a famine, a crisis, a revolt, a massacre, an overturning, a province lost."],
@@ -1050,7 +1049,7 @@ const WASM_B64 = "/*WASM*/";
     const was = F.seat ? F.seat.queued.slice() : [];
     const open = F.seat && F.seat.pending && F.seat.pending.answer < 0 ? F.seat.pending : null;
     const offersWas = new Set((F.wars || []).filter(w => w.mine && w.offer).map(w => (w.mine > 0 ? w.b : w.a)[0]));
-    const aimsWas = F.seat && F.seat.aims ? F.seat.aims.got.filter(g => g >= 0).length : -1, graceWas = F.grace || 0, raisedWas = F.build ? F.build.raised[0] : -1;
+    const aimsWas = F.seat && F.seat.aims ? F.seat.aims.got.filter(g => g >= 0).length : -1, raisedWas = F.build ? F.build.raised[0] : -1;
     let beat = false, d = F.d;
     let left = Math.max(1, n || 1);
     const billOn = !!(F.seat && F.seat.bill), turning = !!(F.seat && F.seat.levers.some(l => l[11] > 0));
@@ -1072,7 +1071,6 @@ const WASM_B64 = "/*WASM*/";
     if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); fallCard(); return; }
     if (F.seat && F.seat.reigns.length > before) { story.quiet = F.y + REST_AFTER_END; pause(); render(); reignCard(); return; }
     if (F.build && raisedWas >= 0 && F.build.raised[0] > raisedWas && F.build.raised[1] >= 0) toast("<b>" + esc(world.buildings[F.build.raised[2]][0]) + "</b> finished in " + esc(world.regions[F.build.raised[1]].name) + ": room for " + world.plantK[0] + " more hands.", "ok");
-    if (graceWas > 0 && !(F.grace > 0) && F.seat && !F.seat.over) toast('<span class="bh" style="color:var(--yellow)">The quiet years are over</span>' + esc("The realm has seen what the new hand does. What was gathering resumes: causes can climb, strain can break, neighbours can attack."), "legend", "yellow");
     if (F.seat && F.seat.aims && aimsWas >= 0) { const A = F.seat.aims, n = A.got.filter(g => g >= 0).length; if (n > aimsWas) toast('<span class="bh" style="color:var(--yellow)">An aim reached</span>' + esc(F.seat.line + " at " + Math.round(A.at[n - 1]).toLocaleString() + ". History will call this " + A.names[n - 1] + ". +" + A.worth.slice(aimsWas, n).reduce((a, b) => a + b, 0) + " to your legacy."), "legend", "yellow"); }
     // A letter from the other camp is a question with a day on it: it is written into the war's
     // thread, and the clock stops for it unless the player has turned stops off.
@@ -2677,7 +2675,6 @@ const WASM_B64 = "/*WASM*/";
     const worst = idx.map(i => [i, F.r[i][k]]).sort((a, b) => b[1] - a[1]), w0 = worst.length ? worst[0][0] : s.region, wn = esc(world.regions[w0].name);
     const why = whyOf(key).filter(r => r[1] !== undefined && !/^in all/.test(r[0]));
     const sit = [];
-    if (F.grace > 0) sit.push(tt("new hand", "A new hand on the seat") + rich(": the realm waits to see what you do."));
     if (s.pending && s.pending.answer < 0) sit.push("<b>A question waits for you:</b> " + esc(s.pending.title) + '. <button class="linkish" data-figdo="question">Open it</button>');
     if (key === "hunger") {
       const m = (s.market || [])[GRAIN()];
@@ -3028,7 +3025,6 @@ const WASM_B64 = "/*WASM*/";
     const series = s.series, cur = series.length ? series[series.length - 1][1] : 0;
     const reign = s.reigns[s.reigns.length - 1];
     let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as " + s.ruler + " over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
-    if (F.grace > 0) h += '<div class="readout" style="border-color:var(--green);margin-top:0.4em">' + tt("new hand", "A new hand on the seat") + rich(": the realm waits to see what you do.") + "</div>";
     h += '<div class="linehead" style="margin-top:0.5em"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp + (s.mode === 0 ? " Today " + Math.round(s.treasury) + " in store and " + Math.round(s.estate || 0) + " in buildings and works; the figure is reckoned at each turn of the year." : "")) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas>' + aimsHTML(s, cur) + "</div>";
     if (s.pending) h += dilHTML(s.pending, false);
     h += riskHTML(s);
@@ -3267,7 +3263,7 @@ const WASM_B64 = "/*WASM*/";
     const live = "In this world, at this hour: " + nPol + " realms on the map" + MODES.map((m, i) => counts[i] ? ", " + counts[i] + " " + m : "").join("").replace(", ", ": ") + " regions. " + (un > 0.45 ? "Unrest is high almost everywhere." : un > 0.25 ? "Unrest is rising." : un > 0.08 ? "Unrest is low." : "No one is yet angry enough to organise.");
     $("card").innerHTML = '<div><h2>Choose who you play</h2>' +
       '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + '</b><span class="chip" style="background:' + MODE_COL[sr[0]] + '">' + MODES[sr[0]] + '</span> <span class="muted">seat ' + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
-      '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + ')">' + hard.name + " · " + hard.tag + ".</b> " + rich(hard.text) + ' <span class="muted">' + rich("Whichever seat you take, you get five quiet years as a new hand before its troubles resume.") + "</span></div>" +
+      '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + ')">' + hard.name + " · " + hard.tag + ".</b> " + rich(hard.text) + "</div>" +
       '<div class="muted">' + rich("Every outline on the map is a realm you can play. Tap one, or use the arrows. Colour is its mode of production; a denser glow means more people and tools.") + '</div><div>' + have + '</div>' +
       '<div><h3>When you arrive</h3><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span>' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + "</small></button>").join("") + '</div></div>' +
       '<div class="playstyle"><h3>Year ' + era + " after the Severance · " + e.name + "</h3>" + rich(e.text) + ' <span class="muted">' + rich(live + " You arrive fresh; the world is already in motion, and its past is in the Legends tab.") + "</span></div>" +

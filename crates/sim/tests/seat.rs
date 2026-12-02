@@ -398,8 +398,8 @@ fn an_answer_is_followed_up_years_later() {
 #[test]
 fn the_budget_reads_how_the_realm_is_faring() {
     let mut sim = seated(2);
-    // a new hand on the seat is spared most questions for its years of grace
-    assert!((sim.budget() - strata_sim::player::GRACE_BUDGET).abs() < 1e-9);
+    // a new hand on the seat is spared most questions at first (`WHEEL_YEARS`)
+    assert!(sim.budget() >= strata_sim::player::GRACE_BUDGET && sim.budget() < strata_sim::player::GRACE_BUDGET + 0.01);
     sim.seat.as_mut().unwrap().grace = 0;
     assert!((sim.budget() - 1.0).abs() < 1e-9);
     sim.seat.as_mut().unwrap().reeling = 1.0;
@@ -545,48 +545,75 @@ fn a_decree_does_not_go_on_working_for_the_rulers_as_a_carried_law_does() {
     assert!(decreed > carried + 0.03, "six years under a carried ban break organisation further than six under a decree: {:.3} against {:.3}", carried, decreed);
 }
 
+/// 0.43, Raven: "I don't want it to be a hard block on difficulty, it should be a gradient,
+/// that gradually allows more undampened historical engine consequences as time goes on. a
+/// hidden training wheels period".
 #[test]
-fn a_new_hand_on_the_seat_is_given_years_of_grace() {
-    use strata_sim::player::GRACE_YEARS;
+fn a_new_hand_is_eased_in_with_no_wall_and_no_day_it_ends() {
+    use strata_sim::player::WHEEL_YEARS;
     use strata_sim::society::{EventKind, Mode};
-    // over several worlds and orders: nothing breaks in the realm, no cause climbs past a petition
-    // at the start, and nobody declares war, until the grace has run out
-    let mut seats = 0;
-    for (mode, start) in [(Mode::Tributary, 40), (Mode::Capitalist, 120), (Mode::Directorate, 160), (Mode::Communal, 160)] {
-        let Some((mut sim, start)) = seated_as(mode, start) else { continue };
-        seats += 1;
-        assert_eq!(sim.seat.as_ref().unwrap().grace, GRACE_YEARS);
-        let realm = sim.realm();
-        assert!(sim.causes.iter().filter(|c| realm.contains(&c.region)).all(|c| c.rung == 0), "every cause stands down for a new hand");
-        let home = sim.seat.as_ref().unwrap().region;
-        let (wage, ring) = (sim.regions[home].w, realm.iter().map(|&i| sim.regions[i].siege).fold(0.0, f64::max));
-        let name = sim.polities[sim.player_polity().unwrap()].name.clone();
-        for y in start + 1..=start + GRACE_YEARS {
-            // the grace is the new hand's own realm: a province under the flag that keeps another
-            // order is not hers to govern, and breaks on its own clock (see `Sim::new_hand`).
-            // Whose a province was is asked as the year opened, not after the event: one that
-            // broke its way INTO her order this year was not hers when it broke.
-            let hers: Vec<bool> = (0..sim.regions.len()).map(|i| sim.ruled(i)).collect();
-            let from = sim.events.len();
-            sim.step(y);
+    // what lands on her in a year: an order overturned, a province lost, a crisis, a war declared on her
+    let blows = |sim: &Sim, from: usize, hers: &[bool], name: &str| -> usize {
+        sim.events[from..].iter().filter(|e| {
+            let mine = e.region.map(|i| hers[i]).unwrap_or(false);
+            (mine && matches!(e.kind, EventKind::Transition | EventKind::Secession | EventKind::Crisis)) || (e.kind == EventKind::War && e.text.contains(&format!("declared war on the {}", name)))
+        }).count()
+    };
+    // ([early, late] years of the wheels) for a hand eased in, and for one given no easing at all
+    let (mut eased, mut bare) = ([0usize; 2], [0usize; 2]);
+    let (mut seats, mut outlast) = (0, 0);
+    for mode in [Mode::Tributary, Mode::Capitalist, Mode::Directorate, Mode::Communal] {
+        for start in [40, 80, 120, 160, 200, 240] {
+            let Some((sim, start)) = seated_as(mode, start) else { continue };
+            seats += 1;
+            assert_eq!(sim.seat.as_ref().unwrap().grace, WHEEL_YEARS);
             let realm = sim.realm();
-            assert!(sim.causes.iter().filter(|c| realm.contains(&c.region)).all(|c| c.rung < 2), "{}: no cause rises against a new hand", mode.name());
-            for e in &sim.events[from..] {
-                let mine = e.region.map(|i| hers[i]).unwrap_or(false);
-                assert!(!(mine && matches!(e.kind, EventKind::Transition | EventKind::Secession | EventKind::Crisis)), "{}: {}", mode.name(), e.text);
-                assert!(!(e.kind == EventKind::War && e.text.contains(&format!("declared war on the {}", name))), "{}: {}", mode.name(), e.text);
+            assert!(sim.causes.iter().filter(|c| realm.contains(&c.region)).all(|c| c.rung == 0), "every cause stands down for a new hand");
+            let name = sim.polities[sim.player_polity().unwrap()].name.clone();
+            // the figure itself: never nothing, never a jump, all of it at the end
+            let first = sim.exposure();
+            assert!(first > 0.0 && first < 0.01, "{}: a new hand's first year lets through {first}", mode.name());
+            for (k, tally) in [(0, &mut eased), (1, &mut bare)] {
+                let mut w = sim.clone();
+                if k == 1 {
+                    w.seat.as_mut().unwrap().grace = 0;
+                    assert_eq!(w.exposure(), 1.0);
+                }
+                let mut last = w.exposure();
+                for y in start + 1..=start + WHEEL_YEARS {
+                    let hers: Vec<bool> = (0..w.regions.len()).map(|i| w.ruled(i)).collect();
+                    let from = w.events.len();
+                    w.step(y);
+                    if w.seat.as_ref().map(|s| s.over || s.reigns.len() > 1).unwrap_or(true) {
+                        // (the blow that ended the reign is counted, and nothing after it)
+                        tally[((y - start) > WHEEL_YEARS / 2) as usize] += blows(&w, from, &hers, &name).max(1);
+                        break;
+                    }
+                    tally[((y - start) > WHEEL_YEARS / 2) as usize] += blows(&w, from, &hers, &name);
+                    if k == 0 {
+                        let e = w.exposure();
+                        assert!(e >= last && e - last <= 0.2 + 1e-9, "{}: let through {last:.3} then {e:.3}: a wall", mode.name());
+                        last = e;
+                        if y - start == WHEEL_YEARS / 2 {
+                            outlast += 1;
+                        }
+                    }
+                }
+                if k == 0 && !w.seat.as_ref().map(|s| s.over || s.reigns.len() > 1).unwrap_or(true) {
+                    assert_eq!(w.exposure(), 1.0, "{}: the wheels are off after {WHEEL_YEARS} years", mode.name());
+                }
             }
         }
-        // the wage cycle turns at a quarter speed, and the ring round a commune does not tighten
-        if matches!(mode, Mode::Capitalist | Mode::Directorate) {
-            assert!(sim.regions[home].w > wage - 0.15, "{}: the wage share slid from {:.2} to {:.2} in the years of grace", mode.name(), wage, sim.regions[home].w);
-        }
-        assert!(sim.realm().iter().map(|&i| sim.regions[i].siege).fold(0.0, f64::max) <= ring + 1e-9, "{}: the ring tightened on a new hand", mode.name());
-        let s = sim.seat.as_ref().unwrap();
-        assert!(!s.over && s.reigns.len() == 1, "{}: the reign outlasts its grace", mode.name());
-        assert_eq!(s.grace, 0);
     }
-    assert!(seats >= 3);
+    println!("{seats} seats; blows in years 1-5 and 6-10: eased {:?}, with no easing {:?}; {outlast} reigns pass year five", eased, bare);
+    assert!(seats >= 12);
+    // damped, and most at the start
+    assert!(eased[0] * 2 <= bare[0], "the first five years are not eased: {} blows against {} with no easing", eased[0], bare[0]);
+    assert!(eased[0] + eased[1] < bare[0] + bare[1]);
+    // not a wall: the later years let more through than the first, and something lands
+    assert!(eased[1] > eased[0] && eased[1] > 0, "years six to ten let through {} blows, the first five {}", eased[1], eased[0]);
+    // room to learn: nearly every new hand is still seated after five years
+    assert!(outlast * 10 >= seats * 9, "only {outlast} of {seats} reigns passed year five");
 }
 
 /// The other side writes when it runs low: a war fought long enough puts an offer on the table,

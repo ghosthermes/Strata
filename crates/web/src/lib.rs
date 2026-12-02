@@ -780,7 +780,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         );
         let _ = write!(o, "\"weary\":{},\"upkeep\":{},\"held\":{},", num(sim.seat.as_ref().map(|s| s.weary).unwrap_or(0.0), 1), num(sim.war_upkeep(), 0), me.map(|m| sim.regions.iter().filter(|r| r.polity == m).count()).unwrap_or(0));
         // the budget for trouble: how far the realm is reeling, its years of calm, and what both do to the dice
-        let _ = write!(o, "\"grace\":{},\"reeling\":{},\"calm\":{},\"budget\":{},", sim.seat.as_ref().map(|s| if s.over { 0 } else { s.grace }).unwrap_or(0), num(sim.seat.as_ref().map(|s| s.reeling).unwrap_or(0.0), 2), sim.seat.as_ref().map(|s| s.calm).unwrap_or(0), num(sim.budget(), 2));
+        // (0.43: a new hand's training wheels are not in the frame: nothing on the page names them)
+        let _ = write!(o, "\"reeling\":{},\"calm\":{},\"budget\":{},", num(sim.seat.as_ref().map(|s| s.reeling).unwrap_or(0.0), 2), sim.seat.as_ref().map(|s| s.calm).unwrap_or(0), num(sim.budget(), 2));
         // every polity's strength in arms, for the strength view of the map
         let _ = write!(o, "\"mil\":{},", list(0..sim.polities.len(), |p| num(sim.military(p), 2)));
         // every polity's infamy, and the rule of the league: [where it starts, the chance a year at that mark, what fades a year]
