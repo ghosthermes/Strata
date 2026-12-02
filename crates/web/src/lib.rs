@@ -739,12 +739,13 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     num(w.prepaid, 0),
                     // what the new terms could be put on the table at all, for the player: [annex them
                     // whole (a small realm), ask them to be her subject, offer to be theirs, the
-                    // regions they hold, the tribute they would pay a year, the tribute she would]
+                    // regions they hold, the tribute they would pay a year, the tribute she would,
+                    // whether their orders differ (regime change), their order, hers]
                     if mine != 0 {
                         let (me, them) = if mine > 0 { (w.a[0], w.b[0]) } else { (w.b[0], w.a[0]) };
                         let pl = sim.player_polity().unwrap_or(me);
                         let held = sim.regions.iter().filter(|r| r.polity == them).count();
-                        format!("[{},{},{},{},{},{}]", (held <= strata_sim::war::ANNEX_MOST) as u8, (sim.overlord_of(pl).is_none() && sim.overlord_of(them) != Some(pl)) as u8, (me == pl && sim.overlord_of(pl) != Some(them)) as u8, held, num(sim.tribute_of(them), 0), num(sim.tribute_of(pl), 0))
+                        format!("[{},{},{},{},{},{},{},{},{}]", (held <= strata_sim::war::ANNEX_MOST) as u8, (sim.overlord_of(pl).is_none() && sim.overlord_of(them) != Some(pl)) as u8, (me == pl && sim.overlord_of(pl) != Some(them)) as u8, held, num(sim.tribute_of(them), 0), num(sim.tribute_of(pl), 0), sim.orders_differ(pl, them) as u8, sim.polity_mode(them).index(), sim.polity_mode(pl).index())
                     } else {
                         "null".to_string()
                     },
@@ -795,7 +796,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         // [what a subject weighs at the table, what annexing weighs, the share of income paid,
         // the most regions a realm annexed whole may hold, arms against the overlord's at which
         // a subject nobody plays throws it off]
-        let _ = write!(o, "\"subj\":{},\"subjk\":[{},{},{},{},{}],", list((0..sim.polities.len()).filter_map(|s| sim.overlord_of(s).map(|ov| (s, ov))), |(s, ov)| format!("[{},{},{}]", s, ov, num(sim.tribute_of(s), 0))), strata_sim::war::W_SUBJECT, strata_sim::war::W_ANNEX, strata_sim::war::SUBJECT_TRIBUTE, strata_sim::war::ANNEX_MOST, strata_sim::war::SUBJECT_BREAK);
+        let _ = write!(o, "\"subj\":{},\"subjk\":[{},{},{},{},{},{}],", list((0..sim.polities.len()).filter_map(|s| sim.overlord_of(s).map(|ov| (s, ov))), |(s, ov)| format!("[{},{},{}]", s, ov, num(sim.tribute_of(s), 0))), strata_sim::war::W_SUBJECT, strata_sim::war::W_ANNEX, strata_sim::war::SUBJECT_TRIBUTE, strata_sim::war::ANNEX_MOST, strata_sim::war::SUBJECT_BREAK, strata_sim::war::W_REGIME);
         let _ = write!(o, "\"mobil\":[{},{},{},{}],", strata_sim::war::MOBIL_HANDS, strata_sim::war::MOBIL_ARMS, num(called, 2), num(sim.war_upkeep(), 1));
         if sim.seat.as_ref().map(|s| !s.over).unwrap_or(false) {
             // the classes of the realm, summed over its regions:

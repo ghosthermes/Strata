@@ -2074,8 +2074,14 @@ impl Sim {
         // standing army, a body apart from the producers that the cadre commands, so it counts
         // with the caste; and the producers under arms are out of the assemblies, so the
         // assemblies thin by them. Both act on what the levy takes, never on a mood.
-        // `STRATA_ARMY=off` reads the councils without them.
+        // Only while the realm is at war: in peace a commune's arms are the armed people, not a
+        // standing army ("the suppression of the standing army, and the substitution for it of
+        // the armed people", Marx, The Civil War in France). Measured 2026-12-02: read in peace
+        // too, nearly every unplayed commune under the ring turned Directorate within years and
+        // the Directorate held 70% of the late map. `STRATA_ARMY=off` reads the councils without them.
         let (ka, kp) = if std::env::var("STRATA_ARMY").map(|v| v == "off").unwrap_or(false) { (0.0, 0.0) } else { (ARMY_CASTE, MOBILISED) };
+        let at_war = self.wars_on.iter().any(|w| w.a.contains(&r.polity) || w.b.contains(&r.polity));
+        let (ka, kp) = if at_war { (ka, kp) } else { (0.0, 0.0) };
         let under_arms = r.arms / ARMS_LEVY;
         let producers = r.class(ClassKind::Commoners).map(|c| r.classes[c].org * r.classes[c].clarity).unwrap_or(0.1) * (1.0 - kp * under_arms);
         let market = r.reaction() * (1.0 + r.siege);
@@ -2822,8 +2828,12 @@ impl Sim {
                 if player.is_some() && (player == Some(pa) || player == Some(pb)) {
                     // the player's wars are fought out over years (war.rs); an aggressive
                     // neighbour declares on a weaker player, never conquers in one stroke
-                    if player == Some(pb) && mil[pa] + beside > 1.3 * (mil[pb] + shield) && !self.at_war(pa, pb) && self.truce_until(pa) <= year && self.rng.chance(quiet * keen * if crate::war::fought() { 0.06 / 5.0 } else { 0.06 }) {
-                        self.declare_war(pa, pb, year);
+                    if player == Some(pb) && mil[pa] + beside > 1.3 * (mil[pb] + shield) && !self.at_war(pa, pb) && !(crate::war::will_rule() && self.fresh_will(pa) <= crate::war::WHITE_WILL) && self.truce_until(pa) <= year && self.rng.chance(quiet * keen * if crate::war::fought() { 0.06 / 5.0 } else { 0.06 }) {
+                        let goal = self.goal_toward(pa, pb, alarm);
+                        if self.declare_for(pa, pb, goal, year) {
+                            let wi = self.wars_on.len() - 1;
+                            self.intervene(wi, year);
+                        }
                     }
                     continue;
                 }
@@ -2888,13 +2898,19 @@ impl Sim {
                     continue;
                 }
                 let busy = |p: usize| self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p));
-                if self.at_war(pa, pb) || busy(pa) {
+                // (nor while it is still worn from its last war: `war::fresh_will`, item 310 b)
+                if self.at_war(pa, pb) || busy(pa) || crate::war::will_rule() && self.fresh_will(pa) <= crate::war::WHITE_WILL {
                     continue;
                 }
                 if mil[pa] + beside > crate::war::tune(0) * (mil[pb] + shield) && self.truce_between(pa, pb) <= year && self.polities[pa].purse.treasury >= self.upkeep_of(pa) && self.rng.chance(keen * crate::war::tune(1) / 5.0) {
                     // (nothing is paid to declare, by anyone, since 0.37; a ruler nobody plays
-                    // still waits until it has a year of its soldiers' pay in hand)
-                    self.declare_war(pa, pb, year);
+                    // still waits until it has a year of its soldiers' pay in hand; alarmed by a
+                    // commune, it goes to war to put its order down: `war::W_REGIME`)
+                    let goal = self.goal_toward(pa, pb, alarm);
+                    if self.declare_for(pa, pb, goal, year) {
+                        let wi = self.wars_on.len() - 1;
+                        self.intervene(wi, year);
+                    }
                     break;
                 }
             }

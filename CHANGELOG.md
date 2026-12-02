@@ -3,6 +3,40 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.45.0
+
+A war can be declared to change the other realm's order (item 335), and wars on a commune
+are fought to put it down. Engine: the unplayed table moved and is re-pinned (0 figures out
+of band). Saves from 0.44 load; a history with a war in it replays differently.
+
+Raven's rule, 30 Nov: "success should breed its own threats". On 0.44 a commune that fed
+its people well had every owning neighbour at full alarm for decades and held its first
+reign 98 years in 100 (item 334).
+
+- **Change their order** (`Deal.regime`, weight 80), after Victoria 3's regime change: named
+  only against a realm of another order, with a humbling or reparations beside it and
+  nothing else; 1 infamy when named; signed only with the front at +50. Won, every region of
+  the loser is put under the winner's order at once; it keeps its borders. If it is her
+  realm, her reign ends with her order.
+- **Interventions:** an owning realm alarmed by a commune goes to war to put its order down,
+  and every other alarmed owner on the commune's border that is not worn from its last war
+  comes in on the first day. While they have the front and the will, they take nothing in
+  its place: no tribute, land, oath or humbling buys them off.
+- **The player can name it too**, against any realm of another order: a commune can carry its
+  order abroad by the same rule. Declare window: "Change their order"; peace table: "Change
+  their order" to ask, "Take their order" to offer. Glossary: "change of order".
+- **War, item 310:** a ruler nobody plays no longer declares, and an alarmed realm no longer
+  comes in, while still worn from its last war (it used to be spent the day it declared);
+  in a war that names no land a broken front leaves the land behind it overrun, which the
+  loser counts as a province lost, and the front holds at +50; the side that declared,
+  holding the front at +50, is not sent home by its will or the eight years alone.
+- Merged from the engine thread (16631b6): a commune's arms count with the caste only while
+  it is at war; in peace they are the armed people. Late map: Directorate 58% (70%).
+- **Measured.** Commune seats, 144 worlds, mean first reign: Patron 94 (98), Builder 91 (74),
+  Steward 85 (69). A ruler who only makes war loses its realm in 16 to 41 worlds (15 to 33).
+- Tests: two for the change of order; `a_wartime_decree_outlives_its_war_until_it_is_lifted`
+  tries up to three worlds.
+
 ## 0.44.0
 
 The councils on the contradiction engine (item 328), from the engine design thread. Engine:

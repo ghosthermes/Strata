@@ -79,6 +79,8 @@ pub struct Deal {
     pub subject: bool,
     /// The losing realm, a small one (`ANNEX_MOST`), is taken whole.
     pub annex: bool,
+    /// The losing realm takes the winner's order: see `W_REGIME`.
+    pub regime: bool,
 }
 
 /// What each concession weighs against a side's position.
@@ -87,6 +89,45 @@ pub const W_PAY: f64 = 35.0;
 pub const W_PROVINCE: f64 = 50.0;
 pub const W_SUBJECT: f64 = 70.0;
 pub const W_ANNEX: f64 = 90.0;
+/// Regime change (0.45, item 335), after Victoria 3's war goal of that name. Raven, 30 Nov:
+/// success should breed its own threats.
+///
+/// Thesis (0.40 to 0.44): an owning realm alarmed by a commune next door arms, shuts its
+/// border and goes to war for a province. Counter (measured on 0.44, item 334): a commune
+/// that fed its people well had every neighbour at full alarm and the ring past a half for
+/// decades, and held its first reign 98 years in 100 all the same, because a province was
+/// all anyone came for and a humbling bought them off. No owning order ever went to war
+/// with a commune for a province: 1918 to 1920, Hungary 1919, Bavaria 1919 were wars to put
+/// the old order back. Synthesis: a war can be declared to change the other realm's order.
+/// The loser takes the winner's order in every region it holds, its capital first, and
+/// keeps its borders. It is named only against a realm of another order, with a humbling
+/// or reparations beside it and nothing else, costs one infamy when named, and needs the
+/// front won, as a province does. An owning realm alarmed by a commune (`ALARM_WAR`) names
+/// it, and so may the player, against any realm of another order: a commune may carry its
+/// order abroad by the same rule. `STRATA_REGIME=off` (native only): alarmed realms name a
+/// province, as before.
+pub const W_REGIME: f64 = 80.0;
+pub fn hold_rule() -> bool {
+    static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_HOLD").map(|x| x != "off").unwrap_or(true))
+}
+/// (`STRATA_OVERRUN=off`, native only: a front broken in a war for no land costs nothing, as before 0.45)
+pub fn overrun_rule() -> bool {
+    static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_OVERRUN").map(|x| x != "off").unwrap_or(true))
+}
+fn mine_in(me: Option<usize>, w: &War) -> bool {
+    me.map(|m| w.a.contains(&m) || w.b.contains(&m)).unwrap_or(false)
+}
+/// (`STRATA_WILL=off`, native only: a ruler declares however worn it is, as before 0.45)
+pub fn will_rule() -> bool {
+    static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_WILL").map(|x| x != "off").unwrap_or(true))
+}
+pub fn regime_rule() -> bool {
+    static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_REGIME").map(|x| x != "off").unwrap_or(true))
+}
 /// A subject realm (0.41, item 311 slice 2), after Victoria 3's subjects and Crusader Kings'
 /// tributaries. Raven, 1 Dec: "a player should be able to make war end concessions as a peace
 /// deal menu, investment rights, annexation, vassalize etc."
@@ -140,25 +181,26 @@ pub fn posx(i: usize) -> f64 {
 
 impl Deal {
     pub fn weight(self) -> f64 {
-        (if self.province { W_PROVINCE } else { 0.0 }) + (if self.humble { W_HUMBLE } else { 0.0 }) + (if self.pay { W_PAY } else { 0.0 }) + (if self.subject { W_SUBJECT } else { 0.0 }) + (if self.annex { W_ANNEX } else { 0.0 })
+        (if self.province { W_PROVINCE } else { 0.0 }) + (if self.humble { W_HUMBLE } else { 0.0 }) + (if self.pay { W_PAY } else { 0.0 }) + (if self.subject { W_SUBJECT } else { 0.0 }) + (if self.regime { W_REGIME } else { 0.0 }) + (if self.annex { W_ANNEX } else { 0.0 })
     }
     pub fn is_empty(self) -> bool {
-        !self.province && !self.humble && !self.pay && !self.subject && !self.annex
+        !self.province && !self.humble && !self.pay && !self.subject && !self.annex && !self.regime
     }
     /// From the bits the page sends: 1 the province, 2 humbled, 4 reparations, 16 a subject
-    /// realm, 32 annexed whole. (8 is the page's own: she offers, not asks.)
+    /// realm, 32 annexed whole, 64 regime change. (8 is the page's own: she offers, not asks.)
     /// The page's bits for these terms (see `from_bits`).
     pub fn bits(self) -> u32 {
-        (self.province as u32) | (self.humble as u32) << 1 | (self.pay as u32) << 2 | (self.subject as u32) << 4 | (self.annex as u32) << 5
+        (self.province as u32) | (self.humble as u32) << 1 | (self.pay as u32) << 2 | (self.subject as u32) << 4 | (self.annex as u32) << 5 | (self.regime as u32) << 6
     }
     /// Does a war for this goal move a border?
     pub fn land(self) -> bool {
         self.province || self.annex
     }
     pub fn from_bits(m: u32) -> Deal {
-        Deal { province: m & 1 != 0, humble: m & 2 != 0, pay: m & 4 != 0, subject: m & 16 != 0, annex: m & 32 != 0 }
+        Deal { province: m & 1 != 0, humble: m & 2 != 0, pay: m & 4 != 0, subject: m & 16 != 0, annex: m & 32 != 0, regime: m & 64 != 0 }
     }
-    pub const LAND: Deal = Deal { province: true, humble: false, pay: false, subject: false, annex: false };
+    pub const LAND: Deal = Deal { province: true, humble: false, pay: false, subject: false, annex: false, regime: false };
+    pub const REGIME: Deal = Deal { province: false, humble: false, pay: false, subject: false, annex: false, regime: true };
 }
 
 /// Reparations owed under a peace: realm `from` pays realm `to` `yearly` a year until `until`.
@@ -474,7 +516,28 @@ impl Sim {
         if goal.subject && (self.overlord_of(pa).is_some() || self.overlord_of(pb).is_some()) {
             return None;
         }
-        Some(if goal.annex { held as f64 } else { goal.province as u8 as f64 + goal.subject as u8 as f64 })
+        // (an order is changed only to another, and with nothing beside it but a humbling or reparations)
+        if goal.regime && (goal.province || goal.subject || goal.annex || !self.orders_differ(pa, pb)) {
+            return None;
+        }
+        Some(if goal.annex { held as f64 } else { goal.province as u8 as f64 + goal.subject as u8 as f64 + goal.regime as u8 as f64 })
+    }
+
+    /// Do realms `pa` and `pb` live under different orders (by their capitals), neither of
+    /// them fallen apart? (Who can name regime change against whom.)
+    pub fn orders_differ(&self, pa: usize, pb: usize) -> bool {
+        let (ma, mb) = (self.polity_mode(pa), self.polity_mode(pb));
+        ma != mb && ma != Mode::Collapsed && mb != Mode::Collapsed
+    }
+
+    /// What a ruler nobody plays goes to war for (`W_REGIME`): to put down the order of a
+    /// commune that alarms it (`alarm`, from `alarm_toward`), and otherwise `default_goal`.
+    pub fn goal_toward(&self, pa: usize, pb: usize, alarm: f64) -> Deal {
+        if regime_rule() && alarm >= alarm_tune(4) && self.polity_mode(pb) == Mode::Communal && self.goal_cost(pa, pb, Deal::REGIME).is_some() {
+            Deal::REGIME
+        } else {
+            self.default_goal(pb)
+        }
     }
 
     /// War declared for nothing named: `default_goal`.
@@ -525,12 +588,69 @@ impl Sim {
         true
     }
 
+    /// The will to fight realm `p` would bring to a new war today (`side_support` on its first
+    /// day): what its earlier wars left, its unrest, its pay chest. Item 310 (b), seen in 0.42: a
+    /// ruler declared with its will already at 50 and was spent the day it declared, so its
+    /// war ended in a white peace within weeks. A ruler nobody plays does not declare, and an
+    /// alarmed realm does not come in, at `WHITE_WILL` or under.
+    pub fn fresh_will(&self, p: usize) -> f64 {
+        let (mut pop, mut un) = (0.0, 0.0);
+        for r in self.regions.iter().filter(|r| r.polity == p) {
+            pop += r.pop;
+            un += r.pop * r.unrest;
+        }
+        let unrest = if pop > 0.0 { un / pop } else { 0.0 };
+        let unpaid = if self.treasury_of(p) <= 0.0 { 20.0 } else { 0.0 };
+        (100.0 - (6.0 * self.weary_of(p)).min(60.0) - 40.0 * unrest - unpaid).clamp(0.0, 100.0)
+    }
+
+    /// Does side a (or b) of war `wi` hold the front at `LAND_FRONT` or better? Such a side is
+    /// not spent by its will alone (0.45). Thesis (0.41): the side that declared goes home with
+    /// nothing once its will is at `WHITE_WILL`. Counter (measured on 0.45's interventions): the
+    /// will of a side that is winning wears with the years as fast as the loser's, so a ring
+    /// that had beaten a commune to -0.8 was spent first and signed a white peace from the
+    /// front it held. Synthesis: what a side has won at the front keeps it at the table; with
+    /// the front at +50 it holds out for terms until the war drags (`DRAGGED`) or the front
+    /// turns. `STRATA_HOLD=off`, native only, restores the rule before.
+    pub fn holds_front(&self, wi: usize, a: bool) -> bool {
+        let Some(w) = self.wars_on.get(wi) else { return false };
+        // (the side that declared only: it came for something, and holds out for it. The side
+        // declared on signs as before, so a conqueror beaten back is not held to a war it lost)
+        hold_rule() && a && w.score >= LAND_FRONT
+    }
+
+    /// The intervention (0.45): a war declared to put down a commune's order is every alarmed
+    /// owner's war from its first day. Each owning realm on the commune's border that is at
+    /// peace and alarmed past `ALARM_WAR` comes in beside the declarer at once, as the ring it
+    /// already is; the rest may still come in later (`ALARM_JOIN`). Not the player: she chooses.
+    pub fn intervene(&mut self, wi: usize, year: i32) {
+        let w = self.wars_on[wi].clone();
+        if !w.goal.regime {
+            return;
+        }
+        let commune = w.b[0];
+        if self.polity_mode(commune) != Mode::Communal {
+            return;
+        }
+        let me = self.player_polity();
+        let owning = |s: &Self, p: usize| matches!(s.polity_mode(p), Mode::Tributary | Mode::Capitalist | Mode::Directorate);
+        let busy = |s: &Self, q: usize| s.wars_on.iter().any(|x| x.a.contains(&q) || x.b.contains(&q));
+        let come: Vec<usize> = self.neighbours_of(commune).into_iter().filter(|&q| self.polities[q].alive && Some(q) != me && owning(self, q) && !busy(self, q) && self.overlord_of(q).is_none() && self.alarm_toward(q, commune) >= alarm_tune(4) && self.fresh_will(q) > WHITE_WILL).collect();
+        for q in come {
+            self.wars_on[wi].a.push(q);
+            let text = format!("Year {}: The {} entered the war beside the {}, to make an end of the example the {} sets.", year, self.polities[q].name, self.polities[w.a[0]].name, self.polities[commune].name);
+            let cap = self.polities[q].capital_region;
+            self.event(year, Some(cap), EventKind::War, text, vec![]);
+        }
+    }
+
     /// A goal in the chronicle's words: "to take a province and humble it".
     pub fn goal_words(goal: Deal) -> String {
         let mut parts: Vec<&str> = vec![];
         if goal.annex { parts.push("annex it whole") }
         if goal.province { parts.push("take a province") }
         if goal.subject { parts.push("make it a subject") }
+        if goal.regime { parts.push("put down its order") }
         if goal.pay { parts.push("make it pay") }
         if goal.humble { parts.push("humble it") }
         let n = parts.len();
@@ -750,7 +870,7 @@ impl Sim {
         if deal.annex {
             // a small realm taken whole, and then there is nobody left to cede, pay or swear
             let held = self.regions.iter().filter(|r| r.polity == them).count();
-            if !demand || held > ANNEX_MOST || deal.province || deal.pay || deal.subject {
+            if !demand || held > ANNEX_MOST || deal.province || deal.pay || deal.subject || deal.regime {
                 return false;
             }
         }
@@ -759,6 +879,9 @@ impl Sim {
             if if demand { self.overlord_of(me).is_some() || self.overlord_of(them) == Some(me) } else { !lead || self.overlord_of(me) == Some(them) } {
                 return false;
             }
+        }
+        if deal.regime && (deal.province || deal.subject || !self.orders_differ(me, them)) {
+            return false;
         }
         // Thesis (0.15): a white peace is signed by anyone who is not winning. Counter: a realm
         // that declared on her this morning signed one this afternoon, so a war declared on the
@@ -770,19 +893,23 @@ impl Sim {
         // was declared on signs as before.
         let i_am_a = w.a.contains(&me);
         // (has the side that declared on her lost the front, its will, or eight years to it?)
-        let spent = w.age >= DRAGGED || s >= 0.15 || self.side_support(wi, true, year).now <= WHITE_WILL;
-        let white = w.age >= DRAGGED || if i_am_a || !white_rule() { s >= -0.15 } else { spent };
+        // (0.45: a side that holds the front at +50 is not spent by its will alone: `holds_front`)
+        let held = self.holds_front(wi, !i_am_a);
+        let spent = w.age >= DRAGGED && !held || s >= 0.15 || self.side_support(wi, true, year).now <= WHITE_WILL && !held;
+        let white = w.age >= DRAGGED && !held || if i_am_a || !white_rule() { s >= -0.15 } else { spent };
         if deal.is_empty() {
             white
         } else if demand {
             // (a border, a crown or a whole realm is given up only when the front has won it;
             // and the side that declared asks for no more than it named: `goal_cost`)
-            (!(deal.province || deal.subject || deal.annex) || s >= posx(1)) && deal.weight() <= self.position(wi, w.a.contains(&me), year) + 1e-9 && (!i_am_a || !goal_rule() || deal.weight() <= w.goal.weight() + 1e-9)
+            (!(deal.province || deal.subject || deal.annex || deal.regime) || s >= posx(1)) && deal.weight() <= self.position(wi, w.a.contains(&me), year) + 1e-9 && (!i_am_a || !goal_rule() || deal.weight() <= w.goal.weight() + 1e-9)
         } else {
             let heard = deal.province || w.age >= DRAGGED || deal.weight() >= -100.0 * s - 15.0;
             // (while the side that declared has the front and the will, nothing lighter than
             // what it came for sends it home)
-            heard && (i_am_a || spent || !goal_rule() || deal.weight() >= w.goal.weight() - 1e-9)
+            // (and one that came to put down her order takes nothing in its place: tribute and
+            // land are not what an intervention is for, 0.45)
+            heard && (i_am_a || spent || !goal_rule() || deal.weight() >= w.goal.weight() - 1e-9 && (!w.goal.regime || deal.regime))
         }
     }
 
@@ -864,6 +991,10 @@ impl Sim {
         let score = if a { w.score } else { -w.score };
         let years = w.age;
         // a realm carries every war it has not slept off, not only this one
+        // (tried in 0.45 and dropped: letting the side's leader alone speak for its will made
+        // every league against a conqueror tireless, and a ruler who only makes war lost its
+        // realm in twice as many worlds. An intervention is kept fresh instead: only realms not
+        // worn from their last war come in, `fresh_will`.)
         let carried = side.iter().map(|&p| self.weary_of(p)).fold(years, f64::max);
         let lost = if a { w.taken.1 } else { w.taken.0 } as f64;
         let (mut pop, mut un) = (0.0, 0.0);
@@ -879,7 +1010,7 @@ impl Sim {
             causes.push(("earlier wars not yet slept off", -(6.0 * carried).min(60.0) + (6.0 * years).min(60.0)));
         }
         causes.push((if score >= 0.0 { "winning at the front" } else { "losing at the front" }, if score >= 0.0 { 15.0 * score } else { 30.0 * score }));
-        causes.push(("provinces lost", -15.0 * lost));
+        causes.push(("provinces lost or overrun", -15.0 * lost));
         causes.push(("unrest at home", -40.0 * unrest));
         if self.treasury_of(side[0]) <= 0.0 {
             causes.push(("soldiers unpaid", -20.0));
@@ -912,7 +1043,8 @@ impl Sim {
         // no realm writes itself out of existence: a letter never names a side's last region
         if theirs <= 25.0 && s >= 0.2 && yields(from_a) {
             Some(1)
-        } else if theirs <= 50.0 && s < 0.5 {
+        } else if theirs <= 50.0 && s < 0.5 && !self.holds_front(wi, from_a) {
+            // (a side holding the front at +50 does not write for a white peace: `holds_front`)
             Some(0)
         } else if theirs >= 60.0 && s <= -0.5 && yields(!from_a) && (!from_a || w.goal.land()) {
             Some(2)
@@ -1017,6 +1149,34 @@ impl Sim {
                 }
             }
             let (winner, loser) = (won[0], lost_side[0]);
+            if deal.regime && !deal.annex && self.polities[loser].alive && self.polities[winner].alive && self.orders_differ(winner, loser) {
+                let (to, old) = (self.polity_mode(winner), self.polities[loser].name.clone());
+                let seat = self.polities[loser].capital_region;
+                let mut theirs: Vec<usize> = (0..self.regions.len()).filter(|&j| self.regions[j].polity == loser && self.regions[j].mode != to && self.regions[j].mode != Mode::Collapsed).collect();
+                // (its capital first, so the realm is named for its new order and the provinces join it)
+                theirs.sort_by_key(|&j| j != seat);
+                // (every region at once, as Victoria 3 changes a whole government: a change of order
+                // from within splits a realm by how ripe each province is, `transition`; one put in
+                // from outside does not ask)
+                let from = self.regions[seat].mode.name();
+                for &j in &theirs {
+                    if self.regions[j].mode == Mode::Directorate {
+                        self.regions[j].pressure.directorate_fell = year;
+                    }
+                    self.set_mode(j, to, year);
+                    if to == Mode::Communal {
+                        self.found_public(j, crate::society::InstKind::Council, year, "to hold the means of production in common".to_string());
+                    }
+                }
+                let text = format!("Year {}: The {} lost its war with the {}, and the victors put their own order in: {} passed from {} to {} relations.", year, old, self.polities[winner].name, theirs.iter().map(|&j| self.regions[j].name.clone()).collect::<Vec<_>>().join(", "), from, to.name());
+                self.event(year, Some(seat), EventKind::Transition, text, vec![]);
+                if a_wins && self.wars_on[wi].prepaid >= 1.0 {
+                    self.wars_on[wi].prepaid -= 1.0;
+                } else {
+                    self.polities[winner].purse.infamy += 1.0;
+                }
+                tail.push_str(&format!(" The {} must live under {} relations, as the {} does.", old, to.name(), self.polities[winner].name));
+            }
             if deal.humble && self.polities[loser].alive {
                 truce = HUMBLED_TRUCE;
                 // Under the councils it is not the cadre that a lost war weakens (0.42, the
@@ -1320,7 +1480,27 @@ impl Sim {
             if score.abs() >= 1.0 {
                 let a_wins = score > 0.0;
                 if a_wins && !w.goal.land() && goal_rule() {
-                    score = 1.0;
+                    // Overrun (0.45, item 310 a and c). Thesis (0.42): a side that came for no
+                    // land holds the front it has won and takes nothing. Counter (measured on
+                    // 0.45's interventions): a commune beaten to -1 at the front by a ring eight
+                    // times its strength lost no will by it, waited out the eight years and was
+                    // offered a white peace; a front broken cost the loser nothing while no border
+                    // moved. Synthesis, after Victoria 3's occupation: the front breaks and the land
+                    // behind it is overrun, held until the peace. The loser counts it as it counts a
+                    // province lost (`side_support`); no border moves.
+                    if overrun_rule() {
+                        self.wars_on[k].taken.1 += 1;
+                        // (the front holds where it broke: what was won is kept, `holds_front`)
+                        score = LAND_FRONT;
+                        let (lost, won) = (w.b[0], w.a[0]);
+                        if mine_in(me, &w) {
+                            let cap = self.polities[lost].capital_region;
+                            let text = format!("Year {}: The front of the {} broke before the {}. Its land is overrun and held until the peace; no border moves.", year, self.polities[lost].name, self.polities[won].name);
+                            self.event(year, Some(cap), EventKind::War, text, vec![]);
+                        }
+                    } else {
+                        score = 1.0;
+                    }
                 } else {
                     if let Some((taker, lost)) = self.pick_prize(&w, a_wins) {
                         self.take_region(taker, lost, year, false);
@@ -1373,7 +1553,7 @@ impl Sim {
                         // the price a winning side names is paid, as hers is when she stands
                         // half way to a breakthrough (`peace_open`)
                         Some(2) if tune(2) > 0.0 => letter = Some(Some(from_a)),
-                        Some(0) if years >= DRAGGED || self.side_support(k, !from_a, year).now <= WHITE_WILL => letter = Some(None),
+                        Some(0) if !self.holds_front(k, !from_a) && (years >= DRAGGED || self.side_support(k, !from_a, year).now <= WHITE_WILL) => letter = Some(None),
                         _ => continue,
                     }
                     break;
