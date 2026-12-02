@@ -3,6 +3,18 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.58.0
+
+Creeds in data (item 338). No engine change: the unplayed table is byte-identical, and saves
+from 0.57 replay the same.
+
+- The four creeds (the Levellers' creed, the Open Ledger, the Old Covenant, the Doctrine of
+  Order) are read from `data/creeds.txt`: name, the order each wants, its words, and the classes
+  whose zealots hold it. Laws give their stances by key (`creeds = levellers 0.9, ledger 0.2`),
+  a creed not named standing at 0. The page names creeds from the world it is sent.
+- So the expansions' tendencies arrive as data, without code: the room the expansions thread
+  asked for when 305 was planned.
+
 ## 0.57.0
 
 The ownership balance pass (item 304): co-operatives, the owners' memory, capital's aims.

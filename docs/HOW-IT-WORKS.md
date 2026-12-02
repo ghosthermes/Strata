@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.57.0. It is the current spec: where it and the
+This page describes the game as built at version 0.58.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2043,6 +2043,16 @@ lever off its default reigned shorter under capital (57 to 51 years; the patron 
 struck takes its own good with it and the fight costs, so the inherited laws are a real cost and
 the bots keep them (`REPEAL=1` in the playtest example tries it). **Capital's aims** reset by
 their rule over 144 worlds: 1.35, 1.7, 5.9 (were 1.4, 5.0, 11.5).
+
+### Creeds in data (0.58.0)
+
+Item 338, room for the expansions. The creeds were four fixed slots in code and in each law's
+`creeds` line. They are now read from `data/creeds.txt` (`causes::creeds()`): each has a key, a
+name, the order it wants (`toward`), its words, and the classes whose zealots hold it; one is
+the default for every class no creed names (`creed_of`). A law gives stances by key
+(`creeds = levellers 0.9, ledger 0.2`), and a creed it does not name stands at 0. The page takes
+the creeds' names from the world. So an expansion's tendency is a block in creeds.txt and its
+stances in the laws, with no code. A pure refactor: the unplayed table is byte-identical.
 
 ### Reading the page
 
