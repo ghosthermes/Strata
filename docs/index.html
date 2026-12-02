@@ -481,7 +481,7 @@ const WASM_B64 = "AGFzbQEAAAAB+gIzYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.47.0", ENGINE = "5be90151";
+  const RAW = instance.exports, VERSION = "0.48.0", ENGINE = "5be90151";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -565,6 +565,7 @@ const WASM_B64 = "AGFzbQEAAAAB+gIzYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.48: under the councils, the ruler chip at the top opens the councils' own window: the balance of the councils (the assemblies against the caste and the market's party, and how a crisis would end today), then the plan, the cadre and the ring, each with the lever that moves it. The other orders get their windows with their expansions.",
     "New in 0.47: a commune's legacy counts people, not land. Under the councils a reign is credited for every thousand more people fed than it was handed, and for every thousand it put under the councils abroad by a war to change an order; regions gained no longer count for it. Other orders count land as before.",
     "New in 0.46: under capital, what the realm's own buildings draw is paid to your treasury. Every level your treasury paid for is the realm's, and since 0.39 its share of the profit drawn sat at capital's table. Now it comes in by the day with the take and has its own line in the books, dividends; other rulers are paid theirs the same way, and capital eats only what its own plant draws. Building under capital now pays something back. Games saved before 0.46 load, but their history replays differently.",
     "New in 0.45: a war can be declared to change the other realm's order. Win it, and every region they hold is put under yours. Neighbours alarmed by a commune now go to war for exactly that, so a commune that does well must win its wars.",
@@ -2379,6 +2380,42 @@ const WASM_B64 = "AGFzbQEAAAAB+gIzYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
       '<div class="row">' + act + '<button id="figclose" aria-pressed="true">Close</button></div>' + (why ? '<div class="muted">' + rich(why) + "</div>" : "") + "</div>";
   }
 
+  // ---------- the councils' window (item 122): what only the councils have ----------
+  // Raven's second gate: the ruler chip opens a window on the order's own resources, the
+  // councils' version only for now (the other orders wait for their expansions). In the order
+  // her council troubles run: want first, then a cadre that becomes a caste, then the ring.
+  // Each section holds the lever that moves it, and says what it does and what it does not.
+  function councilsCard() {
+    const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".councilwin");
+    if (!s || s.over || !started || s.mode !== 2 || (!c.hidden && !up)) return;
+    if (!up) { figRan = !!timer; pause(); }
+    const realm = F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0), pop = realm.reduce((a, i) => a + F.r[i][2], 0) || 1;
+    const avg = k => realm.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop, worst = k => Math.max(0, ...realm.map(i => F.r[i][k] || 0));
+    const R = (F.risks || []).find(x => x[0] === s.region), cw = R && R[11];
+    const lev = name => { const k = s.levers.findIndex(l => l[0] === name); return k >= 0 ? leverHTML(s, k, null) : ""; };
+    const sec = (title, body) => "<div><h3>" + title + "</h3>" + body + "</div>";
+    const series = s.series || [], cur = series.length ? series[series.length - 1][1] : 0;
+    const hunger = avg(15), caste = worst(16), ring = worst(17);
+    let bal = "";
+    if (cw) {
+      const [asm, cst, mkt, end] = cw, rival = Math.max(cst, mkt), most = Math.max(asm, cst, mkt, 0.01);
+      const bar = (label, v, col) => meter(rich(label), v / most, col, v.toFixed(2));
+      bal = bar("the assemblies", asm, C("green")) + bar("the caste", cst, C("orange")) + bar("the market's party", mkt, C("purple")) +
+        '<div class="readout">' + rich(["If a crisis broke now the assemblies would argue it out, and the councils would hold.", "If a crisis broke now the assemblies would recall their cadre, and the councils would hold.", "If a crisis broke now the cadre would take command: the order would pass to a Directorate.", "If a crisis broke now the market would come back: the order would pass to capital."][end] + (rival >= asm ? " A rival outweighs the assemblies." : rival >= 0.75 * asm ? " The assemblies outweigh both rivals, but not by much." : "")) + "</div>";
+    }
+    c.hidden = false; c.classList.remove("start");
+    c.innerHTML = '<div class="figwin councilwin"><h3>' + esc(s.ruler) + "</h3><h2>" + tt("balance of the councils", "The councils") + "</h2>" +
+      "<div>" + rich("The assemblies hold the plant in common and decide what it is for. Three things undo a commune, in this order: want, a cadre that comes to live apart from those it serves, and the ring of owning realms around it. Each has its place below, with the lever that moves it.") + "</div>" +
+      sec("The balance of the councils" + qm("The balance of the councils", "Who would settle a crisis here. The assemblies weigh how organised and clear-sighted the commoners are; the caste how organised the cadre is, as far as it lives apart; the market's party those who want it back. Read from your capital. It moves nothing by itself: it is what the three below add up to."), bal || '<div class="muted">' + rich("Not read yet: it is reckoned when the year turns.") + "</div>") +
+      sec("The plan: enough, and time of one's own" + qm("The plan", "What is set aside for new plant and commons, and how long the councils work. More set aside builds faster and leaves less on the table now; fewer hours leave more free time and make less. Your line, use-value, is what each person has to live on times their free time. Neither lever changes who holds power: want does, and want weighs for the caste and the market alike."),
+        '<div class="readout">' + rich("Your line, use-value, stands at " + Math.round(cur) + ": what each person has to live on, times their free time. Hunger across the realm " + pct(hunger) + (hunger >= 0.15 ? ": want is the first thing that undoes a commune, and with it the caste and the market both find their chance." : ": the commune is not in want.")) + "</div>" + lev("Plan investment") + lev("Working hours")) +
+      sec("The cadre" + qm("The cadre", "Those who keep the books and run the plant. Paid more, they come to live apart, and a cadre that lives apart is a caste with its own interest. Equality sets how evenly the product is shared. It does not dismiss anyone: only assemblies twice as strong as the caste can recall a cadre, in a crisis."),
+        '<div class="readout">' + rich("Caste " + pct(Math.min(1, caste / 0.24)) + " where it is worst" + (caste >= 0.1 ? ": the cadre has begun to live apart from those it serves, and it is a grievance of its own." : ": the cadre still lives among those it serves.")) + "</div>" + lev("Equality")) +
+      sec("The ring" + qm("The ring", "The owning realms around a commune that lives better than they do. Past a half the commune is blockaded and keeps a standing army, which counts with the caste. Nothing here loosens it: peace, trade and war are on the War page."),
+        '<div class="readout">' + rich("The ring of owning realms stands at " + pct(ring) + (ring > 0.5 ? ": the commune is blockaded, and its standing army weighs with the caste." : ".")) + '</div><div class="row"><button data-sub-go="war">War</button><button data-sub-go="classes">Classes</button></div>') +
+      '<div class="row"><button id="figclose" aria-pressed="true">Close</button></div></div>';
+  }
+
   // ---------- war and peace: you decide the politics, the economy does the fighting ----------
   // One war, laid out after Victoria 3's peace screen: the front, each side's will to go on
   // and what moves it, the terms with the provinces they name, and any letter from the other camp.
@@ -2799,6 +2836,10 @@ const WASM_B64 = "AGFzbQEAAAAB+gIzYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     if (cb && !cb.disabled) { const [id, what] = cb.dataset.cause.split(",").map(Number); if (answerCause(id, what) && fw.dataset.ev) eventCard(fw.dataset.ev); return; }
     const evb = e.target.closest("button[data-ev]"); if (evb) { eventCard(evb.dataset.ev); return; }
     const lo = e.target.closest("[data-lawopen]"); if (lo) { lawCard(+lo.dataset.lawopen); return; }
+    if (fw.classList.contains("councilwin")) {
+      const st = e.target.closest(".steps button");
+      if (st && !st.disabled) { const k = +st.dataset.k, l = F.seat.levers[k], v = stepVals(l[1], l[2], l[5])[+st.dataset.j]; X.set_lever(k, v); l[3] = v; pull(); render(); councilsCard(); return; }
+    }
     if (fw.dataset.lawwin !== undefined) {
       const li = +fw.dataset.lawwin, lw = e.target.closest("[data-law]"), rp = e.target.closest("[data-repeal]");
       const did = lw && !lw.disabled ? X.propose(+lw.dataset.law) : rp && !rp.disabled ? X.propose_repeal(+rp.dataset.repeal) : e.target.id === "pushbill" && !e.target.disabled ? X.push_bill() : e.target.id === "dropbill" ? X.withdraw_bill() : null;
@@ -3244,7 +3285,7 @@ const WASM_B64 = "AGFzbQEAAAAB+gIzYAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; p.scrollTop = 0; render(); };
   }
   $("tick").addEventListener("click", e => { if (started && !e.target.closest(".tt")) showTab("legends"); });
-  $("who").addEventListener("click", () => { if (started) { subSel.realm = "overview"; showTab("realm"); } });
+  $("who").addEventListener("click", () => { if (!started) return; if (F.seat && F.seat.mode === 2 && !F.seat.over) { councilsCard(); return; } subSel.realm = "overview"; showTab("realm"); });
   function showTab(t) {
     tab = t;
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));

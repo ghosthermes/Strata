@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.47.0. It is the current spec: where it and the
+This page describes the game as built at version 0.48.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1847,6 +1847,18 @@ region's order before the year to its order after, for the changes it already co
 total in band can hide one road taken every time and another never; `KINDS` gives the eight
 roads history knows a band each, from about a third to about two and a half times what was
 read when they were set.
+
+### The councils' window (0.48.0)
+
+Item 122, Raven's second gate (answer 9): a ruler window for the councils only, the other
+orders waiting for their expansions. **Thesis:** the ruler chip opens the Overview, where
+everything is. **Counter:** then nothing on the page belongs to the councils as such; what
+undoes a commune is spread over four pages. **Synthesis (Victoria 3's government window):**
+the chip opens `councilsCard()`, which reads only what the frame already carries (the risk
+row's councils weights and ending, caste and the ring from the region rows, the line) and holds
+the three councils' levers (`leverHTML`, the same controls as on their pages). Its sections
+run in the order of her council troubles: the balance, the plan (want), the cadre (caste), the
+ring. Nothing new in the engine.
 
 ### Reading the page
 

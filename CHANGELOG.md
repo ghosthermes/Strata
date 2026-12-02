@@ -3,6 +3,23 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.48.0
+
+The councils' window (item 122; Raven's second gate, answer 9: "build the councils' version
+only for now"). Page only; the engine is unchanged.
+
+- Under the councils the ruler chip at the top opens a window on what only the councils
+  have, after Victoria 3's government window, in the order her council troubles run (want
+  first, then a cadre that becomes a caste, then the ring):
+  - **The balance of the councils:** the assemblies, the caste and the market's party as
+    three bars, and how a crisis would end if it broke now (the risk box's reading).
+  - **The plan:** the line, hunger across the realm, and the Plan investment and Working
+    hours levers.
+  - **The cadre:** caste where it is worst, and the Equality lever.
+  - **The ring:** the ring of owning realms, with ways on to the War and Classes pages.
+- Each section says what its lever does and what it does not. The levers also stay on the
+  pages they lived on. Under any other order the chip opens the Overview, as before.
+
 ## 0.47.0
 
 Two of Raven's second-gate answers (1 Dec): a commune's legacy counts the people it feeds and
