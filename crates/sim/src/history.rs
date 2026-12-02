@@ -2074,8 +2074,14 @@ impl Sim {
         // standing army, a body apart from the producers that the cadre commands, so it counts
         // with the caste; and the producers under arms are out of the assemblies, so the
         // assemblies thin by them. Both act on what the levy takes, never on a mood.
-        // `STRATA_ARMY=off` reads the councils without them.
+        // Only while the realm is at war: in peace a commune's arms are the armed people, not a
+        // standing army ("the suppression of the standing army, and the substitution for it of
+        // the armed people", Marx, The Civil War in France). Measured 2026-12-02: read in peace
+        // too, nearly every unplayed commune under the ring turned Directorate within years and
+        // the Directorate held 70% of the late map. `STRATA_ARMY=off` reads the councils without them.
         let (ka, kp) = if std::env::var("STRATA_ARMY").map(|v| v == "off").unwrap_or(false) { (0.0, 0.0) } else { (ARMY_CASTE, MOBILISED) };
+        let at_war = self.wars_on.iter().any(|w| w.a.contains(&r.polity) || w.b.contains(&r.polity));
+        let (ka, kp) = if at_war { (ka, kp) } else { (0.0, 0.0) };
         let under_arms = r.arms / ARMS_LEVY;
         let producers = r.class(ClassKind::Commoners).map(|c| r.classes[c].org * r.classes[c].clarity).unwrap_or(0.1) * (1.0 - kp * under_arms);
         let market = r.reaction() * (1.0 + r.siege);
