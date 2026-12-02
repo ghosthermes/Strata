@@ -78,6 +78,20 @@ pub fn method_of_prod(prod: f64) -> usize {
 /// place. The lords by hand; the councils with tools; the plan, which lives on heavy
 /// industry, powered; capital's realm with tools. A step lower while any region of the realm
 /// is short of tools or fuel by a tenth.
+/// Forces of production (item 25, after Victoria 3's production methods opened by technology):
+/// the tools a head a realm must have before it can work its buildings by a method. Not a menu
+/// of inventions: a realm that has not accumulated the tools cannot run powered works, whatever
+/// it orders. Thesis: any realm could set any method from the first day. Counter: a powered
+/// mill in a realm of hand tools is a mill with nothing to drive it; the forces of production
+/// are what accumulation has built, not a choice. Synthesis: the realm's tools a head (its
+/// people's average) opens each method; below it the works run one method lower.
+pub const METHOD_TOOLS: [f64; 3] = [0.0, 1.2, 5.0];
+
+/// The highest method a realm with `tools` a head can work by.
+pub fn method_open(tools: f64) -> u8 {
+    (0..3).rev().find(|&k| tools >= METHOD_TOOLS[k]).unwrap_or(0) as u8
+}
+
 pub fn method_habit(mode: Mode, short: bool) -> u8 {
     let m: u8 = match mode {
         Mode::Tributary | Mode::Collapsed => 0,

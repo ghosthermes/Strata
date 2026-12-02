@@ -697,7 +697,7 @@ pub extern "C" fn world_json() -> *const u8 {
                 // production methods: [name, what a housed hand turns out, tools drawn, fuel drawn] for each
                 {
                     use strata_sim::plant::{METHODS, METHOD_IN, METHOD_YIELD};
-                    let _ = write!(o, "\"methodK\":{},", list(0..3, |k| format!("[{},{},{},{}]", esc(METHODS[k]), METHOD_YIELD[k], METHOD_IN[k].0, METHOD_IN[k].1)));
+                    let _ = write!(o, "\"methodK\":{},", list(0..3, |k| format!("[{},{},{},{},{}]", esc(METHODS[k]), METHOD_YIELD[k], METHOD_IN[k].0, METHOD_IN[k].1, strata_sim::plant::METHOD_TOOLS[k])));
                 }
                 let _ = write!(o, "\"hoard\":{},", strata_sim::history::Sim::HOARD);
             }
@@ -922,7 +922,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             if let Some(s) = sim.seat.as_ref() {
                 let r = &sim.regions[s.region];
                 let cap = if r.mode == strata_sim::society::Mode::Capitalist && strata_sim::triangles::law_on() { strata_sim::plant::method_of_prod(r.prod) as i64 } else { -1 };
-                let _ = write!(o, "\"methods\":[{},{}],", list(s.method.iter(), |m| m.to_string()), cap);
+                // (and the realm's tools a head, which opens the methods: item 25)
+                let t = sim.tools_a_head(r.polity);
+                let _ = write!(o, "\"methods\":[{},{},{},{}],", list(s.method.iter(), |m| m.to_string()), cap, strata_sim::plant::method_open(t), num(t, 2));
             }
             let _ = write!(o, "\"owners\":[{},{},{},{},{}],", list(div.iter(), |x| num(*x, 1)), num(rent, 1), num(out, 0), landed, list(held.iter(), |x| num(x / levels.max(1e-9), 3)));
             let _ = write!(

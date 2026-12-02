@@ -1275,7 +1275,10 @@ impl Sim {
                 let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].share).unwrap_or(0.04);
                 let com = 1.0 - cad;
                 let plan = lvx(0, 0.14);
-                let premium = 1.0 + 0.8 * (1.0 - lvx(2, 0.5));
+                // (and below the middle the cadre's share climbs faster: until 0.64 Equality at its
+                // lowest read 10% on the bite check, item 295; nothing changes at or above 0.5,
+                // where every council nobody plays stands)
+                let premium = 1.0 + 0.8 * (1.0 - lvx(2, 0.5)) + 0.6 * (0.5 - lvx(2, 0.5)).max(0.0);
                 // A ringed commune arms: a levy on everything made, and it comes off the table
                 // exactly as new plant does.
                 r.arms = ARMS_LEVY * r.siege;

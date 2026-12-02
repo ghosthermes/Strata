@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.63.0. It is the current spec: where it and the
+This page describes the game as built at version 0.64.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2185,6 +2185,33 @@ Page: the Market page shows the trade policy in force, each law of the order wit
 (a link to its card on the Laws page), and border by border only follow-policy or embargo. The
 stance buttons are gone; `set_trade` stays as a no-op so old saves replay. The bite check's
 stance options are replaced by the laws. Bite: see the CHANGELOG. The table is re-pinned.
+
+### Forces of production open the methods (0.64.0)
+
+Item 25, first slice. A reviewer asked for a tech tree; the answer then was no menu of
+inventions, since tools a head already grows from investment, so let its level open things.
+Victoria 3 opens production methods by technology; here they open by the forces of production.
+Thesis (0.60): any realm could set any method from the first day. Counter: a powered mill in a
+realm of hand tools has nothing to drive it. Synthesis: `plant::METHOD_TOOLS` (0, 1.2, 5) are
+the tools a head (`Sim::tools_a_head`, the realm's regions weighted by their people) a realm
+needs for each method, and `plant::method_open` gives the highest one open. In `Sim::market`
+step 0 every realm's method is held to it: the player's order and other rulers' habits alike.
+Capital's own levels still go by `method_of_prod`. The thresholds sit where lords' realms start
+(about 1.2 tools a head) and where capital and the Directorate are by their first century.
+
+Measured on the table, with 16 worlds a set, the share of late capitalist regions pinned at the
+ceiling of hunger runs 8 to 14% before this change and 9 to 12% after: the figure sits on its
+band's edge in any build (item 216). The pinned 8 worlds read in band.
+
+On the Build page a locked method's button is disabled, its line says what it needs, and when
+the order stands above what is open a line says what the works run at now.
+
+Item 40's defensive pacts were built (`pacts.rs` on branch `parked/pacts-40`): one rule for
+every realm, a partner's arms counted by whoever weighs a war (`shield_of`), partners called in
+on a declaration. Measured with `examples/pacts.rs`: a seat that offers a pact to every
+neighbour who would sign holds 1.1 pacts on average, and wars declared on it fall from 157 to
+135 over 317 seats and 60 years, war-years from 3.1 to 2.9. On the bite check that is 1 to 5%.
+Not shipped (rule 295); kept for the Cold War expansion's blocs.
 
 ### Reading the page
 

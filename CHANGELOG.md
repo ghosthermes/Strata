@@ -3,6 +3,25 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.64.0
+
+Forces of production open the production methods (item 25, first slice), as Victoria 3 opens
+them by technology. The unplayed table moves and is re-pinned (0 figures out of band).
+
+- A method opens only once the realm has the tools a head for it: with tools at 1.2, powered
+  at 5 (the realm's tools, weighted by its people). Below that its works run at the highest
+  open method, whatever was ordered, in every realm alike; other rulers' habits are held the
+  same way. Under capital the method still follows its own accumulation.
+- Build page: a locked method's button is greyed and says what it needs and what the realm has.
+- Bite: methods move lords' realms 67%, the councils' 14 and 16%, the Directorate's 18 and 34%.
+- The councils' Equality at its lowest fell to 10%: below 0.5 the cadre's premium now climbs
+  faster (0.6 more a point), and it reads 17%. Councils nobody plays stand at 0.5: unchanged.
+- Diplomacy, item 40: defensive pacts were built and measured, and are not shipped. They cut
+  the wars declared on a seat by 14% (157 to 135 over 317 seats and 60 years), but wars on a
+  realm are rare (about 3 war-years in 60), so they moved its people 1 to 5%. Kept on branch
+  `parked/pacts-40` for the Cold War expansion. Export of capital is shaped with the engine
+  thread and waits on Raven's word.
+
 ## 0.63.0
 
 Trade policy is a law, as in Victoria 3 (item 253, Raven's choice of 2 December over duties on
