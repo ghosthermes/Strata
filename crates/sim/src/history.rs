@@ -167,6 +167,9 @@ pub struct Region {
     /// Goods held unsold last year, as a share of a year's demand (`triangles::unsold`).
     /// Read under capital (investment follows sales).
     pub held_was: f64,
+    /// How far the realm's income a head has stood above the producers' over a generation
+    /// (`triangles::keep_custom`): read only by the social element of enough (`STRATA_SOCIAL`).
+    pub custom_ratio: f64,
     /// Labour productivity under capital, against the plant a building had when it was first
     /// reckoned (1): it rises as owners deepen their plant, and a building then needs
     /// `plant::HANDS / prod` hands (`triangles::accumulate_law`, Marx's general law, Capital I ch. 25).
@@ -211,6 +214,12 @@ impl Region {
         // 0.25.0. A tribute or a quota is borne against what the villages and the works are
         // used to, not against a fixed share of output. Held off for now: see
         // `triangles::custom_everywhere`.
+        // Marx's social element (Raven's card of 2026-12-02: behind a switch, off until her word):
+        // outside capital, the old social share is lifted by how far the realm has pulled ahead of
+        // the producers since their custom formed. See `triangles::social_on`.
+        if crate::triangles::social_on() && self.mode != Mode::Capitalist && self.custom > 0.0 {
+            return (ENOUGH_SHARE * self.output / self.pop.max(1.0)).max(1.1) * (1.0 + crate::triangles::gamma() * crate::triangles::social_gap(self));
+        }
         if crate::triangles::marx_accumulation() && self.mode == Mode::Capitalist {
             return self.necessary();
         }
@@ -567,6 +576,7 @@ impl Sim {
             book: 1.0,
             ages: vec![],
             held_was: 0.0,
+            custom_ratio: 0.0,
             prod: 1.0,
             prod_growth: crate::triangles::ALPHA0,
             rent: 0.0,

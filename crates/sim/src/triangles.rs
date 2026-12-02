@@ -258,6 +258,10 @@ pub fn keep_custom(r: &mut Region) {
     let Some(e) = r.exploited() else { return };
     let real = r.classes[e].income / r.market.living_cost.max(0.05);
     r.custom = if r.custom <= 0.0 { real } else { r.custom + (real - r.custom) / GENERATION };
+    // the society around the producers, carried the same way: how far the realm's income a head
+    // stands above theirs, as they have grown used to it
+    let ratio = (r.output / r.pop.max(1.0)) / r.classes[e].income.max(0.05);
+    r.custom_ratio = if r.custom_ratio <= 0.0 { ratio } else { r.custom_ratio + (ratio - r.custom_ratio) / GENERATION };
 }
 /// Share of surplus the owners consume (the same as the toy).
 pub const OWNERS_EAT: f64 = 0.25;
@@ -558,4 +562,31 @@ fn sigma() -> f64 {
 fn mech() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
     *K.get_or_init(|| std::env::var("STRATA_MECH").ok().and_then(|x| x.parse().ok()).unwrap_or(MECH))
+}
+
+/// "Enough" with Marx's social element (Wage Labour and Capital: "let there arise next to the
+/// little house a palace, and the little house shrinks to a hut"). Raven's card of 2026-12-02:
+/// built behind a switch, OFF by default (`STRATA_SOCIAL=on`), turned on only with her word.
+/// Outside capital, enough is the old share of what the realm turns out a head, lifted by how far
+/// the realm's income a head has pulled ahead of the producers' since their custom formed (a
+/// generation): feasting lords, a caste's own shops, a cadre's skim. Growth shared evenly opens
+/// no gap. Measured 2026-12-02 (design doc): on custom alone, or on custom with the old share as a
+/// floor, the lords fall in decades and want vanishes from the councils, as in the first reading;
+/// one weight for capital as well pins a sixth of capital's regions at the ceiling of hunger, so
+/// capital keeps its own measure (custom, the wage cycle). `STRATA_GAMMA` weighs it.
+pub fn social_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_SOCIAL").map(|v| v == "on").unwrap_or(false))
+}
+pub const GAMMA: f64 = 0.25;
+pub fn gamma() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_GAMMA").ok().and_then(|x| x.parse().ok()).unwrap_or(GAMMA))
+}
+/// The social element's gap (0 or more): how far the realm's income a head stands above the
+/// producers' now, against what they have grown used to (`Region::custom_ratio`).
+pub fn social_gap(r: &Region) -> f64 {
+    let Some(e) = r.exploited() else { return 0.0 };
+    let ratio = (r.output / r.pop.max(1.0)) / r.classes[e].income.max(0.05);
+    if r.custom_ratio > 0.0 { (ratio / r.custom_ratio - 1.0).max(0.0) } else { 0.0 }
 }
