@@ -414,3 +414,15 @@ effects = tools +0.2, w +0.09
 owns = realm cheap
 text = The realm may buy out any works at half what the owners' books say they are worth. The owners are paid, and they do not forgive it.
 done = The Public enterprise act was passed at {region}. The realm may buy out the works at half their worth.
+
+[cooperatives]
+mode = capitalist
+label = Co-operative act
+kind = reform
+group = Who may own
+stance = -0.6 0.8 0.3
+creeds = 0.8 -0.5 -0.2 0.1
+effects = w +0.12, tools +0.15
+owns = workers builds
+text = Those who work a building may own it together. What the realm builds is handed to those who work it: their share of the profit is theirs, not capital's, and capital has that much less to plough back and to weigh with.
+done = The Co-operative act was passed at {region}. What the realm builds is handed to those who work it.

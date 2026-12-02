@@ -212,7 +212,8 @@ pub fn laws() -> &'static [Law] {
                         "+" => crate::owners::Own::May,
                         "-" => crate::owners::Own::MayNot,
                         "cheap" => crate::owners::Own::Cheap,
-                        other => panic!("laws.txt: owns takes +, - or cheap, not `{other}`"),
+                        "builds" => crate::owners::Own::Builds,
+                        other => panic!("laws.txt: owns takes +, -, cheap or builds, not `{other}`"),
                     };
                     d.owns.push((k, o));
                 }
@@ -704,6 +705,13 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         }
         if s.broken.iter().any(|b| b.0 == kind) {
             parts.push(("a promise broken", -0.3));
+        }
+        // (item 304: owners remember the works the realm bought out of their hands, and the
+        // more so when it paid them half what their books said)
+        let last = s.line.last().map(|p| p.0).unwrap_or(0).max(s.taken_from.iter().map(|t| t.1).max().unwrap_or(0));
+        let taken: f64 = s.taken_from.iter().filter(|t| last - t.1 < crate::owners::REMEMBER && crate::owners::holder(s.mode(), t.0) == Some(kind)).map(|t| if t.2 { crate::owners::BOUGHT_CHEAP } else { crate::owners::BOUGHT_OUT }).sum();
+        if taken > 0.0 {
+            parts.push(("its works bought out", -taken.min(0.5)));
         }
         if self.bloc_classes().contains(&kind) {
             parts.push(("a seat in the bloc", 0.2));

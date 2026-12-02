@@ -408,6 +408,7 @@ impl Sim {
         // (a region whose order has just changed is still held: its buildings outlast the order
         // that raised them, as every revolution has found. So do they outlast a conquest.)
         let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
+        let allowed: Vec<[bool; crate::owners::N_OWNERS]> = (0..self.regions.len()).map(|i| self.law_allows(i)).collect();
         for i in 0..self.regions.len() {
             let mine = all || self.ruled(i);
             let held = all || home == Some(self.regions[i].polity);
@@ -436,7 +437,7 @@ impl Sim {
                 // Whose it is (0.35, `owners.rs`): an order that has just changed takes from the
                 // owners it does not suffer, and what the usual pace adds is the founding
                 // owner's of the order in force.
-                r.expropriate();
+                r.expropriate(allowed[i]);
                 let to = crate::owners::founder(r.mode);
                 for g in 0..N {
                     let before = r.plant[g];
@@ -482,7 +483,8 @@ impl Sim {
         if self.site_blocked(g, i).is_some() {
             return false;
         }
-        self.seat.as_mut().unwrap().sites.push(Site { region: i, good: g, owner: crate::owners::STATE, done: 0.0 });
+        let to = self.builds_for(i);
+        self.seat.as_mut().unwrap().sites.push(Site { region: i, good: g, owner: to, done: 0.0 });
         true
     }
 

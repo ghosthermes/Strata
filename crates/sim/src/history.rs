@@ -875,7 +875,7 @@ impl Sim {
         if crate::owners::pools_on() {
             self.pools_year();
         }
-        self.owners_law_year();
+        self.owners_law_year(year);
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
@@ -1146,10 +1146,19 @@ impl Sim {
                 // its own plant drew.
                 let owned = r.owned();
                 let drawn = profits * (1.0 - reinvest);
-                r.dividend = [drawn * owned[crate::owners::STATE], drawn * (1.0 - owned[crate::owners::STATE]), rent, 0.0];
+                // Co-operatives (item 304): levels those who work them own. Under capital they
+                // must still compete, plough back and pay interest like any firm (Capital III
+                // ch. 27: the co-operative factory is its own capitalist), but what they draw is
+                // the workers', not capital's: it goes to the wage earners' income.
+                let coop = if dir { 0.0 } else { owned[crate::owners::WORKERS] };
+                let capital_owns = (1.0 - owned[crate::owners::STATE] - coop).max(0.0);
+                r.dividend = [drawn * owned[crate::owners::STATE], drawn * capital_owns, rent, drawn * coop];
                 // (under capital only: a Directorate's surplus is the cadre's cut of the state, below)
                 realm_drew = if !dir && crate::owners::realm_paid() { r.dividend[crate::owners::STATE] } else { 0.0 };
-                let eaten = drawn - realm_drew;
+                let eaten = drawn - realm_drew - r.dividend[crate::owners::WORKERS];
+                if coop > 0.0 {
+                    incomes.insert(ClassKind::Proletariat, (wages + r.dividend[crate::owners::WORKERS]) / (pop * ps.max(0.01)));
+                }
                 // Who eats it (0.39, ownership slice 2): where the landlords are a class
                 // (`Region::has_landlords`) they eat the rent and capital eats the rest; rent
                 // is consumed, never ploughed back. Where they are a class in name only, or no
@@ -1240,7 +1249,8 @@ impl Sim {
                 // of its own (item 302: the investment pool) and the rest deepens the plant there
                 // is. Widening and deepening out of the same accumulation, not new money.
                 if !dir && crate::owners::pools_on() {
-                    let own = 1.0 - r.owned()[crate::owners::STATE];
+                    // (co-operatives plough back into their own plant, and keep no pool: item 304)
+                    let own = (1.0 - r.owned()[crate::owners::STATE] - r.owned()[crate::owners::WORKERS]).max(0.0);
                     pooled = (crate::owners::CAPITAL, crate::owners::pool_share() * kappa * y * inv_mult * own);
                     invest -= pooled.1;
                 }

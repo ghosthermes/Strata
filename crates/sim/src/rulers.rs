@@ -327,12 +327,13 @@ impl Sim {
             let Some((_, i, g)) = best else { continue };
             let d = &DEFS[g];
             let k = crate::plant::price();
+            let to = self.builds_for(i);
             let x = &mut self.polities[p].purse;
             let owed: f64 = x.sites.iter().map(|s| k * DEFS[s.good].cost * (DEFS[s.good].months - s.done).max(0.0)).sum();
             let price = k * d.cost * d.months;
             if x.fund >= price && x.treasury >= owed + price + RESERVE_MONTHS * x.rate.max(0.0) {
                 x.fund -= price;
-                x.sites.push(Site { region: i, good: g, owner: crate::owners::STATE, done: 0.0 });
+                x.sites.push(Site { region: i, good: g, owner: to, done: 0.0 });
             }
         }
         let _ = (ARMS, TOOLS);

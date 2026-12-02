@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.56.0. It is the current spec: where it and the
+This page describes the game as built at version 0.57.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2024,6 +2024,25 @@ year of its soldiers' pay in hand (cash, not credit), and since 0.55 sells a bui
 its reserve. Measured (`examples/sales.rs`, 16 worlds x 300 years): 47 defaults among about 700
 realms, none in debt at the end. `STRATA_DEBT=off` (native): a treasury stops at zero as before.
 Deepened with it: the Staple right (tools -0.1, was -0.06: its bite had fallen to 10%).
+
+### Co-operatives, the owners' memory, capital's aims (0.57.0)
+
+Item 304, the ownership balance pass. **Co-operatives** (Victoria 3's cooperative ownership, in
+the group "Who may own"): the Co-operative act (`owns = workers builds`, w +0.12, tools +0.15)
+lets those who work a building own it, and hands what the realm's treasury builds to them
+(`Sim::builds_for`, read when a site is ordered, by the player and every ruler). The engine
+thread's half (`produce()`, acef2f5): a co-op's share of what is drawn goes to the wage earners'
+income, not capital's table, and keeps no pool, since a co-operative factory is its own
+capitalist (Capital III ch. 27) and ploughs back like any firm. A law that lets an owner hold
+what the order does not suffer protects it from `expropriate` (`law_allows`); a change of order
+still takes by the order's rule. **The owners' memory:** a buy-out is remembered five years
+(`owners::REMEMBER`) in the approval of the class that held it (`owners::holder`): -0.1 paid in
+full, -0.3 at the cheap price, at most -0.5 ("its works bought out"). Approval below zero
+organises a class outside the bloc. **Repealing bots:** a steward that repeals any law holding a
+lever off its default reigned shorter under capital (57 to 51 years; the patron 72 to 66): a law
+struck takes its own good with it and the fight costs, so the inherited laws are a real cost and
+the bots keep them (`REPEAL=1` in the playtest example tries it). **Capital's aims** reset by
+their rule over 144 worlds: 1.35, 1.7, 5.9 (were 1.4, 5.0, 11.5).
 
 ### Reading the page
 
