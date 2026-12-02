@@ -31,7 +31,9 @@ pub struct Fit {
 
 /// Samples needed before a fit may take over, and its error budget.
 pub const MIN_SAMPLES: f64 = 24.0;
-pub const MAX_ERR: f64 = 0.04;
+/// (0.04 until 0.59.0: with trade following prices the stand-ins answered within 0.04 yet left
+/// population 11% higher over 48 worlds; at 0.03 they hand back sooner and stay within the test.)
+pub const MAX_ERR: f64 = 0.03;
 pub const CHECK_EVERY: i32 = 8;
 
 fn logit(y: f64) -> f64 {

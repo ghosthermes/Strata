@@ -3,6 +3,25 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.59.0
+
+Trade that follows prices (item 88, first slice). The unplayed table moves and is re-pinned
+(0 figures out of band).
+
+- Merchants carry each good from the region where it is cheap to the one where it is dear,
+  over the same roads, sea lanes and open borders as before, on top of surplus moving to
+  shortage. Wars, blockades, tariffs and embargoes stop it as they stop the rest.
+- Hands follow what an hour fetches as well as what is needed at home, as far as the order
+  lets them: under capital furthest, then the Directorate, the councils, and the lords hardly
+  at all. A subsidy paid on a good, or a levy taken from it, counts in what the hour fetches.
+- Before: 2 to 4 in 100 of any good crossed a region line and regions put the most hands
+  where their land was worst. Now 4 to 16 in 100 cross a region line and 2 to 11 in 100 a
+  border, prices differ about half as much between regions, and under capital a region makes
+  most of what its land makes well (grain apart: every region still feeds itself first).
+- Duties on single goods (253) were built on top and measured again: 0 to 5% on every outcome.
+  Not shipped; the choice of trade laws instead is put to Raven.
+- `examples/tradeshare.rs` measures it; `STRATA_VALUE=off` and `STRATA_ARB=off` restore 0.58.
+
 ## 0.58.0
 
 Creeds in data (item 338). No engine change: the unplayed table is byte-identical, and saves
