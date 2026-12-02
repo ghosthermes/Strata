@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.48.0. It is the current spec: where it and the
+This page describes the game as built at version 0.49.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1859,6 +1859,17 @@ row's councils weights and ending, caste and the ring from the region rows, the 
 the three councils' levers (`leverHTML`, the same controls as on their pages). Its sections
 run in the order of her council troubles: the balance, the plan (want), the cadre (caste), the
 ring. Nothing new in the engine.
+
+### A strike is spent after a year (0.49.0)
+
+Item 298. **Thesis (0.15 to 0.48):** a strike stands until it is answered or its grievance
+passes. **Counter, measured:** an idle realm of four regions had four strikes standing
+every year for fifteen years, and under the councils none ended; and strikers eat, so no
+strike holds out for ever. **Synthesis:** as a rising is spent after twelve months, so is a
+strike (`STRIKE_MONTHS`): it goes back to a petition, its strength falls by 0.2, its class's
+organisation rises by 0.02 (they learned to stand together), and it rests `REGROUP` (24)
+months before it can climb again. A movement's chapters came out together, so they go back
+together, and strikes come in waves. `examples/strikes.rs` measures it.
 
 ### Reading the page
 

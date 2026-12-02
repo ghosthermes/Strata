@@ -3,6 +3,29 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.49.0
+
+A strike is spent after a year (item 298). Engine: the unplayed table moved and is re-pinned
+(0 figures out of band). Saves from 0.48 load; their history replays differently.
+
+Found on 1 Dec, measured now (`examples/strikes.rs`, the largest realm of each order seated
+at year 80 and 160 in sixteen worlds and left alone fifteen years): four strikes stood in a
+four-region realm every year, and under the councils none ever ended. A realm permanently
+on strike reads as noise, the pacing Raven named on 29 Nov.
+
+- **The rule** (`causes::STRIKE_MONTHS` 12, `REGROUP` 24): as a rising is spent after a
+  year, so is a strike: no wage comes in while people are out, and a strike fund runs dry.
+  The strikers go back with nothing won: the cause's strength falls by 0.2, its class's
+  organisation rises by 0.02, and it is a petition again, resting two years before it can
+  come out again. In every realm.
+- **What it does:** strikes now come in waves. Standing strikes in an idle seat of about
+  four regions, a year: capital 4.2 to 1.8, a Directorate 4.0 to 2.0, the councils 4.0 to 1.0.
+- **Bots, 144 worlds a seat:** a seat that answers nothing lasts longer, because no building
+  stands empty for good (capital Idle 43 to 56, Directorate Idle 59 to 69, lords Idle 53 to
+  60); the councils' Idle 19 to 16. Builders: capital 84 to 77, Directorate 94 to 95. The
+  table's unrest under capital fell from 0.25 to 0.20, inside its band.
+- Page: the strike readout and a cause's next step say a strike is spent after a year.
+
 ## 0.48.0
 
 The councils' window (item 122; Raven's second gate, answer 9: "build the councils' version

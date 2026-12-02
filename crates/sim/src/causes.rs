@@ -262,6 +262,19 @@ pub struct Try {
 
 /// How long a cause lies low after its rising has burned out, in months.
 pub const SPENT: i32 = 60;
+/// How long a strike holds out unanswered, in months, and how long its people then need
+/// before they can come out again (item 298).
+///
+/// Thesis (0.15 to 0.48): a strike stands until it is answered or its grievance passes.
+/// Counter (measured, `examples/strikes.rs`): a realm of four regions that answers nothing
+/// then has four strikes standing every year for fifteen years, and under the councils none
+/// ever ends; a realm permanently on strike reads as noise, the pacing Raven named on 29 Nov.
+/// And strikers eat: no wage comes in while they are out, and a strike fund runs dry.
+/// Synthesis: as a rising is spent after a year, a strike is spent after a year. The strikers
+/// go back with nothing won, poorer (the cause's strength falls) and better organised (they
+/// learned to stand together), and their cause goes back to a petition and gathers again.
+pub const STRIKE_MONTHS: i32 = 12;
+pub const REGROUP: i32 = 24;
 
 impl Sim {
     fn polity_stance(&self, p: usize, modes: &[Mode]) -> f64 {
@@ -708,6 +721,22 @@ impl Sim {
                     let rn = self.regions[i].name.clone();
                     let text = if rung == 1 { format!("The {} called a strike in {}. Petitions had not been answered.", name, rn) } else { format!("The {} rose in {}. It began with a petition nobody answered.", name, rn) };
                     self.cause_event(year, i, text, leader.into_iter().collect());
+                }
+            }
+            // a strike cannot hold out for ever either: after a year the fund is dry (item 298)
+            if self.causes[k].rung == 1 && self.causes[k].on_rung >= STRIKE_MONTHS {
+                let c = &mut self.causes[k];
+                c.rung = 0;
+                c.on_rung = 0;
+                c.rest = REGROUP;
+                c.strength = (c.strength - 0.2).max(0.06);
+                let (name, class) = (c.name.clone(), c.class);
+                if let Some(e) = self.regions[i].class(class) {
+                    self.regions[i].classes[e].org = (self.regions[i].classes[e].org + 0.02).min(0.99);
+                }
+                if mine {
+                    let rn = self.regions[i].name.clone();
+                    self.cause_event(year, i, format!("The strike of the {} in {} is over. After a year out the strikers went back with nothing won, poorer, and better organised than they went out; the cause is a petition again.", name, rn), vec![]);
                 }
             }
             // a rising cannot stay in the streets for ever: after a year it is spent. It leaves
