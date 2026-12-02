@@ -1120,13 +1120,18 @@ impl Sim {
                 // (`Region::has_landlords`) they eat the rent and capital eats the rest; rent
                 // is consumed, never ploughed back. Where they are a class in name only, or no
                 // rent was paid this year, there is one table and they eat as capital does.
+                // What the realm's own buildings earn is the treasury's (Victoria 3's government
+                // dividends, item 326): it stays in `r.dividend[STATE]` for the ruler, neither
+                // ploughed back nor eaten at capital's table. `STRATA_DIVIDEND=old` (native) keeps
+                // the whole of it at capital's table, as before.
+                let eaten = if std::env::var("STRATA_DIVIDEND").map(|v| v == "old").unwrap_or(false) { drawn } else { drawn - r.dividend[crate::owners::STATE] };
                 let ls = r.class(ClassKind::Landlords).map(|c| r.classes[c].share).unwrap_or(0.0);
                 if r.has_landlords() && rent > 0.0 {
-                    incomes.insert(ClassKind::Capital, drawn / (pop * cs));
+                    incomes.insert(ClassKind::Capital, eaten / (pop * cs));
                     incomes.insert(ClassKind::Landlords, rent / (pop * ls));
                 } else {
-                    incomes.insert(ClassKind::Capital, (drawn + rent) / (pop * (cs + ls)));
-                    incomes.insert(ClassKind::Landlords, (drawn + rent) / (pop * (cs + ls)));
+                    incomes.insert(ClassKind::Capital, (eaten + rent) / (pop * (cs + ls)));
+                    incomes.insert(ClassKind::Landlords, (eaten + rent) / (pop * (cs + ls)));
                 }
                 let mut inv_mult = (reinvest / 0.5).dpowi(2);
                 // Thesis: a levy on the owners' table is free money and a calmer street. Counter-case
