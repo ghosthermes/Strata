@@ -46,8 +46,10 @@ pub struct Market {
     pub price: [f64; N],
     pub supply: [f64; N],
     pub demand: [f64; N],
-    /// Net imports this year (negative: exports).
+    /// Net imports this month (negative: exports).
     pub imports: [f64; N],
+    /// Of those, what came across a border from another realm (negative: sent abroad).
+    pub abroad: [f64; N],
     /// Share of demand left unmet after trade (0 to 1).
     pub shortage: [f64; N],
     /// Price of the basic basket against its price at par (1.0).
@@ -149,6 +151,51 @@ pub fn hand_strength(level: i8, broke: bool) -> f64 {
         -2 | -1 => -PUSH[(-level) as usize],
         _ => 0.0,
     }
+}
+
+/// How far labour follows what an hour fetches rather than what the household needs made at
+/// home (item 88). Thesis: under commodity production labour is shared out by the law of
+/// value; hands go where an hour sells dearest, so a region makes what its land makes cheaply
+/// and buys the rest, and trade carries the difference. Counter: production for use does not
+/// ask what an hour fetches; a lord's village and a commune make what they eat and wear, and a
+/// region bound wholly to what sells starves when the road is cut. Synthesis: every order
+/// first asks what is needed; how far it then leans toward what pays is set by the order. Under
+/// capital furthest (the law of value rules), the plan part way (it weighs costs), the councils
+/// less (they make for use but trade among themselves), the lords hardly at all (custom), the
+/// broken lands not at all. An exponent on the ratio of an hour's return here to the average.
+pub const VALUE_PULL: [(Mode, f64); 5] = [(Mode::Capitalist, 2.5), (Mode::Directorate, 1.2), (Mode::Communal, 0.8), (Mode::Tributary, 0.3), (Mode::Collapsed, 0.0)];
+
+pub fn value_pull(mode: Mode) -> f64 {
+    static K: std::sync::OnceLock<Option<[f64; 5]>> = std::sync::OnceLock::new();
+    let k = K.get_or_init(|| {
+        let v = std::env::var("STRATA_VALUE").ok()?;
+        if v == "off" {
+            return Some([0.0; 5]);
+        }
+        let x: Vec<f64> = v.split(',').filter_map(|t| t.parse().ok()).collect();
+        (x.len() == 5).then(|| [x[0], x[1], x[2], x[3], x[4]])
+    });
+    let i = VALUE_PULL.iter().position(|(m, _)| *m == mode).unwrap_or(4);
+    k.map(|k| k[i]).unwrap_or(VALUE_PULL[i].1)
+}
+
+/// How hard merchants carry a good from where it is cheap to where it is dear, on top of
+/// moving surplus to shortage (item 88). Thesis (to 0.58): trade moves what is left over to
+/// where stalls are empty, so a region that makes enough of everything trades nothing, and
+/// every region makes enough of everything: 2 to 4 in 100 of any good crossed a line.
+/// Counter: merchant capital lives on buying cheap and selling dear (Victoria 3's markets
+/// make one price wherever goods can travel); where prices differ, goods move, and the dearer
+/// side stops making what it makes badly. Synthesis: both flows, over the same roads and
+/// borders and stopped by the same wars and blockades. Per month, on the relative gap between
+/// the two prices past `ARB_FRICTION`, times the goods on hand, at most `ARB_SHARE` of what
+/// the cheap end has left.
+pub const ARBITRAGE: f64 = 2.0;
+pub const ARB_FRICTION: f64 = 0.03;
+pub const ARB_SHARE: f64 = 0.4;
+
+pub fn arbitrage() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_ARB").ok().and_then(|x| if x == "off" { Some(0.0) } else { x.parse().ok() }).unwrap_or(ARBITRAGE))
 }
 
 /// Move a share (clarity, organisation) toward 1 by `rate`, or shrink it by `-rate`.
@@ -280,6 +327,7 @@ impl Sim {
             m.supply = supply;
             m.demand = demand;
             m.imports = [0.0; N];
+            m.abroad = [0.0; N];
         }
         // 2. trade: surplus flows to shortage across land borders and sea lanes, not across a war
         let mut avail: Vec<[f64; N]> = self.regions.iter().map(|r| r.market.supply).collect();
@@ -317,6 +365,7 @@ impl Sim {
         }
         let my_tariff = self.seat.as_ref().map(|s| s.trade_stance == 1).unwrap_or(false);
         let mut tariff = 0.0;
+        let arb = arbitrage();
         for _pass in 0..2 {
             for a in 0..n {
                 for (b, sea) in self.links(a) {
@@ -359,7 +408,17 @@ impl Sim {
                     let (pa, pb) = (ra.market.price, rb.market.price);
                     for g in 0..N {
                         let (sa, sb) = (avail[a][g] - da[g], avail[b][g] - db[g]);
-                        let q = if sa > 0.0 && sb < 0.0 { open * sa.min(-sb) } else if sb > 0.0 && sa < 0.0 { -open * sb.min(-sa) } else { 0.0 };
+                        let mut q = if sa > 0.0 && sb < 0.0 { open * sa.min(-sb) } else if sb > 0.0 && sa < 0.0 { -open * sb.min(-sa) } else { 0.0 };
+                        // and the merchants carry from where it is cheap to where it is dear
+                        // (item 88, `ARBITRAGE`), out of what is left at the cheap end
+                        let gap = (pb[g] - pa[g]) / (pa[g] + pb[g]).max(1e-6);
+                        if arb > 0.0 && gap.abs() > ARB_FRICTION {
+                            let from = if gap > 0.0 { a } else { b };
+                            let left = (avail[from][g] - q * if from == a { 1.0 } else { -1.0 }).max(0.0);
+                            let vol = 0.5 * (avail[a][g] + avail[b][g]);
+                            let carry = (arb * open * (gap.abs() - ARB_FRICTION) * vol).min(ARB_SHARE * left);
+                            q += if gap > 0.0 { carry } else { -carry };
+                        }
                         if mine_taxed {
                             tariff += 0.15 * q.abs() * 0.5 * (pa[g] + pb[g]);
                         }
@@ -367,6 +426,10 @@ impl Sim {
                         avail[b][g] += q;
                         self.regions[a].market.imports[g] -= q;
                         self.regions[b].market.imports[g] += q;
+                        if foreign {
+                            self.regions[a].market.abroad[g] -= q;
+                            self.regions[b].market.abroad[g] += q;
+                        }
                     }
                 }
             }
@@ -421,10 +484,25 @@ impl Sim {
             }
             // prices are relative: the average good costs 1
             let level = (pw / dw.max(1e-6)).max(0.05);
-            let mut total = 0.0;
             for g in 0..N {
                 r.market.price[g] = (r.market.price[g] / level).clamp(0.25, 6.0);
+            }
+            // what an hour here fetches in each trade, against the average hour (item 88)
+            let pull = value_pull(r.mode);
+            // (a subsidy is paid on what is made, and a levy takes a share of it: both are part
+            // of what the hour fetches)
+            let ret: [f64; N] = std::array::from_fn(|g| {
+                let h = hands[r.polity][g];
+                let paid = if h > 0 && !broke[r.polity] { 1.0 + SUBSIDY[h as usize] } else if h < 0 { 1.0 - TAKE[(-h) as usize] } else { 1.0 };
+                r.market.price[g] * prod[g] * paid
+            });
+            let mean_ret = (0..N).map(|g| need[g] * ret[g]).sum::<f64>() / need_sum.max(1e-6);
+            let mut total = 0.0;
+            for g in 0..N {
                 let mut target = need[g] / need_sum.max(1e-6) * if favoured == Some(g) { 1.6 } else { 1.0 };
+                if pull > 0.0 {
+                    target *= (ret[g] / mean_ret.max(1e-6)).clamp(0.2, 5.0).dpow(pull);
+                }
                 // a subsidy draws hands as a favoured good does; a levy leaves the trade as it was
                 if push[g] > 0.0 {
                     target *= 1.0 + 0.6 * push[g];

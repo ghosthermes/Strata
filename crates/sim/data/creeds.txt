@@ -1,0 +1,32 @@
+# Creeds: what a class believes the world should be, which laws it backs (item 305) and what a
+# zealot holds to. Keyed by name: laws.txt gives each creed's stance by its key, so an expansion
+# adds a tendency here, and its stances in the laws, without code (item 338).
+#
+# name = how the page names it. toward = the order it wants. words = what it says.
+# classes = the classes whose zealots hold it, by name with spaces as underscores. The creed
+# marked `default = yes` is held by every class no other creed names.
+# New creeds go at the end of the file: saves and the page name creeds by their place in it.
+
+[levellers]
+name = the Levellers' creed
+toward = communal
+words = no lords and no owners: those who do the work decide
+default = yes
+
+[ledger]
+name = the Open Ledger
+toward = capitalist
+words = every gate open and every thing for sale
+classes = traders capital petty_owners
+
+[covenant]
+name = the Old Covenant
+toward = tributary
+words = the land and its people returned to their rightful lords
+classes = lords landlords
+
+[order]
+name = the Doctrine of Order
+toward = directorate
+words = one plan, and one hand to hold it, to end the chaos
+classes = cadre

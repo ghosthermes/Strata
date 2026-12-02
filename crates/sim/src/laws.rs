@@ -38,8 +38,9 @@ pub struct Law {
     /// ruling, exploited, middle: -1 against .. +1 for. The record of who a law was written
     /// against; since 0.50 a bill is fought by `creeds`.
     pub stance: [f64; 3],
-    /// Each creed's stance (the order of `causes::CREEDS`), -1 against .. +1 for.
-    pub creeds: [f64; 4],
+    /// Each creed's stance (the order of `causes::creeds()`), -1 against .. +1 for. Empty
+    /// when the law names no creeds (the warbands' laws).
+    pub creeds: Vec<f64>,
     pub effects: Vec<Effect>,
     /// What the law holds the ruler's levers to while it stands.
     pub binds: Vec<Bind>,
@@ -160,7 +161,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: [f64::NAN; 4], effects: vec![], binds: vec![], owns: vec![], text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -188,9 +189,15 @@ pub fn laws() -> &'static [Law] {
                     d.stance = [p[0], p[1], p[2]];
                 }
                 "creeds" => {
-                    let p: Vec<f64> = v.split_whitespace().map(|x| x.parse().expect("laws.txt: creeds")).collect();
-                    assert!(p.len() == 4, "laws.txt: creeds needs four numbers");
-                    d.creeds = [p[0], p[1], p[2], p[3]];
+                    // `creeds = levellers 0.9, ledger 0.2`: by key (item 338); a creed not named stands at 0
+                    let mut st = vec![0.0; crate::causes::creeds().len()];
+                    for part in v.split(',') {
+                        let p: Vec<&str> = part.split_whitespace().collect();
+                        assert!(p.len() == 2, "laws.txt: creeds takes `key stance` pairs, not `{part}`");
+                        let k = crate::causes::creed_key(p[0]).unwrap_or_else(|| panic!("laws.txt: no creed `{}`", p[0]));
+                        st[k] = p[1].parse().expect("laws.txt: creed stance");
+                    }
+                    d.creeds = st;
                 }
                 "effects" => d.effects = effects(v),
                 "bind" => {
@@ -223,7 +230,7 @@ pub fn laws() -> &'static [Law] {
             }
         }
         for l in &out {
-            assert!(l.modes.contains(&Mode::Collapsed) || l.creeds.iter().all(|x| x.is_finite()), "laws.txt: {} has no creeds", l.id);
+            assert!(l.modes.contains(&Mode::Collapsed) || !l.creeds.is_empty(), "laws.txt: {} has no creeds", l.id);
             for b in &l.binds {
                 assert!(l.modes.iter().any(|m| crate::player::levers(*m).iter().any(|d| d.name == b.lever && b.value >= d.lo && b.value <= d.hi)), "laws.txt: {} binds `{}`, which is no lever of its mode or is out of its range", l.id, b.lever);
             }
@@ -352,7 +359,7 @@ impl Sim {
     /// than a twentieth of the clout pulls by its clout and its stance (Victoria 3: a marginal
     /// group's view is not counted).
     pub fn bill_backing(&self, l: usize) -> f64 {
-        if laws()[l].creeds.iter().any(|x| !x.is_finite()) {
+        if laws()[l].creeds.is_empty() {
             return 0.0;
         }
         BACKING * self.clout().iter().filter(|c| c.1 >= MARGINAL).map(|c| c.1 * self.class_stance(c.0, c.2, l) * self.bloc_weight(c.0)).sum::<f64>()
@@ -918,9 +925,13 @@ pub fn founding(mode: Mode) -> Option<ClassKind> {
 
 /// The stance of a class on law `l` under order `mode` (see `Sim::class_stance`).
 pub fn stance_in(mode: Mode, kind: ClassKind, clarity: f64, l: usize) -> f64 {
-    let st = laws()[l].creeds;
+    let st = &laws()[l].creeds;
+    if st.is_empty() {
+        // (a law that names no creed: as before 0.58, no stance)
+        return f64::NAN;
+    }
     let own = crate::causes::creed_of(kind);
-    let Some(held) = crate::causes::CREEDS.iter().position(|c| c.toward == mode) else { return st[own] };
+    let Some(held) = crate::causes::creeds().iter().position(|c| c.toward == mode) else { return st[own] };
     let k = 0.5 + 0.5 * clarity.clamp(0.0, 1.0);
     k * st[own] + (1.0 - k) * st[held]
 }
@@ -1013,7 +1024,7 @@ impl Sim {
 
     /// How far a bill for law `l` would move in a year in realm `p` without pushing (see `bill_backing`).
     pub fn backing_in(&self, p: usize, l: usize) -> f64 {
-        if laws()[l].creeds.iter().any(|x| !x.is_finite()) {
+        if laws()[l].creeds.is_empty() {
             return 0.0;
         }
         let mode = self.regions[self.polities[p].capital_region].mode;
@@ -1086,7 +1097,7 @@ impl Sim {
             let mut best: Option<(f64, usize)> = None;
             for (l, law) in laws().iter().enumerate() {
                 // (not a schooling law: its schools are begun out of her treasury, see above)
-                if !law.modes.contains(&mode) || enacted.contains(&l) || law.creeds.iter().any(|x| !x.is_finite()) || law.effects.iter().any(|e| e.var == "school") {
+                if !law.modes.contains(&mode) || enacted.contains(&l) || law.creeds.is_empty() || law.effects.iter().any(|e| e.var == "school") {
                     continue;
                 }
                 // what its ruling class wants, or what the street presses for hard enough that

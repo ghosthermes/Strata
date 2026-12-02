@@ -184,26 +184,60 @@ impl Face {
 /// A worldview someone can hold: what the world should become. Zealots carry one now;
 /// parties, sects and whole realms will later.
 pub struct Creed {
-    pub name: &'static str,
+    /// The creed's key in data (`creeds.txt`, and the stances in `laws.txt`).
+    pub key: String,
+    pub name: String,
     pub toward: Mode,
-    pub words: &'static str,
+    pub words: String,
+    /// The classes whose zealots hold it (and every class no creed names, for the default).
+    pub classes: Vec<ClassKind>,
+    pub default: bool,
 }
 
-pub const CREEDS: [Creed; 4] = [
-    Creed { name: "the Levellers' creed", toward: Mode::Communal, words: "no lords and no owners: those who do the work decide" },
-    Creed { name: "the Open Ledger", toward: Mode::Capitalist, words: "every gate open and every thing for sale" },
-    Creed { name: "the Old Covenant", toward: Mode::Tributary, words: "the land and its people returned to their rightful lords" },
-    Creed { name: "the Doctrine of Order", toward: Mode::Directorate, words: "one plan, and one hand to hold it, to end the chaos" },
-];
+const CREEDS_SOURCE: &str = include_str!("../data/creeds.txt");
+
+/// The creeds, from `creeds.txt` (item 338: keyed by name, so an expansion adds a tendency as
+/// data). Their order is their index everywhere else.
+pub fn creeds() -> &'static [Creed] {
+    static C: std::sync::OnceLock<Vec<Creed>> = std::sync::OnceLock::new();
+    C.get_or_init(|| {
+        let mut out: Vec<Creed> = vec![];
+        for line in CREEDS_SOURCE.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+            if line.starts_with('[') {
+                out.push(Creed { key: line.trim_matches(|c| c == '[' || c == ']').into(), name: String::new(), toward: Mode::Collapsed, words: String::new(), classes: vec![], default: false });
+                continue;
+            }
+            let (k, v) = line.split_once('=').expect("creeds.txt: bad line");
+            let (k, v) = (k.trim(), v.trim());
+            let c = out.last_mut().expect("creeds.txt: key before [id]");
+            match k {
+                "name" => c.name = v.into(),
+                "toward" => c.toward = Mode::from_key(v).unwrap_or_else(|| panic!("creeds.txt: no order `{v}`")),
+                "words" => c.words = v.into(),
+                "default" => c.default = v == "yes",
+                "classes" => {
+                    c.classes = v
+                        .split_whitespace()
+                        .map(|x| *crate::society::CLASS_KINDS.iter().find(|k| k.name().replace(' ', "_") == x).unwrap_or_else(|| panic!("creeds.txt: no class `{x}`")))
+                        .collect()
+                }
+                _ => panic!("creeds.txt: unknown key {k}"),
+            }
+        }
+        assert!(out.iter().filter(|c| c.default).count() == 1, "creeds.txt: exactly one creed is the default");
+        out
+    })
+}
+
+/// The index of the creed with this key.
+pub fn creed_key(key: &str) -> Option<usize> {
+    creeds().iter().position(|c| c.key == key)
+}
 
 /// The creed a zealot of this class holds.
 pub fn creed_of(class: ClassKind) -> usize {
-    match class {
-        ClassKind::Traders | ClassKind::Capital | ClassKind::PettyOwners => 1,
-        ClassKind::Lords | ClassKind::Landlords => 2,
-        ClassKind::Cadre => 3,
-        _ => 0,
-    }
+    let all = creeds();
+    all.iter().position(|c| c.classes.contains(&class)).or_else(|| all.iter().position(|c| c.default)).unwrap_or(0)
 }
 
 /// What it costs the player to back a cause in someone else's realm.
@@ -231,7 +265,7 @@ pub struct Cause {
     /// What stood when it was born, to tell whether the demand has since been met.
     mark: f64,
     pub face: Face,
-    /// Which creed its zealot holds (an index into CREEDS); only read when the face is a zealot.
+    /// Which creed its zealot holds (an index into `creeds()`); only read when the face is a zealot.
     pub creed: usize,
     /// The realm paying for it from across a border, if any.
     pub backer: Option<usize>,
@@ -631,7 +665,7 @@ impl Sim {
                         c.grievance = (over * kind.line()).min(1.0);
                         c.mark = mark;
                         if mine {
-                            let (now, creed, leader) = (c.name.clone(), CREEDS[c.creed].name, c.leader);
+                            let (now, creed, leader) = (c.name.clone(), creeds()[c.creed].name.as_str(), c.leader);
                             let who = leader.map(|f| self.figures[f].name.clone()).unwrap_or_else(|| "Its people".into());
                             self.cause_event(year, i, format!("The {} got what it asked for in {}, and did not go home. {} holds to {}, and the cause was never only that. It is now the {}: it grew out of {}.", was, rn, who, creed, now, kind.grievance_words()), leader.into_iter().collect());
                         }
@@ -703,7 +737,7 @@ impl Sim {
                         let (who, name) = (self.who(f), self.causes[k].name.clone());
                         let tail = match face {
                             Face::Movement => "The grievance had not gone anywhere, so neither had the cause.".to_string(),
-                            Face::Zealot => format!("This one holds to {}: {}. A post and a pension will not move that.", CREEDS[creed_of(class)].name, CREEDS[creed_of(class)].words),
+                            Face::Zealot => format!("This one holds to {}: {}. A post and a pension will not move that.", creeds()[creed_of(class)].name, creeds()[creed_of(class)].words),
                             Face::Adventurer => "Nobody local would. This one is out for himself, and a rising suits him better than an answer.".to_string(),
                         };
                         self.cause_event(year, i, format!("{} took up the {}. {}", who, name, tail), vec![f]);
@@ -884,7 +918,7 @@ impl Sim {
             self.causes.push(c);
             if self.ruled(i) {
                 let who = self.who(f);
-                let tail = if face == Face::Zealot { format!(" Its founder holds to {}: {}.", CREEDS[creed_of(class)].name, CREEDS[creed_of(class)].words) } else { String::new() };
+                let tail = if face == Face::Zealot { format!(" Its founder holds to {}: {}.", creeds()[creed_of(class)].name, creeds()[creed_of(class)].words) } else { String::new() };
                 self.cause_event(year, i, format!("{} founded the {}. It grew out of {}. It wants {}.{}", who, name, self.grievance_at(kind, i), kind.demand_words(), tail), vec![f]);
             }
         }

@@ -672,6 +672,8 @@ pub extern "C" fn world_json() -> *const u8 {
         {
             use strata_sim::plant::{COTTAGE, HANDS, HOUSED, QUEUE, SITES};
             let _ = write!(o, "\"plantK\":[{},{},{},{},{}],", HANDS, SITES, QUEUE, COTTAGE, HOUSED);
+            // the creeds' names, in their order (item 338: from data)
+            let _ = write!(o, "\"creeds\":{},", list(strata_sim::causes::creeds().iter(), |c| esc(&c.name)));
             {
                 // the state's hand on goods: what a levy takes, what it pays (elsewhere, under the lords), what a subsidy costs
                 use strata_sim::goods::{LEVY_PAYS, LEVY_PAYS_LORDS, SUBSIDY, TAKE};
@@ -1082,7 +1084,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     num(c.2, 2),
                     num(c.3, 2),
                     strata_sim::causes::creed_of(c.0),
-                    strata_sim::causes::CREEDS.iter().position(|x| x.toward == mode).map(|x| x as i32).unwrap_or(-1),
+                    strata_sim::causes::creeds().iter().position(|x| x.toward == mode).map(|x| x as i32).unwrap_or(-1),
                     num(sim.approval(c.0).0, 2),
                     list(sim.approval(c.0).1.iter(), |p| format!("[{},{}]", esc(p.0), num(p.1, 2)))
                 )),
@@ -1169,7 +1171,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     num(sim.buy_cost(c), 0),
                     esc(c.class.name()),
                     c.face.index(),
-                    esc(&format!("{}: {}", strata_sim::causes::CREEDS[c.creed].name, strata_sim::causes::CREEDS[c.creed].words)),
+                    esc(&format!("{}: {}", strata_sim::causes::creeds()[c.creed].name, strata_sim::causes::creeds()[c.creed].words)),
                     c.backer.map(|b| esc(&sim.polities[b].name)).unwrap_or_else(|| "null".into()),
                     c.from.map(|f| f as i32).unwrap_or(-1),
                     c.leader.map(|f| fig_json(&sim.figures[f])).unwrap_or_else(|| "null".into()),

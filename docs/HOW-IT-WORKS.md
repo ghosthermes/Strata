@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.57.0. It is the current spec: where it and the
+This page describes the game as built at version 0.59.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2043,6 +2043,48 @@ lever off its default reigned shorter under capital (57 to 51 years; the patron 
 struck takes its own good with it and the fight costs, so the inherited laws are a real cost and
 the bots keep them (`REPEAL=1` in the playtest example tries it). **Capital's aims** reset by
 their rule over 144 worlds: 1.35, 1.7, 5.9 (were 1.4, 5.0, 11.5).
+
+### Creeds in data (0.58.0)
+
+Item 338, room for the expansions. The creeds were four fixed slots in code and in each law's
+`creeds` line. They are now read from `data/creeds.txt` (`causes::creeds()`): each has a key, a
+name, the order it wants (`toward`), its words, and the classes whose zealots hold it; one is
+the default for every class no creed names (`creed_of`). A law gives stances by key
+(`creeds = levellers 0.9, ledger 0.2`), and a creed it does not name stands at 0. The page takes
+the creeds' names from the world. So an expansion's tendency is a block in creeds.txt and its
+stances in the laws, with no code. A pure refactor: the unplayed table is byte-identical.
+
+### Trade that follows prices (0.59.0)
+
+Item 88, first slice, in `goods.rs`. Measured first (`examples/tradeshare.rs`, eight worlds,
+years 60 to 120): only 2 to 4 in 100 of any good crossed a region line, 1 to 3 in 100 a border,
+and regions put the most hands where their land was worst (the correlation between what an
+hour makes of a good and the hands at it was −0.5 to −0.85 for six goods of eight under
+capital), because each region sized every trade to its own demand divided by what an hour
+makes there.
+
+- Labour follows what an hour fetches (`value_pull`, `VALUE_PULL`). Each region still starts
+  from what its own demand needs; the target for each trade is then multiplied by the ratio of
+  an hour's return there (price times what an hour makes, with a subsidy paid on it or a levy
+  taken from it) to the average hour, raised to a power set by the order: capital 2.5, the
+  Directorate 1.2, the councils 0.8, the lords 0.3, the broken lands 0. Thesis: under commodity
+  production the law of value shares out labour. Counter: production for use does not ask what
+  an hour fetches, and a region bound to what sells starves when the road is cut. Synthesis:
+  every order asks what is needed first; how far it leans toward what pays is the order's.
+- Merchants carry from cheap to dear (`arbitrage`, `ARBITRAGE` 2, `ARB_FRICTION` 0.03,
+  `ARB_SHARE` 0.4). On top of surplus moving to shortage, on every road, sea lane and open
+  border, each good flows from the cheaper side to the dearer by the relative price gap past
+  the friction, times the goods on hand and the link's openness, at most 0.4 of what the cheap
+  side has left. Wars, blockades, tariffs and embargoes stop it as they stop the other flow.
+- `Market::abroad` keeps what crossed from another realm this month, apart from `imports`.
+- Result: 4 to 16 in 100 of a good cross a region line, 2 to 11 in 100 a border; prices differ
+  less between regions (coefficient of variation 0.11 to 0.43 before, 0.06 to 0.17 after); under
+  capital the correlation is now +0.4 to +0.85 for fuel, ore, tools, luxuries and data. Grain stays
+  negative (−0.33): every region still feeds itself first. Table re-pinned, 0 out of band.
+- Switches (native only): `STRATA_VALUE=off` or five exponents, `STRATA_ARB=off` or a number.
+- Duties on single goods (253) were built again on top of this and measured: all 32 settings
+  moved every outcome by 0 to 5% (5% at four times this trade). Taken out again; whether trade
+  policy becomes laws instead is put to Raven.
 
 ### Reading the page
 

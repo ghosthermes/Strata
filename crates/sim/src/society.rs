@@ -19,6 +19,17 @@ pub enum Mode {
 }
 
 impl Mode {
+    /// The order named in data: tributary, capitalist, communal, directorate, collapsed.
+    pub fn from_key(s: &str) -> Option<Mode> {
+        Some(match s {
+            "tributary" => Mode::Tributary,
+            "capitalist" => Mode::Capitalist,
+            "communal" => Mode::Communal,
+            "directorate" => Mode::Directorate,
+            "collapsed" => Mode::Collapsed,
+            _ => return None,
+        })
+    }
     pub fn name(self) -> &'static str {
         match self {
             Mode::Tributary => "tributary",
