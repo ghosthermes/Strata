@@ -3,6 +3,16 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.61.0
+
+Class cards say what each class goes short of (item 276, first slice). Page only: the
+unplayed table is byte-identical.
+
+- A row on every class card on the Classes page: the share of its grain, fuel and cloth a head
+  of that class goes without, from what its incomes can buy at the stalls' prices (its poorest
+  first) and what the stalls lack.
+- `goods::short_of` does the reckoning, buying needs in the households' order.
+
 ## 0.60.0
 
 Production methods (item 228, first slice), after Victoria 3. The unplayed table moves and is

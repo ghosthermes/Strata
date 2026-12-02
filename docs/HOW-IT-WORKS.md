@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.60.0. It is the current spec: where it and the
+This page describes the game as built at version 0.61.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2118,6 +2118,17 @@ players get no lever on mechanisation there for now. So there is one ladder, not
 - The balance table moved and was re-pinned, 0 out of band. Capital's late share of regions
   pinned at the ceiling of hunger sits on its 10% band: at 0.59.0 it read 7 to 8% on the gate's
   eight worlds and 10 to 11% on 24 others (`TABLE_FROM`, `TABLE_N` in `examples/table.rs`).
+
+### What a class goes short of (0.61.0)
+
+Item 276, first slice: the class cards on the Classes page carry a row "goes short of": for
+grain, fuel and cloth, the share a head of that class goes without. `goods::short_of(market,
+income)` buys the needs in `NEED` order at the stalls' prices out of an income, as the
+households do in `Sim::market`, and counts what the income cannot buy and what the stalls lack
+for everyone. The page (`lib.rs`, the "cls" rows' eighth field) runs it over every cell of the
+class's income strip and averages, so the poorest of a class go short first and two classes in
+the same market read differently. Display only: the table is unchanged. Not yet: what each
+class pays in the take (the engine does not book the take by class).
 
 ### Reading the page
 

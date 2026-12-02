@@ -867,7 +867,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             // the classes of the realm, summed over its regions:
             // [kind, people, income, clarity, organisation, causes, [atomised, aware, reaction, vanguard]]
             let realm = sim.realm();
-            let mut agg: Vec<(u8, f64, f64, f64, f64, [f64; 4])> = Vec::new();
+            let mut agg: Vec<(u8, f64, f64, f64, f64, [f64; 4], [f64; 3])> = Vec::new();
             for &i in &realm {
                 let r = &sim.regions[i];
                 for c in r.classes.iter().filter(|c| c.kind != ClassKind::Landlords || r.has_landlords()) {
@@ -875,7 +875,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     let sub = c.sub_split();
                     let k = c.kind as u8;
                     if !agg.iter().any(|a| a.0 == k) {
-                        agg.push((k, 0.0, 0.0, 0.0, 0.0, [0.0; 4]));
+                        agg.push((k, 0.0, 0.0, 0.0, 0.0, [0.0; 4], [0.0; 3]));
                     }
                     let a = agg.iter_mut().find(|a| a.0 == k).unwrap();
                     a.1 += n;
@@ -883,6 +883,17 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     a.3 += n * c.clarity;
                     a.4 += n * c.org;
                     for (x, s) in a.5.iter_mut().zip(sub.iter()) {
+                        *x += n * s;
+                    }
+                    // what a head of the class goes short of: grain, fuel, cloth (item 276)
+                    // (cell by cell over the class's incomes: the poorest of a class go short first)
+                    let mut cs = [0.0; 3];
+                    for v in c.shape.iter() {
+                        for (x, s) in cs.iter_mut().zip(strata_sim::goods::short_of(&r.market, v * c.income).iter()) {
+                            *x += s / c.shape.len().max(1) as f64;
+                        }
+                    }
+                    for (x, s) in a.6.iter_mut().zip(cs.iter()) {
                         *x += n * s;
                     }
                 }
@@ -921,7 +932,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(agg.iter(), |a| {
                     let n = a.1.max(1e-9);
                     let causes = sim.causes.iter().filter(|c| c.class as u8 == a.0 && realm.contains(&c.region)).count();
-                    format!("[{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)))
+                    format!("[{},{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)), list(a.6.iter(), |x| num(x / n, 2)))
                 })
             );
             // rupture risk for each region of the realm: [region, near, chance, fall, to, grace, feeds, settling, switched, ahead, lords: [balance, ending, bound]]

@@ -23,7 +23,22 @@ pub const DATA: usize = 7;
 pub const NAMES: [&str; N] = ["grain", "fuel", "ore", "cloth", "tools", "arms", "luxuries", "data"];
 
 /// Basic needs per head per year, in output units at price 1: grain, fuel, cloth.
-const NEED: [(usize, f64); 3] = [(GRAIN, 0.45), (FUEL, 0.12), (CLOTH, 0.10)];
+pub const NEED: [(usize, f64); 3] = [(GRAIN, 0.45), (FUEL, 0.12), (CLOTH, 0.10)];
+
+/// How far a head living on `income` goes short of each basic need here (item 276, the class
+/// cards), in the order of `NEED`: what its income cannot buy at the stalls' prices, needs
+/// first as the households buy them, and then what the stalls lack for everyone.
+pub fn short_of(m: &Market, income: f64) -> [f64; 3] {
+    let mut spent = 0.0;
+    let mut out = [0.0; 3];
+    for (k, (g, need)) in NEED.iter().enumerate() {
+        let can = (income - spent).max(0.0) / m.price[*g].max(0.05);
+        let q = need.min(can);
+        spent += q * m.price[*g];
+        out[k] = 1.0 - (q / need) * (1.0 - m.shortage[*g]);
+    }
+    out
+}
 const BASKET: f64 = 0.67;
 /// Output units to goods: set so an average region with average land just meets its demand.
 const YIELD: f64 = 1.3;

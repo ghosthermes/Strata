@@ -479,7 +479,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.60.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.61.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -563,6 +563,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.61: each class card says what that class goes short of: grain, fuel or cloth, and how much, from what its people can afford and what the stalls lack.",
     "New in 0.60: production methods. On the Build page, set how your realm's works work: by hand, with tools, or powered. Higher methods turn out more but burn tools and fuel. Under capital, capital's own works mechanise as it accumulates.",
     "New in 0.59: merchants carry goods from where they are cheap to where they are dear, and under capital hands go where an hour sells dearest. Regions now make what their land makes well and buy the rest: several times as much crosses borders, and prices differ less from region to region.",
     "New in 0.58: the creeds are kept as data, so new tendencies can be added without changing the game's code. Nothing plays differently.",
@@ -3006,13 +3007,20 @@ const WASM_B64 = "/*WASM*/";
   // they are doing about it.
   const LEAN = [["atomised", "line2"], ["aware", "aqua"], ["turned to reaction", "purple"], ["a vanguard", "red"]];
   const classFace = k => '<img class="face big" alt="" src="' + faceURL(["The " + CLASSES[k], k, 0, 0, CLASSES[k], Math.floor(nowYear() / 5) * 5 - 36, -1, F.seat ? F.seat.region : -1], nowYear()) + '">';
+  // What a head of the class goes short of (item 276): grain, fuel, cloth, after what its
+  // income buys at the stalls and what the stalls lack.
+  function shortRow(short) {
+    if (!short) return "";
+    const names = [0, 1, 3].map(g => world.goods[g]), bad = short.map((x, j) => [x, names[j]]).filter(([x]) => x >= 0.05);
+    return '<div class="strow"><span>goes short of</span><b style="color:var(--' + (bad.length ? (Math.max(...short) >= 0.3 ? "red" : "orange") : "green") + ')">' + (bad.length ? bad.map(([x, nm]) => esc(nm) + " " + pct(x)).join(", ") : "nothing it needs") + '</b><span class="muted">' + esc("of its grain, fuel and cloth") + "</span></div>";
+  }
   function classesHTML(s) {
     const cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]); if (!cs.length) return "";
     const all = cs.reduce((a, c) => a + c[1], 0) || 1, mean = cs.reduce((a, c) => a + c[1] * c[2], 0) / all;
     const wants = k => (world.works || []).filter(w => w[5] === CLASSES[k]).map(w => w[0].toLowerCase());
     return "<div><h3>Classes of your realm" + qm("Classes of your realm", "Who lives in your realm, uppermost first. Lives on: what a head of that class has to live on, where 1.00 is bare subsistence, set against the mean of your realm. Clarity is how far they see who rules them and organisation how far they can act together: the two together are what end reigns. The bar under them is how the class leans. A class is for a law that serves it and against one that does not, and its weight moves the bill.") + '</h3><div class="strata">' +
       cs.map(c => {
-        const [k, n, inc, cl, org, , sub] = c, r = ROLE_OF[k], best = sub.indexOf(Math.max(...sub)), w = wants(k), nm = CLASSES[k];
+        const [k, n, inc, cl, org, , sub, short] = c, r = ROLE_OF[k], best = sub.indexOf(Math.max(...sub)), w = wants(k), nm = CLASSES[k];
         const side = (s.clout || []).findIndex(x => x[0] === k), ck = side >= 0 ? s.clout[side] : null;
         const sol = inc < 1 ? ["below subsistence", "red"] : inc < 0.75 * mean ? ["well under the realm's mean", "orange"] : inc <= 1.25 * mean ? ["about the realm's mean", "yellow"] : ["above the realm's mean", "green"];
         const lawBtn = l => '<button class="linkish" data-lawopen="' + l[0] + '">' + (l[7] ? "● " : "") + esc(l[1]) + "</button>";
@@ -3020,6 +3028,7 @@ const WASM_B64 = "/*WASM*/";
         const mine = (s.causes || []).filter(x => x[12] === nm);
         return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + ')">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + (n / all < 0.005 ? "under 1%" : pct(n / all)) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
           '<div class="strow"><span>lives on</span><b style="color:var(--' + sol[1] + ')">' + inc.toFixed(2) + '</b><span style="color:var(--' + sol[1] + ')">' + sol[0] + "</span></div>" +
+          shortRow(short) +
           (k === 9 ? "<small>" + rich("They live by ground rent and spend it: none of it is ploughed back. The Books page shows what they drew.") + "</small>" : "") +
           '<div class="meters">' + meter(tt("clarity", "clarity"), cl, C("aqua"), cl.toFixed(2)) + meter(tt("organisation", "organisation"), org, C("aqua"), org.toFixed(2)) + "</div>" +
           '<div class="lean">' + sub.map((x, q) => x > 0.005 ? '<i style="flex:' + x.toFixed(3) + ";background:var(--" + LEAN[q][1] + ')" title="' + esc(LEAN[q][0] + " " + pct(x)) + '"></i>' : "").join("") + "</div>" +
