@@ -154,6 +154,16 @@ impl Region {
         }
     }
 
+    /// The hands a level of building needs here: `HANDS`, and under capital fewer as owners
+    /// deepen the plant (`triangles::accumulate_law`).
+    pub fn hands_per(&self) -> f64 {
+        if self.mode == crate::society::Mode::Capitalist && crate::triangles::law_on() {
+            HANDS / self.prod.max(1.0)
+        } else {
+            HANDS
+        }
+    }
+
     /// The share of the trade's hands that have room in a building (0 to 1).
     pub fn housed(&self, g: usize) -> f64 {
         if !self.counted {
@@ -163,13 +173,13 @@ impl Region {
         if hands <= 0.0 {
             1.0
         } else {
-            (self.plant[g] * HANDS / hands).min(1.0)
+            (self.plant[g] * self.hands_per() / hands).min(1.0)
         }
     }
 
     /// The share of the building's room that is filled (its employment bar, 0 to 1).
     pub fn staffed(&self, g: usize) -> f64 {
-        let room = self.levels(g) * HANDS;
+        let room = self.levels(g) * self.hands_per();
         if room <= 0.0 {
             0.0
         } else {
@@ -273,7 +283,8 @@ impl Region {
             return 0.0;
         }
         let pop = self.pop.max(1.0);
-        (0..N).map(|g| (self.plant[g] * HANDS / pop - self.market.alloc[g]).max(0.0)).sum::<f64>().min(0.5)
+        let per = self.hands_per();
+        (0..N).map(|g| (self.plant[g] * per / pop - self.market.alloc[g]).max(0.0)).sum::<f64>().min(0.5)
     }
 
     /// Under capital and the Directorate: the share of the people who live by a wage or wait

@@ -167,6 +167,12 @@ pub struct Region {
     /// Goods held unsold last year, as a share of a year's demand (`triangles::unsold`).
     /// Read under capital (investment follows sales).
     pub held_was: f64,
+    /// Labour productivity under capital, against the plant a building had when it was first
+    /// reckoned (1): it rises as owners deepen their plant, and a building then needs
+    /// `plant::HANDS / prod` hands (`triangles::accumulate_law`, Marx's general law, Capital I ch. 25).
+    pub prod: f64,
+    /// Last year's growth of `prod`: the Goodwin rotor's productivity growth under the law.
+    pub prod_growth: f64,
     /// Ground rent paid this year to the estates (output units): see `triangles::ground_rent`.
     pub rent: f64,
     /// What each kind of owner drew this year (output units, in the order of `owners::NAMES`):
@@ -561,6 +567,8 @@ impl Sim {
             book: 1.0,
             ages: vec![],
             held_was: 0.0,
+            prod: 1.0,
+            prod_growth: crate::triangles::ALPHA0,
             rent: 0.0,
             dividend: [0.0; crate::owners::N_OWNERS],
                 resonance: 0.0,
@@ -996,6 +1004,8 @@ impl Sim {
                 // surplus by how well capital pays, and the capital-output ratio rises with plant.
                 let marx = !dir && crate::triangles::marx_accumulation();
                 let nu = if marx { crate::triangles::capital_output_of(r) } else { nu };
+                // under the general law, productivity grows as fast as owners deepen their plant
+                let alpha = if marx && crate::triangles::law_on() { r.prod_growth } else { alpha };
                 // plant leaves the owners' accounts by wear and, under Marx, by obsolescence
                 let delta = if marx && crate::triangles::waves_on() {
                     crate::triangles::retiring(&r.ages)
@@ -1255,7 +1265,11 @@ impl Sim {
         r.capital_in *= 0.5;
         r.superprofit *= 0.5;
         let depreciation = if r.mode == Mode::Collapsed { 0.05 } else { 0.022 };
+        let tools_was = r.tools;
         r.tools = (r.tools * (1.0 - depreciation) + invest / r.pop.max(1.0) * 0.55).max(0.1);
+        if r.mode == Mode::Capitalist && crate::triangles::law_on() {
+            crate::triangles::accumulate_law(r, tools_was);
+        }
         // Income shapes drift (multiplicative noise), then each class takes this year's mean.
         let rng = &mut self.rng;
         for c in r.classes.iter_mut() {
