@@ -45,8 +45,9 @@ fn every_realm_counts_its_buildings_and_the_usual_pace_never_piles_up() {
             ordered += (0..N).map(|g| r.plant[g] - r.usual_was[g]).sum::<f64>();
         }
         // and nothing stands past it that some ruler did not order and pay for, nor has anything ordered been lost
-        // (since 302 the owners raise buildings of their own out of their pools as well)
-        let raised: u32 = sim.polities.iter().map(|p| p.purse.raised + p.purse.owners_raised).sum();
+        // (since 302 the owners raise buildings of their own out of their pools as well, and
+        // since 0.65 capital from abroad out of its export fund: item 40)
+        let raised: u32 = sim.polities.iter().map(|p| p.purse.raised + p.purse.owners_raised + p.purse.abroad_raised).sum();
         assert!((ordered - raised as f64).abs() < 1e-6, "year {y}: {ordered:.3} levels past the usual, {raised} raised by rulers and owners");
         if y == 160 {
             assert!(raised > 0, "no ruler ordered a building in 160 years");

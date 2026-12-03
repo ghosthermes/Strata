@@ -1531,6 +1531,7 @@ impl Sim {
         // more plant there is to administer, the more those who administer it are needed and
         // know it. What holds it back is how clearly the assemblies see what it is doing.
         let furnished = r.furnished();
+        let filed = r.filed();
         let harden = if r.mode == Mode::Communal {
             let sight = ex.map(|e| r.classes[e].clarity).unwrap_or(0.5);
             // A siege needs commanders and quartermasters, and they are drawn from the cadre.
@@ -1550,6 +1551,7 @@ impl Sim {
                     c.org += 0.045 * (dep + 0.15) * density * (1.0 - c.org)
                         + if primary { 0.04 * union + 0.03 * sect + 0.05 * council } else { 0.01 * union } * if crate::triangles::taper_on() { 1.0 - c.org } else { 1.0 }
                         - 0.09 * repression * c.org
+                        - filed * c.org
                         - 0.014 * c.org;
                 }
                 Role::Ruling => {

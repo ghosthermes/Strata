@@ -367,6 +367,9 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         let with = window(&sim, y, HELD, &[site], &nothing, Some(opt));
                         add(n, with, &q, 0);
                     }
+                    // (a law the forces of production have not opened is not offered: item 25.
+                    // Measured where it is, as backing a cause abroad is where there are causes)
+                    Opt::Law(l) if due && !sim.law_open_here(*l) => {}
                     held if due => {
                         let with = window(&sim, y, HELD, &realm, &nothing, Some(held));
                         add(n, with, quiet.as_ref().unwrap(), 0);

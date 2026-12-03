@@ -182,21 +182,21 @@ impl Sim {
         !fresh(from, host)
     }
 
-    /// `from` asks `host` for investment rights; granted if `grants` says so, or if the host is
-    /// the player's and she grants them herself (`grant_rights`). Returns whether they stand.
+    /// `from` asks `host` for investment rights; granted if `grants` says so, in every realm
+    /// alike. Returns whether they stand.
     pub fn seek_rights(&mut self, from: usize, host: usize, year: i32) -> bool {
         if self.may_invest(from, host) {
             return true;
         }
-        if self.played(host) || self.rights.iter().filter(|r| r.from == from).count() >= RIGHTS_MAX || !self.grants(host, from, year) {
+        if self.rights.iter().filter(|r| r.from == from).count() >= RIGHTS_MAX || !self.grants(host, from, year) {
             return false;
         }
         self.rights.push(Right { from, to: host, since: year });
         true
     }
 
-    /// `host` grants `from`'s capital investment rights in its land (the player's own choice,
-    /// for her realm as host).
+    /// `host` grants `from`'s capital investment rights in its land unasked (not offered as a
+    /// lever: see `abroad_year`).
     pub fn grant_rights(&mut self, host: usize, from: usize, year: i32) -> bool {
         if host == from || !self.exports_capital(from) || self.at_war(host, from) || self.rights.iter().any(|r| r.from == from && r.to == host) {
             return false;
@@ -329,8 +329,9 @@ impl Sim {
             if self.polities[p].purse.export_fund < cheapest {
                 continue;
             }
-            // a ruler nobody plays asks its neighbours for rights, one a year
-            if !self.played(p) && !self.rights.iter().any(|r| r.from == p && self.may_invest(p, r.to)) {
+            // capital asks the neighbours for rights, one a year, the player's realm's as any
+            // other's (item 40: no lever measured 15% on the bite check, so none is offered)
+            if !self.rights.iter().any(|r| r.from == p && self.may_invest(p, r.to)) {
                 for q in self.neighbours_of(p) {
                     if !self.may_invest(p, q) && self.seek_rights(p, q, year) {
                         break;

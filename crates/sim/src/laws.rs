@@ -137,6 +137,17 @@ pub const BLOC_LEAVES: f64 = -0.5;
 /// their grip, so a larger push here buys little more. 0.02 until 0.63.0: with capital's
 /// realms passing tariff laws they fell to 9% again; at 0.03 they read 14 and 15%.)
 pub const BLOC_GRIP: f64 = 0.03;
+/// What a month in the bloc takes from an allied class's own organisation: its organisers are
+/// given office, its unions and leagues answer to the state, and what it wins it wins through
+/// the state (Gramsci's trasformismo; the corporatist union). Added at 0.65.0: with capital's
+/// growth retuned the blocs read 9 and 10% on the bite check, and the grip alone could not lift
+/// them, since rulers sit near the top of theirs (item 295).
+pub const BLOC_TAME: f64 = 0.006;
+/// What a month with a middle class in the bloc takes from the ruled's clarity: the shopkeeper,
+/// the clerk and the master tell the rulers' story from inside the ruled's own streets
+/// (Gramsci: hegemony is consent organised by the strata between). Added at 0.65.0 with
+/// `BLOC_TAME`: taking the petty owners into capital's bloc read 10% (item 295).
+pub const BLOC_VOICE: f64 = 0.004;
 pub const WALKOUT_GRIP: f64 = 0.05;
 /// Years a promise of a law holds a cause (item 245), and years a broken one is remembered.
 pub const PROMISE_YEARS: i32 = 5;
@@ -857,6 +868,19 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
                 let r = &mut self.regions[j];
                 if let Some(c) = r.ruling() {
                     r.classes[c].org = (r.classes[c].org + BLOC_GRIP * brought).min(0.99);
+                }
+                // a middle class in the bloc tells the rulers' story to the ruled
+                if allies.iter().any(|&k| crate::history::role(k) == crate::history::Role::Middle) {
+                    for c in r.classes.iter_mut().filter(|c| matches!(crate::history::role(c.kind), crate::history::Role::Exploited | crate::history::Role::Unwaged)) {
+                        c.clarity = (c.clarity * (1.0 - BLOC_VOICE)).max(0.01);
+                    }
+                }
+                // and the allies' own organisation is taken into the state's
+                for &k in &allies {
+                    if let Some(e) = r.class(k).filter(|&e| Some(e) != r.ruling()) {
+                        let c = &mut r.classes[e];
+                        c.org = (c.org * (1.0 - BLOC_TAME)).max(0.01);
+                    }
                 }
             }
         }
