@@ -17,8 +17,8 @@ fn main() {
         "overhang",
         "years in order",
         "region pop",
-    ];
-    let mut acc = [[0.0f64; 14]; 2];
+        "tools", "prod", "land", "struck", "plant mean", "enough/y"];
+    let mut acc = [[0.0f64; 20]; 2];
     let mut n = [0.0f64; 2];
     let mut runs: Vec<u32> = vec![];
     let from: u64 = std::env::var("FROM")
@@ -61,15 +61,16 @@ fn main() {
                     r.pressure.overhang,
                     (y - r.mode_since) as f64,
                     r.pop,
+                    r.tools, r.prod, (r.capacity * r.fert / r.pop.max(1.0)), r.struck, r.plant_mean(), r.enough() / (r.output / r.pop.max(1.0)),
                 ];
-                for j in 0..14 {
+                for j in 0..20 {
                     acc[k][j] += v[j];
                 }
             }
         });
     }
     println!("{:<15} {:>9} {:>9}", "", "rest", "pinned");
-    for j in 0..14 {
+    for j in 0..20 {
         println!(
             "{:<15} {:>9.3} {:>9.3}",
             names[j],
