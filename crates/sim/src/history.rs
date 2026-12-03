@@ -225,7 +225,7 @@ impl Region {
         // 0.25.0. A tribute or a quota is borne against what the villages and the works are
         // used to, not against a fixed share of output. Held off for now: see
         // `triangles::custom_everywhere`.
-        // Marx's social element (Raven's card of 2026-12-02: behind a switch, off until her word):
+        // Marx's social element (Raven's card of 2026-12-02, "Turn it on as measured"; on since 0.66):
         // outside capital, the old social share is lifted by how far the realm has pulled ahead of
         // the producers since their custom formed. See `triangles::social_on`.
         if crate::triangles::social_on() && self.mode != Mode::Capitalist && self.custom > 0.0 {

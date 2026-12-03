@@ -1356,7 +1356,11 @@ impl Sim {
         let mut k = 0;
         while k < self.wars_on.len() {
             let w = self.wars_on[k].clone();
-            let dead = w.a.iter().all(|&p| !self.polities[p].alive) || w.b.iter().all(|&p| !self.polities[p].alive);
+            // (0.66) A war belongs to the realm that declared it and the realm it was declared
+            // on: its goal is theirs. Where either is gone, the war ends with it, though allies
+            // still stand, as Crusader Kings 3 ends a war whose claimant is gone. Until 0.66 a
+            // side lived on in its allies, and a realm could give in to one already gone.
+            let dead = !self.polities[w.a[0]].alive || !self.polities[w.b[0]].alive;
             let stale = self.fronts(&w).is_empty() || w.age > 25.0;
             let orphan = !fought() && me.map(|m| !w.a.contains(&m) && !w.b.contains(&m)).unwrap_or(true);
             if dead || stale || orphan {
@@ -1659,6 +1663,11 @@ impl Sim {
     }
 
     fn give_in(&mut self, k: usize, year: i32) {
+        // (a realm taken whole earlier this year, in another war, neither gives in nor is given
+        // in to: its wars end with it when the year's wars are next counted)
+        if !self.polities[self.wars_on[k].a[0]].alive || !self.polities[self.wars_on[k].b[0]].alive {
+            return;
+        }
         let (a_spent, b_spent) = (self.side_support(k, true, year).now <= 0.0, self.side_support(k, false, year).now <= 0.0);
         let goal = self.wars_on[k].goal;
         let named = goal_rule();

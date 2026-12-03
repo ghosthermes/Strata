@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.66.0
+
+Enough with Marx's social element, switched on by Raven's card of 2 December ("Turn it on as
+measured"), built by the engine thread; and a war fix found by the tests it moved.
+
+- Outside capital, what counts as enough for the producers is no longer only seven tenths of what
+  the realm turns out a head. It is lifted by how far the realm's income a head has pulled ahead
+  of the producers' own since their custom formed, a generation back (Wage Labour and Capital:
+  "let there arise next to the little house a palace, and the little house shrinks to a hut").
+  Feasting lords, a caste's own shops and a cadre's skim are now felt as want, even where nobody
+  eats less than before. Growth shared evenly opens no gap. Capital keeps its own measure (custom
+  and the wage cycle). `STRATA_SOCIAL=off` (native) reads enough as before.
+- A war belongs to the realm that declared it and the realm it was declared on. Where either is
+  gone, the war ends with it, even if allies still stand, as Crusader Kings 3 ends a war whose
+  claimant is gone. Until now a side lived on in its allies, so a realm could give in to one
+  already taken whole, and the peace humbled nobody.
+- Gates: the table is re-pinned with one figure out of band, the Directorate's late share of
+  regions at the hunger ceiling (10%), the figure Raven saw and accepted on her card; the
+  Directorate is reworked in the expansions.
+
 ## 0.65.0
 
 Export of capital (item 40, Raven's "Build it as drafted" of 2 December), built with the engine
