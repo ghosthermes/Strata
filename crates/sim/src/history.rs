@@ -998,7 +998,11 @@ impl Sim {
         // The general law's other half (Capital I ch. 12, relative surplus value): deepened plant
         // needs fewer hands because each hand turns out more. Where `prod` sheds hands, it also
         // raises what a hand makes, so output per building holds while employment falls.
-        let prod_pc = if r.mode == Mode::Capitalist && crate::triangles::law_on() { prod_pc * r.prod.max(1.0).dpow(crate::triangles::prod_yield()) } else { prod_pc };
+        // (and that gain is relative surplus value: it does not reach the worker, whose real wage
+        // stays where custom and the wage cycle set it. `yf` divides the wage share wherever
+        // wages and profits are split below.)
+        let yf = if r.mode == Mode::Capitalist && crate::triangles::law_on() { r.prod.max(1.0).dpow(crate::triangles::prod_yield()) } else { 1.0 };
+        let prod_pc = prod_pc * yf;
         let y = r.pop * prod_pc * labour * intensity;
         r.output = y;
         let y_pc = y / r.pop.max(1.0);
@@ -1094,7 +1098,7 @@ impl Sim {
                 let rent_share = rent / y.max(1.0);
                 for _ in 0..4 {
                     let dt = 0.25;
-                    let pi = 1.0 - r.w - rate * r.d - rent_share;
+                    let pi = 1.0 - r.w / yf - rate * r.d - rent_share;
                     let kappa = kappa_of(pi);
                     let g = kappa / nu - delta;
                     let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
@@ -1123,7 +1127,7 @@ impl Sim {
                     r.v = r.v.clamp(0.45, 0.995);
                     r.d = r.d.clamp(if marx { 0.0 } else { -1.0 }, 12.0);
                 }
-                let pi = 1.0 - r.w - rate * r.d - rent_share;
+                let pi = 1.0 - r.w / yf - rate * r.d - rent_share;
                 r.rent = rent;
                 // goods made this year and left in the warehouses: surplus not realised
                 let (held, unsold_now) = if marx && crate::triangles::sales_on() {
@@ -1164,14 +1168,14 @@ impl Sim {
                 let petty_share = r.class(ClassKind::PettyOwners).map(|c| r.classes[c].share).unwrap_or(0.0);
                 let petty_income = petty_share * pop * y_pc * 1.15;
                 let core = (y - petty_income).max(0.0);
-                let wages = r.w * core;
+                let wages = r.w / yf * core;
                 let us = r.class(ClassKind::Unwaged).map(|c| r.classes[c].share).unwrap_or(0.0);
                 let welfare = us * pop * (0.35 + 0.35 * ration);
                 let state = if dir { lvx(1, 0.16) } else if lv.is_some() { lvx(2, 0.05) + 0.03 * militia } else { 0.03 + 0.05 * militia } * y;
                 // welfare and the state are levied on wages and profits alike, by their shares
                 let levy = (welfare + state).min(0.5 * core);
-                let wages = (wages - levy * r.w).max(0.0) + std::mem::take(&mut r.aristocracy);
-                let profits = ((1.0 - r.w) * (core - levy) + r.superprofit - rent).max(0.0);
+                let wages = (wages - levy * r.w / yf).max(0.0) + std::mem::take(&mut r.aristocracy);
+                let profits = ((1.0 - r.w / yf) * (core - levy) + r.superprofit - rent).max(0.0);
                 // Arms against a commune next door (`war::ALARM_ARMS`) come out of the rulers'
                 // table and nobody else's: under capital out of profit, before any of it is
                 // ploughed back or eaten, and no more than two fifths of it; under a

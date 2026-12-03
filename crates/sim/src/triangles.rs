@@ -628,9 +628,12 @@ pub fn dividend_home(sim: &mut crate::history::Sim, q: usize, amount: f64) {
 /// How much of the general law's productivity shows in what a hand turns out (1: all of it).
 /// Added with the export of capital (item 40): once the v0 flow that made capital from nothing
 /// was retired, capital's plant stalled at 6 to 7 tools a head after its first twenty years,
-/// because the law shed hands without any hand making more. Measured 2026-12-03: 0.5 brings late
-/// capital back to a median of about 11 and still growing; 1 runs away.
-pub const PROD_YIELD: f64 = 0.5;
+/// because the law shed hands without any hand making more. The gain is relative surplus value
+/// (Capital I ch. 12): the real wage holds and the extra product is the owners' (`yf` in
+/// `produce`). Measured 2026-12-03: 0.15 keeps every figure in band, crises about 9 years
+/// apart, late capital about 8 tools a head; 0.2 reaches 11 but crises 14 years apart; 0.3 and
+/// up runs away to most of the map.
+pub const PROD_YIELD: f64 = 0.15;
 /// The most induced mechanisation multiplies the law's pace (see `accumulate_law`).
 pub const MECH_CAP: f64 = 1.6;
 pub fn prod_yield() -> f64 {
