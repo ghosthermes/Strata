@@ -337,6 +337,7 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         let without = window(&sim, y, ONCE, &[at], &|s: &mut Sim| take(s, last), None);
                         add(n, with, &without.0, 1);
                     }
+                    Opt::Decision(d) if due && !sim.decision_open_here(*d) => {}
                     Opt::Decision(d) if due => {
                         let cost = decisions()[*d].cost;
                         let pay = |s: &mut Sim| {

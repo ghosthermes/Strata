@@ -116,6 +116,9 @@ pub struct Decision {
     pub cooldown: i32,
     pub effects: Vec<Effect>,
     pub text: String,
+    /// Tools a head the realm must have before it can be taken (item 25, 0.67): the forces of
+    /// production open it, as they open laws (`laws::Law::tools`). 0 for always open.
+    pub tools: f64,
 }
 
 const SOURCE: &str = include_str!("../data/decisions.txt");
@@ -130,7 +133,7 @@ pub fn decisions() -> &'static [Decision] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Decision { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), cost: 0.0, cooldown: 10, effects: vec![], text: String::new() });
+                out.push(Decision { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), cost: 0.0, cooldown: 10, effects: vec![], text: String::new(), tools: 0.0 });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("decisions.txt: bad line");
@@ -154,6 +157,7 @@ pub fn decisions() -> &'static [Decision] {
                 "cooldown" => d.cooldown = v.parse().expect("decisions.txt: cooldown"),
                 "effects" => d.effects = effects(v),
                 "text" => d.text = v.into(),
+                "tools" => d.tools = v.parse().expect("decisions.txt: tools"),
                 _ => panic!("decisions.txt: unknown key {k}"),
             }
         }
@@ -677,7 +681,8 @@ impl Sim {
         }
     }
 
-    /// Decisions open to the player now: (index, cost, years until available).
+    /// Decisions of the player's order: (index, cost, years until available). A wait of -1
+    /// means the forces of production have not opened it yet (`decision_open_here`).
     pub fn open_decisions(&self, year: i32) -> Vec<(usize, f64, i32)> {
         let Some(seat) = &self.seat else { return vec![] };
         let mode = self.regions[seat.region].mode;
@@ -686,10 +691,16 @@ impl Sim {
             .enumerate()
             .filter(|(_, d)| d.modes.contains(&mode))
             .map(|(i, d)| {
-                let wait = seat.last_used.get(&i).map(|&y| (y + d.cooldown - year).max(0)).unwrap_or(0);
+                let wait = if !self.decision_open_here(i) { -1 } else { seat.last_used.get(&i).map(|&y| (y + d.cooldown - year).max(0)).unwrap_or(0) };
                 (i, d.cost, wait)
             })
             .collect()
+    }
+
+    /// Whether the player's realm has the tools a head decision `d` needs (item 25).
+    pub fn decision_open_here(&self, d: usize) -> bool {
+        let need = decisions()[d].tools;
+        need <= 0.0 || self.seat.as_ref().map_or(true, |s| self.tools_a_head(self.regions[s.region].polity) >= need)
     }
 
     /// Queue a decision for this year. Returns false if it cannot be taken now.

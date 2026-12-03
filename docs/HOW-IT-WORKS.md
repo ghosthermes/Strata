@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.66.0. It is the current spec: where it and the
+This page describes the game as built at version 0.67.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2269,6 +2269,15 @@ leak), its hunger 0.33 (0.16), crises about 9 years apart; every figure in band,
 On the Market page, "Capital abroad" says what your capital has waiting and has raised abroad,
 and for each realm whether capital goes each way and what it holds. A region's Buildings card
 says what share of capital's levels there is held from abroad.
+
+### Decisions opened by the forces of production (0.67.0)
+
+A decision can name the tools a head its realm needs (`tools =` in `data/decisions.txt`); until
+the realm has them it is shown locked, with what it needs, and cannot be ordered
+(`Sim::decision_open_here`; `open_decisions` gives it a wait of -1). Buy the newsfeeds and
+Plough the virgin lands need 5 (powered work), Enclose and drain the wetlands 1.2 (with tools).
+Electrify the countryside, the councils' at 5, adds 12% to tools a head and 5% to land. The bite
+check measures a gated decision only where it is open.
 
 ### Laws opened by the forces of production (0.65.0)
 

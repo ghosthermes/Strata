@@ -3,6 +3,24 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.67.0
+
+Decisions opened by the forces of production (item 25, last slice; item 25 is done). One in,
+one deepened.
+
+- A decision can need tools a head before it can be taken (`tools =` in decisions.txt), as laws
+  and production methods do. Buying the newsfeeds needs powered work (5 tools a head: the
+  steam press, the wire and the broadcast are what make news a thing to buy). Ploughing the
+  virgin lands needs it too (tractor columns). Enclosing and draining the wetlands needs work
+  with tools (1.2: ditches, sluices and windmills).
+- New for the councils, once their realm works powered: Electrify the countryside (220, rests
+  12 years): tools a head +12% and land +5% across the realm. Lenin's "Soviet power plus the
+  electrification of the whole country".
+- A locked decision shows on the page with what it needs and what the realm has.
+- Bite where open: the newsfeeds 39% (capital) and 31% (Directorate), enclosure 21%, the virgin
+  lands 15%, electrification 24%. The unplayed table is byte for byte the same (decisions are
+  the player's own).
+
 ## 0.66.0
 
 Enough with Marx's social element, switched on by Raven's card of 2 December ("Turn it on as
