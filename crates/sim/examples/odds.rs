@@ -18,7 +18,9 @@ fn main() {
                     continue;
                 }
                 let k = fork.causes.iter().position(|c| c.id == id).unwrap();
-                if fork.causes[k].leader.is_some() && fork.causes[k].face == strata_sim::causes::Face::Movement {
+                if fork.causes[k].leader.is_some()
+                    && fork.causes[k].face == strata_sim::causes::Face::Movement
+                {
                     buy.push(fork.answer_odds(k, 1));
                 }
                 rep.push(fork.answer_odds(k, 2));
@@ -28,6 +30,14 @@ fn main() {
     for (name, v) in [("a pension", &mut buy), ("repression", &mut rep)] {
         v.sort_by(|a, b| a.partial_cmp(b).unwrap());
         let q = |p: f64| v[((v.len() - 1) as f64 * p) as usize];
-        println!("{name:<11} n {:>4}  p10 {:.2}  p25 {:.2}  p50 {:.2}  p75 {:.2}  p90 {:.2}", v.len(), q(0.1), q(0.25), q(0.5), q(0.75), q(0.9));
+        println!(
+            "{name:<11} n {:>4}  p10 {:.2}  p25 {:.2}  p50 {:.2}  p75 {:.2}  p90 {:.2}",
+            v.len(),
+            q(0.1),
+            q(0.25),
+            q(0.5),
+            q(0.75),
+            q(0.9)
+        );
     }
 }

@@ -95,7 +95,10 @@ pub struct Purse {
 impl Purse {
     /// What a realm has in hand on the day it is founded: what a player finds on taking a seat.
     pub fn founded() -> Purse {
-        Purse { treasury: START, ..Default::default() }
+        Purse {
+            treasury: START,
+            ..Default::default()
+        }
     }
 }
 
@@ -128,12 +131,21 @@ pub fn builds() -> bool {
 }
 pub fn share() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *K.get_or_init(|| std::env::var("STRATA_SHARE").ok().and_then(|x| x.parse().ok()).unwrap_or(BUILD_SHARE))
+    *K.get_or_init(|| {
+        std::env::var("STRATA_SHARE")
+            .ok()
+            .and_then(|x| x.parse().ok())
+            .unwrap_or(BUILD_SHARE)
+    })
 }
 /// (`STRATA_HANDS=off`, native only: other rulers push one favoured good for nothing, as before 0.32)
 pub fn hands() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("STRATA_HANDS").map(|x| x != "off").unwrap_or(true))
+    *ON.get_or_init(|| {
+        std::env::var("STRATA_HANDS")
+            .map(|x| x != "off")
+            .unwrap_or(true)
+    })
 }
 pub fn paid() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -143,13 +155,19 @@ pub fn paid() -> bool {
 impl Sim {
     /// Is polity `p` the player's while she sits? Its ruler is then the player.
     pub(crate) fn played(&self, p: usize) -> bool {
-        self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity) == Some(p)
+        self.seat
+            .as_ref()
+            .filter(|s| !s.over)
+            .map(|s| self.regions[s.region].polity)
+            == Some(p)
     }
 
     /// Income to a realm's treasury from region `i`, by the rule the player's follows.
     pub(crate) fn purse_income(&mut self, i: usize, inflow: f64) {
         let p = self.regions[i].polity;
-        let base = self.regions[self.polities[p].capital_region].output.max(1.0);
+        let base = self.regions[self.polities[p].capital_region]
+            .output
+            .max(1.0);
         self.polities[p].purse.earned += 1000.0 * inflow / base;
     }
 
@@ -158,7 +176,9 @@ impl Sim {
     /// realm the region belongs to; a share held from abroad (foreign investment, the
     /// expansions) credits its home realm here instead.
     pub(crate) fn pool_income(&mut self, p: usize, k: usize, amount: f64) {
-        let base = self.regions[self.polities[p].capital_region].output.max(1.0);
+        let base = self.regions[self.polities[p].capital_region]
+            .output
+            .max(1.0);
         let x = &mut self.polities[p].purse;
         x.pools[k] += 1000.0 * amount / base;
         x.pooling[k] += 1000.0 * amount / base;
@@ -181,7 +201,12 @@ impl Sim {
             {
                 let regions = &self.regions;
                 let x = &mut self.polities[p].purse;
-                x.private.retain(|s| regions[s.region].polity == p && regions[s.region].counted && may_own(regions[s.region].mode, s.owner) && regions[s.region].mode != Mode::Collapsed);
+                x.private.retain(|s| {
+                    regions[s.region].polity == p
+                        && regions[s.region].counted
+                        && may_own(regions[s.region].mode, s.owner)
+                        && regions[s.region].mode != Mode::Collapsed
+                });
                 x.pooled = x.pooling;
                 x.pooling = [0.0; N_OWNERS];
                 // (a pool holds at most `FUND_YEARS` of what was put in last year: what owners
@@ -210,10 +235,13 @@ impl Sim {
                         continue;
                     }
                     for g in 0..N {
-                        if o == crate::owners::LANDED && !crate::triangles::LAND_GOODS.contains(&g) {
+                        if o == crate::owners::LANDED && !crate::triangles::LAND_GOODS.contains(&g)
+                        {
                             continue;
                         }
-                        if r.housed(g) >= 0.98 || x.private.iter().any(|s| s.region == i && s.good == g) {
+                        if r.housed(g) >= 0.98
+                            || x.private.iter().any(|s| s.region == i && s.good == g)
+                        {
                             continue;
                         }
                         let m = &r.market;
@@ -228,7 +256,12 @@ impl Sim {
                 let x = &mut self.polities[p].purse;
                 if x.pools[o] >= price {
                     x.pools[o] -= price;
-                    x.private.push(Site { region: i, good: g, owner: o, done: 0.0 });
+                    x.private.push(Site {
+                        region: i,
+                        good: g,
+                        owner: o,
+                        done: 0.0,
+                    });
                 }
             }
         }
@@ -254,7 +287,9 @@ impl Sim {
                 }
                 // (a treasury may run into debt as far as its credit, `debt.rs`)
                 x.treasury = x.treasury.max(-x.credit());
-                x.fund = (x.fund + share() * x.earned).min(FUND_YEARS * share() * x.earned.max(0.0)).max(0.0);
+                x.fund = (x.fund + share() * x.earned)
+                    .min(FUND_YEARS * share() * x.earned.max(0.0))
+                    .max(0.0);
                 x.rate = x.earned / MONTHS as f64;
                 x.earned = 0.0;
                 x.paid = 0.0;
@@ -281,8 +316,17 @@ impl Sim {
         }
         let x = &self.polities[p].purse;
         if x.treasury < RESERVE_MONTHS * x.rate.max(0.0) {
-            let price = |g: usize| self.regions.iter().filter(|r| r.polity == p).map(|r| r.market.price[g]).fold(f64::INFINITY, f64::min);
-            if let Some(g) = (0..N).filter(|&g| g != GRAIN && price(g).is_finite()).min_by(|&a, &b| price(a).partial_cmp(&price(b)).unwrap().then(a.cmp(&b))) {
+            let price = |g: usize| {
+                self.regions
+                    .iter()
+                    .filter(|r| r.polity == p)
+                    .map(|r| r.market.price[g])
+                    .fold(f64::INFINITY, f64::min)
+            };
+            if let Some(g) = (0..N)
+                .filter(|&g| g != GRAIN && price(g).is_finite())
+                .min_by(|&a, &b| price(a).partial_cmp(&price(b)).unwrap().then(a.cmp(&b)))
+            {
                 hand[g] = -1;
             }
         } else if let Some(g) = crate::goods::rulers_priority(mode, hungry) {
@@ -303,7 +347,9 @@ impl Sim {
             }
             // a site goes with the ground it stands on
             let regions = &self.regions;
-            self.polities[p].purse.sites.retain(|x| regions[x.region].polity == p && regions[x.region].mode != Mode::Collapsed);
+            self.polities[p].purse.sites.retain(|x| {
+                regions[x.region].polity == p && regions[x.region].mode != Mode::Collapsed
+            });
             if self.polities[p].purse.sites.len() >= SITES {
                 continue;
             }
@@ -311,7 +357,9 @@ impl Sim {
             if mode == Mode::Collapsed {
                 continue;
             }
-            let realm: Vec<usize> = (0..self.regions.len()).filter(|&i| self.regions[i].polity == p && self.regions[i].mode == mode).collect();
+            let realm: Vec<usize> = (0..self.regions.len())
+                .filter(|&i| self.regions[i].polity == p && self.regions[i].mode == mode)
+                .collect();
             let hungry = realm.iter().any(|&i| self.regions[i].deprivation > 0.3);
             let taste = crate::goods::rulers_priority(mode, hungry);
             let mut best: Option<(f64, usize, usize)> = None;
@@ -319,7 +367,13 @@ impl Sim {
                 let r = &self.regions[i];
                 for g in 0..N {
                     // nothing more to house, or one already on order here
-                    if r.housed(g) >= 0.98 || self.polities[p].purse.sites.iter().any(|x| x.region == i && x.good == g) {
+                    if r.housed(g) >= 0.98
+                        || self.polities[p]
+                            .purse
+                            .sites
+                            .iter()
+                            .any(|x| x.region == i && x.good == g)
+                    {
                         continue;
                     }
                     let m = &r.market;
@@ -341,11 +395,20 @@ impl Sim {
             let k = crate::plant::price();
             let to = self.builds_for(i);
             let x = &mut self.polities[p].purse;
-            let owed: f64 = x.sites.iter().map(|s| k * DEFS[s.good].cost * (DEFS[s.good].months - s.done).max(0.0)).sum();
+            let owed: f64 = x
+                .sites
+                .iter()
+                .map(|s| k * DEFS[s.good].cost * (DEFS[s.good].months - s.done).max(0.0))
+                .sum();
             let price = k * d.cost * d.months;
             if x.fund >= price && x.treasury >= owed + price + RESERVE_MONTHS * x.rate.max(0.0) {
                 x.fund -= price;
-                x.sites.push(Site { region: i, good: g, owner: to, done: 0.0 });
+                x.sites.push(Site {
+                    region: i,
+                    good: g,
+                    owner: to,
+                    done: 0.0,
+                });
             }
         }
         let _ = (ARMS, TOOLS);

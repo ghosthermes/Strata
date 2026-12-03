@@ -21,7 +21,9 @@ pub fn role(k: ClassKind) -> Role {
     match k {
         // (landlords rule beside capital, as capital does beside the cadre under a Directorate:
         // the first ruling class in an order's layout is the one `Region::ruling` finds)
-        ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre | ClassKind::Landlords => Role::Ruling,
+        ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre | ClassKind::Landlords => {
+            Role::Ruling
+        }
         ClassKind::Traders | ClassKind::PettyOwners => Role::Middle,
         ClassKind::Peasants | ClassKind::Proletariat | ClassKind::Commoners => Role::Exploited,
         ClassKind::Unwaged => Role::Unwaged,
@@ -181,6 +183,13 @@ pub struct Region {
     /// The home workers' slice of last year's dividends from capital placed abroad (output
     /// units): the labour aristocracy, paid in wages (`triangles::ARISTOCRACY`, item 40).
     pub aristocracy: f64,
+    /// The councils' working day this year against the one their assemblies set: below 1 where
+    /// a better production method is partly taken as free time (item 228,
+    /// `triangles::councils_day`). 1 in every other order.
+    pub hours: f64,
+    /// Who handed over this year's take (the treasury's inflow), as shares that sum to 1 or
+    /// less (the rest is what the realm's own works drew): item 276, display only.
+    pub take_by: Vec<(ClassKind, f64)>,
     /// Labour productivity under capital, against the plant a building had when it was first
     /// reckoned (1): it rises as owners deepen their plant, and a building then needs
     /// `plant::HANDS / prod` hands (`triangles::accumulate_law`, Marx's general law, Capital I ch. 25).
@@ -202,7 +211,11 @@ impl Region {
         // the largest class of that role
         let mut best: Option<usize> = None;
         for (i, c) in self.classes.iter().enumerate() {
-            if role(c.kind) == r && best.map(|b| self.classes[b].share < c.share).unwrap_or(true) {
+            if role(c.kind) == r
+                && best
+                    .map(|b| self.classes[b].share < c.share)
+                    .unwrap_or(true)
+            {
                 best = Some(i);
             }
         }
@@ -229,13 +242,16 @@ impl Region {
         // outside capital, the old social share is lifted by how far the realm has pulled ahead of
         // the producers since their custom formed. See `triangles::social_on`.
         if crate::triangles::social_on() && self.mode != Mode::Capitalist && self.custom > 0.0 {
-            return (ENOUGH_SHARE * self.output / self.pop.max(1.0)).max(1.1) * (1.0 + crate::triangles::gamma() * crate::triangles::social_gap(self));
+            return (ENOUGH_SHARE * self.output / self.pop.max(1.0)).max(1.1)
+                * (1.0 + crate::triangles::gamma() * crate::triangles::social_gap(self));
         }
         if crate::triangles::marx_accumulation() && self.mode == Mode::Capitalist {
             return self.necessary();
         }
         if crate::triangles::marx_accumulation() && crate::triangles::custom_everywhere() {
-            return self.necessary().max(ENOUGH_SHARE * self.output / self.pop.max(1.0));
+            return self
+                .necessary()
+                .max(ENOUGH_SHARE * self.output / self.pop.max(1.0));
         }
         (ENOUGH_SHARE * self.output / self.pop.max(1.0)).max(1.1)
     }
@@ -250,7 +266,9 @@ impl Region {
     /// How far the cadre has hardened into a caste (0 to about 0.25): its unity past the point
     /// where it answers to itself rather than to the assemblies.
     pub fn caste(&self) -> f64 {
-        self.class(ClassKind::Cadre).map(|c| (self.classes[c].org - 0.75).max(0.0)).unwrap_or(0.0)
+        self.class(ClassKind::Cadre)
+            .map(|c| (self.classes[c].org - 0.75).max(0.0))
+            .unwrap_or(0.0)
     }
     pub fn exploited(&self) -> Option<usize> {
         self.by_role(Role::Exploited)
@@ -259,24 +277,43 @@ impl Region {
         self.by_role(Role::Ruling)
     }
     pub fn inst(&self, k: InstKind) -> f64 {
-        self.insts.iter().filter(|i| i.kind == k && i.dissolved.is_none()).map(|i| i.strength).fold(0.0, f64::max)
+        self.insts
+            .iter()
+            .filter(|i| i.kind == k && i.dissolved.is_none())
+            .map(|i| i.strength)
+            .fold(0.0, f64::max)
     }
     pub fn has(&self, k: InstKind) -> bool {
-        self.insts.iter().any(|i| i.kind == k && i.dissolved.is_none())
+        self.insts
+            .iter()
+            .any(|i| i.kind == k && i.dissolved.is_none())
     }
     pub fn repression(&self) -> f64 {
         (self.state_share * 3.0 + self.inst(InstKind::Militia) * 0.2).clamp(0.0, 1.0)
     }
     pub fn vanguard(&self) -> f64 {
-        self.exploited().map(|e| self.classes[e].sub_split()[3]).unwrap_or(0.0)
+        self.exploited()
+            .map(|e| self.classes[e].sub_split()[3])
+            .unwrap_or(0.0)
     }
     pub fn reaction(&self) -> f64 {
-        self.exploited().map(|e| self.classes[e].sub_split()[2]).unwrap_or(0.0)
+        self.exploited()
+            .map(|e| self.classes[e].sub_split()[2])
+            .unwrap_or(0.0)
     }
     pub fn ruling_income_share(&self) -> f64 {
         let tot: f64 = self.classes.iter().map(|c| c.share * c.income).sum();
-        let rul: f64 = self.classes.iter().filter(|c| role(c.kind) == Role::Ruling).map(|c| c.share * c.income).sum();
-        if tot > 0.0 { rul / tot } else { 0.0 }
+        let rul: f64 = self
+            .classes
+            .iter()
+            .filter(|c| role(c.kind) == Role::Ruling)
+            .map(|c| c.share * c.income)
+            .sum();
+        if tot > 0.0 {
+            rul / tot
+        } else {
+            0.0
+        }
     }
 }
 
@@ -285,7 +322,9 @@ impl Region {
 fn antagonism_words(mode: Mode, k: usize) -> &'static str {
     match (mode, k) {
         (Mode::Capitalist, 1) => "goods unsold and hands the plant will not hire",
-        (Mode::Capitalist, 2) => "profit too thin to renew the plant, or wages under the bread line",
+        (Mode::Capitalist, 2) => {
+            "profit too thin to renew the plant, or wages under the bread line"
+        }
         (Mode::Capitalist, _) => "the organised and clear-sighted against the owners and the state",
         (Mode::Tributary, 1) => "tools the tribute leaves idle",
         (Mode::Tributary, 2) => "villages in want",
@@ -432,14 +471,20 @@ pub(crate) fn layout(mode: Mode) -> Vec<(ClassKind, f64, f64)> {
             (ClassKind::Proletariat, 0.78, 0.3),
             (ClassKind::Unwaged, 0.08, 0.3),
         ],
-        Mode::Communal => vec![(ClassKind::Cadre, 0.04, 0.15), (ClassKind::Commoners, 0.96, 0.12)],
+        Mode::Communal => vec![
+            (ClassKind::Cadre, 0.04, 0.15),
+            (ClassKind::Commoners, 0.96, 0.12),
+        ],
         Mode::Directorate => vec![
             (ClassKind::Cadre, 0.03, 0.4),
             (ClassKind::Capital, 0.01, 0.6),
             (ClassKind::Proletariat, 0.84, 0.3),
             (ClassKind::Unwaged, 0.12, 0.3),
         ],
-        Mode::Collapsed => vec![(ClassKind::Lords, 0.02, 0.6), (ClassKind::Unwaged, 0.98, 0.5)],
+        Mode::Collapsed => vec![
+            (ClassKind::Lords, 0.02, 0.6),
+            (ClassKind::Unwaged, 0.98, 0.5),
+        ],
     }
 }
 
@@ -496,7 +541,12 @@ impl Sim {
         let mut polities = Vec::new();
         for g in &world.regions {
             let capacity = (g.fertility * 120.0 + g.ruins * 40.0 + g.tiles as f64 * 5.0).max(200.0);
-            let short = g.name.split_whitespace().next().unwrap_or(&g.name).to_string();
+            let short = g
+                .name
+                .split_whitespace()
+                .next()
+                .unwrap_or(&g.name)
+                .to_string();
             let mut classes = Vec::new();
             for (k, share, spread) in layout(Mode::Tributary) {
                 let (c, o) = match role(k) {
@@ -548,10 +598,22 @@ impl Sim {
                 d: 0.2,
                 tribute: rng.range(0.11, 0.16),
                 rotors: [
-                    Rotor::new("accumulation", ["wage share", "employment", "debt"], [0.75, 0.92, 0.2]),
+                    Rotor::new(
+                        "accumulation",
+                        ["wage share", "employment", "debt"],
+                        [0.75, 0.92, 0.2],
+                    ),
                     Rotor::new("power", ["capital", "labour", "state"], [0.5, 0.2, 0.3]),
-                    Rotor::new("consciousness", ["conditions", "information", "organisation"], [0.2, info_base, 0.1]),
-                    Rotor::new("metabolism", ["extraction", "fertility", "population"], [0.6, 1.0, 0.55]),
+                    Rotor::new(
+                        "consciousness",
+                        ["conditions", "information", "organisation"],
+                        [0.2, info_base, 0.1],
+                    ),
+                    Rotor::new(
+                        "metabolism",
+                        ["extraction", "fertility", "population"],
+                        [0.6, 1.0, 0.55],
+                    ),
                 ],
                 insts: vec![],
                 pressure: Pressure::default(),
@@ -590,16 +652,18 @@ impl Sim {
                 gear: [0.0; 4],
                 ebar: [0.3; 4],
                 tri: Default::default(),
-            custom: 0.0,
-            book: 1.0,
-            ages: vec![],
-            held_was: 0.0,
-            custom_ratio: 0.0,
-            aristocracy: 0.0,
-            prod: 1.0,
-            prod_growth: crate::triangles::ALPHA0,
-            rent: 0.0,
-            dividend: [0.0; crate::owners::N_OWNERS],
+                custom: 0.0,
+                book: 1.0,
+                ages: vec![],
+                held_was: 0.0,
+                custom_ratio: 0.0,
+                aristocracy: 0.0,
+                hours: 1.0,
+                take_by: Vec::new(),
+                prod: 1.0,
+                prod_growth: crate::triangles::ALPHA0,
+                rent: 0.0,
+                dividend: [0.0; crate::owners::N_OWNERS],
                 resonance: 0.0,
                 data_chunks: vec![],
                 chunk_last: BTreeMap::new(),
@@ -674,14 +738,27 @@ impl Sim {
         }
     }
 
-    pub(crate) fn event(&mut self, year: i32, region: Option<usize>, kind: EventKind, text: String, cast: Vec<usize>) {
+    pub(crate) fn event(
+        &mut self,
+        year: i32,
+        region: Option<usize>,
+        kind: EventKind,
+        text: String,
+        cast: Vec<usize>,
+    ) {
         let id = self.events.len();
         for &f in &cast {
             if let Some(fig) = self.figures.get_mut(f) {
                 fig.deeds.push(id);
             }
         }
-        self.events.push(Event { year, region, kind, text, cast });
+        self.events.push(Event {
+            year,
+            region,
+            kind,
+            text,
+            cast,
+        });
     }
 
     /// Draw a named person from a region's class and sub-class cells.
@@ -692,7 +769,11 @@ impl Sim {
             .iter()
             .enumerate()
             .filter(|(_, f)| {
-                f.region == region && f.class == class && f.sub == sub && f.died.is_none() && year - f.born < 68
+                f.region == region
+                    && f.class == class
+                    && f.sub == sub
+                    && f.died.is_none()
+                    && year - f.born < 68
             })
             .map(|(i, _)| i)
             .collect();
@@ -728,7 +809,11 @@ impl Sim {
 
     pub(crate) fn who(&self, f: usize) -> String {
         let fig = &self.figures[f];
-        let art = if fig.occupation.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+        let art = if fig.occupation.starts_with(['a', 'e', 'i', 'o', 'u']) {
+            "an"
+        } else {
+            "a"
+        };
         format!(
             "{}, {} {} from the {} percentile of the {}",
             fig.name,
@@ -741,18 +826,34 @@ impl Sim {
 
     pub(crate) fn set_mode(&mut self, i: usize, mode: Mode, year: i32) {
         let old = self.regions[i].classes.clone();
-        let carry = |r: Role| old.iter().filter(|c| role(c.kind) == r).max_by(|a, b| a.share.partial_cmp(&b.share).unwrap()).map(|c| (c.clarity, c.org));
+        let carry = |r: Role| {
+            old.iter()
+                .filter(|c| role(c.kind) == r)
+                .max_by(|a, b| a.share.partial_cmp(&b.share).unwrap())
+                .map(|c| (c.clarity, c.org))
+        };
         let mut classes = Vec::new();
         for (k, share, spread) in layout(mode) {
             let (c, o) = match (role(k), mode) {
                 // revolutionaries become the new cadre
-                (Role::Ruling, Mode::Communal) => carry(Role::Exploited).map(|(c, o)| (c.max(0.6), o.max(0.6))).unwrap_or((0.7, 0.6)),
-                (Role::Ruling, _) => carry(Role::Ruling).map(|(c, o)| (c.max(0.6), o)).unwrap_or((0.7, 0.4)),
-                (Role::Exploited, Mode::Communal) => carry(Role::Exploited).map(|(c, o)| (c, o * 0.8)).unwrap_or((0.5, 0.4)),
-                (Role::Exploited, Mode::Capitalist) => carry(Role::Exploited).map(|(c, o)| (c * 0.8, o * 0.6)).unwrap_or((0.2, 0.1)),
+                (Role::Ruling, Mode::Communal) => carry(Role::Exploited)
+                    .map(|(c, o)| (c.max(0.6), o.max(0.6)))
+                    .unwrap_or((0.7, 0.6)),
+                (Role::Ruling, _) => carry(Role::Ruling)
+                    .map(|(c, o)| (c.max(0.6), o))
+                    .unwrap_or((0.7, 0.4)),
+                (Role::Exploited, Mode::Communal) => carry(Role::Exploited)
+                    .map(|(c, o)| (c, o * 0.8))
+                    .unwrap_or((0.5, 0.4)),
+                (Role::Exploited, Mode::Capitalist) => carry(Role::Exploited)
+                    .map(|(c, o)| (c * 0.8, o * 0.6))
+                    .unwrap_or((0.2, 0.1)),
                 (Role::Exploited, _) => carry(Role::Exploited).unwrap_or((0.2, 0.1)),
                 (Role::Middle, _) => carry(Role::Middle).unwrap_or((0.4, 0.2)),
-                (Role::Unwaged, _) => carry(Role::Unwaged).or(carry(Role::Exploited)).map(|(c, o)| (c * 0.8, o * 0.5)).unwrap_or((0.15, 0.05)),
+                (Role::Unwaged, _) => carry(Role::Unwaged)
+                    .or(carry(Role::Exploited))
+                    .map(|(c, o)| (c * 0.8, o * 0.5))
+                    .unwrap_or((0.15, 0.05)),
             };
             classes.push(Strip::new(k, share, spread, c, o, &mut self.rng));
         }
@@ -807,7 +908,11 @@ impl Sim {
 
     fn found(&mut self, i: usize, kind: InstKind, year: i32, founders: Vec<usize>, cause: String) {
         let noun = kind.noun(self.regions[i].mode);
-        let word = if self.rng.chance(0.5) { self.regions[i].short.clone() } else { self.world.cultures[self.world.regions[i].culture].word(&mut self.rng) };
+        let word = if self.rng.chance(0.5) {
+            self.regions[i].short.clone()
+        } else {
+            self.world.cultures[self.world.regions[i].culture].word(&mut self.rng)
+        };
         let name = format!("{} {}", word, noun);
         let who = if founders.is_empty() {
             String::new()
@@ -815,7 +920,10 @@ impl Sim {
             let ws: Vec<String> = founders.iter().map(|&f| self.who(f)).collect();
             format!(" by {}", ws.join(" and "))
         };
-        let text = format!("Year {}: The {} was founded in {}{}, {}.", year, name, self.regions[i].name, who, cause);
+        let text = format!(
+            "Year {}: The {} was founded in {}{}, {}.",
+            year, name, self.regions[i].name, who, cause
+        );
         self.regions[i].insts.push(Institution {
             kind,
             name,
@@ -963,20 +1071,40 @@ impl Sim {
         let pol = self.regions[i].polity;
         // Export of capital (item 40, Raven's card of 2026-12-02): what capital from abroad holds
         // here, and whether capital from here has anywhere to go
-        let held_abroad = if crate::triangles::export_on() { self.regions[i].owned_abroad() } else { vec![] };
+        let held_abroad = if crate::triangles::export_on() {
+            self.regions[i].owned_abroad()
+        } else {
+            vec![]
+        };
         let can_export = crate::triangles::export_on()
             && self.regions[i].mode == Mode::Capitalist
             && self.exports_capital(pol)
             && (0..self.polities.len()).any(|q| self.may_invest(pol, q))
-            || (crate::triangles::export_on() && self.regions[i].mode == Mode::Capitalist && self.exports_capital(pol) && self.neighbours_of(pol).into_iter().any(|q| self.grants(q, pol, year)));
+            || (crate::triangles::export_on()
+                && self.regions[i].mode == Mode::Capitalist
+                && self.exports_capital(pol)
+                && self
+                    .neighbours_of(pol)
+                    .into_iter()
+                    .any(|q| self.grants(q, pol, year)));
         let mut exported = 0.0;
         let mut paid_home: Vec<(usize, f64)> = vec![];
-        let world = std::env::var("STRATA_MARGIN").map(|v| v == "world").unwrap_or(false);
-        let margin = self.regions.iter().filter(|q| q.pop > 1.0 && (world || q.polity == pol)).map(crate::triangles::land_factor).fold(f64::INFINITY, f64::min);
+        let world = std::env::var("STRATA_MARGIN")
+            .map(|v| v == "world")
+            .unwrap_or(false);
+        let margin = self
+            .regions
+            .iter()
+            .filter(|q| q.pop > 1.0 && (world || q.polity == pol))
+            .map(crate::triangles::land_factor)
+            .fold(f64::INFINITY, f64::min);
         let r = &mut self.regions[i];
         let land = (r.capacity * r.fert / r.pop.max(1.0)).max(0.05).dpow(0.35);
         let salv = 1.0 + 0.3 * r.salvage;
-        let commoner_clarity = r.class(ClassKind::Commoners).map(|c| r.classes[c].clarity).unwrap_or(0.0);
+        let commoner_clarity = r
+            .class(ClassKind::Commoners)
+            .map(|c| r.classes[c].clarity)
+            .unwrap_or(0.0);
         let (eff, labour) = match r.mode {
             Mode::Tributary => (1.0, 0.92),
             Mode::Capitalist => (1.1, 0.14 * 0.9 + 0.86 * r.v),
@@ -990,18 +1118,39 @@ impl Sim {
             Mode::Communal => lvx(1, 0.95) / 0.95,
             _ => 1.0,
         };
+        // (and under the councils, what a better method saves is partly taken as a shorter day:
+        // item 228, `triangles::councils_day`)
+        r.hours = crate::triangles::councils_day(r);
+        let intensity = intensity * r.hours;
         // roads, workshops and quays are a standing gain in what labour turns out, as is a favoured sector
-        let built = 1.0 + 0.15 * r.level(crate::works::ROAD) as f64 + 0.12 * r.level(crate::works::WORKSHOP) as f64 + 0.10 * r.level(crate::works::PORT) as f64;
+        let built = 1.0
+            + 0.15 * r.level(crate::works::ROAD) as f64
+            + 0.12 * r.level(crate::works::WORKSHOP) as f64
+            + 0.10 * r.level(crate::works::PORT) as f64;
         // and so are buildings, where they are counted: hands with room in one turn out more
-        let built = if r.counted { built * r.plant_mean() } else { built };
-        let prod_pc = r.tools.max(0.05).dpow(0.35) * land * salv * eff * shock * built * crate::goods::favoured_yield(&r.market);
+        let built = if r.counted {
+            built * r.plant_mean()
+        } else {
+            built
+        };
+        let prod_pc = r.tools.max(0.05).dpow(0.35)
+            * land
+            * salv
+            * eff
+            * shock
+            * built
+            * crate::goods::favoured_yield(&r.market);
         // The general law's other half (Capital I ch. 12, relative surplus value): deepened plant
         // needs fewer hands because each hand turns out more. Where `prod` sheds hands, it also
         // raises what a hand makes, so output per building holds while employment falls.
         // (and that gain is relative surplus value: it does not reach the worker, whose real wage
         // stays where custom and the wage cycle set it. `yf` divides the wage share wherever
         // wages and profits are split below.)
-        let yf = if r.mode == Mode::Capitalist && crate::triangles::law_on() { r.prod.max(1.0).dpow(crate::triangles::prod_yield()) } else { 1.0 };
+        let yf = if r.mode == Mode::Capitalist && crate::triangles::law_on() {
+            r.prod.max(1.0).dpow(crate::triangles::prod_yield())
+        } else {
+            1.0
+        };
         let prod_pc = prod_pc * yf;
         let y = r.pop * prod_pc * labour * intensity;
         r.output = y;
@@ -1016,7 +1165,10 @@ impl Sim {
         match r.mode {
             Mode::Tributary => {
                 // the lords keep squeezing back toward what their force can extract
-                let lord_org = r.class(ClassKind::Lords).map(|c| r.classes[c].org).unwrap_or(0.3);
+                let lord_org = r
+                    .class(ClassKind::Lords)
+                    .map(|c| r.classes[c].org)
+                    .unwrap_or(0.3);
                 let target = 0.11 + 0.08 * lord_org + 0.04 * militia;
                 match &lv {
                     // the player sets the tribute; collecting a change takes a season or two
@@ -1026,25 +1178,49 @@ impl Sim {
                 let lords_take = r.tribute * y * (1.0 + 0.3 * militia);
                 let (retain, relief) = (lvx(1, 0.3), lvx(2, 0.0));
                 // (the traders' take grows with their numbers: towns that are built trade more)
-                let towns = if r.counted { r.class(ClassKind::Traders).map(|c| r.classes[c].share / 0.06).unwrap_or(1.0) } else { 1.0 };
+                let towns = if r.counted {
+                    r.class(ClassKind::Traders)
+                        .map(|c| r.classes[c].share / 0.06)
+                        .unwrap_or(1.0)
+                } else {
+                    1.0
+                };
                 let traders_take = (towns * (0.05 * y + 0.5 * r.trade)).min(0.25 * y);
                 let rest = (y - lords_take - traders_take).max(0.0);
                 // Concessions to capital from abroad (mines, plantations) are worked for a wage
                 // and what they make above it leaves for the realm that owns them: it comes out
                 // of what the villages would have had.
-                let enclave: f64 = held_abroad.iter().map(|a| a.1).sum::<f64>() * y * crate::triangles::ENCLAVE_DRAW;
+                let enclave: f64 = held_abroad.iter().map(|a| a.1).sum::<f64>()
+                    * y
+                    * crate::triangles::ENCLAVE_DRAW;
                 let enclave = enclave.min(0.5 * rest);
                 if enclave > 0.0 {
                     let all: f64 = held_abroad.iter().map(|a| a.1).sum::<f64>().max(1e-9);
-                    paid_home = held_abroad.iter().map(|a| (a.0, enclave * a.1 / all)).collect();
+                    paid_home = held_abroad
+                        .iter()
+                        .map(|a| (a.0, enclave * a.1 / all))
+                        .collect();
                 }
                 let rest = rest - enclave;
-                let ls = r.class(ClassKind::Lords).map(|c| r.classes[c].share).unwrap_or(0.03);
-                let ts = r.class(ClassKind::Traders).map(|c| r.classes[c].share).unwrap_or(0.06);
-                let ps = r.class(ClassKind::Peasants).map(|c| r.classes[c].share).unwrap_or(0.86);
-                let us = r.class(ClassKind::Unwaged).map(|c| r.classes[c].share).unwrap_or(0.05);
+                let ls = r
+                    .class(ClassKind::Lords)
+                    .map(|c| r.classes[c].share)
+                    .unwrap_or(0.03);
+                let ts = r
+                    .class(ClassKind::Traders)
+                    .map(|c| r.classes[c].share)
+                    .unwrap_or(0.06);
+                let ps = r
+                    .class(ClassKind::Peasants)
+                    .map(|c| r.classes[c].share)
+                    .unwrap_or(0.86);
+                let us = r
+                    .class(ClassKind::Unwaged)
+                    .map(|c| r.classes[c].share)
+                    .unwrap_or(0.05);
                 let pop = r.pop.max(1.0);
-                let ration_tr = (ration * 0.08 + relief * if r.famine { 1.0 } else { 0.7 }) * lords_take;
+                let ration_tr =
+                    (ration * 0.08 + relief * if r.famine { 1.0 } else { 0.7 }) * lords_take;
                 let peasant_pc = (rest + ration_tr) / (pop * (ps + 0.5 * us));
                 // (an alarmed lord arms against the commune next door out of what he keeps, and
                 // no more than two fifths of it: `r.arms` is what was in fact bought)
@@ -1054,6 +1230,8 @@ impl Sim {
                 let kept = kept - armed;
                 incomes.insert(ClassKind::Lords, kept * 0.6 / (pop * ls));
                 inflow = kept * 0.4;
+                // (handed over by the lords out of the tribute they keep)
+                r.take_by = vec![(ClassKind::Lords, 1.0)];
                 incomes.insert(ClassKind::Traders, traders_take * 0.75 / (pop * ts));
                 incomes.insert(ClassKind::Peasants, peasant_pc * 0.97);
                 incomes.insert(ClassKind::Unwaged, peasant_pc * 0.5);
@@ -1065,7 +1243,10 @@ impl Sim {
                 invest = lords_take * 0.08 + traders_take * 0.25 + rest * 0.02 + r.capital_in * 0.5;
                 // (of what the lords put back into their estates, a share raises new ones: item 302)
                 if crate::owners::pools_on() {
-                    pooled = (crate::owners::LANDED, crate::owners::pool_share() * lords_take * 0.08);
+                    pooled = (
+                        crate::owners::LANDED,
+                        crate::owners::pool_share() * lords_take * 0.08,
+                    );
                     invest -= pooled.1;
                 }
                 r.profit_share = (lords_take + traders_take) / y.max(1.0);
@@ -1080,9 +1261,17 @@ impl Sim {
                 // Under capital, accumulation follows Marx (triangles.rs): owners invest out of
                 // surplus by how well capital pays, and the capital-output ratio rises with plant.
                 let marx = !dir && crate::triangles::marx_accumulation();
-                let nu = if marx { crate::triangles::capital_output_of(r) } else { nu };
+                let nu = if marx {
+                    crate::triangles::capital_output_of(r)
+                } else {
+                    nu
+                };
                 // under the general law, productivity grows as fast as owners deepen their plant
-                let alpha = if marx && crate::triangles::law_on() { r.prod_growth } else { alpha };
+                let alpha = if marx && crate::triangles::law_on() {
+                    r.prod_growth
+                } else {
+                    alpha
+                };
                 // plant leaves the owners' accounts by wear and, under Marx, by obsolescence
                 let delta = if marx && crate::triangles::waves_on() {
                     crate::triangles::retiring(&r.ages)
@@ -1091,17 +1280,28 @@ impl Sim {
                 } else {
                     delta
                 };
-                let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
+                let kappa_of = |pi: f64| {
+                    if marx {
+                        crate::triangles::invest_share(pi, nu)
+                    } else {
+                        (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6)
+                    }
+                };
                 // ground rent comes off the surplus before capital sees its profit (Capital III
                 // ch. 37): what the owners plough back and what they owe is out of the rest
-                let rent = if marx { crate::triangles::ground_rent(r, y, margin) } else { 0.0 };
+                let rent = if marx {
+                    crate::triangles::ground_rent(r, y, margin)
+                } else {
+                    0.0
+                };
                 let rent_share = rent / y.max(1.0);
                 for _ in 0..4 {
                     let dt = 0.25;
                     let pi = 1.0 - r.w / yf - rate * r.d - rent_share;
                     let kappa = kappa_of(pi);
                     let g = kappa / nu - delta;
-                    let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
+                    let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union
+                        - 0.015 * cartel
                         - if dir { 0.02 } else { 0.0 };
                     let squeeze = if dir { 0.0 } else { 0.035 * lvx(0, 0.0) };
                     // A new hand on the seat. Thesis: a calm seat read at the top of the wage
@@ -1114,14 +1314,20 @@ impl Sim {
                     // full speed as always.
                     // (0.43: from a quarter speed on her first day to full speed as her
                     // training wheels come off, with no day on which it jumps)
-                    let slow = crate::player::GRACE_ROTOR + (1.0 - crate::player::GRACE_ROTOR) * exposed;
+                    let slow =
+                        crate::player::GRACE_ROTOR + (1.0 - crate::player::GRACE_ROTOR) * exposed;
                     r.w += dt * r.w * (slow * (phi - alpha) - squeeze);
                     // Wages are also demand. Held below what the labour market would pay,
                     // they leave goods unsold and hands idle: the squeeze that fattens
                     // profit today is the overproduction crisis of tomorrow.
-                    let glut = if dir { 0.0 } else { 0.05 * lvx(0, 0.0) * (0.62 - r.w).max(0.0) / 0.3 };
+                    let glut = if dir {
+                        0.0
+                    } else {
+                        0.05 * lvx(0, 0.0) * (0.62 - r.w).max(0.0) / 0.3
+                    };
                     // buildings standing short of hands take on the unwaged
-                    r.v += dt * r.v * (slow * (g - alpha - beta) - glut) + dt * crate::plant::HIRING * vacancy * (1.0 - r.v);
+                    r.v += dt * r.v * (slow * (g - alpha - beta) - glut)
+                        + dt * crate::plant::HIRING * vacancy * (1.0 - r.v);
                     r.d += dt * slow * (kappa - pi - r.d * g);
                     r.w = r.w.clamp(0.3, 0.97);
                     r.v = r.v.clamp(0.45, 0.995);
@@ -1153,25 +1359,49 @@ impl Sim {
                         crate::triangles::age_plant(&mut r.ages, kappa / nu);
                     }
                 }
-                let unrealised = if marx { (pi * (1.0 - crate::triangles::OWNERS_EAT) - kappa).max(0.0).max(unsold_now) } else { 0.0 };
+                let unrealised = if marx {
+                    (pi * (1.0 - crate::triangles::OWNERS_EAT) - kappa)
+                        .max(0.0)
+                        .max(unsold_now)
+                } else {
+                    0.0
+                };
                 r.profit_share = pi;
                 r.profit_rate = pi / nu;
                 let pop = r.pop.max(1.0);
                 // class shares follow employment (and, where buildings are counted, who is left working on their own account)
-                let work = if r.counted { r.wage_share_of_people() } else if dir { 0.96 } else { 0.86 };
+                let work = if r.counted {
+                    r.wage_share_of_people()
+                } else if dir {
+                    0.96
+                } else {
+                    0.86
+                };
                 if let Some(p) = r.class(ClassKind::Proletariat) {
                     r.classes[p].share = work * r.v;
                 }
                 if let Some(u) = r.class(ClassKind::Unwaged) {
                     r.classes[u].share = work * (1.0 - r.v);
                 }
-                let petty_share = r.class(ClassKind::PettyOwners).map(|c| r.classes[c].share).unwrap_or(0.0);
+                let petty_share = r
+                    .class(ClassKind::PettyOwners)
+                    .map(|c| r.classes[c].share)
+                    .unwrap_or(0.0);
                 let petty_income = petty_share * pop * y_pc * 1.15;
                 let core = (y - petty_income).max(0.0);
                 let wages = r.w / yf * core;
-                let us = r.class(ClassKind::Unwaged).map(|c| r.classes[c].share).unwrap_or(0.0);
+                let us = r
+                    .class(ClassKind::Unwaged)
+                    .map(|c| r.classes[c].share)
+                    .unwrap_or(0.0);
                 let welfare = us * pop * (0.35 + 0.35 * ration);
-                let state = if dir { lvx(1, 0.16) } else if lv.is_some() { lvx(2, 0.05) + 0.03 * militia } else { 0.03 + 0.05 * militia } * y;
+                let state = if dir {
+                    lvx(1, 0.16)
+                } else if lv.is_some() {
+                    lvx(2, 0.05) + 0.03 * militia
+                } else {
+                    0.03 + 0.05 * militia
+                } * y;
                 // welfare and the state are levied on wages and profits alike, by their shares
                 let levy = (welfare + state).min(0.5 * core);
                 let wages = (wages - levy * r.w / yf).max(0.0) + std::mem::take(&mut r.aristocracy);
@@ -1181,19 +1411,29 @@ impl Sim {
                 // ploughed back or eaten, and no more than two fifths of it; under a
                 // Directorate out of the cadre's cut of the state (below). `r.arms` is what was
                 // in fact bought.
-                let armed = if dir { 0.0 } else { (r.arms * y).min(0.4 * profits) };
+                let armed = if dir {
+                    0.0
+                } else {
+                    (r.arms * y).min(0.4 * profits)
+                };
                 if !dir {
                     r.arms = armed / y.max(1.0);
                 }
                 let profits = profits - armed;
                 r.state_share = state / y.max(1.0);
-                let ps = r.class(ClassKind::Proletariat).map(|c| r.classes[c].share).unwrap_or(0.7);
+                let ps = r
+                    .class(ClassKind::Proletariat)
+                    .map(|c| r.classes[c].share)
+                    .unwrap_or(0.7);
                 incomes.insert(ClassKind::Proletariat, wages / (pop * ps.max(0.01)));
                 incomes.insert(ClassKind::Unwaged, welfare / (pop * us.max(0.01)));
                 if petty_share > 0.0 {
                     incomes.insert(ClassKind::PettyOwners, petty_income / (pop * petty_share));
                 }
-                let cs = r.class(ClassKind::Capital).map(|c| r.classes[c].share).unwrap_or(0.02);
+                let cs = r
+                    .class(ClassKind::Capital)
+                    .map(|c| r.classes[c].share)
+                    .unwrap_or(0.02);
                 // what is not reinvested is consumed by the owners
                 let reinvest = if dir { 0.5 } else { lvx(1, 0.5) };
                 // What each owner draws. The trinity formula (Capital, vol. 3): the landowner's
@@ -1210,28 +1450,49 @@ impl Sim {
                 // must still compete, plough back and pay interest like any firm (Capital III
                 // ch. 27: the co-operative factory is its own capitalist), but what they draw is
                 // the workers', not capital's: it goes to the wage earners' income.
-                let coop = if dir { 0.0 } else { owned[crate::owners::WORKERS] };
+                let coop = if dir {
+                    0.0
+                } else {
+                    owned[crate::owners::WORKERS]
+                };
                 let capital_owns = (1.0 - owned[crate::owners::STATE] - coop).max(0.0);
-                r.dividend = [drawn * owned[crate::owners::STATE], drawn * capital_owns, rent, drawn * coop];
+                r.dividend = [
+                    drawn * owned[crate::owners::STATE],
+                    drawn * capital_owns,
+                    rent,
+                    drawn * coop,
+                ];
                 // (under capital only: a Directorate's surplus is the cadre's cut of the state, below)
-                realm_drew = if !dir && crate::owners::realm_paid() { r.dividend[crate::owners::STATE] } else { 0.0 };
+                realm_drew = if !dir && crate::owners::realm_paid() {
+                    r.dividend[crate::owners::STATE]
+                } else {
+                    0.0
+                };
                 let mut eaten = drawn - realm_drew - r.dividend[crate::owners::WORKERS];
                 // what capital from abroad holds here draws for its home realm, not for this table
                 if !dir && owned[crate::owners::CAPITAL] > 1e-9 {
                     for &(q, share) in &held_abroad {
-                        let out = (r.dividend[crate::owners::CAPITAL] * share / owned[crate::owners::CAPITAL]).min(eaten.max(0.0));
+                        let out = (r.dividend[crate::owners::CAPITAL] * share
+                            / owned[crate::owners::CAPITAL])
+                            .min(eaten.max(0.0));
                         eaten -= out;
                         paid_home.push((q, out));
                     }
                 }
                 if coop > 0.0 {
-                    incomes.insert(ClassKind::Proletariat, (wages + r.dividend[crate::owners::WORKERS]) / (pop * ps.max(0.01)));
+                    incomes.insert(
+                        ClassKind::Proletariat,
+                        (wages + r.dividend[crate::owners::WORKERS]) / (pop * ps.max(0.01)),
+                    );
                 }
                 // Who eats it (0.39, ownership slice 2): where the landlords are a class
                 // (`Region::has_landlords`) they eat the rent and capital eats the rest; rent
                 // is consumed, never ploughed back. Where they are a class in name only, or no
                 // rent was paid this year, there is one table and they eat as capital does.
-                let ls = r.class(ClassKind::Landlords).map(|c| r.classes[c].share).unwrap_or(0.0);
+                let ls = r
+                    .class(ClassKind::Landlords)
+                    .map(|c| r.classes[c].share)
+                    .unwrap_or(0.0);
                 if r.has_landlords() && rent > 0.0 {
                     incomes.insert(ClassKind::Capital, eaten / (pop * cs));
                     incomes.insert(ClassKind::Landlords, rent / (pop * ls));
@@ -1244,17 +1505,22 @@ impl Sim {
                 // (Victoria 3's investment pool): what the owners may not enjoy they do not plough
                 // back either. Synthesis: under capital a levy on luxuries thins investment.
                 if !dir && r.market.push[crate::goods::LUX] < 0.0 {
-                    inv_mult *= (1.0 + crate::goods::SPITE * r.market.push[crate::goods::LUX]).max(0.4);
+                    inv_mult *=
+                        (1.0 + crate::goods::SPITE * r.market.push[crate::goods::LUX]).max(0.4);
                 }
                 if !dir && lv.is_some() {
                     // profit ploughed back is new plant; profit eaten is owners who dine together
                     r.tools *= 1.0 + 0.03 * (reinvest - 0.5);
                     if let Some(c) = r.ruling() {
-                        r.classes[c].org = (r.classes[c].org + 0.04 * (0.5 - reinvest)).clamp(0.01, 0.99);
+                        r.classes[c].org =
+                            (r.classes[c].org + 0.04 * (0.5 - reinvest)).clamp(0.01, 0.99);
                     }
                 }
                 if dir {
-                    let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].share).unwrap_or(0.03);
+                    let cad = r
+                        .class(ClassKind::Cadre)
+                        .map(|c| r.classes[c].share)
+                        .unwrap_or(0.03);
                     let skim = (1.5 - lvx(2, 1.0)).max(0.0);
                     // (an alarmed Directorate's arms come out of the cadre's cut, two fifths of it at most)
                     let cut = state * (0.2 + 0.2 * skim);
@@ -1264,10 +1530,14 @@ impl Sim {
                     // new plant against the cadre's pockets: the squeeze on either compounds
                     inv_mult = lvx(2, 1.0).dpowi(2);
                     inflow = state * 0.3;
+                    // (the state is levied on wages and on the plan's surplus, which the cadre commands)
+                    let ws = (r.w / yf).clamp(0.0, 1.0);
+                    r.take_by = vec![(ClassKind::Proletariat, ws), (ClassKind::Cadre, 1.0 - ws)];
                     if lv.is_some() {
                         // a cadre that is paid holds together; one that is squeezed for plant does not
                         if let Some(c) = r.ruling() {
-                            r.classes[c].org = (r.classes[c].org + 0.06 * (skim - 0.5)).clamp(0.01, 0.99);
+                            r.classes[c].org =
+                                (r.classes[c].org + 0.06 * (skim - 0.5)).clamp(0.01, 0.99);
                         }
                     }
                     // quotas above normal wear people down, and slack below it is felt as ease
@@ -1284,11 +1554,18 @@ impl Sim {
                         if lv.is_some() {
                             // where the bureaus are thin, people find each other
                             let c = &mut r.classes[e];
-                            c.org = (c.org + 0.3 * (0.18 - lvx(1, 0.18)) * (1.0 - c.org)).clamp(0.01, 0.99);
+                            c.org = (c.org + 0.3 * (0.18 - lvx(1, 0.18)) * (1.0 - c.org))
+                                .clamp(0.01, 0.99);
                         }
                     }
                 } else {
                     inflow = profits * (1.0 - reinvest) * 0.3;
+                    // (out of the profit drawn, by who owns the plant; the realm's own levels pay
+                    // themselves, booked as nobody's)
+                    r.take_by = vec![
+                        (ClassKind::Capital, capital_owns),
+                        (ClassKind::Proletariat, coop),
+                    ];
                     // and those squeezed notice who is squeezing
                     let sq = lvx(0, 0.0);
                     if sq > 0.0 {
@@ -1313,7 +1590,8 @@ impl Sim {
                     } else {
                         unrealised
                     };
-                    let pile = 0.07 * sq + 0.15 * (0.42 - r.w).max(0.0) - 0.035 * (1.0 - sq) + unrealised;
+                    let pile =
+                        0.07 * sq + 0.15 * (0.42 - r.w).max(0.0) - 0.035 * (1.0 - sq) + unrealised;
                     // A crash held off while the pile went on growing would only be a deeper crash
                     // on the day the grace ran out (measured: it cost capital's stewards ten years).
                     // While people wait on a new hand, credit holds: the pile can clear, not grow.
@@ -1327,14 +1605,22 @@ impl Sim {
                 // is. Widening and deepening out of the same accumulation, not new money.
                 if !dir && crate::owners::pools_on() {
                     // (co-operatives plough back into their own plant, and keep no pool: item 304)
-                    let own = (1.0 - r.owned()[crate::owners::STATE] - r.owned()[crate::owners::WORKERS]).max(0.0);
-                    pooled = (crate::owners::CAPITAL, crate::owners::pool_share() * kappa * y * inv_mult * own);
+                    let own =
+                        (1.0 - r.owned()[crate::owners::STATE] - r.owned()[crate::owners::WORKERS])
+                            .max(0.0);
+                    pooled = (
+                        crate::owners::CAPITAL,
+                        crate::owners::pool_share() * kappa * y * inv_mult * own,
+                    );
                     invest -= pooled.1;
                 }
             }
             Mode::Communal => {
                 let pop = r.pop.max(1.0);
-                let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].share).unwrap_or(0.04);
+                let cad = r
+                    .class(ClassKind::Cadre)
+                    .map(|c| r.classes[c].share)
+                    .unwrap_or(0.04);
                 let com = 1.0 - cad;
                 let plan = lvx(0, 0.14);
                 // (and below the middle the cadre's share climbs faster: until 0.64 Equality at its
@@ -1350,14 +1636,21 @@ impl Sim {
                 incomes.insert(ClassKind::Cadre, per * premium);
                 invest = y * plan;
                 inflow = invest * 0.3;
+                // (the plan is set aside before anyone is paid: everyone by what they would have had)
+                let all = (com + premium * cad).max(1e-9);
+                r.take_by = vec![
+                    (ClassKind::Commoners, com / all),
+                    (ClassKind::Cadre, premium * cad / all),
+                ];
                 if lv.is_some() {
                     // privilege pulls the cadre together and apart from everyone else
                     if let Some(c) = r.class(ClassKind::Cadre) {
-                        r.classes[c].org = (r.classes[c].org + 0.12 * (premium - 1.3)).clamp(0.01, 0.99);
+                        r.classes[c].org =
+                            (r.classes[c].org + 0.12 * (premium - 1.3)).clamp(0.01, 0.99);
                     }
                     // and everyone can see who got the flats
                     r.sway(0.1 * (premium - 1.32));
-                    communal_seen = Some(((1.1 - lvx(1, 0.95)).max(0.0), per));
+                    communal_seen = Some(((1.1 - lvx(1, 0.95) * r.hours).max(0.0), per));
                 }
                 r.state_share = 0.02;
                 r.profit_share = 0.14;
@@ -1368,9 +1661,13 @@ impl Sim {
             }
             Mode::Collapsed => {
                 let pop = r.pop.max(1.0);
-                let boss = r.class(ClassKind::Lords).map(|c| r.classes[c].share).unwrap_or(0.02);
+                let boss = r
+                    .class(ClassKind::Lords)
+                    .map(|c| r.classes[c].share)
+                    .unwrap_or(0.02);
                 let take = lvx(0, 0.2) * y;
                 inflow = take * 0.3;
+                r.take_by = vec![(ClassKind::Unwaged, 1.0)];
                 incomes.insert(ClassKind::Lords, take / (pop * boss));
                 incomes.insert(ClassKind::Unwaged, (y - take) / (pop * (1.0 - boss)));
                 r.state_share = 0.04;
@@ -1379,7 +1676,11 @@ impl Sim {
         }
         r.capital_in *= 0.5;
         r.superprofit *= 0.5;
-        let depreciation = if r.mode == Mode::Collapsed { 0.05 } else { 0.022 };
+        let depreciation = if r.mode == Mode::Collapsed {
+            0.05
+        } else {
+            0.022
+        };
         let tools_was = r.tools;
         r.tools = (r.tools * (1.0 - depreciation) + invest / r.pop.max(1.0) * 0.55).max(0.1);
         if r.mode == Mode::Capitalist && crate::triangles::law_on() {
@@ -1463,10 +1764,24 @@ impl Sim {
                 };
             }
         }
-        let starving: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[0]).sum();
-        let poor: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[1]).sum();
-        r.deprivation = (r.exploited().map(|e| below[e][1]).unwrap_or(poor) + r.market.want).min(1.0);
-        r.why_hunger = [r.exploited().map(|e| below[e][1]).unwrap_or(poor), r.market.want];
+        let starving: f64 = r
+            .classes
+            .iter()
+            .zip(&below)
+            .map(|(c, b)| c.share * b[0])
+            .sum();
+        let poor: f64 = r
+            .classes
+            .iter()
+            .zip(&below)
+            .map(|(c, b)| c.share * b[1])
+            .sum();
+        r.deprivation =
+            (r.exploited().map(|e| below[e][1]).unwrap_or(poor) + r.market.want).min(1.0);
+        r.why_hunger = [
+            r.exploited().map(|e| below[e][1]).unwrap_or(poor),
+            r.market.want,
+        ];
         let mean_inc: f64 = r.classes.iter().map(|c| c.share * c.income).sum();
         // Not Malthus: numbers stop growing while people still have enough, as households that can
         // feed their children choose how many to have. Hunger then comes from how the product is
@@ -1497,14 +1812,16 @@ impl Sim {
         let council = r.inst(InstKind::Council);
         let guild = r.inst(InstKind::CourierGuild);
         let repression = r.repression();
-        let info = (r.info_base + 0.25 * guild + 0.02 * r.trade.dln_1p() + 0.15 * union).clamp(0.05, 1.0);
+        let info =
+            (r.info_base + 0.25 * guild + 0.02 * r.trade.dln_1p() + 0.15 * union).clamp(0.05, 1.0);
         let propaganda = match r.mode {
             Mode::Directorate => 0.6,
             Mode::Capitalist => 0.35,
             Mode::Tributary => 0.25,
             Mode::Communal => 0.1,
             Mode::Collapsed => 0.1,
-        } + 0.5 * sect + r.on_file();
+        } + 0.5 * sect
+            + r.on_file();
         // How thickly the ruled are gathered, which is how fast they can organise.
         // Thesis (v0): a constant of the order. The wage relation gathers the class, the manor
         // scatters it across its strips.
@@ -1522,7 +1839,11 @@ impl Sim {
             Mode::Capitalist | Mode::Directorate => 1.0,
             Mode::Communal => 0.9,
             _ => 0.55,
-        } * if gathered_on() { GATHER0 + 2.0 * (1.0 - GATHER0) * r.housed_all() } else { 1.0 };
+        } * if gathered_on() {
+            GATHER0 + 2.0 * (1.0 - GATHER0) * r.housed_all()
+        } else {
+            1.0
+        };
         let ruling_inc = r.ruling().map(|c| r.classes[c].income).unwrap_or(1.0);
         let ex = r.exploited();
         let threat = r.vanguard();
@@ -1545,18 +1866,28 @@ impl Sim {
                     let dep = c.below(enough);
                     let ineq = (ruling_inc / c.income.max(0.05)).dln().max(0.0);
                     let primary = Some(k) == ex;
-                    c.clarity += 0.07 * dep * info * (1.0 - c.clarity) + 0.006 * ineq * (1.0 - c.clarity)
+                    c.clarity += 0.07 * dep * info * (1.0 - c.clarity)
+                        + 0.006 * ineq * (1.0 - c.clarity)
                         - 0.03 * propaganda * c.clarity
                         - 0.01 * c.clarity;
                     c.org += 0.045 * (dep + 0.15) * density * (1.0 - c.org)
-                        + if primary { 0.04 * union + 0.03 * sect + 0.05 * council } else { 0.01 * union } * if crate::triangles::taper_on() { 1.0 - c.org } else { 1.0 }
+                        + if primary {
+                            0.04 * union + 0.03 * sect + 0.05 * council
+                        } else {
+                            0.01 * union
+                        } * if crate::triangles::taper_on() {
+                            1.0 - c.org
+                        } else {
+                            1.0
+                        }
                         - 0.09 * repression * c.org
                         - filed * c.org
                         - 0.014 * c.org;
                 }
                 Role::Ruling => {
                     c.clarity += 0.02 * (0.8 - c.clarity);
-                    c.org += (harden.unwrap_or(0.05 * threat) + furnished) * (1.0 - c.org) - 0.012 * c.org;
+                    c.org += (harden.unwrap_or(0.05 * threat) + furnished) * (1.0 - c.org)
+                        - 0.012 * c.org;
                 }
                 Role::Middle => {
                     c.clarity += 0.01 * (0.5 - c.clarity);
@@ -1574,27 +1905,70 @@ impl Sim {
             // Under the councils the clear and organised are the order, not its enemy. They do not
             // rise against it, but they are the ones who say in the assemblies that the table is
             // thin: there unrest is want voiced, by them and by those who want the old order back.
-            let van = if r.mode == Mode::Communal { sp[3] * dep } else { sp[3] * (0.4 + dep) };
+            let van = if r.mode == Mode::Communal {
+                sp[3] * dep
+            } else {
+                sp[3] * (0.4 + dep)
+            };
             // A cadre that has pulled together into a caste apart is itself a grievance: the
             // assemblies quarrel with it in the open, the louder the tighter it holds.
-            let caste = if r.mode == Mode::Communal { 1.5 * r.caste() } else { 0.0 };
+            let caste = if r.mode == Mode::Communal {
+                1.5 * r.caste()
+            } else {
+                0.0
+            };
             // conditions set the mood; what has been done to these people moves it from there
             // fear keeps people off the streets too: what police and soldiers hold down is not
             // gone (strain still counts it), but it is not out in the open either
             let fear = 1.0 - 0.4 * repression;
-            r.unrest = ((van + caste + sp[1] * dep * 0.7 + sp[2] * dep * 0.6 + if r.famine { 0.2 } else { 0.0 }).clamp(0.0, 1.0) * r.calm * fear + r.temper).clamp(0.0, 1.0);
+            r.unrest = ((van
+                + caste
+                + sp[1] * dep * 0.7
+                + sp[2] * dep * 0.6
+                + if r.famine { 0.2 } else { 0.0 })
+            .clamp(0.0, 1.0)
+                * r.calm
+                * fear
+                + r.temper)
+                .clamp(0.0, 1.0);
             // the same sum, kept apart term by term so the page can say what pushes unrest
-            let terms = [van, caste, sp[1] * dep * 0.7, sp[2] * dep * 0.6, if r.famine { 0.2 } else { 0.0 }];
+            let terms = [
+                van,
+                caste,
+                sp[1] * dep * 0.7,
+                sp[2] * dep * 0.6,
+                if r.famine { 0.2 } else { 0.0 },
+            ];
             let raw: f64 = terms.iter().sum();
             let k = if raw > 1.0 { 1.0 / raw } else { 1.0 };
             let made = raw.min(1.0);
-            r.why_unrest = [terms[0] * k, terms[1] * k, terms[2] * k, terms[3] * k, terms[4] * k, made * (r.calm - 1.0), made * r.calm * (fear - 1.0)];
+            r.why_unrest = [
+                terms[0] * k,
+                terms[1] * k,
+                terms[2] * k,
+                terms[3] * k,
+                terms[4] * k,
+                made * (r.calm - 1.0),
+                made * r.calm * (fear - 1.0),
+            ];
         } else {
             r.unrest = (if r.famine { 0.3 } else { 0.05 } + r.temper).clamp(0.0, 1.0);
-            r.why_unrest = [0.0, 0.0, 0.0, 0.0, if r.famine { 0.3 } else { 0.05 }, 0.0, 0.0];
+            r.why_unrest = [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                if r.famine { 0.3 } else { 0.05 },
+                0.0,
+                0.0,
+            ];
         }
         r.temper *= 0.75;
-        r.rotors[2].update([r.deprivation, info, ex.map(|e| r.classes[e].org).unwrap_or(0.0)]);
+        r.rotors[2].update([
+            r.deprivation,
+            info,
+            ex.map(|e| r.classes[e].org).unwrap_or(0.0),
+        ]);
     }
 
     fn rotors(&mut self, i: usize) {
@@ -1639,7 +2013,12 @@ impl Sim {
     /// ruptures come from strain, and resonance follows them (see the emergence tests).
     fn gearbox(&mut self, i: usize) {
         let r = &mut self.regions[i];
-        let e: [f64; 4] = [r.rotors[0].energy, r.rotors[1].energy, r.rotors[2].energy, r.rotors[3].energy];
+        let e: [f64; 4] = [
+            r.rotors[0].energy,
+            r.rotors[1].energy,
+            r.rotors[2].energy,
+            r.rotors[3].energy,
+        ];
         // upstream of each rotor: accumulation <- power, power <- consciousness,
         // consciousness <- accumulation and metabolism, metabolism <- accumulation
         let drive = [e[1], e[2], 0.6 * e[0] + 0.4 * e[3], e[0] * 0.5];
@@ -1688,8 +2067,20 @@ impl Sim {
         }
         // thresholds from the measured spread over 4 worlds x 300 years (examples/quantiles.rs):
         // strain median 0.84, p90 3.4; resonance median 0.03, p90 0.5
-        let strain = if r.tension > 2.5 { "strain is high" } else if r.tension > 1.2 { "strain is building" } else { "strain is low" };
-        let motion = if r.resonance > 0.6 { "the rotors are surging together" } else if r.resonance > 0.2 { "the rotors are restless" } else { "the rotors are steady" };
+        let strain = if r.tension > 2.5 {
+            "strain is high"
+        } else if r.tension > 1.2 {
+            "strain is building"
+        } else {
+            "strain is low"
+        };
+        let motion = if r.resonance > 0.6 {
+            "the rotors are surging together"
+        } else if r.resonance > 0.2 {
+            "the rotors are restless"
+        } else {
+            "the rotors are steady"
+        };
         let calm = format!("{}, and {}", strain, motion);
         // what troubles the councils, said in place
         let mut councils = String::new();
@@ -1698,17 +2089,42 @@ impl Sim {
                 councils += &format!(
                     " Encirclement: {} in every 100 made goes to the arms levy{}.",
                     (r.arms * 100.0).round() as i32,
-                    if r.siege > 0.5 { ", and the owning realms next door keep a blockade" } else { "" }
+                    if r.siege > 0.5 {
+                        ", and the owning realms next door keep a blockade"
+                    } else {
+                        ""
+                    }
                 );
             }
             // who arms against the example it sets (0.40)
             let p = r.polity;
-            let alarmed: Vec<String> = self.neighbours_of(p).into_iter().filter(|&q| self.alarm_toward(q, p) >= 0.15).map(|q| format!("the {}", self.polities[q].name)).collect();
+            let alarmed: Vec<String> = self
+                .neighbours_of(p)
+                .into_iter()
+                .filter(|&q| self.alarm_toward(q, p) >= 0.15)
+                .map(|q| format!("the {}", self.polities[q].name))
+                .collect();
             if !alarmed.is_empty() {
-                councils += &format!(" Alarm: {} {} against the example your people set, and {} with you less.", match alarmed.len() { 1 => alarmed[0].clone(), n => format!("{} and {}", alarmed[..n - 1].join(", "), alarmed[n - 1]) }, if alarmed.len() == 1 { "arms" } else { "arm" }, if alarmed.len() == 1 { "trades" } else { "trade" });
+                councils += &format!(
+                    " Alarm: {} {} against the example your people set, and {} with you less.",
+                    match alarmed.len() {
+                        1 => alarmed[0].clone(),
+                        n => format!("{} and {}", alarmed[..n - 1].join(", "), alarmed[n - 1]),
+                    },
+                    if alarmed.len() == 1 { "arms" } else { "arm" },
+                    if alarmed.len() == 1 {
+                        "trades"
+                    } else {
+                        "trade"
+                    }
+                );
             }
             if r.caste() > 0.05 {
-                councils += if r.caste() > 0.15 { " The cadre has hardened into a caste." } else { " The cadre is hardening into a caste." };
+                councils += if r.caste() > 0.15 {
+                    " The cadre has hardened into a caste."
+                } else {
+                    " The cadre is hardening into a caste."
+                };
             }
         }
         format!(
@@ -1723,7 +2139,11 @@ impl Sim {
 
     fn institutions(&mut self, i: usize, year: i32) {
         // strength dynamics and dissolution
-        let (mode, repression, dep) = (self.regions[i].mode, self.regions[i].repression(), self.regions[i].deprivation);
+        let (mode, repression, dep) = (
+            self.regions[i].mode,
+            self.regions[i].repression(),
+            self.regions[i].deprivation,
+        );
         let mut dissolved = vec![];
         {
             let r = &mut self.regions[i];
@@ -1732,13 +2152,28 @@ impl Sim {
                     continue;
                 }
                 let decay = match inst.kind {
-                    InstKind::Union => 0.18 * repression * if mode == Mode::Directorate { 1.5 } else { 0.5 },
+                    InstKind::Union => {
+                        0.18 * repression * if mode == Mode::Directorate { 1.5 } else { 0.5 }
+                    }
                     InstKind::Sect => 0.05 * (0.3 - dep).max(0.0) * 10.0,
-                    InstKind::RationLaw => if r.pressure.famine_years.is_empty() { 0.02 } else { 0.0 },
-                    InstKind::Militia => if r.unrest < 0.1 { 0.03 } else { 0.0 },
+                    InstKind::RationLaw => {
+                        if r.pressure.famine_years.is_empty() {
+                            0.02
+                        } else {
+                            0.0
+                        }
+                    }
+                    InstKind::Militia => {
+                        if r.unrest < 0.1 {
+                            0.03
+                        } else {
+                            0.0
+                        }
+                    }
                     _ => 0.005,
                 };
-                inst.strength = (inst.strength + 0.07 * (1.0 - inst.strength) - decay).clamp(0.0, 1.0);
+                inst.strength =
+                    (inst.strength + 0.07 * (1.0 - inst.strength) - decay).clamp(0.0, 1.0);
                 if inst.strength < 0.08 {
                     inst.dissolved = Some(year);
                     dissolved.push(k);
@@ -1746,16 +2181,24 @@ impl Sim {
             }
         }
         for k in dissolved {
-            let (name, kind) = (self.regions[i].insts[k].name.clone(), self.regions[i].insts[k].kind);
+            let (name, kind) = (
+                self.regions[i].insts[k].name.clone(),
+                self.regions[i].insts[k].kind,
+            );
             let why = match kind {
-                InstKind::Union if mode == Mode::Directorate => "outlawed by the Directorate".to_string(),
+                InstKind::Union if mode == Mode::Directorate => {
+                    "outlawed by the Directorate".to_string()
+                }
                 InstKind::Union => "broken by repression".to_string(),
                 InstKind::Sect => "its followers drifted away as hunger eased".to_string(),
                 InstKind::RationLaw => "repealed once the famines passed".to_string(),
                 InstKind::Militia => "disbanded in the quiet years".to_string(),
                 _ => "faded away".to_string(),
             };
-            let text = format!("Year {}: The {} in {} was {}.", year, name, self.regions[i].name, why);
+            let text = format!(
+                "Year {}: The {} in {} was {}.",
+                year, name, self.regions[i].name, why
+            );
             self.event(year, Some(i), EventKind::InstitutionDissolved, text, vec![]);
         }
 
@@ -1765,7 +2208,8 @@ impl Sim {
         if unrest > 0.28 {
             self.regions[i].pressure.unrest_years += 1;
         } else {
-            self.regions[i].pressure.unrest_years = self.regions[i].pressure.unrest_years.saturating_sub(1);
+            self.regions[i].pressure.unrest_years =
+                self.regions[i].pressure.unrest_years.saturating_sub(1);
         }
         let r = &self.regions[i];
         let ex_clarity = r.exploited().map(|e| r.classes[e].clarity).unwrap_or(0.5);
@@ -1788,14 +2232,27 @@ impl Sim {
             self.found(i, InstKind::RationLaw, year, vec![], cause);
         }
         let r = &self.regions[i];
-        if p.unrest_years >= 3 && !r.has(InstKind::Militia) && matches!(mode, Mode::Tributary | Mode::Capitalist | Mode::Directorate) {
-            let ruler = r.ruling().map(|c| r.classes[c].kind).unwrap_or(ClassKind::Lords);
+        if p.unrest_years >= 3
+            && !r.has(InstKind::Militia)
+            && matches!(mode, Mode::Tributary | Mode::Capitalist | Mode::Directorate)
+        {
+            let ruler = r
+                .ruling()
+                .map(|c| r.classes[c].kind)
+                .unwrap_or(ClassKind::Lords);
             let f = self.figure(i, ruler, Sub::Vanguard, year);
-            let cause = format!("after {} restless years frightened the {}", p.unrest_years, ruler.name());
+            let cause = format!(
+                "after {} restless years frightened the {}",
+                p.unrest_years,
+                ruler.name()
+            );
             self.found(i, InstKind::Militia, year, vec![f], cause);
         }
         let r = &self.regions[i];
-        if p.profit_falls >= 3 && !r.has(InstKind::Cartel) && matches!(mode, Mode::Capitalist | Mode::Directorate) {
+        if p.profit_falls >= 3
+            && !r.has(InstKind::Cartel)
+            && matches!(mode, Mode::Capitalist | Mode::Directorate)
+        {
             let f = self.figure(i, ClassKind::Capital, Sub::Vanguard, year);
             let cause = format!("after {} years of falling profits", p.profit_falls);
             self.found(i, InstKind::Cartel, year, vec![f], cause);
@@ -1803,23 +2260,36 @@ impl Sim {
         }
         let r = &self.regions[i];
         if p.sect_years >= 4 && !r.has(InstKind::Sect) {
-            let k = r.exploited().map(|e| r.classes[e].kind).unwrap_or(ClassKind::Unwaged);
+            let k = r
+                .exploited()
+                .map(|e| r.classes[e].kind)
+                .unwrap_or(ClassKind::Unwaged);
             let f = self.figure(i, k, Sub::Reaction, year);
             let cause = "preaching that the hunger was a judgement, not a harvest".to_string();
             self.found(i, InstKind::Sect, year, vec![f], cause);
         }
         let r = &self.regions[i];
         if p.trade_years >= 6 && !r.has(InstKind::CourierGuild) && mode != Mode::Collapsed {
-            let k = r.by_role(Role::Middle).map(|c| r.classes[c].kind).unwrap_or(ClassKind::Unwaged);
+            let k = r
+                .by_role(Role::Middle)
+                .map(|c| r.classes[c].kind)
+                .unwrap_or(ClassKind::Unwaged);
             let f = self.figure(i, k, Sub::Aware, year);
-            let cause = "because messages between the data pools still had to be carried by hand".to_string();
+            let cause = "because messages between the data pools still had to be carried by hand"
+                .to_string();
             self.found(i, InstKind::CourierGuild, year, vec![f], cause);
         }
         // union founding is a staged chunk
         let r = &self.regions[i];
-        let has_union_chunk = r.chunks.iter().any(|c| matches!(c, Chunk::UnionFounding { .. }));
+        let has_union_chunk = r
+            .chunks
+            .iter()
+            .any(|c| matches!(c, Chunk::UnionFounding { .. }));
         let ex_org = r.exploited().map(|e| r.classes[e].org).unwrap_or(0.0);
-        let recent_union = r.insts.iter().any(|x| x.kind == InstKind::Union && year - x.dissolved.unwrap_or(year) < 10);
+        let recent_union = r
+            .insts
+            .iter()
+            .any(|x| x.kind == InstKind::Union && year - x.dissolved.unwrap_or(year) < 10);
         if !r.has(InstKind::Union)
             && !recent_union
             && !has_union_chunk
@@ -1827,12 +2297,24 @@ impl Sim {
             && ex_org > 0.25
             && matches!(mode, Mode::Tributary | Mode::Capitalist | Mode::Directorate)
         {
-            let k = r.exploited().map(|e| r.classes[e].kind).unwrap_or(ClassKind::Proletariat);
+            let k = r
+                .exploited()
+                .map(|e| r.classes[e].kind)
+                .unwrap_or(ClassKind::Proletariat);
             let mut founders: Vec<usize> = self
                 .events
                 .iter()
                 .rev()
-                .filter(|e| e.region == Some(i) && matches!(e.kind, EventKind::StrikeBroken | EventKind::StrikeWon | EventKind::Revolt | EventKind::Massacre))
+                .filter(|e| {
+                    e.region == Some(i)
+                        && matches!(
+                            e.kind,
+                            EventKind::StrikeBroken
+                                | EventKind::StrikeWon
+                                | EventKind::Revolt
+                                | EventKind::Massacre
+                        )
+                })
                 .flat_map(|e| e.cast.clone())
                 .filter(|&f| self.figures[f].died.is_none() && self.figures[f].class == k)
                 .take(2)
@@ -1841,7 +2323,11 @@ impl Sim {
             if founders.is_empty() {
                 founders.push(self.figure(i, k, Sub::Vanguard, year));
             }
-            self.regions[i].chunks.push(Chunk::UnionFounding { stage: 0, started: year, founders });
+            self.regions[i].chunks.push(Chunk::UnionFounding {
+                stage: 0,
+                started: year,
+                founders,
+            });
         }
     }
 
@@ -1850,17 +2336,30 @@ impl Sim {
         let r = &self.regions[i];
         let striking = r.chunks.iter().any(|c| matches!(c, Chunk::Strike { .. }));
         let ex = r.exploited();
-        if !striking && matches!(r.mode, Mode::Tributary | Mode::Capitalist | Mode::Directorate) {
+        if !striking
+            && matches!(
+                r.mode,
+                Mode::Tributary | Mode::Capitalist | Mode::Directorate
+            )
+        {
             if let Some(e) = ex {
                 let c = &r.classes[e];
                 let dep = c.below(r.enough());
                 let wage_fall = r.rotors[0].x[0] < r.rotors[0].ema[0] - 0.01;
                 let p = 0.1 * c.org * (1.0 + 2.0 * dep) * if wage_fall { 1.5 } else { 1.0 };
-                if c.org > 0.2 && year - r.pressure.last_strike >= 4 && (dep > 0.12 || wage_fall) && self.rng.chance(p) {
+                if c.org > 0.2
+                    && year - r.pressure.last_strike >= 4
+                    && (dep > 0.12 || wage_fall)
+                    && self.rng.chance(p)
+                {
                     let k = c.kind;
                     let leader = self.figure(i, k, Sub::Vanguard, year);
                     self.regions[i].pressure.last_strike = year;
-                    self.regions[i].chunks.push(Chunk::Strike { stage: 0, started: year, leader });
+                    self.regions[i].chunks.push(Chunk::Strike {
+                        stage: 0,
+                        started: year,
+                        leader,
+                    });
                 }
             }
         }
@@ -1869,20 +2368,41 @@ impl Sim {
         let mut keep = vec![];
         for ch in chunks {
             match ch {
-                Chunk::Strike { stage: 0, started, leader } if started < year => {
-                    keep.push(Chunk::Strike { stage: 1, started, leader });
+                Chunk::Strike {
+                    stage: 0,
+                    started,
+                    leader,
+                } if started < year => {
+                    keep.push(Chunk::Strike {
+                        stage: 1,
+                        started,
+                        leader,
+                    });
                 }
-                Chunk::Strike { stage: 1, leader, .. } => {
+                Chunk::Strike {
+                    stage: 1, leader, ..
+                } => {
                     self.resolve_strike(i, year, leader);
                 }
-                Chunk::UnionFounding { stage: 0, started, founders } if started < year => {
+                Chunk::UnionFounding {
+                    stage: 0,
+                    started,
+                    founders,
+                } if started < year => {
                     let r = &self.regions[i];
                     let org = r.exploited().map(|e| r.classes[e].org).unwrap_or(0.0);
                     let rep = r.repression();
                     if org > 0.22 && !self.rng.chance(rep * 0.6) {
-                        keep.push(Chunk::UnionFounding { stage: 1, started, founders });
+                        keep.push(Chunk::UnionFounding {
+                            stage: 1,
+                            started,
+                            founders,
+                        });
                     } else {
-                        let ws: Vec<String> = founders.iter().map(|&f| self.figures[f].name.clone()).collect();
+                        let ws: Vec<String> = founders
+                            .iter()
+                            .map(|&f| self.figures[f].name.clone())
+                            .collect();
                         let text = format!(
                             "Year {}: Secret meetings in {} were broken up before a {} could be founded; {} went into hiding.",
                             year,
@@ -1893,16 +2413,33 @@ impl Sim {
                         self.event(year, Some(i), EventKind::StrikeFizzled, text, founders);
                     }
                 }
-                Chunk::UnionFounding { stage: 1, founders, .. } => {
+                Chunk::UnionFounding {
+                    stage: 1, founders, ..
+                } => {
                     let p = &self.regions[i].pressure;
                     let r = &self.regions[i];
-                    let (one, many) = if r.mode == Mode::Tributary { ("revolt", "revolts") } else { ("strike", "strikes") };
-                    let who = r.exploited().map(|e| r.classes[e].kind.name()).unwrap_or("workers");
+                    let (one, many) = if r.mode == Mode::Tributary {
+                        ("revolt", "revolts")
+                    } else {
+                        ("strike", "strikes")
+                    };
+                    let who = r
+                        .exploited()
+                        .map(|e| r.classes[e].kind.name())
+                        .unwrap_or("workers");
                     let cause = if p.broken_strikes > 0 {
                         let n = p.broken_strikes;
-                        format!("after {} crushed {} taught the {} that no one wins alone", n, if n == 1 { one } else { many }, who)
+                        format!(
+                            "after {} crushed {} taught the {} that no one wins alone",
+                            n,
+                            if n == 1 { one } else { many },
+                            who
+                        )
                     } else {
-                        format!("after {} {} showed the {} what they could win together", p.strikes_won, many, who)
+                        format!(
+                            "after {} {} showed the {} what they could win together",
+                            p.strikes_won, many, who
+                        )
                     };
                     self.found(i, InstKind::Union, year, founders, cause);
                 }
@@ -1951,14 +2488,25 @@ impl Sim {
             let c = &mut r.classes[e];
             c.clarity += 0.12 * (1.0 - c.clarity);
             c.org = (c.org + 0.04).min(0.99);
-            let gain = if tributary { "the tribute was cut" } else { "wages rose" };
+            let gain = if tributary {
+                "the tribute was cut"
+            } else {
+                "wages rose"
+            };
             let backing = match (funded, tributary) {
                 (true, true) => " Grain the organisers had set aside kept the rebels fed.",
                 (true, false) => " A strike fund kept the strikers fed.",
                 _ => "",
             };
-            let text = format!("Year {}: In {}, {}, led a {} that won: {}.{}", year, name, who, noun, gain, backing);
-            let kind = if tributary { EventKind::Revolt } else { EventKind::StrikeWon };
+            let text = format!(
+                "Year {}: In {}, {}, led a {} that won: {}.{}",
+                year, name, who, noun, gain, backing
+            );
+            let kind = if tributary {
+                EventKind::Revolt
+            } else {
+                EventKind::StrikeWon
+            };
             self.event(year, Some(i), kind, text, vec![leader]);
         } else {
             let killed = self.rng.chance(0.15 + 0.5 * rep);
@@ -1974,12 +2522,19 @@ impl Sim {
             let text = if tributary {
                 format!("Year {}: The lords of {} crushed a revolt led by {}. Villages burned, and the leader {}.", year, name, who, fate)
             } else {
-                format!("Year {}: A strike in {} led by {}, was broken, and the leader {}.", year, name, who, fate)
+                format!(
+                    "Year {}: A strike in {} led by {}, was broken, and the leader {}.",
+                    year, name, who, fate
+                )
             };
             if killed {
                 self.figures[leader].died = Some(year);
             }
-            let kind = if tributary { EventKind::Massacre } else { EventKind::StrikeBroken };
+            let kind = if tributary {
+                EventKind::Massacre
+            } else {
+                EventKind::StrikeBroken
+            };
             self.event(year, Some(i), kind, text, vec![leader]);
         }
         if funded {
@@ -1991,13 +2546,25 @@ impl Sim {
     /// readings of the region and `unrest0` are taken before a capitalist crash is applied.
     /// Returns the outcomes, their weights, and the unrest the outcome is judged at.
     #[allow(clippy::too_many_arguments)]
-    fn crisis_outcomes(&self, i: usize, year: i32, vanguard: f64, reaction: f64, repression: f64, ruling_org: f64, unrest0: f64) -> (Vec<(Mode, f64, &'static str)>, Vec<f64>, f64) {
+    fn crisis_outcomes(
+        &self,
+        i: usize,
+        year: i32,
+        vanguard: f64,
+        reaction: f64,
+        repression: f64,
+        ruling_org: f64,
+        unrest0: f64,
+    ) -> (Vec<(Mode, f64, &'static str)>, Vec<f64>, f64) {
         let mode = self.regions[i].mode;
         let since = year - self.regions[i].mode_since;
         let unrest = unrest0;
         let r = &self.regions[i];
         let union = r.inst(InstKind::Union);
-        let middle_org = r.by_role(Role::Middle).map(|c| r.classes[c].org * r.classes[c].share * 10.0).unwrap_or(0.0);
+        let middle_org = r
+            .by_role(Role::Middle)
+            .map(|c| r.classes[c].org * r.classes[c].share * 10.0)
+            .unwrap_or(0.0);
         // Bonapartism: owners hand power to the security apparatus only when labour threatens.
         // a crash that clears a deep pile of unsold goods is felt at once, and discredits the owners
         let crash = ((r.unrest - unrest).max(0.0) / 0.25).min(1.5);
@@ -2006,47 +2573,143 @@ impl Sim {
         // can only lead a mood that is there: calm streets leave them a sect, angry ones an army.
         let mood = (0.25 + 1.5 * unrest).min(1.5);
         let threat = (vanguard * 2.0 * mood.min(1.0) + union * 0.3 + unrest * 0.5).min(1.0);
-        let memory = if r.pressure.directorate_fell > 0 { ((year - r.pressure.directorate_fell) as f64 / 40.0).min(1.0) } else { 1.0 };
+        let memory = if r.pressure.directorate_fell > 0 {
+            ((year - r.pressure.directorate_fell) as f64 / 40.0).min(1.0)
+        } else {
+            1.0
+        };
         let options: Vec<(Mode, f64, &str)> = match mode {
             Mode::Tributary => vec![
-                (Mode::Capitalist, middle_org * 2.0 + (r.tools - 1.0).max(0.0) * 3.0 + r.capital_in.min(2.0) + r.trade.min(20.0) * 0.03, "the traders and workshop masters overthrew the lords"),
-                (Mode::Communal, vanguard * 3.0 * mood, "the peasant leagues seized the land in common"),
-                (Mode::Tributary, 0.6 + ruling_org * repression * 3.0, "the lords held on, and the tribute was renegotiated"),
-                (Mode::Collapsed, if r.famine { 0.5 } else { 0.08 }, "order dissolved into hunger and gangs"),
+                (
+                    Mode::Capitalist,
+                    middle_org * 2.0
+                        + (r.tools - 1.0).max(0.0) * 3.0
+                        + r.capital_in.min(2.0)
+                        + r.trade.min(20.0) * 0.03,
+                    "the traders and workshop masters overthrew the lords",
+                ),
+                (
+                    Mode::Communal,
+                    vanguard * 3.0 * mood,
+                    "the peasant leagues seized the land in common",
+                ),
+                (
+                    Mode::Tributary,
+                    0.6 + ruling_org * repression * 3.0,
+                    "the lords held on, and the tribute was renegotiated",
+                ),
+                (
+                    Mode::Collapsed,
+                    if r.famine { 0.5 } else { 0.08 },
+                    "order dissolved into hunger and gangs",
+                ),
             ],
             Mode::Capitalist => vec![
                 // a calm population lets a crisis pass as a business matter; an angry one makes it a question of power
-                (Mode::Capitalist, (4.0 + 2.0 * union + 6.0 * (1.0 - unrest * 1.5).max(0.0)) * (1.0 - 0.75 * crash).max(0.1), "the owners conceded reforms, and the debts were written down"),
-                (Mode::Communal, vanguard * 4.0 * (0.4 + union) * (1.0 - repression * 0.7) * mood, "the workers' councils took the foundries and the pools"),
-                (Mode::Directorate, (ruling_org * 0.6 + reaction * 3.0) * (0.4 + repression * 2.0) * threat * memory, "capital and the security contractors fused into a Directorate"),
-                (Mode::Collapsed, 0.03, "the markets froze and the sprawl fell apart"),
+                (
+                    Mode::Capitalist,
+                    (4.0 + 2.0 * union + 6.0 * (1.0 - unrest * 1.5).max(0.0))
+                        * (1.0 - 0.75 * crash).max(0.1),
+                    "the owners conceded reforms, and the debts were written down",
+                ),
+                (
+                    Mode::Communal,
+                    vanguard * 4.0 * (0.4 + union) * (1.0 - repression * 0.7) * mood,
+                    "the workers' councils took the foundries and the pools",
+                ),
+                (
+                    Mode::Directorate,
+                    (ruling_org * 0.6 + reaction * 3.0)
+                        * (0.4 + repression * 2.0)
+                        * threat
+                        * memory,
+                    "capital and the security contractors fused into a Directorate",
+                ),
+                (
+                    Mode::Collapsed,
+                    0.03,
+                    "the markets froze and the sprawl fell apart",
+                ),
             ],
             Mode::Directorate => vec![
-                (Mode::Directorate, (1.0 + repression) * (0.5 + 1.2 * ruling_org), "the Directorate tightened its grip"),
-                (Mode::Communal, vanguard * 4.0 * (1.0 - repression * 0.5) * mood, "a general rising overthrew the Directorate and founded councils"),
-                (Mode::Capitalist, (middle_org * 0.5 + 0.2 + (r.pressure.stagnant_years as f64 / 20.0).min(1.0) * (r.deprivation * 2.5).min(1.0)) * (1.2 - threat).max(0.15), "the Directorate gave way to a liberal charter"),
-                (Mode::Collapsed, 0.1, "the Directorate fell apart into warring bureaus"),
+                (
+                    Mode::Directorate,
+                    (1.0 + repression) * (0.5 + 1.2 * ruling_org),
+                    "the Directorate tightened its grip",
+                ),
+                (
+                    Mode::Communal,
+                    vanguard * 4.0 * (1.0 - repression * 0.5) * mood,
+                    "a general rising overthrew the Directorate and founded councils",
+                ),
+                (
+                    Mode::Capitalist,
+                    (middle_org * 0.5
+                        + 0.2
+                        + (r.pressure.stagnant_years as f64 / 20.0).min(1.0)
+                            * (r.deprivation * 2.5).min(1.0))
+                        * (1.2 - threat).max(0.15),
+                    "the Directorate gave way to a liberal charter",
+                ),
+                (
+                    Mode::Collapsed,
+                    0.1,
+                    "the Directorate fell apart into warring bureaus",
+                ),
             ],
             Mode::Communal => {
-                let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.5);
-                let com = r.class(ClassKind::Commoners).map(|c| r.classes[c].org).unwrap_or(0.5);
+                let cad = r
+                    .class(ClassKind::Cadre)
+                    .map(|c| r.classes[c].org)
+                    .unwrap_or(0.5);
+                let com = r
+                    .class(ClassKind::Commoners)
+                    .map(|c| r.classes[c].org)
+                    .unwrap_or(0.5);
                 vec![
-                    (Mode::Communal, 0.6 + com * 1.5, "the councils renewed themselves"),
-                    (Mode::Directorate, cad * (1.0 - com) * 3.0, "the cadre turned the councils into a Directorate"),
+                    (
+                        Mode::Communal,
+                        0.6 + com * 1.5,
+                        "the councils renewed themselves",
+                    ),
+                    (
+                        Mode::Directorate,
+                        cad * (1.0 - com) * 3.0,
+                        "the cadre turned the councils into a Directorate",
+                    ),
                     // a thin table and angry assemblies are the market reformers' whole argument
-                    (Mode::Capitalist, reaction * 1.0 + (r.pressure.stagnant_years as f64 / 60.0).min(1.0) * r.deprivation * 2.0 + r.deprivation * unrest * 3.0, "market reformers dismantled the councils"),
+                    (
+                        Mode::Capitalist,
+                        reaction * 1.0
+                            + (r.pressure.stagnant_years as f64 / 60.0).min(1.0)
+                                * r.deprivation
+                                * 2.0
+                            + r.deprivation * unrest * 3.0,
+                        "market reformers dismantled the councils",
+                    ),
                     (Mode::Collapsed, 0.04, "the commune broke apart"),
                 ]
             }
             Mode::Collapsed => vec![
-                (Mode::Tributary, 1.0, "a warlord imposed tribute on the ruins"),
-                (Mode::Communal, vanguard * 3.0, "scavenger crews federated into a commune"),
+                (
+                    Mode::Tributary,
+                    1.0,
+                    "a warlord imposed tribute on the ruins",
+                ),
+                (
+                    Mode::Communal,
+                    vanguard * 3.0,
+                    "scavenger crews federated into a commune",
+                ),
                 (Mode::Collapsed, 0.6, "the gangs kept fighting"),
             ],
         };
         // A new order consolidates: young regimes rarely fall to the next crisis.
         let settle = (since as f64 / 25.0).min(1.0);
-        let weights: Vec<f64> = options.iter().map(|o| if o.0 == mode { o.1 } else { o.1 * settle }).collect();
+        let weights: Vec<f64> = options
+            .iter()
+            .map(|o| if o.0 == mode { o.1 } else { o.1 * settle })
+            .collect();
         (options, weights, unrest)
     }
 
@@ -2068,14 +2731,27 @@ impl Sim {
         let famine = if r.famine { 1.0 } else { 0.0 };
         let (feeds, chance, grace): (Vec<(&'static str, f64)>, f64, i32) = match r.mode {
             Mode::Tributary => {
-                let ts = r.class(ClassKind::Traders).map(|c| r.classes[c].share * r.classes[c].income).unwrap_or(0.0)
-                    / r.classes.iter().map(|c| c.share * c.income).sum::<f64>().max(1e-6);
+                let ts = r
+                    .class(ClassKind::Traders)
+                    .map(|c| r.classes[c].share * r.classes[c].income)
+                    .unwrap_or(0.0)
+                    / r.classes
+                        .iter()
+                        .map(|c| c.share * c.income)
+                        .sum::<f64>()
+                        .max(1e-6);
                 let t = (r.tools - 1.05).max(0.0) * 2.5 + ts * 2.0 + famine * 0.4 + unrest;
                 let fy = r.pressure.famine_years.len() as f64;
-                let p = 1.0 - (1.0 - if t > 1.2 { 0.04 } else { 0.0 }) * (1.0 - if fy >= 4.0 { 0.2 } else { 0.0 }) * (1.0 - if unrest > 0.6 { 0.15 } else { 0.0 });
+                let p = 1.0
+                    - (1.0 - if t > 1.2 { 0.04 } else { 0.0 })
+                        * (1.0 - if fy >= 4.0 { 0.2 } else { 0.0 })
+                        * (1.0 - if unrest > 0.6 { 0.15 } else { 0.0 });
                 (
                     vec![
-                        ("tools outgrowing the tribute", (r.tools - 1.05).max(0.0) * 2.5 / 1.2),
+                        (
+                            "tools outgrowing the tribute",
+                            (r.tools - 1.05).max(0.0) * 2.5 / 1.2,
+                        ),
                         ("traders grown rich", ts * 2.0 / 1.2),
                         ("famine", (famine * 0.4 / 1.2).max(fy / 4.0)),
                         ("unrest", unrest / 0.6),
@@ -2086,28 +2762,54 @@ impl Sim {
             }
             Mode::Capitalist => {
                 let pi = r.profit_share;
-                let over = if r.w < 0.45 && r.v < 0.85 { 1.0 } else { r.pressure.overhang };
-                let feeds = vec![("debt", r.d / 3.5), ("squeezed profit", ((0.1 - pi) / 0.1).clamp(0.0, 1.0)), ("unsold goods", over), ("anger in the streets", unrest / 0.65)];
+                let over = if r.w < 0.45 && r.v < 0.85 {
+                    1.0
+                } else {
+                    r.pressure.overhang
+                };
+                let feeds = vec![
+                    ("debt", r.d / 3.5),
+                    ("squeezed profit", ((0.1 - pi) / 0.1).clamp(0.0, 1.0)),
+                    ("unsold goods", over),
+                    ("anger in the streets", unrest / 0.65),
+                ];
                 let met = r.d > 3.5 || pi < 0.0 || over >= 1.0 || unrest > 0.65;
-                (feeds, if met { 1.0 } else { 0.0 }, (7 - (year - r.pressure.last_crisis)).max(6 - since))
+                (
+                    feeds,
+                    if met { 1.0 } else { 0.0 },
+                    (7 - (year - r.pressure.last_crisis)).max(6 - since),
+                )
             }
             Mode::Directorate => {
-                let stuck = 0.25 * (r.pressure.stagnant_years as f64 / 25.0).min(1.0) * (r.deprivation * 2.5).min(1.0);
-                let t = unrest * 1.2 + (1.0 - repression) * 0.4 + famine * 0.3 + (1.0 - ruling_org) * 0.5 + stuck;
+                let stuck = 0.25
+                    * (r.pressure.stagnant_years as f64 / 25.0).min(1.0)
+                    * (r.deprivation * 2.5).min(1.0);
+                let t = unrest * 1.2
+                    + (1.0 - repression) * 0.4
+                    + famine * 0.3
+                    + (1.0 - ruling_org) * 0.5
+                    + stuck;
                 (
                     vec![
                         ("unrest it cannot hold down", unrest * 1.2 / 0.75),
                         ("thin security", (1.0 - repression) * 0.4 / 0.75),
                         ("famine", famine * 0.3 / 0.75),
-                        ("bureaus that no longer pull together", (1.0 - ruling_org) * 0.5 / 0.75),
-                        ("plant that has stopped growing while people are in want", stuck / 0.75),
+                        (
+                            "bureaus that no longer pull together",
+                            (1.0 - ruling_org) * 0.5 / 0.75,
+                        ),
+                        (
+                            "plant that has stopped growing while people are in want",
+                            stuck / 0.75,
+                        ),
                     ],
                     if t > 0.75 { 0.06 } else { 0.0 },
                     6 - since,
                 )
             }
             Mode::Communal => {
-                let stuck = (r.pressure.stagnant_years as f64 / 15.0).min(2.0) * r.deprivation * 1.5;
+                let stuck =
+                    (r.pressure.stagnant_years as f64 / 15.0).min(2.0) * r.deprivation * 1.5;
                 let t = stuck + r.reaction() * 2.0 + unrest * 1.3 + r.caste() * 2.0;
                 (
                     vec![
@@ -2120,29 +2822,85 @@ impl Sim {
                     6 - since,
                 )
             }
-            Mode::Collapsed => (vec![("no order at all", since as f64 / 12.0)], if since > 12 { 0.12 } else { 0.0 }, 13 - since),
+            Mode::Collapsed => (
+                vec![("no order at all", since as f64 / 12.0)],
+                if since > 12 { 0.12 } else { 0.0 },
+                13 - since,
+            ),
         };
         // the threshold kinds add up to their strain; capital's are separate triggers, so the nearest one counts
-        let near = if matches!(r.mode, Mode::Capitalist | Mode::Tributary) { feeds.iter().map(|f| f.1).fold(0.0, f64::max) } else { feeds.iter().map(|f| f.1).sum() };
-        let near = if r.mode == Mode::Tributary { near.max((feeds[0].1 + feeds[1].1 + if r.famine { 0.4 / 1.2 } else { 0.0 } + unrest / 1.2).min(1.0)) } else { near };
+        let near = if matches!(r.mode, Mode::Capitalist | Mode::Tributary) {
+            feeds.iter().map(|f| f.1).fold(0.0, f64::max)
+        } else {
+            feeds.iter().map(|f| f.1).sum()
+        };
+        let near = if r.mode == Mode::Tributary {
+            near.max(
+                (feeds[0].1 + feeds[1].1 + if r.famine { 0.4 / 1.2 } else { 0.0 } + unrest / 1.2)
+                    .min(1.0),
+            )
+        } else {
+            near
+        };
         let grace = grace.max(0);
-        let settling = since < if r.mode == Mode::Tributary { 21 } else if r.mode == Mode::Collapsed { 13 } else { 6 };
-        let (options, weights, _) = self.crisis_outcomes(i, year, r.vanguard(), r.reaction(), repression, ruling_org, unrest);
+        let settling = since
+            < if r.mode == Mode::Tributary {
+                21
+            } else if r.mode == Mode::Collapsed {
+                13
+            } else {
+                6
+            };
+        let (options, weights, _) = self.crisis_outcomes(
+            i,
+            year,
+            r.vanguard(),
+            r.reaction(),
+            repression,
+            ruling_org,
+            unrest,
+        );
         let total: f64 = weights.iter().sum::<f64>().max(1e-9);
-        let stay: f64 = options.iter().zip(&weights).filter(|(o, _)| o.0 == r.mode).map(|(_, w)| *w).sum();
-        let to = options.iter().zip(&weights).filter(|(o, _)| o.0 != r.mode).max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).map(|(o, _)| o.0).unwrap_or(r.mode);
+        let stay: f64 = options
+            .iter()
+            .zip(&weights)
+            .filter(|(o, _)| o.0 == r.mode)
+            .map(|(_, w)| *w)
+            .sum();
+        let to = options
+            .iter()
+            .zip(&weights)
+            .filter(|(o, _)| o.0 != r.mode)
+            .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+            .map(|(o, _)| o.0)
+            .unwrap_or(r.mode);
         // switched orders: the triangles decide whether a crisis comes (triangles.rs)
-        let chance = if crate::triangles::switched(r.mode) { if r.tri.crisis { 1.0 } else { 0.0 } } else { chance };
+        let chance = if crate::triangles::switched(r.mode) {
+            if r.tri.crisis {
+                1.0
+            } else {
+                0.0
+            }
+        } else {
+            chance
+        };
         // What the page is shown must be what decides. For a switched order that is no longer the
         // strain feeds above but how near each of its antagonisms stands to its limit (1 is the
         // limit; it breaks after standing there `HOLD_YEARS`), so those are the feeds it reads.
         let (near, feeds) = if crate::triangles::switched(r.mode) {
-            let feeds: Vec<(&'static str, f64)> = (0..5).filter(|&k| crate::triangles::ANTAGONISTIC[k]).map(|k| (antagonism_words(r.mode, k), r.tri.tension[k])).collect();
+            let feeds: Vec<(&'static str, f64)> = (0..5)
+                .filter(|&k| crate::triangles::ANTAGONISTIC[k])
+                .map(|k| (antagonism_words(r.mode, k), r.tri.tension[k]))
+                .collect();
             (feeds.iter().map(|f| f.1).fold(0.0, f64::max), feeds)
         } else {
             (near, feeds)
         };
-        let ahead = (crate::triangles::switched(r.mode) && r.mode == Mode::Capitalist && r.tri.outlook[2] >= 1.0 && r.tri.tension[2] < 1.0).then(|| antagonism_words(r.mode, 2));
+        let ahead = (crate::triangles::switched(r.mode)
+            && r.mode == Mode::Capitalist
+            && r.tri.outlook[2] >= 1.0
+            && r.tri.tension[2] < 1.0)
+            .then(|| antagonism_words(r.mode, 2));
         // Under switched lords the weights above do not decide how a crisis ends: the balance of
         // class power does (`lords_end`). The page is shown that, not the old odds.
         let (fall, to, lords) = if r.mode == Mode::Tributary && crate::triangles::switched(r.mode) {
@@ -2150,24 +2908,56 @@ impl Sim {
             match end {
                 Some(Some(m)) => (1.0, m, Some((b, 3, r.tri.bound))),
                 Some(None) => (1.0, to, Some((b, 4, r.tri.bound))),
-                None => (0.0, r.mode, Some((b, if b < crate::triangles::LORDS_TIGHTEN { 1 } else { 2 }, r.tri.bound))),
+                None => (
+                    0.0,
+                    r.mode,
+                    Some((
+                        b,
+                        if b < crate::triangles::LORDS_TIGHTEN {
+                            1
+                        } else {
+                            2
+                        },
+                        r.tri.bound,
+                    )),
+                ),
             }
         } else {
             (1.0 - stay / total, to, None)
         };
         // Under switched councils the balance between the assemblies and their rivals decides
         // (`councils_end`), the same rule `crisis` applies.
-        let (fall, to, councils) = if r.mode == Mode::Communal && crate::triangles::switched(r.mode) {
+        let (fall, to, councils) = if r.mode == Mode::Communal && crate::triangles::switched(r.mode)
+        {
             let (a, c, m, end) = self.councils_parts(i, year);
             let recall = r.caste() > 0.05 && c.max(m) / a.max(0.05) < 0.5;
             match end {
-                Some(e) => (1.0, e, Some((a, c, m, if e == Mode::Directorate { 2 } else { 3 }))),
+                Some(e) => (
+                    1.0,
+                    e,
+                    Some((a, c, m, if e == Mode::Directorate { 2 } else { 3 })),
+                ),
                 None => (0.0, r.mode, Some((a, c, m, if recall { 1 } else { 0 }))),
             }
         } else {
             (fall, to, None)
         };
-        Risk { near: near.min(1.5), chance: if grace > 0 { 0.0 } else { chance * self.exposed(i) }, fall, to, grace, settling, feeds, ahead, lords, councils }
+        Risk {
+            near: near.min(1.5),
+            chance: if grace > 0 {
+                0.0
+            } else {
+                chance * self.exposed(i)
+            },
+            fall,
+            to,
+            grace,
+            settling,
+            feeds,
+            ahead,
+            lords,
+            councils,
+        }
     }
 
     /// How a lords' crisis would end in region `i` as things stand (the engine design
@@ -2186,8 +2976,12 @@ impl Sim {
         // Over-extraction has its own end (the crisis of the fourteenth century: Bois,
         // Brenner): where the lords would tighten but the harvest itself is failing, there
         // is nothing left to wring out, and the order gives way whatever the balance.
-        let exhausted = b < crate::triangles::LORDS_TIGHTEN && self.regions[i].tri.tension[0] >= 1.0;
-        let end = if (b >= crate::triangles::LORDS_GIVE_WAY && (self.regions[i].tri.revolution || self.regions[i].tri.tension[2] >= 1.0)) || exhausted {
+        let exhausted =
+            b < crate::triangles::LORDS_TIGHTEN && self.regions[i].tri.tension[0] >= 1.0;
+        let end = if (b >= crate::triangles::LORDS_GIVE_WAY
+            && (self.regions[i].tri.revolution || self.regions[i].tri.tension[2] >= 1.0))
+            || exhausted
+        {
             Some(None)
         } else if b >= crate::triangles::LORDS_TIGHTEN && through_forces {
             Some(Some(Mode::Capitalist))
@@ -2228,13 +3022,30 @@ impl Sim {
         // the armed people", Marx, The Civil War in France). Measured 2026-12-02: read in peace
         // too, nearly every unplayed commune under the ring turned Directorate within years and
         // the Directorate held 70% of the late map. `STRATA_ARMY=off` reads the councils without them.
-        let (ka, kp) = if std::env::var("STRATA_ARMY").map(|v| v == "off").unwrap_or(false) { (0.0, 0.0) } else { (ARMY_CASTE, MOBILISED) };
-        let at_war = self.wars_on.iter().any(|w| w.a.contains(&r.polity) || w.b.contains(&r.polity));
+        let (ka, kp) = if std::env::var("STRATA_ARMY")
+            .map(|v| v == "off")
+            .unwrap_or(false)
+        {
+            (0.0, 0.0)
+        } else {
+            (ARMY_CASTE, MOBILISED)
+        };
+        let at_war = self
+            .wars_on
+            .iter()
+            .any(|w| w.a.contains(&r.polity) || w.b.contains(&r.polity));
         let (ka, kp) = if at_war { (ka, kp) } else { (0.0, 0.0) };
         let under_arms = r.arms / ARMS_LEVY;
-        let producers = r.class(ClassKind::Commoners).map(|c| r.classes[c].org * r.classes[c].clarity).unwrap_or(0.1) * (1.0 - kp * under_arms);
+        let producers = r
+            .class(ClassKind::Commoners)
+            .map(|c| r.classes[c].org * r.classes[c].clarity)
+            .unwrap_or(0.1)
+            * (1.0 - kp * under_arms);
         let market = r.reaction() * (1.0 + r.siege);
-        let cadre = r.class(ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.0);
+        let cadre = r
+            .class(ClassKind::Cadre)
+            .map(|c| r.classes[c].org)
+            .unwrap_or(0.0);
         let caste = cadre * ((r.caste() + ka * r.arms) / 0.25).min(1.0);
         let b = market.max(caste) / producers.max(0.05);
         let want = r.tri.tension[2] >= 1.0 || r.tri.revolution;
@@ -2264,7 +3075,8 @@ impl Sim {
             if falling {
                 self.regions[i].pressure.profit_falls += 1;
             } else {
-                self.regions[i].pressure.profit_falls = self.regions[i].pressure.profit_falls.saturating_sub(1);
+                self.regions[i].pressure.profit_falls =
+                    self.regions[i].pressure.profit_falls.saturating_sub(1);
             }
         }
         let r = &self.regions[i];
@@ -2287,11 +3099,24 @@ impl Sim {
         let tension;
         let (crisis, label): (bool, String) = match mode {
             Mode::Tributary => {
-                let ts = r.class(ClassKind::Traders).map(|c| r.classes[c].share * r.classes[c].income).unwrap_or(0.0)
-                    / r.classes.iter().map(|c| c.share * c.income).sum::<f64>().max(1e-6);
-                let t = (r.tools - 1.05).max(0.0) * 2.5 + ts * 2.0 + if r.famine { 0.4 } else { 0.0 } + unrest;
+                let ts = r
+                    .class(ClassKind::Traders)
+                    .map(|c| r.classes[c].share * r.classes[c].income)
+                    .unwrap_or(0.0)
+                    / r.classes
+                        .iter()
+                        .map(|c| c.share * c.income)
+                        .sum::<f64>()
+                        .max(1e-6);
+                let t = (r.tools - 1.05).max(0.0) * 2.5
+                    + ts * 2.0
+                    + if r.famine { 0.4 } else { 0.0 }
+                    + unrest;
                 tension = t;
-                let c = since > 20 && ((t > 1.2 && self.rng.chance(0.04)) || (r.pressure.famine_years.len() >= 4 && self.rng.chance(0.2)) || (unrest > 0.6 && self.rng.chance(0.15)));
+                let c = since > 20
+                    && ((t > 1.2 && self.rng.chance(0.04))
+                        || (r.pressure.famine_years.len() >= 4 && self.rng.chance(0.2))
+                        || (unrest > 0.6 && self.rng.chance(0.15)));
                 (c, "The old tribute could no longer hold".to_string())
             }
             Mode::Capitalist => {
@@ -2304,8 +3129,23 @@ impl Sim {
                 // whatever the books say
                 let revolt = unrest > 0.65;
                 if (debt || squeeze || over || revolt) && year - r.pressure.last_crisis >= 7 {
-                    let kind = if debt { "debt" } else if squeeze { "profit-squeeze" } else if over { "overproduction" } else { "" };
-                    if kind.is_empty() { (true, "A wave of strikes and riots shook the order".to_string()) } else { (true, format!("A {} crisis struck", kind)) }
+                    let kind = if debt {
+                        "debt"
+                    } else if squeeze {
+                        "profit-squeeze"
+                    } else if over {
+                        "overproduction"
+                    } else {
+                        ""
+                    };
+                    if kind.is_empty() {
+                        (
+                            true,
+                            "A wave of strikes and riots shook the order".to_string(),
+                        )
+                    } else {
+                        (true, format!("A {} crisis struck", kind))
+                    }
                 } else {
                     (false, String::new())
                 }
@@ -2313,9 +3153,18 @@ impl Sim {
             Mode::Directorate => {
                 // No clock runs against a Directorate. What undoes it is anger it cannot hold down,
                 // bureaus that no longer pull together, and plant that has stopped growing.
-                let t = unrest * 1.2 + (1.0 - repression) * 0.4 + if r.famine { 0.3 } else { 0.0 } + (1.0 - ruling_org) * 0.5 + 0.25 * (r.pressure.stagnant_years as f64 / 25.0).min(1.0) * (r.deprivation * 2.5).min(1.0);
+                let t = unrest * 1.2
+                    + (1.0 - repression) * 0.4
+                    + if r.famine { 0.3 } else { 0.0 }
+                    + (1.0 - ruling_org) * 0.5
+                    + 0.25
+                        * (r.pressure.stagnant_years as f64 / 25.0).min(1.0)
+                        * (r.deprivation * 2.5).min(1.0);
                 tension = t;
-                (t > 0.75 && self.rng.chance(0.06), "The Directorate's grip slipped".to_string())
+                (
+                    t > 0.75 && self.rng.chance(0.06),
+                    "The Directorate's grip slipped".to_string(),
+                )
             }
             Mode::Communal => {
                 // the councils' own troubles: stagnation, those who want the market back, anger in
@@ -2323,14 +3172,21 @@ impl Sim {
                 let caste = r.caste();
                 // (plant that has stopped growing is no trouble to people who have enough: a commune
                 // can rest. It is trouble where needs go unmet and nothing is being built to meet them.)
-                let stuck = (r.pressure.stagnant_years as f64 / 15.0).min(2.0) * r.deprivation * 1.5;
+                let stuck =
+                    (r.pressure.stagnant_years as f64 / 15.0).min(2.0) * r.deprivation * 1.5;
                 let t = stuck + reaction * 2.0 + unrest * 1.3 + caste * 2.0;
                 tension = t;
-                (t > 1.0 && self.rng.chance(0.05), "The commune stagnated and quarrelled".to_string())
+                (
+                    t > 1.0 && self.rng.chance(0.05),
+                    "The commune stagnated and quarrelled".to_string(),
+                )
             }
             Mode::Collapsed => {
                 tension = since as f64 / 20.0;
-                (since > 12 && self.rng.chance(0.12), "New powers rose from the wreckage".to_string())
+                (
+                    since > 12 && self.rng.chance(0.12),
+                    "New powers rose from the wreckage".to_string(),
+                )
             }
         };
         // Switched orders: the triangles decide (triangles.rs). The dice above were still thrown,
@@ -2341,14 +3197,20 @@ impl Sim {
             let due = |k: usize| (r.tri.at_limit[k] - crate::triangles::HOLD_YEARS) % 7 == 0;
             let rebuilt = mode != Mode::Capitalist || year - r.pressure.last_crisis >= 7;
             match crate::triangles::breaking(&r.tri) {
-                Some(k) if rebuilt && (mode == Mode::Capitalist || due(k)) => (true, crate::triangles::crisis_label(mode, k).to_string()),
+                Some(k) if rebuilt && (mode == Mode::Capitalist || due(k)) => {
+                    (true, crate::triangles::crisis_label(mode, k).to_string())
+                }
                 _ => (false, String::new()),
             }
         } else {
             (crisis, label)
         };
         self.regions[i].tension = tension;
-        if mode == Mode::Communal && self.regions[i].caste() > 0.1 && year - self.regions[i].pressure.last_quarrel >= 20 && self.rng.chance(0.15 * self.exposed(i)) {
+        if mode == Mode::Communal
+            && self.regions[i].caste() > 0.1
+            && year - self.regions[i].pressure.last_quarrel >= 20
+            && self.rng.chance(0.15 * self.exposed(i))
+        {
             self.regions[i].pressure.last_quarrel = year;
             let text = format!("Year {}: The assemblies of {} charged their cadre with living as a caste apart: its own shops, its own flats, its children in its offices.", year, self.regions[i].name);
             self.event(year, Some(i), EventKind::Crisis, text, vec![]);
@@ -2397,7 +3259,9 @@ impl Sim {
         // Raven's choice of 2026-12-01; `triangles::lords_balance` says how). `lords_end` is
         // None where the order stands, Some(None) where it gives way to whatever the villages
         // and towns can make of it, Some(Some(mode)) where the road is set.
-        let lords_end: Option<Option<Mode>> = if mode == Mode::Tributary && crate::triangles::switched(mode) {
+        let lords_end: Option<Option<Mode>> = if mode == Mode::Tributary
+            && crate::triangles::switched(mode)
+        {
             // (the decision itself is `lords_end`, so that the page's rupture risk reads the same rule)
             let (b, end) = self.lords_end(i, year);
             if end.is_some() {
@@ -2418,7 +3282,10 @@ impl Sim {
                 } else {
                     r.tribute *= 0.85;
                     r.tri.bound *= 0.5;
-                    format!("Year {}: {} in {}, and the lords gave ground: the tribute was lowered.", year, label, r.name)
+                    format!(
+                        "Year {}: {} in {}, and the lords gave ground: the tribute was lowered.",
+                        year, label, r.name
+                    )
                 };
                 self.event(year, Some(i), EventKind::Crisis, text, vec![]);
                 return;
@@ -2429,39 +3296,63 @@ impl Sim {
         // Under the councils the balance between the assemblies and their two rivals decides
         // (`councils_end`). Where the assemblies hold, the crisis is met in the open: a caste
         // is recalled, or the reformers are answered, and the councils stand.
-        let councils_to: Option<Mode> = if mode == Mode::Communal && crate::triangles::switched(mode) {
-            let (b, end) = self.councils_end(i, year);
-            if end.is_none() {
-                let r = &mut self.regions[i];
-                r.pressure.last_crisis = year;
-                // only assemblies with twice the caste's weight can recall it
-                let recall = r.caste() > 0.05 && b < 0.5;
-                if recall {
-                    if let Some(c) = r.class(ClassKind::Cadre) {
-                        r.classes[c].org *= 0.85;
+        let councils_to: Option<Mode> =
+            if mode == Mode::Communal && crate::triangles::switched(mode) {
+                let (b, end) = self.councils_end(i, year);
+                if end.is_none() {
+                    let r = &mut self.regions[i];
+                    r.pressure.last_crisis = year;
+                    // only assemblies with twice the caste's weight can recall it
+                    let recall = r.caste() > 0.05 && b < 0.5;
+                    if recall {
+                        if let Some(c) = r.class(ClassKind::Cadre) {
+                            r.classes[c].org *= 0.85;
+                        }
                     }
+                    let how = if recall {
+                        "the assemblies recalled their cadre"
+                    } else {
+                        "the assemblies argued it out, and the councils held"
+                    };
+                    let text = format!("Year {}: {} in {}, but {}.", year, label, r.name, how);
+                    self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                    return;
                 }
-                let how = if recall { "the assemblies recalled their cadre" } else { "the assemblies argued it out, and the councils held" };
-                let text = format!("Year {}: {} in {}, but {}.", year, label, r.name, how);
-                self.event(year, Some(i), EventKind::Crisis, text, vec![]);
-                return;
-            }
-            end
-        } else {
-            None
-        };
-        if crate::triangles::switched(mode) && crate::triangles::slumps_only() && !self.regions[i].tri.revolution {
-            let text = plain.unwrap_or_else(|| format!("Year {}: {} in {}, and the order rode it out.", year, label, self.regions[i].name));
+                end
+            } else {
+                None
+            };
+        if crate::triangles::switched(mode)
+            && crate::triangles::slumps_only()
+            && !self.regions[i].tri.revolution
+        {
+            let text = plain.unwrap_or_else(|| {
+                format!(
+                    "Year {}: {} in {}, and the order rode it out.",
+                    year, label, self.regions[i].name
+                )
+            });
             self.event(year, Some(i), EventKind::Crisis, text, vec![]);
             return;
         }
         // Weighted, contingent outcomes: the theory grounds causes, never endings.
-        let (options, weights, unrest) = self.crisis_outcomes(i, year, vanguard, reaction, repression, ruling_org, unrest);
+        let (options, weights, unrest) =
+            self.crisis_outcomes(i, year, vanguard, reaction, repression, ruling_org, unrest);
         let weights: Vec<f64> = match lords_end {
-            Some(None) => options.iter().zip(&weights).map(|(o, w)| if o.0 == mode { 0.0 } else { *w }).collect(),
-            Some(Some(to)) => options.iter().map(|o| if o.0 == to { 1.0 } else { 0.0 }).collect(),
+            Some(None) => options
+                .iter()
+                .zip(&weights)
+                .map(|(o, w)| if o.0 == mode { 0.0 } else { *w })
+                .collect(),
+            Some(Some(to)) => options
+                .iter()
+                .map(|o| if o.0 == to { 1.0 } else { 0.0 })
+                .collect(),
             None => match councils_to {
-                Some(to) => options.iter().map(|o| if o.0 == to { 1.0 } else { 0.0 }).collect(),
+                Some(to) => options
+                    .iter()
+                    .map(|o| if o.0 == to { 1.0 } else { 0.0 })
+                    .collect(),
                 None => weights,
             },
         };
@@ -2471,7 +3362,10 @@ impl Sim {
             if let Some(text) = plain {
                 self.event(year, Some(i), EventKind::Crisis, text, vec![]);
             } else if mode != Mode::Collapsed {
-                let text = format!("Year {}: {} in {}, but {}.", year, label, self.regions[i].name, how);
+                let text = format!(
+                    "Year {}: {} in {}, but {}.",
+                    year, label, self.regions[i].name, how
+                );
                 self.event(year, Some(i), EventKind::Crisis, text, vec![]);
             }
             if mode == Mode::Tributary {
@@ -2497,7 +3391,13 @@ impl Sim {
                 return;
             }
             let (label, how) = (label.clone(), how.to_string());
-            if self.player_polity() == Some(pol) && self.seat.as_ref().map(|s| s.pending.is_none()).unwrap_or(false) {
+            if self.player_polity() == Some(pol)
+                && self
+                    .seat
+                    .as_ref()
+                    .map(|s| s.pending.is_none())
+                    .unwrap_or(false)
+            {
                 self.raise_rising(i, new_mode, label, how, year);
                 return;
             }
@@ -2533,7 +3433,11 @@ impl Sim {
             if held[p] == 0 {
                 continue;
             }
-            let cap = if me == Some(p) { seat.unwrap_or(self.capital_of(p)) } else { self.capital_of(p) };
+            let cap = if me == Some(p) {
+                seat.unwrap_or(self.capital_of(p))
+            } else {
+                self.capital_of(p)
+            };
             self.polities[p].capital_region = cap;
             let word = self.regions[cap].mode.polity_word();
             let mut name = format!("{} {}", word, self.polities[p].word);
@@ -2541,10 +3445,18 @@ impl Sim {
                 // Two realms of one order with one word: the later takes its capital's full name
                 // for good, or failing that the name of another region it holds, or "New" before its own.
                 let mut tries: Vec<String> = vec![self.regions[cap].name.clone()];
-                tries.extend(self.regions.iter().filter(|r| r.polity == p && r.id != cap).map(|r| r.name.clone()));
+                tries.extend(
+                    self.regions
+                        .iter()
+                        .filter(|r| r.polity == p && r.id != cap)
+                        .map(|r| r.name.clone()),
+                );
                 tries.push(format!("New {}", self.polities[p].word));
                 tries.push(format!("New {}", self.regions[cap].name));
-                if let Some(w) = tries.into_iter().find(|w| !taken.contains(&format!("{} {}", word, w))) {
+                if let Some(w) = tries
+                    .into_iter()
+                    .find(|w| !taken.contains(&format!("{} {}", word, w)))
+                {
                     self.polities[p].word = w;
                     name = format!("{} {}", word, self.polities[p].word);
                 }
@@ -2560,7 +3472,15 @@ impl Sim {
         if self.regions[c].polity == pol {
             return c;
         }
-        (0..self.regions.len()).filter(|&j| self.regions[j].polity == pol).max_by(|&a, &b| self.regions[a].pop.partial_cmp(&self.regions[b].pop).unwrap()).unwrap_or(c)
+        (0..self.regions.len())
+            .filter(|&j| self.regions[j].polity == pol)
+            .max_by(|&a, &b| {
+                self.regions[a]
+                    .pop
+                    .partial_cmp(&self.regions[b].pop)
+                    .unwrap()
+            })
+            .unwrap_or(c)
     }
 
     /// The odds that a realm puts down a rising in province `i`: rulers who pull together and
@@ -2572,30 +3492,57 @@ impl Sim {
         let c = &self.regions[cap];
         let org = c.ruling().map(|k| c.classes[k].org).unwrap_or(0.3);
         let provinces = self.regions.iter().filter(|r| r.polity == pol).count() as f64;
-        let foreign = if self.world.regions[i].culture != self.world.regions[cap].culture { 0.15 } else { 0.0 };
+        let foreign = if self.world.regions[i].culture != self.world.regions[cap].culture {
+            0.15
+        } else {
+            0.0
+        };
         // and a province at white heat is past putting down
         let heat = 0.6 * (self.regions[i].unrest - 0.6).max(0.0);
-        (0.15 + 0.45 * org + 0.3 * c.repression() - 0.3 * c.unrest - 0.03 * (provinces - 2.0).max(0.0) - foreign - heat).clamp(0.05, 0.8)
+        (0.15 + 0.45 * org + 0.3 * c.repression()
+            - 0.3 * c.unrest
+            - 0.03 * (provinces - 2.0).max(0.0)
+            - foreign
+            - heat)
+            .clamp(0.05, 0.8)
     }
 
     /// Region `i` passes to a new ruling order. A province breaks away with it; a capital carries
     /// with it the provinces where the same contradiction was ripe, and the rest hold out.
-    pub(crate) fn transition(&mut self, i: usize, new_mode: Mode, label: &str, how: &str, year: i32) {
+    pub(crate) fn transition(
+        &mut self,
+        i: usize,
+        new_mode: Mode,
+        label: &str,
+        how: &str,
+        year: i32,
+    ) {
         let mode = self.regions[i].mode;
         // Cast: who led it, drawn from the sub-class cells that made it happen.
         let r = &self.regions[i];
-        let ex_kind = r.exploited().map(|e| r.classes[e].kind).unwrap_or(ClassKind::Unwaged);
+        let ex_kind = r
+            .exploited()
+            .map(|e| r.classes[e].kind)
+            .unwrap_or(ClassKind::Unwaged);
         let lead = match new_mode {
             Mode::Communal => self.figure(i, ex_kind, Sub::Vanguard, year),
             Mode::Directorate => {
-                let k = r.ruling().map(|c| r.classes[c].kind).unwrap_or(ClassKind::Capital);
+                let k = r
+                    .ruling()
+                    .map(|c| r.classes[c].kind)
+                    .unwrap_or(ClassKind::Capital);
                 self.figure(i, k, Sub::Reaction, year)
             }
             Mode::Capitalist => {
-                let k = r.by_role(Role::Middle).map(|c| r.classes[c].kind).unwrap_or(ClassKind::Capital);
+                let k = r
+                    .by_role(Role::Middle)
+                    .map(|c| r.classes[c].kind)
+                    .unwrap_or(ClassKind::Capital);
                 self.figure(i, k, Sub::Vanguard, year)
             }
-            Mode::Tributary | Mode::Collapsed => self.figure(i, ClassKind::Lords, Sub::Reaction, year),
+            Mode::Tributary | Mode::Collapsed => {
+                self.figure(i, ClassKind::Lords, Sub::Reaction, year)
+            }
         };
         let old_name = mode.name();
         if mode == Mode::Directorate {
@@ -2620,9 +3567,15 @@ impl Sim {
             new_mode.name()
         );
         self.event(year, Some(i), EventKind::Transition, text, vec![lead]);
-        let others: Vec<usize> = (0..self.regions.len()).filter(|&j| j != i && self.regions[j].polity == pol).collect();
+        let others: Vec<usize> = (0..self.regions.len())
+            .filter(|&j| j != i && self.regions[j].polity == pol)
+            .collect();
         // a realm keeps its own word through a change of order; a province that leaves takes its region's
-        let name = if was_capital && new_mode != Mode::Collapsed { format!("{} {}", new_mode.polity_word(), self.polities[pol].word) } else { format!("{} {}", new_mode.polity_word(), self.regions[i].short) };
+        let name = if was_capital && new_mode != Mode::Collapsed {
+            format!("{} {}", new_mode.polity_word(), self.polities[pol].word)
+        } else {
+            format!("{} {}", new_mode.polity_word(), self.regions[i].short)
+        };
         if others.is_empty() {
             if new_mode == Mode::Collapsed {
                 self.polities[pol].word = self.regions[i].short.clone();
@@ -2632,19 +3585,32 @@ impl Sim {
         }
         if !was_capital && new_mode == self.regions[self.capital_of(pol)].mode {
             // a province that takes up the order its capital already has stays, and is now ruled like the rest
-            let text = format!("Year {}: {} took up the order of the {} and was joined to it in full.", year, self.regions[i].name, self.polities[pol].name);
+            let text = format!(
+                "Year {}: {} took up the order of the {} and was joined to it in full.",
+                year, self.regions[i].name, self.polities[pol].name
+            );
             self.event(year, Some(i), EventKind::Transition, text, vec![lead]);
             return;
         }
         if !was_capital || new_mode == Mode::Collapsed {
             // A province that goes its own way, or a capital that falls apart, leaves the realm.
-            self.polities.push(Polity { name: name.clone(), word: self.regions[i].short.clone(), founded: year, capital_region: i, alive: true, purse: crate::rulers::Purse::founded() });
+            self.polities.push(Polity {
+                name: name.clone(),
+                word: self.regions[i].short.clone(),
+                founded: year,
+                capital_region: i,
+                alive: true,
+                purse: crate::rulers::Purse::founded(),
+            });
             let old = self.polities[pol].name.clone();
             self.regions[i].polity = self.polities.len() - 1;
             if was_capital {
                 self.polities[pol].capital_region = self.capital_of(pol);
             }
-            let text = format!("Year {}: {} broke away from the {} and became the {}.", year, self.regions[i].name, old, name);
+            let text = format!(
+                "Year {}: {} broke away from the {} and became the {}.",
+                year, self.regions[i].name, old, name
+            );
             self.event(year, Some(i), EventKind::Secession, text, vec![lead]);
             return;
         }
@@ -2660,29 +3626,70 @@ impl Sim {
                 continue;
             }
             let ripe = (self.regions[j].tension / strain).min(1.0);
-            let kin = if self.world.regions[j].culture == culture { 0.2 } else { 0.0 };
-            if self.rng.chance((0.2 + 0.6 * ripe + kin).min(0.95)) { came.push(j) } else { held.push(j) }
+            let kin = if self.world.regions[j].culture == culture {
+                0.2
+            } else {
+                0.0
+            };
+            if self.rng.chance((0.2 + 0.6 * ripe + kin).min(0.95)) {
+                came.push(j)
+            } else {
+                held.push(j)
+            }
         }
         for &j in &came {
             self.set_mode(j, new_mode, year);
             if new_mode == Mode::Communal {
-                self.found(j, InstKind::Council, year, vec![lead], "to hold the means of production in common".to_string());
+                self.found(
+                    j,
+                    InstKind::Council,
+                    year,
+                    vec![lead],
+                    "to hold the means of production in common".to_string(),
+                );
             }
         }
-        let list = |v: &[usize], rs: &[Region]| v.iter().map(|&j| rs[j].name.clone()).collect::<Vec<_>>().join(", ");
+        let list = |v: &[usize], rs: &[Region]| {
+            v.iter()
+                .map(|&j| rs[j].name.clone())
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
         let mut text = format!("Year {}: The {} became the {}.", year, old, name);
         if !came.is_empty() {
-            text.push_str(&format!(" {} went over with the capital.", list(&came, &self.regions)));
+            text.push_str(&format!(
+                " {} went over with the capital.",
+                list(&came, &self.regions)
+            ));
         }
         if !held.is_empty() {
-            let seat = *held.iter().max_by(|&&a, &&b| self.regions[a].pop.partial_cmp(&self.regions[b].pop).unwrap()).unwrap();
+            let seat = *held
+                .iter()
+                .max_by(|&&a, &&b| {
+                    self.regions[a]
+                        .pop
+                        .partial_cmp(&self.regions[b].pop)
+                        .unwrap()
+                })
+                .unwrap();
             let rump = format!("{} {}", mode.polity_word(), self.regions[seat].short);
-            self.polities.push(Polity { name: rump.clone(), word: self.regions[seat].short.clone(), founded: year, capital_region: seat, alive: true, purse: crate::rulers::Purse::founded() });
+            self.polities.push(Polity {
+                name: rump.clone(),
+                word: self.regions[seat].short.clone(),
+                founded: year,
+                capital_region: seat,
+                alive: true,
+                purse: crate::rulers::Purse::founded(),
+            });
             let q = self.polities.len() - 1;
             for &j in &held {
                 self.regions[j].polity = q;
             }
-            text.push_str(&format!(" {} held out for the old order as the {}.", list(&held, &self.regions), rump));
+            text.push_str(&format!(
+                " {} held out for the old order as the {}.",
+                list(&held, &self.regions),
+                rump
+            ));
             self.event(year, Some(seat), EventKind::Secession, text, vec![lead]);
         } else if !came.is_empty() {
             self.event(year, Some(i), EventKind::Transition, text, vec![lead]);
@@ -2729,7 +3736,13 @@ impl Sim {
             for (b, _) in self.links(a) {
                 let rb = &self.regions[b];
                 let rr = match rb.mode {
-                    Mode::Tributary => 0.04 + 0.05 * rb.salvage + 0.03 * rb.minerals + 0.03 * (1.2 - rb.classes.iter().map(|c| c.share * c.income).sum::<f64>()).max(0.0),
+                    Mode::Tributary => {
+                        0.04 + 0.05 * rb.salvage
+                            + 0.03 * rb.minerals
+                            + 0.03
+                                * (1.2 - rb.classes.iter().map(|c| c.share * c.income).sum::<f64>())
+                                    .max(0.0)
+                    }
                     Mode::Capitalist => rb.profit_rate,
                     Mode::Collapsed => 0.03 * rb.salvage,
                     _ => -1.0,
@@ -2766,9 +3779,15 @@ impl Sim {
             // log only a new venture: no flow on this route for 20 years
             let last = self.exports.insert((a, b), year);
             let src = self.exports.get(&(a, usize::MAX)).cloned();
-            if last.map(|y| year - y > 20).unwrap_or(true) && src.map(|y| year - y >= 25).unwrap_or(true) {
+            if last.map(|y| year - y > 20).unwrap_or(true)
+                && src.map(|y| year - y >= 25).unwrap_or(true)
+            {
                 self.exports.insert((a, usize::MAX), year);
-                let ka = if self.regions[a].mode == Mode::Directorate { ClassKind::Cadre } else { ClassKind::Capital };
+                let ka = if self.regions[a].mode == Mode::Directorate {
+                    ClassKind::Cadre
+                } else {
+                    ClassKind::Capital
+                };
                 let f1 = self.figure(a, ka, Sub::Vanguard, year);
                 let text = format!(
                     "Year {}: With profits thin at home, capital from {} poured into {}, chasing cheaper labour and salvage. {}, led the venture.",
@@ -2789,13 +3808,37 @@ impl Sim {
     /// cadre hardens, and past half the border is shut against it (goods.rs).
     fn encirclement(&mut self, year: i32) {
         let np = self.polities.len();
-        let modes: Vec<Mode> = (0..np).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
-        let mil: Vec<f64> = (0..np).map(|p| if self.polities[p].alive { self.military(p) } else { 0.0 }).collect();
+        let modes: Vec<Mode> = (0..np)
+            .map(|p| {
+                if self.polities[p].alive {
+                    self.polity_mode(p)
+                } else {
+                    Mode::Collapsed
+                }
+            })
+            .collect();
+        let mil: Vec<f64> = (0..np)
+            .map(|p| {
+                if self.polities[p].alive {
+                    self.military(p)
+                } else {
+                    0.0
+                }
+            })
+            .collect();
         let hostile = |m: Mode| matches!(m, Mode::Tributary | Mode::Capitalist | Mode::Directorate);
         // Alarm (0.40, `war::LEAD_FULL`): each owning realm against the commune on its border
         // whose working people most out-live its own. Not the player's realm: her arms and
         // her border are hers. And toward a commune under a new hand the neighbours wait.
-        let living: Vec<f64> = (0..np).map(|p| if self.polities[p].alive { self.living_of(p) } else { 0.0 }).collect();
+        let living: Vec<f64> = (0..np)
+            .map(|p| {
+                if self.polities[p].alive {
+                    self.living_of(p)
+                } else {
+                    0.0
+                }
+            })
+            .collect();
         let me = self.player_polity();
         let exposure = self.exposure();
         let mut fear = vec![0.0f64; np];
@@ -2832,10 +3875,19 @@ impl Sim {
                 // The ring is all of them (0.40): the strongest owning neighbour in full, and
                 // each of the others as far as it is alarmed. A commune no single neighbour
                 // can outweigh is outweighed by those its success has brought together.
-                let them = them + self.neighbours_of(p).into_iter().filter(|&o| o != q && hostile(modes[o])).map(|o| self.alarm_toward(o, p) * mil[o]).sum::<f64>();
+                let them = them
+                    + self
+                        .neighbours_of(p)
+                        .into_iter()
+                        .filter(|&o| o != q && hostile(modes[o]))
+                        .map(|o| self.alarm_toward(o, p) * mil[o])
+                        .sum::<f64>();
                 let ratio = them / (them + mil[p]).max(1.0);
                 let mut s = ((ratio - 0.35) / 0.4).clamp(0.0, 1.0);
-                if self.wars_on.iter().any(|w| (w.a.contains(&p) && w.b.iter().any(|&e| hostile(modes[e]))) || (w.b.contains(&p) && w.a.iter().any(|&e| hostile(modes[e])))) {
+                if self.wars_on.iter().any(|w| {
+                    (w.a.contains(&p) && w.b.iter().any(|&e| hostile(modes[e])))
+                        || (w.b.contains(&p) && w.a.iter().any(|&e| hostile(modes[e])))
+                }) {
                     s = s.max(0.6);
                 }
                 ring[p] = (s, Some(q));
@@ -2843,14 +3895,28 @@ impl Sim {
         }
         for i in 0..self.regions.len() {
             let p = self.regions[i].polity;
-            let (target, by) = if self.regions[i].mode == Mode::Communal { ring[p] } else { (0.0, None) };
+            let (target, by) = if self.regions[i].mode == Mode::Communal {
+                ring[p]
+            } else {
+                (0.0, None)
+            };
             let was = self.regions[i].siege;
             // (under a new hand the ring may loosen but does not tighten: the neighbours wait too)
-            let now = if self.regions[i].mode == Mode::Communal { let n = was + 0.3 * (target - was); if n > was { was + self.exposed(i) * (n - was) } else { n } } else { 0.0 };
+            let now = if self.regions[i].mode == Mode::Communal {
+                let n = was + 0.3 * (target - was);
+                if n > was {
+                    was + self.exposed(i) * (n - was)
+                } else {
+                    n
+                }
+            } else {
+                0.0
+            };
             self.regions[i].siege = now;
             if self.regions[i].mode != Mode::Communal {
                 // an alarmed realm arms, out of its rulers' table (see `produce`)
-                self.regions[i].arms = ARMS_LEVY * crate::war::alarm_tune(1) * self.regions[i].alarm;
+                self.regions[i].arms =
+                    ARMS_LEVY * crate::war::alarm_tune(1) * self.regions[i].alarm;
             }
             // the chronicle marks the year the ring closes, once a generation
             if was < 0.5 && now >= 0.5 && year - self.regions[i].pressure.last_siege >= 25 {
@@ -2870,12 +3936,21 @@ impl Sim {
     /// feel (the most of its regions', which may be at another commune), and no more than
     /// this commune's own lead over it warrants.
     pub fn alarm_toward(&self, q: usize, p: usize) -> f64 {
-        let felt = self.regions.iter().filter(|r| r.polity == q).map(|r| r.alarm).fold(0.0, f64::max);
+        let felt = self
+            .regions
+            .iter()
+            .filter(|r| r.polity == q)
+            .map(|r| r.alarm)
+            .fold(0.0, f64::max);
         if felt <= 0.0 {
             return 0.0;
         }
         let (mine, theirs) = (self.living_of(q), self.living_of(p));
-        if mine <= 0.0 { 0.0 } else { felt.min(((theirs / mine - 1.0).max(0.0) / crate::war::alarm_tune(0)).min(1.0)) }
+        if mine <= 0.0 {
+            0.0
+        } else {
+            felt.min(((theirs / mine - 1.0).max(0.0) / crate::war::alarm_tune(0)).min(1.0))
+        }
     }
 
     /// The arms a ruler alarmed by commune `pb` can count on beside its own `pa`: every other
@@ -2883,8 +3958,16 @@ impl Sim {
     /// player's: nobody speaks for her.
     pub fn alarmed_beside(&self, pa: usize, pb: usize, mil: &[f64]) -> f64 {
         let me = self.player_polity();
-        let busy = |q: usize| self.wars_on.iter().any(|w| w.a.contains(&q) || w.b.contains(&q));
-        self.neighbours_of(pb).into_iter().filter(|&q| q != pa && Some(q) != me && !busy(q)).map(|q| self.alarm_toward(q, pb) * mil[q]).sum()
+        let busy = |q: usize| {
+            self.wars_on
+                .iter()
+                .any(|w| w.a.contains(&q) || w.b.contains(&q))
+        };
+        self.neighbours_of(pb)
+            .into_iter()
+            .filter(|&q| q != pa && Some(q) != me && !busy(q))
+            .map(|q| self.alarm_toward(q, pb) * mil[q])
+            .sum()
     }
 
     /// What the working people of realm `p` have to live on a head (1.00 is bare
@@ -2898,15 +3981,29 @@ impl Sim {
                 n += heads;
             }
         }
-        if n > 0.0 { sum / n } else { 0.0 }
+        if n > 0.0 {
+            sum / n
+        } else {
+            0.0
+        }
     }
 
     /// Each polity's strength in arms as the yearly reckoning of wars counts it.
     pub(crate) fn raw_mil(&self) -> Vec<f64> {
         let mut mil = vec![0.0; self.polities.len()];
         for r in &self.regions {
-            let org_bonus = if r.mode == Mode::Communal { 1.0 + r.classes.iter().map(|c| c.org * c.share).sum::<f64>() } else { 1.0 };
-            mil[r.polity] += r.pop * (r.state_share * 3.0 + r.arms * ARMS_YIELD + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus;
+            let org_bonus = if r.mode == Mode::Communal {
+                1.0 + r.classes.iter().map(|c| c.org * c.share).sum::<f64>()
+            } else {
+                1.0
+            };
+            mil[r.polity] += r.pop
+                * (r.state_share * 3.0
+                    + r.arms * ARMS_YIELD
+                    + 0.05
+                    + 0.2 * r.inst(InstKind::Militia))
+                * r.tools.sqrt()
+                * org_bonus;
         }
         mil
     }
@@ -2915,7 +4012,11 @@ impl Sim {
     pub(crate) fn aggressive(&self, a: usize) -> bool {
         let ra = &self.regions[a];
         matches!(ra.mode, Mode::Directorate)
-            || (ra.mode == Mode::Tributary && ra.ruling().map(|c| ra.classes[c].org > 0.45).unwrap_or(false))
+            || (ra.mode == Mode::Tributary
+                && ra
+                    .ruling()
+                    .map(|c| ra.classes[c].org > 0.45)
+                    .unwrap_or(false))
             || (ra.mode == Mode::Capitalist && ra.inst(InstKind::Cartel) > 0.3)
     }
 
@@ -2936,13 +4037,20 @@ impl Sim {
         // A subject nobody plays throws its overlord off once it has the arms to (0.41,
         // `war::SUBJECT_BREAK`): it is free at once, and at war with the realm it was sworn to.
         for s in 0..np {
-            let Some(o) = self.overlord_of(s) else { continue };
-            let busy = self.wars_on.iter().any(|w| w.a.contains(&s) || w.b.contains(&s) || w.a.contains(&o) || w.b.contains(&o));
+            let Some(o) = self.overlord_of(s) else {
+                continue;
+            };
+            let busy = self.wars_on.iter().any(|w| {
+                w.a.contains(&s) || w.b.contains(&s) || w.a.contains(&o) || w.b.contains(&o)
+            });
             if self.played(s) || busy || mil[s] <= crate::war::SUBJECT_BREAK * mil[o] {
                 continue;
             }
             // (against an overlord on her training wheels, by her exposure)
-            if self.rng.chance(crate::war::SUBJECT_BREAK_ODDS * if self.played(o) { quiet } else { 1.0 }) {
+            if self
+                .rng
+                .chance(crate::war::SUBJECT_BREAK_ODDS * if self.played(o) { quiet } else { 1.0 })
+            {
                 self.break_free(s, o, year);
             }
         }
@@ -2956,33 +4064,80 @@ impl Sim {
             let warlike = self.aggressive(a);
             // (and a realm whose capital was seized, on the realm that seized it: `abroad.rs`)
             let pa0 = self.regions[a].polity;
-            let grudge = self.polities[pa0].purse.seized_by.values().any(|&y| year - y < crate::abroad::SEIZED_YEARS);
+            let grudge = self.polities[pa0]
+                .purse
+                .seized_by
+                .values()
+                .any(|&y| year - y < crate::abroad::SEIZED_YEARS);
             if !warlike && !grudge && self.regions[a].alarm < crate::war::alarm_tune(4) {
                 continue;
             }
             let ra = &self.regions[a];
             let pa = ra.polity;
-            let targets: Vec<usize> = self.world.regions[a].neighbours.iter().cloned().filter(|&b| self.regions[b].polity != pa).collect();
+            let targets: Vec<usize> = self.world.regions[a]
+                .neighbours
+                .iter()
+                .cloned()
+                .filter(|&b| self.regions[b].polity != pa)
+                .collect();
             for b in targets {
                 let pb = self.regions[b].polity;
                 let commune = self.regions[b].mode == Mode::Communal;
-                let alarm = if commune && self.regions[a].alarm > 0.0 { self.alarm_toward(self.regions[a].polity, pb) } else { 0.0 };
+                let alarm = if commune && self.regions[a].alarm > 0.0 {
+                    self.alarm_toward(self.regions[a].polity, pb)
+                } else {
+                    0.0
+                };
                 let wronged = self.wronged_by(pa, pb, year);
                 if !warlike && !wronged && alarm < crate::war::alarm_tune(4) {
                     continue;
                 }
                 // (and the alarmed are readier to declare on what alarms them: `war::ALARM_ODDS`)
-                let keen = (1.0 + crate::war::alarm_tune(2) * alarm) * if wronged { crate::abroad::SEIZED_KEEN } else { 1.0 };
+                let keen = (1.0 + crate::war::alarm_tune(2) * alarm)
+                    * if wronged {
+                        crate::abroad::SEIZED_KEEN
+                    } else {
+                        1.0
+                    };
                 // (and count on the others it alarms to come in beside them: `step_wars`)
-                let beside = if alarm > 0.0 { self.alarmed_beside(self.regions[a].polity, pb, &mil) } else { 0.0 };
+                let beside = if alarm > 0.0 {
+                    self.alarmed_beside(self.regions[a].polity, pb, &mil)
+                } else {
+                    0.0
+                };
                 // (whoever attacks a subject or an overlord meets both: `declare_war`)
-                let shield: f64 = self.subjects_of(pb).into_iter().chain(self.overlord_of(pb)).map(|q| mil[q]).sum();
-                let beside = beside + self.subjects_of(self.regions[a].polity).into_iter().map(|q| mil[q]).sum::<f64>();
+                let shield: f64 = self
+                    .subjects_of(pb)
+                    .into_iter()
+                    .chain(self.overlord_of(pb))
+                    .map(|q| mil[q])
+                    .sum();
+                let beside = beside
+                    + self
+                        .subjects_of(self.regions[a].polity)
+                        .into_iter()
+                        .map(|q| mil[q])
+                        .sum::<f64>();
                 let player = self.player_polity();
                 if player.is_some() && (player == Some(pa) || player == Some(pb)) {
                     // the player's wars are fought out over years (war.rs); an aggressive
                     // neighbour declares on a weaker player, never conquers in one stroke
-                    if player == Some(pb) && mil[pa] + beside > 1.3 * (mil[pb] + shield) && !self.at_war(pa, pb) && !(crate::war::will_rule() && self.fresh_will(pa) <= crate::war::WHITE_WILL) && self.truce_until(pa) <= year && self.rng.chance(quiet * keen * if crate::war::fought() { 0.06 / 5.0 } else { 0.06 }) {
+                    if player == Some(pb)
+                        && mil[pa] + beside > 1.3 * (mil[pb] + shield)
+                        && !self.at_war(pa, pb)
+                        && !(crate::war::will_rule()
+                            && self.fresh_will(pa) <= crate::war::WHITE_WILL)
+                        && self.truce_until(pa) <= year
+                        && self.rng.chance(
+                            quiet
+                                * keen
+                                * if crate::war::fought() {
+                                    0.06 / 5.0
+                                } else {
+                                    0.06
+                                },
+                        )
+                    {
                         let goal = self.goal_toward(pa, pb, alarm);
                         if self.declare_for(pa, pb, goal, year) {
                             let wi = self.wars_on.len() - 1;
@@ -3010,17 +4165,26 @@ impl Sim {
                     if mil[pa] * spare > 2.5 * mil[pb] && self.rng.chance(0.1) {
                         let old = self.polities[pb].name.clone();
                         self.regions[b].polity = pa;
-                        let imposed = self.rng.chance(0.3) && self.regions[b].mode != self.regions[a].mode;
+                        let imposed =
+                            self.rng.chance(0.3) && self.regions[b].mode != self.regions[a].mode;
                         let newmode = self.regions[a].mode;
                         if imposed {
                             self.set_mode(b, newmode, year);
                         }
-                        let ruler = self.regions[a].ruling().map(|c| self.regions[a].classes[c].kind).unwrap_or(ClassKind::Lords);
+                        let ruler = self.regions[a]
+                            .ruling()
+                            .map(|c| self.regions[a].classes[c].kind)
+                            .unwrap_or(ClassKind::Lords);
                         let general = self.figure(a, ruler, Sub::Reaction, year);
-                        let mut tail = if imposed { format!(" and imposed {} relations", newmode.name()) } else { String::new() };
+                        let mut tail = if imposed {
+                            format!(" and imposed {} relations", newmode.name())
+                        } else {
+                            String::new()
+                        };
                         // The national question: foreign rule stirs unrest but splits the exploited
                         // along lines of speech, blunting class clarity on both sides.
-                        let (ca, cb) = (self.world.regions[a].culture, self.world.regions[b].culture);
+                        let (ca, cb) =
+                            (self.world.regions[a].culture, self.world.regions[b].culture);
                         if ca != cb {
                             let rb = &mut self.regions[b];
                             rb.sway(0.15);
@@ -3031,7 +4195,10 @@ impl Sim {
                             if let Some(e) = ra.exploited() {
                                 ra.classes[e].clarity = (ra.classes[e].clarity - 0.03).max(0.01);
                             }
-                            tail.push_str(&format!(", putting the {}-speaking people under foreign rule", self.world.cultures[cb].name));
+                            tail.push_str(&format!(
+                                ", putting the {}-speaking people under foreign rule",
+                                self.world.cultures[cb].name
+                            ));
                         }
                         let text = format!(
                             "Year {}: The {} conquered {} from the {}{}. {}, commanded.",
@@ -3051,12 +4218,23 @@ impl Sim {
                     }
                     continue;
                 }
-                let busy = |p: usize| self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p));
+                let busy = |p: usize| {
+                    self.wars_on
+                        .iter()
+                        .any(|w| w.a.contains(&p) || w.b.contains(&p))
+                };
                 // (nor while it is still worn from its last war: `war::fresh_will`, item 310 b)
-                if self.at_war(pa, pb) || busy(pa) || crate::war::will_rule() && self.fresh_will(pa) <= crate::war::WHITE_WILL {
+                if self.at_war(pa, pb)
+                    || busy(pa)
+                    || crate::war::will_rule() && self.fresh_will(pa) <= crate::war::WHITE_WILL
+                {
                     continue;
                 }
-                if mil[pa] + beside > crate::war::tune(0) * (mil[pb] + shield) && self.truce_between(pa, pb) <= year && self.polities[pa].purse.treasury >= self.upkeep_of(pa) && self.rng.chance(keen * crate::war::tune(1) / 5.0) {
+                if mil[pa] + beside > crate::war::tune(0) * (mil[pb] + shield)
+                    && self.truce_between(pa, pb) <= year
+                    && self.polities[pa].purse.treasury >= self.upkeep_of(pa)
+                    && self.rng.chance(keen * crate::war::tune(1) / 5.0)
+                {
                     // (nothing is paid to declare, by anyone, since 0.37; a ruler nobody plays
                     // still waits until it has a year of its soldiers' pay in hand; alarmed by a
                     // commune, it goes to war to put its order down: `war::W_REGIME`)
@@ -3101,15 +4279,33 @@ impl Sim {
         let lead = corners[reg.rotors[best].leading()];
         // backbone triangle: economy (accumulation + metabolism), state (power), consciousness
         let economy = tot[0] + tot[3];
-        let backbone = [("economy", economy), ("the state", tot[1]), ("consciousness", tot[2])];
-        let lead_back = backbone.iter().cloned().fold(("", f64::MIN), |a, b| if b.1 > a.1 { b } else { a }).0;
-        let modes: Vec<String> = [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate, Mode::Collapsed]
+        let backbone = [
+            ("economy", economy),
+            ("the state", tot[1]),
+            ("consciousness", tot[2]),
+        ];
+        let lead_back = backbone
             .iter()
-            .filter_map(|m| {
-                let c = self.regions.iter().filter(|r| r.mode == *m).count();
-                if c > 0 { Some(format!("{} {}", c, m.name())) } else { None }
-            })
-            .collect();
+            .cloned()
+            .fold(("", f64::MIN), |a, b| if b.1 > a.1 { b } else { a })
+            .0;
+        let modes: Vec<String> = [
+            Mode::Tributary,
+            Mode::Capitalist,
+            Mode::Communal,
+            Mode::Directorate,
+            Mode::Collapsed,
+        ]
+        .iter()
+        .filter_map(|m| {
+            let c = self.regions.iter().filter(|r| r.mode == *m).count();
+            if c > 0 {
+                Some(format!("{} {}", c, m.name()))
+            } else {
+                None
+            }
+        })
+        .collect();
         let text = format!(
             "Years {}–{}: The principal contradiction of the decade was {}, with {} leading, sharpest in {}. History was led by {}. Regions: {}.",
             year - 9,
@@ -3138,7 +4334,12 @@ impl Sim {
                     ruling_share: r.ruling_income_share(),
                     w: r.w,
                     v: r.v,
-                    energies: [r.rotors[0].energy, r.rotors[1].energy, r.rotors[2].energy, r.rotors[3].energy],
+                    energies: [
+                        r.rotors[0].energy,
+                        r.rotors[1].energy,
+                        r.rotors[2].energy,
+                        r.rotors[3].energy,
+                    ],
                     resonance: r.resonance,
                     strain: r.tension,
                     readout: self.readout(r.id),
@@ -3147,14 +4348,31 @@ impl Sim {
             .collect();
         let polity_names = self.polities.iter().map(|p| p.name.clone()).collect();
         let districts = (0..self.regions.len()).map(|i| self.districts(i)).collect();
-        self.decades.push(DecadeSnap { year, regions: snaps, polity_names, districts });
+        self.decades.push(DecadeSnap {
+            year,
+            regions: snaps,
+            polity_names,
+            districts,
+        });
     }
 
     fn snapshot(&mut self, year: i32) {
         let strips = self
             .regions
             .iter()
-            .map(|r| r.classes.iter().map(|c| (c.kind, c.share, (0..CELLS).map(|k| c.cell(k)).collect(), c.sub_split())).collect())
+            .map(|r| {
+                r.classes
+                    .iter()
+                    .map(|c| {
+                        (
+                            c.kind,
+                            c.share,
+                            (0..CELLS).map(|k| c.cell(k)).collect(),
+                            c.sub_split(),
+                        )
+                    })
+                    .collect()
+            })
             .collect();
         self.snapshots.push(Snapshot { year, strips });
     }
@@ -3194,7 +4412,11 @@ pub const GATHER0: f64 = 0.75;
 /// (switch while item 296 is measured, native runs only: `STRATA_GATHER=0` restores the constant)
 pub fn gathered_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("STRATA_GATHER").map(|v| v != "0").unwrap_or(true))
+    *ON.get_or_init(|| {
+        std::env::var("STRATA_GATHER")
+            .map(|v| v != "0")
+            .unwrap_or(true)
+    })
 }
 
 /// (switch while item 217 is measured, native runs only: `STRATA_COLD_START=1` opens the world

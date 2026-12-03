@@ -20,11 +20,32 @@ fn main() {
                     continue;
                 }
                 let x = &sim.polities[p].purse;
-                let rs: Vec<_> = sim.regions.iter().filter(|r| r.polity == p && r.mode == mode).collect();
-                let own = |k: usize| rs.iter().map(|r| r.owned()[k]).sum::<f64>() / rs.len().max(1) as f64;
-                let over = rs.iter().map(|r| r.built_over(None)).sum::<f64>() / rs.len().max(1) as f64;
-                let k = if mode == Mode::Tributary { LANDED } else { CAPITAL };
-                by.entry(format!("{:?}", mode)).or_default().push([x.pooled[k], x.pools[k], x.private.len() as f64, x.rate * 12.0, own(STATE), own(CAPITAL), own(LANDED), over, x.treasury]);
+                let rs: Vec<_> = sim
+                    .regions
+                    .iter()
+                    .filter(|r| r.polity == p && r.mode == mode)
+                    .collect();
+                let own = |k: usize| {
+                    rs.iter().map(|r| r.owned()[k]).sum::<f64>() / rs.len().max(1) as f64
+                };
+                let over =
+                    rs.iter().map(|r| r.built_over(None)).sum::<f64>() / rs.len().max(1) as f64;
+                let k = if mode == Mode::Tributary {
+                    LANDED
+                } else {
+                    CAPITAL
+                };
+                by.entry(format!("{:?}", mode)).or_default().push([
+                    x.pooled[k],
+                    x.pools[k],
+                    x.private.len() as f64,
+                    x.rate * 12.0,
+                    own(STATE),
+                    own(CAPITAL),
+                    own(LANDED),
+                    over,
+                    x.treasury,
+                ]);
             }
         }
         for (m, v) in by {

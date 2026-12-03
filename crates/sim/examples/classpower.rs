@@ -9,20 +9,34 @@ fn q(v: &mut Vec<f64>, p: f64) -> f64 {
 }
 
 fn main() {
-    let worlds: u64 = std::env::args().nth(1).and_then(|s| s.parse().ok()).unwrap_or(16);
-    let modes = [Mode::Tributary, Mode::Capitalist, Mode::Directorate, Mode::Communal];
+    let worlds: u64 = std::env::args()
+        .nth(1)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(16);
+    let modes = [
+        Mode::Tributary,
+        Mode::Capitalist,
+        Mode::Directorate,
+        Mode::Communal,
+    ];
     let d: RefCell<Vec<Vec<Vec<f64>>>> = RefCell::new(vec![vec![vec![]; 5]; 4]);
     for seed in 1..=worlds {
         strata_sim::simulate_with(seed, 300, |sim, y| {
             let mut d = d.borrow_mut();
             for (i, r) in sim.regions.iter().enumerate() {
-                let Some(m) = modes.iter().position(|&m| m == r.mode) else { continue };
+                let Some(m) = modes.iter().position(|&m| m == r.mode) else {
+                    continue;
+                };
                 let (ruled, ruling) = if r.mode == Mode::Communal {
                     // under the councils the order is held by the organised, clear producers and
                     // threatened by those who want the market back and by the cadre turned caste
                     (r.reaction() + r.caste(), r.vanguard())
                 } else {
-                    (r.vanguard(), r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3) * (0.5 + 0.5 * r.repression()))
+                    (
+                        r.vanguard(),
+                        r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3)
+                            * (0.5 + 0.5 * r.repression()),
+                    )
                 };
                 d[m][0].push(ruled);
                 d[m][1].push(ruling);
@@ -38,7 +52,13 @@ fn main() {
         println!("{:?}", mode);
         for k in 0..5 {
             let v = &mut d[m][k];
-            println!("  {:<10} p10 {:.2} p50 {:.2} p90 {:.2}", names[k], q(v, 0.1), q(v, 0.5), q(v, 0.9));
+            println!(
+                "  {:<10} p10 {:.2} p50 {:.2} p90 {:.2}",
+                names[k],
+                q(v, 0.1),
+                q(v, 0.5),
+                q(v, 0.9)
+            );
         }
     }
 }

@@ -6,7 +6,9 @@ use strata_sim::society::{EventKind, Mode};
 use strata_sim::{simulate, simulate_with};
 
 fn biggest_region(sim: &strata_sim::history::Sim) -> usize {
-    (0..sim.regions.len()).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()).unwrap()
+    (0..sim.regions.len())
+        .max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap())
+        .unwrap()
 }
 
 #[test]
@@ -39,7 +41,10 @@ fn agitation_raises_clarity() {
             raised += 1;
         }
     }
-    assert!(raised >= 5, "agitation raised clarity in only {raised} of 6 worlds");
+    assert!(
+        raised >= 5,
+        "agitation raised clarity in only {raised} of 6 worlds"
+    );
 }
 
 #[test]
@@ -53,7 +58,11 @@ fn organisations_are_material() {
         sim.order(0, Verb::LieLow);
     });
     let d = ch.sim.orgs[0].dissolved;
-    assert!(d.is_some() && d.unwrap() < 40, "idle org survived: {:?}", ch.sim.orgs[0]);
+    assert!(
+        d.is_some() && d.unwrap() < 40,
+        "idle org survived: {:?}",
+        ch.sim.orgs[0]
+    );
 }
 
 #[test]
@@ -68,7 +77,12 @@ fn repression_finds_the_visible() {
                 }
             }
         });
-        arrests += ch.sim.events.iter().filter(|e| e.kind == EventKind::Organisation && e.text.contains("arrested")).count();
+        arrests += ch
+            .sim
+            .events
+            .iter()
+            .filter(|e| e.kind == EventKind::Organisation && e.text.contains("arrested"))
+            .count();
     }
     assert!(arrests > 0);
 }
@@ -90,7 +104,15 @@ fn no_organisation_can_dictate_history() {
                 sim.order(o, v);
             }
         });
-        let communal = ch.sim.regions.iter().filter(|r| r.mode == Mode::Communal).count();
-        assert!(communal < ch.sim.regions.len(), "seed {seed}: organisation alone made every region communal");
+        let communal = ch
+            .sim
+            .regions
+            .iter()
+            .filter(|r| r.mode == Mode::Communal)
+            .count();
+        assert!(
+            communal < ch.sim.regions.len(),
+            "seed {seed}: organisation alone made every region communal"
+        );
     }
 }

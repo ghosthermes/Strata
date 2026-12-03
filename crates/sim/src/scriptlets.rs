@@ -102,7 +102,14 @@ fn conds(s: &str) -> Vec<Cond> {
             } else {
                 panic!("chunks.txt: bad gate `{c}`");
             };
-            Some(Cond { var: var.trim().to_string(), greater, value: val.trim().parse().unwrap_or_else(|_| panic!("chunks.txt: bad number in `{c}`")) })
+            Some(Cond {
+                var: var.trim().to_string(),
+                greater,
+                value: val
+                    .trim()
+                    .parse()
+                    .unwrap_or_else(|_| panic!("chunks.txt: bad number in `{c}`")),
+            })
         })
         .collect()
 }
@@ -114,8 +121,16 @@ pub(crate) fn effects(s: &str) -> Vec<Effect> {
             if e.is_empty() {
                 return None;
             }
-            let (var, num) = e.rsplit_once(' ').unwrap_or_else(|| panic!("chunks.txt: bad effect `{e}`"));
-            Some(Effect { var: var.trim().to_string(), delta: num.trim().parse().unwrap_or_else(|_| panic!("chunks.txt: bad number in `{e}`")) })
+            let (var, num) = e
+                .rsplit_once(' ')
+                .unwrap_or_else(|| panic!("chunks.txt: bad effect `{e}`"));
+            Some(Effect {
+                var: var.trim().to_string(),
+                delta: num
+                    .trim()
+                    .parse()
+                    .unwrap_or_else(|_| panic!("chunks.txt: bad number in `{e}`")),
+            })
         })
         .collect()
 }
@@ -143,7 +158,9 @@ pub fn parse(src: &str) -> Vec<ChunkDef> {
             });
             continue;
         }
-        let Some((k, v)) = line.split_once('=') else { panic!("chunks.txt: bad line `{line}`") };
+        let Some((k, v)) = line.split_once('=') else {
+            panic!("chunks.txt: bad line `{line}`")
+        };
         let (k, v) = (k.trim(), v.trim());
         let d = out.last_mut().expect("chunks.txt: key before any [chunk]");
         match k {
@@ -180,7 +197,11 @@ pub fn parse(src: &str) -> Vec<ChunkDef> {
         }
     }
     for d in &out {
-        assert!(!d.why.is_empty() && !d.retire.is_empty(), "chunk {} must say why it exists and when to retire it", d.id);
+        assert!(
+            !d.why.is_empty() && !d.retire.is_empty(),
+            "chunk {} must say why it exists and when to retire it",
+            d.id
+        );
         assert!(!d.stages.is_empty(), "chunk {} has no stages", d.id);
     }
     out
@@ -206,7 +227,13 @@ impl Sim {
             "resonance" => r.resonance,
             "unrest" => r.unrest,
             "repression" => r.repression(),
-            "famine" => if r.famine { 1.0 } else { 0.0 },
+            "famine" => {
+                if r.famine {
+                    1.0
+                } else {
+                    0.0
+                }
+            }
             "w" => r.w,
             "tribute" => r.tribute,
             other => match inst_kind(other) {
@@ -219,7 +246,11 @@ impl Sim {
     fn chunk_holds(&self, i: usize, inst: Option<usize>, gates: &[Cond], rng: &mut Rng) -> bool {
         gates.iter().all(|g| {
             let x = self.chunk_var(i, inst, &g.var, rng);
-            if g.greater { x > g.value } else { x < g.value }
+            if g.greater {
+                x > g.value
+            } else {
+                x < g.value
+            }
         })
     }
 
@@ -230,9 +261,21 @@ impl Sim {
             let ru = r.ruling();
             let clamp01 = |x: f64| x.clamp(0.01, 0.99);
             match f.var.as_str() {
-                "ex.org" => if let Some(e) = ex { r.classes[e].org = clamp01(r.classes[e].org + f.delta) },
-                "ex.clarity" => if let Some(e) = ex { r.classes[e].clarity = clamp01(r.classes[e].clarity + f.delta) },
-                "ruling.org" => if let Some(e) = ru { r.classes[e].org = clamp01(r.classes[e].org + f.delta) },
+                "ex.org" => {
+                    if let Some(e) = ex {
+                        r.classes[e].org = clamp01(r.classes[e].org + f.delta)
+                    }
+                }
+                "ex.clarity" => {
+                    if let Some(e) = ex {
+                        r.classes[e].clarity = clamp01(r.classes[e].clarity + f.delta)
+                    }
+                }
+                "ruling.org" => {
+                    if let Some(e) = ru {
+                        r.classes[e].org = clamp01(r.classes[e].org + f.delta)
+                    }
+                }
                 "unrest" => r.sway(f.delta),
                 // dearer or cheaper bread: it stays in the market's memory of want, as a bad season does
                 "hunger" => {
@@ -241,14 +284,26 @@ impl Sim {
                 }
                 "w" => r.w = (r.w + f.delta).clamp(0.3, 0.97),
                 "tribute" => r.tribute = (r.tribute + f.delta).clamp(0.03, 0.4),
-                "inst" => if let Some(k) = inst { r.insts[k].strength = (r.insts[k].strength + f.delta).clamp(0.0, 1.0) },
+                "inst" => {
+                    if let Some(k) = inst {
+                        r.insts[k].strength = (r.insts[k].strength + f.delta).clamp(0.0, 1.0)
+                    }
+                }
                 "tools" => r.tools *= 1.0 + f.delta,
                 "capacity" => r.capacity *= 1.0 + f.delta,
                 "pop" => r.pop *= 1.0 + f.delta,
-                "cadre.org" => if let Some(c) = r.class(crate::society::ClassKind::Cadre) { r.classes[c].org = clamp01(r.classes[c].org + f.delta) },
+                "cadre.org" => {
+                    if let Some(c) = r.class(crate::society::ClassKind::Cadre) {
+                        r.classes[c].org = clamp01(r.classes[c].org + f.delta)
+                    }
+                }
                 "militia" | "union" | "sect" | "council" => {
                     let kind = inst_kind(&f.var).unwrap();
-                    if let Some(x) = r.insts.iter_mut().find(|x| x.kind == kind && x.dissolved.is_none()) {
+                    if let Some(x) = r
+                        .insts
+                        .iter_mut()
+                        .find(|x| x.kind == kind && x.dissolved.is_none())
+                    {
                         x.strength = (x.strength + f.delta).clamp(0.0, 1.0);
                     }
                 }
@@ -264,7 +319,9 @@ impl Sim {
     fn chunk_text(&self, i: usize, inst: Option<usize>, leader: usize, t: &str) -> String {
         let r = &self.regions[i];
         let inst_name = inst.map(|k| r.insts[k].name.clone()).unwrap_or_default();
-        t.replace("{region}", &r.name).replace("{leader}", &self.figures[leader].name).replace("{inst}", &inst_name)
+        t.replace("{region}", &r.name)
+            .replace("{leader}", &self.figures[leader].name)
+            .replace("{inst}", &inst_name)
     }
 
     pub(crate) fn step_scriptlets(&mut self, year: i32) {
@@ -280,15 +337,27 @@ impl Sim {
             for mut a in running {
                 let d = &defs[a.def];
                 // a chunk dies with its institution or its mode
-                if !d.modes.contains(&self.regions[i].mode) || a.inst.map(|k| self.regions[i].insts[k].dissolved.is_some()).unwrap_or(false) {
+                if !d.modes.contains(&self.regions[i].mode)
+                    || a.inst
+                        .map(|k| self.regions[i].insts[k].dissolved.is_some())
+                        .unwrap_or(false)
+                {
                     continue;
                 }
                 let st = &d.stages[a.stage];
                 let held = self.chunk_holds(i, a.inst, &st.gates, &mut rng);
-                let (text, fx) = if held { (&st.ok_text, &st.ok) } else { (&st.fail_text, &st.fail) };
+                let (text, fx) = if held {
+                    (&st.ok_text, &st.ok)
+                } else {
+                    (&st.fail_text, &st.fail)
+                };
                 self.chunk_apply(i, a.inst, fx);
                 if !text.is_empty() {
-                    let t = format!("Year {}: {}", year, self.chunk_text(i, a.inst, a.leader, text));
+                    let t = format!(
+                        "Year {}: {}",
+                        year,
+                        self.chunk_text(i, a.inst, a.leader, text)
+                    );
                     self.event(year, Some(i), EventKind::Action, t, vec![a.leader]);
                 }
                 a.stage += 1;
@@ -303,18 +372,30 @@ impl Sim {
         for i in 0..self.regions.len() {
             // (under a new hand what is staged, the purge, the march, the congress, begins by her
             // exposure, and otherwise waits: `player::WHEEL_YEARS`)
-            if started >= STARTS_PER_YEAR || !self.regions[i].data_chunks.is_empty() || !self.let_through(i) {
+            if started >= STARTS_PER_YEAR
+                || !self.regions[i].data_chunks.is_empty()
+                || !self.let_through(i)
+            {
                 continue;
             }
             for (di, d) in defs.iter().enumerate() {
                 if !d.modes.contains(&self.regions[i].mode) {
                     continue;
                 }
-                if self.regions[i].chunk_last.get(&di).map(|&y| year - y < d.cooldown).unwrap_or(false) {
+                if self.regions[i]
+                    .chunk_last
+                    .get(&di)
+                    .map(|&y| year - y < d.cooldown)
+                    .unwrap_or(false)
+                {
                     continue;
                 }
                 let inst = match d.attach {
-                    Some(k) => match self.regions[i].insts.iter().position(|x| x.kind == k && x.dissolved.is_none()) {
+                    Some(k) => match self.regions[i]
+                        .insts
+                        .iter()
+                        .position(|x| x.kind == k && x.dissolved.is_none())
+                    {
                         Some(p) => Some(p),
                         None => continue,
                     },
@@ -330,7 +411,12 @@ impl Sim {
                 };
                 let Some(class) = class else { continue };
                 let leader = self.figure(i, class, d.cast_sub, year);
-                self.regions[i].data_chunks.push(Active { def: di, stage: 0, leader, inst });
+                self.regions[i].data_chunks.push(Active {
+                    def: di,
+                    stage: 0,
+                    leader,
+                    inst,
+                });
                 self.regions[i].chunk_last.insert(di, year);
                 started += 1;
                 break;

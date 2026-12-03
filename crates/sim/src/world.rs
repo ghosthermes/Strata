@@ -135,7 +135,16 @@ pub fn fbm(x: f64, y: f64, seed: u64, octaves: u32, base: f64) -> f64 {
     sum / norm
 }
 
-const N8: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
+const N8: [(i32, i32); 8] = [
+    (-1, -1),
+    (0, -1),
+    (1, -1),
+    (-1, 0),
+    (1, 0),
+    (-1, 1),
+    (0, 1),
+    (1, 1),
+];
 const N4: [(i32, i32); 4] = [(0, -1), (-1, 0), (1, 0), (0, 1)];
 
 fn nb(x: usize, y: usize, d: (i32, i32)) -> Option<(usize, usize)> {
@@ -211,7 +220,11 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
                 carried = (carried + 0.08).min(1.0);
                 rain[i] = (carried * 0.5) as f32;
             } else {
-                let prev = if x > 0 { elev[idx(x - 1, y)].max(sea) } else { sea };
+                let prev = if x > 0 {
+                    elev[idx(x - 1, y)].max(sea)
+                } else {
+                    sea
+                };
                 let uplift = ((elev[i] - prev) as f64).max(0.0) * 12.0;
                 let fall = carried * (0.035 + uplift).min(0.6);
                 carried -= fall;
@@ -289,7 +302,11 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
         }
     }
     let land_flows: Vec<f32> = (0..n).filter(|&i| elev[i] > sea).map(|i| flow[i]).collect();
-    let river_cut = if land_flows.is_empty() { f32::MAX } else { quantile(&land_flows, 0.93) };
+    let river_cut = if land_flows.is_empty() {
+        f32::MAX
+    } else {
+        quantile(&land_flows, 0.93)
+    };
     let mut river = vec![false; n];
     for i in 0..n {
         if elev[i] > sea && flow[i] >= river_cut {
@@ -300,15 +317,30 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
 
     // 5. Biomes.
     let mut biome = vec![Biome::Ocean; n];
-    let mount = quantile(&elev.iter().cloned().filter(|&e| e > sea).collect::<Vec<_>>(), 0.93);
+    let mount = quantile(
+        &elev
+            .iter()
+            .cloned()
+            .filter(|&e| e > sea)
+            .collect::<Vec<_>>(),
+        0.93,
+    );
     for y in 0..H {
         for x in 0..W {
             let i = idx(x, y);
             let (e, t, r) = (elev[i], temp[i], rain[i] + if river[i] { 0.2 } else { 0.0 });
             biome[i] = if e <= sea {
-                if e > sea - 0.03 { Biome::Shallows } else { Biome::Ocean }
+                if e > sea - 0.03 {
+                    Biome::Shallows
+                } else {
+                    Biome::Ocean
+                }
             } else if e >= mount {
-                if t < 0.35 { Biome::Snow } else { Biome::Mountain }
+                if t < 0.35 {
+                    Biome::Snow
+                } else {
+                    Biome::Mountain
+                }
             } else if t < 0.18 {
                 Biome::Tundra
             } else if e < sea + 0.012 && r > 0.35 {
@@ -316,11 +348,25 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
             } else if e < sea + 0.01 {
                 Biome::Beach
             } else if r < 0.12 {
-                if t > 0.5 { Biome::Desert } else { Biome::Steppe }
+                if t > 0.5 {
+                    Biome::Desert
+                } else {
+                    Biome::Steppe
+                }
             } else if r < 0.25 {
-                if t > 0.45 { Biome::Steppe } else { Biome::Grassland }
+                if t > 0.45 {
+                    Biome::Steppe
+                } else {
+                    Biome::Grassland
+                }
             } else if r < 0.45 {
-                if t > 0.8 { Biome::Jungle } else if t > 0.35 { Biome::Grassland } else { Biome::Forest }
+                if t > 0.8 {
+                    Biome::Jungle
+                } else if t > 0.35 {
+                    Biome::Grassland
+                } else {
+                    Biome::Forest
+                }
             } else if t > 0.75 {
                 Biome::Jungle
             } else {
@@ -334,7 +380,11 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
     let mut minerals = vec![0f32; n];
     let mut ruins = vec![0f32; n];
     let coastal = |x: usize, y: usize, biome: &Vec<Biome>| {
-        N4.iter().any(|&d| nb(x, y, d).map(|(a, b)| biome[idx(a, b)].is_water()).unwrap_or(false))
+        N4.iter().any(|&d| {
+            nb(x, y, d)
+                .map(|(a, b)| biome[idx(a, b)].is_water())
+                .unwrap_or(false)
+        })
     };
     for y in 0..H {
         for x in 0..W {
@@ -428,9 +478,14 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
                     continue;
                 }
                 let climb = (elev[j] - elev[i]).abs() as f64 * 40.0;
-                let ridge = if matches!(biome[j], Biome::Mountain | Biome::Snow) { 2.5 } else { 0.0 };
+                let ridge = if matches!(biome[j], Biome::Mountain | Biome::Snow) {
+                    2.5
+                } else {
+                    0.0
+                };
                 let ford = if river[j] != river[i] { 1.2 } else { 0.0 };
-                let rough = 1.6 * hash3(nx as i64 / 2, ny as i64 / 2, seed ^ 0x5EED) + 0.6 * hash3(nx as i64, ny as i64, seed ^ 0xB0DE);
+                let rough = 1.6 * hash3(nx as i64 / 2, ny as i64 / 2, seed ^ 0x5EED)
+                    + 0.6 * hash3(nx as i64, ny as i64, seed ^ 0xB0DE);
                 let step = ((1.0 + climb + ridge + ford + rough) * 1000.0) as i64;
                 let nc = c + step;
                 if nc < dist[j] {
@@ -500,7 +555,11 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
         }
     }
     // Sea links between coastal regions whose capitals are within reach.
-    let coastal_regions: Vec<usize> = regions.iter().filter(|g| g.coast_tiles > 0).map(|g| g.id).collect();
+    let coastal_regions: Vec<usize> = regions
+        .iter()
+        .filter(|g| g.coast_tiles > 0)
+        .map(|g| g.id)
+        .collect();
     for &a in &coastal_regions {
         for &b in &coastal_regions {
             if a >= b || regions[a].neighbours.contains(&b) {
@@ -524,10 +583,14 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
         let far = (0..nr)
             .max_by_key(|&r| {
                 let (x, y) = regions[r].capital;
-                hearths.iter().map(|&h| {
-                    let (hx, hy) = regions[h].capital;
-                    (x as i64 - hx as i64).pow(2) + (y as i64 - hy as i64).pow(2)
-                }).min().unwrap_or(0)
+                hearths
+                    .iter()
+                    .map(|&h| {
+                        let (hx, hy) = regions[h].capital;
+                        (x as i64 - hx as i64).pow(2) + (y as i64 - hy as i64).pow(2)
+                    })
+                    .min()
+                    .unwrap_or(0)
             })
             .unwrap();
         hearths.push(far);
@@ -536,7 +599,9 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
     for i in (1..families.len()).rev() {
         families.swap(i, rng.usize(i + 1));
     }
-    let cultures: Vec<Culture> = (0..k).map(|c| Culture::new(&mut rng, families[c % families.len()])).collect();
+    let cultures: Vec<Culture> = (0..k)
+        .map(|c| Culture::new(&mut rng, families[c % families.len()]))
+        .collect();
     let mut owner = vec![usize::MAX; nr];
     let mut frontier: Vec<usize> = Vec::new();
     for (c, &h) in hearths.iter().enumerate() {
@@ -546,17 +611,41 @@ pub fn generate(seed: u64, n_regions: usize) -> World {
     while !frontier.is_empty() {
         let pick = rng.usize(frontier.len());
         let r = frontier.swap_remove(pick);
-        let open: Vec<usize> = regions[r].neighbours.iter().cloned().filter(|&n| owner[n] == usize::MAX).collect();
+        let open: Vec<usize> = regions[r]
+            .neighbours
+            .iter()
+            .cloned()
+            .filter(|&n| owner[n] == usize::MAX)
+            .collect();
         for n in open {
             owner[n] = owner[r];
             frontier.push(n);
         }
     }
     for r in 0..nr {
-        let c = if owner[r] == usize::MAX { r % k } else { owner[r] };
+        let c = if owner[r] == usize::MAX {
+            r % k
+        } else {
+            owner[r]
+        };
         regions[r].culture = c;
         regions[r].name = cultures[c].place(&mut rng);
     }
 
-    World { seed, elev, sea, temp, rain, flow, river, biome, fert, minerals, ruins, region, regions, cultures }
+    World {
+        seed,
+        elev,
+        sea,
+        temp,
+        rain,
+        flow,
+        river,
+        biome,
+        fert,
+        minerals,
+        ruins,
+        region,
+        regions,
+        cultures,
+    }
 }

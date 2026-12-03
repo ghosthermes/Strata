@@ -1,14 +1,13 @@
 //! Strata: the Historical Materialism Engine.
 //! World gen and history simulation. No rendering dependencies.
 pub mod abroad;
+pub mod acts;
 pub mod bite;
+pub mod causes;
 pub mod debt;
 pub mod det;
 pub mod dilemmas;
-pub mod acts;
-pub mod causes;
 pub mod goods;
-pub mod works;
 pub mod heuristics;
 pub mod history;
 pub mod json;
@@ -25,6 +24,7 @@ pub mod site;
 pub mod society;
 pub mod triangles;
 pub mod war;
+pub mod works;
 pub mod world;
 
 pub use history::{simulate, simulate_with, Chronicle};

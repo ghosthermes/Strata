@@ -2,8 +2,23 @@
 use strata_sim::history::Sim;
 use strata_sim::world::generate;
 fn main() {
-    let seeds: u64 = std::env::var("SEEDS").ok().and_then(|x| x.parse().ok()).unwrap_or(6);
-    let keys = ["declared war on", " conquered ", " took ", " was ceded ", "made peace after", "guttered out", "gave in", "could make its people carry", "entered the war", "imposed", "one side being no more"];
+    let seeds: u64 = std::env::var("SEEDS")
+        .ok()
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(6);
+    let keys = [
+        "declared war on",
+        " conquered ",
+        " took ",
+        " was ceded ",
+        "made peace after",
+        "guttered out",
+        "gave in",
+        "could make its people carry",
+        "entered the war",
+        "imposed",
+        "one side being no more",
+    ];
     let mut n = vec![0usize; keys.len()];
     let (mut war_years, mut years, mut len, mut ended) = (0usize, 0usize, 0i32, 0usize);
     let mut seen = 0usize;
@@ -18,17 +33,34 @@ fn main() {
             // (wars that ended this year: count by the events)
             for e in &sim.events[seen..] {
                 for (k, key) in keys.iter().enumerate() {
-                    if e.text.contains(key) && (!key.starts_with(' ') || e.text.contains("commanded")) { n[k] += 1; }
+                    if e.text.contains(key)
+                        && (!key.starts_with(' ') || e.text.contains("commanded"))
+                    {
+                        n[k] += 1;
+                    }
                 }
-                if e.text.contains("made peace after") || e.text.contains("guttered out") || e.text.contains("one side being no more") { ended += 1; }
+                if e.text.contains("made peace after")
+                    || e.text.contains("guttered out")
+                    || e.text.contains("one side being no more")
+                {
+                    ended += 1;
+                }
             }
             seen = sim.events.len();
             let _ = (&before, &mut len);
         }
     }
     let _ = seen;
-    println!("{years} world-years, {:.1} wars standing in a mean year, {ended} ended", war_years as f64 / years as f64);
+    println!(
+        "{years} world-years, {:.1} wars standing in a mean year, {ended} ended",
+        war_years as f64 / years as f64
+    );
     for (k, key) in keys.iter().enumerate() {
-        println!("  {:<32} {:>5}  ({:.1} a century a world)", key.trim(), n[k], 100.0 * n[k] as f64 / years as f64);
+        println!(
+            "  {:<32} {:>5}  ({:.1} a century a world)",
+            key.trim(),
+            n[k],
+            100.0 * n[k] as f64 / years as f64
+        );
     }
 }

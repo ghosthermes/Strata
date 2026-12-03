@@ -75,7 +75,18 @@ pub enum ClassKind {
 }
 
 /// Every class kind, in the order of its `as u8` place.
-pub const CLASS_KINDS: [ClassKind; 10] = [ClassKind::Lords, ClassKind::Peasants, ClassKind::Traders, ClassKind::Capital, ClassKind::PettyOwners, ClassKind::Proletariat, ClassKind::Unwaged, ClassKind::Commoners, ClassKind::Cadre, ClassKind::Landlords];
+pub const CLASS_KINDS: [ClassKind; 10] = [
+    ClassKind::Lords,
+    ClassKind::Peasants,
+    ClassKind::Traders,
+    ClassKind::Capital,
+    ClassKind::PettyOwners,
+    ClassKind::Proletariat,
+    ClassKind::Unwaged,
+    ClassKind::Commoners,
+    ClassKind::Cadre,
+    ClassKind::Landlords,
+];
 
 impl ClassKind {
     pub fn name(self) -> &'static str {
@@ -94,7 +105,10 @@ impl ClassKind {
     }
     /// Does this class own or command the means of production?
     pub fn rules(self) -> bool {
-        matches!(self, ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre)
+        matches!(
+            self,
+            ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre
+        )
     }
 }
 
@@ -135,17 +149,35 @@ pub struct Strip {
 }
 
 impl Strip {
-    pub fn new(kind: ClassKind, share: f64, spread: f64, clarity: f64, org: f64, rng: &mut crate::rng::Rng) -> Self {
+    pub fn new(
+        kind: ClassKind,
+        share: f64,
+        spread: f64,
+        clarity: f64,
+        org: f64,
+        rng: &mut crate::rng::Rng,
+    ) -> Self {
         let mut shape: Vec<f64> = (0..CELLS).map(|_| (rng.normal() * spread).dexp()).collect();
         normalise(&mut shape);
-        Strip { kind, share, shape, income: 1.0, clarity, org }
+        Strip {
+            kind,
+            share,
+            shape,
+            income: 1.0,
+            clarity,
+            org,
+        }
     }
     pub fn cell(&self, i: usize) -> f64 {
         self.shape[i] * self.income
     }
     /// Share of the class's cells below a threshold income (the tail that revolts or starves).
     pub fn below(&self, threshold: f64) -> f64 {
-        self.shape.iter().filter(|&&s| s * self.income < threshold).count() as f64 / CELLS as f64
+        self.shape
+            .iter()
+            .filter(|&&s| s * self.income < threshold)
+            .count() as f64
+            / CELLS as f64
     }
     pub fn sub_split(&self) -> [f64; 4] {
         let (c, o) = (self.clarity, self.org);
@@ -181,7 +213,15 @@ pub struct Rotor {
 
 impl Rotor {
     pub fn new(name: &'static str, corners: [&'static str; 3], x: [f64; 3]) -> Self {
-        Rotor { name, corners, x, ema: x, wobble: [0.02; 3], energy: 0.0, fresh: false }
+        Rotor {
+            name,
+            corners,
+            x,
+            ema: x,
+            wobble: [0.02; 3],
+            energy: 0.0,
+            fresh: false,
+        }
     }
     pub fn update(&mut self, x: [f64; 3]) {
         self.x = x;
@@ -262,9 +302,17 @@ pub struct Institution {
 #[derive(Clone, Debug)]
 pub enum Chunk {
     /// A strike (or, under tributary relations, a revolt): build-up, then rupture.
-    Strike { stage: u8, started: i32, leader: usize },
+    Strike {
+        stage: u8,
+        started: i32,
+        leader: usize,
+    },
     /// Secret meetings, then a founding congress.
-    UnionFounding { stage: u8, started: i32, founders: Vec<usize> },
+    UnionFounding {
+        stage: u8,
+        started: i32,
+        founders: Vec<usize>,
+    },
 }
 
 #[derive(Clone, Debug, Default)]

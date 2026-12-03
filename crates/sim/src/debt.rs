@@ -43,7 +43,11 @@ pub fn credit(rate: f64, shut: i32) -> f64 {
 /// (`STRATA_DEBT=off`, native only: no borrowing, a treasury stops at zero as before 0.56)
 pub fn debt_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("STRATA_DEBT").map(|x| x != "off").unwrap_or(true))
+    *ON.get_or_init(|| {
+        std::env::var("STRATA_DEBT")
+            .map(|x| x != "off")
+            .unwrap_or(true)
+    })
 }
 
 impl crate::player::Seat {
@@ -73,7 +77,11 @@ impl crate::history::Sim {
         if !debt_on() {
             return;
         }
-        let me = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
+        let me = self
+            .seat
+            .as_ref()
+            .filter(|s| !s.over)
+            .map(|s| self.regions[s.region].polity);
         for p in 0..self.polities.len() {
             if !self.polities[p].alive {
                 continue;
@@ -112,7 +120,9 @@ impl crate::history::Sim {
             let mut met = 0.0;
             let mut took = 0.0;
             let mut held: Vec<(f64, usize, usize, usize)> = vec![];
-            for i in (0..self.regions.len()).filter(|&i| self.regions[i].polity == p && self.regions[i].counted) {
+            for i in (0..self.regions.len())
+                .filter(|&i| self.regions[i].polity == p && self.regions[i].counted)
+            {
                 for g in 0..crate::goods::N {
                     let r = &self.regions[i];
                     let lv = r.levels(g) * r.owners[g][STATE];
@@ -121,12 +131,17 @@ impl crate::history::Sim {
                     }
                     let to = if self.may_own_at(i, CAPITAL) {
                         CAPITAL
-                    } else if self.may_own_at(i, LANDED) && crate::triangles::LAND_GOODS.contains(&g) {
+                    } else if self.may_own_at(i, LANDED)
+                        && crate::triangles::LAND_GOODS.contains(&g)
+                    {
                         LANDED
                     } else {
                         continue;
                     };
-                    let worth = crate::plant::price() * crate::plant::DEFS[g].cost * crate::plant::DEFS[g].months * crate::triangles::devalue(r).clamp(0.3, 1.0);
+                    let worth = crate::plant::price()
+                        * crate::plant::DEFS[g].cost
+                        * crate::plant::DEFS[g].months
+                        * crate::triangles::devalue(r).clamp(0.3, 1.0);
                     held.push((worth, i, g, to));
                 }
             }
@@ -163,7 +178,13 @@ impl crate::history::Sim {
             } else {
                 format!("Year {year}: {name} defaulted on its debts and repudiated them. Its credit is shut for {SHUT_YEARS} years.")
             };
-            self.event(year, Some(home), crate::society::EventKind::Crisis, text, vec![]);
+            self.event(
+                year,
+                Some(home),
+                crate::society::EventKind::Crisis,
+                text,
+                vec![],
+            );
         }
     }
 

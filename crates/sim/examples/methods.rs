@@ -4,7 +4,12 @@ use strata_sim::history::Sim;
 use strata_sim::society::Mode;
 use strata_sim::world::generate;
 fn main() {
-    let modes = [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate];
+    let modes = [
+        Mode::Tributary,
+        Mode::Capitalist,
+        Mode::Communal,
+        Mode::Directorate,
+    ];
     let mut acc = [[0.0; 6]; 4];
     for seed in 1..=8u64 {
         let mut sim = Sim::new(generate(seed, 24), seed);
@@ -29,6 +34,14 @@ fn main() {
     for k in 0..4 {
         let a = acc[k];
         let n = a[0].max(1.0);
-        println!("{:<12} {:>6.2} {:>6.3} {:>10.3} {:>10.3} {:>8.2}", modes[k].name(), a[1] / n, a[2] / n, a[3] / n, a[4] / n, a[5] / n);
+        println!(
+            "{:<12} {:>6.2} {:>6.3} {:>10.3} {:>10.3} {:>8.2}",
+            modes[k].name(),
+            a[1] / n,
+            a[2] / n,
+            a[3] / n,
+            a[4] / n,
+            a[5] / n
+        );
     }
 }

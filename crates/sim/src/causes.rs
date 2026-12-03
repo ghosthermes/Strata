@@ -33,7 +33,18 @@ pub enum Kind {
     Rotation,
 }
 
-pub const KINDS: [Kind; 10] = [Kind::Bread, Kind::Ease, Kind::FreeTrade, Kind::Protection, Kind::Peace, Kind::School, Kind::Road, Kind::Charter, Kind::Hours, Kind::Rotation];
+pub const KINDS: [Kind; 10] = [
+    Kind::Bread,
+    Kind::Ease,
+    Kind::FreeTrade,
+    Kind::Protection,
+    Kind::Peace,
+    Kind::School,
+    Kind::Road,
+    Kind::Charter,
+    Kind::Hours,
+    Kind::Rotation,
+];
 
 /// The law a cause of this kind wants under this order, if it wants one: its index in `laws()`.
 pub fn law_wanted(kind: Kind, mode: Mode) -> Option<usize> {
@@ -52,7 +63,9 @@ pub fn law_wanted(kind: Kind, mode: Mode) -> Option<usize> {
         _ => return None,
     };
     // (only where the order has that law: under capital free trade is the custom)
-    crate::laws::laws().iter().position(|l| l.id == id && l.modes.contains(&mode))
+    crate::laws::laws()
+        .iter()
+        .position(|l| l.id == id && l.modes.contains(&mode))
 }
 pub const RUNGS: [&str; 3] = ["petition", "strike", "rising"];
 /// Strength at which a cause climbs to a strike, and to a rising.
@@ -107,7 +120,17 @@ impl Kind {
     /// that one place can be given (bread, a road) stays a local cause. Schooling is a law
     /// since 0.34 (item 306): one school built answers the chapter where it stands.
     pub fn wide(self) -> bool {
-        matches!(self, Kind::Ease | Kind::FreeTrade | Kind::Protection | Kind::Peace | Kind::School | Kind::Charter | Kind::Hours | Kind::Rotation)
+        matches!(
+            self,
+            Kind::Ease
+                | Kind::FreeTrade
+                | Kind::Protection
+                | Kind::Peace
+                | Kind::School
+                | Kind::Charter
+                | Kind::Hours
+                | Kind::Rotation
+        )
     }
     /// What a movement of this kind is called, as a body.
     pub fn movement(self) -> &'static str {
@@ -125,7 +148,10 @@ impl Kind {
     }
     /// Whether a strike for this leaves the buildings standing empty.
     pub fn stops_work(self) -> bool {
-        matches!(self, Kind::Bread | Kind::Ease | Kind::Peace | Kind::Charter | Kind::Hours | Kind::Rotation)
+        matches!(
+            self,
+            Kind::Bread | Kind::Ease | Kind::Peace | Kind::Charter | Kind::Hours | Kind::Rotation
+        )
     }
     pub fn grievance_words(self) -> &'static str {
         match self {
@@ -206,9 +232,20 @@ pub fn creeds() -> &'static [Creed] {
     static C: std::sync::OnceLock<Vec<Creed>> = std::sync::OnceLock::new();
     C.get_or_init(|| {
         let mut out: Vec<Creed> = vec![];
-        for line in CREEDS_SOURCE.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        for line in CREEDS_SOURCE
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        {
             if line.starts_with('[') {
-                out.push(Creed { key: line.trim_matches(|c| c == '[' || c == ']').into(), name: String::new(), toward: Mode::Collapsed, words: String::new(), classes: vec![], default: false });
+                out.push(Creed {
+                    key: line.trim_matches(|c| c == '[' || c == ']').into(),
+                    name: String::new(),
+                    toward: Mode::Collapsed,
+                    words: String::new(),
+                    classes: vec![],
+                    default: false,
+                });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("creeds.txt: bad line");
@@ -216,19 +253,30 @@ pub fn creeds() -> &'static [Creed] {
             let c = out.last_mut().expect("creeds.txt: key before [id]");
             match k {
                 "name" => c.name = v.into(),
-                "toward" => c.toward = Mode::from_key(v).unwrap_or_else(|| panic!("creeds.txt: no order `{v}`")),
+                "toward" => {
+                    c.toward =
+                        Mode::from_key(v).unwrap_or_else(|| panic!("creeds.txt: no order `{v}`"))
+                }
                 "words" => c.words = v.into(),
                 "default" => c.default = v == "yes",
                 "classes" => {
                     c.classes = v
                         .split_whitespace()
-                        .map(|x| *crate::society::CLASS_KINDS.iter().find(|k| k.name().replace(' ', "_") == x).unwrap_or_else(|| panic!("creeds.txt: no class `{x}`")))
+                        .map(|x| {
+                            *crate::society::CLASS_KINDS
+                                .iter()
+                                .find(|k| k.name().replace(' ', "_") == x)
+                                .unwrap_or_else(|| panic!("creeds.txt: no class `{x}`"))
+                        })
                         .collect()
                 }
                 _ => panic!("creeds.txt: unknown key {k}"),
             }
         }
-        assert!(out.iter().filter(|c| c.default).count() == 1, "creeds.txt: exactly one creed is the default");
+        assert!(
+            out.iter().filter(|c| c.default).count() == 1,
+            "creeds.txt: exactly one creed is the default"
+        );
         out
     })
 }
@@ -241,7 +289,10 @@ pub fn creed_key(key: &str) -> Option<usize> {
 /// The creed a zealot of this class holds.
 pub fn creed_of(class: ClassKind) -> usize {
     let all = creeds();
-    all.iter().position(|c| c.classes.contains(&class)).or_else(|| all.iter().position(|c| c.default)).unwrap_or(0)
+    all.iter()
+        .position(|c| c.classes.contains(&class))
+        .or_else(|| all.iter().position(|c| c.default))
+        .unwrap_or(0)
 }
 
 /// What it costs the player to back a cause in someone else's realm.
@@ -321,21 +372,47 @@ impl Sim {
             return 0.0;
         }
         // (mercantilism taxes what comes in as a tariff does)
-        ns.iter().map(|&q| match self.stance_toward(p, q, modes) { 3 => 1.0, x => x as f64 }).sum::<f64>() / ns.len() as f64
+        ns.iter()
+            .map(|&q| match self.stance_toward(p, q, modes) {
+                3 => 1.0,
+                x => x as f64,
+            })
+            .sum::<f64>()
+            / ns.len() as f64
     }
 
     fn war_years(&self, p: usize, _year: i32) -> Option<f64> {
-        self.wars_on.iter().filter(|w| w.a.contains(&p) || w.b.contains(&p)).map(|w| w.age).fold(None, |a: Option<f64>, y| Some(a.map_or(y, |x| x.max(y))))
+        self.wars_on
+            .iter()
+            .filter(|w| w.a.contains(&p) || w.b.contains(&p))
+            .map(|w| w.age)
+            .fold(None, |a: Option<f64>, y| Some(a.map_or(y, |x| x.max(y))))
     }
 
     /// The class that would carry a cause of this kind here, if it is present in numbers.
     fn base_of(&self, kind: Kind, r: &Region) -> Option<ClassKind> {
-        let has = |k: ClassKind| r.class(k).map(|i| r.classes[i].share > 0.03).unwrap_or(false);
+        let has = |k: ClassKind| {
+            r.class(k)
+                .map(|i| r.classes[i].share > 0.03)
+                .unwrap_or(false)
+        };
         let ex = r.exploited().map(|e| r.classes[e].kind);
         match kind {
             Kind::Bread | Kind::Ease | Kind::Peace | Kind::School => ex,
-            Kind::FreeTrade | Kind::Road => [ClassKind::Traders, ClassKind::Capital, ClassKind::PettyOwners].into_iter().find(|k| has(*k)),
-            Kind::Protection => [ClassKind::PettyOwners, ClassKind::Peasants, ClassKind::Proletariat].into_iter().find(|k| has(*k)),
+            Kind::FreeTrade | Kind::Road => [
+                ClassKind::Traders,
+                ClassKind::Capital,
+                ClassKind::PettyOwners,
+            ]
+            .into_iter()
+            .find(|k| has(*k)),
+            Kind::Protection => [
+                ClassKind::PettyOwners,
+                ClassKind::Peasants,
+                ClassKind::Proletariat,
+            ]
+            .into_iter()
+            .find(|k| has(*k)),
             Kind::Charter => Some(ClassKind::Traders).filter(|k| has(*k)),
             Kind::Hours => Some(ClassKind::Proletariat).filter(|k| has(*k)),
             Kind::Rotation => Some(ClassKind::Commoners).filter(|k| has(*k)),
@@ -362,7 +439,9 @@ impl Sim {
     fn open_grievance(&self, i: usize, bar: f64, year: i32, modes: &[Mode]) -> Option<(Kind, f64)> {
         let mut best: Option<(Kind, f64)> = None;
         for kind in KINDS {
-            if self.causes.iter().any(|c| c.region == i && c.kind == kind) || self.base_of(kind, &self.regions[i]).is_none() {
+            if self.causes.iter().any(|c| c.region == i && c.kind == kind)
+                || self.base_of(kind, &self.regions[i]).is_none()
+            {
                 continue;
             }
             let g = self.grievance(kind, i, year, modes);
@@ -374,7 +453,9 @@ impl Sim {
     }
 
     fn room_for_cause(&self, i: usize) -> bool {
-        self.regions[i].mode != Mode::Collapsed && self.causes.iter().filter(|c| c.region == i).count() < if self.ruled(i) { 2 } else { 1 }
+        self.regions[i].mode != Mode::Collapsed
+            && self.causes.iter().filter(|c| c.region == i).count()
+                < if self.ruled(i) { 2 } else { 1 }
     }
 
     /// The grievance in words, for the place it is in. Hunger has two sources, and a league
@@ -383,7 +464,9 @@ impl Sim {
     /// half of those who work could not pay at them.
     pub fn grievance_at(&self, kind: Kind, i: usize) -> &'static str {
         let r = &self.regions[i];
-        if matches!(kind, Kind::Bread) && r.why_hunger[0] > r.why_hunger[1].max(2.0 * r.market.shortage[GRAIN]) {
+        if matches!(kind, Kind::Bread)
+            && r.why_hunger[0] > r.why_hunger[1].max(2.0 * r.market.shortage[GRAIN])
+        {
             "hunger beside full grain stalls, where too many earn less than a living costs"
         } else {
             kind.grievance_words()
@@ -407,11 +490,19 @@ impl Sim {
                 }
             }
             // (the councils and the Directorate have no trade laws yet: their plan trades, item 253)
-            Kind::FreeTrade | Kind::Protection if matches!(r.mode, Mode::Communal | Mode::Directorate) => 0.0,
+            Kind::FreeTrade | Kind::Protection
+                if matches!(r.mode, Mode::Communal | Mode::Directorate) =>
+            {
+                0.0
+            }
             Kind::FreeTrade => {
                 let shut = self.polity_stance(r.polity, modes) / 2.0;
                 let short = (1..N).map(|g| m.shortage[g]).fold(0.0, f64::max);
-                if shut <= 0.0 { 0.0 } else { shut * (0.4 + 2.0 * short).min(1.0) }
+                if shut <= 0.0 {
+                    0.0
+                } else {
+                    shut * (0.4 + 2.0 * short).min(1.0)
+                }
             }
             Kind::Protection => {
                 if self.polity_stance(r.polity, modes) > 0.5 {
@@ -427,7 +518,9 @@ impl Sim {
             },
             Kind::School => {
                 // (nothing where her schooling law stands: the school is on its way)
-                let by_law = law_wanted(kind, r.mode).map(|l| self.law_in_force(i, l)).unwrap_or(false);
+                let by_law = law_wanted(kind, r.mode)
+                    .map(|l| self.law_in_force(i, l))
+                    .unwrap_or(false);
                 if r.level(SCHOOL) > 0 || r.mode == Mode::Tributary || by_law {
                     0.0
                 } else {
@@ -446,16 +539,22 @@ impl Sim {
             Kind::Charter | Kind::Hours | Kind::Rotation => {
                 // (every realm keeps a statute book since 0.54: the laws of the realm it is in)
                 // (nor where the forces of production have not opened it yet: item 25)
-                let wanted = law_wanted(kind, r.mode).filter(|&l| !self.law_in_force(i, l) && self.law_open(r.polity, l));
+                let wanted = law_wanted(kind, r.mode)
+                    .filter(|&l| !self.law_in_force(i, l) && self.law_open(r.polity, l));
                 if !r.counted || wanted.is_none() {
                     0.0
                 } else {
                     let org = |k: ClassKind| r.class(k).map(|c| r.classes[c].org).unwrap_or(0.0);
                     match kind {
                         // towns as far past the usual as they can go, and traders who act as one
-                        Kind::Charter => r.built_over(Some(GRAIN)).max(0.0) * (0.5 + 0.5 * org(ClassKind::Traders)),
+                        Kind::Charter => {
+                            r.built_over(Some(GRAIN)).max(0.0)
+                                * (0.5 + 0.5 * org(ClassKind::Traders))
+                        }
                         // hands under one roof, and how organised they already are
-                        Kind::Hours => r.built_over(None).max(0.0) * (0.4 + 0.8 * org(ClassKind::Proletariat)),
+                        Kind::Hours => {
+                            r.built_over(None).max(0.0) * (0.4 + 0.8 * org(ClassKind::Proletariat))
+                        }
                         // a plant, and a cadre grown with it that answers to itself
                         _ => r.built_over(None).max(0.0) * (0.4 + 0.8 * org(ClassKind::Cadre)),
                     }
@@ -468,7 +567,10 @@ impl Sim {
     fn mark_of(&self, kind: Kind, i: usize) -> f64 {
         let r = &self.regions[i];
         match kind {
-            Kind::Bread => r.level(GRANARY) as f64 + r.works.iter().filter(|w| w.kind == GRANARY).count() as f64 * 0.01,
+            Kind::Bread => {
+                r.level(GRANARY) as f64
+                    + r.works.iter().filter(|w| w.kind == GRANARY).count() as f64 * 0.01
+            }
             Kind::Ease => match &self.seat {
                 Some(s) if self.ruled(i) => s.levers.first().copied().unwrap_or(0.0),
                 _ => 0.0,
@@ -483,20 +585,35 @@ impl Sim {
     fn demand_met(&self, c: &Cause, year: i32, modes: &[Mode]) -> bool {
         let r = &self.regions[c.region];
         match c.kind {
-            Kind::Bread => self.mark_of(c.kind, c.region) > c.mark + 0.005 || c.grievance < 0.5 * c.kind.line(),
+            Kind::Bread => {
+                self.mark_of(c.kind, c.region) > c.mark + 0.005 || c.grievance < 0.5 * c.kind.line()
+            }
             Kind::Ease => self.ruled(c.region) && self.mark_of(c.kind, c.region) < c.mark - 1e-6,
             Kind::FreeTrade => self.polity_stance(r.polity, modes) <= 0.0,
             Kind::Protection => self.polity_stance(r.polity, modes) >= 0.5,
             Kind::Peace => self.war_years(r.polity, year).is_none(),
             Kind::Road => self.mark_of(c.kind, c.region) > c.mark,
             // a school begun here answers the chapter here; the law answers every chapter
-            Kind::School => self.mark_of(c.kind, c.region) > c.mark || law_wanted(c.kind, r.mode).map(|l| self.law_in_force(c.region, l)).unwrap_or(false),
-            Kind::Charter | Kind::Hours | Kind::Rotation => law_wanted(c.kind, r.mode).map(|l| self.law_in_force(c.region, l)).unwrap_or(false),
+            Kind::School => {
+                self.mark_of(c.kind, c.region) > c.mark
+                    || law_wanted(c.kind, r.mode)
+                        .map(|l| self.law_in_force(c.region, l))
+                        .unwrap_or(false)
+            }
+            Kind::Charter | Kind::Hours | Kind::Rotation => law_wanted(c.kind, r.mode)
+                .map(|l| self.law_in_force(c.region, l))
+                .unwrap_or(false),
         }
     }
 
     fn cause_event(&mut self, year: i32, i: usize, text: String, cast: Vec<usize>) {
-        self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: {text}"), cast);
+        self.event(
+            year,
+            Some(i),
+            EventKind::Organisation,
+            format!("Year {year}: {text}"),
+            cast,
+        );
     }
 
     /// Whether a chapter is free to step up from the rung it stands on: its people are not
@@ -505,13 +622,37 @@ impl Sim {
     pub fn stands(&self, k: usize) -> bool {
         let c = &self.causes[k];
         let i = c.region;
-        let tabled = law_wanted(c.kind, self.regions[i].mode).map(|l| self.seat.as_ref().and_then(|s| s.bill.as_ref()).map(|b| b.law == l && !b.repeal).unwrap_or(false)).unwrap_or(false);
+        let tabled = law_wanted(c.kind, self.regions[i].mode)
+            .map(|l| {
+                self.seat
+                    .as_ref()
+                    .and_then(|s| s.bill.as_ref())
+                    .map(|b| b.law == l && !b.repeal)
+                    .unwrap_or(false)
+            })
+            .unwrap_or(false);
         // (a law promised to it holds it as a bill on the table does, until the promise falls due: item 245)
-        let promised = law_wanted(c.kind, self.regions[i].mode).map(|l| self.seat.as_ref().map(|s| s.promised.iter().any(|p| p.0 == l)).unwrap_or(false)).unwrap_or(false);
+        let promised = law_wanted(c.kind, self.regions[i].mode)
+            .map(|l| {
+                self.seat
+                    .as_ref()
+                    .map(|s| s.promised.iter().any(|p| p.0 == l))
+                    .unwrap_or(false)
+            })
+            .unwrap_or(false);
         // (a class taken into the governing bloc presses through the bloc, not the street: its
         // causes come out only as strong as a rising would need: item 305, slice 3)
-        let governs = self.ruled(i) && self.seat.as_ref().map(|s| s.bloc.contains(&c.class)).unwrap_or(false) && c.strength < CLIMB[1];
-        c.rest == 0 && !governs && !((c.rung >= 1 && c.on_rung < self.climb_wait(i) as i32) || (self.ruled(i) && (tabled || promised)))
+        let governs = self.ruled(i)
+            && self
+                .seat
+                .as_ref()
+                .map(|s| s.bloc.contains(&c.class))
+                .unwrap_or(false)
+            && c.strength < CLIMB[1];
+        c.rest == 0
+            && !governs
+            && !((c.rung >= 1 && c.on_rung < self.climb_wait(i) as i32)
+                || (self.ruled(i) && (tabled || promised)))
     }
 
     /// The months a cause in region `i` that has come to a strike stays there before it can
@@ -523,7 +664,11 @@ impl Sim {
 
     /// The chapters of the movement of `kind` in realm `p`.
     pub fn body(&self, p: usize, kind: Kind) -> Vec<usize> {
-        (0..self.causes.len()).filter(|&k| self.causes[k].kind == kind && self.regions[self.causes[k].region].polity == p).collect()
+        (0..self.causes.len())
+            .filter(|&k| {
+                self.causes[k].kind == kind && self.regions[self.causes[k].region].polity == p
+            })
+            .collect()
     }
 
     /// Whether a cause of this kind in region `i` is a chapter of a realm-wide movement.
@@ -540,14 +685,26 @@ impl Sim {
         if !self.wide_at(c.kind, c.region) {
             return c.rung;
         }
-        self.body(self.regions[c.region].polity, c.kind).iter().map(|&j| self.causes[j].rung).max().unwrap_or(c.rung)
+        self.body(self.regions[c.region].polity, c.kind)
+            .iter()
+            .map(|&j| self.causes[j].rung)
+            .max()
+            .unwrap_or(c.rung)
     }
 
     /// Whether chapter `k` is behind its movement and has the numbers to catch up a rung.
     pub fn follows(&self, k: usize) -> bool {
         let c = &self.causes[k];
-        let top = if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() };
-        self.wide_at(c.kind, c.region) && c.rung < top && c.rung < self.body_rung(k) && self.stands(k) && c.strength >= FOLLOW[c.rung] * CLIMB[c.rung]
+        let top = if c.face == Face::Adventurer {
+            2
+        } else {
+            c.kind.top_rung()
+        };
+        self.wide_at(c.kind, c.region)
+            && c.rung < top
+            && c.rung < self.body_rung(k)
+            && self.stands(k)
+            && c.strength >= FOLLOW[c.rung] * CLIMB[c.rung]
     }
 
     /// One body, one ladder (item 261, the engine half; Victoria 3's movements).
@@ -585,10 +742,34 @@ impl Sim {
             // (people strike for a charter, they do not storm the palace for one, unless an adventurer leads them)
             let free = |sim: &Sim, k: usize| {
                 let c = &sim.causes[k];
-                c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.on_rung >= 6 && sim.stands(k)
+                c.rung
+                    < (if c.face == Face::Adventurer {
+                        2
+                    } else {
+                        c.kind.top_rung()
+                    })
+                    && c.on_rung >= 6
+                    && sim.stands(k)
             };
-            let lead: Vec<usize> = ks.iter().copied().filter(|&k| self.causes[k].rung == rung && self.causes[k].strength >= CLIMB[rung.min(1)] && free(self, k)).collect();
-            let follow: Vec<usize> = ks.iter().copied().filter(|&k| self.causes[k].rung < rung && self.causes[k].strength >= FOLLOW[self.causes[k].rung] * CLIMB[self.causes[k].rung] && free(self, k)).collect();
+            let lead: Vec<usize> = ks
+                .iter()
+                .copied()
+                .filter(|&k| {
+                    self.causes[k].rung == rung
+                        && self.causes[k].strength >= CLIMB[rung.min(1)]
+                        && free(self, k)
+                })
+                .collect();
+            let follow: Vec<usize> = ks
+                .iter()
+                .copied()
+                .filter(|&k| {
+                    self.causes[k].rung < rung
+                        && self.causes[k].strength
+                            >= FOLLOW[self.causes[k].rung] * CLIMB[self.causes[k].rung]
+                        && free(self, k)
+                })
+                .collect();
             for (led, mut up) in [(true, lead), (false, follow)] {
                 if up.is_empty() {
                     continue;
@@ -599,14 +780,23 @@ impl Sim {
                     c.on_rung = 0;
                 }
                 // one line for the movement, not one for each chapter
-                up.sort_by(|a, b| self.causes[*b].strength.partial_cmp(&self.causes[*a].strength).unwrap().then(a.cmp(b)));
+                up.sort_by(|a, b| {
+                    self.causes[*b]
+                        .strength
+                        .partial_cmp(&self.causes[*a].strength)
+                        .unwrap()
+                        .then(a.cmp(b))
+                });
                 let head = up[0];
                 let (i, now) = (self.causes[head].region, self.causes[head].rung);
                 if !(self.ruled(i) || now == 2) {
                     continue;
                 }
                 let cast: Vec<usize> = up.iter().filter_map(|&k| self.causes[k].leader).collect();
-                let places: Vec<String> = up.iter().map(|&k| self.regions[self.causes[k].region].name.clone()).collect();
+                let places: Vec<String> = up
+                    .iter()
+                    .map(|&k| self.regions[self.causes[k].region].name.clone())
+                    .collect();
                 let places = match places.len() {
                     1 => places[0].clone(),
                     n => format!("{} and {}", places[..n - 1].join(", "), places[n - 1]),
@@ -629,7 +819,15 @@ impl Sim {
 
     /// A month in the life of every cause, and the birth of new ones.
     pub(crate) fn causes_month(&mut self, year: i32, m: usize) {
-        let modes: Vec<Mode> = (0..self.polities.len()).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
+        let modes: Vec<Mode> = (0..self.polities.len())
+            .map(|p| {
+                if self.polities[p].alive {
+                    self.polity_mode(p)
+                } else {
+                    Mode::Collapsed
+                }
+            })
+            .collect();
         let dt = 1.0 / MONTHS as f64;
         let mut spreads: Vec<(Kind, usize, bool, usize, String, bool)> = vec![];
         let mut wanderers: Vec<(usize, usize)> = vec![];
@@ -645,7 +843,8 @@ impl Sim {
                     c.headless = 4;
                     c.face = Face::Movement;
                     if self.ruled(i) {
-                        let (who, name) = (self.figures[f].name.clone(), self.causes[k].name.clone());
+                        let (who, name) =
+                            (self.figures[f].name.clone(), self.causes[k].name.clone());
                         self.cause_event(year, i, format!("{}, who led the {}, has died. The cause is without a voice for now. Its reason has not died with them.", who, name), vec![f]);
                     }
                 }
@@ -657,12 +856,17 @@ impl Sim {
                 self.causes.remove(k);
                 continue;
             }
-            if self.demand_met(&self.causes[k], year, &modes) && self.causes[k].face == Face::Zealot {
+            if self.demand_met(&self.causes[k], year, &modes) && self.causes[k].face == Face::Zealot
+            {
                 // a zealot was never only after the school. Given it, the creed takes up the next thing.
                 let next = self.open_grievance(i, 0.7, year, &modes);
                 if let Some((kind, over)) = next {
                     if let Some(class) = self.base_of(kind, &self.regions[i]) {
-                        let (was, rn, mark) = (self.causes[k].name.clone(), self.regions[i].name.clone(), self.mark_of(kind, i));
+                        let (was, rn, mark) = (
+                            self.causes[k].name.clone(),
+                            self.regions[i].name.clone(),
+                            self.mark_of(kind, i),
+                        );
                         let c = &mut self.causes[k];
                         c.kind = kind;
                         c.class = class;
@@ -673,8 +877,11 @@ impl Sim {
                         c.grievance = (over * kind.line()).min(1.0);
                         c.mark = mark;
                         if mine {
-                            let (now, creed, leader) = (c.name.clone(), creeds()[c.creed].name.as_str(), c.leader);
-                            let who = leader.map(|f| self.figures[f].name.clone()).unwrap_or_else(|| "Its people".into());
+                            let (now, creed, leader) =
+                                (c.name.clone(), creeds()[c.creed].name.as_str(), c.leader);
+                            let who = leader
+                                .map(|f| self.figures[f].name.clone())
+                                .unwrap_or_else(|| "Its people".into());
                             self.cause_event(year, i, format!("The {} got what it asked for in {}, and did not go home. {} holds to {}, and the cause was never only that. It is now the {}: it grew out of {}.", was, rn, who, creed, now, kind.grievance_words()), leader.into_iter().collect());
                         }
                         k += 1;
@@ -696,11 +903,18 @@ impl Sim {
                 }
                 continue;
             }
-            let org = self.regions[i].class(self.causes[k].class).map(|e| self.regions[i].classes[e].org).unwrap_or(0.1);
+            let org = self.regions[i]
+                .class(self.causes[k].class)
+                .map(|e| self.regions[i].classes[e].org)
+                .unwrap_or(0.1);
             let line = kind.line();
             // in the player's realm a cause gathers slower among a people still spent from the
             // last blow, and faster where a long calm has let claimants collect (see `Sim::budget`)
-            let spent = if mine { self.budget().clamp(0.5, 1.3) } else { 1.0 };
+            let spent = if mine {
+                self.budget().clamp(0.5, 1.3)
+            } else {
+                1.0
+            };
             let c = &mut self.causes[k];
             if g >= 0.7 * line {
                 // it grows with the grievance and with how organised its people already are; slower without a leader
@@ -713,7 +927,9 @@ impl Sim {
                         Face::Adventurer => 1.4,
                     }
                 } * if c.backer.is_some() { 1.8 } else { 1.0 };
-                c.strength = (c.strength + dt * lead * spent * (0.12 + 0.4 * org) * (g / line).min(2.0)).min(1.0);
+                c.strength = (c.strength
+                    + dt * lead * spent * (0.12 + 0.4 * org) * (g / line).min(2.0))
+                .min(1.0);
             } else {
                 c.strength -= dt * 0.45;
             }
@@ -723,7 +939,15 @@ impl Sim {
                 let c = self.causes.remove(k);
                 if mine {
                     let name = self.regions[i].name.clone();
-                    self.cause_event(year, i, format!("The {} faded in {}. What it was angry about had passed.", c.name, name), vec![]);
+                    self.cause_event(
+                        year,
+                        i,
+                        format!(
+                            "The {} faded in {}. What it was angry about had passed.",
+                            c.name, name
+                        ),
+                        vec![],
+                    );
                 }
                 continue;
             }
@@ -748,25 +972,61 @@ impl Sim {
                             Face::Zealot => format!("This one holds to {}: {}. A post and a pension will not move that.", creeds()[creed_of(class)].name, creeds()[creed_of(class)].words),
                             Face::Adventurer => "Nobody local would. This one is out for himself, and a rising suits him better than an answer.".to_string(),
                         };
-                        self.cause_event(year, i, format!("{} took up the {}. {}", who, name, tail), vec![f]);
+                        self.cause_event(
+                            year,
+                            i,
+                            format!("{} took up the {}. {}", who, name, tail),
+                            vec![f],
+                        );
                     }
                 }
             }
             // under a new hand a cause may come to a strike, and waits there longer (`climb_wait`);
             // and a cause whose
             // law is before the realm waits to see what becomes of the bill
-            let tabled = law_wanted(kind, self.regions[i].mode).map(|l| self.seat.as_ref().and_then(|s| s.bill.as_ref()).map(|b| b.law == l && !b.repeal).unwrap_or(false)).unwrap_or(false);
-            let held = (self.causes[k].rung >= 1 && self.causes[k].on_rung < self.climb_wait(i) as i32) || (mine && tabled);
+            let tabled = law_wanted(kind, self.regions[i].mode)
+                .map(|l| {
+                    self.seat
+                        .as_ref()
+                        .and_then(|s| s.bill.as_ref())
+                        .map(|b| b.law == l && !b.repeal)
+                        .unwrap_or(false)
+                })
+                .unwrap_or(false);
+            let held = (self.causes[k].rung >= 1
+                && self.causes[k].on_rung < self.climb_wait(i) as i32)
+                || (mine && tabled);
             let wide = self.wide_at(kind, i);
             let c = &mut self.causes[k];
             // (a movement climbs as one body: see `bodies_month`)
-            if !wide && !held && c.rung < (if c.face == Face::Adventurer { 2 } else { c.kind.top_rung() }) && c.strength >= CLIMB[c.rung] && c.on_rung >= 6 && c.rest == 0 {
+            if !wide
+                && !held
+                && c.rung
+                    < (if c.face == Face::Adventurer {
+                        2
+                    } else {
+                        c.kind.top_rung()
+                    })
+                && c.strength >= CLIMB[c.rung]
+                && c.on_rung >= 6
+                && c.rest == 0
+            {
                 c.rung += 1;
                 c.on_rung = 0;
                 let (rung, name, leader) = (c.rung, c.name.clone(), c.leader);
                 if mine || rung == 2 {
                     let rn = self.regions[i].name.clone();
-                    let text = if rung == 1 { format!("The {} called a strike in {}. Petitions had not been answered.", name, rn) } else { format!("The {} rose in {}. It began with a petition nobody answered.", name, rn) };
+                    let text = if rung == 1 {
+                        format!(
+                            "The {} called a strike in {}. Petitions had not been answered.",
+                            name, rn
+                        )
+                    } else {
+                        format!(
+                            "The {} rose in {}. It began with a petition nobody answered.",
+                            name, rn
+                        )
+                    };
                     self.cause_event(year, i, text, leader.into_iter().collect());
                 }
             }
@@ -779,7 +1039,8 @@ impl Sim {
                 c.strength = (c.strength - 0.2).max(0.06);
                 let (name, class) = (c.name.clone(), c.class);
                 if let Some(e) = self.regions[i].class(class) {
-                    self.regions[i].classes[e].org = (self.regions[i].classes[e].org + 0.02).min(0.99);
+                    self.regions[i].classes[e].org =
+                        (self.regions[i].classes[e].org + 0.02).min(0.99);
                 }
                 if mine {
                     let rn = self.regions[i].name.clone();
@@ -818,10 +1079,18 @@ impl Sim {
             // from the day it has people enough to send, on strike or not.
             {
                 let c = &self.causes[k];
-                let abroad = c.rung >= 1 && c.strength >= if c.face == Face::Zealot { 0.35 } else { 0.5 };
+                let abroad =
+                    c.rung >= 1 && c.strength >= if c.face == Face::Zealot { 0.35 } else { 0.5 };
                 let home = self.wide_at(c.kind, i) && c.strength >= JOIN;
                 if c.on_rung % 6 == 3 && (abroad || home) {
-                    spreads.push((c.kind, i, c.face == Face::Zealot, c.creed, c.name.clone(), abroad));
+                    spreads.push((
+                        c.kind,
+                        i,
+                        c.face == Face::Zealot,
+                        c.creed,
+                        c.name.clone(),
+                        abroad,
+                    ));
                 }
             }
             // what a cause on the march does to the place it marches in
@@ -836,7 +1105,8 @@ impl Sim {
                 }
                 r.sway(if rung == 2 { 0.006 } else { 0.002 });
                 if let Some(e) = r.class(class) {
-                    r.classes[e].org = (r.classes[e].org + if rung == 2 { 0.004 } else { 0.0015 }).min(0.99);
+                    r.classes[e].org =
+                        (r.classes[e].org + if rung == 2 { 0.004 } else { 0.0015 }).min(0.99);
                     if rung == 2 {
                         r.classes[e].clarity += 0.006 * (1.0 - r.classes[e].clarity);
                     }
@@ -852,7 +1122,10 @@ impl Sim {
             if self.wide_at(kind, i) {
                 // a movement is one body: any region of its realm can join it, the sharpest grievance first
                 let p = self.regions[i].polity;
-                let mut home: Vec<(f64, usize)> = (0..self.regions.len()).filter(|&j| j != i && self.regions[j].polity == p).map(|j| (self.grievance(kind, j, year, &modes), j)).collect();
+                let mut home: Vec<(f64, usize)> = (0..self.regions.len())
+                    .filter(|&j| j != i && self.regions[j].polity == p)
+                    .map(|j| (self.grievance(kind, j, year, &modes), j))
+                    .collect();
                 home.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap().then(a.1.cmp(&b.1)));
                 ns.extend(home.into_iter().map(|x| x.1));
             }
@@ -864,14 +1137,22 @@ impl Sim {
                 }
             }
             for j in ns {
-                if !self.room_for_cause(j) || self.causes.iter().any(|c| c.region == j && c.kind == kind) {
+                if !self.room_for_cause(j)
+                    || self.causes.iter().any(|c| c.region == j && c.kind == kind)
+                {
                     continue;
                 }
                 let (p, q) = (self.regions[i].polity, self.regions[j].polity);
-                if p != q && !zealot && (self.stance_toward(p, q, &modes) >= 2 || self.stance_toward(q, p, &modes) >= 2) {
+                if p != q
+                    && !zealot
+                    && (self.stance_toward(p, q, &modes) >= 2
+                        || self.stance_toward(q, p, &modes) >= 2)
+                {
                     continue;
                 }
-                let Some(class) = self.base_of(kind, &self.regions[j]) else { continue };
+                let Some(class) = self.base_of(kind, &self.regions[j]) else {
+                    continue;
+                };
                 let g = self.grievance(kind, j, year, &modes);
                 if g < 0.7 * kind.line() {
                     continue;
@@ -880,10 +1161,42 @@ impl Sim {
                 let name = kind.title(&self.regions[j].name);
                 self.next_cause += 1;
                 let face = if zealot { Face::Zealot } else { Face::Movement };
-                self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.2, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: g, mark: self.mark_of(kind, j), face, creed, backer: None, from: Some(i), rest: 0, spurned: 0 });
+                self.causes.push(Cause {
+                    id: self.next_cause,
+                    kind,
+                    region: j,
+                    class,
+                    name: name.clone(),
+                    strength: 0.2,
+                    rung: 0,
+                    born: year,
+                    on_rung: 0,
+                    leader: Some(f),
+                    headless: 0,
+                    grievance: g,
+                    mark: self.mark_of(kind, j),
+                    face,
+                    creed,
+                    backer: None,
+                    from: Some(i),
+                    rest: 0,
+                    spurned: 0,
+                });
                 if self.ruled(j) || self.ruled(i) {
-                    let (who, from, to) = (self.who(f), self.regions[i].name.clone(), self.regions[j].name.clone());
-                    let how = if p != q { if zealot { "The border did not stop it: a creed travels in people's heads." } else { "It came over the border with the carters." } } else { "" };
+                    let (who, from, to) = (
+                        self.who(f),
+                        self.regions[i].name.clone(),
+                        self.regions[j].name.clone(),
+                    );
+                    let how = if p != q {
+                        if zealot {
+                            "The border did not stop it: a creed travels in people's heads."
+                        } else {
+                            "It came over the border with the carters."
+                        }
+                    } else {
+                        ""
+                    };
                     self.cause_event(year, j, format!("Word of the {} in {} reached {}. {} founded the {}. The same grievance was waiting there: {}. {}", source, from, to, who, name, self.grievance_at(kind, j), how).trim_end().to_string(), vec![f]);
                 }
                 break;
@@ -892,19 +1205,53 @@ impl Sim {
         // 3. adventurers on the road: each goes to the angriest district next door that has a grievance to ride
         for (f, i) in wanderers {
             let mut ns = self.world.regions[i].neighbours.clone();
-            ns.sort_by(|a, b| self.regions[*b].unrest.partial_cmp(&self.regions[*a].unrest).unwrap().then(a.cmp(b)));
+            ns.sort_by(|a, b| {
+                self.regions[*b]
+                    .unrest
+                    .partial_cmp(&self.regions[*a].unrest)
+                    .unwrap()
+                    .then(a.cmp(b))
+            });
             for j in ns {
                 if !self.room_for_cause(j) {
                     continue;
                 }
-                let Some((kind, over)) = self.open_grievance(j, 1.0, year, &modes) else { continue };
-                let Some(class) = self.base_of(kind, &self.regions[j]) else { continue };
+                let Some((kind, over)) = self.open_grievance(j, 1.0, year, &modes) else {
+                    continue;
+                };
+                let Some(class) = self.base_of(kind, &self.regions[j]) else {
+                    continue;
+                };
                 self.figures[f].region = j;
                 let name = kind.title(&self.regions[j].name);
                 self.next_cause += 1;
-                self.causes.push(Cause { id: self.next_cause, kind, region: j, class, name: name.clone(), strength: 0.3, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, j), face: Face::Adventurer, creed: 0, backer: None, from: Some(i), rest: 0, spurned: 0 });
+                self.causes.push(Cause {
+                    id: self.next_cause,
+                    kind,
+                    region: j,
+                    class,
+                    name: name.clone(),
+                    strength: 0.3,
+                    rung: 0,
+                    born: year,
+                    on_rung: 0,
+                    leader: Some(f),
+                    headless: 0,
+                    grievance: (over * kind.line()).min(1.0),
+                    mark: self.mark_of(kind, j),
+                    face: Face::Adventurer,
+                    creed: 0,
+                    backer: None,
+                    from: Some(i),
+                    rest: 0,
+                    spurned: 0,
+                });
                 if self.ruled(j) || self.ruled(i) {
-                    let (who, from, to) = (self.figures[f].name.clone(), self.regions[i].name.clone(), self.regions[j].name.clone());
+                    let (who, from, to) = (
+                        self.figures[f].name.clone(),
+                        self.regions[i].name.clone(),
+                        self.regions[j].name.clone(),
+                    );
                     self.cause_event(year, j, format!("{} left the ashes in {} and turned up in {}, at the head of the {}. He did not make the grievance there: {}. He means to use it.", who, from, to, name, self.grievance_at(kind, j)), vec![f]);
                 }
                 break;
@@ -916,18 +1263,60 @@ impl Sim {
                 continue;
             }
             // the sharpest grievance here that nobody has yet taken up
-            let Some((kind, over)) = self.open_grievance(i, 1.0, year, &modes) else { continue };
+            let Some((kind, over)) = self.open_grievance(i, 1.0, year, &modes) else {
+                continue;
+            };
             let class = self.base_of(kind, &self.regions[i]).unwrap();
             let face = self.face_for(i, class, false);
             let f = self.figure(i, class, Sub::Aware, year);
             let name = kind.title(&self.regions[i].name);
             self.next_cause += 1;
-            let c = Cause { id: self.next_cause, kind, region: i, class, name: name.clone(), strength: 0.12, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: (over * kind.line()).min(1.0), mark: self.mark_of(kind, i), face, creed: creed_of(class), backer: None, from: None, rest: 0, spurned: 0 };
+            let c = Cause {
+                id: self.next_cause,
+                kind,
+                region: i,
+                class,
+                name: name.clone(),
+                strength: 0.12,
+                rung: 0,
+                born: year,
+                on_rung: 0,
+                leader: Some(f),
+                headless: 0,
+                grievance: (over * kind.line()).min(1.0),
+                mark: self.mark_of(kind, i),
+                face,
+                creed: creed_of(class),
+                backer: None,
+                from: None,
+                rest: 0,
+                spurned: 0,
+            };
             self.causes.push(c);
             if self.ruled(i) {
                 let who = self.who(f);
-                let tail = if face == Face::Zealot { format!(" Its founder holds to {}: {}.", creeds()[creed_of(class)].name, creeds()[creed_of(class)].words) } else { String::new() };
-                self.cause_event(year, i, format!("{} founded the {}. It grew out of {}. It wants {}.{}", who, name, self.grievance_at(kind, i), kind.demand_words(), tail), vec![f]);
+                let tail = if face == Face::Zealot {
+                    format!(
+                        " Its founder holds to {}: {}.",
+                        creeds()[creed_of(class)].name,
+                        creeds()[creed_of(class)].words
+                    )
+                } else {
+                    String::new()
+                };
+                self.cause_event(
+                    year,
+                    i,
+                    format!(
+                        "{} founded the {}. It grew out of {}. It wants {}.{}",
+                        who,
+                        name,
+                        self.grievance_at(kind, i),
+                        kind.demand_words(),
+                        tail
+                    ),
+                    vec![f],
+                );
             }
         }
         // 5. where buildings are counted, a strike or a rising leaves them standing empty: the
@@ -938,7 +1327,16 @@ impl Sim {
             }
             // (people stop work over bread, the squeeze, a war and their own standing, not over
             // a school or a road; and nobody can stay out for ever: past a year the strike thins)
-            let out = self.causes.iter().filter(|c| c.region == i && c.rung >= 1 && c.kind.stops_work()).map(|c| crate::plant::STRUCK[c.rung - 1] * c.strength * (12.0 / (c.on_rung.max(12) as f64))).fold(0.0, f64::max);
+            let out = self
+                .causes
+                .iter()
+                .filter(|c| c.region == i && c.rung >= 1 && c.kind.stops_work())
+                .map(|c| {
+                    crate::plant::STRUCK[c.rung - 1]
+                        * c.strength
+                        * (12.0 / (c.on_rung.max(12) as f64))
+                })
+                .fold(0.0, f64::max);
             self.regions[i].struck = out.min(0.6);
         }
     }
@@ -948,25 +1346,47 @@ impl Sim {
     /// The same in realm `p`, for a ruler nobody plays (item 305 slice 4).
     pub fn causes_behind_in(&self, p: usize, l: usize) -> f64 {
         let mode = self.regions[self.polities[p].capital_region].mode;
-        self.causes.iter().filter(|c| self.regions[c.region].polity == p && self.regions[c.region].mode == mode && law_wanted(c.kind, mode) == Some(l)).map(|c| 0.15 * c.strength * (1.0 + c.rung as f64)).sum::<f64>().min(0.6)
+        self.causes
+            .iter()
+            .filter(|c| {
+                self.regions[c.region].polity == p
+                    && self.regions[c.region].mode == mode
+                    && law_wanted(c.kind, mode) == Some(l)
+            })
+            .map(|c| 0.15 * c.strength * (1.0 + c.rung as f64))
+            .sum::<f64>()
+            .min(0.6)
     }
 
     pub fn causes_behind(&self, l: usize) -> f64 {
-        self.causes.iter().filter(|c| self.ruled(c.region) && law_wanted(c.kind, self.regions[c.region].mode) == Some(l)).map(|c| 0.15 * c.strength * (1.0 + c.rung as f64)).sum::<f64>().min(0.6)
+        self.causes
+            .iter()
+            .filter(|c| {
+                self.ruled(c.region) && law_wanted(c.kind, self.regions[c.region].mode) == Some(l)
+            })
+            .map(|c| 0.15 * c.strength * (1.0 + c.rung as f64))
+            .sum::<f64>()
+            .min(0.6)
     }
 
     /// The player backs a cause in a neighbouring realm with money and printed sheets.
     /// It grows faster for as long as it lives. If that realm breaks or buys the cause it
     /// finds out who paid, and answers in kind.
     pub fn sponsor_cause(&mut self, id: u32, year: i32) -> bool {
-        let Some(k) = self.causes.iter().position(|c| c.id == id) else { return false };
+        let Some(k) = self.causes.iter().position(|c| c.id == id) else {
+            return false;
+        };
         let i = self.causes[k].region;
-        let Some(me) = self.seat.as_ref().map(|s| self.regions[s.region].polity) else { return false };
+        let Some(me) = self.seat.as_ref().map(|s| self.regions[s.region].polity) else {
+            return false;
+        };
         let q = self.regions[i].polity;
         if q == me || self.causes[k].backer.is_some() || !self.neighbours_of(me).contains(&q) {
             return false;
         }
-        let Some(s) = self.seat.as_mut() else { return false };
+        let Some(s) = self.seat.as_mut() else {
+            return false;
+        };
         if s.funds() < SPONSOR_COST {
             return false;
         }
@@ -982,7 +1402,11 @@ impl Sim {
         }
         r.sway(0.06);
         let c = &mut self.causes[k];
-        let (name, rn, pn) = (c.name.clone(), self.regions[i].name.clone(), self.polities[q].name.clone());
+        let (name, rn, pn) = (
+            c.name.clone(),
+            self.regions[i].name.clone(),
+            self.polities[q].name.clone(),
+        );
         self.cause_event(year, i, format!("Your money reached the {} in {}, inside the {}. You did not make their grievance. You made sure it has a press and a strike fund.", name, rn, pn), vec![]);
         true
     }
@@ -990,9 +1414,21 @@ impl Sim {
     /// A realm that has just broken or bought a cause finds foreign money behind it, and pays
     /// the backer back in kind: the strongest unbacked cause in the backer's own realm gets a patron.
     fn expose_backer(&mut self, k: usize, year: i32) {
-        let Some(b) = self.causes[k].backer.take() else { return };
+        let Some(b) = self.causes[k].backer.take() else {
+            return;
+        };
         let q = self.regions[self.causes[k].region].polity;
-        let back_at = (0..self.causes.len()).filter(|&j| self.regions[self.causes[j].region].polity == b && self.causes[j].backer.is_none()).max_by(|x, y| self.causes[*x].strength.partial_cmp(&self.causes[*y].strength).unwrap().then(y.cmp(x)));
+        let back_at = (0..self.causes.len())
+            .filter(|&j| {
+                self.regions[self.causes[j].region].polity == b && self.causes[j].backer.is_none()
+            })
+            .max_by(|x, y| {
+                self.causes[*x]
+                    .strength
+                    .partial_cmp(&self.causes[*y].strength)
+                    .unwrap()
+                    .then(y.cmp(x))
+            });
         let mine = self.seat.as_ref().map(|s| self.regions[s.region].polity) == Some(b);
         let (name, pn) = (self.causes[k].name.clone(), self.polities[q].name.clone());
         match back_at {
@@ -1038,12 +1474,25 @@ impl Sim {
                 _ if c.leader.is_none() || c.spurned > 0 => 0.0,
                 Face::Zealot => 0.0,
                 Face::Adventurer => 1.0,
-                Face::Movement => (1.05 - 0.45 * c.strength - 0.4 * class.map(|x| x.clarity).unwrap_or(0.0)).clamp(0.15, 0.95),
+                Face::Movement => {
+                    (1.05 - 0.45 * c.strength - 0.4 * class.map(|x| x.clarity).unwrap_or(0.0))
+                        .clamp(0.15, 0.95)
+                }
             },
             2 => {
                 let crowd = c.strength * (0.5 + class.map(|x| x.org).unwrap_or(0.0));
-                let unpaid = if self.seat.as_ref().map(|s| s.funds() <= 0.0).unwrap_or(false) { 0.2 } else { 0.0 };
-                (0.55 + 0.6 * r.repression() - 0.5 * crowd - 0.1 * c.rung as f64 - unpaid).clamp(0.1, 0.95)
+                let unpaid = if self
+                    .seat
+                    .as_ref()
+                    .map(|s| s.funds() <= 0.0)
+                    .unwrap_or(false)
+                {
+                    0.2
+                } else {
+                    0.0
+                };
+                (0.55 + 0.6 * r.repression() - 0.5 * crowd - 0.1 * c.rung as f64 - unpaid)
+                    .clamp(0.1, 0.95)
             }
             _ => 1.0,
         }
@@ -1053,7 +1502,12 @@ impl Sim {
     /// world's dice, so asking does not change what happens anywhere else.
     fn answer_roll(&self, k: usize, what: usize, now: i32) -> f64 {
         let c = &self.causes[k];
-        let h = (c.id as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ ((now as u64) << 20) ^ ((what as u64) << 4) ^ c.strength.to_bits() ^ self.regions[c.region].pop.to_bits().rotate_left(17) ^ ((c.on_rung as u64) << 40);
+        let h = (c.id as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            ^ ((now as u64) << 20)
+            ^ ((what as u64) << 4)
+            ^ c.strength.to_bits()
+            ^ self.regions[c.region].pop.to_bits().rotate_left(17)
+            ^ ((c.on_rung as u64) << 40);
         let mut rng = crate::rng::Rng::new(h);
         rng.f64();
         rng.f64()
@@ -1067,7 +1521,9 @@ impl Sim {
     /// The player answers a cause: 0 concede (do what it asks, where that is one act),
     /// 1 buy off its leader, 2 repress it.
     pub fn answer_cause(&mut self, id: u32, what: usize, year: i32, now: i32) -> bool {
-        let Some(k) = self.causes.iter().position(|c| c.id == id) else { return false };
+        let Some(k) = self.causes.iter().position(|c| c.id == id) else {
+            return false;
+        };
         let (i, kind) = (self.causes[k].region, self.causes[k].kind);
         if !self.ruled(i) {
             return false;
@@ -1088,7 +1544,9 @@ impl Sim {
                     }
                 }
                 Kind::Ease => {
-                    let Some(s) = self.seat.as_mut() else { return false };
+                    let Some(s) = self.seat.as_mut() else {
+                        return false;
+                    };
                     let def = &crate::player::levers(s.mode())[0];
                     let step = (def.hi - def.lo) / 4.0;
                     if s.levers[0] <= def.lo + 1e-9 {
@@ -1100,13 +1558,22 @@ impl Sim {
                     true
                 }
                 Kind::Peace => false,
-                Kind::School if law_wanted(kind, self.regions[i].mode).is_none() => self.build(SCHOOL, i),
+                Kind::School if law_wanted(kind, self.regions[i].mode).is_none() => {
+                    self.build(SCHOOL, i)
+                }
                 Kind::Road => self.build(ROAD, i),
                 // what they want is a law, and a law has to be fought through: conceding is
                 // putting the bill before the realm. The cause stands down a step and waits.
                 // under capital the Open Gates want the tariff law struck off: free trade is the custom
                 Kind::FreeTrade if law_wanted(kind, self.regions[i].mode).is_none() => {
-                    let Some(l) = self.seat.as_ref().and_then(|s| s.enacted.iter().copied().find(|&l| matches!(crate::laws::laws()[l].trade, Some(1..=3)))) else { return false };
+                    let Some(l) = self.seat.as_ref().and_then(|s| {
+                        s.enacted
+                            .iter()
+                            .copied()
+                            .find(|&l| matches!(crate::laws::laws()[l].trade, Some(1..=3)))
+                    }) else {
+                        return false;
+                    };
                     if self.propose_repeal(l, year) {
                         let c = &mut self.causes[k];
                         c.strength = (c.strength - 0.2).max(0.05);
@@ -1119,8 +1586,15 @@ impl Sim {
                         false
                     }
                 }
-                Kind::School | Kind::Charter | Kind::Hours | Kind::Rotation | Kind::FreeTrade | Kind::Protection => {
-                    let Some(l) = law_wanted(kind, self.regions[i].mode) else { return false };
+                Kind::School
+                | Kind::Charter
+                | Kind::Hours
+                | Kind::Rotation
+                | Kind::FreeTrade
+                | Kind::Protection => {
+                    let Some(l) = law_wanted(kind, self.regions[i].mode) else {
+                        return false;
+                    };
                     if self.propose(l, year) {
                         let c = &mut self.causes[k];
                         c.strength = (c.strength - 0.2).max(0.05);
@@ -1136,8 +1610,14 @@ impl Sim {
             },
             1 => {
                 let cost = self.buy_cost(&self.causes[k]);
-                let Some(s) = self.seat.as_mut() else { return false };
-                if s.funds() < cost || self.causes[k].leader.is_none() || self.causes[k].face == Face::Zealot || self.causes[k].spurned > 0 {
+                let Some(s) = self.seat.as_mut() else {
+                    return false;
+                };
+                if s.funds() < cost
+                    || self.causes[k].leader.is_none()
+                    || self.causes[k].face == Face::Zealot
+                    || self.causes[k].spurned > 0
+                {
                     return false;
                 }
                 let odds = self.answer_odds(k, 1);
@@ -1235,7 +1715,12 @@ impl Sim {
             // cannot be put down province by province. (0.31: before, every strike was
             // answered one year in two however many there were, and once a movement's
             // chapters followed each other out the lords broke each while it was still weak.)
-            let out = (0..self.causes.len()).filter(|&j| self.causes[j].rung >= 1 && self.regions[self.causes[j].region].polity == self.regions[i].polity).count();
+            let out = (0..self.causes.len())
+                .filter(|&j| {
+                    self.causes[j].rung >= 1
+                        && self.regions[self.causes[j].region].polity == self.regions[i].polity
+                })
+                .count();
             let roll = self.chunk_rng.f64();
             if roll > 1.0 / (out.max(2) as f64) {
                 continue;
@@ -1292,9 +1777,25 @@ impl Sim {
         }
         // a realm at war with the player, or one whose order cannot live beside the player's,
         // pays for trouble in the player's realm when it finds some
-        let Some(me) = self.seat.as_ref().map(|s| self.regions[s.region].polity) else { return };
-        let modes: Vec<Mode> = (0..self.polities.len()).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
-        let foes: Vec<usize> = self.neighbours_of(me).into_iter().filter(|&q| self.at_war(me, q) || crate::goods::rulers_stance(modes[q], modes[me]) >= 2).collect();
+        let Some(me) = self.seat.as_ref().map(|s| self.regions[s.region].polity) else {
+            return;
+        };
+        let modes: Vec<Mode> = (0..self.polities.len())
+            .map(|p| {
+                if self.polities[p].alive {
+                    self.polity_mode(p)
+                } else {
+                    Mode::Collapsed
+                }
+            })
+            .collect();
+        let foes: Vec<usize> = self
+            .neighbours_of(me)
+            .into_iter()
+            .filter(|&q| {
+                self.at_war(me, q) || crate::goods::rulers_stance(modes[q], modes[me]) >= 2
+            })
+            .collect();
         if foes.is_empty() {
             return;
         }

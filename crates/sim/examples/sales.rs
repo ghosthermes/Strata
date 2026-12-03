@@ -17,7 +17,9 @@ fn main() {
                 for r in &sim.regions {
                     if r.mode == Mode::Capitalist && r.counted {
                         let all: f64 = (0..strata_sim::goods::N).map(|g| r.levels(g)).sum();
-                        let st: f64 = (0..strata_sim::goods::N).map(|g| r.levels(g) * r.owners[g][STATE]).sum();
+                        let st: f64 = (0..strata_sim::goods::N)
+                            .map(|g| r.levels(g) * r.owners[g][STATE])
+                            .sum();
                         state_share[e].0 += st;
                         state_share[e].1 += all;
                     }

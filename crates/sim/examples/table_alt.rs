@@ -10,8 +10,19 @@ use strata_sim::world::generate;
 
 const WORLDS: [u64; 8] = [11, 12, 13, 14, 15, 16, 17, 18];
 const YEARS: i32 = 300;
-const ERAS: [(i32, i32, &str); 4] = [(1, 80, "0-80"), (81, 160, "80-160"), (161, 240, "160-240"), (241, 300, "240-300")];
-const MODES: [Mode; 5] = [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate, Mode::Collapsed];
+const ERAS: [(i32, i32, &str); 4] = [
+    (1, 80, "0-80"),
+    (81, 160, "80-160"),
+    (161, 240, "160-240"),
+    (241, 300, "240-300"),
+];
+const MODES: [Mode; 5] = [
+    Mode::Tributary,
+    Mode::Capitalist,
+    Mode::Communal,
+    Mode::Directorate,
+    Mode::Collapsed,
+];
 
 #[derive(Default, Clone)]
 struct Cell {
@@ -36,7 +47,9 @@ fn main() {
                         let e = ERAS.iter().position(|&(a, b, _)| y >= a && y <= b).unwrap();
                         for ev in &sim.events[seen..] {
                             // a province carried along when its capital goes over is the same change, not another
-                            if ev.kind == EventKind::Transition && !ev.text.contains("went over with the capital") {
+                            if ev.kind == EventKind::Transition
+                                && !ev.text.contains("went over with the capital")
+                            {
                                 changes[e] += 1.0;
                             }
                         }
@@ -46,7 +59,10 @@ fn main() {
                             for r in &sim.regions {
                                 size[r.polity] += 1.0;
                             }
-                            realms[e] = (size.iter().filter(|&&n| n > 0.0).count() as f64, size.iter().cloned().fold(0.0, f64::max));
+                            realms[e] = (
+                                size.iter().filter(|&&n| n > 0.0).count() as f64,
+                                size.iter().cloned().fold(0.0, f64::max),
+                            );
                         }
                         for r in &sim.regions {
                             let c = &mut cells[e][MODES.iter().position(|m| *m == r.mode).unwrap()];
@@ -61,7 +77,12 @@ fn main() {
                             c.v[6].push(r.siege);
                         }
                     }
-                    (cells, sim.regions.iter().map(|r| r.pop).sum::<f64>(), changes, realms)
+                    (
+                        cells,
+                        sim.regions.iter().map(|r| r.pop).sum::<f64>(),
+                        changes,
+                        realms,
+                    )
                 })
             })
             .collect();
@@ -79,11 +100,31 @@ fn main() {
         if !ok {
             out_of_band += 1;
         }
-        if ok { "  " } else { " !" }
+        if ok {
+            "  "
+        } else {
+            " !"
+        }
     };
-    println!("{:<9} {:<12} {:>7} {:>8} {:>8} {:>8} {:>8} {:>7} {:>9} {:>9} {:>9}", "era", "mode", "share", "unrest", "hunger", "organ.", "clarity", "tools", "unrest~1", "hunger~1", "clarity~1");
+    println!(
+        "{:<9} {:<12} {:>7} {:>8} {:>8} {:>8} {:>8} {:>7} {:>9} {:>9} {:>9}",
+        "era",
+        "mode",
+        "share",
+        "unrest",
+        "hunger",
+        "organ.",
+        "clarity",
+        "tools",
+        "unrest~1",
+        "hunger~1",
+        "clarity~1"
+    );
     for (e, &(_, _, era)) in ERAS.iter().enumerate() {
-        let total: f64 = worlds.iter().map(|w| w.0[e].iter().map(|c| c.n).sum::<f64>()).sum();
+        let total: f64 = worlds
+            .iter()
+            .map(|w| w.0[e].iter().map(|c| c.n).sum::<f64>())
+            .sum();
         for (m, mode) in MODES.iter().enumerate() {
             let mut all = Cell::default();
             for w in &worlds {
@@ -96,8 +137,16 @@ fn main() {
             if share < 0.02 {
                 continue;
             }
-            let pinned = |k: usize, at: f64| all.v[k].iter().filter(|&&x| x >= at).count() as f64 / all.n.max(1.0);
-            let (u, h, o, c, t) = (med(all.v[0].clone()), med(all.v[1].clone()), med(all.v[2].clone()), med(all.v[3].clone()), med(all.v[4].clone()));
+            let pinned = |k: usize, at: f64| {
+                all.v[k].iter().filter(|&&x| x >= at).count() as f64 / all.n.max(1.0)
+            };
+            let (u, h, o, c, t) = (
+                med(all.v[0].clone()),
+                med(all.v[1].clone()),
+                med(all.v[2].clone()),
+                med(all.v[3].clone()),
+                med(all.v[4].clone()),
+            );
             let (pu, ph, pc) = (pinned(0, 0.95), pinned(1, 0.9), pinned(3, 0.95));
             // under a twentieth of the map is about one region a world: shown, too thin to judge
             let ruled = *mode != Mode::Collapsed && share >= 0.05;
@@ -106,8 +155,16 @@ fn main() {
             // calm ones. Their median is allowed to sit lower before it counts as "too quiet".
             let floor = if share < 0.2 { 0.07 } else { 0.10 };
             let extra = if *mode == Mode::Communal {
-                let over = |k: usize, at: f64| 100.0 * all.v[k].iter().filter(|&&x| x > at).count() as f64 / all.n.max(1.0);
-                format!("   caste {:.2} (over 0.1: {:.0}%)  siege {:.2} (over 0.5: {:.0}%)", med(all.v[5].clone()), over(5, 0.1), med(all.v[6].clone()), over(6, 0.5))
+                let over = |k: usize, at: f64| {
+                    100.0 * all.v[k].iter().filter(|&&x| x > at).count() as f64 / all.n.max(1.0)
+                };
+                format!(
+                    "   caste {:.2} (over 0.1: {:.0}%)  siege {:.2} (over 0.5: {:.0}%)",
+                    med(all.v[5].clone()),
+                    over(5, 0.1),
+                    med(all.v[6].clone()),
+                    over(6, 0.5)
+                )
             } else {
                 String::new()
             };
@@ -129,12 +186,28 @@ fn main() {
     let pops: Vec<f64> = worlds.iter().map(|w| w.1).collect();
     println!("\npeople at year {YEARS}, median world: {:.0}", med(pops));
     for (e, &(a, b, era)) in ERAS.iter().enumerate() {
-        let per_century = med(worlds.iter().map(|w| w.2[e] * 100.0 / (b - a + 1) as f64).collect());
-        println!("changes of ruling order a century, {era}: {:.0}{}", per_century, mark((8.0..=40.0).contains(&per_century)));
+        let per_century = med(worlds
+            .iter()
+            .map(|w| w.2[e] * 100.0 / (b - a + 1) as f64)
+            .collect());
+        println!(
+            "changes of ruling order a century, {era}: {:.0}{}",
+            per_century,
+            mark((8.0..=40.0).contains(&per_century))
+        );
     }
     for (e, &(_, b, _)) in ERAS.iter().enumerate() {
-        let (n, big) = (med(worlds.iter().map(|w| w.3[e].0).collect()), med(worlds.iter().map(|w| w.3[e].1).collect()));
-        println!("realms at year {b}: {:.0}{}, the largest holding {:.0} of 24 regions{}", n, mark(n >= 4.0), big, mark(big <= 12.0));
+        let (n, big) = (
+            med(worlds.iter().map(|w| w.3[e].0).collect()),
+            med(worlds.iter().map(|w| w.3[e].1).collect()),
+        );
+        println!(
+            "realms at year {b}: {:.0}{}, the largest holding {:.0} of 24 regions{}",
+            n,
+            mark(n >= 4.0),
+            big,
+            mark(big <= 12.0)
+        );
     }
     println!("\n{out_of_band} figures outside their bands (marked !). Bands: median unrest 0.10 to 0.55 (from 0.07 for an order holding under a fifth of the map), median hunger 0.05 to 0.45, median clarity at most 0.90, at most a tenth of regions pinned at the ceiling of unrest or hunger and a fifth at the ceiling of clarity, 8 to 40 changes of ruling order a century, at least 4 realms and none holding more than half the map. A ruling order on under a twentieth of the map is shown but not judged.");
 }

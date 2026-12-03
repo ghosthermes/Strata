@@ -12,11 +12,15 @@ fn main() {
             for m in 0..12 {
                 sim.month(y, m);
                 for c in &sim.causes {
-                    if seen.insert(c.id) { born[c.kind.index()] += 1; }
+                    if seen.insert(c.id) {
+                        born[c.kind.index()] += 1;
+                    }
                 }
             }
             live_sum += sim.causes.len();
-            for c in &sim.causes { top[c.rung] += 1; }
+            for c in &sim.causes {
+                top[c.rung] += 1;
+            }
             if y % 80 == 0 {
                 println!("seed {seed} y {y} live {} mean live {:.1} born by kind {:?} {:?} rung-years {:?}", sim.causes.len(), live_sum as f64 / y as f64, KINDS.iter().map(|k| format!("{:?}", k)).collect::<Vec<_>>().join("/"), born, top);
             }

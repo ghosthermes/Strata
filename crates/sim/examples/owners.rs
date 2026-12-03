@@ -1,12 +1,21 @@
 //! Who owns the world's buildings when nobody plays: `cargo run --release --example owners` (`SEEDS=n`).
 //! For each order, the share of all building levels each kind of owner holds, at four dates.
 use strata_sim::history::Sim;
-use strata_sim::owners::{N_OWNERS, NAMES};
+use strata_sim::owners::{NAMES, N_OWNERS};
 use strata_sim::society::Mode;
 use strata_sim::world::generate;
 fn main() {
-    let seeds: u64 = std::env::var("SEEDS").ok().and_then(|x| x.parse().ok()).unwrap_or(6);
-    let modes = [Mode::Tributary, Mode::Capitalist, Mode::Directorate, Mode::Communal, Mode::Collapsed];
+    let seeds: u64 = std::env::var("SEEDS")
+        .ok()
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(6);
+    let modes = [
+        Mode::Tributary,
+        Mode::Capitalist,
+        Mode::Directorate,
+        Mode::Communal,
+        Mode::Collapsed,
+    ];
     let dates = [80, 160, 240, 300];
     // [date][mode] -> (regions, summed shares)
     let mut sum = vec![vec![(0usize, [0.0f64; N_OWNERS]); modes.len()]; dates.len()];
@@ -32,12 +41,30 @@ fn main() {
             }
         }
     }
-    println!("{seeds} worlds. Share of building levels held, by the order in force (regions): {}", NAMES.join(" / "));
+    println!(
+        "{seeds} worlds. Share of building levels held, by the order in force (regions): {}",
+        NAMES.join(" / ")
+    );
     for (d, date) in dates.iter().enumerate() {
-        let row: Vec<String> = modes.iter().enumerate().map(|(m, mode)| {
-            let (n, s) = sum[d][m];
-            if n == 0 { format!("{} (0)", mode.name()) } else { format!("{} ({n}) {}", mode.name(), s.iter().map(|x| format!("{:.0}", 100.0 * x / n as f64)).collect::<Vec<_>>().join("/")) }
-        }).collect();
+        let row: Vec<String> = modes
+            .iter()
+            .enumerate()
+            .map(|(m, mode)| {
+                let (n, s) = sum[d][m];
+                if n == 0 {
+                    format!("{} (0)", mode.name())
+                } else {
+                    format!(
+                        "{} ({n}) {}",
+                        mode.name(),
+                        s.iter()
+                            .map(|x| format!("{:.0}", 100.0 * x / n as f64))
+                            .collect::<Vec<_>>()
+                            .join("/")
+                    )
+                }
+            })
+            .collect();
         println!("year {date}: {}", row.join("   "));
     }
     println!("largest error in a row of shares: {worst:.2e}");

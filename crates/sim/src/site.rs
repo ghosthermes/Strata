@@ -97,19 +97,48 @@ fn home(kinds: &[DistrictKind], role: Role, pct: usize, class: ClassKind, cell: 
         if found.is_empty() {
             0
         } else {
-            let all: Vec<usize> = kinds.iter().enumerate().filter(|(_, k)| opts.contains(k)).map(|(i, _)| i).collect();
+            let all: Vec<usize> = kinds
+                .iter()
+                .enumerate()
+                .filter(|(_, k)| opts.contains(k))
+                .map(|(i, _)| i)
+                .collect();
             all[cell % all.len()]
         }
     };
     match (role, class) {
         (Role::Ruling, ClassKind::Lords) => pick(&[Keep]),
-        (Role::Ruling, ClassKind::Cadre) => if pct > 60 { pick(&[Heights, Commons]) } else { pick(&[Commons, Works, Heights]) },
+        (Role::Ruling, ClassKind::Cadre) => {
+            if pct > 60 {
+                pick(&[Heights, Commons])
+            } else {
+                pick(&[Commons, Works, Heights])
+            }
+        }
         (Role::Ruling, _) => pick(&[Heights]),
-        (Role::Middle, _) => if pct > 70 { pick(&[Heights, Market]) } else { pick(&[Market, Docks]) },
-        (_, ClassKind::Peasants) => if pct < 15 { pick(&[Tenements, Ruins]) } else { pick(&[Fields]) },
+        (Role::Middle, _) => {
+            if pct > 70 {
+                pick(&[Heights, Market])
+            } else {
+                pick(&[Market, Docks])
+            }
+        }
+        (_, ClassKind::Peasants) => {
+            if pct < 15 {
+                pick(&[Tenements, Ruins])
+            } else {
+                pick(&[Fields])
+            }
+        }
         (_, ClassKind::Commoners) => pick(&[Commons, Works, Fields, Docks]),
         (_, ClassKind::Unwaged) => pick(&[Ruins, Tenements]),
-        _ => if pct < 40 { pick(&[Tenements, Docks]) } else { pick(&[Works, Tenements, Docks]) },
+        _ => {
+            if pct < 40 {
+                pick(&[Tenements, Docks])
+            } else {
+                pick(&[Works, Tenements, Docks])
+            }
+        }
     }
 }
 
@@ -147,7 +176,11 @@ impl Sim {
             .map(|d| {
                 let nth = kinds[..d].iter().filter(|&&k| k == kinds[d]).count();
                 let base = kinds[d].name();
-                let name = if nth == 0 { base.to_string() } else { format!("the {}{}", QUAL[nth.min(3)], &base[4..]) };
+                let name = if nth == 0 {
+                    base.to_string()
+                } else {
+                    format!("the {}{}", QUAL[nth.min(3)], &base[4..])
+                };
                 let p = pop[d].max(1e-9);
                 let pf = poor[d] / p;
                 District {
@@ -157,7 +190,13 @@ impl Sim {
                     by_class: by[d].clone(),
                     income: inc[d] / p,
                     poor: pf,
-                    unrest: (r.unrest * if region_poor > 0.0 { pf / region_poor } else { 1.0 }).min(1.0),
+                    unrest: (r.unrest
+                        * if region_poor > 0.0 {
+                            pf / region_poor
+                        } else {
+                            1.0
+                        })
+                    .min(1.0),
                 }
             })
             .filter(|d| d.pop > 0.0)

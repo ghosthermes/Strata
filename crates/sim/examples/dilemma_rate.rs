@@ -7,7 +7,18 @@ fn main() {
         let mut n = 0;
         for y in 1..=120 {
             sim.step(y);
-            if let Some(p) = &sim.seat.as_ref().unwrap().pending { if p.year == y { n += 1; if first.len() < 6 { first.push(format!("{}:{}", y, strata_sim::dilemmas::dilemmas()[p.dilemma].id)); } } }
+            if let Some(p) = &sim.seat.as_ref().unwrap().pending {
+                if p.year == y {
+                    n += 1;
+                    if first.len() < 6 {
+                        first.push(format!(
+                            "{}:{}",
+                            y,
+                            strata_sim::dilemmas::dilemmas()[p.dilemma].id
+                        ));
+                    }
+                }
+            }
         }
         println!("seed {seed}: {n} dilemmas in 120 years; first {:?}", first);
     }

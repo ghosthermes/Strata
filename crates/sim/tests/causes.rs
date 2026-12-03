@@ -16,14 +16,27 @@ fn no_cause_without_a_grievance() {
                     if seen.insert(c.id) {
                         born += 1;
                         // one that follows a neighbour's example needs less: the example lowers the bar, it does not remove it
-                        let bar = if c.from.is_some() { 0.7 * c.kind.line() - 1e-9 } else { c.kind.line() };
-                        assert!(c.grievance > bar, "{} was born with grievance {:.2} under its bar {:.2}", c.name, c.grievance, bar);
+                        let bar = if c.from.is_some() {
+                            0.7 * c.kind.line() - 1e-9
+                        } else {
+                            c.kind.line()
+                        };
+                        assert!(
+                            c.grievance > bar,
+                            "{} was born with grievance {:.2} under its bar {:.2}",
+                            c.name,
+                            c.grievance,
+                            bar
+                        );
                     }
                 }
             }
         }
     }
-    assert!(born > 50, "only {born} causes in three worlds over 150 years");
+    assert!(
+        born > 50,
+        "only {born} causes in three worlds over 150 years"
+    );
 }
 
 /// Remove the leader and the cause finds another, for as long as the grievance lasts.
@@ -42,18 +55,41 @@ fn a_cause_outlives_its_leader() {
             sim.step(y);
         }
         // sit wherever a cause with a leader and a sharp grievance already stands
-        let Some(c) = sim.causes.iter().find(|c| c.leader.is_some() && c.face != strata_sim::causes::Face::Zealot && c.grievance > c.kind.line()).cloned() else { continue };
+        let Some(c) = sim
+            .causes
+            .iter()
+            .find(|c| {
+                c.leader.is_some()
+                    && c.face != strata_sim::causes::Face::Zealot
+                    && c.grievance > c.kind.line()
+            })
+            .cloned()
+        else {
+            continue;
+        };
         sim.take_seat(c.region, 61);
         sim.seat.as_mut().unwrap().treasury = 500.0;
         let first = c.leader;
-        assert!(sim.answer_cause(c.id, 1, 61, 61 * 12), "the leader could not be asked");
+        assert!(
+            sim.answer_cause(c.id, 1, 61, 61 * 12),
+            "the leader could not be asked"
+        );
         // a pension can be refused (0.22): then nothing is spent and he is never asked again
         if !sim.last_try.unwrap().ok {
             assert_eq!(sim.seat.as_ref().unwrap().treasury, 500.0);
-            assert!(!sim.answer_cause(c.id, 1, 61, 61 * 12), "a leader who read the offer out was asked again");
+            assert!(
+                !sim.answer_cause(c.id, 1, 61, 61 * 12),
+                "a leader who read the offer out was asked again"
+            );
             continue;
         }
-        assert!(sim.causes.iter().find(|x| x.id == c.id).unwrap().leader.is_none());
+        assert!(sim
+            .causes
+            .iter()
+            .find(|x| x.id == c.id)
+            .unwrap()
+            .leader
+            .is_none());
         tried += 1;
         let mut back = false;
         'run: for y in 61..=63 {
@@ -76,7 +112,10 @@ fn a_cause_outlives_its_leader() {
         }
     }
     assert!(tried >= 2, "too few worlds had a cause to test ({tried})");
-    assert!(returned >= 2, "a new leader came forward in only {returned} of {tried} worlds");
+    assert!(
+        returned >= 2,
+        "a new leader came forward in only {returned} of {tried} worlds"
+    );
 }
 
 /// Example crosses borders, but never to a place where the grievance is not already waiting.
@@ -98,7 +137,10 @@ fn a_cause_only_spreads_to_a_waiting_grievance() {
             }
         }
     }
-    assert!(spread > 0, "no cause ever followed a neighbour's example in three worlds");
+    assert!(
+        spread > 0,
+        "no cause ever followed a neighbour's example in three worlds"
+    );
 }
 
 /// A zealot cannot be bought, and does not go home when the demand is met while another grievance waits.
@@ -116,14 +158,31 @@ fn a_zealot_cannot_be_bought() {
         for y in 1..=120 {
             sim.step(y);
         }
-        let Some(c) = sim.causes.iter().find(|c| c.leader.is_some() && c.face == Face::Zealot).cloned() else { continue };
+        let Some(c) = sim
+            .causes
+            .iter()
+            .find(|c| c.leader.is_some() && c.face == Face::Zealot)
+            .cloned()
+        else {
+            continue;
+        };
         sim.take_seat(c.region, 121);
         sim.seat.as_mut().unwrap().treasury = 500.0;
-        assert!(!sim.answer_cause(c.id, 1, 121, 121 * 12), "a zealot took the money");
-        assert_eq!(sim.seat.as_ref().unwrap().treasury, 500.0, "money was spent on a zealot who refused it");
+        assert!(
+            !sim.answer_cause(c.id, 1, 121, 121 * 12),
+            "a zealot took the money"
+        );
+        assert_eq!(
+            sim.seat.as_ref().unwrap().treasury,
+            500.0,
+            "money was spent on a zealot who refused it"
+        );
         tried += 1;
     }
-    assert!(tried >= 2, "too few worlds had a zealot-led cause to test ({tried})");
+    assert!(
+        tried >= 2,
+        "too few worlds had a zealot-led cause to test ({tried})"
+    );
 }
 
 /// Leaders are mortal: no cause goes on being led by someone who has died.
@@ -138,7 +197,13 @@ fn no_cause_is_led_by_the_dead() {
                 if m < 11 {
                     for c in &sim.causes {
                         if let Some(f) = c.leader {
-                            assert!(sim.figures[f].died.is_none(), "seed {seed} year {y}: the {} is led by {}, who died in {:?}", c.name, sim.figures[f].name, sim.figures[f].died);
+                            assert!(
+                                sim.figures[f].died.is_none(),
+                                "seed {seed} year {y}: the {} is led by {}, who died in {:?}",
+                                c.name,
+                                sim.figures[f].name,
+                                sim.figures[f].died
+                            );
                         }
                     }
                 }
@@ -164,7 +229,16 @@ fn a_bread_cause_fades_when_hunger_ends() {
                 continue;
             }
             // (a zealot takes up the next grievance by design, so his cause is not a fair case)
-            let Some(c) = sim.causes.iter().find(|c| c.kind == Kind::Bread && c.face != Face::Zealot && c.grievance > c.kind.line()).cloned() else { continue };
+            let Some(c) = sim
+                .causes
+                .iter()
+                .find(|c| {
+                    c.kind == Kind::Bread && c.face != Face::Zealot && c.grievance > c.kind.line()
+                })
+                .cloned()
+            else {
+                continue;
+            };
             last = y;
             let (mut fed, mut hungry) = (sim.clone(), sim.clone());
             for m in 0..12 {
@@ -177,17 +251,28 @@ fn a_bread_cause_fades_when_hunger_ends() {
                 hungry.month(y + 1, m);
             }
             tried += 1;
-            if !fed.causes.iter().any(|x| x.id == c.id && x.kind == Kind::Bread) {
+            if !fed
+                .causes
+                .iter()
+                .any(|x| x.id == c.id && x.kind == Kind::Bread)
+            {
                 gone_fed += 1;
             }
-            if !hungry.causes.iter().any(|x| x.id == c.id && x.kind == Kind::Bread) {
+            if !hungry
+                .causes
+                .iter()
+                .any(|x| x.id == c.id && x.kind == Kind::Bread)
+            {
                 gone_hungry += 1;
             }
         }
     }
     println!("bread causes tried {tried}: gone within the year when fed {gone_fed}, when left hungry {gone_hungry}");
     assert!(tried >= 12, "too few bread causes to judge ({tried})");
-    assert!(gone_fed * 10 >= tried * 9, "fed, only {gone_fed} of {tried} bread causes were gone within the year");
+    assert!(
+        gone_fed * 10 >= tried * 9,
+        "fed, only {gone_fed} of {tried} bread causes were gone within the year"
+    );
     // (some go anyway: a granary gets built, a rising burns out, the district collapses)
     assert!(gone_hungry * 10 <= tried * 7 && (gone_fed - gone_hungry) * 10 >= tried * 3, "left hungry, {gone_hungry} of {tried} bread causes were gone anyway, against {gone_fed} when fed: the cause does not hang on its grievance");
 }
@@ -231,14 +316,25 @@ fn an_adventurer_needs_disorder_and_can_be_bought() {
                 }
             }
             if !tried_buying && y > 60 {
-                if let Some(c) = sim.causes.iter().find(|c| c.leader.is_some() && c.face == Face::Adventurer).cloned() {
+                if let Some(c) = sim
+                    .causes
+                    .iter()
+                    .find(|c| c.leader.is_some() && c.face == Face::Adventurer)
+                    .cloned()
+                {
                     let mut fork = sim.clone();
                     fork.take_seat(c.region, y + 1);
                     fork.seat.as_mut().unwrap().treasury = 500.0;
                     if fork.ruled(c.region) {
                         tried_buying = true;
-                        assert!(fork.answer_cause(c.id, 1, y + 1, (y + 1) * 12), "seed {seed} year {y}: an adventurer refused the money");
-                        assert!(fork.seat.as_ref().unwrap().treasury < 500.0, "an adventurer was bought for nothing");
+                        assert!(
+                            fork.answer_cause(c.id, 1, y + 1, (y + 1) * 12),
+                            "seed {seed} year {y}: an adventurer refused the money"
+                        );
+                        assert!(
+                            fork.seat.as_ref().unwrap().treasury < 500.0,
+                            "an adventurer was bought for nothing"
+                        );
                         bought += 1;
                     }
                 }
@@ -247,8 +343,14 @@ fn an_adventurer_needs_disorder_and_can_be_bought() {
     }
     println!("adventurer-led causes {seen_n}, of which arrived from next door {arrived}; risings from causes that would have stopped at a strike {risings_beyond}; bought {bought}");
     assert!(seen_n >= 10, "too few adventurers to judge ({seen_n})");
-    assert!(bought >= 2, "too few worlds had an adventurer to buy ({bought})");
-    assert!(risings_beyond > 0, "no adventurer ever took a cause past where it would have stopped");
+    assert!(
+        bought >= 2,
+        "too few worlds had an adventurer to buy ({bought})"
+    );
+    assert!(
+        risings_beyond > 0,
+        "no adventurer ever took a cause past where it would have stopped"
+    );
 }
 
 /// Repression works about as often as its odds say, the odds follow the realm's own figures,
@@ -261,7 +363,14 @@ fn repression_can_fail_and_the_odds_are_the_realms_own() {
         for y in 1..=60 {
             sim.step(y);
         }
-        let Some(c) = sim.causes.iter().find(|c| c.rung < 2 && c.strength > 0.15).cloned() else { continue };
+        let Some(c) = sim
+            .causes
+            .iter()
+            .find(|c| c.rung < 2 && c.strength > 0.15)
+            .cloned()
+        else {
+            continue;
+        };
         sim.take_seat(c.region, 61);
         if !sim.ruled(c.region) {
             continue;
@@ -295,13 +404,23 @@ fn repression_can_fail_and_the_odds_are_the_realms_own() {
             worked += 1;
             assert!(after.rung == 0 && after.strength < c.strength);
         } else {
-            assert!(after.rung == c.rung + 1 && after.strength >= c.strength && after.leader == c.leader);
+            assert!(
+                after.rung == c.rung + 1
+                    && after.strength >= c.strength
+                    && after.leader == c.leader
+            );
         }
         // a failed try acts on material things only: no unrest is added by the choice itself
         assert!(t.ok || sim.regions[c.region].unrest == unrest);
     }
     assert!(tries >= 15, "too few causes to judge by: {tries}");
     let (rate, mean) = (worked as f64 / tries as f64, said / tries as f64);
-    assert!(worked > 0 && worked < tries, "repression should both work and fail: {worked} of {tries}");
-    assert!((rate - mean).abs() < 0.3, "it worked {rate:.2} of the time against odds of {mean:.2}");
+    assert!(
+        worked > 0 && worked < tries,
+        "repression should both work and fail: {worked} of {tries}"
+    );
+    assert!(
+        (rate - mean).abs() < 0.3,
+        "it worked {rate:.2} of the time against odds of {mean:.2}"
+    );
 }

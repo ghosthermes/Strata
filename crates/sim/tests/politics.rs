@@ -6,7 +6,9 @@ use strata_sim::society::Mode;
 use strata_sim::world::generate;
 
 fn seated_as(mode: Mode, start: i32) -> (Sim, i32) {
-    seated_from(mode, start, 1).map(|(sim, start, _)| (sim, start)).unwrap_or_else(|| panic!("no seat under {mode:?} at year {start}"))
+    seated_from(mode, start, 1)
+        .map(|(sim, start, _)| (sim, start))
+        .unwrap_or_else(|| panic!("no seat under {mode:?} at year {start}"))
 }
 
 /// The first world from `first` on with a seat under `mode` at year `start`, and its seed.
@@ -16,7 +18,12 @@ fn seated_from(mode: Mode, start: i32, first: u64) -> Option<(Sim, i32, u64)> {
         for y in 1..=start {
             sim.step(y);
         }
-        let home = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap());
+        let home = (0..sim.regions.len())
+            .filter(|&i| {
+                sim.regions[i].mode == mode
+                    && sim.polities[sim.regions[i].polity].capital_region == i
+            })
+            .max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap());
         if let Some(home) = home {
             sim.take_seat(home, start + 1);
             return Some((sim, start, seed));
@@ -48,7 +55,11 @@ fn until_cause(mode: Mode, start: i32, kind: Kind, skip: Option<usize>) -> (Sim,
                 house_all(&mut sim, home, skip);
             }
             sim.step(y);
-            if let Some(c) = sim.causes.iter().find(|c| c.region == home && c.kind == kind) {
+            if let Some(c) = sim
+                .causes
+                .iter()
+                .find(|c| c.region == home && c.kind == kind)
+            {
                 return (sim.clone(), y, c.id);
             }
         }
@@ -69,13 +80,22 @@ fn no_cause_is_born_of_buildings_nobody_ordered() {
         let mut sim = Sim::new(generate(seed, 24), seed);
         let mut seen = std::collections::BTreeSet::new();
         for y in 1..=300 {
-            let before: Vec<f64> = sim.regions.iter().map(|r| r.built_over(None).max(r.built_over(Some(strata_sim::goods::GRAIN)))).collect();
+            let before: Vec<f64> = sim
+                .regions
+                .iter()
+                .map(|r| {
+                    r.built_over(None)
+                        .max(r.built_over(Some(strata_sim::goods::GRAIN)))
+                })
+                .collect();
             sim.step(y);
             for c in sim.causes.iter().filter(|c| born_of_buildings(c.kind)) {
                 if seen.insert(c.id) {
                     born += 1;
                     let r = &sim.regions[c.region];
-                    let over = before[c.region].max(r.built_over(None)).max(r.built_over(Some(strata_sim::goods::GRAIN)));
+                    let over = before[c.region]
+                        .max(r.built_over(None))
+                        .max(r.built_over(Some(strata_sim::goods::GRAIN)));
                     assert!(over > 0.0, "seed {seed} year {y}: the {} was born of buildings where nothing stands past the usual", c.name);
                 }
             }
@@ -83,15 +103,25 @@ fn no_cause_is_born_of_buildings_nobody_ordered() {
             struck += sim.regions.iter().filter(|r| r.struck > 0.0).count();
         }
     }
-    assert!(struck > 0, "no strike ever emptied a building in a realm nobody plays");
-    assert!(born > 0, "rulers built for three centuries in six worlds and no cause was ever born of it");
+    assert!(
+        struck > 0,
+        "no strike ever emptied a building in a realm nobody plays"
+    );
+    assert!(
+        born > 0,
+        "rulers built for three centuries in six worlds and no cause was ever born of it"
+    );
 }
 
 #[test]
 fn hands_gathered_under_one_roof_ask_for_a_law() {
     let (sim, _, id) = until_cause(Mode::Capitalist, 120, Kind::Hours, None);
     let c = sim.causes.iter().find(|c| c.id == id).unwrap();
-    assert!(c.grievance >= c.kind.line(), "born at grievance {:.2}", c.grievance);
+    assert!(
+        c.grievance >= c.kind.line(),
+        "born at grievance {:.2}",
+        c.grievance
+    );
     assert_eq!(c.class, strata_sim::society::ClassKind::Proletariat);
     let l = law_wanted(Kind::Hours, Mode::Capitalist).expect("the Ten-hour day");
     assert_eq!(strata_sim::laws::laws()[l].id, "ten_hours");
@@ -100,7 +130,13 @@ fn hands_gathered_under_one_roof_ask_for_a_law() {
     let home = idle.seat.as_ref().unwrap().region;
     for y in start + 1..=start + 8 {
         idle.step(y);
-        assert!(!idle.causes.iter().any(|c| c.region == home && c.kind == Kind::Hours), "year {y}: nothing was built and the shop floor leagued all the same");
+        assert!(
+            !idle
+                .causes
+                .iter()
+                .any(|c| c.region == home && c.kind == Kind::Hours),
+            "year {y}: nothing was built and the shop floor leagued all the same"
+        );
     }
 }
 
@@ -111,8 +147,16 @@ fn towns_under_the_lords_want_a_charter_and_weigh_more_for_it() {
     assert_eq!(c.class, strata_sim::society::ClassKind::Traders);
     // the middle counts for more on a bill where towns have swollen it
     let (idle, _) = seated_as(Mode::Tributary, 60);
-    assert!((idle.class_weights()[2] - 0.2).abs() < 0.03, "at its usual size the middle counts a fifth: {:.3}", idle.class_weights()[2]);
-    assert!(sim.class_weights()[2] > 0.28, "built-up towns count {:.3}", sim.class_weights()[2]);
+    assert!(
+        (idle.class_weights()[2] - 0.2).abs() < 0.03,
+        "at its usual size the middle counts a fifth: {:.3}",
+        idle.class_weights()[2]
+    );
+    assert!(
+        sim.class_weights()[2] > 0.28,
+        "built-up towns count {:.3}",
+        sim.class_weights()[2]
+    );
 }
 
 #[test]
@@ -120,7 +164,10 @@ fn under_the_councils_a_grown_office_meets_a_recall_league() {
     let (sim, _, id) = until_cause(Mode::Communal, 160, Kind::Rotation, None);
     let c = sim.causes.iter().find(|c| c.id == id).unwrap();
     assert_eq!(c.class, strata_sim::society::ClassKind::Commoners);
-    assert_eq!(strata_sim::laws::laws()[law_wanted(Kind::Rotation, Mode::Communal).unwrap()].id, "rotation");
+    assert_eq!(
+        strata_sim::laws::laws()[law_wanted(Kind::Rotation, Mode::Communal).unwrap()].id,
+        "rotation"
+    );
 }
 
 #[test]
@@ -130,10 +177,16 @@ fn conceding_tables_the_bill_and_the_cause_waits_and_pushes() {
     let l = law_wanted(Kind::Hours, Mode::Capitalist).unwrap();
     sim.seat.as_mut().unwrap().treasury = 500.0;
     sim.seat.as_mut().unwrap().bill = None;
-    assert!(sim.answer_cause(id, 0, y0 + 1, (y0 + 1) * 12), "conceding to the league puts its bill on the table");
+    assert!(
+        sim.answer_cause(id, 0, y0 + 1, (y0 + 1) * 12),
+        "conceding to the league puts its bill on the table"
+    );
     let bill = sim.seat.as_ref().unwrap().bill.clone().expect("a bill");
     assert_eq!((bill.law, bill.repeal), (l, false));
-    assert!(sim.causes_behind(l) > 0.0, "the league is behind its own bill");
+    assert!(
+        sim.causes_behind(l) > 0.0,
+        "the league is behind its own bill"
+    );
     // while the bill is before the realm the league does not climb
     let rung = sim.causes.iter().find(|c| c.id == id).unwrap().rung;
     for y in y0 + 1..=y0 + 12 {
@@ -142,10 +195,21 @@ fn conceding_tables_the_bill_and_the_cause_waits_and_pushes() {
         }
         house_all(&mut sim, home, None);
         sim.step(y);
-        let tabled = sim.seat.as_ref().unwrap().bill.as_ref().map(|b| b.law == l).unwrap_or(false);
+        let tabled = sim
+            .seat
+            .as_ref()
+            .unwrap()
+            .bill
+            .as_ref()
+            .map(|b| b.law == l)
+            .unwrap_or(false);
         let enacted = sim.seat.as_ref().unwrap().enacted.contains(&l);
         match sim.causes.iter().find(|c| c.id == id) {
-            Some(c) if tabled => assert!(c.rung <= rung, "year {y}: the bill is on the table and the league went from rung {rung} to {}", c.rung),
+            Some(c) if tabled => assert!(
+                c.rung <= rung,
+                "year {y}: the bill is on the table and the league went from rung {rung} to {}",
+                c.rung
+            ),
             _ => {}
         }
         if enacted {
@@ -153,13 +217,19 @@ fn conceding_tables_the_bill_and_the_cause_waits_and_pushes() {
             sim.step(y + 1);
             // (a league whose demand is met may take up another under the same banner: it is the
             // ten-hour demand that must be gone)
-            if let Some(c) = sim.causes.iter().find(|c| c.id == id && c.kind == Kind::Hours) {
+            if let Some(c) = sim
+                .causes
+                .iter()
+                .find(|c| c.id == id && c.kind == Kind::Hours)
+            {
                 if sim.seat.as_ref().unwrap().enacted.contains(&l) {
                     panic!("year {}: the Ten-hour day has been law a year and the {} is still out (kind {:?}, region {}, home {}, rung {})", y + 1, c.name, c.kind, c.region, home, c.rung);
                 }
             }
             // and with the law in force the grievance is gone for good
-            let modes: Vec<Mode> = (0..sim.polities.len()).map(|p| sim.polity_mode(p)).collect();
+            let modes: Vec<Mode> = (0..sim.polities.len())
+                .map(|p| sim.polity_mode(p))
+                .collect();
             if sim.seat.as_ref().unwrap().enacted.contains(&l) {
                 assert_eq!(sim.grievance(Kind::Hours, home, y + 1, &modes), 0.0);
             }
@@ -184,8 +254,17 @@ fn a_strike_leaves_buildings_standing_empty() {
     sim.month(y0 + 1, 0);
     let r = &sim.regions[home];
     if sim.causes.iter().any(|c| c.id == id && c.rung >= 1) {
-        assert!(r.struck > 0.15, "a league at full strength is out and {:.2} of the housed hands are", r.struck);
-        assert!(r.plant_mean() < 0.9 * before, "the buildings turn out {:.2} against {:.2}", r.plant_mean(), before);
+        assert!(
+            r.struck > 0.15,
+            "a league at full strength is out and {:.2} of the housed hands are",
+            r.struck
+        );
+        assert!(
+            r.plant_mean() < 0.9 * before,
+            "the buildings turn out {:.2} against {:.2}",
+            r.plant_mean(),
+            before
+        );
     }
     // and nobody is out where nobody is on strike
     let mut calm = sim.clone();
@@ -231,11 +310,20 @@ fn a_movement_is_one_body_across_its_realm() {
             }
         }
     }
-    assert!(joined >= 12, "chapters seldom join a movement inside its own realm: {joined} in six worlds");
+    assert!(
+        joined >= 12,
+        "chapters seldom join a movement inside its own realm: {joined} in six worlds"
+    );
     assert!(joined_far >= 3, "a movement is still joined only from next door: {joined_far} of {joined} joined from a region that does not touch them");
-    assert!(checked >= 100, "movements with several chapters seldom come out: {checked} chapter-years");
+    assert!(
+        checked >= 100,
+        "movements with several chapters seldom come out: {checked} chapter-years"
+    );
     assert!(several_out * 4 >= checked, "a movement that is out is out in one place only: {several_out} of {checked} chapter-years had a second chapter out");
-    assert!(behind * 50 <= checked, "chapters with the numbers stay behind their movement: {behind} of {checked} chapter-years");
+    assert!(
+        behind * 50 <= checked,
+        "chapters with the numbers stay behind their movement: {behind} of {checked} chapter-years"
+    );
 }
 
 /// Item 306 (Raven, 2026-12-01: "the lamp society should be more concerned with education
@@ -256,7 +344,10 @@ fn the_lamp_societies_want_schooling_made_law() {
             continue;
         }
         seats += 1;
-        assert!(sim.open_laws().iter().any(|&(i, done)| i == l && !done), "{mode:?}: the schooling law is on the Laws page");
+        assert!(
+            sim.open_laws().iter().any(|&(i, done)| i == l && !done),
+            "{mode:?}: the schooling law is on the Laws page"
+        );
         let mine: Vec<usize> = sim.realm().into_iter().filter(|&j| sim.ruled(j)).collect();
         for &j in &mine {
             sim.regions[j].works.retain(|w| w.kind != SCHOOL);
@@ -264,23 +355,37 @@ fn the_lamp_societies_want_schooling_made_law() {
         // a movement where a statute book is kept, a local cause where none is
         assert!(sim.wide_at(Kind::School, home));
         if let Some(far) = (0..sim.regions.len()).find(|&i| !sim.realm().contains(&i)) {
-            assert!(!sim.wide_at(Kind::School, far), "{mode:?}: a lamp society abroad stays local");
+            assert!(
+                !sim.wide_at(Kind::School, far),
+                "{mode:?}: a lamp society abroad stays local"
+            );
         }
-        let modes: Vec<Mode> = (0..sim.polities.len()).map(|p| sim.polity_mode(p)).collect();
+        let modes: Vec<Mode> = (0..sim.polities.len())
+            .map(|p| sim.polity_mode(p))
+            .collect();
         // the law is put in force (as a bill carried would): a school rises in every district she governs
         {
             let s = sim.seat.as_mut().unwrap();
             s.treasury = 2000.0;
             s.enacted.push(l);
         }
-        assert_eq!(sim.grievance(Kind::School, home, y0 + 1, &modes), 0.0, "{mode:?}: with the law in force there is nothing left to ask");
+        assert_eq!(
+            sim.grievance(Kind::School, home, y0 + 1, &modes),
+            0.0,
+            "{mode:?}: with the law in force there is nothing left to ask"
+        );
         sim.step(y0 + 1);
         if sim.seat.as_ref().unwrap().over {
             continue;
         }
         for &j in &mine {
             if sim.ruled(j) {
-                assert!(sim.regions[j].works.iter().any(|w| w.kind == SCHOOL) || sim.work_blocked(SCHOOL, j).is_some(), "{mode:?}: no school rising in {}", sim.regions[j].name);
+                assert!(
+                    sim.regions[j].works.iter().any(|w| w.kind == SCHOOL)
+                        || sim.work_blocked(SCHOOL, j).is_some(),
+                    "{mode:?}: no school rising in {}",
+                    sim.regions[j].name
+                );
             }
         }
     }

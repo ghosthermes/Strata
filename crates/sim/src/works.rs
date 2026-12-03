@@ -56,13 +56,23 @@ pub struct Work {
 impl crate::history::Region {
     /// Finished works of a kind here.
     pub fn level(&self, kind: usize) -> usize {
-        self.works.iter().filter(|w| w.kind == kind && w.built).count()
+        self.works
+            .iter()
+            .filter(|w| w.kind == kind && w.built)
+            .count()
     }
 }
 
 impl Sim {
     fn work_cell(&self, i: usize, salt: usize) -> usize {
-        let cells: Vec<usize> = self.world.region.iter().enumerate().filter(|(_, r)| **r == i as i32).map(|(c, _)| c).collect();
+        let cells: Vec<usize> = self
+            .world
+            .region
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| **r == i as i32)
+            .map(|(c, _)| c)
+            .collect();
         if cells.is_empty() {
             return 0;
         }
@@ -96,7 +106,13 @@ impl Sim {
     fn start_work(&mut self, kind: usize, i: usize) {
         let salt = self.regions[i].works.len() * KINDS + kind;
         let cell = self.work_cell(i, salt);
-        self.regions[i].works.push(Work { kind, cell, done: 0.0, built: false, halted: false });
+        self.regions[i].works.push(Work {
+            kind,
+            cell,
+            done: 0.0,
+            built: false,
+            halted: false,
+        });
     }
 
     /// A school begun by a schooling law (see `Sim::schools_by_law`).
@@ -109,7 +125,12 @@ impl Sim {
         if i >= self.regions.len() || !self.ruled(i) || self.work_blocked(kind, i).is_some() {
             return false;
         }
-        if self.seat.as_ref().map(|s| s.funds() < DEFS[kind].cost).unwrap_or(true) {
+        if self
+            .seat
+            .as_ref()
+            .map(|s| s.funds() < DEFS[kind].cost)
+            .unwrap_or(true)
+        {
             return false;
         }
         self.start_work(kind, i);
@@ -121,7 +142,11 @@ impl Sim {
         if i >= self.regions.len() || !self.ruled(i) {
             return false;
         }
-        match self.regions[i].works.iter_mut().find(|w| w.kind == kind && !w.built) {
+        match self.regions[i]
+            .works
+            .iter_mut()
+            .find(|w| w.kind == kind && !w.built)
+        {
             Some(w) => {
                 w.halted = !w.halted;
                 true
@@ -142,7 +167,10 @@ impl Sim {
             let mut draw = sites[i];
             let n = self.regions[i].works.len();
             for k in 0..n {
-                let (kind, built, halted) = { let w = &self.regions[i].works[k]; (w.kind, w.built, w.halted) };
+                let (kind, built, halted) = {
+                    let w = &self.regions[i].works[k];
+                    (w.kind, w.built, w.halted)
+                };
                 if built || halted {
                     continue;
                 }
@@ -187,8 +215,20 @@ impl Sim {
                     r.built += 1;
                 }
             }
-            let text = format!("Year {}: A {} was finished in {}. {}.", year, d.name.to_lowercase(), self.regions[i].name, cap(d.effects));
-            self.event(year, Some(i), crate::society::EventKind::Decision, text, vec![]);
+            let text = format!(
+                "Year {}: A {} was finished in {}. {}.",
+                year,
+                d.name.to_lowercase(),
+                self.regions[i].name,
+                cap(d.effects)
+            );
+            self.event(
+                year,
+                Some(i),
+                crate::society::EventKind::Decision,
+                text,
+                vec![],
+            );
         }
     }
 
@@ -199,7 +239,12 @@ impl Sim {
             let roll = self.chunk_rng.f64();
             let pick3 = (self.chunk_rng.f64() * 3.0) as usize % 3;
             let r = &mut self.regions[i];
-            let (forts, schools, shops, ports) = (r.level(FORT) as f64, r.level(SCHOOL) as f64, r.level(WORKSHOP) as f64, r.level(PORT) as f64);
+            let (forts, schools, shops, ports) = (
+                r.level(FORT) as f64,
+                r.level(SCHOOL) as f64,
+                r.level(WORKSHOP) as f64,
+                r.level(PORT) as f64,
+            );
             // Guns over the square keep it quieter, and a full store steadies it, in proportion to
             // the trouble there is: they damp anger, they do not manufacture contentment. (They
             // used to push the mood down by a fixed amount each year, which left every old,
@@ -223,15 +268,18 @@ impl Sim {
                 // plant gives the cadre that runs it reasons to answer to itself.
                 match r.mode {
                     Mode::Tributary => {
-                        let towns = crate::plant::TOWNS_ORGANISE * r.built_over(Some(crate::goods::GRAIN)).max(0.0);
+                        let towns = crate::plant::TOWNS_ORGANISE
+                            * r.built_over(Some(crate::goods::GRAIN)).max(0.0);
                         if let Some(t) = r.class(crate::society::ClassKind::Traders) {
-                            r.classes[t].org = (r.classes[t].org + towns * (1.0 - r.classes[t].org)).min(0.99);
+                            r.classes[t].org =
+                                (r.classes[t].org + towns * (1.0 - r.classes[t].org)).min(0.99);
                         }
                     }
                     Mode::Communal | Mode::Directorate => {
                         let offices = crate::plant::OFFICES_HARDEN * r.built_over(None).max(0.0);
                         if let Some(c) = r.class(crate::society::ClassKind::Cadre) {
-                            r.classes[c].org = (r.classes[c].org + offices * (1.0 - r.classes[c].org)).min(0.99);
+                            r.classes[c].org =
+                                (r.classes[c].org + offices * (1.0 - r.classes[c].org)).min(0.99);
                         }
                     }
                     _ => {}
@@ -240,22 +288,30 @@ impl Sim {
             // whoever holds the key to the grain decides who eats: a full store steadies the
             // streets, and binds the people who guard it to each other
             if let Some(k) = r.ruling() {
-                r.classes[k].org = (r.classes[k].org + 0.02 * bins * (1.0 - r.classes[k].org)).min(0.99);
+                r.classes[k].org =
+                    (r.classes[k].org + 0.02 * bins * (1.0 - r.classes[k].org)).min(0.99);
             }
             // a port town draws people from inland and from over the water, and news with them
             // (they come while there is room: a port fills a town, it does not conjure a people)
-            r.pop *= 1.0 + 0.03 * ports * (1.0 - r.pop / (1.2 * r.capacity).max(1.0)).clamp(0.0, 1.0);
+            r.pop *=
+                1.0 + 0.03 * ports * (1.0 - r.pop / (1.2 * r.capacity).max(1.0)).clamp(0.0, 1.0);
             if let Some(e) = r.exploited() {
                 let c = &mut r.classes[e];
                 // what a school or a port teaches, it teaches those who have not yet seen it
-                c.clarity = (c.clarity + 1.2 * (0.008 * forts + 0.006 * schools + 0.004 * ports) * (1.0 - c.clarity)).min(0.99);
+                c.clarity = (c.clarity
+                    + 1.2 * (0.008 * forts + 0.006 * schools + 0.004 * ports) * (1.0 - c.clarity))
+                    .min(0.99);
                 c.org = (c.org + 2.0 * 0.004 * shops * (1.0 - c.org)).min(0.99);
             }
             if mine || r.mode == Mode::Collapsed {
                 continue;
             }
             // other realms build what their rulers want, when times are calm enough to spare the hands
-            if r.unrest < 0.35 && r.deprivation < 0.35 && r.works.iter().all(|w| w.built) && roll < 0.05 {
+            if r.unrest < 0.35
+                && r.deprivation < 0.35
+                && r.works.iter().all(|w| w.built)
+                && roll < 0.05
+            {
                 let wish: [usize; 3] = match r.mode {
                     Mode::Tributary => [FORT, GRANARY, ROAD],
                     Mode::Capitalist => [ROAD, WORKSHOP, PORT],
@@ -273,5 +329,7 @@ impl Sim {
 
 fn cap(s: &str) -> String {
     let mut c = s.chars();
-    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+    c.next()
+        .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
+        .unwrap_or_default()
 }
