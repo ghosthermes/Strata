@@ -112,6 +112,10 @@ pub struct Region {
     /// Who holds the levels of each building: shares that sum to 1, in the order of
     /// `owners::NAMES` (the realm, capital, the estates, those who work it). See `owners.rs`.
     pub owners: [[f64; crate::owners::N_OWNERS]; crate::goods::N],
+    /// Capital held here from abroad (item 40, `abroad.rs`): for each realm whose capital holds
+    /// levels here, the share of capital's levels of each building that are that realm's. The
+    /// rest of capital's share is at home.
+    pub abroad: Vec<(usize, [f64; crate::goods::N])>,
     /// Are this region's buildings counted level by level? True where the player rules.
     pub counted: bool,
     /// The share of this region's housed hands that are out on strike or in the streets this
@@ -360,6 +364,11 @@ pub struct Sim {
     pub(crate) next_cause: u32,
     pub heuristic_answers: u64,
     pub full_answers: u64,
+    /// Grants of investment rights between realms (item 40, `abroad.rs`).
+    pub rights: Vec<crate::abroad::Right>,
+    /// Foreign capital taken by a change of order this year, as (region, realm, levels): the
+    /// year's end reckons it (`abroad_year`).
+    pub(crate) seized: Vec<(usize, usize, f64)>,
 }
 
 #[derive(Clone, Debug)]
@@ -557,6 +566,7 @@ impl Sim {
                 usual_was: [0.0; crate::goods::N],
                 method: [0; crate::goods::N],
                 owners: [[0.0; crate::owners::N_OWNERS]; crate::goods::N],
+                abroad: vec![],
                 counted: false,
                 struck: 0.0,
                 calm: 1.0,
@@ -617,6 +627,8 @@ impl Sim {
             next_cause: 0,
             heuristic_answers: 0,
             full_answers: 0,
+            rights: vec![],
+            seized: vec![],
         };
         for i in 0..sim.regions.len() {
             let lord = sim.figure(i, ClassKind::Lords, Sub::Vanguard, 0);
@@ -891,6 +903,7 @@ impl Sim {
             self.pools_year();
         }
         self.owners_law_year(year);
+        self.abroad_year(year);
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
@@ -1275,7 +1288,10 @@ impl Sim {
                 let cad = r.class(ClassKind::Cadre).map(|c| r.classes[c].share).unwrap_or(0.04);
                 let com = 1.0 - cad;
                 let plan = lvx(0, 0.14);
-                let premium = 1.0 + 0.8 * (1.0 - lvx(2, 0.5));
+                // (and below the middle the cadre's share climbs faster: until 0.64 Equality at its
+                // lowest read 10% on the bite check, item 295; nothing changes at or above 0.5,
+                // where every council nobody plays stands)
+                let premium = 1.0 + 0.8 * (1.0 - lvx(2, 0.5)) + 0.6 * (0.5 - lvx(2, 0.5)).max(0.0);
                 // A ringed commune arms: a levy on everything made, and it comes off the table
                 // exactly as new plant does.
                 r.arms = ARMS_LEVY * r.siege;
@@ -2879,7 +2895,10 @@ impl Sim {
             // Who makes war: the warlike (`aggressive`), on anyone weaker; and rulers alarmed by
             // a commune next door (`war::ALARM_WAR`), on that commune only.
             let warlike = self.aggressive(a);
-            if !warlike && self.regions[a].alarm < crate::war::alarm_tune(4) {
+            // (and a realm whose capital was seized, on the realm that seized it: `abroad.rs`)
+            let pa0 = self.regions[a].polity;
+            let grudge = self.polities[pa0].purse.seized_by.values().any(|&y| year - y < crate::abroad::SEIZED_YEARS);
+            if !warlike && !grudge && self.regions[a].alarm < crate::war::alarm_tune(4) {
                 continue;
             }
             let ra = &self.regions[a];
@@ -2889,11 +2908,12 @@ impl Sim {
                 let pb = self.regions[b].polity;
                 let commune = self.regions[b].mode == Mode::Communal;
                 let alarm = if commune && self.regions[a].alarm > 0.0 { self.alarm_toward(self.regions[a].polity, pb) } else { 0.0 };
-                if !warlike && alarm < crate::war::alarm_tune(4) {
+                let wronged = self.wronged_by(pa, pb, year);
+                if !warlike && !wronged && alarm < crate::war::alarm_tune(4) {
                     continue;
                 }
                 // (and the alarmed are readier to declare on what alarms them: `war::ALARM_ODDS`)
-                let keen = 1.0 + crate::war::alarm_tune(2) * alarm;
+                let keen = (1.0 + crate::war::alarm_tune(2) * alarm) * if wronged { crate::abroad::SEIZED_KEEN } else { 1.0 };
                 // (and count on the others it alarms to come in beside them: `step_wars`)
                 let beside = if alarm > 0.0 { self.alarmed_beside(self.regions[a].polity, pb, &mil) } else { 0.0 };
                 // (whoever attacks a subject or an overlord meets both: `declare_war`)

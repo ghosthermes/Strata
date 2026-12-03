@@ -78,6 +78,18 @@ pub struct Purse {
     pub bill: Option<crate::laws::Bill>,
     /// The year its rulers may table another bill after one was defeated.
     pub bill_after: i32,
+    /// Export of capital (item 40, `abroad.rs`). What the engine finds this year's accumulation
+    /// cannot place at home, in treasury units: added to region by region in `produce`
+    /// (`Sim::export_income`), taken into `export_fund` and set back to nothing at the year's end.
+    pub surplus_capital: f64,
+    /// What is waiting to be placed abroad, and a running mean of what came in a year.
+    pub export_fund: f64,
+    pub export_mean: f64,
+    /// Buildings its capital has on order abroad, and the levels it has raised there.
+    pub abroad_sites: Vec<Site>,
+    pub abroad_raised: u32,
+    /// Realms that seized what its capital held there, and the year they did.
+    pub seized_by: std::collections::BTreeMap<usize, i32>,
 }
 
 impl Purse {

@@ -27,7 +27,9 @@ fn every_level_is_somebodys_and_nobodys_the_order_forbids() {
         for r in sim.regions.iter().filter(|r| r.counted && r.mode_since < 200) {
             for g in 0..N {
                 for k in 0..N_OWNERS {
-                    assert!(may_own(r.mode, k) || r.owners[g][k] < 1e-9, "seed {seed} {}: owner {k} holds building {g} under {:?}", r.name, r.mode);
+                    // (capital from abroad stands as a concession under the lords: `abroad.rs`)
+                    let concession = k == CAPITAL && r.mode == Mode::Tributary && r.foreign(g) > 1.0 - 1e-6;
+                    assert!(may_own(r.mode, k) || r.owners[g][k] < 1e-9 || concession, "seed {seed} {}: owner {k} holds building {g} under {:?}", r.name, r.mode);
                 }
             }
         }

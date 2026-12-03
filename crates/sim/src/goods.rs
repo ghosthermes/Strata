@@ -274,6 +274,16 @@ impl Sim {
         }
     }
 
+    /// Realm `p`'s tools a head: its regions' tools, weighted by their people.
+    pub fn tools_a_head(&self, p: usize) -> f64 {
+        let (mut t, mut n) = (0.0, 0.0);
+        for r in self.regions.iter().filter(|r| r.polity == p) {
+            t += r.tools * r.pop;
+            n += r.pop;
+        }
+        if n > 0.0 { t / n } else { 0.0 }
+    }
+
     /// The trade law in force in polity `p` (item 253), if any: the player's by her books,
     /// another realm's by its ruler's.
     pub fn trade_policy(&self, p: usize, modes: &[Mode]) -> Option<u8> {
@@ -294,12 +304,15 @@ impl Sim {
         // 0. the production method each realm works its buildings by this month (item 228)
         let me = self.seat.as_ref().filter(|s| !s.over).map(|s| (self.regions[s.region].polity, s.method));
         let short: Vec<bool> = (0..self.polities.len()).map(|p| self.regions.iter().any(|r| r.polity == p && r.market.shortage[TOOLS].max(r.market.shortage[FUEL]) > 0.1)).collect();
+        // (as far as the realm's forces of production reach: `plant::METHOD_TOOLS`, item 25)
+        let open: Vec<u8> = (0..self.polities.len()).map(|p| crate::plant::method_open(self.tools_a_head(p))).collect();
         for i in 0..n {
             let p = self.regions[i].polity;
-            self.regions[i].method = match me {
+            let m = match me {
                 Some((q, m)) if q == p => m,
                 _ => [crate::plant::method_habit(self.regions[i].mode, short[p]); N],
             };
+            self.regions[i].method = m.map(|x| x.min(open[p]));
         }
         // 1. supply and demand in each region
         for i in 0..n {
