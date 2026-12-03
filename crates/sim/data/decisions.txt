@@ -3,6 +3,9 @@
 # line against stability, or stability against the line; none is free.
 #
 # [id]  mode = ...  label = ...  cost = n  cooldown = years  effects = ...  text = legend line ({region})
+#   tools = n (optional, item 25): the tools a head the realm needs before the decision can be
+#   taken. The forces of production open it, as they open laws and production methods: 1.2 is
+#   working with tools, 5 is powered work.
 
 [feast]
 mode = tributary
@@ -55,6 +58,9 @@ text = Security contractors took over the gates and the stations of {region}.
 [press]
 mode = capitalist directorate
 label = Buy the newsfeeds
+# (newsfeeds are mass media: the steam press, the wire, the broadcast; a realm working by hand
+# has pamphlets and pulpits, which nobody buys whole)
+tools = 5
 cost = 120
 cooldown = 10
 effects = ex.clarity -0.2
@@ -79,6 +85,8 @@ text = A new works opened in {region}, and the hiring halls filled.
 [enclose]
 mode = capitalist
 label = Enclose and drain the wetlands
+# (the Fens were drained with ditches, sluices and windmills: work with tools, not by hand alone)
+tools = 1.2
 cost = 220
 cooldown = 12
 effects = capacity +0.15, tools -0.02
@@ -87,6 +95,8 @@ text = Surveyors and drainage companies enclosed the wet commons of {region}, an
 [virgin_lands]
 mode = directorate
 label = Plough the virgin lands
+# (the campaign of the 1950s was tractor columns and combine stations: powered work)
+tools = 5
 cost = 200
 cooldown = 12
 effects = capacity +0.4, tools -0.05
@@ -131,6 +141,22 @@ cost = 200
 cooldown = 10
 effects = capacity +0.1, tools +0.07, unrest -0.12
 text = Volunteer brigades in {region} built housing, kitchens and clinics held in common.
+
+# Item 25, last slice (0.67): one decision the forces of production open where there was none.
+# Lenin, 1920: "Communism is Soviet power plus the electrification of the whole country"
+# (the GOELRO plan). Thesis: the councils' commons are built by hand, by volunteer brigades.
+# Counter: past a point the brigades have nothing left to build with their hands; the gain is in
+# power. Synthesis: once the realm works powered, the councils can carry current to every
+# village: more tools a head and land that feeds more (pumps, mills), at a price in the plan's
+# treasury. Material effects only (rule 289).
+[electrify]
+mode = communal
+label = Electrify the countryside
+tools = 5
+cost = 220
+cooldown = 12
+effects = tools +0.12, capacity +0.05
+text = Power lines went out from the stations of {region} to every village council, and the mills and pumps ran on current.
 
 [archives]
 mode = communal
