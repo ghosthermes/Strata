@@ -14,49 +14,35 @@ struct Phonology {
 const FAMILIES: [Phonology; 5] = [
     // open syllables, archipelago register
     Phonology {
-        onset: &[
-            "ka", "ma", "sa", "ta", "ri", "lu", "ba", "da", "ng", "ha", "pa", "su", "te", "mi",
-            "yo", "du", "bu", "ti",
-        ],
-        mid: &[
-            "", "", "la", "ri", "na", "ka", "ya", "wa", "lo", "ma", "ti", "an",
-        ],
+        onset: &["ka", "ma", "sa", "ta", "ri", "lu", "ba", "da", "ng", "ha", "pa", "su", "te", "mi", "yo", "du", "bu", "ti"],
+        mid: &["", "", "la", "ri", "na", "ka", "ya", "wa", "lo", "ma", "ti", "an"],
         coda: &["n", "k", "ng", "", "", "an", "ay", "ok", "ir", "ul", "s"],
         suffix: &[" Reach", " Delta", " Coast", " Basin", " Marsh", "", "", ""],
     },
     // hard clusters, sprawl slang
     Phonology {
-        onset: &[
-            "kr", "vor", "zd", "dra", "kel", "sar", "tam", "brak", "gor", "stra", "vek", "hax",
-            "rus", "dok",
-        ],
+        onset: &["kr", "vor", "zd", "dra", "kel", "sar", "tam", "brak", "gor", "stra", "vek", "hax", "rus", "dok"],
         mid: &["", "", "", "e", "o", "ra", "ik", "us"],
         coda: &["x", "k", "t", "sk", "rd", "", "", "z", "nt", "rk"],
         suffix: &[" Stacks", " Yards", " Sprawl", " Ward", " Spur", "", ""],
     },
     // soft vowels, highland register
     Phonology {
-        onset: &[
-            "li", "ae", "ou", "ve", "si", "el", "an", "yo", "ilu", "ma", "ne", "lo", "sae",
-        ],
+        onset: &["li", "ae", "ou", "ve", "si", "el", "an", "yo", "ilu", "ma", "ne", "lo", "sae"],
         mid: &["", "a", "e", "ri", "ly", "va", "en", "is"],
         coda: &["", "", "l", "n", "th", "s", "re", "ien"],
         suffix: &[" Rise", " Hollow", " Vale", " Fall", "", "", ""],
     },
     // long syllables, river register
     Phonology {
-        onset: &[
-            "haa", "dar", "mor", "bel", "lin", "vas", "hal", "kor", "ram", "sul", "taar", "zan",
-        ],
+        onset: &["haa", "dar", "mor", "bel", "lin", "vas", "hal", "kor", "ram", "sul", "taar", "zan"],
         mid: &["", "", "a", "u", "ab", "im", "ar"],
         coda: &["", "m", "d", "ab", "an", "ul", "esh", "ir"],
         suffix: &[" Flats", " Ford", " Banks", " Basin", "", "", ""],
     },
     // clipped, machine-age register
     Phonology {
-        onset: &[
-            "ok", "ix", "un", "ab", "ze", "qu", "ty", "ry", "jo", "ce", "ny",
-        ],
+        onset: &["ok", "ix", "un", "ab", "ze", "qu", "ty", "ry", "jo", "ce", "ny"],
         mid: &["", "", "o", "e", "a"],
         coda: &["", "o", "n", "t", "x", "en", "ia"],
         suffix: &[" Grid", " Block", " Line", " Node", "", ""],
@@ -111,18 +97,9 @@ impl Culture {
         }
         for p in parts {
             // never stack two consonant clusters: a vowel goes between them
-            let ends_c = s
-                .chars()
-                .last()
-                .map(|c| !is_vowel(c) && c != '-')
-                .unwrap_or(false);
-            let starts_c = p
-                .chars()
-                .next()
-                .map(|c| !is_vowel(c) && c != '-')
-                .unwrap_or(false);
-            let cluster = s.chars().rev().take(2).filter(|c| !is_vowel(*c)).count()
-                + p.chars().take(2).filter(|c| !is_vowel(*c)).count();
+            let ends_c = s.chars().last().map(|c| !is_vowel(c) && c != '-').unwrap_or(false);
+            let starts_c = p.chars().next().map(|c| !is_vowel(c) && c != '-').unwrap_or(false);
+            let cluster = s.chars().rev().take(2).filter(|c| !is_vowel(*c)).count() + p.chars().take(2).filter(|c| !is_vowel(*c)).count();
             if ends_c && starts_c && cluster > 2 {
                 s.push(self.vowel(rng));
             }
@@ -137,11 +114,7 @@ impl Culture {
     }
 
     pub fn place(&self, rng: &mut Rng) -> String {
-        format!(
-            "{}{}",
-            self.word(rng),
-            self.suffix[rng.usize(self.suffix.len())]
-        )
+        format!("{}{}", self.word(rng), self.suffix[rng.usize(self.suffix.len())])
     }
 
     pub fn person(&self, rng: &mut Rng) -> String {
@@ -153,21 +126,9 @@ impl Culture {
 /// its last vowel moved on by one until it is clear. No dice are rolled, so every other name
 /// in the world stays as it was.
 fn mend(word: &str) -> String {
-    const WHOLE: [&str; 22] = [
-        "anal", "anus", "arse", "ass", "cum", "tit", "tits", "sex", "fag", "homo", "poo", "poop",
-        "pee", "wank", "dong", "dick", "cock", "crap", "coon", "spic", "turd", "nob",
-    ];
-    const PART: [&str; 11] = [
-        "fuck", "shit", "cunt", "nigg", "rape", "nazi", "whore", "slut", "penis", "vagin", "bitch",
-    ];
-    const NEXT: [(char, char); 6] = [
-        ('a', 'e'),
-        ('e', 'i'),
-        ('i', 'o'),
-        ('o', 'u'),
-        ('u', 'a'),
-        ('y', 'e'),
-    ];
+    const WHOLE: [&str; 22] = ["anal", "anus", "arse", "ass", "cum", "tit", "tits", "sex", "fag", "homo", "poo", "poop", "pee", "wank", "dong", "dick", "cock", "crap", "coon", "spic", "turd", "nob"];
+    const PART: [&str; 11] = ["fuck", "shit", "cunt", "nigg", "rape", "nazi", "whore", "slut", "penis", "vagin", "bitch"];
+    const NEXT: [(char, char); 6] = [('a', 'e'), ('e', 'i'), ('i', 'o'), ('o', 'u'), ('u', 'a'), ('y', 'e')];
     let mut w: Vec<char> = word.to_lowercase().chars().collect();
     for _ in 0..6 {
         let s: String = w.iter().collect();
@@ -175,13 +136,7 @@ fn mend(word: &str) -> String {
             break;
         }
         match w.iter().rposition(|c| is_vowel(*c)) {
-            Some(i) => {
-                w[i] = NEXT
-                    .iter()
-                    .find(|n| n.0 == w[i])
-                    .map(|n| n.1)
-                    .unwrap_or('e')
-            }
+            Some(i) => w[i] = NEXT.iter().find(|n| n.0 == w[i]).map(|n| n.1).unwrap_or('e'),
             None => break,
         }
     }

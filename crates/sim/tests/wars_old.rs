@@ -11,14 +11,8 @@ fn the_old_switch_brings_back_conquest_at_a_stroke() {
     let mut sim = Sim::new(generate(1, 24), 1);
     for y in 1..=200 {
         sim.step(y);
-        assert!(
-            sim.wars_on.is_empty(),
-            "no war stands between rulers nobody plays"
-        );
+        assert!(sim.wars_on.is_empty(), "no war stands between rulers nobody plays");
     }
     assert!(sim.events.iter().any(|e| e.text.contains(" conquered ")));
-    assert!(sim
-        .polities
-        .iter()
-        .all(|p| p.purse.weary == 0.0 && p.purse.truce.is_empty()));
+    assert!(sim.polities.iter().all(|p| p.purse.weary == 0.0 && p.purse.truce.is_empty()));
 }

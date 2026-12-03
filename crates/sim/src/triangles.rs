@@ -15,13 +15,7 @@ use crate::det::Det;
 use crate::history::Region;
 use crate::society::{ClassKind, InstKind, Mode};
 
-pub const LAYERS: [&str; 5] = [
-    "metabolism",
-    "forces and relations",
-    "surplus",
-    "class power",
-    "consciousness",
-];
+pub const LAYERS: [&str; 5] = ["metabolism", "forces and relations", "surplus", "class power", "consciousness"];
 
 /// Which layers can break an order (Raven, 2026-12-01: antagonistic only). Metabolism does
 /// not rupture by itself (famine reaches the order through want, layer 3), and consciousness
@@ -99,13 +93,8 @@ pub fn switched(mode: Mode) -> bool {
     static ON: std::sync::OnceLock<[bool; 3]> = std::sync::OnceLock::new();
     let on = ON.get_or_init(|| {
         // capital, the lords and the councils are switched by default; `STRATA_TRIANGLES=none` gives the strain rule back, `capital,lords` the councils on strain
-        let v =
-            std::env::var("STRATA_TRIANGLES").unwrap_or_else(|_| "capital,lords,councils".into());
-        [
-            v.contains("capital"),
-            v.contains("lords"),
-            v.contains("councils"),
-        ]
+        let v = std::env::var("STRATA_TRIANGLES").unwrap_or_else(|_| "capital,lords,councils".into());
+        [v.contains("capital"), v.contains("lords"), v.contains("councils")]
     });
     match mode {
         Mode::Capitalist => on[0],
@@ -120,9 +109,7 @@ pub fn breaking(t: &Triangles) -> Option<usize> {
     if !t.crisis {
         return None;
     }
-    (0..5)
-        .filter(|&k| ANTAGONISTIC[k] && t.at_limit[k] >= HOLD_YEARS)
-        .max_by(|&a, &b| t.tension[a].partial_cmp(&t.tension[b]).unwrap())
+    (0..5).filter(|&k| ANTAGONISTIC[k] && t.at_limit[k] >= HOLD_YEARS).max_by(|&a, &b| t.tension[a].partial_cmp(&t.tension[b]).unwrap())
 }
 /// What the chronicle calls a crisis that layer `k` brought on.
 pub fn crisis_label(mode: Mode, k: usize) -> &'static str {
@@ -168,11 +155,7 @@ pub fn ground_rent(r: &Region, y: f64, margin: f64) -> f64 {
     let on_land: f64 = LAND_GOODS.iter().map(|&g| val(g)).sum::<f64>() / all;
     let lv: f64 = LAND_GOODS.iter().map(|&g| r.levels(g)).sum();
     let landed = if lv > 0.0 {
-        LAND_GOODS
-            .iter()
-            .map(|&g| r.owners[g][crate::owners::LANDED] * r.levels(g))
-            .sum::<f64>()
-            / lv
+        LAND_GOODS.iter().map(|&g| r.owners[g][crate::owners::LANDED] * r.levels(g)).sum::<f64>() / lv
     } else {
         r.owned()[crate::owners::LANDED]
     };
@@ -182,11 +165,7 @@ pub fn ground_rent(r: &Region, y: f64, margin: f64) -> f64 {
 /// Rent is on unless `STRATA_RENT=off` (native only).
 pub fn rent_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        std::env::var("STRATA_RENT")
-            .map(|v| v != "off")
-            .unwrap_or(true)
-    })
+    *ON.get_or_init(|| std::env::var("STRATA_RENT").map(|v| v != "off").unwrap_or(true))
 }
 
 /// The lords' order, after Brenner (Raven's choice, 2026-12-01): crises of the feudal order
@@ -207,10 +186,7 @@ pub const LORDS_GIVE_WAY: f64 = 1.0;
 pub fn lords_balance(r: &Region, year: i32) -> f64 {
     let settle = ((year - r.mode_since) as f64 / 25.0).clamp(0.0, 1.0);
     // the towns weigh as the engine weighs its middle class everywhere else (`crisis_outcomes`)
-    let towns = r
-        .class(ClassKind::Traders)
-        .map(|c| r.classes[c].org * r.classes[c].share * 10.0)
-        .unwrap_or(0.0);
+    let towns = r.class(ClassKind::Traders).map(|c| r.classes[c].org * r.classes[c].share * 10.0).unwrap_or(0.0);
     let below = settle * (r.exploited().map(|e| r.classes[e].org).unwrap_or(0.1) + towns);
     let above = r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3) * (0.5 + 0.5 * r.repression());
     below / above.max(0.05)
@@ -220,11 +196,7 @@ pub fn lords_balance(r: &Region, year: i32) -> f64 {
 /// ceiling. `STRATA_TAPER=0` (native only) restores the flat bonus.
 pub fn taper_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        std::env::var("STRATA_TAPER")
-            .map(|v| v != "0")
-            .unwrap_or(true)
-    })
+    *ON.get_or_init(|| std::env::var("STRATA_TAPER").map(|v| v != "0").unwrap_or(true))
 }
 /// EXPERIMENT (`STRATA_CONDENSE=1`): a switched order's crisis can end the order only where
 /// the triangles condense; otherwise it is a slump the order rides out. Measured 2026-12-01 on
@@ -244,11 +216,7 @@ pub fn unsold(r: &Region) -> f64 {
         held += m.stock[g] * m.price[g];
         wanted += m.demand[g] * m.price[g] * crate::goods::MONTHS as f64;
     }
-    if wanted > 0.0 {
-        held / wanted
-    } else {
-        0.0
-    }
+    if wanted > 0.0 { held / wanted } else { 0.0 }
 }
 /// Investment follows sales (on by default, `STRATA_SALES=off` for the old rule; decided 2026-12-01 under "err to
 /// Marx": the second road to crisis, Capital II ch. 21 and III ch. 15). Owners add plant only as
@@ -257,12 +225,7 @@ pub fn unsold(r: &Region) -> f64 {
 pub fn sales_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     // on by default; `STRATA_SALES=off` gives the old rule back for comparison
-    *ON.get_or_init(|| {
-        marx_accumulation()
-            && std::env::var("STRATA_SALES")
-                .map(|v| v != "off")
-                .unwrap_or(true)
-    })
+    *ON.get_or_init(|| marx_accumulation() && std::env::var("STRATA_SALES").map(|v| v != "off").unwrap_or(true))
 }
 pub fn wear() -> f64 {
     DELTA + if moral_wear_on() { MORAL_WEAR } else { 0.0 }
@@ -289,28 +252,16 @@ pub const CUSTOM: f64 = 0.85;
 /// 41, Reform 75 to 20). Held for a better reading.
 pub fn custom_everywhere() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        std::env::var("STRATA_CUSTOM")
-            .map(|v| v == "all")
-            .unwrap_or(false)
-    })
+    *ON.get_or_init(|| std::env::var("STRATA_CUSTOM").map(|v| v == "all").unwrap_or(false))
 }
 pub fn keep_custom(r: &mut Region) {
     let Some(e) = r.exploited() else { return };
     let real = r.classes[e].income / r.market.living_cost.max(0.05);
-    r.custom = if r.custom <= 0.0 {
-        real
-    } else {
-        r.custom + (real - r.custom) / GENERATION
-    };
+    r.custom = if r.custom <= 0.0 { real } else { r.custom + (real - r.custom) / GENERATION };
     // the society around the producers, carried the same way: how far the realm's income a head
     // stands above theirs, as they have grown used to it
     let ratio = (r.output / r.pop.max(1.0)) / r.classes[e].income.max(0.05);
-    r.custom_ratio = if r.custom_ratio <= 0.0 {
-        ratio
-    } else {
-        r.custom_ratio + (ratio - r.custom_ratio) / GENERATION
-    };
+    r.custom_ratio = if r.custom_ratio <= 0.0 { ratio } else { r.custom_ratio + (ratio - r.custom_ratio) / GENERATION };
 }
 /// Share of surplus the owners consume (the same as the toy).
 pub const OWNERS_EAT: f64 = 0.25;
@@ -428,9 +379,7 @@ impl Triangles {
         let mut t = Triangles::default();
         let before = &r.tri;
         let ex = r.exploited();
-        let (ex_org, ex_clar) = ex
-            .map(|e| (r.classes[e].org, r.classes[e].clarity))
-            .unwrap_or((0.1, 0.2));
+        let (ex_org, ex_clar) = ex.map(|e| (r.classes[e].org, r.classes[e].clarity)).unwrap_or((0.1, 0.2));
         let union = r.inst(InstKind::Union);
         let dep = r.deprivation;
         let since = year - r.mode_since;
@@ -443,8 +392,7 @@ impl Triangles {
         // full (measured 2026-12-01: fertility 1.0, grain short in none of those years): that is
         // the reserve army's pauperism (Capital I ch. 25), a matter for the surplus and class
         // layers, not the land.
-        let of_land = r.famine
-            && (r.market.shortage[crate::goods::GRAIN] > 0.2 || r.fert < 0.8 || load > 1.0);
+        let of_land = r.famine && (r.market.shortage[crate::goods::GRAIN] > 0.2 || r.fert < 0.8 || load > 1.0);
         t.bound = before.bound * 0.967;
         // rent is read under capital only: r.rent is left standing when a region leaves capital
         t.rent = if r.mode == Mode::Capitalist && r.output > 0.0 {
@@ -453,23 +401,13 @@ impl Triangles {
         } else {
             0.0
         };
-        t.land_famines =
-            before.land_famines * (-1.0f64 / 12.0).exp() + if of_land { 1.0 } else { 0.0 };
+        t.land_famines = before.land_famines * (-1.0f64 / 12.0).exp() + if of_land { 1.0 } else { 0.0 };
         t.tension[0] = clamp(((1.0 - r.fert) / 0.5).max(t.land_famines / 4.0));
         t.ruled_lead[0] = r.fert >= load.min(1.0);
 
         // 2. Forces and relations: plant the relations leave idle, through the rising class.
-        let total_inc: f64 = r
-            .classes
-            .iter()
-            .map(|c| c.share * c.income)
-            .sum::<f64>()
-            .max(1e-6);
-        let inc_share = |k: ClassKind| {
-            r.class(k)
-                .map(|c| r.classes[c].share * r.classes[c].income / total_inc)
-                .unwrap_or(0.0)
-        };
+        let total_inc: f64 = r.classes.iter().map(|c| c.share * c.income).sum::<f64>().max(1e-6);
+        let inc_share = |k: ClassKind| r.class(k).map(|c| r.classes[c].share * r.classes[c].income / total_inc).unwrap_or(0.0);
         let org_of = |k: ClassKind| r.class(k).map(|c| r.classes[c].org).unwrap_or(0.0);
         let stagnant = (r.pressure.stagnant_years as f64 / 20.0).min(1.0);
         let (idle, rising) = match r.mode {
@@ -480,25 +418,16 @@ impl Triangles {
                 // Bound villages can neither take up new tools nor leave for the towns: the
                 // second serfdom is itself a fetter on the forces (Brenner, Anderson).
                 let absorb = (1.05 + 1.5 * ts) * (1.0 - 0.4 * before.bound);
-                (
-                    ((r.tools - absorb) / r.tools.max(0.1)).max(0.0),
-                    (ts * 4.0).min(1.0) * (0.5 + 0.5 * org_of(ClassKind::Traders)),
-                )
+                (((r.tools - absorb) / r.tools.max(0.1)).max(0.0), (ts * 4.0).min(1.0) * (0.5 + 0.5 * org_of(ClassKind::Traders)))
             }
             Mode::Capitalist => {
                 // Goods that cannot be sold at a profit, and hands the plant will not employ
                 // beyond the usual reserve.
                 let unsold = r.pressure.overhang / 1.5;
                 let reserve = (0.85 - r.v).max(0.0) * 2.0;
-                (
-                    (unsold + reserve).min(1.0),
-                    ex_org * (0.5 + 0.5 * ex_clar) * (1.0 + union).min(1.5) / 1.5,
-                )
+                ((unsold + reserve).min(1.0), ex_org * (0.5 + 0.5 * ex_clar) * (1.0 + union).min(1.5) / 1.5)
             }
-            Mode::Directorate => (
-                stagnant * (dep * 2.5).min(1.0),
-                org_of(ClassKind::PettyOwners).max(r.vanguard()),
-            ),
+            Mode::Directorate => (stagnant * (dep * 2.5).min(1.0), org_of(ClassKind::PettyOwners).max(r.vanguard())),
             Mode::Communal => (stagnant * (dep * 2.5).min(1.0), r.reaction()),
             Mode::Collapsed => ((since as f64 / 20.0).min(1.0), 0.0),
         };
@@ -523,8 +452,7 @@ impl Triangles {
                     // struggle (strikes, layer 4), not the breakdown of reproduction. The limit
                     // on the labour side is physical: the employed cannot live on the wage, or
                     // the stalls are empty. Past bearing at the engine's own famine line.
-                    let starving = ex.map(|e| r.classes[e].below(0.72)).unwrap_or(0.0)
-                        + r.market.want.max(0.0);
+                    let starving = ex.map(|e| r.classes[e].below(0.72)).unwrap_or(0.0) + r.market.want.max(0.0);
                     clamp(squeeze.max(starving / FAMINE))
                 } else {
                     clamp(squeeze.max(dep / WANT_LIMIT))
@@ -563,18 +491,13 @@ impl Triangles {
         // forward with employment on its present trend, and read the squeeze it would make.
         t.v_was = r.v;
         for k in 0..5 {
-            let pace = if before.v_was > 0.0 {
-                t.tension[k] - before.tension[k]
-            } else {
-                0.0
-            };
+            let pace = if before.v_was > 0.0 { t.tension[k] - before.tension[k] } else { 0.0 };
             t.outlook[k] = clamp(t.tension[k] + pace.max(0.0) * HOLD_YEARS as f64);
         }
         if r.mode == Mode::Capitalist && marx_accumulation() && before.v_was > 0.0 {
             let years = HOLD_YEARS as f64;
             let v_ahead = (r.v + (r.v - before.v_was) * years / 2.0).clamp(0.45, 0.99);
-            let push =
-                (PHILLIPS_A / (1.0 - v_ahead).max(0.01).powi(2) - PHILLIPS_B - ALPHA).max(-0.1);
+            let push = (PHILLIPS_A / (1.0 - v_ahead).max(0.01).powi(2) - PHILLIPS_B - ALPHA).max(-0.1);
             let w_ahead = (r.w * (1.0 + push).powf(years)).min(0.97);
             let pi_ahead = r.profit_share - (w_ahead - r.w);
             let nu = capital_output_of(r);
@@ -592,11 +515,7 @@ impl Triangles {
         // A young order is not yet at its own limits (the engine's settling years).
         let settled = since >= 6;
         for k in 0..5 {
-            t.at_limit[k] = if t.tension[k] >= 1.0 {
-                before.at_limit[k] + 1
-            } else {
-                0
-            };
+            t.at_limit[k] = if t.tension[k] >= 1.0 { before.at_limit[k] + 1 } else { 0 };
         }
         t.crisis = settled && (0..5).any(|k| ANTAGONISTIC[k] && t.at_limit[k] >= HOLD_YEARS);
         // Overdetermination: class power at its limit together with a base layer, and the
@@ -626,48 +545,28 @@ pub const MECH: f64 = 2.0;
 /// fixed bundle of jobs and the constant growth.
 pub fn accumulate_law(r: &mut Region, tools_was: f64) {
     let deepened = (r.tools / tools_was.max(1e-6) - 1.0).max(0.0);
-    let dear = r
-        .exploited()
-        .filter(|_| r.custom > 0.0)
-        .map(|e| r.classes[e].income / r.market.living_cost.max(0.05) / r.custom - 1.0)
-        .unwrap_or(0.0);
+    let dear = r.exploited().filter(|_| r.custom > 0.0).map(|e| r.classes[e].income / r.market.living_cost.max(0.05) / r.custom - 1.0).unwrap_or(0.0);
     // (at most MECH_CAP times as hard: past it, with `PROD_YIELD`, productivity would feed itself
     // without end, since what a hand makes would grow faster than the plant behind it)
     let sigma = sigma() * (1.0 + mech() * dear).clamp(0.25, MECH_CAP);
     // Machines run on tools and fuel: where the market is short of them, the new plant stands
     // half-fitted and productivity waits (item 228, production methods' input bill).
-    let short = r.market.shortage[crate::goods::TOOLS]
-        .max(r.market.shortage[crate::goods::FUEL])
-        .clamp(0.0, 1.0);
+    let short = r.market.shortage[crate::goods::TOOLS].max(r.market.shortage[crate::goods::FUEL]).clamp(0.0, 1.0);
     let g = (sigma * deepened * (1.0 - short)).min(0.08);
     r.prod *= 1.0 + g;
     r.prod_growth = g;
 }
 pub fn law_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        std::env::var("STRATA_LAW")
-            .map(|v| v != "off")
-            .unwrap_or(true)
-    })
+    *ON.get_or_init(|| std::env::var("STRATA_LAW").map(|v| v != "off").unwrap_or(true))
 }
 fn sigma() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *K.get_or_init(|| {
-        std::env::var("STRATA_SIGMA")
-            .ok()
-            .and_then(|x| x.parse().ok())
-            .unwrap_or(SIGMA)
-    })
+    *K.get_or_init(|| std::env::var("STRATA_SIGMA").ok().and_then(|x| x.parse().ok()).unwrap_or(SIGMA))
 }
 fn mech() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *K.get_or_init(|| {
-        std::env::var("STRATA_MECH")
-            .ok()
-            .and_then(|x| x.parse().ok())
-            .unwrap_or(MECH)
-    })
+    *K.get_or_init(|| std::env::var("STRATA_MECH").ok().and_then(|x| x.parse().ok()).unwrap_or(MECH))
 }
 
 /// "Enough" with Marx's social element (Wage Labour and Capital: "let there arise next to the
@@ -683,43 +582,26 @@ fn mech() -> f64 {
 /// capital keeps its own measure (custom, the wage cycle). `STRATA_GAMMA` weighs it.
 pub fn social_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        std::env::var("STRATA_SOCIAL")
-            .map(|v| v != "off")
-            .unwrap_or(true)
-    })
+    *ON.get_or_init(|| std::env::var("STRATA_SOCIAL").map(|v| v != "off").unwrap_or(true))
 }
 pub const GAMMA: f64 = 0.25;
 pub fn gamma() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *K.get_or_init(|| {
-        std::env::var("STRATA_GAMMA")
-            .ok()
-            .and_then(|x| x.parse().ok())
-            .unwrap_or(GAMMA)
-    })
+    *K.get_or_init(|| std::env::var("STRATA_GAMMA").ok().and_then(|x| x.parse().ok()).unwrap_or(GAMMA))
 }
 /// The social element's gap (0 or more): how far the realm's income a head stands above the
 /// producers' now, against what they have grown used to (`Region::custom_ratio`).
 pub fn social_gap(r: &Region) -> f64 {
     let Some(e) = r.exploited() else { return 0.0 };
     let ratio = (r.output / r.pop.max(1.0)) / r.classes[e].income.max(0.05);
-    if r.custom_ratio > 0.0 {
-        (ratio / r.custom_ratio - 1.0).max(0.0)
-    } else {
-        0.0
-    }
+    if r.custom_ratio > 0.0 { (ratio / r.custom_ratio - 1.0).max(0.0) } else { 0.0 }
 }
 
 /// Export of capital (item 40; Raven's card of 2026-12-02, "Build it as drafted"; design doc,
 /// "Export of capital"). `STRATA_EXPORT=old` (native) keeps the v0 flow in `Sim::trade`.
 pub fn export_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        std::env::var("STRATA_EXPORT")
-            .map(|v| v != "old")
-            .unwrap_or(true)
-    })
+    *ON.get_or_init(|| std::env::var("STRATA_EXPORT").map(|v| v != "old").unwrap_or(true))
 }
 /// The share of capital's unplaced surplus that goes abroad, where some realm grants it rights.
 pub const EXPORT_SHARE: f64 = 0.5;
@@ -757,12 +639,7 @@ pub const PROD_YIELD: f64 = 0.15;
 pub const MECH_CAP: f64 = 1.6;
 pub fn prod_yield() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *K.get_or_init(|| {
-        std::env::var("STRATA_PRODY")
-            .ok()
-            .and_then(|x| x.parse().ok())
-            .unwrap_or(PROD_YIELD)
-    })
+    *K.get_or_init(|| std::env::var("STRATA_PRODY").ok().and_then(|x| x.parse().ok()).unwrap_or(PROD_YIELD))
 }
 
 /// The councils' shorter day (item 228). Thesis (Victoria 3): a better production method is
@@ -775,23 +652,14 @@ pub fn prod_yield() -> f64 {
 pub const DAY: f64 = 0.5;
 pub fn day_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        std::env::var("STRATA_DAY")
-            .map(|v| v != "off")
-            .unwrap_or(true)
-    })
+    *ON.get_or_init(|| std::env::var("STRATA_DAY").map(|v| v != "off").unwrap_or(true))
 }
 pub fn day() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *K.get_or_init(|| {
-        std::env::var("STRATA_DAYK")
-            .ok()
-            .and_then(|x| x.parse().ok())
-            .unwrap_or(DAY)
-    })
+    *K.get_or_init(|| std::env::var("STRATA_DAYK").ok().and_then(|x| x.parse().ok()).unwrap_or(DAY))
 }
-/// What the methods add to what the region's housed and unhoused hands turn out together,
-/// against the same buildings worked by hand (1 by hand or where nobody counts).
+/// What the methods add to what the region's hands turn out, against the same buildings worked
+/// by hand (1 by hand or where nobody counts). The housed part of each trade carries the gain.
 pub fn method_lift(r: &Region) -> f64 {
     if !r.counted {
         return 1.0;
@@ -801,22 +669,12 @@ pub fn method_lift(r: &Region) -> f64 {
         let a = r.market.alloc[g];
         let full = r.plant_yield(g);
         let mg = r.method_gain(g);
-        // the housed part carries the gain: full = cottage part + housed part × gain
-        let fine = if g == crate::goods::LUX {
-            crate::plant::FINE
-        } else {
-            0.0
-        };
-        let h = r.housed(g);
-        let part = (crate::plant::HOUSED + fine) * h * (1.0 - r.struck);
+        let fine = if g == crate::goods::LUX { crate::plant::FINE } else { 0.0 };
+        let part = (crate::plant::HOUSED + fine) * r.housed(g) * (1.0 - r.struck);
         with += a * full;
         by_hand += a * (full - part * (mg - 1.0));
     }
-    if by_hand > 1e-9 {
-        (with / by_hand).max(1.0)
-    } else {
-        1.0
-    }
+    if by_hand > 1e-9 { (with / by_hand).max(1.0) } else { 1.0 }
 }
 /// The councils' working day this year, as a share of the day their assemblies set (1 where
 /// the methods add nothing, and outside the councils).

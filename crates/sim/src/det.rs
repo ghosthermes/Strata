@@ -103,11 +103,7 @@ pub fn powi(x: f64, n: i32) -> f64 {
         base *= base;
         k >>= 1;
     }
-    if n < 0 {
-        1.0 / out
-    } else {
-        out
-    }
+    if n < 0 { 1.0 / out } else { out }
 }
 
 pub fn pow(x: f64, y: f64) -> f64 {
@@ -171,24 +167,12 @@ pub trait Det {
     fn dcos(self) -> f64;
 }
 impl Det for f64 {
-    fn dexp(self) -> f64 {
-        exp(self)
-    }
-    fn dln(self) -> f64 {
-        ln(self)
-    }
-    fn dln_1p(self) -> f64 {
-        ln_1p(self)
-    }
-    fn dpow(self, y: f64) -> f64 {
-        pow(self, y)
-    }
-    fn dpowi(self, n: i32) -> f64 {
-        powi(self, n)
-    }
-    fn dcos(self) -> f64 {
-        cos(self)
-    }
+    fn dexp(self) -> f64 { exp(self) }
+    fn dln(self) -> f64 { ln(self) }
+    fn dln_1p(self) -> f64 { ln_1p(self) }
+    fn dpow(self, y: f64) -> f64 { pow(self, y) }
+    fn dpowi(self, n: i32) -> f64 { powi(self, n) }
+    fn dcos(self) -> f64 { cos(self) }
 }
 
 #[cfg(test)]
@@ -201,49 +185,21 @@ mod tests {
     fn they_agree_with_the_standard_ones() {
         let mut x = -700.0;
         while x < 700.0 {
-            assert!(
-                close(exp(x), x.exp()),
-                "exp({x}) = {} not {}",
-                exp(x),
-                x.exp()
-            );
+            assert!(close(exp(x), x.exp()), "exp({x}) = {} not {}", exp(x), x.exp());
             x += 0.37;
         }
         let mut x = 1e-300;
         while x < 1e300 {
-            assert!(
-                (ln(x) - x.ln()).abs() <= 4e-15 * x.ln().abs().max(1.0),
-                "ln({x}) = {} not {}",
-                ln(x),
-                x.ln()
-            );
+            assert!((ln(x) - x.ln()).abs() <= 4e-15 * x.ln().abs().max(1.0), "ln({x}) = {} not {}", ln(x), x.ln());
             x *= 1.7;
         }
         let mut x = -50.0;
         while x < 50.0 {
-            assert!(
-                (cos(x) - x.cos()).abs() <= 4e-15,
-                "cos({x}) = {} not {}",
-                cos(x),
-                x.cos()
-            );
+            assert!((cos(x) - x.cos()).abs() <= 4e-15, "cos({x}) = {} not {}", cos(x), x.cos());
             x += 0.013;
         }
-        for (a, b) in [
-            (2.0, 0.5),
-            (0.3, 1.7),
-            (10.0, -2.5),
-            (1.5, 30.0),
-            (0.0, 2.0),
-            (7.0, 3.0),
-            (0.97, 12.0),
-        ] {
-            assert!(
-                close(pow(a, b), f64::powf(a, b)),
-                "pow({a},{b}) = {} not {}",
-                pow(a, b),
-                f64::powf(a, b)
-            );
+        for (a, b) in [(2.0, 0.5), (0.3, 1.7), (10.0, -2.5), (1.5, 30.0), (0.0, 2.0), (7.0, 3.0), (0.97, 12.0)] {
+            assert!(close(pow(a, b), f64::powf(a, b)), "pow({a},{b}) = {} not {}", pow(a, b), f64::powf(a, b));
         }
         for x in [1e-18, 1e-9, 0.001, 0.5, 3.0, 1e6] {
             assert!(close(ln_1p(x), f64::ln_1p(x)), "ln_1p({x})");

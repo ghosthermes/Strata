@@ -21,9 +21,9 @@
 
 use crate::goods::N;
 use crate::history::{Region, Sim};
+use crate::society::EventKind;
 use crate::owners::{CAPITAL, STATE};
 use crate::plant::{Site, DEFS, SITES};
-use crate::society::EventKind;
 use crate::society::Mode;
 
 /// A grant of investment rights: realm `to` lets the capital of realm `from` build in its land.
@@ -102,10 +102,7 @@ impl Region {
 
     /// The levels of building `g` here that realm `q`'s capital holds.
     pub fn held_from(&self, q: usize, g: usize) -> f64 {
-        self.abroad
-            .iter()
-            .find(|a| a.0 == q)
-            .map_or(0.0, |a| a.1[g] * self.owners[g][CAPITAL] * self.levels(g))
+        self.abroad.iter().find(|a| a.0 == q).map_or(0.0, |a| a.1[g] * self.owners[g][CAPITAL] * self.levels(g))
     }
 
     /// For each realm whose capital holds buildings here, the share of all building levels here
@@ -118,15 +115,7 @@ impl Region {
         }
         self.abroad
             .iter()
-            .map(|a| {
-                (
-                    a.0,
-                    (0..N)
-                        .map(|g| a.1[g] * self.owners[g][CAPITAL] * self.levels(g))
-                        .sum::<f64>()
-                        / all,
-                )
-            })
+            .map(|a| (a.0, (0..N).map(|g| a.1[g] * self.owners[g][CAPITAL] * self.levels(g)).sum::<f64>() / all))
             .filter(|a| a.1 > 1e-9)
             .collect()
     }
@@ -137,9 +126,7 @@ impl Sim {
     /// at home this year, in the region's output units, as `pool_income` takes them. Waits in
     /// `Purse::surplus_capital` until the year's end puts it in the export fund.
     pub fn export_income(&mut self, p: usize, amount: f64) {
-        let base = self.regions[self.polities[p].capital_region]
-            .output
-            .max(1.0);
+        let base = self.regions[self.polities[p].capital_region].output.max(1.0);
         self.polities[p].purse.surplus_capital += 1000.0 * amount / base;
     }
 
@@ -168,8 +155,7 @@ impl Sim {
             && self.polities[from].alive
             && self.polities[to].alive
             && !self.at_war(from, to)
-            && (self.overlord_of(to) == Some(from)
-                || self.rights.iter().any(|r| r.from == from && r.to == to))
+            && (self.overlord_of(to) == Some(from) || self.rights.iter().any(|r| r.from == from && r.to == to))
     }
 
     /// May realm `p`'s capital go abroad at all: its home order lets capital own.
@@ -182,35 +168,17 @@ impl Sim {
     /// suffers foreign capital, the two are at peace, its border is not shut to `from`, and it
     /// has not seized `from`'s holdings within memory (nor been seized from).
     pub fn grants(&self, host: usize, from: usize, year: i32) -> bool {
-        if host == from
-            || !self.polities[host].alive
-            || !self.exports_capital(from)
-            || self.at_war(host, from)
-        {
+        if host == from || !self.polities[host].alive || !self.exports_capital(from) || self.at_war(host, from) {
             return false;
         }
         if !self.hosts_foreign(self.polities[host].capital_region) {
             return false;
         }
-        let modes: Vec<Mode> = (0..self.polities.len())
-            .map(|p| {
-                if self.polities[p].alive {
-                    self.polity_mode(p)
-                } else {
-                    Mode::Collapsed
-                }
-            })
-            .collect();
+        let modes: Vec<Mode> = (0..self.polities.len()).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
         if self.stance_toward(host, from, &modes) >= 2 {
             return false;
         }
-        let fresh = |a: usize, b: usize| {
-            self.polities[a]
-                .purse
-                .seized_by
-                .get(&b)
-                .is_some_and(|&y| year - y < SEIZED_YEARS)
-        };
+        let fresh = |a: usize, b: usize| self.polities[a].purse.seized_by.get(&b).is_some_and(|&y| year - y < SEIZED_YEARS);
         !fresh(from, host)
     }
 
@@ -220,37 +188,23 @@ impl Sim {
         if self.may_invest(from, host) {
             return true;
         }
-        if self.rights.iter().filter(|r| r.from == from).count() >= RIGHTS_MAX
-            || !self.grants(host, from, year)
-        {
+        if self.rights.iter().filter(|r| r.from == from).count() >= RIGHTS_MAX || !self.grants(host, from, year) {
             return false;
         }
-        self.rights.push(Right {
-            from,
-            to: host,
-            since: year,
-        });
+        self.rights.push(Right { from, to: host, since: year });
         true
     }
 
     /// `host` grants `from`'s capital investment rights in its land unasked (not offered as a
     /// lever: see `abroad_year`).
     pub fn grant_rights(&mut self, host: usize, from: usize, year: i32) -> bool {
-        if host == from
-            || !self.exports_capital(from)
-            || self.at_war(host, from)
-            || self.rights.iter().any(|r| r.from == from && r.to == host)
-        {
+        if host == from || !self.exports_capital(from) || self.at_war(host, from) || self.rights.iter().any(|r| r.from == from && r.to == host) {
             return false;
         }
         if self.rights.iter().filter(|r| r.from == from).count() >= RIGHTS_MAX {
             return false;
         }
-        self.rights.push(Right {
-            from,
-            to: host,
-            since: year,
-        });
+        self.rights.push(Right { from, to: host, since: year });
         true
     }
 
@@ -263,11 +217,7 @@ impl Sim {
 
     /// Levels realm `q`'s capital holds in realm `host`.
     pub fn held_in(&self, q: usize, host: usize) -> f64 {
-        self.regions
-            .iter()
-            .filter(|r| r.polity == host)
-            .map(|r| (0..N).map(|g| r.held_from(q, g)).sum::<f64>())
-            .sum()
+        self.regions.iter().filter(|r| r.polity == host).map(|r| (0..N).map(|g| r.held_from(q, g)).sum::<f64>()).sum()
     }
 
     /// Every realm where `q`'s capital holds buildings, and how many levels.
@@ -294,9 +244,7 @@ impl Sim {
             if r.polity != host {
                 continue;
             }
-            let Some(k) = r.abroad.iter().position(|a| a.0 == from) else {
-                continue;
-            };
+            let Some(k) = r.abroad.iter().position(|a| a.0 == from) else { continue };
             let (_, f) = r.abroad.remove(k);
             for g in 0..N {
                 if f[g] <= 0.0 {
@@ -309,20 +257,13 @@ impl Sim {
                 r.owners[g][STATE] += s;
                 let rest = 1.0 - f[g];
                 for a in r.abroad.iter_mut() {
-                    a.1[g] = if rest > 1e-9 {
-                        (a.1[g] / rest).min(1.0)
-                    } else {
-                        0.0
-                    };
+                    a.1[g] = if rest > 1e-9 { (a.1[g] / rest).min(1.0) } else { 0.0 };
                 }
             }
         }
         self.revoke_rights(host, from);
         let regions = &self.regions;
-        self.polities[from]
-            .purse
-            .abroad_sites
-            .retain(|s| regions[s.region].polity != host);
+        self.polities[from].purse.abroad_sites.retain(|s| regions[s.region].polity != host);
         if took > 0.0 {
             self.polities[from].purse.seized_by.insert(host, year);
             let text = format!(
@@ -359,8 +300,7 @@ impl Sim {
         let alive: Vec<bool> = self.polities.iter().map(|p| p.alive).collect();
         for r in self.regions.iter_mut() {
             let pol = r.polity;
-            r.abroad
-                .retain(|a| a.0 != pol && alive[a.0] && a.1.iter().any(|&f| f > 1e-9));
+            r.abroad.retain(|a| a.0 != pol && alive[a.0] && a.1.iter().any(|&f| f > 1e-9));
         }
         self.rights.retain(|r| alive[r.from] && alive[r.to]);
         let np = self.polities.len();
@@ -383,24 +323,15 @@ impl Sim {
                 }
             }
             let sites: Vec<Site> = std::mem::take(&mut self.polities[p].purse.abroad_sites);
-            let kept: Vec<Site> = sites
-                .into_iter()
-                .filter(|s| self.site_abroad_ok(p, s.region))
-                .collect();
+            let kept: Vec<Site> = sites.into_iter().filter(|s| self.site_abroad_ok(p, s.region)).collect();
             self.polities[p].purse.abroad_sites = kept;
-            let cheapest = (0..N)
-                .map(|g| crate::plant::price() * DEFS[g].cost * DEFS[g].months)
-                .fold(f64::MAX, f64::min);
+            let cheapest = (0..N).map(|g| crate::plant::price() * DEFS[g].cost * DEFS[g].months).fold(f64::MAX, f64::min);
             if self.polities[p].purse.export_fund < cheapest {
                 continue;
             }
             // capital asks the neighbours for rights, one a year, the player's realm's as any
             // other's (item 40: no lever measured 15% on the bite check, so none is offered)
-            if !self
-                .rights
-                .iter()
-                .any(|r| r.from == p && self.may_invest(p, r.to))
-            {
+            if !self.rights.iter().any(|r| r.from == p && self.may_invest(p, r.to)) {
                 for q in self.neighbours_of(p) {
                     if !self.may_invest(p, q) && self.seek_rights(p, q, year) {
                         break;
@@ -414,22 +345,12 @@ impl Sim {
             if !self.polities[host].alive || self.played(host) {
                 continue;
             }
-            let all: f64 = self
-                .regions
-                .iter()
-                .filter(|r| r.polity == host)
-                .map(|r| (0..N).map(|g| r.levels(g)).sum::<f64>())
-                .sum();
+            let all: f64 = self.regions.iter().filter(|r| r.polity == host).map(|r| (0..N).map(|g| r.levels(g)).sum::<f64>()).sum();
             if all <= 0.0 {
                 continue;
             }
             let from: Vec<usize> = {
-                let mut v: Vec<usize> = self
-                    .regions
-                    .iter()
-                    .filter(|r| r.polity == host)
-                    .flat_map(|r| r.abroad.iter().map(|a| a.0))
-                    .collect();
+                let mut v: Vec<usize> = self.regions.iter().filter(|r| r.polity == host).flat_map(|r| r.abroad.iter().map(|a| a.0)).collect();
                 v.sort_unstable();
                 v.dedup();
                 v
@@ -448,11 +369,7 @@ impl Sim {
     /// Can realm `p`'s capital keep building in region `i`?
     fn site_abroad_ok(&self, p: usize, i: usize) -> bool {
         let r = &self.regions[i];
-        r.polity != p
-            && r.counted
-            && r.mode != Mode::Collapsed
-            && self.may_invest(p, r.polity)
-            && self.hosts_foreign(i)
+        r.polity != p && r.counted && r.mode != Mode::Collapsed && self.may_invest(p, r.polity) && self.hosts_foreign(i)
     }
 
     /// Realm `p`'s capital orders what its fund will pay for abroad, `SITES` at most on order:
@@ -469,9 +386,7 @@ impl Sim {
                 }
                 let r = &self.regions[i];
                 for g in 0..N {
-                    if r.housed(g) >= 0.98
-                        || x.abroad_sites.iter().any(|s| s.region == i && s.good == g)
-                    {
+                    if r.housed(g) >= 0.98 || x.abroad_sites.iter().any(|s| s.region == i && s.good == g) {
                         continue;
                     }
                     let m = &r.market;
@@ -492,12 +407,7 @@ impl Sim {
                 return;
             }
             x.export_fund -= price;
-            x.abroad_sites.push(Site {
-                region: i,
-                good: g,
-                owner: CAPITAL,
-                done: 0.0,
-            });
+            x.abroad_sites.push(Site { region: i, good: g, owner: CAPITAL, done: 0.0 });
         }
     }
 }
@@ -505,10 +415,6 @@ impl Sim {
 impl Sim {
     /// Does realm `p` remember `q` seizing its capital (`SEIZED_YEARS`)?
     pub fn wronged_by(&self, p: usize, q: usize, year: i32) -> bool {
-        self.polities[p]
-            .purse
-            .seized_by
-            .get(&q)
-            .is_some_and(|&y| year - y < SEIZED_YEARS)
+        self.polities[p].purse.seized_by.get(&q).is_some_and(|&y| year - y < SEIZED_YEARS)
     }
 }

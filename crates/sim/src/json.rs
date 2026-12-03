@@ -26,19 +26,12 @@ pub fn num(x: f64, dp: usize) -> String {
         return "0".into();
     }
     let s = format!("{:.*}", dp, x);
-    let s = if s.contains('.') {
-        s.trim_end_matches('0').trim_end_matches('.').to_string()
-    } else {
-        s
-    };
-    if s == "-0" {
-        "0".into()
-    } else {
-        s
-    }
+    let s = if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').to_string() } else { s };
+    if s == "-0" { "0".into() } else { s }
 }
 
 pub fn list<T>(xs: impl IntoIterator<Item = T>, f: impl Fn(T) -> String) -> String {
     let v: Vec<String> = xs.into_iter().map(f).collect();
     format!("[{}]", v.join(","))
 }
+

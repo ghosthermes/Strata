@@ -11,12 +11,7 @@ fn seated_as(mode: Mode, start: i32) -> (Sim, i32) {
         for y in 1..=start {
             sim.step(y);
         }
-        let home = (0..sim.regions.len())
-            .filter(|&i| {
-                sim.regions[i].mode == mode
-                    && sim.polities[sim.regions[i].polity].capital_region == i
-            })
-            .max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap());
+        let home = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap());
         if let Some(home) = home {
             sim.take_seat(home, start + 1);
             return (sim, start);
@@ -38,28 +33,16 @@ fn the_players_hand_on_goods_stops_at_her_borders() {
     for r in &sim.regions {
         if r.polity != me {
             let theirs = sim.polities[r.polity].purse.hand;
-            assert!(
-                theirs.iter().filter(|h| **h != 0).count() <= 1
-                    && theirs.iter().all(|h| h.abs() <= 1),
-                "{} is not the player's and carries her hand on its goods: {theirs:?}",
-                r.name
-            );
+            assert!(theirs.iter().filter(|h| **h != 0).count() <= 1 && theirs.iter().all(|h| h.abs() <= 1), "{} is not the player's and carries her hand on its goods: {theirs:?}", r.name);
             for g in 0..N {
                 // (a hand the treasury cannot pay pushes nothing, so only this way round)
-                assert!(
-                    r.market.push[g] == 0.0 || theirs[g] != 0,
-                    "{}: the push on good {g} is not its own ruler's hand",
-                    r.name
-                );
+                assert!(r.market.push[g] == 0.0 || theirs[g] != 0, "{}: the push on good {g} is not its own ruler's hand", r.name);
             }
         }
     }
     let home = sim.seat.as_ref().unwrap().region;
     assert_eq!(sim.regions[home].market.push[GRAIN], -PUSH[2]);
-    assert_eq!(
-        sim.regions[home].market.favoured, None,
-        "the player's realm has no favoured good any more: the hand replaces it"
-    );
+    assert_eq!(sim.regions[home].market.favoured, None, "the player's realm has no favoured good any more: the hand replaces it");
     // out of range is refused
     assert!(!sim.set_hand(N, 1) && !sim.set_hand(0, 3) && !sim.set_hand(0, -3));
 }
@@ -75,21 +58,12 @@ fn a_levy_fills_the_treasury_and_empties_the_stalls() {
         without.step(y);
     }
     let (a, b) = (with.seat.as_ref().unwrap(), without.seat.as_ref().unwrap());
-    assert!(
-        a.booked[B_LEVY] > 3.0,
-        "a hard levy on cloth brought in {:.1} last year",
-        a.booked[B_LEVY]
-    );
+    assert!(a.booked[B_LEVY] > 3.0, "a hard levy on cloth brought in {:.1} last year", a.booked[B_LEVY]);
     assert_eq!(b.booked[B_LEVY], 0.0);
     assert!(a.treasury > b.treasury);
     // cloth is what keeps people calm: taken from the stalls, it is dearer and they are not
     assert!(with.regions[home].market.price[CLOTH] > without.regions[home].market.price[CLOTH]);
-    assert!(
-        with.regions[home].unrest > without.regions[home].unrest,
-        "unrest {:.3} against {:.3}",
-        with.regions[home].unrest,
-        without.regions[home].unrest
-    );
+    assert!(with.regions[home].unrest > without.regions[home].unrest, "unrest {:.3} against {:.3}", with.regions[home].unrest, without.regions[home].unrest);
 }
 
 #[test]
@@ -103,24 +77,11 @@ fn a_subsidy_is_paid_for_and_draws_hands() {
         without.step(y);
     }
     let (a, b) = (with.seat.as_ref().unwrap(), without.seat.as_ref().unwrap());
-    assert!(
-        a.booked[B_SUBSIDY] < -3.0,
-        "a heavy subsidy on tools cost {:.1} last year",
-        -a.booked[B_SUBSIDY]
-    );
+    assert!(a.booked[B_SUBSIDY] < -3.0, "a heavy subsidy on tools cost {:.1} last year", -a.booked[B_SUBSIDY]);
     assert!(a.treasury < b.treasury);
-    let (x, y) = (
-        with.regions[home].market.alloc[TOOLS],
-        without.regions[home].market.alloc[TOOLS],
-    );
-    assert!(
-        x > 1.2 * y,
-        "three years of a heavy subsidy drew the toolmakers' share from {y:.3} to only {x:.3}"
-    );
-    assert!(
-        with.regions[home].output / with.regions[home].pop
-            > without.regions[home].output / without.regions[home].pop
-    );
+    let (x, y) = (with.regions[home].market.alloc[TOOLS], without.regions[home].market.alloc[TOOLS]);
+    assert!(x > 1.2 * y, "three years of a heavy subsidy drew the toolmakers' share from {y:.3} to only {x:.3}");
+    assert!(with.regions[home].output / with.regions[home].pop > without.regions[home].output / without.regions[home].pop);
 }
 
 #[test]
@@ -132,18 +93,12 @@ fn a_subsidy_the_treasury_cannot_pay_is_not_paid() {
     sim.month(start + 1, 0);
     let s = sim.seat.as_ref().unwrap();
     assert_eq!(s.book[B_SUBSIDY], 0.0, "an empty treasury paid a subsidy");
-    assert_eq!(
-        sim.regions[home].market.push[GRAIN], 0.0,
-        "and the subsidy pushed all the same"
-    );
+    assert_eq!(sim.regions[home].market.push[GRAIN], 0.0, "and the subsidy pushed all the same");
     // the levy still bears, and what it brings in pays the subsidy the month after
     assert!(sim.regions[home].market.push[LUX] < 0.0 && s.book[B_LEVY] > 0.0);
     sim.month(start + 1, 1);
     assert!(sim.regions[home].market.push[GRAIN] > 0.0);
-    assert!(
-        sim.seat.as_ref().unwrap().treasury >= 0.0,
-        "a subsidy is never paid past the bottom of the treasury"
-    );
+    assert!(sim.seat.as_ref().unwrap().treasury >= 0.0, "a subsidy is never paid past the bottom of the treasury");
 }
 
 #[test]
@@ -156,15 +111,7 @@ fn under_capital_a_levy_on_the_owners_table_thins_investment() {
         for y in 1..=120 {
             sim.step(y);
         }
-        let Some(home) = (0..sim.regions.len())
-            .filter(|&i| {
-                sim.regions[i].mode == Mode::Capitalist
-                    && sim.polities[sim.regions[i].polity].capital_region == i
-            })
-            .max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap())
-        else {
-            continue;
-        };
+        let Some(home) = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == Mode::Capitalist && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()) else { continue };
         sim.take_seat(home, 121);
         let (mut with, mut without) = (sim.clone(), sim);
         assert!(with.set_hand(LUX, -2));
@@ -172,8 +119,7 @@ fn under_capital_a_levy_on_the_owners_table_thins_investment() {
         for y in 121..=126 {
             with.step(y);
             without.step(y);
-            kept &= with.regions[home].mode == Mode::Capitalist
-                && without.regions[home].mode == Mode::Capitalist;
+            kept &= with.regions[home].mode == Mode::Capitalist && without.regions[home].mode == Mode::Capitalist;
         }
         if kept {
             gap += with.regions[home].tools / without.regions[home].tools - 1.0;
@@ -181,11 +127,7 @@ fn under_capital_a_levy_on_the_owners_table_thins_investment() {
         }
     }
     assert!(n >= 4, "only {n} capitalist seats to ask");
-    assert!(
-        gap < 0.0,
-        "six years of a hard levy on luxuries left capital {:+.1}% over {n} worlds",
-        100.0 * gap / n as f64
-    );
+    assert!(gap < 0.0, "six years of a hard levy on luxuries left capital {:+.1}% over {n} worlds", 100.0 * gap / n as f64);
 }
 
 #[test]
@@ -199,15 +141,7 @@ fn under_the_councils_a_levy_on_comforts_is_austerity_for_all() {
         for y in 1..=160 {
             sim.step(y);
         }
-        let Some(home) = (0..sim.regions.len())
-            .filter(|&i| {
-                sim.regions[i].mode == Mode::Communal
-                    && sim.polities[sim.regions[i].polity].capital_region == i
-            })
-            .max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap())
-        else {
-            continue;
-        };
+        let Some(home) = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == Mode::Communal && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()) else { continue };
         sim.take_seat(home, 161);
         // (the question is what the levy does: since 0.54 a seat finds the laws its realm's
         // last rulers carried, and the delegates' laws bind the levers and move the mood, so
@@ -219,28 +153,16 @@ fn under_the_councils_a_levy_on_comforts_is_austerity_for_all() {
             with.step(y);
             without.step(y);
         }
-        if with.regions[home].mode != Mode::Communal || without.regions[home].mode != Mode::Communal
-        {
+        if with.regions[home].mode != Mode::Communal || without.regions[home].mode != Mode::Communal {
             continue;
         }
-        let cadre = |s: &Sim| {
-            s.regions[home]
-                .ruling()
-                .map(|k| s.regions[home].classes[k].org)
-                .unwrap()
-        };
+        let cadre = |s: &Sim| s.regions[home].ruling().map(|k| s.regions[home].classes[k].org).unwrap();
         caste += cadre(&with) - cadre(&without);
         felt += with.regions[home].unrest - without.regions[home].unrest;
         n += 1;
     }
     assert!(n >= 4, "only {n} communes to ask");
     let (caste, felt) = (caste / n as f64, felt / n as f64);
-    assert!(
-        caste < 0.0,
-        "the cadre kept plain is less of a caste: {caste:+.3} over {n} communes"
-    );
-    assert!(
-        felt >= 0.0,
-        "and everyone feels it: {felt:+.3} over {n} communes"
-    );
+    assert!(caste < 0.0, "the cadre kept plain is less of a caste: {caste:+.3} over {n} communes");
+    assert!(felt >= 0.0, "and everyone feels it: {felt:+.3} over {n} communes");
 }

@@ -72,16 +72,8 @@ pub fn holder(mode: Mode, k: usize) -> Option<crate::society::ClassKind> {
     use crate::society::ClassKind as C;
     match k {
         CAPITAL => Some(C::Capital),
-        LANDED => Some(if mode == Mode::Tributary {
-            C::Lords
-        } else {
-            C::Landlords
-        }),
-        WORKERS => Some(if mode == Mode::Communal {
-            C::Commoners
-        } else {
-            C::Proletariat
-        }),
+        LANDED => Some(if mode == Mode::Tributary { C::Lords } else { C::Landlords }),
+        WORKERS => Some(if mode == Mode::Communal { C::Commoners } else { C::Proletariat }),
         _ => None,
     }
 }
@@ -132,8 +124,7 @@ impl Region {
     /// plant goes and new plant comes, and the new is the founding owner's: under capital the
     /// estates' share of the works shrinks year by year without anyone taking anything.
     pub(crate) fn own_change(&mut self, g: usize, k: usize, before: f64, after: f64) {
-        let mut held: [f64; N_OWNERS] =
-            std::array::from_fn(|j| self.owners[g][j] * before.max(0.0));
+        let mut held: [f64; N_OWNERS] = std::array::from_fn(|j| self.owners[g][j] * before.max(0.0));
         let d = after - before;
         if d >= 0.0 {
             held[k] += d;
@@ -162,10 +153,7 @@ impl Region {
         if all <= 1e-9 {
             self.clear_abroad(g);
         } else if k == CAPITAL && d > 0.0 {
-            let (c0, c1) = (
-                cap_before * before.max(0.0),
-                self.owners[g][CAPITAL] * after,
-            );
+            let (c0, c1) = (cap_before * before.max(0.0), self.owners[g][CAPITAL] * after);
             self.dilute_abroad(g, if c1 > 1e-12 { c0 / c1 } else { 0.0 });
         }
     }
@@ -179,12 +167,7 @@ impl Region {
     /// honoured: `Sim::shield_at`) is left standing where the order does not suffer capital of
     /// its own: a concession. What is taken from other realms' capital is added to `seized`
     /// as (realm, levels).
-    pub(crate) fn expropriate(
-        &mut self,
-        allowed: [bool; N_OWNERS],
-        shield: &[usize],
-        seized: &mut Vec<(usize, f64)>,
-    ) -> f64 {
+    pub(crate) fn expropriate(&mut self, allowed: [bool; N_OWNERS], shield: &[usize], seized: &mut Vec<(usize, f64)>) -> f64 {
         let (mode, to) = (self.mode, founder(self.mode));
         let (mut moved, mut all) = (0.0, 0.0);
         for g in 0..N {
@@ -192,16 +175,7 @@ impl Region {
             all += lv;
             for k in 0..N_OWNERS {
                 if !may_own(mode, k) && !allowed[k] && self.owners[g][k] > 0.0 {
-                    let keep = if k == CAPITAL {
-                        self.abroad
-                            .iter()
-                            .filter(|a| shield.contains(&a.0))
-                            .map(|a| a.1[g])
-                            .sum::<f64>()
-                            .min(1.0)
-                    } else {
-                        0.0
-                    };
+                    let keep = if k == CAPITAL { self.abroad.iter().filter(|a| shield.contains(&a.0)).map(|a| a.1[g]).sum::<f64>().min(1.0) } else { 0.0 };
                     let take = self.owners[g][k] * (1.0 - keep);
                     if k == CAPITAL {
                         for a in self.abroad.iter_mut() {
@@ -223,11 +197,7 @@ impl Region {
                 }
             }
         }
-        if all > 0.0 {
-            moved / all
-        } else {
-            0.0
-        }
+        if all > 0.0 { moved / all } else { 0.0 }
     }
 
     /// The share of all building levels here that each kind of owner holds.
@@ -236,12 +206,7 @@ impl Region {
         if all <= 0.0 || !self.counted {
             return std::array::from_fn(|k| if k == founder(self.mode) { 1.0 } else { 0.0 });
         }
-        std::array::from_fn(|k| {
-            (0..N)
-                .map(|g| self.owners[g][k] * self.levels(g))
-                .sum::<f64>()
-                / all
-        })
+        std::array::from_fn(|k| (0..N).map(|g| self.owners[g][k] * self.levels(g)).sum::<f64>() / all)
     }
 }
 
@@ -249,11 +214,7 @@ impl Region {
 /// capital's table, as before 0.46)
 pub fn realm_paid() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        std::env::var("STRATA_DIV")
-            .map(|x| x != "off")
-            .unwrap_or(true)
-    })
+    *ON.get_or_init(|| std::env::var("STRATA_DIV").map(|x| x != "off").unwrap_or(true))
 }
 
 /// The share of what the owners draw that they put into their investment pool (item 302).
@@ -274,22 +235,13 @@ pub const POOL: f64 = 0.25;
 /// (native runs only: `STRATA_POOL=0.1` for another share while it is tuned)
 pub fn pool_share() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *K.get_or_init(|| {
-        std::env::var("STRATA_POOL")
-            .ok()
-            .and_then(|x| x.parse().ok())
-            .unwrap_or(POOL)
-    })
+    *K.get_or_init(|| std::env::var("STRATA_POOL").ok().and_then(|x| x.parse().ok()).unwrap_or(POOL))
 }
 
 /// (`STRATA_POOLS=off`, native only: no owner keeps a pool, as before 0.47)
 pub fn pools_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        std::env::var("STRATA_POOLS")
-            .map(|x| x != "off")
-            .unwrap_or(true)
-    })
+    *ON.get_or_init(|| std::env::var("STRATA_POOLS").map(|x| x != "off").unwrap_or(true))
 }
 
 /// Selling and taking (item 303, the fourth slice of ownership).
@@ -314,10 +266,7 @@ impl crate::history::Sim {
     /// What the laws in force where region `i` is say of owner `k`.
     fn own_laws(&self, i: usize, k: usize) -> Vec<Own> {
         let all = crate::laws::laws();
-        (0..all.len())
-            .filter(|&l| !all[l].owns.is_empty() && self.law_in_force(i, l))
-            .flat_map(|l| all[l].owns.iter().filter(|o| o.0 == k).map(|o| o.1))
-            .collect()
+        (0..all.len()).filter(|&l| !all[l].owns.is_empty() && self.law_in_force(i, l)).flat_map(|l| all[l].owns.iter().filter(|o| o.0 == k).map(|o| o.1)).collect()
     }
 
     /// May owner `k` hold buildings in region `i`: the order's rule (`may_own`) as the laws in
@@ -338,11 +287,7 @@ impl crate::history::Sim {
     /// suffers (a co-operative law under capital). A change of order still takes by the order's
     /// rule; a law that forbids (laissez-faire) sells rather than takes, so it is not read here.
     pub fn law_allows(&self, i: usize) -> [bool; N_OWNERS] {
-        std::array::from_fn(|k| {
-            self.own_laws(i, k)
-                .iter()
-                .any(|o| matches!(o, Own::May | Own::Builds))
-        })
+        std::array::from_fn(|k| self.own_laws(i, k).iter().any(|o| matches!(o, Own::May | Own::Builds)))
     }
 
     /// Whose a level the realm's treasury pays for in region `i` will be: the realm's, unless a
@@ -351,13 +296,7 @@ impl crate::history::Sim {
         let all = crate::laws::laws();
         (0..all.len())
             .filter(|&l| !all[l].owns.is_empty() && self.law_in_force(i, l))
-            .flat_map(|l| {
-                all[l]
-                    .owns
-                    .iter()
-                    .filter(|o| o.1 == Own::Builds)
-                    .map(|o| o.0)
-            })
+            .flat_map(|l| all[l].owns.iter().filter(|o| o.1 == Own::Builds).map(|o| o.0))
             .find(|&k| self.may_own_at(i, k))
             .unwrap_or(STATE)
     }
@@ -365,10 +304,7 @@ impl crate::history::Sim {
     /// What a level of building `g` in region `i` is worth: what it would cost new, as written
     /// on the owners' books (`Region::book`, written down by a crash).
     pub fn level_worth(&self, i: usize, g: usize) -> f64 {
-        crate::plant::price()
-            * crate::plant::DEFS[g].cost
-            * crate::plant::DEFS[g].months
-            * self.regions[i].book.clamp(0.3, 1.0)
+        crate::plant::price() * crate::plant::DEFS[g].cost * crate::plant::DEFS[g].months * self.regions[i].book.clamp(0.3, 1.0)
     }
 
     /// What buying out the private owners of building `g` in region `i` would cost the realm,
@@ -382,11 +318,7 @@ impl crate::history::Sim {
         if private < 0.05 {
             return None;
         }
-        let cheap = if self.own_laws(i, STATE).contains(&Own::Cheap) {
-            CHEAP
-        } else {
-            1.0
-        };
+        let cheap = if self.own_laws(i, STATE).contains(&Own::Cheap) { CHEAP } else { 1.0 };
         Some(private * self.level_worth(i, g) * cheap)
     }
 
@@ -403,12 +335,7 @@ impl crate::history::Sim {
         }
         let pools = &self.polities[r.polity].purse.pools;
         let buyer = (0..N_OWNERS)
-            .filter(|&k| {
-                k != STATE
-                    && pools[k] > 0.0
-                    && self.may_own_at(i, k)
-                    && (k != LANDED || crate::triangles::LAND_GOODS.contains(&g))
-            })
+            .filter(|&k| k != STATE && pools[k] > 0.0 && self.may_own_at(i, k) && (k != LANDED || crate::triangles::LAND_GOODS.contains(&g)))
             .max_by(|a, b| pools[*a].total_cmp(&pools[*b]))?;
         let worth = self.level_worth(i, g);
         let levels = mine.min(pools[buyer] / worth);
@@ -421,15 +348,11 @@ impl crate::history::Sim {
     /// The realm buys out the private owners of building `g` in region `i`, paying from its
     /// treasury into their pools. False if it may not or cannot pay.
     pub fn buy_out(&mut self, i: usize, g: usize, year: i32) -> bool {
-        let Some(cost) = self.buyout(i, g) else {
-            return false;
-        };
+        let Some(cost) = self.buyout(i, g) else { return false };
         let cheap = self.own_laws(i, STATE).contains(&Own::Cheap);
         let p = self.regions[i].polity;
         if self.ruled(i) {
-            let Some(s) = self.seat.as_mut() else {
-                return false;
-            };
+            let Some(s) = self.seat.as_mut() else { return false };
             if s.funds() < cost {
                 return false;
             }
@@ -451,12 +374,7 @@ impl crate::history::Sim {
         }
         let private: f64 = (0..N_OWNERS).filter(|&k| k != STATE).map(|k| held[k]).sum();
         // (what capital from abroad held is paid to that realm's capital, to be placed again)
-        let foreign: Vec<(usize, f64)> = self.regions[i]
-            .abroad
-            .iter()
-            .map(|a| (a.0, a.1[g]))
-            .filter(|a| a.1 > 0.0)
-            .collect();
+        let foreign: Vec<(usize, f64)> = self.regions[i].abroad.iter().map(|a| (a.0, a.1[g])).filter(|a| a.1 > 0.0).collect();
         let home_cap = 1.0 - foreign.iter().map(|a| a.1).sum::<f64>().min(1.0);
         for k in (0..N_OWNERS).filter(|&k| k != STATE) {
             let paid = cost * held[k] / private.max(1e-9);
@@ -477,15 +395,11 @@ impl crate::history::Sim {
 
     /// The realm sells what it holds of building `g` in region `i`, as far as a pool can pay.
     pub fn sell_off(&mut self, i: usize, g: usize) -> bool {
-        let Some((buyer, levels, price)) = self.sale(i, g) else {
-            return false;
-        };
+        let Some((buyer, levels, price)) = self.sale(i, g) else { return false };
         let p = self.regions[i].polity;
         self.polities[p].purse.pools[buyer] -= price;
         if self.ruled(i) {
-            let Some(s) = self.seat.as_mut() else {
-                return false;
-            };
+            let Some(s) = self.seat.as_mut() else { return false };
             s.gain(crate::player::B_WORKS, price);
             s.estate = (s.estate - price).max(0.0);
         } else {
@@ -515,9 +429,7 @@ impl crate::history::Sim {
             }
             let home = self.polities[p].capital_region;
             let played = self.played(p);
-            let realm: Vec<usize> = (0..self.regions.len())
-                .filter(|&i| self.regions[i].polity == p && self.regions[i].counted)
-                .collect();
+            let realm: Vec<usize> = (0..self.regions.len()).filter(|&i| self.regions[i].polity == p && self.regions[i].counted).collect();
             if realm.is_empty() {
                 continue;
             }
@@ -526,23 +438,13 @@ impl crate::history::Sim {
             let full = !played && x.treasury > Self::HOARD;
             if !self.may_own_at(home, STATE) || short {
                 // the largest holding a pool can pay for
-                let best = realm
-                    .iter()
-                    .flat_map(|&i| (0..N).map(move |g| (i, g)))
-                    .filter_map(|(i, g)| self.sale(i, g).map(|d| (d.2, i, g)))
-                    .max_by(|a, b| a.0.total_cmp(&b.0));
+                let best = realm.iter().flat_map(|&i| (0..N).map(move |g| (i, g))).filter_map(|(i, g)| self.sale(i, g).map(|d| (d.2, i, g))).max_by(|a, b| a.0.total_cmp(&b.0));
                 if let Some((_, i, g)) = best {
                     self.sell_off(i, g);
                 }
             } else if full && self.own_laws(home, STATE).contains(&Own::Cheap) {
                 let cash = self.polities[p].purse.treasury - Self::HOARD;
-                let best = realm
-                    .iter()
-                    .flat_map(|&i| (0..N).map(move |g| (i, g)))
-                    .filter_map(|(i, g)| {
-                        self.buyout(i, g).filter(|&c| c <= cash).map(|c| (c, i, g))
-                    })
-                    .max_by(|a, b| a.0.total_cmp(&b.0));
+                let best = realm.iter().flat_map(|&i| (0..N).map(move |g| (i, g))).filter_map(|(i, g)| self.buyout(i, g).filter(|&c| c <= cash).map(|c| (c, i, g))).max_by(|a, b| a.0.total_cmp(&b.0));
                 if let Some((_, i, g)) = best {
                     self.buy_out(i, g, year);
                 }
@@ -554,9 +456,5 @@ impl crate::history::Sim {
 /// (`STRATA_SALES=off`, native only: nobody sells or buys out buildings, as before 0.55)
 pub fn sales_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        std::env::var("STRATA_SALES")
-            .map(|x| x != "off")
-            .unwrap_or(true)
-    })
+    *ON.get_or_init(|| std::env::var("STRATA_SALES").map(|x| x != "off").unwrap_or(true))
 }

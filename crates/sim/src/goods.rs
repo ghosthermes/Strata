@@ -20,9 +20,7 @@ pub const TOOLS: usize = 4;
 pub const ARMS: usize = 5;
 pub const LUX: usize = 6;
 pub const DATA: usize = 7;
-pub const NAMES: [&str; N] = [
-    "grain", "fuel", "ore", "cloth", "tools", "arms", "luxuries", "data",
-];
+pub const NAMES: [&str; N] = ["grain", "fuel", "ore", "cloth", "tools", "arms", "luxuries", "data"];
 
 /// Basic needs per head per year, in output units at price 1: grain, fuel, cloth.
 pub const NEED: [(usize, f64); 3] = [(GRAIN, 0.45), (FUEL, 0.12), (CLOTH, 0.10)];
@@ -97,20 +95,13 @@ impl Market {
             Mode::Tributary | Mode::Collapsed => [0.56, 0.08, 0.03, 0.12, 0.05, 0.04, 0.10, 0.02],
             _ => [0.34, 0.11, 0.07, 0.11, 0.13, 0.05, 0.12, 0.07],
         };
-        Market {
-            alloc,
-            price: [1.0; N],
-            living_cost: 1.0,
-            ..Default::default()
-        }
+        Market { alloc, price: [1.0; N], living_cost: 1.0, ..Default::default() }
     }
 }
 
 /// What a unit of labour turns out in each sector here, from the land and the tools.
 pub fn productivity(r: &Region) -> [f64; N] {
-    let land = (r.capacity * r.fert / r.pop.max(1.0))
-        .clamp(0.2, 3.0)
-        .dpow(0.35);
+    let land = (r.capacity * r.fert / r.pop.max(1.0)).clamp(0.2, 3.0).dpow(0.35);
     let t = r.tools.min(12.0);
     [
         0.55 + 0.75 * r.fert * land,
@@ -187,13 +178,7 @@ pub fn hand_strength(level: i8, broke: bool) -> f64 {
 /// capital furthest (the law of value rules), the plan part way (it weighs costs), the councils
 /// less (they make for use but trade among themselves), the lords hardly at all (custom), the
 /// broken lands not at all. An exponent on the ratio of an hour's return here to the average.
-pub const VALUE_PULL: [(Mode, f64); 5] = [
-    (Mode::Capitalist, 2.5),
-    (Mode::Directorate, 1.2),
-    (Mode::Communal, 0.8),
-    (Mode::Tributary, 0.3),
-    (Mode::Collapsed, 0.0),
-];
+pub const VALUE_PULL: [(Mode, f64); 5] = [(Mode::Capitalist, 2.5), (Mode::Directorate, 1.2), (Mode::Communal, 0.8), (Mode::Tributary, 0.3), (Mode::Collapsed, 0.0)];
 
 pub fn value_pull(mode: Mode) -> f64 {
     static K: std::sync::OnceLock<Option<[f64; 5]>> = std::sync::OnceLock::new();
@@ -225,27 +210,12 @@ pub const ARB_SHARE: f64 = 0.4;
 
 pub fn arbitrage() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *K.get_or_init(|| {
-        std::env::var("STRATA_ARB")
-            .ok()
-            .and_then(|x| {
-                if x == "off" {
-                    Some(0.0)
-                } else {
-                    x.parse().ok()
-                }
-            })
-            .unwrap_or(ARBITRAGE)
-    })
+    *K.get_or_init(|| std::env::var("STRATA_ARB").ok().and_then(|x| if x == "off" { Some(0.0) } else { x.parse().ok() }).unwrap_or(ARBITRAGE))
 }
 
 /// Move a share (clarity, organisation) toward 1 by `rate`, or shrink it by `-rate`.
 fn lean(x: f64, rate: f64) -> f64 {
-    if rate >= 0.0 {
-        (x + rate * (1.0 - x)).min(0.99)
-    } else {
-        (x * (1.0 + rate)).max(0.02)
-    }
+    if rate >= 0.0 { (x + rate * (1.0 - x)).min(0.99) } else { (x * (1.0 + rate)).max(0.02) }
 }
 
 /// What a ruling order pushes its realm to make more of, left to itself.
@@ -273,6 +243,7 @@ pub const TOLLS_OPEN: f64 = 0.5;
 /// The customs house's cut of what crosses, to its own treasury.
 pub const TOLL: f64 = 0.15;
 
+
 /// How a ruling order treats a border when nobody is steering it: 0 open, 1 tariff, 2 closed.
 pub fn rulers_stance(mine: Mode, theirs: Mode) -> u8 {
     match (mine, theirs) {
@@ -296,14 +267,9 @@ impl Sim {
     /// 0 open, 1 tariff, 2 closed, 3 mercantile (imports cut and taxed, exports free): the
     /// trade law in force, else the custom of its order; and a border the player has shut.
     pub fn stance_toward(&self, p: usize, q: usize, modes: &[Mode]) -> u8 {
-        let by_law = || {
-            self.trade_policy(p, modes)
-                .unwrap_or_else(|| rulers_stance(modes[p], modes[q]))
-        };
+        let by_law = || self.trade_policy(p, modes).unwrap_or_else(|| rulers_stance(modes[p], modes[q]));
         match &self.seat {
-            Some(s) if self.regions[s.region].polity == p => {
-                s.border.get(&q).copied().unwrap_or_else(by_law)
-            }
+            Some(s) if self.regions[s.region].polity == p => s.border.get(&q).copied().unwrap_or_else(by_law),
             _ => by_law(),
         }
     }
@@ -315,11 +281,7 @@ impl Sim {
             t += r.tools * r.pop;
             n += r.pop;
         }
-        if n > 0.0 {
-            t / n
-        } else {
-            0.0
-        }
+        if n > 0.0 { t / n } else { 0.0 }
     }
 
     /// The trade law in force in polity `p` (item 253), if any: the player's by her books,
@@ -340,22 +302,10 @@ impl Sim {
     pub fn market(&mut self, _year: i32, month: usize) {
         let n = self.regions.len();
         // 0. the production method each realm works its buildings by this month (item 228)
-        let me = self
-            .seat
-            .as_ref()
-            .filter(|s| !s.over)
-            .map(|s| (self.regions[s.region].polity, s.method));
-        let short: Vec<bool> = (0..self.polities.len())
-            .map(|p| {
-                self.regions.iter().any(|r| {
-                    r.polity == p && r.market.shortage[TOOLS].max(r.market.shortage[FUEL]) > 0.1
-                })
-            })
-            .collect();
+        let me = self.seat.as_ref().filter(|s| !s.over).map(|s| (self.regions[s.region].polity, s.method));
+        let short: Vec<bool> = (0..self.polities.len()).map(|p| self.regions.iter().any(|r| r.polity == p && r.market.shortage[TOOLS].max(r.market.shortage[FUEL]) > 0.1)).collect();
         // (as far as the realm's forces of production reach: `plant::METHOD_TOOLS`, item 25)
-        let open: Vec<u8> = (0..self.polities.len())
-            .map(|p| crate::plant::method_open(self.tools_a_head(p)))
-            .collect();
+        let open: Vec<u8> = (0..self.polities.len()).map(|p| crate::plant::method_open(self.tools_a_head(p))).collect();
         for i in 0..n {
             let p = self.regions[i].polity;
             let m = match me {
@@ -378,8 +328,7 @@ impl Sim {
             let r_mobilised = r.mobilised;
             let yields: [f64; N] = std::array::from_fn(|g| r.plant_yield(g));
             let inputs: [(f64, f64); N] = std::array::from_fn(|g| r.method_inputs(g));
-            let parts: [f64; N] =
-                std::array::from_fn(|g| if counted { r.housed_part(g) } else { 0.0 });
+            let parts: [f64; N] = std::array::from_fn(|g| if counted { r.housed_part(g) } else { 0.0 });
             let mean = r.plant_mean().max(0.05);
             let m = &mut r.market;
             let mut supply = [0.0; N];
@@ -428,20 +377,8 @@ impl Sim {
                     spent += q * m.price[g];
                 }
                 let left = (budget - spent).max(0.0);
-                let rich = matches!(
-                    c.kind,
-                    ClassKind::Lords
-                        | ClassKind::Capital
-                        | ClassKind::Cadre
-                        | ClassKind::Traders
-                        | ClassKind::PettyOwners
-                        | ClassKind::Landlords
-                );
-                let split: [(usize, f64); 4] = if rich {
-                    [(LUX, 0.55), (DATA, 0.20), (CLOTH, 0.15), (FUEL, 0.10)]
-                } else {
-                    [(LUX, 0.35), (DATA, 0.15), (CLOTH, 0.25), (FUEL, 0.25)]
-                };
+                let rich = matches!(c.kind, ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre | ClassKind::Traders | ClassKind::PettyOwners | ClassKind::Landlords);
+                let split: [(usize, f64); 4] = if rich { [(LUX, 0.55), (DATA, 0.20), (CLOTH, 0.15), (FUEL, 0.10)] } else { [(LUX, 0.35), (DATA, 0.15), (CLOTH, 0.25), (FUEL, 0.25)] };
                 for (g, f) in split {
                     demand[g] += left * f / m.price[g].max(0.05);
                 }
@@ -454,11 +391,7 @@ impl Sim {
             demand[FUEL] += state * 0.2 / m.price[FUEL].max(0.05);
             demand[DATA] += state * 0.2 / m.price[DATA].max(0.05);
             let now = ((r.tools - r.tools_prev * 0.978).max(0.0) * pop / 0.55).max(0.02 * y);
-            m.invest = if m.invest > 0.0 {
-                0.97 * m.invest + 0.03 * now
-            } else {
-                now
-            };
+            m.invest = if m.invest > 0.0 { 0.97 * m.invest + 0.03 * now } else { now };
             let invest = m.invest * DT;
             demand[TOOLS] += invest * 0.7 / m.price[TOOLS].max(0.05);
             demand[ORE] += invest * 0.15 / m.price[ORE].max(0.05);
@@ -467,10 +400,7 @@ impl Sim {
             }
             if fresh {
                 // a world in motion has last autumn's grain in store
-                let seasons: f64 = (1..=6)
-                    .map(|k| 1.0 - HARVEST[(month + k) % 12])
-                    .filter(|x| *x > 0.0)
-                    .sum();
+                let seasons: f64 = (1..=6).map(|k| 1.0 - HARVEST[(month + k) % 12]).filter(|x| *x > 0.0).sum();
                 m.stock[GRAIN] = demand[GRAIN] * seasons;
             }
             m.supply = supply;
@@ -482,61 +412,24 @@ impl Sim {
         let mut avail: Vec<[f64; N]> = self.regions.iter().map(|r| r.market.supply).collect();
         let me = self.seat.as_ref().map(|s| self.regions[s.region].polity);
         // who rules each realm this month: its borders and its favoured good follow from that
-        let modes: Vec<Mode> = (0..self.polities.len())
-            .map(|p| {
-                if self.polities[p].alive {
-                    self.polity_mode(p)
-                } else {
-                    Mode::Collapsed
-                }
-            })
-            .collect();
-        let hungry: Vec<bool> = (0..self.polities.len())
-            .map(|p| {
-                self.regions
-                    .iter()
-                    .any(|r| r.polity == p && r.market.shortage[GRAIN] > 0.1)
-            })
-            .collect();
+        let modes: Vec<Mode> = (0..self.polities.len()).map(|p| if self.polities[p].alive { self.polity_mode(p) } else { Mode::Collapsed }).collect();
+        let hungry: Vec<bool> = (0..self.polities.len()).map(|p| self.regions.iter().any(|r| r.polity == p && r.market.shortage[GRAIN] > 0.1)).collect();
         // The state's hand on each good, in every realm: the player's own where she rules,
         // and elsewhere the ruler's by habit (0.32: before, other rulers named one favoured
         // good and pushed it for nothing; see `Sim::ruler_hand`). One rule for the levy
         // taken and the subsidy paid, into and out of each realm's own treasury.
         let hands: Vec<[i8; N]> = (0..self.polities.len())
-            .map(|p| {
-                if Some(p) == me {
-                    self.seat.as_ref().map(|s| s.hand).unwrap_or([0; N])
-                } else if crate::rulers::hands() {
-                    self.ruler_hand(p, modes[p], hungry[p])
-                } else {
-                    [0; N]
-                }
-            })
+            .map(|p| if Some(p) == me { self.seat.as_ref().map(|s| s.hand).unwrap_or([0; N]) } else if crate::rulers::hands() { self.ruler_hand(p, modes[p], hungry[p]) } else { [0; N] })
             .collect();
-        let broke: Vec<bool> = (0..self.polities.len())
-            .map(|p| {
-                if Some(p) == me {
-                    self.seat.as_ref().map(|s| s.funds() <= 0.0).unwrap_or(true)
-                } else {
-                    self.polities[p].purse.funds() <= 0.0
-                }
-            })
-            .collect();
-        let (mut levied, mut paid) = (
-            vec![0.0; self.polities.len()],
-            vec![0.0; self.polities.len()],
-        );
+        let broke: Vec<bool> = (0..self.polities.len()).map(|p| if Some(p) == me { self.seat.as_ref().map(|s| s.funds() <= 0.0).unwrap_or(true) } else { self.polities[p].purse.funds() <= 0.0 }).collect();
+        let (mut levied, mut paid) = (vec![0.0; self.polities.len()], vec![0.0; self.polities.len()]);
         for i in 0..n {
             let p = self.regions[i].polity;
             let hand = &hands[p];
             if hand.iter().all(|h| *h == 0) {
                 continue;
             }
-            let pays = if self.regions[i].mode == Mode::Tributary {
-                LEVY_PAYS_LORDS
-            } else {
-                LEVY_PAYS
-            };
+            let pays = if self.regions[i].mode == Mode::Tributary { LEVY_PAYS_LORDS } else { LEVY_PAYS };
             let m = &self.regions[i].market;
             for g in 0..N {
                 if hand[g] < 0 {
@@ -554,9 +447,7 @@ impl Sim {
         // the bite check once trade followed prices)
         // Only a trade law keeps a customs house (item 253): the tariff's revenue and the
         // shelter go with the law, in every realm; custom shuts a border and takes nothing.
-        let policy: Vec<Option<u8>> = (0..self.polities.len())
-            .map(|p| self.trade_policy(p, &modes))
-            .collect();
+        let policy: Vec<Option<u8>> = (0..self.polities.len()).map(|p| self.trade_policy(p, &modes)).collect();
         let shelter: Vec<bool> = policy.iter().map(|x| matches!(x, Some(1..=3))).collect();
         let mut tariff = vec![0.0; self.polities.len()];
         let arb = arbitrage();
@@ -567,22 +458,12 @@ impl Sim {
                         continue;
                     }
                     let (ra, rb) = (&self.regions[a], &self.regions[b]);
-                    if ra.mode == Mode::Collapsed
-                        || rb.mode == Mode::Collapsed
-                        || self.at_war(ra.polity, rb.polity)
-                    {
+                    if ra.mode == Mode::Collapsed || rb.mode == Mode::Collapsed || self.at_war(ra.polity, rb.polity) {
                         continue;
                     }
                     let foreign = ra.polity != rb.polity;
                     // a border is as shut as its more wary side wants it
-                    let (sa_, sb_) = if foreign {
-                        (
-                            self.stance_toward(ra.polity, rb.polity, &modes),
-                            self.stance_toward(rb.polity, ra.polity, &modes),
-                        )
-                    } else {
-                        (0, 0)
-                    };
+                    let (sa_, sb_) = if foreign { (self.stance_toward(ra.polity, rb.polity, &modes), self.stance_toward(rb.polity, ra.polity, &modes)) } else { (0, 0) };
                     // (mercantilism shuts only the way in: see below)
                     let wary = |x: u8| if x == 3 { 0 } else { x };
                     let mut stance = wary(sa_).max(wary(sb_));
@@ -590,13 +471,7 @@ impl Sim {
                     // (The player's own border stays hers to set.)
                     if foreign {
                         let shut = |c: &crate::history::Region, o: &crate::history::Region| {
-                            c.mode == Mode::Communal
-                                && c.siege > 0.5
-                                && matches!(
-                                    modes[o.polity],
-                                    Mode::Tributary | Mode::Capitalist | Mode::Directorate
-                                )
-                                && Some(o.polity) != me
+                            c.mode == Mode::Communal && c.siege > 0.5 && matches!(modes[o.polity], Mode::Tributary | Mode::Capitalist | Mode::Directorate) && Some(o.polity) != me
                         };
                         if shut(ra, rb) || shut(rb, ra) {
                             stance = 2;
@@ -607,82 +482,35 @@ impl Sim {
                     }
                     let (pola, polb) = (ra.polity, rb.polity);
                     // a side's customs house: its own law's stance, if a law set it
-                    let (ca, cb) = (
-                        if foreign && policy[pola].is_some() {
-                            sa_
-                        } else {
-                            0
-                        },
-                        if foreign && policy[polb].is_some() {
-                            sb_
-                        } else {
-                            0
-                        },
-                    );
-                    let built = if sea {
-                        1.0 + 0.2 * (ra.level(PORT) + rb.level(PORT)) as f64
-                    } else {
-                        1.0 + 0.25 * (ra.level(ROAD) + rb.level(ROAD)) as f64
-                    };
+                    let (ca, cb) = (if foreign && policy[pola].is_some() { sa_ } else { 0 }, if foreign && policy[polb].is_some() { sb_ } else { 0 });
+                    let built = if sea { 1.0 + 0.2 * (ra.level(PORT) + rb.level(PORT)) as f64 } else { 1.0 + 0.25 * (ra.level(ROAD) + rb.level(ROAD)) as f64 };
                     // Embargo short of blockade (0.40): an owning realm alarmed by a commune on
                     // its border trades with it less, as far as it is alarmed (`war::ALARM_EMBARGO`).
-                    let embargo = if foreign
-                        && (ra.mode == Mode::Communal) != (rb.mode == Mode::Communal)
-                    {
-                        let (c, o) = if ra.mode == Mode::Communal {
-                            (ra, rb)
-                        } else {
-                            (rb, ra)
-                        };
-                        if o.alarm > 0.0 {
-                            1.0 - crate::war::alarm_tune(3) * self.alarm_toward(o.polity, c.polity)
-                        } else {
-                            1.0
-                        }
+                    let embargo = if foreign && (ra.mode == Mode::Communal) != (rb.mode == Mode::Communal) {
+                        let (c, o) = if ra.mode == Mode::Communal { (ra, rb) } else { (rb, ra) };
+                        if o.alarm > 0.0 { 1.0 - crate::war::alarm_tune(3) * self.alarm_toward(o.polity, c.polity) } else { 1.0 }
                     } else {
                         1.0
                     };
-                    let open = (if foreign { 0.3 } else { 0.6 }
-                        * if sea { 1.2 } else { 1.0 }
-                        * if stance == 1 {
-                            if ca == 1 || cb == 1 {
-                                TARIFF_OPEN
-                            } else {
-                                TOLLS_OPEN
-                            }
-                        } else {
-                            1.0
-                        }
-                        * built
-                        * embargo)
-                        .min(0.95);
+                    let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { if ca == 1 || cb == 1 { TARIFF_OPEN } else { TOLLS_OPEN } } else { 1.0 } * built * embargo).min(0.95);
                     let (da, db) = (ra.market.demand, rb.market.demand);
                     let (pa, pb) = (ra.market.price, rb.market.price);
                     for g in 0..N {
                         let (sa, sb) = (avail[a][g] - da[g], avail[b][g] - db[g]);
-                        let mut q = if sa > 0.0 && sb < 0.0 {
-                            open * sa.min(-sb)
-                        } else if sb > 0.0 && sa < 0.0 {
-                            -open * sb.min(-sa)
-                        } else {
-                            0.0
-                        };
+                        let mut q = if sa > 0.0 && sb < 0.0 { open * sa.min(-sb) } else if sb > 0.0 && sa < 0.0 { -open * sb.min(-sa) } else { 0.0 };
                         // and the merchants carry from where it is cheap to where it is dear
                         // (item 88, `ARBITRAGE`), out of what is left at the cheap end
                         let gap = (pb[g] - pa[g]) / (pa[g] + pb[g]).max(1e-6);
                         if arb > 0.0 && gap.abs() > ARB_FRICTION {
                             let from = if gap > 0.0 { a } else { b };
-                            let left =
-                                (avail[from][g] - q * if from == a { 1.0 } else { -1.0 }).max(0.0);
+                            let left = (avail[from][g] - q * if from == a { 1.0 } else { -1.0 }).max(0.0);
                             let vol = 0.5 * (avail[a][g] + avail[b][g]);
-                            let carry = (arb * open * (gap.abs() - ARB_FRICTION) * vol)
-                                .min(ARB_SHARE * left);
+                            let carry = (arb * open * (gap.abs() - ARB_FRICTION) * vol).min(ARB_SHARE * left);
                             q += if gap > 0.0 { carry } else { -carry };
                         }
                         // a mercantile realm lets a quarter in, where the border is otherwise open
                         let into_a = q < 0.0;
-                        if foreign && stance == 0 && ((into_a && sa_ == 3) || (!into_a && sb_ == 3))
-                        {
+                        if foreign && stance == 0 && ((into_a && sa_ == 3) || (!into_a && sb_ == 3)) {
                             q *= TARIFF_OPEN;
                         }
                         let toll = TOLL * q.abs() * 0.5 * (pa[g] + pb[g]);
@@ -723,8 +551,7 @@ impl Sim {
                 } else {
                     let keep = if g == GRAIN { 0.9 } else { 0.5 };
                     let room = if g == GRAIN { 1.0 + 0.5 * bins } else { 1.0 };
-                    r.market.stock[g] =
-                        (r.market.stock[g] + keep * -gap).min(d * MONTHS as f64 * room);
+                    r.market.stock[g] = (r.market.stock[g] + keep * -gap).min(d * MONTHS as f64 * room);
                 }
                 // a tenth spoils each year; grain in a granary keeps twice as long per bin
                 let rot: f64 = if g == GRAIN { 0.1 / (1.0 + bins) } else { 0.1 };
@@ -732,13 +559,8 @@ impl Sim {
             }
             let mine = Some(r.polity) == me;
             // (the old free favour, for `STRATA_HANDS=off` only)
-            let favoured = if mine || crate::rulers::hands() {
-                None
-            } else {
-                rulers_priority(modes[r.polity], hungry[r.polity])
-            };
-            let push: [f64; N] =
-                std::array::from_fn(|g| hand_strength(hands[r.polity][g], broke[r.polity]));
+            let favoured = if mine || crate::rulers::hands() { None } else { rulers_priority(modes[r.polity], hungry[r.polity]) };
+            let push: [f64; N] = std::array::from_fn(|g| hand_strength(hands[r.polity][g], broke[r.polity]));
             let prod = productivity(r);
             // labour moves toward what is wanted: fast where profit or a plan steers it,
             // slowly where custom does
@@ -751,9 +573,7 @@ impl Sim {
                 let a = avail[i][g].max(1e-6);
                 r.market.shortage[g] = (1.0 - a / d).clamp(0.0, 1.0);
                 // prices move in weeks, not years: three times the old yearly pace
-                r.market.price[g] = (r.market.price[g].dpow(1.0 - 0.45 * DT)
-                    * (d / a).dpow(0.9 * DT))
-                .clamp(0.25, 6.0);
+                r.market.price[g] = (r.market.price[g].dpow(1.0 - 0.45 * DT) * (d / a).dpow(0.9 * DT)).clamp(0.25, 6.0);
                 // labour this good would need to meet its demand at home, net of what trade brings
                 need[g] = ((d - r.market.imports[g].max(0.0) * 0.5) / prod[g]).max(0.0);
                 need_sum += need[g];
@@ -771,20 +591,13 @@ impl Sim {
             // of what the hour fetches)
             let ret: [f64; N] = std::array::from_fn(|g| {
                 let h = hands[r.polity][g];
-                let paid = if h > 0 && !broke[r.polity] {
-                    1.0 + SUBSIDY[h as usize]
-                } else if h < 0 {
-                    1.0 - TAKE[(-h) as usize]
-                } else {
-                    1.0
-                };
+                let paid = if h > 0 && !broke[r.polity] { 1.0 + SUBSIDY[h as usize] } else if h < 0 { 1.0 - TAKE[(-h) as usize] } else { 1.0 };
                 r.market.price[g] * prod[g] * paid
             });
             let mean_ret = (0..N).map(|g| need[g] * ret[g]).sum::<f64>() / need_sum.max(1e-6);
             let mut total = 0.0;
             for g in 0..N {
-                let mut target =
-                    need[g] / need_sum.max(1e-6) * if favoured == Some(g) { 1.6 } else { 1.0 };
+                let mut target = need[g] / need_sum.max(1e-6) * if favoured == Some(g) { 1.6 } else { 1.0 };
                 if pull > 0.0 {
                     target *= (ret[g] / mean_ret.max(1e-6)).clamp(0.2, 5.0).dpow(pull);
                 }
@@ -797,8 +610,7 @@ impl Sim {
                     let room = r.plant[g] * r.hands_per() / r.pop.max(1.0);
                     target += crate::plant::PULL * (room - r.market.alloc[g]).max(0.0);
                 }
-                r.market.alloc[g] =
-                    (r.market.alloc[g] + 0.22 * DT * slow * (target - r.market.alloc[g])).max(0.01);
+                r.market.alloc[g] = (r.market.alloc[g] + 0.22 * DT * slow * (target - r.market.alloc[g])).max(0.01);
                 total += r.market.alloc[g];
             }
             for g in 0..N {
@@ -806,18 +618,10 @@ impl Sim {
             }
             let m = &r.market;
             let cost: f64 = NEED.iter().map(|(g, need)| need * m.price[*g]).sum::<f64>() / BASKET;
-            let unmet: f64 = NEED
-                .iter()
-                .map(|(g, need)| need * m.shortage[*g])
-                .sum::<f64>()
-                / BASKET;
+            let unmet: f64 = NEED.iter().map(|(g, need)| need * m.shortage[*g]).sum::<f64>() / BASKET;
             let (lux, tools, grain) = (m.shortage[LUX], m.shortage[TOOLS], m.shortage[GRAIN]);
             // the share of the basket that comes from abroad, and pays the customs house
-            let abroad_need: f64 = NEED
-                .iter()
-                .map(|(g, need)| need * (m.abroad[*g].max(0.0) / m.demand[*g].max(1e-6)).min(1.0))
-                .sum::<f64>()
-                / BASKET;
+            let abroad_need: f64 = NEED.iter().map(|(g, need)| need * (m.abroad[*g].max(0.0) / m.demand[*g].max(1e-6)).min(1.0)).sum::<f64>() / BASKET;
             r.market.living_cost = cost;
             // bread first: empty stalls are hunger whatever the wage says
             // hunger from the market is a rolling year of empty stalls and dear bread
@@ -837,17 +641,11 @@ impl Sim {
                 Some(GRAIN) => 0.10,
                 Some(FUEL) => 0.08,
                 _ => 0.0,
-            } - if shelter[r.polity] {
-                SHELTER_DEAR * (4.0 * abroad_need).min(1.0)
-            } else {
-                0.0
-            };
+            } - if shelter[r.polity] { SHELTER_DEAR * (4.0 * abroad_need).min(1.0) } else { 0.0 };
             relief += 0.10 * push[GRAIN] + 0.08 * push[FUEL];
             // a granary covers part of what the stalls lack
             let covered = 1.0 + 1.5 * r.level(GRANARY) as f64;
-            r.market.want += 2.0
-                * DT
-                * (0.45 * unmet / covered + 0.12 * (cost - 1.0).clamp(0.0, 2.0) - relief - was);
+            r.market.want += 2.0 * DT * (0.45 * unmet / covered + 0.12 * (cost - 1.0).clamp(0.0, 2.0) - relief - was);
             // What the favoured good is for. Pushing a sector past what demand asks for is a
             // decision about what the realm is: fed, warm, clothed, tooled, armed, flattered or watched.
             match favoured {
@@ -858,14 +656,12 @@ impl Sim {
                         r.classes[e].org *= 1.0 - 0.06 * DT;
                     }
                     if let Some(k) = r.ruling() {
-                        r.classes[k].org =
-                            (r.classes[k].org + 0.04 * DT * (1.0 - r.classes[k].org)).min(0.99);
+                        r.classes[k].org = (r.classes[k].org + 0.04 * DT * (1.0 - r.classes[k].org)).min(0.99);
                     }
                 }
                 Some(LUX) => {
                     if let Some(k) = r.ruling() {
-                        r.classes[k].org =
-                            (r.classes[k].org + 0.16 * DT * (1.0 - r.classes[k].org)).min(0.99);
+                        r.classes[k].org = (r.classes[k].org + 0.16 * DT * (1.0 - r.classes[k].org)).min(0.99);
                     }
                     // and everyone else can see what the works are busy with instead of bread
                     r.sway(0.05 * DT);
@@ -886,30 +682,17 @@ impl Sim {
                 // (luxuries made past demand are the rulers' and everyone sees it; where there
                 // are no rulers' tables to envy, comforts are everyone's and a levy on them is
                 // austerity for all)
-                let envy = if r.mode == Mode::Communal {
-                    -push[LUX]
-                } else {
-                    push[LUX]
-                };
+                let envy = if r.mode == Mode::Communal { -push[LUX] } else { push[LUX] };
                 r.sway((-0.05 * push[CLOTH] + 0.05 * envy) * DT);
-                let watch = if push[DATA] < 0.0 {
-                    BLIND * push[DATA]
-                } else {
-                    push[DATA]
-                };
-                let armed = if push[ARMS] < 0.0 {
-                    DISARM * push[ARMS]
-                } else {
-                    push[ARMS]
-                };
+                let watch = if push[DATA] < 0.0 { BLIND * push[DATA] } else { push[DATA] };
+                let armed = if push[ARMS] < 0.0 { DISARM * push[ARMS] } else { push[ARMS] };
                 if let Some(e) = r.exploited() {
                     let c = &mut r.classes[e];
                     c.org = lean(c.org, (-0.06 * armed - 0.02 * watch) * DT);
                     c.clarity = lean(c.clarity, -0.05 * watch * DT);
                 }
                 if let Some(k) = r.ruling() {
-                    r.classes[k].org =
-                        lean(r.classes[k].org, (0.04 * armed + 0.16 * push[LUX]) * DT);
+                    r.classes[k].org = lean(r.classes[k].org, (0.04 * armed + 0.16 * push[LUX]) * DT);
                 }
             }
             r.market.push = push;
@@ -928,12 +711,7 @@ impl Sim {
             if !(levied[p] > 0.0 || paid[p] > 0.0 || tariff[p] > 0.0) {
                 continue;
             }
-            let base: f64 = self
-                .regions
-                .iter()
-                .filter(|r| r.polity == p)
-                .map(|r| r.output)
-                .sum();
+            let base: f64 = self.regions.iter().filter(|r| r.polity == p).map(|r| r.output).sum();
             if Some(p) == me {
                 if let Some(seat) = self.seat.as_mut() {
                     if tariff[p] > 0.0 {
@@ -943,10 +721,7 @@ impl Sim {
                         seat.gain(crate::player::B_LEVY, 1000.0 * levied[p] / base.max(1.0));
                     }
                     if paid[p] > 0.0 {
-                        seat.spend(
-                            crate::player::B_SUBSIDY,
-                            (1000.0 * paid[p] / base.max(1.0)).min(seat.funds().max(0.0)),
-                        );
+                        seat.spend(crate::player::B_SUBSIDY, (1000.0 * paid[p] / base.max(1.0)).min(seat.funds().max(0.0)));
                     }
                 }
             } else {

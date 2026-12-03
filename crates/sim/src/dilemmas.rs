@@ -63,10 +63,7 @@ pub struct Rising {
 
 /// The dilemma a rising raises.
 pub fn rising_dilemma() -> usize {
-    dilemmas()
-        .iter()
-        .position(|d| d.id == "rising")
-        .expect("dilemmas.txt: no [rising]")
+    dilemmas().iter().position(|d| d.id == "rising").expect("dilemmas.txt: no [rising]")
 }
 
 /// Years an answer stands as policy before the realm asks again, unless the player says otherwise.
@@ -181,9 +178,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
 
 /// Effects of an answer that fall on the realm's war, bill or laws, not on a region.
 pub fn is_seat_effect(var: &str) -> bool {
-    matches!(var, "weary" | "bill" | "front" | "reserves")
-        || var.starts_with("enact:")
-        || var.starts_with("repeal:")
+    matches!(var, "weary" | "bill" | "front" | "reserves") || var.starts_with("enact:") || var.starts_with("repeal:")
 }
 
 /// How much of a blow still weighs on the realm a year later, and how much a single blow weighs.
@@ -204,15 +199,10 @@ impl Sim {
     /// claimants: every year of calm past the sixth, more of them come forward. What is
     /// already under way (`urgent`), and everything structural, is not touched.
     pub fn budget(&self) -> f64 {
-        let Some(s) = self.seat.as_ref().filter(|_| self.budget_on) else {
-            return 1.0;
-        };
+        let Some(s) = self.seat.as_ref().filter(|_| self.budget_on) else { return 1.0 };
         // (a quarter on a new hand's first day, rising with her exposure: no day it jumps)
-        let grace =
-            crate::player::GRACE_BUDGET + (1.0 - crate::player::GRACE_BUDGET) * self.exposure();
-        grace
-            * (1.0 - REEL_SPARES * s.reeling)
-            * (1.0 + CALM_ADDS * (s.calm - CALM_FROM).clamp(0, 8) as f64)
+        let grace = crate::player::GRACE_BUDGET + (1.0 - crate::player::GRACE_BUDGET) * self.exposure();
+        grace * (1.0 - REEL_SPARES * s.reeling) * (1.0 + CALM_ADDS * (s.calm - CALM_FROM).clamp(0, 8) as f64)
     }
 
     /// When the year closes: what landed on the realm this year, and what it still carries.
@@ -221,21 +211,8 @@ impl Sim {
         let pol = self.regions[s.region].polity;
         let mut blows = 0u32;
         for e in self.events.iter().rev().take_while(|e| e.year >= year) {
-            let mine = e
-                .region
-                .map(|i| self.regions[i].polity == pol)
-                .unwrap_or(false);
-            if mine
-                && matches!(
-                    e.kind,
-                    EventKind::Revolt
-                        | EventKind::Massacre
-                        | EventKind::Famine
-                        | EventKind::Crisis
-                        | EventKind::Transition
-                        | EventKind::Secession
-                )
-            {
+            let mine = e.region.map(|i| self.regions[i].polity == pol).unwrap_or(false);
+            if mine && matches!(e.kind, EventKind::Revolt | EventKind::Massacre | EventKind::Famine | EventKind::Crisis | EventKind::Transition | EventKind::Secession) {
                 blows += 1;
             }
         }
@@ -263,61 +240,25 @@ impl Sim {
             "hunger" => r.deprivation,
             "caste" => r.caste(),
             "siege" => r.siege,
-            "strike" => {
-                if r.pressure.last_strike > 0 {
-                    (year - r.pressure.last_strike) as f64
-                } else {
-                    999.0
-                }
-            }
+            "strike" => if r.pressure.last_strike > 0 { (year - r.pressure.last_strike) as f64 } else { 999.0 },
             "treasury" => self.seat.as_ref().map(|s| s.treasury).unwrap_or(0.0),
             // what the other systems are doing: war, the law, scriptlets under way, past answers
-            "war" => self
-                .player_polity()
-                .map(|me| {
-                    self.wars_on
-                        .iter()
-                        .any(|w| w.a.contains(&me) || w.b.contains(&me)) as u8
-                        as f64
-                })
-                .unwrap_or(0.0),
+            "war" => self.player_polity().map(|me| self.wars_on.iter().any(|w| w.a.contains(&me) || w.b.contains(&me)) as u8 as f64).unwrap_or(0.0),
             "weary" => self.seat.as_ref().map(|s| s.weary).unwrap_or(0.0),
             // how badly the worst of the realm's wars is going (0 when none is being lost)
-            "losing" => (0..self.wars_on.len())
-                .filter_map(|w| self.my_score(w))
-                .map(|s| -s)
-                .fold(0.0, f64::max),
-            "bill" => self
-                .seat
-                .as_ref()
-                .map(|s| s.bill.is_some() as u8 as f64)
-                .unwrap_or(0.0),
+            "losing" => (0..self.wars_on.len()).filter_map(|w| self.my_score(w)).map(|s| -s).fold(0.0, f64::max),
+            "bill" => self.seat.as_ref().map(|s| s.bill.is_some() as u8 as f64).unwrap_or(0.0),
             "reeling" => self.seat.as_ref().map(|s| s.reeling).unwrap_or(0.0),
             "calm" => self.seat.as_ref().map(|s| s.calm as f64).unwrap_or(0.0),
             other => match other.split_once(':') {
-                Some(("law", id)) => self
-                    .seat
-                    .as_ref()
-                    .map(|s| {
-                        s.enacted.iter().any(|&l| crate::laws::laws()[l].id == id) as u8 as f64
-                    })
-                    .unwrap_or(0.0),
-                Some(("chunk", id)) => r
-                    .data_chunks
-                    .iter()
-                    .any(|a| crate::scriptlets::defs()[a.def].id == id)
-                    as u8 as f64,
+                Some(("law", id)) => self.seat.as_ref().map(|s| s.enacted.iter().any(|&l| crate::laws::laws()[l].id == id) as u8 as f64).unwrap_or(0.0),
+                Some(("chunk", id)) => r.data_chunks.iter().any(|a| crate::scriptlets::defs()[a.def].id == id) as u8 as f64,
                 // years since that dilemma was answered that way; 999 if it never was, or was answered otherwise since
                 Some(("after", what)) => {
                     let (id, k) = what.split_once('/').unwrap_or((what, "0"));
                     let di = dilemmas().iter().position(|d| d.id == id);
                     match (di, k.parse::<usize>().ok(), &self.seat) {
-                        (Some(di), Some(k), Some(s)) => s
-                            .standing
-                            .get(&di)
-                            .filter(|a| a.0 == k)
-                            .map(|a| (year - a.1) as f64)
-                            .unwrap_or(999.0),
+                        (Some(di), Some(k), Some(s)) => s.standing.get(&di).filter(|a| a.0 == k).map(|a| (year - a.1) as f64).unwrap_or(999.0),
                         _ => 999.0,
                     }
                 }
@@ -362,9 +303,7 @@ impl Sim {
                 }
                 other => {
                     if let Some((verb, id)) = other.split_once(':') {
-                        let Some(l) = crate::laws::laws().iter().position(|l| l.id == id) else {
-                            continue;
-                        };
+                        let Some(l) = crate::laws::laws().iter().position(|l| l.id == id) else { continue };
                         match verb {
                             "enact" => self.enact_law(l, year, true),
                             "repeal" => self.strike_law(l, year),
@@ -391,15 +330,7 @@ impl Sim {
             if d.special || !d.major || d.omen.is_empty() || !d.modes.contains(&mode) {
                 continue;
             }
-            if s.dilemma_used
-                .get(&di)
-                .map(|&y| year - y < d.cooldown)
-                .unwrap_or(false)
-                || s.standing
-                    .get(&di)
-                    .map(|&(_, y)| year - y < s.stand_years)
-                    .unwrap_or(false)
-            {
+            if s.dilemma_used.get(&di).map(|&y| year - y < d.cooldown).unwrap_or(false) || s.standing.get(&di).map(|&(_, y)| year - y < s.stand_years).unwrap_or(false) {
                 continue;
             }
             let mut best: Option<(usize, f64)> = None;
@@ -432,13 +363,9 @@ impl Sim {
 
     /// Answer the pending dilemma (carried out the next day; see `seat_orders`).
     pub fn answer(&mut self, k: usize) -> bool {
-        let Some(s) = self.seat.as_mut() else {
-            return false;
-        };
+        let Some(s) = self.seat.as_mut() else { return false };
         let treasury = s.treasury;
-        let Some(p) = s.pending.as_mut() else {
-            return false;
-        };
+        let Some(p) = s.pending.as_mut() else { return false };
         let d = &dilemmas()[p.dilemma];
         match d.options.get(k) {
             Some(o) if o.cost <= treasury => {
@@ -451,9 +378,7 @@ impl Sim {
 
     /// Carry out the answer given to the pending dilemma.
     pub(crate) fn answer_now(&mut self, year: i32) {
-        let Some(p) = self.seat.as_mut().and_then(|s| s.pending.take()) else {
-            return;
-        };
+        let Some(p) = self.seat.as_mut().and_then(|s| s.pending.take()) else { return };
         let d = &dilemmas()[p.dilemma];
         let k = p.answer.unwrap_or(d.options.len() - 1);
         self.apply_choice(p.dilemma, k, p.region, year, false, p.voice);
@@ -480,14 +405,7 @@ impl Sim {
         let Some(s) = self.seat.as_mut() else { return };
         let mut due = std::mem::take(&mut s.linger);
         for (i, fx, left) in due.iter_mut() {
-            let part: Vec<Effect> = fx
-                .iter()
-                .filter(|e| e.var != "militia" && e.var != "union")
-                .map(|e| Effect {
-                    var: e.var.clone(),
-                    delta: e.delta * LINGER,
-                })
-                .collect();
+            let part: Vec<Effect> = fx.iter().filter(|e| e.var != "militia" && e.var != "union").map(|e| Effect { var: e.var.clone(), delta: e.delta * LINGER }).collect();
             self.chunk_apply(*i, None, &part);
             *left -= 1;
         }
@@ -500,50 +418,25 @@ impl Sim {
 
     /// A named person of region `i` to bring a question: the class in that role there, at that stand.
     fn voice(&mut self, i: usize, role: Role, sub: Sub, year: i32) -> Option<usize> {
-        let class = self.regions[i]
-            .by_role(role)
-            .or(self.regions[i].exploited())
-            .map(|c| self.regions[i].classes[c].kind)?;
+        let class = self.regions[i].by_role(role).or(self.regions[i].exploited()).map(|c| self.regions[i].classes[c].kind)?;
         Some(self.figure(i, class, sub, year))
     }
 
-    fn apply_choice(
-        &mut self,
-        di: usize,
-        k: usize,
-        i: usize,
-        year: i32,
-        standing: bool,
-        voice: Option<usize>,
-    ) {
+    fn apply_choice(&mut self, di: usize, k: usize, i: usize, year: i32, standing: bool, voice: Option<usize>) {
         let d = &dilemmas()[di];
         let o = &d.options[k];
         // what the answer does in the region where it was asked, and what it does to the realm's
         // war, bill or statute book
-        let (afar, here): (Vec<Effect>, Vec<Effect>) = o
-            .effects
-            .iter()
-            .cloned()
-            .partition(|e| is_seat_effect(&e.var));
+        let (afar, here): (Vec<Effect>, Vec<Effect>) = o.effects.iter().cloned().partition(|e| is_seat_effect(&e.var));
         if let Some(s) = self.seat.as_mut() {
             s.spend(crate::player::B_POLITICS, o.cost);
-            s.standing
-                .insert(di, (k, if standing { s.standing[&di].1 } else { year }));
+            s.standing.insert(di, (k, if standing { s.standing[&di].1 } else { year }));
             s.linger.push((i, here.clone(), LINGER_YEARS));
         }
-        if here.iter().any(|e| e.var == "militia" && e.delta > 0.0)
-            && !self.regions[i].has(InstKind::Militia)
-        {
-            self.found_public(
-                i,
-                InstKind::Militia,
-                year,
-                "on the orders of the ruling power".into(),
-            );
+        if here.iter().any(|e| e.var == "militia" && e.delta > 0.0) && !self.regions[i].has(InstKind::Militia) {
+            self.found_public(i, InstKind::Militia, year, "on the orders of the ruling power".into());
         }
-        if here.iter().any(|e| e.var == "union" && e.delta > 0.0)
-            && !self.regions[i].has(InstKind::Union)
-        {
+        if here.iter().any(|e| e.var == "union" && e.delta > 0.0) && !self.regions[i].has(InstKind::Union) {
             self.found_public(i, InstKind::Union, year, "recognised by the owners".into());
         }
         self.chunk_apply(i, None, &here);
@@ -558,44 +451,17 @@ impl Sim {
                 _ => self.regions[i].pressure.quelled_until = year + 6,
             }
         }
-        let text = format!(
-            "Year {}: {}{}",
-            year,
-            if standing {
-                format!("{} again. Your answer stands: {}. ", d.title, o.label)
-            } else {
-                String::new()
-            },
-            o.text.replace("{region}", &self.regions[i].name)
-        );
+        let text = format!("Year {}: {}{}", year, if standing { format!("{} again. Your answer stands: {}. ", d.title, o.label) } else { String::new() }, o.text.replace("{region}", &self.regions[i].name));
         // the answer is remembered against the name of whoever brought the question
-        self.event(
-            year,
-            Some(i),
-            EventKind::Decision,
-            text,
-            voice.into_iter().collect(),
-        );
+        self.event(year, Some(i), EventKind::Decision, text, voice.into_iter().collect());
     }
 
     /// A province of the player's realm has risen. The break waits on the player's answer;
     /// an answer that still stands from last time is given without asking.
-    pub(crate) fn raise_rising(
-        &mut self,
-        i: usize,
-        to: Mode,
-        label: String,
-        how: String,
-        year: i32,
-    ) {
+    pub(crate) fn raise_rising(&mut self, i: usize, to: Mode, label: String, how: String, year: i32) {
         let di = rising_dilemma();
         let Some(s) = self.seat.as_mut() else { return };
-        s.rising = Some(Rising {
-            region: i,
-            to,
-            label,
-            how,
-        });
+        s.rising = Some(Rising { region: i, to, label, how });
         s.dilemma_used.insert(di, year);
         if let Some(&(k, y)) = s.standing.get(&di) {
             if year - y < s.stand_years && dilemmas()[di].options[k].cost <= s.treasury {
@@ -612,13 +478,7 @@ impl Sim {
         };
         let voice = self.voice(i, role, sub, year);
         if let Some(s) = self.seat.as_mut() {
-            s.pending = Some(Pending {
-                dilemma: di,
-                region: i,
-                year,
-                answer: None,
-                voice,
-            });
+            s.pending = Some(Pending { dilemma: di, region: i, year, answer: None, voice });
         }
     }
 
@@ -635,27 +495,15 @@ impl Sim {
             if d.special || !d.modes.contains(&mode) {
                 continue;
             }
-            if s.dilemma_used
-                .get(&di)
-                .map(|&y| year - y < d.cooldown)
-                .unwrap_or(false)
-            {
+            if s.dilemma_used.get(&di).map(|&y| year - y < d.cooldown).unwrap_or(false) {
                 continue;
             }
             for &i in &realm {
                 if d.when.iter().all(|(v, gt, x)| {
                     let a = self.dilemma_var(i, v, year);
-                    if *gt {
-                        a > *x
-                    } else {
-                        a < *x
-                    }
+                    if *gt { a > *x } else { a < *x }
                 }) {
-                    if d.urgent {
-                        urgent.push((di, i))
-                    } else {
-                        open.push((di, i))
-                    }
+                    if d.urgent { urgent.push((di, i)) } else { open.push((di, i)) }
                 }
             }
         }
@@ -665,10 +513,7 @@ impl Sim {
         let (di, i) = if let Some(&first) = urgent.first() {
             first
         } else {
-            if open.is_empty()
-                || year - s.last_dilemma < 3
-                || !self.chunk_rng.chance(0.45 * self.budget())
-            {
+            if open.is_empty() || year - s.last_dilemma < 3 || !self.chunk_rng.chance(0.45 * self.budget()) {
                 return;
             }
             open[(self.chunk_rng.f64() * open.len() as f64) as usize % open.len()]
@@ -687,13 +532,7 @@ impl Sim {
         let (role, sub) = dilemmas()[di].voice;
         let voice = self.voice(i, role, sub, year);
         if let Some(s) = self.seat.as_mut() {
-            s.pending = Some(Pending {
-                dilemma: di,
-                region: i,
-                year,
-                answer: None,
-                voice,
-            });
+            s.pending = Some(Pending { dilemma: di, region: i, year, answer: None, voice });
         }
     }
 }

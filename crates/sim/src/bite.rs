@@ -45,19 +45,7 @@ const HELD: i32 = 10;
 const EVERY: i32 = 10;
 
 const N: usize = 11;
-pub const OUTCOMES: [&str; N] = [
-    "unrest",
-    "hunger",
-    "people",
-    "tools",
-    "organisation",
-    "clarity",
-    "the rulers' grip",
-    "causes risen",
-    "output a head",
-    "the wage share",
-    "the army",
-];
+pub const OUTCOMES: [&str; N] = ["unrest", "hunger", "people", "tools", "organisation", "clarity", "the rulers' grip", "causes risen", "output a head", "the wage share", "the army"];
 /// Below this an outcome is too close to nothing for a share of it to mean anything.
 const FLOOR: [f64; N] = [0.03, 0.03, 1.0, 0.2, 0.03, 0.03, 0.03, 0.1, 0.05, 0.05, 1.0];
 
@@ -109,23 +97,13 @@ fn start_of(mode: Mode) -> i32 {
 
 fn seat_for(sim: &Sim, mode: Mode) -> Option<usize> {
     (0..sim.regions.len())
-        .filter(|&i| {
-            sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i
-        })
-        .max_by(|&a, &b| {
-            sim.regions[a]
-                .pop
-                .partial_cmp(&sim.regions[b].pop)
-                .unwrap()
-                .then(b.cmp(&a))
-        })
+        .filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i)
+        .max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap().then(b.cmp(&a)))
 }
 
 /// Keep an option up for one month, the way a player who had settled on it would.
 fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
-    let Some(seat) = sim.seat.as_ref() else {
-        return 0;
-    };
+    let Some(seat) = sim.seat.as_ref() else { return 0 };
     let (mode, now) = (seat.mode(), y * 12 + m as i32);
     let mut uses = 0;
     match opt {
@@ -154,26 +132,12 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
             }
         }
         Opt::Building(g) => {
-            if sim
-                .seat
-                .as_ref()
-                .map(|s| s.sites.len() < crate::plant::SITES)
-                .unwrap_or(false)
-                && sim.order_building(*g, site)
-            {
+            if sim.seat.as_ref().map(|s| s.sites.len() < crate::plant::SITES).unwrap_or(false) && sim.order_building(*g, site) {
                 uses += 1;
             }
         }
         Opt::Cause(what) => {
-            let ids: Vec<u32> = sim
-                .causes
-                .iter()
-                .filter(|c| {
-                    sim.ruled(c.region)
-                        && (*what != 1 || (c.leader.is_some() && c.face != Face::Zealot))
-                })
-                .map(|c| c.id)
-                .collect();
+            let ids: Vec<u32> = sim.causes.iter().filter(|c| sim.ruled(c.region) && (*what != 1 || (c.leader.is_some() && c.face != Face::Zealot))).map(|c| c.id).collect();
             for id in ids {
                 if sim.answer_cause(id, *what, y, now) {
                     uses += 1;
@@ -183,12 +147,7 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
         Opt::Sponsor => {
             if let Some(me) = sim.player_polity() {
                 let ns = sim.neighbours_of(me);
-                let ids: Vec<u32> = sim
-                    .causes
-                    .iter()
-                    .filter(|c| c.backer.is_none() && ns.contains(&sim.regions[c.region].polity))
-                    .map(|c| c.id)
-                    .collect();
+                let ids: Vec<u32> = sim.causes.iter().filter(|c| c.backer.is_none() && ns.contains(&sim.regions[c.region].polity)).map(|c| c.id).collect();
                 for id in ids {
                     if sim.sponsor_cause(id, y) {
                         uses += 1;
@@ -200,11 +159,7 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
             // put on the table and pushed every year, with the money found for it: the question
             // is whether the law can be passed at all, and what it does once it stands
             if m == 0 {
-                let done = sim
-                    .seat
-                    .as_ref()
-                    .map(|s| s.enacted.contains(l))
-                    .unwrap_or(true);
+                let done = sim.seat.as_ref().map(|s| s.enacted.contains(l)).unwrap_or(true);
                 if done {
                     // counted for each year it stands
                     uses += 1;
@@ -225,22 +180,12 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                     uses += 1;
                 }
                 // (counted for each year it is in the bloc)
-                uses += (m == 0
-                    && sim
-                        .seat
-                        .as_ref()
-                        .map(|s| s.bloc.contains(&kind))
-                        .unwrap_or(false)) as u32;
+                uses += (m == 0 && sim.seat.as_ref().map(|s| s.bloc.contains(&kind)).unwrap_or(false)) as u32;
             }
         }
         Opt::Promise => {
             let mode = sim.seat.as_ref().map(|s| s.mode());
-            let ls: Vec<usize> = sim
-                .causes
-                .iter()
-                .filter(|c| sim.ruled(c.region))
-                .filter_map(|c| mode.and_then(|m| crate::causes::law_wanted(c.kind, m)))
-                .collect();
+            let ls: Vec<usize> = sim.causes.iter().filter(|c| sim.ruled(c.region)).filter_map(|c| mode.and_then(|m| crate::causes::law_wanted(c.kind, m))).collect();
             for l in ls {
                 if sim.promise_law(l, y) {
                     uses += 1;
@@ -254,14 +199,7 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
 
 /// One copy of the world: `first` is done at the moment of the fork, `held` is kept up every
 /// month after, and the outcomes are averaged over `span` years in the regions `at`.
-fn window(
-    from: &Sim,
-    year: i32,
-    span: i32,
-    at: &[usize],
-    first: &dyn Fn(&mut Sim),
-    held: Option<&Opt>,
-) -> ([f64; N], u32) {
+fn window(from: &Sim, year: i32, span: i32, at: &[usize], first: &dyn Fn(&mut Sim), held: Option<&Opt>) -> ([f64; N], u32) {
     let site = at.first().copied().unwrap_or(0);
     let mut sim = from.clone();
     first(&mut sim);
@@ -299,11 +237,7 @@ fn window(
             }
             // what the realm these regions belong to can put in the field
             acc[10] += sim.military(sim.regions[site].polity);
-            acc[7] += sim
-                .causes
-                .iter()
-                .filter(|c| c.rung >= 1 && at.contains(&c.region))
-                .count() as f64;
+            acc[7] += sim.causes.iter().filter(|c| c.rung >= 1 && at.contains(&c.region)).count() as f64;
             n += 1.0;
         }
     }
@@ -313,16 +247,10 @@ fn window(
 }
 
 /// Every option of one mode, measured as forks along one idle game in each world.
-fn measure(
-    bases: &[(Sim, usize)],
-    start: i32,
-    mode: Mode,
-    opts: &[(String, Mode, Opt)],
-) -> Vec<Row> {
+fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode, Opt)]) -> Vec<Row> {
     let mine: Vec<&(String, Mode, Opt)> = opts.iter().filter(|o| o.1 == mode).collect();
     // per option: summed outcomes with and without, uses, forks
-    let mut sums: Vec<([f64; N], [f64; N], u32, u32)> =
-        vec![([0.0; N], [0.0; N], 0, 0); mine.len()];
+    let mut sums: Vec<([f64; N], [f64; N], u32, u32)> = vec![([0.0; N], [0.0; N], 0, 0); mine.len()];
     let mut add = |n: usize, with: ([f64; N], u32), without: &[f64; N], used: u32| {
         for j in 0..N {
             sums[n].0[j] += with.0[j];
@@ -345,39 +273,19 @@ fn measure(
             s.enacted.clear();
         }
         for y in start + 1..=start + YEARS {
-            if sim
-                .seat
-                .as_ref()
-                .map(|s| s.over || s.mode() != mode)
-                .unwrap_or(true)
-            {
+            if sim.seat.as_ref().map(|s| s.over || s.mode() != mode).unwrap_or(true) {
                 break;
             }
             let realm = sim.realm();
-            let pending = sim
-                .seat
-                .as_ref()
-                .and_then(|s| s.pending.clone())
-                .filter(|p| p.answer.is_none());
+            let pending = sim.seat.as_ref().and_then(|s| s.pending.clone()).filter(|p| p.answer.is_none());
             let due = (y - start) % EVERY == 1 && !realm.is_empty();
             // what the realm, and the neighbours, come to if nothing is done: shared by every held option
-            let quiet = if due {
-                Some(window(&sim, y, HELD, &realm, &nothing, None).0)
-            } else {
-                None
-            };
+            let quiet = if due { Some(window(&sim, y, HELD, &realm, &nothing, None).0) } else { None };
             // backing a cause abroad shows where those causes are
             let abroad: Vec<usize> = match sim.player_polity() {
                 Some(me) => {
                     let ns = sim.neighbours_of(me);
-                    let mut at: Vec<usize> = sim
-                        .causes
-                        .iter()
-                        .filter(|c| {
-                            c.backer.is_none() && ns.contains(&sim.regions[c.region].polity)
-                        })
-                        .map(|c| c.region)
-                        .collect();
+                    let mut at: Vec<usize> = sim.causes.iter().filter(|c| c.backer.is_none() && ns.contains(&sim.regions[c.region].polity)).map(|c| c.region).collect();
                     at.sort();
                     at.dedup();
                     at
@@ -391,18 +299,8 @@ fn measure(
                         // A rising comes when it comes, too seldom to wait for: every ten years one is
                         // set going in a province of the realm, and each answer is tried against letting it go.
                         let home = sim.seat.as_ref().map(|s| s.region);
-                        let Some(&j) = realm
-                            .iter()
-                            .find(|&&j| Some(j) != home)
-                            .filter(|_| due && pending.is_none())
-                        else {
-                            continue;
-                        };
-                        let to = if mode == Mode::Communal {
-                            Mode::Capitalist
-                        } else {
-                            Mode::Communal
-                        };
+                        let Some(&j) = realm.iter().find(|&&j| Some(j) != home).filter(|_| due && pending.is_none()) else { continue };
+                        let to = if mode == Mode::Communal { Mode::Capitalist } else { Mode::Communal };
                         let last = dilemmas()[*d].options.len() - 1;
                         let grant = dilemmas()[*d].options[*k].cost.max(0.0);
                         let take = |s: &mut Sim, a: usize| {
@@ -413,26 +311,16 @@ fn measure(
                             s.answer(a);
                         };
                         let with = window(&sim, y, ONCE, &[j], &|s: &mut Sim| take(s, *k), None);
-                        let without =
-                            window(&sim, y, ONCE, &[j], &|s: &mut Sim| take(s, last), None);
+                        let without = window(&sim, y, ONCE, &[j], &|s: &mut Sim| take(s, last), None);
                         add(n, with, &without.0, 1);
                     }
                     Opt::Dilemma(d, k) => {
                         // Measured whenever the idle game raises it, against letting it pass (its last
                         // answer). Some come up once in eight worlds, which is no sample at all: so every
                         // ten years, when nothing else is waiting, it is also put to the seat unasked.
-                        let raised = pending
-                            .as_ref()
-                            .filter(|p| p.dilemma == *d)
-                            .map(|p| p.region);
-                        let seeded = if raised.is_none() && due && pending.is_none() {
-                            sim.seat.as_ref().map(|s| s.region)
-                        } else {
-                            None
-                        };
-                        let Some(at) = raised.or(seeded) else {
-                            continue;
-                        };
+                        let raised = pending.as_ref().filter(|p| p.dilemma == *d).map(|p| p.region);
+                        let seeded = if raised.is_none() && due && pending.is_none() { sim.seat.as_ref().map(|s| s.region) } else { None };
+                        let Some(at) = raised.or(seeded) else { continue };
                         let last = dilemmas()[*d].options.len() - 1;
                         // where it cannot be afforded the copies are given the money: the question is what the answer does
                         let grant = dilemmas()[*d].options[*k].cost.max(0.0);
@@ -440,20 +328,13 @@ fn measure(
                             if let Some(seat) = s.seat.as_mut() {
                                 seat.treasury += grant;
                                 if seeded.is_some() {
-                                    seat.pending = Some(crate::dilemmas::Pending {
-                                        dilemma: *d,
-                                        region: at,
-                                        year: y,
-                                        answer: None,
-                                        voice: None,
-                                    });
+                                    seat.pending = Some(crate::dilemmas::Pending { dilemma: *d, region: at, year: y, answer: None, voice: None });
                                 }
                             }
                             s.answer(a);
                         };
                         let with = window(&sim, y, ONCE, &[at], &|s: &mut Sim| take(s, *k), None);
-                        let without =
-                            window(&sim, y, ONCE, &[at], &|s: &mut Sim| take(s, last), None);
+                        let without = window(&sim, y, ONCE, &[at], &|s: &mut Sim| take(s, last), None);
                         add(n, with, &without.0, 1);
                     }
                     Opt::Decision(d) if due && !sim.decision_open_here(*d) => {}
@@ -464,25 +345,13 @@ fn measure(
                                 seat.treasury += cost;
                             }
                         };
-                        let with = window(
-                            &sim,
-                            y,
-                            ONCE,
-                            &realm,
-                            &|s: &mut Sim| {
-                                pay(s);
-                                s.decide(*d, y);
-                            },
-                            None,
-                        );
+                        let with = window(&sim, y, ONCE, &realm, &|s: &mut Sim| { pay(s); s.decide(*d, y); }, None);
                         let without = window(&sim, y, ONCE, &realm, &|s: &mut Sim| pay(s), None);
                         add(n, with, &without.0, 1);
                     }
                     Opt::Sponsor if due && !abroad.is_empty() => {
                         // backing a cause abroad shows abroad
-                        let q = *quiet_abroad.get_or_insert_with(|| {
-                            window(&sim, y, HELD, &abroad, &nothing, None).0
-                        });
+                        let q = *quiet_abroad.get_or_insert_with(|| window(&sim, y, HELD, &abroad, &nothing, None).0);
                         let with = window(&sim, y, HELD, &abroad, &nothing, Some(opt));
                         add(n, with, &q, 0);
                     }
@@ -491,9 +360,7 @@ fn measure(
                         // done in one place and measured there: the seat, or for a work the first place that can take it (a port wants a coast)
                         let home = sim.seat.as_ref().map(|s| s.region).unwrap_or(realm[0]);
                         let site = match opt {
-                            Opt::Work(k) => std::iter::once(home)
-                                .chain(realm.iter().copied())
-                                .find(|&i| sim.clone().build(*k, i)),
+                            Opt::Work(k) => std::iter::once(home).chain(realm.iter().copied()).find(|&i| sim.clone().build(*k, i)),
                             _ => Some(home),
                         };
                         let Some(site) = site else { continue };
@@ -520,23 +387,9 @@ fn measure(
     mine.iter()
         .zip(sums)
         .map(|((name, m, _), (with, without, uses, forks))| {
-            let rel = |k: usize| {
-                (with[k] - without[k]).abs() / without[k].abs().max(FLOOR[k] * forks.max(1) as f64)
-            };
-            let best = (0..N)
-                .max_by(|&a, &b| rel(a).partial_cmp(&rel(b)).unwrap())
-                .unwrap();
-            Row {
-                name: name.clone(),
-                mode: *m,
-                uses,
-                forks,
-                best,
-                moved: rel(best),
-                bites: uses > 0 && rel(best) >= BITE,
-                with,
-                without,
-            }
+            let rel = |k: usize| (with[k] - without[k]).abs() / without[k].abs().max(FLOOR[k] * forks.max(1) as f64);
+            let best = (0..N).max_by(|&a, &b| rel(a).partial_cmp(&rel(b)).unwrap()).unwrap();
+            Row { name: name.clone(), mode: *m, uses, forks, best, moved: rel(best), bites: uses > 0 && rel(best) >= BITE, with, without }
         })
         .collect()
 }
@@ -544,43 +397,21 @@ fn measure(
 /// Every option the player has, with the mode of the seat it is tried from.
 pub fn options() -> Vec<(String, Mode, Opt)> {
     let mut out = vec![];
-    for mode in [
-        Mode::Tributary,
-        Mode::Capitalist,
-        Mode::Communal,
-        Mode::Directorate,
-    ] {
+    for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
         for (k, d) in levers(mode).iter().enumerate() {
             // a lever that rests at one end has only one direction to be pushed in
             if d.hi > d.default {
-                out.push((
-                    format!("lever: {} at its highest ({})", d.name, mode.name()),
-                    mode,
-                    Opt::Lever(k, true),
-                ));
+                out.push((format!("lever: {} at its highest ({})", d.name, mode.name()), mode, Opt::Lever(k, true)));
             }
             if d.lo < d.default {
-                out.push((
-                    format!("lever: {} at its lowest ({})", d.name, mode.name()),
-                    mode,
-                    Opt::Lever(k, false),
-                ));
+                out.push((format!("lever: {} at its lowest ({})", d.name, mode.name()), mode, Opt::Lever(k, false)));
             }
         }
     }
     let cap = Mode::Capitalist;
     for g in 0..crate::goods::N {
-        for (level, word) in [
-            (-2, "levy hard"),
-            (-1, "levy"),
-            (1, "subsidise"),
-            (2, "subsidise hard"),
-        ] {
-            out.push((
-                format!("hand on {}: {}", crate::goods::NAMES[g], word),
-                cap,
-                Opt::Hand(g, level),
-            ));
+        for (level, word) in [(-2, "levy hard"), (-1, "levy"), (1, "subsidise"), (2, "subsidise hard")] {
+            out.push((format!("hand on {}: {}", crate::goods::NAMES[g], word), cap, Opt::Hand(g, level)));
         }
     }
     // production methods (item 228): every step away from the order's habit, for every building
@@ -588,15 +419,7 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
     for mode in [Mode::Tributary, Mode::Communal, Mode::Directorate] {
         let habit = crate::plant::method_habit(mode, false);
         for k in (0..3u8).filter(|&k| k != habit) {
-            out.push((
-                format!(
-                    "methods: {} ({})",
-                    crate::plant::METHODS[k as usize].to_lowercase(),
-                    mode.name()
-                ),
-                mode,
-                Opt::Method(k),
-            ));
+            out.push((format!("methods: {} ({})", crate::plant::METHODS[k as usize].to_lowercase(), mode.name()), mode, Opt::Method(k)));
         }
     }
     for (k, a) in ACTS.iter().enumerate() {
@@ -606,57 +429,30 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
         out.push((format!("work: {}", DEFS[k].name), cap, Opt::Work(k)));
     }
     for g in 0..crate::goods::N {
-        out.push((
-            format!("building: {}", crate::plant::DEFS[g].name),
-            cap,
-            Opt::Building(g),
-        ));
+        out.push((format!("building: {}", crate::plant::DEFS[g].name), cap, Opt::Building(g)));
     }
     for (d, def) in decisions().iter().enumerate() {
         for &mode in &def.modes {
             if mode != Mode::Collapsed {
-                out.push((
-                    format!("decision: {} ({})", def.label, mode.name()),
-                    mode,
-                    Opt::Decision(d),
-                ));
+                out.push((format!("decision: {} ({})", def.label, mode.name()), mode, Opt::Decision(d)));
             }
         }
     }
     for (d, def) in dilemmas().iter().enumerate() {
-        let Some(&mode) = def.modes.iter().find(|m| **m != Mode::Collapsed) else {
-            continue;
-        };
+        let Some(&mode) = def.modes.iter().find(|m| **m != Mode::Collapsed) else { continue };
         // a rising needs a realm with provinces, so it is tried from the seats that have them
-        let seats = if def.special {
-            vec![Mode::Capitalist, Mode::Directorate]
-        } else {
-            vec![mode]
-        };
+        let seats = if def.special { vec![Mode::Capitalist, Mode::Directorate] } else { vec![mode] };
         // the last answer is what happens when the dilemma is left alone, so it is the baseline, not an option
         for mode in seats {
             for k in 0..def.options.len() - 1 {
-                out.push((
-                    format!(
-                        "dilemma: {} / {} ({})",
-                        def.title,
-                        def.options[k].label,
-                        mode.name()
-                    ),
-                    mode,
-                    Opt::Dilemma(d, k),
-                ));
+                out.push((format!("dilemma: {} / {} ({})", def.title, def.options[k].label, mode.name()), mode, Opt::Dilemma(d, k)));
             }
         }
     }
     for (l, law) in crate::laws::laws().iter().enumerate() {
         for &mode in &law.modes {
             if mode != Mode::Collapsed {
-                out.push((
-                    format!("law: {} ({})", law.label, mode.name()),
-                    mode,
-                    Opt::Law(l),
-                ));
+                out.push((format!("law: {} ({})", law.label, mode.name()), mode, Opt::Law(l)));
             }
         }
     }
@@ -666,35 +462,18 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
     out.push(("back a cause abroad".into(), cap, Opt::Sponsor));
     out.push(("promise a cause its law".into(), cap, Opt::Promise));
     // the bloc: the order's middle and its largest ruled class, each taken in beside the rulers
-    for mode in [
-        Mode::Tributary,
-        Mode::Capitalist,
-        Mode::Communal,
-        Mode::Directorate,
-    ] {
-        for role in [
-            crate::history::Role::Middle,
-            crate::history::Role::Exploited,
-        ] {
+    for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
+        for role in [crate::history::Role::Middle, crate::history::Role::Exploited] {
             let lay = crate::history::layout_of(mode);
             // (the traders under the lords hold about 3% of the clout in every world measured:
             // marginal, so never offered a seat)
             if mode == Mode::Tributary && role == crate::history::Role::Middle {
                 continue;
             }
-            if let Some(k) = lay
-                .iter()
-                .filter(|x| crate::history::role(x.0) == role)
-                .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
-                .map(|x| x.0)
-            {
+            if let Some(k) = lay.iter().filter(|x| crate::history::role(x.0) == role).max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|x| x.0) {
                 // (the commoners govern under the councils from the first day: not offered)
                 if crate::laws::founding(mode) != Some(k) {
-                    out.push((
-                        format!("bloc: the {} taken in ({})", k.name(), mode.name()),
-                        mode,
-                        Opt::Bloc(k as u8),
-                    ));
+                    out.push((format!("bloc: the {} taken in ({})", k.name(), mode.name()), mode, Opt::Bloc(k as u8)));
                 }
             }
         }
@@ -711,12 +490,7 @@ pub fn report() -> Vec<Row> {
 pub fn report_of(pick: impl Fn(&str) -> bool) -> Vec<Row> {
     let opts: Vec<(String, Mode, Opt)> = options().into_iter().filter(|o| pick(&o.0)).collect();
     let mut rows = vec![];
-    for mode in [
-        Mode::Tributary,
-        Mode::Capitalist,
-        Mode::Communal,
-        Mode::Directorate,
-    ] {
+    for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
         let start = start_of(mode);
         // each world's history up to the start is made once and shared by every option tried from it
         let bases: Vec<(Sim, usize)> = WORLDS

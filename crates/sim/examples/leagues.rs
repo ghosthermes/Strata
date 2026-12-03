@@ -13,28 +13,17 @@ fn main() {
     let mut seats = 0;
     for start in [80, 160] {
         for seed in 1..=16u64 {
-            for mode in [
-                Mode::Tributary,
-                Mode::Capitalist,
-                Mode::Communal,
-                Mode::Directorate,
-            ] {
+            for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
                 let mut sim = Sim::new(generate(seed, 24), seed);
                 for y in 1..=start {
                     sim.step(y);
                 }
                 let mut best: Option<(usize, usize)> = None;
                 for p in 0..sim.polities.len() {
-                    if !sim.polities[p].alive
-                        || sim.regions[sim.polities[p].capital_region].mode != mode
-                    {
+                    if !sim.polities[p].alive || sim.regions[sim.polities[p].capital_region].mode != mode {
                         continue;
                     }
-                    let n = sim
-                        .regions
-                        .iter()
-                        .filter(|r| r.polity == p && r.mode == mode)
-                        .count();
+                    let n = sim.regions.iter().filter(|r| r.polity == p && r.mode == mode).count();
                     if n >= 2 && best.map(|b| n > b.1).unwrap_or(true) {
                         best = Some((p, n));
                     }
@@ -53,44 +42,15 @@ fn main() {
                 }
                 for g in &sim.seat.as_ref().unwrap().leagues {
                     if !g.keep && g.strength >= 0.2 {
-                        *press
-                            .entry(format!(
-                                "{m:12} {:13} for {}",
-                                g.class.name(),
-                                laws()[g.law].label
-                            ))
-                            .or_default() += 1;
+                        *press.entry(format!("{m:12} {:13} for {}", g.class.name(), laws()[g.law].label)).or_default() += 1;
                     }
                 }
-                shown += sim
-                    .events
-                    .iter()
-                    .filter(|e| {
-                        e.text.contains("formed a league") || e.text.contains("closed ranks")
-                    })
-                    .count();
+                shown += sim.events.iter().filter(|e| e.text.contains("formed a league") || e.text.contains("closed ranks")).count();
                 // carry the law the realm backs most, then table its repeal
-                let Some(l) = sim
-                    .open_laws()
-                    .into_iter()
-                    .filter(|x| !x.1)
-                    .map(|x| x.0)
-                    .max_by(|a, b| {
-                        sim.bill_backing(*a)
-                            .partial_cmp(&sim.bill_backing(*b))
-                            .unwrap()
-                    })
-                else {
-                    continue;
-                };
+                let Some(l) = sim.open_laws().into_iter().filter(|x| !x.1).map(|x| x.0).max_by(|a, b| sim.bill_backing(*a).partial_cmp(&sim.bill_backing(*b)).unwrap()) else { continue };
                 sim.propose(l, y);
                 for _ in 0..10 {
-                    if sim
-                        .seat
-                        .as_ref()
-                        .map(|s| s.over || s.enacted.contains(&l))
-                        .unwrap_or(true)
-                    {
+                    if sim.seat.as_ref().map(|s| s.over || s.enacted.contains(&l)).unwrap_or(true) {
                         break;
                     }
                     sim.seat.as_mut().unwrap().treasury += 100.0;
@@ -98,19 +58,12 @@ fn main() {
                     sim.step(y);
                     y += 1;
                 }
-                if !sim
-                    .seat
-                    .as_ref()
-                    .map(|s| !s.over && s.enacted.contains(&l))
-                    .unwrap_or(false)
-                {
+                if !sim.seat.as_ref().map(|s| !s.over && s.enacted.contains(&l)).unwrap_or(false) {
                     continue;
                 }
                 sim.seat.as_mut().unwrap().treasury += 100.0;
                 sim.propose_repeal(l, y);
-                let e = keep
-                    .entry(format!("{m:12} repeal of {}", laws()[l].label))
-                    .or_default();
+                let e = keep.entry(format!("{m:12} repeal of {}", laws()[l].label)).or_default();
                 e.0 += 1;
                 for k in 0..24 {
                     sim.month(y + k / 12, (k % 12) as usize);
@@ -118,10 +71,7 @@ fn main() {
                     if s.over {
                         break;
                     }
-                    if s.leagues
-                        .iter()
-                        .any(|g| g.keep && g.law == l && g.strength >= 0.2)
-                    {
+                    if s.leagues.iter().any(|g| g.keep && g.law == l && g.strength >= 0.2) {
                         e.1 += 1;
                         e.2.push(k);
                         break;
@@ -144,11 +94,6 @@ fn main() {
     for (k, (n, got, when)) in keep {
         let mut w = when.clone();
         w.sort();
-        println!(
-            "  {k:50} {got}/{n}, median month {}",
-            w.get(w.len() / 2)
-                .map(|x| x.to_string())
-                .unwrap_or("-".into())
-        );
+        println!("  {k:50} {got}/{n}, median month {}", w.get(w.len() / 2).map(|x| x.to_string()).unwrap_or("-".into()));
     }
 }

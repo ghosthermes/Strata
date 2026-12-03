@@ -22,31 +22,13 @@ fn main() {
         });
         for (acc, ch) in [(&mut a, &base), (&mut b, &played)] {
             let ev = &ch.sim.events;
-            acc[0] += ev
-                .iter()
-                .filter(|e| matches!(e.kind, EventKind::StrikeWon))
-                .count();
-            acc[1] += ev
-                .iter()
-                .filter(|e| e.kind == EventKind::Transition && e.text.contains("to communal"))
-                .count();
-            acc[2] += ch
-                .sim
-                .decades
-                .iter()
-                .flat_map(|d| d.regions.iter())
-                .filter(|r| r.mode == Mode::Communal)
-                .count();
-            acc[3] += ev
-                .iter()
-                .filter(|e| e.kind == EventKind::Transition && e.text.contains("to directorate"))
-                .count();
+            acc[0] += ev.iter().filter(|e| matches!(e.kind, EventKind::StrikeWon)).count();
+            acc[1] += ev.iter().filter(|e| e.kind == EventKind::Transition && e.text.contains("to communal")).count();
+            acc[2] += ch.sim.decades.iter().flat_map(|d| d.regions.iter()).filter(|r| r.mode == Mode::Communal).count();
+            acc[3] += ev.iter().filter(|e| e.kind == EventKind::Transition && e.text.contains("to directorate")).count();
         }
     }
-    println!(
-        "{:?}: strikes won, to communal, communal region-decades, to directorate",
-        kind
-    );
+    println!("{:?}: strikes won, to communal, communal region-decades, to directorate", kind);
     println!("without orgs: {:?}", a);
     println!("with orgs:    {:?}", b);
 }

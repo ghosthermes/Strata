@@ -4,12 +4,7 @@
 use strata_sim::{history::Sim, society::Mode, world::generate};
 
 fn main() {
-    for mode in [
-        Mode::Tributary,
-        Mode::Capitalist,
-        Mode::Communal,
-        Mode::Directorate,
-    ] {
+    for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
         let (mut l0, mut l10, mut n) = (0.0, 0.0, 0.0);
         let mut rulers = String::new();
         for seed in 1..=16u64 {
@@ -19,16 +14,10 @@ fn main() {
             }
             let mut best: Option<(usize, usize)> = None;
             for p in 0..sim.polities.len() {
-                if !sim.polities[p].alive
-                    || sim.regions[sim.polities[p].capital_region].mode != mode
-                {
+                if !sim.polities[p].alive || sim.regions[sim.polities[p].capital_region].mode != mode {
                     continue;
                 }
-                let k = sim
-                    .regions
-                    .iter()
-                    .filter(|r| r.polity == p && r.mode == mode)
-                    .count();
+                let k = sim.regions.iter().filter(|r| r.polity == p && r.mode == mode).count();
                 if k >= 2 && best.map(|b| k > b.1).unwrap_or(true) {
                     best = Some((p, k));
                 }
@@ -48,15 +37,7 @@ fn main() {
             n += 1.0;
         }
         if n > 0.0 {
-            println!(
-                "{:<12} seats {:>2}  legitimacy {:.2} -> {:.2}  push reach {:.2}  bloc {}",
-                format!("{:?}", mode),
-                n,
-                l0 / n,
-                l10 / n,
-                (0.5 + l10 / n).min(1.0),
-                rulers
-            );
+            println!("{:<12} seats {:>2}  legitimacy {:.2} -> {:.2}  push reach {:.2}  bloc {}", format!("{:?}", mode), n, l0 / n, l10 / n, (0.5 + l10 / n).min(1.0), rulers);
         }
     }
 }

@@ -5,15 +5,9 @@
 use strata_sim::{history::Sim, society::Mode, world::generate};
 fn main() {
     for start in [80, 160] {
-        let mut by: std::collections::BTreeMap<String, (Vec<[f64; 15]>, Vec<f64>, Vec<f64>)> =
-            Default::default();
+        let mut by: std::collections::BTreeMap<String, (Vec<[f64; 15]>, Vec<f64>, Vec<f64>)> = Default::default();
         for seed in 1..=16u64 {
-            for mode in [
-                Mode::Tributary,
-                Mode::Capitalist,
-                Mode::Communal,
-                Mode::Directorate,
-            ] {
+            for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
                 let mut sim = Sim::new(generate(seed, 24), seed);
                 for y in 1..=start {
                     sim.step(y);
@@ -21,16 +15,10 @@ fn main() {
                 // the largest realm of this order, of at least three regions
                 let mut best: Option<(usize, usize)> = None;
                 for p in 0..sim.polities.len() {
-                    if !sim.polities[p].alive
-                        || sim.regions[sim.polities[p].capital_region].mode != mode
-                    {
+                    if !sim.polities[p].alive || sim.regions[sim.polities[p].capital_region].mode != mode {
                         continue;
                     }
-                    let n = sim
-                        .regions
-                        .iter()
-                        .filter(|r| r.polity == p && r.mode == mode)
-                        .count();
+                    let n = sim.regions.iter().filter(|r| r.polity == p && r.mode == mode).count();
                     if n >= 3 && best.map(|b| n > b.1).unwrap_or(true) {
                         best = Some((p, n));
                     }
@@ -47,21 +35,12 @@ fn main() {
                         break;
                     }
                     let realm = sim.realm();
-                    let now: Vec<u32> = sim
-                        .causes
-                        .iter()
-                        .filter(|c| c.rung >= 1 && realm.contains(&c.region))
-                        .map(|c| c.id)
-                        .collect();
+                    let now: Vec<u32> = sim.causes.iter().filter(|c| c.rung >= 1 && realm.contains(&c.region)).map(|c| c.id).collect();
                     row[k] = now.len() as f64;
                     for id in &now {
                         began.entry(*id).or_insert(y);
                     }
-                    let ended: Vec<u32> = began
-                        .keys()
-                        .filter(|id| !now.contains(id))
-                        .cloned()
-                        .collect();
+                    let ended: Vec<u32> = began.keys().filter(|id| !now.contains(id)).cloned().collect();
                     for id in ended {
                         lasted.push((y - began.remove(&id).unwrap()) as f64);
                     }

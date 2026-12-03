@@ -28,38 +28,19 @@ impl Sim {
     /// Months until act `k` can be used again in region `i` (0: ready).
     pub fn act_wait(&self, k: usize, i: usize, now: i32) -> i32 {
         let Some(s) = &self.seat else { return 0 };
-        s.acted
-            .get(&(k, i))
-            .map(|&t| (t + ACTS[k].rest - now).max(0))
-            .unwrap_or(0)
+        s.acted.get(&(k, i)).map(|&t| (t + ACTS[k].rest - now).max(0)).unwrap_or(0)
     }
 
     /// Do act `k` in region `i`. `now` counts months since year 0.
     pub fn act(&mut self, k: usize, i: usize, now: i32) -> bool {
-        if k >= ACTS.len()
-            || i >= self.regions.len()
-            || !self.ruled(i)
-            || self.act_wait(k, i, now) > 0
-        {
+        if k >= ACTS.len() || i >= self.regions.len() || !self.ruled(i) || self.act_wait(k, i, now) > 0 {
             return false;
         }
         let a = &ACTS[k];
-        if self
-            .seat
-            .as_ref()
-            .map(|s| s.funds() < a.cost)
-            .unwrap_or(true)
-        {
+        if self.seat.as_ref().map(|s| s.funds() < a.cost).unwrap_or(true) {
             return false;
         }
-        let base: f64 = {
-            let p = self.regions[i].polity;
-            self.regions
-                .iter()
-                .filter(|r| r.polity == p)
-                .map(|r| r.output)
-                .sum()
-        };
+        let base: f64 = { let p = self.regions[i].polity; self.regions.iter().filter(|r| r.polity == p).map(|r| r.output).sum() };
         let r = &mut self.regions[i];
         let mut gain = 0.0;
         match k {

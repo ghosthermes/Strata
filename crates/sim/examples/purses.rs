@@ -1,31 +1,18 @@
 use strata_sim::{history::Sim, society::Mode, world::generate};
 fn main() {
     for era in [40, 80, 160, 240, 300] {
-        let mut by: std::collections::BTreeMap<String, Vec<(f64, f64, f64, f64, f64)>> =
-            Default::default();
+        let mut by: std::collections::BTreeMap<String, Vec<(f64, f64, f64, f64, f64)>> = Default::default();
         for seed in 1..=8u64 {
             let mut sim = Sim::new(generate(seed, 24), seed);
-            for y in 1..=era {
-                sim.step(y);
-            }
+            for y in 1..=era { sim.step(y); }
             for p in 0..sim.polities.len() {
-                if !sim.polities[p].alive {
-                    continue;
-                }
+                if !sim.polities[p].alive { continue; }
                 let mode = sim.regions[sim.polities[p].capital_region].mode;
-                if mode == Mode::Collapsed {
-                    continue;
-                }
+                if mode == Mode::Collapsed { continue; }
                 let x = &sim.polities[p].purse;
                 let rs: Vec<_> = sim.regions.iter().filter(|r| r.polity == p).collect();
                 let over = rs.iter().map(|r| r.built_over(None)).sum::<f64>() / rs.len() as f64;
-                by.entry(format!("{:?}", mode)).or_default().push((
-                    x.treasury,
-                    x.rate * 12.0,
-                    x.raised as f64,
-                    x.sites.len() as f64,
-                    over,
-                ));
+                by.entry(format!("{:?}", mode)).or_default().push((x.treasury, x.rate * 12.0, x.raised as f64, x.sites.len() as f64, over));
             }
         }
         for (m, v) in by {

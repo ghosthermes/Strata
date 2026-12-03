@@ -1,8 +1,8 @@
 //! Emergence tests: the engine must keep producing the history it claims to.
 //! These check outcomes over many seeds, never a scripted sequence.
 
-use strata_sim::simulate;
 use strata_sim::society::{EventKind, InstKind, Mode};
+use strata_sim::simulate;
 
 const SEEDS: [u64; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
 const YEARS: i32 = 300;
@@ -33,37 +33,19 @@ fn different_seeds_differ() {
 #[test]
 fn unions_harden_from_struggle() {
     // In most worlds, repeated strikes or revolts harden into a union or league.
-    let n = share(|s| {
-        simulate(s, YEARS)
-            .sim
-            .regions
-            .iter()
-            .any(|r| r.insts.iter().any(|i| i.kind == InstKind::Union))
-    });
+    let n = share(|s| simulate(s, YEARS).sim.regions.iter().any(|r| r.insts.iter().any(|i| i.kind == InstKind::Union)));
     assert!(n >= 7, "unions formed in only {n} of {} seeds", SEEDS.len());
 }
 
 #[test]
 fn capitalism_meets_crisis() {
-    let n = share(|s| {
-        simulate(s, YEARS)
-            .sim
-            .events
-            .iter()
-            .any(|e| e.kind == EventKind::Crisis && e.text.contains("crisis struck"))
-    });
+    let n = share(|s| simulate(s, YEARS).sim.events.iter().any(|e| e.kind == EventKind::Crisis && e.text.contains("crisis struck")));
     assert!(n >= 7, "capitalist crises in only {n} seeds");
 }
 
 #[test]
 fn capital_is_exported() {
-    let n = share(|s| {
-        simulate(s, YEARS)
-            .sim
-            .events
-            .iter()
-            .any(|e| e.kind == EventKind::CapitalExport)
-    });
+    let n = share(|s| simulate(s, YEARS).sim.events.iter().any(|e| e.kind == EventKind::CapitalExport));
     assert!(n >= 7, "capital export in only {n} seeds");
 }
 
@@ -79,13 +61,7 @@ fn every_mode_appears_somewhere() {
             }
         }
         let n = ch.sim.regions.len();
-        for m in [
-            Mode::Tributary,
-            Mode::Capitalist,
-            Mode::Communal,
-            Mode::Directorate,
-            Mode::Collapsed,
-        ] {
+        for m in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate, Mode::Collapsed] {
             let c = ch.sim.regions.iter().filter(|r| r.mode == m).count();
             assert!(c < n, "seed {s}: every region ended {}", m.name());
         }
@@ -96,13 +72,7 @@ fn every_mode_appears_somewhere() {
 #[test]
 fn history_is_not_frozen() {
     // Transitions keep happening in the last century, not only after the Severance.
-    let n = share(|s| {
-        simulate(s, YEARS)
-            .sim
-            .events
-            .iter()
-            .any(|e| e.kind == EventKind::Transition && e.year > 200)
-    });
+    let n = share(|s| simulate(s, YEARS).sim.events.iter().any(|e| e.kind == EventKind::Transition && e.year > 200));
     assert!(n >= 7, "late transitions in only {n} seeds");
 }
 
@@ -112,10 +82,7 @@ fn legends_are_readable_volume() {
     for &s in &SEEDS[..3] {
         let ch = simulate(s, YEARS);
         let per = ch.sim.events.len() as f64 / (ch.sim.regions.len() as f64 * YEARS as f64 / 10.0);
-        assert!(
-            (0.5..12.0).contains(&per),
-            "seed {s}: {per:.2} events per region-decade"
-        );
+        assert!((0.5..12.0).contains(&per), "seed {s}: {per:.2} events per region-decade");
     }
 }
 
@@ -124,11 +91,7 @@ fn strips_stay_sane() {
     let ch = simulate(3, YEARS);
     for r in &ch.sim.regions {
         let total: f64 = r.classes.iter().map(|c| c.share).sum();
-        assert!(
-            (total - 1.0).abs() < 0.05,
-            "{}: class shares sum to {total}",
-            r.name
-        );
+        assert!((total - 1.0).abs() < 0.05, "{}: class shares sum to {total}", r.name);
         for c in &r.classes {
             assert!(c.income.is_finite() && c.income >= 0.0);
             assert!((0.0..=1.0).contains(&c.clarity) && (0.0..=1.0).contains(&c.org));
@@ -144,18 +107,9 @@ fn epochs_are_long_enough_to_read() {
     // region keeps its mode of production for at least 50 years.
     for &s in &SEEDS[..4] {
         let ch = simulate(s, YEARS);
-        let t = ch
-            .sim
-            .events
-            .iter()
-            .filter(|e| e.kind == EventKind::Transition)
-            .count()
-            .max(1);
+        let t = ch.sim.events.iter().filter(|e| e.kind == EventKind::Transition).count().max(1);
         let interval = (YEARS as f64 * ch.sim.regions.len() as f64) / t as f64;
-        assert!(
-            interval >= 50.0,
-            "seed {s}: a region changes mode every {interval:.0} years"
-        );
+        assert!(interval >= 50.0, "seed {s}: a region changes mode every {interval:.0} years");
     }
 }
 
@@ -171,17 +125,11 @@ fn revolutions_set_the_rotors_turning() {
     for &s in &SEEDS {
         let log: RefCell<Vec<Vec<f64>>> = RefCell::new(vec![]);
         let ch = strata_sim::simulate_with(s, YEARS, |sim, _| {
-            log.borrow_mut()
-                .push(sim.regions.iter().map(|r| r.resonance).collect());
+            log.borrow_mut().push(sim.regions.iter().map(|r| r.resonance).collect());
         });
         let log = log.into_inner();
         let (mut before, mut after, mut n) = (0.0, 0.0, 0);
-        for e in ch
-            .sim
-            .events
-            .iter()
-            .filter(|e| e.kind == EventKind::Transition && e.year > 6 && e.year < 290)
-        {
+        for e in ch.sim.events.iter().filter(|e| e.kind == EventKind::Transition && e.year > 6 && e.year < 290) {
             let r = e.region.unwrap();
             let y = (e.year - 1) as usize;
             before += (1..=5).map(|d| log[y - d][r]).sum::<f64>() / 5.0;
@@ -210,12 +158,7 @@ fn history_stands_without_scriptlets() {
             }
         });
         assert!(!ch.sim.events.iter().any(|e| e.kind == EventKind::Action));
-        if ch
-            .sim
-            .regions
-            .iter()
-            .any(|r| r.insts.iter().any(|i| i.kind == InstKind::Union))
-        {
+        if ch.sim.regions.iter().any(|r| r.insts.iter().any(|i| i.kind == InstKind::Union)) {
             unions += 1;
         }
         if ch.sim.events.iter().any(|e| e.kind == EventKind::Crisis) {
@@ -227,30 +170,17 @@ fn history_stands_without_scriptlets() {
             }
         }
     }
-    assert!(
-        unions >= 3 && crises >= 3,
-        "unions {unions}, crises {crises}"
-    );
-    assert!(
-        seen.iter().filter(|&&x| x).count() >= 4,
-        "modes seen without scriptlets: {seen:?}"
-    );
+    assert!(unions >= 3 && crises >= 3, "unions {unions}, crises {crises}");
+    assert!(seen.iter().filter(|&&x| x).count() >= 4, "modes seen without scriptlets: {seen:?}");
 }
 
 #[test]
 fn every_scriptlet_justifies_itself() {
     for d in strata_sim::scriptlets::defs() {
         assert!(d.why.len() > 40, "{}: `why` too thin", d.id);
-        assert!(
-            d.retire.len() > 20,
-            "{}: no real retirement condition",
-            d.id
-        );
+        assert!(d.retire.len() > 20, "{}: no real retirement condition", d.id);
     }
-    assert!(
-        strata_sim::scriptlets::defs().len() <= 12,
-        "scriptlet budget exceeded"
-    );
+    assert!(strata_sim::scriptlets::defs().len() <= 12, "scriptlet budget exceeded");
 }
 
 #[test]
@@ -265,44 +195,20 @@ fn heuristics_keep_history_statistically_the_same() {
     for s in 1..=48u64 {
         let (mut pop, mut tr) = ([0.0; 2], [0.0; 2]);
         for (k, on) in [false, true].into_iter().enumerate() {
-            let ch = strata_sim::simulate_with(s, YEARS, |sim, y| {
-                if y == 1 {
-                    sim.heuristics_on = on
-                }
-            });
+            let ch = strata_sim::simulate_with(s, YEARS, |sim, y| if y == 1 { sim.heuristics_on = on });
             pop[k] = ch.sim.regions.iter().map(|r| r.pop).sum();
-            tr[k] = ch
-                .sim
-                .events
-                .iter()
-                .filter(|e| e.kind == EventKind::Transition)
-                .count() as f64;
-            if on {
-                hits += ch.sim.heuristic_answers;
-                full += ch.sim.full_answers;
-            }
+            tr[k] = ch.sim.events.iter().filter(|e| e.kind == EventKind::Transition).count() as f64;
+            if on { hits += ch.sim.heuristic_answers; full += ch.sim.full_answers; }
         }
         pops.push(pop[1] / pop[0]);
         trs.push(tr[1] / tr[0].max(1.0));
     }
-    let median = |v: &mut Vec<f64>| {
-        v.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        (v[v.len() / 2 - 1] + v[v.len() / 2]) / 2.0
-    };
+    let median = |v: &mut Vec<f64>| { v.sort_by(|a, b| a.partial_cmp(b).unwrap()); (v[v.len() / 2 - 1] + v[v.len() / 2]) / 2.0 };
     assert_eq!(pops.len(), 48);
     let (p, t) = (median(&mut pops), median(&mut trs));
-    assert!(
-        (p - 1.0).abs() < 0.1,
-        "population with stand-ins is {p:.2} of without, median of 48 worlds"
-    );
-    assert!(
-        (t - 1.0).abs() < 0.15,
-        "changes of order with stand-ins are {t:.2} of without, median of 48 worlds"
-    );
-    assert!(
-        hits as f64 / (hits + full) as f64 > 0.3,
-        "stand-ins rarely answered"
-    );
+    assert!((p - 1.0).abs() < 0.1, "population with stand-ins is {p:.2} of without, median of 48 worlds");
+    assert!((t - 1.0).abs() < 0.15, "changes of order with stand-ins are {t:.2} of without, median of 48 worlds");
+    assert!(hits as f64 / (hits + full) as f64 > 0.3, "stand-ins rarely answered");
 }
 
 #[test]
@@ -314,25 +220,10 @@ fn districts_sum_to_their_region() {
                 let ds = sim.districts(i);
                 let r = &sim.regions[i];
                 let pop: f64 = ds.iter().map(|d| d.pop).sum();
-                assert!(
-                    (pop / r.pop - 1.0).abs() < 1e-6,
-                    "{}: districts hold {pop}, region {}",
-                    r.name,
-                    r.pop
-                );
+                assert!((pop / r.pop - 1.0).abs() < 1e-6, "{}: districts hold {pop}, region {}", r.name, r.pop);
                 for c in &r.classes {
-                    let held: f64 = ds
-                        .iter()
-                        .flat_map(|d| d.by_class.iter())
-                        .filter(|(k, _)| *k == c.kind)
-                        .map(|(_, p)| p)
-                        .sum();
-                    assert!(
-                        (held / (r.pop * c.share) - 1.0).abs() < 1e-6,
-                        "{}: {} not conserved",
-                        r.name,
-                        c.kind.name()
-                    );
+                    let held: f64 = ds.iter().flat_map(|d| d.by_class.iter()).filter(|(k, _)| *k == c.kind).map(|(_, p)| p).sum();
+                    assert!((held / (r.pop * c.share) - 1.0).abs() < 1e-6, "{}: {} not conserved", r.name, c.kind.name());
                 }
                 // the rich live apart: the richest district is richer than the poorest
                 let hi = ds.iter().map(|d| d.income).fold(f64::MIN, f64::max);

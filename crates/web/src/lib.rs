@@ -7,7 +7,7 @@ use std::fmt::Write;
 use strata_sim::history::Sim;
 use strata_sim::json::{esc, list, num};
 use strata_sim::player::{decisions, levers, line_name, ruler_name};
-use strata_sim::society::{ClassKind, CELLS, ROTOR_NAMES};
+use strata_sim::society::{ClassKind, ROTOR_NAMES, CELLS};
 use strata_sim::world::{generate, H, W};
 
 struct Game {
@@ -72,50 +72,20 @@ pub extern "C" fn new_game_at(seed: u32, seat: i32, start: i32) {
             if sim.polities[p].capital_region != *i {
                 return false;
             }
-            let mine: Vec<&strata_sim::history::Region> = sim
-                .regions
-                .iter()
-                .filter(|r| r.polity == p && r.mode == m)
-                .collect();
+            let mine: Vec<&strata_sim::history::Region> = sim.regions.iter().filter(|r| r.polity == p && r.mode == m).collect();
             let pop: f64 = mine.iter().map(|r| r.pop).sum::<f64>().max(1.0);
-            let avg = |f: &dyn Fn(&strata_sim::history::Region) -> f64| {
-                mine.iter().map(|r| f(r) * r.pop).sum::<f64>() / pop
-            };
-            avg(&|r| r.deprivation) <= 0.25
-                && avg(&|r| r.unrest) <= 0.2
-                && mine.iter().all(|r| r.tension <= 1.2)
+            let avg = |f: &dyn Fn(&strata_sim::history::Region) -> f64| mine.iter().map(|r| f(r) * r.pop).sum::<f64>() / pop;
+            avg(&|r| r.deprivation) <= 0.25 && avg(&|r| r.unrest) <= 0.2 && mine.iter().all(|r| r.tension <= 1.2)
         };
-        let calm = |i: &usize| {
-            sim.regions[*i].unrest < 0.3
-                && sim.regions[*i].deprivation < 0.4
-                && sim.regions[*i].tension < 2.0
-        };
-        let by_pop = |a: &usize, b: &usize| {
-            sim.regions[*a]
-                .pop
-                .partial_cmp(&sim.regions[*b].pop)
-                .unwrap()
-        };
-        (0..sim.regions.len())
-            .filter(realm_calm)
-            .max_by(by_pop)
-            .or_else(|| (0..sim.regions.len()).filter(calm).max_by(by_pop))
-            .unwrap_or_else(|| (0..sim.regions.len()).max_by(by_pop).unwrap())
+        let calm = |i: &usize| sim.regions[*i].unrest < 0.3 && sim.regions[*i].deprivation < 0.4 && sim.regions[*i].tension < 2.0;
+        let by_pop = |a: &usize, b: &usize| sim.regions[*a].pop.partial_cmp(&sim.regions[*b].pop).unwrap();
+        (0..sim.regions.len()).filter(realm_calm).max_by(by_pop).or_else(|| (0..sim.regions.len()).filter(calm).max_by(by_pop)).unwrap_or_else(|| (0..sim.regions.len()).max_by(by_pop).unwrap())
     };
     // sit in the capital of that region's polity if it has one of the same mode; else here
     sim.take_seat(home, start + 1);
     // the past is sent too: the player is fresh, the world is not, and the legends say how it got here
     let (ev, fig) = (0, 0);
-    GAME.with(|g| {
-        *g.borrow_mut() = Some(Game {
-            sim,
-            year: start,
-            month: 0,
-            day: 0,
-            sent_events: ev,
-            sent_figures: fig,
-        })
-    });
+    GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: start, month: 0, day: 0, sent_events: ev, sent_figures: fig }));
 }
 
 /// A fingerprint of the world as it stands: the date and every region's people, tools, mood,
@@ -162,9 +132,7 @@ pub extern "C" fn checksum() -> u32 {
 pub extern "C" fn forecast(k: u32, v: f64, years: u32, rolls: u32, first: u32) -> *const u8 {
     GAME.with(|g| {
         let g = g.borrow();
-        let Some(game) = g.as_ref() else {
-            return put("null".into());
-        };
+        let Some(game) = g.as_ref() else { return put("null".into()) };
         // several copies, each with its own dice: where the survivors stand, and how many fell
         let (mut line, mut unrest, mut held, mut fell) = (0.0, 0.0, 0u32, 0u32);
         // (`first` lets the page ask for one roll at a time, so a slow phone is never held long)
@@ -189,12 +157,7 @@ pub extern "C" fn forecast(k: u32, v: f64, years: u32, rolls: u32, first: u32) -
                 if day != 0 {
                     continue;
                 }
-                if sim
-                    .seat
-                    .as_ref()
-                    .map(|s| s.over || s.reigns.len() > reigns)
-                    .unwrap_or(true)
-                {
+                if sim.seat.as_ref().map(|s| s.over || s.reigns.len() > reigns).unwrap_or(true) {
                     gone = true;
                     break;
                 }
@@ -204,31 +167,13 @@ pub extern "C" fn forecast(k: u32, v: f64, years: u32, rolls: u32, first: u32) -
                 continue;
             }
             let realm = sim.realm();
-            let pop: f64 = realm
-                .iter()
-                .map(|&i| sim.regions[i].pop)
-                .sum::<f64>()
-                .max(1.0);
-            line += sim
-                .seat
-                .as_ref()
-                .and_then(|s| s.line.last().map(|p| p.1))
-                .unwrap_or(0.0);
-            unrest += realm
-                .iter()
-                .map(|&i| sim.regions[i].unrest * sim.regions[i].pop)
-                .sum::<f64>()
-                / pop;
+            let pop: f64 = realm.iter().map(|&i| sim.regions[i].pop).sum::<f64>().max(1.0);
+            line += sim.seat.as_ref().and_then(|s| s.line.last().map(|p| p.1)).unwrap_or(0.0);
+            unrest += realm.iter().map(|&i| sim.regions[i].unrest * sim.regions[i].pop).sum::<f64>() / pop;
             held += 1;
         }
         let n = held.max(1) as f64;
-        put(format!(
-            "{{\"line\":{},\"unrest\":{},\"fell\":{},\"rolls\":{}}}",
-            num(line / n, 2),
-            num(unrest / n, 3),
-            fell,
-            rolls.max(1)
-        ))
+        put(format!("{{\"line\":{},\"unrest\":{},\"fell\":{},\"rolls\":{}}}", num(line / n, 2), num(unrest / n, 3), fell, rolls.max(1)))
     })
 }
 
@@ -257,12 +202,7 @@ pub extern "C" fn step() -> i32 {
 /// The seat's treasury, for the days between readings of the whole world.
 #[no_mangle]
 pub extern "C" fn treasury() -> f64 {
-    GAME.with(|g| {
-        g.borrow()
-            .as_ref()
-            .and_then(|game| game.sim.seat.as_ref().map(|s| s.treasury))
-            .unwrap_or(0.0)
-    })
+    GAME.with(|g| g.borrow().as_ref().and_then(|game| game.sim.seat.as_ref().map(|s| s.treasury)).unwrap_or(0.0))
 }
 
 #[no_mangle]
@@ -288,95 +228,50 @@ pub extern "C" fn decide(d: u32) -> u32 {
 /// Answer the pending dilemma with option `k`. 1 if accepted.
 #[no_mangle]
 pub extern "C" fn answer(k: u32) -> u32 {
-    GAME.with(|g| {
-        g.borrow_mut()
-            .as_mut()
-            .map(|game| game.sim.answer(k as usize) as u32)
-            .unwrap_or(0)
-    })
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.answer(k as usize) as u32).unwrap_or(0))
 }
 
 /// Begin work `k` in region `i`. 1 if begun.
 #[no_mangle]
 pub extern "C" fn build(k: u32, i: u32) -> u32 {
-    GAME.with(|g| {
-        g.borrow_mut()
-            .as_mut()
-            .map(|game| game.sim.build(k as usize, i as usize) as u32)
-            .unwrap_or(0)
-    })
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.build(k as usize, i as usize) as u32).unwrap_or(0))
 }
 
 /// Order one more level of the building for good `g` in region `i`. 1 if it joined the queue.
 #[no_mangle]
 pub extern "C" fn order_building(g: u32, i: u32) -> u32 {
-    GAME.with(|x| {
-        x.borrow_mut()
-            .as_mut()
-            .map(|game| game.sim.order_building(g as usize, i as usize) as u32)
-            .unwrap_or(0)
-    })
+    GAME.with(|x| x.borrow_mut().as_mut().map(|game| game.sim.order_building(g as usize, i as usize) as u32).unwrap_or(0))
 }
 
 /// Sell the realm's levels of the building for good `g` in region `i` to the owners' pools
 /// (item 303). 1 if sold.
 #[no_mangle]
 pub extern "C" fn sell_building(g: u32, i: u32) -> u32 {
-    GAME.with(|x| {
-        x.borrow_mut()
-            .as_mut()
-            .map(|game| {
-                (game.sim.ruled(i as usize) && game.sim.sell_off(i as usize, g as usize)) as u32
-            })
-            .unwrap_or(0)
-    })
+    GAME.with(|x| x.borrow_mut().as_mut().map(|game| (game.sim.ruled(i as usize) && game.sim.sell_off(i as usize, g as usize)) as u32).unwrap_or(0))
 }
 
 /// Buy out the private owners of the building for good `g` in region `i` (item 303). 1 if done.
 #[no_mangle]
 pub extern "C" fn buy_building(g: u32, i: u32) -> u32 {
-    GAME.with(|x| {
-        x.borrow_mut()
-            .as_mut()
-            .map(|game| {
-                let y = game.year;
-                (game.sim.ruled(i as usize) && game.sim.buy_out(i as usize, g as usize, y)) as u32
-            })
-            .unwrap_or(0)
-    })
+    GAME.with(|x| x.borrow_mut().as_mut().map(|game| { let y = game.year; (game.sim.ruled(i as usize) && game.sim.buy_out(i as usize, g as usize, y)) as u32 }).unwrap_or(0))
 }
 
 /// Strike the `k`th order from the construction queue. 1 if struck.
 #[no_mangle]
 pub extern "C" fn cancel_site(k: u32) -> u32 {
-    GAME.with(|x| {
-        x.borrow_mut()
-            .as_mut()
-            .map(|game| game.sim.cancel_site(k as usize) as u32)
-            .unwrap_or(0)
-    })
+    GAME.with(|x| x.borrow_mut().as_mut().map(|game| game.sim.cancel_site(k as usize) as u32).unwrap_or(0))
 }
 
 /// Move the `k`th order to the front of the construction queue. 1 if moved.
 #[no_mangle]
 pub extern "C" fn hurry_site(k: u32) -> u32 {
-    GAME.with(|x| {
-        x.borrow_mut()
-            .as_mut()
-            .map(|game| game.sim.hurry_site(k as usize) as u32)
-            .unwrap_or(0)
-    })
+    GAME.with(|x| x.borrow_mut().as_mut().map(|game| game.sim.hurry_site(k as usize) as u32).unwrap_or(0))
 }
 
 /// Halt or resume the unfinished work `k` in region `i`. 1 if changed.
 #[no_mangle]
 pub extern "C" fn halt_work(k: u32, i: u32) -> u32 {
-    GAME.with(|g| {
-        g.borrow_mut()
-            .as_mut()
-            .map(|game| game.sim.halt_work(k as usize, i as usize) as u32)
-            .unwrap_or(0)
-    })
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.halt_work(k as usize, i as usize) as u32).unwrap_or(0))
 }
 
 /// Answer cause `id`: 0 concede, 1 buy off its leader, 2 repress. 0 if it could not be tried,
@@ -399,17 +294,7 @@ pub extern "C" fn answer_cause(id: u32, what: u32) -> u32 {
 
 /// A named person as the page wants them: [name, class, sub, percentile, occupation, born, died or -1, region].
 fn fig_json(f: &strata_sim::society::Figure) -> String {
-    format!(
-        "[{},{},{},{},{},{},{},{}]",
-        esc(&f.name),
-        f.class as u8,
-        f.sub as u8,
-        f.percentile,
-        esc(&f.occupation),
-        f.born,
-        f.died.unwrap_or(-1),
-        f.region
-    )
+    format!("[{},{},{},{},{},{},{},{}]", esc(&f.name), f.class as u8, f.sub as u8, f.percentile, esc(&f.occupation), f.born, f.died.unwrap_or(-1), f.region)
 }
 
 /// Back cause `id` in a neighbouring realm with money. 1 if done.
@@ -428,11 +313,7 @@ pub extern "C" fn set_border(q: u32, n: u32) {
     GAME.with(|g| {
         if let Some(game) = g.borrow_mut().as_mut() {
             if let Some(s) = game.sim.seat.as_mut() {
-                if n >= 3 {
-                    s.border.remove(&(q as usize));
-                } else {
-                    s.border.insert(q as usize, n as u8);
-                }
+                if n >= 3 { s.border.remove(&(q as usize)); } else { s.border.insert(q as usize, n as u8); }
             }
         }
     })
@@ -480,9 +361,7 @@ pub extern "C" fn set_bloc(kind: u32, on: u32) -> u32 {
         let mut g = g.borrow_mut();
         let Some(game) = g.as_mut() else { return 0 };
         let y = game.year + 1;
-        let Some(&k) = strata_sim::society::CLASS_KINDS.get(kind as usize) else {
-            return 0;
-        };
+        let Some(&k) = strata_sim::society::CLASS_KINDS.get(kind as usize) else { return 0 };
         game.sim.set_bloc(k, on == 1, y) as u32
     })
 }
@@ -511,12 +390,7 @@ pub extern "C" fn propose_repeal(l: u32) -> u32 {
 
 #[no_mangle]
 pub extern "C" fn push_bill() -> u32 {
-    GAME.with(|g| {
-        g.borrow_mut()
-            .as_mut()
-            .map(|game| game.sim.push_bill() as u32)
-            .unwrap_or(0)
-    })
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.push_bill() as u32).unwrap_or(0))
 }
 
 #[no_mangle]
@@ -547,9 +421,7 @@ pub extern "C" fn declare_for(p: u32, bits: u32) -> u32 {
         let mut g = g.borrow_mut();
         let Some(game) = g.as_mut() else { return 0 };
         let y = game.year + 1;
-        game.sim
-            .player_declare_for(p as usize, strata_sim::war::Deal::from_bits(bits), y)
-            as u32
+        game.sim.player_declare_for(p as usize, strata_sim::war::Deal::from_bits(bits), y) as u32
     })
 }
 
@@ -560,13 +432,8 @@ pub extern "C" fn goal_cost(p: u32, bits: u32) -> i32 {
     GAME.with(|g| {
         let g = g.borrow();
         let Some(game) = g.as_ref() else { return -1 };
-        let Some(me) = game.sim.player_polity() else {
-            return -1;
-        };
-        game.sim
-            .goal_cost(me, p as usize, strata_sim::war::Deal::from_bits(bits))
-            .map(|x| (10.0 * x).round() as i32)
-            .unwrap_or(-1)
+        let Some(me) = game.sim.player_polity() else { return -1 };
+        game.sim.goal_cost(me, p as usize, strata_sim::war::Deal::from_bits(bits)).map(|x| (10.0 * x).round() as i32).unwrap_or(-1)
     })
 }
 
@@ -590,12 +457,7 @@ pub extern "C" fn deal_open(w: u32, bits: u32) -> u32 {
     GAME.with(|g| {
         let g = g.borrow();
         let Some(game) = g.as_ref() else { return 0 };
-        game.sim.deal_open(
-            w as usize,
-            bits & 8 == 0,
-            strata_sim::war::Deal::from_bits(bits),
-            game.year + 1,
-        ) as u32
+        game.sim.deal_open(w as usize, bits & 8 == 0, strata_sim::war::Deal::from_bits(bits), game.year + 1) as u32
     })
 }
 
@@ -616,12 +478,7 @@ pub extern "C" fn propose_peace(w: u32, bits: u32) -> u32 {
         let mut g = g.borrow_mut();
         let Some(game) = g.as_mut() else { return 0 };
         let y = game.year + 1;
-        game.sim.propose_peace(
-            w as usize,
-            bits & 8 == 0,
-            strata_sim::war::Deal::from_bits(bits),
-            y,
-        ) as u32
+        game.sim.propose_peace(w as usize, bits & 8 == 0, strata_sim::war::Deal::from_bits(bits), y) as u32
     })
 }
 
@@ -656,88 +513,39 @@ fn plant_json(sim: &Sim, i: usize) -> String {
     let r = &sim.regions[i];
     // who works how: [share of hands housed, empty room as a share of the people, [class, share, usual share]]
     let usual = strata_sim::history::layout_of(r.mode);
-    let work = if r.counted {
-        r.wage_share_of_people()
-    } else {
-        0.0
-    };
+    let work = if r.counted { r.wage_share_of_people() } else { 0.0 };
     let jobs = format!(
         "[{},{},{},{}]",
         num(r.housed_all(), 3),
         num(r.vacancy(), 3),
         num(work, 3),
         // (landlords are listed only where they are a class: `Region::has_landlords`)
-        list(
-            r.classes
-                .iter()
-                .filter(|c| c.kind != ClassKind::Landlords || r.has_landlords()),
-            |c| format!(
-                "[{},{},{}]",
-                c.kind as u8,
-                num(c.share, 4),
-                num(
-                    usual
-                        .iter()
-                        .find(|x| x.0 == c.kind)
-                        .map(|x| x.1)
-                        .unwrap_or(c.share),
-                    4
-                )
-            )
-        )
+        list(r.classes.iter().filter(|c| c.kind != ClassKind::Landlords || r.has_landlords()), |c| format!("[{},{},{}]", c.kind as u8, num(c.share, 4), num(usual.iter().find(|x| x.0 == c.kind).map(|x| x.1).unwrap_or(c.share), 4)))
     );
     format!(
         "[{},{},{},{},{},{}]",
         list(0..strata_sim::goods::N, |g| {
             // (the last entry: who holds its levels, as shares: the realm, capital, the estates, those who work it)
-            let own = if r.counted {
-                r.owners[g]
-            } else {
-                strata_sim::owners::founded(r.mode)[g]
-            };
+            let own = if r.counted { r.owners[g] } else { strata_sim::owners::founded(r.mode)[g] };
             // (then item 303: the sale of the realm's levels, [buyer, levels, price] or 0, and the
             // price of buying out the private owners: -1 where the law forbids the realm to hold)
-            let sale = sim
-                .sale(i, g)
-                .map(|(k, l, p)| format!("[{},{},{}]", k, num(l, 2), num(p, 0)))
-                .unwrap_or_else(|| "0".into());
-            let buy = if !r.counted {
-                0.0
-            } else if !sim.may_own_at(i, strata_sim::owners::STATE) {
-                -1.0
-            } else {
-                sim.buyout(i, g).unwrap_or(0.0)
-            };
-            format!(
-                "[{},{},{},{},{},{},{},{}]",
-                r.levels(g).floor() as i64,
-                num(r.hands(g), 0),
-                num(r.staffed(g), 2),
-                num(r.housed(g), 2),
-                num(r.plant_yield(g), 2),
-                list(own.iter(), |x| num(*x, 3)),
-                sale,
-                num(buy, 0)
-            )
+            let sale = sim.sale(i, g).map(|(k, l, p)| format!("[{},{},{}]", k, num(l, 2), num(p, 0))).unwrap_or_else(|| "0".into());
+            let buy = if !r.counted { 0.0 } else if !sim.may_own_at(i, strata_sim::owners::STATE) { -1.0 } else { sim.buyout(i, g).unwrap_or(0.0) };
+            format!("[{},{},{},{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2), list(own.iter(), |x| num(*x, 3)), sale, num(buy, 0))
         }),
         if r.counted { 1 } else { 0 },
         jobs,
         num(r.struck, 3),
         list(r.owned().iter(), |x| num(*x, 3)),
         // capital here held from abroad (item 40): [[realm, share of all levels here]]
-        list(r.owned_abroad().iter(), |(q, x)| format!(
-            "[{},{}]",
-            q,
-            num(*x, 3)
-        ))
+        list(r.owned_abroad().iter(), |(q, x)| format!("[{},{}]", q, num(*x, 3)))
     )
 }
 
 fn market_json(rs: &[&strata_sim::history::Region]) -> String {
     use strata_sim::goods::N;
     list(0..N, |g| {
-        let (mut s, mut d, mut pv, mut short, mut imp, mut lab, mut w, mut st) =
-            (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        let (mut s, mut d, mut pv, mut short, mut imp, mut lab, mut w, mut st) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
         for r in rs {
             let m = &r.market;
             s += m.supply[g];
@@ -749,16 +557,7 @@ fn market_json(rs: &[&strata_sim::history::Region]) -> String {
             lab += m.alloc[g] * r.pop;
             w += r.pop;
         }
-        format!(
-            "[{},{},{},{},{},{},{}]",
-            num(s, 0),
-            num(d, 0),
-            num(pv / d.max(1e-6), 2),
-            num(short / d.max(1e-6), 2),
-            num(imp, 0),
-            num(lab / w.max(1.0), 3),
-            num(st / d.max(1e-6), 2)
-        )
+        format!("[{},{},{},{},{},{},{}]", num(s, 0), num(d, 0), num(pv / d.max(1e-6), 2), num(short / d.max(1e-6), 2), num(imp, 0), num(lab / w.max(1.0), 3), num(st / d.max(1e-6), 2))
     })
 }
 
@@ -767,47 +566,27 @@ fn works_json(sim: &strata_sim::history::Sim, i: usize) -> String {
     let r = &sim.regions[i];
     list(0..strata_sim::works::KINDS, |k| {
         let w = r.works.iter().find(|w| w.kind == k && !w.built);
-        format!(
-            "[{},{},{},{}]",
-            r.level(k),
-            w.map(|w| num(w.done, 1)).unwrap_or_else(|| "-1".into()),
-            w.map(|w| w.halted).unwrap_or(false),
-            esc(sim.work_blocked(k, i).unwrap_or(""))
-        )
+        format!("[{},{},{},{}]", r.level(k), w.map(|w| num(w.done, 1)).unwrap_or_else(|| "-1".into()), w.map(|w| w.halted).unwrap_or(false), esc(sim.work_blocked(k, i).unwrap_or("")))
     })
 }
 
 fn effect_words(var: &str, d: f64) -> String {
     // what an answer does beyond its own region: to the war, the bill, the statute book
     if let Some((verb, id)) = var.split_once(':') {
-        let label = strata_sim::laws::laws()
-            .iter()
-            .find(|l| l.id == id)
-            .map(|l| l.label.as_str())
-            .unwrap_or(id);
-        return if verb == "enact" {
-            format!("puts the {label} in force by decree")
-        } else {
-            format!("repeals the {label}")
-        };
+        let label = strata_sim::laws::laws().iter().find(|l| l.id == id).map(|l| l.label.as_str()).unwrap_or(id);
+        return if verb == "enact" { format!("puts the {label} in force by decree") } else { format!("repeals the {label}") };
     }
     if var == "school" {
         return "a school begun in every region of yours without one, and kept so".to_string();
     }
     if var == "bench" {
-        return format!(
-            "tools grow {} in a thousand faster each year it stands",
-            (d * 1000.0).round()
-        );
+        return format!("tools grow {} in a thousand faster each year it stands", (d * 1000.0).round());
     }
     if var == "reserves" {
         return format!("the call-up doubled while the war lasts: {} of every hundred hands under arms, the army a quarter stronger", (200.0 * strata_sim::war::MOBIL_HANDS).round());
     }
     if var == "weary" {
-        return format!(
-            "war weariness {} yr",
-            format!("{:+.1}", d).replace('-', "−").replace(".0", "")
-        );
+        return format!("war weariness {} yr", format!("{:+.1}", d).replace('-', "−").replace(".0", ""));
     }
     let name = match var {
         "front" => "the front",
@@ -824,11 +603,7 @@ fn effect_words(var: &str, d: f64) -> String {
         other => other,
     };
     let x = d * 100.0;
-    let n = if x.abs() < 1.0 {
-        format!("{:+.1}", x)
-    } else {
-        format!("{:+.0}", x)
-    };
+    let n = if x.abs() < 1.0 { format!("{:+.1}", x) } else { format!("{:+.0}", x) };
     format!("{} {}", name, n.replace('-', "−"))
 }
 
@@ -890,167 +665,47 @@ pub extern "C" fn set_carry_on(on: u32) {
 pub extern "C" fn world_json() -> *const u8 {
     GAME.with(|g| {
         let g = g.borrow();
-        let Some(game) = g.as_ref() else {
-            return put("null".into());
-        };
+        let Some(game) = g.as_ref() else { return put("null".into()) };
         let w = &game.sim.world;
         let mut o = String::from("{");
         let _ = write!(o, "\"seed\":{},\"W\":{},\"H\":{},", w.seed, W, H);
-        let glyphs: String = (0..W * H)
-            .map(|i| {
-                if w.river[i] && !w.biome[i].is_water() {
-                    '~'
-                } else {
-                    w.biome[i].glyph()
-                }
-            })
-            .collect();
+        let glyphs: String = (0..W * H).map(|i| if w.river[i] && !w.biome[i].is_water() { '~' } else { w.biome[i].glyph() }).collect();
         let _ = write!(o, "\"glyph\":{},", esc(&glyphs));
-        let _ = write!(
-            o,
-            "\"biome\":{},",
-            list(0..W * H, |i| (w.biome[i] as u8).to_string())
-        );
-        let _ = write!(
-            o,
-            "\"river\":{},",
-            esc(&(0..W * H)
-                .map(|i| if w.river[i] { '1' } else { '0' })
-                .collect::<String>())
-        );
-        let _ = write!(
-            o,
-            "\"elev\":{},",
-            list(0..W * H, |i| num((w.elev[i] - w.sea) as f64, 2))
-        );
-        let _ = write!(
-            o,
-            "\"rain\":{},",
-            list(0..W * H, |i| num(w.rain[i] as f64, 2))
-        );
-        let _ = write!(
-            o,
-            "\"minerals\":{},",
-            list(0..W * H, |i| num(w.minerals[i] as f64, 2))
-        );
-        let _ = write!(
-            o,
-            "\"region\":{},",
-            list(0..W * H, |i| w.region[i].to_string())
-        );
+        let _ = write!(o, "\"biome\":{},", list(0..W * H, |i| (w.biome[i] as u8).to_string()));
+        let _ = write!(o, "\"river\":{},", esc(&(0..W * H).map(|i| if w.river[i] { '1' } else { '0' }).collect::<String>()));
+        let _ = write!(o, "\"elev\":{},", list(0..W * H, |i| num((w.elev[i] - w.sea) as f64, 2)));
+        let _ = write!(o, "\"rain\":{},", list(0..W * H, |i| num(w.rain[i] as f64, 2)));
+        let _ = write!(o, "\"minerals\":{},", list(0..W * H, |i| num(w.minerals[i] as f64, 2)));
+        let _ = write!(o, "\"region\":{},", list(0..W * H, |i| w.region[i].to_string()));
         let _ = write!(
             o,
             "\"regions\":{},",
-            list(w.regions.iter(), |g| format!(
-                "{{\"name\":{},\"cul\":{},\"cap\":[{},{}],\"tiles\":{}}}",
-                esc(&g.name),
-                g.culture,
-                g.capital.0,
-                g.capital.1,
-                g.tiles
-            ))
+            list(w.regions.iter(), |g| format!("{{\"name\":{},\"cul\":{},\"cap\":[{},{}],\"tiles\":{}}}", esc(&g.name), g.culture, g.capital.0, g.capital.1, g.tiles))
         );
-        let _ = write!(
-            o,
-            "\"cultures\":{},",
-            list(w.cultures.iter(), |c| esc(&c.name))
-        );
+        let _ = write!(o, "\"cultures\":{},", list(w.cultures.iter(), |c| esc(&c.name)));
         let _ = write!(o, "\"rotors\":{},", list(ROTOR_NAMES.iter(), |n| esc(n)));
-        let _ = write!(
-            o,
-            "\"goods\":{},",
-            list(strata_sim::goods::NAMES.iter(), |n| esc(n))
-        );
-        let _ = write!(
-            o,
-            "\"works\":{},",
-            list(strata_sim::works::DEFS.iter(), |d| format!(
-                "[{},{},{},{},{},{},{}]",
-                esc(d.name),
-                d.months,
-                num(d.cost, 0),
-                esc(d.effects),
-                esc(d.help),
-                esc(d.wants.name()),
-                esc(d.pays.name())
-            ))
-        );
-        let _ = write!(
-            o,
-            "\"buildings\":{},",
-            list(strata_sim::plant::DEFS.iter(), |d| format!(
-                "[{},{},{},{},{}]",
-                esc(d.name),
-                esc(d.home),
-                d.months,
-                num(d.cost, 1),
-                esc(d.help)
-            ))
-        );
+        let _ = write!(o, "\"goods\":{},", list(strata_sim::goods::NAMES.iter(), |n| esc(n)));
+        let _ = write!(o, "\"works\":{},", list(strata_sim::works::DEFS.iter(), |d| format!("[{},{},{},{},{},{},{}]", esc(d.name), d.months, num(d.cost, 0), esc(d.effects), esc(d.help), esc(d.wants.name()), esc(d.pays.name()))));
+        let _ = write!(o, "\"buildings\":{},", list(strata_sim::plant::DEFS.iter(), |d| format!("[{},{},{},{},{}]", esc(d.name), esc(d.home), d.months, num(d.cost, 1), esc(d.help))));
         {
             use strata_sim::plant::{COTTAGE, HANDS, HOUSED, QUEUE, SITES};
-            let _ = write!(
-                o,
-                "\"plantK\":[{},{},{},{},{}],",
-                HANDS, SITES, QUEUE, COTTAGE, HOUSED
-            );
+            let _ = write!(o, "\"plantK\":[{},{},{},{},{}],", HANDS, SITES, QUEUE, COTTAGE, HOUSED);
             // the creeds' names, in their order (item 338: from data)
-            let _ = write!(
-                o,
-                "\"creeds\":{},",
-                list(strata_sim::causes::creeds().iter(), |c| esc(&c.name))
-            );
+            let _ = write!(o, "\"creeds\":{},", list(strata_sim::causes::creeds().iter(), |c| esc(&c.name)));
             {
                 // the state's hand on goods: what a levy takes, what it pays (elsewhere, under the lords), what a subsidy costs
                 use strata_sim::goods::{LEVY_PAYS, LEVY_PAYS_LORDS, SUBSIDY, TAKE};
-                let _ = write!(
-                    o,
-                    "\"handK\":[[{},{}],[{},{}],[{},{}]],",
-                    TAKE[1], TAKE[2], LEVY_PAYS, LEVY_PAYS_LORDS, SUBSIDY[1], SUBSIDY[2]
-                );
+                let _ = write!(o, "\"handK\":[[{},{}],[{},{}],[{},{}]],", TAKE[1], TAKE[2], LEVY_PAYS, LEVY_PAYS_LORDS, SUBSIDY[1], SUBSIDY[2]);
                 // production methods: [name, what a housed hand turns out, tools drawn, fuel drawn] for each
                 {
                     use strata_sim::plant::{METHODS, METHOD_IN, METHOD_YIELD};
-                    let _ = write!(
-                        o,
-                        "\"methodK\":{},",
-                        list(0..3, |k| format!(
-                            "[{},{},{},{},{}]",
-                            esc(METHODS[k]),
-                            METHOD_YIELD[k],
-                            METHOD_IN[k].0,
-                            METHOD_IN[k].1,
-                            strata_sim::plant::METHOD_TOOLS[k]
-                        ))
-                    );
+                    let _ = write!(o, "\"methodK\":{},", list(0..3, |k| format!("[{},{},{},{},{}]", esc(METHODS[k]), METHOD_YIELD[k], METHOD_IN[k].0, METHOD_IN[k].1, strata_sim::plant::METHOD_TOOLS[k])));
                 }
                 let _ = write!(o, "\"hoard\":{},", strata_sim::history::Sim::HOARD);
             }
         }
-        let _ = write!(
-            o,
-            "\"acts\":{},",
-            list(strata_sim::acts::ACTS.iter(), |a| format!(
-                "[{},{},{},{},{}]",
-                esc(a.name),
-                num(a.cost, 0),
-                a.rest,
-                esc(a.effects),
-                esc(a.help)
-            ))
-        );
-        let _ = write!(
-            o,
-            "\"decisions\":{}",
-            list(decisions().iter(), |d| format!(
-                "[{},{},{},{},{}]",
-                esc(&d.label),
-                num(d.cost, 0),
-                d.cooldown,
-                list(d.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))),
-                d.tools
-            ))
-        );
+        let _ = write!(o, "\"acts\":{},", list(strata_sim::acts::ACTS.iter(), |a| format!("[{},{},{},{},{}]", esc(a.name), num(a.cost, 0), a.rest, esc(a.effects), esc(a.help))));
+        let _ = write!(o, "\"decisions\":{}", list(decisions().iter(), |d| format!("[{},{},{},{},{}]", esc(&d.label), num(d.cost, 0), d.cooldown, list(d.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))), d.tools)));
         o.push('}');
         put(o)
     })

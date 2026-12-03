@@ -104,14 +104,7 @@ pub fn class_for(kind: OrgKind, mode: Mode) -> ClassKind {
 
 impl Sim {
     /// Found an organisation in a region. Returns its index.
-    pub fn found_org(
-        &mut self,
-        name: &str,
-        kind: OrgKind,
-        home: usize,
-        year: i32,
-        player: bool,
-    ) -> usize {
+    pub fn found_org(&mut self, name: &str, kind: OrgKind, home: usize, year: i32, player: bool) -> usize {
         let class = class_for(kind, self.regions[home].mode);
         let org = Org {
             name: name.to_string(),
@@ -150,10 +143,7 @@ impl Sim {
         let org = &self.orgs[o];
         let r = &self.regions[org.home];
         let class_org = r.class(org.class).map(|c| r.classes[c].org).unwrap_or(0.0);
-        let strike_on = r
-            .chunks
-            .iter()
-            .any(|c| matches!(c, crate::society::Chunk::Strike { .. }));
+        let strike_on = r.chunks.iter().any(|c| matches!(c, crate::society::Chunk::Strike { .. }));
         // a bigger membership can carry more full-time organisers
         if org.funds > 60.0 && org.cadre < 4.0 + org.members * 40.0 {
             Verb::Train
@@ -164,11 +154,7 @@ impl Sim {
         } else if r.repression() > 0.6 && org.visibility > 0.5 {
             Verb::LieLow
         } else if org.kind == OrgKind::Corp && org.funds > 30.0 {
-            if org.funds > 120.0 {
-                Verb::Agitate
-            } else {
-                Verb::Lobby
-            }
+            if org.funds > 120.0 { Verb::Agitate } else { Verb::Lobby }
         } else if org.members < class_org * 0.8 {
             Verb::Recruit
         } else if class_org < 0.5 {
@@ -184,12 +170,7 @@ impl Sim {
             if self.orgs[o].dissolved.is_some() {
                 continue;
             }
-            let verb = orders
-                .iter()
-                .rev()
-                .find(|(x, _)| *x == o)
-                .map(|(_, v)| *v)
-                .unwrap_or_else(|| self.policy(o));
+            let verb = orders.iter().rev().find(|(x, _)| *x == o).map(|(_, v)| *v).unwrap_or_else(|| self.policy(o));
             self.org_year(o, verb, year);
         }
     }
@@ -213,12 +194,7 @@ impl Sim {
             self.event(year, Some(home), EventKind::Organisation, text, vec![]);
         }
         // if the layout lacks that class, root in whoever is exploited here
-        let Some(ci) = self.regions[home]
-            .class(class)
-            .or_else(|| self.regions[home].exploited())
-        else {
-            return;
-        };
+        let Some(ci) = self.regions[home].class(class).or_else(|| self.regions[home].exploited()) else { return };
         let (pop, share, income, clarity) = {
             let r = &self.regions[home];
             let c = &r.classes[ci];
@@ -229,11 +205,7 @@ impl Sim {
         // 1. Material base: dues in, upkeep out.
         // owners pay their syndicate out of profits; everyone else out of wages
         // members pay less as the treasury fills: no one funds a hoard for long
-        let rate = if self.orgs[o].kind == OrgKind::Corp {
-            0.08
-        } else {
-            0.02
-        } / (1.0 + self.orgs[o].funds.max(0.0) / 400.0);
+        let rate = if self.orgs[o].kind == OrgKind::Corp { 0.08 } else { 0.02 } / (1.0 + self.orgs[o].funds.max(0.0) / 400.0);
         let dues = self.orgs[o].members * share * pop * income.max(0.0) * rate;
         let upkeep = cadre * 1.2 + 2.0;
         self.orgs[o].funds += dues - upkeep;
@@ -295,11 +267,7 @@ impl Sim {
                     spend = 10.0;
                     vis = 0.3;
                     let r = &mut self.regions[home];
-                    if let Some(m) = r
-                        .insts
-                        .iter_mut()
-                        .find(|x| x.kind == InstKind::Militia && x.dissolved.is_none())
-                    {
+                    if let Some(m) = r.insts.iter_mut().find(|x| x.kind == InstKind::Militia && x.dissolved.is_none()) {
                         m.strength = (m.strength + 0.03).min(3.0);
                     }
                     if matches!(r.mode, Mode::Capitalist | Mode::Directorate) {
@@ -330,7 +298,10 @@ impl Sim {
                 self.orgs[o].cadre -= lost;
                 let text = format!(
                     "Year {}: {} organisers of {} were arrested in {}.",
-                    year, lost as i64, self.orgs[o].name, self.regions[home].name
+                    year,
+                    lost as i64,
+                    self.orgs[o].name,
+                    self.regions[home].name
                 );
                 self.event(year, Some(home), EventKind::Organisation, text, vec![]);
             }
@@ -340,13 +311,9 @@ impl Sim {
             self.orgs[o].cadre -= 1.0;
         }
         // An organisation with no money and no organisers is gone.
-        if self.orgs[o].funds < -20.0 || (self.orgs[o].cadre < 1.0 && self.orgs[o].members < 0.005)
-        {
+        if self.orgs[o].funds < -20.0 || (self.orgs[o].cadre < 1.0 && self.orgs[o].members < 0.005) {
             self.orgs[o].dissolved = Some(year);
-            let text = format!(
-                "Year {}: {} ran out of money and people, and dissolved.",
-                year, self.orgs[o].name
-            );
+            let text = format!("Year {}: {} ran out of money and people, and dissolved.", year, self.orgs[o].name);
             self.event(year, Some(home), EventKind::Organisation, text, vec![]);
         }
     }

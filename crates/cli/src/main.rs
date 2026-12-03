@@ -39,86 +39,46 @@ fn base64(data: &[u8]) -> String {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let (cmd, rest) = match args.first().map(|s| s.as_str()) {
-        Some("legends") | Some("view") | Some("summary") | Some("play") => {
-            (args[0].clone(), &args[1..])
-        }
+        Some("legends") | Some("view") | Some("summary") | Some("play") => (args[0].clone(), &args[1..]),
         _ => ("legends".to_string(), &args[..]),
     };
     let seed: u64 = rest.first().and_then(|s| s.parse().ok()).unwrap_or(1);
     let years: i32 = rest.get(1).and_then(|s| s.parse().ok()).unwrap_or(300);
     // --org union|sect|corp|coop|gang: a played organisation in the most populous region,
     // run by the default policy (the hook a real player will use).
-    let org_kind = args
-        .iter()
-        .position(|a| a == "--org")
-        .and_then(|p| args.get(p + 1))
-        .map(|k| match k.as_str() {
-            "sect" => OrgKind::Sect,
-            "corp" => OrgKind::Corp,
-            "coop" => OrgKind::Coop,
-            "gang" => OrgKind::Gang,
-            _ => OrgKind::Union,
-        });
+    let org_kind = args.iter().position(|a| a == "--org").and_then(|p| args.get(p + 1)).map(|k| match k.as_str() {
+        "sect" => OrgKind::Sect,
+        "corp" => OrgKind::Corp,
+        "coop" => OrgKind::Coop,
+        "gang" => OrgKind::Gang,
+        _ => OrgKind::Union,
+    });
     // strata game <strata_web.wasm> [out]: the playable page, engine embedded.
     if args.first().map(|s| s.as_str()) == Some("game") {
-        let wasm = args
-            .get(1)
-            .cloned()
-            .unwrap_or_else(|| "target/wasm32-unknown-unknown/release/strata_web.wasm".into());
+        let wasm = args.get(1).cloned().unwrap_or_else(|| "target/wasm32-unknown-unknown/release/strata_web.wasm".into());
         let out = PathBuf::from(args.get(2).cloned().unwrap_or_else(|| "out/game".into()));
-        let bytes = fs::read(&wasm).expect(
-            "read the wasm (cargo build --release -p strata-web --target wasm32-unknown-unknown)",
-        );
+        let bytes = fs::read(&wasm).expect("read the wasm (cargo build --release -p strata-web --target wasm32-unknown-unknown)");
         // the engine's own fingerprint goes into every save, so a save made on another engine says so
-        let engine = format!(
-            "{:08x}",
-            bytes.iter().fold(0x811c9dc5u32, |h, b| (h ^ *b as u32)
-                .wrapping_mul(0x01000193))
-        );
-        let page = GAME
-            .replace("/*FONT*/", &base64(FONT))
-            .replace("/*ENGINE*/", &engine)
-            .replace("/*WASM*/", &base64(&bytes));
+        let engine = format!("{:08x}", bytes.iter().fold(0x811c9dc5u32, |h, b| (h ^ *b as u32).wrapping_mul(0x01000193)));
+        let page = GAME.replace("/*FONT*/", &base64(FONT)).replace("/*ENGINE*/", &engine).replace("/*WASM*/", &base64(&bytes));
         fs::create_dir_all(&out).expect("create output folder");
         fs::write(out.join("index.html"), &page).expect("write game");
         let head = "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n";
         fs::write(out.join("strata.html"), format!("{}{}", head, page)).expect("write game");
-        println!(
-            "wrote {} ({} KB)",
-            out.join("strata.html").display(),
-            page.len() / 1024
-        );
+        println!("wrote {} ({} KB)", out.join("strata.html").display(), page.len() / 1024);
         return;
     }
     if cmd == "play" {
-        let region = args
-            .iter()
-            .position(|a| a == "--region")
-            .and_then(|p| args.get(p + 1))
-            .and_then(|s| s.parse().ok());
+        let region = args.iter().position(|a| a == "--region").and_then(|p| args.get(p + 1)).and_then(|s| s.parse().ok());
         let plain = args.iter().any(|a| a == "--plain");
-        let ch = play::run(
-            seed,
-            years,
-            org_kind.unwrap_or(OrgKind::Union),
-            region,
-            plain,
-        );
+        let ch = play::run(seed, years, org_kind.unwrap_or(OrgKind::Union), region, plain);
         let out = PathBuf::from("out");
         let json = export::chronicle_json(&ch);
         let page = TEMPLATE.replace("/*FONT*/", &base64(FONT));
         let head = "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><style>body{margin:0}</style>\n";
         fs::create_dir_all(&out).expect("create output folder");
         let file = out.join(format!("strata-{}-played.html", seed));
-        fs::write(
-            &file,
-            format!(
-                "{}{}",
-                head,
-                page.replace("/*DATA*/", &format!("window.STRATA={};", json))
-            ),
-        )
-        .expect("write viewer");
+        fs::write(&file, format!("{}{}", head, page.replace("/*DATA*/", &format!("window.STRATA={};", json)))).expect("write viewer");
         println!("The full history is in {}", file.display());
         return;
     }
@@ -126,9 +86,7 @@ fn main() {
         None => simulate(seed, years),
         Some(kind) => simulate_with(seed, years, |sim, y| {
             if y == 1 {
-                let home = (0..sim.regions.len())
-                    .max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap())
-                    .unwrap();
+                let home = (0..sim.regions.len()).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()).unwrap();
                 let c = &sim.world.cultures[sim.world.regions[home].culture];
                 let mut rng = strata_sim::rng::Rng::new(seed ^ 0x0F6);
                 let name = format!("The {} {}", c.word(&mut rng), kind.name());
@@ -138,20 +96,11 @@ fn main() {
     };
     match cmd.as_str() {
         "view" => {
-            let out = PathBuf::from(
-                rest.get(2)
-                    .filter(|a| !a.starts_with("--"))
-                    .cloned()
-                    .unwrap_or_else(|| "out".into()),
-            );
+            let out = PathBuf::from(rest.get(2).filter(|a| !a.starts_with("--")).cloned().unwrap_or_else(|| "out".into()));
             let json = export::chronicle_json(&ch);
             let page = TEMPLATE.replace("/*FONT*/", &base64(FONT));
             let head = "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><style>body{margin:0}</style>\n";
-            let single = format!(
-                "{}{}",
-                head,
-                page.replace("/*DATA*/", &format!("window.STRATA={};", json))
-            );
+            let single = format!("{}{}", head, page.replace("/*DATA*/", &format!("window.STRATA={};", json)));
             fs::create_dir_all(&out).expect("create output folder");
             let file = out.join(format!("strata-{}.html", seed));
             fs::write(&file, single).expect("write viewer");
@@ -159,12 +108,7 @@ fn main() {
             fs::create_dir_all(&site).expect("create site folder");
             fs::write(site.join("index.html"), page.replace("/*DATA*/", "")).expect("write index");
             fs::write(site.join("data.json"), &json).expect("write data");
-            println!(
-                "wrote {} ({} events, {} figures)",
-                file.display(),
-                ch.sim.events.len(),
-                ch.sim.figures.len()
-            );
+            println!("wrote {} ({} events, {} figures)", file.display(), ch.sim.events.len(), ch.sim.figures.len());
         }
         "summary" => {
             for r in &ch.sim.regions {
@@ -177,12 +121,7 @@ fn main() {
                     r.w,
                     r.v,
                     r.unrest,
-                    r.insts
-                        .iter()
-                        .filter(|i| i.dissolved.is_none())
-                        .map(|i| i.name.clone())
-                        .collect::<Vec<_>>()
-                        .join("; ")
+                    r.insts.iter().filter(|i| i.dissolved.is_none()).map(|i| i.name.clone()).collect::<Vec<_>>().join("; ")
                 );
             }
         }

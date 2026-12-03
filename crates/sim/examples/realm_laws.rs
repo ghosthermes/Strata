@@ -23,24 +23,15 @@ fn main() {
                 e.0 += 1;
                 e.1 += sim.polities[p].purse.enacted.len();
                 for &l in &sim.polities[p].purse.enacted {
-                    *held
-                        .entry((y, m.clone(), laws()[l].label.clone()))
-                        .or_default() += 1;
+                    *held.entry((y, m.clone(), laws()[l].label.clone())).or_default() += 1;
                 }
             }
         }
-        carried += sim
-            .events
-            .iter()
-            .filter(|e| e.text.contains(" carried the "))
-            .count();
+        carried += sim.events.iter().filter(|e| e.text.contains(" carried the ")).count();
     }
     println!("laws carried by realms nobody plays, 16 worlds x 300 years: {carried}");
     for ((y, m), (n, k)) in &realms {
-        println!(
-            "year {y:>3} {m:<12} realms {n:>3}  laws in force a realm {:.2}",
-            *k as f64 / (*n).max(1) as f64
-        );
+        println!("year {y:>3} {m:<12} realms {n:>3}  laws in force a realm {:.2}", *k as f64 / (*n).max(1) as f64);
     }
     for ((y, m, l), n) in &held {
         if *y == 160 || *y == 300 {

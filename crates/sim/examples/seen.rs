@@ -8,41 +8,25 @@ use std::collections::BTreeMap;
 use strata_sim::{history::Sim, society::Mode, world::generate};
 
 #[derive(Default, Clone)]
-struct Seen {
-    pet: i32,
-    strike: i32,
-    first: Option<(i32, usize)>,
-}
+struct Seen { pet: i32, strike: i32, first: Option<(i32, usize)> }
 
 fn main() {
     for start in [80, 160] {
         // per order: (risings, of them with no petition month seen, petition months, strike months, months since seat)
-        let mut by: BTreeMap<String, (usize, usize, Vec<i32>, Vec<i32>, Vec<i32>, usize)> =
-            Default::default();
+        let mut by: BTreeMap<String, (usize, usize, Vec<i32>, Vec<i32>, Vec<i32>, usize)> = Default::default();
         let mut worst: Vec<String> = vec![];
         for seed in 1..=16u64 {
-            for mode in [
-                Mode::Tributary,
-                Mode::Capitalist,
-                Mode::Communal,
-                Mode::Directorate,
-            ] {
+            for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
                 let mut sim = Sim::new(generate(seed, 24), seed);
                 for y in 1..=start {
                     sim.step(y);
                 }
                 let mut best: Option<(usize, usize)> = None;
                 for p in 0..sim.polities.len() {
-                    if !sim.polities[p].alive
-                        || sim.regions[sim.polities[p].capital_region].mode != mode
-                    {
+                    if !sim.polities[p].alive || sim.regions[sim.polities[p].capital_region].mode != mode {
                         continue;
                     }
-                    let n = sim
-                        .regions
-                        .iter()
-                        .filter(|r| r.polity == p && r.mode == mode)
-                        .count();
+                    let n = sim.regions.iter().filter(|r| r.polity == p && r.mode == mode).count();
                     if n >= 3 && best.map(|b| n > b.1).unwrap_or(true) {
                         best = Some((p, n));
                     }
@@ -84,10 +68,7 @@ fn main() {
                             }
                             if c.rung == 2 && was < 2 {
                                 e.0 += 1;
-                                let body = body_pet
-                                    .get(&format!("{:?}", c.kind))
-                                    .map(|&b| t - b)
-                                    .unwrap_or(-1);
+                                let body = body_pet.get(&format!("{:?}", c.kind)).map(|&b| t - b).unwrap_or(-1);
                                 if s.pet == 0 {
                                     e.1 += 1;
                                 }
@@ -104,11 +85,7 @@ fn main() {
             }
         }
         for (m, (n, none, pet, strike, at, seats)) in by {
-            let med = |v: &Vec<i32>| {
-                let mut v = v.clone();
-                v.sort();
-                v.get(v.len() / 2).copied().unwrap_or(-1)
-            };
+            let med = |v: &Vec<i32>| { let mut v = v.clone(); v.sort(); v.get(v.len() / 2).copied().unwrap_or(-1) };
             let min = |v: &Vec<i32>| v.iter().min().copied().unwrap_or(-1);
             println!("start {start} {m:12} seats {seats:2} | risings {n:3}, {none} with no petition month seen | months a petition median {} min {} | a strike median {} min {} | first rising after month {}",
                 med(&pet), min(&pet), med(&strike), min(&strike), min(&at));
@@ -116,9 +93,6 @@ fn main() {
         for w in worst.iter().take(12) {
             println!("  {w}");
         }
-        println!(
-            "  ({} risings with under 3 months a petition or under 6 a strike)",
-            worst.len()
-        );
+        println!("  ({} risings with under 3 months a petition or under 6 a strike)", worst.len());
     }
 }

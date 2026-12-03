@@ -16,38 +16,20 @@ fn every_level_is_somebodys_and_nobodys_the_order_forbids() {
             for r in sim.regions.iter().filter(|r| r.counted) {
                 for g in 0..N {
                     let sum: f64 = r.owners[g].iter().sum();
-                    assert!(
-                        (sum - 1.0).abs() < 1e-9,
-                        "seed {seed} year {y} {}: shares of building {g} sum to {sum}",
-                        r.name
-                    );
-                    assert!(
-                        r.owners[g].iter().all(|&x| (0.0..=1.0 + 1e-9).contains(&x)),
-                        "seed {seed} year {y} {}: a share out of range",
-                        r.name
-                    );
+                    assert!((sum - 1.0).abs() < 1e-9, "seed {seed} year {y} {}: shares of building {g} sum to {sum}", r.name);
+                    assert!(r.owners[g].iter().all(|&x| (0.0..=1.0 + 1e-9).contains(&x)), "seed {seed} year {y} {}: a share out of range", r.name);
                 }
             }
         }
         // (checked once the year's count has run: a region whose order changed this year is
         // put right the next time its buildings are counted)
         sim.step(201);
-        for r in sim
-            .regions
-            .iter()
-            .filter(|r| r.counted && r.mode_since < 200)
-        {
+        for r in sim.regions.iter().filter(|r| r.counted && r.mode_since < 200) {
             for g in 0..N {
                 for k in 0..N_OWNERS {
                     // (capital from abroad stands as a concession under the lords: `abroad.rs`)
-                    let concession =
-                        k == CAPITAL && r.mode == Mode::Tributary && r.foreign(g) > 1.0 - 1e-6;
-                    assert!(
-                        may_own(r.mode, k) || r.owners[g][k] < 1e-9 || concession,
-                        "seed {seed} {}: owner {k} holds building {g} under {:?}",
-                        r.name,
-                        r.mode
-                    );
+                    let concession = k == CAPITAL && r.mode == Mode::Tributary && r.foreign(g) > 1.0 - 1e-6;
+                    assert!(may_own(r.mode, k) || r.owners[g][k] < 1e-9 || concession, "seed {seed} {}: owner {k} holds building {g} under {:?}", r.name, r.mode);
                 }
             }
         }
@@ -73,39 +55,20 @@ fn capital_finds_the_estates_standing() {
                 }
             }
         }
-        for (_, r) in sim
-            .regions
-            .iter()
-            .enumerate()
-            .filter(|(i, r)| r.mode == Mode::Capitalist && since[*i] <= 118)
-        {
+        for (_, r) in sim.regions.iter().enumerate().filter(|(i, r)| r.mode == Mode::Capitalist && since[*i] <= 118) {
             capitalist += 1;
             let o = r.owned();
             if o[LANDED] > 0.05 {
                 landlords += 1;
             }
-            assert!(
-                o[CAPITAL] > 0.0,
-                "{}: capital builds for itself under its own order",
-                r.name
-            );
+            assert!(o[CAPITAL] > 0.0, "{}: capital builds for itself under its own order", r.name);
         }
         for r in sim.regions.iter().filter(|r| r.mode == Mode::Directorate) {
-            assert!(
-                r.owned()[STATE] > 0.999,
-                "{}: a Directorate holds everything",
-                r.name
-            );
+            assert!(r.owned()[STATE] > 0.999, "{}: a Directorate holds everything", r.name);
         }
     }
-    assert!(
-        capitalist > 10,
-        "the worlds have capitalist regions by year 120 ({capitalist})"
-    );
-    assert!(
-        landlords * 2 > capitalist,
-        "most of them still have landlords ({landlords} of {capitalist})"
-    );
+    assert!(capitalist > 10, "the worlds have capitalist regions by year 120 ({capitalist})");
+    assert!(landlords * 2 > capitalist, "most of them still have landlords ({landlords} of {capitalist})");
 }
 
 /// A level the treasury paid for is the realm's, whoever founded the rest.
@@ -113,9 +76,7 @@ fn capital_finds_the_estates_standing() {
 fn what_the_treasury_builds_is_the_realms() {
     let seed = 5;
     let mut sim = Sim::new(generate(seed, 24), seed);
-    let home = (0..sim.regions.len())
-        .max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap())
-        .unwrap();
+    let home = (0..sim.regions.len()).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()).unwrap();
     sim.take_seat(home, 1);
     sim.step(1);
     let r = &sim.regions[home];
@@ -129,10 +90,7 @@ fn what_the_treasury_builds_is_the_realms() {
     }
     let r = &sim.regions[home];
     let held = r.owners[GRAIN][STATE] * r.plant[GRAIN];
-    assert!(
-        (held - 1.0).abs() < 1e-6,
-        "one farm level is the realm's (it holds {held})"
-    );
+    assert!((held - 1.0).abs() < 1e-6, "one farm level is the realm's (it holds {held})");
     assert!(r.owners[GRAIN][LANDED] > 0.0, "and the estates keep theirs");
 }
 
@@ -151,27 +109,13 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
             sim.step(y);
             for r in sim.regions.iter() {
                 // no order but capital has a landlord class at all
-                assert!(
-                    r.mode == Mode::Capitalist
-                        || (r.class(ClassKind::Landlords).is_none() && !r.has_landlords()),
-                    "seed {seed} year {y} {}: landlords under {:?}",
-                    r.name,
-                    r.mode
-                );
+                assert!(r.mode == Mode::Capitalist || (r.class(ClassKind::Landlords).is_none() && !r.has_landlords()), "seed {seed} year {y} {}: landlords under {:?}", r.name, r.mode);
                 if r.mode != Mode::Capitalist || !r.counted || r.mode_since >= y - 1 {
                     continue;
                 }
-                let (c, l) = (
-                    r.class(ClassKind::Capital).unwrap(),
-                    r.class(ClassKind::Landlords).unwrap(),
-                );
+                let (c, l) = (r.class(ClassKind::Capital).unwrap(), r.class(ClassKind::Landlords).unwrap());
                 let (cs, ls) = (r.classes[c].share, r.classes[l].share);
-                assert!(
-                    (cs + ls - 0.02).abs() < 1e-9,
-                    "seed {seed} year {y} {}: those who own are {} of the people",
-                    r.name,
-                    cs + ls
-                );
+                assert!((cs + ls - 0.02).abs() < 1e-9, "seed {seed} year {y} {}: those who own are {} of the people", r.name, cs + ls);
                 assert!(ls <= 0.02 * LANDLORDS + 1e-9, "capital stays the larger");
                 // the estates' line is the rent and nothing else; nobody draws for those who work
                 assert!((r.dividend[LANDED] - r.rent).abs() < 1e-9 && r.dividend[3] == 0.0);
@@ -193,10 +137,7 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
                     assert!(floored || (got - want).abs() <= 1e-6 * want.max(1.0), "seed {seed} year {y} {}: a landlord eats {got} of what an owner of capital does, and the rent says {want}", r.name);
                 } else {
                     without += 1;
-                    assert!(
-                        (r.classes[l].income - r.classes[c].income).abs() < 1e-9,
-                        "one table where there is no class of landlords"
-                    );
+                    assert!((r.classes[l].income - r.classes[c].income).abs() < 1e-9, "one table where there is no class of landlords");
                     if r.owned()[LANDED] < 1e-6 {
                         gone += 1;
                     }
@@ -205,8 +146,5 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
             foreign = sim.regions.iter().map(|r| !r.abroad.is_empty()).collect();
         }
     }
-    assert!(
-        with > 200 && without > 200 && gone > 50,
-        "landlords in {with} region-years, none in {without}, the estates gone in {gone}"
-    );
+    assert!(with > 200 && without > 200 && gone > 50, "landlords in {with} region-years, none in {without}, the estates gone in {gone}");
 }

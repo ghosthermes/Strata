@@ -32,22 +32,8 @@ pub struct LeverDef {
     pub press: f64,
 }
 
-const fn lv(
-    name: &'static str,
-    lo: f64,
-    hi: f64,
-    default: f64,
-    press: f64,
-    help: &'static str,
-) -> LeverDef {
-    LeverDef {
-        name,
-        lo,
-        hi,
-        default,
-        help,
-        press,
-    }
+const fn lv(name: &'static str, lo: f64, hi: f64, default: f64, press: f64, help: &'static str) -> LeverDef {
+    LeverDef { name, lo, hi, default, help, press }
 }
 
 /// A lever is not a switch. An order moves what is in force a little each day: the whole
@@ -147,16 +133,7 @@ pub fn decisions() -> &'static [Decision] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Decision {
-                    id: line.trim_matches(|c| c == '[' || c == ']').into(),
-                    modes: vec![],
-                    label: String::new(),
-                    cost: 0.0,
-                    cooldown: 10,
-                    effects: vec![],
-                    text: String::new(),
-                    tools: 0.0,
-                });
+                out.push(Decision { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), cost: 0.0, cooldown: 10, effects: vec![], text: String::new(), tools: 0.0 });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("decisions.txt: bad line");
@@ -304,23 +281,7 @@ pub const TOLL_BLOW: f64 = 3.0;
 
 impl Reign {
     pub fn open(mode: Mode, from: i32) -> Reign {
-        Reign {
-            mode,
-            from,
-            to: None,
-            peak: 0.0,
-            start: None,
-            end: [0.0; 5],
-            built: 0,
-            laws: 0,
-            wars: 0,
-            spent: 0.0,
-            first_line: None,
-            aims: [None; 3],
-            toll: 0.0,
-            blows: 0,
-            freed: 0.0,
-        }
+        Reign { mode, from, to: None, peak: 0.0, start: None, end: [0.0; 5], built: 0, laws: 0, wars: 0, spent: 0.0, first_line: None, aims: [None; 3], toll: 0.0, blows: 0, freed: 0.0 }
     }
 
     /// The line each aim asks for.
@@ -337,25 +298,16 @@ impl Reign {
 
     /// The rulers' side of the ledger.
     pub fn standing(&self, now: i32) -> f64 {
-        let gained = self
-            .start
-            .map(|s| (self.end[0] - s[0]).max(0.0))
-            .unwrap_or(0.0);
+        let gained = self.start.map(|s| (self.end[0] - s[0]).max(0.0)).unwrap_or(0.0);
         let land = if self.mode == Mode::Communal {
             let fed = |x: &[f64; 5]| x[1] * (1.0 - x[3].clamp(0.0, 1.0));
-            let more = self
-                .start
-                .map(|s| (fed(&self.end) - fed(&s)).max(0.0))
-                .unwrap_or(0.0);
+            let more = self.start.map(|s| (fed(&self.end) - fed(&s)).max(0.0)).unwrap_or(0.0);
             LEGACY_FED * (more + self.freed) / 1000.0
         } else {
             LEGACY_REGION * gained
         };
         self.years(now) as f64
-            + (0..3)
-                .filter(|&k| self.aims[k].is_some())
-                .map(|k| LEGACY_AIM[k])
-                .sum::<f64>()
+            + (0..3).filter(|&k| self.aims[k].is_some()).map(|k| LEGACY_AIM[k]).sum::<f64>()
             + LEGACY_WORK * self.built as f64
             + LEGACY_LAW * self.laws as f64
             + land
@@ -473,20 +425,7 @@ pub struct Seat {
 }
 
 /// The headings of the treasury's book, in the order the page lists them.
-pub const BOOK: [&str; 12] = [
-    "the realm's take",
-    "tariffs",
-    "stores sold",
-    "works",
-    "acts",
-    "politics",
-    "war",
-    "levies on goods",
-    "subsidies",
-    "claimed from the hoard",
-    "dividends",
-    "interest and default",
-];
+pub const BOOK: [&str; 12] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard", "dividends", "interest and default"];
 /// What a year takes off the worth of buildings and works in a lord's reckoning.
 pub const ESTATE_WEAR: f64 = 0.03;
 pub const B_TAKE: usize = 0;
@@ -519,10 +458,7 @@ impl Seat {
         self.book[heading] += amount;
     }
     pub fn mode(&self) -> Mode {
-        self.reigns
-            .last()
-            .map(|r| r.mode)
-            .unwrap_or(Mode::Tributary)
+        self.reigns.last().map(|r| r.mode).unwrap_or(Mode::Tributary)
     }
 }
 
@@ -629,10 +565,7 @@ impl Sim {
         let p = self.regions[region].polity;
         // and the laws its rulers carried are on her books (item 305 slice 4); a bill they had
         // on the table dies with their hand
-        let inherited: Vec<usize> = std::mem::take(&mut self.polities[p].purse.enacted)
-            .into_iter()
-            .filter(|&l| crate::laws::laws()[l].modes.contains(&mode) && crate::laws::inherit_on())
-            .collect();
+        let inherited: Vec<usize> = std::mem::take(&mut self.polities[p].purse.enacted).into_iter().filter(|&l| crate::laws::laws()[l].modes.contains(&mode) && crate::laws::inherit_on()).collect();
         self.polities[p].purse.bill = None;
         if let Some(s) = self.seat.as_mut() {
             s.enacted = inherited.clone();
@@ -673,9 +606,7 @@ impl Sim {
     /// Order a lever to a new setting. The order is taken at once; what is in force follows
     /// it day by day (see `lever_day`). An order the laws forbid is cut back to what they allow.
     pub fn set_lever(&mut self, k: usize, v: f64) {
-        let Some((lo, hi, _, _)) = self.lever_bounds(k) else {
-            return;
-        };
+        let Some((lo, hi, _, _)) = self.lever_bounds(k) else { return };
         if let Some(x) = self.seat.as_mut().and_then(|s| s.orders.get_mut(k)) {
             *x = v.clamp(lo, hi);
         }
@@ -712,9 +643,7 @@ impl Sim {
     pub fn lever_drag(&self, k: usize, up: bool) -> (u8, f64) {
         let Some(s) = &self.seat else { return (0, 0.0) };
         let defs = levers(s.mode());
-        let Some(d) = defs.get(k) else {
-            return (0, 0.0);
-        };
+        let Some(d) = defs.get(k) else { return (0, 0.0) };
         let w = self.class_weights();
         if (d.press > 0.0) == up {
             (1, w[1].clamp(0.0, 1.0))
@@ -729,23 +658,9 @@ impl Sim {
         let d = &levers(s.mode())[k];
         let (now, order) = (s.levers[k], s.orders[k].clamp(lo, hi));
         let gap = order - now;
-        let (who, drag) = if gap.abs() < 1e-9 {
-            (0, 0.0)
-        } else {
-            self.lever_drag(k, gap > 0.0)
-        };
+        let (who, drag) = if gap.abs() < 1e-9 { (0, 0.0) } else { self.lever_drag(k, gap > 0.0) };
         let days = gap.abs() / (d.hi - d.lo).max(1e-9) * TURN_DAYS * (1.0 + TURN_RESIST * drag);
-        Some(LeverState {
-            now,
-            order,
-            lo,
-            hi,
-            law_lo,
-            law_hi,
-            days,
-            who,
-            drag,
-        })
+        Some(LeverState { now, order, lo, hi, law_lo, law_hi, days, who, drag })
     }
 
     /// One day of turning the levers: what is in force moves toward what was ordered.
@@ -755,9 +670,7 @@ impl Sim {
             _ => return,
         };
         for k in 0..n {
-            let Some(st) = self.lever_state(k) else {
-                continue;
-            };
+            let Some(st) = self.lever_state(k) else { continue };
             let s = self.seat.as_mut().unwrap();
             s.orders[k] = st.order;
             if st.days <= 1.0 {
@@ -771,23 +684,14 @@ impl Sim {
     /// Decisions of the player's order: (index, cost, years until available). A wait of -1
     /// means the forces of production have not opened it yet (`decision_open_here`).
     pub fn open_decisions(&self, year: i32) -> Vec<(usize, f64, i32)> {
-        let Some(seat) = &self.seat else {
-            return vec![];
-        };
+        let Some(seat) = &self.seat else { return vec![] };
         let mode = self.regions[seat.region].mode;
         decisions()
             .iter()
             .enumerate()
             .filter(|(_, d)| d.modes.contains(&mode))
             .map(|(i, d)| {
-                let wait = if !self.decision_open_here(i) {
-                    -1
-                } else {
-                    seat.last_used
-                        .get(&i)
-                        .map(|&y| (y + d.cooldown - year).max(0))
-                        .unwrap_or(0)
-                };
+                let wait = if !self.decision_open_here(i) { -1 } else { seat.last_used.get(&i).map(|&y| (y + d.cooldown - year).max(0)).unwrap_or(0) };
                 (i, d.cost, wait)
             })
             .collect()
@@ -796,23 +700,12 @@ impl Sim {
     /// Whether the player's realm has the tools a head decision `d` needs (item 25).
     pub fn decision_open_here(&self, d: usize) -> bool {
         let need = decisions()[d].tools;
-        need <= 0.0
-            || self.seat.as_ref().map_or(true, |s| {
-                self.tools_a_head(self.regions[s.region].polity) >= need
-            })
+        need <= 0.0 || self.seat.as_ref().map_or(true, |s| self.tools_a_head(self.regions[s.region].polity) >= need)
     }
 
     /// Queue a decision for this year. Returns false if it cannot be taken now.
     pub fn decide(&mut self, d: usize, year: i32) -> bool {
-        let ok = self.open_decisions(year).iter().any(|&(i, cost, wait)| {
-            i == d
-                && wait == 0
-                && self
-                    .seat
-                    .as_ref()
-                    .map(|s| s.funds() >= cost)
-                    .unwrap_or(false)
-        });
+        let ok = self.open_decisions(year).iter().any(|&(i, cost, wait)| i == d && wait == 0 && self.seat.as_ref().map(|s| s.funds() >= cost).unwrap_or(false));
         if ok {
             if let Some(s) = self.seat.as_mut() {
                 if !s.queued.contains(&d) {
@@ -827,8 +720,7 @@ impl Sim {
     pub fn ruled(&self, i: usize) -> bool {
         match &self.seat {
             Some(s) if !s.over => {
-                self.regions[i].polity == self.regions[s.region].polity
-                    && self.regions[i].mode == s.mode()
+                self.regions[i].polity == self.regions[s.region].polity && self.regions[i].mode == s.mode()
             }
             _ => false,
         }
@@ -841,21 +733,13 @@ impl Sim {
 
     /// The player's levers for region `i`, if the player rules it.
     pub(crate) fn seat_levers(&self, i: usize) -> Option<Vec<f64>> {
-        if self.ruled(i) {
-            self.seat.as_ref().map(|s| s.levers.clone())
-        } else {
-            None
-        }
+        if self.ruled(i) { self.seat.as_ref().map(|s| s.levers.clone()) } else { None }
     }
 
     /// Income to the treasury, in thousandths of the seat region's yearly output, so
     /// that costs stay comparable as the realm grows.
     pub(crate) fn seat_income(&mut self, _i: usize, inflow: f64, _output: f64) {
-        let base = self
-            .seat
-            .as_ref()
-            .map(|s| self.regions[s.region].output)
-            .unwrap_or(1.0);
+        let base = self.seat.as_ref().map(|s| self.regions[s.region].output).unwrap_or(1.0);
         if let Some(s) = self.seat.as_mut() {
             // the year's income is reckoned here, and paid month by month (see `seat_day`)
             s.earned += 1000.0 * inflow / base.max(1.0);
@@ -868,11 +752,7 @@ impl Sim {
         if drew <= 0.0 {
             return;
         }
-        let base = self
-            .seat
-            .as_ref()
-            .map(|s| self.regions[s.region].output)
-            .unwrap_or(1.0);
+        let base = self.seat.as_ref().map(|s| self.regions[s.region].output).unwrap_or(1.0);
         if let Some(s) = self.seat.as_mut() {
             let x = 1000.0 * drew / base.max(1.0);
             s.earned += x;
@@ -910,13 +790,7 @@ impl Sim {
                 let share = ((1.0 + over / Self::DEEP) / 12.0).min(0.5);
                 s.spend(B_LEAK, over * share);
             }
-            let out: f64 = s
-                .book
-                .iter()
-                .take(B_LEAK)
-                .filter(|x| **x < 0.0)
-                .map(|x| -x)
-                .sum();
+            let out: f64 = s.book.iter().take(B_LEAK).filter(|x| **x < 0.0).map(|x| -x).sum();
             if let Some(r) = s.reigns.last_mut() {
                 r.spent += out;
             }
@@ -949,22 +823,10 @@ impl Sim {
     /// question, and the decisions ordered. (A question left unanswered is settled when the
     /// year closes; see `resolve_dilemma`.)
     pub(crate) fn seat_orders(&mut self, year: i32) {
-        if self
-            .seat
-            .as_ref()
-            .map(|s| {
-                s.pending
-                    .as_ref()
-                    .map(|p| p.answer.is_some())
-                    .unwrap_or(false)
-            })
-            .unwrap_or(false)
-        {
+        if self.seat.as_ref().map(|s| s.pending.as_ref().map(|p| p.answer.is_some()).unwrap_or(false)).unwrap_or(false) {
             self.answer_now(year);
         }
-        let Some(seat) = self.seat.as_mut() else {
-            return;
-        };
+        let Some(seat) = self.seat.as_mut() else { return };
         if seat.queued.is_empty() {
             return;
         }
@@ -981,41 +843,23 @@ impl Sim {
             // a decision holds across the realm
             for j in self.realm() {
                 // an effect on a militia that does not exist founds one
-                if def
-                    .effects
-                    .iter()
-                    .any(|e| e.var == "militia" && e.delta > 0.0)
-                    && !self.regions[j].has(InstKind::Militia)
-                {
-                    self.found_public(
-                        j,
-                        InstKind::Militia,
-                        year,
-                        "on the orders of the ruling power".into(),
-                    );
+                if def.effects.iter().any(|e| e.var == "militia" && e.delta > 0.0) && !self.regions[j].has(InstKind::Militia) {
+                    self.found_public(j, InstKind::Militia, year, "on the orders of the ruling power".into());
                 }
                 self.chunk_apply(j, None, &def.effects);
                 // a decision holds, like an answer: it keeps pushing for some years
                 if let Some(seat) = self.seat.as_mut() {
-                    seat.linger
-                        .push((j, def.effects.clone(), crate::dilemmas::LINGER_YEARS));
+                    seat.linger.push((j, def.effects.clone(), crate::dilemmas::LINGER_YEARS));
                 }
             }
-            let text = format!(
-                "Year {}: {}",
-                year,
-                def.text.replace("{region}", &self.regions[i].name)
-            );
+            let text = format!("Year {}: {}", year, def.text.replace("{region}", &self.regions[i].name));
             self.event(year, Some(i), EventKind::Decision, text, vec![]);
         }
     }
 
     /// Is the player's seat still on its training wheels (`WHEEL_YEARS`)?
     pub fn in_grace(&self) -> bool {
-        self.seat
-            .as_ref()
-            .map(|s| !s.over && s.grace > 0)
-            .unwrap_or(false)
+        self.seat.as_ref().map(|s| !s.over && s.grace > 0).unwrap_or(false)
     }
 
     /// Is region `i` under a ruler still on its training wheels?
@@ -1039,12 +883,9 @@ impl Sim {
 
     /// `exposure` for region `i`: 1 anywhere the player does not rule.
     pub fn exposed(&self, i: usize) -> f64 {
-        if self.ruled(i) {
-            self.exposure()
-        } else {
-            1.0
-        }
+        if self.ruled(i) { self.exposure() } else { 1.0 }
     }
+
 
     /// The player's realm has been conquered to its last region. The world goes on without a seat.
     pub fn fall(&mut self, year: i32, realm: &str, by: &str) {
@@ -1053,9 +894,7 @@ impl Sim {
 
     /// The same, saying whether the realm was taken at the front or gave in (see `Sim::give_in`).
     pub fn fall_how(&mut self, year: i32, realm: &str, by: &str, gave_in: bool) {
-        let Some(s) = self.seat.as_mut().filter(|s| !s.over) else {
-            return;
-        };
+        let Some(s) = self.seat.as_mut().filter(|s| !s.over) else { return };
         s.over = true;
         s.pending = None;
         s.rising = None;
@@ -1066,19 +905,8 @@ impl Sim {
             last.to = Some(year);
         }
         let i = s.region;
-        let how = if gave_in {
-            "could carry its war no longer, and gave in to the"
-        } else {
-            "was conquered by the"
-        };
-        let text = format!(
-            "Year {}: Your realm is gone. The {} {} {}, {} years after you took the seat.",
-            year,
-            realm,
-            how,
-            by,
-            (year - from).max(0)
-        );
+        let how = if gave_in { "could carry its war no longer, and gave in to the" } else { "was conquered by the" };
+        let text = format!("Year {}: Your realm is gone. The {} {} {}, {} years after you took the seat.", year, realm, how, by, (year - from).max(0));
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
     }
 
@@ -1148,33 +976,11 @@ impl Sim {
             s.estate *= 1.0 - ESTATE_WEAR;
         }
         let realm = self.realm();
-        let pop: f64 = realm
-            .iter()
-            .map(|&j| self.regions[j].pop)
-            .sum::<f64>()
-            .max(1.0);
+        let pop: f64 = realm.iter().map(|&j| self.regions[j].pop).sum::<f64>().max(1.0);
         // where the realm stands this year, for the reign's own record
-        let avg = |f: &dyn Fn(&crate::history::Region) -> f64| {
-            realm
-                .iter()
-                .map(|&j| f(&self.regions[j]) * self.regions[j].pop)
-                .sum::<f64>()
-                / pop
-        };
-        let stand = [
-            realm.len() as f64,
-            pop,
-            avg(&|r| r.tools),
-            avg(&|r| r.deprivation),
-            avg(&|r| r.unrest),
-        ];
-        let before = self
-            .seat
-            .as_ref()
-            .and_then(|s| s.reigns.last())
-            .filter(|r| r.start.is_some())
-            .map(|r| r.end[0])
-            .unwrap_or(stand[0]);
+        let avg = |f: &dyn Fn(&crate::history::Region) -> f64| realm.iter().map(|&j| f(&self.regions[j]) * self.regions[j].pop).sum::<f64>() / pop;
+        let stand = [realm.len() as f64, pop, avg(&|r| r.tools), avg(&|r| r.deprivation), avg(&|r| r.unrest)];
+        let before = self.seat.as_ref().and_then(|s| s.reigns.last()).filter(|r| r.start.is_some()).map(|r| r.end[0]).unwrap_or(stand[0]);
         let blows = self.reckon_blows(year, before, stand[0]);
         if let Some(r) = self.seat.as_mut().and_then(|s| s.reigns.last_mut()) {
             r.start.get_or_insert(stand);
@@ -1190,23 +996,10 @@ impl Sim {
             // road is a loss on the day it is paid for, and the reign that does nothing scores
             // best. Synthesis: a lord counts his estate, the granary and what was raised from it.
             Mode::Tributary | Mode::Collapsed => seat.treasury + seat.estate,
-            Mode::Capitalist => {
-                realm
-                    .iter()
-                    .map(|&j| self.regions[j].tools * self.regions[j].pop)
-                    .sum::<f64>()
-                    / pop
-                    * 100.0
-            }
-            Mode::Directorate => {
-                realm.iter().map(|&j| self.regions[j].output).sum::<f64>() / pop * 100.0
-            }
+            Mode::Capitalist => realm.iter().map(|&j| self.regions[j].tools * self.regions[j].pop).sum::<f64>() / pop * 100.0,
+            Mode::Directorate => realm.iter().map(|&j| self.regions[j].output).sum::<f64>() / pop * 100.0,
             Mode::Communal => {
-                let (ft, uv) = if acc.0 > 0.0 {
-                    (acc.1 / acc.0, acc.2 / acc.0)
-                } else {
-                    (0.0, 1.0)
-                };
+                let (ft, uv) = if acc.0 > 0.0 { (acc.1 / acc.0, acc.2 / acc.0) } else { (0.0, 1.0) };
                 // (This was capped at three bread-baskets a head, which a mature commune passes: its line then lay flat whatever was done.)
                 uv * (1.0 + ft * 2.0) * 100.0
             }
@@ -1222,12 +1015,7 @@ impl Sim {
         let mut reached = vec![];
         if let Some(last) = seat.reigns.last_mut() {
             last.peak = last.peak.max(value);
-            last.first_line
-                .get_or_insert(if matches!(mode, Mode::Tributary | Mode::Collapsed) {
-                    100.0
-                } else {
-                    value
-                });
+            last.first_line.get_or_insert(if matches!(mode, Mode::Tributary | Mode::Collapsed) { 100.0 } else { value });
             if let Some(t) = last.aim_targets() {
                 for k in 0..3 {
                     if last.aims[k].is_none() && value >= t[k] && year > last.from + 1 {
@@ -1240,14 +1028,7 @@ impl Sim {
         // only the highest aim reached this year is written down
         if let Some(&(k, t)) = reached.last() {
             let (line, _) = line_name(mode);
-            let text = format!(
-                "Year {}: {} reached {:.0}. History will call this {} for {}.",
-                year,
-                line,
-                t,
-                AIM_NAMES[k],
-                ruler_name(mode)
-            );
+            let text = format!("Year {}: {} reached {:.0}. History will call this {} for {}.", year, line, t, AIM_NAMES[k], ruler_name(mode));
             self.event(year, Some(i), EventKind::Decision, text, vec![]);
         }
         self.raise_dilemma(year);

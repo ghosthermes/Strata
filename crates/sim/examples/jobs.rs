@@ -7,12 +7,7 @@ use strata_sim::society::Mode;
 use strata_sim::world::generate;
 
 fn main() {
-    let env = |k: &str, d: i32| {
-        std::env::var(k)
-            .ok()
-            .and_then(|x| x.parse().ok())
-            .unwrap_or(d)
-    };
+    let env = |k: &str, d: i32| std::env::var(k).ok().and_then(|x| x.parse().ok()).unwrap_or(d);
     let mode = match std::env::var("MODE").unwrap_or_default().as_str() {
         "tributary" => Mode::Tributary,
         "communal" => Mode::Communal,
@@ -25,12 +20,7 @@ fn main() {
         for y in 1..=start {
             sim.step(y);
         }
-        let home = (0..sim.regions.len())
-            .filter(|&i| {
-                sim.regions[i].mode == mode
-                    && sim.polities[sim.regions[i].polity].capital_region == i
-            })
-            .max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap());
+        let home = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap());
         let Some(home) = home else { continue };
         sim.take_seat(home, start + 1);
         println!("seed {seed}, seat in region {home}, {mode:?}, from year {start}");
@@ -44,11 +34,7 @@ fn main() {
             without.step(y);
             for (tag, s) in [("housed", &with), ("usual ", &without)] {
                 let r = &s.regions[home];
-                let classes: Vec<String> = r
-                    .classes
-                    .iter()
-                    .map(|c| format!("{} {:.3} org {:.2}", c.kind.name(), c.share, c.org))
-                    .collect();
+                let classes: Vec<String> = r.classes.iter().map(|c| format!("{} {:.3} org {:.2}", c.kind.name(), c.share, c.org)).collect();
                 println!(
                     "  y{y} {tag} {:?} counted {} over {:+.2} vac {:.3} v {:.2} w {:.2} short {:.2} unrest {:.2} y/pc {:.2} | {}",
                     r.mode,

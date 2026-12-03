@@ -29,11 +29,7 @@ impl Style {
         let flush = |w: &mut String, out: &mut String| {
             if !w.is_empty() {
                 let n = w.chars().count();
-                let k = if n <= 3 {
-                    1
-                } else {
-                    (n as f64 * 0.45).ceil() as usize
-                };
+                let k = if n <= 3 { 1 } else { (n as f64 * 0.45).ceil() as usize };
                 let head: String = w.chars().take(k).collect();
                 let tail: String = w.chars().skip(k).collect();
                 out.push_str(&format!("\x1b[1m{}\x1b[22m{}", head, tail));
@@ -69,28 +65,12 @@ fn status(sim: &Sim, o: usize, year: i32, st: &Style) {
     let org = &sim.orgs[o];
     let r = &sim.regions[org.home];
     let ci = r.class(org.class);
-    let (clar, corg, share) = ci
-        .map(|c| (r.classes[c].clarity, r.classes[c].org, r.classes[c].share))
-        .unwrap_or((0.0, 0.0, 0.0));
+    let (clar, corg, share) = ci.map(|c| (r.classes[c].clarity, r.classes[c].org, r.classes[c].share)).unwrap_or((0.0, 0.0, 0.0));
     println!();
+    println!("{}", st.c(ORANGE, &format!("══ Year {} ══ {} in {}", year, org.name, r.name)));
     println!(
         "{}",
-        st.c(
-            ORANGE,
-            &format!("══ Year {} ══ {} in {}", year, org.name, r.name)
-        )
-    );
-    println!(
-        "{}",
-        st.c(
-            DIM,
-            &format!(
-                "{} relations, {} · {} speech",
-                r.mode.name(),
-                sim.polities[r.polity].name,
-                sim.world.cultures[sim.world.regions[org.home].culture].name
-            )
-        )
+        st.c(DIM, &format!("{} relations, {} · {} speech", r.mode.name(), sim.polities[r.polity].name, sim.world.cultures[sim.world.regions[org.home].culture].name))
     );
     println!(
         "  members   {} {:>4.1}% of the {} ({:.0}% of people)",
@@ -99,64 +79,18 @@ fn status(sim: &Sim, o: usize, year: i32, st: &Style) {
         org.class.name(),
         share * 100.0
     );
-    println!(
-        "  organisers {:<3.0} funds {:<7.0} visibility {}",
-        org.cadre,
-        org.funds,
-        st.c(
-            if org.visibility > 0.5 { RED } else { DIM },
-            &format!("{:.2}", org.visibility)
-        )
-    );
-    println!(
-        "  {} clarity      {} {:.2}",
-        org.class.name(),
-        st.c(AQUA, &bar(clar, 20)),
-        clar
-    );
-    println!(
-        "  {} organisation {} {:.2}",
-        org.class.name(),
-        st.c(AQUA, &bar(corg, 20)),
-        corg
-    );
-    println!(
-        "  unrest {:.0}%  repression {:.0}%  strike fund {:.0}",
-        r.unrest * 100.0,
-        r.repression() * 100.0,
-        r.strike_fund
-    );
+    println!("  organisers {:<3.0} funds {:<7.0} visibility {}", org.cadre, org.funds, st.c(if org.visibility > 0.5 { RED } else { DIM }, &format!("{:.2}", org.visibility)));
+    println!("  {} clarity      {} {:.2}", org.class.name(), st.c(AQUA, &bar(clar, 20)), clar);
+    println!("  {} organisation {} {:.2}", org.class.name(), st.c(AQUA, &bar(corg, 20)), corg);
+    println!("  unrest {:.0}%  repression {:.0}%  strike fund {:.0}", r.unrest * 100.0, r.repression() * 100.0, r.strike_fund);
     println!("  {}", st.read(&sim.readout(org.home)));
     let ds = sim.districts(org.home);
-    let line: Vec<String> = ds
-        .iter()
-        .map(|d| {
-            let col = if d.poor > 0.5 {
-                RED
-            } else if d.poor > 0.2 {
-                ORANGE
-            } else {
-                AQUA
-            };
-            st.c(
-                col,
-                &format!(
-                    "{} {} {:.0}% poor",
-                    d.kind.glyph(),
-                    &d.name[4..],
-                    d.poor * 100.0
-                ),
-            )
-        })
-        .collect();
+    let line: Vec<String> = ds.iter().map(|d| {
+        let col = if d.poor > 0.5 { RED } else if d.poor > 0.2 { ORANGE } else { AQUA };
+        st.c(col, &format!("{} {} {:.0}% poor", d.kind.glyph(), &d.name[4..], d.poor * 100.0))
+    }).collect();
     println!("  capital: {}", line.join(st.c(DIM, " · ").as_str()));
-    let news: Vec<&strata_sim::society::Event> = sim
-        .events
-        .iter()
-        .rev()
-        .take_while(|e| e.year >= year - 1)
-        .filter(|e| e.region == Some(org.home) || e.kind == EventKind::Epoch)
-        .collect();
+    let news: Vec<&strata_sim::society::Event> = sim.events.iter().rev().take_while(|e| e.year >= year - 1).filter(|e| e.region == Some(org.home) || e.kind == EventKind::Epoch).collect();
     for e in news.iter().rev() {
         let t = e.text.splitn(2, ": ").nth(1).unwrap_or(&e.text);
         println!("  {} {}", st.c(YELLOW, "›"), st.read(t));
@@ -164,11 +98,7 @@ fn status(sim: &Sim, o: usize, year: i32, st: &Style) {
 }
 
 fn help(kind: OrgKind, st: &Style) {
-    let lobby = if kind == OrgKind::Corp {
-        "  [b] lobby"
-    } else {
-        ""
-    };
+    let lobby = if kind == OrgKind::Corp { "  [b] lobby" } else { "" };
     println!(
         "{}",
         st.c(DIM, &format!("  [a] agitate  [o] organise  [r] recruit  [t] train an organiser  [f] fund the strike fund  [l] lie low{}  [n] next 5 years on policy  [q] quit", lobby))
@@ -184,19 +114,12 @@ pub fn run(seed: u64, years: i32, kind: OrgKind, region: Option<usize>, plain: b
     let mut over = false;
     let ch = simulate_with(seed, years, |sim, y| {
         if y == 1 {
-            let home = region.unwrap_or_else(|| {
-                (0..sim.regions.len())
-                    .max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap())
-                    .unwrap()
-            });
+            let home = region.unwrap_or_else(|| (0..sim.regions.len()).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap()).unwrap());
             let c = &sim.world.cultures[sim.world.regions[home].culture];
             let mut rng = strata_sim::rng::Rng::new(seed ^ 0x0F6);
             let name = format!("The {} {}", c.word(&mut rng), kind.name());
             sim.found_org(&name, kind, home, y, true);
-            println!(
-                "{}",
-                st.c(ORANGE, "STRATA · the Historical Materialism Engine")
-            );
+            println!("{}", st.c(ORANGE, "STRATA · the Historical Materialism Engine"));
             println!(
                 "{}",
                 st.read(&format!(
@@ -212,16 +135,7 @@ pub fn run(seed: u64, years: i32, kind: OrgKind, region: Option<usize>, plain: b
             return;
         }
         if sim.orgs[0].dissolved.is_some() {
-            println!(
-                "{}",
-                st.c(
-                    RED,
-                    &format!(
-                        "{} is gone. The world goes on without it.",
-                        sim.orgs[0].name
-                    )
-                )
-            );
+            println!("{}", st.c(RED, &format!("{} is gone. The world goes on without it.", sim.orgs[0].name)));
             over = true;
             return;
         }
@@ -268,28 +182,9 @@ pub fn run(seed: u64, years: i32, kind: OrgKind, region: Option<usize>, plain: b
     let r = &ch.sim.regions[org.home];
     println!();
     println!("{}", st.c(ORANGE, "══ Epilogue ══"));
-    let deeds = ch
-        .sim
-        .events
-        .iter()
-        .filter(|e| e.text.contains(&org.name))
-        .count();
-    let won = ch
-        .sim
-        .events
-        .iter()
-        .filter(|e| {
-            e.region == Some(org.home)
-                && e.year >= org.founded
-                && matches!(e.kind, EventKind::StrikeWon | EventKind::Revolt)
-        })
-        .count();
-    let fed = ch
-        .sim
-        .events
-        .iter()
-        .filter(|e| e.region == Some(org.home) && e.text.contains("kept the"))
-        .count();
+    let deeds = ch.sim.events.iter().filter(|e| e.text.contains(&org.name)).count();
+    let won = ch.sim.events.iter().filter(|e| e.region == Some(org.home) && e.year >= org.founded && matches!(e.kind, EventKind::StrikeWon | EventKind::Revolt)).count();
+    let fed = ch.sim.events.iter().filter(|e| e.region == Some(org.home) && e.text.contains("kept the")).count();
     println!(
         "{}",
         st.read(&format!(

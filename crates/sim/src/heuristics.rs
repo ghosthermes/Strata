@@ -43,11 +43,7 @@ fn logit(y: f64) -> f64 {
 
 impl Fit {
     pub fn new() -> Self {
-        Fit {
-            xmin: f64::MAX,
-            xmax: f64::MIN,
-            ..Default::default()
-        }
+        Fit { xmin: f64::MAX, xmax: f64::MIN, ..Default::default() }
     }
 
     /// Learn from one answer of the full model.
@@ -73,13 +69,7 @@ impl Fit {
         // starving where no one was, and that drag, tiny each year, cost a world a sixth of
         // its people over three centuries. At the edges it answers nobody, or everybody.
         let p = 1.0 / (1.0 + (-(self.a + self.b * x)).dexp());
-        if p < 0.0075 {
-            0.0
-        } else if p > 0.9925 {
-            1.0
-        } else {
-            p
-        }
+        if p < 0.0075 { 0.0 } else if p > 0.9925 { 1.0 } else { p }
     }
 
     /// The stand-in's answer, or None when the full model must run.

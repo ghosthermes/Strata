@@ -7,13 +7,8 @@ use strata_sim::world::generate;
 
 #[test]
 fn a_law_waits_for_the_tools_it_needs() {
-    let gated: Vec<usize> = (0..laws().len())
-        .filter(|&l| laws()[l].tools > 0.0)
-        .collect();
-    assert!(
-        gated.len() >= 3,
-        "some laws wait on the forces of production"
-    );
+    let gated: Vec<usize> = (0..laws().len()).filter(|&l| laws()[l].tools > 0.0).collect();
+    assert!(gated.len() >= 3, "some laws wait on the forces of production");
     let (mut shut, mut open) = (0, 0);
     for seed in 1..=8u64 {
         let mut sim = Sim::new(generate(seed, 24), seed);
@@ -23,22 +18,14 @@ fn a_law_waits_for_the_tools_it_needs() {
             // no realm nobody plays has passed a law its tools a head do not open... when it passed
             for p in 0..sim.polities.len() {
                 if let Some(b) = sim.polities[p].purse.bill.as_ref() {
-                    assert!(
-                        sim.law_open(p, b.law) || sim.tools_a_head(p) >= 0.8 * laws()[b.law].tools,
-                        "seed {seed} year {y}: realm {p} tabled a law its tools do not open"
-                    );
+                    assert!(sim.law_open(p, b.law) || sim.tools_a_head(p) >= 0.8 * laws()[b.law].tools, "seed {seed} year {y}: realm {p} tabled a law its tools do not open");
                 }
             }
             if seated {
                 continue;
             }
             // sit in the first capitalist or communal realm and try each law of its order
-            let Some(p) = (0..sim.polities.len()).find(|&p| {
-                sim.polities[p].alive
-                    && matches!(sim.polity_mode(p), Mode::Capitalist | Mode::Communal)
-            }) else {
-                continue;
-            };
+            let Some(p) = (0..sim.polities.len()).find(|&p| sim.polities[p].alive && matches!(sim.polity_mode(p), Mode::Capitalist | Mode::Communal)) else { continue };
             seated = true;
             let mut s2 = sim.clone();
             s2.take_seat(s2.polities[p].capital_region, y + 1);
@@ -50,17 +37,8 @@ fn a_law_waits_for_the_tools_it_needs() {
                 }
                 let ok = t.propose(l, y + 1);
                 let has = t.tools_a_head(p) >= laws()[l].tools;
-                if has {
-                    open += 1
-                } else {
-                    shut += 1
-                }
-                assert!(
-                    !ok || has,
-                    "seed {seed}: {} put to a realm with {:.1} tools a head",
-                    laws()[l].label,
-                    t.tools_a_head(p)
-                );
+                if has { open += 1 } else { shut += 1 }
+                assert!(!ok || has, "seed {seed}: {} put to a realm with {:.1} tools a head", laws()[l].label, t.tools_a_head(p));
                 // and the same realm with the tools for it may
                 let mut u = s2.clone();
                 if let Some(s) = u.seat.as_mut() {
@@ -69,15 +47,8 @@ fn a_law_waits_for_the_tools_it_needs() {
                 for r in u.regions.iter_mut().filter(|r| r.polity == p) {
                     r.tools = r.tools.max(laws()[l].tools + 0.5);
                 }
-                let done = u
-                    .seat
-                    .as_ref()
-                    .map_or(true, |s| s.enacted.contains(&l) || s.bill.is_some());
-                assert!(
-                    done || u.propose(l, y + 1),
-                    "seed {seed}: {} refused with the tools for it",
-                    laws()[l].label
-                );
+                let done = u.seat.as_ref().map_or(true, |s| s.enacted.contains(&l) || s.bill.is_some());
+                assert!(done || u.propose(l, y + 1), "seed {seed}: {} refused with the tools for it", laws()[l].label);
             }
         }
     }

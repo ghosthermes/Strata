@@ -16,14 +16,7 @@ fn bordered(at: i32) -> Vec<(Sim, usize, usize)> {
         for y in 1..=at {
             sim.step(y);
         }
-        let pair = (0..sim.polities.len())
-            .filter(|&p| sim.polities[p].alive && sim.polity_mode(p) == Mode::Communal)
-            .find_map(|p| {
-                sim.neighbours_of(p)
-                    .into_iter()
-                    .find(|&q| owning(sim.polity_mode(q)) && sim.living_of(q) > 0.0)
-                    .map(|q| (p, q))
-            });
+        let pair = (0..sim.polities.len()).filter(|&p| sim.polities[p].alive && sim.polity_mode(p) == Mode::Communal).find_map(|p| sim.neighbours_of(p).into_iter().find(|&q| owning(sim.polity_mode(q)) && sim.living_of(q) > 0.0).map(|q| (p, q)));
         if let Some((p, q)) = pair {
             found.push((sim, p, q));
         }
@@ -44,11 +37,7 @@ fn set_lead(sim: &mut Sim, p: usize, q: usize, x: f64) {
 #[test]
 fn an_owning_realm_is_alarmed_as_far_as_the_commune_out_lives_it() {
     let worlds = bordered(160);
-    assert!(
-        worlds.len() >= 4,
-        "only {} worlds with a commune beside an owning realm",
-        worlds.len()
-    );
+    assert!(worlds.len() >= 4, "only {} worlds with a commune beside an owning realm", worlds.len());
     for (sim, p, q) in worlds {
         let felt = |x: f64| {
             let mut s = sim.clone();
@@ -60,15 +49,8 @@ fn an_owning_realm_is_alarmed_as_far_as_the_commune_out_lives_it() {
         };
         assert_eq!(felt(0.8), 0.0, "a commune that lives worse alarms nobody");
         assert!(felt(1.0) < 1e-9);
-        assert!(
-            (felt(1.0 + LEAD_FULL / 2.0) - 0.5).abs() < 1e-6,
-            "half the lead, half the alarm: {}",
-            felt(1.0 + LEAD_FULL / 2.0)
-        );
-        assert!(
-            (felt(1.0 + LEAD_FULL) - 1.0).abs() < 1e-6 && (felt(3.0) - 1.0).abs() < 1e-6,
-            "full at half again as well, and no more than full"
-        );
+        assert!((felt(1.0 + LEAD_FULL / 2.0) - 0.5).abs() < 1e-6, "half the lead, half the alarm: {}", felt(1.0 + LEAD_FULL / 2.0));
+        assert!((felt(1.0 + LEAD_FULL) - 1.0).abs() < 1e-6 && (felt(3.0) - 1.0).abs() < 1e-6, "full at half again as well, and no more than full");
         // and a commune alarms nobody who is not alarmed at all
         let mut calm = sim.clone();
         for r in calm.regions.iter_mut() {
@@ -94,51 +76,27 @@ fn the_alarmed_arm_out_of_their_rulers_table() {
             }
             s.step(161);
         }
-        if alarmed.polity_mode(q) != sim.polity_mode(q) || calm.polity_mode(q) != sim.polity_mode(q)
-        {
+        if alarmed.polity_mode(q) != sim.polity_mode(q) || calm.polity_mode(q) != sim.polity_mode(q) {
             continue;
         }
         seen += 1;
         let of = |s: &Sim| {
-            let rs: Vec<_> = s
-                .regions
-                .iter()
-                .filter(|r| r.polity == q && owning(r.mode))
-                .collect();
+            let rs: Vec<_> = s.regions.iter().filter(|r| r.polity == q && owning(r.mode)).collect();
             let n = rs.len().max(1) as f64;
-            (
-                rs.iter().map(|r| r.alarm).sum::<f64>() / n,
-                rs.iter().map(|r| r.arms).sum::<f64>() / n,
-                rs.iter()
-                    .filter_map(|r| r.ruling().map(|k| r.classes[k].income))
-                    .sum::<f64>()
-                    / n,
-            )
+            (rs.iter().map(|r| r.alarm).sum::<f64>() / n, rs.iter().map(|r| r.arms).sum::<f64>() / n, rs.iter().filter_map(|r| r.ruling().map(|k| r.classes[k].income)).sum::<f64>() / n)
         };
         let ((a1, arms1, inc1), (a0, arms0, inc0)) = (of(&alarmed), of(&calm));
         // (alarm takes hold by thirds: the calm fork is a third alarmed after its first year)
-        assert!(
-            a1 > 0.9 && (a0 - 0.3).abs() < 0.01,
-            "alarm {a1:.2} and {a0:.2}"
-        );
+        assert!(a1 > 0.9 && (a0 - 0.3).abs() < 0.01, "alarm {a1:.2} and {a0:.2}");
         // (how much more depends on what the rulers have: no more than two fifths of their table,
         // so rulers with a thin table are at that bound alarmed by a third or wholly: seen since
         // 0.54, when a realm nobody plays carries its owners' laws and some tables thinned)
-        assert!(
-            arms1 + 1e-3 >= arms0 && arms0 > 0.0,
-            "the alarmed buy arms: {arms1:.3} against {arms0:.3}"
-        );
+        assert!(arms1 + 1e-3 >= arms0 && arms0 > 0.0, "the alarmed buy arms: {arms1:.3} against {arms0:.3}");
         more += (arms1 > arms0 + 1e-3) as usize;
-        assert!(
-            inc1 < inc0,
-            "and their rulers eat less for it: {inc1:.2} against {inc0:.2}"
-        );
+        assert!(inc1 < inc0, "and their rulers eat less for it: {inc1:.2} against {inc0:.2}");
     }
     assert!(seen >= 3, "{seen} worlds read");
-    assert!(
-        more + 1 >= seen,
-        "the alarmed bought more in only {more} of {seen} worlds"
-    );
+    assert!(more + 1 >= seen, "the alarmed bought more in only {more} of {seen} worlds");
 }
 
 /// A realm the player rules is never alarmed for her: her arms and her border are hers to set.
@@ -155,17 +113,9 @@ fn the_players_own_realm_is_never_alarmed_for_her() {
             set_lead(&mut sim, p, q, 3.0);
             sim.step(y);
         }
-        let Some(me) = sim.player_polity() else {
-            continue;
-        };
+        let Some(me) = sim.player_polity() else { continue };
         tried += 1;
-        assert!(
-            sim.regions
-                .iter()
-                .filter(|r| r.polity == me)
-                .all(|r| r.alarm == 0.0 && r.arms == 0.0 || r.mode == Mode::Communal),
-            "the player's realm was armed for her"
-        );
+        assert!(sim.regions.iter().filter(|r| r.polity == me).all(|r| r.alarm == 0.0 && r.arms == 0.0 || r.mode == Mode::Communal), "the player's realm was armed for her");
     }
     assert!(tried >= 3, "only {tried} seats to try");
 }

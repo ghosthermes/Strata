@@ -89,10 +89,7 @@ pub const METHOD_TOOLS: [f64; 3] = [0.0, 1.2, 5.0];
 
 /// The highest method a realm with `tools` a head can work by.
 pub fn method_open(tools: f64) -> u8 {
-    (0..3)
-        .rev()
-        .find(|&k| tools >= METHOD_TOOLS[k])
-        .unwrap_or(0) as u8
+    (0..3).rev().find(|&k| tools >= METHOD_TOOLS[k]).unwrap_or(0) as u8
 }
 
 pub fn method_habit(mode: Mode, short: bool) -> u8 {
@@ -101,11 +98,7 @@ pub fn method_habit(mode: Mode, short: bool) -> u8 {
         Mode::Communal | Mode::Capitalist => 1,
         Mode::Directorate => 2,
     };
-    if short {
-        m.saturating_sub(1)
-    } else {
-        m
-    }
+    if short { m.saturating_sub(1) } else { m }
 }
 
 /// How hard open room in a building pulls hands toward it, against what demand alone asks.
@@ -269,8 +262,7 @@ impl Region {
         // fine goods gain most from many hands under one roof, and lose most without it
         let fine = if g == crate::goods::LUX { FINE } else { 0.0 };
         // (hands out on strike leave their buildings standing empty: see `struck`)
-        (COTTAGE - fine) * (1.0 - h)
-            + (HOUSED + fine) * h * (1.0 - self.struck) * self.method_gain(g)
+        (COTTAGE - fine) * (1.0 - h) + (HOUSED + fine) * h * (1.0 - self.struck) * self.method_gain(g)
     }
 
     /// The shares of trade `g`'s levels by the method each works by: [by hand, with tools,
@@ -295,16 +287,8 @@ impl Region {
             .iter()
             .map(|&(share, k, counts)| {
                 let (t, f) = METHOD_IN[k];
-                let short = if t > 0.0 { m.shortage[TOOLS] } else { 0.0 }.max(if f > 0.0 {
-                    m.shortage[FUEL]
-                } else {
-                    0.0
-                });
-                let gain = if counts {
-                    1.0 + (METHOD_YIELD[k] - 1.0) * (1.0 - METHOD_STARVED * short).max(0.0)
-                } else {
-                    1.0
-                };
+                let short = if t > 0.0 { m.shortage[TOOLS] } else { 0.0 }.max(if f > 0.0 { m.shortage[FUEL] } else { 0.0 });
+                let gain = if counts { 1.0 + (METHOD_YIELD[k] - 1.0) * (1.0 - METHOD_STARVED * short).max(0.0) } else { 1.0 };
                 share * gain
             })
             .sum()
@@ -315,18 +299,12 @@ impl Region {
     /// working by hand rather than outbidding the households for their heating.
     pub fn method_inputs(&self, g: usize) -> (f64, f64) {
         let m = &self.market;
-        self.method_shares(g)
-            .iter()
-            .fold((0.0, 0.0), |(t, f), &(share, k, _)| {
-                let (ti, fi) = METHOD_IN[k];
-                let short = if ti > 0.0 { m.shortage[TOOLS] } else { 0.0 }.max(if fi > 0.0 {
-                    m.shortage[FUEL]
-                } else {
-                    0.0
-                });
-                let run = (1.0 - METHOD_STARVED * short).max(0.0);
-                (t + share * ti * run, f + share * fi * run)
-            })
+        self.method_shares(g).iter().fold((0.0, 0.0), |(t, f), &(share, k, _)| {
+            let (ti, fi) = METHOD_IN[k];
+            let short = if ti > 0.0 { m.shortage[TOOLS] } else { 0.0 }.max(if fi > 0.0 { m.shortage[FUEL] } else { 0.0 });
+            let run = (1.0 - METHOD_STARVED * short).max(0.0);
+            (t + share * ti * run, f + share * fi * run)
+        })
     }
 
     /// The share of what trade `g` turns out that comes from housed hands.
@@ -336,11 +314,7 @@ impl Region {
         }
         let fine = if g == crate::goods::LUX { FINE } else { 0.0 };
         let y = self.plant_yield(g);
-        if y <= 0.0 {
-            0.0
-        } else {
-            (HOUSED + fine) * self.housed(g) * (1.0 - self.struck) * self.method_gain(g) / y
-        }
+        if y <= 0.0 { 0.0 } else { (HOUSED + fine) * self.housed(g) * (1.0 - self.struck) * self.method_gain(g) / y }
     }
 
     /// How far trade `g` is housed above or below the usual half, from -1 (none) to 1 (all).
@@ -357,8 +331,7 @@ impl Region {
     /// budget over the price, so this is how much more of the good is actually bought and
     /// used by those who buy it.
     pub fn plenty(&self, g: usize) -> f64 {
-        ((1.0 / self.market.price[g].max(0.05) - 1.0) / PLENTY).clamp(0.0, 1.0)
-            * (1.0 - self.market.shortage[g]).clamp(0.0, 1.0)
+        ((1.0 / self.market.price[g].max(0.05) - 1.0) / PLENTY).clamp(0.0, 1.0) * (1.0 - self.market.shortage[g]).clamp(0.0, 1.0)
     }
 
     /// What fine goods on the rulers' tables do for their unity, a year.
@@ -437,21 +410,13 @@ impl Region {
         }
         let pop = self.pop.max(1.0);
         let per = self.hands_per();
-        (0..N)
-            .map(|g| (self.plant[g] * per / pop - self.market.alloc[g]).max(0.0))
-            .sum::<f64>()
-            .min(0.5)
+        (0..N).map(|g| (self.plant[g] * per / pop - self.market.alloc[g]).max(0.0)).sum::<f64>().min(0.5)
     }
 
     /// Under capital and the Directorate: the share of the people who live by a wage or wait
     /// for one. Everyone who is not an owner, an official, or working on their own account.
     pub fn wage_share_of_people(&self) -> f64 {
-        let rest: f64 = self
-            .classes
-            .iter()
-            .filter(|c| !matches!(c.kind, ClassKind::Proletariat | ClassKind::Unwaged))
-            .map(|c| c.share)
-            .sum();
+        let rest: f64 = self.classes.iter().filter(|c| !matches!(c.kind, ClassKind::Proletariat | ClassKind::Unwaged)).map(|c| c.share).sum();
         (1.0 - rest).clamp(0.5, 0.99)
     }
 
@@ -468,13 +433,7 @@ impl Region {
         if !self.counted {
             return;
         }
-        let base = |k: ClassKind, mode: Mode| {
-            crate::history::layout(mode)
-                .into_iter()
-                .find(|x| x.0 == k)
-                .map(|x| x.1)
-                .unwrap_or(0.0)
-        };
+        let base = |k: ClassKind, mode: Mode| crate::history::layout(mode).into_iter().find(|x| x.0 == k).map(|x| x.1).unwrap_or(0.0);
         let mode = self.mode;
         let set = |r: &mut Region, k: ClassKind, share: f64| {
             if let Some(c) = r.class(k) {
@@ -484,11 +443,7 @@ impl Region {
         match mode {
             Mode::Capitalist => {
                 let over = self.built_over(None);
-                set(
-                    self,
-                    ClassKind::PettyOwners,
-                    base(ClassKind::PettyOwners, mode) * (1.0 - OWN_ACCOUNT * over),
-                );
+                set(self, ClassKind::PettyOwners, base(ClassKind::PettyOwners, mode) * (1.0 - OWN_ACCOUNT * over));
                 // Those who own split by what they live on (0.39, ownership slice 2).
                 // Thesis (Victoria 3): whoever holds a building's levels draws its dividends,
                 // so the estates' heirs are as many as the plant they hold.
@@ -503,11 +458,7 @@ impl Region {
                 // `LANDED_CLASS` of the owners' table they are a class in name only.
                 let owning = 0.02;
                 let by_rent = self.rent_of_table();
-                let lords = if by_rent >= LANDED_CLASS {
-                    owning * by_rent.min(LANDLORDS)
-                } else {
-                    crate::history::LANDLORDS_FLOOR
-                };
+                let lords = if by_rent >= LANDED_CLASS { owning * by_rent.min(LANDLORDS) } else { crate::history::LANDLORDS_FLOOR };
                 set(self, ClassKind::Landlords, lords);
                 set(self, ClassKind::Capital, owning - lords);
                 // (wage workers and the unwaged take the rest: see `wage_share_of_people`)
@@ -516,12 +467,7 @@ impl Region {
                 let over = self.built_over(Some(crate::goods::GRAIN));
                 let traders = base(ClassKind::Traders, mode) * (1.0 + OWN_ACCOUNT * over);
                 set(self, ClassKind::Traders, traders);
-                let others: f64 = self
-                    .classes
-                    .iter()
-                    .filter(|c| c.kind != ClassKind::Peasants)
-                    .map(|c| c.share)
-                    .sum();
+                let others: f64 = self.classes.iter().filter(|c| c.kind != ClassKind::Peasants).map(|c| c.share).sum();
                 set(self, ClassKind::Peasants, (1.0 - others).max(0.5));
             }
             Mode::Communal => {
@@ -540,32 +486,21 @@ impl Region {
     /// Ground rent as a share of all that the owners drew last year (0 where nothing was).
     pub fn rent_of_table(&self) -> f64 {
         let table: f64 = self.dividend.iter().sum();
-        if self.mode == Mode::Capitalist && table > 0.0 {
-            (self.rent / table).clamp(0.0, 1.0)
-        } else {
-            0.0
-        }
+        if self.mode == Mode::Capitalist && table > 0.0 { (self.rent / table).clamp(0.0, 1.0) } else { 0.0 }
     }
 
     /// Is there a landlord class here worth the name: under capital, does rent keep at least
     /// `LANDED_CLASS` of those who own? (Read from the class's own size, which `shape_jobs`
     /// sets at the turn of each year, so that it and the incomes of that year agree.)
     pub fn has_landlords(&self) -> bool {
-        self.mode == Mode::Capitalist
-            && self.counted
-            && self
-                .class(ClassKind::Landlords)
-                .map(|c| self.classes[c].share >= 0.02 * LANDED_CLASS * 0.999)
-                .unwrap_or(false)
+        self.mode == Mode::Capitalist && self.counted && self.class(ClassKind::Landlords).map(|c| self.classes[c].share >= 0.02 * LANDED_CLASS * 0.999).unwrap_or(false)
     }
 
     /// Put the class shares back to their usual sizes (when a region stops being counted).
     pub(crate) fn unshape_jobs(&mut self) {
         for (k, share, _) in crate::history::layout(self.mode) {
             if let Some(c) = self.class(k) {
-                if !matches!(k, ClassKind::Proletariat | ClassKind::Unwaged)
-                    || !matches!(self.mode, Mode::Capitalist | Mode::Directorate)
-                {
+                if !matches!(k, ClassKind::Proletariat | ClassKind::Unwaged) || !matches!(self.mode, Mode::Capitalist | Mode::Directorate) {
                     self.classes[c].share = share;
                 }
             }
@@ -577,9 +512,7 @@ impl Region {
         if !self.counted {
             return 1.0;
         }
-        (0..N)
-            .map(|g| self.market.alloc[g] * self.plant_yield(g))
-            .sum()
+        (0..N).map(|g| self.market.alloc[g] * self.plant_yield(g)).sum()
     }
 }
 
@@ -598,14 +531,8 @@ impl Sim {
         let all = count_all();
         // (a region whose order has just changed is still held: its buildings outlast the order
         // that raised them, as every revolution has found. So do they outlast a conquest.)
-        let home = self
-            .seat
-            .as_ref()
-            .filter(|s| !s.over)
-            .map(|s| self.regions[s.region].polity);
-        let allowed: Vec<[bool; crate::owners::N_OWNERS]> = (0..self.regions.len())
-            .map(|i| self.law_allows(i))
-            .collect();
+        let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
+        let allowed: Vec<[bool; crate::owners::N_OWNERS]> = (0..self.regions.len()).map(|i| self.law_allows(i)).collect();
         let shields: Vec<Vec<usize>> = (0..self.regions.len()).map(|i| self.shield_at(i)).collect();
         let mut seized: Vec<(usize, usize, f64)> = vec![];
         for i in 0..self.regions.len() {
@@ -643,11 +570,7 @@ impl Sim {
                 let to = crate::owners::founder(r.mode);
                 for g in 0..N {
                     let before = r.plant[g];
-                    let ordered = if all {
-                        (r.plant[g] - r.usual_was[g]).max(0.0)
-                    } else {
-                        (r.plant[g] - r.usual(g)).max(0.0)
-                    };
+                    let ordered = if all { (r.plant[g] - r.usual_was[g]).max(0.0) } else { (r.plant[g] - r.usual(g)).max(0.0) };
                     r.usual_was[g] = r.usual(g);
                     r.plant[g] = r.usual_was[g] + ordered;
                     r.own_change(g, to, before, r.plant[g]);
@@ -664,8 +587,7 @@ impl Sim {
         if let Some(s) = self.seat.as_mut() {
             // (a building site goes with the ground it stands on)
             let regions = &self.regions;
-            s.sites
-                .retain(|x| regions[x.region].counted && home == Some(regions[x.region].polity));
+            s.sites.retain(|x| regions[x.region].counted && home == Some(regions[x.region].polity));
         }
     }
 
@@ -694,12 +616,7 @@ impl Sim {
             return false;
         }
         let to = self.builds_for(i);
-        self.seat.as_mut().unwrap().sites.push(Site {
-            region: i,
-            good: g,
-            owner: to,
-            done: 0.0,
-        });
+        self.seat.as_mut().unwrap().sites.push(Site { region: i, good: g, owner: to, done: 0.0 });
         true
     }
 
@@ -731,22 +648,10 @@ impl Sim {
     /// ruler's out of theirs. Returns what each region's sites drew from its market.
     pub(crate) fn sites_week(&mut self) -> Vec<[f64; N]> {
         let mut draw = vec![[0.0; N]; self.regions.len()];
-        let home = self
-            .seat
-            .as_ref()
-            .filter(|s| !s.over)
-            .map(|s| self.regions[s.region].polity);
+        let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
         if let Some(s) = self.seat.as_mut().filter(|s| !s.over) {
             let room = s.credit();
-            let crate::player::Seat {
-                sites,
-                treasury,
-                book,
-                estate,
-                raised,
-                last_raised,
-                ..
-            } = s;
+            let crate::player::Seat { sites, treasury, book, estate, raised, last_raised, .. } = s;
             let up = work_sites(sites, &mut self.regions, &mut draw, |a| {
                 if *treasury + room < a {
                     return false;
@@ -763,17 +668,11 @@ impl Sim {
             }
         }
         for p in 0..self.polities.len() {
-            if !self.polities[p].alive || home == Some(p) || self.polities[p].purse.sites.is_empty()
-            {
+            if !self.polities[p].alive || home == Some(p) || self.polities[p].purse.sites.is_empty() {
                 continue;
             }
             let room = self.polities[p].purse.credit();
-            let crate::rulers::Purse {
-                sites,
-                treasury,
-                raised,
-                ..
-            } = &mut self.polities[p].purse;
+            let crate::rulers::Purse { sites, treasury, raised, .. } = &mut self.polities[p].purse;
             let up = work_sites(sites, &mut self.regions, &mut draw, |a| {
                 if *treasury + room < a {
                     return false;
@@ -789,11 +688,7 @@ impl Sim {
             if !self.polities[p].alive || self.polities[p].purse.private.is_empty() {
                 continue;
             }
-            let crate::rulers::Purse {
-                private,
-                owners_raised,
-                ..
-            } = &mut self.polities[p].purse;
+            let crate::rulers::Purse { private, owners_raised, .. } = &mut self.polities[p].purse;
             let up = work_sites(private, &mut self.regions, &mut draw, |_| true);
             *owners_raised += up.len() as u32;
         }
@@ -803,11 +698,7 @@ impl Sim {
             if !self.polities[p].alive || self.polities[p].purse.abroad_sites.is_empty() {
                 continue;
             }
-            let crate::rulers::Purse {
-                abroad_sites,
-                abroad_raised,
-                ..
-            } = &mut self.polities[p].purse;
+            let crate::rulers::Purse { abroad_sites, abroad_raised, .. } = &mut self.polities[p].purse;
             let up = work_sites(abroad_sites, &mut self.regions, &mut draw, |_| true);
             *abroad_raised += up.len() as u32;
             for (i, g) in up {
@@ -822,22 +713,12 @@ impl Sim {
 /// is the price of 0.12 to 0.27, for comparison.)
 pub fn price() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *K.get_or_init(|| {
-        std::env::var("STRATA_PRICE")
-            .ok()
-            .and_then(|x| x.parse().ok())
-            .unwrap_or(1.0)
-    })
+    *K.get_or_init(|| std::env::var("STRATA_PRICE").ok().and_then(|x| x.parse().ok()).unwrap_or(1.0))
 }
 
 /// Work the first `SITES` orders of one queue for a week. `pay` takes the week's bill out of
 /// whoever's treasury it is and says whether it could.
-fn work_sites(
-    sites: &mut Vec<Site>,
-    regions: &mut [Region],
-    draw: &mut [[f64; N]],
-    mut pay: impl FnMut(f64) -> bool,
-) -> Vec<(usize, usize)> {
+fn work_sites(sites: &mut Vec<Site>, regions: &mut [Region], draw: &mut [[f64; N]], mut pay: impl FnMut(f64) -> bool) -> Vec<(usize, usize)> {
     const WEEKS: f64 = 4.0;
     let mut up = vec![];
     let n = sites.len().min(SITES);
