@@ -519,6 +519,8 @@ impl Sim {
         // that raised them, as every revolution has found. So do they outlast a conquest.)
         let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
         let allowed: Vec<[bool; crate::owners::N_OWNERS]> = (0..self.regions.len()).map(|i| self.law_allows(i)).collect();
+        let shields: Vec<Vec<usize>> = (0..self.regions.len()).map(|i| self.shield_at(i)).collect();
+        let mut seized: Vec<(usize, usize, f64)> = vec![];
         for i in 0..self.regions.len() {
             let mine = all || self.ruled(i);
             let held = all || home == Some(self.regions[i].polity);
@@ -528,6 +530,7 @@ impl Sim {
                 r.plant = now;
                 r.usual_was = now;
                 r.owners = crate::owners::founded(r.mode);
+                r.abroad.clear();
                 r.counted = true;
             } else if r.counted && held {
                 // Thesis: what the ruler does not order is not built, so a ruler must build or
@@ -547,7 +550,9 @@ impl Sim {
                 // Whose it is (0.35, `owners.rs`): an order that has just changed takes from the
                 // owners it does not suffer, and what the usual pace adds is the founding
                 // owner's of the order in force.
-                r.expropriate(allowed[i]);
+                let mut lost = vec![];
+                r.expropriate(allowed[i], &shields[i], &mut lost);
+                seized.extend(lost.into_iter().map(|(q, lv)| (i, q, lv)));
                 let to = crate::owners::founder(r.mode);
                 for g in 0..N {
                     let before = r.plant[g];
@@ -557,11 +562,14 @@ impl Sim {
                     r.own_change(g, to, before, r.plant[g]);
                 }
             } else if r.counted {
+                r.abroad.clear();
                 r.counted = false;
                 r.struck = 0.0;
                 r.unshape_jobs();
             }
         }
+        // (a change of order that does not suffer foreign capital takes it: `abroad.rs`)
+        self.seized.extend(seized);
         if let Some(s) = self.seat.as_mut() {
             // (a building site goes with the ground it stands on)
             let regions = &self.regions;
@@ -669,6 +677,19 @@ impl Sim {
             let crate::rulers::Purse { private, owners_raised, .. } = &mut self.polities[p].purse;
             let up = work_sites(private, &mut self.regions, &mut draw, |_| true);
             *owners_raised += up.len() as u32;
+        }
+        // Capital's orders abroad (item 40, `abroad.rs`): paid out of the export fund when
+        // ordered, worked where they stand, and the levels the exporter's when done.
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive || self.polities[p].purse.abroad_sites.is_empty() {
+                continue;
+            }
+            let crate::rulers::Purse { abroad_sites, abroad_raised, .. } = &mut self.polities[p].purse;
+            let up = work_sites(abroad_sites, &mut self.regions, &mut draw, |_| true);
+            *abroad_raised += up.len() as u32;
+            for (i, g) in up {
+                self.regions[i].credit_abroad(g, p);
+            }
         }
         draw
     }

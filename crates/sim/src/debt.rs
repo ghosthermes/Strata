@@ -139,8 +139,10 @@ impl crate::history::Sim {
                 let lv = r.levels(g) * r.owners[g][STATE];
                 let take = lv.min((owed - met) / worth);
                 let f = (take / r.levels(g).max(1e-9)).min(r.owners[g][STATE]);
+                let c0 = r.owners[g][CAPITAL];
                 r.owners[g][STATE] -= f;
                 r.owners[g][to] += f;
+                r.capital_grew(g, c0);
                 met += take * worth;
                 took += take;
             }

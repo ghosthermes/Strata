@@ -141,19 +141,33 @@ impl Region {
             held[STATE] = (held[STATE] - lose.max(0.0)).max(0.0);
         }
         let all: f64 = held.iter().sum();
+        let cap_before = self.owners[g][CAPITAL];
         self.owners[g] = if all > 1e-9 {
             std::array::from_fn(|j| held[j] / all)
         } else {
             // (nothing standing: the next level raised will be the founder's)
             std::array::from_fn(|j| if j == founder(self.mode) { 1.0 } else { 0.0 })
         };
+        // (capital added here is at home: what is held from abroad is a smaller share of
+        // capital's levels; what wears out wears out of every owner alike: `abroad.rs`)
+        if all <= 1e-9 {
+            self.clear_abroad(g);
+        } else if k == CAPITAL && d > 0.0 {
+            let (c0, c1) = (cap_before * before.max(0.0), self.owners[g][CAPITAL] * after);
+            self.dilute_abroad(g, if c1 > 1e-12 { c0 / c1 } else { 0.0 });
+        }
     }
 
     /// The order here does not suffer some owners: what they held passes to the owner the
     /// order founds. Run every time the buildings are counted, so it bites in the year the
     /// order changes and does nothing in any other. Returns the share of all building levels
     /// here that changed hands.
-    pub(crate) fn expropriate(&mut self, allowed: [bool; N_OWNERS]) -> f64 {
+    ///
+    /// Capital held from a realm in `shield` (one whose investment rights here stand and are
+    /// honoured: `Sim::shield_at`) is left standing where the order does not suffer capital of
+    /// its own: a concession. What is taken from other realms' capital is added to `seized`
+    /// as (realm, levels).
+    pub(crate) fn expropriate(&mut self, allowed: [bool; N_OWNERS], shield: &[usize], seized: &mut Vec<(usize, f64)>) -> f64 {
         let (mode, to) = (self.mode, founder(self.mode));
         let (mut moved, mut all) = (0.0, 0.0);
         for g in 0..N {
@@ -161,9 +175,25 @@ impl Region {
             all += lv;
             for k in 0..N_OWNERS {
                 if !may_own(mode, k) && !allowed[k] && self.owners[g][k] > 0.0 {
-                    moved += self.owners[g][k] * lv;
-                    self.owners[g][to] += self.owners[g][k];
-                    self.owners[g][k] = 0.0;
+                    let keep = if k == CAPITAL { self.abroad.iter().filter(|a| shield.contains(&a.0)).map(|a| a.1[g]).sum::<f64>().min(1.0) } else { 0.0 };
+                    let take = self.owners[g][k] * (1.0 - keep);
+                    if k == CAPITAL {
+                        for a in self.abroad.iter_mut() {
+                            if shield.contains(&a.0) {
+                                a.1[g] = if keep > 0.0 { a.1[g] / keep } else { 0.0 };
+                            } else if a.1[g] > 0.0 {
+                                let lost = a.1[g] * self.owners[g][CAPITAL] * lv;
+                                match seized.iter_mut().find(|x| x.0 == a.0) {
+                                    Some(x) => x.1 += lost,
+                                    None => seized.push((a.0, lost)),
+                                }
+                                a.1[g] = 0.0;
+                            }
+                        }
+                    }
+                    moved += take * lv;
+                    self.owners[g][to] += take;
+                    self.owners[g][k] -= take;
                 }
             }
         }
@@ -343,10 +373,22 @@ impl crate::history::Sim {
             }
         }
         let private: f64 = (0..N_OWNERS).filter(|&k| k != STATE).map(|k| held[k]).sum();
+        // (what capital from abroad held is paid to that realm's capital, to be placed again)
+        let foreign: Vec<(usize, f64)> = self.regions[i].abroad.iter().map(|a| (a.0, a.1[g])).filter(|a| a.1 > 0.0).collect();
+        let home_cap = 1.0 - foreign.iter().map(|a| a.1).sum::<f64>().min(1.0);
         for k in (0..N_OWNERS).filter(|&k| k != STATE) {
-            self.polities[p].purse.pools[k] += cost * held[k] / private.max(1e-9);
+            let paid = cost * held[k] / private.max(1e-9);
+            if k == CAPITAL {
+                self.polities[p].purse.pools[k] += paid * home_cap;
+                for &(q, f) in &foreign {
+                    self.polities[q].purse.export_fund += paid * f;
+                }
+            } else {
+                self.polities[p].purse.pools[k] += paid;
+            }
         }
         self.regions[i].owners[g] = std::array::from_fn(|k| if k == STATE { 1.0 } else { 0.0 });
+        self.regions[i].clear_abroad(g);
         self.polities[p].purse.taken += 1;
         true
     }
@@ -365,8 +407,10 @@ impl crate::history::Sim {
         }
         let r = &mut self.regions[i];
         let f = (levels / r.levels(g).max(1e-9)).min(r.owners[g][STATE]);
+        let c0 = r.owners[g][CAPITAL];
         r.owners[g][STATE] -= f;
         r.owners[g][buyer] += f;
+        r.capital_grew(g, c0);
         self.polities[p].purse.sold += 1;
         true
     }

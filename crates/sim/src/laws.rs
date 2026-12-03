@@ -339,7 +339,9 @@ impl Sim {
                     _ => ruling,
                 }
             };
-            let own = r.owned();
+            let mut own = r.owned();
+            // (capital held from abroad gives no class here its weight: `abroad.rs`)
+            own[crate::owners::CAPITAL] = (own[crate::owners::CAPITAL] - r.owned_abroad().iter().map(|a| a.1).sum::<f64>()).max(0.0);
             for (k, x) in own.iter().enumerate() {
                 if let Some(c) = holder(k) {
                     add(c, 0, r.output.max(0.0) / out_tot * x);
