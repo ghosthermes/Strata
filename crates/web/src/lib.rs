@@ -307,29 +307,6 @@ pub extern "C" fn sponsor_cause(id: u32) -> u32 {
     })
 }
 
-/// Capital abroad (item 40), with realm `q`: 0 ask it for investment rights for your capital,
-/// 1 grant its capital rights in your land, 2 revoke them, 3 seize what its capital holds here.
-/// 1 if done.
-#[no_mangle]
-pub extern "C" fn capital_abroad(q: u32, k: u32) -> u32 {
-    GAME.with(|g| {
-        let mut g = g.borrow_mut();
-        let Some(game) = g.as_mut() else { return 0 };
-        let Some(me) = game.sim.seat.as_ref().filter(|s| !s.over).map(|s| game.sim.regions[s.region].polity) else { return 0 };
-        let (q, year) = (q as usize, game.year + 1);
-        if q >= game.sim.polities.len() || q == me {
-            return 0;
-        }
-        (match k {
-            0 => game.sim.seek_rights(me, q, year),
-            1 => game.sim.grant_rights(me, q, year),
-            2 => game.sim.revoke_rights(me, q),
-            3 => game.sim.seize(me, q, year) > 0.0,
-            _ => false,
-        }) as u32
-    })
-}
-
 /// Trade stance toward neighbour polity `q` alone: 0 open, 1 tariff, 2 closed, 3 follow the general stance.
 #[no_mangle]
 pub extern "C" fn set_border(q: u32, n: u32) {
