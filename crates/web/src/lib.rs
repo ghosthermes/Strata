@@ -869,6 +869,16 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             // [kind, people, income, clarity, organisation, causes, [atomised, aware, reaction, vanguard]]
             let realm = sim.realm();
             let mut agg: Vec<(u8, f64, f64, f64, f64, [f64; 4], [f64; 3])> = Vec::new();
+            // who hands over the realm's take, class by class (item 276): each region's shares
+            // weighed by what it turns out
+            let (mut take_by, mut take_w) = ([0.0f64; 16], 0.0);
+            for &i in &realm {
+                let r = &sim.regions[i];
+                take_w += r.output;
+                for &(k, s) in &r.take_by {
+                    take_by[(k as usize).min(15)] += r.output * s;
+                }
+            }
             for &i in &realm {
                 let r = &sim.regions[i];
                 for c in r.classes.iter().filter(|c| c.kind != ClassKind::Landlords || r.has_landlords()) {
@@ -926,7 +936,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 let cap = if r.mode == strata_sim::society::Mode::Capitalist && strata_sim::triangles::law_on() { strata_sim::plant::method_of_prod(r.prod) as i64 } else { -1 };
                 // (and the realm's tools a head, which opens the methods: item 25)
                 let t = sim.tools_a_head(r.polity);
-                let _ = write!(o, "\"methods\":[{},{},{},{}],", list(s.method.iter(), |m| m.to_string()), cap, strata_sim::plant::method_open(t), num(t, 2));
+                // (and under the councils the share of the assemblies' day they work, item 228)
+                let _ = write!(o, "\"methods\":[{},{},{},{},{}],", list(s.method.iter(), |m| m.to_string()), cap, strata_sim::plant::method_open(t), num(t, 2), num(r.hours, 3));
             }
             let _ = write!(o, "\"owners\":[{},{},{},{},{}],", list(div.iter(), |x| num(*x, 1)), num(rent, 1), num(out, 0), landed, list(held.iter(), |x| num(x / levels.max(1e-9), 3)));
             let _ = write!(
@@ -935,7 +946,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(agg.iter(), |a| {
                     let n = a.1.max(1e-9);
                     let causes = sim.causes.iter().filter(|c| c.class as u8 == a.0 && realm.contains(&c.region)).count();
-                    format!("[{},{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)), list(a.6.iter(), |x| num(x / n, 2)))
+                    format!("[{},{},{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)), list(a.6.iter(), |x| num(x / n, 2)), num(take_by[(a.0 as usize).min(15)] / take_w.max(1e-9), 2))
                 })
             );
             // rupture risk for each region of the realm: [region, near, chance, fall, to, grace, feeds, settling, switched, ahead, lords: [balance, ending, bound]]

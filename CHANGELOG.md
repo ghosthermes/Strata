@@ -3,6 +3,29 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.68.0
+
+The councils' shorter day (item 228) and who hands over the take (item 276), both built with
+the engine thread.
+
+- Under the councils, half of what a better production method gains is taken as a shorter day
+  (Capital III, chapter 48: the realm of freedom begins where necessity ends). The working day
+  is the method's lift to the power -0.5 (`triangles::councils_day`, `Region::hours`). It lowers
+  intensity and adds to free time, which counts in the councils' line. The council window says
+  how much of the assemblies' day is worked. `STRATA_DAY=off` keeps the old day.
+- Each class card says what share of the realm's take that class hands over, on Victoria 3's
+  model of who pays (`Region::take_by`): the lords under the lords; capital by what it owns, and
+  cooperatives by theirs; workers out of wages and the cadre out of the plan under the
+  Directorate; everyone under the councils. The realm's own buildings pay themselves, so the
+  shares can sum to less than the whole.
+- The Mine gets the steam pump: powered work adds a further 0.35 to a Mine's yield
+  (`plant::PUMP`; Newcomen's engine was built to pump mines dry). The shorter day had left it at
+  10%; it reads 12%, and The plan is law 12%.
+- Tests: a law's tools are checked when it is tabled, not while it waits (a councils' realm can
+  thin its tools under a bill). Under the councils a levy on comforts no longer stirs unrest on
+  average: with enough social (0.66) a plain cadre narrows the gap people measure want by.
+- Table re-pinned, one figure out: the Directorate's late share at the hunger ceiling (11%).
+
 ## 0.67.0
 
 Decisions opened by the forces of production (item 25, last slice; item 25 is done). One in,

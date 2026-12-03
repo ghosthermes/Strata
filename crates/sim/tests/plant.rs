@@ -68,6 +68,11 @@ fn a_seat_that_orders_nothing_is_as_well_off_as_before() {
         // (under capital the general law deepens the plant, and a level then needs fewer hands:
         // the usual pace's levels house half of the hands they needed before, `prod` times fewer
         // now, and the hands shed are the reserve army, so the yield is no longer the usual one)
+        // (and since 0.65 a region may hold buildings that capital from abroad raised, over and
+        // above the usual pace: it is better off for them, not as before)
+        if !r.owned_abroad().is_empty() {
+            continue;
+        }
         if r.mode == Mode::Capitalist && r.prod > 1.0 {
             assert!(usual_holds(r), "the usual pace keeps its levels: {:?}", (0..N).map(|g| r.housed(g) * r.prod).collect::<Vec<_>>());
         } else {
@@ -93,7 +98,10 @@ fn a_seat_that_orders_nothing_is_as_well_off_as_before() {
 
 #[test]
 fn an_order_is_queued_paid_for_built_and_turns_out_more() {
-    let (sim, start) = seated_as(Mode::Capitalist, 120).expect("a capitalist seat");
+    let (mut sim, start) = seated_as(Mode::Capitalist, 120).expect("a capitalist seat");
+    // (a seat takes over what its realm's rulers had on order, `take_seat`: the question here is
+    // the player's own order, so the queue starts empty in both forks)
+    sim.seat.as_mut().unwrap().sites.clear();
     let home = sim.seat.as_ref().unwrap().region;
     let mut with = sim.clone();
     let mut without = sim.clone();

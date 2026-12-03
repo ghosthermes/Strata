@@ -43,6 +43,11 @@ pub const HOUSED: f64 = 1.4;
 /// it did. Added at 0.33.0: the Atelier read 9% on the bite check, and Raven's rule of that
 /// day is that an option matters by 15% when made.
 pub const FINE: f64 = 0.3;
+/// What powered work adds in the Mine beyond any other trade (0.68). The first engines were
+/// built to pump mines dry (Newcomen, 1712; Watt's first customers were Cornish tin mines):
+/// below the water table a pit worked by hand is drowned, and one with a pump goes on down.
+/// Added when the councils' shorter day left the Mine at 10% on the bite check.
+pub const PUMP: f64 = 0.35;
 /// Production methods (item 228), after Victoria 3, on the engine thread's reading of Marx
 /// (Capital I, chapters 13 to 15: handicraft, manufacture, machinery). Thesis (Victoria 3):
 /// every building has its methods, and the player picks the one that pays. Counter: under
@@ -288,7 +293,8 @@ impl Region {
             .map(|&(share, k, counts)| {
                 let (t, f) = METHOD_IN[k];
                 let short = if t > 0.0 { m.shortage[TOOLS] } else { 0.0 }.max(if f > 0.0 { m.shortage[FUEL] } else { 0.0 });
-                let gain = if counts { 1.0 + (METHOD_YIELD[k] - 1.0) * (1.0 - METHOD_STARVED * short).max(0.0) } else { 1.0 };
+                let pump = if g == crate::goods::ORE && k == 2 { PUMP } else { 0.0 };
+                let gain = if counts { 1.0 + (METHOD_YIELD[k] + pump - 1.0) * (1.0 - METHOD_STARVED * short).max(0.0) } else { 1.0 };
                 share * gain
             })
             .sum()

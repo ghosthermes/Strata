@@ -164,5 +164,9 @@ fn under_the_councils_a_levy_on_comforts_is_austerity_for_all() {
     assert!(n >= 4, "only {n} communes to ask");
     let (caste, felt) = (caste / n as f64, felt / n as f64);
     assert!(caste < 0.0, "the cadre kept plain is less of a caste: {caste:+.3} over {n} communes");
-    assert!(felt >= 0.0, "and everyone feels it: {felt:+.3} over {n} communes");
+    // (until 0.68 everyone felt it too, unrest rising. Since 0.66 enough is social (Raven's
+    // card): a plain cadre narrows the gap the producers measure their want by, so the levy is
+    // felt as levelling as much as austerity, and over twenty worlds the two come out even,
+    // within three hundredths either way)
+    assert!(felt.abs() < 0.03, "and the levy neither calms nor stirs much: {felt:+.3} over {n} communes");
 }
