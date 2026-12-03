@@ -479,7 +479,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.65.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.66.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -563,6 +563,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.66: outside capital, what counts as enough now rises with how far the realm's rich have pulled ahead of the producers since their custom formed. A palace beside the little house makes it a hut: feasting lords and a cadre's skim are felt as want. And a war ends when the realm that declared it, or the one it was declared on, is gone.",
     "New in 0.65: capital that finds no work at home goes abroad, where neighbours grant it investment rights, and what it builds there pays home; foreign capital in your land shows on the Market page and each region's Buildings card. Late capitalism is poorer and leaner than before: the old flow made capital from nothing. And the Ten-hour day, the Right to combine and the Four-day week need 5 tools a head before they can be put to the realm.",
     "New in 0.64: the forces of production open the production methods. Working with tools needs 1.2 tools a head across your realm, powered work 5: build forges and invest to reach them.",
     "New in 0.63: trade policy is a law, as in Victoria 3. Lords can pass free trade, mercantilism, protectionism or isolationism; under capital free trade is the custom, and a tariff or mercantilism has to be fought through. Only a trade law keeps a customs house: its revenue and the shelter for your works. A single border can still be embargoed at once.",

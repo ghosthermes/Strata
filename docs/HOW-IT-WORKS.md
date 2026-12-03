@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.65.0. It is the current spec: where it and the
+This page describes the game as built at version 0.66.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -30,7 +30,9 @@ percentiles from poorest to richest, and two numbers for how it thinks and acts:
 
 The class that works and is taken from is "the exploited class" in the interface. Its **hunger**
 is the share of it living on less than counts as enough, and enough is a social measure: seven
-tenths of what the realm turns out per head. Its **unrest** is how angry it is this year. Unrest
+tenths of what the realm turns out per head, lifted (outside capital, since 0.66) by a quarter of
+how far the realm's income a head has pulled ahead of the producers' since their custom formed.
+Under capital, enough is the workers' custom and the wage cycle. Its **unrest** is how angry it is this year. Unrest
 is worked out fresh each year from conditions, so lasting effects go through a region's temper
 (which fades) or its calm (which multiplies), never by adding to unrest directly.
 
@@ -2307,6 +2309,13 @@ Rule 295. Retiring the export leak moved the world under five thin options, whic
   deepening was tried and left out: it put early capital's hunger under its floor.
 - The levellers oppose the Charter for the planners at -0.3, not -0.5. Many in the assemblies
   want the plan to deliver; at -0.5 it passed in no commune's seat.
+
+### Wars end with their principals (0.66)
+
+A war belongs to the realm that declared it and the realm it was declared on. Where either is no
+more, the war ends with it that year ("ended, one side being no more"), though allies on either
+side still stand. A realm taken whole in one war is not given in to, nor gives in, in another
+that same year.
 
 ### Reading the page
 
