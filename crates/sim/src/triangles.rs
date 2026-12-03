@@ -571,7 +571,8 @@ fn mech() -> f64 {
 
 /// "Enough" with Marx's social element (Wage Labour and Capital: "let there arise next to the
 /// little house a palace, and the little house shrinks to a hut"). Raven's card of 2026-12-02:
-/// built behind a switch, OFF by default (`STRATA_SOCIAL=on`), turned on only with her word.
+/// built behind a switch, then turned ON by her card of 2026-12-02 ("Turn it on as measured";
+/// `STRATA_SOCIAL=off`, native, reads enough as before).
 /// Outside capital, enough is the old share of what the realm turns out a head, lifted by how far
 /// the realm's income a head has pulled ahead of the producers' since their custom formed (a
 /// generation): feasting lords, a caste's own shops, a cadre's skim. Growth shared evenly opens
@@ -581,7 +582,7 @@ fn mech() -> f64 {
 /// capital keeps its own measure (custom, the wage cycle). `STRATA_GAMMA` weighs it.
 pub fn social_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("STRATA_SOCIAL").map(|v| v == "on").unwrap_or(false))
+    *ON.get_or_init(|| std::env::var("STRATA_SOCIAL").map(|v| v != "off").unwrap_or(true))
 }
 pub const GAMMA: f64 = 0.25;
 pub fn gamma() -> f64 {
