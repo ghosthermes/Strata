@@ -1170,7 +1170,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(sim.open_laws().iter(), |(i, done)| {
                     let l = &strata_sim::laws::laws()[*i];
                     format!(
-                        "[{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                        "[{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                         i,
                         esc(&l.label),
                         esc(&l.kind),
@@ -1186,7 +1186,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         // the law in force that this one would strike from the books
                         sim.rival_in_force(*i).map(|x| x as i64).unwrap_or(-1),
                         // each class's stance on it, in the order of `clout`
-                        list(cl.iter(), |c| num(sim.class_stance(c.0, c.2, *i), 2))
+                        list(cl.iter(), |c| num(sim.class_stance(c.0, c.2, *i), 2)),
+                        // the tools a head it needs, while the realm has fewer (item 25), else 0
+                        if sim.law_open_here(*i) { "0".to_string() } else { num(l.tools, 1) }
                     )
                 }),
                 match &s.bill {

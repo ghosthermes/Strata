@@ -445,7 +445,8 @@ impl Sim {
             // the law they want already stands or this order has no such law.
             Kind::Charter | Kind::Hours | Kind::Rotation => {
                 // (every realm keeps a statute book since 0.54: the laws of the realm it is in)
-                let wanted = law_wanted(kind, r.mode).filter(|&l| !self.law_in_force(i, l));
+                // (nor where the forces of production have not opened it yet: item 25)
+                let wanted = law_wanted(kind, r.mode).filter(|&l| !self.law_in_force(i, l) && self.law_open(r.polity, l));
                 if !r.counted || wanted.is_none() {
                     0.0
                 } else {

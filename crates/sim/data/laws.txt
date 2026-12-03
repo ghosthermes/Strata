@@ -14,6 +14,8 @@
 # (hold power by force) or acceleration (sharpen the contradictions on purpose).
 # group = the question the law answers. One law to a question: when a law passes, a law of the
 # same group that was in force is struck from the books. With no law, custom rules and nothing binds.
+# tools = the tools a head a realm needs before the law can be put to it (item 25): Victoria 3
+# opens laws by technology, this world by its forces of production.
 # New laws go at the end of the file: saves name laws by their place in it.
 
 [commons_charter]
@@ -58,6 +60,8 @@ mode = capitalist
 label = Ten-hour day
 kind = reform
 group = The working day
+# a day capped by law needs works whose hours can be counted: powered work (plant::METHOD_TOOLS)
+tools = 5
 stance = -0.8 1.0 0.3
 creeds = levellers 1.0, ledger -0.8, covenant 0.3, order 0.2
 effects = w +0.03, unrest -0.2, ex.org +0.04, ex.clarity -0.06
@@ -169,6 +173,8 @@ mode = communal
 label = Four-day week
 kind = acceleration
 group = The working week
+# a shorter week for everyone needs powered work to make it up
+tools = 5
 stance = 0.0 1.0 0.0
 creeds = levellers 1.0, ledger -0.5, covenant 0.0, order -0.3
 effects = unrest -0.26, tools -0.08, ex.clarity +0.04
@@ -231,6 +237,8 @@ mode = capitalist
 label = Right to combine
 kind = reform
 group = Association
+# unions come with hands gathered by the hundred under powered works
+tools = 5
 stance = -0.7 1.0 0.2
 creeds = levellers 1.0, ledger -0.7, covenant -0.2, order -0.3
 effects = union +0.3, ex.org +0.12, unrest -0.16, ex.clarity -0.05

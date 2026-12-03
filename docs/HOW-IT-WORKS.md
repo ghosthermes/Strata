@@ -2253,6 +2253,28 @@ there and what it holds, whether theirs may build in your land and what it holds
 to ask for rights, grant them, revoke them (nothing new is built) or seize. A region's
 Buildings card says what share of capital's levels there is held from abroad.
 
+### Laws opened by the forces of production (0.65.0)
+
+Item 25, second slice. Victoria 3 opens laws by technology; here, as the production methods
+since 0.64, by tools a head. A law in laws.txt may say `tools = 5`: below that, across the
+realm's people (`Sim::tools_a_head`), it cannot be put to the realm (`Sim::law_open`). That holds
+for the player's bills, for the classes' leagues, for other rulers' bills
+(`realm_laws_year`), and for the movements born of what was built: a ten-hour movement does
+not rise where the law it would ask for is not open yet (the rule that no cause asks for what
+no menu offers).
+
+Three laws wait on powered work (5 tools a head, `plant::METHOD_TOOLS`): the Ten-hour day and
+the Right to combine under capital (a working day counted by law and unions in the open come
+with hands gathered by the hundred under powered works) and the Four-day week under the councils
+(a shorter week for everyone needs powered work to make it up). Measured with
+`examples/tools_head.rs` over 12 worlds: half of capitalist realms younger than twenty years
+and a quarter of young communes are below 5; lords' realms sit between 1 and 2, Directorates
+far above. Gating the lords' Charter of the market towns at 1.2 was considered and left: it
+would close it for most lords' realms for fifty years and hold back the road to capital.
+
+On the Laws page a locked law says what it needs and what the realm has; its card's button is
+disabled. Bite check: Ten-hour day 17%, Right to combine 20%, Four-day week 30%.
+
 ### Reading the page
 
 The top row (`renderTicker`) carries the realm's standing figures: treasury, the ruling class's

@@ -53,6 +53,9 @@ pub struct Law {
     /// 3 mercantilism (imports cut and taxed, exports free). With none, custom rules
     /// (`goods::rulers_stance`), and custom keeps no customs house.
     pub trade: Option<u8>,
+    /// The tools a head a realm needs before the law can be put to it (item 25, slice 2):
+    /// `tools = 5` in laws.txt. Nothing below it opens: no bill, no league, no movement.
+    pub tools: f64,
     pub text: String,
     pub done: String,
 }
@@ -171,7 +174,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, tools: 0.0, text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -234,6 +237,7 @@ pub fn laws() -> &'static [Law] {
                     };
                     d.owns.push((k, o));
                 }
+                "tools" => d.tools = v.parse().unwrap_or_else(|_| panic!("laws.txt: tools takes a number, not `{v}`")),
                 "trade" => {
                     d.trade = Some(match v {
                         "free" => 0,
@@ -409,8 +413,20 @@ impl Sim {
         self.seat.as_ref()?.enacted.iter().copied().find(|&x| x != l && &laws()[x].group == g)
     }
 
+    /// Has realm `p` the forces of production law `l` needs (`Law::tools`)? Victoria 3 opens laws
+    /// by technology; here, as the production methods (`plant::method_open`), by tools a head.
+    pub fn law_open(&self, p: usize, l: usize) -> bool {
+        let need = laws()[l].tools;
+        need <= 0.0 || self.tools_a_head(p) >= need
+    }
+
+    /// The player's realm, for `law_open`.
+    pub fn law_open_here(&self, l: usize) -> bool {
+        self.seat.as_ref().map_or(true, |s| self.law_open(self.regions[s.region].polity, l))
+    }
+
     pub fn propose(&mut self, l: usize, year: i32) -> bool {
-        let ok = self.open_laws().iter().any(|&(i, done)| i == l && !done);
+        let ok = self.open_laws().iter().any(|&(i, done)| i == l && !done) && self.law_open_here(l);
         let Some(s) = self.seat.as_mut() else { return false };
         if !ok || s.bill.is_some() || s.funds() < PROPOSE_COST {
             return false;
@@ -618,7 +634,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         let Some(s) = self.seat.as_ref().filter(|s| !s.over) else { return };
         let (mode, enacted) = (s.mode(), s.enacted.clone());
         let cl = self.clout();
-        let open: Vec<usize> = self.open_laws().into_iter().map(|x| x.0).collect();
+        let open: Vec<usize> = self.open_laws().into_iter().map(|x| x.0).filter(|&l| self.law_open_here(l)).collect();
         // laws a movement from below already presses for: not doubled
         let from_below: Vec<usize> = crate::causes::KINDS.iter().filter_map(|&k| crate::causes::law_wanted(k, mode)).collect();
         // what each class wants now: (class, law, keep, its pull per month)
@@ -1118,7 +1134,7 @@ impl Sim {
             let mut best: Option<(f64, usize)> = None;
             for (l, law) in laws().iter().enumerate() {
                 // (not a schooling law: its schools are begun out of her treasury, see above)
-                if !law.modes.contains(&mode) || enacted.contains(&l) || law.creeds.is_empty() || law.effects.iter().any(|e| e.var == "school") {
+                if !law.modes.contains(&mode) || enacted.contains(&l) || law.creeds.is_empty() || law.effects.iter().any(|e| e.var == "school") || !self.law_open(p, l) {
                     continue;
                 }
                 // what its ruling class wants, or what the street presses for hard enough that
