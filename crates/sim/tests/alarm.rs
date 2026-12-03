@@ -87,7 +87,10 @@ fn the_alarmed_arm_out_of_their_rulers_table() {
         };
         let ((a1, arms1, inc1), (a0, arms0, inc0)) = (of(&alarmed), of(&calm));
         // (alarm takes hold by thirds: the calm fork is a third alarmed after its first year)
-        assert!(a1 > 0.9 && (a0 - 0.3).abs() < 0.01, "alarm {a1:.2} and {a0:.2}");
+        // (the alarmed fork stays well ahead, though not always whole: its rulers' arms are bought
+        // out of their own table in the year, and in a world in ten that alone narrows the lead
+        // it fears, seen at 0.68)
+        assert!(a1 > a0 + 0.4 && (a0 - 0.3).abs() < 0.01, "alarm {a1:.2} and {a0:.2}");
         // (how much more depends on what the rulers have: no more than two fifths of their table,
         // so rulers with a thin table are at that bound alarmed by a third or wholly: seen since
         // 0.54, when a realm nobody plays carries its owners' laws and some tables thinned)

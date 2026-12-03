@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.67.0. It is the current spec: where it and the
+This page describes the game as built at version 0.68.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2269,6 +2269,22 @@ leak), its hunger 0.33 (0.16), crises about 9 years apart; every figure in band,
 On the Market page, "Capital abroad" says what your capital has waiting and has raised abroad,
 and for each realm whether capital goes each way and what it holds. A region's Buildings card
 says what share of capital's levels there is held from abroad.
+
+### The councils' shorter day and who hands over the take (0.68.0)
+
+Under the councils a better production method lifts what the hands turn out
+(`triangles::method_lift`), and half of that lift is taken as a shorter day:
+`Region::hours = lift^-0.5` (`triangles::councils_day`; `STRATA_DAYK` weighs it,
+`STRATA_DAY=off` keeps the old day). Intensity is multiplied by it, and the seat's free time is
+1.1 less the working-hours lever times it. Every other order works the whole day.
+
+`Region::take_by` books who handed over the year's take as shares (display only): the lords
+1.0; under capital, capital by what it owns and the proletariat by cooperatives; under the
+Directorate the proletariat by the wage share and the cadre the rest; under the councils
+commoners and cadre by what they would have had; a warband's unwaged 1.0. The class cards weigh
+each region's shares by its output.
+
+A Mine worked powered gains `plant::PUMP` (0.35) beyond the usual powered yield.
 
 ### Decisions opened by the forces of production (0.67.0)
 

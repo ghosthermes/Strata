@@ -641,3 +641,46 @@ pub fn prod_yield() -> f64 {
     static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
     *K.get_or_init(|| std::env::var("STRATA_PRODY").ok().and_then(|x| x.parse().ok()).unwrap_or(PROD_YIELD))
 }
+
+/// The councils' shorter day (item 228). Thesis (Victoria 3): a better production method is
+/// more goods for the same hands. Counter (Marx, Capital III ch. 48; Grundrisse, the fragment
+/// on machines): where nobody owns the surplus, what machinery saves is labour time, and "the
+/// shortening of the working day is its basic prerequisite" of the realm of freedom; under
+/// capital the same gain is relative surplus value and the day does not shorten. Synthesis:
+/// under the councils a method's gain over working by hand is shared between goods and time,
+/// `DAY` of it (as a power) taken as a shorter day. `STRATA_DAY=off` (native) keeps the day.
+pub const DAY: f64 = 0.5;
+pub fn day_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_DAY").map(|v| v != "off").unwrap_or(true))
+}
+pub fn day() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_DAYK").ok().and_then(|x| x.parse().ok()).unwrap_or(DAY))
+}
+/// What the methods add to what the region's hands turn out, against the same buildings worked
+/// by hand (1 by hand or where nobody counts). The housed part of each trade carries the gain.
+pub fn method_lift(r: &Region) -> f64 {
+    if !r.counted {
+        return 1.0;
+    }
+    let (mut with, mut by_hand) = (0.0, 0.0);
+    for g in 0..crate::goods::N {
+        let a = r.market.alloc[g];
+        let full = r.plant_yield(g);
+        let mg = r.method_gain(g);
+        let fine = if g == crate::goods::LUX { crate::plant::FINE } else { 0.0 };
+        let part = (crate::plant::HOUSED + fine) * r.housed(g) * (1.0 - r.struck);
+        with += a * full;
+        by_hand += a * (full - part * (mg - 1.0));
+    }
+    if by_hand > 1e-9 { (with / by_hand).max(1.0) } else { 1.0 }
+}
+/// The councils' working day this year, as a share of the day their assemblies set (1 where
+/// the methods add nothing, and outside the councils).
+pub fn councils_day(r: &Region) -> f64 {
+    if r.mode != Mode::Communal || !day_on() {
+        return 1.0;
+    }
+    method_lift(r).dpow(-day())
+}

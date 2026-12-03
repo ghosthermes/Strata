@@ -181,6 +181,13 @@ pub struct Region {
     /// The home workers' slice of last year's dividends from capital placed abroad (output
     /// units): the labour aristocracy, paid in wages (`triangles::ARISTOCRACY`, item 40).
     pub aristocracy: f64,
+    /// The councils' working day this year against the one their assemblies set: below 1 where
+    /// a better production method is partly taken as free time (item 228,
+    /// `triangles::councils_day`). 1 in every other order.
+    pub hours: f64,
+    /// Who handed over this year's take (the treasury's inflow), as shares that sum to 1 or
+    /// less (the rest is what the realm's own works drew): item 276, display only.
+    pub take_by: Vec<(ClassKind, f64)>,
     /// Labour productivity under capital, against the plant a building had when it was first
     /// reckoned (1): it rises as owners deepen their plant, and a building then needs
     /// `plant::HANDS / prod` hands (`triangles::accumulate_law`, Marx's general law, Capital I ch. 25).
@@ -596,6 +603,8 @@ impl Sim {
             held_was: 0.0,
             custom_ratio: 0.0,
             aristocracy: 0.0,
+            hours: 1.0,
+            take_by: Vec::new(),
             prod: 1.0,
             prod_growth: crate::triangles::ALPHA0,
             rent: 0.0,
@@ -990,6 +999,10 @@ impl Sim {
             Mode::Communal => lvx(1, 0.95) / 0.95,
             _ => 1.0,
         };
+        // (and under the councils, what a better method saves is partly taken as a shorter day:
+        // item 228, `triangles::councils_day`)
+        r.hours = crate::triangles::councils_day(r);
+        let intensity = intensity * r.hours;
         // roads, workshops and quays are a standing gain in what labour turns out, as is a favoured sector
         let built = 1.0 + 0.15 * r.level(crate::works::ROAD) as f64 + 0.12 * r.level(crate::works::WORKSHOP) as f64 + 0.10 * r.level(crate::works::PORT) as f64;
         // and so are buildings, where they are counted: hands with room in one turn out more
@@ -1054,6 +1067,8 @@ impl Sim {
                 let kept = kept - armed;
                 incomes.insert(ClassKind::Lords, kept * 0.6 / (pop * ls));
                 inflow = kept * 0.4;
+                // (handed over by the lords out of the tribute they keep)
+                r.take_by = vec![(ClassKind::Lords, 1.0)];
                 incomes.insert(ClassKind::Traders, traders_take * 0.75 / (pop * ts));
                 incomes.insert(ClassKind::Peasants, peasant_pc * 0.97);
                 incomes.insert(ClassKind::Unwaged, peasant_pc * 0.5);
@@ -1264,6 +1279,9 @@ impl Sim {
                     // new plant against the cadre's pockets: the squeeze on either compounds
                     inv_mult = lvx(2, 1.0).dpowi(2);
                     inflow = state * 0.3;
+                    // (the state is levied on wages and on the plan's surplus, which the cadre commands)
+                    let ws = (r.w / yf).clamp(0.0, 1.0);
+                    r.take_by = vec![(ClassKind::Proletariat, ws), (ClassKind::Cadre, 1.0 - ws)];
                     if lv.is_some() {
                         // a cadre that is paid holds together; one that is squeezed for plant does not
                         if let Some(c) = r.ruling() {
@@ -1289,6 +1307,9 @@ impl Sim {
                     }
                 } else {
                     inflow = profits * (1.0 - reinvest) * 0.3;
+                    // (out of the profit drawn, by who owns the plant; the realm's own levels pay
+                    // themselves, booked as nobody's)
+                    r.take_by = vec![(ClassKind::Capital, capital_owns), (ClassKind::Proletariat, coop)];
                     // and those squeezed notice who is squeezing
                     let sq = lvx(0, 0.0);
                     if sq > 0.0 {
@@ -1350,6 +1371,9 @@ impl Sim {
                 incomes.insert(ClassKind::Cadre, per * premium);
                 invest = y * plan;
                 inflow = invest * 0.3;
+                // (the plan is set aside before anyone is paid: everyone by what they would have had)
+                let all = (com + premium * cad).max(1e-9);
+                r.take_by = vec![(ClassKind::Commoners, com / all), (ClassKind::Cadre, premium * cad / all)];
                 if lv.is_some() {
                     // privilege pulls the cadre together and apart from everyone else
                     if let Some(c) = r.class(ClassKind::Cadre) {
@@ -1357,7 +1381,7 @@ impl Sim {
                     }
                     // and everyone can see who got the flats
                     r.sway(0.1 * (premium - 1.32));
-                    communal_seen = Some(((1.1 - lvx(1, 0.95)).max(0.0), per));
+                    communal_seen = Some(((1.1 - lvx(1, 0.95) * r.hours).max(0.0), per));
                 }
                 r.state_share = 0.02;
                 r.profit_share = 0.14;
@@ -1371,6 +1395,7 @@ impl Sim {
                 let boss = r.class(ClassKind::Lords).map(|c| r.classes[c].share).unwrap_or(0.02);
                 let take = lvx(0, 0.2) * y;
                 inflow = take * 0.3;
+                r.take_by = vec![(ClassKind::Unwaged, 1.0)];
                 incomes.insert(ClassKind::Lords, take / (pop * boss));
                 incomes.insert(ClassKind::Unwaged, (y - take) / (pop * (1.0 - boss)));
                 r.state_share = 0.04;

@@ -13,13 +13,19 @@ fn a_law_waits_for_the_tools_it_needs() {
     for seed in 1..=8u64 {
         let mut sim = Sim::new(generate(seed, 24), seed);
         let mut seated = false;
+        let mut was: Vec<Option<usize>> = vec![];
         for y in 1..=240 {
             sim.step(y);
-            // no realm nobody plays has passed a law its tools a head do not open... when it passed
+            // no realm nobody plays has tabled a law its tools a head do not open, when it tabled
+            // it (a bill already on the table stands until it is decided, though the realm's
+            // tools fall under it: since 0.68 the councils' shorter day can thin them)
+            was.resize(sim.polities.len(), None);
             for p in 0..sim.polities.len() {
-                if let Some(b) = sim.polities[p].purse.bill.as_ref() {
-                    assert!(sim.law_open(p, b.law) || sim.tools_a_head(p) >= 0.8 * laws()[b.law].tools, "seed {seed} year {y}: realm {p} tabled a law its tools do not open");
+                let now = sim.polities[p].purse.bill.as_ref().map(|b| b.law);
+                if let Some(l) = now.filter(|&l| was[p] != Some(l)) {
+                    assert!(sim.law_open(p, l) || sim.tools_a_head(p) >= 0.8 * laws()[l].tools, "seed {seed} year {y}: realm {p} tabled a law its tools do not open");
                 }
+                was[p] = now;
             }
             if seated {
                 continue;
