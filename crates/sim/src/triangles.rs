@@ -551,8 +551,7 @@ pub fn accumulate_law(r: &mut Region, tools_was: f64) {
     let sigma = sigma() * (1.0 + mech() * dear).clamp(0.25, MECH_CAP);
     // Machines run on tools and fuel: where the market is short of them, the new plant stands
     // half-fitted and productivity waits (item 228, production methods' input bill).
-    // (and machines are made of metal: an ore shortage holds them as well)
-    let short = r.market.shortage[crate::goods::TOOLS].max(r.market.shortage[crate::goods::FUEL]).max(r.market.shortage[crate::goods::ORE]).clamp(0.0, 1.0);
+    let short = r.market.shortage[crate::goods::TOOLS].max(r.market.shortage[crate::goods::FUEL]).clamp(0.0, 1.0);
     let g = (sigma * deepened * (1.0 - short)).min(0.08);
     r.prod *= 1.0 + g;
     r.prod_growth = g;
