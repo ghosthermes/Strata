@@ -593,3 +593,33 @@ pub fn social_gap(r: &Region) -> f64 {
     let ratio = (r.output / r.pop.max(1.0)) / r.classes[e].income.max(0.05);
     if r.custom_ratio > 0.0 { (ratio / r.custom_ratio - 1.0).max(0.0) } else { 0.0 }
 }
+
+/// Export of capital (item 40; Raven's card of 2026-12-02, "Build it as drafted"; design doc,
+/// "Export of capital"). `STRATA_EXPORT=old` (native) keeps the v0 flow in `Sim::trade`.
+pub fn export_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_EXPORT").map(|v| v != "old").unwrap_or(true))
+}
+/// The share of capital's unplaced surplus that goes abroad, where some realm grants it rights.
+pub const EXPORT_SHARE: f64 = 0.5;
+/// What a concession under the lords sends home, as a share of what its levels turn out.
+pub const ENCLAVE_DRAW: f64 = 0.2;
+/// The share of the dividends from abroad that reaches the home workers' wages (Lenin,
+/// Imperialism ch. 8: the labour aristocracy), paid as income, with no push on their clarity.
+pub const ARISTOCRACY: f64 = 0.2;
+
+/// Pay realm `q` its dividend from abroad: capital's line at home (`superprofit`, profit that
+/// came from outside and is ploughed back or eaten like any other), with the workers' slice in
+/// their wages next year.
+pub fn dividend_home(sim: &mut crate::history::Sim, q: usize, amount: f64) {
+    if amount <= 0.0 || q >= sim.polities.len() || !sim.polities[q].alive {
+        return;
+    }
+    let home = sim.polities[q].capital_region;
+    let r = &mut sim.regions[home];
+    if r.mode != Mode::Capitalist {
+        return;
+    }
+    r.superprofit += (1.0 - ARISTOCRACY) * amount;
+    r.aristocracy += ARISTOCRACY * amount;
+}

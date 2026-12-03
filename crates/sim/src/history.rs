@@ -178,6 +178,9 @@ pub struct Region {
     /// How far the realm's income a head has stood above the producers' over a generation
     /// (`triangles::keep_custom`): read only by the social element of enough (`STRATA_SOCIAL`).
     pub custom_ratio: f64,
+    /// The home workers' slice of last year's dividends from capital placed abroad (output
+    /// units): the labour aristocracy, paid in wages (`triangles::ARISTOCRACY`, item 40).
+    pub aristocracy: f64,
     /// Labour productivity under capital, against the plant a building had when it was first
     /// reckoned (1): it rises as owners deepen their plant, and a building then needs
     /// `plant::HANDS / prod` hands (`triangles::accumulate_law`, Marx's general law, Capital I ch. 25).
@@ -592,6 +595,7 @@ impl Sim {
             ages: vec![],
             held_was: 0.0,
             custom_ratio: 0.0,
+            aristocracy: 0.0,
             prod: 1.0,
             prod_growth: crate::triangles::ALPHA0,
             rent: 0.0,
@@ -957,6 +961,16 @@ impl Sim {
         // the poorest land in use in this realm, whose grain sets the price the rest sells at:
         // the margin differential rent is measured from (`STRATA_MARGIN=world`: anywhere)
         let pol = self.regions[i].polity;
+        // Export of capital (item 40, Raven's card of 2026-12-02): what capital from abroad holds
+        // here, and whether capital from here has anywhere to go
+        let held_abroad = if crate::triangles::export_on() { self.regions[i].owned_abroad() } else { vec![] };
+        let can_export = crate::triangles::export_on()
+            && self.regions[i].mode == Mode::Capitalist
+            && self.exports_capital(pol)
+            && (0..self.polities.len()).any(|q| self.may_invest(pol, q))
+            || (crate::triangles::export_on() && self.regions[i].mode == Mode::Capitalist && self.exports_capital(pol) && self.neighbours_of(pol).into_iter().any(|q| self.grants(q, pol, year)));
+        let mut exported = 0.0;
+        let mut paid_home: Vec<(usize, f64)> = vec![];
         let world = std::env::var("STRATA_MARGIN").map(|v| v == "world").unwrap_or(false);
         let margin = self.regions.iter().filter(|q| q.pop > 1.0 && (world || q.polity == pol)).map(crate::triangles::land_factor).fold(f64::INFINITY, f64::min);
         let r = &mut self.regions[i];
@@ -1007,6 +1021,16 @@ impl Sim {
                 let towns = if r.counted { r.class(ClassKind::Traders).map(|c| r.classes[c].share / 0.06).unwrap_or(1.0) } else { 1.0 };
                 let traders_take = (towns * (0.05 * y + 0.5 * r.trade)).min(0.25 * y);
                 let rest = (y - lords_take - traders_take).max(0.0);
+                // Concessions to capital from abroad (mines, plantations) are worked for a wage
+                // and what they make above it leaves for the realm that owns them: it comes out
+                // of what the villages would have had.
+                let enclave: f64 = held_abroad.iter().map(|a| a.1).sum::<f64>() * y * crate::triangles::ENCLAVE_DRAW;
+                let enclave = enclave.min(0.5 * rest);
+                if enclave > 0.0 {
+                    let all: f64 = held_abroad.iter().map(|a| a.1).sum::<f64>().max(1e-9);
+                    paid_home = held_abroad.iter().map(|a| (a.0, enclave * a.1 / all)).collect();
+                }
+                let rest = rest - enclave;
                 let ls = r.class(ClassKind::Lords).map(|c| r.classes[c].share).unwrap_or(0.03);
                 let ts = r.class(ClassKind::Traders).map(|c| r.classes[c].share).unwrap_or(0.06);
                 let ps = r.class(ClassKind::Peasants).map(|c| r.classes[c].share).unwrap_or(0.86);
@@ -1142,7 +1166,7 @@ impl Sim {
                 let state = if dir { lvx(1, 0.16) } else if lv.is_some() { lvx(2, 0.05) + 0.03 * militia } else { 0.03 + 0.05 * militia } * y;
                 // welfare and the state are levied on wages and profits alike, by their shares
                 let levy = (welfare + state).min(0.5 * core);
-                let wages = (wages - levy * r.w).max(0.0);
+                let wages = (wages - levy * r.w).max(0.0) + std::mem::take(&mut r.aristocracy);
                 let profits = ((1.0 - r.w) * (core - levy) + r.superprofit - rent).max(0.0);
                 // Arms against a commune next door (`war::ALARM_ARMS`) come out of the rulers'
                 // table and nobody else's: under capital out of profit, before any of it is
@@ -1183,7 +1207,15 @@ impl Sim {
                 r.dividend = [drawn * owned[crate::owners::STATE], drawn * capital_owns, rent, drawn * coop];
                 // (under capital only: a Directorate's surplus is the cadre's cut of the state, below)
                 realm_drew = if !dir && crate::owners::realm_paid() { r.dividend[crate::owners::STATE] } else { 0.0 };
-                let eaten = drawn - realm_drew - r.dividend[crate::owners::WORKERS];
+                let mut eaten = drawn - realm_drew - r.dividend[crate::owners::WORKERS];
+                // what capital from abroad holds here draws for its home realm, not for this table
+                if !dir && owned[crate::owners::CAPITAL] > 1e-9 {
+                    for &(q, share) in &held_abroad {
+                        let out = (r.dividend[crate::owners::CAPITAL] * share / owned[crate::owners::CAPITAL]).min(eaten.max(0.0));
+                        eaten -= out;
+                        paid_home.push((q, out));
+                    }
+                }
                 if coop > 0.0 {
                     incomes.insert(ClassKind::Proletariat, (wages + r.dividend[crate::owners::WORKERS]) / (pop * ps.max(0.01)));
                 }
@@ -1264,6 +1296,15 @@ impl Sim {
                     // And it runs up a bill: goods pile up that wages cannot buy. Easing off
                     // lets the pile clear slowly; holding the squeeze ends in a crash.
                     inv_mult *= 1.0 + 0.45 * sq;
+                    // Surplus capital that finds no placement at home goes abroad where it may
+                    // (Capital III ch. 14 to 15; Lenin, Imperialism ch. 4): a share of it, so less
+                    // piles up here. The counteracting tendency to the overproduction crisis.
+                    let unrealised = if can_export && !dir {
+                        exported = crate::triangles::EXPORT_SHARE * unrealised * exposed;
+                        unrealised - exported
+                    } else {
+                        unrealised
+                    };
                     let pile = 0.07 * sq + 0.15 * (0.42 - r.w).max(0.0) - 0.035 * (1.0 - sq) + unrealised;
                     // A crash held off while the pile went on growing would only be a deeper crash
                     // on the day the grace ran out (measured: it cost capital's stewards ten years).
@@ -1358,6 +1399,13 @@ impl Sim {
             }
         }
         let _ = year;
+        if exported > 0.0 {
+            let y = self.regions[i].output;
+            self.export_income(pol, exported * y);
+        }
+        for (q, amount) in paid_home {
+            crate::triangles::dividend_home(self, q, amount);
+        }
         if pooled.1 > 0.0 {
             self.pool_income(self.regions[i].polity, pooled.0, pooled.1);
         }
@@ -2659,8 +2707,9 @@ impl Sim {
             r.trade = t;
         }
         // Capital export: where profit at home falls below what cheap labour and salvage promise abroad.
+        // (Before 0.65: retired by the engine's export of capital, item 40; `STRATA_EXPORT=old` keeps it.)
         let mut flows = vec![];
-        for a in 0..n {
+        for a in (0..n).filter(|_| !crate::triangles::export_on()) {
             let ra = &self.regions[a];
             if !matches!(ra.mode, Mode::Capitalist | Mode::Directorate) || ra.profit_rate <= -1.0 {
                 continue;
