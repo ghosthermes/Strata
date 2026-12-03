@@ -995,6 +995,10 @@ impl Sim {
         // and so are buildings, where they are counted: hands with room in one turn out more
         let built = if r.counted { built * r.plant_mean() } else { built };
         let prod_pc = r.tools.max(0.05).dpow(0.35) * land * salv * eff * shock * built * crate::goods::favoured_yield(&r.market);
+        // The general law's other half (Capital I ch. 12, relative surplus value): deepened plant
+        // needs fewer hands because each hand turns out more. Where `prod` sheds hands, it also
+        // raises what a hand makes, so output per building holds while employment falls.
+        let prod_pc = if r.mode == Mode::Capitalist && crate::triangles::law_on() { prod_pc * r.prod.max(1.0).dpow(crate::triangles::prod_yield()) } else { prod_pc };
         let y = r.pop * prod_pc * labour * intensity;
         r.output = y;
         let y_pc = y / r.pop.max(1.0);

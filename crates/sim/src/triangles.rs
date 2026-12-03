@@ -546,7 +546,9 @@ pub const MECH: f64 = 2.0;
 pub fn accumulate_law(r: &mut Region, tools_was: f64) {
     let deepened = (r.tools / tools_was.max(1e-6) - 1.0).max(0.0);
     let dear = r.exploited().filter(|_| r.custom > 0.0).map(|e| r.classes[e].income / r.market.living_cost.max(0.05) / r.custom - 1.0).unwrap_or(0.0);
-    let sigma = sigma() * (1.0 + mech() * dear).clamp(0.25, 3.0);
+    // (at most MECH_CAP times as hard: past it, with `PROD_YIELD`, productivity would feed itself
+    // without end, since what a hand makes would grow faster than the plant behind it)
+    let sigma = sigma() * (1.0 + mech() * dear).clamp(0.25, MECH_CAP);
     // Machines run on tools and fuel: where the market is short of them, the new plant stands
     // half-fitted and productivity waits (item 228, production methods' input bill).
     let short = r.market.shortage[crate::goods::TOOLS].max(r.market.shortage[crate::goods::FUEL]).clamp(0.0, 1.0);
@@ -622,4 +624,16 @@ pub fn dividend_home(sim: &mut crate::history::Sim, q: usize, amount: f64) {
     }
     r.superprofit += (1.0 - ARISTOCRACY) * amount;
     r.aristocracy += ARISTOCRACY * amount;
+}
+/// How much of the general law's productivity shows in what a hand turns out (1: all of it).
+/// Added with the export of capital (item 40): once the v0 flow that made capital from nothing
+/// was retired, capital's plant stalled at 6 to 7 tools a head after its first twenty years,
+/// because the law shed hands without any hand making more. Measured 2026-12-03: 0.5 brings late
+/// capital back to a median of about 11 and still growing; 1 runs away.
+pub const PROD_YIELD: f64 = 0.5;
+/// The most induced mechanisation multiplies the law's pace (see `accumulate_law`).
+pub const MECH_CAP: f64 = 1.6;
+pub fn prod_yield() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_PRODY").ok().and_then(|x| x.parse().ok()).unwrap_or(PROD_YIELD))
 }
