@@ -546,7 +546,9 @@ pub const MECH: f64 = 2.0;
 pub fn accumulate_law(r: &mut Region, tools_was: f64) {
     let deepened = (r.tools / tools_was.max(1e-6) - 1.0).max(0.0);
     let dear = r.exploited().filter(|_| r.custom > 0.0).map(|e| r.classes[e].income / r.market.living_cost.max(0.05) / r.custom - 1.0).unwrap_or(0.0);
-    let sigma = sigma() * (1.0 + mech() * dear).clamp(0.25, 3.0);
+    // (at most MECH_CAP times as hard: past it, with `PROD_YIELD`, productivity would feed itself
+    // without end, since what a hand makes would grow faster than the plant behind it)
+    let sigma = sigma() * (1.0 + mech() * dear).clamp(0.25, MECH_CAP);
     // Machines run on tools and fuel: where the market is short of them, the new plant stands
     // half-fitted and productivity waits (item 228, production methods' input bill).
     let short = r.market.shortage[crate::goods::TOOLS].max(r.market.shortage[crate::goods::FUEL]).clamp(0.0, 1.0);
@@ -592,4 +594,49 @@ pub fn social_gap(r: &Region) -> f64 {
     let Some(e) = r.exploited() else { return 0.0 };
     let ratio = (r.output / r.pop.max(1.0)) / r.classes[e].income.max(0.05);
     if r.custom_ratio > 0.0 { (ratio / r.custom_ratio - 1.0).max(0.0) } else { 0.0 }
+}
+
+/// Export of capital (item 40; Raven's card of 2026-12-02, "Build it as drafted"; design doc,
+/// "Export of capital"). `STRATA_EXPORT=old` (native) keeps the v0 flow in `Sim::trade`.
+pub fn export_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_EXPORT").map(|v| v != "old").unwrap_or(true))
+}
+/// The share of capital's unplaced surplus that goes abroad, where some realm grants it rights.
+pub const EXPORT_SHARE: f64 = 0.5;
+/// What a concession under the lords sends home, as a share of what its levels turn out.
+pub const ENCLAVE_DRAW: f64 = 0.2;
+/// The share of the dividends from abroad that reaches the home workers' wages (Lenin,
+/// Imperialism ch. 8: the labour aristocracy), paid as income, with no push on their clarity.
+pub const ARISTOCRACY: f64 = 0.2;
+
+/// Pay realm `q` its dividend from abroad: capital's line at home (`superprofit`, profit that
+/// came from outside and is ploughed back or eaten like any other), with the workers' slice in
+/// their wages next year.
+pub fn dividend_home(sim: &mut crate::history::Sim, q: usize, amount: f64) {
+    if amount <= 0.0 || q >= sim.polities.len() || !sim.polities[q].alive {
+        return;
+    }
+    let home = sim.polities[q].capital_region;
+    let r = &mut sim.regions[home];
+    if r.mode != Mode::Capitalist {
+        return;
+    }
+    r.superprofit += (1.0 - ARISTOCRACY) * amount;
+    r.aristocracy += ARISTOCRACY * amount;
+}
+/// How much of the general law's productivity shows in what a hand turns out (1: all of it).
+/// Added with the export of capital (item 40): once the v0 flow that made capital from nothing
+/// was retired, capital's plant stalled at 6 to 7 tools a head after its first twenty years,
+/// because the law shed hands without any hand making more. The gain is relative surplus value
+/// (Capital I ch. 12): the real wage holds and the extra product is the owners' (`yf` in
+/// `produce`). Measured 2026-12-03: 0.15 keeps every figure in band, crises about 9 years
+/// apart, late capital about 8 tools a head; 0.2 reaches 11 but crises 14 years apart; 0.3 and
+/// up runs away to most of the map.
+pub const PROD_YIELD: f64 = 0.15;
+/// The most induced mechanisation multiplies the law's pace (see `accumulate_law`).
+pub const MECH_CAP: f64 = 1.6;
+pub fn prod_yield() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_PRODY").ok().and_then(|x| x.parse().ok()).unwrap_or(PROD_YIELD))
 }

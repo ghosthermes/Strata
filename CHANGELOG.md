@@ -3,6 +3,41 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.65.0
+
+Export of capital (item 40, Raven's "Build it as drafted" of 2 December), built with the engine
+thread, and laws opened by the forces of production (item 25, second slice). The unplayed table
+moves a long way and is re-pinned (0 figures out of band).
+
+- Capital that finds no placement at home at the going rate of profit goes abroad: half of the
+  year's unplaced surplus, instead of onto the overhang. It asks a neighbour for investment
+  rights once a year (a subject grants them unasked) and builds there, of whatever a region is
+  shortest of and where profit runs high; what its levels draw is paid home, four fifths to
+  profit and a fifth into next year's wages (the labour aristocracy). Every realm asks and
+  grants by one rule, the player's too: as buttons, asking, granting and seizing measured 0 to
+  7% on the bite check (rule 295), so capital decides it, as it decides its methods.
+- Under the lords foreign capital stands as a concession. Councils, a Directorate or no order
+  take it the year they come; a ruler nobody plays seizes it once one realm holds more than a
+  third of its buildings and it is the stronger. The realm it belonged to remembers for twenty
+  years and is twice as ready to declare war on the one that took it.
+- The old flow that put capital into the host that never left home is retired. Without it
+  capital's plant stalled, and the engine thread found the missing half of its general law: a
+  hand on deepened plant now turns out more (`PROD_YIELD` 0.15), and that gain is relative
+  surplus value: the real wage holds at custom and the extra product is the owners'. Late
+  capitalism is poorer and leaner than before: tools a head 7 to 12 where it was 22 to 64,
+  hunger about 0.25 where it was 0.16, crises about nine years apart.
+- Market page: Capital abroad says what your capital has waiting and has raised abroad, and for
+  each realm whether capital goes either way and what it holds. A region's Buildings card says
+  what share of capital's levels there is held from abroad.
+- The Ten-hour day, the Right to combine and the Four-day week need 5 tools a head (powered
+  work) before they can be put to the realm, by anyone; movements do not ask for them before.
+  The Laws page says what a locked law needs. Bite: 17%, 20%, 30%.
+- Bite repairs after the retune (rule 295): a class in the bloc gives its own organisation to
+  the state (`BLOC_TAME`), a middle class in the bloc tells the rulers' story to the ruled
+  (`BLOC_VOICE`), and plentiful data lets a state keep files on organisers (`FILES_ORG`).
+  The blocs read 14 to 45%, the Archive 12%, the Mine 11% (thin). The levellers oppose the
+  Charter for the planners at -0.3, not -0.5: it had stopped passing in any commune.
+
 ## 0.64.0
 
 Forces of production open the production methods (item 25, first slice), as Victoria 3 opens

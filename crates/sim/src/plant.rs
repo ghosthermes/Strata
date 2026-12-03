@@ -114,6 +114,11 @@ pub const ATELIER: f64 = 0.16;
 /// plentiful: what the state's favour for data takes. (1.0 until 0.30.2; the Archive then
 /// read 9 to 12% on the bite check.)
 pub const FILES: f64 = 5.0 / 3.0;
+/// What plentiful data takes from the organisation of the ruled each year, where there is a
+/// state to keep files: the organisers are known, the lists are kept, and a meeting costs more
+/// to hold (see `Region::on_file`). Added at 0.65.0: the Archive read 10% on the bite check
+/// once capital's growth was retuned (item 295).
+pub const FILES_ORG: f64 = 0.03;
 /// How much more a coin must buy than at par for a good to count as plentiful (see
 /// `Region::plenty`): about a seventh more, which is a price an eighth under par. (A quarter
 /// more until 0.30.2: the Atelier and Archive then read 9 to 12% on the bite check, flipping
@@ -359,6 +364,15 @@ impl Region {
         FILES * self.plenty(crate::goods::DATA)
     }
 
+    /// And what the files take from the ruled's organisation, a year (`FILES_ORG`): nothing
+    /// under the councils or with no order, where nobody keeps a police.
+    pub fn filed(&self) -> f64 {
+        match self.mode {
+            Mode::Communal | Mode::Collapsed => 0.0,
+            _ => FILES_ORG * self.plenty(crate::goods::DATA),
+        }
+    }
+
     /// What the arsenals do for the army raised here: arms made in quantity and to a pattern.
     pub fn arsenal(&self) -> f64 {
         1.0 + ARSENAL * self.housed_over(crate::goods::ARMS)
@@ -519,6 +533,8 @@ impl Sim {
         // that raised them, as every revolution has found. So do they outlast a conquest.)
         let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
         let allowed: Vec<[bool; crate::owners::N_OWNERS]> = (0..self.regions.len()).map(|i| self.law_allows(i)).collect();
+        let shields: Vec<Vec<usize>> = (0..self.regions.len()).map(|i| self.shield_at(i)).collect();
+        let mut seized: Vec<(usize, usize, f64)> = vec![];
         for i in 0..self.regions.len() {
             let mine = all || self.ruled(i);
             let held = all || home == Some(self.regions[i].polity);
@@ -528,6 +544,7 @@ impl Sim {
                 r.plant = now;
                 r.usual_was = now;
                 r.owners = crate::owners::founded(r.mode);
+                r.abroad.clear();
                 r.counted = true;
             } else if r.counted && held {
                 // Thesis: what the ruler does not order is not built, so a ruler must build or
@@ -547,7 +564,9 @@ impl Sim {
                 // Whose it is (0.35, `owners.rs`): an order that has just changed takes from the
                 // owners it does not suffer, and what the usual pace adds is the founding
                 // owner's of the order in force.
-                r.expropriate(allowed[i]);
+                let mut lost = vec![];
+                r.expropriate(allowed[i], &shields[i], &mut lost);
+                seized.extend(lost.into_iter().map(|(q, lv)| (i, q, lv)));
                 let to = crate::owners::founder(r.mode);
                 for g in 0..N {
                     let before = r.plant[g];
@@ -557,11 +576,14 @@ impl Sim {
                     r.own_change(g, to, before, r.plant[g]);
                 }
             } else if r.counted {
+                r.abroad.clear();
                 r.counted = false;
                 r.struck = 0.0;
                 r.unshape_jobs();
             }
         }
+        // (a change of order that does not suffer foreign capital takes it: `abroad.rs`)
+        self.seized.extend(seized);
         if let Some(s) = self.seat.as_mut() {
             // (a building site goes with the ground it stands on)
             let regions = &self.regions;
@@ -669,6 +691,19 @@ impl Sim {
             let crate::rulers::Purse { private, owners_raised, .. } = &mut self.polities[p].purse;
             let up = work_sites(private, &mut self.regions, &mut draw, |_| true);
             *owners_raised += up.len() as u32;
+        }
+        // Capital's orders abroad (item 40, `abroad.rs`): paid out of the export fund when
+        // ordered, worked where they stand, and the levels the exporter's when done.
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive || self.polities[p].purse.abroad_sites.is_empty() {
+                continue;
+            }
+            let crate::rulers::Purse { abroad_sites, abroad_raised, .. } = &mut self.polities[p].purse;
+            let up = work_sites(abroad_sites, &mut self.regions, &mut draw, |_| true);
+            *abroad_raised += up.len() as u32;
+            for (i, g) in up {
+                self.regions[i].credit_abroad(g, p);
+            }
         }
         draw
     }

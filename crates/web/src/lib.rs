@@ -523,7 +523,7 @@ fn plant_json(sim: &Sim, i: usize) -> String {
         list(r.classes.iter().filter(|c| c.kind != ClassKind::Landlords || r.has_landlords()), |c| format!("[{},{},{}]", c.kind as u8, num(c.share, 4), num(usual.iter().find(|x| x.0 == c.kind).map(|x| x.1).unwrap_or(c.share), 4)))
     );
     format!(
-        "[{},{},{},{},{}]",
+        "[{},{},{},{},{},{}]",
         list(0..strata_sim::goods::N, |g| {
             // (the last entry: who holds its levels, as shares: the realm, capital, the estates, those who work it)
             let own = if r.counted { r.owners[g] } else { strata_sim::owners::founded(r.mode)[g] };
@@ -536,7 +536,9 @@ fn plant_json(sim: &Sim, i: usize) -> String {
         if r.counted { 1 } else { 0 },
         jobs,
         num(r.struck, 3),
-        list(r.owned().iter(), |x| num(*x, 3))
+        list(r.owned().iter(), |x| num(*x, 3)),
+        // capital here held from abroad (item 40): [[realm, share of all levels here]]
+        list(r.owned_abroad().iter(), |(q, x)| format!("[{},{}]", q, num(*x, 3)))
     )
 }
 
@@ -1034,7 +1036,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let cl = sim.clout();
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"funds\":{},\"credit\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"funds\":{},\"credit\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{},\"capital\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -1145,7 +1147,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(sim.open_laws().iter(), |(i, done)| {
                     let l = &strata_sim::laws::laws()[*i];
                     format!(
-                        "[{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                        "[{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                         i,
                         esc(&l.label),
                         esc(&l.kind),
@@ -1161,7 +1163,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         // the law in force that this one would strike from the books
                         sim.rival_in_force(*i).map(|x| x as i64).unwrap_or(-1),
                         // each class's stance on it, in the order of `clout`
-                        list(cl.iter(), |c| num(sim.class_stance(c.0, c.2, *i), 2))
+                        list(cl.iter(), |c| num(sim.class_stance(c.0, c.2, *i), 2)),
+                        // the tools a head it needs, while the realm has fewer (item 25), else 0
+                        if sim.law_open_here(*i) { "0".to_string() } else { num(l.tools, 1) }
                     )
                 }),
                 match &s.bill {
@@ -1275,6 +1279,42 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     let now = game.year;
                     let (st, toll): (f64, f64) = s.reigns.iter().fold((0.0, 0.0), |a, r| (a.0 + r.standing(now), a.1 + r.toll));
                     format!("[{},{},{}]", num(st, 0), num(toll, 0), num(st - toll, 0))
+                },
+                // capital abroad (item 40): [fund, a year's mean, levels raised abroad, sites on
+                // order abroad, may it go abroad, most grants, [[realm, may mine build there, may
+                // theirs build here, levels mine hold there, levels theirs hold here, would they
+                // grant mine rights, do I remember them seizing mine, is it my subject, may theirs go abroad]]]
+                {
+                    let me = sim.regions[s.region].polity;
+                    let x = &sim.polities[me].purse;
+                    let year = game.year + 1;
+                    let mut qs = sim.neighbours_of(me);
+                    for q in sim.holdings_of(me).into_iter().map(|h| h.0).chain(sim.rights.iter().filter(|r| r.to == me || r.from == me).map(|r| if r.to == me { r.from } else { r.to })).chain(sim.regions.iter().filter(|r| r.polity == me).flat_map(|r| r.abroad.iter().map(|a| a.0))).chain(sim.subjects_of(me)) {
+                        if q != me && !qs.contains(&q) && sim.polities[q].alive {
+                            qs.push(q);
+                        }
+                    }
+                    format!(
+                        "[{},{},{},{},{},{},{}]",
+                        num(x.export_fund, 0),
+                        num(x.export_mean, 0),
+                        x.abroad_raised,
+                        x.abroad_sites.len(),
+                        sim.exports_capital(me) as u8,
+                        strata_sim::abroad::RIGHTS_MAX,
+                        list(qs.iter(), |&q| format!(
+                            "[{},{},{},{},{},{},{},{},{}]",
+                            q,
+                            sim.may_invest(me, q) as u8,
+                            sim.may_invest(q, me) as u8,
+                            num(sim.held_in(me, q), 1),
+                            num(sim.held_in(q, me), 1),
+                            sim.grants(q, me, year) as u8,
+                            sim.wronged_by(me, q, year) as u8,
+                            (sim.overlord_of(q) == Some(me)) as u8,
+                            sim.exports_capital(q) as u8
+                        ))
+                    )
                 }
             );
         }

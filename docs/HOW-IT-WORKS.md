@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.64.0. It is the current spec: where it and the
+This page describes the game as built at version 0.65.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2212,6 +2212,101 @@ on a declaration. Measured with `examples/pacts.rs`: a seat that offers a pact t
 neighbour who would sign holds 1.1 pacts on average, and wars declared on it fall from 157 to
 135 over 317 seats and 60 years, war-years from 3.1 to 2.9. On the bite check that is 1 to 5%.
 Not shipped (rule 295); kept for the Cold War expansion's blocs.
+
+### Capital abroad (0.65.0)
+
+Item 40, export of capital, Raven's "Build it as drafted" of 2 December. The engine thread built
+the source and the payout; this side built the table and the rights (`abroad.rs`).
+
+Thesis (Victoria 3): foreign investment needs investment rights, a subject grants them to its
+overlord without being asked, the buildings are the investor's and their dividends go home, and
+nationalising them is an affront. Counter (Lenin, *Imperialism*, ch. 4): the export of capital
+is what a ripe capitalism does with a surplus it cannot place at home; it builds where labour
+and ore are cheap and holds what it built. Synthesis: why capital goes is the engine's; what it
+holds is a share of the host's plant, kept level by level like any owner's.
+
+- Source (engine): under capital, half the year's surplus that finds no placement at home
+  (`triangles::EXPORT_SHARE` of the unrealised) goes abroad instead of onto the overhang, where
+  the realm has rights or a neighbour that would grant them (`Sim::export_income` into
+  `Purse::surplus_capital`). The v0 flow in `Sim::trade`, which put capital into the host that
+  never left home, is retired (`STRATA_EXPORT=old` keeps it).
+- Payout (engine): under capital each realm's `owned_abroad()` share draws its part of capital's
+  line off the host's table; a concession under the lords sends a fifth of what its levels
+  make. At home (`triangles::dividend_home`) four fifths go to superprofit and a fifth into
+  `Region::aristocracy`, added to the home wages next year: the labour aristocracy.
+- With the flow retired capital's plant stalled at home, and the engine thread found why: the
+  general law shed hands from deepened plant but never let a hand on it make more. Now under
+  capital output a head rises as `prod^PROD_YIELD` (0.15) and that gain is relative surplus
+  value (Capital I ch. 12): it divides the wage share, so the real wage holds at custom and the
+  extra product is the owners'. Induced mechanisation is capped at 1.6 (`MECH_CAP`).
+- The table: `Region::abroad` holds, for each realm, the share of capital's levels of each
+  building that are that realm's. `own_change` dilutes it when capital at home adds levels, and
+  wear takes from every owner alike; a sale or a default to capital dilutes it too
+  (`capital_grew`); a buy-out pays the foreign share into the exporter's fund. `owned()` still
+  counts it as capital; `Sim::clout_in` leaves it out of any class's weight.
+- Rights (`Sim::rights`): capital asks a neighbour once a year while its fund holds a level's
+  price, and is granted when the host's order suffers foreign capital, its border is not shut
+  to the asker, they are at peace and neither seized from the other in twenty years
+  (`grants`). A subject counts as granting. Three grants at most (`RIGHTS_MAX`). The player's
+  realm asks and grants by the same rule: as rights and seizure, the levers measured 0 to 7% on
+  the bite check, under the 15% rule (295), so capital decides it as it decides its methods.
+- Where it stands: under capital where the laws let capital own; under the lords as a
+  concession (the capitulations), shielded from the yearly expropriation; under councils, a
+  Directorate or no order it is taken in the year the order comes. A ruler nobody plays seizes
+  it outright (`seize`: the levels become the realm's, nothing paid) once one realm's capital
+  holds more than 35% of its levels and it is the stronger (`SEIZE_AT`). Either way the exporter
+  remembers for twenty years and is twice as ready to declare war on the host, even if it is not
+  warlike (`SEIZED_KEEN`).
+- Each year (`abroad_year`) the surplus goes into the export fund (capped at five years of a
+  running mean) and the fund orders up to two sites at a time abroad: the building a region is
+  shortest of, weighed with its rate of profit (`PROFIT_PULL`). Sites are worked like the
+  owners' own and credited to the exporter.
+
+Measured on the table (8 worlds): late capital's tools a head 9.4 at 240-300 (63.6 with the
+leak), its hunger 0.33 (0.16), crises about 9 years apart; every figure in band, re-pinned.
+On the Market page, "Capital abroad" says what your capital has waiting and has raised abroad,
+and for each realm whether capital goes each way and what it holds. A region's Buildings card
+says what share of capital's levels there is held from abroad.
+
+### Laws opened by the forces of production (0.65.0)
+
+Item 25, second slice. Victoria 3 opens laws by technology; here, as the production methods
+since 0.64, by tools a head. A law in laws.txt may say `tools = 5`: below that, across the
+realm's people (`Sim::tools_a_head`), it cannot be put to the realm (`Sim::law_open`). That holds
+for the player's bills, for the classes' leagues, for other rulers' bills
+(`realm_laws_year`), and for the movements born of what was built: a ten-hour movement does
+not rise where the law it would ask for is not open yet (the rule that no cause asks for what
+no menu offers).
+
+Three laws wait on powered work (5 tools a head, `plant::METHOD_TOOLS`): the Ten-hour day and
+the Right to combine under capital (a working day counted by law and unions in the open come
+with hands gathered by the hundred under powered works) and the Four-day week under the councils
+(a shorter week for everyone needs powered work to make it up). Measured with
+`examples/tools_head.rs` over 12 worlds: half of capitalist realms younger than twenty years
+and a quarter of young communes are below 5; lords' realms sit between 1 and 2, Directorates
+far above. Gating the lords' Charter of the market towns at 1.2 was considered and left: it
+would close it for most lords' realms for fifty years and hold back the road to capital.
+
+On the Laws page a locked law says what it needs and what the realm has; its card's button is
+disabled. Bite check: Ten-hour day 17%, Right to combine 20%, Four-day week 30%.
+
+### Bite repairs after the retune (0.65.0)
+
+Rule 295. Retiring the export leak moved the world under five thin options, which fell to 9 or
+10% on the bite check. Each got more to act on by a material route:
+
+- A class taken into the bloc gives its own organisation to the state, 0.6% a month
+  (`laws::BLOC_TAME`): its organisers take office and its unions answer to the state (Gramsci's
+  trasformismo). The workers in capital's or the Directorate's bloc read 23 to 24%.
+- A middle class in the bloc wears the ruled's clarity, 0.4% a month (`BLOC_VOICE`): the
+  shopkeeper and the clerk tell the rulers' story in the ruled's own streets. The petty owners
+  in capital's bloc read 14%. (The grip alone could not lift them: rulers sit near its top.)
+- Where data is plentiful and a state keeps a police, its files wear the ruled's organisation,
+  up to 3% a year (`plant::FILES_ORG`, `Region::filed`). The Archive reads 12%.
+- The Mine reads 11% with no change of its own (thin). Letting an ore shortage hold capital's
+  deepening was tried and left out: it put early capital's hunger under its floor.
+- The levellers oppose the Charter for the planners at -0.3, not -0.5. Many in the assemblies
+  want the plan to deliver; at -0.5 it passed in no commune's seat.
 
 ### Reading the page
 

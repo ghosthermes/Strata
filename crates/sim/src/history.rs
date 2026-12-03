@@ -112,6 +112,10 @@ pub struct Region {
     /// Who holds the levels of each building: shares that sum to 1, in the order of
     /// `owners::NAMES` (the realm, capital, the estates, those who work it). See `owners.rs`.
     pub owners: [[f64; crate::owners::N_OWNERS]; crate::goods::N],
+    /// Capital held here from abroad (item 40, `abroad.rs`): for each realm whose capital holds
+    /// levels here, the share of capital's levels of each building that are that realm's. The
+    /// rest of capital's share is at home.
+    pub abroad: Vec<(usize, [f64; crate::goods::N])>,
     /// Are this region's buildings counted level by level? True where the player rules.
     pub counted: bool,
     /// The share of this region's housed hands that are out on strike or in the streets this
@@ -174,6 +178,9 @@ pub struct Region {
     /// How far the realm's income a head has stood above the producers' over a generation
     /// (`triangles::keep_custom`): read only by the social element of enough (`STRATA_SOCIAL`).
     pub custom_ratio: f64,
+    /// The home workers' slice of last year's dividends from capital placed abroad (output
+    /// units): the labour aristocracy, paid in wages (`triangles::ARISTOCRACY`, item 40).
+    pub aristocracy: f64,
     /// Labour productivity under capital, against the plant a building had when it was first
     /// reckoned (1): it rises as owners deepen their plant, and a building then needs
     /// `plant::HANDS / prod` hands (`triangles::accumulate_law`, Marx's general law, Capital I ch. 25).
@@ -360,6 +367,11 @@ pub struct Sim {
     pub(crate) next_cause: u32,
     pub heuristic_answers: u64,
     pub full_answers: u64,
+    /// Grants of investment rights between realms (item 40, `abroad.rs`).
+    pub rights: Vec<crate::abroad::Right>,
+    /// Foreign capital taken by a change of order this year, as (region, realm, levels): the
+    /// year's end reckons it (`abroad_year`).
+    pub(crate) seized: Vec<(usize, usize, f64)>,
 }
 
 #[derive(Clone, Debug)]
@@ -557,6 +569,7 @@ impl Sim {
                 usual_was: [0.0; crate::goods::N],
                 method: [0; crate::goods::N],
                 owners: [[0.0; crate::owners::N_OWNERS]; crate::goods::N],
+                abroad: vec![],
                 counted: false,
                 struck: 0.0,
                 calm: 1.0,
@@ -582,6 +595,7 @@ impl Sim {
             ages: vec![],
             held_was: 0.0,
             custom_ratio: 0.0,
+            aristocracy: 0.0,
             prod: 1.0,
             prod_growth: crate::triangles::ALPHA0,
             rent: 0.0,
@@ -617,6 +631,8 @@ impl Sim {
             next_cause: 0,
             heuristic_answers: 0,
             full_answers: 0,
+            rights: vec![],
+            seized: vec![],
         };
         for i in 0..sim.regions.len() {
             let lord = sim.figure(i, ClassKind::Lords, Sub::Vanguard, 0);
@@ -891,6 +907,7 @@ impl Sim {
             self.pools_year();
         }
         self.owners_law_year(year);
+        self.abroad_year(year);
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
@@ -944,6 +961,16 @@ impl Sim {
         // the poorest land in use in this realm, whose grain sets the price the rest sells at:
         // the margin differential rent is measured from (`STRATA_MARGIN=world`: anywhere)
         let pol = self.regions[i].polity;
+        // Export of capital (item 40, Raven's card of 2026-12-02): what capital from abroad holds
+        // here, and whether capital from here has anywhere to go
+        let held_abroad = if crate::triangles::export_on() { self.regions[i].owned_abroad() } else { vec![] };
+        let can_export = crate::triangles::export_on()
+            && self.regions[i].mode == Mode::Capitalist
+            && self.exports_capital(pol)
+            && (0..self.polities.len()).any(|q| self.may_invest(pol, q))
+            || (crate::triangles::export_on() && self.regions[i].mode == Mode::Capitalist && self.exports_capital(pol) && self.neighbours_of(pol).into_iter().any(|q| self.grants(q, pol, year)));
+        let mut exported = 0.0;
+        let mut paid_home: Vec<(usize, f64)> = vec![];
         let world = std::env::var("STRATA_MARGIN").map(|v| v == "world").unwrap_or(false);
         let margin = self.regions.iter().filter(|q| q.pop > 1.0 && (world || q.polity == pol)).map(crate::triangles::land_factor).fold(f64::INFINITY, f64::min);
         let r = &mut self.regions[i];
@@ -968,6 +995,14 @@ impl Sim {
         // and so are buildings, where they are counted: hands with room in one turn out more
         let built = if r.counted { built * r.plant_mean() } else { built };
         let prod_pc = r.tools.max(0.05).dpow(0.35) * land * salv * eff * shock * built * crate::goods::favoured_yield(&r.market);
+        // The general law's other half (Capital I ch. 12, relative surplus value): deepened plant
+        // needs fewer hands because each hand turns out more. Where `prod` sheds hands, it also
+        // raises what a hand makes, so output per building holds while employment falls.
+        // (and that gain is relative surplus value: it does not reach the worker, whose real wage
+        // stays where custom and the wage cycle set it. `yf` divides the wage share wherever
+        // wages and profits are split below.)
+        let yf = if r.mode == Mode::Capitalist && crate::triangles::law_on() { r.prod.max(1.0).dpow(crate::triangles::prod_yield()) } else { 1.0 };
+        let prod_pc = prod_pc * yf;
         let y = r.pop * prod_pc * labour * intensity;
         r.output = y;
         let y_pc = y / r.pop.max(1.0);
@@ -994,6 +1029,16 @@ impl Sim {
                 let towns = if r.counted { r.class(ClassKind::Traders).map(|c| r.classes[c].share / 0.06).unwrap_or(1.0) } else { 1.0 };
                 let traders_take = (towns * (0.05 * y + 0.5 * r.trade)).min(0.25 * y);
                 let rest = (y - lords_take - traders_take).max(0.0);
+                // Concessions to capital from abroad (mines, plantations) are worked for a wage
+                // and what they make above it leaves for the realm that owns them: it comes out
+                // of what the villages would have had.
+                let enclave: f64 = held_abroad.iter().map(|a| a.1).sum::<f64>() * y * crate::triangles::ENCLAVE_DRAW;
+                let enclave = enclave.min(0.5 * rest);
+                if enclave > 0.0 {
+                    let all: f64 = held_abroad.iter().map(|a| a.1).sum::<f64>().max(1e-9);
+                    paid_home = held_abroad.iter().map(|a| (a.0, enclave * a.1 / all)).collect();
+                }
+                let rest = rest - enclave;
                 let ls = r.class(ClassKind::Lords).map(|c| r.classes[c].share).unwrap_or(0.03);
                 let ts = r.class(ClassKind::Traders).map(|c| r.classes[c].share).unwrap_or(0.06);
                 let ps = r.class(ClassKind::Peasants).map(|c| r.classes[c].share).unwrap_or(0.86);
@@ -1053,7 +1098,7 @@ impl Sim {
                 let rent_share = rent / y.max(1.0);
                 for _ in 0..4 {
                     let dt = 0.25;
-                    let pi = 1.0 - r.w - rate * r.d - rent_share;
+                    let pi = 1.0 - r.w / yf - rate * r.d - rent_share;
                     let kappa = kappa_of(pi);
                     let g = kappa / nu - delta;
                     let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
@@ -1082,7 +1127,7 @@ impl Sim {
                     r.v = r.v.clamp(0.45, 0.995);
                     r.d = r.d.clamp(if marx { 0.0 } else { -1.0 }, 12.0);
                 }
-                let pi = 1.0 - r.w - rate * r.d - rent_share;
+                let pi = 1.0 - r.w / yf - rate * r.d - rent_share;
                 r.rent = rent;
                 // goods made this year and left in the warehouses: surplus not realised
                 let (held, unsold_now) = if marx && crate::triangles::sales_on() {
@@ -1123,14 +1168,14 @@ impl Sim {
                 let petty_share = r.class(ClassKind::PettyOwners).map(|c| r.classes[c].share).unwrap_or(0.0);
                 let petty_income = petty_share * pop * y_pc * 1.15;
                 let core = (y - petty_income).max(0.0);
-                let wages = r.w * core;
+                let wages = r.w / yf * core;
                 let us = r.class(ClassKind::Unwaged).map(|c| r.classes[c].share).unwrap_or(0.0);
                 let welfare = us * pop * (0.35 + 0.35 * ration);
                 let state = if dir { lvx(1, 0.16) } else if lv.is_some() { lvx(2, 0.05) + 0.03 * militia } else { 0.03 + 0.05 * militia } * y;
                 // welfare and the state are levied on wages and profits alike, by their shares
                 let levy = (welfare + state).min(0.5 * core);
-                let wages = (wages - levy * r.w).max(0.0);
-                let profits = ((1.0 - r.w) * (core - levy) + r.superprofit - rent).max(0.0);
+                let wages = (wages - levy * r.w / yf).max(0.0) + std::mem::take(&mut r.aristocracy);
+                let profits = ((1.0 - r.w / yf) * (core - levy) + r.superprofit - rent).max(0.0);
                 // Arms against a commune next door (`war::ALARM_ARMS`) come out of the rulers'
                 // table and nobody else's: under capital out of profit, before any of it is
                 // ploughed back or eaten, and no more than two fifths of it; under a
@@ -1170,7 +1215,15 @@ impl Sim {
                 r.dividend = [drawn * owned[crate::owners::STATE], drawn * capital_owns, rent, drawn * coop];
                 // (under capital only: a Directorate's surplus is the cadre's cut of the state, below)
                 realm_drew = if !dir && crate::owners::realm_paid() { r.dividend[crate::owners::STATE] } else { 0.0 };
-                let eaten = drawn - realm_drew - r.dividend[crate::owners::WORKERS];
+                let mut eaten = drawn - realm_drew - r.dividend[crate::owners::WORKERS];
+                // what capital from abroad holds here draws for its home realm, not for this table
+                if !dir && owned[crate::owners::CAPITAL] > 1e-9 {
+                    for &(q, share) in &held_abroad {
+                        let out = (r.dividend[crate::owners::CAPITAL] * share / owned[crate::owners::CAPITAL]).min(eaten.max(0.0));
+                        eaten -= out;
+                        paid_home.push((q, out));
+                    }
+                }
                 if coop > 0.0 {
                     incomes.insert(ClassKind::Proletariat, (wages + r.dividend[crate::owners::WORKERS]) / (pop * ps.max(0.01)));
                 }
@@ -1251,6 +1304,15 @@ impl Sim {
                     // And it runs up a bill: goods pile up that wages cannot buy. Easing off
                     // lets the pile clear slowly; holding the squeeze ends in a crash.
                     inv_mult *= 1.0 + 0.45 * sq;
+                    // Surplus capital that finds no placement at home goes abroad where it may
+                    // (Capital III ch. 14 to 15; Lenin, Imperialism ch. 4): a share of it, so less
+                    // piles up here. The counteracting tendency to the overproduction crisis.
+                    let unrealised = if can_export && !dir {
+                        exported = crate::triangles::EXPORT_SHARE * unrealised * exposed;
+                        unrealised - exported
+                    } else {
+                        unrealised
+                    };
                     let pile = 0.07 * sq + 0.15 * (0.42 - r.w).max(0.0) - 0.035 * (1.0 - sq) + unrealised;
                     // A crash held off while the pile went on growing would only be a deeper crash
                     // on the day the grace ran out (measured: it cost capital's stewards ten years).
@@ -1345,6 +1407,13 @@ impl Sim {
             }
         }
         let _ = year;
+        if exported > 0.0 {
+            let y = self.regions[i].output;
+            self.export_income(pol, exported * y);
+        }
+        for (q, amount) in paid_home {
+            crate::triangles::dividend_home(self, q, amount);
+        }
         if pooled.1 > 0.0 {
             self.pool_income(self.regions[i].polity, pooled.0, pooled.1);
         }
@@ -1462,6 +1531,7 @@ impl Sim {
         // more plant there is to administer, the more those who administer it are needed and
         // know it. What holds it back is how clearly the assemblies see what it is doing.
         let furnished = r.furnished();
+        let filed = r.filed();
         let harden = if r.mode == Mode::Communal {
             let sight = ex.map(|e| r.classes[e].clarity).unwrap_or(0.5);
             // A siege needs commanders and quartermasters, and they are drawn from the cadre.
@@ -1481,6 +1551,7 @@ impl Sim {
                     c.org += 0.045 * (dep + 0.15) * density * (1.0 - c.org)
                         + if primary { 0.04 * union + 0.03 * sect + 0.05 * council } else { 0.01 * union } * if crate::triangles::taper_on() { 1.0 - c.org } else { 1.0 }
                         - 0.09 * repression * c.org
+                        - filed * c.org
                         - 0.014 * c.org;
                 }
                 Role::Ruling => {
@@ -2646,8 +2717,9 @@ impl Sim {
             r.trade = t;
         }
         // Capital export: where profit at home falls below what cheap labour and salvage promise abroad.
+        // (Before 0.65: retired by the engine's export of capital, item 40; `STRATA_EXPORT=old` keeps it.)
         let mut flows = vec![];
-        for a in 0..n {
+        for a in (0..n).filter(|_| !crate::triangles::export_on()) {
             let ra = &self.regions[a];
             if !matches!(ra.mode, Mode::Capitalist | Mode::Directorate) || ra.profit_rate <= -1.0 {
                 continue;
@@ -2882,7 +2954,10 @@ impl Sim {
             // Who makes war: the warlike (`aggressive`), on anyone weaker; and rulers alarmed by
             // a commune next door (`war::ALARM_WAR`), on that commune only.
             let warlike = self.aggressive(a);
-            if !warlike && self.regions[a].alarm < crate::war::alarm_tune(4) {
+            // (and a realm whose capital was seized, on the realm that seized it: `abroad.rs`)
+            let pa0 = self.regions[a].polity;
+            let grudge = self.polities[pa0].purse.seized_by.values().any(|&y| year - y < crate::abroad::SEIZED_YEARS);
+            if !warlike && !grudge && self.regions[a].alarm < crate::war::alarm_tune(4) {
                 continue;
             }
             let ra = &self.regions[a];
@@ -2892,11 +2967,12 @@ impl Sim {
                 let pb = self.regions[b].polity;
                 let commune = self.regions[b].mode == Mode::Communal;
                 let alarm = if commune && self.regions[a].alarm > 0.0 { self.alarm_toward(self.regions[a].polity, pb) } else { 0.0 };
-                if !warlike && alarm < crate::war::alarm_tune(4) {
+                let wronged = self.wronged_by(pa, pb, year);
+                if !warlike && !wronged && alarm < crate::war::alarm_tune(4) {
                     continue;
                 }
                 // (and the alarmed are readier to declare on what alarms them: `war::ALARM_ODDS`)
-                let keen = 1.0 + crate::war::alarm_tune(2) * alarm;
+                let keen = (1.0 + crate::war::alarm_tune(2) * alarm) * if wronged { crate::abroad::SEIZED_KEEN } else { 1.0 };
                 // (and count on the others it alarms to come in beside them: `step_wars`)
                 let beside = if alarm > 0.0 { self.alarmed_beside(self.regions[a].polity, pb, &mil) } else { 0.0 };
                 // (whoever attacks a subject or an overlord meets both: `declare_war`)

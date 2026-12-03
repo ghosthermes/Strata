@@ -27,7 +27,9 @@ fn every_level_is_somebodys_and_nobodys_the_order_forbids() {
         for r in sim.regions.iter().filter(|r| r.counted && r.mode_since < 200) {
             for g in 0..N {
                 for k in 0..N_OWNERS {
-                    assert!(may_own(r.mode, k) || r.owners[g][k] < 1e-9, "seed {seed} {}: owner {k} holds building {g} under {:?}", r.name, r.mode);
+                    // (capital from abroad stands as a concession under the lords: `abroad.rs`)
+                    let concession = k == CAPITAL && r.mode == Mode::Tributary && r.foreign(g) > 1.0 - 1e-6;
+                    assert!(may_own(r.mode, k) || r.owners[g][k] < 1e-9 || concession, "seed {seed} {}: owner {k} holds building {g} under {:?}", r.name, r.mode);
                 }
             }
         }
@@ -102,6 +104,7 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
     let (mut with, mut without, mut gone) = (0, 0, 0);
     for seed in [1, 2, 3, 4] {
         let mut sim = Sim::new(generate(seed, 24), seed);
+        let mut foreign = vec![false; sim.regions.len()];
         for y in 1..=240 {
             sim.step(y);
             for r in sim.regions.iter() {
@@ -116,6 +119,11 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
                 assert!(ls <= 0.02 * LANDLORDS + 1e-9, "capital stays the larger");
                 // the estates' line is the rent and nothing else; nobody draws for those who work
                 assert!((r.dividend[LANDED] - r.rent).abs() < 1e-9 && r.dividend[3] == 0.0);
+                // (where capital from abroad held levels this year, part of capital's line was paid
+                // home to it and not eaten here: item 40)
+                if !r.abroad.is_empty() || foreign[r.id] {
+                    continue;
+                }
                 if r.has_landlords() && r.rent > 0.0 {
                     with += 1;
                     assert!(ls >= 0.02 * LANDED_CLASS * 0.999);
@@ -135,6 +143,7 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
                     }
                 }
             }
+            foreign = sim.regions.iter().map(|r| !r.abroad.is_empty()).collect();
         }
     }
     assert!(with > 200 && without > 200 && gone > 50, "landlords in {with} region-years, none in {without}, the estates gone in {gone}");
