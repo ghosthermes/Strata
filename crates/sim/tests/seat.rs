@@ -570,9 +570,10 @@ fn the_terms_of_unrest_and_hunger_add_up_to_what_the_page_shows() {
 #[test]
 fn a_decree_does_not_go_on_working_for_the_rulers_as_a_carried_law_does() {
     use strata_sim::society::Mode;
-    let (base, start) = seated_as(Mode::Capitalist, 120).expect("a capitalist seat");
     let l = strata_sim::laws::laws().iter().position(|l| l.id == "combination_act").unwrap();
-    let org_after = |decree: bool| {
+    // (a seat whose reign outlasts the six years of the test, either way: since 0.70 a neighbour
+    // may come for investment rights or a subject, and a reign can end in it)
+    let org_after = |base: &Sim, start: i32, decree: bool| {
         let mut sim = base.clone();
         {
             let s = sim.seat.as_mut().unwrap();
@@ -589,11 +590,17 @@ fn a_decree_does_not_go_on_working_for_the_rulers_as_a_carried_law_does() {
             sim.step(y);
         }
         let s = sim.seat.as_ref().unwrap();
-        assert!(s.reigns.len() == 1 && !s.over, "the reign should last the six years of the test");
+        if s.reigns.len() != 1 || s.over {
+            return None;
+        }
         let realm = sim.realm();
-        realm.iter().map(|&i| sim.regions[i].exploited().map(|e| sim.regions[i].classes[e].org).unwrap_or(0.0)).sum::<f64>() / realm.len() as f64
+        Some(realm.iter().map(|&i| sim.regions[i].exploited().map(|e| sim.regions[i].classes[e].org).unwrap_or(0.0)).sum::<f64>() / realm.len() as f64)
     };
-    let (carried, decreed) = (org_after(false), org_after(true));
+    let (carried, decreed) = [1u64, 11, 21]
+        .into_iter()
+        .filter_map(|from| seated_as_from(Mode::Capitalist, 120, from))
+        .find_map(|(base, start, _)| Some((org_after(&base, start, false)?, org_after(&base, start, true)?)))
+        .expect("a capitalist seat whose reign lasts the six years of the test");
     assert!(decreed > carried + 0.03, "six years under a carried ban break organisation further than six under a decree: {:.3} against {:.3}", carried, decreed);
 }
 

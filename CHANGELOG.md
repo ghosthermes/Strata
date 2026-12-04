@@ -3,6 +3,35 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.70.0
+
+Every ruler's war goals, and investment rights at the peace table (item 311, rule 291).
+
+- Investment rights are a term of the peace table and a war goal (`Deal.rights`, weight
+  `W_RIGHTS` 30, half an infamy when named). Won, the winner's capital may build in the loser's
+  land as a granted right allows. Open where the winner's capital looks abroad, the grant is not
+  held already, and the loser's order suffers foreign capital (`Sim::rights_open`). Like a
+  humbling or reparations it needs no breakthrough. The page shows it on the declare card and
+  both rows of the peace table.
+- Rulers nobody plays go to war for what their order lives on (`goal_toward`). Thesis (to 0.69):
+  every one went to war for a province, so the whole peace table was the player's alone.
+  Counter: an order wants of its neighbours what its ruling class lives on (Victoria 3 gives
+  each ruler its war goals by its interests). Synthesis: capital whose capital looks abroad
+  fights for investment rights and a humbling (land costs soldiers to hold, a market abroad
+  pays: Lenin, Imperialism ch. 4); lords and a Directorate twice as strong make the neighbour a
+  subject, which pays tribute and keeps its rulers (the tributary relation itself); otherwise a
+  province. A one-region realm is still annexed, and an alarming commune still has its order put
+  down. A letter that hands the declaring side its victory settles what it declared for.
+  `STRATA_ORDER_GOALS=off` (native) keeps the old goals.
+- Measured (`examples/goals.rs`, 8 worlds x 300 years): of 459 wars, 48 for a subject and 15
+  for rights, where there were none before; a world ends with 2.4 subjects (0 before), 7 grants
+  of rights (3), and 13.8 realms standing (11.5).
+- Bite check: 218 of 218 options bite; the Mine reads 11%.
+- Tests: a new goals test (rights named, won and granted); the decree test in seat.rs finds a
+  capitalist seat whose reign outlasts its six years.
+- Table re-pinned: 1 figure out of band, the accepted one (late Directorate regions at the
+  hunger ceiling, 12%; other world sets read 11% with or without this change).
+
 ## 0.69.0
 
 Economy of scale (item 228, last slice), after Victoria 3. Item 228 is done.

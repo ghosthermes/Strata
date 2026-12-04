@@ -28,10 +28,10 @@ fn seated(seed: u64, age: i32) -> Option<(Sim, usize, Vec<usize>)> {
     Some((sim, me, near))
 }
 
-const HUMBLE: Deal = Deal { humble: true, province: false, pay: false, subject: false, annex: false, regime: false };
-const PAY: Deal = Deal { pay: true, province: false, humble: false, subject: false, annex: false, regime: false };
-const SUBJECT: Deal = Deal { subject: true, province: false, humble: false, pay: false, annex: false, regime: false };
-const ANNEX: Deal = Deal { annex: true, province: false, humble: false, pay: false, subject: false, regime: false };
+const HUMBLE: Deal = Deal { humble: true, province: false, pay: false, subject: false, annex: false, regime: false, rights: false };
+const PAY: Deal = Deal { pay: true, province: false, humble: false, subject: false, annex: false, regime: false, rights: false };
+const SUBJECT: Deal = Deal { subject: true, province: false, humble: false, pay: false, annex: false, regime: false, rights: false };
+const ANNEX: Deal = Deal { annex: true, province: false, humble: false, pay: false, subject: false, regime: false, rights: false };
 
 #[test]
 fn a_goal_is_counted_against_a_name_the_day_it_is_named_and_once() {
@@ -289,4 +289,54 @@ fn an_intervention_takes_nothing_in_place_of_the_order() {
         }
     }
     assert!(seen >= 3, "only {seen} interventions");
+}
+
+const RIGHTS: Deal = Deal { rights: true, humble: true, province: false, pay: false, subject: false, annex: false, regime: false };
+
+/// Item 311 (0.70): investment rights are a term of the peace table and a war goal, open to a
+/// realm whose capital looks abroad against one whose order suffers foreign capital; won, the
+/// grant stands as a granted one does. A ruler nobody plays names them by its order.
+#[test]
+fn investment_rights_are_won_at_the_table_and_named_by_capital() {
+    let (mut won, mut named) = (0, 0);
+    for seed in 1..=16u64 {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=140 {
+            sim.step(y);
+        }
+        sim.wars_on.clear();
+        for pa in (0..sim.polities.len()).filter(|&p| sim.polities[p].alive) {
+            for pb in sim.neighbours_of(pa) {
+                let open = sim.rights_open(pa, pb);
+                assert_eq!(sim.goal_cost(pa, pb, RIGHTS).is_some(), open, "seed {seed}: rights named where they are not open");
+                assert_eq!(sim.goal_cost(pa, pb, Deal { annex: true, ..RIGHTS }), None, "nothing is named with annexation");
+                if !open {
+                    continue;
+                }
+                assert_eq!(sim.goal_cost(pa, pb, RIGHTS), Some(0.5));
+                // (a ruler of capital names them, unless a commune alarms it)
+                if sim.polity_mode(pa) == Mode::Capitalist && sim.regions.iter().filter(|r| r.polity == pb).count() > ANNEX_MOST {
+                    assert!(sim.goal_toward(pa, pb, 0.0).rights, "seed {seed}: capital looking abroad went to war for something else");
+                    named += 1;
+                }
+                let mut w = sim.clone();
+                if !w.declare_for(pa, pb, RIGHTS, 141) {
+                    continue;
+                }
+                let wi = w.wars_on.len() - 1;
+                // the side declared on spent: it gives in, and gives what was named
+                w.wars_on[wi].score = 0.3;
+                for _ in 0..40 {
+                    if w.wars_on.iter().all(|x| !(x.a[0] == pa && x.b[0] == pb)) {
+                        break;
+                    }
+                    w.step(142);
+                }
+                if w.rights.iter().any(|r| r.from == pa && r.to == pb) {
+                    won += 1;
+                }
+            }
+        }
+    }
+    assert!(named > 0 && won > 0, "rights named {named}, won {won}");
 }

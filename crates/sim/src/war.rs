@@ -81,6 +81,9 @@ pub struct Deal {
     pub annex: bool,
     /// The losing realm takes the winner's order: see `W_REGIME`.
     pub regime: bool,
+    /// The losing realm grants the winner's capital the right to invest in its land: see
+    /// `W_RIGHTS` (0.70, item 311 d).
+    pub rights: bool,
 }
 
 /// What each concession weighs against a side's position.
@@ -89,6 +92,17 @@ pub const W_PAY: f64 = 35.0;
 pub const W_PROVINCE: f64 = 50.0;
 pub const W_SUBJECT: f64 = 70.0;
 pub const W_ANNEX: f64 = 90.0;
+/// Investment rights at the peace table (0.70, item 311 d), after Victoria 3's war goal of that
+/// name and Lenin's spheres of influence. Raven, 1 Dec: "investment rights, annexation,
+/// vassalize etc." Thesis: rights to invest are granted by a host's own politics
+/// (`abroad::grants`), creed by creed. Counter: the opening of China and Japan, the Ottoman
+/// capitulations and the concessions were signed at gunpoint; a realm whose capital cannot
+/// place its surplus at home goes to war for an outlet as much as for land. Synthesis: a peace
+/// can grant the winner's capital the right to invest in the loser's land, as if the host had
+/// signed it, for as long as the host does not seize (`abroad::seize`). Only a realm that
+/// exports capital (`exports_capital`) can ask it. It costs no infamy when named, as a
+/// humbling and reparations do not: the neighbours count land and crowns.
+pub const W_RIGHTS: f64 = 30.0;
 /// Regime change (0.45, item 335), after Victoria 3's war goal of that name. Raven, 30 Nov:
 /// success should breed its own threats.
 ///
@@ -124,6 +138,15 @@ pub fn will_rule() -> bool {
     static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *K.get_or_init(|| std::env::var("STRATA_WILL").map(|x| x != "off").unwrap_or(true))
 }
+/// (`STRATA_ORDER_GOALS=off`, native only: every ruler nobody plays goes to war for a
+/// province, as before 0.70)
+pub fn order_goals() -> bool {
+    static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_ORDER_GOALS").map(|x| x != "off").unwrap_or(true))
+}
+/// How much stronger than its neighbour a lord or a directorate must be to make it a subject
+/// rather than take a province of it (`goal_toward`).
+pub const SUBJECT_ODDS: f64 = 2.0;
 pub fn regime_rule() -> bool {
     static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *K.get_or_init(|| std::env::var("STRATA_REGIME").map(|x| x != "off").unwrap_or(true))
@@ -181,26 +204,27 @@ pub fn posx(i: usize) -> f64 {
 
 impl Deal {
     pub fn weight(self) -> f64 {
-        (if self.province { W_PROVINCE } else { 0.0 }) + (if self.humble { W_HUMBLE } else { 0.0 }) + (if self.pay { W_PAY } else { 0.0 }) + (if self.subject { W_SUBJECT } else { 0.0 }) + (if self.regime { W_REGIME } else { 0.0 }) + (if self.annex { W_ANNEX } else { 0.0 })
+        (if self.province { W_PROVINCE } else { 0.0 }) + (if self.humble { W_HUMBLE } else { 0.0 }) + (if self.pay { W_PAY } else { 0.0 }) + (if self.subject { W_SUBJECT } else { 0.0 }) + (if self.regime { W_REGIME } else { 0.0 }) + (if self.annex { W_ANNEX } else { 0.0 }) + (if self.rights { W_RIGHTS } else { 0.0 })
     }
     pub fn is_empty(self) -> bool {
-        !self.province && !self.humble && !self.pay && !self.subject && !self.annex && !self.regime
+        !self.province && !self.humble && !self.pay && !self.subject && !self.annex && !self.regime && !self.rights
     }
     /// From the bits the page sends: 1 the province, 2 humbled, 4 reparations, 16 a subject
-    /// realm, 32 annexed whole, 64 regime change. (8 is the page's own: she offers, not asks.)
+    /// realm, 32 annexed whole, 64 regime change, 128 investment rights. (8 is the page's own:
+    /// she offers, not asks.)
     /// The page's bits for these terms (see `from_bits`).
     pub fn bits(self) -> u32 {
-        (self.province as u32) | (self.humble as u32) << 1 | (self.pay as u32) << 2 | (self.subject as u32) << 4 | (self.annex as u32) << 5 | (self.regime as u32) << 6
+        (self.province as u32) | (self.humble as u32) << 1 | (self.pay as u32) << 2 | (self.subject as u32) << 4 | (self.annex as u32) << 5 | (self.regime as u32) << 6 | (self.rights as u32) << 7
     }
     /// Does a war for this goal move a border?
     pub fn land(self) -> bool {
         self.province || self.annex
     }
     pub fn from_bits(m: u32) -> Deal {
-        Deal { province: m & 1 != 0, humble: m & 2 != 0, pay: m & 4 != 0, subject: m & 16 != 0, annex: m & 32 != 0, regime: m & 64 != 0 }
+        Deal { province: m & 1 != 0, humble: m & 2 != 0, pay: m & 4 != 0, subject: m & 16 != 0, annex: m & 32 != 0, regime: m & 64 != 0, rights: m & 128 != 0 }
     }
-    pub const LAND: Deal = Deal { province: true, humble: false, pay: false, subject: false, annex: false, regime: false };
-    pub const REGIME: Deal = Deal { province: false, humble: false, pay: false, subject: false, annex: false, regime: true };
+    pub const LAND: Deal = Deal { province: true, humble: false, pay: false, subject: false, annex: false, regime: false, rights: false };
+    pub const REGIME: Deal = Deal { province: false, humble: false, pay: false, subject: false, annex: false, regime: true, rights: false };
 }
 
 /// Reparations owed under a peace: realm `from` pays realm `to` `yearly` a year until `until`.
@@ -500,13 +524,18 @@ impl Sim {
     /// declares names its goal, a set of the concessions of the peace table.
     /// - Its infamy is counted when the goal is named, whether or not the war is won: one
     ///   for a province, one for a subject, one for each region of a realm annexed. A
-    ///   humbling and reparations cost none.
+    ///   humbling and reparations cost none; investment rights half of one (0.70).
     /// - It can ask at the table for no more than it named (by weight).
     /// - While it has the front and the will, it accepts nothing lighter than it came for.
     /// - A defender that gives in gives what was named, and is humbled.
     pub fn goal_cost(&self, pa: usize, pb: usize, goal: Deal) -> Option<f64> {
         let held = self.regions.iter().filter(|r| r.polity == pb).count();
-        if goal.is_empty() || goal.annex && (held > ANNEX_MOST || goal.province || goal.pay || goal.subject || goal.humble) {
+        if goal.is_empty() || goal.annex && (held > ANNEX_MOST || goal.province || goal.pay || goal.subject || goal.humble || goal.rights) {
+            return None;
+        }
+        // (rights are asked only by a realm whose capital looks abroad, of one that has not
+        // granted them already, and within the grants a capital can hold)
+        if goal.rights && !self.rights_open(pa, pb) {
             return None;
         }
         // (a realm of one region has no province to give short of itself)
@@ -517,10 +546,16 @@ impl Sim {
             return None;
         }
         // (an order is changed only to another, and with nothing beside it but a humbling or reparations)
-        if goal.regime && (goal.province || goal.subject || goal.annex || !self.orders_differ(pa, pb)) {
+        if goal.regime && (goal.province || goal.subject || goal.annex || goal.rights || !self.orders_differ(pa, pb)) {
             return None;
         }
-        Some(if goal.annex { held as f64 } else { goal.province as u8 as f64 + goal.subject as u8 as f64 + goal.regime as u8 as f64 })
+        Some(if goal.annex { held as f64 } else { goal.province as u8 as f64 + goal.subject as u8 as f64 + goal.regime as u8 as f64 + 0.5 * goal.rights as u8 as f64 })
+    }
+
+    /// Can realm `pa`'s capital be granted investment rights in `pb`'s land at a peace table
+    /// (`W_RIGHTS`)?
+    pub fn rights_open(&self, pa: usize, pb: usize) -> bool {
+        pa != pb && self.exports_capital(pa) && !self.rights.iter().any(|r| r.from == pa && r.to == pb) && self.rights.iter().filter(|r| r.from == pa).count() < crate::abroad::RIGHTS_MAX && (0..self.regions.len()).any(|i| self.regions[i].polity == pb && self.hosts_foreign(i))
     }
 
     /// Do realms `pa` and `pb` live under different orders (by their capitals), neither of
@@ -531,12 +566,35 @@ impl Sim {
     }
 
     /// What a ruler nobody plays goes to war for (`W_REGIME`): to put down the order of a
-    /// commune that alarms it (`alarm`, from `alarm_toward`), and otherwise `default_goal`.
+    /// commune that alarms it (`alarm`, from `alarm_toward`), and otherwise what its order
+    /// wants of a neighbour.
+    ///
+    /// Item 311, rule 291 (0.70). Thesis (to 0.69): every ruler nobody plays went to war for
+    /// a province, whatever it was, so the whole peace table was hers alone. Counter: an
+    /// order wants of its neighbours what its ruling class lives on (Victoria 3 gives each
+    /// AI its war goals by its interests). Synthesis:
+    /// - Capital whose own land is too dear for it (`exports_capital`) goes to war for the
+    ///   right to invest in a neighbour's land, and to have it humbled: land costs soldiers
+    ///   to hold, a market abroad pays (Lenin, Imperialism ch. 4).
+    /// - Lords and a directorate far the stronger (`SUBJECT_ODDS`) make the neighbour a
+    ///   subject, which pays tribute and keeps its own rulers: the tributary relation itself
+    ///   (Wickham, Framing ch. 2). Otherwise they take a province.
+    /// - Councils take a province: a commune has no tribute to take nor capital to send.
+    /// - A realm of one region is annexed, as before.
     pub fn goal_toward(&self, pa: usize, pb: usize, alarm: f64) -> Deal {
         if regime_rule() && alarm >= alarm_tune(4) && self.polity_mode(pb) == Mode::Communal && self.goal_cost(pa, pb, Deal::REGIME).is_some() {
-            Deal::REGIME
-        } else {
-            self.default_goal(pb)
+            return Deal::REGIME;
+        }
+        let base = self.default_goal(pb);
+        if !order_goals() || base.annex {
+            return base;
+        }
+        let rights = Deal { rights: true, humble: true, ..Deal::default() };
+        let subject = Deal { subject: true, ..Deal::default() };
+        match self.polity_mode(pa) {
+            Mode::Capitalist if self.goal_cost(pa, pb, rights).is_some() => rights,
+            Mode::Tributary | Mode::Directorate if self.military(pa) >= SUBJECT_ODDS * self.military(pb) && self.goal_cost(pa, pb, subject).is_some() => subject,
+            _ => base,
         }
     }
 
@@ -651,6 +709,7 @@ impl Sim {
         if goal.province { parts.push("take a province") }
         if goal.subject { parts.push("make it a subject") }
         if goal.regime { parts.push("put down its order") }
+        if goal.rights { parts.push("open its land to its capital") }
         if goal.pay { parts.push("make it pay") }
         if goal.humble { parts.push("humble it") }
         let n = parts.len();
@@ -870,9 +929,13 @@ impl Sim {
         if deal.annex {
             // a small realm taken whole, and then there is nobody left to cede, pay or swear
             let held = self.regions.iter().filter(|r| r.polity == them).count();
-            if !demand || held > ANNEX_MOST || deal.province || deal.pay || deal.subject || deal.regime {
+            if !demand || held > ANNEX_MOST || deal.province || deal.pay || deal.subject || deal.regime || deal.rights {
                 return false;
             }
+        }
+        // (rights go to the winner's capital: the asker's when she asks, theirs when she offers)
+        if deal.rights && !if demand { self.rights_open(me, them) } else { self.rights_open(them, me) } {
+            return false;
         }
         if deal.subject {
             // a subject holds no subjects, and only the realm that leads a side can swear it away
@@ -880,7 +943,7 @@ impl Sim {
                 return false;
             }
         }
-        if deal.regime && (deal.province || deal.subject || !self.orders_differ(me, them)) {
+        if deal.regime && (deal.province || deal.subject || deal.rights || !self.orders_differ(me, them)) {
             return false;
         }
         // Thesis (0.15): a white peace is signed by anyone who is not winning. Counter: a realm
@@ -1210,6 +1273,11 @@ impl Sim {
                     self.polities[winner].purse.infamy += 1.0;
                 }
                 tail.push_str(&format!(" The {} became a subject of the {}: it keeps its rulers and its borders, pays tribute, and fights its overlord's wars.", self.polities[loser].name, self.polities[winner].name));
+            }
+            if deal.rights && self.polities[loser].alive && self.polities[winner].alive && self.rights_open(winner, loser) {
+                // (signed at the table, as the host's own rulers would sign it: `abroad::grants`)
+                self.rights.push(crate::abroad::Right { from: winner, to: loser, since: year });
+                tail.push_str(&format!(" The {} must open its land to the capital of the {}.", self.polities[loser].name, self.polities[winner].name));
             }
             if deal.pay && self.polities[loser].alive {
                 let yearly = REPARATIONS * self.upkeep_of(loser);
@@ -1657,6 +1725,14 @@ impl Sim {
         for (k, how) in ended.into_iter().rev() {
             match how {
                 None => self.give_in(k, year),
+                // (a letter that hands the side that declared its victory hands it what it
+                // declared for, as a side that gives in does: item 311)
+                Some(Some(true)) if goal_rule() && order_goals() => {
+                    let goal = self.wars_on[k].goal;
+                    let held = self.regions.iter().filter(|r| r.polity == self.wars_on[k].b[0]).count();
+                    let g = if goal.annex && held > ANNEX_MOST { Deal::LAND } else { goal };
+                    self.settle(k, Some(true), g, year)
+                }
                 Some(winner) => self.settle(k, winner, Deal::LAND, year),
             }
         }

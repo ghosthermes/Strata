@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.69.0. It is the current spec: where it and the
+This page describes the game as built at version 0.70.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2269,6 +2269,23 @@ leak), its hunger 0.33 (0.16), crises about 9 years apart; every figure in band,
 On the Market page, "Capital abroad" says what your capital has waiting and has raised abroad,
 and for each realm whether capital goes each way and what it holds. A region's Buildings card
 says what share of capital's levels there is held from abroad.
+
+### Every ruler's war goals, and investment rights at the peace (0.70.0)
+
+Item 311, rule 291. `Deal.rights` (bit 128 on the page, weight `W_RIGHTS` 30) is a term of the
+peace table and a war goal: the winner's capital may build in the loser's land as a granted right
+allows (`abroad::Right`, pushed by `settle`, since `grant_rights` refuses realms at war). It is
+open where `Sim::rights_open(from, to)`: the asker's capital looks abroad (`exports_capital`),
+the grant is not held already nor past `RIGHTS_MAX`, and the loser's order suffers foreign
+capital in some region (`hosts_foreign`). It is never named with annexation or a change of order,
+needs no breakthrough (as a humbling or reparations), and costs half an infamy when named.
+
+`goal_toward` (rulers nobody plays): a commune that alarms an owning realm, change of order; a
+realm of one region, annex; otherwise by the declarer's order: capital whose capital looks abroad
+names rights and a humbling; lords and a Directorate with `SUBJECT_ODDS` (2) times the other's
+arms name a subject; otherwise a province. A letter between two such rulers that hands the side
+that declared its victory settles what it declared for. `STRATA_ORDER_GOALS=off` (native) keeps
+the province-only goals. `examples/goals.rs` counts what wars are declared for.
 
 ### Economy of scale (0.69.0)
 
