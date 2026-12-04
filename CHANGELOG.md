@@ -3,6 +3,24 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.86.0
+
+The visual update, slice 4 of 5: the map as an atlas (memo section 3: "Distinct territorial
+boundaries", "Subtle cartographic texture", "Clear political and economic map legends", "The map
+should feel like an instrument of historical analysis").
+
+- Realm names on the map, as a political atlas sets them: spaced pixel capitals at the heart of
+  each realm's land, in the colour of its order (yours in ivory). The order's word (Combine,
+  Directorate...) is left to the colour. Your realm and the larger realms are named first; a
+  name that would land on another, or on a seat's mark, moves just below or above, else is left
+  out. On the choosing map too.
+- Zoomed in (2.2 times and more), region names join them under each seat.
+- Frontiers and coasts are a bright line on a dark casing; lines between regions of one realm
+  are dashed, as province lines are drawn under a frontier.
+- A faint dotted graticule (every 8 cells across, 5 down: near square) over land and sea.
+- The legend names the seat mark (◆); the map's hover card gives the region's name in the
+  pixel face, by the 0.85 rule.
+
 ## 0.85.0
 
 Lettering under one rule (Raven, 4 Dec 1:54 to 1:58 PM PT: "i miss the jrpg font's pixellation",

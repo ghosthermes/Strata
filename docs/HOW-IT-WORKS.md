@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.85.0. It is the current spec: where it and the
+This page describes the game as built at version 0.86.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -488,7 +488,14 @@ choice made with the button) only thickens book words and skips little words (`B
 The thesis (0.82, after the memo) gave each of four roles a face, figures included; the
 counter-case was Raven's at 0.84: the pixel figures were missed and the roles were handed out
 by ninety scattered rules with no visible logic; the synthesis sorts by what the words are, and
-keeps the big counters on the screen face as a JRPG keeps HP. Colour meanings (0.83.0, section 7):
+keeps the big counters on the screen face as a JRPG keeps HP. The map as an atlas (0.86.0,
+section 3): `atlasNames` sets each realm's name (its order's word dropped, `POL_WORD`) in spaced
+16 px pixel capitals at the land cell nearest its centre, else just below or above, in its
+mode's colour (yours `--own`); your realm first, then by size, skipping any that would overlap
+another name or a seat's mark; at zoom 2.2 and over, region names under their seats. Frontiers
+and coasts are one `Path2D` stroked as a dark casing and a bright line; lines between regions
+of one realm are the middle half of each cell edge (dashes). A dotted graticule every 8 cells
+across and 5 down. Colour meanings (0.83.0, section 7):
 `--mode-*` orders only, `--own`/`--sel` ivory, `--instab-*` warm family, `--conflict` rust,
 `--consc` aqua, `--perf-up/down`; canvas code reads them through `S(name)`. Windows (0.84.0,
 section 4): `--surface` slate gradient under `--dith` under `--corners` (bronze brackets,

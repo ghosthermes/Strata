@@ -514,14 +514,14 @@ body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient
    The dyslexia font replaces the book and its titles; the screen and the ledger stay as they are. */
 .frame { --px-s: calc(var(--fs, 14px) * 16 / 17); --px-m: calc(var(--fs, 14px) * 24 / 17); --px-l: calc(var(--fs, 14px) * 32 / 17); --ld-s: calc(var(--fs, 14px) * 12.5 / 17); }
 body, .frame, tr.handrow .fx { font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; }
-.brand, .year, h2, h3, .tip h4, .win .plate, .tabs button, .subtabs button, button, .bname, .nm, .border .bn, .brow > .linkish, .who > b, .cls .wh b, .wh > b, .bname b, .pack .pn b, .sthead b, .lawqh b, .district .dh b, .riskhead b, .res .v, .stats div > b, .linehead > b, .meter span b, #lvup .big, .war .will b, .strow b { font-family: var(--font-display); font-size-adjust: none; font-weight: 400; font-synthesis: none; }
+.brand, .year, h2, h3, .tip h4, .win .plate, .tabs button, .subtabs button, button, .bname, .nm, .border .bn, .brow > .linkish, #maptip b, .who > b, .cls .wh b, .wh > b, .bname b, .pack .pn b, .sthead b, .lawqh b, .district .dh b, .riskhead b, .res .v, .stats div > b, .linehead > b, .meter span b, #lvup .big, .war .will b, .strow b { font-family: var(--font-display); font-size-adjust: none; font-weight: 400; font-synthesis: none; }
 .top, .ticker, .figwin .live, .chip, .maptools, .aims, .ledger, .meters, .lever .lh, .lvnote, .fore, .alerts button, .frame button small, .decs button em, #waiting, .stats, .class .head, .district .dh, .district .dg, .district > .muted, .events li .y, .tick .y, .qm, .lh2, .dealrow > span, .brow .bl, .brow .bq button, table.goods td.hc button, .tip .hint, .tip details.more summary, .chapter b, .war .will1 > small, .war .live, .war .ends, .sides, .sthead small, .strow, .lawqh span, .lawwin .clock, .fx, table.plant, #maphint, .step, table.goods, .subtabs i, .tip .live h5, .tip .live b, #maptip, .runup b, .threads .th .more, .evwin .clock, #lvup .row, .toast .bh, select, input[type=number], label, .border > small, #mapzoom button, .pick .who > .muted, .ownl small, summary.wh.wrap > small, .meter2 { font-family: var(--font-data); font-size-adjust: none; }
 .playstyle h3, .evwin h2, .th b { font-family: var(--font-title); font-size-adjust: none; }
 body.dysfont .playstyle h3, body.dysfont .evwin h2, body.dysfont .th b { font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; letter-spacing: 0; }
 /* sizes: the screen face in whole dots */
 .brand, .year, h2 { font-size: var(--px-l); line-height: 1; }
 h3, .tabs button, .tabs button[aria-selected=true], .subtabs button, button, .bname, .nm, .border .bn, .brow > .linkish, .decs button, .opts button, .lawrow, .dchip, .win .plate, .chapter, .cause .row button, .border .bs button,
-.riskhead b, .meter span b, #lvup .big, .strow b, .wh > b, .district .dh b, .lawqh b { font-size: var(--px-s); }
+.riskhead b, .meter span b, #lvup .big, .strow b, .wh > b, .district .dh b, .lawqh b, #maptip b { font-size: var(--px-s); }
 .res .v, .stats div > b, .linehead > b, .war .will b, .bname b, .cls .wh b, .pack .pn b, .tip h4, .pick .who b, .sthead b { font-size: var(--px-m); line-height: 1; letter-spacing: 0; }
 .pips button, .steps button { font-size: 0.95em; } /* their gauges are measured in em */
 .frame button small { font-size: var(--ld-s); }
@@ -535,7 +535,7 @@ h3 { font-weight: 400; line-height: 1.25; letter-spacing: 0; text-transform: non
 .th b { font-weight: 700; letter-spacing: 0.02em; }
 /* bionic reading is weight only, never colour, and only in the book */
 b.bn { font: inherit !important; color: inherit !important; font-weight: 600 !important; }
-:is(.brand, .year, h2, h3, .tip h4, .win .plate, .tabs button, .subtabs button, button, .bname, .nm, .border .bn, .brow > .linkish, .who > b, .cls .wh b, .wh > b, .bname b, .pack .pn b, .sthead b, .lawqh b, .district .dh b, .riskhead b, .res .v, .stats div > b, .linehead > b, .meter span b, #lvup .big, .war .will b, .strow b, .top, .ticker, .figwin .live, .chip, .maptools, .aims, .ledger, .meters, .lever .lh, .lvnote, .fore, .alerts button, .frame button small, .decs button em, #waiting, .stats, .class .head, .district .dh, .district .dg, .district > .muted, .events li .y, .tick .y, .qm, .lh2, .dealrow > span, .brow .bl, .brow .bq button, table.goods td.hc button, .tip .hint, .tip details.more summary, .chapter b, .war .will1 > small, .war .live, .war .ends, .sides, .sthead small, .strow, .lawqh span, .lawwin .clock, .fx, table.plant, #maphint, .step, table.goods, .subtabs i, .tip .live h5, .tip .live b, #maptip, .runup b, .threads .th .more, .evwin .clock, #lvup .row, .toast .bh, select, input[type=number], label, .border > small, #mapzoom button, .pick .who > .muted, .ownl small, summary.wh.wrap > small, .meter2) b.bn, .nobionic b.bn { font-weight: inherit !important; }
+:is(.brand, .year, h2, h3, .tip h4, .win .plate, .tabs button, .subtabs button, button, .bname, .nm, .border .bn, .brow > .linkish, #maptip b, .who > b, .cls .wh b, .wh > b, .bname b, .pack .pn b, .sthead b, .lawqh b, .district .dh b, .riskhead b, .res .v, .stats div > b, .linehead > b, .meter span b, #lvup .big, .war .will b, .strow b, .top, .ticker, .figwin .live, .chip, .maptools, .aims, .ledger, .meters, .lever .lh, .lvnote, .fore, .alerts button, .frame button small, .decs button em, #waiting, .stats, .class .head, .district .dh, .district .dg, .district > .muted, .events li .y, .tick .y, .qm, .lh2, .dealrow > span, .brow .bl, .brow .bq button, table.goods td.hc button, .tip .hint, .tip details.more summary, .chapter b, .war .will1 > small, .war .live, .war .ends, .sides, .sthead small, .strow, .lawqh span, .lawwin .clock, .fx, table.plant, #maphint, .step, table.goods, .subtabs i, .tip .live h5, .tip .live b, #maptip, .runup b, .threads .th .more, .evwin .clock, #lvup .row, .toast .bh, select, input[type=number], label, .border > small, #mapzoom button, .pick .who > .muted, .ownl small, summary.wh.wrap > small, .meter2) b.bn, .nobionic b.bn { font-weight: inherit !important; }
 </style>
 
 <div class="frame" id="frame">
@@ -623,7 +623,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.85.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.86.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -707,6 +707,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.86: the map reads like an atlas. Every realm's name sits on its land in its order's colour, yours in ivory; region names join them when you zoom in. Frontiers and coasts are cased lines, province lines are dashed, and a faint graticule runs under it all.",
     "New in 0.85: one rule for the lettering. Pixels for what you find your way by and act with (titles, tabs, buttons, names, the big counters), a typewriter face for figures and labels, a serif for every sentence, and inscribed capitals for the names of eras and events. Bionic reading starts off.",
     "New in 0.84: windows sit on slate, with bronze corners, and whatever you have picked wears an ivory ring.",
     "New in 0.83: colours keep to one meaning each. The five orders keep theirs. Hunger, unrest and strain burn in their own warm shades, war is rust, and your realm and selection are ivory.",
@@ -2016,19 +2017,37 @@ const WASM_B64 = "/*WASM*/";
     const line = (x1, y1, x2, y2, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; };
     const wire = started && overlay === "causes";
     document.body.classList.toggle("wire", wire);
+    // The graticule: a faint dotted line every 8 cells across and 5 down (near square, as the
+    // cells stand half again as tall as wide), over land and sea alike. A reference grid, the
+    // map's one texture of its own.
+    ctx.save(); ctx.strokeStyle = C("fg"); ctx.globalAlpha = 0.12; ctx.lineWidth = 1; ctx.setLineDash([1, 3]); ctx.beginPath();
+    for (let gx = 8; gx < W; gx += 8) { const X = Math.round(gx * cw) + 0.5; ctx.moveTo(X, 0); ctx.lineTo(X, H * chh); }
+    for (let gy = 5; gy < H; gy += 5) { const Y = Math.round(gy * chh) + 0.5; ctx.moveTo(0, Y); ctx.lineTo(W * cw, Y); }
+    ctx.stroke(); ctx.restore();
     if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight(), "seat", true);
     // the causes chart: each region glows by how angry and hungry it is, whatever its rulers call themselves
     else if (wire) drawWire(ctx, r => MODE_COL[F.r[r][0]], r => Math.min(1, 0.12 + 1.1 * Math.max(F.r[r][4], F.r[r][15])), "causes", false);
-    else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x, a = world.region[i];
-      if (a < 0) continue;
-      const edge = (b, x1, y1, x2, y2) => {
-        if (b === a) return;
-        const pol = b < 0 || F.r[a][1] !== F.r[b][1];
-        line(x1, y1, x2, y2, pol ? C("fg") : C("line2"), pol ? 1.3 : 1, pol ? 0.75 : 0.9);
-      };
-      if (x + 1 < W) edge(world.region[i + 1], (x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh);
-      if (y + 1 < H) edge(world.region[i + W], x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh);
+    else {
+      // Atlas borders (slice 4, memo section 3: "Distinct territorial boundaries"): a realm's
+      // border and the coast are a bright line on a dark casing; the line between two regions
+      // of one realm is a run of short dashes, as a province line is drawn under a frontier.
+      const pe = new Path2D(), re = new Path2D();
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x, a = world.region[i];
+        if (a < 0) continue;
+        const edge = (b, x1, y1, x2, y2) => {
+          if (b === a) return;
+          if (b < 0 || F.r[a][1] !== F.r[b][1]) { pe.moveTo(x1, y1); pe.lineTo(x2, y2); return; }
+          const qx = (x2 - x1) / 4, qy = (y2 - y1) / 4; re.moveTo(x1 + qx, y1 + qy); re.lineTo(x2 - qx, y2 - qy);
+        };
+        if (x + 1 < W) edge(world.region[i + 1], (x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh);
+        if (y + 1 < H) edge(world.region[i + W], x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh);
+      }
+      ctx.lineCap = "square";
+      ctx.globalAlpha = 0.9; ctx.lineWidth = 1; ctx.strokeStyle = C("line2"); ctx.stroke(re);
+      ctx.globalAlpha = 0.55; ctx.lineWidth = 3.4; ctx.strokeStyle = "#000"; ctx.stroke(pe);
+      ctx.globalAlpha = 0.8; ctx.lineWidth = 1.3; ctx.strokeStyle = C("fg"); ctx.stroke(pe);
+      ctx.globalAlpha = 1; ctx.lineCap = "butt";
     }
     if (started && !wire) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x; if (world.region[i] !== sel) continue;
@@ -2047,6 +2066,7 @@ const WASM_B64 = "/*WASM*/";
     });
     if (started && !wire) workMarks(ctx);
     if (started) causeMarks(ctx, wire);
+    atlasNames(ctx);
     ctx.restore();
     let items;
     if (overlay === "realm") items = [[S("own"), "your realm"]];
@@ -2060,7 +2080,55 @@ const WASM_B64 = "/*WASM*/";
     else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
     else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
     else items = [];
-    $("key").innerHTML = items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ♛ your seat " + (overlay === "causes" ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
+    $("key").innerHTML = items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (overlay === "causes" ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
+  }
+  // ---------- atlas lettering (slice 4, memo section 3) ----------
+  // Each realm's name in spaced pixel capitals at the heart of its land, as a political atlas
+  // sets a state's name, in its order's colour (yours in ivory). The order's word (Combine,
+  // Directorate...) is left to the colour. Zoomed in, region names join them under each seat.
+  // Your realm and the larger realms are placed first; a name that would land on another is
+  // left out, so the map never fills with lettering.
+  const POL_WORD = /^(Fiefs|Combine|Free Commune|Directorate|Wastes)\s+/;
+  function atlasNames(ctx) {
+    const by = new Map();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const r = world.region[y * W + x]; if (r < 0) continue;
+      const p = F.r[r][1]; if (p == null || p < 0) continue;
+      let e = by.get(p); if (!e) by.set(p, e = { sx: 0, sy: 0, n: 0, pts: [], mode: F.r[r][0] });
+      e.sx += x; e.sy += y; e.n++; e.pts.push(x, y);
+    }
+    const mine = started && F.seat && !F.seat.over ? F.seat.polity : -1, placed = [];
+    const free = b => !placed.some(q => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3]);
+    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    ctx.font = "16px " + C("font-display");
+    const letter = s => { if ("letterSpacing" in ctx) ctx.letterSpacing = s; };
+    // the seats' own marks are not to be covered
+    world.regions.forEach(g => placed.push([g.cap[0] * cw - 1, g.cap[1] * chh, (g.cap[0] + 1) * cw + 1, (g.cap[1] + 1) * chh]));
+    const order = [...by.entries()].sort((a, b) => (b[0] === mine) - (a[0] === mine) || b[1].n - a[1].n);
+    letter("2px");
+    for (const [p, e] of order) {
+      const name = String(F.pn[p] || "").replace(POL_WORD, "").toUpperCase(); if (!name) continue;
+      const cx = e.sx / e.n, cy = e.sy / e.n; let bx = 0, bY = 0, bd = 1e9;
+      for (let k = 0; k < e.pts.length; k += 2) { const d = (e.pts[k] - cx) ** 2 + ((e.pts[k + 1] - cy) * 1.5) ** 2; if (d < bd) { bd = d; bx = e.pts[k]; bY = e.pts[k + 1]; } }
+      // at the heart of the land, else just below or above it (a one-region realm's heart is its
+      // seat's mark); your own realm is always named
+      const X = Math.round((bx + 0.5) * cw), Y0 = Math.round((bY + 0.5) * chh), w = ctx.measureText(name).width + 4, at = y => [X - w / 2, y - 9, X + w / 2, y + 9];
+      let Y = [Y0, Y0 + 17, Y0 - 17].find(y => free(at(y)));
+      if (Y == null) { if (p !== mine) continue; Y = Y0 + 17; }
+      placed.push(at(Y));
+      ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(name, X, Y);
+      ctx.fillStyle = p === mine ? S("own") : MODE_COL[e.mode] || C("fg"); ctx.fillText(name, X, Y);
+    }
+    if (zoom >= 2.2) {
+      letter("0px");
+      world.regions.forEach((g, r) => {
+        const X = Math.round((g.cap[0] + 0.5) * cw), Y = Math.round((g.cap[1] + 1) * chh + 9), w = ctx.measureText(g.name).width + 4, box = [X - w / 2, Y - 9, X + w / 2, Y + 9];
+        if (!free(box)) return; placed.push(box);
+        ctx.strokeStyle = "rgba(0,0,0,0.78)"; ctx.lineWidth = 3; ctx.strokeText(g.name, X, Y);
+        ctx.fillStyle = r === sel ? S("sel") : C("dim"); ctx.fillText(g.name, X, Y);
+      });
+    }
+    ctx.restore();
   }
   // ---------- the chart: the house style for overlays ----------
   // Three layers. At the bottom the terrain, very faint. Over it a dithered splotch for each
