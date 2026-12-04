@@ -521,7 +521,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.78.0", ENGINE = "f7da53ba";
+  const RAW = instance.exports, VERSION = "0.79.0", ENGINE = "f7da53ba";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -574,7 +574,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); }
     LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel;
     try { storyRestore(d.st); } catch (e) {}
-    started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render();
+    started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); plogStart("loaded");
     if (d.k) return d.k === worldSum() ? "" : "Loaded, but this save was made on an earlier build of the game (engine " + (d.e || "unknown") + ", this is " + ENGINE + "). Your choices were replayed, and history came out differently from the one you played.";
     return "Loaded. This save is from before saves carried a checksum, so there is no telling whether history came out the same as the one you played.";
   }
@@ -605,6 +605,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.79: on claude.ai the game keeps a short play log for the developer: each year's figures and your choices, with no name. Turn it off in the menu.",
     "New in 0.78: under the lords, a mine is the ruler's alone. Mining freedom opens the ground to the lords. The Forest law makes the woods the crown's. A guild charter now costs the villages.",
     "New in 0.77: when a year closes, a card shows last year against this one: your class's line, the treasury, product, tools, hunger and unrest, and the year's weightiest deed. Green is good for your seat, red is bad. It never stops the clock. Turn it off in the menu.",
     "New in 0.76: a new look begins. New lettering: titles in DotGothic16, figures in Atkinson Hyperlegible Mono, prose in Lexend, with OpenDyslexic one tap away. Lever steps rise like bars. A tooltip locks open when you hold still, as in Crusader Kings. A Theme card in the menu offers four colour packs.",
@@ -712,12 +713,13 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
       '<button id="m-main"><span>Main menu</span><small>start a new world. This game stays under Continue last game until a new one has run a month</small></button>' +
       '<button id="m-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
       '<button id="m-about"><span>About</span><small>this version, what is in it, and how it was made</small></button></div>' +
-      '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + '<label class="muted"><input type="checkbox" id="m-lvup" ' + (lvupOn ? "checked" : "") + "> year's end card</label></div></div>";
+      '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + '<label class="muted"><input type="checkbox" id="m-lvup" ' + (lvupOn ? "checked" : "") + "> year's end card</label>" + (PL.db ? '<label class="muted"><input type="checkbox" id="m-plog" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div></div>";
     $("m-resume").onclick = () => { c.hidden = true; };
     $("m-save").onclick = saveCard;
     $("m-about").onclick = aboutCard;
     $("m-theme").onclick = themeCard;
     $("m-pause").onchange = e => { pauseOn = e.target.checked; };
+    if ($("m-plog")) $("m-plog").onchange = e => { plogOn = e.target.checked; save(); if (plogOn) plogFlush(true); };
     $("m-lvup").onchange = e => { lvupOn = e.target.checked; save(); if (!lvupOn) $("lvup").hidden = true; };
     $("m-main").onclick = () => { autosave(); started = false; sel = -1; boot(-1); startCard(); render(); };
   }
@@ -740,9 +742,9 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   const KCLASS = k => k === 11 || k === 14 ? "k-trans" : k === 10 || k === 20 ? "k-crisis" : k === 19 ? "k-dec" : k === 15 ? "k-epoch" : "";
 
   let W, H, world, F = null, sel = -1, events = [], figures = [], overlay = "realm", tab = "realm", lfilter = "realm";
-  let era = 160, bionicOn = true, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true, lvupOn = true;
-  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionic === false) bionicOn = false; if (s.dysfont === true) document.body.classList.add("dysfont"); if (s.fold) document.body.classList.add("mapfold"); if (s.lvup === false) lvupOn = false; } catch (e) {}
-  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, dysfont: document.body.classList.contains("dysfont"), theme, lvup: lvupOn, fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
+  let era = 160, bionicOn = true, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true, lvupOn = true, plogOn = true;
+  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionic === false) bionicOn = false; if (s.dysfont === true) document.body.classList.add("dysfont"); if (s.fold) document.body.classList.add("mapfold"); if (s.lvup === false) lvupOn = false; if (s.plog === false) plogOn = false; } catch (e) {}
+  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, dysfont: document.body.classList.contains("dysfont"), theme, lvup: lvupOn, plog: plogOn, fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const bionic = s => esc(s).replace(/[A-Za-zÀ-ɏ]+/g, w => {
@@ -1181,8 +1183,8 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     legendBanners(fresh);
     feedThreads(fresh);
     for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");
-    if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); fallCard(); return; }
-    if (F.seat && F.seat.reigns.length > before) { story.quiet = F.y + REST_AFTER_END; pause(); render(); reignCard(); return; }
+    if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); plogNote("FELL"); fallCard(); return; }
+    if (F.seat && F.seat.reigns.length > before) { story.quiet = F.y + REST_AFTER_END; pause(); render(); plogNote("REIGN ENDED"); reignCard(); return; }
     if (F.build && raisedWas >= 0 && F.build.raised[0] > raisedWas && F.build.raised[1] >= 0) toast("<b>" + esc(world.buildings[F.build.raised[2]][0]) + "</b> finished in " + esc(world.regions[F.build.raised[1]].name) + ": room for " + world.plantK[0] + " more hands.", "ok");
     if (F.seat && F.seat.aims && aimsWas >= 0) { const A = F.seat.aims, n = A.got.filter(g => g >= 0).length; if (n > aimsWas) toast('<span class="bh" style="color:var(--yellow)">An aim reached</span>' + esc(F.seat.line + " at " + Math.round(A.at[n - 1]).toLocaleString() + ". History will call this " + A.names[n - 1] + ". +" + A.worth.slice(aimsWas, n).reduce((a, b) => a + b, 0) + " to your legacy."), "legend", "yellow"); }
     // A letter from the other camp is a question with a day on it: it is written into the war's
@@ -1532,6 +1534,63 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     while ($("toasts").children.length > most) $("toasts").firstChild.remove();
   }
   // Legends arrive as small banners: what happened, in a line. Click or right-click to dismiss.
+  // ---------- the play log (Raven, 4 Dec 2026: "token efficient output playtest logs
+  // automatically every time the game is played") ----------
+  // Thesis: a screenshot shows a moment and costs a reader a thousand words to see. Counter: a
+  // log needs somewhere to go, and the game is built never to need a server. Synthesis: where the
+  // page runs as Raven's artifact on claude.ai it keeps the log in the artifact's own store
+  // (`db`), where Claude reads it; anywhere else (a file, GitHub Pages) nothing is sent. One line
+  // a year: speed and real seconds, the ruling class's line, treasury, product, tools, hunger,
+  // unrest and regions, last year against this, then the choices made and the year's legend.
+  // The save code rides along, so any moment can be replayed exactly. Each player writes only
+  // their own runs; only the owner and editors read them. Off with one box in the menu.
+  const PL = { db: null, uid: null, run: null, lines: [], errs: [], logAt: 0, yearAt: 0, last: 0, timer: null };
+  const plogErr = m => { if (PL.errs.length < 30) PL.errs.push((F ? "Y" + F.y + " " : "") + String(m).slice(0, 300)); };
+  window.addEventListener("error", e => plogErr((e.message || "error") + " @" + (e.lineno || 0) + ":" + (e.colno || 0)));
+  window.addEventListener("unhandledrejection", e => plogErr("rejection " + String(e.reason && e.reason.message || e.reason)));
+  (async () => {
+    try {
+      if (!window.claude || !window.claude.use) return;
+      const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+      if (!db || !user) return;
+      const can = await user.can("data.write").catch(() => null);
+      if (can === false) return;
+      PL.uid = await user.id(); PL.db = db;
+      if (!started && $("card").classList.contains("start")) startCard();
+    } catch (e) {}
+  })();
+  function plogStart(how) {
+    PL.run = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), how, v: VERSION, engine: ENGINE, seed, era, seat: bootSeat,
+      realm: F.seat ? F.pn[F.seat.polity] : "", order: F.seat ? MODES[F.r[F.seat.region][0]] : "", y0: F.y };
+    PL.lines = []; PL.logAt = LOG.length; PL.yearAt = performance.now(); PL.last = 0;
+    plogFlush(true);
+  }
+  function plogDid() {
+    const ops = LOG.slice(PL.logAt).filter(op => typeof op !== "number").map(op => OPS[op[0]] + " " + op.slice(1).join(","));
+    PL.logAt = LOG.length;
+    return ops.length > 12 ? ops.slice(0, 12).join("; ") + "; +" + (ops.length - 12) + " more" : ops.join("; ");
+  }
+  function plogYear(a, b) {
+    if (!PL.run) return;
+    const f = (x, k) => k ? x.toFixed(k) : Math.round(x), p = x => Math.round(x * 100), now = performance.now();
+    const did = plogDid(), rec = yearRecord ? yearRecord[1] : "";
+    PL.lines.push("Y" + b.y + " sp" + speed + " " + Math.round((now - PL.yearAt) / 1000) + "s | line " + f(a.line) + ">" + f(b.line) + " tr " + f(a.treasury) + ">" + f(b.treasury) + " prod " + f(a.output) + ">" + f(b.output) +
+      " tools " + f(a.tools, 2) + ">" + f(b.tools, 2) + " hun " + p(a.hunger) + ">" + p(b.hunger) + " unr " + p(a.unrest) + ">" + p(b.unrest) + " reg " + b.regions + (did ? " | did: " + did : "") + (rec ? " | " + rec : ""));
+    PL.yearAt = now;
+    plogFlush(false);
+  }
+  function plogNote(what) { if (!PL.run) return; const did = plogDid(); PL.lines.push("Y" + F.y + " " + what + (did ? " | did: " + did : "")); plogFlush(true); }
+  // (at most one write in twenty seconds, and one when the page is put away)
+  function plogFlush(now) {
+    if (!PL.db || !PL.run || !plogOn) return;
+    const wait = 20000 - (Date.now() - PL.last);
+    if (!now && wait > 0) { if (!PL.timer) PL.timer = setTimeout(() => { PL.timer = null; plogFlush(true); }, wait); return; }
+    clearTimeout(PL.timer); PL.timer = null; PL.last = Date.now();
+    let code = ""; try { code = saveCode(); } catch (e) {}
+    const doc = Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "" });
+    PL.db.doc("playlogs/" + PL.uid + "/runs/" + PL.run.id).set(doc).catch(e => { if (e && (e.code === "invalid_argument" || e.code === "not_granted" || e.code === "revoked")) PL.db = null; });
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") plogFlush(true); });
   // (which legend line a year's end card keeps: a conquest or a change of order over a war, a
   // war over a crisis, a crisis over a cause)
   const KIND_RANK = { 17: 1, 10: 2, 20: 3, 21: 3, 14: 4, 11: 5, 13: 5 };
@@ -3525,7 +3584,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     if (!F || !F.seat) return;
     const now = realmTotals();
     if (!tickNow || tickNow.reign !== now.reign || now.y < tickNow.y) { tickPrev = null; tickNow = now; }
-    else if (now.y !== tickNow.y) { tickPrev = tickNow; tickNow = now; yearCard(tickPrev, now); }
+    else if (now.y !== tickNow.y) { tickPrev = tickNow; tickNow = now; plogYear(tickPrev, now); yearCard(tickPrev, now); }
     else tickNow = now;
     const p = tickPrev, s = F.seat;
     const cell = (key, label, val, d, goodUp, fmt) => {
@@ -3653,10 +3712,11 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
       '</div><div class="playstyle"><h3>How this seat plays</h3>' + rich(PLAYSTYLE[F.seat.mode] || "") + " " + rich((() => { const n = F.r.filter(x => x[14]).length; return (n > 2 ? "You hold " + n + " regions, so you can afford to lose a harvest in one and to fight on a border. " : "You hold " + (n === 1 ? "a single region" : "two regions") + ": every shortage and every strike is felt at once, and a lost war can end you. ") + (sr[3] > 8 ? "Your tools are among the best there are. " : sr[3] < 2 ? "Your people work almost with bare hands. " : ""); })()) +
       '</div>' +
       '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a code</button><button id="themebtn">Theme</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
-      '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div></div>";
+      '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div>" +
+      (PL.db && plogOn ? '<div class="muted">' + esc("Play log on. Each year's figures and your choices go to the developer, with no name. Off in the menu.") + "</div>" : "") + "</div>";
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); boot(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
     $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
-    $("begin").onclick = () => { started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); };
+    $("begin").onclick = () => { started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); plogStart("new"); };
     $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
     $("loadbtn").onclick = saveCard;

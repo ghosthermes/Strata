@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.78.0. It is the current spec: where it and the
+This page describes the game as built at version 0.79.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -488,6 +488,14 @@ for the `:root` colour variables. `applyTheme` sets them on the document; `recol
 the arrays the map reads (`MODE_COL`, `ROT_COL`, `SUB_COL`) in place; the pack is saved with
 the other preferences under `strata-game` and applied before those arrays are first read.
 Biome colours stay fixed across packs.
+
+The play log (0.79.0): where `window.claude.use("db")` and `use("user")` answer (the playable
+build on claude.ai, declared with `db` rules `playlogs` read and write admin, `playlogs/{self}`
+read and write interact, and `user`), `PL` keeps one document a game at
+`playlogs/<user id>/runs/<game id>`: the run (`plogStart`, on Begin or a load), a line a year
+(`plogYear`, beside the year's end card), a line at a fall or a reign's end (`plogNote`), page
+errors, and `saveCode()`. Written at most every 20 seconds (`plogFlush`) and when the page is
+hidden. Off with `plog: false` in the saved preferences (menu box `m-plog`).
 
 The year's end card (0.77.0, item 374): `renderTicker` keeps last year's totals (`tickPrev`)
 beside this year's; when the year changes it calls `yearCard(prev, now)`, which fills `#lvup`

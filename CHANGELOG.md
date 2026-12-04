@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.79.0
+
+Play logs (Raven, 4 Dec 9:46 AM PT: "token efficient output playtest logs automatically every
+time the game is played ... screenshots from the user are too token heavy").
+
+- Thesis: a screenshot shows one moment and costs a reader about a thousand words. Counter: a
+  log needs somewhere to go, and the game is built never to need a server. Synthesis: where the
+  page runs as the playable build on claude.ai it writes its log to that artifact's own store
+  (the `db` capability), where Claude reads it; anywhere else (a downloaded file, GitHub Pages)
+  nothing is sent.
+- One document a game: version, engine, seed, era, realm and order, then one line a year (speed,
+  real seconds the year took, the ruling class's line, treasury, product, tools, hunger,
+  unrest and regions as last year > this year, the engine calls made, the year's legend), a line
+  when a reign ends or the seat falls, page errors, and the save code, so any game can be
+  replayed exactly. About 250 characters a year.
+- Each player writes only their own games (`playlogs/<id>/runs/<game>`); only the owner and
+  editors read them. Only people who may change the artifact's data (Contributor or above) can
+  write: view-only visitors and outside visitors send nothing. No name is stored.
+- The start card says when the log is on; one box in the menu turns it off, kept on the device.
+
 ## 0.78.0
 
 The crown's ground (item 275, third slice), after Victoria 3's laws that permit a building.
