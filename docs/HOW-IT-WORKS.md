@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.87.0. It is the current spec: where it and the
+This page describes the game as built at version 0.87.1. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -482,7 +482,8 @@ standing on its own (class `.nm` where markup needs it) and the counters, in who
 Hyperlegible Mono: labels on figures, units, rows, tables, dates and a button's small print
 (`--ld-s`). Book, `--font-editorial` Spectral (x-height matched with `font-size-adjust`): every
 sentence; it is the default. Inscription, `--font-title` Cinzel: an era's name and an event's or
-story's name. Glow only where something burns (the contradictions title). Dyslexia mode swaps
+story's name. The corner mark is a logotype outside the rule: VT323 (subset to STRATA) at
+`--fs` × 50/17, a whole multiple of its grid, at Raven's word (0.87.1). Glow only where something burns (the contradictions title). Dyslexia mode swaps
 the book and inscription to OpenDyslexic. Bionic reading (off by default, `bionicPick` marks a
 choice made with the button) only thickens book words and skips little words (`BN_SKIP`).
 The thesis (0.82, after the memo) gave each of four roles a face, figures included; the

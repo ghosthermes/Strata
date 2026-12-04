@@ -3,6 +3,17 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.87.1
+
+The corner logo is rigid again (Raven, 4 Dec 3:12 PM PT: "the strata logo for the corner used to
+be rigid not staggered like it is now", 3:13 PM: "i want the corner logo rigid btw").
+
+- STRATA in the top corner is set in VT323, the blocky terminal face it wore until 0.76, instead
+  of the pixel face's stair-stepped diagonals. It is sized at a whole multiple of the face's grid
+  (50 px at full size), so every stem is square and even, and it sits on the year's line.
+- The mark is a logotype, so the type rule leaves it its own face; only its six letters are
+  fetched.
+
 ## 0.87.0
 
 The visual update, slice 5 of 5: formations side by side (memo section 6, as Raven corrected it:
