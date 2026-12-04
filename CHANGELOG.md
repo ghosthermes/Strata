@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.82.0
+
+The visual update, slice 1 of 5: type roles and theme tokens (Raven's memo of 4 Dec 1:38 PM PT,
+now docs/VISUAL-IDENTITY.md: "Establish four distinct typographic roles ... Do not use four fonts
+indiscriminately. Each must have a defined purpose"; 1:39 PM PT: "please implement the visual
+update").
+
+- A display: DotGothic16 for the year, realm and window names, major headings (unchanged).
+- B data: every figure on the top bar, the meters, the stats, the line, rupture risk and the
+  year card is now Atkinson Hyperlegible Mono, semi-bold, with tabular numerals.
+- C editorial: Spectral, a restrained book serif, for history and events: the start card's era
+  and seat text, How this seat plays, region and realm descriptions, dilemmas and event windows,
+  the Legends list, the news line, legend toasts and the year card's Record line. Cinzel stays
+  as its titling cut for section titles only.
+- D admin: Lexend for tabs, labels, buttons and tooltips (unchanged).
+- With the Dyslexic font on, C and D both use OpenDyslexic.
+- Tokens: the four roles are `--font-display`, `--font-data`, `--font-editorial`,
+  `--font-admin` (the old names are aliases). Fixed Gruvbox colours left in the stylesheet now
+  follow the theme pack, so every surface changes with it.
+
 ## 0.81.0
 
 Particles and titles (Raven, 4 Dec 1:25 PM PT: "make that particle dither beneath the bars a

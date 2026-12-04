@@ -1,7 +1,7 @@
 <title>Strata</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DotGothic16&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Lexend:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=DotGothic16&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Lexend:wght@400;600&display=swap">
 <style>
 @font-face { font-family: "OpenDyslexic"; src: url(data:font/woff2;base64,/*FONT*/) format("woff2"); font-weight: 400; font-display: swap; }
 /* Layout: one 16:9 game frame (9:16 when the screen stands up), centred; nothing escapes it.
@@ -12,12 +12,28 @@
   --fg: #ebdbb2; --dim: #a89984; --faint: #7c6f64;
   --red: #fb4934; --green: #b8bb26; --yellow: #fabd2f; --blue: #83a598;
   --purple: #d3869b; --aqua: #8ec07c; --orange: #fe8019; --gray: #928374;
-  --display: "DotGothic16", "Atkinson Hyperlegible Mono", monospace;
-  --mono: "Atkinson Hyperlegible Mono", ui-monospace, "DejaVu Sans Mono", monospace;
-  --read: "Lexend", system-ui, sans-serif;
-  --title: "Cinzel", "Trajan Pro", "Optima", Georgia, serif;
+  /* Four type roles (docs/VISUAL-IDENTITY.md, Raven's memo of 4 Dec, section 1), each with one job:
+     A display: the year, realm and window names, major headings (pixel, amber identity)
+     B data: every figure, counter, percentage and comparison (monospace, tabular)
+     C editorial: history, event text, era introductions, legends, the Record (restrained serif),
+       with Cinzel as its titling cut for section titles only
+     D admin: tabs, labels, classifications, buttons, tooltips (compact sans) */
+  --font-display: "DotGothic16", "Atkinson Hyperlegible Mono", monospace;
+  --font-data: "Atkinson Hyperlegible Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  --font-editorial: "Spectral", "Iowan Old Style", Georgia, serif;
+  --font-title: "Cinzel", "Trajan Pro", "Optima", Georgia, serif;
+  --font-admin: "Lexend", system-ui, sans-serif;
+  --display: var(--font-display); --mono: var(--font-data); --read: var(--font-admin); --title: var(--font-title);
+  /* derived shades, so a theme pack reaches every surface (no fixed Gruvbox hex below this line) */
+  --fg-hi: color-mix(in srgb, var(--fg) 55%, #fff);
+  --yellow-dk: color-mix(in srgb, var(--yellow) 66%, #000);
 }
-body.dysfont { --read: "OpenDyslexic", "Lexend", system-ui, sans-serif; }
+body.dysfont { --font-editorial: "OpenDyslexic", "Lexend", system-ui, sans-serif; --font-admin: "OpenDyslexic", "Lexend", system-ui, sans-serif; --read: var(--font-admin); }
+/* C: the editorial voice. Spectral sets smaller than Lexend at one size, so match the x-height. */
+.playstyle, .who, #events, #tick, #lvup .rec, .toast.legend, .dil, .evwin, .card.start > div > div:not(.row):not(.pick):not(.eras) { font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; }
+.dil button, .evwin button, .playstyle h3, .dil h3, .evwin h3, .chip, .muted .chip { font-size-adjust: none; }
+/* B: figures are measured and recorded: one monospace, tabular, aligned */
+.res .v, .meter span b, .stats div > b, .linehead > b, .riskhead b, td.num, .ledger b { font-variant-numeric: tabular-nums; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
@@ -105,7 +121,7 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .ledger { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.2em 1em; margin-top: 0.4em; font-family: var(--mono); font-size: 0.85em; }
 .ledger b { color: var(--yellow); font-weight: 400; font-size: 1.25em; }
 .linehead { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; font-family: var(--mono); }
-.linehead > b { font-family: var(--display); font-size: 1.9em; color: var(--green); font-weight: 400; }
+.linehead > b { font-family: var(--font-data); font-size: 1.6em; color: var(--green); font-weight: 600; letter-spacing: -0.02em; }
 .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: 0.4em 1em; font-family: var(--mono); font-size: 0.78em; color: var(--dim); }
 .meter { display: grid; gap: 0.15em; }
 .meter .bar { height: 0.45em; background: var(--line); }
@@ -122,7 +138,7 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .steps button[aria-pressed="true"] { color: var(--yellow); border-color: var(--yellow); }
 .lever .muted { font-size: 0.78em; }
 .steps button[data-barred] { opacity: 0.38; cursor: not-allowed; }
-.lvtrack { position: relative; height: 0.5em; margin: 0.1em 0; background: var(--bg0-h, #1d2021); border: 1px solid var(--bg3); }
+.lvtrack { position: relative; height: 0.5em; margin: 0.1em 0; background: var(--bg0-h); border: 1px solid var(--bg3); }
 .lvtrack i { position: absolute; top: -1px; bottom: -1px; width: 0.5em; margin-left: -0.25em; background: var(--fg); }
 .lvtrack b { position: absolute; top: 0; bottom: 0; background: var(--fg); opacity: 0.35; }
 .lvtrack u { position: absolute; top: 0; bottom: 0; width: 20%; opacity: 0.55; text-decoration: none; }
@@ -154,24 +170,24 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .good { color: var(--green); } .bad { color: var(--red); }
 .book { margin-top: 1em; min-width: 0; } .book table { width: 100%; } .book table.goods td:first-child { white-space: normal; } .book td:not(:first-child), .book th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; } .book tr.tot td { border-top: 1px solid var(--line2); color: var(--fg); }
 .alerts { display: flex; flex-wrap: wrap; gap: 0.3em; padding: 0.3em 0.5em; background: #0b0c0d; border-bottom: 1px solid var(--line); }
-.alerts button { font-family: var(--mono); font-size: 0.72em; padding: 0.15em 0.5em; background: #1d2021; border: 1px solid; box-shadow: none; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; }
+.alerts button { font-family: var(--mono); font-size: 0.72em; padding: 0.15em 0.5em; background: var(--bg); border: 1px solid; box-shadow: none; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; }
 .cls { display: grid; gap: 0.3em; padding: 0.5em 0; border-top: 1px dotted var(--line2); } .cls .wh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5em; } .cls .wh b { font-family: var(--display); font-size: 1.3em; font-weight: 400; } .cls small { color: var(--dim); font-size: 0.8em; }
 .reignsum { margin-bottom: 0.8em; } .reignsum h3 { color: var(--yellow); } .reignsum td.num { text-align: right; }
 .risk { border-left: 4px solid; padding: 0.1em 0 0.1em 0.6em; display: grid; gap: 0.35em; font-size: 0.84em; }
-.riskhead { display: flex; align-items: center; gap: 0.8em; } .riskhead b { font-family: var(--display); font-size: 1.5em; font-weight: 400; line-height: 0.9; text-shadow: 1px 1px 0 #000; }
+.riskhead { display: flex; align-items: center; gap: 0.8em; } .riskhead b { font-family: var(--font-data); font-size: 1.3em; font-weight: 600; line-height: 1; text-shadow: 1px 1px 0 #000; }
 .decs { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0.4em; }
 .decs button { text-align: left; padding: 0.45em 0.6em; display: grid; gap: 0.1em; align-content: start; font-family: var(--read); font-size: 0.85em; }
 .decs button small { font-family: var(--mono); color: var(--dim); font-size: 0.85em; }
 .decs button .fx { font-size: 0.82em; }
-.decs button em { font-style: normal; font-family: var(--mono); font-size: 0.75em; color: var(--bg, #1d2021); background: var(--green); padding: 0 0.4em; border-radius: 2px; }
+.decs button em { font-style: normal; font-family: var(--mono); font-size: 0.75em; color: var(--bg); background: var(--green); padding: 0 0.4em; border-radius: 2px; }
 .decs button.helps { border-color: var(--green); }
 .danger h2 { color: var(--red); margin-top: 0.5em; }
 #toasts { position: absolute; right: 0.5em; top: 0.4em; z-index: 30; display: grid; gap: 0.3em; width: min(70%, 24em); pointer-events: none; }
 .toast { pointer-events: auto; cursor: pointer; }
 .xclose { position: sticky; top: 0; justify-self: end; margin: -0.6em -0.8em -1.6em 0; z-index: 2; width: 1.9em; height: 1.9em; padding: 0; line-height: 1; background: var(--panel); border: 1px solid var(--line); color: var(--dim); font-family: var(--mono); }
 .xclose:hover { color: var(--fg); border-color: var(--dim); }
-#waiting { background: var(--orange); color: #1d2021; border: 0; font-family: var(--mono); font-size: 0.8em; padding: 0.25em 0.6em; }
-.toast { background: #282828; border: 1px solid var(--yellow); border-left-width: 4px; padding: 0.45em 0.7em; font-size: 0.85em; box-shadow: 3px 3px 0 #000a; transition: opacity 0.7s; }
+#waiting { background: var(--orange); color: var(--bg); border: 0; font-family: var(--mono); font-size: 0.8em; padding: 0.25em 0.6em; }
+.toast { background: var(--panel); border: 1px solid var(--yellow); border-left-width: 4px; padding: 0.45em 0.7em; font-size: 0.85em; box-shadow: 3px 3px 0 #000a; transition: opacity 0.7s; }
 .toast.ok { border-color: var(--green); } .toast.out { opacity: 0; }
 .decs button.queued { border-color: var(--green); color: var(--green); }
 .reigns { display: flex; flex-wrap: wrap; gap: 0.3em; }
@@ -280,13 +296,13 @@ ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25e
 /* ---- window dressing: old console RPG menus, in Gruvbox ----
    Panels are framed windows with a dark outer line, a lit inner bevel and a fine dithered
    fill. Buttons are raised plates that sink when chosen. Bars are slanted gauges. */
-:root { --dith: repeating-conic-gradient(#ffffff07 0 25%, #0000 0 50%) 0 0 / 4px 4px; --bev-hi: #665c54; --bev-lo: #0b0c0d; }
+:root { --dith: repeating-conic-gradient(#ffffff07 0 25%, #0000 0 50%) 0 0 / 4px 4px; --bev-hi: color-mix(in srgb, var(--line2) 70%, var(--dim)); --bev-lo: #0b0c0d; --bg0-h: var(--bg); --bg3: var(--bev-hi); }
 .frame { border: 2px solid var(--bev-lo); box-shadow: inset 0 0 0 2px var(--line2); }
 .top, .ticker, .tick, .maptools { background: var(--dith), var(--panel); }
 .top { border-bottom: 2px solid var(--bev-lo); box-shadow: inset 0 -2px 0 var(--line2); }
 .brand, .year, h2, .linehead > b { text-shadow: 2px 2px 0 #000; }
 .res { border-right: 2px solid var(--bev-lo); box-shadow: inset -2px 0 0 var(--line); }
-.res .v { font-family: var(--display); font-size: 1.55em; font-weight: 400; line-height: 0.9; text-shadow: 1px 1px 0 #000; }
+.res .v { font-family: var(--font-data); font-size: 1.3em; font-weight: 600; line-height: 1; letter-spacing: -0.02em; text-shadow: 1px 1px 0 #000; }
 .side { background: var(--dith), var(--bg); border-left: 2px solid var(--bev-lo); box-shadow: inset 2px 0 0 var(--line2); }
 .pane > div, .card > div, .dil, details.law, .toast {
   background: var(--dith), var(--panel); border: 2px solid var(--bev-lo); border-radius: 0;
@@ -304,10 +320,10 @@ h3 { font-family: var(--title); font-weight: 700; font-size: 0.86em; letter-spac
   background: linear-gradient(90deg, color-mix(in srgb, currentColor 16%, transparent), color-mix(in srgb, currentColor 5%, transparent) 55%, transparent 85%) 0 0 / 100% 100% no-repeat,
     linear-gradient(90deg, color-mix(in srgb, currentColor 70%, transparent), transparent 80%) 0 100% / 100% 1px no-repeat; }
 body.dysfont h3 { font-family: var(--read); letter-spacing: 0.04em; }
-button, select, input[type=number] { border-radius: 0; border: 1px solid var(--bev-lo); background: var(--dith), #32302f;
-  box-shadow: inset 1px 1px 0 var(--bev-hi), inset -1px -1px 0 #1d2021; }
-button:hover:not(:disabled) { border-color: var(--bev-lo); box-shadow: inset 1px 1px 0 var(--yellow), inset -1px -1px 0 #b57614; }
-button[aria-pressed=true], .decs button.queued { background: var(--dith), #1d2021; box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 var(--bev-hi); border-color: var(--bev-lo); }
+button, select, input[type=number] { border-radius: 0; border: 1px solid var(--bev-lo); background: var(--dith), color-mix(in srgb, var(--panel) 85%, var(--line));
+  box-shadow: inset 1px 1px 0 var(--bev-hi), inset -1px -1px 0 var(--bg); }
+button:hover:not(:disabled) { border-color: var(--bev-lo); box-shadow: inset 1px 1px 0 var(--yellow), inset -1px -1px 0 var(--yellow-dk); }
+button[aria-pressed=true], .decs button.queued { background: var(--dith), var(--bg); box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 var(--bev-hi); border-color: var(--bev-lo); }
 .steps button[aria-pressed=true]::before, .opts button.chosen::before { content: "▸ "; color: var(--yellow); }
 .clock { border-radius: 0; border-width: 2px; box-shadow: inset 0 0 0 1px #000; }
 .tabs { border-bottom: 2px solid var(--bev-lo); }
@@ -317,17 +333,17 @@ button[aria-pressed=true], .decs button.queued { background: var(--dith), #1d202
 .chip { border-radius: 0; box-shadow: inset -1px -1px 0 #0006, inset 1px 1px 0 #fff3; }
 .meter .bar, .billbar { height: 0.7em; background: #0b0c0d; border: 1px solid #000; box-shadow: 0 1px 0 var(--bev-hi); clip-path: polygon(0.45em 0, 100% 0, calc(100% - 0.45em) 100%, 0 100%); }
 .meter .bar i { background-image: linear-gradient(#fff5 0 30%, #0000 30% 70%, #0005 70%); clip-path: polygon(0.45em 0, 100% 0, calc(100% - 0.45em) 100%, 0 100%); }
-.meter span b { font-family: var(--display); font-size: 1.5em; font-weight: 400; line-height: 0.8; }
+.meter span b { font-family: var(--font-data); font-size: 1.3em; font-weight: 600; line-height: 0.9; letter-spacing: -0.02em; }
 canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-hi); }
-.stats div > b { font-family: var(--display); font-size: 1.7em; font-weight: 400; line-height: 0.9; text-shadow: 1px 1px 0 #000; }
+.stats div > b { font-family: var(--font-data); font-size: 1.45em; font-weight: 600; line-height: 1; letter-spacing: -0.02em; text-shadow: 1px 1px 0 #000; }
 .readout { border-left: 4px solid var(--orange); }
-.xclose { box-shadow: inset 1px 1px 0 var(--bev-hi), inset -1px -1px 0 #1d2021; }
+.xclose { box-shadow: inset 1px 1px 0 var(--bev-hi), inset -1px -1px 0 var(--bg); }
 #waiting:not(.urgent) { background: var(--bg3); color: var(--fg); }
 #waiting { max-width: 22em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #waiting { box-shadow: inset 1px 1px 0 #fff5, inset -1px -1px 0 #0006; }
   .works { display: grid; gap: 0.5em; margin-top: 0.5em; }
   table.plant { border-collapse: collapse; font-family: var(--mono); font-size: 0.8em; margin-top: 0.3em; } table.plant th, table.plant td { padding: 0.2em 0.5em; text-align: right; font-weight: normal; color: var(--dim); white-space: nowrap; } table.plant th:first-child { text-align: left; } table.plant td small { color: var(--yellow); }
-  .work { display: grid; gap: 0.2em; padding: 0.5em 0.6em; border: 1px solid var(--bg3); background: var(--bg0-h, #1d2021); }
+  .work { display: grid; gap: 0.2em; padding: 0.5em 0.6em; border: 1px solid var(--bg3); background: var(--bg0-h); }
   .work .wh { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; cursor: pointer; list-style: none; }
   .work .wh small { flex: 1; color: var(--dim); }
   .work .wh.wrap { flex-wrap: wrap; } .work .wh.wrap > small { flex: 1 1 100%; order: 3; } .work div.wh { cursor: default; }
@@ -363,10 +379,10 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .border .bs { grid-column: 1 / -1; display: flex; gap: 0.25em; flex-wrap: wrap; }
   .border .bs button { font-size: 0.75em; padding: 0.1em 0.5em; min-height: 1.9em; }
   .cause > * { margin-bottom: 0.3em; } .cause > small { display: block; } .cause::after { content: ""; display: block; clear: both; }
-  .cause { display: block; padding: 0.5em 0.6em; margin-top: 0.5em; border: 1px solid var(--bg3); border-left: 4px solid var(--yellow); background: var(--bg0-h, #1d2021); }
+  .cause { display: block; padding: 0.5em 0.6em; margin-top: 0.5em; border: 1px solid var(--bg3); border-left: 4px solid var(--yellow); background: var(--bg0-h); }
   .cause .wh { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; }
   .cause small { font-size: 0.8em; }
-  .cause .chip { color: #1d2021; }
+  .cause .chip { color: var(--bg); }
   .cause .row button { font-size: 0.8em; }
   .meter2 { display: grid; grid-template-columns: auto 1fr auto; gap: 0.5em; align-items: center; font-size: 0.75em; color: var(--dim); }
   .linkish { background: none; border: 0; box-shadow: none; padding: 0; color: var(--accent, var(--yellow)); text-decoration: underline dotted; font: inherit; cursor: pointer; min-height: 0; }
@@ -424,7 +440,7 @@ body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
 }
 .runup { border-left: 2px solid var(--line2); padding: 0.1em 0 0.1em 0.6em; margin: 0.4em 0; font-size: 0.86em; line-height: 1.35; }
 .runup h3 { margin: 0 0 0.2em; } .runup > div { margin: 0.12em 0; } .runup b { font-family: var(--mono); font-size: 0.9em; color: var(--yellow); margin-right: 0.3em; }
-.whoface { display: flow-root; margin: 0.3em 0; } .whoface small { display: block; color: var(--dim, #a89984); line-height: 1.3; margin-top: 0.15em; }
+.whoface { display: flow-root; margin: 0.3em 0; } .whoface small { display: block; color: var(--dim); line-height: 1.3; margin-top: 0.15em; }
 .threads .th { border: 1px solid var(--line2); padding: 0.3em 0.5em; margin: 0.3em 0; display: flow-root; }
 .threads .th { cursor: pointer; } .threads .th:hover, .threads .th:focus-visible { border-color: var(--orange); } .threads .th small { display: block; font-size: 0.86em; line-height: 1.3; }
 .threads .th .more { float: right; font-family: var(--mono); font-size: 0.8em; color: var(--accent, var(--yellow)); margin-left: 0.6em; }
@@ -442,9 +458,9 @@ body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
 #lvup.out { opacity: 0; }
 #lvup .row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 0.2em 0.8em; align-items: baseline; padding: 0.15em 0; border-bottom: 1px dotted var(--line2); font-family: var(--mono); font-variant-numeric: tabular-nums; }
 #lvup .row:last-of-type { border-bottom: 0; }
-#lvup .big { font-family: var(--display); font-size: 1.35em; }
+#lvup .big { font-family: var(--font-data); font-weight: 600; font-size: 1.2em; font-variant-numeric: tabular-nums; }
 #lvup .up { color: var(--green); } #lvup .dn { color: var(--red); }
-#lvup .rec { margin: 0.5em 0 0; font-family: var(--read); font-size: 0.92em; color: var(--fg); }
+#lvup .rec { margin: 0.5em 0 0; font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; font-size: 0.92em; color: var(--fg); }
 body:has(#card:not([hidden])) #lvup { display: none; }
 @media (prefers-reduced-motion: reduce) { #lvup { transition: none; } }
 .toast.legend { font-size: 0.72em; line-height: 1.3; padding: 0.3em 0.55em 0.35em; border-left-width: 4px; }
@@ -461,10 +477,10 @@ body[data-mode="4"] { --accent: var(--gray); }
 .subtabs button[aria-pressed=true] { color: var(--accent); }
 .side { box-shadow: inset 3px 0 0 -1px var(--accent); }
 /* and its weave: each order has its own grain under the same dark */
-body[data-mode="0"] .side, body[data-mode="0"] #toasts { --dith: repeating-linear-gradient(45deg, #fabd2f0b 0 1px, #0000 1px 6px), repeating-linear-gradient(-45deg, #fabd2f08 0 1px, #0000 1px 6px); }
-body[data-mode="1"] .side, body[data-mode="1"] #toasts { --dith: linear-gradient(#83a59812 1px, #0000 1px) 0 0 / 100% 8px, linear-gradient(90deg, #83a5980b 1px, #0000 1px) 0 0 / 8px 100%; }
-body[data-mode="2"] .side, body[data-mode="2"] #toasts { --dith: repeating-linear-gradient(135deg, #fb49340d 0 2px, #0000 2px 9px); }
-body[data-mode="3"] .side, body[data-mode="3"] #toasts { --dith: repeating-linear-gradient(0deg, #d3869b0e 0 1px, #0000 1px 3px); }
+body[data-mode="0"] .side, body[data-mode="0"] #toasts { --dith: repeating-linear-gradient(45deg, var(--yellow)0b 0 1px, #0000 1px 6px), repeating-linear-gradient(-45deg, var(--yellow)08 0 1px, #0000 1px 6px); }
+body[data-mode="1"] .side, body[data-mode="1"] #toasts { --dith: linear-gradient(var(--blue)12 1px, #0000 1px) 0 0 / 100% 8px, linear-gradient(90deg, var(--blue)0b 1px, #0000 1px) 0 0 / 8px 100%; }
+body[data-mode="2"] .side, body[data-mode="2"] #toasts { --dith: repeating-linear-gradient(135deg, var(--red)0d 0 2px, #0000 2px 9px); }
+body[data-mode="3"] .side, body[data-mode="3"] #toasts { --dith: repeating-linear-gradient(0deg, var(--purple)0e 0 1px, #0000 1px 3px); }
 body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient(#ffffff0b 1px, #0000 1.5px) 0 0 / 7px 7px, radial-gradient(#00000038 1px, #0000 2px) 3px 4px / 11px 11px; }
 .side h2 { color: var(--accent); }
 .toast { border-color: var(--accent); }
@@ -555,7 +571,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.81.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.82.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -639,6 +655,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.82: four kinds of type, each with one job. History, events and legends read in a book serif. Every figure is set in one aligned monospace. The pixel face keeps the year, the names and the big headings.",
     "New in 0.81: particles fly from each contradiction's bar, from nothing toward where the figure stands, or on toward the bar's end while it rises. A sharp change sets off a flash. Hunger and unrest on the top bar do the same. Titles are set in an inscribed serif.",
     "New in 0.80.3: the contradictions box flows right where a figure rose this year and left where it fell. Still figures stay still. Each figure shows in its own colour, brighter the higher it is.",
     "New in 0.80.2: each figure in the contradictions box spills a pixel stain that grows with it. The box takes the colour of the worst one.",
