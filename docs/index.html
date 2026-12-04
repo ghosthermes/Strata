@@ -527,7 +527,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.80.0", ENGINE = "f7da53ba";
+  const RAW = instance.exports, VERSION = "0.80.1", ENGINE = "f7da53ba";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -611,6 +611,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.80.1: remaking a province warns you first. Its button says how long your treasury can pay for it. An alert shows while it drains the treasury, and when it stalls.",
     "New in 0.80: the map pans and zooms. Scroll to zoom, drag or hold WASD or the arrows to pan, and pinch on a phone. The buttons in its corner do the same.",
     "New in 0.79.2: a tooltip's bar fills for 1.6 seconds. Move away while it fills and the tooltip closes. The year's end card now shows at every speed.",
     "New in 0.79.1: a tooltip locks only while your pointer stays on it. Middle-click locks one at once. Moving toward an open tooltip no longer closes it.",
@@ -3096,13 +3097,23 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   // A province under your flag that keeps another order (item 167, after Crusader Kings'
   // conversion): set to remaking it after yours, at a cost each week, as slowly as its old
   // rulers are organised to hold on.
+  // Item 377, Raven's test B (4 Dec): a lords' treasury takes in a few a month and remaking costs
+  // 20, so it ran dry in months and stalled with no word anywhere. Say so before and while it runs.
+  function yearIn() { const B = F.book; if (!B) return null; const v = BOOK_IN.reduce((a, i) => a + (B[0][i] || 0), 0); return B[0].every(x => Math.abs(x) < 0.5) ? null : v; }
+  function remakeDrain(cost, n) {
+    const inc = yearIn(), net = cost * 4 * n - (inc || 0) / 12, t = F.seat ? F.seat.funds : 0;
+    if (inc == null) { const m0 = Math.floor(t / (cost * 4 * n)); return [["your treasury of " + Math.round(t) + " pays for about " + m0 + (m0 === 1 ? " month" : " months") + " of it", 0]]; }
+    if (net <= 0) return [["your treasury took in " + Math.round(inc) + " last year, enough to carry it", 1]];
+    const mo = Math.max(0, Math.floor(t / net));
+    return [["your treasury took in " + Math.round(inc) + " last year: it runs dry in " + (mo < 1 ? "under a month" : "about " + mo + (mo === 1 ? " month" : " months")) + ", and the remaking stalls", 0]];
+  }
   function remakeRow(i, s) {
     if (s[14] || !started || !F.seat || F.seat.over || s[1] !== F.seat.polity) return "";
     const k = (F.remk || []).find(x => x[0] === i); if (!k) return "";
     const [, done, pace, paid, open] = k, cost = F.remkc || 5, yrs = Math.max(1, Math.ceil((1 - Math.max(0, done)) / Math.max(pace, 0.01)));
     const help = "This province flies your flag but keeps " + ORDERS[s[0]] + ": you do not govern it. Remaking it puts it under " + ORDERS[F.seat.mode] + ": new rulers, new classes, the old ones broken, as a change of order does, and from then it is yours to govern. It costs " + cost * 4 + " a month while it goes on, and it goes as slowly as the old rulers there are organised to hold on to what is theirs.";
-    if (done >= 0) return '<div class="muted" style="margin-top:0.4em">' + tt("remaking", "Remaking") + " it after your order: <b>" + Math.round(done * 100) + "%</b>, about " + yrs + (yrs === 1 ? " year" : " years") + " to go" + (paid ? "" : ' · <b style="color:var(--red)">stopped: your treasury cannot pay this week\'s ' + cost + "</b>") + '</div><div class="gbar" style="width:100%"><i style="width:' + Math.round(done * 100) + '%;background:var(--yellow)"></i></div><div class="row" style="margin-top:0.3em"><button data-unremake="' + i + '">Stop remaking it</button></div>';
-    return '<div class="muted" style="margin-top:0.4em">' + rich("It flies your flag but keeps " + ORDERS[s[0]] + ": you do not govern it.") + qm("Remaking a province", help) + '</div><div class="decs answers">' + warBtn('data-remake="' + i + '"', !!open, "Remake it after your order", "", [["it passes to " + ORDERS[F.seat.mode] + " in about " + yrs + (yrs === 1 ? " year" : " years") + ", and you govern it from then", 1], [cost * 4 + " a month from your treasury while it goes on", 0], ["its old rulers are broken, and a new order starts lean", 0]]) + "</div>";
+    if (done >= 0) return '<div class="muted" style="margin-top:0.4em">' + tt("remaking", "Remaking") + " it after your order: <b>" + Math.round(done * 100) + "%</b>" + (paid ? ", about " + yrs + (yrs === 1 ? " year" : " years") + " to go" : "") + (paid ? "" : ' · <b style="color:var(--red)">stopped: your treasury cannot pay this week\'s ' + cost + "</b>") + '</div><div class="gbar" style="width:100%"><i style="width:' + Math.round(done * 100) + '%;background:var(--yellow)"></i></div><div class="row" style="margin-top:0.3em"><button data-unremake="' + i + '">Stop remaking it</button></div>';
+    return '<div class="muted" style="margin-top:0.4em">' + rich("It flies your flag but keeps " + ORDERS[s[0]] + ": you do not govern it.") + qm("Remaking a province", help) + '</div><div class="decs answers">' + warBtn('data-remake="' + i + '"', !!open, "Remake it after your order", "", [["it passes to " + ORDERS[F.seat.mode] + " in about " + yrs + (yrs === 1 ? " year" : " years") + ", and you govern it from then", 1], [cost * 4 + " a month from your treasury while it goes on", 0], ...remakeDrain(cost, 1), ["its old rulers are broken, and a new order starts lean", 0]]) + "</div>";
   }
   document.addEventListener("click", e => {
     const r = e.target.closest("[data-remake]"); if (r && !r.disabled) { const i = +r.dataset.remake; if (X.remake(i)) { toast("You have set to remaking <b>" + esc(world.regions[i].name) + "</b> after your order.", "ok"); pull(); render(); } return; }
@@ -3367,6 +3378,9 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     if (lost > 0.3) out.push(["red", "War going badly", "war"]);
     if ((F.wars || []).some(w => w.mine && w.offer)) out.push(["yellow", "A letter: peace offered", "war"]);
     if ((F.wars || []).some(w => w.mine) && s.funds <= 0) out.push(["red", "Soldiers unpaid", "budget"]);
+    const rk = (F.remk || []).filter(k => k[1] >= 0);
+    if (rk.some(k => !k[3])) out.push(["red", "Remaking stalled: treasury empty", "budget"]);
+    else if (rk.length && remakeDrain(F.remkc || 5, rk.length).some(x => !x[1])) out.push(["orange", "Remaking drains the treasury", "budget"]);
     const tot = realmTotals();
     if (tot.hunger >= 0.4) out.push(["orange", "Hunger " + pct(tot.hunger), "overview"]);
     if (tot.unrest >= 0.45) out.push([tot.unrest >= 0.65 ? "red" : "orange", "Unrest " + pct(tot.unrest), "overview"]);
@@ -3545,7 +3559,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
       '<tr class="tot"><td>in all</td>' + n(all) + of(all) + "</tr></table>";
     return h + "</div>";
   }
-  const BOOK = ["the realm's take", "tariffs", "stores sold", "works and buildings", "acts", "decisions, laws and causes", "war, reparations and tribute", "levies on goods", "subsidies", "claimed from the hoard", "dividends of the realm's own buildings", "interest, and debts written off in a default"];
+  const BOOK = ["the realm's take", "tariffs", "stores sold", "works and buildings", "acts", "decisions, laws, causes and remaking", "war, reparations and tribute", "levies on goods", "subsidies", "claimed from the hoard", "dividends of the realm's own buildings", "interest, and debts written off in a default"];
   function meter(label, v, col, note, go) {
     return '<div class="meter"><span>' + label + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background:" + col + '"></i></div></div>';
   }

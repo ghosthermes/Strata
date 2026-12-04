@@ -3,6 +3,22 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.80.1
+
+Remaking a province warns before it drains the treasury (Raven's test B, 4 Dec; item 377).
+Tested on the page: a lords' realm at year 80 (world 13) took in about 13 a year, and remaking
+costs 20 a month. The treasury went from 100 to 0 in six months; the remaking then stalled at
+10% for years, and the only word was on the province's own page.
+
+- The remake button now says how long the treasury pays for it: from last year's books, or
+  from the treasury alone before a full year is in.
+- An orange alert while a remaking costs more than the treasury takes in; a red one when it
+  has stalled for want of money.
+- A stalled remaking no longer shows years to go.
+- The books call that line "decisions, laws, causes and remaking": that is where it was entered.
+- No engine change. The cost itself (a flat 20 a month whatever the realm takes in) is still
+  item 377: making it cheaper moved history in 0.75, because every ruler remakes by the rule.
+
 ## 0.80.0
 
 Map pan and zoom, as in Victoria 3 and Crusader Kings 3 (Raven, 4 Dec 10:55 AM PT: "I
