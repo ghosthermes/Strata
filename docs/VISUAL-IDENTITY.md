@@ -146,32 +146,64 @@ History should feel consequential.
 
 Avoid generic medieval ornamentation, gothic flourishes, fantasy parchment, and excessive gold decoration.
 
-### 6. HISTORICAL EVOLUTION OF THE INTERFACE
+<!-- Section 6 replaced by Raven's correction, 4 Dec 2026 1:47 PM PT, verbatim ("the chatgpt design intern has issued a correction"). The superseded section asked for visual evolution across historical periods; it no longer applies. -->
 
-An especially important consideration:
+### 6. HISTORICAL UNEVENNESS, COEXISTENCE & CONTRADICTION
 
-STRATA spans multiple historical eras.
+CRITICAL DESIGN PRINCIPLE:
 
-The interface should not make the mistake of treating the entire timeline as aesthetically static.
+STRATA does not represent history as a predetermined sequence of progressive eras.
 
-Explore subtle visual evolution across historical periods.
+It simulates the uneven, contradictory development of societies through changing material relations.
 
-For example:
+Do not assume that:
+- Feudalism necessarily disappears everywhere.
+- Capitalism universally succeeds feudalism.
+- Industrialization produces uniform social transformation.
+- Socialist transformations eliminate older institutions immediately.
+- Technological development corresponds to political or social advancement.
+- Every region of the world follows the same historical trajectory.
 
-- Early feudal societies: restrained archival, territorial, and agrarian visual character.
-- Early industrialization: more statistical, administrative, and infrastructural character.
-- Mature industrial capitalism: stronger industrial, economic, and bureaucratic visual language.
-- Socialist transformations: distinct institutional and administrative visual vocabulary.
-- Near-future societies: more advanced technical presentation without abandoning STRATA's established identity.
+Historical formations can coexist, overlap, persist, regress, transform, and become dependent upon one another.
 
-IMPORTANT:
-This does not mean changing the entire UI skin every time the player advances an era.
+Examples of possible historical configurations:
 
-The core interface identity must remain recognizable.
+- Feudal states surviving into a late communist cold-war environment.
+- Capitalist powers maintaining feudal protectorates.
+- Industrial economies containing substantial tributary or communal production relations.
+- Socialist states maintaining relationships with agrarian monarchies.
+- Advanced technological development alongside archaic labor relations.
+- Capitalist, communal, tributary, and directorate formations existing simultaneously within interconnected regions.
 
-Historical evolution should emerge through contextual presentation, data visualization, terminology, event treatments, and carefully controlled aesthetic details.
+These possibilities must be treated as legitimate historical configurations, not exceptions to an assumed progression.
 
-The simulation's historical development should be visible in its presentation.
+#### VISUAL IMPLICATIONS
+
+Do not introduce rigid era-specific interface skins.
+
+Do not make the interface progressively more modern as the calendar advances.
+
+Instead:
+
+1. Maintain a consistent core visual identity across the entire simulation.
+2. Let political, economic, and institutional information determine contextual presentation.
+3. Allow different historical formations to coexist visually on the same map.
+4. Preserve the distinction between chronological time, technological development, and mode of production.
+5. Represent historical contradictions through actual data, relationships, and contextual information rather than decorative symbolism.
+
+A feudal protectorate in year 280 should remain visually recognizable as a feudal polity, even when surrounded by industrial capitalist and communist states.
+
+The interface should never imply that a society is historically obsolete simply because its productive relations are older.
+
+#### FINAL PRINCIPLE
+
+Historical time is not a universal progress bar.
+
+The simulation's visual language must communicate historical contingency, uneven development, persistence, dependency, and contradiction.
+
+STRATA represents a world whose historical development is determined by interacting material processes, not by an inevitable sequence of aesthetic or political stages.
+
+---
 
 ### 7. COLOR & SEMANTIC CONSISTENCY
 

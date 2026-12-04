@@ -26,6 +26,21 @@
   --display: var(--font-display); --mono: var(--font-data); --read: var(--font-admin); --title: var(--font-title);
   /* derived shades, so a theme pack reaches every surface (no fixed Gruvbox hex below this line) */
   --fg-hi: color-mix(in srgb, var(--fg) 55%, #fff);
+  /* Colour meanings (memo section 7): each category its own tokens, never borrowed across.
+     Mode of production keeps the pack's five identities. Ownership and selection are ivory.
+     Instability is a warm "heat" family shifted off the mode hues; conflict is rust; consciousness
+     of the exploited is aqua; performance is green and red, on deltas only. */
+  --mode-tributary: var(--yellow); --mode-capital: var(--blue); --mode-communal: var(--red); --mode-directorate: var(--purple); --mode-collapsed: var(--gray);
+  --own: var(--fg-hi); --sel: var(--fg-hi);
+  --perf-up: var(--green); --perf-down: var(--red);
+  --conflict: color-mix(in srgb, color-mix(in srgb, var(--red) 62%, var(--orange)) 82%, var(--bg));
+  --instab-hunger: color-mix(in srgb, var(--yellow) 62%, var(--orange));
+  --instab-unrest: color-mix(in srgb, var(--red) 62%, var(--orange));
+  --instab-strain: var(--orange);
+  --instab-caste: color-mix(in srgb, var(--purple) 50%, var(--red));
+  --instab-unsold: color-mix(in srgb, var(--orange) 45%, var(--gray));
+  --instab-reeling: color-mix(in srgb, var(--orange) 70%, var(--fg));
+  --consc: var(--aqua);
   --yellow-dk: color-mix(in srgb, var(--yellow) 66%, #000);
 }
 body.dysfont { --font-editorial: "OpenDyslexic", "Lexend", system-ui, sans-serif; --font-admin: "OpenDyslexic", "Lexend", system-ui, sans-serif; --read: var(--font-admin); }
@@ -256,7 +271,7 @@ ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25e
 .dil h3 { color: var(--orange); }
 .chapters { display: grid; gap: 0.2em; } .chapter { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 0.5em; align-items: center; text-align: left; padding: 0.25em 0.5em; font-size: 0.85em; }
 .chapter small { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .chapter span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .chapter b { font-family: var(--mono); font-weight: 400; }
-.war { border: 1px solid var(--red); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.5em; } .war > h3:first-child { color: var(--red); }
+.war { border: 1px solid var(--conflict); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.5em; } .war > h3:first-child { color: var(--conflict); }
 .war .wills { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7em; } .war .will1 { display: grid; gap: 0.25em; align-content: start; min-width: 0; }
 .war > .muted { font-size: 0.85em; } .war .zero { font-size: 0.8em; } .war .will1 > small { font-family: var(--mono); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .war .will b { font-family: var(--mono); font-size: 1.5em; font-weight: 400; line-height: 1; }
@@ -571,7 +586,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.82.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.83.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -655,6 +670,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.83: colours keep to one meaning each. The five orders keep theirs. Hunger, unrest and strain burn in their own warm shades, war is rust, and your realm and selection are ivory.",
     "New in 0.82: four kinds of type, each with one job. History, events and legends read in a book serif. Every figure is set in one aligned monospace. The pixel face keeps the year, the names and the big headings.",
     "New in 0.81: particles fly from each contradiction's bar, from nothing toward where the figure stands, or on toward the bar's end while it rises. A sharp change sets off a flash. Hunger and unrest on the top bar do the same. Titles are set in an inscribed serif.",
     "New in 0.80.3: the contradictions box flows right where a figure rose this year and left where it fell. Still figures stay still. Each figure shows in its own colour, brighter the higher it is.",
@@ -793,7 +809,14 @@ const WASM_B64 = "/*WASM*/";
   const SUBS = ["atomised", "aware", "reaction", "vanguard"];
   const SUB_COL = [C("faint"), C("blue"), C("purple"), C("red")];
   // (read again when the theme changes)
-  const recolour = () => { MODE_COL.splice(0, 5, C("yellow"), C("blue"), C("red"), C("purple"), C("gray")); ROT_COL.splice(0, 4, C("orange"), C("purple"), C("aqua"), C("green")); SUB_COL.splice(0, 4, C("faint"), C("blue"), C("purple"), C("red")); };
+  const semCache = {}, semProbe = document.createElement("i"); semProbe.style.display = "none"; document.documentElement.appendChild(semProbe);
+  const S = n => {
+    if (semCache[n]) return semCache[n];
+    semProbe.style.color = "var(--" + n + ")"; let c = getComputedStyle(semProbe).color;
+    const m = c.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/); if (m) c = "rgb(" + [m[1], m[2], m[3]].map(v => Math.round(+v * 255)).join(", ") + ")";
+    return (semCache[n] = c);
+  };
+  const recolour = () => { for (const k in semCache) delete semCache[k]; MODE_COL.splice(0, 5, C("yellow"), C("blue"), C("red"), C("purple"), C("gray")); ROT_COL.splice(0, 4, C("orange"), C("purple"), C("aqua"), C("green")); SUB_COL.splice(0, 4, C("faint"), C("blue"), C("purple"), C("red")); };
   const BIOME_COL = ["#3b5f63", "#4f7a78", "#d5c4a1", "#d79921", "#b57614", "#98971a", "#79740e", "#427b58", "#689d6a", "#a89984", "#bdae93", "#ebdbb2"];
   const BIOMES = ["ocean", "shallows", "beach", "desert", "steppe", "grassland", "forest", "jungle", "wetland", "tundra", "mountain", "snow"];
   const POL_COL = ["#fabd2f", "#83a598", "#fb4934", "#d3869b", "#8ec07c", "#fe8019", "#b8bb26", "#458588", "#b16286", "#689d6a", "#d65d0e", "#cc241d", "#98971a", "#d79921"];
@@ -1928,13 +1951,13 @@ const WASM_B64 = "/*WASM*/";
     if (reg < 0) return null;
     const s = F.r[reg];
     switch (overlay) {
-      case "realm": return s[14] ? [C("yellow"), 0.45] : [MODE_COL[s[0]], 0.16];
+      case "realm": return s[14] ? [S("own"), 0.4] : [MODE_COL[s[0]], 0.16];
       case "mode": return [MODE_COL[s[0]], 0.42];
       case "polity": return [POL_COL[s[1] % POL_COL.length], 0.42];
-      case "unrest": return [C("red"), Math.min(0.85, s[4] * 1.1)];
-      case "hunger": return [C("yellow"), Math.min(0.85, s[15] * 1.3)];
-      case "strain": return [C("orange"), Math.min(0.85, s[13] / 3)];
-      case "strength": { const top = Math.max(1e-6, ...(F.mil || [1])); return [C("purple"), 0.08 + 0.75 * ((F.mil || [])[s[1]] || 0) / top]; }
+      case "unrest": return [S("instab-unrest"), Math.min(0.85, s[4] * 1.1)];
+      case "hunger": return [S("instab-hunger"), Math.min(0.85, s[15] * 1.3)];
+      case "strain": return [S("instab-strain"), Math.min(0.85, s[13] / 3)];
+      case "strength": { const top = Math.max(1e-6, ...(F.mil || [1])); return [S("conflict"), 0.08 + 0.75 * ((F.mil || [])[s[1]] || 0) / top]; }
       case "principal": return [ROT_COL[s[5]], 0.45];
       case "culture": return [POL_COL[(world.regions[reg].cul * 3 + 1) % POL_COL.length], 0.42];
       default: return null;
@@ -1967,30 +1990,30 @@ const WASM_B64 = "/*WASM*/";
     if (started && !wire) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x; if (world.region[i] !== sel) continue;
       const o = (j, ok) => ok && world.region[j] === sel;
-      if (!o(i + 1, x + 1 < W)) line((x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh, C("yellow"), 2, 1);
-      if (!o(i - 1, x > 0)) line(x * cw, y * chh, x * cw, (y + 1) * chh, C("yellow"), 2, 1);
-      if (!o(i + W, y + 1 < H)) line(x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh, C("yellow"), 2, 1);
-      if (!o(i - W, y > 0)) line(x * cw, y * chh, (x + 1) * cw, y * chh, C("yellow"), 2, 1);
+      if (!o(i + 1, x + 1 < W)) line((x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh, S("sel"), 2, 1);
+      if (!o(i - 1, x > 0)) line(x * cw, y * chh, x * cw, (y + 1) * chh, S("sel"), 2, 1);
+      if (!o(i + W, y + 1 < H)) line(x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh, S("sel"), 2, 1);
+      if (!o(i - W, y > 0)) line(x * cw, y * chh, (x + 1) * cw, y * chh, S("sel"), 2, 1);
     }
     ctx.font = "600 " + Math.max(8, Math.min(chh, cw0 * 1.5 * 1.8) * 0.95) + "px " + C("mono");
     world.regions.forEach((g, r) => {
       const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
       if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
-      ctx.fillStyle = seatHere ? C("orange") : r === sel ? C("yellow") : C("fg");
+      ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
       ctx.fillText(seatHere ? "♛" : "◆", x * cw + cw / 2, y * chh + chh / 2 + 1);
     });
     if (started && !wire) workMarks(ctx);
     if (started) causeMarks(ctx, wire);
     ctx.restore();
     let items;
-    if (overlay === "realm") items = [[C("yellow"), "your realm"]];
+    if (overlay === "realm") items = [[S("own"), "your realm"]];
     else if (overlay === "causes") items = [[C("yellow"), "petition"], [C("orange"), "strike"], [C("red"), "rising"], [C("fg"), "lines show whose example a cause followed"]];
     else if (overlay === "mode") items = MODES.map((m, i) => [MODE_COL[i], m]);
     else if (overlay === "principal") items = world.rotors.map((m, i) => [ROT_COL[i], m]);
-    else if (overlay === "unrest") items = [[C("red"), "brighter is angrier"]];
-    else if (overlay === "hunger") items = [[C("yellow"), "brighter is hungrier"]];
-    else if (overlay === "strain") items = [[C("orange"), "brighter is nearer to breaking"]];
-    else if (overlay === "strength") items = [[C("purple"), "brighter realms are stronger in arms"]];
+    else if (overlay === "unrest") items = [[S("instab-unrest"), "brighter is angrier"]];
+    else if (overlay === "hunger") items = [[S("instab-hunger"), "brighter is hungrier"]];
+    else if (overlay === "strain") items = [[S("instab-strain"), "brighter is nearer to breaking"]];
+    else if (overlay === "strength") items = [[S("conflict"), "brighter realms are stronger in arms"]];
     else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
     else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
     else items = [];
@@ -3723,7 +3746,7 @@ const WASM_B64 = "/*WASM*/";
   function meter(label, v, col, note, go) {
     // the exploited's clarity and organisation are their strength, not a wound: no red grains,
     // and the box's colour comes from the wounds only
-    const calm = col === C("aqua"), j = meterJuice ? juiceOf(label, v, col, calm) : null;
+    const calm = col === S("consc"), j = meterJuice ? juiceOf(label, v, col, calm) : null;
     if (j && !calm && (!meterTop || v > meterTop[0])) meterTop = [v, col];
     return '<div class="meter' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (j ? j.attrs : "") + '>' + (j ? j.canvas : "") + '<span>' + label + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background-color:" + col + '"></i></div></div>';
   }
@@ -3780,14 +3803,14 @@ const WASM_B64 = "/*WASM*/";
     h += brewingHTML();
     meterJuice = true; meterTop = null;
     h += '<div class="feeding"><h3>The contradictions you are feeding' + qm("The contradictions you are feeding", "Worst of your realm. When strain is high and clarity meets organisation, expect a crisis. Every lever that raises your line also feeds these. When they break, your reign ends and you go on as whoever takes power. Hover or tap a name for what makes it and where it is worst.") + '</h3><div class="meters">' +
-      meter(tt("hunger", "hunger"), avg(15), C("yellow"), pct(avg(15)), ['data-figopen="hunger"', "what makes it"]) +
-      meter(tt("unrest", "unrest"), avg(4), C("red"), pct(avg(4)), ['data-figopen="unrest"', "what makes it"]) +
-      meter(tt("strain", "strain"), Math.min(1, strain / 4), C("orange"), strain.toFixed(2), goLever(s.levers[0][0])) +
-      (cap[0] === 2 ? meter(tt("encirclement", "encirclement"), worst(17), worst(17) > 0.5 ? C("red") : C("purple"), pct(worst(17)) + (worst(17) > 0.5 ? " · blockaded" : ""), ['data-sub-go="war"', "War"]) + meter(tt("caste", "caste"), Math.min(1, worst(16) / 0.24), C("purple"), pct(Math.min(1, worst(16) / 0.24)), s.levers.some(l => l[0] === "Equality") ? goLever("Equality") : null) : "") +
-      (s.overhang >= 0 ? meter(tt("unsold goods", "unsold goods"), s.overhang, s.overhang >= 0.6 ? C("red") : C("purple"), pct(s.overhang) + (s.overhang >= 1 ? " · piled high" : ""), goLever(s.levers[0][0])) : "") +
-      (F.reeling > 0 ? meter(tt("reeling", "reeling"), F.reeling, C("orange"), pct(F.reeling)) : "") +
-      meter("exploited " + tt("clarity", "clarity"), avg(6), C("aqua"), avg(6).toFixed(2), ['data-sub-go="classes"', "Classes"]) +
-      meter("exploited " + tt("organisation", "organisation"), avg(7), C("aqua"), avg(7).toFixed(2), ['data-sub-go="causes"', "Movements"]) + "</div>" +
+      meter(tt("hunger", "hunger"), avg(15), S("instab-hunger"), pct(avg(15)), ['data-figopen="hunger"', "what makes it"]) +
+      meter(tt("unrest", "unrest"), avg(4), S("instab-unrest"), pct(avg(4)), ['data-figopen="unrest"', "what makes it"]) +
+      meter(tt("strain", "strain"), Math.min(1, strain / 4), S("instab-strain"), strain.toFixed(2), goLever(s.levers[0][0])) +
+      (cap[0] === 2 ? meter(tt("encirclement", "encirclement"), worst(17), S("conflict"), pct(worst(17)) + (worst(17) > 0.5 ? " · blockaded" : ""), ['data-sub-go="war"', "War"]) + meter(tt("caste", "caste"), Math.min(1, worst(16) / 0.24), S("instab-caste"), pct(Math.min(1, worst(16) / 0.24)), s.levers.some(l => l[0] === "Equality") ? goLever("Equality") : null) : "") +
+      (s.overhang >= 0 ? meter(tt("unsold goods", "unsold goods"), s.overhang, S("instab-unsold"), pct(s.overhang) + (s.overhang >= 1 ? " · piled high" : ""), goLever(s.levers[0][0])) : "") +
+      (F.reeling > 0 ? meter(tt("reeling", "reeling"), F.reeling, S("instab-reeling"), pct(F.reeling)) : "") +
+      meter("exploited " + tt("clarity", "clarity"), avg(6), S("consc"), avg(6).toFixed(2), ['data-sub-go="classes"', "Classes"]) +
+      meter("exploited " + tt("organisation", "organisation"), avg(7), S("consc"), avg(7).toFixed(2), ['data-sub-go="causes"', "Movements"]) + "</div>" +
       (F.calm >= 6 && !(F.reeling > 0) ? '<div class="muted">' + rich(F.calm + " years of " + "long calm" + ". Claimants gather, and more is asked of you.") + "</div>" : "") + "</div>";
     // the box takes the colour of whatever is worst, in the theme's own hue for it
     meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + '">');
@@ -3919,8 +3942,8 @@ const WASM_B64 = "/*WASM*/";
       // hunger and unrest are the same figures as the contradictions box's, so they carry the same
       // juice (Raven, 4 Dec 1:28 PM PT: "if any of these juiced bars are also shown as stats on the
       // main hud topline bar, juice that bar visually similarly")
-      const jv = key === "hunger" ? now.hunger : key === "unrest" ? now.unrest : null, j = jv == null ? null : juiceOf("top:" + key, jv, C(key === "hunger" ? "yellow" : "red"), false);
-      return '<div class="res' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (key ? ' data-fig="' + key + '"' : "") + (j ? j.attrs : "") + ">" + (j ? j.canvas : "") + '<span class="k">' + (key ? tt(key, label) : esc(label)) + '</span><span class="v">' + val + "</span>" + dh + (j ? '<div class="bar"><i style="width:' + Math.min(100, Math.max(0, jv * 100)) + "%;background-color:" + (key === "hunger" ? C("yellow") : C("red")) + '"></i></div>' : "") + "</div>";
+      const jv = key === "hunger" ? now.hunger : key === "unrest" ? now.unrest : null, j = jv == null ? null : juiceOf("top:" + key, jv, S("instab-" + key), false);
+      return '<div class="res' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (key ? ' data-fig="' + key + '"' : "") + (j ? j.attrs : "") + ">" + (j ? j.canvas : "") + '<span class="k">' + (key ? tt(key, label) : esc(label)) + '</span><span class="v">' + val + "</span>" + dh + (j ? '<div class="bar"><i style="width:' + Math.min(100, Math.max(0, jv * 100)) + "%;background-color:" + S("instab-" + key) + '"></i></div>' : "") + "</div>";
     };
     // on a phone the ticker is two rows of five, so long figures are shortened to fit
     const narrow = matchMedia("(orientation: portrait)").matches;

@@ -3,6 +3,27 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.83.0
+
+The visual update, slice 2 of 5: colour meanings kept apart (memo section 7: "Political
+ownership. Mode of production. Class composition. Economic performance. Military conflict.
+Social instability. These are different information categories and should not be visually
+conflated").
+
+- Before: yellow meant both the lords' order and hunger, your realm and the selection; red both
+  the councils and unrest and war; purple both the Directorate and caste, unsold goods and arms.
+- Mode of production keeps the pack's five colours, now only for orders (`--mode-*`).
+- Ownership and selection are ivory (`--own`, `--sel`): your realm on the map, the selected
+  region's outline and capital mark.
+- Social instability is a warm family set off the mode hues (`--instab-*`): hunger amber, unrest
+  vermilion, strain orange, caste rose, unsold goods clay, reeling pale orange. Meters, the top
+  bar and the map overlays use them.
+- Military conflict is rust (`--conflict`): encirclement, the strength-in-arms overlay, the War
+  page frame.
+- Consciousness of the exploited stays aqua (`--consc`); performance stays green and red, on
+  changes only.
+- `S(name)` gives canvas code a token's colour in the current theme.
+
 ## 0.82.0
 
 The visual update, slice 1 of 5: type roles and theme tokens (Raven's memo of 4 Dec 1:38 PM PT,
