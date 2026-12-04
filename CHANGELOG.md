@@ -3,6 +3,20 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.80.0
+
+Map pan and zoom, as in Victoria 3 and Crusader Kings 3 (Raven, 4 Dec 10:55 AM PT: "I
+instinctively started trying to use wasd and my scroll wheel to zoom and pan the map"; item 380).
+
+- The scroll wheel zooms about the pointer, up to six times the whole map.
+- A drag pans; a drag is never taken as a click. WASD and the arrow keys pan while held.
+  Arrows still scroll a panel that has focus, and typing in a field never pans.
+- On a phone, two fingers pinch to zoom and one finger pans once zoomed in.
+- Buttons in the map's corner zoom in, out, and back to the whole map.
+- The land never leaves the box: the view is held at its edges.
+- The causes chart's splotches are made once at the whole-map size and stretched, so zooming
+  rebuilds nothing.
+
 ## 0.79.2
 
 Raven's playtest of 0.79 (4 Dec 10:55 AM PT).

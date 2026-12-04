@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.79.2. It is the current spec: where it and the
+This page describes the game as built at version 0.80.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -480,10 +480,19 @@ DotGothic16 for titles, `--mono` Atkinson Hyperlegible Mono for figures, `--read
 prose; `body.dysfont` swaps prose to OpenDyslexic (the Dyslexic button, key `dysfont`). Lever
 steps (`.steps button`) grow in height from the far left to the far right, with an inner bar;
 `rest` marks the middle step, `edge` the two far ones. Tooltips (`openTip(el, lockNow)`) lock
-after 700 ms held still while the pointer stays on the word or the tip (0.79.1), at once on a
-tap, focus or the middle button; a close waits while the pointer travels toward the newest tip
-(`toward`, mouse tendency); `closeLoose(level)` closes only unlocked
+when their bar has filled (`TIP_LOCK_MS` 1600, 0.79.2), at once on a tap, focus or the middle
+button. `tipWatch` checks every pointer move: an unlocked tip whose word, own box and children
+the pointer has left closes at once, unless the pointer travels toward it (`toward`, mouse
+tendency); `closeLoose(level)` closes only unlocked
 tips from a level up, so a chain of locked tips stays open while the pointer reads it.
+
+Map view (0.80.0): `zoom` (1 to `ZOOM_MAX` 6) and the cell at the box's centre (`vx`, `vy`).
+`view()` sets `cw`, `chh`, `ox`, `oy` from them, held so the land never leaves the box; every
+layer (map, shade, sparks, wire chart, hit-testing in `cellAt`) draws through those four.
+`zoomBy(f, px, py)` keeps the spot under the pointer; `panBy(dx, dy)`. Wheel, drag (a drag
+suppresses the click for 250 ms), two-finger pinch, WASD and arrows held (`panLoop`), and the
+`#mapzoom` buttons. The wire chart's splotch canvas is made at the whole-map size (`cw0`) and
+stretched.
 
 Themes: `PACKS` holds four palettes (Gruvbox, Phosphor, Mimeograph, Situation room) as values
 for the `:root` colour variables. `applyTheme` sets them on the document; `recolour` refreshes

@@ -77,6 +77,11 @@ button[aria-pressed=true] { background: var(--line2); border-color: var(--yellow
 #shade { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 #sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; display: block; }
+body.zoomed #map { touch-action: none; } body.panning #map { cursor: grabbing; }
+#mapzoom { position: absolute; right: 0.4em; bottom: 0.4em; z-index: 3; display: flex; flex-direction: column; gap: 2px; }
+#mapzoom button { width: 1.7em; height: 1.7em; padding: 0; font: 600 0.9em/1 var(--mono); color: var(--fg); background: #000b; border: 1px solid var(--line2); cursor: pointer; }
+#mapzoom button:hover { border-color: var(--yellow); color: var(--yellow); }
+body:not(.zoomed) #mapzoom [data-z="0"] { display: none; }
 .maptools { display: flex; flex-wrap: wrap; gap: 0.3em 0.8em; align-items: center; padding: 0.3em 0.6em; font-family: var(--mono); font-size: 0.75em; color: var(--dim); }
 .maptools i { display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.3em; }
 .side { grid-area: side; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
@@ -453,7 +458,7 @@ body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient
   </div>
   <div class="ticker" id="ticker" aria-label="Your realm's resources"></div>
   <div class="mapw">
-    <div class="mapbox"><div id="maphint">Tap a realm to play as it</div><canvas id="shade" aria-hidden="true"></canvas><canvas id="map"></canvas><canvas id="sparks" aria-hidden="true"></canvas><div id="maptip" hidden></div></div>
+    <div class="mapbox"><div id="maphint">Tap a realm to play as it</div><canvas id="shade" aria-hidden="true"></canvas><canvas id="map"></canvas><canvas id="sparks" aria-hidden="true"></canvas><div id="maptip" hidden></div><div id="mapzoom"><button type="button" data-z="1" title="Zoom in (scroll wheel)">+</button><button type="button" data-z="-1" title="Zoom out (scroll wheel)">−</button><button type="button" data-z="0" title="Whole map">⌂</button></div></div>
     <div class="maptools">
       <select id="overlay" aria-label="Map overlay">
         <option value="realm">Your realm</option>
@@ -520,7 +525,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.79.2", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.80.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -604,6 +609,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.80: the map pans and zooms. Scroll to zoom, drag or hold WASD or the arrows to pan, and pinch on a phone. The buttons in its corner do the same.",
     "New in 0.79.2: a tooltip's bar fills for 1.6 seconds. Move away while it fills and the tooltip closes. The year's end card now shows at every speed.",
     "New in 0.79.1: a tooltip locks only while your pointer stays on it. Middle-click locks one at once. Moving toward an open tooltip no longer closes it.",
     "New in 0.79: on claude.ai the game keeps a short play log for the developer: each year's figures and your choices, with no name. Turn it off in the menu.",
@@ -1827,17 +1833,46 @@ const WASM_B64 = "/*WASM*/";
   // ---------- map ----------
   const map = $("map"), mctx = map.getContext("2d");
   let cw = 6, chh = 9, ox = 0, oy = 0;
+  // Pan and zoom, as in Victoria 3 and Crusader Kings 3 (Raven, 4 Dec: "I instinctively
+  // started trying to use wasd and my scroll wheel"). The view is a zoom and the cell at the
+  // centre of the box; every layer draws through cw, chh, ox and oy, so they all follow.
+  let cw0 = 6, zoom = 1, vx = -1, vy = -1;
+  const ZOOM_MAX = 6;
   function sizeMap() {
     if (!W) return;
     const box = map.parentElement, bw = box.clientWidth, bh = box.clientHeight, dpr = window.devicePixelRatio || 1;
     if (bw < 8 || bh < 8) return;   // folded away
     // on a phone the seat card starts exactly where the map ends
     const fr = $("frame"); $("card").style.setProperty("--maprow", Math.round(box.getBoundingClientRect().bottom - fr.getBoundingClientRect().top - fr.clientTop) + "px");
-    cw = Math.min(bw / W, bh / (H * 1.5)); chh = cw * 1.5;
-    ox = (bw - cw * W) / 2; oy = (bh - chh * H) / 2;
+    cw0 = Math.min(bw / W, bh / (H * 1.5)); view(bw, bh);
     map.width = Math.round(bw * dpr); map.height = Math.round(bh * dpr);
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+  // place the map for the current zoom and centre, held so no edge of the land comes past the
+  // box's edge (a map smaller than the box sits in the middle)
+  function view(bw, bh) {
+    if (vx < 0) { vx = W / 2; vy = H / 2; }
+    cw = cw0 * zoom; chh = cw * 1.5;
+    const fitTo = (o, span, box) => span <= box ? (box - span) / 2 : Math.min(0, Math.max(box - span, o));
+    ox = fitTo(bw / 2 - vx * cw, cw * W, bw); oy = fitTo(bh / 2 - vy * chh, chh * H, bh);
+    vx = (bw / 2 - ox) / cw; vy = (bh / 2 - oy) / chh;
+    document.body.classList.toggle("zoomed", zoom > 1.001);
+  }
+  function reView() {
+    const bw = map.clientWidth, bh = map.clientHeight; if (!W || bw < 8) return;
+    view(bw, bh); drawMap(); placeShade(); lastSpark = 0; tipCell = -2;
+  }
+  // zoom by a factor, keeping the spot under (px, py) in the box where it was
+  function zoomBy(f, px, py) {
+    const bw = map.clientWidth, bh = map.clientHeight;
+    if (px == null) { px = bw / 2; py = bh / 2; }
+    const z = Math.max(1, Math.min(ZOOM_MAX, zoom * f)); if (z === zoom) return;
+    const fx = (px - ox) / cw, fy = (py - oy) / chh;
+    zoom = z; const ncw = cw0 * z, nch = ncw * 1.5;
+    vx = (bw / 2 - (px - fx * ncw)) / ncw; vy = (bh / 2 - (py - fy * nch)) / nch;
+    reView();
+  }
+  function panBy(dx, dy) { vx -= dx / cw; vy -= dy / chh; reView(); }
   function tint(reg) {
     if (reg < 0) return null;
     const s = F.r[reg];
@@ -1886,7 +1921,7 @@ const WASM_B64 = "/*WASM*/";
       if (!o(i + W, y + 1 < H)) line(x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh, C("yellow"), 2, 1);
       if (!o(i - W, y > 0)) line(x * cw, y * chh, (x + 1) * cw, y * chh, C("yellow"), 2, 1);
     }
-    ctx.font = "600 " + Math.max(8, chh * 0.95) + "px " + C("mono");
+    ctx.font = "600 " + Math.max(8, Math.min(chh, cw0 * 1.5 * 1.8) * 0.95) + "px " + C("mono");
     world.regions.forEach((g, r) => {
       const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
       if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
@@ -2020,16 +2055,18 @@ const WASM_B64 = "/*WASM*/";
   function drawWire(ctx, colOf, weightOf, tag, holes) {
     if (!(cw > 0)) return;
     if (!chartGeo) chartBuild();
-    // ---- splotches, kept on their own canvas until something beneath them changes
-    const dpr = window.devicePixelRatio || 1, key = [tag, W, H, cw.toFixed(3), dpr, F.y, F.mo, F.r.map(s => s[0] + ":" + Math.round(s[2] / 500) + ":" + s[3].toFixed(1) + ":" + s[4].toFixed(1)).join(",")].join("|");
+    // ---- splotches, kept on their own canvas until something beneath them changes; made at the
+    // whole-map size and stretched when zoomed, so a zoom costs no rebuild
+    const bc = cw0, bch = cw0 * 1.5;
+    const dpr = window.devicePixelRatio || 1, key = [tag, W, H, bc.toFixed(3), dpr, F.y, F.mo, F.r.map(s => s[0] + ":" + Math.round(s[2] / 500) + ":" + s[3].toFixed(1) + ":" + s[4].toFixed(1)).join(",")].join("|");
     if (!chartSplot || chartSplot.key !== key) {
-      const cv = (chartSplot && chartSplot.cv) || document.createElement("canvas"), B = Math.max(2, Math.round(cw * 0.42)), nx = Math.ceil(cw * W / B), ny = Math.ceil(chh * H / B);
+      const cv = (chartSplot && chartSplot.cv) || document.createElement("canvas"), B = Math.max(2, Math.round(bc * 0.42)), nx = Math.ceil(bc * W / B), ny = Math.ceil(bch * H / B);
       cv.width = Math.round(nx * B * dpr); cv.height = Math.round(ny * B * dpr);
       const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const tiles = new Float64Array(world.regions.length); for (let i = 0; i < W * H; i++) if (world.region[i] >= 0) tiles[world.region[i]]++;
       const wt = world.regions.map((_, r) => weightOf(r)), cols = world.regions.map((_, r) => colOf(r)), red = C("red");
       for (let by = 0; by < ny; by++) for (let bx = 0; bx < nx; bx++) {
-        const fx = (bx + 0.5) * B / cw, fy = (by + 0.5) * B / chh, r = world.region[Math.min(H - 1, fy | 0) * W + Math.min(W - 1, fx | 0)]; if (r < 0) continue;
+        const fx = (bx + 0.5) * B / bc, fy = (by + 0.5) * B / bch, r = world.region[Math.min(H - 1, fy | 0) * W + Math.min(W - 1, fx | 0)]; if (r < 0) continue;
         const cap = world.regions[r].cap, d = Math.hypot(fx - cap[0] - 0.5, (fy - cap[1] - 0.5) * 1.5), R = Math.sqrt(tiles[r]) * (0.55 + 0.75 * wt[r]);
         // a soft lump around the capital, its edge broken up by slow noise
         const wob = 0.75 + 0.5 * vnoise(fx * 0.23 + r * 7.1, fy * 0.34 - r * 3.3), v = wt[r] * Math.max(0, 1 - d / (R * wob)) ** 0.7 * 0.95;
@@ -2041,7 +2078,7 @@ const WASM_B64 = "/*WASM*/";
       }
       chartSplot = { cv, key, w: nx * B, h: ny * B };
     }
-    ctx.drawImage(chartSplot.cv, 0, 0, chartSplot.w, chartSplot.h);
+    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = zoom <= 1.001; ctx.drawImage(chartSplot.cv, 0, 0, chartSplot.w * zoom, chartSplot.h * zoom); ctx.imageSmoothingEnabled = sm;
     // ---- rays
     const P = ([x, y]) => [x * cw, y * chh];
     const ray = (pts, off, col, w, a) => {
@@ -2356,9 +2393,10 @@ const WASM_B64 = "/*WASM*/";
     }
     shx.putImageData(sh.img, 0, 0);
     shCost = shCost * 0.6 + (performance.now() - shT0) * 0.4;
-    // place the image where the map's cells are
-    shc.style.inset = "auto"; shc.style.left = ox + "px"; shc.style.top = oy + "px"; shc.style.width = cw * W + "px"; shc.style.height = chh * H + "px";
+    placeShade();
   }
+  // place the image where the map's cells are
+  function placeShade() { shc.style.inset = "auto"; shc.style.left = ox + "px"; shc.style.top = oy + "px"; shc.style.width = cw * W + "px"; shc.style.height = chh * H + "px"; }
   requestAnimationFrame(shadeFrame);
 
   function cellAt(ev) {
@@ -2383,9 +2421,69 @@ const WASM_B64 = "/*WASM*/";
     t.style.left = Math.max(2, Math.min(b.width - w - 2, x + 14)) + "px";
     t.style.top = (y + 18 + h > b.height ? Math.max(2, y - h - 10) : y + 18) + "px";
   }
-  map.addEventListener("mousemove", mapTip);
+  map.addEventListener("mousemove", ev => { if (!drag || !drag.moved) mapTip(ev); });
   map.addEventListener("mouseleave", () => mapTip(null));
+  // the wheel zooms about the pointer; a drag pans (a drag is not a click); two fingers pinch
+  let drag = null, dragged = 0;
+  const touches = new Map();
+  map.addEventListener("wheel", ev => {
+    ev.preventDefault();
+    const r = map.getBoundingClientRect(), d = ev.deltaMode === 1 ? ev.deltaY * 33 : ev.deltaY;
+    zoomBy(Math.pow(1.0018, -Math.max(-240, Math.min(240, d))), ev.clientX - r.left, ev.clientY - r.top);
+  }, { passive: false });
+  map.addEventListener("pointerdown", ev => {
+    if (ev.pointerType === "mouse" && ev.button === 1) return;   // the middle button locks tooltips
+    touches.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (touches.size === 2) { const [a, b] = [...touches.values()]; drag = { pinch: Math.hypot(a[0] - b[0], a[1] - b[1]), moved: true }; return; }
+    if (ev.pointerType !== "mouse" && zoom <= 1.001) return;      // a finger on a whole map taps; it does not pan
+    drag = { x: ev.clientX, y: ev.clientY, moved: false, id: ev.pointerId };
+  });
+  window.addEventListener("pointermove", ev => {
+    if (!touches.has(ev.pointerId) || !drag) return;
+    touches.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (drag.pinch && touches.size === 2) {
+      const [a, b] = [...touches.values()], dist = Math.hypot(a[0] - b[0], a[1] - b[1]), r = map.getBoundingClientRect();
+      zoomBy(dist / drag.pinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); drag.pinch = dist; return;
+    }
+    if (drag.id !== ev.pointerId) return;
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+    if (!drag.moved) { drag.moved = true; document.body.classList.add("panning"); mapTip(null); }
+    drag.x = ev.clientX; drag.y = ev.clientY; panBy(dx, dy);
+  });
+  const dragEnd = ev => {
+    touches.delete(ev.pointerId);
+    if (drag && (drag.id === ev.pointerId || drag.pinch)) { if (drag.moved) dragged = performance.now(); if (!touches.size || drag.pinch) drag = null; document.body.classList.remove("panning"); }
+  };
+  window.addEventListener("pointerup", dragEnd); window.addEventListener("pointercancel", dragEnd);
+  $("mapzoom").addEventListener("click", ev => {
+    const z = +((ev.target.closest("button") || {}).dataset || {}).z; if (isNaN(z)) return;
+    if (z === 0) { zoom = 1; vx = W / 2; vy = H / 2; reView(); } else zoomBy(z > 0 ? 1.5 : 1 / 1.5);
+  });
+  // WASD and the arrows pan while held, at a pace set by the box, not by the zoom
+  const held = new Set(), PAN_KEYS = { w: [0, 1], a: [1, 0], s: [0, -1], d: [-1, 0], arrowup: [0, 1], arrowleft: [1, 0], arrowdown: [0, -1], arrowright: [-1, 0] };
+  let panLast = 0;
+  function panLoop(t) {
+    if (!held.size) { panLast = 0; return; }
+    const dt = panLast ? Math.min(0.05, (t - panLast) / 1000) : 0.016; panLast = t;
+    let dx = 0, dy = 0; held.forEach(k => { dx += PAN_KEYS[k][0]; dy += PAN_KEYS[k][1]; });
+    const v = 0.9 * Math.max(map.clientWidth, map.clientHeight) * dt;
+    if (dx || dy) panBy(dx * v, dy * v);
+    requestAnimationFrame(panLoop);
+  }
+  document.addEventListener("keydown", e => {
+    const k = e.key.toLowerCase();
+    if (!PAN_KEYS[k] || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+    if (k.startsWith("arrow") && e.target !== document.body && e.target !== map) return;   // arrows still scroll a focused panel
+    if (!map.offsetParent) return;
+    e.preventDefault();
+    if (!held.size) requestAnimationFrame(panLoop);
+    held.add(k);
+  });
+  document.addEventListener("keyup", e => held.delete(e.key.toLowerCase()));
+  window.addEventListener("blur", () => held.clear());
   map.addEventListener("click", ev => {
+    if (performance.now() - dragged < 250) return;
     const i = cellAt(ev); if (i < 0 || world.region[i] < 0) return;
     sel = world.region[i];
     if (!started) { boot(sel); startCard(); }
