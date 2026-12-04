@@ -3,6 +3,28 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.81.0
+
+Particles and titles (Raven, 4 Dec 1:25 PM PT: "make that particle dither beneath the bars a
+dynamic juice, so the spread they're at now represents a rare maximum that only occurs in
+particle flashes ... particles look like they come from their bars zero point and head towards
+their present point and/or their maximum bar point"; 1:28 PM PT: "if any of these juiced bars
+are also shown as stats on the main hud topline bar, juice that bar visually similarly"; item 381).
+
+- Each figure in the contradictions box throws pixel particles from its bar's zero point. They
+  rise and travel toward the figure's present point. While the figure has risen over the year, a
+  share flies on toward the bar's end; while it has fallen, they fall short.
+- How many fly is the figure itself; red sparks only in wounds past six tenths.
+- The old stain is now a flash: only when the month's figure jumps three points or crosses a
+  tenth upward, a burst fills that spread and fades.
+- Determinism: the dice are seeded by the world, the month and the figure, so one moment of one
+  world throws the same particles. While paused they trickle at a third of the pace.
+- Hunger and unrest on the top bar get a thin bar with the same colour, flow and particles.
+- Reduced motion: no particles; the static stain stays.
+- Titles: Cinzel, an inscriptional serif after 2000s JRPG and Dark Souls menus, with a back
+  glow and a plate fading to the right over one solid rule (the dotted line is gone). With the
+  Dyslexic font on, titles use the reading font instead.
+
 ## 0.80.3
 
 The contradictions box, second pass (Raven, 4 Dec 12:19 PM PT: "on some themes it's a little

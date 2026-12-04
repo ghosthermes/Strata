@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.80.3. It is the current spec: where it and the
+This page describes the game as built at version 0.81.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -492,6 +492,14 @@ Contradictions box (0.80.2): `meter()` inside `meterJuice` gives each figure a b
 the change sets `--dir` (sign, 0 under 0.01) and `--dur` for the `barflow` and `grainflow`
 animations (0.80.3), phased by a negative delay from the clock; `--hot` brightens the text with
 the value.
+
+Particles (0.81.0): `juiceOf(key, v, col, calm)` gives a figure its attributes and a
+`canvas.pfx`; `PFX` keeps per-figure state (`pfxState`: month, value, trend, `flash` when the
+month's change is 3 points or a tenth is crossed upward, RNG `mulberry` seeded by world seed,
+month and key). `pfxFrame` draws every `.juicy > canvas.pfx` at 3 CSS px a pixel: emission =
+value x 45 a second running (14 paused); targets the present point, the maximum while rising,
+short while falling. Used by the contradictions box and the top bar's hunger and unrest. Titles
+(`h3`) use `--title` Cinzel.
 
 Map view (0.80.0): `zoom` (1 to `ZOOM_MAX` 6) and the cell at the box's centre (`vx`, `vy`).
 `view()` sets `cw`, `chh`, `ox`, `oy` from them, held so the land never leaves the box; every

@@ -1,7 +1,7 @@
 <title>Strata</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Lexend:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DotGothic16&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Lexend:wght@400;600&display=swap">
 <style>
 @font-face { font-family: "OpenDyslexic"; src: url(data:font/woff2;base64,/*FONT*/) format("woff2"); font-weight: 400; font-display: swap; }
 /* Layout: one 16:9 game frame (9:16 when the screen stands up), centred; nothing escapes it.
@@ -15,6 +15,7 @@
   --display: "DotGothic16", "Atkinson Hyperlegible Mono", monospace;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, "DejaVu Sans Mono", monospace;
   --read: "Lexend", system-ui, sans-serif;
+  --title: "Cinzel", "Trajan Pro", "Optima", Georgia, serif;
 }
 body.dysfont { --read: "OpenDyslexic", "Lexend", system-ui, sans-serif; }
 * { box-sizing: border-box; }
@@ -128,18 +129,23 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .levs { display: grid; gap: 0.8em; margin: 0.2em 0 0.9em; padding-bottom: 0.8em; border-bottom: 1px dotted var(--line2); }
 .meter .go { float: right; font-size: 0.9em; }
 .meter.juicy { position: relative; background-repeat: no-repeat; background-size: 100% 100%; image-rendering: pixelated; padding: 0.2em 0.35em 0.3em; margin: -0.2em -0.35em 0; }
-.meter.juicy > * { position: relative; z-index: 1; }
+.meter.juicy > * { position: relative; z-index: 1; } .meter.juicy > span, .res.juicy > span { z-index: 3; }
 /* each figure in its own colour, lifted off the stain by a dark edge, on every theme */
 .meter.juicy > span { color: color-mix(in srgb, color-mix(in srgb, var(--col) var(--hot), var(--dim)) 70%, var(--fg)); text-shadow: 0 1px 0 #000, 1px 0 0 #000, 0 0 3px var(--deep), 0 0 6px var(--deep); }
 .meter.juicy > span b { color: color-mix(in srgb, color-mix(in srgb, var(--col) var(--hot), var(--dim)) 80%, #fff) !important; }
 .meter.juicy .go { text-shadow: 0 1px 0 #000, 0 0 4px var(--deep); }
-.meter.juicy::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; image-rendering: pixelated; background: var(--grain) 0 0 / 24px 24px repeat; -webkit-mask: var(--lump) 0 0 / 100% 100% no-repeat; mask: var(--lump) 0 0 / 100% 100% no-repeat; opacity: 0.9; }
-.meter.flowing::before { animation: grainflow calc(var(--dur) * 3) linear var(--del3) infinite; }
+.res.juicy { position: relative; }
+.res.juicy > * { position: relative; z-index: 1; }
+.res.juicy > .v { color: color-mix(in srgb, color-mix(in srgb, var(--col) var(--hot), var(--dim)) 80%, #fff); }
+.res.juicy > .bar { grid-column: 1 / -1; height: 0.32em; margin-top: 0.15em; background: #0b0c0d; border: 1px solid #000; clip-path: polygon(0.25em 0, 100% 0, calc(100% - 0.25em) 100%, 0 100%); }
+.res.juicy > .bar i { display: block; height: 100%; background-image: repeating-linear-gradient(90deg, #fff4 0 2px, #0000 2px 8px); }
+.res.flowing > .bar i { animation: barflow var(--dur) linear var(--del) infinite; }
+.juicy > canvas.pfx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; image-rendering: pixelated; }
+.meter.juicy canvas.pfx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; image-rendering: pixelated; }
 .meter.juicy .bar i { background-image: repeating-linear-gradient(90deg, #fff4 0 2px, #0000 2px 8px), linear-gradient(#fff5 0 30%, #0000 30% 70%, #0005 70%); }
 .meter.flowing .bar i { animation: barflow var(--dur) linear var(--del) infinite; }
-@keyframes grainflow { to { background-position: calc(var(--dir) * 24px) 0; } }
 @keyframes barflow { to { background-position: calc(var(--dir) * 8px) 0, 0 0; } }
-@media (prefers-reduced-motion: reduce) { .meter.flowing::before, .meter.flowing .bar i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .meter.flowing .bar i, .res.flowing > .bar i { animation: none; } }
 .pane > div.feeding { --acc: var(--line2); box-shadow: inset 0 0 0 1px var(--acc), inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line); background: linear-gradient(160deg, color-mix(in srgb, var(--acc) 13%, var(--panel)), var(--panel) 55%); }
 .pane > div.feeding > h3 { color: var(--acc); text-shadow: 0 0 6px color-mix(in srgb, var(--acc) 45%, transparent); } .lever.flash { outline: 2px solid var(--yellow); outline-offset: 0.3em; }
 .lvnote { font-family: var(--mono); font-size: 0.72em; color: var(--dim); } .lvnote b { color: var(--yellow); font-weight: normal; } .lvnote .lawn { color: var(--orange); }
@@ -288,7 +294,16 @@ ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25e
 .pane > .muted { background: none; border: 0; box-shadow: none; padding: 0 0.3em; }
 .card > div { box-shadow: inset 0 0 0 1px var(--orange), inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line2), 0 0 0 2px #000, 6px 6px 0 #0008; padding: 1.2em 1.4em; }
 .card.start > div { box-shadow: inset 0 0 0 1px var(--bev-hi), inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line); }
-h3 { color: var(--fg); text-shadow: 1px 1px 0 #000; border-bottom: 1px dotted var(--faint); padding-bottom: 0.25em; }
+/* Titles, after the 2000s JRPG menus (Raven, 4 Dec 1:25 PM PT: "final fantasy, dark souls esque
+   serifs.. but in a way that compliments the existing aesthetic. it's just a font and some back
+   layers"): an inscriptional serif in the title's colour, a soft glow behind it, and a plate
+   that fades out to the right with one solid rule under it, in place of the dotted line. */
+h3 { font-family: var(--title); font-weight: 700; font-size: 0.86em; letter-spacing: 0.09em; color: var(--fg);
+  text-shadow: 0 1px 0 #000, 0 0 7px color-mix(in srgb, currentColor 40%, transparent);
+  padding: 0.18em 0.5em 0.2em; margin: 0 -0.5em 0.45em; border: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, currentColor 16%, transparent), color-mix(in srgb, currentColor 5%, transparent) 55%, transparent 85%) 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, currentColor 70%, transparent), transparent 80%) 0 100% / 100% 1px no-repeat; }
+body.dysfont h3 { font-family: var(--read); letter-spacing: 0.04em; }
 button, select, input[type=number] { border-radius: 0; border: 1px solid var(--bev-lo); background: var(--dith), #32302f;
   box-shadow: inset 1px 1px 0 var(--bev-hi), inset -1px -1px 0 #1d2021; }
 button:hover:not(:disabled) { border-color: var(--bev-lo); box-shadow: inset 1px 1px 0 var(--yellow), inset -1px -1px 0 #b57614; }
@@ -540,7 +555,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.80.3", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.81.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -624,6 +639,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.81: particles fly from each contradiction's bar, from nothing toward where the figure stands, or on toward the bar's end while it rises. A sharp change sets off a flash. Hunger and unrest on the top bar do the same. Titles are set in an inscribed serif.",
     "New in 0.80.3: the contradictions box flows right where a figure rose this year and left where it fell. Still figures stay still. Each figure shows in its own colour, brighter the higher it is.",
     "New in 0.80.2: each figure in the contradictions box spills a pixel stain that grows with it. The box takes the colour of the worst one.",
     "New in 0.80.1: remaking a province warns you first. Its button says how long your treasury can pay for it. An alert shows while it drains the treasury, and when it stalls.",
@@ -3597,13 +3613,73 @@ const WASM_B64 = "/*WASM*/";
     }
     const url = c.toDataURL(); splots.set(key, url); return url;
   }
-  // grains that drift through the stain: a sparse tile in the figure's colour
-  function grainTile(col) {
-    const key = "g" + theme + col; if (splots.has(key)) return splots.get(key);
-    const c = document.createElement("canvas"); c.width = 12; c.height = 12; const g = c.getContext("2d"); g.fillStyle = col;
-    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (hash(x * 31 + 5, y * 17 + 3) < 0.09) { g.globalAlpha = 0.6 + 0.4 * hash(x, y); g.fillRect(x, y, 1, 1); }
-    const url = c.toDataURL(); splots.set(key, url); return url;
+  // ---------- particles for the contradictions box ----------
+  // Raven, 4 Dec 1:25 PM PT: "make that particle dither beneath the bars a dynamic juice, so the
+  // spread they're at now represents a rare maximum that only occurs in particle flashes ... its
+  // dynamic tethers to engine determinism ... particles look like they come from their bars zero
+  // point and head towards their present point and/or their maximum bar point."
+  // Every parameter is a figure from the engine: how many fly is the figure itself; while it
+  // has risen over the year a share overshoots toward the bar's end (the maximum), while it has
+  // fallen they fall short; red sparks only in wounds past six tenths. A flash (the old full
+  // stain) comes only when the month's figure jumps three points or crosses a tenth upward.
+  // The dice are seeded by the world, the month and the meter, so one moment of one world always
+  // throws the same particles. While paused, they trickle at a third of the pace.
+  const PFX = new Map();
+  const pfxKey = label => { let h = 7; for (let i = 0; i < label.length; i++) h = (h * 31 + label.charCodeAt(i)) | 0; return "m" + (h >>> 0).toString(36); };
+  const mulberry = a => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  function pfxState(key, v, dv, col, calm) {
+    const t = F.y * 12 + (F.mo || 0); let st = PFX.get(key);
+    if (!st) { st = { parts: [], t: -1, v, carry: 0, flash: 0 }; PFX.set(key, st); }
+    if (st.t !== t) {
+      if (st.t >= 0 && t > st.t) { const jump = v - st.v, up = Math.floor(v * 10) > Math.floor(st.v * 10); if (Math.abs(jump) >= 0.03 || up) st.flash = 1 + Math.min(2, Math.abs(jump) * 20); }
+      if (t < st.t) st.parts.length = 0;
+      st.rng = mulberry((seed * 7919 + t * 104729 + parseInt(key.slice(1), 36)) | 0); st.t = t;
+    }
+    st.v = v; st.dv = dv; st.col = col; st.calm = calm;
   }
+  function pfxSpawn(st, x0, xv, xm, yb, flash) {
+    const rng = st.rng, r = rng(), r2 = rng(), r3 = rng(), r4 = rng();
+    let tx = xv;
+    if (st.dv > 0.01 && r < Math.min(0.65, st.dv * 5)) tx = xv + (xm - xv) * (0.25 + 0.75 * r2);     // rising: on toward the maximum
+    else if (st.dv < -0.01 && r < Math.min(0.8, -st.dv * 6 + 0.2)) tx = x0 + (xv - x0) * (0.5 + 0.45 * r2);   // falling: short of where it stood
+    tx += (r3 - 0.5) * 2;
+    const life = flash ? 0.45 + 0.9 * r2 : 0.8 + 1.5 * r2, lift = flash ? 6 + 20 * (0.4 + st.v) * r4 : 3 + 9 * (0.3 + st.v) * r4;
+    if (st.parts.length > 260) st.parts.shift();
+    st.parts.push({ x: x0 + r3 * 1.5, y: yb + (r4 - 0.5) * 1.2, vx: (tx - x0) * (flash ? 1.8 + 2.2 * r : 0.9 + 0.7 * r), vy: -lift * (flash ? 1.6 : 1), tx, life, max: life, a: flash ? 0.95 : 0.5 + 0.45 * r, hot: !st.calm && st.v >= 0.6 && rng() < (st.v - 0.5) * (flash ? 0.5 : 0.2) });
+  }
+  let pfxLast = 0;
+  function pfxFrame(now) {
+    requestAnimationFrame(pfxFrame);
+    const cvs = document.querySelectorAll(".juicy > canvas.pfx");
+    const dt = Math.min(0.05, (now - (pfxLast || now)) / 1000); pfxLast = now;
+    if (!cvs.length || !F) return;
+    const red = C("red"), run = !!timer;
+    cvs.forEach(cv => {
+      const m = cv.parentNode, st = PFX.get(m.dataset.k); if (!st || !m.offsetParent) return;
+      const P = 3, Wd = Math.max(8, Math.round(m.clientWidth / P)), Hd = Math.max(4, Math.round(m.clientHeight / P));
+      if (cv.width !== Wd || cv.height !== Hd) { cv.width = Wd; cv.height = Hd; }
+      const bar = m.querySelector(".bar"); if (!bar) return;
+      const mr = m.getBoundingClientRect(), br = bar.getBoundingClientRect();
+      const x0 = (br.left - mr.left) / P + 1, bw = Math.max(2, br.width / P - 2), yb = (br.top - mr.top + br.height / 2) / P;
+      const xv = x0 + bw * st.v, xm = x0 + bw;
+      st.carry += st.v * (run ? 45 : 14) * (1 + Math.min(1.5, Math.abs(st.dv) * 10)) * dt;
+      while (st.carry >= 1) { st.carry--; pfxSpawn(st, x0, xv, xm, yb, false); }
+      if (st.flash) { window.__pfxFlashes = (window.__pfxFlashes || 0) + 1; const n = Math.round(30 + 120 * st.v * st.flash); for (let k = 0; k < n; k++) pfxSpawn(st, x0, xv, xm, yb, true); st.flash = 0; }
+      const g = cv.getContext("2d"); g.clearRect(0, 0, Wd, Hd);
+      const ps = st.parts;
+      for (let k = ps.length - 1; k >= 0; k--) {
+        const q = ps[k]; q.life -= dt;
+        if (q.life <= 0 || q.y < -2) { ps.splice(k, 1); continue; }
+        q.vx += (q.tx - q.x) * 3 * dt; q.vx *= 1 - 2 * dt; q.vy *= 1 - 0.9 * dt;
+        q.x += q.vx * dt; q.y += q.vy * dt;
+        // ordered dither on the fade, so a particle thins in pixel steps, never a smooth blur
+        const a = q.a * Math.min(1, q.life / q.max * 1.6), xi = q.x | 0, yi = q.y | 0;
+        if (a < BAYER[(xi & 3) + ((yi & 3) << 2)] * 0.9) continue;
+        g.globalAlpha = q.hot ? 0.95 : Math.max(0.45, a); g.fillStyle = q.hot ? red : st.col; g.fillRect(xi, yi, 1, 1);
+      }
+    });
+  }
+  requestAnimationFrame(pfxFrame);
   // Raven, 4 Dec 12:19 PM PT: "there should be some sort of leftward or rightward motion to the
   // juice animation for the bars". The motion is the figure's trend: it flows right while the
   // figure has risen over the last year, left while it has fallen, faster the bigger the change,
@@ -3617,20 +3693,22 @@ const WASM_B64 = "/*WASM*/";
     while (h.length > 1 && t - h[0][0] > 12) h.shift();
     return v - h[0][1];
   }
+  // the juice of one figure: its colour, its trend's flow, and its particles (with a static stain
+  // only under reduced motion). Returns the attributes for its box and whether it flows.
+  function juiceOf(key, v, col, calm) {
+    const dv = meterTrend(key, v), k = Math.min(1, Math.abs(dv) / 0.12), dir = Math.abs(dv) < 0.01 ? 0 : Math.sign(dv);   // a figure that has barely moved stays still: what is not interesting does not draw the eye
+    // the page is redrawn often; a negative delay from the clock keeps the flow's phase, so it never jumps
+    const dur = 1.6 - 1.2 * k, now = performance.now() / 1000;
+    const k2 = pfxKey(key); pfxState(k2, v, dv, col, calm);
+    // a figure near nothing keeps a dim colour; the colour brightens as the figure grows
+    return { flow: !!dir, attrs: ' style="--hot:' + Math.round(30 + 70 * Math.min(1, v * 2)) + "%;--col:" + col + ";--dir:" + dir + ";--dur:" + dur.toFixed(2) + "s;--del:" + (-(now % dur)).toFixed(3) + "s" + (still ? ";background-image:url(" + splot(col, v, calm) + ")" : "") + '"' + (dir ? ' data-trend="' + (dir > 0 ? "rising" : "falling") + '"' : "") + ' data-k="' + k2 + '"', canvas: still ? "" : '<canvas class="pfx" aria-hidden="true"></canvas>' };
+  }
   function meter(label, v, col, note, go) {
     // the exploited's clarity and organisation are their strength, not a wound: no red grains,
     // and the box's colour comes from the wounds only
-    const calm = col === C("aqua");
-    let juice = "";
-    if (meterJuice) {
-      const dv = meterTrend(label, v), k = Math.min(1, Math.abs(dv) / 0.12), dir = Math.abs(dv) < 0.01 ? 0 : Math.sign(dv);   // a figure that has barely moved stays still: what is not interesting does not draw the eye
-      // the page is redrawn often; a negative delay from the clock keeps the flow's phase, so it never jumps
-      const dur = 1.6 - 1.2 * k, now = performance.now() / 1000;
-      // a figure near nothing keeps a dim colour; the colour brightens as the figure grows
-      juice = ' style="--hot:' + Math.round(30 + 70 * Math.min(1, v * 2)) + "%;--col:" + col + ";--lump:url(" + splot(col, v, calm) + ");--grain:url(" + grainTile(col) + ");--dir:" + dir + ";--dur:" + dur.toFixed(2) + "s;--del:" + (-(now % dur)).toFixed(3) + "s;--del3:" + (-(now % (dur * 3))).toFixed(3) + 's;background-image:url(' + splot(col, v, calm) + ')"' + (dir ? ' data-trend="' + (dir > 0 ? "rising" : "falling") + '"' : "");
-      if (!calm && (!meterTop || v > meterTop[0])) meterTop = [v, col];
-    }
-    return '<div class="meter' + (juice ? " juicy" + (juice.includes("--dir:0;") ? "" : " flowing") : "") + '"' + juice + '><span>' + label + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background-color:" + col + '"></i></div></div>';
+    const calm = col === C("aqua"), j = meterJuice ? juiceOf(label, v, col, calm) : null;
+    if (j && !calm && (!meterTop || v > meterTop[0])) meterTop = [v, col];
+    return '<div class="meter' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (j ? j.attrs : "") + '>' + (j ? j.canvas : "") + '<span>' + label + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background-color:" + col + '"></i></div></div>';
   }
   // where each lever lives: the page of the thing it moves
   const LEVER_HOME = { "Tribute": "budget", "Take": "budget", "Retainers": "causes", "Security": "causes", "Relief": "classes", "Wage pressure": "classes", "Working hours": "classes", "Equality": "classes", "Reinvestment": "build", "Investment": "build", "Plan investment": "build", "Quotas": "classes" };
@@ -3821,7 +3899,11 @@ const WASM_B64 = "/*WASM*/";
       let dh = "";
       if (p && d !== null && Math.abs(d) > 1e-9 && !/^0(\.0+)?( pt)?$/.test(fmt(Math.abs(d)))) { const good = goodUp ? d > 0 : d < 0; dh = '<span class="d ' + (good ? "good" : "bad") + '">' + (d > 0 ? "▲" : "▼") + fmt(Math.abs(d)) + "</span>"; }
       else dh = '<span class="d">' + (p ? "–" : "") + "</span>";
-      return '<div class="res"' + (key ? ' data-fig="' + key + '"' : "") + '><span class="k">' + (key ? tt(key, label) : esc(label)) + '</span><span class="v">' + val + "</span>" + dh + "</div>";
+      // hunger and unrest are the same figures as the contradictions box's, so they carry the same
+      // juice (Raven, 4 Dec 1:28 PM PT: "if any of these juiced bars are also shown as stats on the
+      // main hud topline bar, juice that bar visually similarly")
+      const jv = key === "hunger" ? now.hunger : key === "unrest" ? now.unrest : null, j = jv == null ? null : juiceOf("top:" + key, jv, C(key === "hunger" ? "yellow" : "red"), false);
+      return '<div class="res' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (key ? ' data-fig="' + key + '"' : "") + (j ? j.attrs : "") + ">" + (j ? j.canvas : "") + '<span class="k">' + (key ? tt(key, label) : esc(label)) + '</span><span class="v">' + val + "</span>" + dh + (j ? '<div class="bar"><i style="width:' + Math.min(100, Math.max(0, jv * 100)) + "%;background-color:" + (key === "hunger" ? C("yellow") : C("red")) + '"></i></div>' : "") + "</div>";
     };
     // on a phone the ticker is two rows of five, so long figures are shortened to fit
     const narrow = matchMedia("(orientation: portrait)").matches;
