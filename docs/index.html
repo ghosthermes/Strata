@@ -200,6 +200,7 @@ table.goods tr.handrow td { padding: 0.3em 0 0.6em; white-space: normal; } tr.ha
 .tip .tt { text-decoration-color: var(--dim); }
 .tip { position: absolute; z-index: 32; max-width: min(24em, 90%); overflow-y: auto; overscroll-behavior: contain; align-content: start; background: var(--panel); border: 1px solid var(--yellow); padding: 0.6em 0.75em; font-size: 0.88em; line-height: 1.45; box-shadow: 4px 4px 0 #000a; display: grid; gap: 0.35em; }
 .tip:not(.locked) { border-style: dashed; }
+.tip.locked { border-width: 2px; }
 .tip .lockbar { height: 2px; background: var(--yellow); width: 0; margin: -0.6em -0.75em 0.3em; transition: width 0.7s linear; }
 .tip.locked .lockbar { width: calc(100% + 1.5em); transition: none; }
 .packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6em; margin: 0.6em 0; }
@@ -521,7 +522,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.79.0", ENGINE = "f7da53ba";
+  const RAW = instance.exports, VERSION = "0.79.1", ENGINE = "f7da53ba";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -605,6 +606,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.79.1: a tooltip locks only while your pointer stays on it. Middle-click locks one at once. Moving toward an open tooltip no longer closes it.",
     "New in 0.79: on claude.ai the game keeps a short play log for the developer: each year's figures and your choices, with no name. Turn it off in the menu.",
     "New in 0.78: under the lords, a mine is the ruler's alone. Mining freedom opens the ground to the lords. The Forest law makes the woods the crown's. A guild charter now costs the villages.",
     "New in 0.77: when a year closes, a card shows last year against this one: your class's line, the treasury, product, tools, hunger and unrest, and the year's weightiest deed. Green is good for your seat, red is bad. It never stops the clock. Turn it off in the menu.",
@@ -916,10 +918,10 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     closeFrom(level);
     const fr = $("frame"), d = document.createElement("div");
     d.className = "tip"; d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
-    d.innerHTML = '<div class="lockbar"></div><h4>' + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + liveHTML(key) + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
+    d.innerHTML = '<div class="lockbar"></div><h4>' + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + liveHTML(key) + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still or middle-click and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
     fr.appendChild(d); tips[level] = d;
     if (lockNow) d.classList.add("locked");
-    else { requestAnimationFrame(() => { const b = d.querySelector(".lockbar"); if (b) b.style.width = "calc(100% + 1.5em)"; }); setTimeout(() => { if (d.isConnected) d.classList.add("locked"); }, 700); }
+    else { requestAnimationFrame(() => { const b = d.querySelector(".lockbar"); if (b) b.style.width = "calc(100% + 1.5em)"; }); setTimeout(() => { if (d.isConnected && (d.matches(":hover") || (el.isConnected ? el.matches(":hover") : pointerIn(a)))) d.classList.add("locked"); else if (d.isConnected) closeLoose(level); }, 700); }
     const fb = fr.getBoundingClientRect(), a = el.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
     let x = Math.min(Math.max(4, a.left - fb.left), fb.width - w - 4);
     // never over the word it explains: below if it fits, else whichever side has more room, scrolling inside it
@@ -962,8 +964,37 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     if (t) { clearTimeout(tipTimer); clearTimeout(closeTimer); tipTimer = setTimeout(() => openTip(t), t.closest(".tip") ? 120 : 260); return; }
     const over = e.target.closest(".tip");
     clearTimeout(tipTimer); clearTimeout(closeTimer);
-    closeTimer = setTimeout(() => closeLoose(over ? +over.dataset.level + 1 : 0), 350);
+    const shut = () => {
+      // (mouse tendency, as in Crusader Kings 3: a pointer still travelling toward the newest
+      // tip is on its way into it, so the close waits for it)
+      if (toward(tips[tips.length - 1])) { closeTimer = setTimeout(shut, 200); return; }
+      closeLoose(over ? +over.dataset.level + 1 : 0);
+    };
+    closeTimer = setTimeout(shut, 350);
   });
+  // where the pointer is heading: its last few positions
+  const trail = [];
+  fr0.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; trail.push([e.clientX, e.clientY, performance.now()]); if (trail.length > 6) trail.shift(); }, { passive: true });
+  // (a word the clock's redraw replaced under the pointer: is the pointer still where it stood?)
+  const pointerIn = r => { const p = trail[trail.length - 1]; return !!p && p[0] >= r.left && p[0] <= r.right && p[1] >= r.top && p[1] <= r.bottom; };
+  function toward(d) {
+    if (!d || !d.isConnected || trail.length < 2) return false;
+    const [x0, y0] = trail[0], [x1, y1, t1] = trail[trail.length - 1];
+    if (performance.now() - t1 > 150) return false;   // standing still is not travelling
+    const r = d.getBoundingClientRect(), dx = x1 - x0, dy = y1 - y0;
+    if (Math.hypot(dx, dy) < 4) return false;
+    const cx = Math.min(Math.max(x1, r.left), r.right) - x1, cy = Math.min(Math.max(y1, r.top), r.bottom) - y1;
+    return dx * cx + dy * cy > 0.6 * Math.hypot(dx, dy) * Math.hypot(cx, cy);
+  }
+  // action lock, as in Crusader Kings 3: the middle button locks the tip at once
+  fr0.addEventListener("pointerdown", e => {
+    if (e.button !== 1) return;
+    const t = e.target.closest(".tt, .tth"), over = e.target.closest(".tip");
+    if (!t && !over) return;
+    e.preventDefault();
+    if (t) { clearTimeout(tipTimer); openTip(t, true); lockTop(); } else over.classList.add("locked");
+  });
+  fr0.addEventListener("auxclick", e => { if (e.button === 1 && e.target.closest(".tt, .tth, .tip")) e.preventDefault(); });
   // anywhere on the page, so a tap on the bars around the frame closes a tip too
   document.addEventListener("click", e => {
     const at = e.target.closest ? e.target : document.body, t = at.closest(".tt");
@@ -1588,6 +1619,8 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     clearTimeout(PL.timer); PL.timer = null; PL.last = Date.now();
     let code = ""; try { code = saveCode(); } catch (e) {}
     const doc = Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "" });
+    // (and a note at the player's own path, so the runs can be found by listing `playlogs`)
+    if (PL.noted !== PL.run.id) { PL.noted = PL.run.id; PL.db.doc("playlogs/" + PL.uid).set({ last: PL.run.id, upd: doc.upd }).catch(() => {}); }
     PL.db.doc("playlogs/" + PL.uid + "/runs/" + PL.run.id).set(doc).catch(e => { if (e && (e.code === "invalid_argument" || e.code === "not_granted" || e.code === "revoked")) PL.db = null; });
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") plogFlush(true); });

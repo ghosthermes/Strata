@@ -3,6 +3,18 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.79.1
+
+Tooltips, after Crusader Kings 3 (Raven, 4 Dec 9:52 AM PT: "tooltips lock themselves even if
+you mouse off"; item 378).
+
+- Timer lock: a tooltip locks after 0.7 s only if the pointer is still on its word or inside
+  it; otherwise it closes. A locked tooltip has a solid border, twice as thick.
+- Action lock: the middle mouse button on a word or an open tooltip locks it at once.
+- Mouse tendency: while the pointer is travelling toward the newest tooltip, the close waits,
+  so a nested tooltip is not shut on the way into it.
+- The play log notes each player once at `playlogs/<id>`, so the runs can be listed.
+
 ## 0.79.0
 
 Play logs (Raven, 4 Dec 9:46 AM PT: "token efficient output playtest logs automatically every

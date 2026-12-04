@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.79.0. It is the current spec: where it and the
+This page describes the game as built at version 0.79.1. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -480,7 +480,9 @@ DotGothic16 for titles, `--mono` Atkinson Hyperlegible Mono for figures, `--read
 prose; `body.dysfont` swaps prose to OpenDyslexic (the Dyslexic button, key `dysfont`). Lever
 steps (`.steps button`) grow in height from the far left to the far right, with an inner bar;
 `rest` marks the middle step, `edge` the two far ones. Tooltips (`openTip(el, lockNow)`) lock
-after 700 ms held still, or at once on a tap or focus; `closeLoose(level)` closes only unlocked
+after 700 ms held still while the pointer stays on the word or the tip (0.79.1), at once on a
+tap, focus or the middle button; a close waits while the pointer travels toward the newest tip
+(`toward`, mouse tendency); `closeLoose(level)` closes only unlocked
 tips from a level up, so a chain of locked tips stays open while the pointer reads it.
 
 Themes: `PACKS` holds four palettes (Gruvbox, Phosphor, Mimeograph, Situation room) as values
