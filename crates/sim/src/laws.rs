@@ -64,6 +64,13 @@ pub struct Law {
     /// owners or capital from abroad, and orders on them are struck (`Sim::bars`). Levels
     /// already raised stand: a law forbids building, it does not pull down.
     pub bars: Vec<usize>,
+    /// The buildings the law opens to owners other than the crown (item 275, slice 3, after
+    /// Victoria 3's laws that permit a building): `opens = Mine`. Some buildings are the ruler's
+    /// alone under an order (`plant::CROWN_ONLY`); while such a law stands, the realm's owners
+    /// and capital from abroad may raise and buy them too, in the law's order.
+    pub opens: Vec<usize>,
+    /// The buildings the law keeps to the crown (`crown = Fuel works`): the reverse of `opens`.
+    pub crown: Vec<usize>,
     /// The tools a head a realm needs before the law can be put to it (item 25, slice 2):
     /// `tools = 5` in laws.txt. Nothing below it opens: no bill, no league, no movement.
     pub tools: f64,
@@ -196,7 +203,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, bars: vec![], tools: 0.0, text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -270,6 +277,12 @@ pub fn laws() -> &'static [Law] {
                     for name in v.split(',').map(str::trim).filter(|x| !x.is_empty()) {
                         let g = crate::plant::DEFS.iter().position(|x| x.name.eq_ignore_ascii_case(name)).unwrap_or_else(|| panic!("laws.txt: bars takes building names, not `{name}`"));
                         d.bars.push(g);
+                    }
+                }
+                "opens" | "crown" => {
+                    for name in v.split(',').map(str::trim).filter(|x| !x.is_empty()) {
+                        let g = crate::plant::DEFS.iter().position(|x| x.name.eq_ignore_ascii_case(name)).unwrap_or_else(|| panic!("laws.txt: {k} takes building names, not `{name}`"));
+                        if k == "opens" { d.opens.push(g) } else { d.crown.push(g) }
                     }
                 }
                 "tools" => d.tools = v.parse().unwrap_or_else(|_| panic!("laws.txt: tools takes a number, not `{v}`")),

@@ -333,6 +333,10 @@ impl crate::history::Sim {
         if mine < 0.05 {
             return None;
         }
+        // (what is the crown's alone is not for sale: item 275)
+        if self.crown_at(i) & (1 << g) != 0 {
+            return None;
+        }
         let pools = &self.polities[r.polity].purse.pools;
         let buyer = (0..N_OWNERS)
             .filter(|&k| k != STATE && pools[k] > 0.0 && self.may_own_at(i, k) && (k != LANDED || crate::triangles::LAND_GOODS.contains(&g)))

@@ -3,6 +3,33 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.78.0
+
+The crown's ground (item 275, third slice), after Victoria 3's laws that permit a building.
+
+- Under the lords a mine is the ruler's to raise (`plant::CROWN_ONLY`). Thesis: who sinks a
+  shaft is a question of profit, as for any trade. Counter: under the lords it was a question
+  of right; the ore was the prince's regale (the Bergregal). Synthesis: the ruler builds mines
+  as before; the lords may neither raise nor buy one, nor may capital from abroad, until a law
+  opens the ground. The same in every realm (rule 291).
+- New lords' law group, "The crown's ground":
+  - Mining freedom (the Bergfreiheit of the German mining towns): `opens = Mine`, tools +0.15.
+    Bite 22% (causes risen). Without the tools it read 2%: lords' realms are rarely short of
+    ore, so the opening alone moves little.
+  - Forest law (the royal forests of Norman England): `crown = Fuel works`, tribute +0.05 (the
+    villages pay for wood they once took). Bite 15% (unrest); 9% with no tribute, 13% at +0.03.
+- Guild charter: tribute +0.05 (the masters pay the lords for their charters, and the villages
+  pay the masters). With the mines closed it read 6%, and its tools effect has been tuned once
+  already; this is a route of its own. Bite 20% (hunger). Tried and dropped: barring the
+  atelier too (6%), a one-time fall in hunger (6%).
+- Balance table re-pinned, 3 figures out: early capital hunger (0.03), late Directorate hunger
+  ceiling (10%), and changes of ruling order in years 0 to 80 (45 a century, band 40). The last
+  is the charter's: realms nobody plays pass it, and a heavier take breaks lords' realms
+  sooner (49 at tribute +0.04). Logged for M4's closing balance pass.
+- Tests that read one world's history were checked against the new history: tests/owners.rs
+  (rent) and tests/seat.rs (a spent side gives in) failed in the history between and pass now.
+- tests/crown.rs.
+
 ## 0.77.0
 
 The year's end as a level-up card (item 374), from the look concept, pulled forward with the

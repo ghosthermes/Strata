@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.77.0. It is the current spec: where it and the
+This page describes the game as built at version 0.78.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2292,6 +2292,20 @@ leak), its hunger 0.33 (0.16), crises about 9 years apart; every figure in band,
 On the Market page, "Capital abroad" says what your capital has waiting and has raised abroad,
 and for each realm whether capital goes each way and what it holds. A region's Buildings card
 says what share of capital's levels there is held from abroad.
+
+### The crown's ground (0.78.0)
+
+Item 275, third slice: a law can open a building otherwise closed, after Victoria 3's laws that
+permit one. `plant::CROWN_ONLY` lists buildings only the ruler may raise or hold under an order:
+under the lords, the mine (the prince's regale below ground). `Sim::crown_at(i)` gives the bits
+for a region: `CROWN_ONLY` for its order, plus any `crown =` building of a law in its realm's
+books (`Sim::books(i)`) of that order, less any `opens =` building of one. On the crown's ground
+the ruler builds as before; owners do not order (`pools_year`), capital from abroad does not
+(`place_abroad`), the realm's levels are not sold (`Sim::sale`), and `sites_week` strikes such
+orders already placed. The lords' group "The crown's ground" has two answers: Mining freedom
+(`opens = Mine`, tools +0.15; bite 22%) and Forest law (`crown = Fuel works`, tribute +0.05;
+bite 15%). The Guild charter, which fell to 6% when the mines closed, now also raises the
+tribute by 0.05 (the masters pay for their charters; bite 20%). tests/crown.rs.
 
 ### Laws that bar a building (0.74.0)
 

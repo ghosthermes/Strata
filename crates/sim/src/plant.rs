@@ -170,6 +170,15 @@ pub const LANDLORDS: f64 = 0.4;
 /// The share of the owners' table that must be ground rent for the landlords to be a class.
 pub const LANDED_CLASS: f64 = 0.02;
 
+/// Buildings that only the ruler may raise or hold under an order, until a law opens them
+/// (item 275, slice 3). Thesis: who may sink a shaft is a question of profit, as for any trade.
+/// Counter: under the lords it was a question of right. The ore under the ground was the
+/// prince's regale, the Bergregal of the German lands; a lord who dug without the prince's
+/// grant dug for the prince. Synthesis: under the lords a mine is the ruler's to raise; the
+/// lords may hold one only when a law of mining freedom (the Bergfreiheit of the mining towns)
+/// opens the ground to whoever finds the ore and pays the tithe.
+pub const CROWN_ONLY: &[(Mode, usize)] = &[(Mode::Tributary, ORE)];
+
 pub struct Def {
     pub name: &'static str,
     /// What the same trade is called when it is done at home.
@@ -669,6 +678,47 @@ impl Sim {
             .collect()
     }
 
+    /// The buildings closed to every owner but the crown in each region (item 275, slice 3), one
+    /// bit for each good: those `CROWN_ONLY` keeps to the ruler under the region's order, less
+    /// what a law of its order in the realm's books opens (`Law::opens`). The ruler still builds
+    /// them; the owners may neither raise nor buy them, and capital from abroad may not either.
+    pub fn crown_only(&self) -> Vec<u8> {
+        (0..self.regions.len()).map(|i| self.crown_at(i)).collect()
+    }
+
+    /// `crown_only` for region `i` alone.
+    pub fn crown_at(&self, i: usize) -> u8 {
+        let Some(r) = self.regions.get(i) else { return 0 };
+        let mut m = 0u8;
+        for &(mode, g) in CROWN_ONLY {
+            if r.mode == mode {
+                m |= 1 << g;
+            }
+        }
+        let all = crate::laws::laws();
+        for &l in self.books(i) {
+            if let Some(law) = all.get(l).filter(|x| x.modes.contains(&r.mode)) {
+                for &g in &law.crown {
+                    m |= 1 << g;
+                }
+                for &g in &law.opens {
+                    m &= !(1 << g);
+                }
+            }
+        }
+        m
+    }
+
+    /// The laws in force over region `i`: the seat's books in the player's realm, the realm's
+    /// own elsewhere.
+    pub fn books(&self, i: usize) -> &[usize] {
+        let Some(r) = self.regions.get(i) else { return &[] };
+        match &self.seat {
+            Some(s) if !s.over && self.regions[s.region].polity == r.polity => &s.enacted,
+            _ => self.polities.get(r.polity).map(|p| p.purse.enacted.as_slice()).unwrap_or(&[]),
+        }
+    }
+
     /// The law that bars building `g` in region `i`, if one does.
     pub fn barred_by(&self, g: usize, i: usize) -> Option<usize> {
         let r = self.regions.get(i)?;
@@ -749,6 +799,16 @@ impl Sim {
             }
             for x in self.polities.iter_mut() {
                 x.purse.sites.retain(open);
+                x.purse.private.retain(open);
+                x.purse.abroad_sites.retain(open);
+            }
+        }
+        // (and the owners' orders on what is the crown's alone: a law of freedom repealed, or a
+        // province come under the lords)
+        let crown = self.crown_only();
+        if crown.iter().any(|m| *m != 0) {
+            let open = |s: &Site| crown.get(s.region).map_or(true, |m| m & (1 << s.good) == 0);
+            for x in self.polities.iter_mut() {
                 x.purse.private.retain(open);
                 x.purse.abroad_sites.retain(open);
             }

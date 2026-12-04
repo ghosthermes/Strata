@@ -174,6 +174,7 @@ impl Sim {
         use crate::owners::{may_own, N_OWNERS, STATE};
         let k = crate::plant::price();
         let bars = self.bars();
+        let crown = self.crown_only();
         for p in 0..self.polities.len() {
             if !self.polities[p].alive {
                 continue;
@@ -214,7 +215,7 @@ impl Sim {
                         if o == crate::owners::LANDED && !crate::triangles::LAND_GOODS.contains(&g) {
                             continue;
                         }
-                        if r.housed(g) >= 0.98 || bars[i] & (1 << g) != 0 || x.private.iter().any(|s| s.region == i && s.good == g) {
+                        if r.housed(g) >= 0.98 || (bars[i] | crown[i]) & (1 << g) != 0 || x.private.iter().any(|s| s.region == i && s.good == g) {
                             continue;
                         }
                         let m = &r.market;

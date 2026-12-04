@@ -180,12 +180,17 @@ fn a_strike_leaves_buildings_standing_empty() {
         c.on_rung = 0;
         c.strength = 1.0;
     }
-    let before = sim.regions[home].plant_mean();
+    // (measured against the same month with nobody out, not against the month before: at
+    // 0.78 a world where the month's own growth hid half of a fifth of the hands out)
+    let mut idle = sim.clone();
+    idle.causes.clear();
+    idle.month(y0 + 1, 0);
+    let without = idle.regions[home].plant_mean();
     sim.month(y0 + 1, 0);
     let r = &sim.regions[home];
     if sim.causes.iter().any(|c| c.id == id && c.rung >= 1) {
         assert!(r.struck > 0.15, "a league at full strength is out and {:.2} of the housed hands are", r.struck);
-        assert!(r.plant_mean() < 0.9 * before, "the buildings turn out {:.2} against {:.2}", r.plant_mean(), before);
+        assert!(r.plant_mean() < (1.0 - 0.5 * r.struck) * without, "the buildings turn out {:.2} against {:.2} with nobody out, struck {:.3}", r.plant_mean(), without, r.struck);
     }
     // and nobody is out where nobody is on strike
     let mut calm = sim.clone();
