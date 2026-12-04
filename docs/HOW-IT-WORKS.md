@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.79.1. It is the current spec: where it and the
+This page describes the game as built at version 0.79.2. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 

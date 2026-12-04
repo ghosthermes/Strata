@@ -3,6 +3,19 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.79.2
+
+Raven's playtest of 0.79 (4 Dec 10:55 AM PT).
+
+- Tooltips: the lock bar now fills over 1.6 s, as in Victoria 3 ("the timer animation takes
+  like 1.5-3seconds, and mousing away while its animating auto closes the tooltip"). Every
+  pointer move is checked against the word, the tooltip and its children; leaving them closes
+  an unlocked tooltip at once, unless the pointer is travelling toward it.
+- The year's end card shows at speed 5 too (it was skipped there), for 4 s at speed 5 and 6 s
+  at speed 4.
+- Play log: returning to the main menu ends the run, so the menu's background world no longer
+  writes a stray year into the last game's log.
+
 ## 0.79.1
 
 Tooltips, after Crusader Kings 3 (Raven, 4 Dec 9:52 AM PT: "tooltips lock themselves even if
