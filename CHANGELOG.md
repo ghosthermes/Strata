@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.87.0
+
+The visual update, slice 5 of 5: formations side by side (memo section 6, as Raven corrected it:
+"Let political, economic, and institutional information determine contextual presentation",
+"Allow different historical formations to coexist visually on the same map", and "A feudal
+protectorate in year 280 should remain visually recognizable as a feudal polity").
+
+- A window wears the order of what it shows, not of who is looking. The Region tab takes the
+  selected region's order: its colour on the region's name, tabs and links, its weave in every
+  box. A lord's province inside a Combine keeps the lords' gold and hatch.
+- A neighbour's war window takes that realm's order: its weave, and its name in the order's
+  colour, as the atlas names it on the map. Other event windows keep their orange titles.
+- The seat picker takes the seat's order as you turn through the realms.
+- The frame (top bar, tabs, the side's rail) keeps your own order. Nothing follows the calendar:
+  a formation's look comes from its own data, never from the year.
+- The atlas colours a realm's name by its ruling order (its seat's), not by whichever of its
+  regions the scan met first.
+- Under the hood: the five weaves are tokens (`--weave-0` to `--weave-4`); `polMode` reads a
+  realm's order from its name, which the engine keeps to its seat's order (tests/realms.rs).
+
 ## 0.86.0
 
 The visual update, slice 4 of 5: the map as an atlas (memo section 3: "Distinct territorial

@@ -490,11 +490,30 @@ body[data-mode="4"] { --accent: var(--gray); }
 .subtabs button[aria-pressed=true] { color: var(--accent); }
 .side { box-shadow: inset 3px 0 0 -1px var(--accent); }
 /* and its weave: each order has its own grain under the same dark */
-body[data-mode="0"] .side, body[data-mode="0"] #toasts { --dith: repeating-linear-gradient(45deg, color-mix(in srgb, var(--yellow) 4.3%, transparent) 0 1px, #0000 1px 6px), repeating-linear-gradient(-45deg, color-mix(in srgb, var(--yellow) 3.1%, transparent) 0 1px, #0000 1px 6px); }
-body[data-mode="1"] .side, body[data-mode="1"] #toasts { --dith: linear-gradient(color-mix(in srgb, var(--blue) 7.1%, transparent) 1px, #0000 1px) 0 0 / 100% 8px, linear-gradient(90deg, color-mix(in srgb, var(--blue) 4.3%, transparent) 1px, #0000 1px) 0 0 / 8px 100%; }
-body[data-mode="2"] .side, body[data-mode="2"] #toasts { --dith: repeating-linear-gradient(135deg, color-mix(in srgb, var(--red) 5.1%, transparent) 0 2px, #0000 2px 9px); }
-body[data-mode="3"] .side, body[data-mode="3"] #toasts { --dith: repeating-linear-gradient(0deg, color-mix(in srgb, var(--purple) 5.5%, transparent) 0 1px, #0000 1px 3px); }
-body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient(#ffffff0b 1px, #0000 1.5px) 0 0 / 7px 7px, radial-gradient(#00000038 1px, #0000 2px) 3px 4px / 11px 11px; }
+:root {
+  --weave-0: repeating-linear-gradient(45deg, color-mix(in srgb, var(--yellow) 4.3%, transparent) 0 1px, #0000 1px 6px), repeating-linear-gradient(-45deg, color-mix(in srgb, var(--yellow) 3.1%, transparent) 0 1px, #0000 1px 6px);
+  --weave-1: linear-gradient(color-mix(in srgb, var(--blue) 7.1%, transparent) 1px, #0000 1px) 0 0 / 100% 8px, linear-gradient(90deg, color-mix(in srgb, var(--blue) 4.3%, transparent) 1px, #0000 1px) 0 0 / 8px 100%;
+  --weave-2: repeating-linear-gradient(135deg, color-mix(in srgb, var(--red) 5.1%, transparent) 0 2px, #0000 2px 9px);
+  --weave-3: repeating-linear-gradient(0deg, color-mix(in srgb, var(--purple) 5.5%, transparent) 0 1px, #0000 1px 3px);
+  --weave-4: radial-gradient(#ffffff0b 1px, #0000 1.5px) 0 0 / 7px 7px, radial-gradient(#00000038 1px, #0000 2px) 3px 4px / 11px 11px;
+}
+body[data-mode="0"] .side, body[data-mode="0"] #toasts { --dith: var(--weave-0); }
+body[data-mode="1"] .side, body[data-mode="1"] #toasts { --dith: var(--weave-1); }
+body[data-mode="2"] .side, body[data-mode="2"] #toasts { --dith: var(--weave-2); }
+body[data-mode="3"] .side, body[data-mode="3"] #toasts { --dith: var(--weave-3); }
+body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: var(--weave-4); }
+/* Slice 5 (memo section 6, as corrected: "Let political, economic, and institutional information
+   determine contextual presentation"; "A feudal protectorate in year 280 should remain visually
+   recognizable as a feudal polity"). A window wears the order of what it shows, not of who is
+   looking: the Region tab on a lord's province has the lords' gold and weave while you rule as
+   capital, and a neighbour's war window has the neighbour's. The frame keeps yours. */
+.pane[data-mode="0"], .evwin[data-mode="0"], #card.start > div[data-mode="0"] { --accent: var(--mode-tributary); --dith: var(--weave-0); }
+.pane[data-mode="1"], .evwin[data-mode="1"], #card.start > div[data-mode="1"] { --accent: var(--mode-capital); --dith: var(--weave-1); }
+.pane[data-mode="2"], .evwin[data-mode="2"], #card.start > div[data-mode="2"] { --accent: var(--mode-communal); --dith: var(--weave-2); }
+.pane[data-mode="3"], .evwin[data-mode="3"], #card.start > div[data-mode="3"] { --accent: var(--mode-directorate); --dith: var(--weave-3); }
+.pane[data-mode="4"], .evwin[data-mode="4"], #card.start > div[data-mode="4"] { --accent: var(--mode-collapsed); --dith: var(--weave-4); }
+/* A neighbour's war window is named in its order's colour, as the atlas names it on the map. */
+.evwin[data-mode] h2 { color: var(--accent); }
 .side h2 { color: var(--accent); }
 .toast { border-color: var(--accent); }
 
@@ -625,7 +644,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.86.0", ENGINE = "f7da53ba";
+  const RAW = instance.exports, VERSION = "0.87.0", ENGINE = "f7da53ba";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -709,6 +728,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.87: a window wears the order of what it shows. A lord's province keeps the lords' gold and weave in the Region tab. A neighbour's war window wears theirs, and the seat picker the seat's. Your own order stays on the frame.",
     "New in 0.86: the map reads like an atlas. Every realm's name sits on its land in its order's colour, yours in ivory; region names join them when you zoom in. Frontiers and coasts are cased lines, province lines are dashed, and a faint graticule runs under it all.",
     "New in 0.85: one rule for the lettering. Pixels for what you find your way by and act with (titles, tabs, buttons, names, the big counters), a typewriter face for figures and labels, a serif for every sentence, and inscribed capitals for the names of eras and events. Bionic reading starts off.",
     "New in 0.84: windows sit on slate, with bronze corners, and whatever you have picked wears an ivory ring.",
@@ -2091,6 +2111,11 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   // Your realm and the larger realms are placed first; a name that would land on another is
   // left out, so the map never fills with lettering.
   const POL_WORD = /^(Fiefs|Combine|Free Commune|Directorate|Wastes)\s+/;
+  // A realm's own ruling order, read from its name: the engine names every realm by the order its
+  // seat lives under (tests/realms.rs holds it to that), so a lord's protectorate inside a Combine
+  // is still the Combine's, and the Combine is still capital however feudal its provinces.
+  const POL_MODE = { Fiefs: 0, Combine: 1, "Free Commune": 2, Directorate: 3, Wastes: 4 };
+  const polMode = p => { const m = POL_WORD.exec(F.pn[p] || ""); return m ? POL_MODE[m[1]] : -1; };
   function atlasNames(ctx) {
     const by = new Map();
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -2119,7 +2144,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
       if (Y == null) { if (p !== mine) continue; Y = Y0 + 17; }
       placed.push(at(Y));
       ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(name, X, Y);
-      ctx.fillStyle = p === mine ? S("own") : MODE_COL[e.mode] || C("fg"); ctx.fillText(name, X, Y);
+      ctx.fillStyle = p === mine ? S("own") : MODE_COL[polMode(p)] || MODE_COL[e.mode] || C("fg"); ctx.fillText(name, X, Y);
     }
     if (zoom >= 2.2) {
       letter("0px");
@@ -3468,7 +3493,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     // the place it is happening is the place selected, so the map shows it and its acts are known
     if (mine && kind !== "war" && sel !== reg) { sel = reg; X.frame_json(sel); F.sel = read().sel; drawMap(); }
     const chip = (txt, col) => '<span class="chip" style="background:var(--' + col + ')">' + txt + "</span>";
-    let clock = "", body = "", can = "", links = "";
+    let clock = "", body = "", can = "", links = "", wmode = "";
     if (kind === "cause") {
       const [ck, cr] = id.split("/").map(Number), cs = (s.causes || []).filter(x => x[1] === ck && x[2] === cr).sort((a, b) => b[5] - a[5]);
       if (cs.length) {
@@ -3486,7 +3511,8 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
       } else clock = chip("Quiet", "green") + "<span>" + esc(mine ? "The pressure has eased." : rn + " is no longer yours.") + "</span>";
       links = leverLinks(s) + (mine ? '<button data-goto="' + reg + '">Open ' + esc(rn) + "</button>" : "");
     } else if (kind === "war") {
-      const q = +id, th = (F.threat || []).find(x => x[0] === q), at = (F.wars || []).find(w => w.mine && w.a.concat(w.b).includes(q)), nm = F.pn[q] || "neighbour";
+      const q = +id; if (polMode(q) >= 0) wmode = polMode(q);   // the neighbour's own order (slice 5)
+      const th = (F.threat || []).find(x => x[0] === q), at = (F.wars || []).find(w => w.mine && w.a.concat(w.b).includes(q)), nm = F.pn[q] || "neighbour";
       clock = at ? chip("At war", "red") + "<span>" + esc("Since year " + at.since + ": " + warAge(at.age) + ".") + "</span>"
         : th && th[2] >= 0.85 ? chip(th[1] > 0 ? "Threat" : "Watchful", th[1] > 0 ? "red" : "orange") + "<span>" + esc(th[2].toFixed(1) + " times your strength in arms." + (th[1] > 0 ? " About " + Math.max(1, Math.round(th[1] * 100)) + " chances in 100 of a declaration in the next five years." : "")) + "</span>"
         : chip("Quiet", "green") + "<span>" + esc("The " + nm + " does not outmatch you now.") + "</span>";
@@ -3505,7 +3531,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     const bs = t.beats, story = bs.length ? '<div class="runup"><h3>The story so far</h3>' + bs.slice(-5).map((b, k, a) => "<div><b" + (k === a.length - 1 ? ' class="now"' : "") + ">Y " + b[0] + "</b> " + esc(b[2]) + "</div>").join("") + "</div>" : "";
     const kick = { cause: "A cause", strain: "Strain", war: kind === "war" && body ? "A war" : "A neighbour in arms", dil: "A question gathering" }[kind] || "Brewing";
     c.hidden = false; c.classList.remove("start");
-    c.innerHTML = '<div class="figwin evwin" data-ev="' + esc(key) + '"><h3>' + kick + (rn && kind !== "war" ? " in " + esc(rn) : "") + " · year " + F.y + "</h3><h2>" + esc(t.title) + "</h2>" +
+    c.innerHTML = '<div class="figwin evwin" data-ev="' + esc(key) + '"' + (wmode !== "" ? ' data-mode="' + wmode + '"' : "") + '><h3>' + kick + (rn && kind !== "war" ? " in " + esc(rn) : "") + " · year " + F.y + "</h3><h2>" + esc(t.title) + "</h2>" +
       whoHTML(t.face, kind === "cause" ? "leads it." : kind === "war" ? "is behind it." : "stands in the middle of it.", true) +
       (clock ? '<div class="clock">' + clock + "</div>" : "") + (kind === "strain" || kind === "war" ? body + story : story + body) +
       (can || decs || links ? "<div><h3>" + (body && kind === "cause" ? "What else you can do" : "What you can do") + qm("What you can do here", "An act is aimed at this one region, paid at once, and rests some months there. A decision is carried out across your whole realm tomorrow and rests for years. On each, aqua eases a pressure and red feeds one: most do both.") + "</h3>" + (can || decs ? '<div class="decs">' + can + decs + "</div>" : "") + (links ? '<div class="row">' + links + "</div>" : "") + "</div>" : "") +
@@ -3960,8 +3986,9 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   }
   function renderRegion() {
     const p = $("pane-region");
-    if (sel < 0 || !F.sel) { p.innerHTML = '<div class="muted">Tap a region on the map.</div>'; return; }
+    if (sel < 0 || !F.sel) { p.dataset.mode = ""; p.innerHTML = '<div class="muted">Tap a region on the map.</div>'; return; }
     const g = world.regions[sel], s = F.r[sel], d = F.sel;
+    p.dataset.mode = s[0];   // the region's own order, not yours (slice 5)
     let h = '<div data-always="1"><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_COL[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div>" + foreignRow(s[1], !!s[14]) + remakeRow(sel, s) + "</div>";
     h += '<div class="stats">' + [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"], [pct(s[8]), "ruling class income"], [s[13].toFixed(2), "strain"], [s[12].toFixed(2), "resonance"], [pct(s[15]), "hunger"], [s[6].toFixed(2), "clarity"], [s[7].toFixed(2), "organisation"]].map(([b, l]) => "<div><b>" + b + "</b><span>" + rich(l) + "</span></div>").join("") + "</div>";
     if (d.acts && d.acts.length && started) h += '<div class="acts"><div class="muted">' + rich("Act here, this month. Each rests a while before it can be used in this region again.") + '</div><div class="decs">' + world.acts.map(([name, cost, rest, fx, help], k) => { const w = d.acts[k], poor = F.seat.funds < cost; return '<button data-act="' + k + '"' + (w > 0 || poor ? " disabled" : "") + ' title="' + esc(help) + '"><span>' + esc(name) + "</span><small>" + esc(fx) + "</small><small>" + (cost > 0 ? "costs " + cost : "free") + " · " + (w > 0 ? "ready in " + w + " mo" : "rests " + rest + " mo") + "</small></button>"; }).join("") + "</div></div>";
@@ -4167,7 +4194,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
         text: "Hunger " + pct(hu) + ", unrest " + pct(un) + ", strain " + st.toFixed(2) + (nc ? ", " + nc + " cause" + (nc === 1 ? "" : "s") + " afoot" : "") + (war ? ", already at war" : "") + "." };
     })();
     const live = "In this world, at this hour: " + nPol + " realms on the map" + MODES.map((m, i) => counts[i] ? ", " + counts[i] + " " + m : "").join("").replace(", ", ": ") + " regions. " + (un > 0.45 ? "Unrest is high almost everywhere." : un > 0.25 ? "Unrest is rising." : un > 0.08 ? "Unrest is low." : "No one is yet angry enough to organise.");
-    $("card").innerHTML = '<div><h2>Choose who you play</h2>' +
+    $("card").innerHTML = '<div data-mode="' + sr[0] + '"><h2>Choose who you play</h2>' +
       '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + '</b><span class="chip" style="background:' + MODE_COL[sr[0]] + '">' + MODES[sr[0]] + '</span> <span class="muted">seat ' + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
       '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + ')">' + hard.name + " · " + hard.tag + ".</b> " + rich(hard.text) + "</div>" +
       '<div class="muted">' + rich("Every outline on the map is a realm you can play. Tap one, or use the arrows. Colour is its mode of production; a denser glow means more people and tools.") + '</div><div>' + have + '</div>' +

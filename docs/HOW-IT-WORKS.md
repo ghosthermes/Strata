@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.86.0. It is the current spec: where it and the
+This page describes the game as built at version 0.87.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -495,7 +495,12 @@ mode's colour (yours `--own`); your realm first, then by size, skipping any that
 another name or a seat's mark; at zoom 2.2 and over, region names under their seats. Frontiers
 and coasts are one `Path2D` stroked as a dark casing and a bright line; lines between regions
 of one realm are the middle half of each cell edge (dashes). A dotted graticule every 8 cells
-across and 5 down. Colour meanings (0.83.0, section 7):
+across and 5 down. Formations side by side (0.87.0, section 6 as corrected): the five weaves
+are tokens (`--weave-0` to `--weave-4`); the frame wears your order's accent and weave, and a
+window wears the order of what it shows: the Region pane its region's (`data-mode` on the pane),
+a neighbour's war window that realm's (`polMode`, read from the realm's name, which the engine
+keeps to its seat's order), the seat picker the seat's. A protectorate under another order keeps
+its own look inside your realm, and nothing in the look follows the calendar. Colour meanings (0.83.0, section 7):
 `--mode-*` orders only, `--own`/`--sel` ivory, `--instab-*` warm family, `--conflict` rust,
 `--consc` aqua, `--perf-up/down`; canvas code reads them through `S(name)`. Windows (0.84.0,
 section 4): `--surface` slate gradient under `--dith` under `--corners` (bronze brackets,
