@@ -396,6 +396,21 @@ body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
 .evwin .clock { font-family: var(--mono); font-size: 0.86em; border: 1px solid var(--line2); padding: 0.3em 0.55em; display: flex; gap: 0.6em; flex-wrap: wrap; align-items: baseline; } .evwin .clock b { font-weight: 400; color: var(--yellow); }
 .evwin .cause { margin: 0; } .evwin .decs { grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); } .toast.opens { cursor: pointer; }
 .threads .th img.face { width: 30px; height: 36px; margin: 0 0 0 0.5em; }
+/* The year's end card (item 374, from the look concept): a JRPG level-up window. Last year's
+   figure, this year's, the change coloured by the seat's interest, and one Record line. It
+   never stops the clock and leaves by itself. */
+.win { --oa: var(--yellow); position: relative; background: linear-gradient(180deg, color-mix(in srgb, var(--oa) 9%, var(--panel)), var(--deep) 90%); border: 2px solid var(--line2); box-shadow: inset 1px 1px 0 #fff2, inset -1px -1px 0 #0008, 0 0 0 1px #000; }
+.win::before { content: ""; position: absolute; inset: -5px; pointer-events: none; background: linear-gradient(var(--oa), var(--oa)) 0 0/7px 7px no-repeat, linear-gradient(var(--oa), var(--oa)) 100% 0/7px 7px no-repeat, linear-gradient(var(--oa), var(--oa)) 0 100%/7px 7px no-repeat, linear-gradient(var(--oa), var(--oa)) 100% 100%/7px 7px no-repeat; }
+.win .plate { position: absolute; top: -1em; left: 1em; z-index: 2; padding: 0 0.7em; background: var(--deep); border: 2px solid var(--oa); font-family: var(--display); font-size: 1.15em; line-height: 1.3; color: var(--oa); white-space: nowrap; }
+#lvup { position: absolute; left: 0.8em; bottom: 2.8em; z-index: 31; width: min(92%, 23em); padding: 1.3em 1em 0.7em; font-size: 0.85em; cursor: pointer; transition: opacity 0.7s; }
+#lvup.out { opacity: 0; }
+#lvup .row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 0.2em 0.8em; align-items: baseline; padding: 0.15em 0; border-bottom: 1px dotted var(--line2); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+#lvup .row:last-of-type { border-bottom: 0; }
+#lvup .big { font-family: var(--display); font-size: 1.35em; }
+#lvup .up { color: var(--green); } #lvup .dn { color: var(--red); }
+#lvup .rec { margin: 0.5em 0 0; font-family: var(--read); font-size: 0.92em; color: var(--fg); }
+body:has(#card:not([hidden])) #lvup { display: none; }
+@media (prefers-reduced-motion: reduce) { #lvup { transition: none; } }
 .toast.legend { font-size: 0.72em; line-height: 1.3; padding: 0.3em 0.55em 0.35em; border-left-width: 4px; }
 .toast .bh { display: block; font-family: var(--mono); font-size: 0.78em; letter-spacing: 0.12em; text-transform: uppercase; }
 #tick, #who { cursor: pointer; }
@@ -477,6 +492,7 @@ body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient
   <div class="tick" id="tick" title="Open the legends">Choose your seat.</div>
   <div class="card" id="card"></div>
   <div id="toasts" aria-live="polite"></div>
+  <div id="lvup" class="win" hidden aria-live="polite"></div>
 </div>
 
 <script>
@@ -503,7 +519,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.76.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.77.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -587,6 +603,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.77: when a year closes, a card shows last year against this one: your class's line, the treasury, product, tools, hunger and unrest, and the year's weightiest deed. Green is good for your seat, red is bad. It never stops the clock. Turn it off in the menu.",
     "New in 0.76: a new look begins. New lettering: titles in DotGothic16, figures in Atkinson Hyperlegible Mono, prose in Lexend, with OpenDyslexic one tap away. Lever steps rise like bars. A tooltip locks open when you hold still, as in Crusader Kings. A Theme card in the menu offers four colour packs.",
     "New in 0.74: a law can bar a building, as Victoria 3's laws outlaw one. The guild charter forbids new weaving mills where it stands. Orders on them are struck; standing mills keep working.",
     "New in 0.73: under the lords, a law can free the crafts from the guilds: hands go where the work pays and trades gain economy of scale; or a guild charter can seal them. The first of Victoria 3's laws that open what may be worked.",
@@ -692,12 +709,13 @@ const WASM_B64 = "/*WASM*/";
       '<button id="m-main"><span>Main menu</span><small>start a new world. This game stays under Continue last game until a new one has run a month</small></button>' +
       '<button id="m-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
       '<button id="m-about"><span>About</span><small>this version, what is in it, and how it was made</small></button></div>' +
-      '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label></div></div>";
+      '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + '<label class="muted"><input type="checkbox" id="m-lvup" ' + (lvupOn ? "checked" : "") + "> year's end card</label></div></div>";
     $("m-resume").onclick = () => { c.hidden = true; };
     $("m-save").onclick = saveCard;
     $("m-about").onclick = aboutCard;
     $("m-theme").onclick = themeCard;
     $("m-pause").onchange = e => { pauseOn = e.target.checked; };
+    $("m-lvup").onchange = e => { lvupOn = e.target.checked; save(); if (!lvupOn) $("lvup").hidden = true; };
     $("m-main").onclick = () => { autosave(); started = false; sel = -1; boot(-1); startCard(); render(); };
   }
   $("brand").onclick = menuCard; $("menubtn").onclick = menuCard;
@@ -719,9 +737,9 @@ const WASM_B64 = "/*WASM*/";
   const KCLASS = k => k === 11 || k === 14 ? "k-trans" : k === 10 || k === 20 ? "k-crisis" : k === 19 ? "k-dec" : k === 15 ? "k-epoch" : "";
 
   let W, H, world, F = null, sel = -1, events = [], figures = [], overlay = "realm", tab = "realm", lfilter = "realm";
-  let era = 160, bionicOn = true, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true;
-  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionic === false) bionicOn = false; if (s.dysfont === true) document.body.classList.add("dysfont"); if (s.fold) document.body.classList.add("mapfold"); } catch (e) {}
-  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, dysfont: document.body.classList.contains("dysfont"), theme, fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
+  let era = 160, bionicOn = true, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true, lvupOn = true;
+  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionic === false) bionicOn = false; if (s.dysfont === true) document.body.classList.add("dysfont"); if (s.fold) document.body.classList.add("mapfold"); if (s.lvup === false) lvupOn = false; } catch (e) {}
+  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, dysfont: document.body.classList.contains("dysfont"), theme, lvup: lvupOn, fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const bionic = s => esc(s).replace(/[A-Za-zÀ-ɏ]+/g, w => {
@@ -1511,6 +1529,37 @@ const WASM_B64 = "/*WASM*/";
     while ($("toasts").children.length > most) $("toasts").firstChild.remove();
   }
   // Legends arrive as small banners: what happened, in a line. Click or right-click to dismiss.
+  // (which legend line a year's end card keeps: a conquest or a change of order over a war, a
+  // war over a crisis, a crisis over a cause)
+  const KIND_RANK = { 17: 1, 10: 2, 20: 3, 21: 3, 14: 4, 11: 5, 13: 5 };
+  let yearRecord = null;
+  function yearCard(a, b) {
+    const rec = yearRecord; yearRecord = null;
+    if (!lvupOn || !started || speed >= 5 || !F.seat || F.seat.over) return;
+    const el = $("lvup"), n0 = x => Math.round(x).toLocaleString(), pc = x => Math.round(x * 100) + "%", R = Math.round, P = x => Math.round(x * 100) / 100;
+    // colour follows the seat's interest, as in Victoria 3: up is good for the line, the
+    // treasury and the product, bad for hunger and unrest
+    // (the change is taken between the figures as shown, so 761 to 760 reads ▼1, never ▼2)
+    const row = (label, x, y, goodUp, f, df, r) => {
+      const d = r(y) - r(x), same = f(x) === f(y), good = goodUp ? d > 0 : d < 0;
+      return '<div class="row"><span class="dim">' + label + "</span><span>" + f(x) + '</span><span class="dim">→</span><span class="big' + (same ? "" : good ? " up" : " dn") + '">' + f(y) + (same ? "" : " " + (d > 0 ? "▲" : "▼") + df(Math.abs(d))) + "</span></div>";
+    };
+    el.style.setProperty("--oa", MODE_COL[F.r[F.seat.region] ? F.r[F.seat.region][0] : 0] || C("yellow"));
+    el.innerHTML = '<span class="plate">Year ' + b.y + " closes</span>" +
+      row(esc(F.seat.line).toLowerCase(), a.line, b.line, true, n0, n0, R) +
+      row("treasury", a.treasury, b.treasury, true, n0, n0, R) +
+      row("product", a.output, b.output, true, n0, n0, R) +
+      row("tools a head", a.tools, b.tools, true, x => x.toFixed(2), x => x.toFixed(2), x => Math.round(x * 100) / 100) +
+      row("hunger", a.hunger, b.hunger, false, pc, x => Math.round(x * 100) + " pt", P) +
+      row("unrest", a.unrest, b.unrest, false, pc, x => Math.round(x * 100) + " pt", P) +
+      (a.regions !== b.regions ? row("regions", a.regions, b.regions, true, n0, n0, R) : "") +
+      (rec ? '<p class="rec">¶ ' + esc(rec[1]) + "</p>" : "");
+    el.hidden = false; el.classList.remove("out");
+    clearTimeout(el._t1); clearTimeout(el._t2);
+    const life = speed >= 4 ? 6000 : 10000;
+    el._t1 = setTimeout(() => el.classList.add("out"), life - 700); el._t2 = setTimeout(() => { el.hidden = true; }, life);
+    el.onclick = () => { el.hidden = true; };
+  }
   const KIND_TITLE = { 17: ["A cause", "orange"], 10: ["Crisis", "red"], 11: ["The order changes", "orange"], 13: ["Conquest", "red"], 14: ["Secession", "orange"], 15: ["The decade", "yellow"], 19: ["Your rule", "green"], 20: ["War", "red"], 21: ["Peace", "aqua"] };
   function legendBanners(evs) {
     if (!F.seat) return;
@@ -1518,6 +1567,7 @@ const WASM_B64 = "/*WASM*/";
     const mine = evs.filter(e => realm.has(e[1]) || ((e[2] === 20 || e[2] === 21 || e[2] === 13) && e[3].includes(me))).filter(e => e[2] !== 19 && e[2] !== 15).slice(-2);
     for (const e of mine) {
       const [title, col] = KIND_TITLE[e[2]] || ["Legend", "yellow"], txt = strip(e[3]).replace(/^Year \d+: /, ""), first = txt.split(/(?<=\.)\s/)[0];
+      if (!yearRecord || (KIND_RANK[e[2]] || 0) >= yearRecord[0]) yearRecord = [KIND_RANK[e[2]] || 0, first];
       toast('<span class="bh" style="color:var(--' + col + ')">' + title + " · " + esc(world.regions[e[1]] ? world.regions[e[1]].name : "") + "</span>" + esc(first.length > 130 ? first.slice(0, 127) + "…" : first), "legend", col);
     }
   }
@@ -3472,7 +3522,7 @@ const WASM_B64 = "/*WASM*/";
     if (!F || !F.seat) return;
     const now = realmTotals();
     if (!tickNow || tickNow.reign !== now.reign || now.y < tickNow.y) { tickPrev = null; tickNow = now; }
-    else if (now.y !== tickNow.y) { tickPrev = tickNow; tickNow = now; }
+    else if (now.y !== tickNow.y) { tickPrev = tickNow; tickNow = now; yearCard(tickPrev, now); }
     else tickNow = now;
     const p = tickPrev, s = F.seat;
     const cell = (key, label, val, d, goodUp, fmt) => {

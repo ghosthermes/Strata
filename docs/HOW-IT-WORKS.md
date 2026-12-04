@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.76.0. It is the current spec: where it and the
+This page describes the game as built at version 0.77.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -488,6 +488,12 @@ for the `:root` colour variables. `applyTheme` sets them on the document; `recol
 the arrays the map reads (`MODE_COL`, `ROT_COL`, `SUB_COL`) in place; the pack is saved with
 the other preferences under `strata-game` and applied before those arrays are first read.
 Biome colours stay fixed across packs.
+
+The year's end card (0.77.0, item 374): `renderTicker` keeps last year's totals (`tickPrev`)
+beside this year's; when the year changes it calls `yearCard(prev, now)`, which fills `#lvup`
+(a `.win` window with a `.plate`). `legendBanners` keeps the year's weightiest legend in the
+realm (`KIND_RANK`) as its Record line. Not shown at speed 5, while a card is open, or with
+`lvup: false` in the saved preferences.
 
 ### Where the controls are (0.16.0)
 

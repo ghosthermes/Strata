@@ -3,6 +3,23 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.77.0
+
+The year's end as a level-up card (item 374), from the look concept, pulled forward with the
+other decided prototypes at Raven's word (4 Dec, 12:52 AM PT). Page only.
+
+- When a year closes, a JRPG window rises over the map's corner: "Year N closes", then the
+  ruling class's line, the treasury, product, tools a head, hunger and unrest, each last year
+  against this year with the change. Regions are added when they changed. Colour follows the
+  seat's interest, as in Victoria 3: a rise in hunger is red. The corners take the seat's order
+  colour. The change is taken between the figures as shown (761 to 760 reads ▼1).
+- One Record line under the figures: the year's weightiest legend in the realm (a conquest or
+  a change of order over a war, a war over a crisis, a crisis over a cause).
+- Thesis: the year's turn deserves a ritual. Counter: Raven's clock stops only for a question
+  or an ending, and a card each year at speed 5 is noise. Synthesis: it never stops the clock,
+  leaves by itself after ten seconds (six at speed 4), is not shown at speed 5, hides while a
+  card is open, closes on a tap, and is off with one box in the menu (kept on the device).
+
 ## 0.76.0
 
 The look concept's decided prototypes, brought forward from M3 at Raven's word (4 Dec,
