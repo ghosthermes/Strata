@@ -3,6 +3,23 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.84.0
+
+The visual update, slice 3 of 5: JRPG window composition (memo section 4: "Rectangular
+information windows. Nested panels. Carefully delineated sections. Strong selection states ...
+Subtle ornamental separators"; section 5: ornament restrained).
+
+- Windows sit on a slate surface (`--slate`, `--surface`) with a lit top edge, under the theme's
+  dither, with four bronze corner brackets (`--bronze`, `--corners`).
+- Nested panels: class, work and cause boxes inside a window sit a step darker, so the nesting
+  reads without more borders.
+- Start and event cards take the bronze inset in place of orange.
+- Selection: pressed buttons and queued decisions carry an ivory ring (`--sel`), the same colour
+  as the map's selection.
+- Fix: the five mode dithers were written `var(--yellow)0b`, which is not a colour; inside the
+  right pane every window background was being thrown away. They are `color-mix` now, so each
+  order's texture shows for the first time since the themes came in.
+
 ## 0.83.0
 
 The visual update, slice 2 of 5: colour meanings kept apart (memo section 7: "Political

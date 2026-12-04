@@ -319,11 +319,22 @@ ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25e
 .res { border-right: 2px solid var(--bev-lo); box-shadow: inset -2px 0 0 var(--line); }
 .res .v { font-family: var(--font-data); font-size: 1.3em; font-weight: 600; line-height: 1; letter-spacing: -0.02em; text-shadow: 1px 1px 0 #000; }
 .side { background: var(--dith), var(--bg); border-left: 2px solid var(--bev-lo); box-shadow: inset 2px 0 0 var(--line2); }
+/* Slice 3 of the visual update (memo sections 4 and 5): JRPG windows with Dark Souls II
+   restraint. Aged-bronze corner brackets, a slate surface lit faintly from the top, and nothing
+   gilded: the bronze is mixed down from the theme's own amber and grey. */
+:root { --bronze: color-mix(in srgb, var(--yellow-dk) 55%, var(--gray)); --slate: color-mix(in srgb, var(--panel) 90%, var(--blue));
+  --corners: linear-gradient(var(--bronze), var(--bronze)) 6px 6px / 10px 2px no-repeat, linear-gradient(var(--bronze), var(--bronze)) 6px 6px / 2px 10px no-repeat,
+    linear-gradient(var(--bronze), var(--bronze)) calc(100% - 6px) 6px / 10px 2px no-repeat, linear-gradient(var(--bronze), var(--bronze)) calc(100% - 6px) 6px / 2px 10px no-repeat,
+    linear-gradient(var(--bronze), var(--bronze)) 6px calc(100% - 6px) / 10px 2px no-repeat, linear-gradient(var(--bronze), var(--bronze)) 6px calc(100% - 6px) / 2px 10px no-repeat,
+    linear-gradient(var(--bronze), var(--bronze)) calc(100% - 6px) calc(100% - 6px) / 10px 2px no-repeat, linear-gradient(var(--bronze), var(--bronze)) calc(100% - 6px) calc(100% - 6px) / 2px 10px no-repeat;
+  --surface: linear-gradient(180deg, color-mix(in srgb, var(--slate) 92%, var(--fg)) 0, var(--slate) 2.2em, var(--panel) 60%); }
 .pane > div, .card > div, .dil, details.law, .toast {
-  background: var(--dith), var(--panel); border: 2px solid var(--bev-lo); border-radius: 0;
+  background: var(--corners), var(--dith), var(--surface); border: 2px solid var(--bev-lo); border-radius: 0;
   box-shadow: inset 0 0 0 1px var(--bev-hi), inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line); padding: 0.75em 0.85em; }
+/* nested panels inside a window sit one layer down: darker, a single fine line, no corners */
+.pane > div .stratum, .pane > div .work, .pane > div .cause { background: var(--dith), color-mix(in srgb, var(--panel) 70%, var(--bg)); }
 .pane > .muted { background: none; border: 0; box-shadow: none; padding: 0 0.3em; }
-.card > div { box-shadow: inset 0 0 0 1px var(--orange), inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line2), 0 0 0 2px #000, 6px 6px 0 #0008; padding: 1.2em 1.4em; }
+.card > div { box-shadow: inset 0 0 0 1px var(--bronze), inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line2), 0 0 0 2px #000, 6px 6px 0 #0008; padding: 1.2em 1.4em; }
 .card.start > div { box-shadow: inset 0 0 0 1px var(--bev-hi), inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line); }
 /* Titles, after the 2000s JRPG menus (Raven, 4 Dec 1:25 PM PT: "final fantasy, dark souls esque
    serifs.. but in a way that compliments the existing aesthetic. it's just a font and some back
@@ -338,7 +349,7 @@ body.dysfont h3 { font-family: var(--read); letter-spacing: 0.04em; }
 button, select, input[type=number] { border-radius: 0; border: 1px solid var(--bev-lo); background: var(--dith), color-mix(in srgb, var(--panel) 85%, var(--line));
   box-shadow: inset 1px 1px 0 var(--bev-hi), inset -1px -1px 0 var(--bg); }
 button:hover:not(:disabled) { border-color: var(--bev-lo); box-shadow: inset 1px 1px 0 var(--yellow), inset -1px -1px 0 var(--yellow-dk); }
-button[aria-pressed=true], .decs button.queued { background: var(--dith), var(--bg); box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 var(--bev-hi); border-color: var(--bev-lo); }
+button[aria-pressed=true], .decs button.queued { background: var(--dith), color-mix(in srgb, var(--sel) 7%, var(--bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sel) 55%, transparent), inset 1px 1px 0 #000; border-color: var(--bev-lo); }
 .steps button[aria-pressed=true]::before, .opts button.chosen::before { content: "▸ "; color: var(--yellow); }
 .clock { border-radius: 0; border-width: 2px; box-shadow: inset 0 0 0 1px #000; }
 .tabs { border-bottom: 2px solid var(--bev-lo); }
@@ -492,10 +503,10 @@ body[data-mode="4"] { --accent: var(--gray); }
 .subtabs button[aria-pressed=true] { color: var(--accent); }
 .side { box-shadow: inset 3px 0 0 -1px var(--accent); }
 /* and its weave: each order has its own grain under the same dark */
-body[data-mode="0"] .side, body[data-mode="0"] #toasts { --dith: repeating-linear-gradient(45deg, var(--yellow)0b 0 1px, #0000 1px 6px), repeating-linear-gradient(-45deg, var(--yellow)08 0 1px, #0000 1px 6px); }
-body[data-mode="1"] .side, body[data-mode="1"] #toasts { --dith: linear-gradient(var(--blue)12 1px, #0000 1px) 0 0 / 100% 8px, linear-gradient(90deg, var(--blue)0b 1px, #0000 1px) 0 0 / 8px 100%; }
-body[data-mode="2"] .side, body[data-mode="2"] #toasts { --dith: repeating-linear-gradient(135deg, var(--red)0d 0 2px, #0000 2px 9px); }
-body[data-mode="3"] .side, body[data-mode="3"] #toasts { --dith: repeating-linear-gradient(0deg, var(--purple)0e 0 1px, #0000 1px 3px); }
+body[data-mode="0"] .side, body[data-mode="0"] #toasts { --dith: repeating-linear-gradient(45deg, color-mix(in srgb, var(--yellow) 4.3%, transparent) 0 1px, #0000 1px 6px), repeating-linear-gradient(-45deg, color-mix(in srgb, var(--yellow) 3.1%, transparent) 0 1px, #0000 1px 6px); }
+body[data-mode="1"] .side, body[data-mode="1"] #toasts { --dith: linear-gradient(color-mix(in srgb, var(--blue) 7.1%, transparent) 1px, #0000 1px) 0 0 / 100% 8px, linear-gradient(90deg, color-mix(in srgb, var(--blue) 4.3%, transparent) 1px, #0000 1px) 0 0 / 8px 100%; }
+body[data-mode="2"] .side, body[data-mode="2"] #toasts { --dith: repeating-linear-gradient(135deg, color-mix(in srgb, var(--red) 5.1%, transparent) 0 2px, #0000 2px 9px); }
+body[data-mode="3"] .side, body[data-mode="3"] #toasts { --dith: repeating-linear-gradient(0deg, color-mix(in srgb, var(--purple) 5.5%, transparent) 0 1px, #0000 1px 3px); }
 body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient(#ffffff0b 1px, #0000 1.5px) 0 0 / 7px 7px, radial-gradient(#00000038 1px, #0000 2px) 3px 4px / 11px 11px; }
 .side h2 { color: var(--accent); }
 .toast { border-color: var(--accent); }
@@ -586,7 +597,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.83.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.84.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -670,6 +681,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.84: windows sit on slate, with bronze corners, and whatever you have picked wears an ivory ring.",
     "New in 0.83: colours keep to one meaning each. The five orders keep theirs. Hunger, unrest and strain burn in their own warm shades, war is rust, and your realm and selection are ivory.",
     "New in 0.82: four kinds of type, each with one job. History, events and legends read in a book serif. Every figure is set in one aligned monospace. The pixel face keeps the year, the names and the big headings.",
     "New in 0.81: particles fly from each contradiction's bar, from nothing toward where the figure stands, or on toward the bar's end while it rises. A sharp change sets off a flash. Hunger and unrest on the top bar do the same. Titles are set in an inscribed serif.",

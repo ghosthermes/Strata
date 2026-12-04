@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.83.0. It is the current spec: where it and the
+This page describes the game as built at version 0.84.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -479,7 +479,11 @@ Type roles (0.82.0, docs/VISUAL-IDENTITY.md section 1): `--font-display` (A, Dot
 `--font-data` (B, Atkinson Hyperlegible Mono, tabular), `--font-editorial` (C, Spectral, with
 `--font-title` Cinzel for h3), `--font-admin` (D, Lexend). Colour meanings (0.83.0, section 7):
 `--mode-*` orders only, `--own`/`--sel` ivory, `--instab-*` warm family, `--conflict` rust,
-`--consc` aqua, `--perf-up/down`; canvas code reads them through `S(name)`. Before 0.82:
+`--consc` aqua, `--perf-up/down`; canvas code reads them through `S(name)`. Windows (0.84.0,
+section 4): `--surface` slate gradient under `--dith` under `--corners` (bronze brackets,
+`--bronze`); inner boxes (`.stratum`, `.work`, `.cause`) sit a step darker; pressed buttons and
+queued decisions carry an ivory `--sel` ring. The mode `--dith` colours are `color-mix` values:
+the old `var(--x)0b` form was invalid and dropped the whole background inside `.side`. Before 0.82:
 
 Ported early from the look concept (milestone M3), at Raven's word. Lettering: `--display`
 DotGothic16 for titles, `--mono` Atkinson Hyperlegible Mono for figures, `--read` Lexend for
