@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.80.1. It is the current spec: where it and the
+This page describes the game as built at version 0.80.2. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -485,6 +485,10 @@ button. `tipWatch` checks every pointer move: an unlocked tip whose word, own bo
 the pointer has left closes at once, unless the pointer travels toward it (`toward`, mouse
 tendency); `closeLoose(level)` closes only unlocked
 tips from a level up, so a chain of locked tips stays open while the pointer reads it.
+
+Contradictions box (0.80.2): `meter()` inside `meterJuice` gives each figure a background from
+`splot(col, v, calm)`, a dithered lump cached per theme, colour and tenth; `.feeding` takes
+`--acc` from the largest non-aqua meter.
 
 Map view (0.80.0): `zoom` (1 to `ZOOM_MAX` 6) and the cell at the box's centre (`vx`, `vy`).
 `view()` sets `cw`, `chh`, `ox`, `oy` from them, held so the land never leaves the box; every

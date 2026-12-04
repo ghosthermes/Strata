@@ -3,6 +3,19 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.80.2
+
+Juice for the contradictions box (Raven, 4 Dec 12:12 PM PT: "could prolly throw a splotch of
+visual juice in this box, maybe throw theme color into it too?").
+
+- Each figure spills a dithered pixel stain from where its bar ends, in its own colour, thinning
+  upward so the words stay clear. It grows with the figure; past six tenths, red grains break
+  through. The exploited's clarity and organisation get no red grains.
+- The box's frame, wash and title take the colour of the worst wound (hunger, unrest, strain,
+  encirclement, caste, unsold goods, reeling), in the current theme's hue for it.
+- Nothing moves: the stain changes only when the number does. Each stain is a 60 by 18 image
+  made once per colour, tenth and theme.
+
 ## 0.80.1
 
 Remaking a province warns before it drains the treasury (Raven's test B, 4 Dec; item 377).

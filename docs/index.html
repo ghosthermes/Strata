@@ -128,7 +128,10 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .lvtrack b { position: absolute; top: 0; bottom: 0; background: var(--fg); opacity: 0.35; }
 .lvtrack u { position: absolute; top: 0; bottom: 0; width: 20%; opacity: 0.55; text-decoration: none; }
 .levs { display: grid; gap: 0.8em; margin: 0.2em 0 0.9em; padding-bottom: 0.8em; border-bottom: 1px dotted var(--line2); }
-.meter .go { float: right; font-size: 0.9em; } .lever.flash { outline: 2px solid var(--yellow); outline-offset: 0.3em; }
+.meter .go { float: right; font-size: 0.9em; }
+.meter.juicy { background-repeat: no-repeat; background-size: 100% 100%; image-rendering: pixelated; padding: 0.2em 0.35em 0.3em; margin: -0.2em -0.35em 0; }
+.pane > div.feeding { --acc: var(--line2); box-shadow: inset 0 0 0 1px var(--acc), inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line); background: linear-gradient(160deg, color-mix(in srgb, var(--acc) 13%, var(--panel)), var(--panel) 55%); }
+.pane > div.feeding > h3 { color: var(--acc); text-shadow: 0 0 6px color-mix(in srgb, var(--acc) 45%, transparent); } .lever.flash { outline: 2px solid var(--yellow); outline-offset: 0.3em; }
 .lvnote { font-family: var(--mono); font-size: 0.72em; color: var(--dim); } .lvnote b { color: var(--yellow); font-weight: normal; } .lvnote .lawn { color: var(--orange); }
 .fore { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25em; font-family: var(--mono); font-size: 0.62em; line-height: 1.25; text-align: center; color: var(--dim); }
 .fore span { display: grid; } .fore i { font-style: normal; white-space: nowrap; overflow: hidden; }
@@ -527,7 +530,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.80.1", ENGINE = "f7da53ba";
+  const RAW = instance.exports, VERSION = "0.80.2", ENGINE = "f7da53ba";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -611,6 +614,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.80.2: each figure in the contradictions box spills a pixel stain that grows with it. The box takes the colour of the worst one.",
     "New in 0.80.1: remaking a province warns you first. Its button says how long your treasury can pay for it. An alert shows while it drains the treasury, and when it stalls.",
     "New in 0.80: the map pans and zooms. Scroll to zoom, drag or hold WASD or the arrows to pan, and pinch on a phone. The buttons in its corner do the same.",
     "New in 0.79.2: a tooltip's bar fills for 1.6 seconds. Move away while it fills and the tooltip closes. The year's end card now shows at every speed.",
@@ -3560,8 +3564,34 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     return h + "</div>";
   }
   const BOOK = ["the realm's take", "tariffs", "stores sold", "works and buildings", "acts", "decisions, laws, causes and remaking", "war, reparations and tribute", "levies on goods", "subsidies", "claimed from the hoard", "dividends of the realm's own buildings", "interest, and debts written off in a default"];
+  // Juice for the contradictions box (Raven, 4 Dec 12:12 PM PT: "could prolly throw a splotch of
+  // visual juice in this box, maybe throw theme color into it too?"). Each figure sits on a
+  // dithered lump in its own colour, as the map's chart draws a region: the lump grows with the
+  // figure, and past six tenths red grains break through it. Nothing moves; it changes only
+  // when the number does. Made once per colour, tenth and theme, as a tiny pixel image.
+  let meterJuice = false, meterTop = null;
+  const splots = new Map();
+  function splot(col, v, calm) {
+    const b = Math.max(0, Math.min(10, Math.round(v * 10))), key = theme + col + b + (calm ? "c" : "");
+    if (splots.has(key)) return splots.get(key);
+    const Wd = 60, Hd = 18, c = document.createElement("canvas"); c.width = Wd; c.height = Hd; const g = c.getContext("2d");
+    const R = 7 + b * 2.8, red = C("red");
+    for (let y = 0; y < Hd; y++) for (let x = 0; x < Wd; x++) {
+      // it spills from where the bar's fill ends, thinning upward so the words stay clear
+      const d = Math.hypot((x - Math.max(5, b / 10 * (Wd - 6))) / R, (y - 12) / (R * 0.6)), wob = 0.7 + 0.6 * vn(x * 0.21 + b * 3.1, y * 0.33 + col.length);
+      const w = (b ? 0.35 + 0.65 * Math.sqrt(b / 10) : 0) * Math.max(0, 1 - d / wob) ** 0.6 * (0.3 + 0.7 * (y / Hd) ** 1.2);
+      if (w <= (BAYER[(x & 3) + ((y & 3) << 2)] + 0.5 / 16) * 0.9) continue;
+      const hot = calm ? false : b >= 6 && hash(x * 7 + b, y * 13) < (b - 5) * 0.035;
+      g.globalAlpha = hot ? 0.85 : 0.24 + 0.4 * w; g.fillStyle = hot ? red : col; g.fillRect(x, y, 1, 1);
+    }
+    const url = c.toDataURL(); splots.set(key, url); return url;
+  }
   function meter(label, v, col, note, go) {
-    return '<div class="meter"><span>' + label + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background:" + col + '"></i></div></div>';
+    // the exploited's clarity and organisation are their strength, not a wound: no red grains,
+    // and the box's colour comes from the wounds only
+    const calm = col === C("aqua"), juice = meterJuice ? ' style="background-image:url(' + splot(col, v, calm) + ')"' : "";
+    if (meterJuice && !calm && (!meterTop || v > meterTop[0])) meterTop = [v, col];
+    return '<div class="meter' + (juice ? " juicy" : "") + '"' + juice + '><span>' + label + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background:" + col + '"></i></div></div>';
   }
   // where each lever lives: the page of the thing it moves
   const LEVER_HOME = { "Tribute": "budget", "Take": "budget", "Retainers": "causes", "Security": "causes", "Relief": "classes", "Wage pressure": "classes", "Working hours": "classes", "Equality": "classes", "Reinvestment": "build", "Investment": "build", "Plan investment": "build", "Quotas": "classes" };
@@ -3614,7 +3644,8 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     if (s.pending) h += dilHTML(s.pending, false);
     h += riskHTML(s);
     h += brewingHTML();
-    h += '<div><h3>The contradictions you are feeding' + qm("The contradictions you are feeding", "Worst of your realm. When strain is high and clarity meets organisation, expect a crisis. Every lever that raises your line also feeds these. When they break, your reign ends and you go on as whoever takes power. Hover or tap a name for what makes it and where it is worst.") + '</h3><div class="meters">' +
+    meterJuice = true; meterTop = null;
+    h += '<div class="feeding"><h3>The contradictions you are feeding' + qm("The contradictions you are feeding", "Worst of your realm. When strain is high and clarity meets organisation, expect a crisis. Every lever that raises your line also feeds these. When they break, your reign ends and you go on as whoever takes power. Hover or tap a name for what makes it and where it is worst.") + '</h3><div class="meters">' +
       meter(tt("hunger", "hunger"), avg(15), C("yellow"), pct(avg(15)), ['data-figopen="hunger"', "what makes it"]) +
       meter(tt("unrest", "unrest"), avg(4), C("red"), pct(avg(4)), ['data-figopen="unrest"', "what makes it"]) +
       meter(tt("strain", "strain"), Math.min(1, strain / 4), C("orange"), strain.toFixed(2), goLever(s.levers[0][0])) +
@@ -3624,6 +3655,8 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
       meter("exploited " + tt("clarity", "clarity"), avg(6), C("aqua"), avg(6).toFixed(2), ['data-sub-go="classes"', "Classes"]) +
       meter("exploited " + tt("organisation", "organisation"), avg(7), C("aqua"), avg(7).toFixed(2), ['data-sub-go="causes"', "Movements"]) + "</div>" +
       (F.calm >= 6 && !(F.reeling > 0) ? '<div class="muted">' + rich(F.calm + " years of " + "long calm" + ". Claimants gather, and more is asked of you.") + "</div>" : "") + "</div>";
+    // the box takes the colour of whatever is worst, in the theme's own hue for it
+    meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + '">');
     // Each lever sits on the page of the thing it moves (Victoria 3 keeps wages with the
     // buildings and taxes with the budget). Thesis: one Levers tab is easy to find. Counter-case
     // (the player's): a control apart from what it moves is a form to fill in. So: no tab.
