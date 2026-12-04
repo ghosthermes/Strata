@@ -19,8 +19,8 @@
 //!
 //! Copied from Victoria 3: levels, a construction queue worked a few sites at a time, an
 //! employment bar for each building, and building that goes on without the ruler (their
-//! investment pool; here, the usual pace). Not yet copied: economy of scale (it made a seat
-//! that builds nothing better off than a region nobody counts), production methods.
+//! investment pool; here, the usual pace), production methods (0.60) and economy of scale
+//! (0.69, `SCALE`, on the levels built past the usual pace).
 //! Ownership began in 0.35 (`owners.rs`): who holds each level is kept, and not yet read.
 
 use crate::goods::{FUEL, MONTHS, N, ORE, TOOLS};
@@ -48,6 +48,17 @@ pub const FINE: f64 = 0.3;
 /// below the water table a pit worked by hand is drowned, and one with a pump goes on down.
 /// Added when the councils' shorter day left the Mine at 10% on the bite check.
 pub const PUMP: f64 = 0.35;
+/// Economy of scale (item 228, 0.69), after Victoria 3, where every level past the first adds a
+/// share to a building's throughput, to a cap. Thesis (Victoria 3): concentrate a trade and it
+/// turns out more a hand. Counter: here the usual pace already builds in proportion to the
+/// people, so a bonus on every level would make a crowded region richer for being crowded, a
+/// flat gift and not a choice (why slice 1 dropped it), and the usual pace would no longer turn
+/// out what it did. Synthesis, after Marx on cooperation and manufacture (Capital I, chapters
+/// 11 and 12) and Smith's market that limits the division of labour: scale is what is gathered
+/// past what the people's own numbers raise, a trade made the region's specialty. Each level
+/// over the usual adds `SCALE` to what a housed hand of that trade turns out, to `SCALE_MAX`.
+pub const SCALE: f64 = 0.02;
+pub const SCALE_MAX: f64 = 0.2;
 /// Production methods (item 228), after Victoria 3, on the engine thread's reading of Marx
 /// (Capital I, chapters 13 to 15: handicraft, manufacture, machinery). Thesis (Victoria 3):
 /// every building has its methods, and the player picks the one that pays. Counter: under
@@ -267,7 +278,20 @@ impl Region {
         // fine goods gain most from many hands under one roof, and lose most without it
         let fine = if g == crate::goods::LUX { FINE } else { 0.0 };
         // (hands out on strike leave their buildings standing empty: see `struck`)
-        (COTTAGE - fine) * (1.0 - h) + (HOUSED + fine) * h * (1.0 - self.struck) * self.method_gain(g)
+        (COTTAGE - fine) * (1.0 - h) + (HOUSED + fine) * h * (1.0 - self.struck) * self.method_gain(g) * self.scale(g)
+    }
+
+    /// Economy of scale in trade `g`: 1 at the usual pace or under it, up to `1 + SCALE_MAX`.
+    pub fn scale(&self, g: usize) -> f64 {
+        // (under capital's law the concentration of capital is already in `prod`, as its methods
+        // are: the general law deepens and gathers plant, Capital I ch. 25, and a second bonus
+        // on top would count it twice)
+        // (and under the lords the guilds fix how many hands a master may set to work, which is
+        // what held manufacture back until capital broke them: Capital I ch. 14, section 5)
+        if !self.counted || !scale_on() || self.mode == Mode::Tributary || self.mode == Mode::Capitalist && crate::triangles::law_on() {
+            return 1.0;
+        }
+        1.0 + (SCALE * (self.plant[g] - self.usual(g)).max(0.0)).min(SCALE_MAX)
     }
 
     /// The shares of trade `g`'s levels by the method each works by: [by hand, with tools,
@@ -320,7 +344,7 @@ impl Region {
         }
         let fine = if g == crate::goods::LUX { FINE } else { 0.0 };
         let y = self.plant_yield(g);
-        if y <= 0.0 { 0.0 } else { (HOUSED + fine) * self.housed(g) * (1.0 - self.struck) * self.method_gain(g) / y }
+        if y <= 0.0 { 0.0 } else { (HOUSED + fine) * self.housed(g) * (1.0 - self.struck) * self.method_gain(g) * self.scale(g) / y }
     }
 
     /// How far trade `g` is housed above or below the usual half, from -1 (none) to 1 (all).
@@ -525,6 +549,12 @@ impl Region {
 /// Every realm's buildings are counted, level by level, since 0.26 (item 291: one set of rules
 /// for the player's realm and everyone else's). `STRATA_SEAT_ONLY=1` (native runs only) puts back
 /// the rule of 0.12 to 0.25, where only the player's were, so the two worlds can be compared.
+/// `STRATA_SCALE=off` (native only) leaves economy of scale out, for paired runs.
+pub fn scale_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_SCALE").map(|v| v != "off").unwrap_or(true))
+}
+
 pub fn count_all() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("STRATA_SEAT_ONLY").is_err())

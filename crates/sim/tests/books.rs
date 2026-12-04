@@ -86,9 +86,28 @@ fn a_subsidy_is_paid_for_and_draws_hands() {
 
 #[test]
 fn a_subsidy_the_treasury_cannot_pay_is_not_paid() {
-    let (mut sim, start) = seated_as(Mode::Capitalist, 120);
+    // (a realm at peace and owing nothing: a war's upkeep and reparations are paid out of the
+    // same treasury month by month, and ate the levy before the subsidy could be paid, seen at
+    // 0.69 when the world moved)
+    let start = 120;
+    let mut sim = (1..=10u64)
+        .filter_map(|seed| {
+            let mut sim = Sim::new(generate(seed, 24), seed);
+            for y in 1..=start {
+                sim.step(y);
+            }
+            let home = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == Mode::Capitalist && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap())?;
+            sim.take_seat(home, start + 1);
+            let me = sim.player_polity()?;
+            (sim.my_war().is_none() && !sim.dues.iter().any(|d| d.from == me)).then_some(sim)
+        })
+        .next()
+        .expect("a capitalist seat at peace");
     let home = sim.seat.as_ref().unwrap().region;
     sim.seat.as_mut().unwrap().treasury = 0.0;
+    // (a seat takes over what its realm's rulers had on order, and those sites are paid for
+    // weekly out of the same treasury: the question is the subsidy, so the queue starts empty)
+    sim.seat.as_mut().unwrap().sites.clear();
     assert!(sim.set_hand(GRAIN, 2) && sim.set_hand(LUX, -1));
     sim.month(start + 1, 0);
     let s = sim.seat.as_ref().unwrap();
@@ -96,9 +115,15 @@ fn a_subsidy_the_treasury_cannot_pay_is_not_paid() {
     assert_eq!(sim.regions[home].market.push[GRAIN], 0.0, "and the subsidy pushed all the same");
     // the levy still bears, and what it brings in pays the subsidy the month after
     assert!(sim.regions[home].market.push[LUX] < 0.0 && s.book[B_LEVY] > 0.0);
-    sim.month(start + 1, 1);
-    assert!(sim.regions[home].market.push[GRAIN] > 0.0);
-    assert!(sim.seat.as_ref().unwrap().treasury >= 0.0, "a subsidy is never paid past the bottom of the treasury");
+    // (in a month or two: a thin realm's levy can take more than one month to cover a month of
+    // the subsidy, seen at 0.69 when the world moved)
+    let mut paid = false;
+    for m in 1..=3 {
+        sim.month(start + 1, m);
+        assert!(sim.seat.as_ref().unwrap().treasury >= 0.0, "a subsidy is never paid past the bottom of the treasury");
+        paid |= sim.regions[home].market.push[GRAIN] > 0.0;
+    }
+    assert!(paid, "the levy never paid for the subsidy");
 }
 
 #[test]

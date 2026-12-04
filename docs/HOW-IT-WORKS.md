@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.68.0. It is the current spec: where it and the
+This page describes the game as built at version 0.69.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2269,6 +2269,14 @@ leak), its hunger 0.33 (0.16), crises about 9 years apart; every figure in band,
 On the Market page, "Capital abroad" says what your capital has waiting and has raised abroad,
 and for each realm whether capital goes each way and what it holds. A region's Buildings card
 says what share of capital's levels there is held from abroad.
+
+### Economy of scale (0.69.0)
+
+`Region::scale(g)` = 1 + min(`SCALE` 0.02 x levels over `usual(g)`, `SCALE_MAX` 0.2), multiplying
+what a housed hand of trade `g` turns out in `plant_yield` and `housed_part`. It is 1 where
+nobody counts, at or under the usual pace, under the lords (the guilds), and under capital's
+law (where the concentration of capital is in `prod`). The bite check orders a building in the realm's region where its good
+is dearest.
 
 ### The councils' shorter day and who hands over the take (0.68.0)
 

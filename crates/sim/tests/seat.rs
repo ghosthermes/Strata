@@ -114,8 +114,9 @@ fn laws_are_fought_over() {
 fn wars_are_fought_over_years() {
     let mut sim = thirty_years_on();
     let me = sim.player_polity().unwrap();
-    let target = *sim.neighbours_of(me).first().expect("a neighbour");
     sim.seat.as_mut().unwrap().treasury = 5000.0;
+    // (the first neighbour that may be declared on: one under a truce, or a subject, may not)
+    let target = sim.neighbours_of(me).into_iter().find(|&q| sim.clone().player_declare(q, 31)).expect("a neighbour to declare on");
     assert!(sim.player_declare(target, 31));
     assert!(sim.at_war(me, target));
     let before = sim.events.len();

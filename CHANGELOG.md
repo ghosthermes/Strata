@@ -3,6 +3,28 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.69.0
+
+Economy of scale (item 228, last slice), after Victoria 3. Item 228 is done.
+
+- Each level of a building past the usual pace (room for half the trade's hands) adds 2% to
+  what a housed hand of that trade turns out, up to 20% (`plant::SCALE`, `SCALE_MAX`,
+  `Region::scale`). Thesis: Victoria 3's throughput bonus per level. Counter: here the usual pace
+  already builds in proportion to the people, so a bonus on every level would pay a region for
+  being crowded (why slice 1 dropped it). Synthesis: scale is what is gathered past the people's
+  own numbers, a specialty (Capital I, chapters 11 and 12). Under capital's law it is already
+  in `prod` and is not paid twice. Under the lords there is none: the guilds fix how many hands
+  a master may set to work, which held manufacture back until capital broke them (chapter 14).
+  So it is the councils' and the Directorate's, in every realm of those orders, the player's
+  and the rest. `STRATA_SCALE=off` (native) leaves it out. (Under the lords it had halved the
+  bite of Mercantilism and Protectionism, to 9%; they read 13% without it.)
+- The Buildings card shows a trade's scale where it has any.
+- Bite check: a building is now ordered where its good is dearest in the realm (the seat where
+  prices are alike), as the Build page's "helps here" points a player. All eight buildings bite
+  13 to 50%; the Mine reads 13% and the Archive 14%.
+- Tests: a war test declares on the first neighbour that may be declared on; the subsidy test sits in a realm at peace that owes no reparations.
+- Table re-pinned: 0 figures out of band.
+
 ## 0.68.0
 
 The councils' shorter day (item 228) and who hands over the take (item 276), both built with

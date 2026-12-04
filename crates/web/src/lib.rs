@@ -531,7 +531,8 @@ fn plant_json(sim: &Sim, i: usize) -> String {
             // price of buying out the private owners: -1 where the law forbids the realm to hold)
             let sale = sim.sale(i, g).map(|(k, l, p)| format!("[{},{},{}]", k, num(l, 2), num(p, 0))).unwrap_or_else(|| "0".into());
             let buy = if !r.counted { 0.0 } else if !sim.may_own_at(i, strata_sim::owners::STATE) { -1.0 } else { sim.buyout(i, g).unwrap_or(0.0) };
-            format!("[{},{},{},{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2), list(own.iter(), |x| num(*x, 3)), sale, num(buy, 0))
+            // (and economy of scale, item 228: 1 at or under the usual pace)
+            format!("[{},{},{},{},{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2), list(own.iter(), |x| num(*x, 3)), sale, num(buy, 0), num(r.scale(g), 3))
         }),
         if r.counted { 1 } else { 0 },
         jobs,
