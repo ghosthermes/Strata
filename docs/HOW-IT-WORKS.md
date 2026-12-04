@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.72.1. It is the current spec: where it and the
+This page describes the game as built at version 0.73.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2270,6 +2270,17 @@ leak), its hunger 0.33 (0.16), crises about 9 years apart; every figure in band,
 On the Market page, "Capital abroad" says what your capital has waiting and has raised abroad,
 and for each realm whether capital goes each way and what it holds. A region's Buildings card
 says what share of capital's levels there is held from abroad.
+
+### Freedom of the crafts (0.73.0)
+
+Item 275, first slice: laws on what may be worked (`crafts = free | bound` in laws.txt,
+`Law::crafts`: 1 free, -1 bound, 0 custom; `Sim::crafts_law`). In a lords' region the market
+sets `Region::crafts` each month from the realm's law. Free: labour follows what an hour
+fetches at `goods::FREE_PULL` (1.2, the plan's pull) instead of the lords' 0.3, and
+`Region::scale` counts as under the councils; the law carries `tools +0.2` once. Bound (the
+Guild charter): labour does not move toward what pays (`goods::BOUND_PULL` 0); the law carries
+`ruling.org +0.06, tools -0.05` once. Group "The crafts"; every realm passes either by the same
+clout, and lords' realms nobody plays do pass the charter.
 
 ### Remaking a province (0.72.0)
 

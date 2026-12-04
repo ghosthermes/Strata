@@ -302,7 +302,8 @@ impl Region {
         // on top would count it twice)
         // (and under the lords the guilds fix how many hands a master may set to work, which is
         // what held manufacture back until capital broke them: Capital I ch. 14, section 5)
-        if !self.counted || !scale_on() || self.mode == Mode::Tributary || self.mode == Mode::Capitalist && crate::triangles::law_on() {
+        // (unless a law has freed the crafts: item 275)
+        if !self.counted || !scale_on() || self.mode == Mode::Tributary && self.crafts != 1 || self.mode == Mode::Capitalist && crate::triangles::law_on() {
             return 1.0;
         }
         1.0 + (SCALE * (self.plant[g] - self.usual(g)).max(0.0)).min(SCALE_MAX)

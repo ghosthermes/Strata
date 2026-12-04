@@ -157,6 +157,10 @@ fn a_beaten_realm_made_a_subject_keeps_its_land_pays_tribute_and_fights_beside_i
         // neither declares on the other
         assert!(!sim.declare_war(me, q, 32) && !sim.declare_war(q, me, 32) && !sim.player_declare(q, 32));
         // tribute: against the same world in which the oath was never sworn, a year on
+        // (the subject's politics held still in both: a bill pushed in one world and not the
+        // other, by a hair of treasury, outweighs a year's tribute: seed 12 at 0.73)
+        sim.polities[q].purse.bill = None;
+        sim.polities[q].purse.bill_after = i32::MAX;
         let mut free = sim.clone();
         free.polities[q].purse.overlord = None;
         let due = sim.tribute_of(q);

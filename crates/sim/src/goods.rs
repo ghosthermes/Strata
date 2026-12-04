@@ -178,6 +178,12 @@ pub fn hand_strength(level: i8, broke: bool) -> f64 {
 /// capital furthest (the law of value rules), the plan part way (it weighs costs), the councils
 /// less (they make for use but trade among themselves), the lords hardly at all (custom), the
 /// broken lands not at all. An exponent on the ratio of an hour's return here to the average.
+/// How far labour follows what an hour fetches under the lords where the crafts are free
+/// (item 275): the guilds no longer fix who may work at what, so hands move as they do under
+/// the plan, though the villages still eat first. Capital I ch. 14 sec. 5 and ch. 28.
+pub const FREE_PULL: f64 = 1.2;
+/// And where a guild charter seals them: no hand leaves its craft for what pays elsewhere.
+pub const BOUND_PULL: f64 = 0.0;
 pub const VALUE_PULL: [(Mode, f64); 5] = [(Mode::Capitalist, 2.5), (Mode::Directorate, 1.2), (Mode::Communal, 0.8), (Mode::Tributary, 0.3), (Mode::Collapsed, 0.0)];
 
 pub fn value_pull(mode: Mode) -> f64 {
@@ -282,6 +288,19 @@ impl Sim {
             n += r.pop;
         }
         if n > 0.0 { t / n } else { 0.0 }
+    }
+
+    /// The crafts in polity `p` by law (`laws::Law::crafts`, item 275): 1 free, -1 bound, 0 custom.
+    pub fn crafts_law(&self, p: usize) -> i8 {
+        let all = crate::laws::laws();
+        let books = match &self.seat {
+            Some(s) if self.regions[s.region].polity == p => &s.enacted,
+            _ => match self.polities.get(p) {
+                Some(x) => &x.purse.enacted,
+                None => return 0,
+            },
+        };
+        books.iter().find_map(|&l| all.get(l).map(|x| x.crafts).filter(|c| *c != 0)).unwrap_or(0)
     }
 
     /// The trade law in force in polity `p` (item 253), if any: the player's by her books,
@@ -533,8 +552,11 @@ impl Sim {
             }
         }
         // 3. prices, where labour goes next year, and what shortage does to people
+        let crafts: Vec<i8> = (0..self.polities.len()).map(|p| self.crafts_law(p)).collect();
         for i in 0..n {
             let r = &mut self.regions[i];
+            // (the guilds' limits lifted by law, item 275: under the lords only, where they stand)
+            r.crafts = if r.mode == Mode::Tributary { crafts.get(r.polity).copied().unwrap_or(0) } else { 0 };
             let slow = match r.mode {
                 Mode::Tributary | Mode::Collapsed => 0.5,
                 _ => 1.0,
@@ -586,7 +608,11 @@ impl Sim {
                 r.market.price[g] = (r.market.price[g] / level).clamp(0.25, 6.0);
             }
             // what an hour here fetches in each trade, against the average hour (item 88)
-            let pull = value_pull(r.mode);
+            let pull = match r.crafts {
+                1 => FREE_PULL.max(value_pull(r.mode)),
+                -1 => BOUND_PULL,
+                _ => value_pull(r.mode),
+            };
             // (a subsidy is paid on what is made, and a levy takes a share of it: both are part
             // of what the hour fetches)
             let ret: [f64; N] = std::array::from_fn(|g| {

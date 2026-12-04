@@ -3,6 +3,37 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.73.0
+
+Freedom of the crafts (item 275, first slice), after Victoria 3's laws that open what may be
+built and worked.
+
+- A new lords' law, Freedom of the crafts (`crafts = free`). Thesis: under the lords custom
+  rules who works at what, and the guilds fix how many hands a master may set to work, which
+  is why 0.69 gave them no economy of scale. Counter: those limits were law, and were broken by
+  law (Capital I ch. 14 sec. 5, ch. 28), by a class that did not need lords. Synthesis: where
+  the law stands, hands follow what an hour sells for at the plan's pull (`goods::FREE_PULL`
+  1.2, the lords' custom is 0.3), a trade gathered past the usual pace gains its scale, and the
+  workshops gather tools (+0.2 once). The ledger creed backs it, the order and covenant creeds
+  resist. Every realm may pass it by the same clout.
+- Its rival, the Guild charter (`crafts = bound`): every law question needs two answers, and
+  the lords' other answer to free crafts was to seal the guilds. No hand leaves its craft for
+  work that pays more (`goods::BOUND_PULL` 0), the lords' grip tightens (+0.06 organisation),
+  and the workshops' tools slip (-0.05 once), since closed guilds held back new tools. The
+  order and covenant creeds back it, the ledger creed resists.
+- Bite check: Freedom of the crafts 19% (tools), Guild charter 15% (causes risen). The charter
+  without its tools moved 6%, short of the gate, so the tools stay.
+- Glossary: "freedom of the crafts", "guild charter"; "economy of scale" says a law can lift
+  the guilds.
+- Shock brigades: tools +0.25 (was +0.22). History moved under it and it read 9.9% on the
+  32 worlds, a hair under the 10% gate; now 18%.
+- Table re-pinned. Lords' realms nobody plays now seal their guilds, and history moves. Three
+  figures outside their bands (were two): early capital's median hunger is 0.04, under its
+  0.05 floor, and late capital and the late Directorate each have 11% of regions at the
+  hunger ceiling (were 12% and 11%). For the balance pass that closes M4.
+- Test: the tribute test holds the subject's politics still in both worlds it compares; a
+  bill pushed in one and not the other, by a hair of treasury, outweighed a year's tribute.
+
 ## 0.72.1
 
 - The start card's words for each era follow what is on this world's map. Raven, 3 Dec: the

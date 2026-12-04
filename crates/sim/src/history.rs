@@ -121,6 +121,10 @@ pub struct Region {
     /// The share of this region's housed hands that are out on strike or in the streets this
     /// month (0 to 0.6). Set only where buildings are counted: see `causes::Sim::causes_month`.
     pub struck: f64,
+    /// The crafts here by law under the lords (item 275, `laws::Law::crafts`): 1 free (labour
+    /// follows what an hour fetches further, and a trade gathered past the usual pace gains its
+    /// scale), -1 bound by guild charter, 0 custom. Set each month by the market.
+    pub crafts: i8,
     /// How far forts and granaries damp the mood that conditions make (1: not at all).
     pub calm: f64,
     /// Encirclement, 0 to 1: how far realms of the owning orders on a commune's borders outweigh
@@ -581,6 +585,7 @@ impl Sim {
                 abroad: vec![],
                 counted: false,
                 struck: 0.0,
+                crafts: 0,
                 calm: 1.0,
                 siege: 0.0,
                 alarm: 0.0,
