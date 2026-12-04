@@ -563,6 +563,75 @@ h3 { font-weight: 400; line-height: 1.25; letter-spacing: 0; text-transform: non
 /* bionic reading is weight only, never colour, and only in the book */
 b.bn { font: inherit !important; color: inherit !important; font-weight: 600 !important; }
 :is(.brand, .year, h2, h3, .tip h4, .win .plate, .tabs button, .subtabs button, button, .bname, .nm, .border .bn, .brow > .linkish, #maptip b, .who > b, .cls .wh b, .wh > b, .bname b, .pack .pn b, .sthead b, .lawqh b, .district .dh b, .riskhead b, .res .v, .stats div > b, .linehead > b, .meter span b, #lvup .big, .war .will b, .strow b, .top, .ticker, .figwin .live, .chip, .maptools, .aims, .ledger, .meters, .lever .lh, .lvnote, .fore, .alerts button, .frame button small, .decs button em, #waiting, .stats, .class .head, .district .dh, .district .dg, .district > .muted, .events li .y, .tick .y, .qm, .lh2, .dealrow > span, .brow .bl, .brow .bq button, table.goods td.hc button, .tip .hint, .tip details.more summary, .chapter b, .war .will1 > small, .war .live, .war .ends, .sides, .sthead small, .strow, .lawqh span, .lawwin .clock, .fx, table.plant, #maphint, .step, table.goods, .subtabs i, .tip .live h5, .tip .live b, #maptip, .runup b, .threads .th .more, .evwin .clock, #lvup .row, .toast .bh, select, input[type=number], label, .border > small, #mapzoom button, .pick .who > .muted, .ownl small, summary.wh.wrap > small, .meter2) b.bn, .nobionic b.bn { font-weight: inherit !important; }
+
+/* ---- Surfaces (item 385): one block hands out every panel, by what it is. ----
+   Raven, 4 Dec 3:04 PM PT: "a panel color and texture quality pass, through all the menus", and
+   "keeping theme variance in mind!". An audit found 122 recipes for a painted box across 27
+   screens: the year card, the tooltips, the map's hover card and the toasts each drew their own
+   kind of window, nested boxes came flat, sunk, outlined or bare, and the darkest lines were a
+   fixed Gruvbox black in every pack. Now six surfaces, all mixed from each pack's own palette:
+   INK      the outer line of every frame, the pack's deepest colour pushed to black;
+   WELL     a field sunk into a window (class cards, works, causes, laws, aims, clocks, charts,
+            inputs), one step below the window, with a sunken bevel;
+   GROUND   the frame and the side, which wears your order's weave;
+   BAR      the top bar, the ticker, the line of news and the map's tools;
+   WINDOW   every framed window, big or small, lit from its top edge by the pack's own lift;
+   CONTROL  a raised plate that sinks when chosen.
+   GRAIN, the pack's own material (paintTextures), lies on all of them; an order's WEAVE (--dith)
+   only on the ground and the windows of the order they show. Each pack keeps its character: its
+   palette, its grain, its light, and the metal its corners are cast in. */
+:root {
+  --ink: color-mix(in srgb, var(--deep) 55%, #000); --bev-lo: var(--ink);
+  --well: color-mix(in srgb, var(--panel) 62%, var(--deep)); --well-deep: color-mix(in srgb, var(--deep) 60%, var(--ink));
+  --raised: color-mix(in srgb, var(--panel) 85%, var(--line));
+  --dith: none; --grain: none;
+  --bronze: color-mix(in srgb, color-mix(in srgb, var(--metal, var(--yellow)) 66%, #000) 55%, var(--gray));
+  --surface: linear-gradient(180deg, color-mix(in srgb, var(--slate), var(--fg) var(--lift, 8%)) 0, var(--slate) 2.2em, var(--panel) 60%);
+  --raise: 4px 4px 0 color-mix(in srgb, var(--ink) 70%, transparent);
+  --sunk: inset 1px 1px 0 color-mix(in srgb, var(--ink) 85%, transparent), inset -1px -1px 0 color-mix(in srgb, var(--bev-hi) 22%, transparent);
+}
+body { background: color-mix(in srgb, var(--deep) 55%, #000); }
+/* GROUND */
+.frame { background: var(--grain), var(--bg); border-color: var(--ink); }
+.side { background: var(--dith), var(--grain), var(--bg); border-left-color: var(--ink); }
+.subtabs { background: var(--grain), var(--bg); border-bottom-color: var(--ink); }
+.card { background: color-mix(in srgb, var(--deep) 80%, transparent); }
+/* BAR */
+.top, .ticker, .tick, .maptools { background: var(--grain), var(--panel); }
+.top, .res, .tabs { border-color: var(--ink); }
+.alerts { background: var(--grain), var(--well-deep); border-bottom-color: var(--ink); }
+.alerts button { background: var(--grain), var(--well-deep); }
+/* WINDOW: the big ones carry corners; the small ones (toasts, tooltips, the map's card) are too
+   tight for them, and float, so they cast the same hard shadow as a raised window */
+.pane > div, .card > div, .dil, details.law { background: var(--corners), var(--dith), var(--grain), var(--surface); border-color: var(--ink); }
+.toast { background: var(--dith), var(--grain), var(--surface); border: 2px solid var(--ink); border-left: 4px solid var(--kind, var(--accent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bev-hi) 70%, transparent), var(--raise); }
+.toast.ok { --kind: var(--green); }
+.tip { background: var(--grain), var(--surface); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bev-hi) 55%, transparent), var(--raise); }
+#maptip { background: var(--grain), var(--surface); border: 1px solid var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bev-hi) 55%, transparent), var(--raise); }
+.win { background: var(--grain), linear-gradient(180deg, color-mix(in srgb, var(--slate), var(--oa) 10%) 0, var(--slate) 2.2em, var(--panel) 75%); border: 2px solid var(--ink);
+  box-shadow: inset 0 0 0 1px var(--bev-hi), inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line), var(--raise); }
+.win .plate { background: var(--grain), var(--well-deep); }
+.pane > div.feeding { background: var(--grain), linear-gradient(160deg, color-mix(in srgb, var(--acc) 13%, var(--panel)), var(--panel) 55%); }
+/* WELL: one step down inside a window. A rail in a colour that means something (a class's order,
+   a cause's rung, the next aim) is kept; the rest of the frame is ink. */
+.pane > div .stratum, .pane > div .work, .pane > div .cause, .card .cause, div.law, .lawq, .aim, .evwin .clock, .lawwin .clock, .pick .who, textarea, input[type=number] {
+  background: var(--grain), var(--well); border-style: solid; border-color: var(--ink); border-radius: 0; box-shadow: var(--sunk); }
+canvas.chart { background: var(--well-deep); border-color: var(--ink); box-shadow: var(--sunk), 0 0 0 1px color-mix(in srgb, var(--bev-hi) 40%, transparent); }
+.aim.next { border-color: var(--yellow); } .pick .who { border-color: var(--accent, var(--yellow)); }
+/* gauges are cut into the surface: the deepest well */
+.meter .bar, .billbar, .gbar, .obar { background: var(--well-deep); border-color: var(--ink); }
+/* CONTROL */
+button, select { background: var(--grain), var(--raised); border-color: var(--ink); }
+button[aria-pressed=true], .decs button.queued { background: var(--grain), color-mix(in srgb, var(--sel) 7%, var(--bg)); border-color: var(--ink); }
+/* Scrollbars in the pack's own colours: a sunk track and a raised plate (on Windows the browser's
+   own pale bars showed on every scrolling window). Firefox takes only two colours. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--well-deep); box-shadow: inset 1px 1px 0 var(--ink); }
+::-webkit-scrollbar-thumb { background: var(--grain), color-mix(in srgb, var(--raised) 45%, var(--line2)); border: 1px solid var(--ink); box-shadow: inset 1px 1px 0 var(--bev-hi), inset -1px -1px 0 var(--panel); }
+::-webkit-scrollbar-thumb:hover { background: var(--grain), color-mix(in srgb, var(--line2) 80%, var(--fg)); }
+::-webkit-scrollbar-corner { background: var(--well-deep); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--line2) var(--well-deep); scrollbar-width: thin; } }
 </style>
 
 <div class="frame" id="frame">
@@ -641,16 +710,64 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     "Mimeograph": ["Spirit duplicator violet.", { bg: "#16121d", panel: "#1f1a29", deep: "#0f0c14", line: "#2f2840", line2: "#433a58", fg: "#e6dcf5", dim: "#ab9fc2", faint: "#7a6f91", green: "#a6d189", red: "#ff6f7d", yellow: "#efc87a", orange: "#f59e6b", blue: "#8fb3e8", purple: "#c99bf0", gray: "#8b8399", aqua: "#9fd6c4" }],
     "Situation room": ["Cold blue night.", { bg: "#0e1218", panel: "#151b23", deep: "#090c10", line: "#232c38", line2: "#334052", fg: "#d8dfe8", dim: "#9aa7b6", faint: "#6b7889", green: "#8fd18f", red: "#f47067", yellow: "#e2c25c", orange: "#f0a35e", blue: "#6cb6ff", purple: "#dcbdfb", gray: "#7d8796", aqua: "#7fd1c7" }],
   };
+  // Each pack's material (item 385, Raven: "keeping theme variance in mind!"): the strength of its
+  // grain and the size of its texel (the mimeograph's paper is coarser), how much light falls on
+  // a window's top edge, and the palette colour its corners and plates are cast in.
+  const MAT = {
+    "Gruvbox": { grain: 0.04, gs: 1, lift: 8, metal: "yellow" },
+    "Phosphor": { grain: 0.035, gs: 1, lift: 7, metal: "yellow" },
+    "Mimeograph": { grain: 0.055, gs: 2, lift: 6, metal: "purple" },
+    "Situation room": { grain: 0.03, gs: 1, lift: 11, metal: "blue" },
+  };
+  // Textures drawn texel by texel, per pack and per screen density (item 385). A texel is a whole
+  // number of device pixels, so the weaves' lines and the grain's specks stay sharp at any zoom: the
+  // gradients they replace drew diagonals and dots soft. The five weaves are the orders' cloth (they
+  // carry meaning: tributary crossed hatch, capital's ruled grid, the communes' banner stripe, the
+  // Directorate's ruled lines, the wastes' scattered rubble); the grain is the pack's own material.
+  function paintTextures() {
+    const v = PACKS[theme][1], m = MAT[theme] || MAT.Gruvbox, dpr = window.devicePixelRatio || 1, t = Math.max(1, Math.round(dpr)), css = t / dpr;
+    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const tile = (w, h, at, sc = 1) => {
+      const k = t * sc, c = document.createElement("canvas"); c.width = w * k; c.height = h * k;
+      const g = c.getContext("2d"), img = g.createImageData(c.width, c.height), d = img.data;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const px = at(i, j); if (!px || px[3] <= 0) continue;
+        for (let y = j * k; y < (j + 1) * k; y++) for (let x = i * k; x < (i + 1) * k; x++) { const o = (y * c.width + x) * 4; d[o] = px[0]; d[o + 1] = px[1]; d[o + 2] = px[2]; d[o + 3] = Math.round(px[3] * 255); }
+      }
+      g.putImageData(img, 0, 0);
+      return 'url("' + c.toDataURL() + '") 0 0 / ' + +(w * css * sc).toFixed(4) + "px " + +(h * css * sc).toFixed(4) + "px";
+    };
+    const ink = (hex, a) => [...rgb(hex), a];
+    // the grain: a fixed hash, so the same specks every time; most texels near nothing, a few strong
+    const hash = (i, j) => { let x = (i * 374761393 + j * 668265263) ^ 0x5bd1e995; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+    const st = document.documentElement.style;
+    st.setProperty("--grain", tile(64, 64, (i, j) => { const r = hash(i, j) + hash(j + 97, i + 31) - 1; return r > 0 ? [255, 255, 255, m.grain * r * 1.6] : [0, 0, 0, m.grain * -r * 2.4]; }, m.gs));
+    st.setProperty("--weave-0", tile(8, 8, (i, j) => i === j || i === 7 - j ? ink(v.yellow, 0.06) : null));
+    st.setProperty("--weave-1", tile(8, 8, (i, j) => j === 0 ? ink(v.blue, 0.085) : i === 0 ? ink(v.blue, 0.055) : null));
+    st.setProperty("--weave-2", tile(8, 8, (i, j) => (i + j) % 8 < 2 ? ink(v.red, 0.065) : null));
+    st.setProperty("--weave-3", tile(4, 3, (i, j) => j === 0 ? ink(v.purple, 0.06) : null));
+    const RUBBLE = { "1,2": 1, "9,4": 1, "5,9": 1, "12,11": 1, "3,13": 1, "6,1": -1, "11,7": -1, "2,6": -1, "8,12": -1, "13,1": -1 };
+    st.setProperty("--weave-4", tile(14, 14, (i, j) => { const r = RUBBLE[i + "," + j]; return r > 0 ? ink(v.fg, 0.07) : r < 0 ? [0, 0, 0, 0.3] : null; }));
+  }
   let theme = "Gruvbox";
-  const applyTheme = name => { if (!PACKS[name]) return; theme = name; const v = PACKS[name][1]; for (const k in v) document.documentElement.style.setProperty("--" + k, v[k]); };
-  try { const t = JSON.parse(localStorage.getItem("strata-game") || "{}").theme; if (t && PACKS[t]) applyTheme(t); } catch (e) {}
+  const applyTheme = name => {
+    if (!PACKS[name]) return; theme = name; const v = PACKS[name][1], m = MAT[name] || MAT.Gruvbox, st = document.documentElement.style;
+    for (const k in v) st.setProperty("--" + k, v[k]);
+    st.setProperty("--metal", "var(--" + m.metal + ")"); st.setProperty("--lift", m.lift + "%");
+    paintTextures();
+  };
+  try { const t = JSON.parse(localStorage.getItem("strata-game") || "{}").theme; if (t && PACKS[t]) theme = t; } catch (e) {}
+  applyTheme(theme);
+  // a new screen density (another monitor, the browser's zoom) gets textures drawn for it
+  const onDensity = () => { const q = matchMedia("(resolution: " + (window.devicePixelRatio || 1) + "dppx)"); q.addEventListener("change", () => { paintTextures(); onDensity(); }, { once: true }); };
+  onDensity();
   const bytes = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
   let instance;
   try { ({ instance } = await WebAssembly.instantiate(bytes, {})); }
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.87.1", ENGINE = "f7da53ba";
+  const RAW = instance.exports, VERSION = "0.88.0", ENGINE = "f7da53ba";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -734,6 +851,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.88: every panel is cut from one cloth. Windows, wells, bars and buttons follow one rule in every menu. Textures are pixel-sharp, each theme has its own grain, light and corner metal, and scrollbars match.",
     "New in 0.87.1: the corner logo is rigid again, in the blocky terminal face it wore before 0.76.",
     "New in 0.87: a window wears the order of what it shows. A lord's province keeps the lords' gold and weave in the Region tab. A neighbour's war window wears theirs, and the seat picker the seat's. Your own order stays on the frame.",
     "New in 0.86: the map reads like an atlas. Every realm's name sits on its land in its order's colour, yours in ivory; region names join them when you zoom in. Frontiers and coasts are cased lines, province lines are dashed, and a faint graticule runs under it all.",
@@ -1719,7 +1837,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   }
   const decsHTML = (s, which, re, only) => { const b = decBtns(s, which, re, only); return b ? '<div class="decs">' + b + "</div>" : ""; };
   function toast(html, tone, col, open) {
-    const t = document.createElement("div"); t.className = "toast " + (tone || "") + (open ? " opens" : ""); t.innerHTML = html; if (col) t.style.borderColor = "var(--" + col + ")";
+    const t = document.createElement("div"); t.className = "toast " + (tone || "") + (open ? " opens" : ""); t.innerHTML = html; if (col) t.style.setProperty("--kind", "var(--" + col + ")");
     const gone = ev => { ev.preventDefault(); t.remove(); if (open && ev.type === "click") open(); };
     t.addEventListener("click", gone); t.addEventListener("contextmenu", gone);
     $("toasts").appendChild(t); const life = tone === "legend" ? 9000 : 3600;

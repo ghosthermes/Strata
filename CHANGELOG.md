@@ -3,6 +3,38 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.88.0
+
+Panels, colour and texture, through every menu (item 385; Raven, 4 Dec 3:04 PM PT: "I'd just
+recommend a panel color and texture quality pass, through all the menus", then "keeping theme
+variance in mind!"). An audit of every painted box on 27 screens in all four packs found 122
+recipes. The year card, the tooltips, the map's hover card and the toasts each drew their own kind
+of window. Boxes inside windows came flat, sunk, outlined or bare. The darkest lines were one
+fixed black in every pack, and the textures were gradients that drew their diagonals and dots soft.
+
+- One block at the end of the stylesheet hands out every surface by what it is: ink (the outer
+  line of every frame), well (a field sunk into a window), ground, bar, window and control. Each
+  is mixed from the pack's own palette.
+- One window everywhere: the year card, toasts, tooltips and the map's hover card share the slate
+  face, inked frame and bevel of the big windows. The small ones float with the same hard shadow
+  and leave out the corner brackets.
+- Toasts keep their colour as a rail down the left instead of a bright frame all round.
+- Boxes inside windows (class cards, works, causes, law rows, aims, clocks, the chart, the seed
+  and save-code fields) are wells: a step darker, with a sunken bevel. A rail that means
+  something stays: a class's order, a cause's rung, the next aim, the seat's order.
+- Textures are drawn texel by texel for the screen they are on, so their lines fall on whole
+  pixels at any density. The orders' five weaves are sharp now (tributary lattice, capital's
+  grid, the communes' stripe, the Directorate's ruled lines, the wastes' rubble), and evened out.
+- Each pack has its own material: a grain under every surface (fine in Gruvbox and Phosphor,
+  coarser paper in Mimeograph, faint in Situation room), its own light on a window's top edge,
+  and its own metal for corners and plates (bronze in Gruvbox, amber in Phosphor, violet ink in
+  Mimeograph, steel in Situation room). Frames, the letterbox and the dimmed backdrop behind a
+  window take the pack's own darkest colour.
+- Scrollbars match the pack: a sunken track and a raised thumb. On Windows the browser had drawn
+  pale grey bars on every scrolling window. Firefox gets the two colours it allows.
+- Buttons drop the order's weave and keep the grain: the window carries the order, and a button is
+  a plate.
+
 ## 0.87.1
 
 The corner logo is rigid again (Raven, 4 Dec 3:12 PM PT: "the strata logo for the corner used to
