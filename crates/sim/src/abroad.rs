@@ -377,6 +377,7 @@ impl Sim {
     /// with the rate of profit there.
     fn place_abroad(&mut self, p: usize) {
         let k = crate::plant::price();
+        let bars = self.bars();
         while self.polities[p].purse.abroad_sites.len() < SITES {
             let x = &self.polities[p].purse;
             let mut best: Option<(f64, usize, usize)> = None;
@@ -386,7 +387,7 @@ impl Sim {
                 }
                 let r = &self.regions[i];
                 for g in 0..N {
-                    if r.housed(g) >= 0.98 || x.abroad_sites.iter().any(|s| s.region == i && s.good == g) {
+                    if r.housed(g) >= 0.98 || bars[i] & (1 << g) != 0 || x.abroad_sites.iter().any(|s| s.region == i && s.good == g) {
                         continue;
                     }
                     let m = &r.market;

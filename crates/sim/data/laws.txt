@@ -493,6 +493,9 @@ done = The borders of {region}'s realm were shut.
 # (Capital I ch. 14 sec. 5); custom keeps them. Freeing the crafts lets hands go where an hour
 # sells (`goods::FREE_PULL`) and a trade gathered past the usual pace gain its scale; a guild
 # charter seals them, and no hand leaves its craft for what pays (`goods::BOUND_PULL`).
+# The charter also bars the weaving mill (`bars`, 0.74): the guilds' fight against looms
+# gathered under one roof outside the towns (the English Weavers' Act of 1555 capped the looms
+# a country clothier might keep; Capital I ch. 14 sec. 5 on the guilds' limits on masters).
 [free_crafts]
 mode = tributary
 label = Freedom of the crafts
@@ -513,6 +516,7 @@ group = The crafts
 stance = 0.5 -0.3 0.4
 creeds = levellers -0.3, ledger -0.8, covenant 0.5, order 0.8
 crafts = bound
+bars = Weaving mill
 effects = ruling.org +0.06, tools -0.05
-text = The lords seal the guilds' charters. Every trade is a closed body with its masters fixed in number, and no hand leaves the craft it was born to for work that pays better. Prices hold, and so does the order.
-done = The guilds' charters were sealed at {region}. Every craft is a closed body under the lords.
+text = The lords seal the guilds' charters. Every trade is a closed body with its masters fixed in number, and no hand leaves the craft it was born to for work that pays better. No clothier may set looms under one roof outside the guild: no weaving mill is raised while the charter stands. Prices hold, and so does the order.
+done = The guilds' charters were sealed at {region}. Every craft is a closed body under the lords, and no new weaving mill may be raised.

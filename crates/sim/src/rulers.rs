@@ -173,6 +173,7 @@ impl Sim {
     pub(crate) fn pools_year(&mut self) {
         use crate::owners::{may_own, N_OWNERS, STATE};
         let k = crate::plant::price();
+        let bars = self.bars();
         for p in 0..self.polities.len() {
             if !self.polities[p].alive {
                 continue;
@@ -213,7 +214,7 @@ impl Sim {
                         if o == crate::owners::LANDED && !crate::triangles::LAND_GOODS.contains(&g) {
                             continue;
                         }
-                        if r.housed(g) >= 0.98 || x.private.iter().any(|s| s.region == i && s.good == g) {
+                        if r.housed(g) >= 0.98 || bars[i] & (1 << g) != 0 || x.private.iter().any(|s| s.region == i && s.good == g) {
                             continue;
                         }
                         let m = &r.market;
@@ -297,6 +298,7 @@ impl Sim {
         if !builds() {
             return;
         }
+        let bars = self.bars();
         for p in 0..self.polities.len() {
             if !self.polities[p].alive || self.played(p) {
                 continue;
@@ -318,8 +320,8 @@ impl Sim {
             for &i in &realm {
                 let r = &self.regions[i];
                 for g in 0..N {
-                    // nothing more to house, or one already on order here
-                    if r.housed(g) >= 0.98 || self.polities[p].purse.sites.iter().any(|x| x.region == i && x.good == g) {
+                    // nothing more to house, one already on order here, or a law that bars it
+                    if r.housed(g) >= 0.98 || bars[i] & (1 << g) != 0 || self.polities[p].purse.sites.iter().any(|x| x.region == i && x.good == g) {
                         continue;
                     }
                     let m = &r.market;

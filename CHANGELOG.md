@@ -3,6 +3,27 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.74.0
+
+Laws that bar a building (item 275, second slice), after Victoria 3's laws that outlaw one.
+
+- A law can name buildings it bars (`bars =` in laws.txt). Thesis: a building menu open to
+  every order alike makes law a matter of moods and pulls. Counter: what may be built was
+  law; the guilds fought looms gathered under one roof (the English Weavers' Act of 1555 capped
+  the looms a country clothier could keep; Capital I ch. 14 sec. 5). Synthesis: while such a
+  law stands, nobody orders a new level of the building in the realm's regions of the law's
+  order: not the ruler, not the owners, not capital from abroad (rule 291). Orders already
+  placed on it are struck within the week. Levels already raised stand and work.
+- The Guild charter bars the weaving mill. Bite: 15% (causes risen), as at 0.73.
+- The page: a barred building's order buttons are off, its row says "barred by law" (the
+  law's glossary entry on hover), and the realm list orders only where no law bars it.
+- Test hook `__strata.enact(l)`; tests/bars.rs (the seat cannot order a mill under the
+  charter and her order on one is struck; no ruler under it raises one in thirty years).
+- Table re-pinned: three figures outside their bands, as at 0.73 (late capital's hunger
+  ceiling 10%, was 11%).
+- docs/PROCESS.md: new or edited player-facing text follows the flavor guide's WIP brief
+  (Raven approved it 3 Dec); rewriting existing text still waits for M9. Backlog 361 to 363.
+
 ## 0.73.0
 
 Freedom of the crafts (item 275, first slice), after Victoria 3's laws that open what may be

@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.73.0. It is the current spec: where it and the
+This page describes the game as built at version 0.74.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2270,6 +2270,21 @@ leak), its hunger 0.33 (0.16), crises about 9 years apart; every figure in band,
 On the Market page, "Capital abroad" says what your capital has waiting and has raised abroad,
 and for each realm whether capital goes each way and what it holds. A region's Buildings card
 says what share of capital's levels there is held from abroad.
+
+### Laws that bar a building (0.74.0)
+
+Item 275, second slice, after Victoria 3's laws that outlaw a building. A law may name
+buildings it bars (`bars = Weaving mill` in laws.txt, `Law::bars`, by `plant::DEFS` name).
+`Sim::bars` gives each region a bit for each barred good: a law in its realm's books (the
+player's by her seat, any other realm's by its purse) whose order is the region's (a lords' law
+does not reach a province of another order under the same flag). `Sim::barred_by(g, i)` names
+the law. While it stands nobody orders a level there: the player (`site_blocked`: "a law of the
+realm forbids it"), rulers nobody plays (`rulers_year`), owners (`pools_year`) and capital from
+abroad (`place_abroad`). Each week `sites_week` first strikes every order on a barred building,
+whoever placed it. Levels already raised stand and work. The only law that bars anything is the
+Guild charter, which bars the weaving mill. The page: plant rows carry the barring law's label
+as their 11th entry; a barred building's buttons are off and its row says "barred by law".
+`__strata.enact(l)` (test hook `test_enact`) puts a law in the seat's books unlogged.
 
 ### Freedom of the crafts (0.73.0)
 

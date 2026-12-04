@@ -91,4 +91,4 @@ and says so (milestone M4 is where that is planned).
 - The game teaches through tooltips in place. No tutorial script.
 - The frame stays inside 16:9 or 9:16.
 - No servers. No dependencies in the engine.
-- Wording stays plain and correct until the language milestone; no flavour passes before then.
+- New or edited player-facing text follows the flavor guide's WIP brief (approved 3 Dec 2026, https://claude.ai/artifact/3jSxteV24iCCt6JwdJ8eWg#c389114c-11f4); rewriting existing text waits for the language milestone (M9, item 269).

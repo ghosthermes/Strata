@@ -58,6 +58,12 @@ pub struct Law {
     /// gathered past the usual pace gains its scale (`plant::Region::scale`); `crafts = bound`
     /// (-1) seals them, so no hand leaves its craft for what pays (`goods::BOUND_PULL`). 0: custom.
     pub crafts: i8,
+    /// The buildings the law forbids (item 275, slice 2, after Victoria 3's laws that outlaw a
+    /// building): `bars = Weaving mill` in laws.txt, by `plant::DEFS` name. While it stands no
+    /// new level of them is ordered in the realm's regions of the law's order, by the realm, its
+    /// owners or capital from abroad, and orders on them are struck (`Sim::bars`). Levels
+    /// already raised stand: a law forbids building, it does not pull down.
+    pub bars: Vec<usize>,
     /// The tools a head a realm needs before the law can be put to it (item 25, slice 2):
     /// `tools = 5` in laws.txt. Nothing below it opens: no bill, no league, no movement.
     pub tools: f64,
@@ -190,7 +196,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, tools: 0.0, text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, bars: vec![], tools: 0.0, text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -259,6 +265,12 @@ pub fn laws() -> &'static [Law] {
                         "bound" => -1,
                         other => panic!("laws.txt: crafts takes free or bound, not `{other}`"),
                     };
+                }
+                "bars" => {
+                    for name in v.split(',').map(str::trim).filter(|x| !x.is_empty()) {
+                        let g = crate::plant::DEFS.iter().position(|x| x.name.eq_ignore_ascii_case(name)).unwrap_or_else(|| panic!("laws.txt: bars takes building names, not `{name}`"));
+                        d.bars.push(g);
+                    }
                 }
                 "tools" => d.tools = v.parse().unwrap_or_else(|_| panic!("laws.txt: tools takes a number, not `{v}`")),
                 "trade" => {

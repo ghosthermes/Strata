@@ -642,6 +642,44 @@ impl Sim {
         }
     }
 
+    /// The buildings barred by law in each region (item 275, slice 2), one bit for each good:
+    /// a law in its realm's books that bars them, of the order the region is under (a law of
+    /// the lords' does not reach a province of another order under the same flag).
+    pub fn bars(&self) -> Vec<u8> {
+        let all = crate::laws::laws();
+        let books: Vec<Vec<usize>> = (0..self.polities.len())
+            .map(|p| match &self.seat {
+                Some(s) if !s.over && self.regions[s.region].polity == p => s.enacted.clone(),
+                _ => self.polities[p].purse.enacted.clone(),
+            })
+            .collect();
+        self.regions
+            .iter()
+            .map(|r| {
+                let mut m = 0u8;
+                for &l in books.get(r.polity).map(|b| b.as_slice()).unwrap_or(&[]) {
+                    if let Some(law) = all.get(l).filter(|x| x.modes.contains(&r.mode)) {
+                        for &g in &law.bars {
+                            m |= 1 << g;
+                        }
+                    }
+                }
+                m
+            })
+            .collect()
+    }
+
+    /// The law that bars building `g` in region `i`, if one does.
+    pub fn barred_by(&self, g: usize, i: usize) -> Option<usize> {
+        let r = self.regions.get(i)?;
+        let all = crate::laws::laws();
+        let books = match &self.seat {
+            Some(s) if !s.over && self.regions[s.region].polity == r.polity => &s.enacted,
+            _ => &self.polities.get(r.polity)?.purse.enacted,
+        };
+        books.iter().copied().find(|&l| all.get(l).map_or(false, |x| x.modes.contains(&r.mode) && x.bars.contains(&g)))
+    }
+
     /// Why one more level of building `g` cannot be ordered in region `i`, if it cannot.
     pub fn site_blocked(&self, g: usize, i: usize) -> Option<&'static str> {
         if g >= N || i >= self.regions.len() {
@@ -652,6 +690,9 @@ impl Sim {
         }
         if self.regions[i].mode == Mode::Collapsed {
             return Some("nothing can be built in a collapsed region");
+        }
+        if self.barred_by(g, i).is_some() {
+            return Some("a law of the realm forbids it");
         }
         match &self.seat {
             Some(s) if s.sites.len() >= QUEUE => Some("the queue is full"),
@@ -699,6 +740,19 @@ impl Sim {
     /// ruler's out of theirs. Returns what each region's sites drew from its market.
     pub(crate) fn sites_week(&mut self) -> Vec<[f64; N]> {
         let mut draw = vec![[0.0; N]; self.regions.len()];
+        // (orders on a building a law has barred are struck, whoever placed them: item 275)
+        let bars = self.bars();
+        if bars.iter().any(|m| *m != 0) {
+            let open = |s: &Site| bars.get(s.region).map_or(true, |m| m & (1 << s.good) == 0);
+            if let Some(s) = self.seat.as_mut() {
+                s.sites.retain(open);
+            }
+            for x in self.polities.iter_mut() {
+                x.purse.sites.retain(open);
+                x.purse.private.retain(open);
+                x.purse.abroad_sites.retain(open);
+            }
+        }
         let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
         if let Some(s) = self.seat.as_mut().filter(|s| !s.over) {
             let room = s.credit();
