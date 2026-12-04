@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.71.0. It is the current spec: where it and the
+This page describes the game as built at version 0.72.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1157,8 +1157,9 @@ province changed hands that day. Only wars with the player in them stood in `war
 
 **Kept different, on purpose and labelled in the code.** The "peace is popular" sway and
 the unrest for refusing a good offer act only in her realm (direct effects on mood, item
-288, to be reworked with the engine and not spread). A conqueror nobody plays imposes its
-order on what it takes three times in ten, as the old stroke did; she cannot (item 167).
+288, to be reworked with the engine and not spread). (Until 0.72 a conqueror nobody plays
+imposed its order on what it took three times in ten and she could not; since 0.72 both remake
+by one rule, `remake.rs`.)
 Declarations on her keep `in_grace`. Nobody joins a league beside her or against her
 enemies on her behalf except by her call (`call_ally`).
 
@@ -2269,6 +2270,20 @@ leak), its hunger 0.33 (0.16), crises about 9 years apart; every figure in band,
 On the Market page, "Capital abroad" says what your capital has waiting and has raised abroad,
 and for each realm whether capital goes each way and what it holds. A region's Buildings card
 says what share of capital's levels there is held from abroad.
+
+### Remaking a province (0.72.0)
+
+Item 167, after Crusader Kings' conversion (`remake.rs`). A region under a realm's flag whose
+order is not the realm's (`polity_mode`) can be set to remaking (`start_remake`,
+`player_remake`; `remake_open`). Each week it costs `COST` (5) out of the treasury (the
+player's into the politics book) and goes `remake_pace` / 48 of the way, where `remake_pace` =
+`PACE` (0.3) / (1 + the old ruling class's organisation): four to seven years. An unpaid week
+goes nowhere. At the end `set_mode` puts it under the realm's order. It ends unfinished if the
+province changes hands or comes over by itself; the player can stop it (`stop_remake`) and lose
+what was done. A ruler nobody plays sets to remaking every province of another order it
+conquers (`take_region`), in place of the three-in-ten stroke of before.
+`STRATA_REMAKE=off` (native) keeps the stroke. The page: the province's header offers
+"Remake it after your order" and then shows its progress (`remk` in the frame).
 
 ### Where a level is worth most (0.71.0)
 

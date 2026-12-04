@@ -102,11 +102,16 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
     use strata_sim::plant::{LANDED_CLASS, LANDLORDS};
     use strata_sim::society::ClassKind;
     let (mut with, mut without, mut gone) = (0, 0, 0);
-    for seed in [1, 2, 3, 4] {
+    // (six worlds: since 0.72 a realm that holds capital abroad is left out, as the region that hosts it was)
+    for seed in [1, 2, 3, 4, 5, 6] {
         let mut sim = Sim::new(generate(seed, 24), seed);
         let mut foreign = vec![false; sim.regions.len()];
         for y in 1..=240 {
+            // (a realm whose capital holds buildings abroad is paid their profit home, into its
+            // owners' incomes: item 40; seen once rights were won at war, 0.70)
+            let held_before: Vec<bool> = (0..sim.polities.len()).map(|p| !sim.holdings_of(p).is_empty()).collect();
             sim.step(y);
+            let held: Vec<bool> = (0..sim.polities.len()).map(|p| held_before.get(p).copied().unwrap_or(false) || !sim.holdings_of(p).is_empty()).collect();
             for r in sim.regions.iter() {
                 // no order but capital has a landlord class at all
                 assert!(r.mode == Mode::Capitalist || (r.class(ClassKind::Landlords).is_none() && !r.has_landlords()), "seed {seed} year {y} {}: landlords under {:?}", r.name, r.mode);
@@ -121,7 +126,7 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
                 assert!((r.dividend[LANDED] - r.rent).abs() < 1e-9 && r.dividend[3] == 0.0);
                 // (where capital from abroad held levels this year, part of capital's line was paid
                 // home to it and not eaten here: item 40)
-                if !r.abroad.is_empty() || foreign[r.id] {
+                if !r.abroad.is_empty() || foreign[r.id] || held[r.polity] {
                     continue;
                 }
                 if r.has_landlords() && r.rent > 0.0 {

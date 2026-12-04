@@ -1,41 +1,49 @@
 era       mode           share   unrest   hunger   organ.  clarity   tools  unrest~1  hunger~1 clarity~1
-0-80      tributary        71%   0.15     0.30     0.18     0.50      1.15       0%         3%         0%  
-0-80      capitalist       22%   0.15     0.05     0.40     0.50      5.27       0%         4%         0%  
-0-80      communal          4%   0.20     0.25     0.59     0.50      3.72       0%         1%         0%     caste 0.00 (over 0.1: 17%)  siege 0.43 (over 0.5: 39%)
-80-160    tributary        10%   0.13     0.31     0.18     0.63      1.85       0%         0%         0%  
-80-160    capitalist       69%   0.16     0.08     0.41     0.57      6.73       0%         2%         0%  
-80-160    communal          4%   0.27     0.18     0.74     0.58     10.91       0%         0%         0%     caste 0.10 (over 0.1: 53%)  siege 0.26 (over 0.5: 36%)
-80-160    directorate      17%   0.32     0.30     0.42     0.64     36.51       0%         7%         0%  
-160-240   capitalist       46%   0.30     0.32     0.53     0.67      7.15       0%         6%         0%  
-160-240   communal          7%   0.26     0.26     0.76     0.69     14.04       0%         1%         0%     caste 0.10 (over 0.1: 49%)  siege 0.51 (over 0.5: 50%)
-160-240   directorate      44%   0.33     0.30     0.44     0.73     58.76       0%         9%         0%  
-240-300   capitalist       30%   0.30     0.32     0.55     0.71     10.39       0%         8%         0%  
-240-300   communal         13%   0.24     0.21     0.75     0.71     40.99       0%         1%         0%     caste 0.11 (over 0.1: 51%)  siege 0.32 (over 0.5: 42%)
-240-300   directorate      56%   0.33     0.29     0.45     0.74     97.56       0%        12% !       0%  
+0-80      tributary        66%   0.15     0.30     0.18     0.50      1.13       0%         3%         0%  
+0-80      capitalist       25%   0.12     0.05     0.39     0.51      5.57       0%         5%         0%  
+0-80      communal          4%   0.17     0.27     0.62     0.50      2.61       0%         1%         0%     caste 0.00 (over 0.1: 7%)  siege 0.45 (over 0.5: 44%)
+0-80      directorate       2%   0.31     0.31     0.46     0.55     10.51       0%         4%         0%  
+0-80      collapsed         2%   0.31     0.90     0.00     0.00      0.59       1%        52%         0%  
+80-160    tributary         6%   0.15     0.32     0.18     0.65      1.79       0%         0%         0%  
+80-160    capitalist       67%   0.17     0.09     0.42     0.58      7.76       0%         2%         0%  
+80-160    communal          4%   0.20     0.25     0.74     0.68     12.63       0%         0%         0%     caste 0.08 (over 0.1: 46%)  siege 0.50 (over 0.5: 50%)
+80-160    directorate      21%   0.31     0.31     0.41     0.64     31.86       0%         6%         0%  
+160-240   capitalist       49%   0.31     0.35     0.55     0.69      9.16       0%         9%         0%  
+160-240   communal         11%   0.27     0.27     0.77     0.74     17.45       0%         0%         0%     caste 0.12 (over 0.1: 57%)  siege 0.55 (over 0.5: 59%)
+160-240   directorate      39%   0.30     0.30     0.44     0.68     74.98       0%         9%         0%  
+240-300   capitalist       30%   0.32     0.38     0.56     0.69     12.49       0%        12% !       0%  
+240-300   communal         11%   0.26     0.25     0.77     0.73     21.91       0%         1%         0%     caste 0.13 (over 0.1: 56%)  siege 0.46 (over 0.5: 47%)
+240-300   directorate      58%   0.29     0.31     0.45     0.71    125.39       0%        11% !       0%  
 
-people at year 300, median world: 267140
-changes of ruling order a century, 0-80: 28  
-changes of ruling order a century, 80-160: 21  
-changes of ruling order a century, 160-240: 21  
-changes of ruling order a century, 240-300: 22  
-realms at year 80: 17  , the largest holding 4 of 24 regions  
-realms at year 160: 14  , the largest holding 5 of 24 regions  
-realms at year 240: 13  , the largest holding 5 of 24 regions  
-realms at year 300: 15  , the largest holding 4 of 24 regions  
+people at year 300, median world: 267480
+changes of ruling order a century, 0-80: 32  
+changes of ruling order a century, 80-160: 24  
+changes of ruling order a century, 160-240: 26  
+changes of ruling order a century, 240-300: 25  
+realms at year 80: 18  , the largest holding 3 of 24 regions  
+realms at year 160: 13  , the largest holding 4 of 24 regions  
+realms at year 240: 15  , the largest holding 4 of 24 regions  
+realms at year 300: 14  , the largest holding 4 of 24 regions  
 
 changes of ruling order a century, by kind (mean of 8 worlds):
-  tributary    to capitalist    6.92  band 2.0 to 16.0  
-  tributary    to communal      0.83  band 0.4 to 3.5  
-  tributary    to collapsed     0.54
-  capitalist   to communal      2.25  band 0.8 to 6.0  
-  capitalist   to directorate   4.46  band 1.5 to 12.0  
-  capitalist   to collapsed     0.29
-  communal     to tributary     0.04
-  communal     to capitalist    2.00  band 0.8 to 7.0  
-  communal     to directorate   2.21  band 1.0 to 8.5  
-  directorate  to capitalist    0.21
-  directorate  to communal      1.75  band 0.8 to 6.0  
-  directorate  to collapsed     0.33
-  collapsed    to tributary     0.88  band 0.3 to 2.5  
+  tributary    to capitalist    6.58  band 2.0 to 16.0  
+  tributary    to communal      1.17  band 0.4 to 3.5  
+  tributary    to directorate   0.21
+  tributary    to collapsed     0.67
+  capitalist   to tributary     0.33
+  capitalist   to communal      1.83  band 0.8 to 6.0  
+  capitalist   to directorate   5.88  band 1.5 to 12.0  
+  capitalist   to collapsed     0.21
+  communal     to tributary     0.12
+  communal     to capitalist    2.54  band 0.8 to 7.0  
+  communal     to directorate   2.25  band 1.0 to 8.5  
+  directorate  to tributary     0.04
+  directorate  to capitalist    1.33
+  directorate  to communal      1.92  band 0.8 to 6.0  
+  directorate  to collapsed     0.38
+  collapsed    to tributary     0.79  band 0.3 to 2.5  
+  collapsed    to capitalist    0.08
+  collapsed    to communal      0.12
+  collapsed    to directorate   0.12
 
-1 figures outside their bands (marked !). Bands: median unrest 0.10 to 0.55 (from 0.07 for an order holding under a fifth of the map, from 0.04 for the lords, whose late realms are calm for a reason: item 299), median hunger 0.05 to 0.45, median clarity and median organisation at most 0.90, at most a tenth of regions pinned at the ceiling of unrest or hunger and a fifth at the ceiling of clarity, 8 to 40 changes of ruling order a century and each kind history knows in its own band, at least 4 realms and none holding more than half the map. A ruling order on under a twentieth of the map is shown but not judged.
+2 figures outside their bands (marked !). Bands: median unrest 0.10 to 0.55 (from 0.07 for an order holding under a fifth of the map, from 0.04 for the lords, whose late realms are calm for a reason: item 299), median hunger 0.05 to 0.45, median clarity and median organisation at most 0.90, at most a tenth of regions pinned at the ceiling of unrest or hunger and a fifth at the ceiling of clarity, 8 to 40 changes of ruling order a century and each kind history knows in its own band, at least 4 realms and none holding more than half the map. A ruling order on under a twentieth of the map is shown but not judged.

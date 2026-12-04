@@ -1357,10 +1357,14 @@ impl Sim {
         self.regions[lost].polity = pa;
         let (ca, cb) = (self.world.regions[taker].culture, self.world.regions[lost].culture);
         let mut tail = String::new();
-        // A conqueror nobody plays may remake what it takes after itself, three times in ten,
-        // as it did when conquest was one stroke. The player cannot (item 167): a province of
-        // another order inside her realm keeps its relations until it joins or rises.
-        if !self.played(pa) && self.regions[lost].mode != self.regions[taker].mode && self.chunk_rng.chance(0.3) {
+        // A conqueror nobody plays sets to remaking what it takes after its own order, by the
+        // rule the player remakes by (item 167, `remake.rs`); before 0.72 it imposed its order
+        // at a stroke three times in ten, and the player never could.
+        if crate::remake::remake_on() {
+            if !self.played(pa) && self.start_remake(pa, lost, year) {
+                tail = " and set to remaking it after its own order".to_string();
+            }
+        } else if !self.played(pa) && self.regions[lost].mode != self.regions[taker].mode && self.chunk_rng.chance(0.3) {
             let newmode = self.regions[taker].mode;
             self.set_mode(lost, newmode, year);
             tail = format!(" and imposed {} relations", newmode.name());

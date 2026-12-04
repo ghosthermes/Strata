@@ -16,6 +16,12 @@ pub const ROAD: usize = 1;
 pub const PORT: usize = 2;
 pub const WORKSHOP: usize = 3;
 pub const SCHOOL: usize = 4;
+/// How much faster tools a head grow in a year for each school standing: skill, which a realm
+/// that reads passes on. 0.003 until 0.72, when the School fell from 16% to 9% on the bite
+/// check once conquerors remade their provinces (the world it is measured in changed: 68 forks
+/// where there were 51). At 0.006 it reads 13%: over the push gate of 10%, under Raven's 15%
+/// (item 242's list of thin options).
+pub const SCHOOL_TOOLS: f64 = 0.006;
 pub const FORT: usize = 5;
 pub const MAX_LEVEL: usize = 3;
 
@@ -206,7 +212,7 @@ impl Sim {
             // well-built region perfectly calm whatever was done to it.)
             let bins = r.level(GRANARY) as f64;
             r.calm = (1.0 - 0.16 * forts).max(0.55) * (1.0 - 0.13 * bins).max(0.61);
-            r.tools *= 1.0 + 0.003 * schools;
+            r.tools *= 1.0 + SCHOOL_TOOLS * schools;
             // forges are where tools come from: a realm that houses its toolmakers accumulates faster
             if r.counted {
                 r.tools *= 1.0 + crate::plant::FORGE * r.housed_over(TOOLS);

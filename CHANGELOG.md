@@ -3,6 +3,41 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.72.0
+
+Remaking a province (item 167), after Crusader Kings' conversion.
+
+- A province under a realm's flag that keeps another order (taken in war, or one that rose)
+  can be set to remaking (`remake.rs`). Thesis (to 0.71): she could only wait for such a
+  province to join or rise, while a ruler nobody plays imposed its order on a conquest at a
+  stroke three times in ten. Counter: conquest moves a border, not the relations under it, and
+  neither "never" nor "a stroke" is how a new order takes hold (Grundrisse, introduction).
+  Synthesis: remaking costs the treasury 20 a month while it goes on and goes as slowly as the
+  old rulers there are organised (`PACE` 0.3 / (1 + their organisation): four to seven years);
+  an unpaid week goes nowhere; then `set_mode` puts the province under the realm's order and it
+  is governed. Stopped, it is lost. Every ruler remakes by this rule (rule 291), and one nobody
+  plays sets to it on every province it conquers. `STRATA_REMAKE=off` (native) keeps the
+  stroke. Material effects only (rule 289): it moves nobody's mood.
+- The page: the province's header offers "Remake it after your order" with what it will cost
+  and how long it will take, then shows its progress and a button to stop. Glossary: "remaking".
+- A subject nobody plays throws off its overlord only with a year of its soldiers' pay in hand,
+  as every other ruler declares (a throw-off is a war).
+- `works::SCHOOL_TOOLS` 0.003 to 0.006: tools a head grow 0.6% faster a year for each school.
+- The bite check judges an option under 15% on thirty-two worlds instead of sixteen
+  (`bite::THIN`). Measured: the Mine read 9%, 19% and 13% on three sets of sixteen worlds, and
+  13%, 12% and 8% with remaking switched off; sixteen worlds could not tell such an option
+  from the line, so every release flipped one or two (item 295). `BITE_FROM=n` measures sixteen
+  worlds from seed n alone.
+- Bite check: 222 of 222 bite. Remaking: 50% (lords), 28% (capital), 59% (councils), 33%
+  (Directorate). Mine 13%, Archive 13%, School 13%, by hand (councils) 11%.
+- Table re-pinned: 2 out of band, both late hunger ceilings (capital 12%, Directorate 11%);
+  on two other sets of eight worlds capital reads 9% with or without remaking, and the
+  Directorate figure is the accepted one. Changes of ruling order rise to 24 to 32 a century
+  (remakings count).
+- Tests: a new remake.rs; books.rs (a subsidy test seat with nothing coming in from outside,
+  and thirty-two worlds for the councils' levy), owners.rs (realms holding capital abroad left
+  out of the landlords' identity, six worlds).
+
 ## 0.71.0
 
 Where a level is worth most (item 242).

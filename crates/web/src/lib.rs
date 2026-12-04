@@ -461,6 +461,27 @@ pub extern "C" fn deal_open(w: u32, bits: u32) -> u32 {
     })
 }
 
+/// Set to remaking region `i` after the player's order (item 167). 1 if begun.
+#[no_mangle]
+pub extern "C" fn remake(i: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.player_remake(i as usize, y) as u32
+    })
+}
+
+/// Stop remaking region `i`: what was done is lost. 1 if stopped.
+#[no_mangle]
+pub extern "C" fn stop_remake(i: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        game.sim.stop_remake(i as usize) as u32
+    })
+}
+
 /// The player's realm throws off its overlord: free at once, and at war with it.
 #[no_mangle]
 pub extern "C" fn throw_off() -> u32 {
@@ -725,6 +746,22 @@ pub extern "C" fn test_fall() {
     });
 }
 
+/// For the page's own tests only: a region of another order, from another realm, passes to
+/// the seat's realm as if conquered, keeping its order. Its index, or -1. Not recorded in a save.
+#[no_mangle]
+pub extern "C" fn test_foreign() -> i32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return -1 };
+        let sim = &mut game.sim;
+        let Some(me) = sim.player_polity() else { return -1 };
+        let mine = sim.polity_mode(me);
+        let Some(i) = (0..sim.regions.len()).find(|&i| sim.regions[i].polity != me && sim.regions[i].mode != mine && sim.regions[i].mode != strata_sim::society::Mode::Collapsed && sim.polities[sim.regions[i].polity].capital_region != i) else { return -1 };
+        sim.regions[i].polity = me;
+        i as i32
+    })
+}
+
 /// This year's state, the events and figures since the last call, the seat, and the
 /// detail of region `sel` (-1 for none).
 #[no_mangle]
@@ -861,6 +898,13 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         // reparations the player's realm pays or is paid: [from, to, until, a year]; and what each concession weighs
         let me_p = sim.player_polity();
         let _ = write!(o, "\"dues\":{},\"dealw\":[{},{},{},{},{}],", list(sim.dues.iter().filter(|d| Some(d.from) == me_p || Some(d.to) == me_p), |d| format!("[{},{},{},{}]", d.from, d.to, d.until, num(d.yearly, 0))), strata_sim::war::W_PROVINCE, strata_sim::war::W_HUMBLE, strata_sim::war::W_PAY, strata_sim::war::HUMBLED_ORG, strata_sim::war::HUMBLED_TRUCE);
+        // the provinces under her flag that keep another order (item 167): [region, how far its
+        // remaking has gone or -1, the share of the way it goes a year, whether this week was
+        // paid]; and the rule: [a week's cost]
+        let _ = write!(o, "\"remk\":{},\"remkc\":{},", list(me_p.into_iter().flat_map(|p| (0..sim.regions.len()).filter(move |&i| sim.regions[i].polity == p && !sim.ruled(i))), |i| {
+            let r = sim.remakes.iter().find(|r| r.region == i);
+            format!("[{},{},{},{},{}]", i, num(r.map(|r| r.done).unwrap_or(-1.0), 3), num(sim.remake_pace(i), 3), r.map(|r| r.paid as u8).unwrap_or(1), me_p.map(|p| sim.remake_open(p, i) as u8).unwrap_or(0))
+        }), strata_sim::remake::COST);
         // every subject realm in the world: [subject, overlord, tribute a year]; and the rule:
         // [what a subject weighs at the table, what annexing weighs, the share of income paid,
         // the most regions a realm annexed whole may hold, arms against the overlord's at which

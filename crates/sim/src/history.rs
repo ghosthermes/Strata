@@ -376,6 +376,8 @@ pub struct Sim {
     pub full_answers: u64,
     /// Grants of investment rights between realms (item 40, `abroad.rs`).
     pub rights: Vec<crate::abroad::Right>,
+    /// Provinces being remade after their realm's order (item 167, `remake.rs`).
+    pub remakes: Vec<crate::remake::Remake>,
     /// Foreign capital taken by a change of order this year, as (region, realm, levels): the
     /// year's end reckons it (`abroad_year`).
     pub(crate) seized: Vec<(usize, usize, f64)>,
@@ -641,6 +643,7 @@ impl Sim {
             heuristic_answers: 0,
             full_answers: 0,
             rights: vec![],
+            remakes: vec![],
             seized: vec![],
         };
         for i in 0..sim.regions.len() {
@@ -862,6 +865,7 @@ impl Sim {
         // weekly: days 0, 7, 14 and 21
         if d % 7 == 0 && d < 28 {
             self.works_week(year);
+            self.remakes_week(year);
         }
         // monthly, each on its own day
         if d == 8 {
@@ -2963,11 +2967,14 @@ impl Sim {
         for s in 0..np {
             let Some(o) = self.overlord_of(s) else { continue };
             let busy = self.wars_on.iter().any(|w| w.a.contains(&s) || w.b.contains(&s) || w.a.contains(&o) || w.b.contains(&o));
-            if self.played(s) || busy || mil[s] <= crate::war::SUBJECT_BREAK * mil[o] {
+            // (and, as every ruler nobody plays declares, only with a year of its soldiers' pay in
+            // hand: a throw-off is a war. Seen at 0.72, a subject threw off with an empty chest)
+            if self.played(s) || busy || mil[s] <= crate::war::SUBJECT_BREAK * mil[o] || self.polities[s].purse.treasury < self.upkeep_of(s) {
                 continue;
             }
             // (against an overlord on her training wheels, by her exposure)
             if self.rng.chance(crate::war::SUBJECT_BREAK_ODDS * if self.played(o) { quiet } else { 1.0 }) {
+                self.polities[s].purse.declared_with = self.polities[s].purse.treasury;
                 self.break_free(s, o, year);
             }
         }

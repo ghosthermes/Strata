@@ -68,6 +68,8 @@ pub enum Opt {
     Bloc(u8),
     /// Every law a cause of the realm wants, promised to it (item 245).
     Promise,
+    /// A province of another order in the realm, remade after the realm's own (item 167).
+    Remake,
 }
 
 #[derive(Clone, Debug)]
@@ -192,7 +194,7 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                 }
             }
         }
-        Opt::Decision(_) | Opt::Dilemma(..) => {}
+        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake => {}
     }
     uses
 }
@@ -355,7 +357,23 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         let with = window(&sim, y, HELD, &abroad, &nothing, Some(opt));
                         add(n, with, &q, 0);
                     }
-                    Opt::Decision(_) | Opt::Sponsor => {}
+                    Opt::Remake if due && pending.is_none() => {
+                        // a province of the realm put under another order (the seat's lords conquer
+                        // capital's land, every other order the lords'), and remade against left as it is
+                        let home = sim.seat.as_ref().map(|s| s.region);
+                        let Some(&j) = realm.iter().find(|&&j| Some(j) != home) else { continue };
+                        let to = if mode == Mode::Tributary { Mode::Capitalist } else { Mode::Tributary };
+                        let setup = |s: &mut Sim| {
+                            s.set_mode(j, to, y);
+                            if let Some(seat) = s.seat.as_mut() {
+                                seat.treasury += crate::remake::COST * 48.0 * 8.0;
+                            }
+                        };
+                        let with = window(&sim, y, HELD, &[j], &|s: &mut Sim| { setup(s); s.player_remake(j, y); }, None);
+                        let without = window(&sim, y, HELD, &[j], &|s: &mut Sim| setup(s), None);
+                        add(n, with, &without.0, 1);
+                    }
+                    Opt::Decision(_) | Opt::Sponsor | Opt::Remake => {}
                     Opt::Act(_) | Opt::Work(_) | Opt::Building(_) if due => {
                         // done in one place and measured there: the seat, or for a work the first place that can take it (a port wants a coast)
                         let home = sim.seat.as_ref().map(|s| s.region).unwrap_or(realm[0]);
@@ -388,14 +406,13 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
             sim.step(y);
         }
     }
-    mine.iter()
-        .zip(sums)
-        .map(|((name, m, _), (with, without, uses, forks))| {
-            let rel = |k: usize| (with[k] - without[k]).abs() / without[k].abs().max(FLOOR[k] * forks.max(1) as f64);
-            let best = (0..N).max_by(|&a, &b| rel(a).partial_cmp(&rel(b)).unwrap()).unwrap();
-            Row { name: name.clone(), mode: *m, uses, forks, best, moved: rel(best), bites: uses > 0 && rel(best) >= BITE, with, without }
-        })
-        .collect()
+    mine.iter().zip(sums).map(|((name, m, _), (with, without, uses, forks))| row(name.clone(), *m, with, without, uses, forks)).collect()
+}
+
+fn row(name: String, mode: Mode, with: [f64; N], without: [f64; N], uses: u32, forks: u32) -> Row {
+    let rel = |k: usize| (with[k] - without[k]).abs() / without[k].abs().max(FLOOR[k] * forks.max(1) as f64);
+    let best = (0..N).max_by(|&a, &b| rel(a).partial_cmp(&rel(b)).unwrap()).unwrap();
+    Row { name, mode, uses, forks, best, moved: rel(best), bites: uses > 0 && rel(best) >= BITE, with, without }
 }
 
 /// Every option the player has, with the mode of the seat it is tried from.
@@ -434,6 +451,9 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
     }
     for g in 0..crate::goods::N {
         out.push((format!("building: {}", crate::plant::DEFS[g].name), cap, Opt::Building(g)));
+    }
+    for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
+        out.push((format!("remake a province ({})", mode.name()), mode, Opt::Remake));
     }
     for (d, def) in decisions().iter().enumerate() {
         for &mode in &def.modes {
@@ -490,14 +510,51 @@ pub fn report() -> Vec<Row> {
     report_of(|_| true)
 }
 
+/// Under this an option is measured again on a second set of worlds and judged on both
+/// (Raven's rule of 2026-12-01 asks 15% of an option when it is made).
+pub const THIN: f64 = 0.15;
+
 /// The same table for the options whose name passes `pick` (for tuning one rule at a time).
+///
+/// Thesis (to 0.71): sixteen worlds decide. Counter, measured at 0.72: the Mine read 9%, 19%
+/// and 13% on three sets of sixteen worlds, and 13%, 12% and 8% with the change of the day
+/// (remaking provinces) switched off; the Archive 9%, 18%, 14% against 14%, 17%, 11%. For an option that moves
+/// things by about a tenth, sixteen worlds cannot tell it from the line, so a change anywhere
+/// in the world flipped one or two such options every release (item 295). Synthesis: an
+/// option under `THIN` is tried again on the next sixteen worlds and judged on all its forks
+/// together. One that moves things well clear of the line is still judged on sixteen.
 pub fn report_of(pick: impl Fn(&str) -> bool) -> Vec<Row> {
+    let first = report_from(&pick, 1);
+    let thin: Vec<String> = first.iter().filter(|r| r.moved < THIN).map(|r| r.name.clone()).collect();
+    if thin.is_empty() || std::env::var("BITE_FROM").is_ok() {
+        return first;
+    }
+    let again = report_from(&|name: &str| thin.iter().any(|t| t == name), 1 + WORLDS.len() as u64);
+    first
+        .into_iter()
+        .map(|r| match again.iter().find(|a| a.name == r.name) {
+            Some(a) => {
+                let (mut with, mut without) = (r.with, r.without);
+                for k in 0..N {
+                    with[k] += a.with[k];
+                    without[k] += a.without[k];
+                }
+                row(r.name, r.mode, with, without, r.uses + a.uses, r.forks + a.forks)
+            }
+            None => r,
+        })
+        .collect()
+}
+
+fn report_from(pick: &dyn Fn(&str) -> bool, from: u64) -> Vec<Row> {
     let opts: Vec<(String, Mode, Opt)> = options().into_iter().filter(|o| pick(&o.0)).collect();
     let mut rows = vec![];
     for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
         let start = start_of(mode);
         // each world's history up to the start is made once and shared by every option tried from it
-        let bases: Vec<(Sim, usize)> = WORLDS
+        // (`BITE_FROM=n`, native only: sixteen other worlds, from seed n, alone)
+        let from: u64 = std::env::var("BITE_FROM").ok().and_then(|x| x.parse().ok()).unwrap_or(from);
+        let bases: Vec<(Sim, usize)> = WORLDS.map(|w| w + from - 1)
             .iter()
             .filter_map(|&seed| {
                 let mut sim = Sim::new(generate(seed, 24), seed);

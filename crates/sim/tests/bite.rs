@@ -1,7 +1,7 @@
 //! The push gate: every option the player is offered has to change something.
 //!
 //! Each lever position, stance, hand on a good, act, public work, decision, dilemma answer and cause
-//! answer is tried against not using it, over eight worlds and sixty years, and has to move some
+//! answer is tried against not using it, over sixteen worlds (thirty-two for an option under 15%), and has to move some
 //! outcome by a tenth or more. An option that fails here is decoration: give it consequences
 //! or cut it. See `strata_sim::bite` for how each kind is measured.
 //!

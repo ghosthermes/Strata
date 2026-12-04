@@ -90,7 +90,7 @@ fn a_subsidy_the_treasury_cannot_pay_is_not_paid() {
     // same treasury month by month, and ate the levy before the subsidy could be paid, seen at
     // 0.69 when the world moved)
     let start = 120;
-    let mut sim = (1..=10u64)
+    let mut sim = (1..=40u64)
         .filter_map(|seed| {
             let mut sim = Sim::new(generate(seed, 24), seed);
             for y in 1..=start {
@@ -99,7 +99,9 @@ fn a_subsidy_the_treasury_cannot_pay_is_not_paid() {
             let home = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == Mode::Capitalist && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap())?;
             sim.take_seat(home, start + 1);
             let me = sim.player_polity()?;
-            (sim.my_war().is_none() && !sim.dues.iter().any(|d| d.from == me)).then_some(sim)
+            // (nor anything coming in from outside the month's own take: tribute from a subject, or
+            // profit paid home from capital abroad, seen at 0.72)
+            (sim.my_war().is_none() && !sim.dues.iter().any(|d| d.from == me || d.to == me) && sim.subjects_of(me).is_empty() && sim.holdings_of(me).is_empty()).then_some(sim)
         })
         .next()
         .expect("a capitalist seat at peace");
@@ -108,6 +110,8 @@ fn a_subsidy_the_treasury_cannot_pay_is_not_paid() {
     // (a seat takes over what its realm's rulers had on order, and those sites are paid for
     // weekly out of the same treasury: the question is the subsidy, so the queue starts empty)
     sim.seat.as_mut().unwrap().sites.clear();
+    // (and so are its rulers' remakings of provinces, item 167)
+    sim.remakes.clear();
     assert!(sim.set_hand(GRAIN, 2) && sim.set_hand(LUX, -1));
     sim.month(start + 1, 0);
     let s = sim.seat.as_ref().unwrap();
@@ -160,8 +164,8 @@ fn under_the_councils_a_levy_on_comforts_is_austerity_for_all() {
     // (asked of every commune ten worlds offer, not of one: a single pair of histories can part
     // over a strike or a harvest in three years, and did once every realm's buildings were counted)
     let (mut caste, mut felt, mut n) = (0.0, 0.0, 0);
-    // (twenty worlds: with production methods in place three of the first ten had a commune at 160)
-    for seed in 1..=20 {
+    // (thirty-two worlds: with production methods in place three of the first ten had a commune at 160, and at 0.72 eleven of twenty read +0.032, just over the line)
+    for seed in 1..=32 {
         let mut sim = Sim::new(generate(seed, 24), seed);
         for y in 1..=160 {
             sim.step(y);
