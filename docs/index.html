@@ -481,7 +481,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.72.0", ENGINE = "26a13ef0";
+  const RAW = instance.exports, VERSION = "0.72.1", ENGINE = "26a13ef0";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -3502,9 +3502,23 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   // by then in most worlds, and the card adds what is true of this one.
   const ERAS = {
     0: { name: "The Severance", tag: "everything undecided", text: "The old world has just been cut away. Every realm is a single region under its lords, living off tribute, working almost with bare hands. No owners, no councils, no Directorate: history has not made them yet. The longest game and the slowest start, with every overturning still ahead of you." },
-    80: { name: "The First Overturnings", tag: "a good first game", text: "Within living memory the lords have been thrown down almost everywhere. Owners rule some regions and councils rule others, tools are spreading fast, and the borders are still many and small. Unrest is low because the new orders are young. The calmest hour to learn in, and the last one before the realms start swallowing each other." },
-    160: { name: "The High Strain", tag: "you inherit a crisis", text: "The world has never been richer, more crowded or angrier. Capital has had generations to pile up and to squeeze, the councils are encircled, and Directorates are rising out of both. Realms that failed have been eaten by their neighbours. Whoever you play, the contradictions are already ripe when you sit down." },
-    240: { name: "The Long Contest", tag: "old powers, old grudges", text: "Capital, the councils and the Directorates have each survived a century of the others. There are fewer realms and bigger ones, borders with long memories, and tools about as good as this world makes them. Nothing here is new, which means nothing gives way easily: a game of position, patience and other people's mistakes." },
+    // (each era's words follow what is on this world's map: Raven, 3 Dec, the High Strain spoke of
+    // encircled councils in a world that had none. c: regions under each order, as MODES)
+    80: { name: "The First Overturnings", tag: "a good first game", text: c => {
+      const fresh = c[1] + c[2] + c[3], held = [c[1] ? "owners rule some regions" : "", c[2] ? "councils rule " + (c[1] ? "others" : "some") : "", c[3] ? "a Directorate holds " + (c[1] || c[2] ? "a few more" : "some") : ""].filter(Boolean);
+      return (fresh > c[0] ? "Within living memory the lords have been thrown down almost everywhere. " : fresh ? "Within living memory the lords have been thrown down here and there, though most regions still live under them. " : "The lords still rule every region, though not for want of trying below them. ") +
+        (held.length ? cap1(andList(held)) + ", tools are spreading fast, and the borders are still many and small. " : "Tools are spreading, and the borders are still many and small. ") +
+        (fresh ? "Unrest is low because the new orders are young. " : "") + "The calmest hour to learn in, and the last one before the realms start swallowing each other.";
+    } },
+    160: { name: "The High Strain", tag: "you inherit a crisis", text: c => {
+      const parts = [c[1] ? "capital has had generations to pile up and to squeeze" : "", c[2] ? "the councils are encircled" : c[1] || c[3] ? "no council holds out anywhere" : "", c[3] ? "Directorates are rising" + (c[1] && c[2] ? " out of both" : "") : "", c[0] && !c[1] && !c[2] && !c[3] ? "the lords still rule everywhere, on a squeezed and angry countryside" : ""].filter(Boolean);
+      return "The world has never been richer, more crowded or angrier. " + (parts.length ? cap1(andList(parts)) + ". " : "") + "Realms that failed have been eaten by their neighbours. Whoever you play, the contradictions are already ripe when you sit down.";
+    } },
+    240: { name: "The Long Contest", tag: "old powers, old grudges", text: c => {
+      const orders = [c[1] ? "capital" : "", c[2] ? "the councils" : "", c[3] ? "the Directorates" : ""].filter(Boolean);
+      return (orders.length > 1 ? cap1(andList(orders)) + " have each survived a century of the " + (orders.length > 2 ? "others" : "other") + ". " : orders.length ? cap1(orders[0]) + (orders[0] === "capital" ? " has" : " have") + " outlasted every other new order. " : "The lords have outlasted every order that rose against them. ") +
+        "There are fewer realms and bigger ones, borders with long memories, and tools about as good as this world makes them. Nothing here is new, which means nothing gives way easily: a game of position, patience and other people's mistakes.";
+    } },
   };
   function startCard() {
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region];
@@ -3529,7 +3543,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
       '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + ')">' + hard.name + " · " + hard.tag + ".</b> " + rich(hard.text) + "</div>" +
       '<div class="muted">' + rich("Every outline on the map is a realm you can play. Tap one, or use the arrows. Colour is its mode of production; a denser glow means more people and tools.") + '</div><div>' + have + '</div>' +
       '<div><h3>When you arrive</h3><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span>' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + "</small></button>").join("") + '</div></div>' +
-      '<div class="playstyle"><h3>Year ' + era + " after the Severance · " + e.name + "</h3>" + rich(e.text) + ' <span class="muted">' + rich(live + " You arrive fresh; the world is already in motion, and its past is in the Legends tab.") + "</span></div>" +
+      '<div class="playstyle"><h3>Year ' + era + " after the Severance · " + e.name + "</h3>" + rich(typeof e.text === "function" ? e.text(counts) : e.text) + ' <span class="muted">' + rich(live + " You arrive fresh; the world is already in motion, and its past is in the Legends tab.") + "</span></div>" +
       '<div>' + rich("You will rule the " + F.pn[sr[1]] + " from " + r.name + ", as " + F.seat.ruler + ". Push your line up. Every lever that does it feeds the contradictions that can overthrow you.") +
       '</div><div class="playstyle"><h3>How this seat plays</h3>' + rich(PLAYSTYLE[F.seat.mode] || "") + " " + rich((() => { const n = F.r.filter(x => x[14]).length; return (n > 2 ? "You hold " + n + " regions, so you can afford to lose a harvest in one and to fight on a border. " : "You hold " + (n === 1 ? "a single region" : "two regions") + ": every shortage and every strike is felt at once, and a lost war can end you. ") + (sr[3] > 8 ? "Your tools are among the best there are. " : sr[3] < 2 ? "Your people work almost with bare hands. " : ""); })()) +
       '</div>' +

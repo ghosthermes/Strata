@@ -3,6 +3,13 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.72.1
+
+- The start card's words for each era follow what is on this world's map. Raven, 3 Dec: the
+  High Strain spoke of encircled councils in a world that had none. Each order is named only
+  where it holds a region (`ERAS[era].text(counts)`): no councils reads "no council holds out
+  anywhere", one surviving order "has outlasted every other new order". No engine change.
+
 ## 0.72.0
 
 Remaking a province (item 167), after Crusader Kings' conversion.
