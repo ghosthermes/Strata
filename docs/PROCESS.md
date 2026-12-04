@@ -60,6 +60,19 @@ call. One milestone is worked at a time.
 5. **Then the player plays.** The closing report gives a few concrete things to try. The next
    milestone starts on her word.
 
+## Version numbers
+
+Raven's standing rule, 4 December 2026 ("I'd prefer to make the next update after 0.99 be 0.100
+not 1.0, unless it actually fulfills 1.0 goals completely"):
+
+- Versions are `major.minor.patch`, and each part is a whole number, not a decimal. After 0.99.0
+  comes 0.100.0, then 0.101.0, and so on, for as long as it takes.
+- 1.0.0 is used only when the 1.0 goals are met in full. Running out of two-digit minors is
+  not a reason.
+- Anything that reads a version splits it on the dots and compares the parts as numbers
+  (`"0.100.0"` is newer than `"0.99.0"`). Today only the save loader reads one
+  (`game.html`, `String(d.v).split(".").map(Number)`); it already does this.
+
 ## When an item is done
 
 - It is built and has a test, or a browser check for page work.

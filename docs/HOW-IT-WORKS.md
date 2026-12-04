@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.84.0. It is the current spec: where it and the
+This page describes the game as built at version 0.85.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -475,9 +475,20 @@ worn-out organise (`STORM_ORG`), as well as the anger and clarity it always cost
 
 ### The look, first pieces (0.76.0)
 
-Type roles (0.82.0, docs/VISUAL-IDENTITY.md section 1): `--font-display` (A, DotGothic16),
-`--font-data` (B, Atkinson Hyperlegible Mono, tabular), `--font-editorial` (C, Spectral, with
-`--font-title` Cinzel for h3), `--font-admin` (D, Lexend). Colour meanings (0.83.0, section 7):
+Type (0.85.0): one block at the end of the stylesheet hands out every face, by what the words
+are. Screen, `--font-display` DotGothic16: titles, headings, tabs, every button's label, a name
+standing on its own (class `.nm` where markup needs it) and the counters, in whole dots
+(`--px-s` 16, `--px-m` 24, `--px-l` 32 px at `--fs` 17). Ledger, `--font-data` Atkinson
+Hyperlegible Mono: labels on figures, units, rows, tables, dates and a button's small print
+(`--ld-s`). Book, `--font-editorial` Spectral (x-height matched with `font-size-adjust`): every
+sentence; it is the default. Inscription, `--font-title` Cinzel: an era's name and an event's or
+story's name. Glow only where something burns (the contradictions title). Dyslexia mode swaps
+the book and inscription to OpenDyslexic. Bionic reading (off by default, `bionicPick` marks a
+choice made with the button) only thickens book words and skips little words (`BN_SKIP`).
+The thesis (0.82, after the memo) gave each of four roles a face, figures included; the
+counter-case was Raven's at 0.84: the pixel figures were missed and the roles were handed out
+by ninety scattered rules with no visible logic; the synthesis sorts by what the words are, and
+keeps the big counters on the screen face as a JRPG keeps HP. Colour meanings (0.83.0, section 7):
 `--mode-*` orders only, `--own`/`--sel` ivory, `--instab-*` warm family, `--conflict` rust,
 `--consc` aqua, `--perf-up/down`; canvas code reads them through `S(name)`. Windows (0.84.0,
 section 4): `--surface` slate gradient under `--dith` under `--corners` (bronze brackets,

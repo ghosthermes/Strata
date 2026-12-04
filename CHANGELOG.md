@@ -3,6 +3,33 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.85.0
+
+Lettering under one rule (Raven, 4 Dec 1:54 to 1:58 PM PT: "i miss the jrpg font's pixellation",
+"the sans that isnt pixellated or mono looks weird too", and "they seem kinda inconsistently
+applied by any ethos or philosophy"). An audit of every piece of text on every page (about 3,000)
+found five faces handed out by about ninety separate rules: sentences split between Lexend and
+Spectral, names between three faces, the outer tabs in a different face from the inner ones.
+
+- One block at the end of the stylesheet now hands out every face, by what the words are:
+  - Screen, the pixel face (DotGothic16): titles, headings, tabs, every button's label, a name
+    standing on its own, and the counters (top bar, region figures, meters, the year card's
+    results), as a JRPG shows HP. Sized 16, 24 and 32 px at full size so the dots stay square.
+  - Ledger (Atkinson Hyperlegible Mono): labels on figures, units, rows and tables, dates, and the
+    small print on buttons (cost and odds).
+  - Book (Spectral): every sentence. It is the default, so nothing falls back to a fourth face.
+  - Inscription (Cinzel): an era's name, and an event's or a story's name (the event window and
+    the list of stories).
+- Lexend is gone.
+- Section headings are pixel again, on a bronze plate with a hard shadow. Glow means heat: only
+  the title of the contradictions you are feeding glows, in the colour of the worst wound.
+- Bionic reading is off by default; the button keeps it one tap away (older saved settings count
+  as off until the button is pressed). When on, it only thickens book words, never changes their
+  colour, skips little words (a, the, of, and the like) and no longer splits an escaped "&".
+- Toasts lose the corner brackets of 0.84.0, which ran over their first letters.
+- docs/PROCESS.md: version numbers (Raven, 4 Dec 2:05 PM PT): after 0.99 comes 0.100; 1.0 only
+  when the 1.0 goals are met.
+
 ## 0.84.0
 
 The visual update, slice 3 of 5: JRPG window composition (memo section 4: "Rectangular
