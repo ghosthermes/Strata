@@ -3,6 +3,22 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.80.3
+
+The contradictions box, second pass (Raven, 4 Dec 12:19 PM PT: "on some themes it's a little
+harder to read. the text should probably be colored in bright dynamic colors? and there should be
+some sort of leftward or rightward motion to the juice animation for the bars"; 12:21 PM PT: "i
+agree that uninteresting things shouldn't draw attention to themselves").
+
+- Each figure's name and number take its own colour, brighter the higher the figure (dim near
+  nothing), with a dark edge that lifts them off the stain on every theme.
+- Motion is the trend: the bar's grain and the stain's grains flow right while the figure has
+  risen over the last twelve months, left while it has fallen, faster the bigger the change
+  (a twelve-point change is the fastest). A figure that moved less than a point stands still.
+- The page redraws often; each flow keeps its phase across redraws, so it never jumps.
+  Reduced motion turns the flow off.
+- Bars everywhere keep their bevel (the inline colour no longer wipes it).
+
 ## 0.80.2
 
 Juice for the contradictions box (Raven, 4 Dec 12:12 PM PT: "could prolly throw a splotch of

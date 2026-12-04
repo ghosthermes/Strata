@@ -129,7 +129,19 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .lvtrack u { position: absolute; top: 0; bottom: 0; width: 20%; opacity: 0.55; text-decoration: none; }
 .levs { display: grid; gap: 0.8em; margin: 0.2em 0 0.9em; padding-bottom: 0.8em; border-bottom: 1px dotted var(--line2); }
 .meter .go { float: right; font-size: 0.9em; }
-.meter.juicy { background-repeat: no-repeat; background-size: 100% 100%; image-rendering: pixelated; padding: 0.2em 0.35em 0.3em; margin: -0.2em -0.35em 0; }
+.meter.juicy { position: relative; background-repeat: no-repeat; background-size: 100% 100%; image-rendering: pixelated; padding: 0.2em 0.35em 0.3em; margin: -0.2em -0.35em 0; }
+.meter.juicy > * { position: relative; z-index: 1; }
+/* each figure in its own colour, lifted off the stain by a dark edge, on every theme */
+.meter.juicy > span { color: color-mix(in srgb, color-mix(in srgb, var(--col) var(--hot), var(--dim)) 70%, var(--fg)); text-shadow: 0 1px 0 #000, 1px 0 0 #000, 0 0 3px var(--deep), 0 0 6px var(--deep); }
+.meter.juicy > span b { color: color-mix(in srgb, color-mix(in srgb, var(--col) var(--hot), var(--dim)) 80%, #fff) !important; }
+.meter.juicy .go { text-shadow: 0 1px 0 #000, 0 0 4px var(--deep); }
+.meter.juicy::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; image-rendering: pixelated; background: var(--grain) 0 0 / 24px 24px repeat; -webkit-mask: var(--lump) 0 0 / 100% 100% no-repeat; mask: var(--lump) 0 0 / 100% 100% no-repeat; opacity: 0.9; }
+.meter.flowing::before { animation: grainflow calc(var(--dur) * 3) linear var(--del3) infinite; }
+.meter.juicy .bar i { background-image: repeating-linear-gradient(90deg, #fff4 0 2px, #0000 2px 8px), linear-gradient(#fff5 0 30%, #0000 30% 70%, #0005 70%); }
+.meter.flowing .bar i { animation: barflow var(--dur) linear var(--del) infinite; }
+@keyframes grainflow { to { background-position: calc(var(--dir) * 24px) 0; } }
+@keyframes barflow { to { background-position: calc(var(--dir) * 8px) 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .meter.flowing::before, .meter.flowing .bar i { animation: none; } }
 .pane > div.feeding { --acc: var(--line2); box-shadow: inset 0 0 0 1px var(--acc), inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line); background: linear-gradient(160deg, color-mix(in srgb, var(--acc) 13%, var(--panel)), var(--panel) 55%); }
 .pane > div.feeding > h3 { color: var(--acc); text-shadow: 0 0 6px color-mix(in srgb, var(--acc) 45%, transparent); } .lever.flash { outline: 2px solid var(--yellow); outline-offset: 0.3em; }
 .lvnote { font-family: var(--mono); font-size: 0.72em; color: var(--dim); } .lvnote b { color: var(--yellow); font-weight: normal; } .lvnote .lawn { color: var(--orange); }
@@ -530,7 +542,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.80.2", ENGINE = "f7da53ba";
+  const RAW = instance.exports, VERSION = "0.80.3", ENGINE = "f7da53ba";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -614,6 +626,7 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.80.3: the contradictions box flows right where a figure rose this year and left where it fell. Still figures stay still. Each figure shows in its own colour, brighter the higher it is.",
     "New in 0.80.2: each figure in the contradictions box spills a pixel stain that grows with it. The box takes the colour of the worst one.",
     "New in 0.80.1: remaking a province warns you first. Its button says how long your treasury can pay for it. An alert shows while it drains the treasury, and when it stalls.",
     "New in 0.80: the map pans and zooms. Scroll to zoom, drag or hold WASD or the arrows to pan, and pinch on a phone. The buttons in its corner do the same.",
@@ -3586,12 +3599,40 @@ const WASM_B64 = "AGFzbQEAAAAB/wI0YAF/AX9gAn9/AGADf39/AX9gAn9/AX9gA39/fwBgAX8AYA
     }
     const url = c.toDataURL(); splots.set(key, url); return url;
   }
+  // grains that drift through the stain: a sparse tile in the figure's colour
+  function grainTile(col) {
+    const key = "g" + theme + col; if (splots.has(key)) return splots.get(key);
+    const c = document.createElement("canvas"); c.width = 12; c.height = 12; const g = c.getContext("2d"); g.fillStyle = col;
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (hash(x * 31 + 5, y * 17 + 3) < 0.09) { g.globalAlpha = 0.6 + 0.4 * hash(x, y); g.fillRect(x, y, 1, 1); }
+    const url = c.toDataURL(); splots.set(key, url); return url;
+  }
+  // Raven, 4 Dec 12:19 PM PT: "there should be some sort of leftward or rightward motion to the
+  // juice animation for the bars". The motion is the figure's trend: it flows right while the
+  // figure has risen over the last year, left while it has fallen, faster the bigger the change,
+  // and stands still when it has moved by less than a point (Raven, 12:21 PM PT: "uninteresting
+  // things shouldn't draw attention to themselves"). A month's figures are kept per meter for that.
+  const meterHist = new Map();
+  function meterTrend(key, v) {
+    const t = F.y * 12 + (F.mo || 0); let h = meterHist.get(key);
+    if (!h || (h.length && h[h.length - 1][0] > t)) { h = []; meterHist.set(key, h); }
+    if (!h.length || h[h.length - 1][0] < t) h.push([t, v]); else h[h.length - 1][1] = v;
+    while (h.length > 1 && t - h[0][0] > 12) h.shift();
+    return v - h[0][1];
+  }
   function meter(label, v, col, note, go) {
     // the exploited's clarity and organisation are their strength, not a wound: no red grains,
     // and the box's colour comes from the wounds only
-    const calm = col === C("aqua"), juice = meterJuice ? ' style="background-image:url(' + splot(col, v, calm) + ')"' : "";
-    if (meterJuice && !calm && (!meterTop || v > meterTop[0])) meterTop = [v, col];
-    return '<div class="meter' + (juice ? " juicy" : "") + '"' + juice + '><span>' + label + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background:" + col + '"></i></div></div>';
+    const calm = col === C("aqua");
+    let juice = "";
+    if (meterJuice) {
+      const dv = meterTrend(label, v), k = Math.min(1, Math.abs(dv) / 0.12), dir = Math.abs(dv) < 0.01 ? 0 : Math.sign(dv);   // a figure that has barely moved stays still: what is not interesting does not draw the eye
+      // the page is redrawn often; a negative delay from the clock keeps the flow's phase, so it never jumps
+      const dur = 1.6 - 1.2 * k, now = performance.now() / 1000;
+      // a figure near nothing keeps a dim colour; the colour brightens as the figure grows
+      juice = ' style="--hot:' + Math.round(30 + 70 * Math.min(1, v * 2)) + "%;--col:" + col + ";--lump:url(" + splot(col, v, calm) + ");--grain:url(" + grainTile(col) + ");--dir:" + dir + ";--dur:" + dur.toFixed(2) + "s;--del:" + (-(now % dur)).toFixed(3) + "s;--del3:" + (-(now % (dur * 3))).toFixed(3) + 's;background-image:url(' + splot(col, v, calm) + ')"' + (dir ? ' data-trend="' + (dir > 0 ? "rising" : "falling") + '"' : "");
+      if (!calm && (!meterTop || v > meterTop[0])) meterTop = [v, col];
+    }
+    return '<div class="meter' + (juice ? " juicy" + (juice.includes("--dir:0;") ? "" : " flowing") : "") + '"' + juice + '><span>' + label + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background-color:" + col + '"></i></div></div>';
   }
   // where each lever lives: the page of the thing it moves
   const LEVER_HOME = { "Tribute": "budget", "Take": "budget", "Retainers": "causes", "Security": "causes", "Relief": "classes", "Wage pressure": "classes", "Working hours": "classes", "Equality": "classes", "Reinvestment": "build", "Investment": "build", "Plan investment": "build", "Quotas": "classes" };
