@@ -361,10 +361,10 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         let home = sim.seat.as_ref().map(|s| s.region).unwrap_or(realm[0]);
                         let site = match opt {
                             Opt::Work(k) => std::iter::once(home).chain(realm.iter().copied()).find(|&i| sim.clone().build(*k, i)),
-                            // (a building is ordered where its good is dearest in the realm, as the
-                            // Build page's "helps here" points a player, and the seat where all are
-                            // alike: 0.69. A mine is sunk where ore is wanted, not where the seat is)
-                            Opt::Building(g) => Some(realm.iter().copied().fold(home, |b, i| if sim.regions[i].market.price[*g] > sim.regions[b].market.price[*g] + 1e-9 { i } else { b })),
+                            // (a building is ordered where a level of it is worth most in the realm,
+                            // as the Build page orders it: `Region::level_worth`, 0.71; the seat
+                            // where all are alike)
+                            Opt::Building(g) => Some(realm.iter().copied().fold(home, |b, i| if sim.regions[i].level_worth(*g) > sim.regions[b].level_worth(*g) + 1e-9 { i } else { b })),
                             _ => Some(home),
                         };
                         let Some(site) = site else { continue };

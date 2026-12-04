@@ -281,6 +281,20 @@ impl Region {
         (COTTAGE - fine) * (1.0 - h) + (HOUSED + fine) * h * (1.0 - self.struck) * self.method_gain(g) * self.scale(g)
     }
 
+    /// What a level of the building for good `g` is worth here, for choosing where to order
+    /// one: what a hand of the trade turns out from this ground (`goods::productivity`) at what
+    /// the good sells for. (Not 0 where the trade is housed already: room draws hands to the
+    /// trade, and past the usual pace there is scale. Measured: with that rule the Mine read 14%.)
+    ///
+    /// Item 242 (0.71). Thesis (0.69): order a building where its good is dearest. Counter: ore
+    /// is dearest where the ground has none, so a Mine sunk there dug little (11% on the bite
+    /// check) though its card says it is "rich only where the ground is". Synthesis: the worth
+    /// of a level is the good's price times what the ground gives a hand, which is how
+    /// Victoria 3 shows a building's productivity before it is built.
+    pub fn level_worth(&self, g: usize) -> f64 {
+        self.market.price[g] * crate::goods::productivity(self)[g]
+    }
+
     /// Economy of scale in trade `g`: 1 at the usual pace or under it, up to `1 + SCALE_MAX`.
     pub fn scale(&self, g: usize) -> f64 {
         // (under capital's law the concentration of capital is already in `prod`, as its methods

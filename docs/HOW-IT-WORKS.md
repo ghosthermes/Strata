@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.70.0. It is the current spec: where it and the
+This page describes the game as built at version 0.71.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -2269,6 +2269,14 @@ leak), its hunger 0.33 (0.16), crises about 9 years apart; every figure in band,
 On the Market page, "Capital abroad" says what your capital has waiting and has raised abroad,
 and for each realm whether capital goes each way and what it holds. A region's Buildings card
 says what share of capital's levels there is held from abroad.
+
+### Where a level is worth most (0.71.0)
+
+`Region::level_worth(g)` = the good's price times what a hand of the trade turns out from that
+ground (`goods::productivity`). The Build page's name button orders a level where it is highest
+among the realm's regions and marks that region "worth most"; the bite check orders there too.
+Until 0.70 the page ordered where the trade had least room and the bite check where the good was
+dearest, which for ore is where the ground has none.
 
 ### Every ruler's war goals, and investment rights at the peace (0.70.0)
 

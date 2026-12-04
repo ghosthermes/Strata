@@ -3,6 +3,24 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.71.0
+
+Where a level is worth most (item 242).
+
+- `Region::level_worth(g)`: the good's price times what a hand of the trade turns out from
+  that ground. Thesis (0.69): order a building where its good is dearest. Counter: ore is
+  dearest where the ground has none, so a Mine sunk there dug little (11% on the bite check),
+  though its card says it is "rich only where the ground is". Synthesis: a level is worth the
+  price times the ground's yield, as Victoria 3 shows a building's productivity before it is
+  built. (A rule that counted nothing where the trade is housed read 14%: room draws hands, and
+  there is scale.)
+- The Build page: a building's name orders a level where it is worth most (it was where the
+  trade had least room), and that region is marked "worth most" with a tip saying why.
+- Bite check: buildings are ordered by the same rule. Farm 66%, Atelier 39, Fuel works 36,
+  Weaving mill 36, Forge 33, Arsenal 33, Mine 24, Archive 14. The Archive's own channel
+  (clarity, 5%) runs through consciousness, which is the engine's: left for the engine rule.
+- No engine change: the table and the same-engine checksums are as at 0.70.0.
+
 ## 0.70.0
 
 Every ruler's war goals, and investment rights at the peace table (item 311, rule 291).
