@@ -393,6 +393,16 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                     // (a law the forces of production have not opened is not offered: item 25.
                     // Measured where it is, as backing a cause abroad is where there are causes)
                     Opt::Law(l) if due && !sim.law_open_here(*l) => {}
+                    // (nor a method that leaves the works as they are: where the realm's tools a
+                    // head have not reached the method it works by, it already works one lower,
+                    // and setting that lower one changes nothing. Measured at 0.75: working by
+                    // hand under the councils read 9.9%, judged in part on councils below 1.2)
+                    Opt::Method(k) if due && {
+                        let p = sim.seat.as_ref().map(|s| sim.regions[s.region].polity).unwrap_or(0);
+                        let open = crate::plant::method_open(sim.tools_a_head(p));
+                        let now = sim.seat.as_ref().map(|s| s.method[0]).unwrap_or(0);
+                        (*k).min(open) == now.min(open)
+                    } => {}
                     held if due => {
                         let with = window(&sim, y, HELD, &realm, &nothing, Some(held));
                         add(n, with, quiet.as_ref().unwrap(), 0);

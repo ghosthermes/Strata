@@ -377,6 +377,7 @@ fn buildings_outlast_the_order_that_raised_them() {
             if sim.regions[home].mode == mode {
                 house_all(&mut sim, home, None);
             }
+            let before: f64 = sim.regions[home].plant.iter().sum();
             sim.step(y);
             let over = sim.seat.as_ref().map(|s| s.over).unwrap_or(true);
             if over || sim.regions[home].mode == Mode::Collapsed {
@@ -386,7 +387,14 @@ fn buildings_outlast_the_order_that_raised_them() {
                 seen += 1;
                 let r = &sim.regions[home];
                 assert!(r.counted, "the order changed in year {y} and the buildings stopped being counted");
-                assert!(r.housed_all() > 0.8, "the order changed in year {y} and only {:.2} of the hands still have room", r.housed_all());
+                // (the levels stand; what they house is counted at the new order's hands a level:
+                // under capital a level of a region far ahead in tools takes fewer hands,
+                // `Region::hands_per`, so the share housed is read at the old order's count.
+                // Measured at 0.75: a lords' province at 1.7 times the productivity read 0.65.)
+                let levels: f64 = r.plant.iter().sum();
+                assert!(levels > 0.95 * before, "the order changed in year {y} and the levels fell from {before:.1} to {levels:.1}");
+                let at_old: f64 = (0..N).map(|g| r.market.alloc[g] * (r.plant[g] * HANDS / r.hands(g).max(1.0)).min(1.0)).sum();
+                assert!(at_old > 0.8, "the order changed in year {y} and only {at_old:.2} of the hands still have room ({:.2} at the new order's count)", r.housed_all());
                 break;
             }
         }

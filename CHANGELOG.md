@@ -3,6 +3,36 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.76.0
+
+The look concept's decided prototypes, brought forward from M3 at Raven's word (4 Dec,
+12:52 AM PT): items 376 and 362, the tooltip half of 369, and a first theme menu (371).
+
+- Type (376, look gate 4): titles in DotGothic16, figures in Atkinson Hyperlegible Mono, prose
+  in Lexend. OpenDyslexic is one tap away on the Dyslexic button, off by default, kept on the
+  device under its own key, so an old preference for it does not carry over silently.
+- Levers (362, look gate 3): the five steps of a lever rise like bars, the rest step dashed,
+  the two far steps tipped red, the step in force lit. Each step names itself on hover and to a
+  screen reader. Five buttons still, as in Victoria 3: no slider.
+- Tooltips (369, after Crusader Kings 3): a tooltip that is held still for 0.7 s locks open, a
+  bar filling along its top while it does. A locked tooltip stays while the pointer goes into
+  it, so an underlined word inside opens the next one beside it; moving away closes only the
+  loose ones. A tap or keyboard focus opens one locked at once.
+- Themes (371, rudimentary): a Theme card from the main menu and the in-game menu, with the
+  look concept's four packs: Gruvbox (default), Phosphor, Mimeograph, Situation room. A pack
+  sets the page's colours and the map's order colours together and is kept on the device.
+  Every pack is light on dark. Thesis: Gruvbox is the game's face. Counter: a long session on
+  one palette tires the eye, and Raven asked for a menu (4 Dec, 12:53 AM PT). Synthesis: one
+  card of packs that only change colour; frames and lettering stay the game's own.
+- Measurement: the bite check no longer counts a method left where it already stood (the
+  realm's tools cap which methods are open; ordering one past the cap is the same order) as an
+  option tried. tests/plant.rs reads what a building houses after a change of order at the old
+  order's hands a level, since capital's levels take fewer hands where tools run ahead.
+- Not shipped: a cheaper remaking (5 a week to 0.75). It fixed a seat that inherits a remaking
+  going broke, but unplayed conquerors then paid every week and remade the councils out of
+  most worlds (alarm tests: 2 worlds with a commune beside an owning realm). Logged for M4's
+  balance pass; it wants a route that does not change who conquers, not a smaller number.
+
 ## 0.74.0
 
 Laws that bar a building (item 275, second slice), after Victoria 3's laws that outlaw one.

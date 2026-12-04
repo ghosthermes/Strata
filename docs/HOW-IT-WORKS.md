@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.74.0. It is the current spec: where it and the
+This page describes the game as built at version 0.76.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -472,6 +472,22 @@ and cannot be replayed.
 A Directorate's quota lever is a loan against the future: each point above the norm adds output
 at once, wears out a tenth of that share of the plant each year (`STORM_WEAR`), and lets the
 worn-out organise (`STORM_ORG`), as well as the anger and clarity it always cost.
+
+### The look, first pieces (0.76.0)
+
+Ported early from the look concept (milestone M3), at Raven's word. Lettering: `--display`
+DotGothic16 for titles, `--mono` Atkinson Hyperlegible Mono for figures, `--read` Lexend for
+prose; `body.dysfont` swaps prose to OpenDyslexic (the Dyslexic button, key `dysfont`). Lever
+steps (`.steps button`) grow in height from the far left to the far right, with an inner bar;
+`rest` marks the middle step, `edge` the two far ones. Tooltips (`openTip(el, lockNow)`) lock
+after 700 ms held still, or at once on a tap or focus; `closeLoose(level)` closes only unlocked
+tips from a level up, so a chain of locked tips stays open while the pointer reads it.
+
+Themes: `PACKS` holds four palettes (Gruvbox, Phosphor, Mimeograph, Situation room) as values
+for the `:root` colour variables. `applyTheme` sets them on the document; `recolour` refreshes
+the arrays the map reads (`MODE_COL`, `ROT_COL`, `SUB_COL`) in place; the pack is saved with
+the other preferences under `strata-game` and applied before those arrays are first read.
+Biome colours stay fixed across packs.
 
 ### Where the controls are (0.16.0)
 

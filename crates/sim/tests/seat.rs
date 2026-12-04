@@ -518,7 +518,7 @@ fn a_lord_counts_what_he_built_beside_what_he_stored() {
         without.step(y);
     }
     let (a, b) = (with.seat.as_ref().unwrap(), without.seat.as_ref().unwrap());
-    assert!(a.treasury < b.treasury, "the farms were paid for out of the granary");
+    assert!(a.treasury < b.treasury, "the farms were paid for out of the granary: {:.1} against {:.1}, estate {:.1} against {:.1}", a.treasury, b.treasury, a.estate, b.estate);
     // (a seat may come with an estate already standing: what is asked is what the farms added)
     assert!(a.estate > b.estate + 3.0, "and they stand in the estate: {:.1} against {:.1}", a.estate, b.estate);
     // the line is the granary and the estate together, so the farms are not a loss on the day they are paid for

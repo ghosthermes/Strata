@@ -1,7 +1,7 @@
 <title>Strata</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Lexend:wght@400;600&display=swap">
 <style>
 @font-face { font-family: "OpenDyslexic"; src: url(data:font/woff2;base64,/*FONT*/) format("woff2"); font-weight: 400; font-display: swap; }
 /* Layout: one 16:9 game frame (9:16 when the screen stands up), centred; nothing escapes it.
@@ -12,11 +12,11 @@
   --fg: #ebdbb2; --dim: #a89984; --faint: #7c6f64;
   --red: #fb4934; --green: #b8bb26; --yellow: #fabd2f; --blue: #83a598;
   --purple: #d3869b; --aqua: #8ec07c; --orange: #fe8019; --gray: #928374;
-  --display: "VT323", "IBM Plex Mono", monospace;
-  --mono: "IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace;
-  --read: "OpenDyslexic", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --display: "DotGothic16", "Atkinson Hyperlegible Mono", monospace;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  --read: "Lexend", system-ui, sans-serif;
 }
-body.plainfont { --read: "Atkinson Hyperlegible", system-ui, sans-serif; }
+body.dysfont { --read: "OpenDyslexic", "Lexend", system-ui, sans-serif; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
@@ -108,10 +108,14 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .lever .lh { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.85em; }
 .lever .lh b { color: var(--yellow); font-weight: 600; font-variant-numeric: tabular-nums; }
 .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25em; }
-.steps button { padding: 0.45em 0.2em; font-family: var(--read); font-size: 0.8em; line-height: 1.2; min-height: 2.6em; white-space: nowrap; overflow: hidden; }
-.steps button:nth-child(1), .steps button:nth-child(5) { border-style: dashed; }
+.steps { align-items: end; }
+.steps button { padding: 0.25em 0 0.3em; min-height: 0; display: grid; place-items: end center; color: var(--faint); }
+.steps button i { display: block; width: 0.8em; background: currentColor; }
+.steps button.rest { border-style: dashed; }
+.steps button.edge i { background: linear-gradient(var(--red), var(--red)) top / 100% 0.22em no-repeat, currentColor; }
+.steps button[aria-pressed="true"] { color: var(--yellow); border-color: var(--yellow); }
 .lever .muted { font-size: 0.78em; }
-.steps button[data-barred] { opacity: 0.38; text-decoration: line-through; cursor: not-allowed; }
+.steps button[data-barred] { opacity: 0.38; cursor: not-allowed; }
 .lvtrack { position: relative; height: 0.5em; margin: 0.1em 0; background: var(--bg0-h, #1d2021); border: 1px solid var(--bg3); }
 .lvtrack i { position: absolute; top: -1px; bottom: -1px; width: 0.5em; margin-left: -0.25em; background: var(--fg); }
 .lvtrack b { position: absolute; top: 0; bottom: 0; background: var(--fg); opacity: 0.35; }
@@ -193,6 +197,14 @@ table.goods tr.handrow td { padding: 0.3em 0 0.6em; white-space: normal; } tr.ha
 .decs.answers { grid-template-columns: repeat(auto-fit, minmax(11em, 1fr)); } .decs button small.good { color: var(--green); } .decs button small.bad { color: var(--red); }
 .tip .tt { text-decoration-color: var(--dim); }
 .tip { position: absolute; z-index: 32; max-width: min(24em, 90%); overflow-y: auto; overscroll-behavior: contain; align-content: start; background: var(--panel); border: 1px solid var(--yellow); padding: 0.6em 0.75em; font-size: 0.88em; line-height: 1.45; box-shadow: 4px 4px 0 #000a; display: grid; gap: 0.35em; }
+.tip:not(.locked) { border-style: dashed; }
+.tip .lockbar { height: 2px; background: var(--yellow); width: 0; margin: -0.6em -0.75em 0.3em; transition: width 0.7s linear; }
+.tip.locked .lockbar { width: calc(100% + 1.5em); transition: none; }
+.packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6em; margin: 0.6em 0; }
+.pack { display: flex; flex-direction: column; align-items: stretch; padding: 0; text-align: left; border: 1px solid; }
+.pack[aria-pressed=true] { outline: 1px solid var(--yellow); }
+.pack .sw { display: flex; height: 2.2em; } .pack .sw i { flex: 1; }
+.pack .pn { display: grid; padding: 0.4em 0.6em; } .pack .pn b { font-family: var(--display); font-weight: 400; font-size: 1.4em; line-height: 1; }
 .tip h4 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.5em; color: var(--yellow); line-height: 1; }
 .tip .hint { font-family: var(--mono); font-size: 0.75em; color: var(--faint); }
 ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25em 0; }
@@ -421,7 +433,7 @@ body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: radial-gradient
     <button id="menubtn" title="Menu: main menu, save and load, about">Menu</button>
     <button id="savebtn" title="Save and load">Save</button>
     <button id="bionic" aria-pressed="true" title="Bionic reading">Bionic</button>
-    <button id="dys" aria-pressed="true" title="Dyslexia font">Dyslexic</button>
+    <button id="dys" aria-pressed="false" title="Dyslexia font">Dyslexic</button>
   </div>
   <div class="ticker" id="ticker" aria-label="Your realm's resources"></div>
   <div class="mapw">
@@ -473,13 +485,25 @@ const WASM_B64 = "/*WASM*/";
   const $ = id => document.getElementById(id);
   const css = getComputedStyle(document.documentElement);
   const C = n => css.getPropertyValue("--" + n).trim();
+  // Theme packs (item 371): a base palette and the five order accents (tributary yellow,
+  // capital blue, councils red, Directorate purple, ruin gray), from the look concept. Gruvbox is
+  // the default; every pack stays light on dark. Chosen in the menu and kept on this device.
+  const PACKS = {
+    "Gruvbox": ["Default. Warm, lean, dark.", { bg: "#1d2021", panel: "#282828", deep: "#141617", line: "#3c3836", line2: "#504945", fg: "#ebdbb2", dim: "#a89984", faint: "#7c6f64", green: "#b8bb26", red: "#fb4934", yellow: "#fabd2f", orange: "#fe8019", blue: "#83a598", purple: "#d3869b", gray: "#928374", aqua: "#8ec07c" }],
+    "Phosphor": ["Amber and green tubes.", { bg: "#0c100b", panel: "#131a12", deep: "#070a07", line: "#223021", line2: "#33472f", fg: "#cdf5c4", dim: "#8fb487", faint: "#5f7d59", green: "#7dff6a", red: "#ff5a3c", yellow: "#ffbf3f", orange: "#ff8a3c", blue: "#5fd6b0", purple: "#b8a2ff", gray: "#6f8a69", aqua: "#9be8c8" }],
+    "Mimeograph": ["Spirit duplicator violet.", { bg: "#16121d", panel: "#1f1a29", deep: "#0f0c14", line: "#2f2840", line2: "#433a58", fg: "#e6dcf5", dim: "#ab9fc2", faint: "#7a6f91", green: "#a6d189", red: "#ff6f7d", yellow: "#efc87a", orange: "#f59e6b", blue: "#8fb3e8", purple: "#c99bf0", gray: "#8b8399", aqua: "#9fd6c4" }],
+    "Situation room": ["Cold blue night.", { bg: "#0e1218", panel: "#151b23", deep: "#090c10", line: "#232c38", line2: "#334052", fg: "#d8dfe8", dim: "#9aa7b6", faint: "#6b7889", green: "#8fd18f", red: "#f47067", yellow: "#e2c25c", orange: "#f0a35e", blue: "#6cb6ff", purple: "#dcbdfb", gray: "#7d8796", aqua: "#7fd1c7" }],
+  };
+  let theme = "Gruvbox";
+  const applyTheme = name => { if (!PACKS[name]) return; theme = name; const v = PACKS[name][1]; for (const k in v) document.documentElement.style.setProperty("--" + k, v[k]); };
+  try { const t = JSON.parse(localStorage.getItem("strata-game") || "{}").theme; if (t && PACKS[t]) applyTheme(t); } catch (e) {}
   const bytes = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
   let instance;
   try { ({ instance } = await WebAssembly.instantiate(bytes, {})); }
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.74.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.76.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -563,6 +587,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.76: a new look begins. New lettering: titles in DotGothic16, figures in Atkinson Hyperlegible Mono, prose in Lexend, with OpenDyslexic one tap away. Lever steps rise like bars. A tooltip locks open when you hold still, as in Crusader Kings. A Theme card in the menu offers four colour packs.",
     "New in 0.74: a law can bar a building, as Victoria 3's laws outlaw one. The guild charter forbids new weaving mills where it stands. Orders on them are struck; standing mills keep working.",
     "New in 0.73: under the lords, a law can free the crafts from the guilds: hands go where the work pays and trades gain economy of scale; or a guild charter can seal them. The first of Victoria 3's laws that open what may be worked.",
     "New in 0.72: a province under your flag that keeps another order can be remade after yours, as Crusader Kings converts a county. It costs your treasury every week and goes as slowly as its old rulers are organised; then you govern it. Other rulers remake what they conquer by the same rule.",
@@ -648,6 +673,16 @@ const WASM_B64 = "/*WASM*/";
       '<div class="row"><button id="goon" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
     $("goon").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
+  function themeCard() {
+    if (timer) play();
+    const c = $("card"); c.hidden = false; c.classList.remove("start");
+    const sw = v => ["bg", "yellow", "blue", "red", "purple", "gray"].map(k => '<i style="background:' + v[k] + '"></i>').join("");
+    c.innerHTML = '<div><h2>Theme</h2><div class="muted">' + rich("Colours for the whole screen and the map. Every pack is light on dark. Kept on this device.") + '</div><div class="packs">' +
+      Object.entries(PACKS).map(([n, [d, v]]) => '<button class="pack" data-pack="' + esc(n) + '" aria-pressed="' + (n === theme) + '" style="background:' + v.panel + ";color:" + v.fg + ";border-color:" + (n === theme ? v.yellow : v.line2) + '"><span class="sw">' + sw(v) + '</span><span class="pn"><b style="color:' + v.yellow + '">' + esc(n) + '</b><small style="color:' + v.dim + '">' + esc(d) + "</small></span></button>").join("") +
+      '</div><div class="row"><button id="th-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
+    c.querySelector(".packs").onclick = e => { const b = e.target.closest("[data-pack]"); if (!b) return; applyTheme(b.dataset.pack); recolour(); save(); borderCells = null; shDirty = true; fit(); render(); themeCard(); };
+    $("th-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
+  }
   function menuCard() {
     if (!started) return;
     if (timer) play();
@@ -655,11 +690,13 @@ const WASM_B64 = "/*WASM*/";
     c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich("Your game is kept on this device at the end of every month.") + '</div><div class="decs">' +
       '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
       '<button id="m-main"><span>Main menu</span><small>start a new world. This game stays under Continue last game until a new one has run a month</small></button>' +
+      '<button id="m-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
       '<button id="m-about"><span>About</span><small>this version, what is in it, and how it was made</small></button></div>' +
       '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label></div></div>";
     $("m-resume").onclick = () => { c.hidden = true; };
     $("m-save").onclick = saveCard;
     $("m-about").onclick = aboutCard;
+    $("m-theme").onclick = themeCard;
     $("m-pause").onchange = e => { pauseOn = e.target.checked; };
     $("m-main").onclick = () => { autosave(); started = false; sel = -1; boot(-1); startCard(); render(); };
   }
@@ -674,6 +711,8 @@ const WASM_B64 = "/*WASM*/";
   const RULING = new Set([0, 3, 8, 9]), MIDDLE = new Set([2, 4]);
   const SUBS = ["atomised", "aware", "reaction", "vanguard"];
   const SUB_COL = [C("faint"), C("blue"), C("purple"), C("red")];
+  // (read again when the theme changes)
+  const recolour = () => { MODE_COL.splice(0, 5, C("yellow"), C("blue"), C("red"), C("purple"), C("gray")); ROT_COL.splice(0, 4, C("orange"), C("purple"), C("aqua"), C("green")); SUB_COL.splice(0, 4, C("faint"), C("blue"), C("purple"), C("red")); };
   const BIOME_COL = ["#3b5f63", "#4f7a78", "#d5c4a1", "#d79921", "#b57614", "#98971a", "#79740e", "#427b58", "#689d6a", "#a89984", "#bdae93", "#ebdbb2"];
   const BIOMES = ["ocean", "shallows", "beach", "desert", "steppe", "grassland", "forest", "jungle", "wetland", "tundra", "mountain", "snow"];
   const POL_COL = ["#fabd2f", "#83a598", "#fb4934", "#d3869b", "#8ec07c", "#fe8019", "#b8bb26", "#458588", "#b16286", "#689d6a", "#d65d0e", "#cc241d", "#98971a", "#d79921"];
@@ -681,8 +720,8 @@ const WASM_B64 = "/*WASM*/";
 
   let W, H, world, F = null, sel = -1, events = [], figures = [], overlay = "realm", tab = "realm", lfilter = "realm";
   let era = 160, bionicOn = true, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true;
-  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionic === false) bionicOn = false; if (s.dys === false) document.body.classList.add("plainfont"); if (s.fold) document.body.classList.add("mapfold"); } catch (e) {}
-  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, dys: !document.body.classList.contains("plainfont"), fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
+  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionic === false) bionicOn = false; if (s.dysfont === true) document.body.classList.add("dysfont"); if (s.fold) document.body.classList.add("mapfold"); } catch (e) {}
+  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, dysfont: document.body.classList.contains("dysfont"), theme, fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const bionic = s => esc(s).replace(/[A-Za-zÀ-ɏ]+/g, w => {
@@ -845,15 +884,19 @@ const WASM_B64 = "/*WASM*/";
   function liveHTML(key) { if (!started || !F || !F.seat || F.seat.over || !LIVE[key]) return ""; try { return liveRows(LIVE[key]()); } catch (e) { return ""; } }
   const tips = []; let tipTimer = null, closeTimer = null;
   function closeFrom(level) { while (tips.length > level) tips.pop().remove(); }
-  function openTip(el) {
+  // the first tip from `level` on that has not locked closes, with every tip it opened
+  function closeLoose(level) { const k = tips.findIndex((d, i) => i >= level && !d.classList.contains("locked")); if (k >= 0) closeFrom(k); }
+  function openTip(el, lockNow) {
     const key = el.dataset.t, g = G[key]; if (!g) return;
     const parent = el.closest(".tip"), level = parent ? +parent.dataset.level + 1 : 0;
     if (tips[level] && tips[level].dataset.key === key) return;
     closeFrom(level);
     const fr = $("frame"), d = document.createElement("div");
     d.className = "tip"; d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
-    d.innerHTML = "<h4>" + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + liveHTML(key) + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
+    d.innerHTML = '<div class="lockbar"></div><h4>' + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + liveHTML(key) + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
     fr.appendChild(d); tips[level] = d;
+    if (lockNow) d.classList.add("locked");
+    else { requestAnimationFrame(() => { const b = d.querySelector(".lockbar"); if (b) b.style.width = "calc(100% + 1.5em)"; }); setTimeout(() => { if (d.isConnected) d.classList.add("locked"); }, 700); }
     const fb = fr.getBoundingClientRect(), a = el.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
     let x = Math.min(Math.max(4, a.left - fb.left), fb.width - w - 4);
     // never over the word it explains: below if it fits, else whichever side has more room, scrolling inside it
@@ -894,8 +937,9 @@ const WASM_B64 = "/*WASM*/";
     if (e.pointerType !== "mouse" || Date.now() - lastTouch < 700) return;
     const t = e.target.closest(".tt, .tth");
     if (t) { clearTimeout(tipTimer); clearTimeout(closeTimer); tipTimer = setTimeout(() => openTip(t), t.closest(".tip") ? 120 : 260); return; }
-    if (e.target.closest(".tip")) { clearTimeout(closeTimer); return; }
-    clearTimeout(tipTimer); clearTimeout(closeTimer); closeTimer = setTimeout(() => closeFrom(0), 350);
+    const over = e.target.closest(".tip");
+    clearTimeout(tipTimer); clearTimeout(closeTimer);
+    closeTimer = setTimeout(() => closeLoose(over ? +over.dataset.level + 1 : 0), 350);
   });
   // anywhere on the page, so a tap on the bars around the frame closes a tip too
   document.addEventListener("click", e => {
@@ -903,12 +947,14 @@ const WASM_B64 = "/*WASM*/";
     // a tap anywhere on a figure of the top row lands on that figure: a window for hunger and unrest, the tooltip for the rest
     const fc = at.closest("#ticker .res[data-fig]");
     if (fc && started && FIGWIN[fc.dataset.fig] && F.seat && !F.seat.over) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); closeFrom(0); figCard(fc.dataset.fig); return; }
-    if (fc && !t) { const t2 = fc.querySelector(".tt"); if (t2) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); openTip(t2); return; } }
-    if (t) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); openTip(t); return; }
+    if (fc && !t) { const t2 = fc.querySelector(".tt"); if (t2) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); openTip(t2, true); lockTop(); return; } }
+    if (t) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); openTip(t, true); lockTop(); return; }
     if (!at.closest(".tip")) { clearTimeout(closeTimer); closeFrom(0); }
   }, true);
   // a tap focuses the word and then clicks it: let the click open the tip, and focus only for keyboards
-  fr0.addEventListener("focusin", e => { const t = e.target.closest(".tt, .tth"); if (t && Date.now() - lastTouch > 700) openTip(t); });
+  // (a click on a word whose tip is already open locks it rather than reopening it)
+  const lockTop = () => { const d = tips[tips.length - 1]; if (d) d.classList.add("locked"); };
+  fr0.addEventListener("focusin", e => { const t = e.target.closest(".tt, .tth"); if (t && Date.now() - lastTouch > 700) openTip(t, true); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeFrom(0); });
 
   // ---------- frame sizing ----------
@@ -3277,7 +3323,7 @@ const WASM_B64 = "/*WASM*/";
     const row = FC ? FC[k] : null;
     // the strip under the buttons: each setting coloured by its forecast, the marker where the lever stands
     const strip = [0, 1, 2, 3, 4].map(j => { const t = row ? foreTone(row[j], row[cur], j === cur) : ""; return t ? '<u style="left:' + j * 20 + "%;background:var(--" + t + ')"></u>' : ""; }).join("");
-    return '<div class="lever" data-lever="' + esc(name) + '"><div class="lh"><span>' + rich(name) + qm(name, help + " The strip under the buttons is a forecast for each setting, " + FORE_YEARS + " years on, against leaving it as it is: green is a better line with no more unrest, red is worse on both or the order falling, yellow is a trade of one for the other.") + '</span><b>' + esc(names[cur]) + '</b></div><div class="steps" role="group" aria-label="' + esc(name) + '">' + names.map((n, j) => { const bl = barred(j); return '<button data-k="' + k + '" data-j="' + j + '" aria-pressed="' + (j === cur) + '"' + (bl > -2 ? ' data-barred="1" disabled title="' + esc("Barred by the " + lawName(bl)) + '"' : ' title="' + esc(n) + '"') + ">" + esc(n) + "</button>"; }).join("") + "</div>" +
+    return '<div class="lever" data-lever="' + esc(name) + '"><div class="lh"><span>' + rich(name) + qm(name, help + " The strip under the buttons is a forecast for each setting, " + FORE_YEARS + " years on, against leaving it as it is: green is a better line with no more unrest, red is worse on both or the order falling, yellow is a trade of one for the other.") + '</span><b>' + esc(names[cur]) + '</b></div><div class="steps" role="group" aria-label="' + esc(name) + '">' + names.map((n, j) => { const bl = barred(j); return '<button class="' + (j === 2 ? "rest" : j === 0 || j === 4 ? "edge" : "") + '" style="height:' + (1.3 + j * 0.42).toFixed(2) + 'em" data-k="' + k + '" data-j="' + j + '" aria-pressed="' + (j === cur) + '" aria-label="' + esc(name + ": " + n) + '"' + (bl > -2 ? ' data-barred="1" disabled title="' + esc(n + ". Barred by the " + lawName(bl)) + '"' : ' title="' + esc(n) + '"') + '><i style="height:' + (0.3 + j * 0.3).toFixed(2) + 'em"></i></button>'; }).join("") + "</div>" +
       '<div class="lvtrack" aria-hidden="true">' + strip + '<b style="left:' + (100 * Math.min(a0, a1)).toFixed(1) + "%;width:" + (100 * Math.abs(a1 - a0)).toFixed(1) + '%"></b><i style="left:' + (100 * a0).toFixed(1) + '%"></i></div>' +
       (note || laws.length ? '<div class="lvnote">' + note + (laws.length ? " Held by the " + laws.join(" and the ") + "." : "") + "</div>" : "") +
       (FC ? foreHTML(FC[k], cur) : "") + "</div>";
@@ -3553,7 +3599,7 @@ const WASM_B64 = "/*WASM*/";
       '<div>' + rich("You will rule the " + F.pn[sr[1]] + " from " + r.name + ", as " + F.seat.ruler + ". Push your line up. Every lever that does it feeds the contradictions that can overthrow you.") +
       '</div><div class="playstyle"><h3>How this seat plays</h3>' + rich(PLAYSTYLE[F.seat.mode] || "") + " " + rich((() => { const n = F.r.filter(x => x[14]).length; return (n > 2 ? "You hold " + n + " regions, so you can afford to lose a harvest in one and to fight on a border. " : "You hold " + (n === 1 ? "a single region" : "two regions") + ": every shortage and every strike is felt at once, and a lost war can end you. ") + (sr[3] > 8 ? "Your tools are among the best there are. " : sr[3] < 2 ? "Your people work almost with bare hands. " : ""); })()) +
       '</div>' +
-      '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a code</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
+      '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a code</button><button id="themebtn">Theme</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div></div>";
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); boot(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
     $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
@@ -3562,6 +3608,7 @@ const WASM_B64 = "/*WASM*/";
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
     $("loadbtn").onclick = saveCard;
     $("aboutbtn").onclick = aboutCard;
+    $("themebtn").onclick = themeCard;
     if ($("resume")) $("resume").onclick = () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(esc(m), "warn"); };
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
   }
@@ -3664,8 +3711,8 @@ const WASM_B64 = "/*WASM*/";
   $("mapfold").onclick = () => { document.body.classList.toggle("mapfold"); foldLabel(); save(); fit(); };
   foldLabel();
   $("bionic").onclick = () => { bionicOn = !bionicOn; setBionic(); save(); render(); };
-  $("dys").onclick = () => { document.body.classList.toggle("plainfont"); $("dys").setAttribute("aria-pressed", !document.body.classList.contains("plainfont")); save(); };
-  $("dys").setAttribute("aria-pressed", !document.body.classList.contains("plainfont"));
+  $("dys").onclick = () => { document.body.classList.toggle("dysfont"); $("dys").setAttribute("aria-pressed", document.body.classList.contains("dysfont")); save(); };
+  $("dys").setAttribute("aria-pressed", document.body.classList.contains("dysfont"));
   setBionic();
   document.addEventListener("keydown", e => {
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !$("card").hidden && !$("card").classList.contains("start") && e.key === " ") return;
