@@ -520,3 +520,33 @@ bars = Weaving mill
 effects = ruling.org +0.06, tools -0.05
 text = The lords seal the guilds' charters. Every trade is a closed body with its masters fixed in number, and no hand leaves the craft it was born to for work that pays better. No clothier may set looms under one roof outside the guild: no weaving mill is raised while the charter stands. Prices hold, and so does the order.
 done = The guilds' charters were sealed at {region}. Every craft is a closed body under the lords, and no new weaving mill may be raised.
+
+# The crown's ground (item 275, slice 3, 0.78): under the lords the ore below ground is the
+# prince's regale (`plant::CROWN_ONLY`): only the ruler raises a mine, and the lords may
+# neither sink nor buy one. Mining freedom (the Bergfreiheit of the German mining towns) opens
+# the ground to any lord who finds ore. The forest law closes the other way: the woods become
+# the crown's, as the royal forests of Norman England were, and fuel works are the ruler's to
+# raise (`crown =`). The ruler still builds both; the question is who else may.
+[mining_freedom]
+mode = tributary
+label = Mining freedom
+kind = acceleration
+group = The crown's ground
+stance = -0.2 0.1 0.6
+creeds = levellers 0.1, ledger 0.8, covenant -0.3, order -0.4
+opens = Mine
+effects = tools +0.15
+text = Any lord who finds ore may sink a shaft and keep it. The prince takes a tithe and gives up the rest of his right below ground. Miners come for the ore, and the forges with them.
+done = Mining freedom was proclaimed at {region}. The lords may sink their own shafts.
+
+[forest_law]
+mode = tributary
+label = Forest law
+kind = reaction
+group = The crown's ground
+stance = 0.4 -0.2 0.3
+creeds = levellers -0.4, ledger -0.5, covenant 0.3, order 0.7
+crown = Fuel works
+effects = tribute +0.05
+text = The woods are the prince's. No lord may raise fuel works in them; only the crown cuts and burns there. The villages pay for wood they once took.
+done = The forest law was proclaimed at {region}. The woods are the crown's, and no lord may raise fuel works.

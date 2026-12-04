@@ -377,7 +377,8 @@ impl Sim {
     /// with the rate of profit there.
     fn place_abroad(&mut self, p: usize) {
         let k = crate::plant::price();
-        let bars = self.bars();
+        // (barred by law, or the crown's alone where capital would build)
+        let bars: Vec<u8> = self.bars().iter().zip(self.crown_only()).map(|(a, b)| a | b).collect();
         while self.polities[p].purse.abroad_sites.len() < SITES {
             let x = &self.polities[p].purse;
             let mut best: Option<(f64, usize, usize)> = None;
