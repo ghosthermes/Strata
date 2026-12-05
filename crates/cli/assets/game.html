@@ -28,6 +28,7 @@
     <div class="mapbox"><div id="maphint">Tap a realm to play as it</div><canvas id="shade" aria-hidden="true"></canvas><canvas id="map"></canvas><canvas id="sparks" aria-hidden="true"></canvas><div id="maptip" hidden></div><div id="mapzoom"><button type="button" data-z="1" title="Zoom in (scroll wheel)">+</button><button type="button" data-z="-1" title="Zoom out (scroll wheel)">−</button><button type="button" data-z="0" title="Whole map">⌂</button></div></div>
     <div class="maptools">
       <select id="overlay" aria-label="Map overlay">
+        <optgroup label="The realms">
         <option value="realm">Your realm</option>
         <option value="mode">Mode of production</option>
         <option value="polity">Polities</option>
@@ -38,7 +39,18 @@
         <option value="causes">Causes</option>
         <option value="principal">Principal contradiction</option>
         <option value="culture">Cultures</option>
+        </optgroup>
+        <optgroup label="The ground">
         <option value="terrain">Terrain</option>
+        <option value="height" data-ground>Height</option>
+        <option value="warmth" data-ground>Warmth</option>
+        <option value="rain" data-ground>Rain</option>
+        <option value="water" data-ground>Water</option>
+        <option value="fertility" data-ground>Fertility</option>
+        <option value="rock" data-ground>Rock</option>
+        <option value="deposits" data-ground>Deposits</option>
+        <option value="plates" data-ground>Plates</option>
+        </optgroup>
       </select>
       <button id="mapfold" aria-pressed="false" title="Fold the map away to read, or bring it back">Map ▴</button>
       <span id="key"></span>

@@ -226,12 +226,16 @@
   let tipCell = -2;
   function mapTip(ev) {
     const t = $("maptip"), i = ev && matchMedia("(hover: hover)").matches ? cellAt(ev) : -1, r = i < 0 ? -1 : world.region[i];
-    if (r < 0 || !F || !F.r[r]) { t.hidden = true; tipCell = -2; return; }
-    if (i !== tipCell) {
+    // in a ground mode the tooltip is the tile card, over the sea as over the land
+    const card = i >= 0 && groundMode();
+    if (!F || (r < 0 && !card) || (r >= 0 && !F.r[r])) { t.hidden = true; tipCell = -2; return; }
+    if (i !== tipCell && card) { tipCell = i; t.innerHTML = tileCard(i, r); }
+    else if (i !== tipCell) {
       tipCell = i;
       const s = F.r[r], here = started ? (F.wk || []).filter(w => { const dx = (w[0] % W) - (i % W), dy = Math.floor(w[0] / W) - Math.floor(i / W); return Math.abs(dx) <= 1 && Math.abs(dy) <= 1; }) : [];
       t.innerHTML = "<b>" + esc(world.regions[r].name) + '</b><span><i style="background:' + MODE_COL[s[0]] + '"></i>' + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + "</span><span>" + Math.round(s[2]).toLocaleString() + " people · hunger " + pct(s[15]) + " · unrest " + pct(s[4]) + "</span>" +
-        [...new Set(here.map(w => world.works[w[1]][0] + (w[2] ? "" : ", going up")))].map(n => '<span class="wk">' + esc(n) + "</span>").join("");
+        [...new Set(here.map(w => world.works[w[1]][0] + (w[2] ? "" : ", going up")))].map(n => '<span class="wk">' + esc(n) + "</span>").join("") +
+        (LOOP ? groundLine(i) : "");
     }
     t.hidden = false;
     const b = map.parentNode.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top, w = t.offsetWidth, h = t.offsetHeight;

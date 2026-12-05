@@ -537,12 +537,49 @@ any ground square still being made; at the top speed the panes follow at most fi
 second while the date and the map follow every month. `tools/page/pan.js` drags across the seam
 and over the poles and fails if a step moves the view by more than the drag.
 
+### The ground's map modes and the tile card (0.98.0, M8 slice 2)
+
+Thesis: the generator works out far more than the realms read, and a ground you cannot see is a
+ground you cannot plan on. Counter: one picture holding all of it is mud, and figures without a
+place are trivia. Synthesis: the map's picker gains a second group, "The ground", with one mode
+per thing the ground knows (terrain, height, warmth, rain, water, fertility, rock, deposits,
+plates), each with its own key, and in any ground mode the tooltip becomes the tile card: what
+the generator knows about the tile under the pointer, over the sea as over the land.
+
+Two engine exports feed them. `ground_layer(k)` hands the page one of the generator's fields as
+bytes, once a game: plate, plate setting, rock, water, mean warmth in whole degrees, rain in mm
+(two bytes), well water, the richest deposit and its richness. `tile_json(i)` gives one tile's
+facts with their names: latitude and longitude (from the tile's point on the sphere), height or
+depth in metres, ground and river, coldest, warmest and mean month, rain and what the sun could
+take, water and wells, rock, plate setting and how much of the plate is land, fertility out of
+100, and the deposits that lie there. Over the sea the card leaves rain out: there the generator
+keeps the air's wetness, which falls only when it reaches land.
+
+The modes draw through the same cached squares as the terrain, keyed by mode, with the light
+from the upper left kept or softened per mode and the terrain's marks only in terrain. Plates
+mark their edges by what the plates do there: meet (ranges, arcs and trenches), part (rifts and
+ridges) or slide. In a realm mode the realm's tooltip keeps one line of its ground (ground,
+height, months). The key beside the picker keeps two lines whatever the mode holds, so changing
+mode never moves the map (rule 388). An old flat map has no ground: the ground group is hidden.
+
+`tools/page/ground.js` switches every mode on a new game and checks that each draws something
+other than the terrain, the map box holds still, every ground key fits, the tile card reads
+right over land and sea (no rain at sea), and a realm mode's tooltip is the realm's again.
+
+Known, for slice 3: generator 2's rain is too spread out. About one land tile in six sits at the
+5,200 mm ceiling and the driest tenth gets under 30 mm, where the real Earth has under one in a
+hundred above 5,000 mm (measured on seeds 1 to 4: 10% to 18% at the ceiling, median 620 mm). It changes no balance figure today (regions read generator 1's units
+until slice 3), and correcting it changes generator 2's maps, so it waits for slice 3's one
+deliberate change of maps (item 410).
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),
 `smoke.js` (the game starts, the clock runs, every page and sub-page opens and the menu opens,
 with no script error, in a landscape and a portrait window) and `no-game-names.js` (rule 387: no
 player text in the page or the engine's data names another game; credits stay in comments).
+Since then: `perf.js` (the desktop budget, 0.96.0), `pan.js` (the looping map pans by the drag,
+0.97.1) and `ground.js` (the ground's modes and the tile card, 0.98.0).
 They run before every release, beside the engine's gates.
 
 ### The page's words as data (0.95.0, item 345)

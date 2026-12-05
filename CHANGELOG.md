@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.98.0
+
+M8 slice 2: the ground on the map. Items 134 (geology), 393 (plates, continents, islands), 394
+(water) and 395 (climate) are done; the ground still feeds no balance figure (slice 3).
+
+- **Nine ground modes**: the map's picker has a second group, "The ground": terrain, height,
+  warmth, rain, water, fertility, rock, deposits and plates, each with its own key. Plates show
+  their edges by what the plates do there: meet, part or slide. Each mode's name in the key
+  opens a line of help on what it shows and why it matters.
+- **The tile card**: in a ground mode the tooltip says what the ground knows about the tile
+  under the pointer: where it is, height or depth, the ground and any river, the coldest and
+  warmest month, rain against what the sun could take, water and wells, rock, plate, fertility
+  out of 100 and deposits. Over the sea it gives the depth and leaves rain out. In a realm mode
+  the realm's tooltip gains one line of its ground.
+- **The map holds still when the mode changes**: the key beside the picker keeps two lines
+  whatever it shows; before, a longer key pushed the map up a line (rule 388).
+- New page test `tools/page/ground.js`; engine exports `ground_layer` and `tile_json`.
+- Known: generator 2's rain is too spread out (about one land tile in six at the 5,200 mm
+  ceiling). Logged as item 410 for slice 3, which changes the maps once on purpose.
+
 ## 0.97.1
 
 Raven's note (5 Dec, 9:50 AM PT): "sometimes the map pan jumps or stutters".

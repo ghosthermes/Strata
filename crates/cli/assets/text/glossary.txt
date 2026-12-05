@@ -577,3 +577,51 @@ text = The capital split by where each income percentile can afford to live. Dis
 voice = Engine
 title = Polity
 text = A state: one or more regions under one rule. Bright borders on the map are polity borders.
+
+# The ground's map modes (M8 slice 2): the key beside the map picker names each.
+
+[ground-height]
+voice = Engine
+title = Height
+text = Height above the sea and depth below it. Ranges rise where plates meet; high ground is colder and wrings the rain out of the wind.
+
+[ground-warmth]
+voice = Engine
+title = Warmth
+text = The mean warmth of the year. Hover a tile for its coldest and warmest month: the growing season lies between them.
+
+[ground-rain]
+voice = Engine
+title = Rain
+text = Rain in a year, carried on the winds and wrung out over high ground. The far side of a range lies in its rain shadow, dry.
+
+[ground-water]
+voice = Engine
+title = Water
+text = What water a tile can reach: rivers and lakes, wells in the rock, brackish shores, salt. A salt lake is one the sun drinks faster than its rivers fill it.
+
+[ground-fertility]
+voice = Engine
+title = Fertility
+text = Soil times warmth times water: what the same labour reaps from this ground. A region's fertility is the sum of its tiles'.
+
+[ground-rock]
+voice = Engine
+title = Rock
+text = The bedrock, from where the plates meet and how old the ground is: young volcanic rock at the edges, old shields at the hearts of the continents, soft sediment and alluvium in the basins and valleys.
+
+[ground-deposits]
+voice = Engine
+title = Deposits
+text = What lies in the ground, placed by its geology: metals and iron in old and young ranges, coal and oil in the basins, salt where water dried, stone, clay, timber and fish where they are found. Brighter is richer. A region's minerals add up its tiles' metals, iron, coal and stone.
+
+[ground-plates]
+voice = Engine
+title = Plates
+text = The plates the ground rides on and their edges: red where two meet and raise a range, an island arc or a trench, green where they part in a rift or an ocean ridge, yellow where they slide past.
+
+[ground-terrain]
+voice = Engine
+title = Terrain
+text = The ground as it lies: its biomes, relief and water, with no realm's colours over it. Hover a tile for what lies there.
+

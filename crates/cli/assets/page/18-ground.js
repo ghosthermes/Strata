@@ -27,6 +27,8 @@
   // called when a world is read: generator 2 sends its layers as bytes
   function groundLoad() {
     LOOP = !!world.loops; ASP = LOOP ? 1 : 1.5; GR = null; FLIP = false;
+    // the ground's modes need a world of the Ground; an old save's flat map keeps Terrain alone
+    document.querySelectorAll("#overlay option[data-ground]").forEach(o => { o.hidden = o.disabled = !LOOP; });
     if (!LOOP) return;
     const g21 = unb64(world.g21), h8 = new Int8Array(unb64(world.h8).buffer), riv = unb64(world.riv), reg = unb64(world.reg8), fert = unb64(world.fert8), lake = unb64(world.lake8), N = W * H;
     const region = new Int16Array(N); for (let i = 0; i < N; i++) region[i] = reg[i] - 1;
@@ -34,7 +36,7 @@
     // the slope for the light: height east less west, south less north (the sea takes none)
     const gx = new Float32Array(N), gy = new Float32Array(N), h = i => Math.max(0, h8[i]) / 120;
     for (let i = 0; i < N; i++) if (h8[i] > 0) { gx[i] = h(gnb(i, 1)) - h(gnb(i, 3)); gy[i] = h(gnb(i, 2)) - h(gnb(i, 0)); }
-    GR = { g21, h8, riv, fert, lake, gx, gy, chunks: new Map(), base: null, edges: null, regs: null, tint: null, tintKey: "", paths: null, pathKey: "", selPath: null, selKey: "", atlas: null, atlasKey: "" };
+    GR = { g21, h8, riv, fert, lake, gx, gy, chunks: new Map(), bases: {}, lay: {}, plateEdge: null, edges: null, regs: null, tint: null, tintKey: "", paths: null, pathKey: "", selPath: null, selKey: "", atlas: null, atlasKey: "" };
     for (const k of ["g21", "h8", "riv", "reg8", "fert8", "lake8"]) delete world[k];
   }
   const gsmooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -48,6 +50,111 @@
     let o = [0, 1, 2].map(k => (c[k] + (rock[k] - c[k]) * hi * 0.6) * v);
     if ((GR.riv[i] & 3) >= 2) o = o.map((x, k) => x * 0.4 + GRIVER[k] * 0.6);
     return o;
+  }
+  // ---- the ground's modes (M8 slice 2) ----
+  // Thesis: the map shows who rules. Counter: the ground is half of what history is made from,
+  // and a player who cannot see the rain or the rock cannot read why one region feeds its people
+  // and the next does not. Synthesis: the picker beside the map holds the realms' modes and the
+  // ground's; a ground mode draws the ground itself in that layer's colours, under the same
+  // borders, and the tile card under the pointer names what the colours mean (the prototype
+  // approved at design gate A). Each mode: the engine's layers it needs (sent the first time it
+  // is opened), how hard the light falls, and its key.
+  const GTEMP = [[69, 133, 136], [131, 165, 152], [189, 174, 147], [215, 153, 33], [214, 93, 14], [204, 36, 29]];
+  const GRAINS = [[190, 150, 88], [168, 153, 80], [104, 157, 106], [69, 133, 136], [52, 90, 120]];
+  const GHYPS = [[96, 120, 70], [152, 151, 26], [190, 160, 90], [168, 128, 96], [146, 131, 116], [235, 219, 178]];
+  const GFERT = [[50, 48, 47], [102, 92, 84], [121, 116, 14], [152, 151, 26], [184, 187, 38]];
+  const GPLATE = [[69, 133, 136], [177, 98, 134], [152, 151, 26], [215, 153, 33], [104, 157, 106], [214, 93, 14], [131, 165, 152], [211, 134, 155], [189, 174, 147], [124, 111, 100]];
+  const GROCK = [[44, 58, 66], [150, 70, 58], [142, 104, 140], [120, 112, 98], [176, 150, 98], [196, 186, 150], [110, 140, 90], [226, 216, 196]];
+  const GROCK_NAME = ["sea-floor basalt", "volcanic", "metamorphic", "shield", "sedimentary", "limestone", "alluvium", "evaporite"];
+  const GRES = [[250, 189, 47], [204, 110, 70], [110, 104, 96], [40, 36, 34], [236, 228, 210], [170, 160, 150], [214, 140, 90], [120, 150, 60], [131, 165, 152]];
+  const GRES_NAME = ["metals", "iron", "coal", "oil", "salt", "stone", "clay", "timber", "fish"];
+  const GMEET = [251, 73, 52], GPART = [142, 192, 124], GSLIDE = [250, 189, 47];
+  const GMODES = {
+    terrain: { need: [], light: 1, key: [] },
+    plates: { need: [0, 1], light: 0.5, key: [[GMEET, "plates meet"], [GPART, "plates part"], [GSLIDE, "plates slide"]] },
+    height: { need: [], light: 1, key: [[GHYPS[0], "lowland"], [GHYPS[2], "1,500 m"], [GHYPS[4], "2,800 m"], [GHYPS[5], "3,500 m and up"], [GSEA[4], "deep sea"]] },
+    warmth: { need: [4], light: 0.5, key: [[GTEMP[0], "-25 °C"], [GTEMP[2], "2 °C"], [GTEMP[3], "13 °C"], [GTEMP[5], "30 °C"]] },
+    rain: { need: [5], light: 0.5, key: [[GRAINS[0], "60 mm"], [GRAINS[2], "500 mm"], [GRAINS[4], "4,000 mm"]] },
+    water: { need: [3, 6], light: 0.5, key: [[[131, 165, 152], "river"], [[69, 133, 136], "fresh lake"], [[214, 222, 210], "salt lake"], [[235, 228, 210], "salt flat"], [[177, 98, 134], "brackish"], [[104, 157, 106], "good wells"], [[60, 56, 54], "dry"]] },
+    rock: { need: [2], light: 0.5, key: GROCK.map((c, k) => [c, GROCK_NAME[k]]) },
+    fertility: { need: [], light: 0.5, key: [[GFERT[0], "barren"], [GFERT[2], "middling"], [GFERT[4], "rich"]] },
+    deposits: { need: [7, 8], light: 0.5, key: GRES.map((c, k) => [c, GRES_NAME[k]]) },
+  };
+  // the mode the ground is drawn in now: a realms' mode draws the ground as it lies
+  let GL = "terrain";
+  const groundMode = () => LOOP && !!GMODES[overlay];
+  const outText = () => new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len()));
+  function glayers(need) {
+    for (const k of need) if (!GR.lay[k]) {
+      X.ground_layer(k);
+      const raw = unb64(outText());
+      GR.lay[k] = k === 4 ? new Int8Array(raw.buffer) : k === 5 ? new Uint16Array(raw.buffer) : raw;
+    }
+  }
+  // tiles on the edge of their plate, found once
+  function gplateEdge() {
+    if (GR.plateEdge) return GR.plateEdge;
+    const p = GR.lay[0], e = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) for (let d = 0; d < 4; d++) if (p[gnb(i, d)] !== p[i]) { e[i] = 1; break; }
+    return (GR.plateEdge = e);
+  }
+  const gdim = (c, m) => [c[0] * m, c[1] * m, c[2] * m];
+  // the colour of one tile in the mode in hand, before light
+  function lcolour(i) {
+    if (GL === "terrain") return gcolour(i);
+    const h = GR.h8[i] / 120, land = h > 0, lk = GR.lake[i] > 0, L = GR.lay;
+    switch (GL) {
+      case "plates": {
+        if (gplateEdge()[i]) { const st = L[1][i]; return st === 4 || st === 5 ? GPART : (st >= 1 && st <= 3) || st === 6 ? GMEET : GSLIDE; }
+        return gdim(GPLATE[L[0][i] % GPLATE.length], land ? 0.85 : 0.45);
+      }
+      case "height": return land ? (lk ? [58, 104, 112] : gramp(GHYPS, h / 0.7)) : gramp(GSEA, -h / 0.9);
+      case "warmth": return gdim(gramp(GTEMP, (L[4][i] + 25) / 55), land ? 1 : 0.55);
+      case "rain": return gdim(gramp(GRAINS, Math.log(Math.max(60, L[5][i]) / 60) / Math.log(4000 / 60)), land ? 1 : 0.5);
+      case "water": {
+        const wt = L[3][i];
+        return wt === 7 ? [30, 40, 46] : wt === 4 ? [214, 222, 210] : wt === 6 ? [235, 228, 210] : wt === 3 ? [69, 133, 136] : wt === 2 ? [131, 165, 152] : wt === 5 ? [177, 98, 134] : wt === 1 ? gramp([[80, 73, 69], [104, 157, 106]], L[6][i] / 255) : [60, 56, 54];
+      }
+      case "rock": return gdim(GROCK[L[2][i]] || GROCK[0], land ? 1 : 0.7);
+      case "fertility": return land ? (lk ? [40, 50, 56] : gramp(GFERT, GR.fert[i] / 255)) : [30, 38, 44];
+      case "deposits": {
+        const c = land ? (lk ? [40, 50, 56] : [62, 57, 54]) : [30, 38, 44], r = L[7][i], a = L[8][i] / 255;
+        if (r === 255 || a <= 0.05) return c;
+        const q = GRES[r], t = 0.45 + 0.55 * a;
+        return [c[0] + (q[0] - c[0]) * t, c[1] + (q[1] - c[1]) * t, c[2] + (q[2] - c[2]) * t];
+      }
+    }
+    return gcolour(i);
+  }
+  // the key beside the picker for a ground mode: what it shows, then its colours
+  function groundKey(mode) {
+    const rgb = c => "rgb(" + c.map(Math.round).join(",") + ")";
+    return tt("ground-" + mode, GMODE_LABEL[mode]) + " " + GMODES[mode].key.map(([c, l]) => '<span><i style="background:' + rgb(c) + '"></i>' + esc(l) + "</span>").join(" ");
+  }
+  const GMODE_LABEL = { terrain: "Terrain", plates: "Plates", height: "Height", warmth: "Warmth", rain: "Rain", water: "Water", rock: "Rock", fertility: "Fertility", deposits: "Deposits" };
+  // the tile card: what the ground knows about the tile under the pointer
+  function tileCard(i, r) {
+    X.tile_json(i); const t = JSON.parse(outText()); if (!t) return "";
+    const land = t.m > 0, f0 = x => Math.round(x).toLocaleString();
+    const rows = [
+      ["Where", Math.abs(t.lat).toFixed(1) + "°" + (t.lat >= 0 ? "N" : "S") + " " + Math.abs(t.lon).toFixed(1) + "°" + (t.lon >= 0 ? "E" : "W")],
+      [land ? "Height" : "Depth", f0(Math.abs(t.m)) + " m"],
+      ["Ground", t.biome + (t.river ? ", " + ["", "a stream", "a river", "a great river"][t.river] : "")],
+      ["Months", f0(t.cold) + " to " + f0(t.warm) + " °C, mean " + f0(t.mean)],
+      // (over the sea the generator keeps the air's wetness there, not rain that falls on ground)
+      land && ["Rain", f0(t.rain) + " mm a year; the sun could take " + f0(t.pet)],
+      ["Water", t.water + (land && (t.water === "none" || t.water === "groundwater" || t.water === "river") ? ", wells " + f0(t.wells) + "%" : "")],
+      ["Rock", t.rock],
+      ["Plate", t.setting + (t.land >= 0.5 ? ", on a plate mostly of land" : ", on a plate mostly under the sea")],
+      ["Fertility", land ? f0(t.fert) + " of 100" : "none"],
+      ["Deposits", t.deposits.length ? t.deposits.join(", ") : "none"],
+    ];
+    return "<b>" + esc(r >= 0 ? world.regions[r].name : land ? "No one's land" : "Open sea") + '</b><dl class="tile">' + rows.filter(Boolean).map(([a, b]) => "<dt>" + a + "</dt><dd>" + esc(b) + "</dd>").join("") + "</dl>";
+  }
+  // one line of the ground for the realms' tooltip
+  function groundLine(i) {
+    X.tile_json(i); const t = JSON.parse(outText()); if (!t) return "";
+    return '<span class="gl">' + esc(t.biome + (t.river ? ", " + ["", "a stream", "a river", "a great river"][t.river] : "") + " · " + Math.round(t.m).toLocaleString() + " m · " + Math.round(t.cold) + " to " + Math.round(t.warm) + " °C") + "</span>";
   }
   // ---- the copies of the world that the box shows ----
   // Row j of the plane holds copies turned half round when j is odd; every second row is moved
@@ -101,7 +208,7 @@
   // ---- the ground, in kept squares ----
   const CH = 256, CHUNKS_MAX = 120, LADDER = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32];
   function gchunk(s, fl, ci, cj) {
-    const key = s + "|" + fl + "|" + ci + "|" + cj, m = GR.chunks;
+    const key = GL + "|" + s + "|" + fl + "|" + ci + "|" + cj, m = GR.chunks;
     let c = m.get(key);
     if (c) { m.delete(key); m.set(key, c); return c; }
     const tb = performance.now(); c = gbuild(s, fl, ci, cj); m.set(key, c);
@@ -114,9 +221,9 @@
     const can = document.createElement("canvas"); can.width = nx * s; can.height = ny * s;
     const g = can.getContext("2d"), img = g.createImageData(nx * s, ny * s), D = img.data, pw = nx * s;
     // light from the screen's upper left whichever way the copy stands
-    const lx = fl ? 1 : -1, ly = fl ? 1 : -1, sub = s >= 4, fine = s >= 6, mm = new Float32Array(16);
+    const ML = GMODES[GL].light, lx = (fl ? 1 : -1) * ML, ly = (fl ? 1 : -1) * ML, sub = s >= 4 && GL === "terrain", fine = s >= 6, mm = new Float32Array(16);
     for (let cy = 0; cy < ny; cy++) for (let cx = 0; cx < nx; cx++) {
-      const i = (y0 + cy) * W + x0 + cx, c = gcolour(i), land = GR.h8[i] > 0 && !GR.lake[i], b = GR.g21[i], rr = (ghash(i, 9) * 16) | 0;
+      const i = (y0 + cy) * W + x0 + cx, c = lcolour(i), land = GR.h8[i] > 0 && !GR.lake[i], b = GR.g21[i], rr = (ghash(i, 9) * 16) | 0;
       const sh = Math.max(0.55, Math.min(1.45, 1 + 5.5 * (lx * GR.gx[i] + ly * GR.gy[i])));
       // a tile's marks are worked out once for each of its sixteen sub-squares, not for every
       // pixel: at the closest zoom a tile is a thousand pixels and sixteen marks
@@ -153,7 +260,7 @@
       for (let cy = 0; cy < ny; cy++) for (let cx = 0; cx < nx; cx++) {
         const i = (y0 + cy) * W + x0 + cx, land = GR.h8[i] > 0 && !GR.lake[i];
         if (land) for (let d = 0; d < 4; d++) { const j = gnb(i, d); if (!(GR.h8[j] > 0 && !GR.lake[j])) edge(cx, cy, d); }
-        const rv = GR.riv[i] & 3;
+        const rv = GL === "plates" ? 0 : GR.riv[i] & 3;
         if (rv >= minRiver) { const dd = GDIRS[GR.riv[i] >> 2], mx = cx * s + s / 2, my = cy * s + s / 2; riv[rv].moveTo(mx, my); riv[rv].lineTo(mx + dd[0] * s, my + dd[1] * s); }
       }
       g.lineCap = "round"; g.strokeStyle = "rgb(" + GRIVER + ")";
@@ -167,11 +274,11 @@
   // zoom or a fast pan shows the ground a moment coarser instead of a hole (0.97.0 left holes of
   // the background colour for a frame or two, which read as a jump)
   function gbase() {
-    if (GR.base) return GR.base;
+    if (GR.bases[GL]) return GR.bases[GL];
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const g = cv.getContext("2d"), img = g.createImageData(W, H), D = img.data;
-    for (let i = 0; i < W * H; i++) { const c = gcolour(i), o = i * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255; }
-    g.putImageData(img, 0, 0); GR.base = cv;
+    for (let i = 0; i < W * H; i++) { const c = lcolour(i), o = i * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255; }
+    g.putImageData(img, 0, 0); GR.bases[GL] = cv;
     return cv;
   }
   // the regions' colours for the overlay in hand, one pixel a tile, made again only when they change
@@ -197,6 +304,7 @@
     const bw = mapBW, bh = mapBH, dpr = window.devicePixelRatio || 1;
     if (bw < 8) return;
     if (shc.width !== Math.round(bw * dpr) || shc.height !== Math.round(bh * dpr)) { shc.width = Math.round(bw * dpr); shc.height = Math.round(bh * dpr); }
+    GL = groundMode() ? overlay : "terrain"; glayers(GMODES[GL].need);
     const g = shx; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
     g.fillStyle = "#1d2021"; g.fillRect(0, 0, shc.width, shc.height);
     const want = cw * dpr, s = LADDER.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a, 1), n = Math.ceil(CH / s), k = want / s;
@@ -210,7 +318,7 @@
         // where the square lands in device pixels, to leave out the ones off the box
         const ax = ci * n * want, ay = cj * n * want, sx0 = fl ? X + ww - ax - n * want : X + ax, sy0 = fl ? Y + hh - ay - n * want : Y + ay;
         if (sx0 > shc.width || sy0 > shc.height || sx0 + n * want < 0 || sy0 + n * want < 0) continue;
-        const key = s + "|" + fl + "|" + ci + "|" + cj;
+        const key = GL + "|" + s + "|" + fl + "|" + ci + "|" + cj;
         if (!GR.chunks.has(key) && performance.now() - t0 > 6) {
           late = true; if (BENCH) GB_STAT.holes++;
           const x0 = ci * n, y0 = cj * n, nx = Math.min(n, W - x0), ny = Math.min(n, H - y0);

@@ -115,6 +115,9 @@ body.zoomed #map { touch-action: none; } body.panning #map { cursor: grabbing; }
 body:not(.zoomed) #mapzoom [data-z="0"] { display: none; }
 .maptools { display: flex; flex-wrap: wrap; gap: 0.3em 0.8em; align-items: center; padding: 0.3em 0.6em; font-size: 0.75em; color: var(--dim); }
 .maptools i { display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.3em; }
+/* the key keeps two lines whatever the mode shows, so changing the map's mode never moves the map (rule 388) */
+.maptools { flex-wrap: nowrap; align-items: flex-start; }
+#key { flex: 1 1 0; min-width: 0; height: 2.7em; line-height: 1.35; overflow: hidden; } #key > span { white-space: nowrap; }
 .side { grid-area: side; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
 .side > .alerts { grid-row: 1; } .side > .tabs { grid-row: 2; } .side > [id^="pane-"] { grid-row: 3; }
 .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line2); }
@@ -441,6 +444,7 @@ body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
   .wkkey { display: none; }
 }
 #maptip { position: absolute; z-index: 6; pointer-events: none; display: grid; gap: 0.05em; padding: 0.3em 0.55em; background: var(--deep); border: 1px solid var(--line2); box-shadow: 3px 3px 0 #0008; font-size: 0.8em; line-height: 1.35; white-space: nowrap; color: var(--dim); }
+#maptip dl.tile { display: grid; grid-template-columns: auto auto; gap: 0 0.8em; margin: 0.25em 0 0; } #maptip dl.tile dt { color: var(--dim); } #maptip dl.tile dd { margin: 0; color: var(--fg); } #maptip .gl { color: var(--dim); }
 #maptip[hidden] { display: none; } #maptip b { color: var(--fg); font-weight: normal; font-size: 1.1em; } #maptip i { display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em; } #maptip .wk { color: var(--yellow); }
 #mapfold { display: none; font-size: 1em; padding: 0.15em 0.5em; }
 @media (orientation: portrait) {

@@ -732,6 +732,91 @@ fn b64(bytes: &[u8]) -> String {
     o
 }
 
+/// One more layer of the ground, for the map's ground modes (M8 slice 2), as base64 of one byte
+/// a tile (two for rain): 0 the plate, 1 the plate's setting, 2 the rock, 3 what water a tile
+/// can reach, 4 the mean warmth in whole degrees (a signed byte), 5 rain in mm a year (two bytes,
+/// low first), 6 the wells (0 to 255), 7 the richest deposit (255 for none), 8 its richness
+/// (0 to 255). An empty string for a world without a ground. Sent when a mode first asks, so a
+/// player who never opens one never holds it.
+#[no_mangle]
+pub extern "C" fn ground_layer(k: u32) -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(gr) = g.as_ref().and_then(|game| game.sim.world.ground.as_ref()) else { return put(String::new()) };
+        let n = gr.biome.len();
+        let byte = |f: &dyn Fn(usize) -> u8| b64(&(0..n).map(f).collect::<Vec<u8>>());
+        let unit = |x: f32| (x as f64 * 255.0).round().clamp(0.0, 255.0) as u8;
+        put(match k {
+            0 => byte(&|i| gr.plate[i]),
+            1 => byte(&|i| gr.setting[i]),
+            2 => byte(&|i| gr.rock[i]),
+            3 => byte(&|i| gr.water[i]),
+            4 => byte(&|i| (gr.tmean[i] as f64).round().clamp(-127.0, 127.0) as i8 as u8),
+            5 => b64(&(0..n).flat_map(|i| ((gr.rain_mm[i] as f64).round().clamp(0.0, 65535.0) as u16).to_le_bytes()).collect::<Vec<u8>>()),
+            6 => byte(&|i| unit(gr.aquifer[i])),
+            7 => byte(&|i| if gr.res[i] < 0 { 255 } else { gr.res[i] as u8 }),
+            8 => byte(&|i| unit(gr.rich[i])),
+            _ => String::new(),
+        })
+    })
+}
+
+/// Everything the ground knows about one tile, for the tile card under the pointer: where it is,
+/// its height or depth, ground, months, rain, water, rock, plate, fertility and deposits, with
+/// their names. "null" for a world without a ground.
+#[no_mangle]
+pub extern "C" fn tile_json(i: u32) -> *const u8 {
+    use strata_sim::ground::{tile_point, BIOMES, DEPOSITS, ROCKS, SETTINGS, WATER};
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        let w = &game.sim.world;
+        let (Some(gr), i) = (w.ground.as_ref(), i as usize) else { return put("null".into()) };
+        if i >= gr.biome.len() {
+            return put("null".into());
+        }
+        // where: the pole is the sphere's first axis (as the generator measures latitude)
+        let p = tile_point(w.w, w.h, i % w.w, i / w.w);
+        let deg = 180.0 / std::f64::consts::PI;
+        let lon = p[2].atan2(p[1]) * deg;
+        // how much of this tile's plate is land: a continental plate or an oceanic one
+        let (mut on, mut all) = (0usize, 0usize);
+        for j in 0..gr.plate.len() {
+            if gr.plate[j] == gr.plate[i] {
+                all += 1;
+                if w.elev[j] > 0.0 {
+                    on += 1;
+                }
+            }
+        }
+        let deps: Vec<&str> = (0..DEPOSITS.len()).filter(|k| gr.deposits[i] & (1 << k) != 0).map(|k| DEPOSITS[k]).collect();
+        let mut o = String::with_capacity(400);
+        let _ = write!(
+            o,
+            "{{\"lat\":{},\"lon\":{},\"m\":{},\"biome\":{},\"river\":{},\"cold\":{},\"warm\":{},\"mean\":{},\"rain\":{},\"pet\":{},\"water\":{},\"wells\":{},\"rock\":{},\"plate\":{},\"land\":{},\"setting\":{},\"fert\":{},\"deposits\":{}}}",
+            num(gr.lat[i] as f64 * deg, 1),
+            num(lon, 1),
+            num(w.elev[i] as f64 * 5000.0, 0),
+            esc(BIOMES[gr.biome[i] as usize].0),
+            gr.river[i],
+            num(gr.tcold[i] as f64, 0),
+            num(gr.twarm[i] as f64, 0),
+            num(gr.tmean[i] as f64, 0),
+            num(gr.rain_mm[i] as f64, 0),
+            num(gr.pet[i] as f64, 0),
+            esc(WATER[gr.water[i] as usize]),
+            num(gr.aquifer[i] as f64 * 100.0, 0),
+            esc(ROCKS[gr.rock[i] as usize]),
+            gr.plate[i],
+            num(on as f64 / all.max(1) as f64, 2),
+            esc(SETTINGS[gr.setting[i] as usize]),
+            num(w.fert[i] as f64 * 100.0, 0),
+            list(deps.iter(), |d| esc(d)),
+        );
+        put(o)
+    })
+}
+
 /// The map and other things that never change. Call once.
 #[no_mangle]
 pub extern "C" fn world_json() -> *const u8 {

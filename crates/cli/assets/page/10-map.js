@@ -162,7 +162,7 @@
     else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
     else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
     else items = [];
-    const keyHTML = items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (overlay === "causes" ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
+    const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (overlay === "causes" ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
     // (the key is written only when it changes: a write each frame of a pan made the page
     // work out its styles again before the next frame's colours could be read)
     if (keyHTML !== lastKey) { lastKey = keyHTML; $("key").innerHTML = keyHTML; }
