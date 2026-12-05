@@ -12,8 +12,11 @@
   function hasSave() { try { return !!localStorage.getItem("strata-save"); } catch (e) { return false; } }
   function boot(seat, gen) {
     bootGen = gen || RAW.gen();
+    const t0 = BENCH ? performance.now() : 0;
     X.new_game_gen(seed, seat, era, bootGen); LOG = []; bootSeat = seat;
+    const t1 = BENCH ? performance.now() : 0;
     X.world_json(); world = read(); W = world.W; H = world.H;
+    if (BENCH) { BENCH.boot.push({ era, engine: t1 - t0, world: performance.now() - t1 }); BENCH.worldBytes = BENCH.frameBytes; }
     fallen = false; events = []; figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     pull();
     if (sel < 0 || seat >= 0) { sel = F.seat.region; X.frame_json(sel); F.sel = read().sel; }

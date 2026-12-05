@@ -782,7 +782,7 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.95.0", ENGINE = "b666b8c9";
+  const RAW = instance.exports, VERSION = "0.96.0", ENGINE = "b666b8c9";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -932,7 +932,11 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
   }
   $("brand").onclick = menuCard; $("menubtn").onclick = menuCard;
   window.__strata = { frame: () => F, story: () => storyState(), fall: () => RAW.test_fall(), foreign: () => { const i = RAW.test_foreign(); pull(); render(); return i; }, enact: l => { const k = RAW.test_enact(l); pull(); render(); return k; }, puff: n => { if (!borderCells) borders(); const k = [...borderCells.keys()][n % borderCells.size], [a, b] = k.split(":"); spawn(borderCells.get(k), MODE_COL[F.r[a][0]], 5, 14); spawn(borderCells.get(b + ":" + a) || [], MODE_COL[F.r[b][0]], 5, 14); }, faceSheet: () => { const out = []; for (let cl = 0; cl < 9; cl++) for (const [nm, born] of [["Abia Unaen", 100], ["Teo Vash", 100], ["Liva Orrun", 100]]) for (const age of [22, 48, 74]) out.push(faceURL([nm + cl, cl, 0, 50, "x", born, -1, cl % world.regions.length], born + age)); return out; }, save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };
-  const read = () => JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len())));
+  // The map's performance harness (item 401, tools/page/perf.js) opens the page with ?bench and
+  // reads these figures; without the flag nothing is kept and nothing is exposed.
+  const BENCH = /[?&]bench\b/.test(location.search) ? { boot: [], frameBytes: 0, worldBytes: 0, wasmBytes: () => X.memory.buffer.byteLength } : null;
+  if (BENCH) window.STRATA_BENCH = BENCH;
+  const read = () => { if (BENCH) BENCH.frameBytes = X.out_len(); return JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len()))); };
 
   const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
   const MODE_COL = [C("yellow"), C("blue"), C("red"), C("purple"), C("gray")];
@@ -1154,8 +1158,11 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
   function hasSave() { try { return !!localStorage.getItem("strata-save"); } catch (e) { return false; } }
   function boot(seat, gen) {
     bootGen = gen || RAW.gen();
+    const t0 = BENCH ? performance.now() : 0;
     X.new_game_gen(seed, seat, era, bootGen); LOG = []; bootSeat = seat;
+    const t1 = BENCH ? performance.now() : 0;
     X.world_json(); world = read(); W = world.W; H = world.H;
+    if (BENCH) { BENCH.boot.push({ era, engine: t1 - t0, world: performance.now() - t1 }); BENCH.worldBytes = BENCH.frameBytes; }
     fallen = false; events = []; figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     pull();
     if (sel < 0 || seat >= 0) { sel = F.seat.region; X.frame_json(sel); F.sel = read().sel; }

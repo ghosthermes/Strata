@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.95.0. It is the current spec: where it and the
+This page describes the game as built at version 0.96.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -509,6 +509,30 @@ one `text` line per paragraph. The build (`crates/cli/src/text.rs`) checks every
 them into the page as one object, `TEXT`; `strata text` prints it. A slip in a file stops the
 build with its file and line. Words the page composes from the world as it stands (the eras'
 descriptions, toasts, figure windows, event cards) are still written in the page parts.
+
+### The map's performance budget (0.96.0, item 401)
+
+`tools/page/perf.js` opens the built page with `?bench` (which keeps a few figures in
+`window.STRATA_BENCH`; without the flag nothing is kept) in two windows: a desktop, 1280 by 720,
+and a phone, 390 by 844 at density 2 with the processor slowed fourfold. It measures the time to
+the start card, the new game behind it (160 years of history at the default start), the size of
+the world and of one frame read from the engine, the engine's memory, the page's memory, and the
+time between frames for five seconds of play and four seconds of panning the map with the clock
+stopped. `perf-budget.json` holds the limits, a third above the figures at 0.96.0, and the test
+fails a release that goes over. `cargo run --release --example genperf` times the generator and
+the warm start natively.
+
+At 0.96.0, desktop: start card in 2.1 to 2.4 s, frames at the screen's 60 a second throughout.
+Phone (slowed): start card in 6.9 to 7.6 s, of which the 160 years of history are 4.7 to 4.9 s;
+playing, half the frames on time and one in twenty over 83 ms; panning with the clock stopped,
+one in twenty over 100 to 117 ms. So on a phone the map's drawing, not the engine, is what
+stutters. The engine holds 5.6 MB; one frame is about 20 KB, the world 215 KB.
+
+Targets for M8 (design gate A designs to these; they become the limits when M8 ships): on the
+slowed phone, panning and playing with one frame in twenty no slower than 50 ms; the start card
+within 8 s at the default start; the engine's memory within 32 MB for the larger map. Meeting
+them likely needs the map drawn from images cached per zoom step and the engine off the main
+thread (item 221).
 
 A Directorate's quota lever is a loan against the future: each point above the norm adds output
 at once, wears out a tenth of that share of the plant each year (`STORM_WEAR`), and lets the

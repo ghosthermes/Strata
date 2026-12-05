@@ -3,6 +3,22 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.96.0
+
+Foundation slice, last piece: **the map's performance budget** (item 401). The slice is done.
+
+- `tools/page/perf.js` measures the page on a desktop window and on a phone-sized window with
+  the processor slowed fourfold: time to the start card, the engine's and the page's memory, the
+  size of a frame, and frame times while playing and while panning the map. It fails a release
+  that goes over `tools/page/perf-budget.json` (limits a third above today's figures) and runs
+  with the other page tests. `examples/genperf.rs` times the generator and warm start natively.
+- What it found: on the slowed phone the start card takes about 7 s, most of it the 160 years
+  of history before you sit down, and panning the map drops to about 20 frames a second with the
+  clock stopped. The map's drawing is the phone's bottleneck, not the engine. The targets M8 must
+  meet are in HOW-IT-WORKS.
+- The page keeps bench figures only when opened with `?bench`.
+- PROCESS lists the page tests among the gates before every push.
+
 ## 0.95.0
 
 Foundation slice, fourth piece: **the page's words as data** (item 345).
