@@ -496,10 +496,17 @@ pub fn neighbours(w: usize, h: usize) -> Vec<u32> {
 /// from the next seed, as in the dwarf-fortress tradition; the world keeps the seed it was asked
 /// for and says how many tries it took.
 pub fn generate_2(seed: u64, n_regions: usize) -> World {
+    generate_ground(seed, n_regions, 2)
+}
+
+/// Generator 2 or one of its successors, which share its code and differ only where `gen` says:
+/// generator 3 (0.99.0, item 410) narrows the rain's spread. A generator, once shipped, never
+/// changes, so a save replays on the map it was played on.
+pub fn generate_ground(seed: u64, n_regions: usize, gen: u32) -> World {
     const TRIES: u32 = 12;
     let mut last = None;
     for t in 0..TRIES {
-        let (w, ok) = attempt(seed, t, n_regions);
+        let (w, ok) = attempt(seed, t, n_regions, gen);
         if ok {
             return w;
         }
@@ -508,7 +515,7 @@ pub fn generate_2(seed: u64, n_regions: usize) -> World {
     last.unwrap()
 }
 
-fn attempt(seed: u64, tries: u32, n_regions: usize) -> (World, bool) {
+fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
     let w = WIDTH;
     let hgt = rows(w);
     let n = w * hgt;
@@ -923,8 +930,26 @@ fn attempt(seed: u64, tries: u32, n_regions: usize) -> (World, bool) {
         let med = if lr.is_empty() { 1.0 } else { lr[lr.len() >> 1] as f64 };
         let med = if med == 0.0 { 1.0 } else { med };
         let sc = 620.0 / med;
+        // Generator 3 (item 410). Thesis: the winds carry the sea's water inland and drop it on
+        // the slopes, and the rain is what they drop. Counter, measured on generator 2's maps by
+        // its tile card: what one sweep upwind drops spreads far wider than the Earth's rain,
+        // one land tile in six at the 5,200 mm ceiling and the driest tenth under 30 mm, where
+        // under one land tile in a hundred gets 5,000 mm. The real air mixes, turns and is
+        // stirred by storms, and no one sweep says how much falls. Synthesis: keep the sweep's
+        // order (the wet coasts, the rain shadows, the dry hearts of continents) and pull its
+        // spread in about the median, as a power of the ratio to it.
         for v in rain.iter_mut() {
-            *v = (*v as f64 * sc).clamp(10.0, 5200.0) as f32;
+            let x = *v as f64 * sc;
+            let x = if gen < 3 {
+                x
+            } else {
+                // (and the wettest bend toward a ceiling no sweep can pass: Earth's wettest
+                // places get ten to twelve metres, its wet tropics two to four)
+                let r = (x / 620.0).max(1e-6);
+                let y = 620.0 * r.dpow(if r > 1.0 { RAIN_SPREAD[1] } else { RAIN_SPREAD[0] });
+                if y > 620.0 { y * (1.0 + 620.0 / RAIN_BEND) / (1.0 + y / RAIN_BEND) } else { y }
+            };
+            *v = x.clamp(10.0, 5200.0) as f32;
         }
     };
     climate(&h, &mut heap, &mut tmean, &mut tcold, &mut twarm, &mut pet, &mut rain, &mut ocean_d);
@@ -1205,7 +1230,10 @@ fn attempt(seed: u64, tries: u32, n_regions: usize) -> (World, bool) {
                 if l > 27.0 && l < 44.0 && ocean_d[i] < 400.0 { b::DRY_SCRUB } else { b::STEPPE }
             } else if aa < 0.75 {
                 b::STEPPE
-            } else if aa < 1.9 {
+            } else if aa < 1.9 || gen >= 3 && (aa < 2.8 || r < 1400.0) {
+                // (generator 3: a temperate rainforest takes rain the year round, 1,400 mm and
+                // more, as on the coasts that hold them; with generator 2's wider rain they
+                // covered one land tile in six, where the Earth's hold under one in fifty)
                 b::TEMPERATE_FOREST
             } else {
                 b::TEMPERATE_RAINFOREST
@@ -1472,9 +1500,9 @@ fn attempt(seed: u64, tries: u32, n_regions: usize) -> (World, bool) {
                 id: r,
                 name: String::new(),
                 tiles: (s[0] * K_TILES + 0.5).floor() as usize,
-                fertility: s[1] * K_FERT,
+                fertility: s[1] * K_FERT * if gen >= 3 { K3_FERT } else { 1.0 },
                 minerals: s[2] * K_MIN,
-                ruins: s[3] * K_RUINS,
+                ruins: s[3] * K_RUINS * if gen >= 3 { K3_RUINS } else { 1.0 },
                 river_tiles: (s[4] * K_RIVER + 0.5).floor() as usize,
                 coast_tiles: (s[5] * K_COAST + 0.5).floor() as usize,
                 capital: (seeds[r] % w, seeds[r] / w),
@@ -1580,7 +1608,7 @@ fn attempt(seed: u64, tries: u32, n_regions: usize) -> (World, bool) {
         seed,
         w,
         h: hgt,
-        gen: 2,
+        gen,
         elev: h,
         sea: 0.0,
         temp,
@@ -1640,6 +1668,15 @@ const K_MIN: f64 = 1.39783;
 const K_RUINS: f64 = 0.98058;
 const K_RIVER: f64 = 0.22396;
 const K_COAST: f64 = 0.15802;
+/// Generator 3's own corrections on top (its gentler rain makes more ground fertile and leaves
+/// more old works standing): `GEN=3 cargo run --release --example groundcal`, seeds 1 to 20.
+const K3_FERT: f64 = 0.90647;
+const K3_RUINS: f64 = 0.90454;
+/// Generator 3's rain: the power of its ratio to the median land rain, below the median and
+/// above it (1 keeps generator 2's). The wet side was the wider by far.
+pub const RAIN_SPREAD: [f64; 2] = [0.75, 0.5];
+/// Where generator 3's wettest rain bends toward its ceiling (it never passes 1.1 times this).
+pub const RAIN_BEND: f64 = 6000.0;
 /// Seats of two coastal regions within this many km have a sea link: generator 1's 2.66 sea
 /// links a region, on the same seeds.
 const SEA_KM: f64 = 4170.0;

@@ -25,13 +25,23 @@ pub const NAMES: [&str; N] = ["grain", "fuel", "ore", "cloth", "tools", "arms", 
 /// Basic needs per head per year, in output units at price 1: grain, fuel, cloth.
 pub const NEED: [(usize, f64); 3] = [(GRAIN, 0.45), (FUEL, 0.12), (CLOTH, 0.10)];
 
+/// The needs where a home burns `heat` times the usual fuel (the cold, `land.rs`).
+pub fn needs(heat: f64) -> [(usize, f64); 3] {
+    [NEED[0], (FUEL, NEED[1].1 * heat), NEED[2]]
+}
+
+/// What the cold does to the fuel a home burns here (1 on a world without a ground).
+pub fn heat(r: &Region) -> f64 {
+    r.land.as_ref().map_or(1.0, |l| l.heat)
+}
+
 /// How far a head living on `income` goes short of each basic need here (item 276, the class
 /// cards), in the order of `NEED`: what its income cannot buy at the stalls' prices, needs
 /// first as the households buy them, and then what the stalls lack for everyone.
-pub fn short_of(m: &Market, income: f64) -> [f64; 3] {
+pub fn short_of(m: &Market, income: f64, heat: f64) -> [f64; 3] {
     let mut spent = 0.0;
     let mut out = [0.0; 3];
-    for (k, (g, need)) in NEED.iter().enumerate() {
+    for (k, (g, need)) in needs(heat).iter().enumerate() {
         let can = (income - spent).max(0.0) / m.price[*g].max(0.05);
         let q = need.min(can);
         spent += q * m.price[*g];
@@ -137,8 +147,10 @@ fn rot_weekly(rot: f64) -> f64 {
 pub fn productivity(r: &Region) -> [f64; N] {
     let land = (r.capacity * r.fert / r.pop.max(1.0)).clamp(0.2, 3.0).dpow(0.35);
     let t = r.tools.min(12.0);
+    // (water and the growing season: `land.rs`, 1 on a world without a ground)
+    let reap = r.land.as_ref().map_or(1.0, |l| l.grain);
     [
-        0.55 + 0.75 * r.fert * land,
+        (0.55 + 0.75 * r.fert * land) * reap,
         0.50 + 0.45 * r.salvage + 0.60 * r.minerals,
         0.30 + 1.40 * r.minerals,
         0.70 + 0.40 * r.fert,
@@ -383,6 +395,7 @@ impl Sim {
             let pop = r.pop.max(1.0);
             let counted = r.counted;
             let r_mobilised = r.mobilised;
+            let heat_here = heat(r);
             let (yields, parts) = r.plant_yields();
             let parts: [f64; N] = if counted { parts } else { [0.0; N] };
             let inputs: [(f64, f64); N] = std::array::from_fn(|g| r.method_inputs(g));
@@ -401,7 +414,9 @@ impl Sim {
                     supply[g] *= yields[g] / mean;
                 }
             }
-            supply[GRAIN] *= HARVEST[month % 12];
+            // (south of the equator the year turns the other way: `land.rs`)
+            let south = r.land.as_ref().map_or(false, |l| l.south);
+            supply[GRAIN] *= HARVEST[(month + if south { 6 } else { 0 }) % 12];
             // toolmaking eats ore and fuel; without them the works stand idle. (0.30.2: a forge
             // short of either loses 0.85 of its output for each point short, down to 0.15, where
             // it was 0.6 and 0.3. Thesis: a forge half fed runs at most of its pace. Counter,
@@ -426,7 +441,7 @@ impl Sim {
                 let heads = c.share * pop * DT;
                 let budget = heads * c.income;
                 let mut spent = 0.0;
-                for (g, need) in NEED {
+                for (g, need) in needs(heat_here) {
                     let want = heads * need;
                     let can = (budget - spent).max(0.0) / m.price[g].max(0.05);
                     let q = want.min(can);
@@ -693,12 +708,13 @@ impl Sim {
             for g in 0..N {
                 r.market.alloc[g] /= total;
             }
+            let need_here = needs(heat(r));
             let m = &r.market;
-            let cost: f64 = NEED.iter().map(|(g, need)| need * m.price[*g]).sum::<f64>() / BASKET;
-            let unmet: f64 = NEED.iter().map(|(g, need)| need * m.shortage[*g]).sum::<f64>() / BASKET;
+            let cost: f64 = need_here.iter().map(|(g, need)| need * m.price[*g]).sum::<f64>() / BASKET;
+            let unmet: f64 = need_here.iter().map(|(g, need)| need * m.shortage[*g]).sum::<f64>() / BASKET;
             let (lux, tools, grain) = (m.shortage[LUX], m.shortage[TOOLS], m.shortage[GRAIN]);
             // the share of the basket that comes from abroad, and pays the customs house
-            let abroad_need: f64 = NEED.iter().map(|(g, need)| need * (m.abroad[*g].max(0.0) / m.demand[*g].max(1e-6)).min(1.0)).sum::<f64>() / BASKET;
+            let abroad_need: f64 = need_here.iter().map(|(g, need)| need * (m.abroad[*g].max(0.0) / m.demand[*g].max(1e-6)).min(1.0)).sum::<f64>() / BASKET;
             r.market.living_cost = cost;
             // bread first: empty stalls are hunger whatever the wage says
             // hunger from the market is a rolling year of empty stalls and dear bread

@@ -18,7 +18,8 @@ number the simulation uses. Nothing is scripted to happen at a date.
 A world is generated from a seed (by generator `world::GEN`, see Versioned saves) in the order Dwarf Fortress uses: elevation, temperature, rain,
 rivers, biomes, minerals, then the regions and their cultures. Generator 1 makes a flat map of
 128 by 80 tiles and 24 regions; generator 2 (`ground.rs`, since 0.97.0) makes a looping globe of
-512 by 222 tiles and 36 regions, described under The Ground below. Each culture has its own sound
+512 by 222 tiles and 36 regions, described under The Ground below; generator 3 (0.99.0) is
+generator 2 with its rain spread mended, and the one the balance gates run on. Each culture has its own sound
 inventory, so names in one place sound unlike names in another. History begins at year 0, "the
 Severance", with warlord fiefs everywhere.
 
@@ -572,6 +573,76 @@ hundred above 5,000 mm (measured on seeds 1 to 4: 10% to 18% at the ceiling, med
 until slice 3), and correcting it changes generator 2's maps, so it waits for slice 3's one
 deliberate change of maps (item 410).
 
+### The ground feeds the economy (0.99.0, M8 slice 3)
+
+Thesis (Victoria 3, the standing rule): a state's ground is a set of limits. Arable land says how
+many farms it holds and each resource is so many slots, so a realm builds what its ground allows
+and trades for the rest. Counter: Strata's regions are one market each with eight trades, not
+Victoria's dozens of buildings, and people already live by their land (capacity from fertility,
+ore from minerals), so limits laid on top could count the ground twice or bite nowhere.
+Synthesis (`land.rs`): the ground limits what is housed, not what is worked. A level of a
+building is room for a hundred hands, and only so much room fits the land:
+
+- **Farms**: `FARMS_PER` levels a unit of arable land (a region's fertility in generator 1's
+  units; about 90 in the middling region) plus `FISH_PER` a unit of fish off its coast or in a
+  fresh lake beside it.
+- **Mines**: `MINES_PER` levels a unit of metals and iron underground (each tile's area in old
+  tiles, times its richness; a deposit that is not the tile's richest counts at 0.4).
+- **Fuel works**: `FUEL_PER` levels a unit of coal and timber, plus `RUIN_FUEL` a unit of ruins
+  (the world before is fuel too: cells and scrap).
+
+Past that room the trade's hands work at home, as they always have, at the cottage's yield: a
+land-poor city feeds itself worse and buys grain, a region without ore buys ore. Every way a
+level is added keeps to the room: the usual pace fills what is left beside what was ordered;
+the player cannot order past it (the Buildings page shows "×4 of 12" and says what the ground
+lacks); rulers, owners' pools and capital abroad pass over a full region; a site that finishes
+on ground another queue has just filled adds only what room is left. A region's overview has a
+box, The ground, with its room for each, its harvest and heating against the mean, its growing
+months and its coldest month.
+
+Three more things the ground sets, each normalised to a mean of 1 over generator 3's worlds
+(`examples/landcal.rs`), so it moves goods between regions without moving the world's total:
+
+- **What a farm hand reaps**: water (rivers, fresh lakes beside the field, good wells; brackish
+  water and salt nearby lower it) times the growing season (months above 6 °C, from the coldest
+  and warmest month: nine or more is a full year, the tropics a little more, a short summer
+  less). Most regions lie within 0.83 to 1.10.
+- **What a home burns**: the fuel need rises 2% for each degree the coldest month falls below
+  5 °C, between 0.7 and 1.5 of the usual. It is a need like bread: it enters the cost of
+  living, and with it the line of what is enough (Marx, Capital I ch. 6: the natural wants of
+  food, clothing, fuel and housing "vary according to the climatic and other physical
+  conditions").
+- **The year**: south of the equator the harvest comes six months later.
+
+All of it acts on things (grain, fuel, room), never on moods (rule 289), and each figure is a
+stock the M7 Ground expansion can draw down. A world without a ground (generator 1, which old
+saves replay on) has none of it; a game saved on generator 2 (0.97, 0.98) keeps its map and
+gains it, so its history replays differently. `STRATA_LAND=off` leaves it out and
+`STRATA_LAND_SKIP=caps,grain,heat,south` leaves out parts, natively, to measure what it does.
+
+The re-pin. The engine's tests, the bite check and the balance table moved from generator 1 to
+generator 3 (`world::PINNED = 3`), once, on purpose. Generator 3 is generator 2 with the rain's
+spread brought near the Earth's (item 410, found by the tile card): below the median, rain is
+pulled in as the 0.75 power of its ratio to the median, above it as the 0.5 power and then bent
+toward a ceiling, so the wettest tenth of land starts near 1,800 mm instead of at the
+5,200 mm cap, and temperate rainforest needs 1,400 mm and rain 2.8 times what the sun takes
+(from a sixth of the land to a twentieth). Its region figures carry their own corrections
+(`K3_FERT`, `K3_RUINS`) so they still read in generator 1's units. A game's map is shared
+between a game and its forks (`Sim::world` is an `Arc`): generator 3's world is megabytes and
+the bite check forks thousands of times; it also measures each order on its own thread. The bite
+check orders a building only where the ground has room for it, as the Build page does.
+
+What the re-pin found: three hunger ceilings out of band (the Directorate's at 160-240 and
+240-300, capital's at 240-300, just over a tenth), against one on generator 1. Gate B's balance
+work takes them, with 204 and 405. Land now bites in trade (`examples/tradeshare.rs` against
+`STRATA_LAND=off`): grain's price spread between regions 0.19 against 0.13, grain's hands lean
+to good land (+0.06 against -0.08), labour specialisation 0.270 against 0.254. What is left of
+item 88 (a realm's output is one figure, so specialising moves prices, not what it makes) goes
+to gate B too.
+
+Not in this slice, logged for later: height and roughness making war and roads dearer, great
+rivers as inland trade routes (item 411); stone, clay and salt (item 412; oil waits for M7).
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),
@@ -579,7 +650,7 @@ deliberate change of maps (item 410).
 with no script error, in a landscape and a portrait window) and `no-game-names.js` (rule 387: no
 player text in the page or the engine's data names another game; credits stay in comments).
 Since then: `perf.js` (the desktop budget, 0.96.0), `pan.js` (the looping map pans by the drag,
-0.97.1) and `ground.js` (the ground's modes and the tile card, 0.98.0).
+0.97.1) and `ground.js` (the ground's modes and the tile card, 0.98.0; a region's ground, 0.99.0).
 They run before every release, beside the engine's gates.
 
 ### The page's words as data (0.95.0, item 345)

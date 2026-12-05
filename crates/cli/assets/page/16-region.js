@@ -28,6 +28,14 @@
     stripRO = new ResizeObserver(es => { const w = Math.floor(es[es.length - 1].contentRect.width); if (w > 0 && w !== box._w) { box._w = w; box.querySelectorAll("canvas").forEach(c => drawStrip(c, w)); } });
     stripRO.observe(box);
   }
+  // What the ground holds and gives the region (M8 slice 3): room for each kind of building the
+  // ground limits, what a farm hand reaps and a home burns against the world's mean, and the
+  // months behind them. It never changes in a game, so it never moves the panel.
+  function groundHTML([farms, fuel, mines, crop, heat, south, months, cold]) {
+    const tone = (x, up) => (up ? x >= 1.03 : x <= 0.97) ? "good" : (up ? x <= 0.97 : x >= 1.03) ? "bad" : "";
+    const cells = [[farms, "room for farms"], [fuel, "room for fuel works"], [mines, "room for mines"], ['<span class="' + tone(crop, true) + '">×' + crop.toFixed(2) + "</span>", "harvest"], [months, "growing months"], ['<span class="' + tone(heat, false) + '">×' + heat.toFixed(2) + "</span>", "heating"], [cold + " °C", "coldest month"]];
+    return "<div><h3>The ground" + qm("The ground", "What this region's land holds and gives. Farms need arable land or fish off the coast, mines need metals or iron, fuel works need coal, timber or ruins to break; past that room, hands work at home. Water and the growing months set the harvest a farm hand reaps; the cold sets the fuel a home burns. Both are against the world's mean." + (south ? " South of the equator, the harvest comes in the other half of the year." : "")) + '</h3><div class="stats">' + cells.map(([b, l]) => "<div><b>" + b + "</b><span>" + l + "</span></div>").join("") + "</div></div>";
+  }
   function renderRegion() {
     const p = $("pane-region");
     if (sel < 0 || !F.sel) { p.dataset.mode = ""; p.innerHTML = '<div class="muted">Tap a region on the map.</div>'; return; }
@@ -37,6 +45,7 @@
     h += '<div class="stats">' + [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"], [pct(s[8]), "ruling class income"], [s[13].toFixed(2), "strain"], [s[12].toFixed(2), "resonance"], [pct(s[15]), "hunger"], [s[6].toFixed(2), "clarity"], [s[7].toFixed(2), "organisation"]].map(([b, l]) => "<div><b>" + b + "</b><span>" + rich(l) + "</span></div>").join("") + "</div>";
     if (d.acts && d.acts.length && started) h += '<div class="acts"><div class="muted">' + rich("Act here, this month. Each rests a while before it can be used in this region again.") + '</div><div class="decs">' + world.acts.map(([name, cost, rest, fx, help], k) => { const w = d.acts[k], poor = F.seat.funds < cost; return '<button data-act="' + k + '"' + (w > 0 || poor ? " disabled" : "") + ' title="' + esc(help) + '"><span>' + esc(name) + "</span><small>" + esc(fx) + "</small><small>" + (cost > 0 ? "costs " + cost : "free") + " · " + (w > 0 ? "ready in " + w + " mo" : "rests " + rest + " mo") + "</small></button>"; }).join("") + "</div></div>";
     h += '<div class="readout">' + rich(d.readout) + "</div>";
+    if (d.land) h += groundHTML(d.land);
     h += marketHTML(d.market, "Market here", "Cost of living " + (d.living || 1).toFixed(2) + " against 1.00 at par.");
     if (d.plant) h += buildingsHTML(d.plant, sel, !!s[14] && started, d.market);
     if (d.works) {

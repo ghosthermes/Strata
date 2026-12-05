@@ -237,6 +237,26 @@ pub struct Site {
 }
 
 impl Region {
+    /// The levels of building `g` the ground still has room for here (`land.rs`): infinite
+    /// where the ground sets no limit, below 0 where history built past it on older rules.
+    pub fn room(&self, g: usize) -> f64 {
+        match &self.land {
+            Some(l) => l.cap[g] - self.plant[g],
+            None => f64::INFINITY,
+        }
+    }
+
+    /// Whether the ground has no room left for one more level of building `g` here (half a
+    /// level of room counts as room: a level is raised whole and rounds the ground's figure).
+    pub fn full(&self, g: usize) -> bool {
+        self.room(g) < 0.5
+    }
+
+    /// The most levels of building `g` the ground holds here.
+    pub fn cap(&self, g: usize) -> f64 {
+        self.land.as_ref().map_or(f64::INFINITY, |l| l.cap[g])
+    }
+
     /// People working in trade `g` here.
     pub fn hands(&self, g: usize) -> f64 {
         self.market.alloc[g] * self.pop
@@ -637,7 +657,8 @@ impl Sim {
             let held = all || home == Some(self.regions[i].polity);
             let r = &mut self.regions[i];
             if mine && !r.counted {
-                let now: [f64; N] = std::array::from_fn(|g| r.usual(g));
+                // (as far as the ground has room: `land.rs`)
+                let now: [f64; N] = std::array::from_fn(|g| r.usual(g).min(r.cap(g)));
                 r.plant = now;
                 r.usual_was = now;
                 r.owners = crate::owners::founded(r.mode);
@@ -668,7 +689,9 @@ impl Sim {
                 for g in 0..N {
                     let before = r.plant[g];
                     let ordered = if all { (r.plant[g] - r.usual_was[g]).max(0.0) } else { (r.plant[g] - r.usual(g)).max(0.0) };
-                    r.usual_was[g] = r.usual(g);
+                    // (the usual pace fills what room the ground has left beside what was
+                    // ordered: past it, the trade's hands work at home)
+                    r.usual_was[g] = r.usual(g).min((r.cap(g) - ordered).max(0.0));
                     r.plant[g] = r.usual_was[g] + ordered;
                     r.own_change(g, to, before, r.plant[g]);
                 }
@@ -780,6 +803,15 @@ impl Sim {
         }
         if self.barred_by(g, i).is_some() {
             return Some("a law of the realm forbids it");
+        }
+        // the ground's room, less what is already on order here (`land.rs`)
+        let queued = self.seat.as_ref().map_or(0, |s| s.sites.iter().filter(|x| x.region == i && x.good == g).count()) as f64;
+        if self.regions[i].room(g) - queued < 0.5 {
+            return Some(match g {
+                crate::goods::GRAIN => "the land here holds no more farms",
+                crate::goods::ORE => "the ground here holds no more mines",
+                _ => "the ground here holds no more fuel works",
+            });
         }
         match &self.seat {
             Some(s) if s.sites.len() >= QUEUE => Some("the queue is full"),
@@ -946,9 +978,13 @@ fn work_sites(sites: &mut Vec<Site>, regions: &mut [Region], draw: &mut [[f64; N
             // what a treasury pays for is the realm's (Raven: "when polities pay for buildings
             // they're usually nationalized buildings, not privatized, yet"); what an owner's
             // pool pays for is that owner's (item 302)
+            // (as much as the ground still has room for: two queues may have aimed at the last
+            // of it)
             let before = regions[i].plant[g];
-            regions[i].plant[g] += 1.0;
-            regions[i].own_change(g, x.owner, before, before + 1.0);
+            let add = regions[i].room(g).clamp(0.0, 1.0);
+            regions[i].plant[g] += add;
+            regions[i].refused += 1.0 - add;
+            regions[i].own_change(g, x.owner, before, before + add);
         } else {
             k += 1;
         }

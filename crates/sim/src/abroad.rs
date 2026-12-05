@@ -388,7 +388,7 @@ impl Sim {
                 }
                 let r = &self.regions[i];
                 for g in 0..N {
-                    if r.housed(g) >= 0.98 || bars[i] & (1 << g) != 0 || x.abroad_sites.iter().any(|s| s.region == i && s.good == g) {
+                    if r.housed(g) >= 0.98 || r.full(g) || bars[i] & (1 << g) != 0 || x.abroad_sites.iter().any(|s| s.region == i && s.good == g) {
                         continue;
                     }
                     let m = &r.market;

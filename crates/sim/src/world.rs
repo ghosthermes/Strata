@@ -174,15 +174,16 @@ fn quantile(v: &[f32], q: f64) -> f32 {
 /// (item 285): each generator that has shipped keeps its number and is frozen, bit for bit
 /// (tests/generator.rs pins it). A new generator takes the next number; the old one stays here,
 /// callable, so a save rebuilds the map it was played on and only history runs on the new engine.
-pub const GEN: u32 = 2;
+pub const GEN: u32 = 3;
 
 /// The generator the balance table and the engine's tests are pinned to. Thesis: the Ground is
 /// the new map, so everything should run on it. Counter: a new map moves every figure in the
 /// balance table at once, and a moved table hides which change moved it. Synthesis (the Ground
-/// design, item 396): until M8 slice 3 re-pins the table once, on purpose, the tests and tools
-/// run on generator 1 and new games run on generator 2, whose regions read in generator 1's
-/// units, and `groundcal` holds the two together.
-pub const PINNED: u32 = 1;
+/// design, item 396): until M8 slice 3 the tests and tools ran on generator 1 while new games
+/// ran on generator 2, whose regions read in generator 1's units (`groundcal` holds them
+/// together). Slice 3 (0.99.0) re-pinned the table once, on purpose, on generator 3, the first
+/// whose ground feeds the economy for the tests too (`land.rs`).
+pub const PINNED: u32 = 3;
 
 /// How many regions a generator's world has (generator 2: 36, Raven's choice, 5 December).
 pub fn regions_of(gen: u32) -> usize {
@@ -197,14 +198,16 @@ pub fn regions_of(gen: u32) -> usize {
 pub fn generate_gen(seed: u64, n_regions: usize, gen: u32) -> Option<World> {
     match gen {
         1 => Some(generate_1(seed, n_regions)),
-        2 => Some(crate::ground::generate_2(seed, n_regions)),
+        2 | 3 => Some(crate::ground::generate_ground(seed, n_regions, gen)),
         _ => None,
     }
 }
 
 /// The world from the pinned generator (`PINNED`), for tests, tools and the balance table.
+/// `n_regions` is generator 1's count; a later generator makes its own (`regions_of`).
 pub fn generate(seed: u64, n_regions: usize) -> World {
-    generate_gen(seed, n_regions, PINNED).expect("PINNED names a generator this engine has")
+    let n = if PINNED >= 2 { regions_of(PINNED) } else { n_regions };
+    generate_gen(seed, n, PINNED).expect("PINNED names a generator this engine has")
 }
 
 /// A fingerprint of everything a generator makes: every tile's figures, every region's

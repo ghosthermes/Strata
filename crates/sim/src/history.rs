@@ -118,6 +118,14 @@ pub struct Region {
     pub why_hunger: [f64; 2],
     /// Levels of the building for each good, where they are counted (see `plant.rs`).
     pub plant: [f64; crate::goods::N],
+    /// What the ground gives and allows here (`land.rs`, M8 slice 3): room for farms, mines and
+    /// fuel works, what water and the season do to a farm's yield, the cold's fuel. `None` on
+    /// a world without a ground (generator 1).
+    pub land: Option<crate::land::Land>,
+    /// Levels' worth the ground refused: what sites that finished on ground another queue had
+    /// just filled could not add (each such site adds only the room left). Kept so every level
+    /// paid for is accounted for.
+    pub refused: f64,
     /// What the usual pace of building had put up when the buildings were last counted. The
     /// rest of `plant` is what a ruler ordered beyond it, and that part is kept as trades and
     /// people move.
@@ -383,7 +391,9 @@ pub struct Risk {
 
 #[derive(Clone)]
 pub struct Sim {
-    pub world: World,
+    /// The map, fixed once made: shared between a game and its forks rather than copied (a
+    /// generator 2 world is megabytes, and the bite check forks thousands of times).
+    pub world: std::sync::Arc<World>,
     /// Each region's land and sea links (`links`), fixed with the map, kept once.
     pub(crate) links_of: Vec<Vec<(usize, bool)>>,
     pub regions: Vec<Region>,
@@ -549,6 +559,7 @@ impl Sim {
         let mut rng = Rng::new(seed ^ 0x5EED_1A55);
         let mut regions = Vec::new();
         let mut polities = Vec::new();
+        let lands = crate::land::lands(&world);
         for g in &world.regions {
             let capacity = (g.fertility * 120.0 + g.ruins * 40.0 + g.tiles as f64 * 5.0).max(200.0);
             let short = g.name.split_whitespace().next().unwrap_or(&g.name).to_string();
@@ -622,6 +633,8 @@ impl Sim {
                 why_hunger: [0.0; 2],
                 plant: [0.0; crate::goods::N],
                 usual_was: [0.0; crate::goods::N],
+                land: lands[g.id].clone(),
+                refused: 0.0,
                 method: [0; crate::goods::N],
                 owners: [[0.0; crate::owners::N_OWNERS]; crate::goods::N],
                 abroad: vec![],
@@ -667,7 +680,7 @@ impl Sim {
         let links_of: Vec<Vec<(usize, bool)>> = world.regions.iter().map(|g| g.neighbours.iter().map(|&n| (n, false)).chain(g.sea_links.iter().map(|&n| (n, true))).collect()).collect();
         let mut sim = Sim {
             links_of,
-            world,
+            world: std::sync::Arc::new(world),
             regions,
             polities,
             events: vec![],

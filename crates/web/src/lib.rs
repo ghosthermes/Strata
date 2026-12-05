@@ -588,7 +588,10 @@ fn plant_json(sim: &Sim, i: usize) -> String {
             // worth here, item 242: `Region::level_worth`; and the law that bars it, item 275,
             // by its label, or "")
             let bar = sim.barred_by(g, i).and_then(|l| strata_sim::laws::laws().get(l)).map(|l| l.label.as_str()).unwrap_or("");
-            format!("[{},{},{},{},{},{},{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2), list(own.iter(), |x| num(*x, 3)), sale, num(buy, 0), num(r.scale(g), 3), num(r.level_worth(g), 3), esc(bar))
+            // (and the most levels the ground holds here, M8 slice 3, `land.rs`: -1 for no limit)
+            let cap = r.cap(g);
+            let cap = if cap.is_finite() { num(cap.floor().max(0.0), 0) } else { "-1".into() };
+            format!("[{},{},{},{},{},{},{},{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2), list(own.iter(), |x| num(*x, 3)), sale, num(buy, 0), num(r.scale(g), 3), num(r.level_worth(g), 3), esc(bar), cap)
         }),
         if r.counted { 1 } else { 0 },
         jobs,
@@ -1117,7 +1120,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // (cell by cell over the class's incomes: the poorest of a class go short first)
                     let mut cs = [0.0; 3];
                     for v in c.shape.iter() {
-                        for (x, s) in cs.iter_mut().zip(strata_sim::goods::short_of(&r.market, v * c.income).iter()) {
+                        for (x, s) in cs.iter_mut().zip(strata_sim::goods::short_of(&r.market, v * c.income, strata_sim::goods::heat(r)).iter()) {
                             *x += s / c.shape.len().max(1) as f64;
                         }
                     }
@@ -1552,8 +1555,25 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let r = &sim.regions[i];
             let _ = write!(
                 o,
-                "\"sel\":{{\"i\":{},\"theirs\":{},\"plant\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
+                "\"sel\":{{\"i\":{},\"land\":{},\"theirs\":{},\"plant\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
                 i,
+                // what the ground holds and gives here (M8 slice 3): room for farms, fuel works and
+                // mines (-1 for no limit), the harvest and the heating against the mean, south of the
+                // equator, the growing months and the coldest month
+                r.land.as_ref().map_or_else(|| "null".to_string(), |l| {
+                    let room = |g: usize| if l.cap[g].is_finite() { format!("{}", l.cap[g].floor() as i64) } else { "-1".to_string() };
+                    format!(
+                        "[{},{},{},{},{},{},{},{}]",
+                        room(strata_sim::goods::GRAIN),
+                        room(strata_sim::goods::FUEL),
+                        room(strata_sim::goods::ORE),
+                        num(l.grain, 2),
+                        num(l.heat, 2),
+                        l.south as u8,
+                        num(l.season, 0),
+                        num(l.cold, 0)
+                    )
+                }),
                 // what this region's own rulers hold and have on order here, where they are not the player
                 if sim.ruled(i) {
                     "null".to_string()

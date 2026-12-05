@@ -380,8 +380,12 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                             Opt::Work(k) => std::iter::once(home).chain(realm.iter().copied()).find(|&i| sim.clone().build(*k, i)),
                             // (a building is ordered where a level of it is worth most in the realm,
                             // as the Build page orders it: `Region::level_worth`, 0.71; the seat
-                            // where all are alike)
-                            Opt::Building(g) => Some(realm.iter().copied().fold(home, |b, i| if sim.regions[i].level_worth(*g) > sim.regions[b].level_worth(*g) + 1e-9 { i } else { b })),
+                            // where all are alike; since 0.99 only where the ground has room for
+                            // one more, as the Build page offers it, and nowhere if it has none)
+                            Opt::Building(g) => std::iter::once(home).chain(realm.iter().copied()).filter(|&i| !sim.regions[i].full(*g)).fold(None, |b: Option<usize>, i| match b {
+                                Some(b) if sim.regions[i].level_worth(*g) <= sim.regions[b].level_worth(*g) + 1e-9 => Some(b),
+                                _ => Some(i),
+                            }),
                             _ => Some(home),
                         };
                         let Some(site) = site else { continue };
@@ -557,12 +561,11 @@ pub fn report_of(pick: impl Fn(&str) -> bool) -> Vec<Row> {
 
 fn report_from(pick: &dyn Fn(&str) -> bool, from: u64) -> Vec<Row> {
     let opts: Vec<(String, Mode, Opt)> = options().into_iter().filter(|o| pick(&o.0)).collect();
-    let mut rows = vec![];
-    for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
+    // (`BITE_FROM=n`, native only: sixteen other worlds, from seed n, alone)
+    let from: u64 = std::env::var("BITE_FROM").ok().and_then(|x| x.parse().ok()).unwrap_or(from);
+    let one = |mode: Mode| -> Vec<Row> {
         let start = start_of(mode);
         // each world's history up to the start is made once and shared by every option tried from it
-        // (`BITE_FROM=n`, native only: sixteen other worlds, from seed n, alone)
-        let from: u64 = std::env::var("BITE_FROM").ok().and_then(|x| x.parse().ok()).unwrap_or(from);
         let bases: Vec<(Sim, usize)> = WORLDS.map(|w| w + from - 1)
             .iter()
             .filter_map(|&seed| {
@@ -573,9 +576,14 @@ fn report_from(pick: &dyn Fn(&str) -> bool, from: u64) -> Vec<Row> {
                 seat_for(&sim, mode).map(|h| (sim, h))
             })
             .collect();
-        if !bases.is_empty() {
-            rows.extend(measure(&bases, start, mode, &opts));
-        }
-    }
-    rows
+        if bases.is_empty() { vec![] } else { measure(&bases, start, mode, &opts) }
+    };
+    // Each order is measured on its own thread (0.99.0: generator 3's worlds are half again as
+    // many regions, and the check ran an hour on one). The orders share nothing, and the rows
+    // come back in the same order, so the report is the same whatever runs first.
+    let modes = [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate];
+    std::thread::scope(|sc| {
+        let hs: Vec<_> = modes.iter().map(|&m| sc.spawn(move || one(m))).collect();
+        hs.into_iter().flat_map(|h| h.join().expect("a bite thread")).collect()
+    })
 }

@@ -69,6 +69,11 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     tip = await p.$eval('#maptip', t => t.hidden ? null : { card: !!t.querySelector('dl.tile'), ground: (t.querySelector('.gl') || {}).innerText || '' });
   }
   ok(!!tip && !tip.card && / m · /.test(tip.ground), 'in a realm mode the tooltip is the realm\'s, with a line of its ground' + (tip ? ` (${tip.ground})` : ''));
+  // a region's overview shows its ground: room for the three trades the ground limits, the
+  // harvest and the heating against the mean, the growing months, the coldest month (0.99.0)
+  await p.click('[data-tab="region"]'); await p.waitForTimeout(400);
+  const box3 = await p.$$eval('#pane-region h3', hs => { const h = hs.find(x => x.textContent.startsWith('The ground')); return h ? [...h.parentElement.querySelectorAll('.stats > div')].map(d => d.innerText.replace(/\s+/g, ' ')) : null; });
+  ok(!!box3 && box3.length === 7 && /^\d+ room for farms$/.test(box3[0]) && /^×\d\.\d\d harvest$/.test(box3[3]) && /^-?\d+ °C coldest month$/.test(box3[6]), 'a region\'s overview shows its ground' + (box3 ? ` (${box3.join('; ')})` : ''));
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   process.exit(failed ? 1 : 0);

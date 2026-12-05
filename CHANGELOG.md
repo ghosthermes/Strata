@@ -3,6 +3,52 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.99.0
+
+M8 slice 3: the ground feeds the economy. Items 396 (arable land and deposit slots, water in
+yields, growing seasons) and 410 (generator 2's rain spread) are done, with item 88's open half
+(goods tuned by the ground). This is the slice's one deliberate re-pin: the tests, the bite check
+and the balance table move from generator 1 to generator 3.
+
+- **Room in the ground** (Victoria 3's arable land and resource slots, the standing rule): arable
+  land and the fish off a coast hold so many farm levels, metals and iron so many mines, coal,
+  timber and ruins so many fuel works. Past that room a trade's hands work at home at the
+  cottage's yield, so a land-poor region feeds itself worse and buys grain. The Buildings pages
+  show "×4 of 12", say what the ground lacks, and keep the + button off once a region is full;
+  rulers, owners and capital abroad pass a full region by.
+- **Harvests and hearths**: rivers, fresh lakes and good wells raise what a farm hand reaps,
+  brackish water and salt nearby lower it, and the growing months (above 6 °C) set the rest.
+  The cold raises the fuel a home burns, and so the cost of living. Both average 1 over the
+  world, so they move goods between regions, not the world's total. Nothing here touches a
+  mood (rule 289).
+- **The other half of the year**: south of the equator the harvest comes six months later.
+- **Generator 3**: generator 2 with the rain brought near a planet's (median land rain about
+  620 mm, the wettest tenth from about 1,800 mm, none at the old 5,200 mm ceiling); temperate
+  rainforest is rarer and temperate forest commoner. New games start on it. Games saved on
+  generator 2 keep their map and gain the ground's economy, so their history replays
+  differently.
+- **The region's ground**: a region's overview has a box with its room for farms, fuel works and
+  mines, its harvest and heating against the mean, its growing months and coldest month
+  (checked by `tools/page/ground.js`).
+- **The re-pin**: on generator 3 with the ground, the table has three figures out of band, all
+  hunger ceilings: the Directorate's at 160-240 (11%) and 240-300 (12%), capital's at 240-300
+  (just over a tenth). Generator 1 had one at 0.92.1 (the Directorate's late ceiling). The
+  Directorate's two were there on generator 3 before the ground; capital's comes with it
+  (cold regions pay more for fuel, and a few run out of room for farms). Left for the balance
+  work at design gate B, with items 204 and 405.
+- **Item 88's open half, measured** (`examples/tradeshare.rs`, against `STRATA_LAND=off`):
+  grain's price spread between regions 0.19 (0.13 without the ground), grain's hands now lean
+  to good land (+0.06, was -0.08), labour specialisation 0.270 (0.254). What is left (a realm's
+  output is one figure, so specialising raises prices, not what it makes) goes to gate B.
+- **Bite check**: 226 of 226 options bite. It now orders a building only where the ground has
+  room for it, as the Build page does: the Mine read 8% when it was sent to full ground, 18%
+  now. Each order is measured on its own thread (one thread took 23 minutes on generator 3).
+- Tests: three changed for the bigger map and the ground's room (the pinned generator's own
+  region count; a side spent at home before the war is skipped; levels the ground refused are
+  counted, `Region::refused`).
+- Engine: `land.rs`; `Sim::world` is shared between a game and its forks, which made the bite
+  check on the bigger map fast enough to run.
+
 ## 0.98.0
 
 M8 slice 2: the ground on the map. Items 134 (geology), 393 (plates, continents, islands), 394

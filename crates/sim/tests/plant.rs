@@ -36,7 +36,9 @@ fn every_realm_counts_its_buildings_and_the_usual_pace_never_piles_up() {
             assert!(r.counted, "year {y}: a region nobody counts");
             // the usual pace's part is room for about half the people, however the trades have shifted
             let usual = r.usual_was.iter().sum::<f64>() * HANDS / r.pop.max(1.0);
-            assert!((0.4..=0.6).contains(&usual), "year {y}: the usual pace gives room for {usual:.2} of the people");
+            // (or less, since 0.99, where the ground has no more room for a trade)
+            let ground_full = (0..N).any(|g| r.full(g));
+            assert!(usual <= 0.6 && (usual >= 0.4 || ground_full), "year {y}: the usual pace gives room for {usual:.2} of the people");
             for g in 0..N {
                 assert!(r.plant[g] >= r.usual_was[g] - 1e-9);
             }
@@ -48,7 +50,10 @@ fn every_realm_counts_its_buildings_and_the_usual_pace_never_piles_up() {
         // (since 302 the owners raise buildings of their own out of their pools as well, and
         // since 0.65 capital from abroad out of its export fund: item 40)
         let raised: u32 = sim.polities.iter().map(|p| p.purse.raised + p.purse.owners_raised + p.purse.abroad_raised).sum();
-        assert!((ordered - raised as f64).abs() < 1e-6, "year {y}: {ordered:.3} levels past the usual, {raised} raised by rulers and owners");
+        // (less what the ground refused: since 0.99 a site that finishes on ground another
+        // queue has just filled adds only the room left)
+        let refused: f64 = sim.regions.iter().map(|r| r.refused).sum();
+        assert!((ordered - (raised as f64 - refused)).abs() < 1e-6, "year {y}: {ordered:.3} levels past the usual, {raised} raised by rulers and owners, {refused:.3} refused by the ground");
         if y == 160 {
             assert!(raised > 0, "no ruler ordered a building in 160 years");
         }

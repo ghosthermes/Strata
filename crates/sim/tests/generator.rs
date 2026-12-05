@@ -21,7 +21,8 @@ fn the_current_generator_is_the_newest_and_old_ones_stay() {
     }
     assert!(generate_gen(5, 24, GEN + 1).is_none());
     assert!(PINNED <= GEN);
-    assert_eq!(fingerprint(&generate(5, 24)), fingerprint(&generate_gen(5, 24, PINNED).unwrap()));
+    // (the tests' worlds: a generator's own region count, whatever count the caller names)
+    assert_eq!(fingerprint(&generate(5, 24)), fingerprint(&generate_gen(5, regions_of(PINNED), PINNED).unwrap()));
 }
 
 /// Generator 2 (the Ground, M8): frozen once shipped, as generator 1 is.
@@ -35,12 +36,42 @@ fn generator_2_is_frozen() {
     }
 }
 
+/// Generator 3 (0.99.0, item 410): generator 2 with the rain's spread brought near the Earth's.
+const PINNED_3: [(u64, u64); 4] = [(1, 5724497728697979091), (2, 10065530233513449951), (3, 6625474177820223964), (13, 12952816940499728628)];
+
+#[test]
+fn generator_3_is_frozen() {
+    let got: Vec<(u64, u64)> = PINNED_3.iter().map(|&(s, _)| (s, fingerprint(&generate_gen(s, regions_of(3), 3).unwrap()))).collect();
+    for (&(s, want), &(_, have)) in PINNED_3.iter().zip(got.iter()) {
+        assert_eq!(have, want, "generator 3 made a different map for seed {s} (all now: {got:?})");
+    }
+}
+
+/// Generator 3's rain, measured on land: the median near 620 mm as before, under one tile in a
+/// hundred at 5,000 mm or more (generator 2: one in six at its ceiling), the wettest tenth under
+/// 2,500 mm, and deserts still there.
+#[test]
+fn generator_3_rains_like_a_planet() {
+    for seed in [4u64, 9] {
+        let w = generate_gen(seed, regions_of(3), 3).unwrap();
+        let g = w.ground.as_ref().unwrap();
+        let mut r: Vec<f32> = (0..g.rain_mm.len()).filter(|&i| w.elev[i] > 0.0).map(|i| g.rain_mm[i]).collect();
+        r.sort_by(|a, b| a.total_cmp(b));
+        let q = |f: f64| r[((r.len() - 1) as f64 * f) as usize];
+        let wet = r.iter().filter(|&&x| x >= 5000.0).count() as f64 / r.len() as f64;
+        assert!((500.0..760.0).contains(&q(0.5)), "seed {seed}: median {}", q(0.5));
+        assert!(wet < 0.01, "seed {seed}: {:.1}% at 5,000 mm or more", 100.0 * wet);
+        assert!(q(0.9) < 2500.0, "seed {seed}: wettest tenth from {}", q(0.9));
+        assert!(q(0.1) < 120.0, "seed {seed}: driest tenth up to {}", q(0.1));
+    }
+}
+
 /// What generator 2 promises the engine: the size, the regions asked for, every region with land
 /// and a seat on it, every land tile in a region, and the seams joined.
 #[test]
 fn generator_2_keeps_its_promises() {
-    for seed in [4u64, 9] {
-        let w = generate_gen(seed, regions_of(2), 2).unwrap();
+    for (seed, gen) in [(4u64, 2u32), (9, 2), (4, 3), (9, 3)] {
+        let w = generate_gen(seed, regions_of(gen), gen).unwrap();
         assert_eq!((w.w, w.h), (512, 222));
         assert!(w.loops());
         assert_eq!(w.regions.len(), 36, "seed {seed}");

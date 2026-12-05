@@ -215,7 +215,7 @@ impl Sim {
                         if o == crate::owners::LANDED && !crate::triangles::LAND_GOODS.contains(&g) {
                             continue;
                         }
-                        if r.housed(g) >= 0.98 || (bars[i] | crown[i]) & (1 << g) != 0 || x.private.iter().any(|s| s.region == i && s.good == g) {
+                        if r.housed(g) >= 0.98 || r.full(g) || (bars[i] | crown[i]) & (1 << g) != 0 || x.private.iter().any(|s| s.region == i && s.good == g) {
                             continue;
                         }
                         let m = &r.market;
@@ -322,7 +322,7 @@ impl Sim {
                 let r = &self.regions[i];
                 for g in 0..N {
                     // nothing more to house, one already on order here, or a law that bars it
-                    if r.housed(g) >= 0.98 || bars[i] & (1 << g) != 0 || self.polities[p].purse.sites.iter().any(|x| x.region == i && x.good == g) {
+                    if r.housed(g) >= 0.98 || r.full(g) || bars[i] & (1 << g) != 0 || self.polities[p].purse.sites.iter().any(|x| x.region == i && x.good == g) {
                         continue;
                     }
                     let m = &r.market;
