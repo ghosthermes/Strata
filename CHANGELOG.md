@@ -3,6 +3,27 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.92.1
+
+**M4 close ends with the table re-pinned, once, on purpose** (`tools/table-pinned.txt`, last
+pinned at 0.78.0). No change to the engine; the page only shows the new number. What M4 close moved, against the 0.78
+pin (eight worlds, 300 years):
+
+- Out of band: one figure, from three. Capital's early hunger is back in band (0.06, was 0.03);
+  the changes of ruling order in years 0 to 80 are 32 a century (45; band 40). Still out: the
+  Directorate's hunger ceiling in years 240 to 300 (11% of its regions, against a tenth).
+- Years 0 to 80: the lords hold 63% of the map (42%), capital 30% (37%), the councils 3% (16%),
+  the Directorate 2% (4%). Hunger under the lords 0.34 (0.43).
+- Years 240 to 300: the Directorate 61% (55%), capital 29% (36%), the councils 9% (8%).
+- People at year 300, median world: 293,021 (222,351). Realms at year 300: 14 (12), the largest
+  holding 3 of 24 provinces (5).
+
+Left from M4 for the engine design gate B (Engine II), under the engine rule: how a crash
+spreads (204); the Directorate taking whole worlds, about one in 40 (405), with its hunger
+ceiling; and 73, 106, 288, 293, 341, 342. Goods specialisation (88) moved to M8's third slice.
+War balance (310) waits for Raven's big playtest. Item 295 stays open as a standing rule, with
+six options between 10% and 15%. Next: the foundation slice.
+
 ## 0.92.0
 
 M4 close: item 295 (every option matters by 15%), item 231 measured, item 310 held for the big
