@@ -346,6 +346,8 @@ pub enum EventKind {
     War,
     /// A peace made (21).
     Peace,
+    /// A harvest cut by the weather (22, `weather.rs`).
+    Weather,
 }
 
 #[derive(Clone, Debug)]

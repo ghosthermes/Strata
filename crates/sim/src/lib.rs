@@ -28,6 +28,7 @@ pub mod site;
 pub mod society;
 pub mod triangles;
 pub mod war;
+pub mod weather;
 pub mod world;
 
 pub use history::{simulate, simulate_with, Chronicle};

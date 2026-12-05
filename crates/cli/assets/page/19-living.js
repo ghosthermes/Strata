@@ -99,6 +99,160 @@
   if (BENCH) BENCH.nightTo = ph => { nightPos(); NIGHT.phase = ph; nightBuild(); drawMap(); };
   if (BENCH) BENCH.night = () => ({ on: nightOn(), phase: NIGHT.phase, built: NIGHT.built, lit: NIGHT.lit ? NIGHT.lit.length : 0, seats: NIGHT.seats ? NIGHT.seats.length : 0, dayMin, dith: NIGHT.dith, mid: NIGHT.img ? NIGHT.img.data[4 * planeCell(mapBW / 2, mapBH / 2) + 3] : -1, midLat: NIGHT.pos ? Math.round(Math.asin(NIGHT.pos[3 * planeCell(mapBW / 2, mapBH / 2)] / 127) * 180 / Math.PI) : null });
 
+  // ---------- the living map (M8 slice 4): weather (item 75) ----------
+  // Raven, 4 Dec: "I want more dynamic weather events". Thesis (the ground prototype): clouds
+  // drifting over the map, for atmosphere. Counter (her rule: motion follows change, and
+  // "uninteresting things shouldn't draw attention to themselves"): a cloud that does nothing is
+  // decoration that draws the eye. Synthesis (gate A's design): the map draws only the engine's
+  // weather (`weather.rs`), each system where the engine has it on each day of the week and
+  // between the engine's days as the clock runs, so what moves over a region is what is taking
+  // its harvest or shutting its roads. Droughts pale the ground and floods widen the rivers; they
+  // build over a season and do not move. The layer is a pixel a tile, laid over each copy under
+  // the night, and drawn again a few times a second while the clock runs; paused, it holds (rule
+  // 388). At the two fast speeds a storm lives a fraction of a second, a flicker that is
+  // attention without information, so the moving systems are left out there; the droughts and
+  // floods, which last a season, stay. A setting hides it all.
+  const WX = { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" };
+  const WX_COL = [[235, 219, 178], [213, 196, 161], [189, 174, 147], [226, 172, 98], [251, 241, 199]];   // dust a lighter ochre than the desert under it
+  const WX_PALE = [222, 200, 140], WX_FLOOD = [69, 133, 136], R_KM = 6371;
+  const WX_FAST = 4;   // the speed from which moving systems are not drawn
+  const WXG = 24;      // cells a side of the grid the sphere's tiles are sorted into
+  const wxOnNow = () => LOOP && wxOn && !!GR;
+  function wxReset() { Object.assign(WX, { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" }); }
+  // the engine's week, read again only when it has moved on
+  function wxPull() {
+    const at = X.weather_at();
+    if (at === WX.at) return false;
+    WX.at = at; X.weather_json(); WX.j = at < 0 ? null : JSON.parse(outText());
+    return true;
+  }
+  // the tiles sorted into cells of a grid over the sphere, so the tiles near a point are found
+  // without walking the map
+  function wxCells() {
+    if (WX.cells) return;
+    const P = nightPos(), N = W * H, G = WXG, at = new Int32Array(N), count = new Int32Array(G * G * G + 1);
+    const cell = v => Math.min(G - 1, Math.max(0, Math.floor((v / 127 + 1) / 2 * G)));
+    for (let i = 0; i < N; i++) { const k = (cell(P[3 * i]) * G + cell(P[3 * i + 1])) * G + cell(P[3 * i + 2]); at[i] = k; count[k + 1]++; }
+    for (let k = 0; k < G * G * G; k++) count[k + 1] += count[k];
+    const fill = count.slice(0, G * G * G), tiles = new Int32Array(N);
+    for (let i = 0; i < N; i++) tiles[fill[at[i]]++] = i;
+    WX.cells = tiles; WX.cellAt = count;
+  }
+  // every tile within `chord` of p on the sphere, as f(tile, x, y, z)
+  function wxNear(p, chord, f) {
+    const G = WXG, P = NIGHT.pos, c2 = chord * chord, lo = v => Math.max(0, Math.floor((v - chord + 1) / 2 * G)), hi = v => Math.min(G - 1, Math.floor((v + chord + 1) / 2 * G));
+    for (let a = lo(p[0]); a <= hi(p[0]); a++) for (let b = lo(p[1]); b <= hi(p[1]); b++) for (let c = lo(p[2]); c <= hi(p[2]); c++) {
+      const k = (a * G + b) * G + c;
+      for (let j = WX.cellAt[k]; j < WX.cellAt[k + 1]; j++) {
+        const i = WX.cells[j], x = P[3 * i] / 127, y = P[3 * i + 1] / 127, z = P[3 * i + 2] / 127, dx = x - p[0], dy = y - p[1], dz = z - p[2];
+        if (dx * dx + dy * dy + dz * dz <= c2) f(i, x, y, z);
+      }
+    }
+  }
+  // value noise, for the texture of a storm (its shape is the engine's; its grain is the page's)
+  const wxh = (x, y, z, s) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1440662683) ^ Math.imul(s, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  function wxNoise(x, y, z, s) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), sm = t => t * t * (3 - 2 * t), fx = sm(x - xi), fy = sm(y - yi), fz = sm(z - zi);
+    const l = (a, b, t) => a + (b - a) * t, c = (dx, dy, dz) => wxh(xi + dx, yi + dy, zi + dz, s);
+    return l(l(l(c(0, 0, 0), c(1, 0, 0), fx), l(c(0, 1, 0), c(1, 1, 0), fx), fy), l(l(c(0, 0, 1), c(1, 0, 1), fx), l(c(0, 1, 1), c(1, 1, 1), fx), fy), fz);
+  }
+  // the day now, counted as the engine counts it, with the part of the next day the clock has run
+  const wxDay = () => ((F.y + 1) * 12 + F.mo) * DAYS + (F.d || 0) + (timer ? Math.max(0, Math.min(0.999, dayDue)) : 0);
+  function wxBuild() {
+    const j = WX.j; wxCells();
+    if (!WX.cv) { WX.cv = document.createElement("canvas"); WX.cv.width = W; WX.cv.height = H; WX.img = WX.cv.getContext("2d").createImageData(W, H); WX.painted = new Int32Array(W * H); }
+    const D = WX.img.data, dith = cw < NIGHT_DITHER, T = wxDay();
+    for (let k = 0; k < WX.np; k++) D[4 * WX.painted[k] + 3] = 0;
+    WX.np = 0;
+    // far off, a dither of tiles; near, each tile its own even shade (as the night)
+    const put = (i, col, a) => {
+      if (dith) a = a > GBAYER[(((i / W) | 0) & 3) * 4 + ((i % W) & 3)] * 255 ? Math.max(a, 150) : 0;
+      if (a <= 0) return;
+      const o = 4 * i; if (D[o + 3] === 0) WX.painted[WX.np++] = i;
+      if (a > D[o + 3]) { D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = Math.min(255, a); }
+    };
+    // droughts pale the ground, floods widen the rivers
+    for (const [kind, x, y, z, km, depth, now] of j.sp) {
+      const p = [x, y, z], chord = 2 * Math.sin(km / R_KM / 2), str = Math.min(1, now * depth / 0.4);
+      wxNear(p, chord, (i, qx, qy, qz) => {
+        if (world.region[i] < 0) return;
+        const d2 = ((qx - p[0]) ** 2 + (qy - p[1]) ** 2 + (qz - p[2]) ** 2) / (chord * chord), fall = 1 - d2;
+        if (kind === 5) { put(i, WX_PALE, 120 * str * fall); return; }
+        const wet = (GR.riv[i] & 3) >= 1 || GR.lake[i] ? 1 : [0, 1, 2, 3].some(dd => (GR.riv[gnb(i, dd)] & 3) >= 2) ? 0.6 : 0;
+        if (wet) put(i, WX_FLOOD, 230 * str * fall * wet);
+      });
+    }
+    // the systems, where the engine has them today and tomorrow, as far between as the day has run
+    const before = WX.np;
+    if (speed < WX_FAST) for (const [kind, born, life, sev, spin, seed, tr] of j.s) {
+      if (T < born || T >= born + life) continue;
+      const t = Math.max(0, Math.min(j.days, T - j.first)), k = Math.min(j.days - 1, Math.floor(t)), f = t - k;
+      let p = [0, 1, 2].map(c => tr[3 * k + c] + (tr[3 * k + 3 + c] - tr[3 * k + c]) * f);
+      const l = Math.hypot(...p); p = p.map(c => c / l);
+      const R = j.reach[kind], chord = 2 * Math.sin(R / R_KM / 2), cl = Math.hypot(p[1], p[2]) || 1e-6;
+      const e = [0, -p[2] / cl, p[1] / cl], n = [p[1] * e[2] - p[2] * e[1], p[2] * e[0] - p[0] * e[2], p[0] * e[1] - p[1] * e[0]];
+      const age = T - born, col = WX_COL[kind], str = (0.55 + 0.45 * sev) * Math.min(1, age / 0.8, (born + life - T) / 0.8);
+      wxNear(p, chord, (i, qx, qy, qz) => {
+        const ex = (qx * e[0] + qy * e[1] + qz * e[2]) * R_KM, ny = (qx * n[0] + qy * n[1] + qz * n[2]) * R_KM, d = Math.hypot(ex, ny) / R;
+        if (d >= 1) return;
+        let dens;
+        // a cyclone's arms turn about its eye; a front is a long, bent band; the rest are ragged patches
+        if (kind === 0) { const arm = Math.sin(Math.atan2(ny, ex) * spin * 2 - Math.log(d + 0.05) * 3.2 - age * 1.5); dens = d < 0.08 ? 0 : (0.55 + 0.45 * arm) * (1 - d) * 1.7; }
+        else if (kind === 1) { const along = ny / R, across = ex / R - 0.25 * along * along; dens = Math.exp(-((across / 0.14) ** 2)) * (1 - Math.abs(along)) * (0.5 + 0.8 * wxNoise(ex / 120, ny / 120, age * 0.5, seed)); }
+        else dens = (1 - d) * 1.5 * wxNoise(ex / 90, ny / 90, age * 0.6, seed);
+        dens *= str;
+        if (dens > 0.12) put(i, col, Math.min(1, (dens - 0.12) / 0.5) * 190 + 30);
+      });
+    }
+    WX.moving = WX.np - before;
+    WX.cv.getContext("2d").putImageData(WX.img, 0, 0);
+    WX.built++; WX.key = WX.at + "|" + dith + "|" + (speed < WX_FAST);
+  }
+  // laid over the ground in each copy (groundDraw), one pixel a tile, under the night
+  function weatherLayer() {
+    if (!wxOnNow() || !F) return null;
+    const pulled = wxPull();
+    if (!WX.j) return null;
+    if (pulled || WX.key !== WX.at + "|" + (cw < NIGHT_DITHER) + "|" + (speed < WX_FAST)) wxBuild();
+    return WX.np ? WX.cv : null;
+  }
+  // while the clock runs, the weather moves on a few times a second; paused, nothing is drawn
+  setInterval(() => {
+    if (!timer || !wxOnNow() || !F || document.hidden) return;
+    wxPull(); if (!WX.j) return;
+    if (speed >= WX_FAST && WX.key === WX.at + "|" + (cw < NIGHT_DITHER) + "|false") return;
+    wxBuild(); mapSoon();
+  }, 150);
+  // what the weather has cost a region's harvest in its year, and what it does to its roads and
+  // its quays this week, for the ground box of the region's page; nothing when it has cost little
+  const WX_NAMES = ["cyclones", "fronts", "storm cells", "dust", "blizzards", "drought", "floods"];
+  function weatherLine(r) {
+    if (!wxOnNow() || !F) return "";
+    wxPull(); const j = WX.j;
+    if (!j || !j.lost[r]) return "";
+    const l = j.lost[r], all = l.reduce((a, b) => a + b, 0), pc = x => Math.round(x * 100) + "%";
+    const parts = l.map((x, k) => [x, k]).filter(([x]) => x >= 0.005).sort((a, b) => b[0] - a[0]).map(([x, k]) => WX_NAMES[k] + " " + pc(x));
+    const shut = [[j.rd[r], "roads"], [j.ln[r], "sea lanes"]].filter(([x]) => x < 0.8).map(([x, w]) => "its " + w + " " + pc(1 - x) + " shut");
+    if (all < 0.005 && !shut.length) return "";
+    return '<div class="muted wxline">' + (all >= 0.005 ? "This year the weather has cost <b>" + pc(all) + "</b> of the harvest: " + parts.join(", ") + "." : "") + (shut.length ? " This week " + shut.join(" and ") + "." : "") + "</div>";
+  }
+  // ?bench: open a region's page
+  if (BENCH) BENCH.selectRegion = r => { sel = r; X.frame_json(sel); F.sel = read().sel; subSel.region = "overview"; showTab("region"); };
+  // ?bench: the tile under each system living now, as [kind, tile]
+  if (BENCH) BENCH.weatherTiles = () => {
+    const j = WX.j, T = wxDay(), P = nightPos(), out = [];
+    if (!j) return out;
+    for (const [kind, born, life, , , , tr] of j.s) {
+      if (T < born || T >= born + life) continue;
+      const k = Math.min(j.days, Math.floor(Math.max(0, T - j.first))), q = [tr[3 * k], tr[3 * k + 1], tr[3 * k + 2]];
+      let best = -2, bi = 0; for (let i = 0; i < W * H; i++) { const d = P[3 * i] * q[0] + P[3 * i + 1] * q[1] + P[3 * i + 2] * q[2]; if (d > best) { best = d; bi = i; } }
+      out.push([kind, bi]);
+    }
+    return out;
+  };
+  // ?bench: what the weather holds and has drawn, for tools/page/weather.js
+  if (BENCH) BENCH.weather = () => { if (wxOnNow() && F) wxPull(); const j = WX.j; return { on: wxOnNow(), at: WX.at, systems: j ? j.s.length : 0, kinds: j ? j.s.map(s => s[0]) : [], spells: j ? j.sp.map(s => [s[0], s[6]]) : [], built: WX.built, painted: WX.np, moving: WX.moving || 0, lost: j ? j.lost : null, grain: j ? j.gr : null, day: F ? wxDay() : 0, first: j ? j.first : 0 }; };
+
   // ---------- the living map (M8 slice 4): towns and armies (items 398, 399) ----------
   // Raven, 4 Dec: "more visual detail on zoom, visual representations of standing armies".
   // Thesis: draw what the engine counts, where it stands: a town wherever people live, a banner
@@ -126,7 +280,7 @@
   const TOWN_NEAR = 4, HOUSES_NEAR = 14, ARMY_NEAR = 3, PIPS_NEAR = 8;
   // each order's roofs, from the prototype; walls of the land's own clay and timber
   const ROOF = [[150, 96, 52], [92, 106, 120], [150, 62, 50], [112, 92, 120], [102, 92, 84]], WALL = [213, 196, 161];
-  function livingReset() { nightReset(); wayReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
+  function livingReset() { nightReset(); wayReset(); wxReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
   const chord = (P, a, b) => Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]) / 127;
   // each region's places, best first: its seat, then the land a town would grow on
   function townSites() {

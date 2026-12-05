@@ -437,6 +437,11 @@ pub struct Sim {
     /// Foreign capital taken by a change of order this year, as (region, realm, levels): the
     /// year's end reckons it (`abroad_year`).
     pub(crate) seized: Vec<(usize, usize, f64)>,
+    /// The world's climate, worked out once from its ground (`weather.rs`), and this week's
+    /// weather. Neither is saved: the weather is made from the seed and the week, so a replay
+    /// meets it again.
+    pub climate: std::sync::Arc<crate::weather::Climate>,
+    pub wx: crate::weather::Week,
 }
 
 #[derive(Clone, Debug)]
@@ -678,9 +683,12 @@ impl Sim {
             });
         }
         let links_of: Vec<Vec<(usize, bool)>> = world.regions.iter().map(|g| g.neighbours.iter().map(|&n| (n, false)).chain(g.sea_links.iter().map(|&n| (n, true))).collect()).collect();
+        let climate = std::sync::Arc::new(crate::weather::Climate::new(&world));
         let mut sim = Sim {
             links_of,
             world: std::sync::Arc::new(world),
+            climate,
+            wx: crate::weather::Week::default(),
             regions,
             polities,
             events: vec![],
@@ -926,8 +934,9 @@ impl Sim {
     /// the questions put to the ruler) are reckoned when the year closes, on its last day.
     pub fn day(&mut self, year: i32, m: usize, d: usize) {
         use crate::goods::{DAYS, MONTHS};
-        // weekly: days 0, 7, 14 and 21
+        // weekly: days 0, 7, 14 and 21, the week's weather first (`weather.rs`)
         if d % 7 == 0 && d < 28 {
+            self.weather_week(year, m, d);
             self.works_week(year);
             self.remakes_week(year);
         }
@@ -959,6 +968,41 @@ impl Sim {
             // interest and defaults, on the books just closed (item 303, `debt.rs`)
             self.debt_year(year);
         }
+    }
+
+    /// The week's weather (item 75, `weather.rs`): worked out from the seed and the week, it
+    /// spoils what is in store where cyclones, blizzards and floods lie, and the chronicle
+    /// records a harvest that one cause has cut by a twentieth or more. The market reads the
+    /// rest (what is reaped, how open the roads and the sea lanes are).
+    fn weather_week(&mut self, year: i32, m: usize, d: usize) {
+        if !self.climate.on() {
+            return;
+        }
+        use crate::goods::{FUEL, GRAIN, N};
+        use crate::weather::*;
+        let south: Vec<bool> = self.regions.iter().map(|r| r.land.as_ref().map_or(false, |l| l.south)).collect();
+        let wx = Week::next(&self.climate, week_of(year, m, d), &south, &self.wx);
+        for (i, s) in wx.spoil.iter().enumerate() {
+            let st = &mut self.regions[i].market.stock;
+            for g in 0..N {
+                st[g] *= 1.0 - s[if g == GRAIN { 0 } else if g == FUEL { 1 } else { 2 }];
+            }
+        }
+        for &(i, cause, lost) in &wx.news {
+            let name = self.regions[i].name.clone();
+            let pc = (lost * 100.0).round();
+            let text = match cause {
+                DROUGHT => format!("Year {}: Drought in {}. The rains have failed through the growing months, and the harvest is already {}% short.", year, name, pc),
+                FLOOD => format!("Year {}: The rivers of {} are over their banks. The bottomlands' grain is lost, {}% of the year's harvest so far.", year, name, pc),
+                CYCLONE => format!("Year {}: A cyclone came ashore on {}, flattening the coast's fields and breaking open its granaries: {}% of the harvest lost.", year, name, pc),
+                FRONT => format!("Year {}: Rain at the reaping in {}. The grain rotted where it stood: {}% of the harvest lost.", year, name, pc),
+                DUST => format!("Year {}: Dust off the desert has buried the fields and grazing of {}: {}% of the harvest lost.", year, name, pc),
+                STORMS => format!("Year {}: Storm after storm over {} has beaten down the grain: {}% of the harvest lost.", year, name, pc),
+                _ => format!("Year {}: Blizzards over {} have cost {}% of the harvest.", year, name, pc),
+            };
+            self.event(year, Some(i), EventKind::Weather, text, vec![]);
+        }
+        self.wx = wx;
     }
 
     fn year_end(&mut self, year: i32) {
@@ -1028,10 +1072,13 @@ impl Sim {
         // what the owners put into their investment pool this year, and whose it is (item 302)
         let mut pooled = (crate::owners::STATE, 0.0);
         let mut communal_seen: Option<(f64, f64)> = None;
+        // (a world with weather loses its harvests to droughts, floods and storms that have a
+        // place and a season, `weather.rs`; one without keeps the old roll, drought or blight)
+        let weather = self.climate.on();
         let shock = {
             let rng = &mut self.rng;
             let mut s = (0.05 * rng.normal()).dexp();
-            if rng.chance(0.025) {
+            if !weather && rng.chance(0.025) {
                 s *= 0.72; // drought or blight
             }
             s

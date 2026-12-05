@@ -369,6 +369,7 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .work .wh { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; cursor: pointer; list-style: none; }
   .work .wh small { flex: 1; color: var(--dim); }
   .work .bico { width: 26px; height: 17px; image-rendering: pixelated; vertical-align: -3px; margin-right: 0.45em; }
+  .wxline { margin-top: 0.5em; }
   .work .wh.wrap { flex-wrap: wrap; } .work .wh.wrap > small { flex: 1 1 100%; order: 3; } .work div.wh { cursor: default; }
   details.work[open] { display: grid; }
   .work .pips { color: var(--yellow); letter-spacing: 0.15em; }

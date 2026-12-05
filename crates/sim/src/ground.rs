@@ -338,7 +338,7 @@ fn atan2(y: f64, x: f64) -> f64 {
         0.0
     }
 }
-fn asin(s: f64) -> f64 {
+pub(crate) fn asin(s: f64) -> f64 {
     let s = s.clamp(-1.0, 1.0);
     atan2(s, (1.0 - s * s).sqrt())
 }
@@ -351,7 +351,7 @@ fn h3(x: i32, y: i32, z: i32, s: u32) -> f64 {
     h ^= h >> 16;
     h as f64 / 4294967296.0
 }
-fn vn(x: f64, y: f64, z: f64, s: u32) -> f64 {
+pub(crate) fn vn(x: f64, y: f64, z: f64, s: u32) -> f64 {
     let (xf, yf, zf) = (x.floor(), y.floor(), z.floor());
     let (xi, yi, zi) = (xf as i32, yf as i32, zf as i32);
     let sm = |t: f64| t * t * (3.0 - 2.0 * t);
@@ -392,7 +392,7 @@ fn ridged(x: f64, y: f64, z: f64, s: u32, oct: u32, f0: f64) -> f64 {
     sum / n
 }
 
-fn smooth(a: f64, b2: f64, x: f64) -> f64 {
+pub(crate) fn smooth(a: f64, b2: f64, x: f64) -> f64 {
     let t = ((x - a) / (b2 - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }

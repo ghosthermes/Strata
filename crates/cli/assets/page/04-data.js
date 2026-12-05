@@ -24,9 +24,9 @@
   const KCLASS = k => k === 11 || k === 14 ? "k-trans" : k === 10 || k === 20 ? "k-crisis" : k === 19 ? "k-dec" : k === 15 ? "k-epoch" : "";
 
   let W, H, world, F = null, sel = -1, events = [], figures = [], overlay = "realm", tab = "realm", lfilter = "realm";
-  let era = 160, bionicOn = false, bionicPick = false, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true, lvupOn = true, plogOn = true, dayMin = 4;
-  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionicPick === true) { bionicPick = true; bionicOn = s.bionic === true; } if (s.dysfont === true) document.body.classList.add("dysfont"); if (s.fold) document.body.classList.add("mapfold"); if (s.lvup === false) lvupOn = false; if ([0, 2, 4, 8].includes(s.day)) dayMin = s.day; if (s.plog === false) plogOn = false; } catch (e) {}
-  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, bionicPick, dysfont: document.body.classList.contains("dysfont"), theme, lvup: lvupOn, plog: plogOn, day: dayMin, fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
+  let era = 160, bionicOn = false, bionicPick = false, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true, lvupOn = true, plogOn = true, dayMin = 4, wxOn = true;
+  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionicPick === true) { bionicPick = true; bionicOn = s.bionic === true; } if (s.dysfont === true) document.body.classList.add("dysfont"); if (s.fold) document.body.classList.add("mapfold"); if (s.lvup === false) lvupOn = false; if ([0, 2, 4, 8].includes(s.day)) dayMin = s.day; if (s.wx === false) wxOn = false; if (s.plog === false) plogOn = false; } catch (e) {}
+  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, bionicPick, dysfont: document.body.classList.contains("dysfont"), theme, lvup: lvupOn, plog: plogOn, day: dayMin, wx: wxOn, fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // Bionic reading fixes the eye on the words that carry the sentence. Little words are left

@@ -768,6 +768,41 @@ pub extern "C" fn ground_layer(k: u32) -> *const u8 {
     })
 }
 
+/// The week the engine's weather was last worked out for (-1 for none): the page asks for the
+/// weather again only when this changes.
+#[no_mangle]
+pub extern "C" fn weather_at() -> f64 {
+    GAME.with(|g| g.borrow().as_ref().map_or(-1.0, |game| if game.sim.wx.grain.is_empty() { -1.0 } else { game.sim.wx.at as f64 }))
+}
+
+/// This week's weather, for the map (item 75, `weather.rs`): the week's first day (counted from
+/// year 0's first) and its days; how far each kind reaches, in km; each system as [kind, day formed, days it lives, severity,
+/// turn, pattern, its place at the start of each day of the week and at its end, three numbers
+/// a place]; each drought or flood building now as [kind, x, y, z, reach in km, depth, how far
+/// built, south]; and for each region what it reaps this week against a calm one, how open its
+/// roads and sea lanes are, and what its year's harvest has lost to each cause. "null" for a
+/// world without weather.
+#[no_mangle]
+pub extern "C" fn weather_json() -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        let wx = &game.sim.wx;
+        if wx.grain.is_empty() {
+            return put("null".into());
+        }
+        let pt = |p: &[f64; 3]| format!("{},{},{}", num(p[0], 4), num(p[1], 4), num(p[2], 4));
+        let mut o = String::with_capacity(8192);
+        let _ = write!(o, "{{\"at\":{},\"first\":{},\"days\":{},", wx.at, wx.first, wx.days);
+        let _ = write!(o, "\"reach\":{},", list(strata_sim::weather::KINDS.iter(), |k| num(k.reach_km, 0)));
+        let _ = write!(o, "\"s\":{},", list(wx.systems.iter(), |s| format!("[{},{},{},{},{},{},[{}]]", s.kind, s.born, s.life, num(s.sev, 2), s.spin, s.seed, s.track.iter().map(pt).collect::<Vec<_>>().join(","))));
+        let _ = write!(o, "\"sp\":{},", list(wx.spells.iter(), |s| format!("[{},{},{},{},{},{}]", s.kind, pt(&s.at), num(s.reach * strata_sim::ground::R_KM, 0), num(s.depth, 2), num(s.now, 2), s.south as u8)));
+        let _ = write!(o, "\"gr\":{},\"rd\":{},\"ln\":{},", list(wx.grain.iter(), |x| num(*x, 3)), list(wx.roads.iter(), |x| num(*x, 2)), list(wx.lanes.iter(), |x| num(*x, 2)));
+        let _ = write!(o, "\"lost\":{}}}", list(wx.lost.iter(), |l| list(l.iter(), |x| num(*x, 3))));
+        put(o)
+    })
+}
+
 /// Everything the ground knows about one tile, for the tile card under the pointer: where it is,
 /// its height or depth, ground, months, rain, water, rock, plate, fertility and deposits, with
 /// their names. "null" for a world without a ground.

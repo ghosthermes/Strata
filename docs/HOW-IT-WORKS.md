@@ -732,6 +732,58 @@ regions have ways and the seats are joined, that a grade is made only where a ro
 the buildings have places and draw when near, and that the Buildings page shows all 8 pictures.
 `perf.js` pans at zoom 9 on the seat, where all of it is drawn.
 
+### Weather (0.103.0, M8 slice 4, item 75)
+
+Raven, 4 Dec: "I want more dynamic weather events". Thesis (the ground prototype): clouds drifting
+over the map, for atmosphere. Counter (her rule: motion follows change; "uninteresting things
+shouldn't draw attention to themselves"): a cloud that does nothing is decoration, and the
+engine's own weather was a dice roll (one year in forty a region's whole output fell by 28%,
+"drought or blight") with no place, season or cause. Synthesis (gate A's design,
+`crates/sim/src/weather.rs`): every system is an engine event, made from the world's seed and the
+week, so a game replayed from its orders meets the same storms on the same days, and nothing of it
+is saved. It forms where the climate allows and rides the generator's own winds, day by day.
+
+| System | Forms | Moves | Lives | Reaches | Does |
+|---|---|---|---|---|---|
+| Cyclone | warm sea (over 24 °C) 7 to 22° from the equator, late summer and autumn | west and poleward in the trade winds, then curves east | 8 to 16 days | 550 km | flattens the coast's standing crop, spoils stores, shuts sea lanes |
+| Front | 38 to 62°, all year, most in the cold half | east with the westerlies | 4 to 9 days | 1,500 km | rain in the growing months (a little more grain); about one in six is a bad week that rots the grain at the reaping or flattens it before; mud on the roads |
+| Storm cells | wet tropics (rain over 1,400 mm) within 12° | hardly | 2 to 5 days | 260 km | brief, heavy rain: a little grain, the roads |
+| Dust | hot and cold deserts, salt flats, the dry months | with the wind | 3 to 7 days | 480 km | buries grazing and the standing crop |
+| Blizzard | cold land past 52° (coldest month under -12 °C), winter | with the wind | 3 to 7 days | 560 km | shuts the roads (the snow lies as long again), eats grain and fuel in store |
+
+Droughts and floods build over a season and do not move: about one drought and one flood a year in
+each half of the world, centred where the rain is enough to farm by but not to spare (droughts,
+700 to 1,500 km across, cutting a quarter to three fifths of the grain at their worst) or on a great
+river (floods, 300 to 800 km, a fifth to a half of the bottomlands' grain). A drought builds from
+the spring and is worst through the reaping; a flood runs high in the thaw and the summer rains and
+washes out the roads. They take the old roll's place; a world without a ground (generator 1) keeps
+the roll. `STRATA_WEATHER=off` (native) gives back the engine without weather, bit for bit.
+
+Each week (before the week's building and market) every region is read at 48 points of its land,
+weighted by its fields: a system covers the share of those fields it lies over, for the days it lies
+there. The harvest is read over the fields (the coast's for a cyclone, the rivers' for a flood), the
+roads at the seat, the sea lanes along the shore. What a cyclone or dust ruins between the spring
+and the reaping's end stays ruined for the season. The market reaps the week's grain times what the
+weather leaves, opens each land lane as far as the worse of its two regions' roads and each sea lane
+as far as their quays, and the stores lose what was spoiled. When one cause has cost a region a
+twentieth of its year's harvest, the chronicle says so (a new kind of event, 22, Weather).
+
+Measured over 8 worlds of 80 years (`cargo run --release --example weathercal`): a region loses 1.7%
+of a year's harvest on average (the median year 0.4%); one year in eleven loses 5% or more, one in
+22 a tenth, one in 80 a fifth, the worst half. Droughts are most of it (1%), then cyclones and dust
+(0.2% each, at worst about a tenth of a coast's or a desert's harvest), fronts, floods. About three
+chronicle lines a world-year. The weather costs about 90 ms a world in 80 years of history.
+
+The map (`page/19-living.js`) asks for the week's weather only when the engine's week moves on
+(`weather_at`, `weather_json`: each system's place at the start of each day of the week). It draws
+each system where the engine has it, between the engine's days as far as the clock has run, a pixel
+a tile under the night: a cyclone's arms about its eye, a front's long bent band, ragged patches of
+rain, dust and snow, dithered far off and evenly shaded near. Droughts pale the ground, floods widen
+the rivers. It is drawn again every 0.15 s while the clock runs and holds on pause; at speeds 4 and 5
+the moving systems are left out (a storm would live a fraction of a second), the season's droughts
+and floods stay. A region's page says what the weather has cost its harvest this year, and its roads
+or sea lanes this week. The menu's "weather on the map" hides it all. `tools/page/weather.js` checks.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),
@@ -740,7 +792,7 @@ with no script error, in a landscape and a portrait window) and `no-game-names.j
 player text in the page or the engine's data names another game; credits stay in comments).
 Since then: `perf.js` (the desktop budget, 0.96.0), `pan.js` (the looping map pans by the drag,
 0.97.1), `ground.js` (the ground's modes and the tile card, 0.98.0; a region's ground, 0.99.0),
-`night.js` (day and night, 0.100.0) and `living.js` (towns and armies, 0.101.0; fields, roads and buildings, 0.102.0).
+`night.js` (day and night, 0.100.0), `living.js` (towns and armies, 0.101.0; fields, roads and buildings, 0.102.0) and `weather.js` (the weather, 0.103.0).
 They run before every release, beside the engine's gates.
 
 ### The page's words as data (0.95.0, item 345)

@@ -72,7 +72,7 @@ pub const BEATS: [usize; 6] = [0, 7, 8, 14, 21, 29];
 const DT: f64 = 1.0 / CALLS as f64;
 /// Share of the year's grain that comes in each month (sums to 12): thin through winter
 /// and spring, then the harvest. What is not stored then is not eaten later.
-const HARVEST: [f64; 12] = [0.55, 0.55, 0.6, 0.7, 0.8, 0.9, 1.0, 1.5, 2.1, 1.7, 0.9, 0.7];
+pub const HARVEST: [f64; 12] = [0.55, 0.55, 0.6, 0.7, 0.8, 0.9, 1.0, 1.5, 2.1, 1.7, 0.9, 0.7];
 
 #[derive(Clone, Debug, Default)]
 pub struct Market {
@@ -385,6 +385,8 @@ impl Sim {
         }
         // 1. supply and demand in each region
         for i in 0..n {
+            // (what the week's weather leaves of the harvest: `weather.rs`)
+            let weather = self.wx.grain_at(i);
             let r = &mut self.regions[i];
             let fresh = r.market.price[0] <= 0.0;
             if fresh {
@@ -416,7 +418,7 @@ impl Sim {
             }
             // (south of the equator the year turns the other way: `land.rs`)
             let south = r.land.as_ref().map_or(false, |l| l.south);
-            supply[GRAIN] *= HARVEST[(month + if south { 6 } else { 0 }) % 12];
+            supply[GRAIN] *= HARVEST[(month + if south { 6 } else { 0 }) % 12] * weather;
             // toolmaking eats ore and fuel; without them the works stand idle. (0.30.2: a forge
             // short of either loses 0.85 of its output for each point short, down to 0.15, where
             // it was 0.6 and 0.3. Thesis: a forge half fed runs at most of its pace. Counter,
@@ -572,7 +574,8 @@ impl Sim {
                     } else {
                         1.0
                     };
-                    let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { if ca == 1 || cb == 1 { TARIFF_OPEN } else { TOLLS_OPEN } } else { 1.0 } * built * embargo).min(0.95);
+                    // (and as open as the week's weather leaves the roads or the sea: `weather.rs`)
+                    let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { if ca == 1 || cb == 1 { TARIFF_OPEN } else { TOLLS_OPEN } } else { 1.0 } * built * embargo).min(0.95) * self.wx.way(a, b, sea);
                     let (da, db) = (ra.market.demand, rb.market.demand);
                     let (pa, pb) = (ra.market.price, rb.market.price);
                     lanes.push((a, b, foreign, stance, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb));

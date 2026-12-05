@@ -310,7 +310,7 @@
     const want = cw * dpr, s = LADDER.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a, 1), n = Math.ceil(CH / s), k = want / s;
     const ncx = Math.ceil(W / n), ncy = Math.ceil(H / n), t0 = performance.now();
     let late = false;
-    const tiles = started ? gtint() : null, base = gbase(), night = nightLayer();
+    const tiles = started ? gtint() : null, base = gbase(), night = nightLayer(), wx = started ? weatherLayer() : null;
     for (const [tx, ty, fl] of copies(bw, bh)) {
       const X = tx * dpr, Y = ty * dpr, ww = W * cw * dpr, hh = H * chh * dpr;
       if (fl) g.setTransform(-k, 0, 0, -k, X + ww, Y + hh); else g.setTransform(k, 0, 0, k, X, Y);
@@ -330,6 +330,8 @@
       if (tiles) { g.globalAlpha = 0.85; g.drawImage(tiles, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
       // the fields and roads, in the ground and under the night (the living map, 0.102.0)
       if (GL === "terrain") livingGround(g, s, k);
+      // the weather, under the night (0.103.0)
+      if (wx) g.drawImage(wx, 0, 0, W, H, 0, 0, W * s, H * s);
       if (night) g.drawImage(night, 0, 0, W, H, 0, 0, W * s, H * s);
     }
     g.setTransform(1, 0, 0, 1, 0, 0);

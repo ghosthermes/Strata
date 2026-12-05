@@ -3,6 +3,41 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.103.0
+
+M8 slice 4, step 4 of the living map: item 75 (weather as engine events) is done, within gate A's
+approved design. The engine changes, and the table is pinned again.
+
+- **Weather in the engine** (`weather.rs`): cyclones off warm seas, fronts in the westerlies,
+  storm cells in the wet tropics, dust off the deserts and blizzards over cold land form where the
+  climate allows and ride the generator's own winds, day by day. Each is made from the world's
+  seed and the week, so a save replays it exactly. They cost the harvests of the regions they
+  cross (a cyclone or dust ruins the standing crop for the season; a bad front rots the grain at
+  the reaping), spoil what is in store, and shut roads (read at the seat) and sea lanes (along the
+  shore). Droughts and floods build over a season in each half of the world and cost grain; a
+  flood washes out roads. They replace the old roll (one year in forty, 28% of everything a region
+  made), which a world without a ground keeps.
+- On average the weather costs a region 1.7% of a year's harvest; one year in 80 loses a fifth or
+  more, the worst about half. The chronicle records a cause that has cost a region a twentieth of
+  its year's harvest (a new event kind, 22).
+- **Weather on the map**: each system drawn where the engine has it and moving as the clock runs
+  (a cyclone's arms, a front's band, patches of rain, dust and snow), droughts paling the ground,
+  floods widening the rivers. It holds on pause; at the two fast speeds only the droughts and
+  floods show. A menu setting hides it.
+- **A region's page** says what the weather has cost its harvest this year, and its roads or sea
+  lanes this week.
+- **The table, pinned again**: 4 figures out of their bands where there were 3: the three hunger
+  ceilings already left for gate B, and late capital's median hunger (0.48 against 0.45) on the
+  eight pinned worlds. Sixteen other worlds read it at 0.39 with the weather and 0.35 without, both
+  in band, and the same three ceilings out; it goes to gate B with them. With
+  `STRATA_WEATHER=off` the table is the old one, bit for bit. Saves from 0.102 load; their
+  history replays differently (a save made on generator 1's flat map replays as before).
+- **Bite check**: 226 of 226. The weather left the lords' Charter of the commons at just under a
+  tenth (9.7%, unrest), since the lords' creed blocked it in most games: it stood in 119 of 1,830
+  fork-years. Their creed now resists it at -0.6, not -0.8 (as the Shock brigades were eased at
+  0.90), and it reads 25%; a lower ceiling on the tribute (0.10), a dearer cost to the lords and a
+  floor under relief each moved it less than a point. The table is unchanged by it.
+
 ## 0.102.0
 
 M8 slice 4, step 3 of the living map: item 229 (buildings on the map and on the Buildings page)
