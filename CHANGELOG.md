@@ -3,6 +3,28 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.102.0
+
+M8 slice 4, step 3 of the living map: item 229 (buildings on the map and on the Buildings page)
+and item 400 (each order's look) are done, and with them item 398 (detail as the map is zoomed).
+
+- **Fields**: zoomed in, every farm level is three tiles of field, laid outward from the region's
+  towns over land fertile enough to plough, in its order's pattern: the lords' open strips,
+  capital's hedged enclosures, the councils' small plots, the Directorate's one great field, a
+  ruin's fallow. A region that builds farms spreads its fields; one that loses them lets them go.
+- **Roads**: every town has a way to its seat and every seat to the seats beside it, round the
+  lakes and the steep ground. They are dotted tracks until the region builds a road (the works
+  the engine already counts), then made roads, and railways once its tools a head reach 12. A
+  seat on an island has no road over the water.
+- **Buildings**: mines stand on the region's richest metal and iron, fuel works on its coal and
+  timber, one mark for every 3 levels; weaving mills, forges, arsenals, ateliers and archives
+  stand beside the towns, the seat's first, one for every 4. Each has its own small picture, in
+  its order's roofs, lit at night.
+- **The Buildings page** shows each building's picture beside its name, as the map draws it.
+- Fields and roads lie in the ground, so the night falls on them; nothing new shows on the whole
+  map. Region names move below the seat's town once it is drawn.
+- The frame gains `lv`, each region's whole levels of each building. The engine is unchanged.
+
 ## 0.101.0
 
 M8 slice 4, step 2 of the living map: items 398 (detail as the map is zoomed) and 399 (armies

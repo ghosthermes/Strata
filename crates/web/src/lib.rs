@@ -1067,6 +1067,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         let _ = write!(o, "\"reeling\":{},\"calm\":{},\"budget\":{},", num(sim.seat.as_ref().map(|s| s.reeling).unwrap_or(0.0), 2), sim.seat.as_ref().map(|s| s.calm).unwrap_or(0), num(sim.budget(), 2));
         // every polity's strength in arms, for the strength view of the map
         let _ = write!(o, "\"mil\":{},", list(0..sim.polities.len(), |p| num(sim.military(p), 2)));
+        // every region's buildings, whole levels a good, for the map (the living map, item 229)
+        let _ = write!(o, "\"lv\":{},", list(sim.regions.iter(), |r| list(0..strata_sim::goods::N, |g| (r.levels(g).floor().max(0.0) as i64).to_string())));
         // every polity's seat, where its strength stands in peace (the living map, item 399): its
         // capital if it still holds it, else the first region it holds, else -1 for a realm gone
         let _ = write!(

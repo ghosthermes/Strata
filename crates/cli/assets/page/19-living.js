@@ -114,7 +114,7 @@
   // never ordered (the player declares wars and makes peace, and does not move units), and it
   // moves only when the engine's war moves it. Nothing shows when the map is drawn whole: towns
   // and banners come in as the map is zoomed, houses and the strength in pips nearer still.
-  const LIV = { sites: null, F: null, towns: null, armies: null, drawn: [0, 0, 0] };   // drawn: towns, banners, seats' towns (for the page test)
+  const LIV = { sites: null, F: null, towns: null, armies: null, drawn: [0, 0, 0, 0] };   // drawn: towns, banners, seats' towns, buildings (for the page test)
   const TOWN_APART = 0.052;    // chord on the unit sphere between two towns of a region: about 330 km
   const TOWN_MAX = 10;         // places kept a region
   const TOWN_PEOPLE = 3000;    // a town for every so many of a region's people
@@ -126,7 +126,7 @@
   const TOWN_NEAR = 4, HOUSES_NEAR = 14, ARMY_NEAR = 3, PIPS_NEAR = 8;
   // each order's roofs, from the prototype; walls of the land's own clay and timber
   const ROOF = [[150, 96, 52], [92, 106, 120], [150, 62, 50], [112, 92, 120], [102, 92, 84]], WALL = [213, 196, 161];
-  function livingReset() { nightReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
+  function livingReset() { nightReset(); wayReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
   const chord = (P, a, b) => Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]) / 127;
   // each region's places, best first: its seat, then the land a town would grow on
   function townSites() {
@@ -148,6 +148,9 @@
   // the towns and banners of this frame: [tile, houses, order, seat] and [tile, strength, polity]
   function livingNow() {
     if (LIV.F === F) return;
+    // the ways are found while the page is idle, before the map is zoomed far enough to need them
+    // (about a tenth of a second, once a world)
+    if (!WAY.trees && !WAY.idle && LOOP) { WAY.idle = 1; (window.requestIdleCallback || setTimeout)(() => { WAY.idle = 0; if (GR && started) wayFind(); }); }
     LIV.F = F; const sites = townSites(), P = NIGHT.pos;
     LIV.towns = [];
     world.regions.forEach((g, r) => {
@@ -276,11 +279,251 @@
     const per = world.regions.map(() => 0); for (const t of LIV.towns) per[world.region[t[0]]]++;
     return { per, towns: LIV.towns.length, seats: LIV.towns.filter(t => t[3]).length, houses: LIV.towns.reduce((a, t) => a + t[1], 0), armies: LIV.armies.map(a => [a[0], +a[1].toFixed(2), a[2]]), sites: LIV.sites.map(s => s.length), pop: F.r.map(r => r[2]), mil: F.mil, pseat: F.pseat, wars: (F.wars || []).length, cw, mine: F.seat ? F.seat.polity : -1 };
   };
-  // ?bench: what one drawing of the map shows: [towns, banners, seats' towns]
-  if (BENCH) BENCH.livingDrawn = () => { LIV.drawn = [0, 0, 0]; drawMap(); return LIV.drawn.slice(); };
+  // ?bench: what one drawing of the map shows: [towns, banners, seats' towns, buildings]
+  if (BENCH) BENCH.livingDrawn = () => { LIV.drawn = [0, 0, 0, 0]; drawMap(); return LIV.drawn.slice(); };
   // ?bench: a tile's region, each realm's regions on a war's line, and the tile of your seat
   if (BENCH) BENCH.regionOf = i => world.region[i];
   if (BENCH) BENCH.fronts = () => { const out = {}; for (const w of F.wars || []) for (const [ra, rb] of w.fronts || []) for (const m of [ra, rb]) (out[F.r[m][1]] = out[F.r[m][1]] || []).push(m); return out; };
   if (BENCH) BENCH.seatTile = () => { const [x, y] = world.regions[F.seat ? F.seat.region : 0].cap; return y * W + x; };
   // ?bench: look at a tile at a zoom (as the wheel would bring it to the middle of the box)
   if (BENCH) BENCH.look = (i, z) => { vx = i % W + 0.5; vy = ((i / W) | 0) + 0.5; zoom = Math.max(1, Math.min(zoomMax(), z)); reView(); };
+
+  // ---------- the living map (M8 slice 4): fields, roads and buildings (items 229, 400, 398) ----------
+  // Raven, 4 Dec: "visual representations of ... constructed buildings, and aesthetic flavor
+  // based on the realm's qualities, like vic3". Thesis: draw every building where it works.
+  // Counter: the engine counts a region's buildings as levels of a trade, not as sites on a
+  // tile, and a region of forty farms and sixty fuel works drawn mark by mark buries its own
+  // towns. Synthesis: each kind of building goes where the ground puts its work, in a number
+  // that follows its levels. A farm level is FIELD_TILES tiles of field, laid outward from the
+  // region's towns over land fertile enough to plough, in its order's pattern (the prototype gate
+  // A approved): the lords' open strips, capital's hedged enclosures, the councils' small plots,
+  // the Directorate's one great field, a ruin's fallow. Mines stand on the region's richest
+  // metal and iron, fuel works on its coal and timber, one mark for every MARK_PER levels; mills,
+  // forges, arsenals, ateliers and archives stand in its towns, the seat's first, one for every
+  // SHOP_PER levels. Every town has a track to its seat and every seat one to the seats beside
+  // it; where the region has built a road (a work, as the engine counts them) the tracks are
+  // made roads, and railways once its tools a head reach ROAD_RAIL. Fields and roads lie in the
+  // ground, under the night; the buildings stand with the towns. All of it only as the map is
+  // zoomed in, and none of it ordered from the map: the Buildings page orders, the map shows.
+  const FIELD_TILES = 3;        // tiles of field a farm level
+  const FIELD_FERT = 40;        // fertility (of 255) below which no field is laid
+  const MARK_PER = 3, MARK_MAX = 6;   // levels a mine's or fuel works' mark stands for, and most a region
+  const SHOP_PER = 4, SHOP_MAX = 4;   // levels a mill's (forge's...) mark stands for, and most a kind a region
+  const ROAD_RAIL = 12;         // tools a head from which a made road is a railway
+  const FIELDS_NEAR = 4, ROADS_NEAR = 5, BUILD_NEAR = 8;   // CSS pixels a tile at which each comes in
+  const WAY = { trees: null, links: null, roadKey: "", roads: null, order: null, fieldKey: "", fields: null, pats: null, marks: null, shops: null, shopKey: "", sprites: new Map(), icons: new Map() };
+  function wayReset() { Object.assign(WAY, { idle: 0, trees: null, links: null, roadKey: "", roads: null, order: null, fieldKey: "", fields: null, pats: null, marks: null, shops: null, shopKey: "" }); WAY.sprites.clear(); }
+  // the cheapest way over land, round the lakes, dearer up a slope and across a great river
+  let WD = null, WP = null, WS = null, wStamp = 0;
+  const wayCost = (i, j, diag) => (diag ? 1.41 : 1) * (1 + 10 * Math.abs(GR.h8[j] - GR.h8[i]) / 120 + 2 * Math.max(0, GR.h8[j] / 120 - 0.3)) + ((GR.riv[j] & 3) >= 2 ? 0.8 : 0);
+  function wayTree(src, ok, stop) {
+    const N = W * H; if (!WD) { WD = new Float64Array(N); WP = new Int32Array(N); WS = new Int32Array(N); }   // (in float64: a cost rounded to float32 on the way in compared unequal on the way out, and the search churned)
+    const st = ++wStamp, hc = [0], hi = [src]; WD[src] = 0; WP[src] = -1; WS[src] = st;
+    const push = (c, i) => { let k = hc.length; hc.push(c); hi.push(i); while (k > 0) { const p = (k - 1) >> 1; if (hc[p] <= hc[k]) break; [hc[p], hc[k]] = [hc[k], hc[p]]; [hi[p], hi[k]] = [hi[k], hi[p]]; k = p; } };
+    const pop = () => { const c = hc[0], i = hi[0], lc = hc.pop(), li = hi.pop(); if (hc.length) { hc[0] = lc; hi[0] = li; let k = 0; for (;;) { const a = 2 * k + 1, b = a + 1; let m = k; if (a < hc.length && hc[a] < hc[m]) m = a; if (b < hc.length && hc[b] < hc[m]) m = b; if (m === k) break; [hc[m], hc[k]] = [hc[k], hc[m]]; [hi[m], hi[k]] = [hi[k], hi[m]]; k = m; } } return [c, i]; };
+    while (hc.length) {
+      const [d, i] = pop(); if (d > WD[i]) continue; if (i === stop) break;
+      for (let k = 0; k < 8; k++) {
+        const j = gnb(i, k); if (!ok(j)) continue;
+        const nd = d + wayCost(i, j, k >= 4);
+        if (WS[j] !== st || nd < WD[j]) { WS[j] = st; WD[j] = nd; WP[j] = i; push(nd, j); }
+      }
+    }
+    return st;
+  }
+  // the way back from a tile to the tree's root, or null if the tree never reached it
+  function wayBack(st, from) { if (WS[from] !== st) return null; const out = []; for (let i = from, n = 0; i >= 0 && n < 4000; i = WP[i], n++) out.push(i); return Int32Array.from(out); }
+  const landOf = (j, a, b) => GR.h8[j] > 0 && !GR.lake[j] && (world.region[j] === a || world.region[j] === b);
+  // found once a world: each region's ways from its places to its seat, and from each seat to the
+  // seats of the regions beside it
+  function wayFind() {
+    if (WAY.trees) return;
+    const sites = townSites();
+    WAY.trees = sites.map((list, r) => { const st = wayTree(list[0], j => landOf(j, r, r), -1); return list.map((t, k) => k === 0 ? null : wayBack(st, t)); });
+    const e = gedges(), seen = new Set(); WAY.links = [];
+    for (let k = 0; k < e.length; k += 6) {
+      const a = Math.min(e[k], e[k + 1]), b = Math.max(e[k], e[k + 1]), key = a * 64 + b; if (seen.has(key)) continue; seen.add(key);
+      const st = wayTree(sites[a][0], j => landOf(j, a, b), sites[b][0]), p = wayBack(st, sites[b][0]);
+      if (p) WAY.links.push([a, b, p]);
+    }
+  }
+  // each region's roads: 0 tracks, 1 made roads (a road work built there), 2 railways (and tools
+  // a head of ROAD_RAIL or more)
+  function wayGrades() {
+    const built = world.regions.map(() => 0);
+    for (const [, kind, b, reg] of F.wk || []) if (kind === 1 && b) built[reg]++;
+    return world.regions.map((g, r) => built[r] ? (F.r[r] && F.r[r][3] >= ROAD_RAIL ? 2 : 1) : 0);
+  }
+  // the roads as three paths in tile units, one a grade, kept until the towns or grades change
+  function wayPaths() {
+    wayFind(); livingNow();
+    const gr = wayGrades(), shown = world.regions.map(() => 0);
+    for (const t of LIV.towns) shown[world.region[t[0]]]++;
+    const key = gr.join("") + "|" + shown.join(",");
+    if (WAY.roadKey === key) return WAY.roads;
+    const P = [new Path2D(), new Path2D(), new Path2D()];
+    const line = (p, path) => { for (let k = 0; k < path.length; k++) { const i = path[k], x = i % W + 0.5, y = ((i / W) | 0) + 0.5; if (k && (Math.abs(x - (path[k - 1] % W + 0.5)) > 1.5 || Math.abs(y - (((path[k - 1] / W) | 0) + 0.5)) > 1.5)) p.moveTo(x, y); else if (k) p.lineTo(x, y); else p.moveTo(x, y); } };
+    WAY.trees.forEach((ways, r) => { for (let k = 1; k < shown[r] && k < ways.length; k++) if (ways[k]) line(P[gr[r]], ways[k]); });
+    for (const [a, b, p] of WAY.links) line(P[Math.min(gr[a], gr[b])], p);
+    WAY.roadKey = key; WAY.counts = [0, 1, 2].map(g => gr.filter(x => x === g).length);
+    return (WAY.roads = P);
+  }
+  // the fields: a region's farm levels as tiles of field, nearest its towns first
+  function fieldPaths() {
+    livingNow();
+    const lv = F.lv || [], shown = world.regions.map(() => []);
+    for (const t of LIV.towns) shown[world.region[t[0]]].push(t[0]);
+    const key = world.regions.map((g, r) => (lv[r] ? lv[r][0] : 0) + ":" + shown[r].length + ":" + (F.r[r] ? F.r[r][0] : 4)).join(",");
+    if (WAY.fieldKey === key) return WAY.fields;
+    if (!WAY.order) WAY.order = world.regions.map(() => null);
+    const cls = new Uint8Array(W * H);   // 0 none; 1 + pattern
+    let count = 0;
+    world.regions.forEach((g, r) => {
+      const want = FIELD_TILES * (lv[r] ? lv[r][0] : 0); if (!want) return;
+      let o = WAY.order[r];
+      if (!o || o.n !== shown[r].length) {
+        // breadth first from the towns over the region's ploughable land
+        const seen = new Set(shown[r]), q = shown[r].slice(), out = [];
+        for (let h = 0; h < q.length; h++) {
+          const i = q[h]; if (GR.fert[i] >= FIELD_FERT) out.push(i);
+          for (let d = 0; d < 8; d++) { const j = gnb(i, d); if (!seen.has(j) && world.region[j] === r && GR.h8[j] > 0 && !GR.lake[j]) { seen.add(j); q.push(j); } }
+        }
+        o = WAY.order[r] = { n: shown[r].length, tiles: out };
+      }
+      const mode = F.r[r] ? F.r[r][0] : 4;
+      for (let k = 0; k < want && k < o.tiles.length; k++) { const i = o.tiles[k]; cls[i] = 1 + (mode === 0 ? (ghash(i, 21) < 0.5 ? 0 : 5) : mode); count++; }
+    });
+    // runs along each row, one path a pattern
+    const P = [0, 1, 2, 3, 4, 5].map(() => new Path2D());
+    for (let y = 0; y < H; y++) for (let x = 0; x < W;) {
+      const c = cls[y * W + x]; if (!c) { x++; continue; }
+      let e = x + 1; while (e < W && cls[y * W + e] === c) e++;
+      P[c - 1].rect(x, y, e - x, 1); x = e;
+    }
+    WAY.fieldKey = key; WAY.fieldCount = count;
+    return (WAY.fields = P);
+  }
+  // the six field patterns, four pixels a tile: strips (two ways), enclosures, small plots, one
+  // great field, fallow; a crop's gold laid over the ground, the pattern in its light
+  function fieldPats(g) {
+    if (WAY.pats) return WAY.pats;
+    const shade = [(x, y) => [0.9, 1.1, 0.98, 1.04][y], (x, y) => (x & 1) === 0 && (y & 1) === 0 ? 0.78 : 0.97 + 0.1 * ghash(x * 7 + (y >> 1), 2), (x, y) => 0.9 + 0.22 * ghash(x * 4 + y, 4),
+      (x, y) => x === 0 || y === 0 ? 0.8 : 1.06, (x, y) => { const h = ghash(x * 4 + y, 5); return h < 0.2 ? 0.75 : h > 0.9 ? 1.2 : 1; }, (x, y) => [0.9, 1.1, 0.98, 1.04][x]];
+    WAY.pats = shade.map((f, k) => {
+      const c = document.createElement("canvas"); c.width = c.height = 4; const cx = c.getContext("2d"), im = cx.createImageData(4, 4);
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const m = 1 + 1.8 * (f(x, y) - 1), o = 4 * (y * 4 + x); im.data[o] = 176 * m; im.data[o + 1] = 156 * m; im.data[o + 2] = 80 * m; im.data[o + 3] = k === 4 ? 90 : 170; }
+      cx.putImageData(im, 0, 0);
+      const p = g.createPattern(c, "repeat"); p.setTransform(new DOMMatrix().scale(0.25)); return p;
+    });
+    return WAY.pats;
+  }
+  // laid in the ground in each copy (groundDraw), before the night: s ground pixels a tile, the
+  // copy drawn at k of them a device pixel
+  function livingGround(g, s, k) {
+    if (!started || !GR || overlay === "causes" || cw < FIELDS_NEAR || !F || !F.lv) return;
+    const dev = s * k;   // device pixels a tile
+    g.save(); g.scale(s, s);
+    const pats = fieldPats(g), fields = fieldPaths();
+    for (let c = 0; c < 6; c++) { g.fillStyle = pats[c]; g.fill(fields[c]); }
+    if (cw >= ROADS_NEAR) {
+      const [track, road, rail] = wayPaths(), px = v => v / dev;
+      g.lineCap = "round"; g.lineJoin = "round";
+      g.setLineDash([px(Math.max(2, dev / 6)), px(Math.max(2.5, dev / 5))]); g.strokeStyle = "rgba(226,208,166,0.8)"; g.lineWidth = px(Math.max(1.3, dev / 14)); g.stroke(track); g.setLineDash([]);
+      g.strokeStyle = "rgba(40,36,32,0.6)"; g.lineWidth = px(Math.max(3.4, dev / 4)); g.stroke(road);
+      g.strokeStyle = "rgba(214,198,164,1)"; g.lineWidth = px(Math.max(2, dev / 7)); g.stroke(road);
+      g.strokeStyle = "rgba(29,32,33,0.95)"; g.lineWidth = px(Math.max(2, dev / 6)); g.stroke(rail);
+      g.setLineDash([px(1), px(Math.max(2, dev / 4))]); g.strokeStyle = "rgba(146,131,116,1)"; g.lineWidth = px(Math.max(3, dev / 3.5)); g.stroke(rail); g.setLineDash([]);
+    }
+    g.restore();
+  }
+  // the buildings as small pictures, eight across and five high, in the land's colours (R takes
+  // the order's roofs, N is a window: dark by day, lit by night)
+  const SPRITE = [
+    ["..RR....", ".RRRR...", "RRRRRR..", ".WWWW.FF", ".WDDW.FF"],   // farm: a barn by its crop
+    ["D.......", "D.......", "D...KK..", "D..KKKK.", "EEKKKKKK"],   // fuel works: a stack and a coal tip
+    ["...D....", "..D.D...", ".D.D.D..", "D..D..D.", "EEEEGGG."],   // mine: a headframe over its spoil
+    ["R..R..R.", "RR.RR.RR", "RRRRRRRR", "WNWNWNWN", "WWWWWWWW"],   // weaving mill: a sawtooth roof
+    ["......D.", "......D.", "RRRRRRD.", "WWOWWWW.", "WWOWWDW."],   // forge: a furnace's glow and stack
+    ["..P.....", "..D.....", "GGGGGGG.", "GNGGGNG.", "GGGDGGG."],   // arsenal: a bunker under its flag
+    ["..CCCC..", ".CCCCCC.", ".WWWWWW.", ".WNWWNW.", ".WWDDWW."],   // atelier: a glass dome
+    ["...D....", "..DDD...", "...D....", "GGGGGGG.", "GNGNGNG."],   // archive: a mast over a store
+  ];
+  const SPAL = { W: [213, 196, 161], D: [60, 56, 54], G: [146, 140, 130], O: [254, 128, 25], K: [40, 36, 34], E: [110, 92, 70], F: [184, 160, 80], C: [131, 165, 152], P: [204, 36, 29] };
+  // one picture at p pixels a dot, kept: a dark edge round it so it reads on any ground
+  // (on a page's dark panel the coal and iron would vanish: a picture for the page lifts them)
+  const SPAL_LIFT = { D: [124, 116, 104], K: [96, 90, 84], E: [150, 126, 96] };
+  function sprite(kind, p, mode, night, lift) {
+    const key = kind + "|" + p + "|" + mode + "|" + night + "|" + !!lift; let c = WAY.sprites.get(key); if (c) return c;
+    const S8 = SPRITE[kind], k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], pal = lift ? Object.assign({}, SPAL, SPAL_LIFT) : SPAL;
+    c = document.createElement("canvas"); c.width = 8 * p + 2; c.height = 5 * p + 2; const x = c.getContext("2d");
+    x.fillStyle = "rgba(0,0,0,0.5)";
+    for (let r = 0; r < 5; r++) for (let q = 0; q < 8; q++) if (S8[r][q] !== ".") x.fillRect(q * p, r * p, p + 2, p + 2);
+    for (let r = 0; r < 5; r++) for (let q = 0; q < 8; q++) {
+      const ch = S8[r][q]; if (ch === ".") continue;
+      x.fillStyle = ch === "N" ? (night ? "rgb(250,189,47)" : rgbs(pal.D, k)) : ch === "O" ? "rgb(254,128,25)" : rgbs(ch === "R" ? roof : pal[ch], k);
+      x.fillRect(1 + q * p, 1 + r * p, p, p);
+    }
+    WAY.sprites.set(key, c); return c;
+  }
+  // the Buildings page's picture of each building, in the order's roofs (item 229)
+  function buildingIcon(g, mode) {
+    const key = g + "|" + mode; let u = WAY.icons.get(key);
+    if (!u) { u = sprite(g, 3, mode, false, true).toDataURL(); WAY.icons.set(key, u); }
+    return '<img class="bico" src="' + u + '" alt="">';
+  }
+  // where the mines and fuel works stand: the region's richest tiles of their deposits (a hill
+  // for a mine, a wood for fuel where the region has none), apart from its towns and each other
+  function markSites() {
+    if (WAY.marks) return WAY.marks;
+    glayers([7, 8]); const res = GR.lay[7], rich = GR.lay[8], sites = townSites(), N = W * H;
+    const towns = new Set(sites.flat()), want = [[2, 7], [0, 1]], by = world.regions.map(() => [[], []]);
+    for (let i = 0; i < N; i++) {
+      const r = world.region[i]; if (r < 0 || GR.h8[i] <= 0 || GR.lake[i] || towns.has(i)) continue;
+      for (let k = 0; k < 2; k++) {
+        const hit = want[k].includes(res[i]), fall = k === 1 ? GR.h8[i] / 120 > 0.3 : [7, 8, 9, 15, 16].includes(GR.g21[i]);
+        if (hit || fall) by[r][k].push([(hit ? 2 : 0) + rich[i] / 255 + 0.2 * ghash(i, 23), i]);
+      }
+    }
+    return (WAY.marks = by.map(two => two.map(list => {
+      list.sort((a, b) => b[0] - a[0]); const out = [];
+      for (const [, i] of list) { if (out.length >= MARK_MAX) break; if (out.every(t => Math.abs(t % W - i % W) + Math.abs(((t / W) | 0) - ((i / W) | 0)) > 3)) out.push(i); }
+      return out;
+    })));
+  }
+  // each town's shops this frame: the kinds of building it shows, the seat's first
+  function shopsNow() {
+    livingNow();
+    const lv = F.lv || [], key = (F.lv || []).map(l => l.slice(3).join(".")).join(",") + "|" + LIV.towns.length;
+    if (WAY.shopKey === key) return WAY.shops;
+    const byReg = world.regions.map(() => []);
+    LIV.towns.forEach((t, n) => byReg[world.region[t[0]]].push(n));
+    WAY.shops = LIV.towns.map(() => []);
+    byReg.forEach((towns, r) => {
+      if (!towns.length || !lv[r]) return;
+      let j = 0;
+      for (let g = 3; g < 8; g++) for (let c = Math.min(SHOP_MAX, Math.ceil(lv[r][g] / SHOP_PER)); c > 0; c--, j++) WAY.shops[towns[j % towns.length]].push(g);
+    });
+    WAY.shopKey = key; return WAY.shops;
+  }
+  // where a town's shops stand round it, in its houses' units
+  const SHOP_AT = [[4.6, 1.2], [0.6, 4.2], [4.2, 4.6], [-3.4, 4.0], [4.0, -2.6]];
+  // the mines and fuel works, and the shops beside the towns, drawn with the towns
+  function livingWorks(ctx) {
+    if (cw < BUILD_NEAR || !GR || !F.lv) return;
+    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites(), shops = shopsNow();
+    const put = (i, kind, mode, dx, dy) => {
+      const night = livingDark(sun, i) < -0.04, c = sprite(kind, p, mode, night);
+      upright(ctx, (i % W + 0.5) * cw, (((i / W) | 0) + 0.5) * chh, () => { LIV.drawn[3]++; ctx.drawImage(c, Math.round(dx * u - c.width / 2), Math.round(dy * u - c.height)); }, 10 * u);
+    };
+    world.regions.forEach((g, r) => {
+      const l = F.lv[r]; if (!l || !F.r[r]) return; const mode = F.r[r][0];
+      for (let k = 0; k < 2; k++) { const n = Math.min(marks[r][k].length, Math.ceil(l[1 + k] / MARK_PER)); for (let j = 0; j < n; j++) put(marks[r][k][j], 1 + k, mode, 0, 0.5); }
+    });
+    const near = cw >= HOUSES_NEAR;
+    LIV.towns.forEach(([i, , mode, seat], n) => {
+      if (seat && !near) return;   // (the seat's mark stands there until its town is drawn)
+      shops[n].slice(0, SHOP_AT.length).forEach((kind, j) => put(i, kind, mode, SHOP_AT[j][0], SHOP_AT[j][1]));
+    });
+  }
+  // ?bench: the ground's share of the living map, for tools/page/living.js
+  if (BENCH) BENCH.ways = () => { if (!GR || !F || !F.lv) return null; wayPaths(); fieldPaths(); const m = markSites(), s = shopsNow(); return { fields: WAY.fieldCount, grades: WAY.counts, links: WAY.links.length, trees: WAY.trees.map(t => t.filter(Boolean).length), marks: m.map(x => x.map(y => y.length)), shops: s.reduce((a, x) => a + x.length, 0), lv: F.lv, gr: wayGrades(), roadsBuilt: (F.wk || []).filter(w => w[1] === 1 && w[2]).map(w => w[3]), tools: F.r.map(r => r[3]) }; };

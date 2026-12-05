@@ -701,6 +701,37 @@ holding its whole strength, that the whole map draws none of them, that zoomed i
 banners show and near the seat's own town, that the night up close is not dithered, and that
 nothing moves on pause. `perf.js` now also pans zoomed in on the seat, where they are drawn.
 
+### Fields, roads and buildings (0.102.0, M8 slice 4, items 229, 400 and 398)
+
+Raven, 4 Dec: "visual representations of ... constructed buildings, and aesthetic flavor based on
+the realm's qualities, like vic3". Thesis: draw every building where it works. Counter: the
+engine counts a region's buildings as levels of a trade, not as sites, and forty farms and sixty
+fuel works drawn mark by mark bury the towns. Synthesis (`page/19-living.js`): each kind goes
+where the ground puts its work, in a number that follows its levels (`lv` in the frame).
+
+- **Fields**: a farm level is 3 tiles of field, taken breadth first from the region's shown towns
+  over its land with fertility of 40 (of 255) or more. Each order's pattern, four pixels a tile
+  (the prototype gate A approved): strips for the lords (half the tiles turned), enclosures for
+  capital, small plots for the councils, one great field for the Directorate, fallow for a ruin.
+  Filled as one path a pattern, in the ground before the night, from 4 CSS pixels a tile.
+- **Roads**: a cheapest way over land (8 neighbours; 1 a step, 1.41 diagonal, more by the rise
+  and up high, 0.8 more across a great river, never over a lake) from each of a region's places
+  to its seat, and from each seat to each neighbouring seat over the two regions' land; found
+  once a world while the page is idle (about a tenth of a second). A region's grade: tracks,
+  made roads where a road work is built, railways where one is built and tools a head are 12 or
+  more; a way between seats takes the lower grade. From 5 CSS pixels a tile.
+- **Buildings**: a mine mark for every 3 mine levels on the region's richest metal or iron (else
+  its high ground), a fuel works mark for every 3 on its coal or timber (else its woods), at most
+  6 each, 4 tiles apart and off the towns; a mark for every 4 levels of mills, forges, arsenals,
+  ateliers and archives, at most 4 a kind, handed round the region's towns from the seat. Each is
+  an 8 by 5 picture in the land's colours and its order's roofs, its windows lit by night. From 8
+  CSS pixels a tile. The Buildings page shows the same pictures, the dark ones lifted.
+
+`tools/page/living.js` now also checks that fields are at most 3 tiles a farm level, that most
+regions have ways and the seats are joined, that a grade is made only where a road is built, that
+the buildings have places and draw when near, and that the Buildings page shows all 8 pictures.
+`perf.js` pans at zoom 9 on the seat, where all of it is drawn.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),
@@ -709,7 +740,7 @@ with no script error, in a landscape and a portrait window) and `no-game-names.j
 player text in the page or the engine's data names another game; credits stay in comments).
 Since then: `perf.js` (the desktop budget, 0.96.0), `pan.js` (the looping map pans by the drag,
 0.97.1), `ground.js` (the ground's modes and the tile card, 0.98.0; a region's ground, 0.99.0),
-`night.js` (day and night, 0.100.0) and `living.js` (towns and armies, 0.101.0).
+`night.js` (day and night, 0.100.0) and `living.js` (towns and armies, 0.101.0; fields, roads and buildings, 0.102.0).
 They run before every release, beside the engine's gates.
 
 ### The page's words as data (0.95.0, item 345)
@@ -730,8 +761,8 @@ descriptions, toasts, figure windows, event cards) are still written in the page
 measures the time to the start card, the new game behind it (160 years of history at the default
 start), the size of the world and of one frame read from the engine, the engine's memory, the
 page's memory, and the time between frames for five seconds of play and four seconds of panning
-the map with the clock stopped (and, since 0.101.0, four more zoomed in on the seat, where towns
-and banners are drawn). `perf-budget.json` holds the limits and the test fails a
+the map with the clock stopped (and, since 0.101.0, four more zoomed in on the seat, where towns,
+banners, fields, roads and buildings are drawn). `perf-budget.json` holds the limits and the test fails a
 release that goes over. At 0.96.0 the limits were a third above that day's figures; at 0.97.0,
 with the larger map, they were set again: start card 5 s (measured 3.8 s), frames at p95 25 ms
 (measured 16.8 playing and panning), the engine 32 MB (the design's own target; measured 26 MB),

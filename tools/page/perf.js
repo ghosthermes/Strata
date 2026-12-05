@@ -47,8 +47,8 @@ async function measure(b, shape) {
     for (let i = 0; Date.now() < end - 100; i++) { await p.mouse.move(cx + Math.sin(i / 6) * box.w / 4, cy + Math.cos(i / 6) * box.h / 6); await p.waitForTimeout(16); }
     await p.mouse.up();
   });
-  // and again zoomed in on the seat, where the towns and banners are drawn (0.101.0)
-  await p.evaluate(() => window.STRATA_BENCH.look && window.STRATA_BENCH.look(window.STRATA_BENCH.seatTile(), 5)); await p.waitForTimeout(300);
+  // and again zoomed in on the seat, where the towns, banners, fields, roads and buildings are drawn (0.101.0, 0.102.0)
+  await p.evaluate(() => window.STRATA_BENCH.look && window.STRATA_BENCH.look(window.STRATA_BENCH.seatTile(), 9)); await p.waitForTimeout(300);
   r.panningNear = await frames(p, 4000, async end => {
     await p.mouse.move(cx, cy); await p.mouse.down();
     for (let i = 0; Date.now() < end - 100; i++) { await p.mouse.move(cx + Math.sin(i / 6) * box.w / 4, cy + Math.cos(i / 6) * box.h / 6); await p.waitForTimeout(16); }

@@ -1,4 +1,5 @@
-// Page test: towns and armies on the map (M8 slice 4, items 398, 399). Thesis: towns stand where
+// Page test: towns, armies, fields, roads and buildings on the map (M8 slice 4, items 398, 399,
+// 229, 400). Thesis: towns stand where
 // people live and banners where a realm keeps its arms, and both come in as the map is zoomed.
 // Counter: the engine keeps a region's people and a realm's arms as numbers, not places, so a
 // map can draw towns and columns that tell the player something the engine does not hold, and a
@@ -41,9 +42,19 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(info.armies.every(([r, , q]) => atWar.has(q) ? info.fronts[q].includes(r) : r === L.pseat[q]), `at peace a realm's banner stands at its seat, at war on its fronts (${atWar.size} realms at war)`);
   const sum = q => info.armies.filter(a => a[2] === q).reduce((s, a) => s + a[1], 0);
   ok(armed.every(q => Math.abs(sum(q) - L.mil[q]) <= 0.02 * L.mil[q] + 0.05), 'the banners of a realm hold its whole strength, split among its fronts');
-  // drawn whole, the map shows neither; near, both, the seat's own town among them
+  // fields, roads and buildings (0.102.0): as many as the engine's levels, roads by the works built
+  const Wy = await p.evaluate(() => STRATA_BENCH.ways());
+  const farms = Wy.lv.reduce((a, l) => a + l[0], 0);
+  ok(Wy.fields > 0 && Wy.fields <= 3 * farms, `fields lie round the towns, three tiles a farm level at most (${Wy.fields} tiles for ${farms} levels)`);
+  // (a seat on an island has no way by land to its places over the water: no road is drawn there)
+  const walked = Wy.trees.filter(n => n >= 1).length;
+  ok(walked >= 0.8 * R && Wy.links >= R / 2, `regions have ways from their places to their seats, and the seats are joined (${walked} of ${R} regions, ${Wy.links} ways between seats)`);
+  const built = new Set(Wy.roadsBuilt);
+  ok(Wy.gr.every((g, r) => (g > 0) === built.has(r) && (g === 2) === (built.has(r) && Wy.tools[r] >= 12)), `a region's tracks are made roads only where it has built a road, railways once its tools reach 12 (${Wy.gr.filter(g => g === 0).length} with tracks, ${Wy.gr.filter(g => g === 1).length} roads, ${Wy.gr.filter(g => g === 2).length} railways)`);
+  ok(Wy.marks.every((m, r) => m[0] <= 6 && m[1] <= 6) && Wy.shops > 0, `mines and fuel works have their places, mills and forges stand in the towns (${Wy.shops} in towns)`);
+  // drawn whole, the map shows none of it; near, all of it, the seat's own town among them
   const whole = await p.evaluate(() => STRATA_BENCH.livingDrawn());
-  ok(whole[0] === 0 && whole[1] === 0, `the whole map draws no towns or banners (${whole})`);
+  ok(whole.every(x => x === 0), `the whole map draws no towns, banners or buildings (${whole})`);
   const seat = await p.evaluate(() => STRATA_BENCH.seatTile());
   await p.evaluate(i => STRATA_BENCH.look(i, 4), seat); await p.waitForTimeout(300);
   const mid = await p.evaluate(() => STRATA_BENCH.livingDrawn());
@@ -51,6 +62,10 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.evaluate(i => STRATA_BENCH.look(i, 16), seat); await p.waitForTimeout(300);
   const near = await p.evaluate(() => STRATA_BENCH.livingDrawn());
   ok(near[2] > 0 && near[1] > 0, `near, the seat's own town is drawn beside its banner (${near})`);
+  await p.evaluate(i => STRATA_BENCH.look(i, 9), seat); await p.waitForTimeout(300);
+  const nine = await p.evaluate(() => STRATA_BENCH.livingDrawn());
+  ok(nine[3] > 0, `nearer, the buildings show (${nine[3]} drawn)`);
+  await p.evaluate(i => STRATA_BENCH.look(i, 16), seat); await p.waitForTimeout(300);
   // near, the night falls on each tile evenly (a dither of whole tiles reads as a chequerboard)
   const n = await p.evaluate(() => STRATA_BENCH.night());
   ok(n.dith === false, 'near, the night is shaded tile by tile, not dithered');
@@ -58,6 +73,12 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const a = await p.evaluate(() => JSON.stringify(STRATA_BENCH.living().armies)); await p.waitForTimeout(1200);
   const c = await p.evaluate(() => JSON.stringify(STRATA_BENCH.living().armies));
   ok(a === c, 'paused, the banners hold still');
+  // the Buildings page shows each building as the map draws it
+  await p.click('[data-tab="region"]'); await p.waitForTimeout(250);
+  const sub = await p.$('#pane-region [data-sub="buildings"]');
+  if (sub) { await sub.click(); await p.waitForTimeout(250); }
+  const icons = await p.$$eval('#pane-region img.bico', xs => xs.filter(x => x.offsetParent && x.naturalWidth > 0).length);
+  ok(icons === 8, `the Buildings page shows a picture of each building (${icons} of 8)`);
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   process.exit(failed ? 1 : 0);

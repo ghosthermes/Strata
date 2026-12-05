@@ -98,7 +98,7 @@
     // the lights on the night side, under the borders (the living map, 0.100.0)
     if (LOOP) nightLights(ctx);
     // the towns, under the borders (the living map, 0.101.0)
-    if (LOOP && started && !wire) livingTowns(ctx);
+    if (LOOP && started && !wire) { livingTowns(ctx); livingWorks(ctx); }
     if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight(), "seat", true);
     // the causes chart: each region glows by how angry and hungry it is, whatever its rulers call themselves
     else if (wire) drawWire(ctx, r => MODE_COL[F.r[r][0]], r => Math.min(1, 0.12 + 1.1 * Math.max(F.r[r][4], F.r[r][15])), "causes", false);
@@ -234,7 +234,8 @@
     if (zoom >= 2.2) {
       letter("0px");
       world.regions.forEach((g, r) => {
-        const X = Math.round((g.cap[0] + 0.5) * cw), Y = Math.round((g.cap[1] + 1) * chh + 9), w = ctx.measureText(g.name).width + 4, box = [X - w / 2, Y - 9, X + w / 2, Y + 9];
+        // (below the seat's town and its buildings once they are drawn, 0.102.0)
+        const X = Math.round((g.cap[0] + 0.5) * cw), Y = Math.round(LOOP && started && cw >= HOUSES_NEAR ? (g.cap[1] + 0.5) * chh + 5.2 * livUnit() + 9 : (g.cap[1] + 1) * chh + 9), w = ctx.measureText(g.name).width + 4, box = [X - w / 2, Y - 9, X + w / 2, Y + 9];
         if (!free(box)) return; placed.push(box);
         upright(ctx, X, Y, () => {
           ctx.strokeStyle = "rgba(0,0,0,0.78)"; ctx.lineWidth = 3; ctx.strokeText(g.name, 0, 0);

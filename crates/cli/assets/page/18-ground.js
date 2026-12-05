@@ -328,6 +328,8 @@
         g.drawImage(gchunk(s, fl, ci, cj), ci * n * s, cj * n * s);
       }
       if (tiles) { g.globalAlpha = 0.85; g.drawImage(tiles, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
+      // the fields and roads, in the ground and under the night (the living map, 0.102.0)
+      if (GL === "terrain") livingGround(g, s, k);
       if (night) g.drawImage(night, 0, 0, W, H, 0, 0, W * s, H * s);
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
