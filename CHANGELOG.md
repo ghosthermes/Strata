@@ -3,6 +3,12 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.104.1
+
+- The Mimeograph theme's paper grain is fainter (0.055 to 0.03, still coarse): it read as noise
+  over the words. Raven, 5 December 3:42 PM PT: "it probably just needs to be made more subtle,
+  not removed."
+
 ## 0.104.0
 
 Generator 4: a world two thirds larger, on chunkier continents. Raven asked for both on 5 December

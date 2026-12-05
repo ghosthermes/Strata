@@ -24,7 +24,9 @@ const TEXT = /*TEXT*/null;
   const MAT = {
     "Gruvbox": { grain: 0.04, gs: 1, lift: 8, metal: "yellow" },
     "Phosphor": { grain: 0.035, gs: 1, lift: 7, metal: "yellow" },
-    "Mimeograph": { grain: 0.055, gs: 2, lift: 6, metal: "purple" },
+    // (the mimeograph's grain at 0.055 read as noise over the words: Raven, 5 Dec 3:42 PM PT, "it
+    // probably just needs to be made more subtle, not removed". The paper stays coarse, fainter.)
+    "Mimeograph": { grain: 0.03, gs: 2, lift: 6, metal: "purple" },
     "Situation room": { grain: 0.03, gs: 1, lift: 11, metal: "blue" },
   };
   // Textures drawn texel by texel, per pack and per screen density (item 385). A texel is a whole
@@ -75,7 +77,7 @@ const TEXT = /*TEXT*/null;
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.104.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.104.1", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
