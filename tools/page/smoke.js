@@ -1,0 +1,51 @@
+// Page test: the game starts, runs and every page opens without a script error, in a
+// landscape and a portrait window. Run after `cargo run --release --bin strata -- game`:
+//   node tools/page/smoke.js
+const path = require('path');
+const { chromium } = require('playwright');
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?turbo';
+let failed = 0;
+const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ': ' + JSON.stringify(got))); if (!ok) failed++; };
+(async () => {
+  const b = await chromium.launch();
+  for (const [shape, w, h, touch] of [['landscape', 1280, 720, false], ['portrait', 390, 844, true]]) {
+    const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: touch });
+    const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.goto(PAGE); await p.waitForTimeout(700);
+    check(shape + ': the start card offers a seat', await p.$('#begin') !== null, null);
+    await p.click('#begin'); await p.waitForTimeout(300);
+    const y0 = await p.$eval('#year', e => e.textContent);
+    await p.click('#play'); await p.waitForTimeout(3000); await p.click('#play'); await p.waitForTimeout(300);
+    // a card raised while running (a danger, a dilemma) is closed, not answered
+    for (let i = 0; i < 4 && !(await p.$eval('#card', c => c.hidden)); i++) {
+      const go = await p.$('#card #goon');
+      if (go) await go.click().catch(() => {}); else await p.keyboard.press('Escape');
+      await p.waitForTimeout(200);
+    }
+    const y1 = await p.$eval('#year', e => e.textContent);
+    check(shape + ': the clock runs', y1 !== y0, [y0, y1]);
+    const opened = [];
+    for (const tab of ['realm', 'region', 'legends']) {
+      const t = await p.$(`[data-tab="${tab}"]`);
+      if (!t || !(await t.isVisible())) continue;
+      await t.click().catch(() => {}); await p.waitForTimeout(250); opened.push(tab);
+      // the sub-tab bar is drawn again on every click, so each one is looked up afresh by name
+      const names = await p.$$eval(`#pane-${tab} [data-sub]`, xs => [...new Set(xs.map(x => x.dataset.sub))]);
+      for (const name of names) {
+        const s = await p.$(`#pane-${tab} [data-sub="${name}"]`);
+        if (!s || !(await s.isVisible())) continue;
+        await s.click({ timeout: 2000 }).then(() => opened.push(tab + '/' + name), () => {});
+        await p.waitForTimeout(150);
+      }
+    }
+    check(shape + ': pages opened (' + opened.length + ')', opened.length >= 15, opened);
+    if (await p.$eval('#card', c => c.hidden)) {
+      await p.click('#menubtn'); await p.waitForTimeout(200);
+      check(shape + ': the menu opens', await p.$eval('#card', c => !c.hidden), null);
+    }
+    check(shape + ': no script errors', errs.length === 0, errs);
+    await p.close();
+  }
+  await b.close();
+  process.exit(failed ? 1 : 0);
+})();

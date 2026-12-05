@@ -17,6 +17,44 @@ use strata_sim::{simulate, simulate_with};
 
 const TEMPLATE: &str = include_str!("../assets/viewer.html");
 const GAME: &str = include_str!("../assets/game.html");
+/// The page in parts (foundation slice, 5 Dec 2026). Thesis: the game is one HTML file, because
+/// it must run from anywhere with no server. Counter: one 4,600-line file is hard to read, review
+/// and test. Synthesis: the source is kept as a shell (`game.html`) and these parts, each set in
+/// at its own `/*PART name*/` line; the scripts are joined into the one script they always were,
+/// so they share one scope and their order is their load order. The built page is unchanged.
+const PAGE_PARTS: &[(&str, &str)] = &[
+    ("style.css", include_str!("../assets/page/style.css")),
+    ("01-core.js", include_str!("../assets/page/01-core.js")),
+    ("02-saves.js", include_str!("../assets/page/02-saves.js")),
+    ("03-menu.js", include_str!("../assets/page/03-menu.js")),
+    ("04-data.js", include_str!("../assets/page/04-data.js")),
+    ("05-glossary.js", include_str!("../assets/page/05-glossary.js")),
+    ("06-story.js", include_str!("../assets/page/06-story.js")),
+    ("07-buildings.js", include_str!("../assets/page/07-buildings.js")),
+    ("08-playlog.js", include_str!("../assets/page/08-playlog.js")),
+    ("09-danger.js", include_str!("../assets/page/09-danger.js")),
+    ("10-map.js", include_str!("../assets/page/10-map.js")),
+    ("11-shader.js", include_str!("../assets/page/11-shader.js")),
+    ("12-politics.js", include_str!("../assets/page/12-politics.js")),
+    ("13-war.js", include_str!("../assets/page/13-war.js")),
+    ("14-panes.js", include_str!("../assets/page/14-panes.js")),
+    ("15-realm.js", include_str!("../assets/page/15-realm.js")),
+    ("16-region.js", include_str!("../assets/page/16-region.js")),
+    ("17-cards.js", include_str!("../assets/page/17-cards.js")),
+];
+
+/// The page's source, its parts set into the shell. Panics if a part has no place in the shell or
+/// the shell names a part that is not listed, so a part can never be silently left out.
+fn game_source() -> String {
+    let mut page = GAME.to_string();
+    for (name, body) in PAGE_PARTS {
+        let mark = format!("/*PART {name}*/\n");
+        assert_eq!(page.matches(&mark).count(), 1, "game.html must hold {mark:?} once");
+        page = page.replacen(&mark, body, 1);
+    }
+    assert!(!page.contains("/*PART "), "game.html names a part that PAGE_PARTS does not list");
+    page
+}
 const FONT: &[u8] = include_bytes!("../assets/opendyslexic-latin-400-normal.woff2");
 
 fn base64(data: &[u8]) -> String {
@@ -60,7 +98,7 @@ fn main() {
         let bytes = fs::read(&wasm).expect("read the wasm (cargo build --release -p strata-web --target wasm32-unknown-unknown)");
         // the engine's own fingerprint goes into every save, so a save made on another engine says so
         let engine = format!("{:08x}", bytes.iter().fold(0x811c9dc5u32, |h, b| (h ^ *b as u32).wrapping_mul(0x01000193)));
-        let page = GAME.replace("/*FONT*/", &base64(FONT)).replace("/*ENGINE*/", &engine).replace("/*WASM*/", &base64(&bytes));
+        let page = game_source().replace("/*FONT*/", &base64(FONT)).replace("/*ENGINE*/", &engine).replace("/*WASM*/", &base64(&bytes));
         fs::create_dir_all(&out).expect("create output folder");
         fs::write(out.join("index.html"), &page).expect("write game");
         let head = "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n";

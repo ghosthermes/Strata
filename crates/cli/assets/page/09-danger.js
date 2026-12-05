@@ -1,0 +1,141 @@
+  // ---------- danger: when a gauge crosses into the red, the game stops and asks ----------
+  const DANGER = [
+    ["hunger", 0.40, "Hunger is spreading", t => Math.round(t.hunger * 100) + "% of your working people are living below subsistence. Hungry people turn angry within a few years.", /land \+|tribute −|wages \+|relief|ration|grain/i, "Ease what you take, or clear more land."],
+    ["unrest", 0.45, "The streets are angry", t => "Unrest stands at " + Math.round(t.unrest * 100) + "%. Past about 65% an organised people can overturn you.", /unrest −/i, "Give something back, or lower the lever that takes the most."],
+    ["overhang", 0.6, "The warehouses are filling", t => "Unsold goods stand at " + Math.round(t.overhang * 100) + "% of what the market can bear. Wages held down cannot buy back what the works turn out. At 100% the pile clears itself in a crash: mass layoffs, wrecked tools, and anger in proportion.", /wages \+/i, "Ease wage pressure and the pile drains a few points a year. Hold it and the crash comes."],
+    ["losing", 0.5, "The war is being lost", t => "Your front is breaking. If it breaks, a region passes to the enemy, and a realm with one region left is gone for good.", /army \+|militia \+/i, "Make peace in the War tab while terms are still on offer."],
+    ["spent", 0.8, "Your will to fight is nearly spent", t => "It stands at " + Math.round((1 - t.spent) * 100) + " of 100. At zero your realm gives in" + (t.spentLast ? ", and with one region left that is the end of it: the realm is annexed." : ": a province passes to the enemy and the war ends without your word."), /unrest −/i, "Make peace in the War tab while the terms are still yours to choose."],
+    ["strain", 2.5, "The order is under strain", t => "Strain in your worst region is " + t.strain.toFixed(2) + ". Stored pressure like this breaks suddenly, as strikes, revolts or a crisis.", /unrest −|clarity −|organisation −/i, "Cool the pressure now, while you still choose how."],
+  ];
+  let alarm = {}, newsMute = {}, causeRung = {};
+  function dangerNow() {
+    const t = realmTotals(); t.strain = Math.max(0, ...F.r.filter(r => r[14]).map(r => r[13])); t.overhang = Math.max(0, F.seat.overhang || 0);
+    t.losing = Math.max(0, ...F.wars.filter(w => w.mine).map(w => -w.score * w.mine));
+    t.spent = Math.max(0, ...F.wars.filter(w => w.mine && w.fold[0][0] >= 0).map(w => 1 - w.sup[0][0] / 100));
+    t.spentLast = F.wars.some(w => w.mine && w.fold[0][0] >= 0 && w.fold[0][1]);
+    const hit = [];
+    for (const d of DANGER) {
+      const v = t[d[0]], a = alarm[d[0]] || (alarm[d[0]] = { on: false, y: -99 });
+      // one warning per episode: it comes back only if the danger passed and returned,
+      // or has grown by half since you were last told
+      if (v < d[1] * 0.8) { a.on = false; a.v = 0; }
+      else if (v >= d[1] && F.y >= (a.mute || 0) && F.y - a.y >= 12 && (!a.on || v >= a.v * 1.5)) { a.on = true; a.y = F.y; a.v = v; hit.push(d); }
+    }
+    return hit.length ? [hit, t] : null;
+  }
+  function dangerCard(hit, t) {
+    const s = F.seat, re = new RegExp(hit.map(d => d[4].source).join("|"), "i");
+    let h = '<div class="danger"><h3>Paused · year ' + F.y + " · " + esc(F.pn[s.polity]) + "</h3>";
+    for (const d of hit) h += "<h2>" + esc(d[2]) + "</h2>" + (d[0] === "losing" || d[0] === "spent" ? runupHTML(Object.keys(threads).filter(k => /^war:/.test(k) && F.wars.some(w => w.mine && (w.a.concat(w.b)).includes(+k.slice(4)))), -1) : "") + "<div>" + rich(d[3](t)) + ' <span class="muted">' + rich(d[5]) + "</span></div>";
+    h += "<h3>What you can do</h3>";
+    if (s.pending && s.pending.answer < 0) h += dilHTML(s.pending, true);
+    h += decsHTML(s, "all", re);
+    const l0 = s.levers[0];
+    h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line.") + "</div>";
+    const atWar = hit.some(d => d[0] === "losing" || d[0] === "spent");
+    h += '<div class="row"><button id="tolev">' + (atWar ? "Open the War tab" : "Go to " + l0[0]) + '</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
+    h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't warn me about this again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
+    $("card").hidden = false; $("card").innerHTML = h;
+    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = atWar ? "war" : leverHome(F.seat.levers[0][0]); showTab("realm"); };
+    $("goon2").onclick = () => { $("card").hidden = true; play(); };
+    for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { for (const d of hit) alarm[d[0]].mute = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
+  }
+  function dilHTML(p, inCard) {
+    const opts = p.options.map(([label, cost, fx, ok], k) =>
+      '<button data-opt="' + k + '"' + (ok ? "" : " disabled") + (p.answer === k ? ' class="chosen"' : "") + "><span>" + rich(label) + "</span><small>" + (cost > 0 ? "costs " + cost : cost < 0 ? "pays " + (-cost) : "free") + (p.answer === k ? " · chosen, happens when the year turns" : "") + "</small>" + (fx.length ? fxHTML(fx) : "") + "</button>").join("");
+    return '<div class="dil"><h3>' + (p.rising ? tt("rising", "A rising") : tt("dilemma", "A dilemma")) + " in " + esc(world.regions[p.region].name) + "</h3><h2>" + esc(p.title) + "</h2>" + (inCard ? whoHTML(p.face, p.rising ? "leads the rising." : "brings it to you.") + runupHTML(Object.keys(threads).filter(k => k.startsWith("dil:" + p.title + "/")), p.region) : "") + "<div>" + rich(p.text) + '</div><div class="opts">' + opts + '</div><div class="muted">' + rich(p.major && softDil !== F.y + p.title ? "Time will not move until you answer. You can close this and look around first." : "This can wait. Answer any month before the year closes, or let it pass and the last option happens.") + '</div><div class="remind"><span class="muted">' + rich("If this comes up again, give the same answer and don't ask me for") + '</span> ' + [[0, "always ask"], [10, "10 years"], [20, "20 years"], [50, "50 years"]].map(([y, l]) => '<button data-stand="' + y + '" aria-pressed="' + (p.stand === y) + '">' + l + "</button>").join("") + "</div></div>";
+  }
+  let shownDil = "";
+  function unanswered(p, last) { beat("dil:" + p.title + "/" + p.region, p.title + ". You gave no answer, and it was settled without you: " + last + ".", { title: p.title, reg: p.region, face: p.face, close: true }); }
+  function answered(k) {
+    const p = F.seat.pending; p.answer = k;
+    const key = "dil:" + p.title + "/" + p.region;
+    beat(key, p.title + ". You chose: " + p.options[k][0].replace(/\.$/, "") + ".", { title: p.title, reg: p.region, face: p.face, close: true });
+    lookBack(key, p.region, "you chose to " + p.options[k][0].replace(/\.$/, "").replace(/^./, c => c.toLowerCase()));
+  }
+  function dilemmaCard() {
+    const p = F.seat.pending; shownDil = F.y + p.title;
+    $("card").hidden = false;
+    $("card").innerHTML = "<div>" + dilHTML(p, true) + '<div class="row"><button id="later">Decide later</button></div></div>';
+    $("later").onclick = () => { $("card").hidden = true; showTab("realm"); };
+  }
+  function risingCard(c) {
+    const [id, kind, reg, name, leader, rung, str, g, line, why, want, buy] = c;
+    let h = '<div class="danger"><h3>Paused · year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(world.regions[reg].name) + "</h3><h2>" + esc(name) + " has risen</h2>" + whoHTML(c[17], "leads it.") + runupHTML(["cause:" + kind + "/" + reg], reg) + "<div>" + rich("It grew out of " + why + ". It wants " + want + ". A rising drives unrest up every month and teaches people to organise; after about a year it burns out and starts again from a petition, angrier.") + "</div>";
+    h += '<div class="row"><button id="tocause" aria-pressed="true">Answer it</button><button id="goon2">Carry on</button></div>';
+    h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for risings again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
+    $("card").hidden = false; $("card").innerHTML = h;
+    lookBack("cause:" + kind + "/" + reg, reg, name + " rose");
+    $("tocause").onclick = () => { $("card").hidden = true; };
+    $("goon2").onclick = () => { $("card").hidden = true; play(); };
+    for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { newsMute.rising = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
+  }
+  function crisisCard(e) {
+    const reg = e[1], g = world.regions[reg];
+    sel = reg; X.frame_json(sel); const f = read(); events.push(...f.ev); figures.push(...f.figs); F = f;
+    // a side that gave in is the end of a war, not the start of one, and the card says so
+    const gave = e[2] === 20 && /gave in\.|Both armies went home\./.test(e[3]) ? (/Both armies/.test(e[3]) ? "Both armies go home" : strip(e[3]).replace(/^Year \d+: /, "").startsWith("The " + F.pn[F.seat.polity]) ? "Your realm gives in" : "The enemy gives in") : "";
+    const s = F.seat, title = gave || { 10: "Crisis", 11: "The order is overturned", 13: "A region is taken", 14: "A region breaks away", 20: "War" }[e[2]] || "Crisis";
+    const decs = s.decisions;
+    const wars = Object.keys(threads).filter(k => /^war:/.test(k) && threads[k].y === F.y);
+    const who = e[4] && e[4].length ? figures[e[4][0]] : null, foe = e[2] === 20 ? wars.find(k => e[3].includes(F.pn[+k.slice(4)])) || wars[0] : null;
+    let h = '<div><h3>Paused · year ' + e[0] + " · " + esc(g.name) + "</h3><h2>" + title + "</h2>" + whoHTML(who, e[2] === 20 ? "commands the war." : "is at the head of it.") + runupHTML(foe ? [foe] : ["strain:" + reg], foe ? -1 : reg) + "<div>" + rich(strip(e[3])) + "</div>";
+    lookBack(foe || "strain:" + reg, reg, gave ? "the war ended" : e[2] === 20 ? "the war began" : title.toLowerCase());
+    if (F.sel && !gave) h += '<div class="readout">' + rich("Why: " + F.sel.readout) + "</div>";
+    if (gave) h += '<div class="muted">' + rich("The war is over and a truce of five years stands. A will to fight that reaches zero ends a war this way: the War page shows the figure and what wears it down.") + '</div><div class="row"><button id="tolev">Open the War page</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
+    else {
+    h += "<h3>What you can do</h3>";
+    if (s.pending) h += dilHTML(s.pending, true);
+    if (decs.length) h += '<div class="muted">' + rich("Your decisions. Each shows what it will change; they happen when the year turns, across your realm:") + '</div><div class="decs">' + decs.map(([i, c, w]) => decBtn(i, c, w, s)).join("") + "</div>";
+    const l0 = s.levers[0];
+    h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line. Levers stay where you leave them.") + "</div>";
+    h += '<div class="row"><button id="tolev">' + esc("Go to " + F.seat.levers[0][0]) + '</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
+    }
+    h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for this kind of news again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
+    $("card").hidden = false; $("card").innerHTML = h;
+    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = gave ? "war" : leverHome(F.seat.levers[0][0]); showTab("realm"); };
+    $("goon2").onclick = () => { $("card").hidden = true; play(); };
+    for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { newsMute[e[2]] = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
+  }
+  $("card").addEventListener("click", e => {
+    const o = e.target.closest("[data-opt]");
+    if (o && !o.disabled) { if (X.answer(+o.dataset.opt)) { answered(+o.dataset.opt); $("card").hidden = true; showTab("realm"); } return; }
+    const d = e.target.closest("[data-d]");
+    if (d && !d.disabled && order(+d.dataset.d, true)) {
+      d.disabled = true; d.classList.add("queued"); d.querySelector("small").textContent = "ordered · carried out tomorrow";
+      const ew = $("card").querySelector(".evwin"); if (ew && threads[ew.dataset.ev]) beat(ew.dataset.ev, "You ordered: " + strip(world.decisions[+d.dataset.d][0]) + ".", {});
+    }
+  });
+  // Every pop-up has a quiet close corner. A dilemma you close is only set aside: time will
+  // not move until it is answered, and trying to unpause brings it back.
+  const waitingDil = () => started && F && F.seat && F.seat.pending && F.seat.pending.answer < 0;
+  let softDil = "";   // a great question the storyteller let wait at the edge instead of stopping the clock
+  const blockingDil = () => waitingDil() && F.seat.pending.major && softDil !== F.y + F.seat.pending.title;
+  function waitLook() { const w = $("waiting"); if (!w) return; w.hidden = !(waitingDil() && $("card").hidden); if (!w.hidden) { const left = 12 - F.mo; w.textContent = "Decide: " + F.seat.pending.title + (blockingDil() ? "" : " · " + left + " mo left"); w.classList.toggle("urgent", F.seat.pending.major || left <= 3); } }
+  new MutationObserver(() => {
+    const c = $("card"), box = c.firstElementChild;
+    if (!c.hidden && box && !c.classList.contains("start") && !box.querySelector(".xclose")) {
+      const x = document.createElement("button"); x.className = "xclose"; x.textContent = "×"; x.title = "Close"; x.setAttribute("aria-label", "Close");
+      x.onclick = () => { if (started) c.hidden = true; else startCard(); }; box.prepend(x);
+    }
+    waitLook();
+  }).observe($("card"), { childList: true, attributes: true, attributeFilter: ["hidden"] });
+  document.addEventListener("click", e => {
+    const ob = e.target.closest("[data-order]"), cb = e.target.closest("[data-cancel]"), ub = e.target.closest("[data-hurry]");
+    if (e.target.closest("summary .bname")) e.preventDefault();
+    const dl = e.target.closest("[data-sell],[data-buy]");
+    if (dl && !dl.disabled) { const sell = !!dl.dataset.sell, [g, i] = (sell ? dl.dataset.sell : dl.dataset.buy).split(",").map(Number), d = world.buildings[g]; if (sell ? X.sell_building(g, i) : X.buy_building(g, i)) { toast("<b>" + esc(d[0]) + "</b> in " + esc(world.regions[i].name) + (sell ? ": the realm's levels were sold." : ": the owners were bought out. The building is the realm's."), "ok"); pull(); render(); } return; }
+    if (ob && !ob.disabled) { const [g, i] = ob.dataset.order.split(",").map(Number); let n = 0; for (let k = 0; k < (+ob.dataset.times || 1); k++) n += X.order_building(g, i); if (n) { const d = world.buildings[g]; toast("<b>" + esc(d[0]) + "</b>" + (n > 1 ? " ×" + n : "") + " ordered in " + esc(world.regions[i].name) + ": " + d[3] + " a month for " + d[2] + " months" + (n > 1 ? " each" : "") + ".", "ok"); closeFrom(0); pull(); render(); } return; }
+    if (cb) { if (X.cancel_site(+cb.dataset.cancel)) { pull(); render(); } return; }
+    if (ub) { if (X.hurry_site(+ub.dataset.hurry)) { pull(); render(); } return; }
+    const bb = e.target.closest("[data-build]"), hb = e.target.closest("[data-halt]");
+    const at = bb && bb.dataset.at !== undefined ? +bb.dataset.at : sel, hat = hb && hb.dataset.at !== undefined ? +hb.dataset.at : sel;
+    if (bb && !bb.disabled && X.build(+bb.dataset.build, at)) { closeFrom(0); toast("<b>" + esc(world.works[+bb.dataset.build][0]) + "</b> begun in " + esc(world.regions[at].name) + ".", "ok"); pull(); render(); }
+    if (hb && X.halt_work(+hb.dataset.halt, hat)) { pull(); render(); }
+  });
+  document.addEventListener("click", e => { const wr = e.target.closest("[data-war]"); if (wr && !wr.disabled && X.declare_war(+wr.dataset.war)) { closeFrom(0); toast("War declared on the <b>" + esc(F.pn[+wr.dataset.war]) + "</b>.", "ok"); pull(); subSel.realm = "war"; showTab("realm"); render(); } });
+  document.addEventListener("click", e => { const ab = e.target.closest("[data-act]"); if (ab && !ab.disabled) { if (X.act(+ab.dataset.act, sel)) { toast("<b>" + esc(world.acts[+ab.dataset.act][0]) + "</b> in " + esc(world.regions[sel].name) + ": " + esc(world.acts[+ab.dataset.act][3]), "ok"); pull(); render(); } return; } });
+  document.addEventListener("click", e => { const b = e.target.closest("[data-stand]"); if (!b || !F.seat || !F.seat.pending) return; X.stand_for(+b.dataset.stand); F.seat.pending.stand = +b.dataset.stand; for (const x of document.querySelectorAll("[data-stand]")) x.setAttribute("aria-pressed", x.dataset.stand === b.dataset.stand); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("card").hidden && !$("card").classList.contains("start")) { if (started) $("card").hidden = true; else startCard(); } });
+  function flash(e) { $("tick").innerHTML = '<span class="y">Y ' + e[0] + '</span>' + rich("Paused: " + strip(e[3])); }
+

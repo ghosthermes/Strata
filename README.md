@@ -9,7 +9,7 @@ It sits between a colony sim and a map game in the manner of Victoria 3 and Crus
 tone is closer to a cyberpunk tabletop setting than to fantasy. There are no textures: everything
 on screen is drawn by code.
 
-Version 0.93.0. See [CHANGELOG.md](CHANGELOG.md) for what is in it and
+Version 0.94.0. See [CHANGELOG.md](CHANGELOG.md) for what is in it and
 [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) for how the simulation works today.
 [docs/PROCESS.md](docs/PROCESS.md) says how it is developed: milestones, gates and when an item counts as done.
 
@@ -82,7 +82,9 @@ The older commands still work and are useful for reading a world without playing
   - `data/*.txt`: laws, decisions, dilemmas and staged events as data.
   - `det.rs`: the engine's own `exp`, `ln` and `pow`, so the browser and native builds agree.
 - `crates/web`: the engine as a WebAssembly module with a plain C interface.
-- `crates/cli`: the command line, and the page template in `assets/game.html`.
+- `crates/cli`: the command line, and the page: a shell (`assets/game.html`) and its parts
+  (`assets/page/`: `style.css` and seventeen scripts, joined in order into the one page).
+- `tools/page/`: page tests, run in Chromium on the built page.
 - `tools/`: the same-engine check.
 
 ## Licence

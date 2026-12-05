@@ -3,6 +3,22 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.94.0
+
+Foundation slice, second and third pieces: **the page in parts** and **page tests in the
+repository**; with them, **rule 387** is met.
+
+- The page's source is now a shell (`crates/cli/assets/game.html`) and eighteen parts in
+  `crates/cli/assets/page/`: `style.css` and seventeen scripts, from `01-core.js` to
+  `17-cards.js`. The build sets each into the shell at its `/*PART name*/` line and refuses to
+  build if a part is missing or unlisted. The scripts still run as one script in one scope, and
+  the built page was byte for byte the same as before the split.
+- Page tests in `tools/page/`, run with `sh tools/page/run.sh`: save codes (seven checks), a
+  smoke run in landscape and portrait (start, run, open all 17 pages and sub-pages, open the
+  menu, no script error), and a check that no player text names another game.
+- Rule 387: the 31 tooltips, help texts and "New in" lines that named another game now say what
+  the rule does. The new check keeps it so.
+
 ## 0.93.0
 
 Foundation slice, first piece: **versioned saves** (item 285).

@@ -1,0 +1,116 @@
+  // ---------- the play log (Raven, 4 Dec 2026: "token efficient output playtest logs
+  // automatically every time the game is played") ----------
+  // Thesis: a screenshot shows a moment and costs a reader a thousand words to see. Counter: a
+  // log needs somewhere to go, and the game is built never to need a server. Synthesis: where the
+  // page runs as Raven's artifact on claude.ai it keeps the log in the artifact's own store
+  // (`db`), where Claude reads it; anywhere else (a file, GitHub Pages) nothing is sent. One line
+  // a year: speed and real seconds, the ruling class's line, treasury, product, tools, hunger,
+  // unrest and regions, last year against this, then the choices made and the year's legend.
+  // The save code rides along, so any moment can be replayed exactly. Each player writes only
+  // their own runs; only the owner and editors read them. Off with one box in the menu.
+  const PL = { db: null, uid: null, run: null, lines: [], errs: [], logAt: 0, yearAt: 0, last: 0, timer: null };
+  const plogErr = m => { if (PL.errs.length < 30) PL.errs.push((F ? "Y" + F.y + " " : "") + String(m).slice(0, 300)); };
+  window.addEventListener("error", e => plogErr((e.message || "error") + " @" + (e.lineno || 0) + ":" + (e.colno || 0)));
+  window.addEventListener("unhandledrejection", e => plogErr("rejection " + String(e.reason && e.reason.message || e.reason)));
+  (async () => {
+    try {
+      if (!window.claude || !window.claude.use) return;
+      const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+      if (!db || !user) return;
+      const can = await user.can("data.write").catch(() => null);
+      if (can === false) return;
+      PL.uid = await user.id(); PL.db = db;
+      if (!started && $("card").classList.contains("start")) startCard();
+    } catch (e) {}
+  })();
+  function plogStart(how) {
+    PL.run = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), how, v: VERSION, engine: ENGINE, gen: bootGen, seed, era, seat: bootSeat,
+      realm: F.seat ? F.pn[F.seat.polity] : "", order: F.seat ? MODES[F.r[F.seat.region][0]] : "", y0: F.y };
+    PL.lines = []; PL.logAt = LOG.length; PL.yearAt = performance.now(); PL.last = 0;
+    plogFlush(true);
+  }
+  function plogDid() {
+    const ops = LOG.slice(PL.logAt).filter(op => typeof op !== "number").map(op => OPS[op[0]] + " " + op.slice(1).join(","));
+    PL.logAt = LOG.length;
+    return ops.length > 12 ? ops.slice(0, 12).join("; ") + "; +" + (ops.length - 12) + " more" : ops.join("; ");
+  }
+  function plogYear(a, b) {
+    if (!PL.run || !started) return;
+    const f = (x, k) => k ? x.toFixed(k) : Math.round(x), p = x => Math.round(x * 100), now = performance.now();
+    const did = plogDid(), rec = yearRecord ? yearRecord[1] : "";
+    PL.lines.push("Y" + b.y + " sp" + speed + " " + Math.round((now - PL.yearAt) / 1000) + "s | line " + f(a.line) + ">" + f(b.line) + " tr " + f(a.treasury) + ">" + f(b.treasury) + " prod " + f(a.output) + ">" + f(b.output) +
+      " tools " + f(a.tools, 2) + ">" + f(b.tools, 2) + " hun " + p(a.hunger) + ">" + p(b.hunger) + " unr " + p(a.unrest) + ">" + p(b.unrest) + " reg " + b.regions + (did ? " | did: " + did : "") + (rec ? " | " + rec : ""));
+    PL.yearAt = now;
+    plogFlush(false);
+  }
+  function plogNote(what) { if (!PL.run) return; const did = plogDid(); PL.lines.push("Y" + F.y + " " + what + (did ? " | did: " + did : "")); plogFlush(true); }
+  // (at most one write in twenty seconds, and one when the page is put away)
+  function plogFlush(now) {
+    if (!PL.db || !PL.run || !plogOn) return;
+    const wait = 20000 - (Date.now() - PL.last);
+    if (!now && wait > 0) { if (!PL.timer) PL.timer = setTimeout(() => { PL.timer = null; plogFlush(true); }, wait); return; }
+    clearTimeout(PL.timer); PL.timer = null; PL.last = Date.now();
+    let code = ""; try { code = saveCode(); } catch (e) {}
+    const doc = Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "" });
+    // (and a note at the player's own path, so the runs can be found by listing `playlogs`)
+    if (PL.noted !== PL.run.id) { PL.noted = PL.run.id; PL.db.doc("playlogs/" + PL.uid).set({ last: PL.run.id, upd: doc.upd }).catch(() => {}); }
+    PL.db.doc("playlogs/" + PL.uid + "/runs/" + PL.run.id).set(doc).catch(e => { if (e && (e.code === "invalid_argument" || e.code === "not_granted" || e.code === "revoked")) PL.db = null; });
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") plogFlush(true); });
+  // (which legend line a year's end card keeps: a conquest or a change of order over a war, a
+  // war over a crisis, a crisis over a cause)
+  const KIND_RANK = { 17: 1, 10: 2, 20: 3, 21: 3, 14: 4, 11: 5, 13: 5 };
+  let yearRecord = null;
+  function yearCard(a, b) {
+    const rec = yearRecord; yearRecord = null;
+    if (!lvupOn || !started || !F.seat || F.seat.over) return;
+    // (while the mouse holds a card, the next year waits behind it and shows when it lets go)
+    const el = $("lvup");
+    if (el._held != null && !el.hidden) { el._next = [a, b, rec]; return; }
+    showYear(a, b, rec);
+  }
+  function showYear(a, b, rec) {
+    const el = $("lvup"), n0 = x => Math.round(x).toLocaleString(), pc = x => Math.round(x * 100) + "%", R = Math.round, P = x => Math.round(x * 100) / 100;
+    // colour follows the seat's interest, as in Victoria 3: up is good for the line, the
+    // treasury and the product, bad for hunger and unrest
+    // (the change is taken between the figures as shown, so 761 to 760 reads ▼1, never ▼2)
+    const row = (label, x, y, goodUp, f, df, r) => {
+      const d = r(y) - r(x), same = f(x) === f(y), good = goodUp ? d > 0 : d < 0;
+      return '<div class="row"><span class="dim">' + label + "</span><span>" + f(x) + '</span><span class="dim">→</span><span class="big' + (same ? "" : good ? " up" : " dn") + '">' + f(y) + (same ? "" : " " + (d > 0 ? "▲" : "▼") + df(Math.abs(d))) + "</span></div>";
+    };
+    el.style.setProperty("--oa", MODE_COL[F.r[F.seat.region] ? F.r[F.seat.region][0] : 0] || C("yellow"));
+    el.innerHTML = '<span class="plate">Year ' + b.y + " closes</span>" +
+      row(esc(F.seat.line).toLowerCase(), a.line, b.line, true, n0, n0, R) +
+      row("treasury", a.treasury, b.treasury, true, n0, n0, R) +
+      row("product", a.output, b.output, true, n0, n0, R) +
+      row("tools a head", a.tools, b.tools, true, x => x.toFixed(2), x => x.toFixed(2), x => Math.round(x * 100) / 100) +
+      row("hunger", a.hunger, b.hunger, false, pc, x => Math.round(x * 100) + " pt", P) +
+      row("unrest", a.unrest, b.unrest, false, pc, x => Math.round(x * 100) + " pt", P) +
+      (a.regions !== b.regions ? row("regions", a.regions, b.regions, true, n0, n0, R) : "") +
+      (rec ? '<p class="rec">¶ ' + esc(rec[1]) + "</p>" : "");
+    el.hidden = false; el.classList.remove("out"); el._next = null;
+    const life = speed >= 5 ? 4000 : speed >= 4 ? 6000 : 10000;   // (at speed 5 the next year replaces it)
+    onClock(el, life, () => { el.hidden = true; }, () => {
+      const n = el._next; el._next = null;
+      if (!n || !lvupOn) return false;
+      showYear(...n); return true;
+    });
+    el.onclick = () => { clearTimeout(el._t1); clearTimeout(el._t2); el._held = null; el._next = null; el.hidden = true; };
+  }
+  const KIND_TITLE = { 17: ["A cause", "orange"], 10: ["Crisis", "red"], 11: ["The order changes", "orange"], 13: ["Conquest", "red"], 14: ["Secession", "orange"], 15: ["The decade", "yellow"], 19: ["Your rule", "green"], 20: ["War", "red"], 21: ["Peace", "aqua"] };
+  function legendBanners(evs) {
+    if (!F.seat) return;
+    const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)), me = F.pn[F.seat.polity];
+    const mine = evs.filter(e => realm.has(e[1]) || ((e[2] === 20 || e[2] === 21 || e[2] === 13) && e[3].includes(me))).filter(e => e[2] !== 19 && e[2] !== 15).slice(-2);
+    for (const e of mine) {
+      const [title, col] = KIND_TITLE[e[2]] || ["Legend", "yellow"], txt = strip(e[3]).replace(/^Year \d+: /, ""), first = txt.split(/(?<=\.)\s/)[0];
+      if (!yearRecord || (KIND_RANK[e[2]] || 0) >= yearRecord[0]) yearRecord = [KIND_RANK[e[2]] || 0, first];
+      toast('<span class="bh" style="color:var(--' + col + ')">' + title + " · " + esc(world.regions[e[1]] ? world.regions[e[1]].name : "") + "</span>" + esc(first.length > 130 ? first.slice(0, 127) + "…" : first), "legend", col);
+    }
+  }
+  function order(i, quiet) {
+    if (!X.decide(i)) return false;
+    F.seat.queued.push(i);
+    if (!quiet) toast("<b>Ordered:</b> " + esc(world.decisions[i][0]) + ". It is carried out across your realm tomorrow.");
+    return true;
+  }

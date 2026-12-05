@@ -95,7 +95,7 @@ not 1.0, unless it actually fulfills 1.0 goals completely"):
   not a reason.
 - Anything that reads a version splits it on the dots and compares the parts as numbers
   (`"0.100.0"` is newer than `"0.99.0"`). Today only the save loader reads one
-  (`game.html`, `String(d.v).split(".").map(Number)`); it already does this.
+  (`page/02-saves.js`, `String(d.v).split(".").map(Number)`); it already does this.
 
 ## When an item is done
 

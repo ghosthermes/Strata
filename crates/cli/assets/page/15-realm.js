@@ -1,0 +1,180 @@
+  // ---------- particles for the contradictions box ----------
+  // Raven, 4 Dec 1:25 PM PT: "make that particle dither beneath the bars a dynamic juice, so the
+  // spread they're at now represents a rare maximum that only occurs in particle flashes ... its
+  // dynamic tethers to engine determinism ... particles look like they come from their bars zero
+  // point and head towards their present point and/or their maximum bar point."
+  // Every parameter is a figure from the engine: how many fly is the figure itself; while it
+  // has risen over the year a share overshoots toward the bar's end (the maximum), while it has
+  // fallen they fall short; red sparks only in wounds past six tenths. A flash (the old full
+  // stain) comes only when the month's figure jumps three points or crosses a tenth upward.
+  // The dice are seeded by the world, the month and the meter, so one moment of one world always
+  // throws the same particles. While paused, they trickle at a third of the pace.
+  const PFX = new Map();
+  const pfxKey = label => { let h = 7; for (let i = 0; i < label.length; i++) h = (h * 31 + label.charCodeAt(i)) | 0; return "m" + (h >>> 0).toString(36); };
+  const mulberry = a => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  function pfxState(key, v, dv, col, calm) {
+    const t = F.y * 12 + (F.mo || 0); let st = PFX.get(key);
+    if (!st) { st = { parts: [], t: -1, v, carry: 0, flash: 0 }; PFX.set(key, st); }
+    if (st.t !== t) {
+      if (st.t >= 0 && t > st.t) { const jump = v - st.v, up = Math.floor(v * 10) > Math.floor(st.v * 10); if (Math.abs(jump) >= 0.03 || up) st.flash = 1 + Math.min(2, Math.abs(jump) * 20); }
+      if (t < st.t) st.parts.length = 0;
+      st.rng = mulberry((seed * 7919 + t * 104729 + parseInt(key.slice(1), 36)) | 0); st.t = t;
+    }
+    st.v = v; st.dv = dv; st.col = col; st.calm = calm;
+  }
+  function pfxSpawn(st, x0, xv, xm, yb, flash) {
+    const rng = st.rng, r = rng(), r2 = rng(), r3 = rng(), r4 = rng();
+    let tx = xv;
+    if (st.dv > 0.01 && r < Math.min(0.65, st.dv * 5)) tx = xv + (xm - xv) * (0.25 + 0.75 * r2);     // rising: on toward the maximum
+    else if (st.dv < -0.01 && r < Math.min(0.8, -st.dv * 6 + 0.2)) tx = x0 + (xv - x0) * (0.5 + 0.45 * r2);   // falling: short of where it stood
+    tx += (r3 - 0.5) * 2;
+    const life = flash ? 0.45 + 0.9 * r2 : 0.8 + 1.5 * r2, lift = flash ? 6 + 20 * (0.4 + st.v) * r4 : 3 + 9 * (0.3 + st.v) * r4;
+    if (st.parts.length > 260) st.parts.shift();
+    st.parts.push({ x: x0 + r3 * 1.5, y: yb + (r4 - 0.5) * 1.2, vx: (tx - x0) * (flash ? 1.8 + 2.2 * r : 0.9 + 0.7 * r), vy: -lift * (flash ? 1.6 : 1), tx, life, max: life, a: flash ? 0.95 : 0.5 + 0.45 * r, hot: !st.calm && st.v >= 0.6 && rng() < (st.v - 0.5) * (flash ? 0.5 : 0.2) });
+  }
+  let pfxLast = 0;
+  function pfxFrame(now) {
+    requestAnimationFrame(pfxFrame);
+    const cvs = document.querySelectorAll(".juicy > canvas.pfx");
+    const dt = Math.min(0.05, (now - (pfxLast || now)) / 1000); pfxLast = now;
+    if (!cvs.length || !F) return;
+    const red = C("red"), run = !!timer;
+    cvs.forEach(cv => {
+      const m = cv.parentNode, st = PFX.get(m.dataset.k); if (!st || !m.offsetParent) return;
+      const P = 3, Wd = Math.max(8, Math.round(m.clientWidth / P)), Hd = Math.max(4, Math.round(m.clientHeight / P));
+      if (cv.width !== Wd || cv.height !== Hd) { cv.width = Wd; cv.height = Hd; }
+      const bar = m.querySelector(".bar"); if (!bar) return;
+      const mr = m.getBoundingClientRect(), br = bar.getBoundingClientRect();
+      const x0 = (br.left - mr.left) / P + 1, bw = Math.max(2, br.width / P - 2), yb = (br.top - mr.top + br.height / 2) / P;
+      const xv = x0 + bw * st.v, xm = x0 + bw;
+      st.carry += st.v * (run ? 45 : 14) * (1 + Math.min(1.5, Math.abs(st.dv) * 10)) * dt;
+      while (st.carry >= 1) { st.carry--; pfxSpawn(st, x0, xv, xm, yb, false); }
+      if (st.flash) { window.__pfxFlashes = (window.__pfxFlashes || 0) + 1; const n = Math.round(30 + 120 * st.v * st.flash); for (let k = 0; k < n; k++) pfxSpawn(st, x0, xv, xm, yb, true); st.flash = 0; }
+      const g = cv.getContext("2d"); g.clearRect(0, 0, Wd, Hd);
+      const ps = st.parts;
+      for (let k = ps.length - 1; k >= 0; k--) {
+        const q = ps[k]; q.life -= dt;
+        if (q.life <= 0 || q.y < -2) { ps.splice(k, 1); continue; }
+        q.vx += (q.tx - q.x) * 3 * dt; q.vx *= 1 - 2 * dt; q.vy *= 1 - 0.9 * dt;
+        q.x += q.vx * dt; q.y += q.vy * dt;
+        // ordered dither on the fade, so a particle thins in pixel steps, never a smooth blur
+        const a = q.a * Math.min(1, q.life / q.max * 1.6), xi = q.x | 0, yi = q.y | 0;
+        if (a < BAYER[(xi & 3) + ((yi & 3) << 2)] * 0.9) continue;
+        g.globalAlpha = q.hot ? 0.95 : Math.max(0.45, a); g.fillStyle = q.hot ? red : st.col; g.fillRect(xi, yi, 1, 1);
+      }
+    });
+  }
+  requestAnimationFrame(pfxFrame);
+  // Raven, 4 Dec 12:19 PM PT: "there should be some sort of leftward or rightward motion to the
+  // juice animation for the bars". The motion is the figure's trend: it flows right while the
+  // figure has risen over the last year, left while it has fallen, faster the bigger the change,
+  // and stands still when it has moved by less than a point (Raven, 12:21 PM PT: "uninteresting
+  // things shouldn't draw attention to themselves"). A month's figures are kept per meter for that.
+  const meterHist = new Map();
+  function meterTrend(key, v) {
+    const t = F.y * 12 + (F.mo || 0); let h = meterHist.get(key);
+    if (!h || (h.length && h[h.length - 1][0] > t)) { h = []; meterHist.set(key, h); }
+    if (!h.length || h[h.length - 1][0] < t) h.push([t, v]); else h[h.length - 1][1] = v;
+    while (h.length > 1 && t - h[0][0] > 12) h.shift();
+    return v - h[0][1];
+  }
+  // the juice of one figure: its colour, its trend's flow, and its particles (with a static stain
+  // only under reduced motion). Returns the attributes for its box and whether it flows.
+  function juiceOf(key, v, col, calm) {
+    const dv = meterTrend(key, v), k = Math.min(1, Math.abs(dv) / 0.12), dir = Math.abs(dv) < 0.01 ? 0 : Math.sign(dv);   // a figure that has barely moved stays still: what is not interesting does not draw the eye
+    // the page is redrawn often; a negative delay from the clock keeps the flow's phase, so it never jumps
+    const dur = 1.6 - 1.2 * k, now = performance.now() / 1000;
+    const k2 = pfxKey(key); pfxState(k2, v, dv, col, calm);
+    // a figure near nothing keeps a dim colour; the colour brightens as the figure grows
+    return { flow: !!dir, attrs: ' style="--hot:' + Math.round(30 + 70 * Math.min(1, v * 2)) + "%;--col:" + col + ";--dir:" + dir + ";--dur:" + dur.toFixed(2) + "s;--del:" + (-(now % dur)).toFixed(3) + "s" + (still ? ";background-image:url(" + splot(col, v, calm) + ")" : "") + '"' + (dir ? ' data-trend="' + (dir > 0 ? "rising" : "falling") + '"' : "") + ' data-k="' + k2 + '"', canvas: still ? "" : '<canvas class="pfx" aria-hidden="true"></canvas>' };
+  }
+  function meter(label, v, col, note, go) {
+    // the exploited's clarity and organisation are their strength, not a wound: no red grains,
+    // and the box's colour comes from the wounds only
+    const calm = col === S("consc"), j = meterJuice ? juiceOf(label, v, col, calm) : null;
+    if (j && !calm && (!meterTop || v > meterTop[0])) meterTop = [v, col];
+    return '<div class="meter' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (j ? j.attrs : "") + '>' + (j ? j.canvas : "") + '<span>' + label + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background-color:" + col + '"></i></div></div>';
+  }
+  // where each lever lives: the page of the thing it moves
+  const LEVER_HOME = { "Tribute": "budget", "Take": "budget", "Retainers": "causes", "Security": "causes", "Relief": "classes", "Wage pressure": "classes", "Working hours": "classes", "Equality": "classes", "Reinvestment": "build", "Investment": "build", "Plan investment": "build", "Quotas": "classes" };
+  const leverHome = name => LEVER_HOME[name] || "budget", LEVER_PAGES = new Set(["budget", "build", "causes", "classes"]);
+  const PAGE_NAME = { budget: "Books", build: "Build", causes: "Movements", classes: "Classes", market: "Market", war: "War", laws: "Laws" };
+  // what a setting is forecast to do against leaving the lever as it is: good, bad, or a trade
+  function foreTone(f, b, same) {
+    if (!f || !b || same) return "";
+    if (f.fell >= f.rolls) return "red";
+    if (b.fell >= b.rolls) return "green";
+    const dl = Math.round(100 * (f.line - b.line) / Math.max(1e-6, Math.abs(b.line))), du = Math.round(100 * (f.unrest - b.unrest));
+    if (f.fell > b.fell) return dl > 0 ? "orange" : "red";
+    if (dl >= 0 && du <= 0) return dl || du ? "green" : "";
+    if (dl <= 0 && du >= 0) return "red";
+    return "yellow";
+  }
+  function leverHTML(s, k, FC) {
+    const l = s.levers[k];
+    const [name, lo, hi, v, help, def, now, blo, bhi, lawLo, lawHi, days, who, drag] = l, cur = stepOf(lo, hi, def, v), names = STEPS[name] || ["Lowest", "Low", "Middle", "High", "Highest"], vals = stepVals(lo, hi, def);
+    // where a setting sits along the five steps, from 0 to 1 (the steps are not evenly spaced in value)
+    const along = x => { let j = 0; while (j < 3 && x > vals[j + 1]) j++; return Math.max(0, Math.min(1, (j + 0.5 + (x - vals[j]) / Math.max(1e-9, vals[j + 1] - vals[j])) / 5)); };
+    const lawName = i => { const w = s.laws.find(x => x[0] === i); return w ? w[1] : "a law"; };
+    const barred = j => vals[j] > bhi + 1e-6 ? lawHi : vals[j] < blo - 1e-6 ? lawLo : -2;
+    const a0 = along(now), a1 = along(v);
+    const note = days > 0
+      ? "In force: <b>" + esc(names[stepOf(lo, hi, def, now)]) + "</b>, turning toward <b>" + esc(names[cur]) + "</b>. About " + (days >= 60 ? Math.round(days / 30) + " months" : Math.max(1, Math.round(days)) + " days") + " to go." + (who ? " " + esc(s.sides[who === 1 ? 1 : 0]).replace(/^./, c => c.toUpperCase()) + (drag >= 0.5 ? " drag hard on it." : drag >= 0.2 ? " drag on it." : " barely resist.") : "")
+      : "";
+    const laws = [lawLo, lawHi].filter(x => x >= 0).map(i => '<span class="lawn">' + esc(lawName(i)) + "</span>");
+    const row = FC ? FC[k] : null;
+    // the strip under the buttons: each setting coloured by its forecast, the marker where the lever stands
+    const strip = [0, 1, 2, 3, 4].map(j => { const t = row ? foreTone(row[j], row[cur], j === cur) : ""; return t ? '<u style="left:' + j * 20 + "%;background:var(--" + t + ')"></u>' : ""; }).join("");
+    return '<div class="lever" data-lever="' + esc(name) + '"><div class="lh"><span>' + rich(name) + qm(name, help + " The strip under the buttons is a forecast for each setting, " + FORE_YEARS + " years on, against leaving it as it is: green is a better line with no more unrest, red is worse on both or the order falling, yellow is a trade of one for the other.") + '</span><b>' + esc(names[cur]) + '</b></div><div class="steps" role="group" aria-label="' + esc(name) + '">' + names.map((n, j) => { const bl = barred(j); return '<button class="' + (j === 2 ? "rest" : j === 0 || j === 4 ? "edge" : "") + '" style="height:' + (1.3 + j * 0.42).toFixed(2) + 'em" data-k="' + k + '" data-j="' + j + '" aria-pressed="' + (j === cur) + '" aria-label="' + esc(name + ": " + n) + '"' + (bl > -2 ? ' data-barred="1" disabled title="' + esc(n + ". Barred by the " + lawName(bl)) + '"' : ' title="' + esc(n) + '"') + '><i style="height:' + (0.3 + j * 0.3).toFixed(2) + 'em"></i></button>'; }).join("") + "</div>" +
+      '<div class="lvtrack" aria-hidden="true">' + strip + '<b style="left:' + (100 * Math.min(a0, a1)).toFixed(1) + "%;width:" + (100 * Math.abs(a1 - a0)).toFixed(1) + '%"></b><i style="left:' + (100 * a0).toFixed(1) + '%"></i></div>' +
+      (note || laws.length ? '<div class="lvnote">' + note + (laws.length ? " Held by the " + laws.join(" and the ") + "." : "") + "</div>" : "") +
+      (FC ? foreHTML(FC[k], cur) : "") + "</div>";
+  }
+  function renderRealm() {
+    const p = $("pane-realm"), s = F.seat;
+    if (!s) { p.innerHTML = ""; return; }
+    if (s.over) { p.innerHTML = '<div><h2>Your realm is gone</h2><div class="who">' + rich("You hold no seat. The world goes on, and the legends tab tells what becomes of it.") + "</div></div>"; return; }
+    const cap = F.r[s.region], realm = F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0);
+    const pop = realm.reduce((a, i) => a + F.r[i][2], 0) || 1;
+    const avg = k => realm.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
+    const strain = Math.max(0, ...realm.map(i => F.r[i][13]));
+    const worst = k => Math.max(0, ...realm.map(i => F.r[i][k] || 0));
+    const series = s.series, cur = series.length ? series[series.length - 1][1] : 0;
+    const reign = s.reigns[s.reigns.length - 1];
+    let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as " + s.ruler + " over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
+    h += '<div class="linehead" style="margin-top:0.5em"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp + (s.mode === 0 ? " Today " + Math.round(s.treasury) + " in store and " + Math.round(s.estate || 0) + " in buildings and works; the figure is reckoned at each turn of the year." : "")) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas>' + aimsHTML(s, cur) + "</div>";
+    if (s.pending) h += dilHTML(s.pending, false);
+    h += riskHTML(s);
+    h += brewingHTML();
+    meterJuice = true; meterTop = null;
+    h += '<div class="feeding"><h3>The contradictions you are feeding' + qm("The contradictions you are feeding", "Worst of your realm. When strain is high and clarity meets organisation, expect a crisis. Every lever that raises your line also feeds these. When they break, your reign ends and you go on as whoever takes power. Hover or tap a name for what makes it and where it is worst.") + '</h3><div class="meters">' +
+      meter(tt("hunger", "hunger"), avg(15), S("instab-hunger"), pct(avg(15)), ['data-figopen="hunger"', "what makes it"]) +
+      meter(tt("unrest", "unrest"), avg(4), S("instab-unrest"), pct(avg(4)), ['data-figopen="unrest"', "what makes it"]) +
+      meter(tt("strain", "strain"), Math.min(1, strain / 4), S("instab-strain"), strain.toFixed(2), goLever(s.levers[0][0])) +
+      (cap[0] === 2 ? meter(tt("encirclement", "encirclement"), worst(17), S("conflict"), pct(worst(17)) + (worst(17) > 0.5 ? " · blockaded" : ""), ['data-sub-go="war"', "War"]) + meter(tt("caste", "caste"), Math.min(1, worst(16) / 0.24), S("instab-caste"), pct(Math.min(1, worst(16) / 0.24)), s.levers.some(l => l[0] === "Equality") ? goLever("Equality") : null) : "") +
+      (s.overhang >= 0 ? meter(tt("unsold goods", "unsold goods"), s.overhang, S("instab-unsold"), pct(s.overhang) + (s.overhang >= 1 ? " · piled high" : ""), goLever(s.levers[0][0])) : "") +
+      (F.reeling > 0 ? meter(tt("reeling", "reeling"), F.reeling, S("instab-reeling"), pct(F.reeling)) : "") +
+      meter("exploited " + tt("clarity", "clarity"), avg(6), S("consc"), avg(6).toFixed(2), ['data-sub-go="classes"', "Classes"]) +
+      meter("exploited " + tt("organisation", "organisation"), avg(7), S("consc"), avg(7).toFixed(2), ['data-sub-go="causes"', "Movements"]) + "</div>" +
+      (F.calm >= 6 && !(F.reeling > 0) ? '<div class="muted">' + rich(F.calm + " years of " + "long calm" + ". Claimants gather, and more is asked of you.") + "</div>" : "") + "</div>";
+    // the box takes the colour of whatever is worst, in the theme's own hue for it
+    meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + '">');
+    // Each lever sits on the page of the thing it moves (Victoria 3 keeps wages with the
+    // buildings and taxes with the budget). Thesis: one Levers tab is easy to find. Counter-case
+    // (the player's): a control apart from what it moves is a form to fill in. So: no tab.
+    const FC = LEVER_PAGES.has(subSel.realm) ? forecasts(s) : null;
+    const lv = home => { const ks = s.levers.map((l, k) => k).filter(k => leverHome(s.levers[k][0]) === home); return ks.length ? '<div class="levs">' + ks.map(k => leverHTML(s, k, FC)).join("") + "</div>" : ""; };
+    const withLevers = (html, home) => { const l = lv(home); return l && html ? html.replace("</h3>", () => "</h3>" + l) : html; };
+    h += withLevers(budgetHTML(s), "budget");
+    h += withLevers(queueHTML(), "build");
+    h += marketHTML(s.market, "Market of your realm", null, s, "Prices are against the average good at 1.00. Labour moves toward what is short. Stock is how many months of demand is in store. The last column is the state's hand on that good: press it for five settings, from a hard levy to a heavy subsidy. A subsidy pays for more hands than demand asks, so the realm has plenty of the good and gets what it is for. A levy takes a share of what is made and sells it for the treasury, so the realm goes short and gets the opposite.");
+    h += withLevers(causesHTML(s), "causes");
+    h += withLevers(classesHTML(s), "classes");
+    h += lawsHTML(s);
+    h += warHTML(s);
+    h += "<div><h3>Your reigns</h3>" + s.reigns.slice().reverse().map(reignSum).join("") + "</div>";
+    p.innerHTML = h;
+    subtabs(p, "realm");
+    drawChart();
+  }
+

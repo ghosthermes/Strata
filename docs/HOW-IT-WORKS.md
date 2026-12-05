@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.93.0. It is the current spec: where it and the
+This page describes the game as built at version 0.94.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -460,7 +460,14 @@ either end a region changes hands. War costs upkeep that rises with the regions 
 carries a year of weariness for each year at war and sleeps it off at half that pace. Peace
 brings a five-year truce.
 
-## The page (`crates/web`, `crates/cli/assets/game.html`)
+## The page (`crates/web`, `crates/cli/assets/game.html` and `page/`)
+
+Since 0.94.0 the page's source is a shell, `game.html`, and its parts in `crates/cli/assets/page/`:
+`style.css` and seventeen scripts (`01-core.js` to `17-cards.js`), which the build sets into the
+shell at their `/*PART name*/` lines (`PAGE_PARTS`, `game_source` in `crates/cli/src/main.rs`).
+The scripts are joined into one script in one scope, as before, so the order of the list is the
+order they run in, and the built page is byte for byte what one file made. Where an older section
+below says `game.html`, the code is now in one of these parts.
 
 The engine is compiled to WebAssembly and embedded in one HTML file with the font. The page calls
 the engine through a small C interface, reads the world back as one JSON frame after each beat of the clock, and draws
@@ -482,8 +489,15 @@ The engine keeps every generator that has shipped (`world::GEN`, `generate_gen`)
 frozen: `tests/generator.rs` pins its maps bit for bit, and a change to the map belongs in
 generator 2, with generator 1 left callable. So an old save rebuilds the map it was played on,
 and only history runs under the new build's rules; the load message says which of the two came
-out the same. Page tests live in `tools/page/` and run in Chromium after the page is built
-(`node tools/page/save.js`).
+out the same.
+
+### Page tests (0.94.0)
+
+`tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),
+`smoke.js` (the game starts, the clock runs, every page and sub-page opens and the menu opens,
+with no script error, in a landscape and a portrait window) and `no-game-names.js` (rule 387: no
+player text in the page or the engine's data names another game; credits stay in comments).
+They run before every release, beside the engine's gates.
 
 A Directorate's quota lever is a loan against the future: each point above the norm adds output
 at once, wears out a tenth of that share of the plant each year (`STORM_WEAR`), and lets the

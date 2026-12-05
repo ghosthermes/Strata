@@ -1,0 +1,425 @@
+  // ---------- map ----------
+  const map = $("map"), mctx = map.getContext("2d");
+  let cw = 6, chh = 9, ox = 0, oy = 0;
+  // Pan and zoom, as in Victoria 3 and Crusader Kings 3 (Raven, 4 Dec: "I instinctively
+  // started trying to use wasd and my scroll wheel"). The view is a zoom and the cell at the
+  // centre of the box; every layer draws through cw, chh, ox and oy, so they all follow.
+  let cw0 = 6, zoom = 1, vx = -1, vy = -1;
+  const ZOOM_MAX = 6;
+  function sizeMap() {
+    if (!W) return;
+    const box = map.parentElement, bw = box.clientWidth, bh = box.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (bw < 8 || bh < 8) return;   // folded away
+    // on a phone the seat card starts exactly where the map ends
+    const fr = $("frame"); $("card").style.setProperty("--maprow", Math.round(box.getBoundingClientRect().bottom - fr.getBoundingClientRect().top - fr.clientTop) + "px");
+    cw0 = Math.min(bw / W, bh / (H * 1.5)); view(bw, bh);
+    map.width = Math.round(bw * dpr); map.height = Math.round(bh * dpr);
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  // place the map for the current zoom and centre, held so no edge of the land comes past the
+  // box's edge (a map smaller than the box sits in the middle)
+  function view(bw, bh) {
+    if (vx < 0) { vx = W / 2; vy = H / 2; }
+    cw = cw0 * zoom; chh = cw * 1.5;
+    const fitTo = (o, span, box) => span <= box ? (box - span) / 2 : Math.min(0, Math.max(box - span, o));
+    ox = fitTo(bw / 2 - vx * cw, cw * W, bw); oy = fitTo(bh / 2 - vy * chh, chh * H, bh);
+    vx = (bw / 2 - ox) / cw; vy = (bh / 2 - oy) / chh;
+    document.body.classList.toggle("zoomed", zoom > 1.001);
+  }
+  function reView() {
+    const bw = map.clientWidth, bh = map.clientHeight; if (!W || bw < 8) return;
+    view(bw, bh); drawMap(); placeShade(); lastSpark = 0; tipCell = -2;
+  }
+  // zoom by a factor, keeping the spot under (px, py) in the box where it was
+  function zoomBy(f, px, py) {
+    const bw = map.clientWidth, bh = map.clientHeight;
+    if (px == null) { px = bw / 2; py = bh / 2; }
+    const z = Math.max(1, Math.min(ZOOM_MAX, zoom * f)); if (z === zoom) return;
+    const fx = (px - ox) / cw, fy = (py - oy) / chh;
+    zoom = z; const ncw = cw0 * z, nch = ncw * 1.5;
+    vx = (bw / 2 - (px - fx * ncw)) / ncw; vy = (bh / 2 - (py - fy * nch)) / nch;
+    reView();
+  }
+  function panBy(dx, dy) { vx -= dx / cw; vy -= dy / chh; reView(); }
+  function tint(reg) {
+    if (reg < 0) return null;
+    const s = F.r[reg];
+    switch (overlay) {
+      case "realm": return s[14] ? [S("own"), 0.4] : [MODE_COL[s[0]], 0.16];
+      case "mode": return [MODE_COL[s[0]], 0.42];
+      case "polity": return [POL_COL[s[1] % POL_COL.length], 0.42];
+      case "unrest": return [S("instab-unrest"), Math.min(0.85, s[4] * 1.1)];
+      case "hunger": return [S("instab-hunger"), Math.min(0.85, s[15] * 1.3)];
+      case "strain": return [S("instab-strain"), Math.min(0.85, s[13] / 3)];
+      case "strength": { const top = Math.max(1e-6, ...(F.mil || [1])); return [S("conflict"), 0.08 + 0.75 * ((F.mil || [])[s[1]] || 0) / top]; }
+      case "principal": return [ROT_COL[s[5]], 0.45];
+      case "culture": return [POL_COL[(world.regions[reg].cul * 3 + 1) % POL_COL.length], 0.42];
+      default: return null;
+    }
+  }
+  function drawMap() {
+    if (!F) return;
+    const ctx = mctx, bw = map.clientWidth, bh = map.clientHeight;
+    ctx.clearRect(0, 0, bw, bh);
+    shadeColors();
+    ctx.save(); ctx.translate(ox, oy);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const line = (x1, y1, x2, y2, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; };
+    const wire = started && overlay === "causes";
+    document.body.classList.toggle("wire", wire);
+    // The graticule: a faint dotted line every 8 cells across and 5 down (near square, as the
+    // cells stand half again as tall as wide), over land and sea alike. A reference grid, the
+    // map's one texture of its own.
+    ctx.save(); ctx.strokeStyle = C("fg"); ctx.globalAlpha = 0.12; ctx.lineWidth = 1; ctx.setLineDash([1, 3]); ctx.beginPath();
+    for (let gx = 8; gx < W; gx += 8) { const X = Math.round(gx * cw) + 0.5; ctx.moveTo(X, 0); ctx.lineTo(X, H * chh); }
+    for (let gy = 5; gy < H; gy += 5) { const Y = Math.round(gy * chh) + 0.5; ctx.moveTo(0, Y); ctx.lineTo(W * cw, Y); }
+    ctx.stroke(); ctx.restore();
+    if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight(), "seat", true);
+    // the causes chart: each region glows by how angry and hungry it is, whatever its rulers call themselves
+    else if (wire) drawWire(ctx, r => MODE_COL[F.r[r][0]], r => Math.min(1, 0.12 + 1.1 * Math.max(F.r[r][4], F.r[r][15])), "causes", false);
+    else {
+      // Atlas borders (slice 4, memo section 3: "Distinct territorial boundaries"): a realm's
+      // border and the coast are a bright line on a dark casing; the line between two regions
+      // of one realm is a run of short dashes, as a province line is drawn under a frontier.
+      const pe = new Path2D(), re = new Path2D();
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x, a = world.region[i];
+        if (a < 0) continue;
+        const edge = (b, x1, y1, x2, y2) => {
+          if (b === a) return;
+          if (b < 0 || F.r[a][1] !== F.r[b][1]) { pe.moveTo(x1, y1); pe.lineTo(x2, y2); return; }
+          const qx = (x2 - x1) / 4, qy = (y2 - y1) / 4; re.moveTo(x1 + qx, y1 + qy); re.lineTo(x2 - qx, y2 - qy);
+        };
+        if (x + 1 < W) edge(world.region[i + 1], (x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh);
+        if (y + 1 < H) edge(world.region[i + W], x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh);
+      }
+      ctx.lineCap = "square";
+      ctx.globalAlpha = 0.9; ctx.lineWidth = 1; ctx.strokeStyle = C("line2"); ctx.stroke(re);
+      ctx.globalAlpha = 0.55; ctx.lineWidth = 3.4; ctx.strokeStyle = "#000"; ctx.stroke(pe);
+      ctx.globalAlpha = 0.8; ctx.lineWidth = 1.3; ctx.strokeStyle = C("fg"); ctx.stroke(pe);
+      ctx.globalAlpha = 1; ctx.lineCap = "butt";
+    }
+    if (started && !wire) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x; if (world.region[i] !== sel) continue;
+      const o = (j, ok) => ok && world.region[j] === sel;
+      if (!o(i + 1, x + 1 < W)) line((x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh, S("sel"), 2, 1);
+      if (!o(i - 1, x > 0)) line(x * cw, y * chh, x * cw, (y + 1) * chh, S("sel"), 2, 1);
+      if (!o(i + W, y + 1 < H)) line(x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh, S("sel"), 2, 1);
+      if (!o(i - W, y > 0)) line(x * cw, y * chh, (x + 1) * cw, y * chh, S("sel"), 2, 1);
+    }
+    ctx.font = "600 " + Math.max(8, Math.min(chh, cw0 * 1.5 * 1.8) * 0.95) + "px " + C("mono");
+    world.regions.forEach((g, r) => {
+      const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
+      if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
+      ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
+      ctx.fillText(seatHere ? "♛" : "◆", x * cw + cw / 2, y * chh + chh / 2 + 1);
+    });
+    if (started && !wire) workMarks(ctx);
+    if (started) causeMarks(ctx, wire);
+    atlasNames(ctx);
+    ctx.restore();
+    let items;
+    if (overlay === "realm") items = [[S("own"), "your realm"]];
+    else if (overlay === "causes") items = [[C("yellow"), "petition"], [C("orange"), "strike"], [C("red"), "rising"], [C("fg"), "lines show whose example a cause followed"]];
+    else if (overlay === "mode") items = MODES.map((m, i) => [MODE_COL[i], m]);
+    else if (overlay === "principal") items = world.rotors.map((m, i) => [ROT_COL[i], m]);
+    else if (overlay === "unrest") items = [[S("instab-unrest"), "brighter is angrier"]];
+    else if (overlay === "hunger") items = [[S("instab-hunger"), "brighter is hungrier"]];
+    else if (overlay === "strain") items = [[S("instab-strain"), "brighter is nearer to breaking"]];
+    else if (overlay === "strength") items = [[S("conflict"), "brighter realms are stronger in arms"]];
+    else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
+    else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
+    else items = [];
+    $("key").innerHTML = items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (overlay === "causes" ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
+  }
+  // ---------- atlas lettering (slice 4, memo section 3) ----------
+  // Each realm's name in spaced pixel capitals at the heart of its land, as a political atlas
+  // sets a state's name, in its order's colour (yours in ivory). The order's word (Combine,
+  // Directorate...) is left to the colour. Zoomed in, region names join them under each seat.
+  // Your realm and the larger realms are placed first; a name that would land on another is
+  // left out, so the map never fills with lettering.
+  const POL_WORD = /^(Fiefs|Combine|Free Commune|Directorate|Wastes)\s+/;
+  // A realm's own ruling order, read from its name: the engine names every realm by the order its
+  // seat lives under (tests/realms.rs holds it to that), so a lord's protectorate inside a Combine
+  // is still the Combine's, and the Combine is still capital however feudal its provinces.
+  const POL_MODE = { Fiefs: 0, Combine: 1, "Free Commune": 2, Directorate: 3, Wastes: 4 };
+  const polMode = p => { const m = POL_WORD.exec(F.pn[p] || ""); return m ? POL_MODE[m[1]] : -1; };
+  function atlasNames(ctx) {
+    const by = new Map();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const r = world.region[y * W + x]; if (r < 0) continue;
+      const p = F.r[r][1]; if (p == null || p < 0) continue;
+      let e = by.get(p); if (!e) by.set(p, e = { sx: 0, sy: 0, n: 0, pts: [], mode: F.r[r][0] });
+      e.sx += x; e.sy += y; e.n++; e.pts.push(x, y);
+    }
+    const mine = started && F.seat && !F.seat.over ? F.seat.polity : -1, placed = [];
+    const free = b => !placed.some(q => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3]);
+    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    ctx.font = "16px " + C("font-display");
+    const letter = s => { if ("letterSpacing" in ctx) ctx.letterSpacing = s; };
+    // the seats' own marks are not to be covered
+    world.regions.forEach(g => placed.push([g.cap[0] * cw - 1, g.cap[1] * chh, (g.cap[0] + 1) * cw + 1, (g.cap[1] + 1) * chh]));
+    const order = [...by.entries()].sort((a, b) => (b[0] === mine) - (a[0] === mine) || b[1].n - a[1].n);
+    letter("2px");
+    for (const [p, e] of order) {
+      const name = String(F.pn[p] || "").replace(POL_WORD, "").toUpperCase(); if (!name) continue;
+      const cx = e.sx / e.n, cy = e.sy / e.n; let bx = 0, bY = 0, bd = 1e9;
+      for (let k = 0; k < e.pts.length; k += 2) { const d = (e.pts[k] - cx) ** 2 + ((e.pts[k + 1] - cy) * 1.5) ** 2; if (d < bd) { bd = d; bx = e.pts[k]; bY = e.pts[k + 1]; } }
+      // at the heart of the land, else just below or above it (a one-region realm's heart is its
+      // seat's mark); your own realm is always named
+      const X = Math.round((bx + 0.5) * cw), Y0 = Math.round((bY + 0.5) * chh), w = ctx.measureText(name).width + 4, at = y => [X - w / 2, y - 9, X + w / 2, y + 9];
+      let Y = [Y0, Y0 + 17, Y0 - 17].find(y => free(at(y)));
+      if (Y == null) { if (p !== mine) continue; Y = Y0 + 17; }
+      placed.push(at(Y));
+      ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(name, X, Y);
+      ctx.fillStyle = p === mine ? S("own") : MODE_COL[polMode(p)] || MODE_COL[e.mode] || C("fg"); ctx.fillText(name, X, Y);
+    }
+    if (zoom >= 2.2) {
+      letter("0px");
+      world.regions.forEach((g, r) => {
+        const X = Math.round((g.cap[0] + 0.5) * cw), Y = Math.round((g.cap[1] + 1) * chh + 9), w = ctx.measureText(g.name).width + 4, box = [X - w / 2, Y - 9, X + w / 2, Y + 9];
+        if (!free(box)) return; placed.push(box);
+        ctx.strokeStyle = "rgba(0,0,0,0.78)"; ctx.lineWidth = 3; ctx.strokeText(g.name, X, Y);
+        ctx.fillStyle = r === sel ? S("sel") : C("dim"); ctx.fillText(g.name, X, Y);
+      });
+    }
+    ctx.restore();
+  }
+  // ---------- the chart: the house style for overlays ----------
+  // Three layers. At the bottom the terrain, very faint. Over it a dithered splotch for each
+  // region, as apparent as the weight of what lies beneath (the caller says how heavy).
+  // On top, the borders as a wire chart: a node wherever three or more regions meet, more nodes
+  // where a border turns, and straight sharp rays between them in each side's colour.
+  let chartGeo = null, chartSplot = null;
+  function chartBuild() {
+    const cell = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : world.region[y * W + x];
+    const VW = W + 1, hE = (x, y) => cell(x, y - 1) !== cell(x, y), vE = (x, y) => cell(x - 1, y) !== cell(x, y);
+    // the four ways out of a corner: east, south, west, north
+    const out = (x, y, d) => d === 0 ? x < W && hE(x, y) : d === 1 ? y < H && vE(x, y) : d === 2 ? x > 0 && hE(x - 1, y) : y > 0 && vE(x, y - 1);
+    const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+    const deg = (x, y) => out(x, y, 0) + out(x, y, 1) + out(x, y, 2) + out(x, y, 3);
+    const seenH = new Uint8Array(VW * (H + 1)), seenV = new Uint8Array(VW * (H + 1));
+    const mark = (x, y, d) => { const a = d === 0 ? [seenH, x, y] : d === 1 ? [seenV, x, y] : d === 2 ? [seenH, x - 1, y] : [seenV, x, y - 1]; const k = a[2] * VW + a[1], was = a[0][k]; a[0][k] = 1; return was; };
+    // which region lies on the side the normal (-dy, dx) points to, and which on the other
+    const sides = (x, y, d) => d === 0 ? [cell(x, y), cell(x, y - 1)] : d === 1 ? [cell(x - 1, y), cell(x, y)] : d === 2 ? [cell(x - 1, y - 1), cell(x - 1, y)] : [cell(x, y - 1), cell(x - 1, y - 1)];
+    const chains = [], nodes = [];
+    const walk = (x, y, d) => {
+      const [n, o] = sides(x, y, d), pts = [[x, y]];
+      for (;;) {
+        mark(x, y, d); x += DX[d]; y += DY[d]; pts.push([x, y]);
+        if (deg(x, y) !== 2 || (x === pts[0][0] && y === pts[0][1])) break;
+        let nd = -1; for (let k = 0; k < 4; k++) if (k !== (d + 2) % 4 && out(x, y, k)) nd = k;
+        d = nd;
+      }
+      chains.push({ pts, n, o });
+    };
+    for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) {
+      const g = deg(x, y); if (g < 3) continue;
+      const around = new Set([cell(x, y), cell(x - 1, y), cell(x, y - 1), cell(x - 1, y - 1)]);
+      nodes.push([x, y, around.size]);
+      for (let d = 0; d < 4; d++) if (out(x, y, d)) { const a = d === 0 ? seenH[y * VW + x] : d === 1 ? seenV[y * VW + x] : d === 2 ? seenH[y * VW + x - 1] : seenV[(y - 1) * VW + x]; if (!a) walk(x, y, d); }
+    }
+    // rings that touch no junction: islands, and regions wholly inside another
+    for (let y = 0; y <= H; y++) for (let x = 0; x < W; x++) if (hE(x, y) && !seenH[y * VW + x]) walk(x, y, 0);
+    // straighten: keep only the corners a ray could not skip (Douglas-Peucker, in screen proportions)
+    const EPS = 1.7;
+    const far = (pts, a, b) => { const [ax, ay] = pts[a], [bx, by] = pts[b], dx = bx - ax, dy = (by - ay) * 1.5, L = Math.hypot(dx, dy) || 1; let best = -1, bd = 0; for (let k = a + 1; k < b; k++) { const px = pts[k][0] - ax, py = (pts[k][1] - ay) * 1.5, dd = L > 1e-6 && (dx || dy) ? Math.abs(px * dy - py * dx) / L : Math.hypot(px, py); if (dd > bd) { bd = dd; best = k; } } return [best, bd]; };
+    for (const c of chains) {
+      const p = c.pts, last = p.length - 1, keep = new Uint8Array(p.length); keep[0] = keep[last] = 1;
+      const ring = p[0][0] === p[last][0] && p[0][1] === p[last][1];
+      const stack = [];
+      if (ring && last > 2) { let m = 1, md = 0; for (let k = 1; k < last; k++) { const d = Math.hypot(p[k][0] - p[0][0], (p[k][1] - p[0][1]) * 1.5); if (d > md) { md = d; m = k; } } keep[m] = 1; stack.push([0, m], [m, last]); }
+      else stack.push([0, last]);
+      while (stack.length) { const [a, b] = stack.pop(); if (b - a < 2) continue; const [k, d] = far(p, a, b); if (k > 0 && d > EPS) { keep[k] = 1; stack.push([a, k], [k, b]); } }
+      c.ray = p.filter((_, k) => keep[k]);
+      // a ring too small to keep three corners would collapse to a line: give it its bounding diamond
+      if (ring && c.ray.length < 4) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; c.ray = [[x0, my], [mx, y0], [x1, my], [mx, y1], [x0, my]]; }
+    }
+    chartGeo = { chains, nodes };
+  }
+  // Works on the map: each stands on the cell it was built on. A five by five pixel sign for
+  // each kind, light when finished, a dim outline while the site is still going up.
+  const WORK_SIGN = [
+    ["..#..", ".###.", "#####", "#.#.#", "#####"],   // granary: a roofed store
+    [".....", "#.#.#", ".....", "#.#.#", "....."],   // road: a dashed way
+    ["..#..", ".###.", "..#..", "#.#.#", ".###."],   // port: an anchor
+    ["#....", "#.#.#", "#####", "#####", "#####"],   // workshop: sawtooth roof and stack
+    [".....", "##.##", "##.##", "##.##", "....."],   // school: an open book
+    ["#.#.#", "#####", "#####", "##.##", "##.##"],   // fort: battlements and a gate
+  ];
+  function workMarks(ctx) {
+    const px = Math.max(1, Math.round(Math.min(cw, chh) / 3.2));
+    for (const [cell, kind, built, reg] of F.wk || []) {
+      const x = cell % W, y = Math.floor(cell / W), sg = WORK_SIGN[kind]; if (!sg) continue;
+      const x0 = Math.round(x * cw + cw / 2 - 2.5 * px), y0 = Math.round(y * chh + chh / 2 - 2.5 * px), mine = F.r[reg] && F.r[reg][14];
+      ctx.globalAlpha = built ? (mine ? 1 : 0.6) : 0.55;
+      ctx.fillStyle = C("deep"); ctx.fillRect(x0 - px, y0 - px, 7 * px, 7 * px);
+      ctx.fillStyle = built ? C(mine ? "fg" : "gray") : C("yellow");
+      for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (sg[j][i] === "#" && (built || (i + j) % 2 === 0)) ctx.fillRect(x0 + i * px, y0 + j * px, px, px);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // Every cause in the world, marked beside its region's capital: a diamond in the colour of
+  // its rung, bigger as it gains strength, solid once it has risen. On the causes chart a ray
+  // joins each cause to the region whose example it followed.
+  function causeMarks(ctx, full) {
+    const cz = F.cz || [], seen = {};
+    const at = r => { const [x, y] = world.regions[r].cap; return [x * cw + cw / 2, y * chh + chh / 2]; };
+    if (full) for (const [r, kind, rung, from] of cz) {
+      if (from < 0) continue;
+      const [x1, y1] = at(from), [x2, y2] = at(r), col = C(RUNG_COL[rung]);
+      ctx.lineCap = "round";
+      for (const [w, a] of [[4.5, 0.12], [1.1, 0.9]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+      // an arrowhead two thirds of the way along, so the direction reads
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, mx = x1 + (x2 - x1) * 0.66, my = y1 + (y2 - y1) * 0.66;
+      ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(mx + ux * 4, my + uy * 4); ctx.lineTo(mx - ux * 3 - uy * 3, my - uy * 3 + ux * 3); ctx.lineTo(mx - ux * 3 + uy * 3, my - uy * 3 - ux * 3); ctx.closePath(); ctx.fill();
+      ctx.lineCap = "butt";
+    }
+    for (const [r, kind, rung, from, str, face] of cz) {
+      if (!full && rung === 0 && !F.r[r][14]) continue;      // off the chart, other realms' petitions are not news
+      const k = seen[r] = (seen[r] || 0) + 1, [cx, cy] = at(r), px = cx + (full ? 0 : cw * 1.6) + (k - 1) * 9, py = cy - (full ? 0 : chh * 0.9), rad = (full ? 3.5 : 2.6) + 3 * str, col = C(RUNG_COL[rung]);
+      ctx.globalAlpha = 1; ctx.fillStyle = rung === 2 ? col : C("deep"); ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(px, py - rad); ctx.lineTo(px + rad, py); ctx.lineTo(px, py + rad); ctx.lineTo(px - rad, py); ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (face === 1) { ctx.fillStyle = C("purple"); ctx.fillRect(px - 1.2, py - 1.2, 2.4, 2.4); }
+      else if (face === 2) { ctx.fillStyle = C("aqua"); ctx.fillRect(px - 1.2, py - 1.2, 2.4, 2.4); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  // how heavy each region is, 0 to 1: people times tools, against the heaviest in the world
+  function chartWeight() {
+    const m = F.r.map(s => s[2] * (1 + s[3])), top = Math.max(1, ...m);
+    return r => 0.18 + 0.82 * Math.sqrt(m[r] / top);
+  }
+  const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), h = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }; return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; };
+  const CHART_DITH = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function drawWire(ctx, colOf, weightOf, tag, holes) {
+    if (!(cw > 0)) return;
+    if (!chartGeo) chartBuild();
+    // ---- splotches, kept on their own canvas until something beneath them changes; made at the
+    // whole-map size and stretched when zoomed, so a zoom costs no rebuild
+    const bc = cw0, bch = cw0 * 1.5;
+    const dpr = window.devicePixelRatio || 1, key = [tag, W, H, bc.toFixed(3), dpr, F.y, F.mo, F.r.map(s => s[0] + ":" + Math.round(s[2] / 500) + ":" + s[3].toFixed(1) + ":" + s[4].toFixed(1)).join(",")].join("|");
+    if (!chartSplot || chartSplot.key !== key) {
+      const cv = (chartSplot && chartSplot.cv) || document.createElement("canvas"), B = Math.max(2, Math.round(bc * 0.42)), nx = Math.ceil(bc * W / B), ny = Math.ceil(bch * H / B);
+      cv.width = Math.round(nx * B * dpr); cv.height = Math.round(ny * B * dpr);
+      const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const tiles = new Float64Array(world.regions.length); for (let i = 0; i < W * H; i++) if (world.region[i] >= 0) tiles[world.region[i]]++;
+      const wt = world.regions.map((_, r) => weightOf(r)), cols = world.regions.map((_, r) => colOf(r)), red = C("red");
+      for (let by = 0; by < ny; by++) for (let bx = 0; bx < nx; bx++) {
+        const fx = (bx + 0.5) * B / bc, fy = (by + 0.5) * B / bch, r = world.region[Math.min(H - 1, fy | 0) * W + Math.min(W - 1, fx | 0)]; if (r < 0) continue;
+        const cap = world.regions[r].cap, d = Math.hypot(fx - cap[0] - 0.5, (fy - cap[1] - 0.5) * 1.5), R = Math.sqrt(tiles[r]) * (0.55 + 0.75 * wt[r]);
+        // a soft lump around the capital, its edge broken up by slow noise
+        const wob = 0.75 + 0.5 * vnoise(fx * 0.23 + r * 7.1, fy * 0.34 - r * 3.3), v = wt[r] * Math.max(0, 1 - d / (R * wob)) ** 0.7 * 0.95;
+        if (v <= (CHART_DITH[(bx & 3) + (by & 3) * 4] + 0.5) / 16) continue;
+        // unrest eats holes in the lump; a region close to breaking shows a few hot grains
+        const un = F.r[r][4], grain = hash(bx * 3 + 11, by * 5 + r);
+        if (holes && grain < Math.max(0, un - 0.15) * 0.75) { if (un > 0.6 && grain < 0.05) { g.globalAlpha = 0.9; g.fillStyle = red; g.fillRect(bx * B, by * B, B - (B > 2 ? 1 : 0), B - (B > 2 ? 1 : 0)); } continue; }
+        g.globalAlpha = 0.22 + 0.42 * wt[r]; g.fillStyle = cols[r]; g.fillRect(bx * B, by * B, B - (B > 2 ? 1 : 0), B - (B > 2 ? 1 : 0));
+      }
+      chartSplot = { cv, key, w: nx * B, h: ny * B };
+    }
+    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = zoom <= 1.001; ctx.drawImage(chartSplot.cv, 0, 0, chartSplot.w * zoom, chartSplot.h * zoom); ctx.imageSmoothingEnabled = sm;
+    // ---- rays
+    const P = ([x, y]) => [x * cw, y * chh];
+    const ray = (pts, off, col, w, a) => {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath();
+      for (let k = 0; k + 1 < pts.length; k++) { const [x1, y1] = P(pts[k]), [x2, y2] = P(pts[k + 1]), L = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / L * off, ny = (x2 - x1) / L * off; ctx.moveTo(x1 + nx, y1 + ny); ctx.lineTo(x2 + nx, y2 + ny); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+    };
+    ctx.lineCap = "round";
+    const beam = (pts, off, col, strong) => { if (strong) ray(pts, off, col, 4.5, 0.13); ray(pts, off, col, strong ? 1.15 : 0.8, strong ? 1 : 0.3); };
+    const pick = [];
+    for (const c of chartGeo.chains) {
+      const n = c.n, o = c.o;
+      const strong = n < 0 || o < 0 || F.r[n][1] !== F.r[o][1] || F.r[n][0] !== F.r[o][0];
+      if (!strong) { beam(c.ray, 0, colOf(n), false); }
+      else { if (n >= 0) beam(c.ray, o < 0 ? 0 : 1.4, colOf(n), true); if (o >= 0) beam(c.ray, n < 0 ? 0 : -1.4, colOf(o), true); }
+      // the realm you would play: every region of it, traced as one outline
+      const inPick = r => r >= 0 && (tag === "seat" ? !!F.r[r][14] : r === sel), mn = inPick(n), mo = inPick(o);
+      if (mn !== mo) pick.push([c.ray, mn ? 3.4 : -3.4]);
+      // the corners a border turns on are small nodes of their own
+      ctx.fillStyle = colOf(n >= 0 ? n : o); ctx.globalAlpha = strong ? 0.95 : 0.4;
+      for (let k = 1; k + 1 < c.ray.length; k++) { const [x, y] = P(c.ray[k]); ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5); }
+      ctx.globalAlpha = 1;
+    }
+    // the seat you are looking at, traced once more just inside its own border
+    for (const [pts, off] of pick) { ray(pts, off, "#fbf1c7", 6, 0.16); ray(pts, off, "#fbf1c7", 1.5, 1); }
+    // ---- junction nodes: where three or more meet
+    for (const [x, y, k] of chartGeo.nodes) {
+      const [px, py] = P([x, y]), rad = k >= 4 ? 3.4 : k === 3 ? 2.7 : 2.1;
+      ctx.fillStyle = C("deep"); ctx.strokeStyle = C("fg"); ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(px, py - rad); ctx.lineTo(px + rad, py); ctx.lineTo(px, py + rad); ctx.lineTo(px - rad, py); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.lineCap = "butt";
+  }
+  // ---------- sparks: war drawn as pixels flaring along the contested border, in each side's colour ----------
+  const sp = $("sparks"), sctx = sp.getContext("2d");
+  let borderCells = null, bursts = [], sparks = [], lastSpark = 0;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function borders() {
+    borderCells = new Map();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, a = world.region[i]; if (a < 0) continue;
+      [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([dx, dy]) => {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) return;
+        const b = world.region[ny * W + nx]; if (b < 0 || b === a) return;
+        const k = a + ":" + b; if (!borderCells.has(k)) borderCells.set(k, []);
+        borderCells.get(k).push([x, y]);
+      });
+    }
+  }
+  function regionCells(r) { const out = []; for (let i = 0; i < W * H; i++) if (world.region[i] === r) out.push([i % W, (i / W) | 0]); return out; }
+  // What a front looks like from above: mostly smoke, churned mud and blood, with the amber
+  // crackle of weapons through it. A share stays in the side's own colour so the map still says
+  // who is fighting; a rare tuft of white is a shell bursting.
+  const SMOKE = ["#928374", "#7c6f64", "#665c54", "#504945"], MUD = ["#5a4a32", "#4a3b28", "#6b5a3c"], BLOOD = ["#9d0006", "#7a1410", "#cc241d"], CRACKLE = ["#fabd2f", "#fe8019", "#d65d0e"];
+  const any = a => a[(Math.random() * a.length) | 0];
+  function spawn(cells, col, n, life) {
+    for (let k = 0; k < n && cells.length; k++) {
+      const c = cells[(Math.random() * cells.length) | 0], u = Math.random();
+      const s = { x: c[0] + Math.random(), y: c[1] + Math.random(), vx: (Math.random() - 0.5) * 0.05, vy: -Math.random() * 0.06, col, life, age: 0, kind: 0, size: 1, peak: 1 };
+      if (u < 0.36) { s.kind = 1; s.col = any(SMOKE); s.life = life * 2; s.vy = -0.02 - Math.random() * 0.05; s.vx = 0.01 + Math.random() * 0.03; s.size = 1.3; s.peak = 0.55; }       // smoke drifts up and downwind
+      else if (u < 0.52) { s.kind = 2; s.col = any(MUD); s.vy = (Math.random() - 0.7) * 0.05; s.peak = 0.8; }                                                                    // mud thrown up
+      else if (u < 0.64) { s.kind = 3; s.col = any(BLOOD); s.vx *= 0.3; s.vy = Math.random() * 0.01; s.life = life * 1.5; s.peak = 0.85; }                                         // blood stays where it fell
+      else if (u < 0.82) { s.kind = 4; s.life = 4 + ((Math.random() * 5) | 0); s.vx *= 2.4; s.vy = (Math.random() - 0.5) * 0.12; s.size = 0.75; }                                   // weapons crackle
+      else if (u < 0.845) { s.kind = 5; s.col = "#ebdbb2"; s.life = 6; s.vx = 0; s.vy = -0.01; s.size = 1.2; s.peak = 0.9; }                                                       // a shell bursts
+      sparks.push(s);
+    }
+  }
+  function sparkFrame(t) {
+    requestAnimationFrame(sparkFrame);
+    if (!F || !world || t - lastSpark < 50) return;
+    lastSpark = t;
+    const dpr = window.devicePixelRatio || 1, bw = sp.clientWidth, bh = sp.clientHeight;
+    if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
+    if (!borderCells) borders();
+    const fighting = F.wars.length || bursts.length;
+    if (!fighting && !sparks.length) return;
+    // each front: the cells on one side of the border flare in that side's colour
+    F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => {
+      const heat = 3 + Math.abs(w.score) * 4;
+      spawn(borderCells.get(ra + ":" + rb) || [], MODE_COL[F.r[ra][0]], still ? 0 : heat, 14);
+      spawn(borderCells.get(rb + ":" + ra) || [], MODE_COL[F.r[rb][0]], still ? 0 : heat, 14);
+    }));
+    bursts = bursts.filter(b => b.left-- > 0);
+    bursts.forEach(b => spawn(b.cells, b.col, still ? 0 : 6, 18));
+    const px = Math.max(2.5, cw * 0.7);
+    sctx.save(); sctx.translate(ox, oy);
+    if (still) { // no motion: mark the fronts with steady pixels instead
+      F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => [[ra, rb], [rb, ra]].forEach(([p, q]) => { sctx.fillStyle = MODE_COL[F.r[p][0]]; (borderCells.get(p + ":" + q) || []).forEach(([x, y], k) => { if (k % 2 === 0) sctx.fillRect(x * cw + cw / 4, y * chh + chh / 4, px, px); }); })));
+    }
+    sparks = sparks.filter(s => s.age++ < s.life);
+    sparks.forEach(s => {
+      s.x += s.vx; s.y += s.vy;
+      const a = (1 - s.age / s.life) * s.peak, q = px * s.size;
+      sctx.globalAlpha = s.kind === 4 && s.age % 2 ? a * 0.5 : a;
+      sctx.fillStyle = s.kind === 4 ? CRACKLE[Math.min(2, (s.age / s.life * 3) | 0)] : s.col;
+      sctx.fillRect(Math.round(s.x * cw), Math.round(s.y * chh), q, q);
+    });
+    sctx.globalAlpha = 1; sctx.restore();
+  }
+  requestAnimationFrame(sparkFrame);
+  // conquests elsewhere in the world flare once, in the conqueror's colour
+  function burstFor(evs) { evs.forEach(e => { if (e[2] === 13 && e[1] >= 0 && e[0] === F.y) bursts.push({ cells: regionCells(e[1]), col: MODE_COL[F.r[e[1]][0]], left: 40 }); }); }
+

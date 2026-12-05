@@ -1,0 +1,39 @@
+  const read = () => JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len())));
+
+  const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
+  const MODE_COL = [C("yellow"), C("blue"), C("red"), C("purple"), C("gray")];
+  const ROT_COL = [C("orange"), C("purple"), C("aqua"), C("green")];
+  const CLASSES = ["lords", "peasants", "traders", "capital", "petty owners", "proletariat", "unwaged", "commoners", "cadre", "landlords"];
+  const SUBS = ["atomised", "aware", "reaction", "vanguard"];
+  // (read again when the theme changes)
+  const semCache = {}, semProbe = document.createElement("i"); semProbe.style.display = "none"; document.documentElement.appendChild(semProbe);
+  const S = n => {
+    if (semCache[n]) return semCache[n];
+    semProbe.style.color = "var(--" + n + ")"; let c = getComputedStyle(semProbe).color;
+    const m = c.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/); if (m) c = "rgb(" + [m[1], m[2], m[3]].map(v => Math.round(+v * 255)).join(", ") + ")";
+    return (semCache[n] = c);
+  };
+  const recolour = () => { for (const k in semCache) delete semCache[k]; MODE_COL.splice(0, 5, C("yellow"), C("blue"), C("red"), C("purple"), C("gray")); ROT_COL.splice(0, 4, C("orange"), C("purple"), C("aqua"), C("green")); };
+  const BIOME_COL = ["#3b5f63", "#4f7a78", "#d5c4a1", "#d79921", "#b57614", "#98971a", "#79740e", "#427b58", "#689d6a", "#a89984", "#bdae93", "#ebdbb2"];
+  const BIOMES = ["ocean", "shallows", "beach", "desert", "steppe", "grassland", "forest", "jungle", "wetland", "tundra", "mountain", "snow"];
+  const POL_COL = ["#fabd2f", "#83a598", "#fb4934", "#d3869b", "#8ec07c", "#fe8019", "#b8bb26", "#458588", "#b16286", "#689d6a", "#d65d0e", "#cc241d", "#98971a", "#d79921"];
+  const KCLASS = k => k === 11 || k === 14 ? "k-trans" : k === 10 || k === 20 ? "k-crisis" : k === 19 ? "k-dec" : k === 15 ? "k-epoch" : "";
+
+  let W, H, world, F = null, sel = -1, events = [], figures = [], overlay = "realm", tab = "realm", lfilter = "realm";
+  let era = 160, bionicOn = false, bionicPick = false, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true, lvupOn = true, plogOn = true;
+  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionicPick === true) { bionicPick = true; bionicOn = s.bionic === true; } if (s.dysfont === true) document.body.classList.add("dysfont"); if (s.fold) document.body.classList.add("mapfold"); if (s.lvup === false) lvupOn = false; if (s.plog === false) plogOn = false; } catch (e) {}
+  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, bionicPick, dysfont: document.body.classList.contains("dysfont"), theme, lvup: lvupOn, plog: plogOn, fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // Bionic reading fixes the eye on the words that carry the sentence. Little words are left
+  // light (Raven, 4 Dec 1:57 PM PT: "uninportant words in menus get highlighted bright in bionic
+  // if their neighbors are"), and an escaped entity (&amp;) is never split.
+  const BN_SKIP = new Set("a an the of to in on at by for and or but nor as is it its be am are was were been if so no not from with that this these those than then into onto per via up out off over do does did has have had he she they we you i me my our your their his her them us".split(" "));
+  const bionic = s => esc(s).replace(/(?<![&#])[A-Za-zÀ-ɏ]+/g, w => {
+    if (!bionicOn || BN_SKIP.has(w.toLowerCase())) return w;
+    const n = w.length <= 3 ? 1 : Math.ceil(w.length * 0.45);
+    return '<b class="bn">' + w.slice(0, n) + "</b>" + w.slice(n);
+  });
+  const pct = x => Math.round(x * 100) + "%";
+  const strip = t => t.replace(/^Year \d+: /, "");
+
