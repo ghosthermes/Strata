@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.92.0. It is the current spec: where it and the
+This page describes the game as built at version 0.93.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -15,7 +15,7 @@ number the simulation uses. Nothing is scripted to happen at a date.
 
 ## The world (`world.rs`, `names.rs`)
 
-A world is generated from a seed in the order Dwarf Fortress uses: elevation, temperature, rain,
+A world is generated from a seed (by generator `world::GEN`, see Versioned saves) in the order Dwarf Fortress uses: elevation, temperature, rain,
 rivers, biomes, minerals, then 24 regions and their cultures. Each culture has its own sound
 inventory, so names in one place sound unlike names in another. History begins at year 0, "the
 Severance", with warlord fiefs everywhere.
@@ -468,6 +468,22 @@ everything itself on a canvas. A save is the seed, the seat and the list of the 
 loading replays them. Beside them the save carries what the storyteller remembers (the live
 threads, what has been announced, when the clock last stopped), since that lives in the page
 and cannot be replayed.
+
+### Versioned saves (0.93.0, item 285)
+
+A save code also carries its format (`f`), the generator its map came from (`g`), a fingerprint
+of that map (`m`, from `map_print`) and of the history (`k`, from `checksum`). On load, an older
+format is lifted one step at a time by `SAVE_STEPS` in the page; a step that has shipped is never
+edited, and the next change of format adds the next step. Codes made before 0.93 are format 1:
+the step to format 2 marks them generator 1 and, for codes before 0.5, turns months into days. A
+code of a newer format than the page reads is refused with the version to open it on.
+
+The engine keeps every generator that has shipped (`world::GEN`, `generate_gen`). Generator 1 is
+frozen: `tests/generator.rs` pins its maps bit for bit, and a change to the map belongs in
+generator 2, with generator 1 left callable. So an old save rebuilds the map it was played on,
+and only history runs under the new build's rules; the load message says which of the two came
+out the same. Page tests live in `tools/page/` and run in Chromium after the page is built
+(`node tools/page/save.js`).
 
 A Directorate's quota lever is a loan against the future: each point above the norm adds output
 at once, wears out a tenth of that share of the plant each year (`STORM_WEAR`), and lets the

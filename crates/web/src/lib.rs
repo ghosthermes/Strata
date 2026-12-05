@@ -8,7 +8,7 @@ use strata_sim::history::Sim;
 use strata_sim::json::{esc, list, num};
 use strata_sim::player::{decisions, levers, line_name, ruler_name};
 use strata_sim::society::{ClassKind, ROTOR_NAMES, CELLS};
-use strata_sim::world::{generate, H, W};
+use strata_sim::world::{fingerprint, generate_gen, GEN, H, W};
 
 struct Game {
     sim: Sim,
@@ -55,7 +55,32 @@ pub extern "C" fn new_game(seed: u32, seat: i32) {
 /// has to have produced them first.
 #[no_mangle]
 pub extern "C" fn new_game_at(seed: u32, seat: i32, start: i32) {
-    let world = generate(seed as u64, 24);
+    new_game_gen(seed, seat, start, GEN);
+}
+
+/// The generator new worlds come from (`world::GEN`). A save records it.
+#[no_mangle]
+pub extern "C" fn gen() -> u32 {
+    GEN
+}
+
+/// The map of the game in hand, as a 32-bit fingerprint of everything the generator made.
+/// A save records it beside the history checksum, so a load can tell "same map, other
+/// history" from "other map".
+#[no_mangle]
+pub extern "C" fn map_print() -> u32 {
+    GAME.with(|g| g.borrow().as_ref().map(|game| {
+        let h = fingerprint(&game.sim.world);
+        (h ^ (h >> 32)) as u32
+    }).unwrap_or(0))
+}
+
+/// As `new_game_at`, on generator `gen` (item 285): an older save rebuilds the map it was
+/// played on. A generator this engine never had falls back to the current one; the page
+/// asks `gen` first and says so.
+#[no_mangle]
+pub extern "C" fn new_game_gen(seed: u32, seat: i32, start: i32, gen: u32) {
+    let world = generate_gen(seed as u64, 24, gen).unwrap_or_else(|| generate_gen(seed as u64, 24, GEN).unwrap());
     let mut sim = Sim::new(world, seed as u64);
     for y in 1..=start {
         sim.step(y);

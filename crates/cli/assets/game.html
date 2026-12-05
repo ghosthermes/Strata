@@ -777,13 +777,13 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.92.1", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.93.0", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
   const worldSum = () => (RAW.checksum() >>> 0).toString(16).padStart(8, "0");
   const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_hand", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause", "propose_repeal", "order_building", "cancel_site", "hurry_site", "answer_offer", "propose_peace", "throw_off", "declare_for", "set_bloc", "promise_law", "sell_building", "buy_building", "set_method", "remake", "stop_remake"];
-  let LOG = [], bootSeat = -1, fallen = false;
+  let LOG = [], bootSeat = -1, bootGen = 1, fallen = false;
   // The clock's smallest tick is a day. RAN: the days of the month reached just after something
   // other than the front and the treasury has moved (building sites weekly, causes on the 9th,
   // markets on the 16th, the books on the 30th), when the world is worth reading again.
@@ -816,22 +816,53 @@ const WASM_B64 = "/*WASM*/";
     afterDue = Array.isArray(m.ad) ? m.ad : []; omenYear = +m.oy || -99;
     if (m.s && typeof m.s.quiet === "number") story = { quiet: m.s.quiet, told: obj(m.s.told) };
   }
-  function saveCode() { return "STRATA." + b64.to(JSON.stringify({ v: VERSION, e: ENGINE, k: worldSum(), seed, seat: bootSeat, era, log: LOG, st: storyState() })); }
+  // ---------- save codes (item 285) ----------
+  // Thesis: a save is the seed and the player's choices, replayed, so it is small and it never
+  // goes stale on a field the engine dropped. Counter: replayed on a newer build, the map and
+  // the history are not the ones that were played, and an old code might not even parse.
+  // Synthesis: every code carries its format (f) and its generator (g). An older format is
+  // lifted one step at a time by SAVE_STEPS, each step shipped once and never edited; the
+  // engine keeps every generator that has shipped (world::GEN), so the map comes back as it
+  // was, and only history runs on this build's rules. A code from a newer build is refused
+  // with a reason, not half-loaded.
+  const SAVE_FORMAT = 2;
+  const SAVE_STEPS = {
+    // 1 to 2 (0.93.0): codes gain a format and a generator. Every code before this one was made
+    // on generator 1. Codes from before 0.5 counted the clock in months, not days.
+    1: d => {
+      const ver = String(d.v || "0.0").split(".").map(Number);
+      if (ver[0] === 0 && ver[1] < 5) d.log = d.log.map(op => typeof op === "number" ? op * DAYS : op);
+      return Object.assign(d, { f: 2, g: 1 });
+    },
+  };
+  // A parsed code lifted to SAVE_FORMAT, or a reason it cannot be.
+  function liftSave(d) {
+    if (!d || typeof d !== "object" || !Array.isArray(d.log) || !(d.seed > 0)) return "That is not a Strata save code.";
+    let f = d.f === undefined ? 1 : d.f;
+    if (!Number.isInteger(f) || f < 1) return "That is not a Strata save code.";
+    if (f > SAVE_FORMAT) return "This save was made on a newer build of the game (save format " + f + ", this build reads up to " + SAVE_FORMAT + "). Open it on version " + (d.v || "a later one") + " or later.";
+    while (f < SAVE_FORMAT) { d = SAVE_STEPS[f](d); if (d.f !== f + 1) return "This save could not be brought up to date. This is a bug: please report it where you got the game."; f = d.f; }
+    return d;
+  }
+  function saveCode() { return "STRATA." + b64.to(JSON.stringify({ f: SAVE_FORMAT, v: VERSION, e: ENGINE, g: bootGen, m: RAW.map_print() >>> 0, k: worldSum(), seed, seat: bootSeat, era, log: LOG, st: storyState() })); }
   function autosave() { try { if (started) localStorage.setItem("strata-save", saveCode()); } catch (e) {} }
   function loadCode(code) {
     let d;
     try { d = JSON.parse(b64.from(String(code).trim().replace(/^STRATA\./, ""))); } catch (e) { return "That is not a Strata save code."; }
-    if (!d || !Array.isArray(d.log) || !(d.seed > 0)) return "That is not a Strata save code.";
+    d = liftSave(d);
+    if (typeof d === "string") return d;
     if (timer) play();
     seed = d.seed; era = d.era | 0; sel = -1;
-    boot(d.seat);
-    const ver = String(d.v || "0.0").split(".").map(Number), months = ver[0] === 0 && ver[1] < 5;
-    if (months) d.log = d.log.map(op => typeof op === "number" ? op * DAYS : op);
+    const hasGen = d.g >= 1 && d.g <= RAW.gen();
+    boot(d.seat, hasGen ? d.g : RAW.gen());
     for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); }
     LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel;
     try { storyRestore(d.st); } catch (e) {}
     started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); plogStart("loaded");
-    if (d.k) return d.k === worldSum() ? "" : "Loaded, but this save was made on an earlier build of the game (engine " + (d.e || "unknown") + ", this is " + ENGINE + "). Your choices were replayed, and history came out differently from the one you played.";
+    if (!hasGen) return "Loaded, but this build does not have the map maker this save was made with (generator " + d.g + "), so your choices were replayed on a new map. History will not be the one you played.";
+    if (d.k && d.k === worldSum()) return "";
+    const sameMap = d.m === undefined || d.m === (RAW.map_print() >>> 0);
+    if (d.k) return (sameMap ? "Loaded, on the map you played. " : "Loaded, but the map came out differently. ") + "This save was made on an earlier build of the game (engine " + (d.e || "unknown") + ", this is " + ENGINE + "). Your choices were replayed under this build's rules, and history came out differently from the one you played.";
     return "Loaded. This save is from before saves carried a checksum, so there is no telling whether history came out the same as the one you played.";
   }
   function saveCard() {
@@ -861,6 +892,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.93: a save remembers which map maker it was made with. When the map maker changes, older saves still open on the map they were played on, and a save from a newer version says so instead of half loading.",
     "New in 0.92: four choices that mattered too little now count for more: clearing new fields, the fat year's fields, Mining freedom and the Co-operative act.",
     "New in 0.91: markets move every week. Prices, trade and stores answer what you do within days, not at the next month.",
     "New in 0.90: the lords' villages no longer start in famine. They live by more than their fields: commons, gleaning, a cow, spinning in winter. About a quarter go short in year one, not half.",
@@ -1318,8 +1350,9 @@ const WASM_B64 = "/*WASM*/";
 
   // ---------- engine ----------
   function hasSave() { try { return !!localStorage.getItem("strata-save"); } catch (e) { return false; } }
-  function boot(seat) {
-    X.new_game_at(seed, seat, era); LOG = []; bootSeat = seat;
+  function boot(seat, gen) {
+    bootGen = gen || RAW.gen();
+    X.new_game_gen(seed, seat, era, bootGen); LOG = []; bootSeat = seat;
     X.world_json(); world = read(); W = world.W; H = world.H;
     fallen = false; events = []; figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     pull();
@@ -1911,7 +1944,7 @@ const WASM_B64 = "/*WASM*/";
     } catch (e) {}
   })();
   function plogStart(how) {
-    PL.run = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), how, v: VERSION, engine: ENGINE, seed, era, seat: bootSeat,
+    PL.run = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), how, v: VERSION, engine: ENGINE, gen: bootGen, seed, era, seat: bootSeat,
       realm: F.seat ? F.pn[F.seat.polity] : "", order: F.seat ? MODES[F.r[F.seat.region][0]] : "", y0: F.y };
     PL.lines = []; PL.logAt = LOG.length; PL.yearAt = performance.now(); PL.last = 0;
     plogFlush(true);

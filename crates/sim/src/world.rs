@@ -154,7 +154,75 @@ fn quantile(v: &[f32], q: f64) -> f32 {
     s[((s.len() - 1) as f64 * q) as usize]
 }
 
+/// Which generator makes a new world. Thesis: a save is a seed and the player's choices, replayed,
+/// so the map is whatever the generator makes of the seed today. Counter: the Ground (M8) will
+/// rewrite the generator, and then every saved game would wake on a stranger's map. Synthesis
+/// (item 285): each generator that has shipped keeps its number and is frozen, bit for bit
+/// (tests/generator.rs pins it). A new generator takes the next number; the old one stays here,
+/// callable, so a save rebuilds the map it was played on and only history runs on the new engine.
+pub const GEN: u32 = 1;
+
+/// The world from generator `gen`, or `None` if this engine never had that generator.
+pub fn generate_gen(seed: u64, n_regions: usize, gen: u32) -> Option<World> {
+    match gen {
+        1 => Some(generate_1(seed, n_regions)),
+        _ => None,
+    }
+}
+
+/// The world from the current generator (`GEN`).
 pub fn generate(seed: u64, n_regions: usize) -> World {
+    generate_gen(seed, n_regions, GEN).expect("GEN names a generator this engine has")
+}
+
+/// A fingerprint of everything a generator makes: every tile's figures, every region's
+/// geography, every culture's name. Two worlds with the same fingerprint are the same map.
+pub fn fingerprint(w: &World) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    let mut eat = |x: u64| {
+        for b in x.to_le_bytes() {
+            h = (h ^ b as u64).wrapping_mul(0x100000001b3);
+        }
+    };
+    eat(w.seed);
+    eat(w.sea.to_bits() as u64);
+    for v in [&w.elev, &w.temp, &w.rain, &w.flow, &w.fert, &w.minerals, &w.ruins] {
+        eat(v.len() as u64);
+        for x in v.iter() {
+            eat(x.to_bits() as u64);
+        }
+    }
+    for (i, r) in w.river.iter().enumerate() {
+        eat(((*r as u64) << 32) | (w.biome[i] as u64) << 40 | (w.region[i] as u32 as u64));
+    }
+    for g in &w.regions {
+        eat(g.id as u64);
+        for b in g.name.bytes() {
+            eat(b as u64);
+        }
+        eat(g.tiles as u64);
+        eat(g.fertility.to_bits());
+        eat(g.minerals.to_bits());
+        eat(g.ruins.to_bits());
+        eat(g.river_tiles as u64);
+        eat(g.coast_tiles as u64);
+        eat(((g.capital.0 as u64) << 32) | g.capital.1 as u64);
+        for &n in g.neighbours.iter().chain(g.sea_links.iter()) {
+            eat(n as u64);
+        }
+        eat(g.culture as u64);
+    }
+    for c in &w.cultures {
+        for b in c.name.bytes() {
+            eat(b as u64);
+        }
+        eat(c.family as u64);
+    }
+    h
+}
+
+/// Generator 1, the first map (0.1 to now). Frozen: change nothing here; write generator 2.
+fn generate_1(seed: u64, n_regions: usize) -> World {
     let mut rng = Rng::new(seed);
     let n = W * H;
 

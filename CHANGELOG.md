@@ -3,6 +3,21 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.93.0
+
+Foundation slice, first piece: **versioned saves** (item 285).
+
+- A save code now carries its format, the generator that made its map, and a fingerprint of the
+  map beside the history checksum. Older codes are lifted one format at a time by steps that are
+  written once and never edited (`SAVE_STEPS`); every code before this one loads as format 1.
+- The engine keeps every map generator that has shipped (`world::GEN`, `generate_gen`, new
+  exports `gen`, `map_print`, `new_game_gen`). Generator 1 is frozen by `tests/generator.rs`,
+  so when the Ground (M8) brings generator 2, a saved game still opens on its own map.
+- Loading says what came back the same: the map, the history, both or neither. A code from a
+  newer version is refused with the version to open it on, instead of half loading.
+- The first page test in the repository: `tools/page/save.js` (Chromium), seven checks on save
+  codes. No change to how the game plays: the same engine, 48 checksums agree.
+
 ## 0.92.1
 
 **M4 close ends with the table re-pinned, once, on purpose** (`tools/table-pinned.txt`, last
