@@ -32,19 +32,42 @@ thing. Commit messages, the changelog and notes refer to items by ID.
 | M5 People and stories | Named people with careers, a stand-in for the leader, rolls and checks, era scriptlets, revolution from below, watch mode. |
 | M6 Release 1.0 | A public home, how the game earns, sharing, tests that guard pacing. |
 | M7 Expansions | Each expansion is its own project after 1.0. |
+| M8 The Ground | A larger world on a sphere, shown in an AuthaGraph-style rectangle that loops; plates, erosion, water, climate and biomes at Dwarf Fortress depth, feeding the economy; weather, day and night, armies, buildings and each realm's own look on the map. |
 | M9 Closing | Language, then the wiki, then the last patch rounds. Always last. |
 
-**Working order** (Raven, gate of 1 December 2026): M2, then M4, then M3. The world's
-economy comes before look and feel so that windows are not painted twice. The first piece
-of M4 is every realm running the same rules as the player's (item 291); the pinned balance
-table moves once there, on purpose. Milestone numbers are names, not the order.
+**Working order** (Raven, 4 December 2026, approving the revised roadmap,
+https://claude.ai/artifact/R6jTsS1s9Zrw981LMJ6FCz):
+
+1. Live fixes from her notes, as patch versions.
+2. M4 close: the balance work that needs no approval, ending with one re-pin of the table.
+3. Foundation slice: versioned saves that can replay an older generator (285), the page split
+   into modules, page tests in the repository run on every release, player text in data (345),
+   a map performance harness (401).
+4. Design gate A (item 389): one design for the Ground, with a live prototype, approved by
+   Raven before any generator or engine code.
+5. M8 The Ground, in four slices: the sphere and the loop; the ground; the ground feeds the
+   economy (one re-pin); the living map (M3's map items join here).
+6. Design gate B, then Engine II: the engine items left from M4 (73, 106, 288, 293, 341, 342).
+7. The rest of M3, absorbing what is left of M1 and M2.
+8. M5 People and stories.
+9. Raven's big playtest, kept for when most of the envisioned game is in.
+10. M6 Release 1.0, then M7 Expansions, then M9 Closing.
+
+**The Ground is split** (Raven, same day): the physical world (plates, erosion, water, climate,
+weather, the map) is base game, M8. The metabolic rift and fossil climate stay in the Ground
+expansion (M7).
+
+The earlier order (gate of 1 December: M2, then M4, then M3) is done or folded into the list
+above. The first piece of M4 was every realm running the same rules as the player's
+(item 291). Milestone numbers are names, not the order. One build thread works down the list;
+one design thread at a time drafts the gated designs beside it.
 
 **Standing rule from the same gate** (item 289): choices act on material things (grain,
 hours, wages, land, arms). No new choice pushes unrest or clarity directly. Effects of that
 kind from before the rule are listed as item 288.
 
 The sheet is the live copy; this table is a summary. The order of milestones is the player's
-call. One milestone is worked at a time.
+call.
 
 ## How a milestone runs
 
@@ -57,8 +80,9 @@ call. One milestone is worked at a time.
    with an ID, her words quoted, and a milestone, before any work starts on it.
 4. **A balance pass closes the milestone.** The bots are run, what moved is written down, and
    the game is put back in balance before the next milestone opens.
-5. **Then the player plays.** The closing report gives a few concrete things to try. The next
-   milestone starts on her word.
+5. **Then the play logs are read.** Each release ends with a read of the play logs and a short
+   list of the biggest doubts. Raven's big playtest is kept for when most of the envisioned
+   game is in; until then nothing waits for her to play.
 
 ## Version numbers
 
