@@ -3,6 +3,24 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.105.0
+
+Raven's notes on the start card, 5 December 3:44 PM PT: "shouldn't the new game menu give the
+player a brief on the selected realm's generated history? instead of a prescriptive era fluff
+text", and "the new game menu could use some badging behind some text to make it more easy to
+approach in a prioritized manner. players hate reading for no reason" ("unrewarding reading").
+
+- **The story so far**: the realm's own history from the chronicle, at most five lines (how it came
+  to be as it is now, land won and lost, risings, famines, wars and peaces), one sentence each
+  under a year badge and a kind badge, and a row of counts for the rest (wars declared, regions won
+  and lost, risings, famines, bad harvests, strikes). It replaces the paragraph each starting year
+  had on what the world is like by then.
+- **Badges**: the seat's hunger, unrest and strain (in the colour of how bad each is), its causes,
+  any war, its regions, people and tools; the world's realms, orders and mood under the starting
+  years. How the seat plays folds away under its heading; the aim stays in one line.
+- The chronicle's line for a sect that fades now reads "was abandoned: its followers drifted away"
+  (it read "was its followers drifted away").
+
 ## 0.104.1
 
 - The Mimeograph theme's paper grain is fainter (0.055 to 0.03, still coarse): it read as noise

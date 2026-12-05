@@ -1891,7 +1891,7 @@ impl Sim {
             let why = match kind {
                 InstKind::Union if mode == Mode::Directorate => "outlawed by the Directorate".to_string(),
                 InstKind::Union => "broken by repression".to_string(),
-                InstKind::Sect => "its followers drifted away as hunger eased".to_string(),
+                InstKind::Sect => "abandoned: its followers drifted away as hunger eased".to_string(),
                 InstKind::RationLaw => "repealed once the famines passed".to_string(),
                 InstKind::Militia => "disbanded in the quiet years".to_string(),
                 _ => "faded away".to_string(),

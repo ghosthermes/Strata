@@ -2,55 +2,96 @@
   $("savebtn").onclick = saveCard;
   // what playing each order is like, in the order of modes: text/seats.txt
   const PLAYSTYLE = Object.values(TEXT.seats).map(e => e.text.join(" "));
-  // The starting years. Each is a different kind of game; the text says what the world is like
-  // by then in most worlds, and the card adds what is true of this one.
+  // The starting years. Each is a different kind of game, named and tagged on its button. (Until
+  // 0.105 each also had a paragraph on what the world is like by then. Raven, 5 Dec 3:44 PM PT:
+  // "a brief on the selected realm's generated history? instead of a prescriptive era fluff
+  // text". The world's own figures stand under the buttons as badges, and the realm's own story
+  // above them.)
   const ERAS = {
-    0: { name: "The Severance", tag: "everything undecided", text: "The old world has just been cut away. Every realm is a single region under its lords, living off tribute, working almost with bare hands. No owners, no councils, no Directorate: history has not made them yet. The longest game and the slowest start, with every overturning still ahead of you." },
-    // (each era's words follow what is on this world's map: Raven, 3 Dec, the High Strain spoke of
-    // encircled councils in a world that had none. c: regions under each order, as MODES)
-    80: { name: "The First Overturnings", tag: "a good first game", text: c => {
-      const fresh = c[1] + c[2] + c[3], held = [c[1] ? "owners rule some regions" : "", c[2] ? "councils rule " + (c[1] ? "others" : "some") : "", c[3] ? "a Directorate holds " + (c[1] || c[2] ? "a few more" : "some") : ""].filter(Boolean);
-      return (fresh > c[0] ? "Within living memory the lords have been thrown down almost everywhere. " : fresh ? "Within living memory the lords have been thrown down here and there, though most regions still live under them. " : "The lords still rule every region, though not for want of trying below them. ") +
-        (held.length ? cap1(andList(held)) + ", tools are spreading fast, and the borders are still many and small. " : "Tools are spreading, and the borders are still many and small. ") +
-        (fresh ? "Unrest is low because the new orders are young. " : "") + "The calmest hour to learn in, and the last one before the realms start swallowing each other.";
-    } },
-    160: { name: "The High Strain", tag: "you inherit a crisis", text: c => {
-      const parts = [c[1] ? "capital has had generations to pile up and to squeeze" : "", c[2] ? "the councils are encircled" : c[1] || c[3] ? "no council holds out anywhere" : "", c[3] ? "Directorates are rising" + (c[1] && c[2] ? " out of both" : "") : "", c[0] && !c[1] && !c[2] && !c[3] ? "the lords still rule everywhere, on a squeezed and angry countryside" : ""].filter(Boolean);
-      return "The world has never been richer, more crowded or angrier. " + (parts.length ? cap1(andList(parts)) + ". " : "") + "Realms that failed have been eaten by their neighbours. Whoever you play, the contradictions are already ripe when you sit down.";
-    } },
-    240: { name: "The Long Contest", tag: "old powers, old grudges", text: c => {
-      const orders = [c[1] ? "capital" : "", c[2] ? "the councils" : "", c[3] ? "the Directorates" : ""].filter(Boolean);
-      return (orders.length > 1 ? cap1(andList(orders)) + " have each survived a century of the " + (orders.length > 2 ? "others" : "other") + ". " : orders.length ? cap1(orders[0]) + (orders[0] === "capital" ? " has" : " have") + " outlasted every other new order. " : "The lords have outlasted every order that rose against them. ") +
-        "There are fewer realms and bigger ones, borders with long memories, and tools about as good as this world makes them. Nothing here is new, which means nothing gives way easily: a game of position, patience and other people's mistakes.";
-    } },
+    0: { name: "The Severance", tag: "everything undecided" },
+    80: { name: "The First Overturnings", tag: "a good first game" },
+    160: { name: "The High Strain", tag: "you inherit a crisis" },
+    240: { name: "The Long Contest", tag: "old powers, old grudges" },
   };
+  // A badge: a short word on a tint of its colour, read before any sentence (Raven, same note:
+  // "badging behind some text to make it more easy to approach in a prioritized manner").
+  const badge = (text, col, title) => '<span class="badge"' + (col ? ' style="--b:var(--' + col + ')"' : "") + (title ? ' title="' + esc(title) + '"' : "") + ">" + esc(text) + "</span>";
+  // The realm's own story so far. Thesis: the chronicle already holds it, every line since the
+  // Severance. Counter: a hundred and sixty years of lines is a wall, and "players hate
+  // unrewarding reading". Synthesis: the few lines that made this realm what it is (how it came
+  // to be as it is, land won and lost, risings, famines, wars and peaces), one sentence each
+  // under a year and a badge, at most five, and the rest only counted.
+  const REALM_WORDS = "(?:Fiefs|Combine|Free Commune|Directorate|Wastes)";
+  function realmStory(p, idx) {
+    const base = F.pn[p].replace(new RegExp("^" + REALM_WORDS + " "), ""), named = new RegExp("\\b" + REALM_WORDS + " " + base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b");
+    const anyRealm = new RegExp("\\b" + REALM_WORDS + " "), mine = new Set(idx), seat = F.seat.region;
+    // the first sentence, without its date, and not too long to take in at a glance
+    const line = t => { let o = strip(t).replace(/^Years? [\d–-]+:\s*/, ""); const m = o.match(/^.*?[.!?](?=\s+[A-Z]|$)/); if (m) o = m[0]; if (o.length > 160) { o = o.slice(0, 160); o = o.slice(0, o.lastIndexOf(" ")) + "…"; } return o; };
+    const tally = { war: 0, won: 0, lost: 0, famine: 0, crushed: 0, rose: 0, strikes: 0, bad: 0 };
+    const cand = [];
+    for (const e of events) {
+      const [y, r, k, text] = e, here = r >= 0 && mine.has(r), nm = named.test(text);
+      if (!here && !nm) continue;
+      let b = null;
+      if (k === 0 && (nm || r === seat)) b = ["Founded", "yellow", 9, true];
+      else if (k === 11 && here) b = ["Overturned", "purple", r === seat ? 8 : 6, r === seat];
+      else if (k === 14 && nm) { const after = text.split(" became ")[1] || ""; b = named.test(after) ? ["Broke away", "yellow", 9, true] : ["Lost land", "red", 6]; if (!named.test(after)) tally.lost++; }
+      else if (k === 13 && nm) { const won = text.search(named) === text.search(anyRealm); b = won ? ["Won land", "green", 6] : ["Lost land", "red", 6]; tally[won ? "won" : "lost"]++; }
+      else if (k === 20 && nm) { if (/declared war/.test(text)) tally.war++; b = ["War", "orange", 4]; }
+      else if (k === 21 && nm) b = ["Peace", "aqua", 3];
+      else if (k === 5 && here) { tally.rose++; b = ["Rising won", "orange", 5]; }
+      else if (k === 6 && here) { tally.crushed++; b = ["Rising crushed", "red", 5]; }
+      else if (k === 7 && here) { tally.famine++; b = ["Famine", "red", 5]; }
+      else if (k === 22 && here) { const lost = +((text.match(/(\d+)% of/) || [])[1] || 0); if (lost >= 20) { tally.bad++; b = ["Bad harvest", "yellow", 2]; } }
+      else if ((k === 2 || k === 3) && here) tally.strikes++;
+      if (b) cand.push({ y, text, label: b[0], col: b[1], w: b[2] + 3 * y / Math.max(1, F.y), origin: !!b[3] });
+    }
+    if (!cand.length) return '<div class="story"><h3>The story so far</h3><div class="muted">' + rich(F.y === 0 ? "None yet: the Severance has only just happened. What this realm becomes begins with you." : "A quiet past: nothing in the chronicle marks it out.") + "</div></div>";
+    // the line its present form dates from: its founding, its breaking away, or the last time its seat changed order
+    const origin = cand.filter(c => c.origin).pop(), per = {}, pick = origin ? [origin] : [];
+    for (const c of [...cand].sort((a, b) => b.w - a.w)) {
+      if (pick.length >= 5) break;
+      if (pick.includes(c) || (per[c.label] || 0) >= 2 || pick.some(q => q.label === c.label && Math.abs(q.y - c.y) < 4)) continue;
+      per[c.label] = (per[c.label] || 0) + 1; pick.push(c);
+    }
+    pick.sort((a, b) => a.y - b.y);
+    const n = (k, one, many, col) => tally[k] ? badge(tally[k] + " " + (tally[k] === 1 ? one : many), col) : "";
+    const counts = [n("war", "war declared", "wars declared", "orange"), n("won", "region won", "regions won", "green"), n("lost", "region lost", "regions lost", "red"), n("rose", "rising won", "risings won", "orange"), n("crushed", "rising crushed", "risings crushed", "red"), n("famine", "famine", "famines", "red"), n("bad", "bad harvest", "bad harvests", "yellow"), n("strikes", "strike", "strikes", "")].join("");
+    return '<div class="story"><h3>The story so far</h3><ol class="tl">' + pick.map(c => "<li>" + badge("Y " + c.y) + badge(c.label, c.col) + " <span>" + rich(line(c.text)) + "</span></li>").join("") + "</ol>" + (counts ? '<div class="badges">' + counts + "</div>" : "") + "</div>";
+  }
   function startCard() {
-    const r = world.regions[F.seat.region], sr = F.r[F.seat.region];
+    const r = world.regions[F.seat.region], sr = F.r[F.seat.region], idx = realmIdx();
     const counts = MODES.map((m, i) => F.r.filter(x => x[0] === i).length);
     const have = MODES.map((m, i) => counts[i] ? '<span class="chip" style="background:' + MODE_COL[i] + '">' + counts[i] + " " + m + "</span>" : "").join(" ");
     overlay = "mode"; $("overlay").value = "mode"; drawMap();
     $("card").hidden = false; $("card").classList.add("start");
-    const e = ERAS[era] || ERAS[160], pols = [...new Set(F.r.map(x => x[1]))], nPol = pols.length, un = F.r.reduce((a, x) => a + x[4], 0) / F.r.length;
-    // how hard this seat is, said where the choice is made: the whole realm, not only its capital
+    const pols = [...new Set(F.r.map(x => x[1]))], nPol = pols.length, un = F.r.reduce((a, x) => a + x[4], 0) / F.r.length;
+    // how hard this seat is, said where the choice is made: the whole realm, not only its capital,
+    // each figure a badge in the colour of how bad it is
     const hard = (() => {
-      const idx = realmIdx(), pop = idx.reduce((a, i) => a + F.r[i][2], 0) || 1, avg = k => idx.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
+      const pop = idx.reduce((a, i) => a + F.r[i][2], 0) || 1, avg = k => idx.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
       const hu = avg(15), un = avg(4), st = Math.max(0, ...idx.map(i => F.r[i][13])), nc = (F.seat.causes || []).length, war = F.wars.some(w => w.mine);
       // at the Severance nothing has been lived yet, so every reading is an empty zero: say what the first years are instead
-      if (F.y === 0) return { lvl: 1, col: "orange", name: "An untried seat", tag: "lean years ahead", text: "Nothing has been lived here yet, so there is nothing to read. The harvests after the Severance are thin: expect about half the people hungry for years, a famine in a bad year, and anger in the villages by the time the quiet years end. The slowest and leanest start." };
+      if (F.y === 0) return { col: "orange", name: "An untried seat", tag: "lean years ahead", text: "Nothing has been lived here yet. The harvests after the Severance are thin: expect about half the people hungry for years, a famine in a bad year, and anger in the villages by the time the quiet years end.", figs: "" };
       const lvl = hu > 0.5 || un > 0.4 || st > 2.5 ? 2 : hu > 0.25 || un > 0.2 || st > 1.2 || war ? 1 : 0;
-      return { lvl, col: ["green", "orange", "red"][lvl], name: ["A calm seat", "A tense seat", "A seat on the edge"][lvl], tag: ["a good place to learn", "trouble is gathering", "a hard campaign"][lvl],
-        text: "Hunger " + pct(hu) + ", unrest " + pct(un) + ", strain " + st.toFixed(2) + (nc ? ", " + nc + " cause" + (nc === 1 ? "" : "s") + " afoot" : "") + (war ? ", already at war" : "") + "." };
+      const tone = (x, a, b) => x > b ? "red" : x > a ? "orange" : "green";
+      const figs = badge("hunger " + pct(hu), tone(hu, 0.25, 0.5), "Hunger across the realm") + badge("unrest " + pct(un), tone(un, 0.2, 0.4), "Unrest across the realm") + badge("strain " + st.toFixed(2), tone(st, 1.2, 2.5), "The worst strain in the realm") +
+        (nc ? badge(nc + " cause" + (nc === 1 ? "" : "s") + " afoot", "orange") : "") + (war ? badge("at war", "red") : "");
+      return { col: ["green", "orange", "red"][lvl], name: ["A calm seat", "A tense seat", "A seat on the edge"][lvl], tag: ["a good place to learn", "trouble is gathering", "a hard campaign"][lvl], text: "", figs };
     })();
-    const live = "In this world, at this hour: " + nPol + " realms on the map" + MODES.map((m, i) => counts[i] ? ", " + counts[i] + " " + m : "").join("").replace(", ", ": ") + " regions. " + (un > 0.45 ? "Unrest is high almost everywhere." : un > 0.25 ? "Unrest is rising." : un > 0.08 ? "Unrest is low." : "No one is yet angry enough to organise.");
+    const people = idx.reduce((a, i) => a + F.r[i][2], 0), n = idx.length;
+    const holds = badge(n + (n === 1 ? " region" : " regions"), n > 2 ? "" : "orange", n > 2 ? "Room to lose a harvest in one and fight on a border" : "Every shortage and strike is felt at once, and a lost war can end you") + badge(Math.round(people).toLocaleString() + " people") +
+      (sr[3] > 8 ? badge("among the best tools", "green") : sr[3] < 2 ? badge("bare hands", "orange") : "");
+    const mood = un > 0.45 ? ["unrest high everywhere", "red"] : un > 0.25 ? ["unrest rising", "orange"] : un > 0.08 ? ["unrest low", "green"] : ["no one organised yet", ""];
     $("card").innerHTML = '<div data-mode="' + sr[0] + '"><h2>Choose who you play</h2>' +
       '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + '</b><span class="chip" style="background:' + MODE_COL[sr[0]] + '">' + MODES[sr[0]] + '</span> <span class="muted">seat ' + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
-      '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + ')">' + hard.name + " · " + hard.tag + ".</b> " + rich(hard.text) + "</div>" +
-      '<div class="muted">' + rich("Every outline on the map is a realm you can play. Tap one, or use the arrows. Colour is its mode of production; a denser glow means more people and tools.") + '</div><div>' + have + '</div>' +
-      '<div><h3>When you arrive</h3><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span>' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + "</small></button>").join("") + '</div></div>' +
-      '<div class="playstyle"><h3>Year ' + era + " after the Severance · " + e.name + "</h3>" + rich(typeof e.text === "function" ? e.text(counts) : e.text) + ' <span class="muted">' + rich(live + " You arrive fresh; the world is already in motion, and its past is in the Legends tab.") + "</span></div>" +
-      '<div>' + rich("You will rule the " + F.pn[sr[1]] + " from " + r.name + ", as " + F.seat.ruler + ". Push your line up. Every lever that does it feeds the contradictions that can overthrow you.") +
-      '</div><div class="playstyle"><h3>How this seat plays</h3>' + rich(PLAYSTYLE[F.seat.mode] || "") + " " + rich((() => { const n = F.r.filter(x => x[14]).length; return (n > 2 ? "You hold " + n + " regions, so you can afford to lose a harvest in one and to fight on a border. " : "You hold " + (n === 1 ? "a single region" : "two regions") + ": every shortage and every strike is felt at once, and a lost war can end you. ") + (sr[3] > 8 ? "Your tools are among the best there are. " : sr[3] < 2 ? "Your people work almost with bare hands. " : ""); })()) +
-      '</div>' +
+      '<div class="muted small">' + rich("Tap any outlined realm on the map, or use the arrows. Colour is its mode of production.") + "</div>" +
+      '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + ')">' + hard.name + '</b> <span class="muted">' + hard.tag + "</span>" + (hard.text ? "<div>" + rich(hard.text) + "</div>" : "") + '<div class="badges">' + hard.figs + holds + "</div></div>" +
+      realmStory(sr[1], idx) +
+      '<div class="goal">' + rich("You rule as " + F.seat.ruler + ". Push your line up: every lever that does it feeds the contradictions that can overthrow you.") + "</div>" +
+      '<details class="playstyle"><summary>How a ' + esc(MODES[F.seat.mode] || "") + " seat plays</summary>" + rich(PLAYSTYLE[F.seat.mode] || "") + "</details>" +
+      '<div><h3>When you arrive</h3><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span>' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + "</small></button>").join("") + "</div>" +
+      '<div class="badges world">' + badge(nPol + " realms") + have + badge(mood[0], mood[1]) + "</div></div>" +
       '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a code</button><button id="themebtn">Theme</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div>" +
       (PL.db && plogOn ? '<div class="muted">' + esc("Play log on. Each year's figures and your choices go to the developer, with no name. Off in the menu.") + "</div>" : "") + "</div>";

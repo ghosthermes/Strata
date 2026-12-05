@@ -842,6 +842,27 @@ looks at what capital from abroad holds on the closing day itself, since a level
 spring can be paid its profit home at the close and seized after it. The building queue is filled
 with cloth works, which the ground does not limit.
 
+### The start card tells the realm's story (0.105.0)
+
+Raven, 5 Dec, 3:44 PM PT: "shouldn't the new game menu give the player a brief on the selected
+realm's generated history? instead of a prescriptive era fluff text", and badges "to make it more
+easy to approach in a prioritized manner. players hate reading for no reason" (unrewarding reading).
+
+Thesis: the chronicle already holds every realm's past, sent to the page at the start. Counter: a
+hundred and sixty years of lines is a wall, and a paragraph per starting year says what most worlds
+are like, not this one. Synthesis (`realmStory` in page/17-cards.js): the lines that made this realm
+what it is, read from the events in its regions or naming it under any of its orders' words (a realm
+keeps its own name through a change of order: the Fiefs Telair became the Combine Telair): its
+founding, its breaking away or its seat's last change of order (always shown: its present form dates
+from it), land won and lost (an annexation's winner is the realm named first), risings won and
+crushed, famines, harvests the weather cut by a fifth or more, wars and peaces. Each is weighed
+(founding and breaking away 9, the seat's change of order 8, land 6, risings and famines 5, war 4,
+peace 3, a bad harvest 2, plus up to 3 for recency), at most two of a kind and none of a kind within
+four years of another; five at most, in order of years, the first sentence of each under a year
+badge and a kind badge. The rest are counted in badges. A `badge` is a short word on a tint of its
+colour; the seat's figures, the world's and the story's kinds all use it. How the seat plays folds
+away under its heading.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),
