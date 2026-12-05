@@ -86,6 +86,11 @@ pub struct RegionGeo {
 #[derive(Clone)]
 pub struct World {
     pub seed: u64,
+    /// Tiles across and down (generator 1: 128 by 80, flat; generator 2: 512 by 222, looping).
+    pub w: usize,
+    pub h: usize,
+    /// Which generator made it.
+    pub gen: u32,
     pub elev: Vec<f32>,
     pub sea: f32,
     pub temp: Vec<f32>,
@@ -99,6 +104,15 @@ pub struct World {
     pub region: Vec<i32>,
     pub regions: Vec<RegionGeo>,
     pub cultures: Vec<Culture>,
+    /// What generator 2 knows beyond generator 1's fields (none for generator 1).
+    pub ground: Option<Box<crate::ground::Ground>>,
+}
+
+impl World {
+    /// Whether the map loops: east to west, and over the poles turned half round.
+    pub fn loops(&self) -> bool {
+        self.gen >= 2
+    }
 }
 
 #[inline]
@@ -160,19 +174,37 @@ fn quantile(v: &[f32], q: f64) -> f32 {
 /// (item 285): each generator that has shipped keeps its number and is frozen, bit for bit
 /// (tests/generator.rs pins it). A new generator takes the next number; the old one stays here,
 /// callable, so a save rebuilds the map it was played on and only history runs on the new engine.
-pub const GEN: u32 = 1;
+pub const GEN: u32 = 2;
+
+/// The generator the balance table and the engine's tests are pinned to. Thesis: the Ground is
+/// the new map, so everything should run on it. Counter: a new map moves every figure in the
+/// balance table at once, and a moved table hides which change moved it. Synthesis (the Ground
+/// design, item 396): until M8 slice 3 re-pins the table once, on purpose, the tests and tools
+/// run on generator 1 and new games run on generator 2, whose regions read in generator 1's
+/// units, and `groundcal` holds the two together.
+pub const PINNED: u32 = 1;
+
+/// How many regions a generator's world has (generator 2: 36, Raven's choice, 5 December).
+pub fn regions_of(gen: u32) -> usize {
+    if gen >= 2 {
+        crate::ground::REGIONS
+    } else {
+        24
+    }
+}
 
 /// The world from generator `gen`, or `None` if this engine never had that generator.
 pub fn generate_gen(seed: u64, n_regions: usize, gen: u32) -> Option<World> {
     match gen {
         1 => Some(generate_1(seed, n_regions)),
+        2 => Some(crate::ground::generate_2(seed, n_regions)),
         _ => None,
     }
 }
 
-/// The world from the current generator (`GEN`).
+/// The world from the pinned generator (`PINNED`), for tests, tools and the balance table.
 pub fn generate(seed: u64, n_regions: usize) -> World {
-    generate_gen(seed, n_regions, GEN).expect("GEN names a generator this engine has")
+    generate_gen(seed, n_regions, PINNED).expect("PINNED names a generator this engine has")
 }
 
 /// A fingerprint of everything a generator makes: every tile's figures, every region's
@@ -217,6 +249,27 @@ pub fn fingerprint(w: &World) -> u64 {
             eat(b as u64);
         }
         eat(c.family as u64);
+    }
+    // generator 2's own layers (generator 1 has none, so its prints are unchanged)
+    if let Some(g) = &w.ground {
+        eat(((w.w as u64) << 32) | w.h as u64);
+        eat(g.tries as u64);
+        for v in [&g.biome, &g.rock, &g.river, &g.water, &g.plate, &g.setting] {
+            for &x in v.iter() {
+                eat(x as u64);
+            }
+        }
+        for v in [&g.tmean, &g.tcold, &g.twarm, &g.rain_mm, &g.pet, &g.aquifer, &g.rich, &g.area] {
+            for x in v.iter() {
+                eat(x.to_bits() as u64);
+            }
+        }
+        for i in 0..g.lake.len() {
+            eat(((g.lake[i] as u32 as u64) << 32) | ((g.deposits[i] as u64) << 16) | ((g.res[i] as u8 as u64) << 8) | g.rdir[i] as u8 as u64);
+        }
+        for &s in &g.lake_salt {
+            eat(s as u64);
+        }
     }
     h
 }
@@ -626,5 +679,5 @@ fn generate_1(seed: u64, n_regions: usize) -> World {
         regions[r].name = cultures[c].place(&mut rng);
     }
 
-    World { seed, elev, sea, temp, rain, flow, river, biome, fert, minerals, ruins, region, regions, cultures }
+    World { seed, w: W, h: H, gen: 1, elev, sea, temp, rain, flow, river, biome, fert, minerals, ruins, region, regions, cultures, ground: None }
 }

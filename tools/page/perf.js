@@ -1,8 +1,8 @@
 // Page test, item 401: the map's performance budget. Thesis: the Ground (M8) wants a larger,
-// finer, looping map. Counter: the game must hold on a phone, and a map that stutters there is a
-// map nobody plays. Synthesis: measure what the map costs now, on a desktop window and on a
-// phone-sized window with the processor slowed fourfold, and fail any release that goes over the
-// budget in perf-budget.json. M8 sets its map size against these numbers (items 391, 392).
+// finer, looping map. Counter: a map that stutters is a map nobody plays. Synthesis: measure what
+// the map costs in a desktop browser window and fail any release over the budget in
+// perf-budget.json. Phones are not a target (Raven, 5 Dec), so no phone figures gate a release;
+// PERF_PHONE=1 still measures a slowed phone-sized window, for information only.
 //
 // Run after `cargo run --release --bin strata -- game`:  node tools/page/perf.js
 // PERF_OUT=file writes the figures as JSON as well.
@@ -58,11 +58,14 @@ async function measure(b, shape) {
 (async () => {
   const b = await chromium.launch();
   const rows = [];
-  for (const shape of [{ name: 'desktop', phone: false, slow: 1 }, { name: 'phone', phone: true, slow: 4 }]) rows.push(await measure(b, shape));
+  const shapes = [{ name: 'desktop', phone: false, slow: 1 }];
+  if (process.env.PERF_PHONE) shapes.push({ name: 'phone', phone: true, slow: 4 });
+  for (const shape of shapes) rows.push(await measure(b, shape));
   await b.close();
   let failed = 0;
   for (const r of rows) {
     const lim = BUDGET[r.shape];
+    if (!lim) { console.log(`info ${r.shape}: not a target, not gated`); continue; }
     console.log(`${r.shape}: ready ${r.ready_ms} ms (new game at year ${r.era} ${r.engine_boot_ms}, world read ${r.world_read_ms}); world ${r.world_kb} KB, frame ${r.frame_kb} KB; wasm ${r.wasm_mb} MB, js heap ${r.js_heap_mb} MB`);
     console.log(`${r.shape}: playing p50 ${r.playing.p50} / p95 ${r.playing.p95} ms (${r.playing.n} frames); panning, clock stopped, p50 ${r.panning.p50} / p95 ${r.panning.p95} ms (${r.panning.n} frames)`);
     const over = [];

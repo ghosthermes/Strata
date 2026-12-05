@@ -27,6 +27,20 @@ fn scale(mut x: f64, mut k: i32) -> f64 {
     x * f64::from_bits(((k + 1023) as u64) << 52)
 }
 
+/// 1/n for n = 27, 25, ... 1, worked out by the compiler exactly as `1.0 / n` is at run time.
+const INV_ODD: [f64; 14] = [1.0 / 27.0, 1.0 / 25.0, 1.0 / 23.0, 1.0 / 21.0, 1.0 / 19.0, 1.0 / 17.0, 1.0 / 15.0, 1.0 / 13.0, 1.0 / 11.0, 1.0 / 9.0, 1.0 / 7.0, 1.0 / 5.0, 1.0 / 3.0, 1.0 / 1.0];
+
+/// `f64::round` (half away from zero), from `trunc`, which WebAssembly has as one instruction
+/// where `round` is a library call. Exact: for any finite v, v - trunc(v) has no rounding error.
+fn round(v: f64) -> f64 {
+    let t = v.trunc();
+    if (v - t).abs() >= 0.5 {
+        t + v.signum()
+    } else {
+        t
+    }
+}
+
 pub fn exp(x: f64) -> f64 {
     if x.is_nan() {
         return x;
@@ -38,7 +52,7 @@ pub fn exp(x: f64) -> f64 {
         return 0.0;
     }
     // x = k ln2 + r, with r small; e^x = 2^k e^r
-    let k = (x / LN2).round();
+    let k = round(x / LN2);
     let r = (x - k * LN2_HI) - k * LN2_LO;
     let mut s = 1.0;
     let mut n = 15.0;
@@ -75,11 +89,11 @@ pub fn ln(x: f64) -> f64 {
     // ln m = 2 (s + s^3/3 + s^5/5 + ...), s = (m-1)/(m+1)
     let s = (m - 1.0) / (m + 1.0);
     let s2 = s * s;
+    // (1/27, 1/25, ... 1/1 as constants: the same correctly rounded quotients the loop divided
+    // out each time, so the same bits, without fourteen divisions a call)
     let mut sum = 0.0;
-    let mut n = 27.0;
-    while n >= 1.0 {
-        sum = 1.0 / n + s2 * sum;
-        n -= 2.0;
+    for inv in INV_ODD {
+        sum = inv + s2 * sum;
     }
     let e = e as f64;
     e * LN2_HI + (e * LN2_LO + 2.0 * s * sum)
@@ -205,5 +219,47 @@ mod tests {
             assert!(close(ln_1p(x), f64::ln_1p(x)), "ln_1p({x})");
         }
         assert!(close(powi(1.1, 7), 1.1f64.powi(7)) && close(powi(2.0, -3), 0.125));
+    }
+}
+
+/// e^-5, worked out once (the old investment curve asked for it every day in every region).
+pub fn e_minus_5() -> f64 {
+    static V: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *V.get_or_init(|| exp(-5.0))
+}
+
+#[cfg(test)]
+mod same_bits {
+    /// The faster forms give exactly what the old ones gave (M8 slice 1).
+    #[test]
+    fn round_and_ln_match_the_old_forms() {
+        let old_ln = |x: f64| {
+            let bits = x.to_bits();
+            let mut e = ((bits >> 52) & 0x7ff) as i32 - 1023;
+            let mut m = f64::from_bits((bits & 0x000f_ffff_ffff_ffff) | (1023u64 << 52));
+            if m > std::f64::consts::SQRT_2 {
+                m *= 0.5;
+                e += 1;
+            }
+            let s = (m - 1.0) / (m + 1.0);
+            let s2 = s * s;
+            let (mut sum, mut n) = (0.0, 27.0);
+            while n >= 1.0 {
+                sum = 1.0 / n + s2 * sum;
+                n -= 2.0;
+            }
+            let e = e as f64;
+            e * super::LN2_HI + (e * super::LN2_LO + 2.0 * s * sum)
+        };
+        let mut r = crate::rng::Rng::new(7);
+        for _ in 0..200_000 {
+            let v = (r.f64() - 0.5) * 2000.0;
+            assert_eq!(super::round(v).to_bits(), v.round().to_bits(), "round {v}");
+            let x = r.f64() * 1e3 + 1e-9;
+            assert_eq!(super::ln(x).to_bits(), old_ln(x).to_bits(), "ln {x}");
+        }
+        for v in [0.5, -0.5, 1.5, -1.5, 2.5, 0.49999999999999994, -0.49999999999999994, 0.0, -0.0, 4503599627370495.5] {
+            assert_eq!(super::round(v).to_bits(), v.round().to_bits(), "round {v}");
+        }
     }
 }

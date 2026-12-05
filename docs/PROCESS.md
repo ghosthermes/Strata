@@ -113,15 +113,18 @@ All of these must pass. A failing gate blocks the push.
 ```
 cargo test --release --workspace          # includes the "does it bite" check
 sh tools/same-engine.sh                   # native and wasm agree on 48 checksums
-cargo run --release --example table       # the unplayed world, compared with the pinned copy
+cargo run --release --example table       # the unplayed world on world::PINNED, compared with the pinned copy
 cargo run -q --release --example bite     # every option changes some outcome by 10% or more
 AIMS=1 cargo run --release --example playtest all 48
-sh tools/page/run.sh                      # page tests on the built page: saves, smoke, rule 387, map budget
+sh tools/page/run.sh                      # page tests on the built page: saves, smoke, rule 387, desktop budget
 ```
 
 The page tests need the page built first (`cargo build --release -p strata-web --target
 wasm32-unknown-unknown`, then `cargo run --release --bin strata -- game`). A generator that has
 shipped is frozen (`tests/generator.rs`); a change to the map is a new generator (item 285).
+New games use the newest generator (`world::GEN`); the gates run on `world::PINNED` until a
+re-pin moves them on purpose (`TABLE_GEN=` runs the table on another generator for information).
+Phones are not a target (Raven, 5 December 2026): only the desktop budget gates a release.
 
 The unplayed table is pinned. A change that moves it is made deliberately, in its own slice,
 and says so (milestone M4 is where that is planned).

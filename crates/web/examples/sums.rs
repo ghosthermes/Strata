@@ -3,6 +3,7 @@
 fn main() {
     for seed in [11u32, 77, 4242, 909] {
         strata_web::new_game_at(seed, -1, 0);
+        println!("{seed} map {:08x}", strata_web::map_print());
         for y in 1..=120 {
             for _ in 0..12 {
                 strata_web::step();

@@ -3,12 +3,13 @@
 use std::fmt::Write;
 use strata_sim::json::{esc, list, num};
 use strata_sim::society::ROTOR_NAMES;
-use strata_sim::world::{H, W};
 use strata_sim::Chronicle;
 
 pub fn chronicle_json(ch: &Chronicle) -> String {
     let s = &ch.sim;
     let w = &s.world;
+    #[allow(non_snake_case)]
+    let (W, H) = (w.w, w.h);
     let mut o = String::new();
     o.push('{');
     let _ = write!(o, "\"seed\":{},\"years\":{},\"W\":{},\"H\":{},", ch.seed, ch.years, W, H);

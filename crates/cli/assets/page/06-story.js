@@ -15,11 +15,13 @@
     const t0 = BENCH ? performance.now() : 0;
     X.new_game_gen(seed, seat, era, bootGen); LOG = []; bootSeat = seat;
     const t1 = BENCH ? performance.now() : 0;
-    X.world_json(); world = read(); W = world.W; H = world.H;
+    X.world_json(); world = read(); W = world.W; H = world.H; groundLoad();
     if (BENCH) { BENCH.boot.push({ era, engine: t1 - t0, world: performance.now() - t1 }); BENCH.worldBytes = BENCH.frameBytes; }
     fallen = false; events = []; figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     pull();
     if (sel < 0 || seat >= 0) { sel = F.seat.region; X.frame_json(sel); F.sel = read().sel; }
+    // a looping world opens on the seat offered, not on the rectangle's middle
+    if (LOOP && sel >= 0) { const c = world.regions[sel].cap; vx = c[0] + 0.5; vy = c[1] + 0.5; zoom = 1; }
   }
   function pull() {
     X.frame_json(sel);

@@ -36,6 +36,7 @@ const PAGE_PARTS: &[(&str, &str)] = &[
     ("09-danger.js", include_str!("../assets/page/09-danger.js")),
     ("10-map.js", include_str!("../assets/page/10-map.js")),
     ("11-shader.js", include_str!("../assets/page/11-shader.js")),
+    ("18-ground.js", include_str!("../assets/page/18-ground.js")),
     ("12-politics.js", include_str!("../assets/page/12-politics.js")),
     ("13-war.js", include_str!("../assets/page/13-war.js")),
     ("14-panes.js", include_str!("../assets/page/14-panes.js")),

@@ -8,7 +8,7 @@ use strata_sim::history::Sim;
 use strata_sim::json::{esc, list, num};
 use strata_sim::player::{decisions, levers, line_name, ruler_name};
 use strata_sim::society::{ClassKind, ROTOR_NAMES, CELLS};
-use strata_sim::world::{fingerprint, generate_gen, GEN, H, W};
+use strata_sim::world::{fingerprint, generate_gen, regions_of, GEN};
 
 struct Game {
     sim: Sim,
@@ -80,7 +80,10 @@ pub extern "C" fn map_print() -> u32 {
 /// asks `gen` first and says so.
 #[no_mangle]
 pub extern "C" fn new_game_gen(seed: u32, seat: i32, start: i32, gen: u32) {
-    let world = generate_gen(seed as u64, 24, gen).unwrap_or_else(|| generate_gen(seed as u64, 24, GEN).unwrap());
+    // the old game goes first: a world of the Ground is large, and two at once would double
+    // what the page holds (a browser never gives back memory it has taken)
+    GAME.with(|g| *g.borrow_mut() = None);
+    let world = generate_gen(seed as u64, regions_of(gen), gen).unwrap_or_else(|| generate_gen(seed as u64, regions_of(GEN), GEN).unwrap());
     let mut sim = Sim::new(world, seed as u64);
     for y in 1..=start {
         sim.step(y);
@@ -712,6 +715,19 @@ pub extern "C" fn set_carry_on(on: u32) {
     })
 }
 
+/// Bytes as standard base64.
+fn b64(bytes: &[u8]) -> String {
+    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut o = String::with_capacity(bytes.len() * 4 / 3 + 4);
+    for c in bytes.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for k in 0..4 {
+            o.push(if k <= c.len() { A[(n >> (18 - 6 * k)) as usize & 63] as char } else { '=' });
+        }
+    }
+    o
+}
+
 /// The map and other things that never change. Call once.
 #[no_mangle]
 pub extern "C" fn world_json() -> *const u8 {
@@ -720,15 +736,33 @@ pub extern "C" fn world_json() -> *const u8 {
         let Some(game) = g.as_ref() else { return put("null".into()) };
         let w = &game.sim.world;
         let mut o = String::from("{");
-        let _ = write!(o, "\"seed\":{},\"W\":{},\"H\":{},", w.seed, W, H);
-        let glyphs: String = (0..W * H).map(|i| if w.river[i] && !w.biome[i].is_water() { '~' } else { w.biome[i].glyph() }).collect();
-        let _ = write!(o, "\"glyph\":{},", esc(&glyphs));
-        let _ = write!(o, "\"biome\":{},", list(0..W * H, |i| (w.biome[i] as u8).to_string()));
-        let _ = write!(o, "\"river\":{},", esc(&(0..W * H).map(|i| if w.river[i] { '1' } else { '0' }).collect::<String>()));
-        let _ = write!(o, "\"elev\":{},", list(0..W * H, |i| num((w.elev[i] - w.sea) as f64, 2)));
-        let _ = write!(o, "\"rain\":{},", list(0..W * H, |i| num(w.rain[i] as f64, 2)));
-        let _ = write!(o, "\"minerals\":{},", list(0..W * H, |i| num(w.minerals[i] as f64, 2)));
-        let _ = write!(o, "\"region\":{},", list(0..W * H, |i| w.region[i].to_string()));
+        #[allow(non_snake_case)]
+        let (W, H) = (w.w, w.h);
+        let _ = write!(o, "\"seed\":{},\"W\":{},\"H\":{},\"gen\":{},\"loops\":{},", w.seed, W, H, w.gen, w.loops());
+        if let Some(g) = &w.ground {
+            // Generator 2's map is 113,664 tiles, so each layer goes as one byte a tile, in base64
+            // (the page decodes them into typed arrays): the 21 biomes; height in 120ths of a
+            // unit (one unit is 5 km) either side of the sea; the river's size and the way its
+            // water leaves (size + 4 x direction, 0 where there is none); the region (+1, so the
+            // sea is 0); and fertility in 255ths.
+            let b = |f: &dyn Fn(usize) -> u8| b64(&(0..W * H).map(f).collect::<Vec<u8>>());
+            let _ = write!(o, "\"g21\":\"{}\",", b(&|i| g.biome[i]));
+            let _ = write!(o, "\"h8\":\"{}\",", b(&|i| ((w.elev[i] as f64 * 120.0).round().clamp(-127.0, 127.0) as i8) as u8));
+            let _ = write!(o, "\"riv\":\"{}\",", b(&|i| if g.rdir[i] >= 0 && g.river[i] > 0 { g.river[i] + 4 * g.rdir[i] as u8 } else { 0 }));
+            let _ = write!(o, "\"reg8\":\"{}\",", b(&|i| (w.region[i] + 1) as u8));
+            let _ = write!(o, "\"fert8\":\"{}\",", b(&|i| (w.fert[i] as f64 * 255.0).round() as u8));
+            let _ = write!(o, "\"lakes\":{},", list(g.lake_salt.iter(), |s| if *s { "1".into() } else { "0".into() }));
+            let _ = write!(o, "\"lake8\":\"{}\",", b(&|i| if g.lake[i] < 0 { 0 } else if g.lake_salt[g.lake[i] as usize] { 2 } else { 1 }));
+        } else {
+            let glyphs: String = (0..W * H).map(|i| if w.river[i] && !w.biome[i].is_water() { '~' } else { w.biome[i].glyph() }).collect();
+            let _ = write!(o, "\"glyph\":{},", esc(&glyphs));
+            let _ = write!(o, "\"biome\":{},", list(0..W * H, |i| (w.biome[i] as u8).to_string()));
+            let _ = write!(o, "\"river\":{},", esc(&(0..W * H).map(|i| if w.river[i] { '1' } else { '0' }).collect::<String>()));
+            let _ = write!(o, "\"elev\":{},", list(0..W * H, |i| num((w.elev[i] - w.sea) as f64, 2)));
+            let _ = write!(o, "\"rain\":{},", list(0..W * H, |i| num(w.rain[i] as f64, 2)));
+            let _ = write!(o, "\"minerals\":{},", list(0..W * H, |i| num(w.minerals[i] as f64, 2)));
+            let _ = write!(o, "\"region\":{},", list(0..W * H, |i| w.region[i].to_string()));
+        }
         let _ = write!(
             o,
             "\"regions\":{},",

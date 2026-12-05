@@ -28,7 +28,13 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   };
   let m = await load(code);
   check('a fresh code loads to the same history', m === '', m);
-  const old = Object.assign({}, d); delete old.f; delete old.g; delete old.m;
+  // a format-1 code was made on generator 1 (since 0.97 new games are on generator 2), so the
+  // old code is made from a game on generator 1: the same choices replayed there, saved again
+  await load(enc(Object.assign({}, d, { g: 1, k: undefined, m: undefined })));
+  if (await p.$eval('#card', x => x.hidden)) { await p.click('#savebtn'); await p.waitForTimeout(150); }
+  const d1 = dec(await p.$eval('#savecode', t => t.value));
+  check('a game on generator 1 saves as generator 1', d1.g === 1, d1.g);
+  const old = Object.assign({}, d1); delete old.f; delete old.g; delete old.m;
   m = await load(enc(old));
   check('a format-1 code is lifted and loads to the same history', m === '', m);
   m = await load(enc(Object.assign({}, d, { f: d.f + 7, v: '9.9.9' })));

@@ -3,6 +3,42 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.97.0
+
+M8 The Ground, slice 1: **the looping map, from generator 2** (items 390, 391, 392; design gate A
+passed 5 December). New games are played on it.
+
+- **Generator 2** (`crates/sim/src/ground.rs`, `world::GEN = 2`). The world is a sphere laid on
+  a tetrahedron and unfolded into one rectangle, 512 by 222 tiles (generator 1: 128 by 80),
+  every tile near the same share of the sphere. It is built from plates up: 14 plates, uplift
+  where they meet, hotspots, sea level at 31% land, winds and rain, five erosion passes, lakes
+  fresh or salt by their water balance, rivers, rock, 21 biomes, fertility and nine kinds of
+  deposit, then **36 regions** (Raven's choice) seated on the larger land masses. A world that
+  fails its checks tries the seed again. About half a second a world, natively and in the
+  browser, and the browser makes the same map (`same-engine` now also compares map prints).
+- **The map loops** (`crates/cli/assets/page/18-ground.js`). Pan east or west without end; over
+  the top or bottom edge the land comes back turned round, as if you had walked over a pole
+  (Raven's choice: the true tiling). The ground is drawn in cached squares; borders, seats and
+  names are drawn for every copy in view, the names upright. Taps and frontier lines know the
+  seams. Zoom goes to 16 times. Saves made on generator 1 still open on their flat map.
+- **The balance does not move.** Until slice 3 a region reads in generator 1's units: each tile
+  counts by its true area, so a region's means match generator 1's within 0.3%. Tests, tools and
+  the pinned table stay on generator 1 (`world::PINNED = 1`) until slice 3 re-pins them on
+  purpose. `TABLE_GEN=2` runs the table on generator 2 for information: 2 figures out of band
+  there (late capitalist and Directorate hunger ceilings, 12% each), against generator 1's one
+  known figure. Generator 2 is frozen by `tests/generator.rs`, as generator 1 is.
+- **Phones are not a target** (Raven, 5 December: "honestly, I don't care if this game runs on
+  phones"). Only the desktop budget gates a release; `PERF_PHONE=1` still measures a slowed
+  phone, for information. The 16:9 frame stays. The budget was set again for the larger map:
+  start card 5 s (3.7 s measured), frames p95 25 ms (16.8 ms playing and panning), engine 32 MB
+  (the design's own target; 26 MB measured), page 40 MB, frame 32 KB.
+- **Faster and leaner, to the same bits**: the opening history runs about an eighth faster
+  (yields, lanes and sorts reworked; the outcome print is unchanged), and a new game frees the
+  old one first and drops the generator's scratch layers as it goes.
+- Tools: `examples/groundcal.rs` (generator 2's region figures against generator 1's),
+  `examples/regsize.rs` (smallest region and tries a seed), `examples/histperf.rs` (the opening
+  history's cost and outcome print).
+
 ## 0.96.1
 
 Raven's QA note (4 Dec, 11:08 PM PT): the Theme card's palette previews were squashed into a

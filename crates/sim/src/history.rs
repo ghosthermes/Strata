@@ -384,6 +384,8 @@ pub struct Risk {
 #[derive(Clone)]
 pub struct Sim {
     pub world: World,
+    /// Each region's land and sea links (`links`), fixed with the map, kept once.
+    pub(crate) links_of: Vec<Vec<(usize, bool)>>,
     pub regions: Vec<Region>,
     pub polities: Vec<Polity>,
     pub events: Vec<Event>,
@@ -662,7 +664,9 @@ impl Sim {
                 fits: BTreeMap::new(),
             });
         }
+        let links_of: Vec<Vec<(usize, bool)>> = world.regions.iter().map(|g| g.neighbours.iter().map(|&n| (n, false)).chain(g.sea_links.iter().map(|&n| (n, true))).collect()).collect();
         let mut sim = Sim {
+            links_of,
             world,
             regions,
             polities,
@@ -1158,7 +1162,7 @@ impl Sim {
                 } else {
                     delta
                 };
-                let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + (-5.0f64).dexp() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
+                let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + crate::det::e_minus_5() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
                 // ground rent comes off the surplus before capital sees its profit (Capital III
                 // ch. 37): what the owners plough back and what they owe is out of the rest
                 let rent = if marx { crate::triangles::ground_rent(r, y, margin) } else { 0.0 };
@@ -2750,10 +2754,7 @@ impl Sim {
     }
 
     pub(crate) fn links(&self, i: usize) -> Vec<(usize, bool)> {
-        let g = &self.world.regions[i];
-        let mut v: Vec<(usize, bool)> = g.neighbours.iter().map(|&n| (n, false)).collect();
-        v.extend(g.sea_links.iter().map(|&n| (n, true)));
-        v
+        self.links_of[i].clone()
     }
 
     fn trade_and_capital(&mut self, year: i32) {

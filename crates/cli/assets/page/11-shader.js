@@ -96,6 +96,9 @@
   function shadeFrame(now) {
     requestAnimationFrame(shadeFrame);
     if (!F || !world) return;
+    // a looping world's ground is laid from kept squares when the view or the overlay changes
+    // (groundDraw, from drawMap), not painted pixel by pixel each frame
+    if (LOOP) return;
     if (!sh || sh.reg.length !== W * PK * H * PKY) { shadeBuild(); shadeColors(); }
     const running = !!timer && !still, gap = now - shLast;
     // The weather is painted pixel by pixel, which is dear on a phone. So: nothing is painted
@@ -211,13 +214,12 @@
     placeShade();
   }
   // place the image where the map's cells are
-  function placeShade() { shc.style.inset = "auto"; shc.style.left = ox + "px"; shc.style.top = oy + "px"; shc.style.width = cw * W + "px"; shc.style.height = chh * H + "px"; }
+  function placeShade() { if (LOOP) { shc.style.inset = "0"; shc.style.left = shc.style.top = "0"; shc.style.width = shc.style.height = "100%"; return; } shc.style.inset = "auto"; shc.style.left = ox + "px"; shc.style.top = oy + "px"; shc.style.width = cw * W + "px"; shc.style.height = chh * H + "px"; }
   requestAnimationFrame(shadeFrame);
 
   function cellAt(ev) {
     const r = map.getBoundingClientRect();
-    const x = Math.floor((ev.clientX - r.left - ox) / cw), y = Math.floor((ev.clientY - r.top - oy) / chh);
-    return x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1;
+    return planeCell(ev.clientX - r.left, ev.clientY - r.top);
   }
   // With a mouse, the map answers before you click: the region under the pointer, who holds
   // it, its people, hunger and unrest, and any work standing on that very spot.
@@ -250,7 +252,7 @@
     if (ev.pointerType === "mouse" && ev.button === 1) return;   // the middle button locks tooltips
     touches.set(ev.pointerId, [ev.clientX, ev.clientY]);
     if (touches.size === 2) { const [a, b] = [...touches.values()]; drag = { pinch: Math.hypot(a[0] - b[0], a[1] - b[1]), moved: true }; return; }
-    if (ev.pointerType !== "mouse" && zoom <= 1.001) return;      // a finger on a whole map taps; it does not pan
+    if (ev.pointerType !== "mouse" && zoom <= 1.001 && !LOOP) return;      // a finger on a whole flat map taps; it does not pan
     drag = { x: ev.clientX, y: ev.clientY, moved: false, id: ev.pointerId };
   });
   window.addEventListener("pointermove", ev => {

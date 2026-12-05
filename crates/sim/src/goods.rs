@@ -109,6 +109,30 @@ impl Market {
     }
 }
 
+/// 0.97 a month, taken weekly: the same number every call, so worked out once.
+fn keep_weekly() -> f64 {
+    static K: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *K.get_or_init(|| 0.97f64.dpow(1.0 / TICKS as f64))
+}
+
+/// `(1 - rot)^DT`, remembered by `rot`: the market asked for the same few numbers (a tenth, or
+/// grain's tenth over its bins) eight times a week in every region. Same function, same bits.
+fn rot_weekly(rot: f64) -> f64 {
+    thread_local! { static SEEN: std::cell::RefCell<Vec<(u64, f64)>> = const { std::cell::RefCell::new(Vec::new()) }; }
+    SEEN.with(|s| {
+        let key = rot.to_bits();
+        if let Some(&(_, v)) = s.borrow().iter().find(|(k, _)| *k == key) {
+            return v;
+        }
+        let v = (1.0 - rot).dpow(DT);
+        let mut s = s.borrow_mut();
+        if s.len() < 64 {
+            s.push((key, v));
+        }
+        v
+    })
+}
+
 /// What a unit of labour turns out in each sector here, from the land and the tools.
 pub fn productivity(r: &Region) -> [f64; N] {
     let land = (r.capacity * r.fert / r.pop.max(1.0)).clamp(0.2, 3.0).dpow(0.35);
@@ -359,10 +383,11 @@ impl Sim {
             let pop = r.pop.max(1.0);
             let counted = r.counted;
             let r_mobilised = r.mobilised;
-            let yields: [f64; N] = std::array::from_fn(|g| r.plant_yield(g));
+            let (yields, parts) = r.plant_yields();
+            let parts: [f64; N] = if counted { parts } else { [0.0; N] };
             let inputs: [(f64, f64); N] = std::array::from_fn(|g| r.method_inputs(g));
-            let parts: [f64; N] = std::array::from_fn(|g| if counted { r.housed_part(g) } else { 0.0 });
-            let mean = r.plant_mean().max(0.05);
+            // (as `plant_mean`, from the yields just made)
+            let mean = (if counted { (0..N).map(|g| r.market.alloc[g] * yields[g]).sum() } else { 1.0f64 }).max(0.05);
             let m = &mut r.market;
             let mut supply = [0.0; N];
             // hands under arms make nothing (`war::MOBIL_HANDS`)
@@ -425,7 +450,7 @@ impl Sim {
             demand[DATA] += state * 0.2 / m.price[DATA].max(0.05);
             let now = ((r.tools - r.tools_prev * 0.978).max(0.0) * pop / 0.55).max(0.02 * y);
             // (0.97 a month, taken weekly)
-            let keep = 0.97f64.dpow(1.0 / TICKS as f64);
+            let keep = keep_weekly();
             m.invest = if m.invest > 0.0 { keep * m.invest + (1.0 - keep) * now } else { now };
             let invest = m.invest * DT;
             demand[TOOLS] += invest * 0.7 / m.price[TOOLS].max(0.05);
@@ -487,9 +512,13 @@ impl Sim {
         let shelter: Vec<bool> = policy.iter().map(|x| matches!(x, Some(1..=3))).collect();
         let mut tariff = vec![0.0; self.polities.len()];
         let arb = arbitrage();
-        for _pass in 0..2 {
+        // Each border's terms (who trades, how open, at what prices) are set before the two
+        // passes and do not change between them: worked out once (M8 slice 1), then the goods
+        // move twice over the same lanes, in the same order as before.
+        let mut lanes = Vec::new();
+        {
             for a in 0..n {
-                for (b, sea) in self.links(a) {
+                for &(b, sea) in &self.links_of[a] {
                     if b <= a {
                         continue;
                     }
@@ -531,6 +560,12 @@ impl Sim {
                     let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { if ca == 1 || cb == 1 { TARIFF_OPEN } else { TOLLS_OPEN } } else { 1.0 } * built * embargo).min(0.95);
                     let (da, db) = (ra.market.demand, rb.market.demand);
                     let (pa, pb) = (ra.market.price, rb.market.price);
+                    lanes.push((a, b, foreign, stance, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb));
+                }
+            }
+        }
+        for _pass in 0..2 {
+            for &(a, b, foreign, stance, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb) in &lanes {
                     for g in 0..N {
                         let (sa, sb) = (avail[a][g] - da[g], avail[b][g] - db[g]);
                         let mut q = if sa > 0.0 && sb < 0.0 { open * sa.min(-sb) } else if sb > 0.0 && sa < 0.0 { -open * sb.min(-sa) } else { 0.0 };
@@ -565,7 +600,6 @@ impl Sim {
                             self.regions[b].market.abroad[g] += q;
                         }
                     }
-                }
             }
         }
         // 3. prices, where labour goes next year, and what shortage does to people
@@ -594,7 +628,7 @@ impl Sim {
                 }
                 // a tenth spoils each year; grain in a granary keeps twice as long per bin
                 let rot: f64 = if g == GRAIN { 0.1 / (1.0 + bins) } else { 0.1 };
-                r.market.stock[g] *= (1.0 - rot).dpow(DT);
+                r.market.stock[g] *= rot_weekly(rot);
             }
             let mine = Some(r.polity) == me;
             // (the old free favour, for `STRATA_HANDS=off` only)

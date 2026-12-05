@@ -378,6 +378,27 @@ impl Region {
     }
 
     /// The share of what trade `g` turns out that comes from housed hands.
+    /// `plant_yield` and `housed_part` for every trade at once, each factor worked out once
+    /// (M8 slice 1: the market asked for them three times a week per region). The same
+    /// expressions in the same order as the two functions, so the same bits.
+    pub fn plant_yields(&self) -> ([f64; N], [f64; N]) {
+        if !self.counted {
+            return ([1.0; N], [HOUSED0 * HOUSED; N]);
+        }
+        let mut ys = [0.0; N];
+        let mut parts = [0.0; N];
+        for g in 0..N {
+            let h = self.housed(g);
+            let (mg, sc) = (self.method_gain(g), self.scale(g));
+            let fine = if g == crate::goods::LUX || g == crate::goods::DATA { FINE } else if g == crate::goods::ORE { DEEP } else { 0.0 };
+            let y = (COTTAGE - fine) * (1.0 - h) + (HOUSED + fine) * h * (1.0 - self.struck) * mg * sc;
+            let fine_h = if g == crate::goods::LUX { FINE } else { 0.0 };
+            ys[g] = y;
+            parts[g] = if y <= 0.0 { 0.0 } else { (HOUSED + fine_h) * h * (1.0 - self.struck) * mg * sc / y };
+        }
+        (ys, parts)
+    }
+
     pub fn housed_part(&self, g: usize) -> f64 {
         if !self.counted {
             return HOUSED0 * HOUSED;

@@ -5,14 +5,15 @@
   // started trying to use wasd and my scroll wheel"). The view is a zoom and the cell at the
   // centre of the box; every layer draws through cw, chh, ox and oy, so they all follow.
   let cw0 = 6, zoom = 1, vx = -1, vy = -1;
-  const ZOOM_MAX = 6;
+  // a looping world is wider and finer, so it zooms further in
+  const zoomMax = () => LOOP ? 16 : 6;
   function sizeMap() {
     if (!W) return;
     const box = map.parentElement, bw = box.clientWidth, bh = box.clientHeight, dpr = window.devicePixelRatio || 1;
     if (bw < 8 || bh < 8) return;   // folded away
     // on a phone the seat card starts exactly where the map ends
     const fr = $("frame"); $("card").style.setProperty("--maprow", Math.round(box.getBoundingClientRect().bottom - fr.getBoundingClientRect().top - fr.clientTop) + "px");
-    cw0 = Math.min(bw / W, bh / (H * 1.5)); view(bw, bh);
+    cw0 = Math.min(bw / W, bh / (H * ASP)); view(bw, bh);
     map.width = Math.round(bw * dpr); map.height = Math.round(bh * dpr);
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -20,7 +21,9 @@
   // box's edge (a map smaller than the box sits in the middle)
   function view(bw, bh) {
     if (vx < 0) { vx = W / 2; vy = H / 2; }
-    cw = cw0 * zoom; chh = cw * 1.5;
+    cw = cw0 * zoom; chh = cw * ASP;
+    // a looping world has no edge to hold: the centre stays in one period of the plane
+    if (LOOP) { wrapView(); ox = bw / 2 - vx * cw; oy = bh / 2 - vy * chh; document.body.classList.toggle("zoomed", zoom > 1.001); return; }
     const fitTo = (o, span, box) => span <= box ? (box - span) / 2 : Math.min(0, Math.max(box - span, o));
     ox = fitTo(bw / 2 - vx * cw, cw * W, bw); oy = fitTo(bh / 2 - vy * chh, chh * H, bh);
     vx = (bw / 2 - ox) / cw; vy = (bh / 2 - oy) / chh;
@@ -34,9 +37,9 @@
   function zoomBy(f, px, py) {
     const bw = map.clientWidth, bh = map.clientHeight;
     if (px == null) { px = bw / 2; py = bh / 2; }
-    const z = Math.max(1, Math.min(ZOOM_MAX, zoom * f)); if (z === zoom) return;
+    const z = Math.max(1, Math.min(zoomMax(), zoom * f)); if (z === zoom) return;
     const fx = (px - ox) / cw, fy = (py - oy) / chh;
-    zoom = z; const ncw = cw0 * z, nch = ncw * 1.5;
+    zoom = z; const ncw = cw0 * z, nch = ncw * ASP;
     vx = (bw / 2 - (px - fx * ncw)) / ncw; vy = (bh / 2 - (py - fy * nch)) / nch;
     reView();
   }
@@ -62,18 +65,20 @@
     const ctx = mctx, bw = map.clientWidth, bh = map.clientHeight;
     ctx.clearRect(0, 0, bw, bh);
     shadeColors();
-    ctx.save(); ctx.translate(ox, oy);
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    if (LOOP) groundDraw();
     const line = (x1, y1, x2, y2, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; };
     const wire = started && overlay === "causes";
     document.body.classList.toggle("wire", wire);
+    // every copy of the world the box shows (one, on a flat map)
+    forCopies(ctx, bw, bh, () => {
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
     // The graticule: a faint dotted line every 8 cells across and 5 down (near square, as the
     // cells stand half again as tall as wide), over land and sea alike. A reference grid, the
     // map's one texture of its own.
-    ctx.save(); ctx.strokeStyle = C("fg"); ctx.globalAlpha = 0.12; ctx.lineWidth = 1; ctx.setLineDash([1, 3]); ctx.beginPath();
+    if (!LOOP) { ctx.save(); ctx.strokeStyle = C("fg"); ctx.globalAlpha = 0.12; ctx.lineWidth = 1; ctx.setLineDash([1, 3]); ctx.beginPath();
     for (let gx = 8; gx < W; gx += 8) { const X = Math.round(gx * cw) + 0.5; ctx.moveTo(X, 0); ctx.lineTo(X, H * chh); }
     for (let gy = 5; gy < H; gy += 5) { const Y = Math.round(gy * chh) + 0.5; ctx.moveTo(0, Y); ctx.lineTo(W * cw, Y); }
-    ctx.stroke(); ctx.restore();
+    ctx.stroke(); ctx.restore(); }
     if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight(), "seat", true);
     // the causes chart: each region glows by how angry and hungry it is, whatever its rulers call themselves
     else if (wire) drawWire(ctx, r => MODE_COL[F.r[r][0]], r => Math.min(1, 0.12 + 1.1 * Math.max(F.r[r][4], F.r[r][15])), "causes", false);
@@ -81,6 +86,14 @@
       // Atlas borders (slice 4, memo section 3: "Distinct territorial boundaries"): a realm's
       // border and the coast are a bright line on a dark casing; the line between two regions
       // of one realm is a run of short dashes, as a province line is drawn under a frontier.
+      if (LOOP) {
+        // kept in tile units and drawn at the copy's scale (a looping map's tiles are square)
+        const { pe, re } = gpaths(); ctx.save(); ctx.scale(cw, chh); ctx.lineCap = "square";
+        ctx.globalAlpha = 0.9; ctx.lineWidth = 1 / cw; ctx.strokeStyle = C("line2"); ctx.stroke(re);
+        ctx.globalAlpha = 0.55; ctx.lineWidth = 3.4 / cw; ctx.strokeStyle = "#000"; ctx.stroke(pe);
+        ctx.globalAlpha = 0.8; ctx.lineWidth = 1.3 / cw; ctx.strokeStyle = C("fg"); ctx.stroke(pe);
+        ctx.restore();
+      } else {
       const pe = new Path2D(), re = new Path2D();
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x, a = world.region[i];
@@ -98,8 +111,10 @@
       ctx.globalAlpha = 0.55; ctx.lineWidth = 3.4; ctx.strokeStyle = "#000"; ctx.stroke(pe);
       ctx.globalAlpha = 0.8; ctx.lineWidth = 1.3; ctx.strokeStyle = C("fg"); ctx.stroke(pe);
       ctx.globalAlpha = 1; ctx.lineCap = "butt";
+      }
     }
-    if (started && !wire) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (started && !wire && LOOP && sel >= 0) { ctx.save(); ctx.scale(cw, chh); ctx.strokeStyle = S("sel"); ctx.lineWidth = 2 / cw; ctx.stroke(gselPath()); ctx.restore(); }
+    else if (started && !wire) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x; if (world.region[i] !== sel) continue;
       const o = (j, ok) => ok && world.region[j] === sel;
       if (!o(i + 1, x + 1 < W)) line((x + 1) * cw, y * chh, (x + 1) * cw, (y + 1) * chh, S("sel"), 2, 1);
@@ -112,12 +127,12 @@
       const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
       if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
       ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
-      ctx.fillText(seatHere ? "♛" : "◆", x * cw + cw / 2, y * chh + chh / 2 + 1);
+      upright(ctx, x * cw + cw / 2, y * chh + chh / 2, () => ctx.fillText(seatHere ? "♛" : "◆", 0, 1));
     });
     if (started && !wire) workMarks(ctx);
     if (started) causeMarks(ctx, wire);
     atlasNames(ctx);
-    ctx.restore();
+    });
     let items;
     if (overlay === "realm") items = [[S("own"), "your realm"]];
     else if (overlay === "causes") items = [[C("yellow"), "petition"], [C("orange"), "strike"], [C("red"), "rising"], [C("fg"), "lines show whose example a cause followed"]];
@@ -145,12 +160,16 @@
   const POL_MODE = { Fiefs: 0, Combine: 1, "Free Commune": 2, Directorate: 3, Wastes: 4 };
   const polMode = p => { const m = POL_WORD.exec(F.pn[p] || ""); return m ? POL_MODE[m[1]] : -1; };
   function atlasNames(ctx) {
-    const by = new Map();
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const r = world.region[y * W + x]; if (r < 0) continue;
-      const p = F.r[r][1]; if (p == null || p < 0) continue;
-      let e = by.get(p); if (!e) by.set(p, e = { sx: 0, sy: 0, n: 0, pts: [], mode: F.r[r][0] });
-      e.sx += x; e.sy += y; e.n++; e.pts.push(x, y);
+    let by;
+    if (LOOP) by = gatlas();
+    else {
+      by = new Map();
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const r = world.region[y * W + x]; if (r < 0) continue;
+        const p = F.r[r][1]; if (p == null || p < 0) continue;
+        let e = by.get(p); if (!e) by.set(p, e = { sx: 0, sy: 0, n: 0, pts: [], mode: F.r[r][0] });
+        e.sx += x; e.sy += y; e.n++; e.pts.push(x, y);
+      }
     }
     const mine = started && F.seat && !F.seat.over ? F.seat.polity : -1, placed = [];
     const free = b => !placed.some(q => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3]);
@@ -164,23 +183,28 @@
     for (const [p, e] of order) {
       const name = String(F.pn[p] || "").replace(POL_WORD, "").toUpperCase(); if (!name) continue;
       const cx = e.sx / e.n, cy = e.sy / e.n; let bx = 0, bY = 0, bd = 1e9;
-      for (let k = 0; k < e.pts.length; k += 2) { const d = (e.pts[k] - cx) ** 2 + ((e.pts[k + 1] - cy) * 1.5) ** 2; if (d < bd) { bd = d; bx = e.pts[k]; bY = e.pts[k + 1]; } }
+      for (let k = 0; k < e.pts.length; k += 2) { const d = (e.pts[k] - cx) ** 2 + ((e.pts[k + 1] - cy) * ASP) ** 2; if (d < bd) { bd = d; bx = e.pts[k]; bY = e.pts[k + 1]; } }
+      if (LOOP) bx = ((bx % W) + W) % W;
       // at the heart of the land, else just below or above it (a one-region realm's heart is its
       // seat's mark); your own realm is always named
       const X = Math.round((bx + 0.5) * cw), Y0 = Math.round((bY + 0.5) * chh), w = ctx.measureText(name).width + 4, at = y => [X - w / 2, y - 9, X + w / 2, y + 9];
       let Y = [Y0, Y0 + 17, Y0 - 17].find(y => free(at(y)));
       if (Y == null) { if (p !== mine) continue; Y = Y0 + 17; }
       placed.push(at(Y));
-      ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(name, X, Y);
-      ctx.fillStyle = p === mine ? S("own") : MODE_COL[polMode(p)] || MODE_COL[e.mode] || C("fg"); ctx.fillText(name, X, Y);
+      upright(ctx, X, Y, () => {
+        ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(name, 0, 0);
+        ctx.fillStyle = p === mine ? S("own") : MODE_COL[polMode(p)] || MODE_COL[e.mode] || C("fg"); ctx.fillText(name, 0, 0);
+      });
     }
     if (zoom >= 2.2) {
       letter("0px");
       world.regions.forEach((g, r) => {
         const X = Math.round((g.cap[0] + 0.5) * cw), Y = Math.round((g.cap[1] + 1) * chh + 9), w = ctx.measureText(g.name).width + 4, box = [X - w / 2, Y - 9, X + w / 2, Y + 9];
         if (!free(box)) return; placed.push(box);
-        ctx.strokeStyle = "rgba(0,0,0,0.78)"; ctx.lineWidth = 3; ctx.strokeText(g.name, X, Y);
-        ctx.fillStyle = r === sel ? S("sel") : C("dim"); ctx.fillText(g.name, X, Y);
+        upright(ctx, X, Y, () => {
+          ctx.strokeStyle = "rgba(0,0,0,0.78)"; ctx.lineWidth = 3; ctx.strokeText(g.name, 0, 0);
+          ctx.fillStyle = r === sel ? S("sel") : C("dim"); ctx.fillText(g.name, 0, 0);
+        });
       });
     }
     ctx.restore();
@@ -192,7 +216,9 @@
   // where a border turns, and straight sharp rays between them in each side's colour.
   let chartGeo = null, chartSplot = null;
   function chartBuild() {
-    const cell = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : world.region[y * W + x];
+    // on a looping map the cells past an edge are the ones across the seam
+    const cell = LOOP ? (x, y) => { if (y < 0) { y = -y - 1; x = W - 1 - x; } else if (y >= H) { y = 2 * H - 1 - y; x = W / 2 - 1 - x; } return world.region[y * W + ((x % W) + W) % W]; }
+      : (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : world.region[y * W + x];
     const VW = W + 1, hE = (x, y) => cell(x, y - 1) !== cell(x, y), vE = (x, y) => cell(x - 1, y) !== cell(x, y);
     // the four ways out of a corner: east, south, west, north
     const out = (x, y, d) => d === 0 ? x < W && hE(x, y) : d === 1 ? y < H && vE(x, y) : d === 2 ? x > 0 && hE(x - 1, y) : y > 0 && vE(x, y - 1);
@@ -223,12 +249,12 @@
     for (let y = 0; y <= H; y++) for (let x = 0; x < W; x++) if (hE(x, y) && !seenH[y * VW + x]) walk(x, y, 0);
     // straighten: keep only the corners a ray could not skip (Douglas-Peucker, in screen proportions)
     const EPS = 1.7;
-    const far = (pts, a, b) => { const [ax, ay] = pts[a], [bx, by] = pts[b], dx = bx - ax, dy = (by - ay) * 1.5, L = Math.hypot(dx, dy) || 1; let best = -1, bd = 0; for (let k = a + 1; k < b; k++) { const px = pts[k][0] - ax, py = (pts[k][1] - ay) * 1.5, dd = L > 1e-6 && (dx || dy) ? Math.abs(px * dy - py * dx) / L : Math.hypot(px, py); if (dd > bd) { bd = dd; best = k; } } return [best, bd]; };
+    const far = (pts, a, b) => { const [ax, ay] = pts[a], [bx, by] = pts[b], dx = bx - ax, dy = (by - ay) * ASP, L = Math.hypot(dx, dy) || 1; let best = -1, bd = 0; for (let k = a + 1; k < b; k++) { const px = pts[k][0] - ax, py = (pts[k][1] - ay) * ASP, dd = L > 1e-6 && (dx || dy) ? Math.abs(px * dy - py * dx) / L : Math.hypot(px, py); if (dd > bd) { bd = dd; best = k; } } return [best, bd]; };
     for (const c of chains) {
       const p = c.pts, last = p.length - 1, keep = new Uint8Array(p.length); keep[0] = keep[last] = 1;
       const ring = p[0][0] === p[last][0] && p[0][1] === p[last][1];
       const stack = [];
-      if (ring && last > 2) { let m = 1, md = 0; for (let k = 1; k < last; k++) { const d = Math.hypot(p[k][0] - p[0][0], (p[k][1] - p[0][1]) * 1.5); if (d > md) { md = d; m = k; } } keep[m] = 1; stack.push([0, m], [m, last]); }
+      if (ring && last > 2) { let m = 1, md = 0; for (let k = 1; k < last; k++) { const d = Math.hypot(p[k][0] - p[0][0], (p[k][1] - p[0][1]) * ASP); if (d > md) { md = d; m = k; } } keep[m] = 1; stack.push([0, m], [m, last]); }
       else stack.push([0, last]);
       while (stack.length) { const [a, b] = stack.pop(); if (b - a < 2) continue; const [k, d] = far(p, a, b); if (k > 0 && d > EPS) { keep[k] = 1; stack.push([a, k], [k, b]); } }
       c.ray = p.filter((_, k) => keep[k]);
@@ -251,11 +277,14 @@
     const px = Math.max(1, Math.round(Math.min(cw, chh) / 3.2));
     for (const [cell, kind, built, reg] of F.wk || []) {
       const x = cell % W, y = Math.floor(cell / W), sg = WORK_SIGN[kind]; if (!sg) continue;
-      const x0 = Math.round(x * cw + cw / 2 - 2.5 * px), y0 = Math.round(y * chh + chh / 2 - 2.5 * px), mine = F.r[reg] && F.r[reg][14];
-      ctx.globalAlpha = built ? (mine ? 1 : 0.6) : 0.55;
-      ctx.fillStyle = C("deep"); ctx.fillRect(x0 - px, y0 - px, 7 * px, 7 * px);
-      ctx.fillStyle = built ? C(mine ? "fg" : "gray") : C("yellow");
-      for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (sg[j][i] === "#" && (built || (i + j) % 2 === 0)) ctx.fillRect(x0 + i * px, y0 + j * px, px, px);
+      const mine = F.r[reg] && F.r[reg][14];
+      upright(ctx, Math.round(x * cw + cw / 2), Math.round(y * chh + chh / 2), () => {
+        const x0 = -Math.round(2.5 * px), y0 = -Math.round(2.5 * px);
+        ctx.globalAlpha = built ? (mine ? 1 : 0.6) : 0.55;
+        ctx.fillStyle = C("deep"); ctx.fillRect(x0 - px, y0 - px, 7 * px, 7 * px);
+        ctx.fillStyle = built ? C(mine ? "fg" : "gray") : C("yellow");
+        for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (sg[j][i] === "#" && (built || (i + j) % 2 === 0)) ctx.fillRect(x0 + i * px, y0 + j * px, px, px);
+      });
     }
     ctx.globalAlpha = 1;
   }
@@ -297,7 +326,7 @@
     if (!chartGeo) chartBuild();
     // ---- splotches, kept on their own canvas until something beneath them changes; made at the
     // whole-map size and stretched when zoomed, so a zoom costs no rebuild
-    const bc = cw0, bch = cw0 * 1.5;
+    const bc = cw0, bch = cw0 * ASP;
     const dpr = window.devicePixelRatio || 1, key = [tag, W, H, bc.toFixed(3), dpr, F.y, F.mo, F.r.map(s => s[0] + ":" + Math.round(s[2] / 500) + ":" + s[3].toFixed(1) + ":" + s[4].toFixed(1)).join(",")].join("|");
     if (!chartSplot || chartSplot.key !== key) {
       const cv = (chartSplot && chartSplot.cv) || document.createElement("canvas"), B = Math.max(2, Math.round(bc * 0.42)), nx = Math.ceil(bc * W / B), ny = Math.ceil(bch * H / B);
@@ -307,7 +336,7 @@
       const wt = world.regions.map((_, r) => weightOf(r)), cols = world.regions.map((_, r) => colOf(r)), red = C("red");
       for (let by = 0; by < ny; by++) for (let bx = 0; bx < nx; bx++) {
         const fx = (bx + 0.5) * B / bc, fy = (by + 0.5) * B / bch, r = world.region[Math.min(H - 1, fy | 0) * W + Math.min(W - 1, fx | 0)]; if (r < 0) continue;
-        const cap = world.regions[r].cap, d = Math.hypot(fx - cap[0] - 0.5, (fy - cap[1] - 0.5) * 1.5), R = Math.sqrt(tiles[r]) * (0.55 + 0.75 * wt[r]);
+        const cap = world.regions[r].cap, d = Math.hypot(fx - cap[0] - 0.5, (fy - cap[1] - 0.5) * ASP), R = Math.sqrt(tiles[r]) * (0.55 + 0.75 * wt[r]);
         // a soft lump around the capital, its edge broken up by slow noise
         const wob = 0.75 + 0.5 * vnoise(fx * 0.23 + r * 7.1, fy * 0.34 - r * 3.3), v = wt[r] * Math.max(0, 1 - d / (R * wob)) ** 0.7 * 0.95;
         if (v <= (CHART_DITH[(bx & 3) + (by & 3) * 4] + 0.5) / 16) continue;
@@ -405,19 +434,20 @@
     bursts = bursts.filter(b => b.left-- > 0);
     bursts.forEach(b => spawn(b.cells, b.col, still ? 0 : 6, 18));
     const px = Math.max(2.5, cw * 0.7);
-    sctx.save(); sctx.translate(ox, oy);
+    sparks = sparks.filter(s => s.age++ < s.life);
+    sparks.forEach(s => { s.x += s.vx; s.y += s.vy; });
+    forCopies(sctx, bw, bh, () => {
     if (still) { // no motion: mark the fronts with steady pixels instead
       F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => [[ra, rb], [rb, ra]].forEach(([p, q]) => { sctx.fillStyle = MODE_COL[F.r[p][0]]; (borderCells.get(p + ":" + q) || []).forEach(([x, y], k) => { if (k % 2 === 0) sctx.fillRect(x * cw + cw / 4, y * chh + chh / 4, px, px); }); })));
     }
-    sparks = sparks.filter(s => s.age++ < s.life);
     sparks.forEach(s => {
-      s.x += s.vx; s.y += s.vy;
       const a = (1 - s.age / s.life) * s.peak, q = px * s.size;
       sctx.globalAlpha = s.kind === 4 && s.age % 2 ? a * 0.5 : a;
       sctx.fillStyle = s.kind === 4 ? CRACKLE[Math.min(2, (s.age / s.life * 3) | 0)] : s.col;
       sctx.fillRect(Math.round(s.x * cw), Math.round(s.y * chh), q, q);
     });
-    sctx.globalAlpha = 1; sctx.restore();
+    sctx.globalAlpha = 1;
+    });
   }
   requestAnimationFrame(sparkFrame);
   // conquests elsewhere in the world flare once, in the conqueror's colour

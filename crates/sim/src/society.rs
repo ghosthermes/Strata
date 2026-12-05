@@ -154,7 +154,20 @@ impl Strip {
 }
 
 pub fn normalise(shape: &mut Vec<f64>) {
-    shape.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    // Thesis: the shape must be sorted every year. Counter: a year's drift barely reorders it,
+    // and a general sort pays for chaos that isn't there. Synthesis: a stable insertion sort,
+    // which on nearly sorted cells is a single pass and leaves exactly the order a stable sort would.
+    for i in 1..shape.len() {
+        let v = shape[i];
+        assert!(!v.is_nan(), "income shape holds NaN");
+        let mut j = i;
+        while j > 0 && shape[j - 1] > v {
+            shape[j] = shape[j - 1];
+            j -= 1;
+        }
+        shape[j] = v;
+    }
+    assert!(shape.first().map_or(true, |v| !v.is_nan()), "income shape holds NaN");
     let mean = shape.iter().sum::<f64>() / shape.len() as f64;
     if mean > 0.0 {
         for s in shape.iter_mut() {

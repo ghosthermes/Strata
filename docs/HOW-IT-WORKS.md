@@ -16,7 +16,9 @@ number the simulation uses. Nothing is scripted to happen at a date.
 ## The world (`world.rs`, `names.rs`)
 
 A world is generated from a seed (by generator `world::GEN`, see Versioned saves) in the order Dwarf Fortress uses: elevation, temperature, rain,
-rivers, biomes, minerals, then 24 regions and their cultures. Each culture has its own sound
+rivers, biomes, minerals, then the regions and their cultures. Generator 1 makes a flat map of
+128 by 80 tiles and 24 regions; generator 2 (`ground.rs`, since 0.97.0) makes a looping globe of
+512 by 222 tiles and 36 regions, described under The Ground below. Each culture has its own sound
 inventory, so names in one place sound unlike names in another. History begins at year 0, "the
 Severance", with warlord fiefs everywhere.
 
@@ -491,6 +493,43 @@ generator 2, with generator 1 left callable. So an old save rebuilds the map it 
 and only history runs under the new build's rules; the load message says which of the two came
 out the same.
 
+### The Ground: generator 2 and the looping map (0.97.0, M8 slice 1)
+
+Thesis: a world map is a rectangle you can walk off. Counter: the world is a sphere, and a
+rectangle laid on a sphere either tears it, with seams nobody can cross, or stretches it, with
+poles the size of continents. Synthesis, after the AuthaGraph idea (design gate A, approved by
+Raven 5 December): lay the sphere on a regular tetrahedron and unfold that into one rectangle,
+two triangle sides wide and one triangle tall, whose copies tile the plane in every direction.
+East and west wrap. Over the top or bottom edge the land comes back turned half round, as if you
+had walked over a pole (Raven's choice: the true tiling). A table moves every point so each tile
+holds near the same share of the sphere; the largest tile is under 1.4 times the smallest.
+
+`ground::generate_2` builds the world from plates up: 14 plates, crust, uplift where plates meet,
+hotspots, sea level at 31% land, climate (warmth, winds, rain swept upwind), five erosion passes,
+climate again on the worn land, lakes (salt where evaporation beats inflow), rivers, rock, 21
+biomes, fertility, nine kinds of deposit, then 36 regions grown from seats on the larger land
+masses and spaced by the land's even share. A world must pass its checks (land between 22% and
+36%, every region with its share of tiles and people, a river on every land mass of note, at
+least one lake) or the seed tries again, up to twelve times; twenty seeds needed 21 tries. It
+takes about half a second natively and in the browser. Like the rest of the engine it uses only
+`+ - * /`, `sqrt` and `det`'s functions (its own arc tangent and arc sine among them), so
+`same-engine` sees the browser make the same map. `tests/generator.rs` freezes it as it does
+generator 1.
+
+Until slice 3 the engine reads only each region's summary, filled in generator 1's units: a tile
+counts by its true area as a fraction of an old tile (the `K_` constants), so a region's means
+match generator 1's within 0.3% (`examples/groundcal.rs`). Islands give a region fewer land
+neighbours, 3.3 against 4.2; sea links between coastal seats under 4,170 km make up the
+difference. New games use generator 2 (`world::GEN = 2`). Tests, tools and the pinned balance
+table stay on generator 1 (`world::PINNED = 1`) until slice 3 re-pins them on purpose;
+`TABLE_GEN=2` runs the table on generator 2 for information.
+
+The page (`page/18-ground.js`) draws the ground in cached squares of 256 tiles at a ladder of
+scales, building at most 12 ms of them a frame, and draws borders, seats and names once for each
+copy of the map in view, a turned copy through one flip of the canvas, with seats and names set
+upright again. A tap, a pan and the frontier lines all know the seams. A looping map zooms to 16
+times; the flat map of an old save is drawn as before.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),
@@ -513,26 +552,26 @@ descriptions, toasts, figure windows, event cards) are still written in the page
 ### The map's performance budget (0.96.0, item 401)
 
 `tools/page/perf.js` opens the built page with `?bench` (which keeps a few figures in
-`window.STRATA_BENCH`; without the flag nothing is kept) in two windows: a desktop, 1280 by 720,
-and a phone, 390 by 844 at density 2 with the processor slowed fourfold. It measures the time to
-the start card, the new game behind it (160 years of history at the default start), the size of
-the world and of one frame read from the engine, the engine's memory, the page's memory, and the
-time between frames for five seconds of play and four seconds of panning the map with the clock
-stopped. `perf-budget.json` holds the limits, a third above the figures at 0.96.0, and the test
-fails a release that goes over. `cargo run --release --example genperf` times the generator and
-the warm start natively.
+`window.STRATA_BENCH`; without the flag nothing is kept) in a desktop window, 1280 by 720. It
+measures the time to the start card, the new game behind it (160 years of history at the default
+start), the size of the world and of one frame read from the engine, the engine's memory, the
+page's memory, and the time between frames for five seconds of play and four seconds of panning
+the map with the clock stopped. `perf-budget.json` holds the limits and the test fails a
+release that goes over. At 0.96.0 the limits were a third above that day's figures; at 0.97.0,
+with the larger map, they were set again: start card 5 s (measured 3.8 s), frames at p95 25 ms
+(measured 16.8 playing and panning), the engine 32 MB (the design's own target; measured 26 MB),
+the page 40 MB, one frame 32 KB. `cargo run --release --example genperf`
+times the generator and the warm start natively; `--example histperf` times the opening history
+and prints a fingerprint of its outcome, which a pure speed-up must leave unchanged.
+
+Phones are not a target (Raven, 5 December), so no phone figure gates a release. `PERF_PHONE=1`
+still measures a 390 by 844 window at density 2 with the processor slowed fourfold, for
+information only. The game keeps its 16:9 frame.
 
 At 0.96.0, desktop: start card in 2.1 to 2.4 s, frames at the screen's 60 a second throughout.
-Phone (slowed): start card in 6.9 to 7.6 s, of which the 160 years of history are 4.7 to 4.9 s;
-playing, half the frames on time and one in twenty over 83 ms; panning with the clock stopped,
-one in twenty over 100 to 117 ms. So on a phone the map's drawing, not the engine, is what
-stutters. The engine holds 5.6 MB; one frame is about 20 KB, the world 215 KB.
-
-Targets for M8 (design gate A designs to these; they become the limits when M8 ships): on the
-slowed phone, panning and playing with one frame in twenty no slower than 50 ms; the start card
-within 8 s at the default start; the engine's memory within 32 MB for the larger map. Meeting
-them likely needs the map drawn from images cached per zoom step and the engine off the main
-thread (item 221).
+The engine held 5.6 MB; one frame was about 20 KB, the world 215 KB. At 0.97.0 the opening
+history runs about an eighth faster, to the same bits, and a new game frees the old one before
+it builds, and drops the generator's scratch layers as it goes, so the engine stays near 26 MB.
 
 A Directorate's quota lever is a loan against the future: each point above the norm adds output
 at once, wears out a tenth of that share of the plant each year (`STORM_WEAR`), and lets the

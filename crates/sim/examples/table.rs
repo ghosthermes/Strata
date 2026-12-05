@@ -4,7 +4,7 @@
 //! A storm's wrap-up is done when every line here is inside its band.
 use strata_sim::history::Sim;
 use strata_sim::society::{EventKind, Mode};
-use strata_sim::world::generate;
+use strata_sim::world::{generate_gen, regions_of, PINNED};
 
 const WORLDS: [u64; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
 const YEARS: i32 = 300;
@@ -40,12 +40,15 @@ fn main() {
         // (`TABLE_FROM=9 TABLE_N=16`: other worlds, to see whether a figure near its band is noise; the gate reads the eight)
         let from: u64 = std::env::var("TABLE_FROM").ok().and_then(|x| x.parse().ok()).unwrap_or(WORLDS[0]);
         let count: u64 = std::env::var("TABLE_N").ok().and_then(|x| x.parse().ok()).unwrap_or(WORLDS.len() as u64);
+        // (`TABLE_GEN=2`: the same table on another generator's worlds, for information; the gate
+        // reads the pinned generator)
+        let gen: u32 = std::env::var("TABLE_GEN").ok().and_then(|x| x.parse().ok()).unwrap_or(PINNED);
         let seeds: Vec<u64> = (from..from + count).collect();
         let hs: Vec<_> = seeds
             .iter()
             .map(|&seed| {
                 s.spawn(move || {
-                    let mut sim = Sim::new(generate(seed, 24), seed);
+                    let mut sim = Sim::new(generate_gen(seed, regions_of(gen), gen).unwrap(), seed);
                     let mut cells = vec![vec![Cell::default(); MODES.len()]; ERAS.len()];
                     let mut changes = [0.0; 4];
                     let mut realms = [(0.0, 0.0); 4];
@@ -172,7 +175,8 @@ fn main() {
     }
     for (e, &(_, b, _)) in ERAS.iter().enumerate() {
         let (n, big) = (med(worlds.iter().map(|w| w.3[e].0).collect()), med(worlds.iter().map(|w| w.3[e].1).collect()));
-        println!("realms at year {b}: {:.0}{}, the largest holding {:.0} of 24 regions{}", n, mark(n >= 4.0), big, mark(big <= 12.0));
+        let nr = regions_of(std::env::var("TABLE_GEN").ok().and_then(|x| x.parse().ok()).unwrap_or(PINNED)) as f64;
+        println!("realms at year {b}: {:.0}{}, the largest holding {:.0} of {nr:.0} regions{}", n, mark(n >= 4.0), big, mark(big <= nr / 2.0));
     }
     // Item 218 (Raven's second gate, answer 8): each kind of change of order is measured on its
     // own. A total of changes in band can hide one road taken every time and another never.
