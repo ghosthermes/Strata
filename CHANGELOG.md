@@ -3,6 +3,35 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.104.0
+
+Generator 4: a world two thirds larger, on chunkier continents. Raven asked for both on 5 December
+(2:03 and 2:04 PM PT) and chose the size on a card: 60 regions, from 36. The table is pinned again.
+
+- **60 regions on a larger sphere**: the map is 660 tiles across, not 512, and the sphere grows with
+  it, so a tile and a region are as large as before and the world is larger, not finer. About 32
+  realms stand at the usual start where 22 did. Plates (23), peoples (seven to ten) and the
+  weather's storms, droughts and floods scale with the surface, so each region meets as much
+  weather as before.
+- **Chunkier continents**: each world grows from four to seven old continental cores of uneven
+  size, stretched and warped, instead of taking its coasts from the plates' straight edges. A plate's
+  edge now crosses a continent as often as it runs along a coast: ranges rise inland, and a rift is
+  a valley with lakes, not a straight seaway. A fifth of the coast lies near a plate's edge, where
+  a third did.
+- Region figures read in the same units as before (fertility, minerals and old works corrected);
+  coasts are left as they fall, so a region has fewer coast tiles and sea links: more of the world
+  lies inland.
+- **The table, pinned again**: 2 figures out where there were 4, both the Directorate's hunger
+  ceilings already left for gate B; late capital's hunger is back in band. Changes of ruling order
+  are read per 24 regions, the world their bands were set on.
+- A new game takes longer to start: 5.8 to 7.5 s on a desktop where it took about 3.8 (the history
+  before it is longer for a larger world). Frames hold at 16.8 ms. The desktop budget is rebased
+  over the worst of six runs. Saves keep their generator: a game begun on 0.99 to 0.103 replays on
+  its own map.
+- Four engine tests that leaned on one world's history are restated (two war tests now seat a realm
+  with a land border; the landlords' test reads capital from abroad on the closing day; the
+  building queue fills with cloth works).
+
 ## 0.103.0
 
 M8 slice 4, step 4 of the living map: item 75 (weather as engine events) is done, within gate A's

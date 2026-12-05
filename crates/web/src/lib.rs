@@ -793,10 +793,10 @@ pub extern "C" fn weather_json() -> *const u8 {
         }
         let pt = |p: &[f64; 3]| format!("{},{},{}", num(p[0], 4), num(p[1], 4), num(p[2], 4));
         let mut o = String::with_capacity(8192);
-        let _ = write!(o, "{{\"at\":{},\"first\":{},\"days\":{},", wx.at, wx.first, wx.days);
+        let _ = write!(o, "{{\"at\":{},\"first\":{},\"days\":{},\"R\":{},", wx.at, wx.first, wx.days, num(game.sim.climate.rk, 0));
         let _ = write!(o, "\"reach\":{},", list(strata_sim::weather::KINDS.iter(), |k| num(k.reach_km, 0)));
         let _ = write!(o, "\"s\":{},", list(wx.systems.iter(), |s| format!("[{},{},{},{},{},{},[{}]]", s.kind, s.born, s.life, num(s.sev, 2), s.spin, s.seed, s.track.iter().map(pt).collect::<Vec<_>>().join(","))));
-        let _ = write!(o, "\"sp\":{},", list(wx.spells.iter(), |s| format!("[{},{},{},{},{},{}]", s.kind, pt(&s.at), num(s.reach * strata_sim::ground::R_KM, 0), num(s.depth, 2), num(s.now, 2), s.south as u8)));
+        let _ = write!(o, "\"sp\":{},", list(wx.spells.iter(), |s| format!("[{},{},{},{},{},{}]", s.kind, pt(&s.at), num(s.reach * game.sim.climate.rk, 0), num(s.depth, 2), num(s.now, 2), s.south as u8)));
         let _ = write!(o, "\"gr\":{},\"rd\":{},\"ln\":{},", list(wx.grain.iter(), |x| num(*x, 3)), list(wx.roads.iter(), |x| num(*x, 2)), list(wx.lanes.iter(), |x| num(*x, 2)));
         let _ = write!(o, "\"lost\":{}}}", list(wx.lost.iter(), |l| list(l.iter(), |x| num(*x, 3))));
         put(o)

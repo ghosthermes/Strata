@@ -19,7 +19,8 @@ A world is generated from a seed (by generator `world::GEN`, see Versioned saves
 rivers, biomes, minerals, then the regions and their cultures. Generator 1 makes a flat map of
 128 by 80 tiles and 24 regions; generator 2 (`ground.rs`, since 0.97.0) makes a looping globe of
 512 by 222 tiles and 36 regions, described under The Ground below; generator 3 (0.99.0) is
-generator 2 with its rain spread mended, and the one the balance gates run on. Each culture has its own sound
+generator 2 with its rain spread mended; generator 4 (0.104.0) is a world two thirds larger, 660 by
+284 tiles and 60 regions, on chunkier continents, and the one new games and the balance gates run on. Each culture has its own sound
 inventory, so names in one place sound unlike names in another. History begins at year 0, "the
 Severance", with warlord fiefs everywhere.
 
@@ -783,6 +784,63 @@ the rivers. It is drawn again every 0.15 s while the clock runs and holds on pau
 the moving systems are left out (a storm would live a fraction of a second), the season's droughts
 and floods stay. A region's page says what the weather has cost its harvest this year, and its roads
 or sea lanes this week. The menu's "weather on the map" hides it all. `tools/page/weather.js` checks.
+
+### A larger world on chunkier continents: generator 4 (0.104.0)
+
+Raven, 5 Dec, 2:03 PM PT: "i think the game world could be enlarged, no? since we're not releasing
+on mobile now?", and a minute later: "the continents right now are very spindly. i would like some
+more earth like proportional continents being generated typically." She chose 60 regions on a card
+(from 36: two thirds larger), against 48 and 72.
+
+**Larger, not finer.** Thesis: more tiles over the same sphere make a larger map. Counter: that is
+the same world cut finer, every tile and region smaller in km, so storms, mountain ranges and sea
+crossings would reach over more of them than before. Synthesis: a region keeps its size, so the
+tiles grow with the regions (512 times the root of 60/36 is 661; 660, since the bottom seam meets
+itself half a world along and the width must be even), and the sphere grows with the width
+(`ground::r_km`: 8,213 km, against 6,371), so a tile is as many km across as before. What is laid
+down per area grows with the area: 23 plates for 14, seven to ten peoples for four to six, and the
+weather's storms, droughts and floods form 1.66 times as often over the whole world, as often over
+each region. Native, at the default start: the generator takes about 0.9 s, the 160 years of
+history about 2.7 s against 1.5 s, and about 32 realms stand where 22 did.
+
+**Chunkier continents.** Thesis (generators 2 and 3): a plate is continental or oceanic, and the
+crust follows it, noise on top. Counter: the coasts then ran along the plates' edges, which the
+plates' growth draws as long straight lines, so the land came out as slabs and wedges cut off
+square, and thin strips where a continental plate was narrow. Earth's continents are not plates:
+they are old cores (cratons) with younger crust welded round them, and a plate's edge runs through a
+continent as often as along its coast (the Himalaya, the rift of East Africa). Synthesis
+(`ground::cratons`): four to seven cores of uneven size (a uniform draw to the power 1.6, so most
+are small and one or two large), each a cap on the sphere stretched up to 1.9 to 1 one way, its edge
+wandering on a warp, lifted over the same fractal noise as before; the plate counts for a tenth of
+what it did. Where a plate's edge crosses a continent it raises a range or opens a rift, and a rift
+inland is now a valley with its lakes (a tenth of its old depth), not a straight seaway. The land
+share is held as before. Measured on eight worlds (`examples/coastplates.rs`): 21% of the coast lies
+within two tiles of a plate's edge (generator 3: 35%), though there are more plates;
+`tests/generator.rs` holds it under 25%.
+
+**Calibrated to the same units.** A region's figures read in generator 1's units, as before
+(`examples/groundcal.rs`): generator 4's land lies higher and further from the sea, so its
+fertility, minerals and ruins take their own corrections (`K4_*`). Its coasts are left as they
+fall: a region has 9 coast tiles on average where it had 13, and 2.1 sea links where it had 2.7,
+since a chunkier continent has more regions inland; that is the change asked for. The heating need
+is 4% higher (inland winters are colder). The table is pinned again: 2 figures out, the Directorate's
+two hunger ceilings already left for gate B (generator 3 had 4). Changes of ruling order are now
+read per 24 regions, the world their bands were set on: a larger world has more of them for the
+same history. Saves keep their generator, so a game begun on generator 3 replays on its own map.
+
+**What it costs in the browser.** Frames hold at 16.8 ms, drawing a larger map as smoothly as the
+smaller. The start card comes after 5.8 to 7.5 s where it came after about 3.8 (each new game is a
+new world, and the 160 years before it run longer for some worlds than others), and the engine holds
+41 or 57 MB where it held 26. The desktop budget (`tools/page/perf-budget.json`) is rebased over the
+worst of six runs, as it was at 0.97.0 for the same reason: Raven chose the size.
+
+**Tests restated.** Four tests leaned on one world's history and broke on the larger one; each now
+reads what it means to test, as tests have since 0.39. Generator 4 has islands of one region, as
+generator 3 had (0.6% of regions against 1.0%), and in seeds 4 and 12 the most peopled region is
+one of them: the war tests now seat a realm with a land border to fight over. The landlords' test
+looks at what capital from abroad holds on the closing day itself, since a level raised abroad in
+spring can be paid its profit home at the close and seized after it. The building queue is filled
+with cloth works, which the ground does not limit.
 
 ### Page tests (0.94.0)
 

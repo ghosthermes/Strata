@@ -196,9 +196,11 @@ fn the_queue_can_be_reordered_struck_and_is_bounded() {
     assert!(sim.cancel_site(1));
     assert!(!sim.cancel_site(7));
     assert_eq!(sim.seat.as_ref().unwrap().sites.len(), 2);
-    while sim.order_building(1, home) {}
+    // (filled with cloth works: since 0.99 the ground holds only so many fuel works, and on
+    // generator 4's seed the seat's ground ran out before the queue did)
+    while sim.order_building(3, home) {}
     assert_eq!(sim.seat.as_ref().unwrap().sites.len(), QUEUE);
-    assert_eq!(sim.site_blocked(1, home), Some("the queue is full"));
+    assert_eq!(sim.site_blocked(3, home), Some("the queue is full"));
     // somebody else's region takes no orders
     let other = (0..sim.regions.len()).find(|&i| !sim.ruled(i)).unwrap();
     sim.cancel_site(0);

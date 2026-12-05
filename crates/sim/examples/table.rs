@@ -169,9 +169,14 @@ fn main() {
     }
     let pops: Vec<f64> = worlds.iter().map(|w| w.1).collect();
     println!("\npeople at year {YEARS}, median world: {:.0}", med(pops));
+    // Changes of order are counted over the whole world, and the bands were set on generator 1's
+    // 24 regions; a larger world has more of them for the same history (0.104.0: generator 4's
+    // 60 regions read 62 to 69 a century where 36 read 30 to 40). So they are read per 24 regions.
+    let nr_all = regions_of(std::env::var("TABLE_GEN").ok().and_then(|x| x.parse().ok()).unwrap_or(PINNED)) as f64;
+    let per24 = 24.0 / nr_all;
     for (e, &(a, b, era)) in ERAS.iter().enumerate() {
-        let per_century = med(worlds.iter().map(|w| w.2[e] * 100.0 / (b - a + 1) as f64).collect());
-        println!("changes of ruling order a century, {era}: {:.0}{}", per_century, mark((8.0..=40.0).contains(&per_century)));
+        let per_century = med(worlds.iter().map(|w| w.2[e] * 100.0 / (b - a + 1) as f64).collect()) * per24;
+        println!("changes of ruling order a century per 24 regions, {era}: {:.0}{}", per_century, mark((8.0..=40.0).contains(&per_century)));
     }
     for (e, &(_, b, _)) in ERAS.iter().enumerate() {
         let (n, big) = (med(worlds.iter().map(|w| w.3[e].0).collect()), med(worlds.iter().map(|w| w.3[e].1).collect()));
@@ -182,10 +187,10 @@ fn main() {
     // own. A total of changes in band can hide one road taken every time and another never.
     // Mean over the worlds, a century; each kind history knows has a band, set from the engine
     // thread's probes and these worlds (`KINDS`); the rest are shown when they happen.
-    println!("\nchanges of ruling order a century, by kind (mean of {} worlds):", worlds.len());
+    println!("\nchanges of ruling order a century per 24 regions, by kind (mean of {} worlds):", worlds.len());
     for f in 0..5 {
         for t in 0..5 {
-            let n = worlds.iter().map(|w| w.4[f][t]).sum::<f64>() / worlds.len() as f64 * 100.0 / YEARS as f64;
+            let n = worlds.iter().map(|w| w.4[f][t]).sum::<f64>() / worlds.len() as f64 * 100.0 / YEARS as f64 * per24;
             let band = KINDS.iter().find(|k| k.0 == MODES[f] && k.1 == MODES[t]).map(|k| (k.2, k.3));
             if n <= 0.0 && band.is_none() {
                 continue;
@@ -194,5 +199,5 @@ fn main() {
             println!("  {:<12} to {:<12} {:>5.2}{}", MODES[f].name(), MODES[t].name(), n, judged);
         }
     }
-    println!("\n{out_of_band} figures outside their bands (marked !). Bands: median unrest 0.10 to 0.55 (from 0.07 for an order holding under a fifth of the map, from 0.04 for the lords, whose late realms are calm for a reason: item 299), median hunger 0.05 to 0.45, median clarity and median organisation at most 0.90, at most a tenth of regions pinned at the ceiling of unrest or hunger and a fifth at the ceiling of clarity, 8 to 40 changes of ruling order a century and each kind history knows in its own band, at least 4 realms and none holding more than half the map. A ruling order on under a twentieth of the map is shown but not judged.");
+    println!("\n{out_of_band} figures outside their bands (marked !). Bands: median unrest 0.10 to 0.55 (from 0.07 for an order holding under a fifth of the map, from 0.04 for the lords, whose late realms are calm for a reason: item 299), median hunger 0.05 to 0.45, median clarity and median organisation at most 0.90, at most a tenth of regions pinned at the ceiling of unrest or hunger and a fifth at the ceiling of clarity, 8 to 40 changes of ruling order a century per 24 regions and each kind history knows in its own band, at least 4 realms and none holding more than half the map. A ruling order on under a twentieth of the map is shown but not judged.");
 }

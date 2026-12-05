@@ -162,6 +162,10 @@ pub struct Climate {
     patch: Vec<Patch>,
     /// The cosine of each moving kind's reach.
     reach: [f64; MOVING],
+    /// The sphere's radius in km (generator 4's is larger), and how many times generator 2's
+    /// surface it has: as many storms form on each part of it, so a larger world has more.
+    pub rk: f64,
+    more: f64,
 }
 
 /// Whether a tile is open sea (not a lake, not sea ice).
@@ -176,6 +180,7 @@ impl Climate {
         let off = std::env::var("STRATA_WEATHER").map_or(false, |v| v == "off");
         let Some(g) = w.ground.as_ref().filter(|_| !off) else { return Climate::default() };
         let n = w.w * w.h;
+        let rk = crate::ground::r_km(w.gen);
         let deg = 180.0 / std::f64::consts::PI;
         let mut born: Vec<[Vec<u32>; 2]> = (0..CAUSES).map(|_| [Vec::new(), Vec::new()]).collect();
         for i in 0..n {
@@ -239,12 +244,13 @@ impl Climate {
                 let least = p.pts.iter().chain(std::iter::once(&p.seat)).map(|q| dot(*q, p.mid)).fold(1.0f64, f64::min);
                 p.spread = angle(least);
                 p.sums = [p.farm.iter().sum(), p.coast.iter().sum(), p.wet.iter().sum(), p.shore.iter().sum()];
-                p.near = std::array::from_fn(|k| (KINDS[k].reach_km / R_KM + p.spread).min(std::f64::consts::PI).dcos());
+                p.near = std::array::from_fn(|k| (KINDS[k].reach_km / rk + p.spread).min(std::f64::consts::PI).dcos());
                 p
             })
             .collect();
-        let reach = std::array::from_fn(|k| (KINDS[k].reach_km / R_KM).dcos());
-        Climate { seed: w.seed, s32: (w.seed as u32).wrapping_add(g.tries.wrapping_mul(7919)), w: w.w, h: w.h, born, patch, reach }
+        let reach = std::array::from_fn(|k| (KINDS[k].reach_km / rk).dcos());
+        let more = (rk / R_KM) * (rk / R_KM);
+        Climate { seed: w.seed, s32: (w.seed as u32).wrapping_add(g.tries.wrapping_mul(7919)), w: w.w, h: w.h, born, patch, reach, rk, more }
     }
 
     /// Whether this world has weather.
@@ -280,7 +286,7 @@ pub fn axes(p: [f64; 3]) -> ([f64; 3], [f64; 3]) {
 /// westerlies and polar easterlies, blended where the belts meet, with the same noise, so a
 /// system goes where the rain went. A cyclone is steered more than blown: it drifts west and
 /// poleward in the trade winds, then the westerlies take it and it curves away east.
-pub fn travel(p: [f64; 3], kind: usize, s32: u32) -> [f64; 3] {
+pub fn travel(p: [f64; 3], kind: usize, s32: u32, rk: f64) -> [f64; 3] {
     let (e, n) = axes(p);
     let al = asin(p[0]).abs() * 180.0 / std::f64::consts::PI;
     let sg = if p[0] < 0.0 { -1.0 } else { 1.0 };
@@ -296,7 +302,7 @@ pub fn travel(p: [f64; 3], kind: usize, s32: u32) -> [f64; 3] {
         u *= 0.8;
         v = 0.8 * v + sg * pole;
     }
-    let d = KINDS[kind].km_day / R_KM;
+    let d = KINDS[kind].km_day / rk;
     let q = [p[0] + (u * e[0] + v * n[0]) * d, p[1] + (u * e[1] + v * n[1]) * d, p[2] + (u * e[2] + v * n[2]) * d];
     let l = (q[0] * q[0] + q[1] * q[1] + q[2] * q[2]).sqrt();
     [q[0] / l, q[1] / l, q[2] / l]
@@ -371,7 +377,7 @@ fn formed(c: &Climate, w: i64) -> Vec<(usize, i64, u32, f64, i8, u32, u32)> {
     let mut out = Vec::new();
     for (k, kind) in KINDS.iter().enumerate() {
         for h in 0..2 {
-            let n = poisson(&mut rng, kind.rate * kind.season[(month + 6 * h) % 12]);
+            let n = poisson(&mut rng, kind.rate * c.more * kind.season[(month + 6 * h) % 12]);
             let cands = &c.born[k][h];
             if cands.is_empty() {
                 continue;
@@ -394,14 +400,14 @@ fn spells(c: &Climate, year: i64, h: usize) -> Vec<Spell> {
     let mut rng = Rng::new(c.seed ^ (year as u64).wrapping_mul(0x9FB2_1C65_1E98_DF25) ^ (h as u64 + 1).wrapping_mul(0xC6A4_A793_5BD1_E995) ^ 0x5350_454C);
     let mut out = Vec::new();
     for (kind, mean, km, depth) in [(DROUGHT, DROUGHTS, DROUGHT_KM, DROUGHT_DEPTH), (FLOOD, FLOODS, FLOOD_KM, FLOOD_DEPTH)] {
-        let n = poisson(&mut rng, mean);
+        let n = poisson(&mut rng, mean * c.more);
         let cands = &c.born[kind][h];
         if cands.is_empty() {
             continue;
         }
         for _ in 0..n {
             let at = c.point(cands[rng.usize(cands.len())]);
-            let reach = rng.range(km.0, km.1) / R_KM;
+            let reach = rng.range(km.0, km.1) / c.rk;
             out.push(Spell { kind, at, reach, depth: rng.range(depth.0, depth.1), south: h == 1, now: 0.0 });
         }
     }
@@ -493,7 +499,7 @@ impl Week {
             let mut track = Vec::with_capacity(days as usize + 1);
             for day in first..=end {
                 while at < day {
-                    p = travel(p, kind, c.s32);
+                    p = travel(p, kind, c.s32, c.rk);
                     at += 1;
                 }
                 track.push(p);

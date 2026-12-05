@@ -3,7 +3,7 @@
 //! ground.rs should hold, with how long generator 2 takes and how many seeds it tried.
 //! `cargo run --release --example groundcal` (SEEDS=, GEN= the generator held against generator 1,
 //! 2 by default)
-use strata_sim::world::generate_gen;
+use strata_sim::world::{generate_gen, regions_of};
 
 /// The sea-link reach (km between coastal seats) that gives generator 2 generator 1's mean
 /// number of sea links a region; generator 1's mean is not known until its run, so it is passed.
@@ -11,7 +11,7 @@ fn sea_km(seeds: u64, _unused: f64, gen: u32) {
     let mut d_all: Vec<(f64, usize)> = vec![];
     let mut nr_total = 0usize;
     for seed in 1..=seeds {
-        let w = generate_gen(seed, 36, gen).unwrap();
+        let w = generate_gen(seed, regions_of(gen), gen).unwrap();
         nr_total += w.regions.len();
         let pts: Vec<[f64; 3]> = w.regions.iter().map(|g| strata_sim::ground::tile_point(w.w, w.h, g.capital.0, g.capital.1)).collect();
         for a in 0..w.regions.len() {
@@ -37,7 +37,7 @@ fn main() {
     let names = ["tiles", "fertility", "minerals", "ruins", "river tiles", "coast tiles", "sea links", "neighbours"];
     let against: u32 = std::env::var("GEN").ok().and_then(|s| s.parse().ok()).unwrap_or(2);
     let mut means = [[0f64; 8]; 2];
-    for (g, (gen, nr)) in [(1u32, 24usize), (against, 36)].into_iter().enumerate() {
+    for (g, (gen, nr)) in [(1u32, 24usize), (against, regions_of(against))].into_iter().enumerate() {
         let mut count = 0.0;
         let mut ms = 0u128;
         for seed in 1..=seeds {

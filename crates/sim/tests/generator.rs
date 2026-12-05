@@ -85,3 +85,72 @@ fn generator_2_keeps_its_promises() {
         }
     }
 }
+
+/// Generator 4 (0.104.0): the world two thirds larger (Raven's card, 5 December: 60 regions),
+/// on a sphere grown with it, and continents grown from old cores rather than cut along plates.
+const PINNED_4: [(u64, u64); 4] = [(1, 15430288510615353651), (2, 8305435080304239344), (3, 895605404653286832), (13, 16653306735015463661)];
+
+#[test]
+fn generator_4_is_frozen() {
+    let got: Vec<(u64, u64)> = PINNED_4.iter().map(|&(s, _)| (s, fingerprint(&generate_gen(s, regions_of(4), 4).unwrap()))).collect();
+    for (&(s, want), &(_, have)) in PINNED_4.iter().zip(got.iter()) {
+        assert_eq!(have, want, "generator 4 made a different map for seed {s} (all now: {got:?})");
+    }
+}
+
+#[test]
+fn generator_4_keeps_its_promises() {
+    for seed in [4u64, 9] {
+        let w = generate_gen(seed, regions_of(4), 4).unwrap();
+        assert_eq!((w.w, w.h), (660, strata_sim::ground::rows(660)));
+        assert!(w.loops());
+        assert_eq!(w.regions.len(), 60, "seed {seed}");
+        for g in &w.regions {
+            assert!(g.tiles > 0, "seed {seed}: region {} is empty", g.id);
+            assert_eq!(w.region[g.capital.1 * w.w + g.capital.0], g.id as i32, "seed {seed}: seat of {} outside it", g.id);
+        }
+        for i in 0..w.w * w.h {
+            let land = w.elev[i] > 0.0 && w.ground.as_ref().unwrap().lake[i] < 0;
+            assert_eq!(land, w.region[i] >= 0, "seed {seed}: tile {i}");
+        }
+    }
+    // a tile is as many km across as on generator 3's sphere
+    assert!((strata_sim::ground::r_km(4) / 660.0 - strata_sim::ground::r_km(3) / 512.0).abs() < 1e-9);
+}
+
+/// The share of a world's sea coast within two tiles of a plate's edge. Generators 2 and 3 set
+/// the crust by the plate, so the coasts ran along the plates' straight edges and the land came
+/// out in slabs and wedges (Raven, 5 December: "the continents right now are very spindly").
+fn coast_on_plate_edges(gen: u32, seed: u64) -> f64 {
+    let w = generate_gen(seed, regions_of(gen), gen).unwrap();
+    let g = w.ground.as_ref().unwrap();
+    let nb = strata_sim::ground::neighbours(w.w, w.h);
+    let sea = |j: usize| w.elev[j] <= w.sea && g.lake[j] < 0;
+    let (mut coast, mut on_edge) = (0usize, 0usize);
+    for i in 0..w.w * w.h {
+        if sea(i) || g.lake[i] >= 0 || !(0..4).any(|d| sea(nb[8 * i + d] as usize)) {
+            continue;
+        }
+        coast += 1;
+        let near = (0..8).any(|d| {
+            let j = nb[8 * i + d] as usize;
+            g.plate[j] != g.plate[i] || (0..8).any(|e| g.plate[nb[8 * j + e] as usize] != g.plate[i])
+        });
+        on_edge += near as usize;
+    }
+    on_edge as f64 / coast.max(1) as f64
+}
+
+/// Measured on seeds 1 to 8: generator 3's coasts 24% to 51% on a plate's edge (mean 35%),
+/// generator 4's 17% to 24% (mean 21%), though it has more plates and so more edges.
+#[test]
+fn generator_4_continents_do_not_follow_the_plates() {
+    let (mut three, mut four) = (0.0, 0.0);
+    for seed in 1..=4u64 {
+        let f = coast_on_plate_edges(4, seed);
+        assert!(f < 0.28, "seed {seed}: {:.0}% of generator 4's coast lies on a plate's edge", f * 100.0);
+        four += f / 4.0;
+        three += coast_on_plate_edges(3, seed) / 4.0;
+    }
+    assert!(four < 0.25 && three > 0.3, "coast on a plate's edge: generator 3 {:.0}%, generator 4 {:.0}%", three * 100.0, four * 100.0);
+}

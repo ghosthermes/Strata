@@ -298,7 +298,7 @@
   let gPending = 0;
   const GB_STAT = { built: 0, buildMs: 0, worstBuild: 0, holes: 0, draws: 0, drawMs: 0, worstDraw: 0 };
   // ?bench: where the view stands and what the ground has cost, for tools/page/perf.js
-  if (BENCH) BENCH.view = () => ({ loops: LOOP, vx, vy, zoom, cw, ox, oy, chunks: GR ? GR.chunks.size : 0, ...GB_STAT });
+  if (BENCH) BENCH.view = () => ({ loops: LOOP, W, H, vx, vy, zoom, cw, ox, oy, chunks: GR ? GR.chunks.size : 0, ...GB_STAT });
   function groundDraw() {
     if (!LOOP || !GR) return;
     const bw = mapBW, bh = mapBH, dpr = window.devicePixelRatio || 1;

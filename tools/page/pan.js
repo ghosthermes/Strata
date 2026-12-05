@@ -25,7 +25,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const v0 = await view();
   const box = await p.$eval('#map', c => { const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
   const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
-  const W = 512, H = 222;
+  const { W, H } = v0;   // the world's own size (generator 4: 660 by 284)
   // how far (in tiles) the view is from where the drag should have put it, after the periods
   const off = (a, c, ex, ey) => {
     let dx = c.vx - a.vx - ex, dy = c.vy - a.vy - ey;

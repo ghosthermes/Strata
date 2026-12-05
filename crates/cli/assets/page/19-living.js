@@ -114,7 +114,9 @@
   // floods, which last a season, stay. A setting hides it all.
   const WX = { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" };
   const WX_COL = [[235, 219, 178], [213, 196, 161], [189, 174, 147], [226, 172, 98], [251, 241, 199]];   // dust a lighter ochre than the desert under it
-  const WX_PALE = [222, 200, 140], WX_FLOOD = [69, 133, 136], R_KM = 6371;
+  const WX_PALE = [222, 200, 140], WX_FLOOD = [69, 133, 136];
+  // the sphere's radius in km, as the engine sends it (generator 4's world is larger)
+  let R_KM = 6371;
   const WX_FAST = 4;   // the speed from which moving systems are not drawn
   const WXG = 24;      // cells a side of the grid the sphere's tiles are sorted into
   const wxOnNow = () => LOOP && wxOn && !!GR;
@@ -124,6 +126,7 @@
     const at = X.weather_at();
     if (at === WX.at) return false;
     WX.at = at; X.weather_json(); WX.j = at < 0 ? null : JSON.parse(outText());
+    if (WX.j && WX.j.R) R_KM = WX.j.R;
     return true;
   }
   // the tiles sorted into cells of a grid over the sphere, so the tiles near a point are found

@@ -31,6 +31,30 @@ use std::sync::OnceLock;
 pub const WIDTH: usize = 512;
 /// Regions in a generator 2 world (Raven, 5 December: 36).
 pub const REGIONS: usize = 36;
+/// Generator 4's world, two thirds larger (Raven's card, 5 December, 2:23 PM PT: 60 regions).
+/// A region keeps its size, so the tiles grow with the regions: 512 times the root of 60/36 is
+/// 661, and the width must be even, since the bottom seam meets itself half a world along.
+pub const REGIONS_4: usize = 60;
+pub const WIDTH_4: usize = 660;
+
+/// Tiles across in a generator's world.
+pub fn width_of(gen: u32) -> usize {
+    if gen >= 4 { WIDTH_4 } else { WIDTH }
+}
+
+/// The sphere's radius in km under a generator. Thesis: more tiles over the same sphere would be
+/// a larger map. Counter: it would be the same world cut finer, every tile and region smaller in
+/// km, so storms, ranges and sea crossings would reach over more of them than before. Synthesis:
+/// generator 4's sphere grows with its width, so a tile is as many km across as it was, and a
+/// region as large; the world is larger, not finer.
+pub fn r_km(gen: u32) -> f64 {
+    R_KM * width_of(gen) as f64 / WIDTH as f64
+}
+
+/// Plates, as many to the same ground as generator 2 had (14 over 512 tiles across).
+fn plates_of(gen: u32) -> usize {
+    if gen >= 4 { 23 } else { PLATES }
+}
 /// Plates, land share and erosion passes, as approved.
 const PLATES: usize = 14;
 const LAND: f64 = 0.31;
@@ -515,8 +539,68 @@ pub fn generate_ground(seed: u64, n_regions: usize, gen: u32) -> World {
     last.unwrap()
 }
 
+/// Generator 4's continental crust (Raven, 5 December, 2:04 PM PT: "the continents right now are
+/// very spindly. i would like some more earth like proportional continents").
+///
+/// Thesis (generators 2 and 3): a plate is continental or oceanic, and the crust follows it,
+/// noise on top. Counter: the coasts then run along the plates' edges, which the plates' growth
+/// draws as long straight lines, so the land came out as slabs and wedges cut off square, and
+/// thin strips where a continental plate was narrow. Earth's continents are not plates: they
+/// are old cores (cratons) with younger crust welded round them, and a plate edge runs through a
+/// continent as often as along its coast (the Himalaya, the rift of East Africa). Synthesis: four
+/// to seven cores of uneven size, each a cap on the sphere, stretched one way and with its edge
+/// wandering on a warp, lifted over the same noise as before; the plate counts for little, so the
+/// coasts no longer follow it, and where its edges cross a continent they raise ranges and open
+/// rifts inland. The threshold still takes the land share, so the land is as much as it was.
+#[allow(clippy::too_many_arguments)]
+fn cratons(p: &[f64], seed: u64, tries: u32, s32: u32, plate: &[i16], cont_plate: &[bool], warpn: &[f32], crust: &mut [f32]) {
+    let n = crust.len();
+    let mut rng = Rng::new(seed.wrapping_mul(7349).wrapping_add(991).wrapping_add((tries as u64) << 40));
+    let k = 4 + (rng.f64() * 4.0) as usize;
+    let mut cores = vec![];
+    let mut wsum = 0.0;
+    for _ in 0..k {
+        let th = rng.f64() * 2.0 * PI;
+        let z = rng.f64() * 2.0 - 1.0;
+        let r = (1.0 - z * z).sqrt();
+        let c = [r * th.dcos(), r * (PI / 2.0 - th).dcos(), z];
+        // the way it is drawn out: a direction along the ground at its middle
+        let a = [rng.f64() - 0.5, rng.f64() - 0.5, rng.f64() - 0.5];
+        let d = a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
+        let v = [a[0] - d * c[0], a[1] - d * c[1], a[2] - d * c[2]];
+        let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-9);
+        let t = [v[0] / l, v[1] / l, v[2] / l];
+        // uneven sizes: most small, one or two large, as Afro-Eurasia beside Australia
+        let wgt = rng.f64().dpow(CORE_TAIL) + 0.12;
+        let stretch = 1.0 + CORE_STRETCH * rng.f64();
+        wsum += wgt;
+        cores.push((c, t, wgt, stretch));
+    }
+    // their reach, so the caps together cover a little more than the land needs
+    let scale = (CORE_AREA / wsum).sqrt();
+    let cores: Vec<([f64; 3], [f64; 3], f64, f64)> = cores.into_iter().map(|(c, t, w, st)| (c, t, w.sqrt() * scale, st)).collect();
+    for i in 0..n {
+        let (x, y, z) = (p[3 * i], p[3 * i + 1], p[3 * i + 2]);
+        let (wx, wy, wz) = (fbm(x, y, z, s32.wrapping_add(301), 3, 1.7) - 0.5, fbm(x, y, z, s32.wrapping_add(302), 3, 1.7) - 0.5, fbm(x, y, z, s32.wrapping_add(303), 3, 1.7) - 0.5);
+        let (qx, qy, qz) = (x + CORE_WARP * wx, y + CORE_WARP * wy, z + CORE_WARP * wz);
+        let ql = (qx * qx + qy * qy + qz * qz).sqrt();
+        let q = [qx / ql, qy / ql, qz / ql];
+        let mut near = -1.0f64;
+        for (c, t, r, st) in &cores {
+            let v = [q[0] - c[0], q[1] - c[1], q[2] - c[2]];
+            let along = v[0] * t[0] + v[1] * t[1] + v[2] * t[2];
+            let across = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - along * along).max(0.0);
+            let d = ((along / st) * (along / st) + across * st).sqrt();
+            near = near.max(1.0 - d / r);
+        }
+        let core = smooth(-0.2, 0.35, near);
+        crust[i] = (0.3 * core + (fbm(x, y, z, s32.wrapping_add(23), 6, 1.6) - 0.5) + if cont_plate[plate[i] as usize] { 0.03 } else { -0.03 } + 0.05 * (warpn[i] as f64 - 0.5)) as f32;
+    }
+}
+
 fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
-    let w = WIDTH;
+    let w = width_of(gen);
+    let rkm = r_km(gen);
     let hgt = rows(w);
     let n = w * hgt;
     let s32 = (seed as u32).wrapping_add(tries.wrapping_mul(7919));
@@ -560,7 +644,7 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
     }
 
     // --- plates ---
-    let k_pl = PLATES;
+    let k_pl = plates_of(gen);
     let mut plate = vec![-1i16; n];
     let (mut rate, mut pole, mut omega, mut cont_plate) = (vec![], vec![], vec![], vec![]);
     let warpn: Vec<f32> = (0..n).map(|i| fbm(p[3 * i], p[3 * i + 1], p[3 * i + 2], s32.wrapping_add(11), 4, 2.2) as f32).collect();
@@ -602,9 +686,13 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
 
     // --- crust: continents and oceans ---
     let mut crust = vec![0f32; n];
-    for i in 0..n {
-        let (x, y, z) = (p[3 * i], p[3 * i + 1], p[3 * i + 2]);
-        crust[i] = (fbm(x, y, z, s32.wrapping_add(23), 6, 1.3) + if cont_plate[plate[i] as usize] { 0.09 } else { -0.09 } + 0.05 * (warpn[i] as f64 - 0.5)) as f32;
+    if gen >= 4 {
+        cratons(&p, seed, tries, s32, &plate, &cont_plate, &warpn, &mut crust);
+    } else {
+        for i in 0..n {
+            let (x, y, z) = (p[3 * i], p[3 * i + 1], p[3 * i + 2]);
+            crust[i] = (fbm(x, y, z, s32.wrapping_add(23), 6, 1.3) + if cont_plate[plate[i] as usize] { 0.09 } else { -0.09 } + 0.05 * (warpn[i] as f64 - 0.5)) as f32;
+        }
     }
     // continental crust a little more than the land wanted, so shelves ring the coasts
     let cth = sorted_f32(&crust)[((1.0 - (LAND + 0.07).min(0.8)) * n as f64) as usize] as f64;
@@ -652,7 +740,7 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
             if plate[j] != plate[i] {
                 continue;
             }
-            let nc = c + chord(i, j) * R_KM;
+            let nc = c + chord(i, j) * rkm;
             if nc < bd[j] && nc < MAXKM {
                 bd[j] = nc;
                 bsrc[j] = bsrc[i];
@@ -704,7 +792,9 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
                 let dv = -conv;
                 if me > 0.5 {
                     // a rift valley with shoulders
-                    add(-dv * 0.3 * bell(km, 0.0, 55.0) + dv * 0.1 * bell(km, 130.0, 60.0), 4);
+                    // (generator 4: a rift inside a continent is a valley with its lakes, as the
+                    // great rifts are; at generator 3's depth it cut a straight seaway)
+                    add(-dv * if gen >= 4 { RIFT_4 } else { 0.3 } * bell(km, 0.0, 55.0) + dv * 0.1 * bell(km, 130.0, 60.0), 4);
                 } else {
                     // a mid-ocean ridge
                     add(dv * 0.13 * bell(km, 0.0, 140.0) * (0.6 + 0.8 * warpn[i] as f64), 5);
@@ -723,11 +813,11 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
         let k = plate[i0] as usize;
         let mut q = pt(i0);
         for m in 0..9 {
-            bumps.push((q, 0.95 * 0.8f64.dpowi(m), (55.0 + rng.f64() * 45.0) / R_KM));
+            bumps.push((q, 0.95 * 0.8f64.dpowi(m), (55.0 + rng.f64() * 45.0) / rkm));
             let v = vel(k, q);
             let vl = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
             let vl = if vl == 0.0 { 1.0 } else { vl };
-            let st = 240.0 / R_KM;
+            let st = 240.0 / rkm;
             let q2 = [q[0] - v[0] / vl * st, q[1] - v[1] / vl * st, q[2] - v[2] / vl * st];
             let ql = (q2[0] * q2[0] + q2[1] * q2[1] + q2[2] * q2[2]).sqrt();
             q = [q2[0] / ql, q2[1] / ql, q2[2] / ql];
@@ -840,7 +930,7 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
             }
             for d in 0..8 {
                 let j = nb[8 * i + d] as usize;
-                let nc = c + chord(i, j) * R_KM;
+                let nc = c + chord(i, j) * rkm;
                 if nc < ocean_d[j] && nc < 3000.0 {
                     ocean_d[j] = nc;
                     heap.push(nc, j as u64);
@@ -1153,7 +1243,7 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
         let (mut mx, mut wet) = (0f64, false);
         for d in 0..8 {
             let j = nb[8 * i + d] as usize;
-            mx = mx.max((h[i] as f64 - h[j] as f64).abs() * 5000.0 / (chord(i, j) * R_KM));
+            mx = mx.max((h[i] as f64 - h[j] as f64).abs() * 5000.0 / (chord(i, j) * rkm));
             if h[j] <= 0.0 {
                 wet = true;
             }
@@ -1432,7 +1522,7 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
             }
             let wet = h[j] <= 0.0 || lake[j] >= 0;
             let rough = vn(p[3 * j] * 30.0, p[3 * j + 1] * 30.0, p[3 * j + 2] * 30.0, s32.wrapping_add(71));
-            let step = chord(i, j) * R_KM * (1.0 + slope[j] as f64 / 4.0 + if river[j] >= 2 { 1.5 } else { 0.0 } + if wet { 14.0 } else { 0.0 } + 2.5 * rough);
+            let step = chord(i, j) * rkm * (1.0 + slope[j] as f64 / 4.0 + if river[j] >= 2 { 1.5 } else { 0.0 } + if wet { 14.0 } else { 0.0 } + 2.5 * rough);
             let nc = c + step;
             if nc < rcost[j] {
                 rcost[j] = nc;
@@ -1500,9 +1590,9 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
                 id: r,
                 name: String::new(),
                 tiles: (s[0] * K_TILES + 0.5).floor() as usize,
-                fertility: s[1] * K_FERT * if gen >= 3 { K3_FERT } else { 1.0 },
-                minerals: s[2] * K_MIN,
-                ruins: s[3] * K_RUINS * if gen >= 3 { K3_RUINS } else { 1.0 },
+                fertility: s[1] * K_FERT * if gen >= 4 { K3_FERT * K4_FERT } else if gen >= 3 { K3_FERT } else { 1.0 },
+                minerals: s[2] * K_MIN * if gen >= 4 { K4_MIN } else { 1.0 },
+                ruins: s[3] * K_RUINS * if gen >= 4 { K3_RUINS * K4_RUINS } else if gen >= 3 { K3_RUINS } else { 1.0 },
                 river_tiles: (s[4] * K_RIVER + 0.5).floor() as usize,
                 coast_tiles: (s[5] * K_COAST + 0.5).floor() as usize,
                 capital: (seeds[r] % w, seeds[r] / w),
@@ -1518,7 +1608,7 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
             if regions[a].coast_tiles == 0 || regions[c].coast_tiles == 0 || regions[a].neighbours.contains(&c) {
                 continue;
             }
-            if chord(seeds[a], seeds[c]) * R_KM < SEA_KM {
+            if chord(seeds[a], seeds[c]) * rkm < SEA_KM {
                 regions[a].sea_links.push(c);
                 regions[c].sea_links.push(a);
             }
@@ -1526,7 +1616,8 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
     }
 
     // --- cultures: a few hearths, spread over land borders, so neighbours sound related ---
-    let k = (4 + rng.usize(3)).min(nr.max(1));
+    // (generator 4's world is larger, and has as many peoples to the same ground)
+    let k = if gen >= 4 { ((4 + rng.usize(3)) * nr + 18) / 36 } else { 4 + rng.usize(3) }.min(nr.max(1));
     let mut hearths = vec![rng.usize(nr.max(1))];
     while hearths.len() < k {
         let far = (0..nr)
@@ -1672,11 +1763,27 @@ const K_COAST: f64 = 0.15802;
 /// more old works standing): `GEN=3 cargo run --release --example groundcal`, seeds 1 to 20.
 const K3_FERT: f64 = 0.90647;
 const K3_RUINS: f64 = 0.90454;
+/// Generator 4's on top of those (its land lies higher and further from the sea, so less of it
+/// is fertile and fewer old works stand): `GEN=4 cargo run --release --example groundcal`, seeds 1
+/// to 20. Its coasts are left as they fall: a chunkier continent has more regions inland, and that
+/// is the change asked for.
+const K4_FERT: f64 = 1.10809;
+const K4_MIN: f64 = 0.96664;
+const K4_RUINS: f64 = 1.14019;
 /// Generator 3's rain: the power of its ratio to the median land rain, below the median and
 /// above it (1 keeps generator 2's). The wet side was the wider by far.
 pub const RAIN_SPREAD: [f64; 2] = [0.75, 0.5];
 /// Where generator 3's wettest rain bends toward its ceiling (it never passes 1.1 times this).
 pub const RAIN_BEND: f64 = 6000.0;
+/// Generator 4's continental cores: how unequal their sizes (the power on a uniform draw), how
+/// far one may be drawn out (up to 1.9 to 1), how far their edges wander, and how much of the
+/// sphere their caps cover together (the sum of their reaches squared, in radians).
+const CORE_TAIL: f64 = 1.6;
+const CORE_STRETCH: f64 = 0.9;
+const CORE_WARP: f64 = 0.4;
+const CORE_AREA: f64 = 1.7;
+/// How deep a rift inside a continent cuts under generator 4 (generator 3: 0.3, a seaway).
+const RIFT_4: f64 = 0.04;
 /// Seats of two coastal regions within this many km have a sea link: generator 1's 2.66 sea
 /// links a region, on the same seeds.
 const SEA_KM: f64 = 4170.0;

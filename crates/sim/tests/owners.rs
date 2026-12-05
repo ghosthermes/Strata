@@ -113,7 +113,19 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
             // (the landlords' share at the year's start: a class that forms in the year is read from
             // the next, as a new order is. Seen at 0.90, seed 3 year 91: 0.0002 to 0.0036 in a year)
             let formed: Vec<bool> = sim.regions.iter().map(|r| r.class(ClassKind::Landlords).map(|c| r.classes[c].share >= 0.02 * LANDED_CLASS * 0.999).unwrap_or(false)).collect();
-            sim.step(y);
+            // (capital from abroad can come and go inside one year: a level raised abroad in the
+            // spring is paid its profit home at the close and seized after it. Seen on generator 4,
+            // seed 6 year 56: so look at what is held abroad on the closing day itself, before
+            // the books are closed. Buildings are raised only on days 0, 7, 14 and 21.)
+            use strata_sim::goods::{DAYS, MONTHS};
+            for m in 0..MONTHS - 1 {
+                sim.month(y, m);
+            }
+            for d in 0..DAYS - 1 {
+                sim.day(y, MONTHS - 1, d);
+            }
+            let at_close: Vec<bool> = sim.regions.iter().map(|r| !r.abroad.is_empty()).collect();
+            sim.day(y, MONTHS - 1, DAYS - 1);
             let held: Vec<bool> = (0..sim.polities.len()).map(|p| held_before.get(p).copied().unwrap_or(false) || !sim.holdings_of(p).is_empty()).collect();
             for r in sim.regions.iter() {
                 // no order but capital has a landlord class at all
@@ -129,7 +141,7 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
                 assert!((r.dividend[LANDED] - r.rent).abs() < 1e-9 && r.dividend[3] == 0.0);
                 // (where capital from abroad held levels this year, part of capital's line was paid
                 // home to it and not eaten here: item 40)
-                if !r.abroad.is_empty() || foreign[r.id] || held[r.polity] {
+                if !r.abroad.is_empty() || foreign[r.id] || at_close[r.id] || held[r.polity] {
                     continue;
                 }
                 if r.has_landlords() && r.rent > 0.0 && !formed.get(r.id).copied().unwrap_or(false) {

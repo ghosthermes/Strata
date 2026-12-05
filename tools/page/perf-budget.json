@@ -1,5 +1,5 @@
 {
- "about": "Item 401. Limits are a guard against getting worse: the desktop figures with about a third of headroom, in a 1280x720 window. Rebased at 0.97.0, when the Ground made the world 36 regions on generator 2 by design: the start card's time and the engine's memory grew on purpose, and the engine's limit is the Ground design's target, 32 MB. Phones are not a target (Raven, 2026-12-05), so there is no phone limit; PERF_PHONE=1 measures one for information.",
+ "about": "Item 401. Limits are a guard against getting worse: the desktop figures with about a third of headroom, in a 1280x720 window. Rebased at 0.97.0, when the Ground made the world 36 regions on generator 2 by design, and again at 0.104.0, when Raven chose a world of 60 regions (her card, 2026-12-05 2:23 PM PT: 'two thirds larger'): the start card's time grows with the 160 years of history run before it, the engine's memory with the map's tiles and the realms, and the frame with the regions, all on purpose. Each new game is a new world, so the figures wander from run to run: at 0.104.0 six runs gave a start of 5.8 to 7.5 s, an engine of 41 or 57 MB, a js heap of 23 to 38 MB and a frame of 26 to 34 KB; the limits are set over the worst of them. Phones are not a target (Raven, 2026-12-05), so there is no phone limit; PERF_PHONE=1 measures one for information.",
  "measured_at_0_96_0": {
   "desktop": {
    "ready_ms": 2357,
@@ -28,11 +28,34 @@
    "frame_kb": 25
   }
  },
+ "measured_at_0_104_0": {
+  "desktop": {
+   "runs": 6,
+   "ready_ms": [
+    5764,
+    7519
+   ],
+   "playing_p95_ms": 16.8,
+   "panning_p95_ms": 16.7,
+   "wasm_mb": [
+    41.4,
+    56.5
+   ],
+   "js_heap_mb": [
+    23.4,
+    37.8
+   ],
+   "frame_kb": [
+    26,
+    34
+   ]
+  }
+ },
  "desktop": {
-  "ready_ms": 5000,
+  "ready_ms": 10000,
   "frame_p95_ms": 25,
-  "wasm_mb": 32,
-  "js_heap_mb": 40,
-  "frame_kb": 32
+  "wasm_mb": 72,
+  "js_heap_mb": 50,
+  "frame_kb": 44
  }
 }

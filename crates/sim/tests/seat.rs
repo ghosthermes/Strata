@@ -12,13 +12,15 @@ fn seated(seed: u64) -> Sim {
 
 /// A seat thirty years on, from the first world (seed 4 and up) where the realm still stands:
 /// how history runs differs between versions, and a test of war needs a realm to fight with.
+/// (and one to fight: since generator 4 the most peopled region of seeds 4 and 12 is an
+/// island of its own, and wars are fought over land borders)
 fn thirty_years_on() -> Sim {
     for seed in 4..=12 {
         let mut sim = seated(seed);
         for y in 1..=30 {
             sim.step(y);
         }
-        if sim.player_polity().is_some() {
+        if sim.player_polity().is_some_and(|p| !sim.neighbours_of(p).is_empty()) {
             return sim;
         }
     }
