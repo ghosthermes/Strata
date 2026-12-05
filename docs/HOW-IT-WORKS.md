@@ -643,6 +643,31 @@ to gate B too.
 Not in this slice, logged for later: height and roughness making war and roads dearer, great
 rivers as inland trade routes (item 411); stone, clay and salt (item 412; oil waits for M7).
 
+### Day and night (0.100.0, M8 slice 4)
+
+Raven, 4 Dec: "a day/night cycle that default a much slower animation that isnt dependent on the
+date and time. daynight cycles when game play is pressed, and paused on pause". Thesis: the sun
+follows the calendar, a day a day. Counter: a day passes in a blink at any speed worth playing,
+and a map that flickers dark and light draws the eye to nothing. Synthesis (`page/19-living.js`,
+as the design gate approved): the sun circles the sphere only while the clock runs, a day every
+2, 4 (the default) or 8 minutes of play whatever the speed, and holds on pause.
+
+- **The sun**: round the pole (the sphere's first axis, `ground_layer(9)` gives each tile's place
+  as three signed bytes), at the height the month gives it: 0.41 radians below the equator at the
+  turn of the year, above it at midsummer. A game begins at noon over the middle of the view.
+- **The dark**: each tile's light is the dot of its place and the sun; from 0.1 down to -0.12 the
+  dark rises to 0.55 of a night blue, dithered to quarters on a 4 by 4 pattern, never black; a
+  band either side of the edge is warmed. One pixel a tile, laid over the ground in each copy
+  (`groundDraw`), built again every 0.4 s while the clock runs.
+- **Lights**: on the dark side, a tile of region r is lit when its hash is under
+  `min(0.2, 0.004 x people / land tiles) x (0.4 + 1.2 x fertility)`; each seat shows a larger
+  light, as bright as `0.45 + tools a head / 25`. Drawn on the map under the borders, in tile units.
+- **The setting**: `day` in the kept settings (0 for off). Old flat maps have no night.
+
+`tools/page/night.js` checks that a game begins at noon over its seat and half a day later it is
+night there (or a pole's summer), that three seconds of play move the sun 3/240 of a day, that
+nothing moves or is drawn again on pause, and that the setting turns it off and is kept.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),
@@ -650,7 +675,8 @@ rivers as inland trade routes (item 411); stone, clay and salt (item 412; oil wa
 with no script error, in a landscape and a portrait window) and `no-game-names.js` (rule 387: no
 player text in the page or the engine's data names another game; credits stay in comments).
 Since then: `perf.js` (the desktop budget, 0.96.0), `pan.js` (the looping map pans by the drag,
-0.97.1) and `ground.js` (the ground's modes and the tile card, 0.98.0; a region's ground, 0.99.0).
+0.97.1), `ground.js` (the ground's modes and the tile card, 0.98.0; a region's ground, 0.99.0)
+and `night.js` (day and night, 0.100.0).
 They run before every release, beside the engine's gates.
 
 ### The page's words as data (0.95.0, item 345)

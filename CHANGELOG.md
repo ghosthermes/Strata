@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.100.0
+
+M8 slice 4 begins: the living map. Item 397 (day and night on the play clock) is done. After
+0.99 comes 0.100 (the version rule).
+
+- **Day and night**: on a world of the Ground the sun circles the globe while the clock runs and
+  holds still on pause, a day every 4 minutes of play whatever the speed (Raven, 4 Dec: "daynight
+  cycles when game play is pressed, and paused on pause"). The night side darkens in dithered
+  steps, never to black, with a warm band at dusk and dawn; the sun stands as high as the month
+  puts it, so a pole has its long summer days and its winter dark. A game begins at noon over its
+  seat.
+- **Lights where people live**: on the dark side a share of each region's land is lit, as its
+  people are many on it and more on fertile ground; each seat shows a brighter light, as bright as
+  its tools a head. They move with the engine's figures, nothing else.
+- **A setting**: the menu's "day and night" picks a day in 2, 4 or 8 minutes, or off, for anyone
+  who finds the dark side hard to read. Kept on this device.
+- Old flat maps (generator 1) have no globe to light and keep their look.
+- Engine: `ground_layer(9)` gives each tile's place on the sphere. New page part
+  `page/19-living.js`; new page test `tools/page/night.js`.
+
 ## 0.99.0
 
 M8 slice 3: the ground feeds the economy. Items 396 (arable land and deposit slots, water in

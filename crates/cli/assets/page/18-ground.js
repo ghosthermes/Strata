@@ -26,7 +26,7 @@
   }
   // called when a world is read: generator 2 sends its layers as bytes
   function groundLoad() {
-    LOOP = !!world.loops; ASP = LOOP ? 1 : 1.5; GR = null; FLIP = false;
+    LOOP = !!world.loops; ASP = LOOP ? 1 : 1.5; GR = null; FLIP = false; nightReset();
     // the ground's modes need a world of the Ground; an old save's flat map keeps Terrain alone
     document.querySelectorAll("#overlay option[data-ground]").forEach(o => { o.hidden = o.disabled = !LOOP; });
     if (!LOOP) return;
@@ -310,7 +310,7 @@
     const want = cw * dpr, s = LADDER.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a, 1), n = Math.ceil(CH / s), k = want / s;
     const ncx = Math.ceil(W / n), ncy = Math.ceil(H / n), t0 = performance.now();
     let late = false;
-    const tiles = started ? gtint() : null, base = gbase();
+    const tiles = started ? gtint() : null, base = gbase(), night = nightLayer();
     for (const [tx, ty, fl] of copies(bw, bh)) {
       const X = tx * dpr, Y = ty * dpr, ww = W * cw * dpr, hh = H * chh * dpr;
       if (fl) g.setTransform(-k, 0, 0, -k, X + ww, Y + hh); else g.setTransform(k, 0, 0, k, X, Y);
@@ -328,6 +328,7 @@
         g.drawImage(gchunk(s, fl, ci, cj), ci * n * s, cj * n * s);
       }
       if (tiles) { g.globalAlpha = 0.85; g.drawImage(tiles, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
+      if (night) g.drawImage(night, 0, 0, W, H, 0, 0, W * s, H * s);
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (late && !gPending) gPending = requestAnimationFrame(() => { gPending = 0; groundDraw(); });

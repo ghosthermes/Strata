@@ -746,6 +746,7 @@ pub extern "C" fn ground_layer(k: u32) -> *const u8 {
     GAME.with(|g| {
         let g = g.borrow();
         let Some(gr) = g.as_ref().and_then(|game| game.sim.world.ground.as_ref()) else { return put(String::new()) };
+        let (ww, wh) = g.as_ref().map_or((0, 0), |game| (game.sim.world.w, game.sim.world.h));
         let n = gr.biome.len();
         let byte = |f: &dyn Fn(usize) -> u8| b64(&(0..n).map(f).collect::<Vec<u8>>());
         let unit = |x: f32| (x as f64 * 255.0).round().clamp(0.0, 255.0) as u8;
@@ -759,6 +760,9 @@ pub extern "C" fn ground_layer(k: u32) -> *const u8 {
             6 => byte(&|i| unit(gr.aquifer[i])),
             7 => byte(&|i| if gr.res[i] < 0 { 255 } else { gr.res[i] as u8 }),
             8 => byte(&|i| unit(gr.rich[i])),
+            // where each tile lies on the sphere, three signed bytes (x 127) a tile: the first
+            // axis is the pole, as latitude is measured. For the page's day and night (item 397)
+            9 => b64(&(0..n).flat_map(|i| strata_sim::ground::tile_point(ww, wh, i % ww, i / ww).map(|c| (c * 127.0).round().clamp(-127.0, 127.0) as i8 as u8)).collect::<Vec<u8>>()),
             _ => String::new(),
         })
     })

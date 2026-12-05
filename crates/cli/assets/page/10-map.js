@@ -95,6 +95,8 @@
     for (let gx = 8; gx < W; gx += 8) { const X = Math.round(gx * cw) + 0.5; ctx.moveTo(X, 0); ctx.lineTo(X, H * chh); }
     for (let gy = 5; gy < H; gy += 5) { const Y = Math.round(gy * chh) + 0.5; ctx.moveTo(0, Y); ctx.lineTo(W * cw, Y); }
     ctx.stroke(); ctx.restore(); }
+    // the lights on the night side, under the borders (the living map, 0.100.0)
+    if (LOOP) nightLights(ctx);
     if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight(), "seat", true);
     // the causes chart: each region glows by how angry and hungry it is, whatever its rulers call themselves
     else if (wire) drawWire(ctx, r => MODE_COL[F.r[r][0]], r => Math.min(1, 0.12 + 1.1 * Math.max(F.r[r][4], F.r[r][15])), "causes", false);
