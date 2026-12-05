@@ -13,6 +13,11 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto(PAGE); await p.waitForTimeout(700);
     check(shape + ': the start card offers a seat', await p.$('#begin') !== null, null);
+    // the theme card's palette strips run the width of each pack (Raven's QA note, 4 Dec: squashed)
+    await p.click('#themebtn'); await p.waitForTimeout(250);
+    const strips = await p.$$eval('.pack', ps => ps.map(x => x.querySelector('.sw').getBoundingClientRect().width / x.getBoundingClientRect().width));
+    check(shape + ': theme swatches span their packs', strips.length === 4 && strips.every(r => r > 0.9), strips);
+    await p.click('#th-back'); await p.waitForTimeout(250);
     await p.click('#begin'); await p.waitForTimeout(300);
     const y0 = await p.$eval('#year', e => e.textContent);
     await p.click('#play'); await p.waitForTimeout(3000); await p.click('#play'); await p.waitForTimeout(300);

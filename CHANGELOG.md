@@ -3,6 +3,13 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.96.1
+
+Raven's QA note (4 Dec, 11:08 PM PT): the Theme card's palette previews were squashed into a
+thin sliver. The general colour chip style (`.sw`, a small square) was overriding the card's
+palette strip; the strip now undoes it and runs each pack's full width. The smoke page test checks
+that the strips span their packs.
+
 ## 0.96.0
 
 Foundation slice, last piece: **the map's performance budget** (item 401). The slice is done.
