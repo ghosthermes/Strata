@@ -42,14 +42,24 @@ pub fn short_of(m: &Market, income: f64) -> [f64; 3] {
 const BASKET: f64 = 0.67;
 /// Output units to goods: set so an average region with average land just meets its demand.
 const YIELD: f64 = 1.3;
-/// Ticks in a year. Flows below are per tick; rates are written per year and scaled by `DT`.
+/// Months in a year.
 pub const MONTHS: usize = 12;
+/// Times a month the markets are reckoned: every week since 0.91 (item 194), on days 0, 7, 14
+/// and 21, as building sites are worked. Flows in `market` are per reckoning; rates are written
+/// per year and scaled by `DT`. Thesis (0.8 to 0.90): markets move once a month, on the 15th.
+/// Counter: the clock ticks by the day and the player's orders land the next day, so a price
+/// she moves waited up to a month to answer, and the page's prices sat still for weeks, where
+/// Victoria 3's move every week. Synthesis: a week, with every monthly rate taken to its weekly
+/// root, so a month of four weeks moves as one month did.
+pub const TICKS: usize = 4;
+/// Market reckonings in a year.
+pub const CALLS: usize = MONTHS * TICKS;
 /// Days in a month. The clock's smallest tick is a day; a year is 360 of them.
 pub const DAYS: usize = 30;
 /// The days of the month on which something other than the daily beat runs: the page reads the
 /// world again after these.
-pub const BEATS: [usize; 7] = [0, 7, 8, 14, 15, 21, 29];
-const DT: f64 = 1.0 / MONTHS as f64;
+pub const BEATS: [usize; 6] = [0, 7, 8, 14, 21, 29];
+const DT: f64 = 1.0 / CALLS as f64;
 /// Share of the year's grain that comes in each month (sums to 12): thin through winter
 /// and spring, then the harvest. What is not stored then is not eaten later.
 const HARVEST: [f64; 12] = [0.55, 0.55, 0.6, 0.7, 0.8, 0.9, 1.0, 1.5, 2.1, 1.7, 0.9, 0.7];
@@ -414,17 +424,20 @@ impl Sim {
             demand[FUEL] += state * 0.2 / m.price[FUEL].max(0.05);
             demand[DATA] += state * 0.2 / m.price[DATA].max(0.05);
             let now = ((r.tools - r.tools_prev * 0.978).max(0.0) * pop / 0.55).max(0.02 * y);
-            m.invest = if m.invest > 0.0 { 0.97 * m.invest + 0.03 * now } else { now };
+            // (0.97 a month, taken weekly)
+            let keep = 0.97f64.dpow(1.0 / TICKS as f64);
+            m.invest = if m.invest > 0.0 { keep * m.invest + (1.0 - keep) * now } else { now };
             let invest = m.invest * DT;
             demand[TOOLS] += invest * 0.7 / m.price[TOOLS].max(0.05);
             demand[ORE] += invest * 0.15 / m.price[ORE].max(0.05);
             for g in 0..N {
-                demand[g] += m.build[g];
+                // (the sites' draw is reckoned as a month's)
+                demand[g] += m.build[g] / TICKS as f64;
             }
             if fresh {
                 // a world in motion has last autumn's grain in store
                 let seasons: f64 = (1..=6).map(|k| 1.0 - HARVEST[(month + k) % 12]).filter(|x| *x > 0.0).sum();
-                m.stock[GRAIN] = demand[GRAIN] * seasons;
+                m.stock[GRAIN] = demand[GRAIN] * seasons * TICKS as f64;
             }
             m.supply = supply;
             m.demand = demand;
@@ -577,7 +590,7 @@ impl Sim {
                 } else {
                     let keep = if g == GRAIN { 0.9 } else { 0.5 };
                     let room = if g == GRAIN { 1.0 + 0.5 * bins } else { 1.0 };
-                    r.market.stock[g] = (r.market.stock[g] + keep * -gap).min(d * MONTHS as f64 * room);
+                    r.market.stock[g] = (r.market.stock[g] + keep * -gap).min(d * CALLS as f64 * room);
                 }
                 // a tenth spoils each year; grain in a granary keeps twice as long per bin
                 let rot: f64 = if g == GRAIN { 0.1 / (1.0 + bins) } else { 0.1 };

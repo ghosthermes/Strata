@@ -214,7 +214,7 @@ pub fn unsold(r: &Region) -> f64 {
     let (mut held, mut wanted) = (0.0, 0.0);
     for g in 1..crate::goods::N {
         held += m.stock[g] * m.price[g];
-        wanted += m.demand[g] * m.price[g] * crate::goods::MONTHS as f64;
+        wanted += m.demand[g] * m.price[g] * crate::goods::CALLS as f64;
     }
     if wanted > 0.0 { held / wanted } else { 0.0 }
 }

@@ -3,6 +3,32 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.91.0
+
+M4 close: item 194, and item 204 measured and moved.
+
+- **Markets move every week** (item 194), on days 0, 7, 14 and 21 of the month, the days
+  building sites are worked; they were reckoned once a month, on the 15th. A price the player
+  moves now answers within the week. Every monthly rate is taken to its weekly root, so four
+  weeks move as one month did: `goods::TICKS` 4, `goods::CALLS` 48 a year, `DT` 1/48; the
+  investment the market sees smooths at 0.97 a month taken weekly; a site's draw, reckoned as a
+  month's, is a quarter a week; stores cap at 48 weeks of demand; Send grain's two months, its
+  relief and the warm start's stores are counted in weeks. The page still shows flows a month
+  and stores in months. The food store's help no longer says grain is counted on the 16th.
+  New test `tests/weekly.rs`; the subsidy test reads the first week, not the first month.
+- **Item 204 (a crash should spread through a realm in one season) is measured and moved to
+  the engine design gate.** `examples/crashes.rs` reads it: 24% of a realm's crisis years now
+  follow another within three years (half to two thirds on 30 Nov). Spreading a crash to every
+  province of the realm rebuilt four years took that to 1% and crisis years to 8.7 a century,
+  inside Marx's 7 to 13; but capital then held 60% of the late map (26%), its tools a head fell
+  from 39 to 14, and the councils fell to 4% in years 160 to 240, because one province's
+  political roll stood for the realm's. Spreading only to strained provinces moved little. How a
+  crisis spreads decides how orders end, so it waits for design gate B under the engine rule.
+  Kept: `Region::crash`, one place for a crash's effects (no change to the engine).
+- Gates: tests, 48 checksums, playtest, bite 226 of 226. The table: one figure out on eight
+  worlds (the Directorate's hunger ceiling in 240 to 300, 11%), two on 24 (the same in 160 to 240
+  at 10%, by a hair).
+
 ## 0.90.0
 
 M4 close, second and third items: the lords' year-one famine, and the changes of ruling order

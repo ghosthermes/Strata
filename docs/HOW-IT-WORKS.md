@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.90.0. It is the current spec: where it and the
+This page describes the game as built at version 0.91.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1126,6 +1126,21 @@ the years that follow (about 0.55 at the largest quiet seat under the lords, the
 leanness). The clone uses its own copy of the dice, so the world's are untouched.
 `STRATA_COLD_START=1` restores the old opening.
 
+### Weekly markets (0.91.0, item 194)
+
+Markets are reckoned every week since 0.91.0, on days 0, 7, 14 and 21 of each month, the days
+building sites are worked (`goods::TICKS` 4, `goods::CALLS` 48 a year). Thesis (0.8 to 0.90):
+once a month, on the 15th. Counter: the clock ticks by the day and the player's orders land the
+next day, so a price she moved waited up to a month to answer, and the page's prices sat still
+for weeks. Synthesis, after Victoria 3, whose prices move weekly: a week, with every monthly rate
+taken to its weekly root. Flows in `Sim::market` are per reckoning and rates are per year scaled
+by `DT` (1/48); the one monthly smoothing (the investment the market sees, 0.97 a month) is taken
+as its fourth root a week; a building site's draw, reckoned as a month's, is a quarter a week;
+stores are capped at a year of demand (48 weeks); a granary act's grain and relief, and the warm
+start's stores, are counted in weeks. The page shows flows a month and stores in months as
+before (`market_json` multiplies by `TICKS`). The unplayed table barely moves (the lords' share
+in years 0 to 80 63% against 65%; capital's late tools 32 against 39). `tests/weekly.rs`.
+
 ### The lords' villages (0.90.0, M4 close)
 
 That leanness was the year-one famine Raven met in play (68% in want in her first year, seed
@@ -2203,7 +2218,7 @@ makes there.
   border, each good flows from the cheaper side to the dearer by the relative price gap past
   the friction, times the goods on hand and the link's openness, at most 0.4 of what the cheap
   side has left. Wars, blockades, tariffs and embargoes stop it as they stop the other flow.
-- `Market::abroad` keeps what crossed from another realm this month, apart from `imports`.
+- `Market::abroad` keeps what crossed from another realm this week, apart from `imports`.
 - Result: 4 to 16 in 100 of a good cross a region line, 2 to 11 in 100 a border; prices differ
   less between regions (coefficient of variation 0.11 to 0.43 before, 0.06 to 0.17 after); under
   capital the correlation is now +0.4 to +0.85 for fuel, ore, tools, luxuries and data. Grain stays

@@ -113,15 +113,20 @@ fn a_subsidy_the_treasury_cannot_pay_is_not_paid() {
     // (and so are its rulers' remakings of provinces, item 167)
     sim.remakes.clear();
     assert!(sim.set_hand(GRAIN, 2) && sim.set_hand(LUX, -1));
-    sim.month(start + 1, 0);
+    // (the first week's market: since 0.91 the markets are reckoned weekly, and the levy of the
+    // first week pays the subsidy of the second)
+    sim.day(start + 1, 0, 0);
     let s = sim.seat.as_ref().unwrap();
     assert_eq!(s.book[B_SUBSIDY], 0.0, "an empty treasury paid a subsidy");
     assert_eq!(sim.regions[home].market.push[GRAIN], 0.0, "and the subsidy pushed all the same");
-    // the levy still bears, and what it brings in pays the subsidy the month after
+    // the levy still bears, and what it brings in pays the subsidy afterwards
     assert!(sim.regions[home].market.push[LUX] < 0.0 && s.book[B_LEVY] > 0.0);
     // (in a month or two: a thin realm's levy can take more than one month to cover a month of
     // the subsidy, seen at 0.69 when the world moved)
     let mut paid = false;
+    for d in 1..strata_sim::goods::DAYS {
+        sim.day(start + 1, 0, d);
+    }
     for m in 1..=3 {
         sim.month(start + 1, m);
         assert!(sim.seat.as_ref().unwrap().treasury >= 0.0, "a subsidy is never paid past the bottom of the treasury");

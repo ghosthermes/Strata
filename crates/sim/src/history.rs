@@ -237,6 +237,29 @@ impl Region {
         best
     }
     /// Policy or an event sways the mood: unrest moves now, and the sway is remembered.
+    /// What a crash does to a province under capital (the crisis block in `Sim::crisis`, kept in
+    /// one place so that a crash that spreads, item 204, can call it too): the deeper the pile of
+    /// unsold goods, the harder the crash that clears it.
+    pub(crate) fn crash(&mut self, year: i32) {
+        self.pressure.crisis_years += 1;
+        self.pressure.last_crisis = year;
+        let oh = self.pressure.overhang;
+        self.v = (self.v - 0.08 - 0.10 * oh).max(0.45);
+        self.d *= 0.6;
+        self.w = (self.w - 0.04).max(0.3);
+        self.tools *= 0.96 - 0.12 * oh;
+        if crate::triangles::waves_on() {
+            // what goes under first is the oldest works
+            crate::triangles::scrap_oldest(&mut self.ages, 0.04 + 0.12 * oh);
+        }
+        if crate::triangles::marx_accumulation() {
+            // and what survives changes hands at what it can still earn
+            self.book = crate::triangles::devalue(self);
+        }
+        self.sway(0.25 * oh);
+        self.pressure.overhang = oh * 0.35;
+    }
+
     pub fn sway(&mut self, delta: f64) {
         self.unrest = (self.unrest + delta).clamp(0.0, 1.0);
         self.temper = (self.temper + delta).clamp(-0.4, 0.4);
@@ -700,7 +723,9 @@ impl Sim {
             past.produce(i, 0);
         }
         for m in 0..crate::goods::MONTHS {
-            past.market(0, m);
+            for _ in 0..crate::goods::TICKS {
+                past.market(0, m);
+            }
         }
         for (r, was) in self.regions.iter_mut().zip(past.regions) {
             r.output = was.output;
@@ -869,7 +894,7 @@ impl Sim {
         }
     }
 
-    /// One month. Markets, stocks and trade move every month; everything slower is
+    /// One month. Markets, stocks and trade move every week; everything slower is
     /// reckoned when the twelfth month closes the year.
     /// One month, as thirty days. Bots and tests step by the month; the game steps by the day.
     pub fn month(&mut self, year: i32, m: usize) {
@@ -879,8 +904,8 @@ impl Sim {
     }
 
     /// One day. Nothing in the world moves at one rhythm. The front and the treasury move
-    /// every day. Building sites are paid and worked every week. Causes and markets are
-    /// reckoned once a month, each on its own day. The slow things (classes, the mood, crisis,
+    /// every day. Building sites are paid and worked every week, and so are markets (since 0.91). Causes are
+    /// reckoned once a month, on their own day. The slow things (classes, the mood, crisis,
     /// the questions put to the ruler) are reckoned when the year closes, on its last day.
     pub fn day(&mut self, year: i32, m: usize, d: usize) {
         use crate::goods::{DAYS, MONTHS};
@@ -893,7 +918,8 @@ impl Sim {
         if d == 8 {
             self.causes_month(year, m);
         }
-        if d == 15 {
+        // weekly since 0.91 (item 194): days 0, 7, 14 and 21, after the week's building
+        if d % 7 == 0 && d < 7 * crate::goods::TICKS {
             self.market(year, m);
         }
         if d == 1 {
@@ -2413,24 +2439,7 @@ impl Sim {
         // Capitalist crisis effects happen whatever the political outcome.
         if mode == Mode::Capitalist {
             let r = &mut self.regions[i];
-            r.pressure.crisis_years += 1;
-            r.pressure.last_crisis = year;
-            // the deeper the pile of unsold goods, the harder the crash that clears it
-            let oh = r.pressure.overhang;
-            r.v = (r.v - 0.08 - 0.10 * oh).max(0.45);
-            r.d *= 0.6;
-            r.w = (r.w - 0.04).max(0.3);
-            r.tools *= 0.96 - 0.12 * oh;
-            if crate::triangles::waves_on() {
-                // what goes under first is the oldest works
-                crate::triangles::scrap_oldest(&mut r.ages, 0.04 + 0.12 * oh);
-            }
-            if crate::triangles::marx_accumulation() {
-                // and what survives changes hands at what it can still earn
-                r.book = crate::triangles::devalue(r);
-            }
-            r.sway(0.25 * oh);
-            r.pressure.overhang = oh * 0.35;
+            r.crash(year);
             plain = Some(format!(
                 "Year {}: {} in {}. {}% were thrown out of work.",
                 year,

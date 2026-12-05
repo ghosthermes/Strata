@@ -582,7 +582,9 @@ fn market_json(rs: &[&strata_sim::history::Region]) -> String {
             lab += m.alloc[g] * r.pop;
             w += r.pop;
         }
-        format!("[{},{},{},{},{},{},{}]", num(s, 0), num(d, 0), num(pv / d.max(1e-6), 2), num(short / d.max(1e-6), 2), num(imp, 0), num(lab / w.max(1.0), 3), num(st / d.max(1e-6), 2))
+        // (the market is reckoned weekly since 0.91: flows are shown a month, store in months)
+        let k = strata_sim::goods::TICKS as f64;
+        format!("[{},{},{},{},{},{},{}]", num(s * k, 0), num(d * k, 0), num(pv / d.max(1e-6), 2), num(short / d.max(1e-6), 2), num(imp * k, 0), num(lab / w.max(1.0), 3), num(st / (d * k).max(1e-6), 2))
     })
 }
 
@@ -1268,12 +1270,12 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 },
                 {
                     // the state's hand on each good: [level, what a year of this good is worth to the treasury at a rate of 1]
-                    use strata_sim::goods::{MONTHS, N};
+                    use strata_sim::goods::{CALLS, N};
                     let pol = sim.regions[s.region].polity;
                     let base: f64 = sim.regions.iter().filter(|r| r.polity == pol).map(|r| r.output).sum();
                     list(0..N, |g| {
                         let v: f64 = sim.regions.iter().filter(|r| r.polity == pol).map(|r| r.market.price[g] * r.market.supply[g]).sum();
-                        format!("[{},{}]", s.hand[g], num(1000.0 * v * MONTHS as f64 / base.max(1.0), 1))
+                        format!("[{},{}]", s.hand[g], num(1000.0 * v * CALLS as f64 / base.max(1.0), 1))
                     })
                 },
                 {

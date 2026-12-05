@@ -45,9 +45,9 @@ impl Sim {
         let mut gain = 0.0;
         match k {
             0 => {
-                r.market.stock[GRAIN] += 2.0 * r.market.demand[GRAIN];
+                r.market.stock[GRAIN] += 2.0 * crate::goods::TICKS as f64 * r.market.demand[GRAIN];
                 // handed out at the granary door for a season, to those who could not have bought it
-                r.market.relief = 3;
+                r.market.relief = 3 * crate::goods::TICKS as i32;
                 let ease = r.deprivation.min(0.04);
                 r.market.want -= ease;
                 r.deprivation -= ease;
@@ -72,7 +72,7 @@ impl Sim {
                     }
                 }
                 // the grain that left on the carts is missed for a season
-                r.market.relief = -4;
+                r.market.relief = -4 * crate::goods::TICKS as i32;
                 r.sway(0.05);
                 // the same scale the tariff pays at: a year of the realm's output is 1000
                 gain = 1000.0 * gain / base.max(1.0);
