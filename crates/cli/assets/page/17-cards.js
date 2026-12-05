@@ -1,12 +1,7 @@
   // ---------- cards ----------
   $("savebtn").onclick = saveCard;
-  const PLAYSTYLE = [
-    "The lords take tribute in grain and labour from people who mostly feed themselves. It is slow and steady and starved of tools. Play it for stability: granaries, forts, a quiet countryside. Or charter the market towns and watch a class grow up that does not need you. The old order here was already old before the Severance.",
-    "Capital owns the works and hires everyone else. The line climbs fastest of all: hold wages down, pour the profit into tools. But what the works turn out, low wages cannot buy back, and the unsold pile ends in a crash. Play the squeeze and try to ride each crash, or buy your peace with wages, unions and reform, and grow slower and last longer. This is the hardest seat to keep: even governed well, capital falls sooner than any other order.",
-    "The councils have no owners over them. Your line is not profit but free time and things of use. You are rich in organisation and poor in arms, surrounded by rulers who want you to fail. Play it for plenty and for defence, keep the delegates honest, and decide whether the revolution stops at your border.",
-    "The Directorate plans everything in the name of everyone. It can raise tools and armies faster than any market, and it rots from the top: every privilege the cadre take is read in the hostels. Play it for the plan and the forge, and watch what people say when they think you are not listening.",
-    "Nothing rules here. There is salvage, hunger and whoever is strongest this season.",
-  ];
+  // what playing each order is like, in the order of modes: text/seats.txt
+  const PLAYSTYLE = Object.values(TEXT.seats).map(e => e.text.join(" "));
   // The starting years. Each is a different kind of game; the text says what the world is like
   // by then in most worlds, and the card adds what is true of this one.
   const ERAS = {

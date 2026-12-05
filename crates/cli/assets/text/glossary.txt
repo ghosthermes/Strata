@@ -1,0 +1,579 @@
+# Page text, item 345: the words the page shows, kept as data so the language pass (M9)
+# edits words, not code. The build reads every file here into the page (crates/cli/src/text.rs).
+# Format: [key] starts an entry; then `name = value` lines, one line each. `voice` is the
+# flavour guide's voice: Seat (the order's own idiom), Engine (plain figures and theory), Record
+# (the chronicle). `title` is a heading; each `text` line is one paragraph, in order.
+# A key is never all digits. Lines starting with # are comments.
+
+# The glossary: every term explains itself on hover. Read into G in page/05-glossary.js.
+
+[rotor]
+voice = Engine
+title = Rotors
+text = The four engines of history in every region: accumulation, power, consciousness and metabolism. Each is a loop of three numbers pushing on each other, so it turns. A rotor turning hard means that part of society is in motion.
+
+[accumulation]
+voice = Engine
+title = Accumulation
+text = The economy's rotor. Under capitalism: wages, profit and debt. Before it: tribute, labour and tools. More surplus means more investment, which pulls in labour, which squeezes the surplus, and round it goes.
+
+[power]
+voice = Engine
+title = Power
+text = The state's rotor: the rulers' force, the organisation of the ruled, and the legitimacy between them.
+
+[consciousness]
+voice = Engine
+title = Consciousness
+text = The rotor of ideas: what people believe against what they live. Clarity rises when hardship can no longer be explained away.
+
+[metabolism]
+voice = Engine
+title = Metabolism
+text = The rotor of land and life: people, harvest, and what the land can carry. Push the land too hard and it answers with famine.
+
+[principal contradiction]
+voice = Engine
+title = Principal contradiction
+text = The rotor turning hardest in a region right now. It shapes every other struggle there, so read it first. The secondary one is the next hardest.
+
+[secondary]
+voice = Engine
+title = Secondary contradiction
+text = The second hardest-turning rotor in a region. It often becomes the principal contradiction after a crisis.
+
+[reeling]
+voice = Engine
+title = Reeling
+text = How far your realm is still shaken by what has lately landed on it: a crisis, a revolt, a massacre, an overturning, a province lost. Each blow adds two fifths, and a third of it wears off every year.
+text = A people that has just risen or buried its dead has spent itself. While the realm reels, new questions come to you less often and causes gather more slowly. Nothing already under way is held back, and nothing structural: a crash still comes when the books say so.
+
+[long calm]
+voice = Engine
+title = Long calm
+text = The years since anything last landed on your realm. Past the sixth, claimants gather: every further year of calm, up to eight, brings questions to you more often and lets causes gather faster.
+text = A realm at peace with itself is where people have time to want things.
+
+[strain]
+voice = Engine
+title = Strain
+text = Stored pressure: how far a region's numbers sit from where they can last. Strain is what breaks into strikes, revolts and crises.
+text = It can sit quiet for years and then go all at once. See what feeds strain under each ruling order. When it breaks, what follows depends on the mood: the clear and organised can only lead an anger that is there, so a calm realm usually rides a crisis out.
+
+[what feeds strain]
+voice = Engine
+title = What feeds strain
+text = It depends on who rules. Under lords, since 0.36, crises come from the order's three contradictions, shown under Rupture risk: tools the tribute leaves idle; villages in want; the organised villages against the lords and their men. When one has stood at its limit two years running, it breaks, and the balance of class power decides how it ends. Under capital, since 0.27, crises come the same way from its own three: goods unsold and hands the plant will not hire; profit too thin to renew the plant, or wages under the bread line; the organised and clear-sighted against the owners and the state. When one has stood at its limit two years running, it breaks. Under a Directorate: unrest it cannot hold down, thin security, bureaus that no longer pull together, and plant that has stopped growing while people are in want. Under councils: unmet needs with nothing being built to meet them, people who want the market back, anger in the assemblies, and a cadre grown into a caste.
+
+[resonance]
+voice = Engine
+title = Resonance
+text = Motion: how hard the rotors are turning together this year. It usually follows a rupture rather than warning of one. For warning, watch strain.
+
+[hunger]
+voice = Engine
+title = Hunger
+text = The share of the exploited class living on less than counts as enough here. Bread is the floor, but enough is a social measure. Under capital it is what working people have been used to living on over a generation, at today's prices: below 85 parts in 100 of that a household is in want. Under the other orders it is about seven tenths of what the realm turns out for each head. So hunger comes from how the product is divided, and under capital from wages falling behind what people had come to count on.
+text = What rulers take comes off the table, and so does what is set aside for new plant, which is why a commune that builds too fast goes short while it builds. Numbers of people level off as tools grow, so more mouths are not what keeps a rich realm in want. What the stalls lack and what bread costs feed it too. Hunger is the main source of unrest.
+
+[unrest]
+voice = Engine
+title = Unrest
+text = How angry the exploited class is this year. Anger alone overthrows no one. It needs clarity and organisation.
+
+[clarity]
+voice = Engine
+title = Clarity
+text = How clearly the exploited class sees where its hardship comes from. Hunger, repression and broken promises raise it. Relief and preaching lower it.
+
+[organisation]
+voice = Engine
+title = Organisation
+text = How well the exploited class can act together: unions, councils, secret societies. Clarity plus organisation is what ends reigns.
+text = It grows where people go short, and faster where they are gathered. With half of every trade housed in buildings, the usual pace, they organise at their order's old rate; with every trade under a roof, a quarter faster; with all of it done at home, a quarter slower. Whoever raised the buildings, you or an earlier ruler, gathered them. Unions, sects and councils add to it, and add less the fuller it already is.
+
+[line]
+voice = Engine
+title = Your line
+text = The number your ruling class lives for. The lords count their estate (the granary, and what stands of the buildings and works raised from it), capital counts the tools it owns per head, the Directorate counts output, and the councils count use-value times free time. Everything that pushes it up also feeds unrest, clarity or strain.
+
+[tools]
+voice = Engine
+title = Tools a head
+text = The means of production per person: fields cleared, workshops, machines. More tools means each person's work makes more. Tools grow from what is invested and wear out every year.
+
+[economy of scale]
+voice = Engine
+title = Economy of scale
+text = A trade gathered in one region past what its own people would raise turns out more a hand: each level over the usual pace adds 2% to what a housed hand makes, up to 20%. Cooperation and the division of labour inside a larger works (Capital I, chapters 11 and 12): a specialty, not a crowd. Building to the usual pace gives none.
+text = Under capital it is already in its productivity: the general law gathers and deepens plant, so capital's realms get no second bonus. Under the lords the guilds fix how many hands a master may set to work, so there is none, until a law frees the crafts.
+
+[guild charter]
+voice = Engine
+title = Guild charter
+text = A law of the lords' realms, the answer to freedom of the crafts. The guilds' charters are sealed: every trade is a closed body with its masters fixed in number, and no hand leaves its craft for work that pays more. No new weaving mill may be raised while it stands: the guilds fought looms under one roof. Mills already standing keep working. The lords' grip tightens and the workshops lose a little of their tools, as closed guilds held back new ones.
+text = The lords' order and the faithful want it; the traders and their creed resist it. It keeps the towns in their place.
+
+[freedom of the crafts]
+voice = Engine
+title = Freedom of the crafts
+text = A law of the lords' realms that opens what may be worked. With it the guilds no longer fix who may work at what or how many hands a master may set to work (Capital I, chapter 14). Hands move toward what an hour sells for, as under a Directorate, though the villages still feed themselves first; a trade gathered past the usual pace gains its economy of scale; and the workshops gather tools.
+text = The traders and their creed want it; the lords' order and the faithful resist it. It frees a class that does not need lords.
+
+[take]
+voice = Engine
+title = Who hands over the take
+text = The share of what comes into your treasury that each class hands over. Under the lords it is the lords, out of the tribute they keep. Under capital the owners, out of profit, by what they own (and cooperatives by theirs). Under the Directorate the workers, out of wages, and the cadre, out of the plan's surplus. Under the councils everyone, by what they would otherwise have had.
+text = What the realm's own buildings draw is nobody's, so the shares can add up to less than the whole.
+
+[treasury]
+voice = Engine
+title = Treasury
+text = Your ruling class's coffers. Dilemmas, decisions and wars are paid from it. Idle money does not keep: each year a share of whatever you hold above 300 is claimed by those around the seat, a twelfth at first and more the deeper the hoard, so a hoard is worth less than what it could have bought. Under the lords the treasury is the granary, and it rots a little every year instead.
+text = It can run into debt, as far as a year of its income: see debt.
+
+[debt]
+voice = Engine
+title = Debt
+text = Since 0.56 a treasury that runs dry borrows, as far as a year of its income, and pays six in a hundred a year on what it owes. The lenders are a class: where capital may own, the interest goes into capital's pool and builds for capital; elsewhere the lenders are abroad and the interest leaves the realm.
+text = A realm that owes more than a year of its income defaults. Its creditors take their due in kind: the realm's own buildings, at what the last crash wrote them down to, pass to capital (on the land, under the lords, to the estates) until the debt is met, and what nobody at home may take is repudiated. Then its credit is shut for ten years: it spends only what it has. Other realms borrow and default by the same rules.
+
+[surplus]
+voice = Engine
+title = Surplus
+text = What producers make beyond what they need to live. Every ruling class lives on a surplus. Modes of production differ in who takes it and how.
+
+[mode of production]
+voice = Engine
+title = Mode of production
+text = How a society produces and who takes the surplus. Tributary: lords take tribute. Capitalist: owners take profit. Directorate: a state bureaucracy takes output. Communal: councils plan for use. Collapsed: warbands take what they can.
+
+[tribute]
+voice = Engine
+title = Tribute
+text = The share of the harvest the lords take from the villages. It fills the granary and empties the villages' stores.
+
+[subsistence]
+voice = Engine
+title = Subsistence
+text = What a person needs to live a year. In the class strips, red cells are people below it.
+
+[unsold goods]
+voice = Engine
+title = Unsold goods
+text = The bill a wage squeeze runs up. Pushing wages down gives capital more to reinvest, so your line climbs faster. But wages are also what buys the goods.
+text = Held down, they leave goods unsold, and the pile grows about 7 points a year at Brutal. With wage pressure at None it drains about 3 points a year. The pile is one half of capital's first contradiction (the other is hands the plant will not hire). When that has stood at its limit two years, an overproduction crisis clears the pile: the deeper it is, the more people are thrown out of work, the more tools are wrecked, and the angrier the streets.
+
+[market]
+voice = Engine
+title = Market
+text = Every region splits its labour over eight goods. What a sector turns out depends on the land: fertile ground for grain, minerals for ore and fuel, ruins for data. Classes buy their needs from their incomes, the state buys arms, investment buys tools.
+text = When a good runs short its price climbs and labour drifts toward it. Neighbours trade surplus for shortage, but never across a war. Unmet basic needs become hunger and unrest.
+
+[zealot]
+voice = Engine
+title = Zealot
+text = A cause gets a zealot at its head where its people already see clearly how they are ruled. A zealot holds a creed, a picture of what the world should become. He cannot be bought.
+text = Give his cause what it asks and he does not go home: he takes up the next grievance in the district. His cause explains as it organises, so clarity rises around it, and its example crosses even shut borders. What ends it is the same as for any cause: no grievance left to speak to.
+
+[adventurer]
+voice = Engine
+title = Adventurer
+text = A cause that has lost its leader, in a district where order is already breaking down, can be picked up by an adventurer: someone out for himself. He grows it fast and takes it to a rising whatever it began as.
+text = When the rising is spent he leaves for the angriest district next door and rides the grievance he finds there. He did not make any of those grievances. He can be bought.
+
+[movement]
+voice = Engine
+title = Movements
+text = A movement is a cause whose demand is on the whole realm: an easier take, open or shut borders, peace, a law. It has a chapter in each region where its grievance stands, and a chapter with a quarter strength founds another in any region of the realm where the same grievance waits, next door or not.
+text = Its chapters stand on one ladder. The strongest steps up when it has the strength a lone cause needs (35 to strike, 70 to rise), and the rung it reaches is the movement's. Every other chapter then comes out at half that, a rung at a time, six months after its last step. A chapter marked sitting out has been bought or spent, or is waiting on its bill.
+text = Conceding answers every chapter at once. Pensions and soldiers go chapter by chapter, each with its own odds.
+
+[movement support]
+voice = Engine
+title = Support
+text = How much of your realm turns out for a movement: the people of each region where it has a chapter, counted by that chapter's strength, as a share of everyone you rule.
+
+[cause]
+voice = Engine
+title = Causes
+text = A cause is people below the state organised around one demand. It needs a grievance to be born and grows while the grievance stays sharp. You can concede, buy off its leader, or repress it.
+text = Grievances: hunger, what is taken, a shut border, cheap imports, a long war, no school (they want schooling made law), no road. Three more grow out of what you build past the usual half: grown towns under the lords want their Charter, hands gathered under roofs want the Ten-hour day (the Thaw under a Directorate), and under the councils a grown office meets a league that wants the Rotation of delegates. Those three want a law: conceding puts its bill on the table, the cause waits and pushes the bill, and once the law is in force that grievance is gone for good. A cause gains strength faster where its class is already organised. Unanswered, it climbs: a petition does nothing but ask; a strike raises unrest, and a strike over bread, the take, a war or one of those three laws leaves buildings standing empty; a rising raises it fast and teaches people to organise. Buying or breaking the leader only buys time: while the grievance lasts, someone else takes it up. Meet the demand, or remove the grievance, and it ends. Other realms have causes too.
+
+[buildings]
+voice = Engine
+title = Buildings
+text = Where the work is done. Every good has a building: farm, fuel works, mine, weaving mill, forge, arsenal, atelier, archive. Each level gives room to 100 hands, and hands with room in a building turn out more than twice what hands working at home do.
+text = People drift toward buildings with room, so what you build decides what your realm makes, past what the market alone would ask for. Owners, lords and communes keep up the usual pace by themselves: room for half of every trade. What you order is what goes beyond that. A growing people outgrows what was built for it. Every realm runs on the same rule. Other rulers keep a treasury as you do and order buildings out of a small share of what it takes in, and a strike empties their buildings as it does yours. What a ruler ordered stands through a change of order and through a conquest.
+
+[jobs]
+voice = Engine
+title = Who works how
+text = What you build decides the relation people work under. Half of every trade housed is the usual world; past that, the classes shift. Under capital those working on their own account become wage hands. Under the lords the traders of the towns grow. Under councils and the Directorate the cadre grows with the plant it runs.
+text = Buildings standing short of hands take on the unwaged. And people gathered under one roof organise faster than people scattered in cottages: what a ruler builds also builds the people who will one day answer her. The classes you swell also count for more when a bill is weighed: the middle counts a fifth at its usual size, and up to twice that when your towns or small owners have doubled.
+
+[pools]
+voice = Engine
+title = The owners' building
+text = Owners keep an investment pool: a quarter of what they plough back is put by and spent on new buildings of their own, of whatever the realm is short of or pays dear for. Capital's under capital; the estates' under the lords, on the land only. A pool holds at most five years of what was put in.
+text = What they raise is theirs: it shows on the region's ownership line and draws its share for them. A pool also buys what the realm sells, and is where the owners are paid when the realm buys them out.
+
+[construction]
+voice = Engine
+title = Construction
+text = Your realm's queue of buildings on order. Builders work two sites at a time, first come first built. A site costs treasury month by month and draws tools, ore and fuel from the region's market; short of tools or ore it stands half idle.
+text = Order from the Build page: open a building's row and press + beside a region, or − to strike the newest order there. Nothing is paid for an order until builders reach it. Strike an order and what was laid is lost.
+
+[works]
+voice = Engine
+title = Works
+text = Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each. Each is drawn on the map on the spot where it stands: light when finished, dotted yellow while it is going up, grey in other realms.
+text = A work is paid for week by week until it is finished (a quarter of its monthly price each week) and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another.
+
+[methods]
+voice = Engine
+title = Production methods
+text = How a building works: by hand, with tools, or powered. A higher method makes a housed hand turn out more, and the trade draws tools, and for powered work fuel too, for everything it makes. Short of those, the gain falls back toward working by hand. A method opens only once your realm has the tools a head for it (1.2 for tools, 5 for power): these are the forces of production, built by accumulation, not invented from a menu.
+text = You set the method for every building of your realm at once (one building at a time moved the realm too little to matter). Under capital there is no lever: capital's buildings work by the method its accumulation has reached, by hand while its plant is shallow, with tools as it deepens, powered once it is deep, and they draw that method's inputs. Under the councils half of what a better method gains is taken as a shorter day, the realm of freedom that begins where necessity ends (Capital III, chapter 48): free time counts in your line. Other rulers keep to their order's habit: the lords by hand, the councils and capital's realms with tools, the Directorate powered, a step lower while the realm is short of tools or fuel.
+
+[capital abroad]
+voice = Engine
+title = Capital abroad
+text = Capital that cannot find work at home at the going rate of profit goes abroad as foreign investment: only where a realm grants it investment rights, or to a subject. What it builds there is its own and draws for it; under the lords it stands as a concession.
+text = Capital asks and realms grant by one rule everywhere, yours included. A ruler whose land is more than a third foreign-held seizes it if it is the stronger; councils and a Directorate take it when they come. The realm it belonged to remembers for twenty years and is twice as ready to make war on the one that took it.
+text = Rights can also be won at a peace table, or named as what a war is for. A capitalist realm whose capital looks abroad goes to war for them sooner than for land: land costs soldiers to hold, a market abroad pays.
+
+[trade policy]
+voice = Engine
+title = Trade policy
+text = A law. Free trade opens every border; Mercantilism lets exports out freely and cuts imports to a quarter, taxed; Protectionism lays a tariff both ways, so about a quarter crosses and your treasury takes 15% of it; Isolationism shuts every border.
+text = Only a trade law keeps a customs house. Behind a tariff, mercantilism or a shut border your works turn out 12% more, and the stalls pay the toll on what still comes from abroad. With no trade law, custom rules by who rules you: lords take tolls, capital keeps every door open, the Directorate shuts out the market, the councils trade freely with their own kind. Custom takes no revenue and shelters nothing. Under capital free trade is the custom: a tariff law or mercantilism can be passed, and repealing it opens the doors again. The lords can pass any of the four. The councils and the Directorate have no trade laws yet: their plan trades by custom. Other realms pass trade laws too, by what their classes believe. A border carries only what its warier side allows. Embargoing one neighbour is yours to do at once; trade inside your own realm is never taxed. The Open Gates and Home Goods movements want a trade law, and conceding to them puts it on the table.
+
+[hand on goods]
+voice = Engine
+title = The state's hand on each good
+text = Five settings for every good, from a hard levy to a heavy subsidy. A subsidy is paid from the treasury on what is made: more hands go to that trade than demand asks for, and the realm gets what the good is for. A levy takes a share of what is made (8%, or 18% for a hard one) out of your own stalls and sells it for the treasury: the realm goes short of it and gets the opposite.
+text = What each good is for: grain and fuel, hunger; ore and tools, what the works turn out; cloth, calm; arms, the rulers' ranks against the ruled; luxuries, the rulers' grip; data, watching the ruled. A subsidy the treasury cannot pay is not paid. Under the lords a levy brings in half as much: most goods there never meet a coin.
+
+[budget]
+voice = Engine
+title = The books
+text = What came into your treasury and what went out, heading by heading, last year and this year so far. The realm's take is entered when the year turns; levies, subsidies, tariffs and building sites are entered as they happen.
+text = What is promised is what you have already committed to: the building sites on order, and what your levies and subsidies will come to over a year at today's prices.
+
+[decision]
+voice = Engine
+title = Decisions
+text = One-off acts of rule, paid from the treasury. You order one, it is carried out across your whole realm the next day, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one. You find them in the window of the trouble they bear on: press a box under What is brewing, or hunger or unrest in the top bar. Works that add land or tools are under Build, as Projects.
+
+[war]
+voice = Engine
+title = War and peace
+text = You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly.
+text = The side that declares names what the war is for. The score drifts toward the stronger side. At either end, in a war for land, a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production.
+text = Declaring costs nothing. The war costs: a realm at war is called up within half a year, 3 of every hundred working hands are under arms and make nothing, the army buys arms in the realm's own markets (which pulls hands to the arsenals, away from bread and tools), and soldiers are paid by the year from the treasury. It stands down over a year of peace.
+text = Every other ruler fights by the same rule: they declare, call up, pay their soldiers from their own treasury, carry their weariness, write letters and give in. Their wars spark on the map too. And a realm that takes provinces gathers infamy.
+
+[bloc]
+voice = Engine
+title = The governing bloc
+text = The classes that govern: the order's ruling class, and up to two more you take in.
+text = A class in the bloc weighs half again on every bill and does not organise against you out of anger. Change it once every two years. An ally whose approval falls to -50 walks out. Legitimacy is the bloc's share of the realm's clout.
+
+[legitimacy]
+voice = Engine
+title = Legitimacy
+text = The governing bloc's share of the realm's clout.
+text = Under half, a year's push carries a bill less far: a government of a few cannot force much through. Take a class with clout into the bloc to raise it.
+
+[approval]
+voice = Engine
+title = Approval
+text = How a class stands toward the realm, from -100 to +100.
+text = From the laws in force read through its creed, how many of it go short of bread, a movement of its own with no bill, a promise broken, and a seat in the bloc. A class outside the bloc that disapproves organises faster; an ally at -50 walks out of the bloc.
+
+[clout]
+voice = Engine
+title = Clout
+text = How much a class weighs when a bill is fought, as a share of the realm's whole. It comes from what the class holds, what it has above bread, and how many of it act together.
+text = Property: its share of the realm's buildings and land, weighed by what they produce; what the realm itself holds counts for the ruling class, which commands the state. Means: its share of all that the realm's people have above bare subsistence. Both are spent through organisation. Numbers: its share of the people, at its organisation and clarity. Owners start strong because they hold the means of production; the ruled catch up by organising. A class with under a twentieth of the clout is marginal, and its view on a bill is not counted. Each class reads a law through its creed: its own as far as it sees who rules it (and always at least half), the creed of the order it lives under for the rest. That is why workers who do not yet see who rules them can stand with their masters on a law.
+
+[law]
+voice = Engine
+title = Laws
+text = A law is a bill that has to be fought through. Each month it moves by the clout of the classes for it, minus those against, plus a quarter of the way for each year you pay to push it.
+text = The fight changes people even if the bill fails. A law in force binds your own hand: it sets a floor or a ceiling on one of your levers, and the barred settings stay barred while it stands. Every year a tenth of what it did to the mood, to organisation and clarity, and to wages or tribute is done again. What it built or broke is done once. To be rid of a law you must repeal it, which is a bill like any other with the sides turned round. Every law answers a question, and there is one law to a question: carry a rival and the law in force on that question is struck the same day. Where no law is in force, custom rules and nothing binds you. Laws come in three kinds: reform, reaction and acceleration.
+
+[lever]
+voice = Engine
+title = Levers
+text = The standing settings of your rule, five steps each. An order is taken at once, but what is in force turns toward it day by day: about a season for one step when nobody stands in the way.
+text = Somebody usually does. A turn that bears on the ruled is dragged by how organised and clear they are; a turn that eases them is dragged by how organised your own rulers are. At full strength either can make it take three times as long. Each lever sits on the page of the thing it moves: investment with Build, the take with Books, hours and shares with Classes, armed men with Causes. The marker on the strip under the steps shows what is in force now; the strip's colours are a forecast for each setting against leaving the lever as it is (green better, red worse, yellow a trade). A law in force can bar the far settings of a lever altogether.
+
+[encirclement]
+voice = Engine
+title = Encirclement
+text = A council realm with lords, capital or a Directorate on its border is never left in peace. The ring is all of them: the strongest such neighbour in full, and each of the others as far as it is alarmed by you. The more they outweigh your army together, the tighter the ring.
+text = A ringed commune pays an arms levy, its cadre hardens faster, and past the halfway mark it is put under blockade. The ring loosens when your army grows (forts, militia, an organised people), when those neighbours weaken, or when they stop being owning realms at all. It tightens as your people come to live better than theirs: see alarm.
+
+[alarm]
+voice = Engine
+title = Alarm
+text = No owning order leaves alone a neighbour whose working people live visibly better than its own. A realm of lords, capital or a Directorate on a commune's border is alarmed as far as the commune's working people out-live its own: fully when they live half again as well.
+text = An alarmed realm arms out of its rulers' table, up to a twentieth of all it makes. It trades with the commune less, up to seven parts in ten. It is up to three times as ready to declare war on it, and counts the other alarmed realms as beside it when it weighs its chances. And when any owning realm is at war with the commune, the alarmed come in.
+text = So a commune that does well is ringed by those its success has brought together. Alarm falls when the neighbours' own people live better, when the commune's live worse, or when a neighbour stops being an owning realm. A realm you rule yourself is never alarmed for you: your arms and your border are yours to set.
+
+[arms levy]
+voice = Engine
+title = Arms levy
+text = The share of everything a ringed commune makes that goes to arms instead of the table, up to a tenth. It feeds the army, and it is felt as want exactly as plan investment is.
+
+[blockade]
+voice = Engine
+title = Blockade
+text = When encirclement passes the halfway mark, the owning realms next door shut their borders on the commune: nothing crosses, so shortages cannot be made up from abroad. Borders with other council realms stay open.
+
+[subject realm]
+voice = Engine
+title = Subject realms
+text = A realm beaten in war can be made a subject of the winner in place of losing land. It keeps its own rulers, its order and its borders.
+text = A subject pays its overlord a fifth of what its treasury takes in, year after year. It declares no wars of its own and is called into its overlord's. Whoever attacks a subject meets its overlord too, and whoever attacks an overlord meets its subjects.
+text = Neither may declare war on the other, with one exception: a subject may throw its overlord off. It is free at once and at war with the realm it was sworn to. A subject nobody plays does so once its arms are four fifths of its overlord's.
+text = A subject holds no subjects of its own. If its overlord's realm ends, it is free.
+
+[peace table]
+voice = Engine
+title = The peace table
+text = Where a war is ended. A peace is a set of concessions, each with a weight: a realm humbled (25), reparations (35), a province (50), a subject realm (70), a small realm annexed whole (90). A side can ask as much as its position commands: a hundred times the front as it stands for that side, and a point for every point the other side's will to fight has fallen under 60. A province, a realm's freedom or the realm itself is given up only with the front at +50 or better for the side that asks.
+text = A subject realm keeps its rulers and borders, pays tribute and fights its overlord's wars. Only a realm of two regions or fewer can be annexed whole, and nothing else can be asked with it.
+text = A white peace asks nothing of either side. The side that was declared on signs one while it is not winning. The side that declared came for something: it signs once the front has turned against it by 15, its will to fight is 50 or under, or the war has lasted eight years.
+text = Humbled: the loser's rulers lost a war in front of their own people. Their organisation falls by 10 in every region they rule, which is what holds an order up when a crisis comes, and the truce holds ten years.
+text = Reparations: the loser pays the winner twice its own soldiers' pay each year the truce holds, out of its treasury.
+text = A side whose will to fight reaches zero gives in: it is humbled and gives up a province without being asked, and pays as well if the front was lost too. Every ruler makes peace by this rule.
+
+[war-weariness]
+voice = Engine
+title = War-weariness
+text = Every realm carries its wars, yours and the others alike: one year of weariness for each year at war, slept off at half that pace in peace. A rested people rallies to a new war for two years. A weary one does not, and its unrest climbs faster the more years it carries.
+
+[will to fight]
+voice = Engine
+title = Will to fight
+text = How long a side can make its people carry a war, from 0 to 100. The years of war carried (six points a year, counted by the day), a front going badly, provinces lost or overrun, unrest at home and unpaid soldiers wear it down. The side that runs low writes to the other with terms, and a side at zero gives in: it gives what the war was declared for, or a province, and is humbled. A side that holds the front at +50 is not sent home by its will or the years alone: it holds out for terms. In a war that names no land, a front that breaks leaves the land behind it overrun: no border moves, but the loser counts it as a province lost. A ruler still worn from its last war does not declare a new one. The War page shows both sides and every cause.
+
+[truce]
+voice = Engine
+title = Truce
+text = After a peace, neither side may declare war on the other for five years.
+
+[ground rent]
+voice = Engine
+title = Ground rent
+text = What the estates are paid for land they own and others work. It exists only under capital, and only where estates of the old order still hold farms, fuel works or mines: capital that rises under lords finds the land already owned.
+text = It has two parts. Land richer than the poorest land in use anywhere yields more for the same work, and whoever owns the ground takes the difference. And even the poorest ground pays a twentieth of what it yields, because it is owned and can be withheld.
+text = Rent is taken before profit is counted. It comes off capital's surplus, so the more the estates hold, the less there is to plough back into new plant, and the landlords eat what they are paid: none of it is invested.
+text = It fades without anyone taking anything: old plant wears out of the estates' hands and new plant is capital's. A change of order that does not suffer estates ends it at a stroke.
+
+[landlords]
+voice = Engine
+title = Landlords
+text = Under capital, those of the owning class who live by ground rent. The owning class splits by what each lives on: as many are landlords as rent is of all the owners drew last year, at most two fifths. Where rent is under two in a hundred of what the owners drew, they are no class at all.
+text = They eat the rent and plough none of it back. They rule beside capital, and dwindle as capital's plant replaces the estates'.
+
+[dividends]
+voice = Engine
+title = What the owners drew
+text = Under capital, what is made over wages and the realm's take is the owners'. Ground rent comes off first, to the estates. Of the profit that is left, a part is ploughed back and the rest is drawn by capital and eaten. The Books page shows each line for last year.
+text = None of it is your treasury's money but one line: what the realm's own buildings draw, the levels your treasury paid for. That is paid to your treasury by the day, as the take is, and shows in the books as dividends. Other rulers are paid theirs the same way. Capital eats only what its own plant draws.
+
+[held by]
+voice = Engine
+title = Who owns it
+text = Every level of a building is somebody's: the realm's, capital's, the estates', or the people's who work in it.
+text = An order founds ownership in its own image. Under lords the usual pace of building builds for the estates, under capital for capital, under a Directorate for the state, under the councils for those who do the work. Every level a treasury pays for, yours or another ruler's, is the realm's.
+text = What was founded outlasts the order. A change of order takes only from owners the new order does not suffer: councils take from capital and the estates, a Directorate takes everything, lords take from capital and from those who work. Capital takes nothing from the estates, so capital that rises under lords finds the land already owned: landlords. Old plant wears out of private hands and new plant is the founding owner's, so their share shrinks with the years.
+text = Under capital, ground rent goes to the estates, profit to capital, and what the realm's own levels draw to the realm's treasury. Owners build with their own pools too.
+text = Since 0.55 a building's levels can change hands without a revolution. On the Build page you can sell the realm's levels to the owner whose pool can pay, at what the books say they are worth, or buy the private owners out from your treasury. The laws on who may own decide what is allowed: under Laissez-faire the realm may hold nothing and sells a building a year; under the Public enterprise act it buys out at half the price; under the Co-operative act what the realm builds is handed to those who work it, and their share of the profit is the wage earners'. Owners remember a buy-out for five years in their approval. Other rulers sell when their treasury runs short and buy out when it is full under that act.
+
+[balance of class power]
+voice = Engine
+title = The balance of class power
+text = Under lords, what decides how a crisis ends. Below: how organised the villages are, and the towns with them. Above: how organised the lords are, and how many armed men they keep. The figure is below divided by above.
+text = Under 0.5 the lords are twice as strong and tighten their grip: more tribute, villages bound to the soil, their leagues broken, tools let run down. That is the second serfdom, and it holds for a time and fetters everything.
+text = Between 0.5 and 1 neither can win outright and the lords give ground: the tribute is lowered. And if tools the tribute leaves idle are what broke the order, the lords turn landlords and let the land to tenants who farm for the market: the order passes to capital without a rising.
+text = At 1 and over, where the villages are also in want or the crisis condenses, the order gives way to whatever the villages and towns can make of it. And lords who would tighten on a failing harvest find nothing left to wring out: that ends the order too.
+text = A new order counts those below for less in its first 25 years. What moves the balance: Retainers (armed men), the tribute and what it leaves the villages, towns and traders that your buildings enlarge, and everything that organises the ruled.
+
+[bound villages]
+voice = Engine
+title = Bound villages
+text = How far the villages are tied to the soil and to their lord. It rises a quarter each time the lords tighten their grip in a crisis, halves when they give ground, and fades over about thirty years.
+text = Bound villages can neither take up new tools nor leave for the towns, so tools lie idle sooner under the tribute. A tighter grip buys time and brings the next crisis of the order nearer.
+
+[war goal]
+voice = Engine
+title = War goals
+text = The side that declares a war names what it is fighting for: to humble the other realm, make it pay, take a province, make it a subject, put down its order, open its land to its capital (investment rights), or annex it whole if it is small. More than one can be named, except with annexation; with a change of order only a humbling or reparations.
+text = Naming a goal is counted against your name the day you declare, whether or not you win: 1 infamy for a province, 1 for a subject, 1 for a change of order, half of one for investment rights, 1 for each region of a realm annexed. A humbling and reparations cost none.
+text = At the peace the side that declared can ask for what it named or anything lighter, and no more. While it has the front and the will to fight, nothing lighter than what it came for sends it home. If the side declared on gives in, it gives what was named and is humbled. If the side that declared gives in, it is humbled and loses a province.
+text = A breakthrough takes a province only in a war declared for land. The side declared on never chose the war: it can ask for whatever its position commands.
+text = Every ruler declares by this rule, and each wants what its order lives on. Capital whose own land is too dear for it goes to war for investment rights and a humbling. Lords and a Directorate twice as strong as their neighbour make it a subject, which pays them tribute; otherwise they take a province. Councils take a province. A realm of a single region is annexed, and a commune that alarms an owning realm next door has its order put down.
+
+[remaking]
+voice = Engine
+title = Remaking a province
+text = A province can fly a realm's flag and keep another order: taken in war, or one that rose. Its rulers are not the realm's, and the realm does not govern it. Remaking puts it under the realm's own order: new rulers, new classes, the old ones broken.
+text = It costs half of what the treasury takes in, every week it goes on. It goes as slowly as the old rulers there are organised to resist. That is about four years against rulers with no organisation, eight against rulers who hold together. Stopped, what was done is lost.
+text = Every ruler remakes by this rule. One nobody plays sets to it on every province it conquers.
+
+[change of order]
+voice = Engine
+title = Changing a realm's order
+text = A war can be declared to put down the other realm's order and put in your own: a change of regime. Win it, and every region the loser holds passes to the winner's order at once: new rulers, new classes, the old ones broken. The loser keeps its borders and its name.
+text = It can be named only against a realm living under another order, with nothing beside it but a humbling or reparations. It costs 1 infamy when named, and needs the front at +50 to be signed, as a province does.
+text = Owning realms alarmed by a commune on their border go to war for it: no owning order ever went to war with a commune for a province. A commune can carry its order abroad by the same rule.
+text = If it is your realm that gives its order up, your reign ends with it.
+
+[balance of the councils]
+voice = Engine
+title = The balance of the councils
+text = Under the councils a crisis is settled by three weights. The assemblies: how organised the commoners are, times how clearly they see, less those away under arms. The caste: how organised the cadre is, as far as it has come to live apart from those it serves; the standing army a ringed commune must keep counts with it. The market: those who want it back, stronger the tighter the ring of owning realms.
+text = While the assemblies outweigh both rivals, a crisis is argued out in the open and the councils hold. With twice a rival's weight they recall a cadre that has begun to live as a caste.
+text = A rival that outweighs the assemblies does not win by that alone. The caste takes command, and the order passes to a Directorate, only where the commune is in want or ringed past a half: there must be scarcity to administer or a siege to command. The market returns, and the order passes to capital, only where the commune is in want.
+text = So what keeps the councils: a cadre kept poor, assemblies kept organised and clear, bread enough, and a ring kept loose. A humbling at a peace table takes a tenth off the commoners' organisation.
+
+[infamy]
+voice = Engine
+title = Infamy
+text = What the neighbours remember. A realm gathers it the day it declares a war for something that is taken: one for a province, one for a subject, one for each region of a realm annexed. Land taken that was never named, by a breakthrough or by the side declared on, is counted when it changes hands. It sheds one in twenty years.
+text = At 2 its neighbours begin to act. In each year it is at war, a neighbour of it that is at peace may join whoever it is fighting: 40 chances in 100 at 2, and 40 more for each point above. The strongest such neighbour comes first.
+text = It is the same for every realm. A feared neighbour is easier to fight, because others come in beside you. A realm that takes and takes ends up fighting everyone around it at once.
+
+[rising]
+voice = Engine
+title = Rising
+text = A province that breaks toward a new ruling order while its capital still holds the realm. Soldiers keep it cheaply and leave it angrier and clearer; a charter costs more and calms it; or you let it go. Either answer buys about six years.
+text = In your realm a rising stops the clock and asks you. Other realms answer by how firmly their rulers sit: rulers who pull together and pay for soldiers put risings down, while a capital in uproar, an empire of many provinces, people of another speech than the capital's, and a province at white heat all make it likelier to break free. A province that comes round to the order its capital already has is not rising: it is joined in full. When a capital itself goes over, the provinces where the same strain was ripe go with it, and the rest hold out for the old order as a realm of their own.
+
+[dilemma]
+voice = Engine
+title = Dilemma
+text = A question the realm puts to you, raised by real conditions in one of your regions. If you let the year turn without answering, the last option happens.
+
+[food store]
+voice = Engine
+title = Food in store
+text = How many months your realm could eat from the grain it has put by, if nothing more came in. Grain is counted each week, when the markets are reckoned. Under one month, a bad harvest is hunger at once.
+
+[total product]
+voice = Engine
+title = Product
+text = Everything your realm turns out in a month, all eight goods added together as the market counts them. It rises with people, tools a head, works and the terrain, and falls when hands are taken for war or building.
+
+[people count]
+voice = Engine
+title = People
+text = Everyone living in the regions you rule. People are the hands that make output and the mouths that eat it. They grow where there is bread, and they leave or die where there is not.
+
+[realm]
+voice = Engine
+title = Your realm
+text = The regions you rule: those of your polity that share your capital's mode of production. A region that goes another way leaves your realm.
+
+[reign]
+voice = Engine
+title = Reign
+text = Your time as one ruling class. When a crisis changes the mode of production in your capital, the reign ends and you carry on as whoever took power, with a new line. A fall ends a reign, not the game: the legacy of every reign is kept.
+
+[aim]
+voice = Engine
+title = Aims of a reign
+text = What your ruling class would call success: its line raised to a set multiple of what the reign was handed. There are three, each harder than the last: a good reign, a great reign, an age of its own.
+text = Reaching one is written into the chronicle and counts toward your legacy. Nothing ends when you reach one or fail to: there is no victory screen. The lords' aims are counted from the 100 every seat starts with, the others from the line at the first turn of the year.
+
+[legacy]
+voice = Engine
+title = Legacy
+text = What history makes of your rule, summed over every reign: the rulers' account less the toll on the ruled.
+text = The rulers' account: a point for every year ruled, 15, 30 and 60 for the three aims, 3 for each work finished, 4 for each law enacted, 8 for each region gained; under the councils not land but people: 1.6 for every thousand more fed than the reign was handed, and for every thousand put under the councils abroad by a war to change an order. The toll: every year adds twice the realm's hunger plus twice its unrest, and every blow adds 3 (two a year at most). A year with a quarter hungry and a quarter restless cancels itself out. A reign can leave a legacy below nothing.
+
+[toll]
+voice = Engine
+title = Toll on the ruled
+text = What a reign cost the people under it, counted against its legacy. Every year adds twice the realm's hunger plus twice its unrest. Every blow adds 3, and no more than two count in a year: a famine, a crisis, a revolt, a massacre, an overturning, a province lost.
+
+[use-value]
+voice = Engine
+title = Use-value
+text = What things are good for, as against what they sell for. The councils' line counts goods per person times free time.
+
+[free time]
+voice = Engine
+title = Free time
+text = Hours not spent working. Under the councils it counts toward the line as much as goods do.
+
+[the lords]
+voice = Engine
+title = The lords
+text = The tributary ruling class. They own the land and take tribute from the villages that work it.
+
+[the directorate]
+voice = Engine
+title = The Directorate
+text = A state bureaucracy that took power in a crisis and runs production by quota. It needs a threat from below to justify itself.
+
+[the councils]
+voice = Engine
+title = The councils
+text = Workers' councils that hold the means of production in common and plan for use, not profit.
+
+[caste]
+voice = Engine
+title = Caste
+text = What a cadre becomes when it answers to itself rather than to the assemblies: its own shops, its own flats, its children in its offices. It grows as the cadre pulls together, faster when it is paid more than everyone else.
+text = A caste is a grievance in its own right, so it shows as unrest in a realm where nobody is hungry, and it feeds strain. Rotating offices, recalls, a congress, an open plan and a more even share all break it up, at some cost to the plan.
+
+[cadre]
+voice = Engine
+title = Cadre
+text = Full-time organisers and planners. Under the councils they are needed, and they drift toward privilege, and in time into a caste, unless the assemblies hold them back.
+
+[cadre privilege]
+voice = Engine
+title = Cadre privilege
+text = How far the cadre has set itself apart from the people it serves.
+
+[rulers' unity]
+voice = Engine
+title = Rulers' unity
+text = How well the ruling class holds together.
+
+[wages]
+voice = Engine
+title = Wages
+text = The workers' share of what they produce.
+
+[militia]
+voice = Engine
+title = Militia
+text = Armed men in the service of whoever pays them. Repression rises with them.
+
+[union]
+voice = Engine
+title = Union
+text = The workers' standing organisation. It raises organisation and can win strikes.
+
+[class strips]
+voice = Engine
+title = Class strips
+text = Each class drawn as 100 cells from its poorest to its richest member. Bar height is income, on a log scale; a cell in hunger's colour is below subsistence. The band beneath shows how the class leans.
+
+[district]
+voice = Engine
+title = Districts
+text = The capital split by where each income percentile can afford to live. Districts always add back up to the region.
+
+[polity]
+voice = Engine
+title = Polity
+text = A state: one or more regions under one rule. Bright borders on the map are polity borders.

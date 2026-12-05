@@ -9,6 +9,7 @@
 
 mod export;
 mod play;
+mod text;
 
 use std::fs;
 use std::path::PathBuf;
@@ -91,6 +92,11 @@ fn main() {
         "gang" => OrgKind::Gang,
         _ => OrgKind::Union,
     });
+    // strata text: the page's words as the page reads them (item 345), for checks and tools.
+    if args.first().map(|s| s.as_str()) == Some("text") {
+        println!("{}", text::json());
+        return;
+    }
     // strata game <strata_web.wasm> [out]: the playable page, engine embedded.
     if args.first().map(|s| s.as_str()) == Some("game") {
         let wasm = args.get(1).cloned().unwrap_or_else(|| "target/wasm32-unknown-unknown/release/strata_web.wasm".into());
@@ -98,7 +104,7 @@ fn main() {
         let bytes = fs::read(&wasm).expect("read the wasm (cargo build --release -p strata-web --target wasm32-unknown-unknown)");
         // the engine's own fingerprint goes into every save, so a save made on another engine says so
         let engine = format!("{:08x}", bytes.iter().fold(0x811c9dc5u32, |h, b| (h ^ *b as u32).wrapping_mul(0x01000193)));
-        let page = game_source().replace("/*FONT*/", &base64(FONT)).replace("/*ENGINE*/", &engine).replace("/*WASM*/", &base64(&bytes));
+        let page = game_source().replace("/*FONT*/", &base64(FONT)).replace("/*ENGINE*/", &engine).replace("/*TEXT*/null", &text::json()).replace("/*WASM*/", &base64(&bytes));
         fs::create_dir_all(&out).expect("create output folder");
         fs::write(out.join("index.html"), &page).expect("write game");
         let head = "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n";

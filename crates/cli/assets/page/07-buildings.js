@@ -72,7 +72,7 @@
   // Selling and buying out (item 303, Victoria 3's privatise and nationalise): a building's
   // levels the realm holds can be sold to the owner whose pool can pay, and the private levels
   // bought out of the treasury, as the laws on who may own allow.
-  const DEALS_HELP = "What the realm holds draws its dividend to your treasury and gives the owners no weight; what capital holds is capital's profit and capital's clout when a bill is fought. Selling is money now against that dividend for ever. Buying out pays the owners into their pool, and they build with it elsewhere; and they remember it for five years against you, three times as hard if you paid them half under the Public enterprise act.";
+  const DEALS_HELP = TEXT.help.deals.text.join(" ");
   function ownDeals(g, i, lvl, own, sale, buy) {
     if (!(lvl > 0) || !own) return "";
     let h = "";
@@ -86,7 +86,7 @@
   // The owners' own building (item 302, Victoria 3's investment pool): what they put by and
   // what they have on order with it. Not the treasury's, and not hers to order or strike.
   const OWNER_NAMES = ["the realm", "capital", "the estates", "those who work it"];
-  const POOLS_HELP = "Owners put a quarter of what they plough back into a pool of their own and raise buildings with it, of whatever your realm is short of or pays dear for. Under capital it is capital's; under the lords the estates', on the land only. What they raise is theirs, not your treasury's, and you cannot order or strike it. Under capital each building now needs fewer hands as owners deepen their plant: the hands it sheds are the reserve army.";
+  const POOLS_HELP = TEXT.help.pools.text.join(" ");
   function poolsHTML(b) {
     const P = b.pools; if (!P) return "";
     const [pools, put, raised, sites] = P, has = pools.some((v, k) => k > 0 && v >= 0.5) || sites.length || raised;
@@ -207,7 +207,7 @@
   }
   // Capital abroad (item 40, Victoria 3's foreign investment): where your capital may build
   // abroad, where theirs may build in your land, and what each holds.
-  const ABROAD_HELP = "When capital at home cannot find work at the going rate of profit, part of it goes abroad as foreign investment. It asks the neighbours for investment rights and builds only where they are granted (a subject grants them without being asked): of whatever a region is short of, where profit runs high, and what those buildings draw is paid home, a fifth of it into your workers' wages. Capital decides this, not the ruler: your realm asks and grants by the same rule as every other. Under the lords foreign capital stands as a concession; councils and a Directorate take it when they come, and the realm it belonged to remembers for twenty years and is readier to make war.";
+  const ABROAD_HELP = TEXT.help.abroad.text.join(" ");
   function capitalAbroad(s) {
     const C = s.capital; if (!C) return "";
     const [fund, mean, raised, sites, exports, most, rows] = C;

@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.94.0. It is the current spec: where it and the
+This page describes the game as built at version 0.95.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -498,6 +498,17 @@ out the same.
 with no script error, in a landscape and a portrait window) and `no-game-names.js` (rule 387: no
 player text in the page or the engine's data names another game; credits stay in comments).
 They run before every release, beside the engine's gates.
+
+### The page's words as data (0.95.0, item 345)
+
+The page's standing words live in `crates/cli/assets/text/`: `glossary.txt` (every tooltip
+term), `help.txt` (the "?" beside a heading), `goods.txt`, `seats.txt` (what playing each order
+is like) and `about.txt` (what is in the build and what each version brought). Each entry is a
+`[key]` with a `voice` (Seat, Engine or Record, from the flavour guide), an optional `title` and
+one `text` line per paragraph. The build (`crates/cli/src/text.rs`) checks every file and sets
+them into the page as one object, `TEXT`; `strata text` prints it. A slip in a file stops the
+build with its file and line. Words the page composes from the world as it stands (the eras'
+descriptions, toasts, figure windows, event cards) are still written in the page parts.
 
 A Directorate's quota lever is a loan against the future: each point above the norm adds output
 at once, wears out a tenth of that share of the plant each year (`STORM_WEAR`), and lets the

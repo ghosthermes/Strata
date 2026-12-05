@@ -274,10 +274,6 @@
   }
   // The market: what is made, what is wanted, what it costs and what is missing.
   const GOOD_GLYPH = ["▒", "♨︎", "◆", "▤", "⚒︎", "†", "✦", "⌬"];
-  const GOOD_HELP = {
-    grain: "Food. Everyone needs it first. A grain shortage is hunger, whatever wages say.", fuel: "Heat and power: wood, coal, old-world cells. Homes need it; so do the tool works.",
-    ore: "Metal from the ground and the ruins. Tools and arms are made of it.", cloth: "Clothing and shelter goods. A basic need.",
-    tools: "Means of production. Investment buys them; without ore and fuel the works stand idle.", arms: "What the state buys. An army short of arms fights worse.",
-    luxuries: "What the comfortable buy. A ruling class short of them loses its unity.", data: "Salvaged knowledge and working networks. The rich and the state buy it."
-  };
+  // one line on each good: text/goods.txt
+  const GOOD_HELP = Object.fromEntries(Object.entries(TEXT.goods).map(([k, e]) => [k, e.text.join(" ")]));
   for (const k in GOOD_HELP) G["good:" + k] = [k[0].toUpperCase() + k.slice(1), GOOD_HELP[k]];

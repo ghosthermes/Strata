@@ -3,6 +3,20 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.95.0
+
+Foundation slice, fourth piece: **the page's words as data** (item 345).
+
+- The glossary (98 terms), the standing help beside headings (9), the goods (8), what playing
+  each order is like (5) and the About card's lines (107, the "New in" lines among them) moved
+  from the page's code to `crates/cli/assets/text/*.txt`. Each entry carries the flavour guide's
+  voice. The build reads, checks and sets them in as one object; `strata text` prints it.
+- Every moved word was checked against the old page: all of it is the same. No change to how the
+  game plays or reads.
+- The game-name check (rule 387) now reads the text files too.
+- Left in code, for a later pass with placeholders: words composed from the world as it stands
+  (era descriptions, toasts, figure windows, event cards).
+
 ## 0.94.0
 
 Foundation slice, second and third pieces: **the page in parts** and **page tests in the

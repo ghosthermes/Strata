@@ -1,6 +1,6 @@
 // Page test, rule 387 (Raven, 4 Dec 2026): player text never names another game. Design
-// credits belong in code comments, the docs and the CHANGELOG. Reads the page's sources and the
-// engine's data files, skipping comments. No browser needed:  node tools/page/no-game-names.js
+// credits belong in code comments, the docs and the CHANGELOG. Reads the page's sources, its text
+// files and the engine's data files, skipping comments. No browser needed:  node tools/page/no-game-names.js
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..');
 const GAMES = /Victoria( 3)?|Crusader Kings|\bVic ?3\b|\bCK ?3\b|Dwarf Fortress|RimWorld|Songs of Syx|Noita|Paradox|Minecraft|Terraria|Europa Universalis|Stellaris|Frostpunk|Factorio/;
@@ -8,6 +8,8 @@ const files = [];
 const pageDir = path.join(ROOT, 'crates/cli/assets/page');
 for (const f of fs.readdirSync(pageDir)) if (f.endsWith('.js')) files.push([path.join(pageDir, f), 'js']);
 files.push([path.join(ROOT, 'crates/cli/assets/game.html'), 'html']);
+const textDir = path.join(ROOT, 'crates/cli/assets/text');
+for (const f of fs.readdirSync(textDir)) if (f.endsWith('.txt')) files.push([path.join(textDir, f), 'data']);
 const dataDir = path.join(ROOT, 'crates/sim/data');
 for (const f of fs.readdirSync(dataDir)) if (f.endsWith('.txt')) files.push([path.join(dataDir, f), 'data']);
 // the part of a line of script outside a // comment (a // inside a string, as in a URL, is kept)

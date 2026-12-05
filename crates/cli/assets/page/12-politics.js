@@ -41,8 +41,8 @@
     const nm = i => { const x = (s.laws || []).find(y => y[0] === i); return x ? x[1] : "law"; };
     return '<div class="lvnote">Movements' + qm("Movements over a law", LEAGUE_HELP) + '</div><div class="sides">' + bl.map(g => '<span><b style="color:var(--' + (g[1] ? "red" : "green") + ')">' + esc(cap1(CLASSES[g[2]])) + "</b> " + (g[1] ? "closing ranks to keep the " + esc(nm(g[0])) : "pressing for it") + ' <i class="muted">strength ' + pct(g[3]) + "</i></span>").join("") + "</div>";
   }
-  const LEAGUE_HELP = "A class with clout and organisation presses for the one law its creed wants most, and closes ranks behind a law it backs when a bill on the table would strike it. A movement grows with its class's clout and organisation while its reason stands, and fades when the law is won or lost. At full strength it moves a bill by 15 a year, for or against, and all of them together by no more than 40. Ignoring one costs nothing yet. Movements from below that want a law are under Causes.";
-  const CLOUT_HELP = "A bill moves each year by the clout of every class for it, less the clout of those against, plus what you push. Clout comes from what a class holds (its share of the realm's buildings and land; what the realm itself holds is commanded by the ruling class), from what it has above bread, and from its numbers, as far as they are organised and see who rules them. A class reads a law through its own creed, and, as far as it does not yet see who rules it, through the creed of the order it lives under. A class with under a twentieth of the clout is marginal: its view is not counted. A cause that wants the law adds its weight.";
+  const LEAGUE_HELP = TEXT.help.league.text.join(" ");
+  const CLOUT_HELP = TEXT.help.clout.text.join(" ");
   const RUNGS = ["Petition", "Strike", "Rising"], RUNG_COL = ["yellow", "orange", "red"];
   // ---------- faces: every named person gets one, drawn from code ----------
   // A face is built from part sets (head, skin, hair, eyes, mouth, beard, and the gear of a
@@ -228,8 +228,8 @@
     return btn(["Promise it for later", "free", [["every chapter waits, as if the bill were on the table, for five years", 1], ["if it is not on the table by then: each chapter gains 15 strength, its class 3 organisation, and its class's approval falls for five years", 0]].concat(sour ? [["a class that holds a broken promise against you will not take another", 0]] : []), true], 'data-promise="' + law + '"');
   }
   // Item 305 slice 3, after Victoria 3's government: the classes that govern, and how each stands toward the realm.
-  const APPROVAL_HELP = "How a class stands toward the realm, from -100 to +100. It comes from material things and what was done to it: the laws in force, read through its creed; how many of it go short of bread; a movement of its own that has no bill; a promise broken; a seat in the bloc. A class outside the bloc that disapproves organises faster. An ally that falls to -50 walks out of the bloc.";
-  const BLOC_HELP = "The order's ruling class always governs. You may take up to two more classes into the bloc, as a government is formed, and change it once every two years. A class in the bloc weighs half again on every bill, for or against, and does not organise against you out of anger. Legitimacy is the bloc's share of the realm's clout: under half, a year's push carries a bill less far. Under the councils the commoners govern beside the delegates from the first day: the councils are theirs.";
+  const APPROVAL_HELP = TEXT.help.approval.text.join(" ");
+  const BLOC_HELP = TEXT.help.bloc.text.join(" ");
   function blocHTML(s) {
     const b = s.bloc, cl = s.clout || []; if (!b || !cl.length) return "";
     const [legit, reach, gov, since] = b, fixed = b[6] || 1, now = F.mo ? F.y + 1 : F.y, wait = since + 2 > now + 1, full = gov.length - fixed >= 2;

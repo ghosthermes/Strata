@@ -1,0 +1,40 @@
+# Page text, item 345: the words the page shows, kept as data so the language pass (M9)
+# edits words, not code. The build reads every file here into the page (crates/cli/src/text.rs).
+# Format: [key] starts an entry; then `name = value` lines, one line each. `voice` is the
+# flavour guide's voice: Seat (the order's own idiom), Engine (plain figures and theory), Record
+# (the chronicle). `title` is a heading; each `text` line is one paragraph, in order.
+# A key is never all digits. Lines starting with # are comments.
+
+# The eight goods, one line each. Read into GOOD_HELP in page/06-story.js.
+
+[grain]
+voice = Engine
+text = Food. Everyone needs it first. A grain shortage is hunger, whatever wages say.
+
+[fuel]
+voice = Engine
+text = Heat and power: wood, coal, old-world cells. Homes need it; so do the tool works.
+
+[ore]
+voice = Engine
+text = Metal from the ground and the ruins. Tools and arms are made of it.
+
+[cloth]
+voice = Engine
+text = Clothing and shelter goods. A basic need.
+
+[tools]
+voice = Engine
+text = Means of production. Investment buys them; without ore and fuel the works stand idle.
+
+[arms]
+voice = Engine
+text = What the state buys. An army short of arms fights worse.
+
+[luxuries]
+voice = Engine
+text = What the comfortable buy. A ruling class short of them loses its unity.
+
+[data]
+voice = Engine
+text = Salvaged knowledge and working networks. The rich and the state buy it.
