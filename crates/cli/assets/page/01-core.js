@@ -5,7 +5,10 @@ const TEXT = /*TEXT*/null;
 (async function () {
   const $ = id => document.getElementById(id);
   const css = getComputedStyle(document.documentElement);
-  const C = n => css.getPropertyValue("--" + n).trim();
+  // (each name is read once per theme and kept: the map reads its colours many times a frame,
+  // and a style read after any change on the page made the browser work out every style again)
+  const cKept = new Map();
+  const C = n => { let v = cKept.get(n); if (v === undefined) { v = css.getPropertyValue("--" + n).trim(); cKept.set(n, v); } return v; };
   // Theme packs (item 371): a base palette and the five order accents (tributary yellow,
   // capital blue, councils red, Directorate purple, ruin gray), from the look concept. Gruvbox is
   // the default; every pack stays light on dark. Chosen in the menu and kept on this device.
@@ -56,7 +59,7 @@ const TEXT = /*TEXT*/null;
   }
   let theme = "Gruvbox";
   const applyTheme = name => {
-    if (!PACKS[name]) return; theme = name; const v = PACKS[name][1], m = MAT[name] || MAT.Gruvbox, st = document.documentElement.style;
+    if (!PACKS[name]) return; theme = name; cKept.clear(); const v = PACKS[name][1], m = MAT[name] || MAT.Gruvbox, st = document.documentElement.style;
     for (const k in v) st.setProperty("--" + k, v[k]);
     st.setProperty("--metal", "var(--" + m.metal + ")"); st.setProperty("--lift", m.lift + "%");
     paintTextures();
@@ -72,7 +75,7 @@ const TEXT = /*TEXT*/null;
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.97.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.97.1", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.

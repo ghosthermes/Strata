@@ -3,6 +3,32 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.97.1
+
+Raven's note (5 Dec, 9:50 AM PT): "sometimes the map pan jumps or stutters".
+
+- **The jump**: panning west past the looping map's seam snapped the view back to the middle
+  of the map. The view's centre used -1 to mean "not set yet", which on a map that loops is a
+  real place. It is now NaN until the first world is shown. A new page test,
+  `tools/page/pan.js`, drags across the seam both ways, over both poles, diagonally and zoomed
+  in, and fails if any step moves the view by more than the drag (it fails on 0.97.0).
+- **The stutters while panning**: the map is drawn once a frame however many moves arrive;
+  marks more than a little off the box are skipped on every copy of the world; the works' signs
+  are drawn once as small pictures instead of square by square; theme colours and the box's
+  size are kept instead of read from the page each frame; the map's key is written only when it
+  changes. With the clock stopped, a drawing of the map costs about 2.6 ms where it cost 6.7 ms
+  (1920 by 1080, the whole world in view).
+- **Gaps when zooming**: a zoom step needs new ground squares, and those not yet made were left
+  as background for a frame or two. The whole world is now kept at one pixel a tile and laid
+  under any square still to come. Squares are made within 6 ms a frame, not 12, and a tile's
+  marks are worked out per sub-square instead of per pixel (the same pixels as before).
+- **Stutters while the clock runs at top speed**: a month passes every 60 ms there, and every
+  pane was laid out again each month. The date and the map still follow every month; the panes
+  at most five times a second, and once more when the months stop. The map's print, which every
+  month's autosave asked for and which costs milliseconds on a generator 2 world, is now taken
+  once when the game starts. Region borders and realm names no longer walk every tile after
+  each conquest: the sides between regions and each region's sums are found once.
+
 ## 0.97.0
 
 M8 The Ground, slice 1: **the looping map, from generator 2** (items 390, 391, 392; design gate A

@@ -19,6 +19,9 @@ struct Game {
     day: usize,
     sent_events: usize,
     sent_figures: usize,
+    /// The map's print, taken once: the world never changes in play, and a generator 2 world
+    /// costs milliseconds to print, which every month's autosave asked for at full speed.
+    map: u32,
 }
 
 thread_local! {
@@ -69,10 +72,7 @@ pub extern "C" fn gen() -> u32 {
 /// history" from "other map".
 #[no_mangle]
 pub extern "C" fn map_print() -> u32 {
-    GAME.with(|g| g.borrow().as_ref().map(|game| {
-        let h = fingerprint(&game.sim.world);
-        (h ^ (h >> 32)) as u32
-    }).unwrap_or(0))
+    GAME.with(|g| g.borrow().as_ref().map(|game| game.map).unwrap_or(0))
 }
 
 /// As `new_game_at`, on generator `gen` (item 285): an older save rebuilds the map it was
@@ -84,6 +84,10 @@ pub extern "C" fn new_game_gen(seed: u32, seat: i32, start: i32, gen: u32) {
     // what the page holds (a browser never gives back memory it has taken)
     GAME.with(|g| *g.borrow_mut() = None);
     let world = generate_gen(seed as u64, regions_of(gen), gen).unwrap_or_else(|| generate_gen(seed as u64, regions_of(GEN), GEN).unwrap());
+    let map = {
+        let h = fingerprint(&world);
+        (h ^ (h >> 32)) as u32
+    };
     let mut sim = Sim::new(world, seed as u64);
     for y in 1..=start {
         sim.step(y);
@@ -113,7 +117,7 @@ pub extern "C" fn new_game_gen(seed: u32, seat: i32, start: i32, gen: u32) {
     sim.take_seat(home, start + 1);
     // the past is sent too: the player is fresh, the world is not, and the legends say how it got here
     let (ev, fig) = (0, 0);
-    GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: start, month: 0, day: 0, sent_events: ev, sent_figures: fig }));
+    GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: start, month: 0, day: 0, sent_events: ev, sent_figures: fig, map }));
 }
 
 /// A fingerprint of the world as it stands: the date and every region's people, tools, mood,

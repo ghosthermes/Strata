@@ -530,6 +530,13 @@ copy of the map in view, a turned copy through one flip of the canvas, with seat
 upright again. A tap, a pan and the frontier lines all know the seams. A looping map zooms to 16
 times; the flat map of an old save is drawn as before.
 
+Since 0.97.1 (Raven's note that the pan jumped and stuttered): the view's centre is NaN until set,
+since on a looping map a negative x is a place; the map is drawn once a frame however many moves
+arrive; each copy skips the marks it cannot show; the whole world kept at a pixel a tile fills
+any ground square still being made; at the top speed the panes follow at most five times a
+second while the date and the map follow every month. `tools/page/pan.js` drags across the seam
+and over the poles and fails if a step moves the view by more than the drag.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),

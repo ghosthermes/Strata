@@ -142,12 +142,23 @@
     }
     if (top !== null && Math.abs(top - was) >= 1) p.scrollTop += top - was;
   }
+  // Thesis: every month the page shows the month. Counter: at the fastest speed a month passes
+  // every 60 ms, and laying out every pane again each month took most of each frame, so a pan
+  // stuttered while the clock ran. Synthesis: at that speed the date and the map follow every
+  // month, and the panes at most five times a second, with one more once the months stop.
+  let fullAt = 0, fullLater = 0;
   function render() {
     if (!F) return;
     document.body.dataset.mode = started && F.seat ? F.seat.mode : "";
     document.body.classList.toggle("choosing", !started);
     $("year").innerHTML = dateLabel();
     if (pressing()) { renderDue = true; drawMap(); return; }
+    if (timer && speed >= 5 && performance.now() - fullAt < 200) {
+      mapSoon();
+      if (!fullLater) fullLater = setTimeout(() => { fullLater = 0; render(); }, 200);
+      return;
+    }
+    fullAt = performance.now(); if (fullLater) { clearTimeout(fullLater); fullLater = 0; }
     renderDue = false;
     // (held across the whole redraw: what changes above the page, the alarms, moves it too)
     holdStill($("pane-" + tab), () => {
@@ -232,7 +243,8 @@
     const bar = document.createElement("nav"); bar.className = "subtabs";
     bar.innerHTML = defs.filter(d => have.has(d[0])).map(d => { const b = subBadge(key, d[0]); return '<button data-sub="' + d[0] + '" aria-pressed="' + (d[0] === subSel[key]) + '">' + d[1] + (b ? '<i class="' + (b === "!" ? "hot" : "") + '">' + b + "</i>" : "") + "</button>"; }).join("");
     p.prepend(bar);
-    const on = bar.querySelector('[aria-pressed="true"]'); if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - 24);
+    // (read when the frame is laid out anyway: read here, it made the page lay out every render)
+    const on = bar.querySelector('[aria-pressed="true"]'); if (on) requestAnimationFrame(() => { if (bar.isConnected && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - 24); });
     // a block marked data-always heads every page of its tab (whose region this is)
     kids.forEach(k => k.hidden = !k.dataset.always && k.dataset.sub !== subSel[key]);
     bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; p.scrollTop = 0; holdOff = true; render(); };

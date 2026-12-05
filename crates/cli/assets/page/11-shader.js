@@ -284,7 +284,7 @@
     if (!held.size) { panLast = 0; return; }
     const dt = panLast ? Math.min(0.05, (t - panLast) / 1000) : 0.016; panLast = t;
     let dx = 0, dy = 0; held.forEach(k => { dx += PAN_KEYS[k][0]; dy += PAN_KEYS[k][1]; });
-    const v = 0.9 * Math.max(map.clientWidth, map.clientHeight) * dt;
+    const v = 0.9 * Math.max(mapBW, mapBH) * dt;
     if (dx || dy) panBy(dx * v, dy * v);
     requestAnimationFrame(panLoop);
   }

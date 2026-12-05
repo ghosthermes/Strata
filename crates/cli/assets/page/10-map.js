@@ -4,12 +4,19 @@
   // Pan and zoom, as in Victoria 3 and Crusader Kings 3 (Raven, 4 Dec: "I instinctively
   // started trying to use wasd and my scroll wheel"). The view is a zoom and the cell at the
   // centre of the box; every layer draws through cw, chh, ox and oy, so they all follow.
-  let cw0 = 6, zoom = 1, vx = -1, vy = -1;
+  // (the centre is NaN until the first world is shown: a looping map pans to any x, so a
+  // negative number is a place, not a mark of "not set"; 0.97.0 snapped west of the seam to
+  // the map's middle, Raven's report 5 Dec)
+  let cw0 = 6, zoom = 1, vx = NaN, vy = NaN;
+  // The box's size, kept from the last resize: read from the page each frame while the clock
+  // ran, it made the browser lay out the whole page again first (the panes had just changed).
+  let mapBW = 0, mapBH = 0;
   // a looping world is wider and finer, so it zooms further in
   const zoomMax = () => LOOP ? 16 : 6;
   function sizeMap() {
     if (!W) return;
     const box = map.parentElement, bw = box.clientWidth, bh = box.clientHeight, dpr = window.devicePixelRatio || 1;
+    mapBW = bw; mapBH = bh;
     if (bw < 8 || bh < 8) return;   // folded away
     // on a phone the seat card starts exactly where the map ends
     const fr = $("frame"); $("card").style.setProperty("--maprow", Math.round(box.getBoundingClientRect().bottom - fr.getBoundingClientRect().top - fr.clientTop) + "px");
@@ -20,7 +27,7 @@
   // place the map for the current zoom and centre, held so no edge of the land comes past the
   // box's edge (a map smaller than the box sits in the middle)
   function view(bw, bh) {
-    if (vx < 0) { vx = W / 2; vy = H / 2; }
+    if (Number.isNaN(vx) || Number.isNaN(vy)) { vx = W / 2; vy = H / 2; }
     cw = cw0 * zoom; chh = cw * ASP;
     // a looping world has no edge to hold: the centre stays in one period of the plane
     if (LOOP) { wrapView(); ox = bw / 2 - vx * cw; oy = bh / 2 - vy * chh; document.body.classList.toggle("zoomed", zoom > 1.001); return; }
@@ -29,13 +36,20 @@
     vx = (bw / 2 - ox) / cw; vy = (bh / 2 - oy) / chh;
     document.body.classList.toggle("zoomed", zoom > 1.001);
   }
+  // Thesis: draw the map as soon as the view moves. Counter: a wheel, a trackpad or a fast mouse
+  // sends several moves a frame, and each full drawing of every copy then lands on one screen
+  // refresh, so the pan stutters. Synthesis: the view itself moves at once (taps and the next
+  // move read it), and the drawing waits for the next frame, once however many moves came.
+  let viewDue = 0;
+  const mapSoon = () => { if (!viewDue) viewDue = requestAnimationFrame(() => { viewDue = 0; drawMap(); placeShade(); }); };
   function reView() {
-    const bw = map.clientWidth, bh = map.clientHeight; if (!W || bw < 8) return;
-    view(bw, bh); drawMap(); placeShade(); lastSpark = 0; tipCell = -2;
+    const bw = mapBW, bh = mapBH; if (!W || bw < 8) return;
+    view(bw, bh); lastSpark = 0; tipCell = -2;
+    mapSoon();
   }
   // zoom by a factor, keeping the spot under (px, py) in the box where it was
   function zoomBy(f, px, py) {
-    const bw = map.clientWidth, bh = map.clientHeight;
+    const bw = mapBW, bh = mapBH;
     if (px == null) { px = bw / 2; py = bh / 2; }
     const z = Math.max(1, Math.min(zoomMax(), zoom * f)); if (z === zoom) return;
     const fx = (px - ox) / cw, fy = (py - oy) / chh;
@@ -60,9 +74,11 @@
       default: return null;
     }
   }
+  let lastKey = "";
   function drawMap() {
     if (!F) return;
-    const ctx = mctx, bw = map.clientWidth, bh = map.clientHeight;
+    const tdm = BENCH ? performance.now() : 0;
+    const ctx = mctx, bw = mapBW, bh = mapBH;
     ctx.clearRect(0, 0, bw, bh);
     shadeColors();
     if (LOOP) groundDraw();
@@ -125,6 +141,7 @@
     ctx.font = "600 " + Math.max(8, Math.min(chh, cw0 * 1.5 * 1.8) * 0.95) + "px " + C("mono");
     world.regions.forEach((g, r) => {
       const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
+      if (!seen(x * cw, y * chh, 24)) return;
       if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
       ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
       upright(ctx, x * cw + cw / 2, y * chh + chh / 2, () => ctx.fillText(seatHere ? "♛" : "◆", 0, 1));
@@ -145,7 +162,11 @@
     else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
     else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
     else items = [];
-    $("key").innerHTML = items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (overlay === "causes" ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
+    const keyHTML = items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (overlay === "causes" ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
+    // (the key is written only when it changes: a write each frame of a pan made the page
+    // work out its styles again before the next frame's colours could be read)
+    if (keyHTML !== lastKey) { lastKey = keyHTML; $("key").innerHTML = keyHTML; }
+    if (BENCH) { const d = performance.now() - tdm; GB_STAT.draws++; GB_STAT.drawMs += d; GB_STAT.worstDraw = Math.max(GB_STAT.worstDraw, d); }
   }
   // ---------- atlas lettering (slice 4, memo section 3) ----------
   // Each realm's name in spaced pixel capitals at the heart of its land, as a political atlas
@@ -182,8 +203,11 @@
     letter("2px");
     for (const [p, e] of order) {
       const name = String(F.pn[p] || "").replace(POL_WORD, "").toUpperCase(); if (!name) continue;
-      const cx = e.sx / e.n, cy = e.sy / e.n; let bx = 0, bY = 0, bd = 1e9;
-      for (let k = 0; k < e.pts.length; k += 2) { const d = (e.pts[k] - cx) ** 2 + ((e.pts[k + 1] - cy) * ASP) ** 2; if (d < bd) { bd = d; bx = e.pts[k]; bY = e.pts[k + 1]; } }
+      let bx = e.lx, bY = e.ly;
+      if (bx === undefined) {
+        const cx = e.sx / e.n, cy = e.sy / e.n; let bd = 1e9;
+        for (let k = 0; k < e.pts.length; k += 2) { const d = (e.pts[k] - cx) ** 2 + ((e.pts[k + 1] - cy) * ASP) ** 2; if (d < bd) { bd = d; bx = e.pts[k]; bY = e.pts[k + 1]; } }
+      }
       if (LOOP) bx = ((bx % W) + W) % W;
       // at the heart of the land, else just below or above it (a one-region realm's heart is its
       // seat's mark); your own realm is always named
@@ -273,18 +297,32 @@
     [".....", "##.##", "##.##", "##.##", "....."],   // school: an open book
     ["#.#.#", "#####", "#####", "##.##", "##.##"],   // fort: battlements and a gate
   ];
+  // Each sign is drawn once into a small picture at the screen's own pixels and laid down from
+  // there: drawn square by square, the works of a whole world cost tens of thousands of fills a
+  // frame across the copies of a looping map.
+  const workSprites = new Map();
+  function workSprite(kind, built, mine, px) {
+    const dpr = window.devicePixelRatio || 1, key = kind + "|" + built + "|" + mine + "|" + px + "|" + dpr + "|" + theme;
+    let c = workSprites.get(key); if (c) return c;
+    if (workSprites.size > 240) workSprites.clear();
+    const sg = WORK_SIGN[kind], q = px * dpr;
+    c = document.createElement("canvas"); c.width = c.height = 7 * q;
+    const g = c.getContext("2d");
+    g.fillStyle = C("deep"); g.fillRect(0, 0, 7 * q, 7 * q);
+    g.fillStyle = built ? C(mine ? "fg" : "gray") : C("yellow");
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (sg[j][i] === "#" && (built || (i + j) % 2 === 0)) g.fillRect((i + 1) * q, (j + 1) * q, q, q);
+    workSprites.set(key, c);
+    return c;
+  }
   function workMarks(ctx) {
-    const px = Math.max(1, Math.round(Math.min(cw, chh) / 3.2));
+    const px = Math.max(1, Math.round(Math.min(cw, chh) / 3.2)), o = -Math.round(2.5 * px) - px;
     for (const [cell, kind, built, reg] of F.wk || []) {
-      const x = cell % W, y = Math.floor(cell / W), sg = WORK_SIGN[kind]; if (!sg) continue;
-      const mine = F.r[reg] && F.r[reg][14];
+      const x = cell % W, y = Math.floor(cell / W); if (!WORK_SIGN[kind]) continue;
+      const mine = !!(F.r[reg] && F.r[reg][14]), pic = workSprite(kind, !!built, mine, px);
       upright(ctx, Math.round(x * cw + cw / 2), Math.round(y * chh + chh / 2), () => {
-        const x0 = -Math.round(2.5 * px), y0 = -Math.round(2.5 * px);
         ctx.globalAlpha = built ? (mine ? 1 : 0.6) : 0.55;
-        ctx.fillStyle = C("deep"); ctx.fillRect(x0 - px, y0 - px, 7 * px, 7 * px);
-        ctx.fillStyle = built ? C(mine ? "fg" : "gray") : C("yellow");
-        for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (sg[j][i] === "#" && (built || (i + j) % 2 === 0)) ctx.fillRect(x0 + i * px, y0 + j * px, px, px);
-      });
+        ctx.drawImage(pic, o, o, 7 * px, 7 * px);
+      }, 7 * px);
     }
     ctx.globalAlpha = 1;
   }
@@ -419,7 +457,7 @@
     requestAnimationFrame(sparkFrame);
     if (!F || !world || t - lastSpark < 50) return;
     lastSpark = t;
-    const dpr = window.devicePixelRatio || 1, bw = sp.clientWidth, bh = sp.clientHeight;
+    const dpr = window.devicePixelRatio || 1, bw = mapBW, bh = mapBH;
     if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
     if (!borderCells) borders();
@@ -441,6 +479,7 @@
       F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => [[ra, rb], [rb, ra]].forEach(([p, q]) => { sctx.fillStyle = MODE_COL[F.r[p][0]]; (borderCells.get(p + ":" + q) || []).forEach(([x, y], k) => { if (k % 2 === 0) sctx.fillRect(x * cw + cw / 4, y * chh + chh / 4, px, px); }); })));
     }
     sparks.forEach(s => {
+      if (!seen(s.x * cw, s.y * chh, 8)) return;
       const a = (1 - s.age / s.life) * s.peak, q = px * s.size;
       sctx.globalAlpha = s.kind === 4 && s.age % 2 ? a * 0.5 : a;
       sctx.fillStyle = s.kind === 4 ? CRACKLE[Math.min(2, (s.age / s.life * 3) | 0)] : s.col;

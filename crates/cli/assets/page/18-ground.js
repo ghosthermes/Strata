@@ -34,7 +34,7 @@
     // the slope for the light: height east less west, south less north (the sea takes none)
     const gx = new Float32Array(N), gy = new Float32Array(N), h = i => Math.max(0, h8[i]) / 120;
     for (let i = 0; i < N; i++) if (h8[i] > 0) { gx[i] = h(gnb(i, 1)) - h(gnb(i, 3)); gy[i] = h(gnb(i, 2)) - h(gnb(i, 0)); }
-    GR = { g21, h8, riv, fert, lake, gx, gy, chunks: new Map(), tint: null, tintKey: "", paths: null, pathKey: "", selPath: null, selKey: "", atlas: null, atlasKey: "" };
+    GR = { g21, h8, riv, fert, lake, gx, gy, chunks: new Map(), base: null, edges: null, regs: null, tint: null, tintKey: "", paths: null, pathKey: "", selPath: null, selKey: "", atlas: null, atlasKey: "" };
     for (const k of ["g21", "h8", "riv", "reg8", "fert8", "lake8"]) delete world[k];
   }
   const gsmooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -64,8 +64,14 @@
   }
   // draw with the context set to each copy in turn, in the copy's own CSS pixels (cell x at x*cw);
   // a turned copy is drawn through a half-turn, so FLIP says which way up text must be set
+  // VIS is the part of the copy in hand that the box shows, in the copy's own CSS pixels, so a
+  // copy half off the box draws only its marks that can be seen
+  const VIS = [0, 0, 0, 0];
+  const seen = (x, y, pad) => x > VIS[0] - pad && x < VIS[2] + pad && y > VIS[1] - pad && y < VIS[3] + pad;
   function forCopies(ctx, bw, bh, draw) {
     for (const [tx, ty, fl] of copies(bw, bh)) {
+      if (fl) { const ex = tx + W * cw, ey = ty + H * chh; VIS[0] = ex - bw; VIS[1] = ey - bh; VIS[2] = ex; VIS[3] = ey; }
+      else { VIS[0] = -tx; VIS[1] = -ty; VIS[2] = bw - tx; VIS[3] = bh - ty; }
       ctx.save(); FLIP = fl;
       if (fl) ctx.transform(-1, 0, 0, -1, tx + W * cw, ty + H * chh); else ctx.translate(tx, ty);
       draw(fl);
@@ -74,7 +80,8 @@
     FLIP = false;
   }
   // set things upright at (x, y) of the copy: text and signs read the same in every copy
-  function upright(ctx, x, y, draw) { ctx.save(); ctx.translate(x, y); if (FLIP) ctx.rotate(Math.PI); draw(); ctx.restore(); }
+  // (nothing is drawn for a mark more than `pad` pixels off the box)
+  function upright(ctx, x, y, draw, pad = 160) { if (!seen(x, y, pad)) return; ctx.save(); ctx.translate(x, y); if (FLIP) ctx.rotate(Math.PI); draw(); ctx.restore(); }
   // the plane point under a spot in the box, as a tile (or -1)
   function planeCell(px, py) {
     const X = (px - ox) / cw, Y = (py - oy) / chh;
@@ -97,7 +104,8 @@
     const key = s + "|" + fl + "|" + ci + "|" + cj, m = GR.chunks;
     let c = m.get(key);
     if (c) { m.delete(key); m.set(key, c); return c; }
-    c = gbuild(s, fl, ci, cj); m.set(key, c);
+    const tb = performance.now(); c = gbuild(s, fl, ci, cj); m.set(key, c);
+    if (BENCH) { const d = performance.now() - tb; GB_STAT.built++; GB_STAT.buildMs += d; GB_STAT.worstBuild = Math.max(GB_STAT.worstBuild, d); }
     if (m.size > CHUNKS_MAX) m.delete(m.keys().next().value);
     return c;
   }
@@ -106,26 +114,35 @@
     const can = document.createElement("canvas"); can.width = nx * s; can.height = ny * s;
     const g = can.getContext("2d"), img = g.createImageData(nx * s, ny * s), D = img.data, pw = nx * s;
     // light from the screen's upper left whichever way the copy stands
-    const lx = fl ? 1 : -1, ly = fl ? 1 : -1, sub = s >= 4, fine = s >= 6;
+    const lx = fl ? 1 : -1, ly = fl ? 1 : -1, sub = s >= 4, fine = s >= 6, mm = new Float32Array(16);
     for (let cy = 0; cy < ny; cy++) for (let cx = 0; cx < nx; cx++) {
       const i = (y0 + cy) * W + x0 + cx, c = gcolour(i), land = GR.h8[i] > 0 && !GR.lake[i], b = GR.g21[i], rr = (ghash(i, 9) * 16) | 0;
       const sh = Math.max(0.55, Math.min(1.45, 1 + 5.5 * (lx * GR.gx[i] + ly * GR.gy[i])));
-      for (let py = 0; py < s; py++) for (let px = 0; px < s; px++) {
-        const X = cx * s + px, Y = cy * s + py, bay = GBAYER[(Y & 3) * 4 + (X & 3)];
-        // light in three steps, dithered: the map stays a field of pixels at every zoom
-        let m = sh > 1 ? (bay < (sh - 1) * 2.2 ? 1.14 : 1) : (bay < (1 - sh) * 2.2 ? 0.84 : 1);
-        if (sub && land) {
-          const sx = (px * 4 / s) | 0, sy = (py * 4 / s) | 0, hs = ghash(i * 16 + sx * 4 + sy, 5);
-          m *= 1 + (hs - 0.5) * 0.08;
-          if (fine) {
-            if (b === 7 || b === 8 || b === 9 || b === 15 || b === 16 || b === 18) { const t = (sx + sy * 3 + rr) % 5; m *= t === 0 ? 0.72 : t === 1 ? 1.14 : 1; }          // canopy
-            else if (b === 19 || (GR.h8[i] > 48 && b !== 5)) { const k = (sx + rr) & 3; m *= (sy === 3 - k || sy === 2 - k) ? (sx < 2 ? 1.22 : 0.74) : 1; } // peaks
-            else if (b === 13 || b === 12 || b === 20) m *= sy === ((sx + rr) & 3) ? 1.1 : 1;                                                                     // dunes and crust
-            else if (b === 17) m *= (sx & 1) === 0 && sy >= 2 ? 0.8 : 1;                                                                                           // reeds
-            else if (b === 10 || b === 11 || b === 14 || b === 6) m *= hs < 0.12 ? 1.12 : hs > 0.94 ? 0.86 : 1;                                                    // grass and scrub
-          }
+      // a tile's marks are worked out once for each of its sixteen sub-squares, not for every
+      // pixel: at the closest zoom a tile is a thousand pixels and sixteen marks
+      const marks = sub && land;
+      if (marks) for (let sy = 0; sy < 4; sy++) for (let sx = 0; sx < 4; sx++) {
+        const hs = ghash(i * 16 + sx * 4 + sy, 5);
+        let m = 1 + (hs - 0.5) * 0.08;
+        if (fine) {
+          if (b === 7 || b === 8 || b === 9 || b === 15 || b === 16 || b === 18) { const t = (sx + sy * 3 + rr) % 5; m *= t === 0 ? 0.72 : t === 1 ? 1.14 : 1; }          // canopy
+          else if (b === 19 || (GR.h8[i] > 48 && b !== 5)) { const k = (sx + rr) & 3; m *= (sy === 3 - k || sy === 2 - k) ? (sx < 2 ? 1.22 : 0.74) : 1; } // peaks
+          else if (b === 13 || b === 12 || b === 20) m *= sy === ((sx + rr) & 3) ? 1.1 : 1;                                                                     // dunes and crust
+          else if (b === 17) m *= (sx & 1) === 0 && sy >= 2 ? 0.8 : 1;                                                                                           // reeds
+          else if (b === 10 || b === 11 || b === 14 || b === 6) m *= hs < 0.12 ? 1.12 : hs > 0.94 ? 0.86 : 1;                                                    // grass and scrub
         }
-        const o = (Y * pw + X) * 4; D[o] = c[0] * m; D[o + 1] = c[1] * m; D[o + 2] = c[2] * m; D[o + 3] = 255;
+        mm[sy * 4 + sx] = m;
+      }
+      // light in three steps, dithered: the map stays a field of pixels at every zoom
+      const up = sh > 1 ? 1.14 : 0.84, th = sh > 1 ? (sh - 1) * 2.2 : (1 - sh) * 2.2;
+      for (let py = 0; py < s; py++) {
+        const Y = cy * s + py, rowB = (Y & 3) * 4, sy4 = ((py * 4 / s) | 0) * 4;
+        let o = (Y * pw + cx * s) * 4;
+        for (let px = 0; px < s; px++, o += 4) {
+          let m = GBAYER[rowB + ((cx * s + px) & 3)] < th ? up : 1;
+          if (marks) m *= mm[sy4 + ((px * 4 / s) | 0)];
+          D[o] = c[0] * m; D[o + 1] = c[1] * m; D[o + 2] = c[2] * m; D[o + 3] = 255;
+        }
       }
     }
     g.putImageData(img, 0, 0);
@@ -146,6 +163,17 @@
     }
     return can;
   }
+  // the whole world at one pixel a tile, made once: laid under any square still to be made, so a
+  // zoom or a fast pan shows the ground a moment coarser instead of a hole (0.97.0 left holes of
+  // the background colour for a frame or two, which read as a jump)
+  function gbase() {
+    if (GR.base) return GR.base;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d"), img = g.createImageData(W, H), D = img.data;
+    for (let i = 0; i < W * H; i++) { const c = gcolour(i), o = i * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255; }
+    g.putImageData(img, 0, 0); GR.base = cv;
+    return cv;
+  }
   // the regions' colours for the overlay in hand, one pixel a tile, made again only when they change
   function gtint() {
     const cols = world.regions.map((_, r) => tint(r)), key = cols.map(c => c ? c[0] + c[1].toFixed(2) : "-").join(",");
@@ -158,11 +186,15 @@
     return cv;
   }
   // lay the ground into the shade canvas, which now spans the box; a few milliseconds of new
-  // squares a frame, the rest the next frame
+  // squares a frame (6, so a frame with new squares still fits in one screen refresh), the rest
+  // the next frame, with the coarse world under them meanwhile
   let gPending = 0;
+  const GB_STAT = { built: 0, buildMs: 0, worstBuild: 0, holes: 0, draws: 0, drawMs: 0, worstDraw: 0 };
+  // ?bench: where the view stands and what the ground has cost, for tools/page/perf.js
+  if (BENCH) BENCH.view = () => ({ loops: LOOP, vx, vy, zoom, cw, ox, oy, chunks: GR ? GR.chunks.size : 0, ...GB_STAT });
   function groundDraw() {
     if (!LOOP || !GR) return;
-    const bw = map.clientWidth, bh = map.clientHeight, dpr = window.devicePixelRatio || 1;
+    const bw = mapBW, bh = mapBH, dpr = window.devicePixelRatio || 1;
     if (bw < 8) return;
     if (shc.width !== Math.round(bw * dpr) || shc.height !== Math.round(bh * dpr)) { shc.width = Math.round(bw * dpr); shc.height = Math.round(bh * dpr); }
     const g = shx; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
@@ -170,7 +202,7 @@
     const want = cw * dpr, s = LADDER.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a, 1), n = Math.ceil(CH / s), k = want / s;
     const ncx = Math.ceil(W / n), ncy = Math.ceil(H / n), t0 = performance.now();
     let late = false;
-    const tiles = started ? gtint() : null;
+    const tiles = started ? gtint() : null, base = gbase();
     for (const [tx, ty, fl] of copies(bw, bh)) {
       const X = tx * dpr, Y = ty * dpr, ww = W * cw * dpr, hh = H * chh * dpr;
       if (fl) g.setTransform(-k, 0, 0, -k, X + ww, Y + hh); else g.setTransform(k, 0, 0, k, X, Y);
@@ -179,7 +211,12 @@
         const ax = ci * n * want, ay = cj * n * want, sx0 = fl ? X + ww - ax - n * want : X + ax, sy0 = fl ? Y + hh - ay - n * want : Y + ay;
         if (sx0 > shc.width || sy0 > shc.height || sx0 + n * want < 0 || sy0 + n * want < 0) continue;
         const key = s + "|" + fl + "|" + ci + "|" + cj;
-        if (!GR.chunks.has(key) && performance.now() - t0 > 12) { late = true; continue; }
+        if (!GR.chunks.has(key) && performance.now() - t0 > 6) {
+          late = true; if (BENCH) GB_STAT.holes++;
+          const x0 = ci * n, y0 = cj * n, nx = Math.min(n, W - x0), ny = Math.min(n, H - y0);
+          g.drawImage(base, x0, y0, nx, ny, x0 * s, y0 * s, nx * s, ny * s);
+          continue;
+        }
         g.drawImage(gchunk(s, fl, ci, cj), ci * n * s, cj * n * s);
       }
       if (tiles) { g.globalAlpha = 0.85; g.drawImage(tiles, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
@@ -188,23 +225,30 @@
     if (late && !gPending) gPending = requestAnimationFrame(() => { gPending = 0; groundDraw(); });
   }
   // the borders of every region, in tile units, kept until the realms change: a realm's border
-  // and the coast as one path, the lines between regions of one realm as another
+  // and the coast as one path, the lines between regions of one realm as another. The sides
+  // between two regions never move, so they are found once; a change of realms only sorts them
+  // (walking every tile again on each conquest stalled a frame while the clock ran).
+  function gedges() {
+    if (GR.edges) return GR.edges;
+    const e = [], side = (a, b, x1, y1, x2, y2) => { if (b !== a && b >= 0) e.push(a, b, x1, y1, x2, y2); };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, a = world.region[i]; if (a < 0) continue;
+      side(a, world.region[gnb(i, 1)], x + 1, y, x + 1, y + 1);
+      side(a, world.region[gnb(i, 2)], x, y + 1, x + 1, y + 1);
+      if (x === 0) side(a, world.region[gnb(i, 3)], 0, y, 0, y + 1);
+      if (y === 0) side(a, world.region[gnb(i, 0)], x, 0, x + 1, 0);
+    }
+    return (GR.edges = Int32Array.from(e));
+  }
   function gpaths() {
     const key = F.r.map(s => s[1]).join(",");
     if (GR.paths && GR.pathKey === key) return GR.paths;
-    const pe = new Path2D(), re = new Path2D();
+    const pe = new Path2D(), re = new Path2D(), E = gedges();
     // (the coast is drawn with the ground, so only borders between regions are kept here)
-    const edge = (a, b, x1, y1, x2, y2) => {
-      if (b === a || b < 0) return;
-      if (F.r[a][1] !== F.r[b][1]) { pe.moveTo(x1, y1); pe.lineTo(x2, y2); return; }
+    for (let k = 0; k < E.length; k += 6) {
+      const a = E[k], b = E[k + 1], x1 = E[k + 2], y1 = E[k + 3], x2 = E[k + 4], y2 = E[k + 5];
+      if (F.r[a][1] !== F.r[b][1]) { pe.moveTo(x1, y1); pe.lineTo(x2, y2); continue; }
       const qx = (x2 - x1) / 4, qy = (y2 - y1) / 4; re.moveTo(x1 + qx, y1 + qy); re.lineTo(x2 - qx, y2 - qy);
-    };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x, a = world.region[i]; if (a < 0) continue;
-      edge(a, world.region[gnb(i, 1)], x + 1, y, x + 1, y + 1);
-      edge(a, world.region[gnb(i, 2)], x, y + 1, x + 1, y + 1);
-      if (x === 0) edge(a, world.region[gnb(i, 3)], 0, y, 0, y + 1);
-      if (y === 0) edge(a, world.region[gnb(i, 0)], x, 0, x + 1, 0);
     }
     GR.paths = { pe, re }; GR.pathKey = key;
     return GR.paths;
@@ -224,18 +268,37 @@
     return p;
   }
   // each realm's tiles, gathered once per change of realms: where its name goes. On a looping map
-  // a realm can straddle the seam, so each tile is counted from the realm's first tile, the
-  // shorter way round.
+  // a realm can straddle the seam, so each region is counted from the realm's first region, the
+  // shorter way round. Each region's own sums are found once (from its first tile, the shorter
+  // way round), and a change of realms only adds them up.
+  function gregs() {
+    if (GR.regs) return GR.regs;
+    const n = world.regions.length, R = Array.from({ length: n }, () => ({ sx: 0, sy: 0, n: 0, pts: [], x0: -1 }));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const r = world.region[y * W + x]; if (r < 0) continue;
+      const e = R[r]; if (e.x0 < 0) e.x0 = x;
+      const ux = e.x0 + ((((x - e.x0) % W) + W + W / 2) % W) - W / 2;
+      e.sx += ux; e.sy += y; e.n++; if ((x + y) % 3 === 0 || e.n < 40) e.pts.push(ux, y);
+    }
+    return (GR.regs = R);
+  }
   function gatlas() {
     const key = F.r.map(s => s[1]).join(",");
     if (GR.atlas && GR.atlasKey === key) return GR.atlas;
-    const by = new Map();
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const r = world.region[y * W + x]; if (r < 0) continue;
-      const p = F.r[r][1]; if (p == null || p < 0) continue;
-      let e = by.get(p); if (!e) by.set(p, e = { sx: 0, sy: 0, n: 0, pts: [], mode: F.r[r][0], x0: x });
-      const ux = e.x0 + ((((x - e.x0) % W) + W + W / 2) % W) - W / 2;
-      e.sx += ux; e.sy += y; e.n++; if ((x + y) % 3 === 0 || e.n < 40) e.pts.push(ux, y);
+    const by = new Map(), R = gregs();
+    R.forEach((g, r) => {
+      if (!g.n) return;
+      const p = F.r[r][1]; if (p == null || p < 0) return;
+      let e = by.get(p); if (!e) by.set(p, e = { sx: 0, sy: 0, n: 0, pts: [], mode: F.r[r][0], x0: g.sx / g.n });
+      // this region moved by whole worlds to lie nearest the realm's first region
+      const shift = Math.round((e.x0 - g.sx / g.n) / W) * W;
+      e.sx += g.sx + shift * g.n; e.sy += g.sy; e.n += g.n;
+      for (let k = 0; k < g.pts.length; k += 2) e.pts.push(g.pts[k] + shift, g.pts[k + 1]);
+    });
+    // the name's spot: the realm's tile nearest its centre, found once per change of realms
+    for (const e of by.values()) {
+      const cx = e.sx / e.n, cy = e.sy / e.n; let bd = 1e9;
+      for (let k = 0; k < e.pts.length; k += 2) { const d = (e.pts[k] - cx) ** 2 + (e.pts[k + 1] - cy) ** 2; if (d < bd) { bd = d; e.lx = e.pts[k]; e.ly = e.pts[k + 1]; } }
     }
     GR.atlas = by; GR.atlasKey = key;
     return by;

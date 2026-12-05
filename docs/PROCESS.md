@@ -116,7 +116,7 @@ sh tools/same-engine.sh                   # native and wasm agree on 48 checksum
 cargo run --release --example table       # the unplayed world on world::PINNED, compared with the pinned copy
 cargo run -q --release --example bite     # every option changes some outcome by 10% or more
 AIMS=1 cargo run --release --example playtest all 48
-sh tools/page/run.sh                      # page tests on the built page: saves, smoke, rule 387, desktop budget
+sh tools/page/run.sh                      # page tests on the built page: saves, smoke, pans, rule 387, desktop budget
 ```
 
 The page tests need the page built first (`cargo build --release -p strata-web --target
