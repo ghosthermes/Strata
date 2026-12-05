@@ -3,6 +3,35 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.90.0
+
+M4 close, second and third items: the lords' year-one famine, and the changes of ruling order
+in the first eighty years.
+
+- **The lords' villages no longer start in famine.** Under the lords the peasants' mean income
+  sat on the bread line itself (1.10 against 1.10 in year one, 192 provinces over eight
+  worlds), so half of every village was in want in an ordinary year: 57% in year one, and 68%
+  in the first year of Raven's seat (seed 13). Famines came in runs of bad harvests; between
+  them a village lived by more than its strips (commons, gleaning, a cow, spinning and carting
+  in the slack months). A lords' village now turns out 1.15 times what its land and tools give
+  (`history::VILLAGE`). In want: 28% in year one, 19% in year five, 43% by year twenty as the
+  lords' take climbs. Seed 13's seat: 29% in its first year. Capital still turns out far more
+  a head, by its tools. Tool: `examples/y1peasants.rs`.
+- **The changes of ruling order in years 0 to 80 fall back into their band** with it (29 a
+  century against a band of 40; 48 at 0.89): fewer lords' realms break in hunger. The lords
+  hold 65% of the map in those years (45% at 0.89), capital 30% (35%), and the councils only
+  2% (12%): with less hunger, fewer villages rise. The later eras change less (years 240 to
+  300: Directorate 67% against 59%, capital 26% against 31%, councils 6% against 9%). Worlds
+  with a commune beside an owning realm at year 160: 8 of 12, from 5.
+- The richer villages left the lords' Mercantilism and Protectionism at 9% on the bite check.
+  A sheltered market's works turn out 20% more, not 15% (`goods::favoured_yield`): 11% to 12%
+  in three sets of worlds, 28% to 34% under capital. Both stay on item 295's list.
+- The landlords' test reads a class of landlords from the year after it forms, as it reads a
+  new order (seed 3, year 91: their share went from 0.0002 to 0.0036 in the year).
+- Gates: tests, 48 checksums, playtest, bite 226 of 226. The table moves, on purpose: one figure out of band, from five (the
+  Directorate's hunger ceiling in years 240 to 300, 11% against a tenth), on 8 worlds and on 24.
+  Capital's early hunger is back in band (0.07). The re-pin waits for the end of M4 close.
+
 ## 0.89.0
 
 M4 close, first item: what remaking a province costs (item 377).

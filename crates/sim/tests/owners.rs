@@ -110,6 +110,9 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
             // (a realm whose capital holds buildings abroad is paid their profit home, into its
             // owners' incomes: item 40; seen once rights were won at war, 0.70)
             let held_before: Vec<bool> = (0..sim.polities.len()).map(|p| !sim.holdings_of(p).is_empty()).collect();
+            // (the landlords' share at the year's start: a class that forms in the year is read from
+            // the next, as a new order is. Seen at 0.90, seed 3 year 91: 0.0002 to 0.0036 in a year)
+            let formed: Vec<bool> = sim.regions.iter().map(|r| r.class(ClassKind::Landlords).map(|c| r.classes[c].share >= 0.02 * LANDED_CLASS * 0.999).unwrap_or(false)).collect();
             sim.step(y);
             let held: Vec<bool> = (0..sim.polities.len()).map(|p| held_before.get(p).copied().unwrap_or(false) || !sim.holdings_of(p).is_empty()).collect();
             for r in sim.regions.iter() {
@@ -127,6 +130,9 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
                 // (where capital from abroad held levels this year, part of capital's line was paid
                 // home to it and not eaten here: item 40)
                 if !r.abroad.is_empty() || foreign[r.id] || held[r.polity] {
+                    continue;
+                }
+                if r.has_landlords() && r.rent > 0.0 && !formed.get(r.id).copied().unwrap_or(false) {
                     continue;
                 }
                 if r.has_landlords() && r.rent > 0.0 {

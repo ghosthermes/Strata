@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.89.0. It is the current spec: where it and the
+This page describes the game as built at version 0.90.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1125,6 +1125,27 @@ want 0.39). After it the market's want in year one is 0.03 to 0.04 and year one 
 the years that follow (about 0.55 at the largest quiet seat under the lords, their own
 leanness). The clone uses its own copy of the dice, so the world's are untouched.
 `STRATA_COLD_START=1` restores the old opening.
+
+### The lords' villages (0.90.0, M4 close)
+
+That leanness was the year-one famine Raven met in play (68% in want in her first year, seed
+13). Under the lords the peasants' mean income sat on the bread line itself (1.10 against 1.10
+in year one, over 192 provinces), so half of every village was in want in an ordinary year:
+57% in year one, a median of 0.43 over the lords' first eighty years. Thesis (to 0.89): a
+village turns out what its land and tools give, as any order does. Counter: that is a famine
+every year, and it is not the record. Famines came in runs of bad harvests (1315 to 1317);
+between them the village lived by more than its strips: the commons and the waste, gleaning,
+a cow and a pig, spinning and carting in the slack months. The peasant held his own means of
+production, which is what enclosure took away (Capital I, ch. 26 to 27). Synthesis: the
+village turns out `history::VILLAGE` (1.15) times what its land and tools give. In want:
+0.28 in year one (from 0.57), 0.19 in year five, 0.43 by year twenty as the lords' take
+climbs; seed 13's seat 29% in its first year. Capital still turns out far more a head, by its
+tools. In the unplayed table the lords hold 65% of the map in years 0 to 80 (from 45%) and
+the councils 2% (from 12%: with less hunger, fewer villages rise); the changes of ruling order
+in those years fall to 29 a century (48 before; the band is 8 to 40) and capital's early
+hunger comes back into band: one figure out of band, from five. A sheltered market's works
+turn out 20% more since the same version (15% before), for the lords' trade laws. Measured with
+`examples/y1peasants.rs` and `examples/y1.rs`.
 
 In the same build `PLENTY` went from 0.25 to 0.15 and `FILES` from 1.0 to 5/3 (the Archive
 had fallen to 9% on the bite check in the changed world). The Mine then read 9%: with a

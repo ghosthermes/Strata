@@ -119,7 +119,8 @@ pub fn productivity(r: &Region) -> [f64; N] {
 /// the region turns out. A level, not a growth rate: it stops when the push does. (Shelter was
 /// 1.12 until 0.89, when the lords' Mercantilism and Protectionism fell to 10% and 9% on the bite
 /// check in the world the new cost of remaking made; at 1.15 they read 12% and 11%, and 22%
-/// under capital. Both are on item 295's list of thin options.)
+/// under capital. 1.2 since 0.90, when the lords' richer villages left both at 9%: they read 11%
+/// to 12% in three sets of worlds, and 28% to 34% under capital. Still on item 295's list.)
 /// Under capital, how much of its investment a levy on luxuries costs for each point of the
 /// levy's strength: owners taxed at the table plough back less.
 pub const SPITE: f64 = 0.2;
@@ -130,7 +131,7 @@ pub fn favoured_yield(m: &Market) -> f64 {
         Some(ORE) => 1.18,
         Some(FUEL) => 1.06,
         _ => 1.0,
-    }) * if m.sheltered { 1.15 } else { 1.0 }
+    }) * if m.sheltered { 1.2 } else { 1.0 }
         * ((1.0 + 0.2 * m.push[TOOLS]) * (1.0 + 0.18 * m.push[ORE]) * (1.0 + 0.06 * m.push[FUEL]))
 }
 

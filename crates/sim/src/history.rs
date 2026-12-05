@@ -49,6 +49,23 @@ const STORM_WEAR: f64 = 0.1;
 const STORM_ORG: f64 = 0.06;
 /// The share of output a commune under full siege turns over to arms, and what a share so
 /// spent adds to what it can field (the state's own share counts three for one).
+/// What the lords' villages turn out beside what their land and tools give (M4 close, 0.90).
+/// Thesis (to 0.89): a village turns out what its land and tools give, as any order does.
+/// Counter: then the peasants' mean income sat on the bread line itself (1.10 against 1.10 in
+/// year one, 192 provinces), so half of every village was in want in an ordinary year: 57% in
+/// year one, 0.43 as the median of the lords' first eighty years, 68% in the first year of
+/// Raven's seat (seed 13). That is a famine every year, and it is not the record: the great
+/// famines came in runs of bad harvests (1315 to 1317), and between them the village lived by
+/// more than its strips: the commons and the waste, gleaning, a cow and a pig, spinning and
+/// carting in the slack months (by-employments, the cottage side of the economy). The peasant
+/// held his own means of production (Capital I, ch. 26 to 27, on what enclosure took away).
+/// Synthesis: the village turns out `VILLAGE` times what its land and tools give. Year one in
+/// want: 0.28 (from 0.57), year five 0.19, year twenty 0.43 as the lords' take climbs; seed 13's
+/// seat 29% (from 68%). Capital still turns out far more a head, by its tools (6 to 1 in the
+/// first eighty years). The table: the lords hold 65% of the map in years 0 to 80 (from 45%),
+/// changes of ruling order fall back into their band, and capital's early hunger too.
+pub const VILLAGE: f64 = 1.15;
+
 pub const ARMS_LEVY: f64 = 0.10;
 /// How much the standing army a commune's arms levy raises counts toward the caste (`councils_parts`).
 pub const ARMY_CASTE: f64 = 3.0;
@@ -996,7 +1013,7 @@ impl Sim {
         let salv = 1.0 + 0.3 * r.salvage;
         let commoner_clarity = r.class(ClassKind::Commoners).map(|c| r.classes[c].clarity).unwrap_or(0.0);
         let (eff, labour) = match r.mode {
-            Mode::Tributary => (1.0, 0.92),
+            Mode::Tributary => (VILLAGE, 0.92),
             Mode::Capitalist => (1.1, 0.14 * 0.9 + 0.86 * r.v),
             Mode::Communal => (0.98 + 0.12 * commoner_clarity, 0.95),
             Mode::Directorate => (1.0, 0.96 * r.v),
