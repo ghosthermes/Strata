@@ -38,6 +38,17 @@
   --instab-unsold: color-mix(in srgb, var(--orange) 45%, var(--gray));
   --instab-reeling: color-mix(in srgb, var(--orange) 70%, var(--fg));
   --consc: var(--aqua);
+  /* class composition (memo section 7; Raven, 4 Dec 3:39 PM PT: "the contents of the classes
+     bars kinda don't match the ui aesthetic rules now either"). Who stands over whom is an
+     order of rank, so it is drawn as one: a ramp of the pack's own ground tones, a stratum to
+     a class, from the class that rules (lightest) to the class without wages (darkest). Every
+     hue already means an order, a mood or a result, so a class never borrows one. */
+  --class-0: color-mix(in srgb, var(--fg) 80%, var(--metal, var(--yellow)));
+  --class-1: color-mix(in srgb, var(--dim) 76%, var(--metal, var(--yellow)));
+  --class-2: color-mix(in srgb, var(--faint) 70%, var(--metal, var(--yellow)));
+  --class-3: color-mix(in srgb, var(--line2) 76%, var(--metal, var(--yellow)));
+  /* how a class leans, the same on every page: atomised, aware, turned to reaction, a vanguard */
+  --lean-0: var(--faint); --lean-1: var(--consc); --lean-2: var(--purple); --lean-3: var(--red);
   --yellow-dk: color-mix(in srgb, var(--yellow) 66%, #000);
 }
 body.dysfont { --font-editorial: "OpenDyslexic", system-ui, sans-serif; }
@@ -178,7 +189,7 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .fore span { display: grid; } .fore i { font-style: normal; white-space: nowrap; overflow: hidden; }
 .good { color: var(--green); } .bad { color: var(--red); }
 .book { margin-top: 1em; min-width: 0; } .book table { width: 100%; } .book table.goods td:first-child { white-space: normal; } .book td:not(:first-child), .book th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; } .book tr.tot td { border-top: 1px solid var(--line2); color: var(--fg); }
-.alerts { display: flex; flex-wrap: wrap; gap: 0.3em; padding: 0.3em 0.5em; background: #0b0c0d; border-bottom: 1px solid var(--line); }
+.alerts { display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; gap: 0.3em; padding: 0.3em 0.5em; background: #0b0c0d; border-bottom: 1px solid var(--line); } .alerts::-webkit-scrollbar { display: none; } .alerts button { flex: none; white-space: nowrap; }
 .alerts button { font-size: 0.72em; padding: 0.15em 0.5em; background: var(--bg); border: 1px solid; box-shadow: none; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; }
 .cls { display: grid; gap: 0.3em; padding: 0.5em 0; border-top: 1px dotted var(--line2); } .cls .wh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5em; } .cls .wh b { font-size: 1.3em; font-weight: 400; } .cls small { color: var(--dim); font-size: 0.8em; }
 .reignsum { margin-bottom: 0.8em; } .reignsum h3 { color: var(--yellow); } .reignsum td.num { text-align: right; }
@@ -205,11 +216,12 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .stats div > b { font-size: 1.15em; font-weight: 600; }
 .stats div > span { font-size: 0.72em; color: var(--dim); }
 .readout { font-size: 0.92em; border-left: 3px solid var(--orange); padding-left: 0.6em; }
-.class .head { display: flex; justify-content: space-between; font-size: 0.78em; color: var(--dim); }
-.class .head b { color: var(--fg); }
-.class canvas { width: 100%; height: 2.2em; display: block; }
-.subs { display: flex; height: 0.4em; }
-.subs i { display: block; height: 100%; }
+.class { display: grid; gap: 0.25em; justify-self: start; max-width: 100%; }
+.class .head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; font-size: 0.78em; color: var(--dim); }
+.class .head b { color: var(--fg); margin-right: 0.4em; }
+.class canvas { display: block; width: 100%; height: calc(36px + 2px); background: var(--well-deep); border: 1px solid var(--ink); box-shadow: var(--sunk); }
+.sw { display: inline-block; width: 0.75em; height: 0.75em; margin-right: 0.35em; border: 1px solid var(--ink); vertical-align: -0.08em; box-shadow: inset 1px 1px 0 #fff4; }
+.keyrow { display: flex; flex-wrap: wrap; gap: 0.2em 1em; margin-top: 0.5em; font-size: 0.78em; color: var(--dim); }
 .district .dh { display: flex; justify-content: space-between; font-size: 0.78em; color: var(--dim); }
 .district .dh b { color: var(--fg); }
 .district .dg { font-size: 0.85em; letter-spacing: 1px; overflow-wrap: anywhere; line-height: 1.15; }
@@ -283,8 +295,8 @@ ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25e
 .strata { display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 0.5em; }
 .stratum { border: 1px solid var(--line2); border-top: 3px solid; padding: 0.5em 0.6em 0.6em; display: grid; gap: 0.35em; align-content: start; min-width: 0; }
 .sthead { display: flex; gap: 0.65em; align-items: flex-start; } .sthead img.face { flex: none; float: none; margin: 0; } .sthead > div { display: grid; gap: 0.18em; min-width: 0; flex: 1; justify-items: start; } .sthead b { font-size: 1.3em; font-weight: 400; line-height: 1; } .sthead small { font-size: 0.74em; color: var(--dim); }
-.strow { display: flex; gap: 0.5em; align-items: baseline; font-size: 0.8em; } .strow > span:first-child { color: var(--dim); } .strow b { font-weight: 400; font-size: 1.3em; }
-.lean { display: flex; height: 0.6em; background: #0b0c0d; border: 1px solid #000; } .lean i { display: block; height: 100%; min-width: 1px; }
+.strow { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 0.7em; align-items: baseline; font-size: 0.8em; } .strow > span:first-child { color: var(--dim); white-space: nowrap; } .strow b { font-weight: 400; font-size: 1.3em; text-align: right; } .strow > span:last-child:not(:first-child) { grid-column: 1 / -1; font-size: 0.92em; line-height: 1.3; }
+.lean { display: flex; height: 0.6em; background: var(--well-deep); border: 1px solid var(--ink); clip-path: polygon(0.35em 0, 100% 0, calc(100% - 0.35em) 100%, 0 100%); } .lean i { display: block; height: 100%; min-width: 1px; background-image: linear-gradient(#fff5 0 30%, #0000 30% 70%, #0005 70%); }
 .stratum > small { color: var(--dim); font-size: 0.8em; line-height: 1.4; } .stratum small .good { color: var(--green); } .stratum small .bad { color: var(--red); } .stratum .meters { grid-template-columns: 1fr; } .stratum .linkish { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; text-align: left; }
 .lawq { border: 1px solid var(--line2); padding: 0.4em 0.55em 0.5em; display: grid; gap: 0.3em; min-width: 0; }
 .lawqh { display: flex; justify-content: space-between; align-items: baseline; gap: 0.2em 0.8em; flex-wrap: wrap; } .lawqh b { font-weight: 400; font-size: 1.15em; color: var(--yellow); } .lawqh span { font-size: 0.74em; color: var(--dim); } .lawqh .lawn, .lawwin .lawn { color: var(--orange); }
@@ -373,7 +385,7 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   @keyframes hintpulse { 50% { opacity: 0.55; } }
   @media (prefers-reduced-motion: reduce) { body.choosing #maphint { animation: none; } }
   .mapbox { position: relative; }
-  img.face { image-rendering: pixelated; width: 60px; height: 72px; float: right; margin: 0 0 0.3em 0.6em; border: 1px solid var(--line2); box-shadow: 2px 2px 0 #0008; background: var(--deep); }
+  img.face { image-rendering: pixelated; box-sizing: content-box; width: 60px; height: 72px; float: right; margin: 0 0 0.3em 0.6em; border: 1px solid var(--ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--bev-hi) 40%, transparent), 3px 3px 0 color-mix(in srgb, var(--ink) 70%, transparent); background: var(--well-deep); }
   img.face.big { width: 80px; height: 96px; }
   .pick { display: grid; grid-template-columns: auto 1fr auto; gap: 0.5em; align-items: center; }
   .pick button { font-size: 1.2em; min-width: 2.4em; min-height: 2.4em; }
@@ -534,8 +546,8 @@ body[data-mode="4"] .side, body[data-mode="4"] #toasts { --dith: var(--weave-4);
    The dyslexia font replaces the book and its titles; the screen and the ledger stay as they are. */
 .frame { --px-s: calc(var(--fs, 14px) * 16 / 17); --px-m: calc(var(--fs, 14px) * 24 / 17); --px-l: calc(var(--fs, 14px) * 32 / 17); --ld-s: calc(var(--fs, 14px) * 12.5 / 17); }
 body, .frame, tr.handrow .fx { font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; }
-.brand, .year, h2, h3, .tip h4, .win .plate, .tabs button, .subtabs button, button, .bname, .nm, .border .bn, .brow > .linkish, #maptip b, .who > b, .cls .wh b, .wh > b, .bname b, .pack .pn b, .sthead b, .lawqh b, .district .dh b, .riskhead b, .res .v, .stats div > b, .linehead > b, .meter span b, #lvup .big, .war .will b, .strow b { font-family: var(--font-display); font-size-adjust: none; font-weight: 400; font-synthesis: none; }
-.top, .ticker, .figwin .live, .chip, .maptools, .aims, .ledger, .meters, .lever .lh, .lvnote, .fore, .alerts button, .frame button small, .decs button em, #waiting, .stats, .class .head, .district .dh, .district .dg, .district > .muted, .events li .y, .tick .y, .qm, .lh2, .dealrow > span, .brow .bl, .brow .bq button, table.goods td.hc button, .tip .hint, .tip details.more summary, .chapter b, .war .will1 > small, .war .live, .war .ends, .sides, .sthead small, .strow, .lawqh span, .lawwin .clock, .fx, table.plant, #maphint, .step, table.goods, .subtabs i, .tip .live h5, .tip .live b, #maptip, .runup b, .threads .th .more, .evwin .clock, #lvup .row, .toast .bh, select, input[type=number], label, .border > small, #mapzoom button, .pick .who > .muted, .ownl small, summary.wh.wrap > small, .meter2 { font-family: var(--font-data); font-size-adjust: none; }
+.brand, .year, h2, h3, .tip h4, .win .plate, .tabs button, .subtabs button, button, .bname, .nm, .border .bn, .brow > .linkish, #maptip b, .who > b, .cls .wh b, .wh > b, .bname b, .pack .pn b, .sthead b, .class .head b, .lawqh b, .district .dh b, .riskhead b, .res .v, .stats div > b, .linehead > b, .meter span b, #lvup .big, .war .will b, .strow b { font-family: var(--font-display); font-size-adjust: none; font-weight: 400; font-synthesis: none; }
+.top, .ticker, .figwin .live, .chip, .maptools, .aims, .ledger, .meters, .lever .lh, .lvnote, .fore, .alerts button, .frame button small, .decs button em, #waiting, .stats, .class .head, .district .dh, .district .dg, .district > .muted, .events li .y, .tick .y, .qm, .lh2, .dealrow > span, .brow .bl, .brow .bq button, table.goods td.hc button, .tip .hint, .tip details.more summary, .chapter b, .war .will1 > small, .war .live, .war .ends, .sides, .sthead small, .strow, .lawqh span, .lawwin .clock, .fx, table.plant, #maphint, .step, table.goods, .subtabs i, .tip .live h5, .tip .live b, #maptip, .runup b, .threads .th .more, .evwin .clock, #lvup .row, .toast .bh, select, input[type=number], label, .border > small, #mapzoom button, .pick .who > .muted, .ownl small, summary.wh.wrap > small, .meter2, .keyrow { font-family: var(--font-data); font-size-adjust: none; }
 .playstyle h3, .evwin h2, .th b { font-family: var(--font-title); font-size-adjust: none; }
 body.dysfont .playstyle h3, body.dysfont .evwin h2, body.dysfont .th b { font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; letter-spacing: 0; }
 /* sizes: the screen face in whole dots */
@@ -546,7 +558,7 @@ body.dysfont .playstyle h3, body.dysfont .evwin h2, body.dysfont .th b { font-fa
    size: a whole multiple of its grid, so every stem is square and even. */
 .brand { font-family: "VT323", var(--font-display); font-size: calc(var(--fs, 14px) * 50 / 17); letter-spacing: 0.04em; line-height: 0.8; position: relative; top: -0.12em; }
 h3, .tabs button, .tabs button[aria-selected=true], .subtabs button, button, .bname, .nm, .border .bn, .brow > .linkish, .decs button, .opts button, .lawrow, .dchip, .win .plate, .chapter, .cause .row button, .border .bs button,
-.riskhead b, .meter span b, #lvup .big, .strow b, .wh > b, .district .dh b, .lawqh b, #maptip b { font-size: var(--px-s); }
+.riskhead b, .meter span b, #lvup .big, .strow b, .class .head b, .wh > b, .district .dh b, .lawqh b, #maptip b { font-size: var(--px-s); }
 .res .v, .stats div > b, .linehead > b, .war .will b, .bname b, .cls .wh b, .pack .pn b, .tip h4, .pick .who b, .sthead b { font-size: var(--px-m); line-height: 1; letter-spacing: 0; }
 .pips button, .steps button { font-size: 0.95em; } /* their gauges are measured in em */
 .frame button small { font-size: var(--ld-s); }
@@ -560,7 +572,7 @@ h3 { font-weight: 400; line-height: 1.25; letter-spacing: 0; text-transform: non
 .th b { font-weight: 700; letter-spacing: 0.02em; }
 /* bionic reading is weight only, never colour, and only in the book */
 b.bn { font: inherit !important; color: inherit !important; font-weight: 600 !important; }
-:is(.brand, .year, h2, h3, .tip h4, .win .plate, .tabs button, .subtabs button, button, .bname, .nm, .border .bn, .brow > .linkish, #maptip b, .who > b, .cls .wh b, .wh > b, .bname b, .pack .pn b, .sthead b, .lawqh b, .district .dh b, .riskhead b, .res .v, .stats div > b, .linehead > b, .meter span b, #lvup .big, .war .will b, .strow b, .top, .ticker, .figwin .live, .chip, .maptools, .aims, .ledger, .meters, .lever .lh, .lvnote, .fore, .alerts button, .frame button small, .decs button em, #waiting, .stats, .class .head, .district .dh, .district .dg, .district > .muted, .events li .y, .tick .y, .qm, .lh2, .dealrow > span, .brow .bl, .brow .bq button, table.goods td.hc button, .tip .hint, .tip details.more summary, .chapter b, .war .will1 > small, .war .live, .war .ends, .sides, .sthead small, .strow, .lawqh span, .lawwin .clock, .fx, table.plant, #maphint, .step, table.goods, .subtabs i, .tip .live h5, .tip .live b, #maptip, .runup b, .threads .th .more, .evwin .clock, #lvup .row, .toast .bh, select, input[type=number], label, .border > small, #mapzoom button, .pick .who > .muted, .ownl small, summary.wh.wrap > small, .meter2) b.bn, .nobionic b.bn { font-weight: inherit !important; }
+:is(.brand, .year, h2, h3, .tip h4, .win .plate, .tabs button, .subtabs button, button, .bname, .nm, .border .bn, .brow > .linkish, #maptip b, .who > b, .cls .wh b, .wh > b, .bname b, .pack .pn b, .sthead b, .class .head b, .lawqh b, .district .dh b, .riskhead b, .res .v, .stats div > b, .linehead > b, .meter span b, #lvup .big, .war .will b, .strow b, .top, .ticker, .figwin .live, .chip, .maptools, .aims, .ledger, .meters, .lever .lh, .lvnote, .fore, .alerts button, .frame button small, .decs button em, #waiting, .stats, .class .head, .district .dh, .district .dg, .district > .muted, .events li .y, .tick .y, .qm, .lh2, .dealrow > span, .brow .bl, .brow .bq button, table.goods td.hc button, .tip .hint, .tip details.more summary, .chapter b, .war .will1 > small, .war .live, .war .ends, .sides, .sthead small, .strow, .lawqh span, .lawwin .clock, .fx, table.plant, #maphint, .step, table.goods, .subtabs i, .tip .live h5, .tip .live b, #maptip, .runup b, .threads .th .more, .evwin .clock, #lvup .row, .toast .bh, select, input[type=number], label, .border > small, #mapzoom button, .pick .who > .muted, .ownl small, summary.wh.wrap > small, .meter2, .keyrow) b.bn, .nobionic b.bn { font-weight: inherit !important; }
 
 /* ---- Surfaces (item 385): one block hands out every panel, by what it is. ----
    Raven, 4 Dec 3:04 PM PT: "a panel color and texture quality pass, through all the menus", and
@@ -765,7 +777,7 @@ const WASM_B64 = "/*WASM*/";
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.88.0", ENGINE = "/*ENGINE*/";
+  const RAW = instance.exports, VERSION = "0.88.1", ENGINE = "/*ENGINE*/";
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
@@ -849,6 +861,7 @@ const WASM_B64 = "/*WASM*/";
     "New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.",
     "New in 0.25: capital runs on Marx's accounts. Owners invest out of surplus as profit allows, more plant a head lowers the rate of profit, and a crisis writes capital down until what is left pays again. What counts as enough under capital is what working people have been used to living on over a generation. A pension now leaves a cause without a leader for a year and unable to climb for a year and a half. Saves from 0.24 load but play on differently.",
     "New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.",
+    "New in 0.88.1: a page holds still while you read it. Rows no longer jump as time runs or as you order. The year's end card and banners wait while the mouse is on them. Classes wear the colours of rock strata: the ruling class lightest, the unwaged darkest.",
     "New in 0.88: every panel is cut from one cloth. Windows, wells, bars and buttons follow one rule in every menu. Textures are pixel-sharp, each theme has its own grain, light and corner metal, and scrollbars match.",
     "New in 0.87.1: the corner logo is rigid again, in the blocky terminal face it wore before 0.76.",
     "New in 0.87: a window wears the order of what it shows. A lord's province keeps the lords' gold and weave in the Region tab. A neighbour's war window wears theirs, and the seat picker the seat's. Your own order stays on the frame.",
@@ -979,7 +992,7 @@ const WASM_B64 = "/*WASM*/";
     $("m-theme").onclick = themeCard;
     $("m-pause").onchange = e => { pauseOn = e.target.checked; };
     if ($("m-plog")) $("m-plog").onchange = e => { plogOn = e.target.checked; save(); if (plogOn) plogFlush(true); };
-    $("m-lvup").onchange = e => { lvupOn = e.target.checked; save(); if (!lvupOn) $("lvup").hidden = true; };
+    $("m-lvup").onchange = e => { lvupOn = e.target.checked; save(); if (!lvupOn) { const l = $("lvup"); l.hidden = true; l._held = l._next = null; } };
     $("m-main").onclick = () => { plogNote("LEFT FOR THE MAIN MENU"); PL.run = null; autosave(); started = false; sel = -1; boot(-1); startCard(); render(); };
   }
   $("brand").onclick = menuCard; $("menubtn").onclick = menuCard;
@@ -990,9 +1003,7 @@ const WASM_B64 = "/*WASM*/";
   const MODE_COL = [C("yellow"), C("blue"), C("red"), C("purple"), C("gray")];
   const ROT_COL = [C("orange"), C("purple"), C("aqua"), C("green")];
   const CLASSES = ["lords", "peasants", "traders", "capital", "petty owners", "proletariat", "unwaged", "commoners", "cadre", "landlords"];
-  const RULING = new Set([0, 3, 8, 9]), MIDDLE = new Set([2, 4]);
   const SUBS = ["atomised", "aware", "reaction", "vanguard"];
-  const SUB_COL = [C("faint"), C("blue"), C("purple"), C("red")];
   // (read again when the theme changes)
   const semCache = {}, semProbe = document.createElement("i"); semProbe.style.display = "none"; document.documentElement.appendChild(semProbe);
   const S = n => {
@@ -1001,7 +1012,7 @@ const WASM_B64 = "/*WASM*/";
     const m = c.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/); if (m) c = "rgb(" + [m[1], m[2], m[3]].map(v => Math.round(+v * 255)).join(", ") + ")";
     return (semCache[n] = c);
   };
-  const recolour = () => { for (const k in semCache) delete semCache[k]; MODE_COL.splice(0, 5, C("yellow"), C("blue"), C("red"), C("purple"), C("gray")); ROT_COL.splice(0, 4, C("orange"), C("purple"), C("aqua"), C("green")); SUB_COL.splice(0, 4, C("faint"), C("blue"), C("purple"), C("red")); };
+  const recolour = () => { for (const k in semCache) delete semCache[k]; MODE_COL.splice(0, 5, C("yellow"), C("blue"), C("red"), C("purple"), C("gray")); ROT_COL.splice(0, 4, C("orange"), C("purple"), C("aqua"), C("green")); };
   const BIOME_COL = ["#3b5f63", "#4f7a78", "#d5c4a1", "#d79921", "#b57614", "#98971a", "#79740e", "#427b58", "#689d6a", "#a89984", "#bdae93", "#ebdbb2"];
   const BIOMES = ["ocean", "shallows", "beach", "desert", "steppe", "grassland", "forest", "jungle", "wetland", "tundra", "mountain", "snow"];
   const POL_COL = ["#fabd2f", "#83a598", "#fb4934", "#d3869b", "#8ec07c", "#fe8019", "#b8bb26", "#458588", "#b16286", "#689d6a", "#d65d0e", "#cc241d", "#98971a", "#d79921"];
@@ -1122,7 +1133,7 @@ const WASM_B64 = "/*WASM*/";
     "wages": ["Wages", "The workers' share of what they produce."],
     "militia": ["Militia", "Armed men in the service of whoever pays them. Repression rises with them."],
     "union": ["Union", "The workers' standing organisation. It raises organisation and can win strikes."],
-    "class strips": ["Class strips", "Each class drawn as 100 cells from its poorest to its richest member. Bar height is income, on a log scale."],
+    "class strips": ["Class strips", "Each class drawn as 100 cells from its poorest to its richest member. Bar height is income, on a log scale; a cell in hunger's colour is below subsistence. The band beneath shows how the class leans."],
     "district": ["Districts", "The capital split by where each income percentile can afford to live. Districts always add back up to the region."],
     "polity": ["Polity", "A state: one or more regions under one rule. Bright borders on the map are polity borders."],
   };
@@ -1838,11 +1849,36 @@ const WASM_B64 = "/*WASM*/";
     const t = document.createElement("div"); t.className = "toast " + (tone || "") + (open ? " opens" : ""); t.innerHTML = html; if (col) t.style.setProperty("--kind", "var(--" + col + ")");
     const gone = ev => { ev.preventDefault(); t.remove(); if (open && ev.type === "click") open(); };
     t.addEventListener("click", gone); t.addEventListener("contextmenu", gone);
-    $("toasts").appendChild(t); const life = tone === "legend" ? 9000 : 3600;
-    setTimeout(() => t.classList.add("out"), life - 700); setTimeout(() => t.remove(), life);
-    // on a phone the banners sit over the map and must not reach down over the tabs
-    const most = matchMedia("(orientation: portrait)").matches ? 2 : 3;
-    while ($("toasts").children.length > most) $("toasts").firstChild.remove();
+    $("toasts").appendChild(t); onClock(t, tone === "legend" ? 9000 : 3600, () => t.remove());
+    // on a phone the banners sit over the map and must not reach down over the tabs; when there
+    // are too many, the oldest goes, unless it is the one being read
+    const most = matchMedia("(orientation: portrait)").matches ? 2 : 3, box = $("toasts");
+    while (box.children.length > most) ([...box.children].find(c => c._held == null) || box.firstChild).remove();
+  }
+  // A popup on a clock holds while the mouse is on it (Raven, 4 Dec 2026, 3:38 PM PT: "the year
+  // end card popup doesnt persist if moused over"), as Victoria 3's toasts do. Thesis: a card
+  // that leaves on its own keeps the map clear at speed. Counter: it leaves in the middle of the
+  // sentence being read. Synthesis: the clock stops while the mouse is on it and the fade is
+  // called back; when the mouse leaves, the clock runs again with at least two seconds left. A
+  // touch never holds, since a tap dismisses, so a phone cannot leave one stuck. `after` may take
+  // over on release (the year card shows the year that closed behind it).
+  function onClock(el, life, end, after) {
+    const run = ms => {
+      clearTimeout(el._t1); clearTimeout(el._t2); el._end = Date.now() + ms;
+      el._t1 = setTimeout(() => el.classList.add("out"), Math.max(0, ms - 700)); el._t2 = setTimeout(end, ms);
+    };
+    el._held = null;
+    el.onpointerenter = e => {
+      if (e.pointerType === "touch" || el.hidden) return;
+      clearTimeout(el._t1); clearTimeout(el._t2); el.classList.remove("out");
+      el._held = Math.max(2000, el._end - Date.now());
+    };
+    el.onpointerleave = () => {
+      const ms = el._held; if (ms == null) return; el._held = null;
+      if (el.hidden || !el.isConnected) return;
+      if (!(after && after())) run(ms);
+    };
+    run(life);
   }
   // Legends arrive as small banners: what happened, in a line. Click or right-click to dismiss.
   // ---------- the play log (Raven, 4 Dec 2026: "token efficient output playtest logs
@@ -1911,6 +1947,12 @@ const WASM_B64 = "/*WASM*/";
   function yearCard(a, b) {
     const rec = yearRecord; yearRecord = null;
     if (!lvupOn || !started || !F.seat || F.seat.over) return;
+    // (while the mouse holds a card, the next year waits behind it and shows when it lets go)
+    const el = $("lvup");
+    if (el._held != null && !el.hidden) { el._next = [a, b, rec]; return; }
+    showYear(a, b, rec);
+  }
+  function showYear(a, b, rec) {
     const el = $("lvup"), n0 = x => Math.round(x).toLocaleString(), pc = x => Math.round(x * 100) + "%", R = Math.round, P = x => Math.round(x * 100) / 100;
     // colour follows the seat's interest, as in Victoria 3: up is good for the line, the
     // treasury and the product, bad for hunger and unrest
@@ -1929,11 +1971,14 @@ const WASM_B64 = "/*WASM*/";
       row("unrest", a.unrest, b.unrest, false, pc, x => Math.round(x * 100) + " pt", P) +
       (a.regions !== b.regions ? row("regions", a.regions, b.regions, true, n0, n0, R) : "") +
       (rec ? '<p class="rec">¶ ' + esc(rec[1]) + "</p>" : "");
-    el.hidden = false; el.classList.remove("out");
-    clearTimeout(el._t1); clearTimeout(el._t2);
+    el.hidden = false; el.classList.remove("out"); el._next = null;
     const life = speed >= 5 ? 4000 : speed >= 4 ? 6000 : 10000;   // (at speed 5 the next year replaces it)
-    el._t1 = setTimeout(() => el.classList.add("out"), life - 700); el._t2 = setTimeout(() => { el.hidden = true; }, life);
-    el.onclick = () => { el.hidden = true; };
+    onClock(el, life, () => { el.hidden = true; }, () => {
+      const n = el._next; el._next = null;
+      if (!n || !lvupOn) return false;
+      showYear(...n); return true;
+    });
+    el.onclick = () => { clearTimeout(el._t1); clearTimeout(el._t2); el._held = null; el._next = null; el.hidden = true; };
   }
   const KIND_TITLE = { 17: ["A cause", "orange"], 10: ["Crisis", "red"], 11: ["The order changes", "orange"], 13: ["Conquest", "red"], 14: ["Secession", "orange"], 15: ["The decade", "yellow"], 19: ["Your rule", "green"], 20: ["War", "red"], 21: ["Peace", "aqua"] };
   function legendBanners(evs) {
@@ -3725,22 +3770,24 @@ const WASM_B64 = "/*WASM*/";
   function renderAlerts() {
     const el = $("alerts"); if (!el) return;
     const a = alertsNow();
-    el.hidden = !a.length;
-    el.innerHTML = a.map(([col, text, sub]) => '<button data-alert="' + sub + '" style="border-color:var(--' + col + ");color:var(--" + col + ')">' + esc(text) + "</button>").join("");
+    // (one line, always there: an alarm arriving or clearing never moves the tabs or the page,
+    // item 388; an empty bar keeps its height with a blank stand-in)
+    el.hidden = !started;
+    el.innerHTML = a.length ? a.map(([col, text, sub]) => '<button data-alert="' + sub + '" style="border-color:var(--' + col + ");color:var(--" + col + ')">' + esc(text) + "</button>").join("") : '<button aria-hidden="true" tabindex="-1" style="visibility:hidden">·</button>';
   }
   // ---------- the classes of the realm ----------
-  const ROLE_OF = [0, 2, 1, 0, 1, 2, 3, 2, 0, 0], ROLE_NAME = ["rules", "middle", "works", "unwaged"], ROLE_COL = ["purple", "blue", "orange", "gray"];
+  const ROLE_OF = [0, 2, 1, 0, 1, 2, 3, 2, 0, 0], ROLE_NAME = ["rules", "middle", "works", "unwaged"], ROLE_COL = ["class-0", "class-1", "class-2", "class-3"];
   // Victoria 3's population panel: a card for each class, uppermost first. A face, how many
   // they are, what they live on, how far they can act, which laws they stand for, and what
   // they are doing about it.
-  const LEAN = [["atomised", "line2"], ["aware", "aqua"], ["turned to reaction", "purple"], ["a vanguard", "red"]];
+  const LEAN = [["atomised", "lean-0"], ["aware", "lean-1"], ["turned to reaction", "lean-2"], ["a vanguard", "lean-3"]];
   const classFace = k => '<img class="face big" alt="" src="' + faceURL(["The " + CLASSES[k], k, 0, 0, CLASSES[k], Math.floor(nowYear() / 5) * 5 - 36, -1, F.seat ? F.seat.region : -1], nowYear()) + '">';
   // What a head of the class goes short of (item 276): grain, fuel, cloth, after what its
   // income buys at the stalls and what the stalls lack.
   function shortRow(short) {
     if (!short) return "";
     const names = [0, 1, 3].map(g => world.goods[g]), bad = short.map((x, j) => [x, names[j]]).filter(([x]) => x >= 0.05);
-    return '<div class="strow"><span>goes short of</span><b style="color:var(--' + (bad.length ? (Math.max(...short) >= 0.3 ? "red" : "orange") : "green") + ')">' + (bad.length ? bad.map(([x, nm]) => esc(nm) + " " + pct(x)).join(", ") : "nothing it needs") + '</b><span class="muted">' + esc("of its grain, fuel and cloth") + "</span></div>";
+    return '<div class="strow"><span>goes short of</span><b style="color:var(--' + (bad.length ? (Math.max(...short) >= 0.3 ? "red" : "orange") : "green") + ')">' + (bad.length ? bad.map(([x, nm]) => esc(nm) + " " + pct(x)).join(", ") : "nothing") + '</b><span class="muted">' + esc("of its grain, fuel and cloth") + "</span></div>";
   }
   function classesHTML(s) {
     const cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]); if (!cs.length) return "";
@@ -3754,7 +3801,7 @@ const WASM_B64 = "/*WASM*/";
         const lawBtn = l => '<button class="linkish" data-lawopen="' + l[0] + '">' + (l[7] ? "● " : "") + esc(l[1]) + "</button>";
         const forL = side < 0 ? [] : (s.laws || []).filter(l => l[12] && l[12][side] > 0.25), agL = side < 0 ? [] : (s.laws || []).filter(l => l[12] && l[12][side] < -0.25);
         const mine = (s.causes || []).filter(x => x[12] === nm);
-        return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + ')">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + (n / all < 0.005 ? "under 1%" : pct(n / all)) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
+        return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + (r === 3 ? ");color:var(--fg)" : ")") + '">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + (n / all < 0.005 ? "under 1%" : pct(n / all)) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
           '<div class="strow"><span>lives on</span><b style="color:var(--' + sol[1] + ')">' + inc.toFixed(2) + '</b><span style="color:var(--' + sol[1] + ')">' + sol[0] + "</span></div>" +
           shortRow(short) +
           (pays > 0.005 ? '<div class="strow"><span>' + tt("take", "hands over") + "</span><b>" + pct(pays) + "</b><span>" + rich("of the realm's take") + "</span></div>" : "") +
@@ -4096,16 +4143,34 @@ const WASM_B64 = "/*WASM*/";
   }
 
   // ---------- region pane ----------
-  function stripCanvas(cells, maxv, col) {
+  // The class strips sit in wells like every gauge (Raven, 4 Dec 3:39 PM PT). Their hundred
+  // columns fall on whole device pixels, one pitch each, lit along the top and shaded down the
+  // right as a gauge's fill is; a column below subsistence takes hunger's colour. They are drawn
+  // when their box has a width, and again when it changes, before the frame is painted, so a
+  // page that renders every tick shows no blank strip in between.
+  function stripCanvas(cells, maxv, tone) {
     const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true");
-    requestAnimationFrame(() => {
-      const w = c.clientWidth || 300, h = c.clientHeight || 30, dpr = window.devicePixelRatio || 1;
-      c.width = w * dpr; c.height = h * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr);
-      x.fillStyle = C("deep"); x.fillRect(0, 0, w, h);
-      const lm = Math.log1p(maxv);
-      cells.forEach((v, k) => { const bh = Math.max(1, Math.log1p(v) / lm * (h - 2)); x.fillStyle = v < 1 ? C("red") : col; x.fillRect(k * w / 100, h - bh, w / 100 - 0.5, bh); });
-    });
+    c._strip = [cells, maxv, tone];
     return c;
+  }
+  function drawStrip(c, room) {
+    const [cells, maxv, tone] = c._strip, dpr = window.devicePixelRatio || 1, t = Math.max(1, Math.round(dpr));
+    const pitch = Math.max(2 * t, Math.floor((room - 2) * dpr / 100)), W = pitch * 100, H = Math.round(36 * dpr);
+    c.width = W; c.height = H; c.style.width = W / dpr + 2 + "px"; c.style.height = H / dpr + 2 + "px";
+    const x = c.getContext("2d"), lm = Math.log1p(Math.max(maxv, 1e-6)), col = S(tone), hunger = S("instab-hunger");
+    cells.forEach((v, k) => {
+      const bh = Math.max(t, Math.round(Math.log1p(v) / lm * (H - 2 * t))), x0 = k * pitch, w = pitch - t, y0 = H - bh;
+      x.fillStyle = v < 1 ? hunger : col; x.fillRect(x0, y0, w, bh);
+      x.fillStyle = "rgba(255,255,255,0.3)"; x.fillRect(x0, y0, w, t);
+      if (w >= 3 * t) { x.fillStyle = "rgba(0,0,0,0.28)"; x.fillRect(x0 + w - t, y0 + t, t, bh - t); }
+    });
+  }
+  let stripRO = null;
+  function stripsWatch(box) {
+    if (stripRO) stripRO.disconnect();
+    if (!window.ResizeObserver) { const w = box.clientWidth || 300; box.querySelectorAll("canvas").forEach(c => drawStrip(c, w)); return; }
+    stripRO = new ResizeObserver(es => { const w = Math.floor(es[es.length - 1].contentRect.width); if (w > 0 && w !== box._w) { box._w = w; box.querySelectorAll("canvas").forEach(c => drawStrip(c, w)); } });
+    stripRO.observe(box);
   }
   function renderRegion() {
     const p = $("pane-region");
@@ -4131,7 +4196,7 @@ const WASM_B64 = "/*WASM*/";
         return '<details class="work"' + (building ? " open" : "") + '><summary class="wh"><span>' + nb + "</span><small>" + esc(fx) + '</small><span class="pips">' + "■".repeat(lvl) + "□".repeat(3 - lvl) + (building ? " ⚒︎" : "") + '</span></summary><small class="muted">' + esc(help) + '</small><small class="muted">wanted by ' + esc(wants) + ", paid for by " + esc(pays) + "</small>" + act + "</details>";
       }).join("") + "</div></div>";
     }
-    h += '<div><h3>' + tt("class strips", "Classes") + ': 100 income percentiles each</h3><div id="classes" style="display:grid;gap:0.6em"></div><div class="muted" style="margin-top:0.4em">' + SUBS.map((n, k) => '<span style="color:' + SUB_COL[k] + '">■</span> ' + n).join("  ") + " · red cells are below subsistence</div></div>";
+    h += '<div><h3>' + tt("class strips", "Classes") + ': 100 income percentiles each</h3><div id="classes" style="display:grid;gap:0.7em"></div><div class="keyrow">' + SUBS.map((n, k) => '<span><i class="sw" style="background:var(--lean-' + k + ')"></i>' + n + "</span>").join("") + '<span><i class="sw" style="background:var(--instab-hunger)"></i>below subsistence</span></div></div>';
     const tot = d.ds.reduce((a, x) => a + x[2], 0) || 1;
     h += "<div><h3>The capital, " + tt("district", "district by district") + "</h3><div style=\"display:grid;gap:0.5em\">" + d.ds.map(x => {
       const col = x[4] > 0.5 ? C("red") : x[4] > 0.2 ? C("orange") : C("aqua");
@@ -4142,15 +4207,15 @@ const WASM_B64 = "/*WASM*/";
     subtabs(p, "region");
     const box = $("classes"), maxv = Math.max(...d.strips.map(c => Math.max(...c[3])));
     d.strips.forEach(([k, share, sub, cells]) => {
-      const col = RULING.has(k) ? C("orange") : MIDDLE.has(k) ? C("yellow") : C("aqua");
-      const mean = cells.reduce((a, b) => a + b, 0) / cells.length;
+      const r = ROLE_OF[k], mean = cells.reduce((a, b) => a + b, 0) / cells.length;
       const el = document.createElement("div"); el.className = "class";
-      el.innerHTML = '<div class="head"><span><b>' + CLASSES[k] + "</b> " + pct(share) + "</span><span>mean " + mean.toFixed(2) + "</span></div>";
-      el.appendChild(stripCanvas(cells, maxv, col));
-      const sb = document.createElement("div"); sb.className = "subs";
-      sb.innerHTML = sub.map((v, i) => '<i style="width:' + v * 100 + "%;background:" + SUB_COL[i] + '"></i>').join("");
+      el.innerHTML = '<div class="head"><span><i class="sw" style="background:var(--class-' + r + ')"></i><b>' + esc(cap1(CLASSES[k])) + "</b>" + pct(share) + "</span><span>mean " + mean.toFixed(2) + "</span></div>";
+      el.appendChild(stripCanvas(cells, maxv, "class-" + r));
+      const sb = document.createElement("div"); sb.className = "lean";
+      sb.innerHTML = sub.map((v, i) => v > 0.005 ? '<i style="flex:' + v.toFixed(3) + ";background:var(--lean-" + i + ')" title="' + esc(SUBS[i] + " " + pct(v)) + '"></i>' : "").join("");
       el.appendChild(sb); box.appendChild(el);
     });
+    stripsWatch(box);
   }
 
   // ---------- legends ----------
@@ -4164,6 +4229,63 @@ const WASM_B64 = "/*WASM*/";
     const e = F.ev.filter(e => realm.has(e[1]) || e[2] === 19).pop() || F.ev[F.ev.length - 1];
     if (e) $("tick").innerHTML = '<span class="y">Y ' + e[0] + "</span>" + rich(strip(e[3]));
   }
+  // ---------- an open page holds still (item 388) ----------
+  // Raven, 4 Dec 2026, 3:47 PM PT: "I as a player dislike that the menu i have open jumps around
+  // as time moves or as i interact with it, like the build menu in particular." Thesis: every
+  // tick redraws the page whole, so no figure on it is ever stale. Counter: a redraw that adds a
+  // line above the one being read (an order joins the construction list, a site finishes, a
+  // legend arrives) pushes everything under the pointer down the page: measured on the Build
+  // page, a row moved 13 to 48 px in a month and about 100 px at each order. Synthesis: before a
+  // redraw, take the block under the pointer (with the pointer elsewhere, the first block in
+  // view) and where it stands on screen; after it, scroll the page so that it stands there
+  // still. A block is found again by its kind and its steady words, not by its figures.
+  let ptrAt = null, holdOff = false;
+  document.addEventListener("pointermove", e => { ptrAt = e.pointerType === "touch" ? null : [e.clientX, e.clientY]; }, { passive: true });
+  const shown = el => el.getClientRects().length > 0;
+  // (a block's steady words: the first few of its text, figures masked, read without walking it all)
+  const headText = el => { let t = ""; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (t.length < 64 && w.nextNode()) t += w.currentNode.nodeValue; return t; };
+  // (a block is known by its kind, and by its own title where it has one, else by its first
+  // words: a page's notes come and go, and its first line with them)
+  const kindOf = el => el.tagName + "." + el.className + "|" + (el.dataset.dk || el.dataset.sub || "");
+  const wordsOf = el => { const h = el.querySelector(":scope > h2, :scope > h3, :scope > summary"); return (h ? h.textContent : headText(el)).replace(/[-+−▲▼]?[\d.,]*\d%?/g, "#").replace(/\s+/g, " ").trim().slice(0, 24); };
+  const sigOf = el => kindOf(el) + "|" + wordsOf(el);
+  function holdStill(p, draw) {
+    const off = holdOff; holdOff = false;
+    if (off || p.hidden || !shown(p)) { draw(); return; }
+    const box = p.getBoundingClientRect();
+    let a = null;
+    if (ptrAt && ptrAt[0] >= box.left && ptrAt[0] < box.right && ptrAt[1] >= box.top && ptrAt[1] < box.bottom) {
+      a = document.elementFromPoint(ptrAt[0], ptrAt[1]);
+      if (a && (a === p || !p.contains(a) || a.closest("nav.subtabs"))) a = null;
+    }
+    // (with the pointer elsewhere and the page at its top, new lines may arrive at the top, as
+    // the legends do; once you have scrolled down to read, what you read stays put)
+    if (!a && p.scrollTop < 2) { draw(); return; }
+    if (!a) {
+      // the first block in view, below the page's own tab bar
+      const bar = p.querySelector(":scope > nav.subtabs"), y = Math.max(box.top, bar ? bar.getBoundingClientRect().bottom : box.top) + 6;
+      let n = p;
+      for (let depth = 0; depth < 4; depth++) {
+        const next = [...n.children].find(c => c.tagName !== "NAV" && shown(c) && c.getBoundingClientRect().bottom > y);
+        if (!next) break; n = next;
+      }
+      a = n === p ? null : n;
+    }
+    if (!a) { draw(); return; }
+    const path = [];
+    for (let el = a; el && el !== p; el = el.parentElement) path.unshift([[...el.parentElement.children].indexOf(el), sigOf(el), el.getBoundingClientRect().top, kindOf(el)]);
+    draw();
+    // find it again, as deep as the new page allows
+    let n = p, top = null, was = null;
+    for (const [i, sig, t, key] of path) {
+      const kids = [...n.children]; let m = kids[i] && sigOf(kids[i]) === sig ? kids[i] : null;
+      if (!m) { let best = 1e9; kids.forEach((k, j) => { if (Math.abs(j - i) < best && sigOf(k) === sig) { best = Math.abs(j - i); m = k; } }); }
+      if (!m) { let best = 3; kids.forEach((k, j) => { if (Math.abs(j - i) < best && kindOf(k) === key) { best = Math.abs(j - i); m = k; } }); }
+      if (!m || !shown(m)) break;
+      n = m; top = m.getBoundingClientRect().top; was = t;
+    }
+    if (top !== null && Math.abs(top - was) >= 1) p.scrollTop += top - was;
+  }
   function render() {
     if (!F) return;
     document.body.dataset.mode = started && F.seat ? F.seat.mode : "";
@@ -4171,14 +4293,14 @@ const WASM_B64 = "/*WASM*/";
     $("year").innerHTML = dateLabel();
     if (pressing()) { renderDue = true; drawMap(); return; }
     renderDue = false;
-    renderTicker();
-    renderAlerts();
-    if (F.seat) {
-      $("who").innerHTML = '<span class="chip" style="background:' + MODE_COL[F.seat.mode] + '">' + esc(F.seat.ruler) + "</span>";
-
-    }
-    drawMap();
-    if (tab === "realm") renderRealm(); else if (tab === "region") renderRegion(); else renderLegends();
+    // (held across the whole redraw: what changes above the page, the alarms, moves it too)
+    holdStill($("pane-" + tab), () => {
+      renderTicker();
+      renderAlerts();
+      if (F.seat) $("who").innerHTML = '<span class="chip" style="background:' + MODE_COL[F.seat.mode] + '">' + esc(F.seat.ruler) + "</span>";
+      drawMap();
+      if (tab === "realm") renderRealm(); else if (tab === "region") renderRegion(); else renderLegends();
+    });
     if (started) renderTick();
   }
   // ---------- the ticker: what your realm has, and which way each is moving ----------
@@ -4257,7 +4379,7 @@ const WASM_B64 = "/*WASM*/";
     const on = bar.querySelector('[aria-pressed="true"]'); if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - 24);
     // a block marked data-always heads every page of its tab (whose region this is)
     kids.forEach(k => k.hidden = !k.dataset.always && k.dataset.sub !== subSel[key]);
-    bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; p.scrollTop = 0; render(); };
+    bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; p.scrollTop = 0; holdOff = true; render(); };
   }
   $("tick").addEventListener("click", e => { if (started && !e.target.closest(".tt")) showTab("legends"); });
   $("who").addEventListener("click", () => { if (!started) return; if (F.seat && F.seat.mode === 2 && !F.seat.over) { councilsCard(); return; } subSel.realm = "overview"; showTab("realm"); });
@@ -4265,7 +4387,7 @@ const WASM_B64 = "/*WASM*/";
     tab = t;
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
     ["realm", "region", "legends"].forEach(n => $("pane-" + n).hidden = n !== t);
-    render();
+    holdOff = true; render();
   }
 
   // ---------- cards ----------

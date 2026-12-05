@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.88.0. It is the current spec: where it and the
+This page describes the game as built at version 0.88.1. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -508,9 +508,15 @@ with `--sunk`), ground (`--bg`), bar (`--panel`), window (`--surface`, lit by th
 `--lift`) and control (`--raised`); small windows (toasts, tooltips, the map card) float with
 `--raise`. `paintTextures` draws `--grain` and the five `--weave-N` texel by texel at
 max(1, round(devicePixelRatio)) device pixels a texel, per pack (`MAT`: grain, texel size, lift,
-corner metal `--metal`), again whenever the density changes. Colour meanings (0.83.0, section 7):
+corner metal `--metal`), again whenever the density changes. Holding still (0.88.1, item 388): `render()` runs inside
+`holdStill(pane, draw)`, which takes the block under the pointer (or, scrolled, the first in
+view), redraws, finds it again by kind and steady words (`sigOf`: tag, class, data key, its
+title or first words with figures masked) and scrolls by the difference; the alarm bar keeps
+one line's height. `onClock(el, life, end, after)` gives the year card and banners their hold
+under the mouse. Colour meanings (0.83.0, section 7):
 `--mode-*` orders only, `--own`/`--sel` ivory, `--instab-*` warm family, `--conflict` rust,
-`--consc` aqua, `--perf-up/down`; canvas code reads them through `S(name)`. Windows (0.84.0,
+`--consc` aqua, `--perf-up/down`, class composition `--class-0..3` (0.88.1: the pack's ground
+tones, the ruling class lightest), how a class leans `--lean-0..3`; canvas code reads them through `S(name)`. Windows (0.84.0,
 section 4): `--surface` slate gradient under `--dith` under `--corners` (bronze brackets,
 `--bronze`); inner boxes (`.stratum`, `.work`, `.cause`) sit a step darker; pressed buttons and
 queued decisions carry an ivory `--sel` ring. The mode `--dith` colours are `color-mix` values:

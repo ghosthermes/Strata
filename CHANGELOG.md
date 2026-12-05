@@ -3,6 +3,36 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.88.1
+
+Three of Raven's notes on 0.88.0 (4 Dec, 3:38 to 3:47 PM PT).
+
+- An open page holds still (item 388; "I as a player dislike that the menu i have open jumps
+  around as time moves or as i interact with it, like the build menu in particular"). Each
+  redraw now notes the block under the pointer (or, once you have scrolled, the first block in
+  view) and scrolls the page so that it stands where it stood. Measured on the Build page at
+  seed 13: a row had moved 13 to 48 px in some months and about 100 px at each order; now 0.
+  The alarm bar keeps one line's height with or without alarms, so the tabs and the page below
+  never move when one arrives or clears. Changing tab or page still starts at the top, and the
+  Legends page, left at its top, still takes new lines there.
+- The year's end card holds while the mouse is on it ("the year end card popup doesnt persist
+  if moused over"). A year that closes meanwhile waits behind it and shows when the mouse
+  leaves, with at least two seconds left on the clock. Banners hold the same way. A touch never
+  holds: a tap dismisses.
+- The classes bars follow the window rules ("the contents of the classes bars kinda don't match
+  the ui aesthetic rules now either"). Class composition has colours of its own at last (memo
+  section 7): a ramp of the pack's own ground tones, from the class that rules (lightest) to
+  the unwaged (darkest), so no class borrows the hue of an order, a mood or a result. The two
+  Classes pages had disagreed: the region's strips drew a ruling class orange and the
+  commoners aqua, while the realm's cards drew them violet and orange. The region's strips now
+  sit in sunk wells, their hundred columns on whole pixels with a lit top, and a cell below
+  subsistence in hunger's colour (it was the vanguard's red). The lean band is a gauge like
+  the others, in one set of colours on both pages ("aware" was blue on one and aqua on the
+  other). On a realm's class card, "lives on", "goes short of" and "hands over" read as a
+  status block, label left and figure right, instead of wrapping word by word. Portraits sit at
+  whole multiples of their 20 by 24 pixels, in an ink frame.
+- Backlogged for a QA pass (item 387): 32 places in the game's text name other games.
+
 ## 0.88.0
 
 Panels, colour and texture, through every menu (item 385; Raven, 4 Dec 3:04 PM PT: "I'd just
