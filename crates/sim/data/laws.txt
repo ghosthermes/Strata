@@ -203,7 +203,8 @@ kind = reaction
 group = Towns and trade
 stance = 0.8 -0.2 -1.0
 creeds = levellers -0.2, ledger -1.0, covenant 0.8, order 0.2
-effects = ruling.org +0.1, tools -0.1, ex.clarity +0.02
+# (tools -0.1 until 0.89, when it fell to 10% on the bite check: the workshops starve harder, item 295)
+effects = ruling.org +0.1, tools -0.15, ex.clarity +0.02
 bind = Tribute min 0.14
 text = All trade must pass through the lords' own markets and pay their tolls. The lords stand together on it; the workshops starve for buyers.
 done = The Staple right was proclaimed at {region}. Every cart pays at the lords' gate.
@@ -321,7 +322,7 @@ done = The books of the plan were opened to every council in {region}.
 
 [plan_first]
 mode = communal
-label = The plan is law
+label = Binding plan
 kind = reaction
 group = The plan
 stance = 0.8 -0.5 0.1

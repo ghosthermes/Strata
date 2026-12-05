@@ -1,6 +1,6 @@
 # How Strata works today
 
-This page describes the game as built at version 0.88.1. It is the current spec: where it and the
+This page describes the game as built at version 0.89.0. It is the current spec: where it and the
 older design notes disagree, this page and the code are right. Each section names the file that
 holds the rule, so a claim here can be checked against the source.
 
@@ -1256,7 +1256,7 @@ province changed hands that day. Only wars with the player in them stood in `war
 - **Fine goods.** `plant::FINE` 0.3 widens the gap between home and building for luxuries
   only (0.3 at home, 1.7 in an atelier, still exactly 1 at the usual half). A material
   route for the Atelier, which read 9% on the bite check in the changed world and reads
-  17% now. Raven's rule of 2026-12-01: an option matters by 15% when made.
+  17% now. Raven's rule of 2026-12-01: an option matters by 15% when made. Since 0.89.0 data too (the Archive had fallen to 9%; 17% to 21% after, in four sets of worlds).
 
 **Kept different, on purpose and labelled in the code.** The "peace is popular" sway and
 the unrest for refusing a good offer act only in her realm (direct effects on mood, item
@@ -2418,15 +2418,33 @@ clout, and lords' realms nobody plays do pass the charter.
 
 Item 167, after Crusader Kings' conversion (`remake.rs`). A region under a realm's flag whose
 order is not the realm's (`polity_mode`) can be set to remaking (`start_remake`,
-`player_remake`; `remake_open`). Each week it costs `COST` (5) out of the treasury (the
+`player_remake`; `remake_open`). Each week it costs `remake_cost` out of the treasury (the
 player's into the politics book) and goes `remake_pace` / 48 of the way, where `remake_pace` =
-`PACE` (0.3) / (1 + the old ruling class's organisation): four to seven years. An unpaid week
+`PACE` (0.25) / (1 + the old ruling class's organisation): four to eight years. An unpaid week
 goes nowhere. At the end `set_mode` puts it under the realm's order. It ends unfinished if the
 province changes hands or comes over by itself; the player can stop it (`stop_remake`) and lose
 what was done. A ruler nobody plays sets to remaking every province of another order it
 conquers (`take_region`), in place of the three-in-ten stroke of before.
 `STRATA_REMAKE=off` (native) keeps the stroke. The page: the province's header offers
 "Remake it after your order" and then shows its progress (`remk` in the frame).
+
+What it costs (item 377, 0.89.0). Thesis (0.72): a flat 5 a week, meant as half of what a realm
+of three provinces puts by in a quiet year. Counter: a quiet year puts by 40 to 100, and a new
+seat takes in 14 to 74, so the remaking cost 240 a year, three to seventeen years of a seat's
+income. A seat that inherited one emptied its treasury of 100 in five months and stalled. Rulers
+nobody plays paid it out of hoards or stalled, so poverty, not a choice, set how fast they
+remade what they took; a smaller flat number (0.75, never shipped) let them all pay and remake
+faster than history had them do. Synthesis: as Crusader Kings scales a ruler's costs to what
+the ruler takes in, `remake_cost` is `SHARE` (half) of what the treasury takes in a week at
+last year's pace (`rate`), and never less than `FLOOR` (0.1 a week). A seat whose books have
+not closed once has taken nothing in, so it pays the floor in its first year. One remaking
+never drains a treasury that takes anything in; two take all of it. Paid every week, the work
+goes slower (`PACE` 0.3 to 0.25), so rulers nobody plays take a little less time than poverty
+gave them: a median of 7.2 years over 48 worlds against 8.2, with each order holding about the
+share of the map it held (`examples/remakes.rs`; `remakes seat` prints what seats take in
+against what a remaking costs them). At 0.2 they took as long as before, but a remaking under
+capital lost the race to the lords' land going over by itself and moved nothing on the bite
+check (8%, against 21% at 0.25).
 
 ### Where a level is worth most (0.71.0)
 
@@ -2475,7 +2493,7 @@ Directorate the proletariat by the wage share and the cadre the rest; under the 
 commoners and cadre by what they would have had; a warband's unwaged 1.0. The class cards weigh
 each region's shares by its output.
 
-A Mine worked powered gains `plant::PUMP` (0.35) beyond the usual powered yield.
+A Mine worked powered gains `plant::PUMP` (0.35) beyond the usual powered yield. Since 0.89.0 hands in a mine's shafts dig `HOUSED + DEEP` and hands in pits `COTTAGE - DEEP` (`plant::DEEP` 0.45), as `FINE` does for fine goods: the Mine had fallen to 7% to 9% on the bite check.
 
 ### Decisions opened by the forces of production (0.67.0)
 

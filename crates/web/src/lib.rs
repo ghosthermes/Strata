@@ -919,11 +919,12 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         let _ = write!(o, "\"dues\":{},\"dealw\":[{},{},{},{},{}],", list(sim.dues.iter().filter(|d| Some(d.from) == me_p || Some(d.to) == me_p), |d| format!("[{},{},{},{}]", d.from, d.to, d.until, num(d.yearly, 0))), strata_sim::war::W_PROVINCE, strata_sim::war::W_HUMBLE, strata_sim::war::W_PAY, strata_sim::war::HUMBLED_ORG, strata_sim::war::HUMBLED_TRUCE);
         // the provinces under her flag that keep another order (item 167): [region, how far its
         // remaking has gone or -1, the share of the way it goes a year, whether this week was
-        // paid]; and the rule: [a week's cost]
+        // paid]; and the rule: [what a week of it costs her realm now, the share of what her
+        // treasury takes in that it costs (item 377)]
         let _ = write!(o, "\"remk\":{},\"remkc\":{},", list(me_p.into_iter().flat_map(|p| (0..sim.regions.len()).filter(move |&i| sim.regions[i].polity == p && !sim.ruled(i))), |i| {
             let r = sim.remakes.iter().find(|r| r.region == i);
             format!("[{},{},{},{},{}]", i, num(r.map(|r| r.done).unwrap_or(-1.0), 3), num(sim.remake_pace(i), 3), r.map(|r| r.paid as u8).unwrap_or(1), me_p.map(|p| sim.remake_open(p, i) as u8).unwrap_or(0))
-        }), strata_sim::remake::COST);
+        }), format!("[{},{}]", num(me_p.map(|p| sim.remake_cost(p)).unwrap_or(strata_sim::remake::FLOOR), 3), strata_sim::remake::SHARE));
         // every subject realm in the world: [subject, overlord, tribute a year]; and the rule:
         // [what a subject weighs at the table, what annexing weighs, the share of income paid,
         // the most regions a realm annexed whole may hold, arms against the overlord's at which

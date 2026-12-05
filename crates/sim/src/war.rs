@@ -1658,8 +1658,13 @@ impl Sim {
                     let (mine, theirs) = if losers_a { (w.a.clone(), w.b.clone()) } else { (w.b.clone(), w.a.clone()) };
                     if me.map(|m| !mine.contains(&m)).unwrap_or(true) {
                         let lm = self.polity_mode(mine[0]);
+                        // (a realm with a war on its hands stays where it is, as in every other way
+                        // of coming in: until 0.89 a friend could join a second war against the
+                        // realm it was already fighting, and the peace of the one then set a truce
+                        // over the other while it ran)
+                        let busy = |q: usize| self.wars_on.iter().any(|x| x.a.contains(&q) || x.b.contains(&q));
                         let cand = (0..self.polities.len()).find(|&q| {
-                            self.polities[q].alive && !mine.contains(&q) && !theirs.contains(&q) && Some(q) != me && self.polity_mode(q) == lm && theirs.iter().any(|&e| self.neighbours_of(q).contains(&e) && self.polity_mode(e) != lm)
+                            self.polities[q].alive && !busy(q) && !mine.contains(&q) && !theirs.contains(&q) && Some(q) != me && self.polity_mode(q) == lm && theirs.iter().any(|&e| self.neighbours_of(q).contains(&e) && self.polity_mode(e) != lm)
                         });
                         if let Some(q) = cand {
                             if losers_a { self.wars_on[k].a.push(q) } else { self.wars_on[k].b.push(q) }

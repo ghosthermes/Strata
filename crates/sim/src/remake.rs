@@ -13,18 +13,39 @@
 //! realm's order (`Sim::set_mode`): new rulers, new classes, the old ones broken. Every ruler
 //! remakes by this rule; a ruler nobody plays sets to it on what it conquers.
 //!
+//! What it costs (item 377, 0.89). Thesis (0.72 to 0.88): a flat 5 a week, 240 a year, meant as
+//! half of what a realm of three provinces puts by in a quiet year, which is 40 to 100. Counter:
+//! measured at 0.88, a new seat takes in 14 to 74 a year, so a remaking cost it three to
+//! seventeen years of income; a
+//! seat that inherited one emptied its treasury in months and stalled. Rulers nobody plays paid
+//! it out of hoards (the lords, whose treasuries do not leak) or not at all half the weeks, and
+//! that poverty, not any choice, set how fast they remade what they took. A smaller flat number
+//! (0.75, never shipped) let every one of them pay every week and remake faster than history
+//! had them do. Synthesis: as Crusader Kings scales a ruler's costs to what the ruler takes in,
+//! a remaking costs half of what the realm's treasury takes in (`SHARE`), never less than a floor
+//! (`FLOOR`): every realm can carry one, and two take all it has. Paid every week, the work goes
+//! slower (`PACE` 0.3 to 0.25), so rulers nobody plays take a little less time than poverty gave
+//! them (a median of 7.2 years over 48 worlds, against 8.2) and each order holds about the share
+//! of the map it held (over 24 worlds in years 240 to 300: capital 29% as before, the councils
+//! 9% against 7, the Directorate 61% against 62; the table there has four figures out, as
+//! before). That leaves who conquers where it was. At 0.2 they took as long as before, but a
+//! remaking under capital lost the race to the lords' land going over by itself, and moved
+//! nothing (8% on the bite check, against 21% at 0.25).
+//!
 //! Material effects only (rule 289): it moves nobody's mood; the cost is the treasury's and the
 //! resistance is the old rulers' organisation.
 use crate::history::Sim;
 use crate::society::{EventKind, Mode};
 
 /// How much of the way a remaking goes in a year where the old rulers have no organisation at
-/// all; it goes at `PACE / (1 + org)`, so about six years against rulers organised at 0.9, four
-/// and a half against rulers at 0.3.
-pub const PACE: f64 = 0.3;
-/// What a remaking costs its treasury a week (20 a month): about half of what a realm of three
-/// regions puts by in a quiet year (measured: 40 to 100 a year at year 160).
-pub const COST: f64 = 5.0;
+/// all; it goes at `PACE / (1 + org)`, so about seven and a half years against rulers organised
+/// at 0.9, five and a quarter against rulers at 0.3.
+pub const PACE: f64 = 0.25;
+/// What a week of remaking costs, as a share of what the realm's treasury takes in a week.
+pub const SHARE: f64 = 0.5;
+/// The least a week of remaking costs: officials are paid whatever the treasury takes in. A
+/// seat whose books have not yet closed once (it has taken nothing in yet) pays this.
+pub const FLOOR: f64 = 0.1;
 const WEEKS: f64 = 48.0;
 
 /// (`STRATA_REMAKE=off`, native only: no remaking; a conqueror nobody plays imposes its order
@@ -57,6 +78,13 @@ impl Sim {
             && self.polity_mode(p) != Mode::Collapsed
             && self.regions[i].mode != self.polity_mode(p)
             && !self.remakes.iter().any(|r| r.region == i && r.by == p)
+    }
+
+    /// What a week of remaking costs realm `p` now: `SHARE` of what its treasury takes in a
+    /// week at last year's pace, and never less than `FLOOR`.
+    pub fn remake_cost(&self, p: usize) -> f64 {
+        let rate = if Some(p) == self.player_polity() { self.seat.as_ref().map(|s| s.rate).unwrap_or(0.0) } else { self.polities[p].purse.rate };
+        (SHARE * rate.max(0.0) * 12.0 / WEEKS).max(FLOOR)
     }
 
     /// The share of the way a remaking of region `i` goes in a year.
@@ -105,18 +133,19 @@ impl Sim {
                 self.remakes.remove(k);
                 continue;
             }
+            let cost = self.remake_cost(p);
             let paid = if Some(p) == me {
                 match self.seat.as_mut() {
-                    Some(s) if s.funds() >= COST => {
-                        s.spend(crate::player::B_POLITICS, COST);
+                    Some(s) if s.funds() >= cost => {
+                        s.spend(crate::player::B_POLITICS, cost);
                         true
                     }
                     _ => false,
                 }
             } else {
                 let purse = &mut self.polities[p].purse;
-                if purse.funds() >= COST {
-                    purse.treasury -= COST;
+                if purse.funds() >= cost {
+                    purse.treasury -= cost;
                     true
                 } else {
                     false

@@ -3,6 +3,65 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.89.0
+
+M4 close, first item: what remaking a province costs (item 377).
+
+- **A remaking costs half of what the treasury takes in**, in every realm, and never less than
+  0.1 a week. It was a flat 5 a week, 240 a year, while a new seat takes in 14 to 74 a year
+  (`examples/remakes.rs seat`). A seat that inherited a remaking emptied its treasury of 100 in
+  five months and stalled; one that started its own could not keep it going. A seat pays the
+  floor (0.4 a month) until its first year's books close, since it has taken nothing in yet.
+  On the page, a lords' seat at year 80 (seed 6) that takes in 16 a year set to remaking a
+  council province: it paid 0.4 a month, then 0.7, and its treasury grew from 99 to 120 in three
+  years while the remaking went 41% of the way. One remaking never drains a treasury that takes
+  anything in; two take all of it, and the drain warning of 0.80.1 still says so.
+- **It goes a little slower: four to eight years**, by how well the old rulers are organised
+  (`PACE` 0.3 to 0.25). Rulers nobody plays used to pay the flat cost out of hoards or stall
+  half the weeks, so poverty set their pace. Paid every week now, they take a median of 7.2
+  years over 48 worlds, against 8.2 before. Each order holds about the share of the map it held
+  (24 worlds, years 240 to 300: capital 29% as before, the councils 9% against 7, the
+  Directorate 61% against 62). At a pace of 0.2 they took about as long as before, but a
+  remaking under capital then lost the race to lords' land going over by itself, and moved
+  nothing on the bite check (8%).
+- The remaking button and its help say what it costs now. The glossary entry no longer names
+  another game (item 387: 31 places left).
+- Item 384: the councils' law "The plan is law" read "formed a league to see the The plan is
+  law made law" in the ticker, and the same in seven other lines about laws. It is now the
+  Binding plan, a noun as the other laws are. Its passing still reads "The plan was given the
+  force of law". (Laws named for a doctrine still take "the": "the Mercantilism was repealed".
+  That waits for the language pass, item 269.)
+- The alarm test skips a world whose commune falls in the forked year, as it skipped one whose
+  neighbour changed order: at 0.89 one world's commune collapsed that year and alarmed nobody.
+- The new world flipped two thin options under the bite gate: the lords' Mercantilism (10%) and
+  Protectionism (9%). A customs house a law keeps now shelters the works at home by 15%, not
+  12% (`goods::favoured_yield`): they read 12% and 11%, and 22% under capital. Both stay on
+  item 295's list of options to bring to 15%.
+- The alarm test also lets pass the one world its count already allowed, where the rulers buy
+  arms to their limit (two fifths of their table) alarmed or calm, and so eat the same either
+  way: a one-province capitalist realm at 0.89.
+- The Mine fell to 7% to 9% on the bite check, in three sets of worlds (10% at 0.88). A
+  larger pump helped only in one set, since it helps only powered work. Now a shaft matters
+  more than other buildings do: hands in a mine's shafts dig 1.85 against the old average of
+  1, and hands in pits 0.15 (`plant::DEEP` 0.45, as fine goods have had since 0.33). At the
+  usual half housed a region digs what it did. It reads 15%, 23% and 21% in the three sets.
+- That moved the Archive to 9% on the gate's worlds (18%, 16% and 9% in three other sets). The
+  clerks' office now gains from many hands under one roof as fine goods do (`plant::FINE`,
+  after Babbage's division of mental labour): 17% to 21% in all four sets.
+- Staple right then fell to 10%. It costs the workshops more (tools -0.15, was -0.1), as its
+  text says ("the workshops starve for buyers"): it reads 16%.
+- **A fix to the wars of realms nobody plays:** a realm losing a war could call in a friend of
+  its own order that was already fighting a war of its own against the same enemy. The peace of
+  the one war then set a truce over the other while it still ran (seed 3, year 141, caught by
+  the war test in the changed world). A realm at war now stays out, as in every other way of
+  coming into a war.
+- Gates: tests, 48 checksums, playtest, bite 226 of 226. The table moves, on purpose (M4 close
+  re-pins it once, at the end). On the eight worlds five figures are out, against three:
+  capital's early hunger; changes of order in years 0 to 80 (49 a century, against 45); and
+  the hunger ceiling (a tenth of regions at most) for the Directorate in 160 to 240 (10%, by a
+  hair) and 240 to 300 (11%), and for capital in 240 to 300 (10%). Over 24 worlds four are out (as at 0.88), the same kinds.
+  All are hunger ceilings and the change count, the next items of M4 close.
+
 ## 0.88.1
 
 Three of Raven's notes on 0.88.0 (4 Dec, 3:38 to 3:47 PM PT).

@@ -41,13 +41,27 @@ pub const HOUSED: f64 = 1.4;
 /// the trades where the division of labour in one workshop does most (Marx's manufacture, and
 /// Smith's pins before him). At the usual half housed a region still turns out exactly what
 /// it did. Added at 0.33.0: the Atelier read 9% on the bite check, and Raven's rule of that
-/// day is that an option matters by 15% when made.
+/// day is that an option matters by 15% when made. Data too, since 0.89 (the Archive read 9% on
+/// the gate's worlds and in one set of three others): the clerks' office is where the division
+/// of mental labour was first done, de Prony's tables cut among sixty computers who only added,
+/// which Babbage took as his model (On the Economy of Machinery and Manufactures, 1832, ch. 19).
+/// It reads 17% to 21% in four sets of worlds.
 pub const FINE: f64 = 0.3;
 /// What powered work adds in the Mine beyond any other trade (0.68). The first engines were
 /// built to pump mines dry (Newcomen, 1712; Watt's first customers were Cornish tin mines):
 /// below the water table a pit worked by hand is drowned, and one with a pump goes on down.
 /// Added when the councils' shorter day left the Mine at 10% on the bite check.
 pub const PUMP: f64 = 0.35;
+/// What a shaft adds to what a housed hand digs, and a pit takes from one that is not, as
+/// `FINE` does for fine goods (0.89, item 295). Thesis: a mine is a building like any other,
+/// and a level adds what a level of any trade adds. Counter: hand-dug pits and bell pits reach
+/// only the ore near the surface and flood below it; the shaft, the adit and the winding gear
+/// are what open the seam (Agricola, De re metallica, 1556). A level of Mine that added only
+/// what a weaving shed adds read 7% to 9% on the bite check in three sets of worlds at 0.89,
+/// and a larger pump (0.5, 0.6, which helps only powered work) read 14% in one and 7% and 9%
+/// in others. Synthesis: hands in pits dig `COTTAGE - DEEP`, hands in shafts `HOUSED + DEEP`;
+/// at the usual half housed a region digs what it did. Measured at 0.45: 15%, 23% and 21%.
+pub const DEEP: f64 = 0.45;
 /// Economy of scale (item 228, 0.69), after Victoria 3, where every level past the first adds a
 /// share to a building's throughput, to a cap. Thesis (Victoria 3): concentrate a trade and it
 /// turns out more a hand. Counter: here the usual pace already builds in proportion to the
@@ -284,8 +298,10 @@ impl Region {
             return 1.0;
         }
         let h = self.housed(g);
-        // fine goods gain most from many hands under one roof, and lose most without it
-        let fine = if g == crate::goods::LUX { FINE } else { 0.0 };
+        // fine goods and files gain most from many hands under one roof, and lose most without
+        // it; ore
+        // most of all from a shaft against a pit (`DEEP`)
+        let fine = if g == crate::goods::LUX || g == crate::goods::DATA { FINE } else if g == crate::goods::ORE { DEEP } else { 0.0 };
         // (hands out on strike leave their buildings standing empty: see `struck`)
         (COTTAGE - fine) * (1.0 - h) + (HOUSED + fine) * h * (1.0 - self.struck) * self.method_gain(g) * self.scale(g)
     }

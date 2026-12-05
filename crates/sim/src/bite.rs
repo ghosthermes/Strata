@@ -363,11 +363,10 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         let home = sim.seat.as_ref().map(|s| s.region);
                         let Some(&j) = realm.iter().find(|&&j| Some(j) != home) else { continue };
                         let to = if mode == Mode::Tributary { Mode::Capitalist } else { Mode::Tributary };
+                        // (since 0.89 a remaking costs a share of what the treasury takes in, so the
+                        // seat carries it from its own books: item 377)
                         let setup = |s: &mut Sim| {
                             s.set_mode(j, to, y);
-                            if let Some(seat) = s.seat.as_mut() {
-                                seat.treasury += crate::remake::COST * 48.0 * 8.0;
-                            }
                         };
                         let with = window(&sim, y, HELD, &[j], &|s: &mut Sim| { setup(s); s.player_remake(j, y); }, None);
                         let without = window(&sim, y, HELD, &[j], &|s: &mut Sim| setup(s), None);

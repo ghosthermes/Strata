@@ -76,7 +76,9 @@ fn the_alarmed_arm_out_of_their_rulers_table() {
             }
             s.step(161);
         }
-        if alarmed.polity_mode(q) != sim.polity_mode(q) || calm.polity_mode(q) != sim.polity_mode(q) {
+        // (a fork read only while both realms keep their order through the year: a commune that
+        // falls in it alarms nobody, seen at 0.89 when a world's commune collapsed that year)
+        if [p, q].iter().any(|&x| alarmed.polity_mode(x) != sim.polity_mode(x) || calm.polity_mode(x) != sim.polity_mode(x)) {
             continue;
         }
         seen += 1;
@@ -96,7 +98,10 @@ fn the_alarmed_arm_out_of_their_rulers_table() {
         // 0.54, when a realm nobody plays carries its owners' laws and some tables thinned)
         assert!(arms1 + 1e-3 >= arms0 && arms0 > 0.0, "the alarmed buy arms: {arms1:.3} against {arms0:.3}");
         more += (arms1 > arms0 + 1e-3) as usize;
-        assert!(inc1 < inc0, "and their rulers eat less for it: {inc1:.2} against {inc0:.2}");
+        // (rulers at the two-fifths bound in both forks buy the same and eat the same: the one
+        // world the count above allows, seen at 0.89 in a one-province capitalist realm)
+        let bound = arms1 <= arms0 + 1e-3;
+        assert!(inc1 < inc0 || (bound && inc1 <= inc0 + 1e-6), "and their rulers eat less for it: {inc1:.2} against {inc0:.2}");
     }
     assert!(seen >= 3, "{seen} worlds read");
     assert!(more + 1 >= seen, "the alarmed bought more in only {more} of {seen} worlds");
