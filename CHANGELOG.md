@@ -3,6 +3,28 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.101.0
+
+M8 slice 4, step 2 of the living map: items 398 (detail as the map is zoomed) and 399 (armies
+shown, never ordered) are done.
+
+- **Towns**: zoomed in, each region shows a town for every 3,000 of its people, on its
+  best-placed land (fertile soil, a river, the coast, spaced about 330 km apart), the first its
+  seat and each one smaller than the one before. A region that grows gains towns; one that
+  starves loses them. Nearer still, a town is a few houses under its order's roofs, and the seat's
+  own town shows its order's mark: the lords' keep, capital's mill and stack, the councils' hall,
+  the Directorate's tower. By night the walls darken and the windows light.
+- **Armies**: each realm's strength in arms stands as a banner in its order's colour, at its seat
+  in peace and at its fronts in war, split among them (yours with a gilt finial). Near, a pip
+  under the flag for every 5,000 of its strength. Banners are shown, never ordered: they move
+  only when the engine's wars move them (Raven, 29 Nov: players declare war and make peace but do
+  not manage units).
+- Nothing new shows on the whole map: towns and banners come in as it is zoomed, so the borders
+  and names stay clear when the world is seen at once.
+- **The night up close**: zoomed in, the dark falls evenly on each tile; the dither that gives the
+  whole map its stipple read as a chequerboard of tiles near.
+- The frame gains `pseat`, each realm's seat. The engine is unchanged.
+
 ## 0.100.0
 
 M8 slice 4 begins: the living map. Item 397 (day and night on the play clock) is done. After

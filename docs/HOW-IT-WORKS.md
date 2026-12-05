@@ -668,6 +668,39 @@ as the design gate approved): the sun circles the sphere only while the clock ru
 night there (or a pole's summer), that three seconds of play move the sun 3/240 of a day, that
 nothing moves or is drawn again on pause, and that the setting turns it off and is kept.
 
+### Towns and armies (0.101.0, M8 slice 4, items 398 and 399)
+
+Raven, 4 Dec: "more visual detail on zoom, visual representations of standing armies". Thesis:
+draw what the engine counts where it stands. Counter: the engine keeps a region's people and a
+realm's arms as numbers, not places, so towns and columns it does not hold would tell the player
+something false, and marks at every zoom bury the borders. Synthesis (`page/19-living.js`, the
+zoom table gate A approved): the places are the ground's, the counts are the engine's, and both
+come in only as the map is zoomed.
+
+- **Places**: once a world, each region's land tiles are scored `fertility + 0.15 x river size
+  (to 2) + 0.25 if on the coast - 0.8 x height above 0.35 + 0.15 x a hash`; its seat comes first,
+  then the best tiles at least 0.052 apart on the unit sphere (about 330 km), up to 10.
+- **Towns**: a region shows `round(people / 3,000)` of them (at least its seat, at most its
+  places). Town k holds `people / H(n) / k` (H the harmonic sum, so each is smaller than the
+  last, as towns are) and draws `round(log2(1 + its people / 600))` houses, 1 to 6. Drawn from 4
+  CSS pixels a tile as small blocks of houses in each order's roofs, at the scale of the works'
+  signs; the seat's own town, with its order's mark, from 14 pixels a tile, when the seat's mark
+  moves up over it. By night a town's walls darken to 0.42 and a window lights in each house.
+- **Armies**: `mil` (the engine's strength in arms, `Sim::military`) for each realm that holds a
+  region, at its seat (`pseat` in the frame: its capital if held, else its first region) in
+  peace. At war, the realm's regions on a front (`fronts` of each war) take it in equal shares, at
+  most 4, each at the region's place nearest the enemy region's seat. A banner from 3 pixels a
+  tile; from 8, a pip under the flag for every 5,000 (up to 20, in rows of five). Your own banner
+  has a gilt finial. Banners move only with the frame: paused, nothing moves.
+- **The night up close**: from 6 pixels a tile the dark is shaded evenly a tile instead of
+  dithered, since a dither of whole tiles reads as a chequerboard.
+
+`tools/page/living.js` checks on a world eighty years on that every region has its seat's town and
+a town for every 3,000 people, that every realm in arms has a banner at its seat or on its fronts
+holding its whole strength, that the whole map draws none of them, that zoomed in the towns and
+banners show and near the seat's own town, that the night up close is not dithered, and that
+nothing moves on pause. `perf.js` now also pans zoomed in on the seat, where they are drawn.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),
@@ -675,8 +708,8 @@ nothing moves or is drawn again on pause, and that the setting turns it off and 
 with no script error, in a landscape and a portrait window) and `no-game-names.js` (rule 387: no
 player text in the page or the engine's data names another game; credits stay in comments).
 Since then: `perf.js` (the desktop budget, 0.96.0), `pan.js` (the looping map pans by the drag,
-0.97.1), `ground.js` (the ground's modes and the tile card, 0.98.0; a region's ground, 0.99.0)
-and `night.js` (day and night, 0.100.0).
+0.97.1), `ground.js` (the ground's modes and the tile card, 0.98.0; a region's ground, 0.99.0),
+`night.js` (day and night, 0.100.0) and `living.js` (towns and armies, 0.101.0).
 They run before every release, beside the engine's gates.
 
 ### The page's words as data (0.95.0, item 345)
@@ -697,7 +730,8 @@ descriptions, toasts, figure windows, event cards) are still written in the page
 measures the time to the start card, the new game behind it (160 years of history at the default
 start), the size of the world and of one frame read from the engine, the engine's memory, the
 page's memory, and the time between frames for five seconds of play and four seconds of panning
-the map with the clock stopped. `perf-budget.json` holds the limits and the test fails a
+the map with the clock stopped (and, since 0.101.0, four more zoomed in on the seat, where towns
+and banners are drawn). `perf-budget.json` holds the limits and the test fails a
 release that goes over. At 0.96.0 the limits were a third above that day's figures; at 0.97.0,
 with the larger map, they were set again: start card 5 s (measured 3.8 s), frames at p95 25 ms
 (measured 16.8 playing and panning), the engine 32 MB (the design's own target; measured 26 MB),

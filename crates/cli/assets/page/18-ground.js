@@ -26,7 +26,7 @@
   }
   // called when a world is read: generator 2 sends its layers as bytes
   function groundLoad() {
-    LOOP = !!world.loops; ASP = LOOP ? 1 : 1.5; GR = null; FLIP = false; nightReset();
+    LOOP = !!world.loops; ASP = LOOP ? 1 : 1.5; GR = null; FLIP = false; livingReset();
     // the ground's modes need a world of the Ground; an old save's flat map keeps Terrain alone
     document.querySelectorAll("#overlay option[data-ground]").forEach(o => { o.hidden = o.disabled = !LOOP; });
     if (!LOOP) return;

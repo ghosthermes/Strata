@@ -47,6 +47,13 @@ async function measure(b, shape) {
     for (let i = 0; Date.now() < end - 100; i++) { await p.mouse.move(cx + Math.sin(i / 6) * box.w / 4, cy + Math.cos(i / 6) * box.h / 6); await p.waitForTimeout(16); }
     await p.mouse.up();
   });
+  // and again zoomed in on the seat, where the towns and banners are drawn (0.101.0)
+  await p.evaluate(() => window.STRATA_BENCH.look && window.STRATA_BENCH.look(window.STRATA_BENCH.seatTile(), 5)); await p.waitForTimeout(300);
+  r.panningNear = await frames(p, 4000, async end => {
+    await p.mouse.move(cx, cy); await p.mouse.down();
+    for (let i = 0; Date.now() < end - 100; i++) { await p.mouse.move(cx + Math.sin(i / 6) * box.w / 4, cy + Math.cos(i / 6) * box.h / 6); await p.waitForTimeout(16); }
+    await p.mouse.up();
+  });
   r.frame_kb = Math.round(await p.evaluate(() => window.STRATA_BENCH.frameBytes) / 1024);
   r.wasm_mb = +((await p.evaluate(() => window.STRATA_BENCH.wasmBytes())) / 1048576).toFixed(1);
   r.js_heap_mb = +((await p.evaluate(() => performance.memory ? performance.memory.usedJSHeapSize : 0)) / 1048576).toFixed(1);
@@ -67,10 +74,10 @@ async function measure(b, shape) {
     const lim = BUDGET[r.shape];
     if (!lim) { console.log(`info ${r.shape}: not a target, not gated`); continue; }
     console.log(`${r.shape}: ready ${r.ready_ms} ms (new game at year ${r.era} ${r.engine_boot_ms}, world read ${r.world_read_ms}); world ${r.world_kb} KB, frame ${r.frame_kb} KB; wasm ${r.wasm_mb} MB, js heap ${r.js_heap_mb} MB`);
-    console.log(`${r.shape}: playing p50 ${r.playing.p50} / p95 ${r.playing.p95} ms (${r.playing.n} frames); panning, clock stopped, p50 ${r.panning.p50} / p95 ${r.panning.p95} ms (${r.panning.n} frames)`);
+    console.log(`${r.shape}: playing p50 ${r.playing.p50} / p95 ${r.playing.p95} ms (${r.playing.n} frames); panning, clock stopped, p50 ${r.panning.p50} / p95 ${r.panning.p95} ms (${r.panning.n} frames); zoomed in on the seat, p50 ${r.panningNear.p50} / p95 ${r.panningNear.p95} ms (${r.panningNear.n} frames)`);
     const over = [];
     const cap = (name, v, max) => { if (max !== undefined && v > max) over.push(`${name} ${v} > ${max}`); };
-    cap('ready_ms', r.ready_ms, lim.ready_ms); cap('playing p95', r.playing.p95, lim.frame_p95_ms); cap('panning p95', r.panning.p95, lim.frame_p95_ms);
+    cap('ready_ms', r.ready_ms, lim.ready_ms); cap('playing p95', r.playing.p95, lim.frame_p95_ms); cap('panning p95', r.panning.p95, lim.frame_p95_ms); cap('panning near p95', r.panningNear.p95, lim.frame_p95_ms);
     cap('wasm_mb', r.wasm_mb, lim.wasm_mb); cap('js_heap_mb', r.js_heap_mb, lim.js_heap_mb); cap('frame_kb', r.frame_kb, lim.frame_kb); cap('errors', r.errors, 0);
     if (over.length) { failed++; console.log(`FAIL ${r.shape} over budget: ${over.join('; ')}`); } else console.log(`ok   ${r.shape} within budget`);
   }

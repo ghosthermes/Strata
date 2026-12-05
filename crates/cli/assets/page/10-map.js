@@ -97,6 +97,8 @@
     ctx.stroke(); ctx.restore(); }
     // the lights on the night side, under the borders (the living map, 0.100.0)
     if (LOOP) nightLights(ctx);
+    // the towns, under the borders (the living map, 0.101.0)
+    if (LOOP && started && !wire) livingTowns(ctx);
     if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight(), "seat", true);
     // the causes chart: each region glows by how angry and hungry it is, whatever its rulers call themselves
     else if (wire) drawWire(ctx, r => MODE_COL[F.r[r][0]], r => Math.min(1, 0.12 + 1.1 * Math.max(F.r[r][4], F.r[r][15])), "causes", false);
@@ -140,15 +142,22 @@
       if (!o(i + W, y + 1 < H)) line(x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh, S("sel"), 2, 1);
       if (!o(i - W, y > 0)) line(x * cw, y * chh, (x + 1) * cw, y * chh, S("sel"), 2, 1);
     }
-    ctx.font = "600 " + Math.max(8, Math.min(chh, cw0 * 1.5 * 1.8) * 0.95) + "px " + C("mono");
+    const fs = Math.max(8, Math.min(chh, cw0 * 1.5 * 1.8) * 0.95);
+    ctx.font = "600 " + fs + "px " + C("mono");
     world.regions.forEach((g, r) => {
       const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
       if (!seen(x * cw, y * chh, 24)) return;
-      if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
+      // near enough that the seat's own town is drawn in its tile, the mark stands over the town
+      // (over as the copy is seen: a turned copy's top is its bottom)
+      const over = LOOP && started && cw >= HOUSES_NEAR, up = over ? TOWN_UP * livUnit() + fs * 0.6 : 0, my = (y + 0.5) * chh + (FLIP ? up : -up);
+      if (over) { ctx.fillStyle = C("deep"); upright(ctx, x * cw + cw / 2, my, () => ctx.fillRect(-fs / 2 - 1, -fs / 2 - 1, fs + 2, fs + 2)); }
+      else if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
       ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
-      upright(ctx, x * cw + cw / 2, y * chh + chh / 2, () => ctx.fillText(seatHere ? "♛" : "◆", 0, 1));
+      upright(ctx, x * cw + cw / 2, my, () => ctx.fillText(seatHere ? "♛" : "◆", 0, 1));
     });
     if (started && !wire) workMarks(ctx);
+    // each realm's strength in arms, at its seat or its fronts (the living map, 0.101.0)
+    if (LOOP && started && !wire) livingArmies(ctx);
     if (started) causeMarks(ctx, wire);
     atlasNames(ctx);
     });
