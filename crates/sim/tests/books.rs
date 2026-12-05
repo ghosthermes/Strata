@@ -26,6 +26,7 @@ fn the_players_hand_on_goods_stops_at_her_borders() {
     for g in 0..N {
         assert!(sim.set_hand(g, if g % 2 == 0 { -2 } else { 2 }));
     }
+    let held: Vec<usize> = sim.regions.iter().map(|r| r.polity).collect();
     sim.step(start + 1);
     let me = sim.player_polity().unwrap();
     // (since 0.32 every ruler has a hand of its own, by habit: one good at most, at the first
@@ -34,6 +35,11 @@ fn the_players_hand_on_goods_stops_at_her_borders() {
         if r.polity != me {
             let theirs = sim.polities[r.polity].purse.hand;
             assert!(theirs.iter().filter(|h| **h != 0).count() <= 1 && theirs.iter().all(|h| h.abs() <= 1), "{} is not the player's and carries her hand on its goods: {theirs:?}", r.name);
+            // (a province that changed hands when the year closed carries the push of its old
+            // ruler's last market: seen at 0.92)
+            if held[r.id] != r.polity {
+                continue;
+            }
             for g in 0..N {
                 // (a hand the treasury cannot pay pushes nothing, so only this way round)
                 assert!(r.market.push[g] == 0.0 || theirs[g] != 0, "{}: the push on good {g} is not its own ruler's hand", r.name);

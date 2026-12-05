@@ -203,7 +203,8 @@ kind = reaction
 group = Towns and trade
 stance = 0.8 -0.2 -1.0
 creeds = levellers -0.2, ledger -1.0, covenant 0.8, order 0.2
-# (tools -0.1 until 0.89, when it fell to 10% on the bite check: the workshops starve harder, item 295)
+# (tools -0.1 until 0.89, when it fell to 10% on the bite check: the workshops starve harder, item 295.
+# -0.2 read 17-34% at 0.92 but tipped the world test's seed 6 into one order: kept at -0.15, 13%)
 effects = ruling.org +0.1, tools -0.15, ex.clarity +0.02
 bind = Tribute min 0.14
 text = All trade must pass through the lords' own markets and pay their tolls. The lords stand together on it; the workshops starve for buyers.
@@ -431,7 +432,8 @@ kind = reform
 group = Who may own
 stance = -0.6 0.8 0.3
 creeds = levellers 0.8, ledger -0.5, covenant -0.2, order 0.1
-effects = w +0.12, tools +0.15
+# (tools +0.15 until 0.92, 12% on the bite check; +0.2 read 13-16%: item 295)
+effects = w +0.12, tools +0.25
 owns = workers builds
 text = Those who work a building may own it together. What the realm builds is handed to those who work it: their share of the profit is theirs, not capital's, and capital has that much less to plough back and to weigh with.
 done = The Co-operative act was passed at {region}. What the realm builds is handed to those who work it.
@@ -536,7 +538,8 @@ group = The crown's ground
 stance = -0.2 0.1 0.6
 creeds = levellers 0.1, ledger 0.8, covenant -0.3, order -0.4
 opens = Mine
-effects = tools +0.15
+# (tools +0.15 until 0.92, 14% on the bite check: item 295)
+effects = tools +0.2
 text = Any lord who finds ore may sink a shaft and keep it. The prince takes a tithe and gives up the rest of his right below ground. Miners come for the ore, and the forges with them.
 done = Mining freedom was proclaimed at {region}. The lords may sink their own shafts.
 

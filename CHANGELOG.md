@@ -3,6 +3,38 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.92.0
+
+M4 close: item 295 (every option matters by 15%), item 231 measured, item 310 held for the big
+playtest.
+
+- **Four thin options brought to 15% by what they do to tools and land**, each checked on
+  three sets of worlds (the gate's and seeds 33 and 65 on):
+  - Clear new fields (the lords' decision): new land +0.1 and tools +0.08 (were +0.08 and
+    +0.05). 10% before; now 17%, 20%, 17%. The richer villages of 0.90 had thinned it.
+  - A fat year, clear new fields with the surplus: the same (+0.08 and +0.06 before). 12%
+    before; now 17% in all three.
+  - Mining freedom: tools +0.2 (+0.15). 14% before; now 19%, 33%, 23%.
+  - Co-operative act: tools +0.25 (+0.15; +0.2 read 13% to 16%). 12% before; now 20%, 17%, 18%.
+- Staple right read 17% to 34% at tools -0.2, but that tipped the world test's seed 6 into a
+  world the Directorate holds whole. Over 40 worlds one in 40 ends held by one order with the
+  change and one in 40 without (`examples/endmodes.rs`): the change is not the cause, but the
+  gate's eight seeds caught it, so Staple right stays at -0.15 (13%). The swallowed world is
+  logged as item 405 for the end of M4 close.
+- The hand-on-goods test skips a province that changed hands when the year closed: it carries
+  its old ruler's push from the last market (seen at 0.92).
+- Still under 15%, above the 10% gate: Staple right (13%), the lords' Protectionism (11%), Votes for property and
+  One-man management (13%; both act on unrest and organisation by decree, so a material route
+  is a design question, item 288), and the councils' working day at its longest and working
+  by hand (10%; levers and methods, not laws). On item 295's list.
+- Item 231 (a seat that orders nothing sees its classes drift) is gone: `examples/drift.rs`
+  reads an idle seat against the same realm under its own rulers over ten years, and they
+  drift alike (capital's petty owners 13.3% to 13.5% idle, 13.2% under its rulers).
+- Item 310 (war balance) waits for Raven's big playtest, as its own note asks for her play notes
+  and her rule of 3 Dec keeps playtests for when most of the game is in.
+- Gates: tests, 48 checksums, playtest, bite 226 of 226. The table is as at 0.91 (one figure out on eight worlds, two on 24):
+  the unplayed world never takes the four choices changed.
+
 ## 0.91.0
 
 M4 close: item 194, and item 204 measured and moved.

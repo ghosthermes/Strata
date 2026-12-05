@@ -28,7 +28,8 @@ mode = tributary
 label = Clear new fields
 cost = 220
 cooldown = 12
-effects = capacity +0.08, tools +0.05
+# (capacity +0.08, tools +0.05 until 0.92, 10% once the villages turned out more: item 295)
+effects = capacity +0.1, tools +0.08
 text = Forced labour cleared new fields in {region}.
 
 [cut_tribute]

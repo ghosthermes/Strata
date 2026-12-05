@@ -65,7 +65,7 @@ voice = ruling reaction
 title = A fat year
 text = The barns around {region} are full and the villages are quiet. The stewards see an opening.
 option = Raise the tribute while it is easy | -60 | tribute +0.03, unrest +0.08 | The tribute at {region} was raised in a fat year.
-option = Clear new fields with the surplus | 120 | capacity +0.08, tools +0.06 | New fields were cleared around {region}.
+option = Clear new fields with the surplus | 120 | capacity +0.1, tools +0.08 | New fields were cleared around {region}.
 option = Leave things as they are | 0 | ex.clarity -0.01 | A quiet, fat year passed at {region}.
 
 [walkout]
