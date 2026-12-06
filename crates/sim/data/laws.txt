@@ -610,3 +610,15 @@ border = residence
 effects = cadre.org +0.18, ruling.org +0.1, tools -0.18
 text = Papers at the border, and papers inside it: peasants and commoners are registered to their own region and may not move to another without leave. The plan knows where every hand is.
 done = Residence papers were made law at {region}. Every household is registered where it stands.
+
+[enclosure_act]
+mode = tributary
+label = Enclosure act
+kind = reaction
+group = Land and labour
+stance = 0.8 -0.9 0.6
+creeds = levellers -0.9, ledger 0.6, covenant 0.2, order 0.3
+# (item 439: the commons and open strips are taken into consolidated farms five times as fast as custom takes them; the evicted labour by the day, and the lords take money rent from the hedged fields)
+effects = ruling.org +0.06
+text = Lets the lords hedge the commons and the open strips into farms of their own. The harvest rises a little and the rent a great deal; the families turned off the land go to work by the day, or to the towns.
+done = An Enclosure act was passed at {region}. The surveyors are out with their chains.

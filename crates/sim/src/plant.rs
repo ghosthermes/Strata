@@ -597,6 +597,8 @@ impl Region {
                 set(self, ClassKind::Traders, traders);
                 let others: f64 = self.classes.iter().filter(|c| c.kind != ClassKind::Peasants).map(|c| c.share).sum();
                 set(self, ClassKind::Peasants, (1.0 - others).max(0.5));
+                // the evicted labour by the day (item 439)
+                crate::enclosure::shares(self);
             }
             Mode::Communal => {
                 let cadre = base(ClassKind::Cadre, mode) * (1.0 + OFFICES * self.built_over(None));

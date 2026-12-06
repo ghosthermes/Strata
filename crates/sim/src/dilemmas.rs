@@ -248,6 +248,9 @@ impl Sim {
             "hunger" => r.deprivation,
             // newcomers last year, as a share of the people (`migration.rs`)
             "came" => r.came / r.pop.max(1.0),
+            // the land taken into consolidated farms, and how fast it went last year (item 439)
+            "enclosed" => r.enclosed,
+            "enclosing" => r.enclosing,
             "caste" => r.caste(),
             "siege" => r.siege,
             "strike" => if r.pressure.last_strike > 0 { (year - r.pressure.last_strike) as f64 } else { 999.0 },

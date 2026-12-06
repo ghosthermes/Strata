@@ -230,6 +230,9 @@ impl Sim {
         for f in fx.iter().filter(|f| f.var == "turn") {
             self.turn_back(i, f.delta);
         }
+        for f in fx.iter().filter(|f| f.var == "enclosed" || f.var == "tenants") {
+            self.unenclose(i, &f.var, f.delta);
+        }
         let r = &mut self.regions[i];
         for f in fx {
             let ex = r.exploited();
@@ -249,6 +252,8 @@ impl Sim {
                 // hands taken on: employment in the wage pool (newcomers set to work, item 418)
                 "v" => r.v = (r.v + f.delta).clamp(0.45, 0.995),
                 "tribute" => r.tribute = (r.tribute + f.delta).clamp(0.03, 0.4),
+                // the villages bound to the soil (`Triangles::bound`), as the lords' courts tie them
+                "bound" => r.tri.bound = (r.tri.bound + f.delta).clamp(0.0, 1.0),
                 "inst" => if let Some(k) = inst { r.insts[k].strength = (r.insts[k].strength + f.delta).clamp(0.0, 1.0) },
                 "tools" => r.tools *= 1.0 + f.delta,
                 "capacity" => r.capacity *= 1.0 + f.delta,
@@ -262,7 +267,7 @@ impl Sim {
                 }
                 // a school in every district is built by the law that orders it (`Sim::schools_by_law`)
                 // settlers sent to the realm's open land (`Sim::send_settlers`, done above)
-                "settle" | "turn" => {}
+                "settle" | "turn" | "enclosed" | "tenants" => {}
                 "school" => {}
                 // a trade taught year on year (`Sim::standing_laws`): nothing happens the day it passes
                 "bench" => {}

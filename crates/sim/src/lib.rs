@@ -5,6 +5,7 @@ pub mod bite;
 pub mod debt;
 pub mod det;
 pub mod dilemmas;
+pub mod enclosure;
 pub mod acts;
 pub mod causes;
 pub mod goods;

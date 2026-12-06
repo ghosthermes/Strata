@@ -536,3 +536,16 @@ option = House them | 150 | hunger -0.2, v +0.04 | The granaries of {region} wer
 option = Set them to work | 0 | v +0.08, w -0.05 | The newcomers at {region} were taken on at whatever the works would pay.
 option = Turn them back | 20 | turn +0.8, v +0.07, militia +0.15 | The newcomers at {region} were marched back to the border.
 option = Let them find their own way | 0 | | The newcomers at {region} were left to find work and bread as they could.
+
+[hedges]
+mode = tributary
+when = enclosing > 0.009, org > 0.3
+cooldown = 15
+voice = ex vanguard
+omen = The new hedges around {region} are being pulled up at night, and the villages say the commons were theirs.
+title = The hedges come down
+text = The villages of {region} have marched on the new farms with spades and hooks and are levelling the hedges that took their commons. They have chosen a captain, and they mean to stay until the land is open again.
+option = Hang the levellers | 30 | bound +0.15, ex.org -0.1, militia +0.1 | The lords hanged the captains of the hedge-levellers at {region}, and the villages were bound tighter to the soil.
+option = Give back the commons | 0 | enclosed -0.1, ruling.org -0.05 | The hedges at {region} stayed down: a tenth of the enclosed land went back to the commons.
+option = Buy out the tenants | 160 | tenants +0.1 | The treasury bought out the tenancies at {region}: the families keep a farm on the enclosed land.
+option = Let the hedges stand | 0 | ex.org +0.05 | The lords of {region} let the hedges stand and waited. The villages kept their captain.

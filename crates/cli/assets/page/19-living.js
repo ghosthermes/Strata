@@ -996,6 +996,14 @@
     const top = v => v.indexOf(Math.max(...v)), why = k => badge(WHY_WORDS[k], k === 4 ? "red" : k === 0 ? "orange" : "", "The reason most of them had");
     return '<div class="badges moves"><span class="lbl">' + tt("migration", "last year") + "</span> " + (c >= 0.5 ? badge(Math.round(c).toLocaleString() + " came", "aqua", "People who arrived here from other regions in the last year") + why(top(cv)) : "") + (w >= 0.5 ? badge(Math.round(w).toLocaleString() + " went", "orange", "People who left here for other regions in the last year") + why(top(wv)) : "") + "</div>";
   }
+  // the region card's enclosure badges (item 439): how much of the lords' land is hedged into
+  // farms, whether the hedges are going up, and how many tenancies were bought out
+  function enclosureRow(r) {
+    const e = F.sel && F.sel.enc; if (!e || !F.r[r] || F.r[r][0] !== 0 || (e[0] < 0.005 && e[1] <= 0)) return "";
+    return '<div class="badges enclosure"><span class="lbl">' + tt("enclosure", "enclosed") + "</span> " + badge(pct(e[0]) + " of the land", e[0] >= 0.3 ? "orange" : "", "The commons and open strips taken into the lords' own farms. Past 30% a crisis that would have the lords give ground turns them landlords") +
+      (e[1] > 0.0005 ? badge("hedges going up", e[1] >= 0.009 ? "orange" : "", "Enclosed last year: " + (e[1] * 100).toFixed(1) + " points") : e[1] < -0.0005 ? badge("commons coming back", "aqua", "Given back last year: " + (-e[1] * 100).toFixed(1) + " points") : "") +
+      (e[2] > 0.005 ? badge(pct(e[2]) + " bought out", "aqua", "Enclosed land whose tenants the treasury bought out: they keep a farm") : "") + "</div>";
+  }
   // ?bench: the moves as the page holds them, for tools/page/migration.js
   if (BENCH) BENCH.moves = () => { const j = movesPull(); const ws = moveWalkers(); const big = j.slice().sort((a, b) => b[2] - a[2])[0], cap = big ? world.regions[big[0]].cap : null; return { j, load: [WALK_LOAD, WALK_MIN, WALK_MAX], at: cap ? cap[1] * W + cap[0] : -1, to: big ? big[1] : -1, line: big ? movesLine(big[1]) : "", row: big ? movesRow(big[1]) : "", flows: j.length, people: j.reduce((s, f) => s + f[2], 0), walkers: ws.length, war: ws.filter(w => w[3] === "war").length, drawn: MOVES.drawn, on: walkersOn(), t: TRADE.t, key: MOVES.key }; };
 
