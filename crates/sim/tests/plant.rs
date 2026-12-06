@@ -366,10 +366,15 @@ fn buildings_short_of_hands_take_on_the_unwaged() {
         if with.regions[home].mode != Mode::Capitalist || without.regions[home].mode != Mode::Capitalist {
             continue;
         }
-        let (idle, was) = (1.0 - with.regions[home].v, 1.0 - without.regions[home].v);
-        assert!(idle <= was + 1e-9, "year {start}: empty room put hands out of work ({idle:.4} against {was:.4})");
+        // (counted in hands, not as a share: since 0.119 empty room also draws people from next
+        // door, who arrive at the year's end looking for work and are taken on the year after, so
+        // the share out of work can rise while more are at work)
+        let pool = |r: &strata_sim::history::Region| r.pop * r.classes.iter().filter(|c| matches!(c.kind, ClassKind::Proletariat | ClassKind::Unwaged)).map(|c| c.share).sum::<f64>();
+        let (at_work, was_at_work) = (with.regions[home].v * pool(&with.regions[home]), without.regions[home].v * pool(&without.regions[home]));
+        let was_idle = (1.0 - without.regions[home].v) * pool(&without.regions[home]);
+        assert!(at_work >= was_at_work - 1e-9, "year {start}: empty room put hands out of work ({at_work:.0} at work against {was_at_work:.0})");
         seats += 1;
-        gain += (was - idle) / was.max(1e-9);
+        gain += (at_work - was_at_work) / was_idle.max(1e-9);
     }
     assert!(seats >= 4, "too few capitalist seats: {seats}");
     let gain = gain / seats as f64;
