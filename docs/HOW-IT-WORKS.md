@@ -1063,6 +1063,19 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### Enclosure (0.123.0, item 439)
+
+`Sim::enclose_year`, in the year's reckoning after the harvest, for each lords' region:
+`enclosed += PACE (0.002) x drive x law`, clamped to `MAX` (0.6), where drive is 1 + `DRIVE` (2)
+x the traders' growth over their base share and law is `ACT` (5) under an Enclosure act, 1 under
+custom and `CHARTER` (-2) under the Charter of the commons. `enclosure::shares` sets the lords'
+unwaged to `UNWAGED_BASE` (0.05) + `UNWAGED_PER` (0.35) x (enclosed - tenants), peasants taking
+the rest (also from `shape_jobs`). Capacity follows (1 + `YIELD` (0.15) x enclosed) and tribute
+rises by `RENT` (0.1) x the change. In `lords_end`, enclosed at `LANDLORD_ROAD` (0.3) or more
+opens the road to capital as fettered forces do. The question The hedges come down reads
+`enclosing` (last year's change) and moves `enclosed`, `tenants` (tenancies bought out) or
+`bound`. `STRATA_ENCLOSURE=off` turns it all off.
+
 ### People on the road (0.122.0, item 418 release 3)
 
 The engine keeps last year's moves as a record (`Sim::moves`: from, to, class, people, why),

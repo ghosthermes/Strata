@@ -3,6 +3,41 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.123.0
+
+Enclosure and the flight from the land (backlog item 439; design approved by Raven on 6
+December: https://claude.ai/artifact/NtXi1JCGerr34mu4BJf7ou, section 1). The first of the five
+1.0 systems.
+
+- **The lords' land is hedged into farms** (`enclosure.rs`). Each lords' region carries a new
+  figure, enclosed (0 to 0.6): the share of its commons and open strips taken into consolidated
+  farms. Each year it grows by 0.002 x the towns' drive (1 + 2 x the traders' growth over their
+  base share) x the law: 5 under an Enclosure act, 1 under custom, -2 under the Charter of the
+  commons, which gives the commons back. Its outputs are people without land and rent: the
+  lords' unwaged are 5% + 35% of the landless share (a quarter of the region at 0.6), the lords'
+  tribute rises by 0.1 x enclosed, and the harvest only by 15% x enclosed. The evicted need no
+  new code to leave: the unwaged already walk to the towns where hands are wanted.
+- **Brenner's English road.** Past 0.3 enclosed, a lords' crisis that would have the lords give
+  ground turns them into landlords instead, and capital follows.
+- **The Enclosure act**, a third answer in the lords' Land and labour group beside the Charter
+  and the Corvee law. Lords and traders back it; the villages and the levellers oppose it.
+- **The hedges come down**, a question when the hedges went up fast last year (as fast as 0.05
+  in five years) and the villages' organisation is above 0.3 (Kett's rising, 1549; the Midland
+  Revolt, 1607): hang the levellers (the villages bound tighter), give back a tenth of the
+  enclosed land, buy out the tenants (they keep a farm, so fewer go unwaged), or let the hedges
+  stand.
+- On the region card, a badge row for the enclosed share, whether the hedges are going up or
+  coming down, and the tenancies bought out, with a glossary entry, Enclosure.
+- Measured on eight worlds over 50 years (`examples/enclosure.rs`): custom encloses 11% of the
+  lords' land, an Enclosure act everywhere 46%; the lords' unwaged rise from 9% to 21%, and the
+  flight from lords' regions to capital's grows from 0.5% to 3.9% of capital's people. All four
+  new options bite (rule 295): the act moves unrest 53%, the question's answers move
+  organisation 28% to 82%. Tests `tests/enclosure.rs`. `STRATA_ENCLOSURE=off` is the engine as
+  before, bit for bit.
+- Balance table re-pinned: the same two figures out as before (the late capital and Directorate
+  hunger ceilings, 14% and 10%); the lords hold 6% of the map at 80-160 (9% before), capital 76%
+  (64%); people at year 300 869,563.
+
 ## 0.122.0
 
 People move between regions, release 3 of 3 (backlog item 418): the move made visible. Item
