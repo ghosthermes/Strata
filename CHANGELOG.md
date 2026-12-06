@@ -3,6 +3,21 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.107.0
+
+The overlay style rule (backlog item 133, M3; Raven, 29 November: "this is the style i'd like most
+overlays to take").
+
+- **The realms' views are charts**: orders of production, polities, unrest, hunger, strain,
+  strength in arms, principal contradictions and cultures are now drawn as the causes and trade
+  charts are: the terrain faint beneath, a dithered stain at each seat driven by the view's own
+  figure, and the borders as sharp rays between nodes. In the views of a figure (unrest, hunger,
+  strain, strength, contradictions) the rays take each region's order's colour, so the figure is
+  read against who holds what. "Your realm" stays the living map, with its towns, roads, fields
+  and caravans.
+- A paused page test for the caravans now reads where each is drawn, not the canvas a war's
+  sparks share with them.
+
 ## 0.106.0
 
 Goods on the map (backlog item 91, M3): "caravans carry the good actually traded; a map view for

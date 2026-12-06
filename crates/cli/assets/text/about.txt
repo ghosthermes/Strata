@@ -32,6 +32,10 @@ text = New in 0.25: capital runs on Marx's accounts. Owners invest out of surplu
 voice = Engine
 text = New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.
 
+[new 0.107]
+voice = Engine
+text = New in 0.107: every view of the realms but your own is a chart now, as the causes and trade views were: a stain at each seat for the figure shown, the borders as rays in each order's colour, the land faint beneath.
+
 [new 0.106]
 voice = Engine
 text = New in 0.106: goods on the map. Zoomed in, carts and ships carry what the last week's market actually moved between the seats, each in its good's colour, one for every fifty goods a month (a ship for every hundred), moving only while the clock runs. The Trade view shows one good at a time: where it is dear, cheap or short, and the lanes it went along.

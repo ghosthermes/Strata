@@ -45,10 +45,11 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.evaluate(i => STRATA_BENCH.look(i, 8), seat); await p.waitForTimeout(400);
   T = await p.evaluate(() => STRATA_BENCH.trade());
   ok(T.on, 'near, the caravans are on the map');
-  // paused, they hold still: their clock stands and the canvas they are drawn on is left as it was
-  const snap = () => p.evaluate(() => { const c = document.getElementById('sparks'); return [STRATA_BENCH.trade().t, c.toDataURL().length, c.toDataURL().slice(-200)].join('|'); });
+  // paused, they hold still: their clock stands and each is drawn where it was (the canvas they
+  // share with a war's sparks may still flicker)
+  const snap = () => p.evaluate(() => { const t = STRATA_BENCH.trade(); return t.t + '|' + t.at; });
   const s0 = await snap(); await p.waitForTimeout(1200); const s1 = await snap();
-  ok(s0 === s1, 'paused, the caravans hold still');
+  ok(s0 === s1 && s0.split('|')[1].length > 0, 'paused, the caravans hold still');
   await p.click('#play'); await p.waitForTimeout(1500); await p.click('#play');
   T = await p.evaluate(() => STRATA_BENCH.trade());
   ok(T.t > 0.5, `while the clock runs they move (their clock at ${T.t.toFixed(2)} s)`);

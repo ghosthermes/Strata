@@ -908,6 +908,21 @@ rays are the lanes that carried at least 6% of the busiest lane's flow of it, wi
 root of the flow, a head two thirds along pointing the way it went, dashed by sea. A lane whose seats
 lie across the pole is not drawn. The key's badges pick the good.
 
+### Every realms' view a chart (0.107.0)
+
+Backlog item 133 (Raven, 29 Nov, on the causes chart: "this is the style i'd like most overlays to
+take"). Thesis: the realms' views draw as the causes chart does: the terrain faint beneath, a
+dithered stain at each seat driven by the real figure, the borders as sharp rays between nodes.
+Counter: the home view is where the land itself is read (towns, roads, fields, caravans), and a
+chart over it hides all of that. Synthesis (`CHARTS` in page/10-map.js): every realms' view but
+"Your realm" is a chart. Each entry gives the stain's colour, its weight, the rays' colour and
+whether unrest eats holes: orders, polities, principal contradictions and cultures weigh each
+region by its people and tools, as the start screen's chart does; unrest, hunger, strain and
+strength weigh it by that figure. In a figure's view the rays take each region's order's colour,
+so the figure is read against the map of power. `drawWire` keeps its stains until a colour or a
+weight changes (the key holds both), and a chart turns off the shader's tint, the living map's
+ground and the caravans.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),

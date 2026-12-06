@@ -59,7 +59,7 @@
   }
   function panBy(dx, dy) { vx -= dx / cw; vy -= dy / chh; reView(); }
   function tint(reg) {
-    if (reg < 0) return null;
+    if (reg < 0 || chartOn()) return null;
     const s = F.r[reg];
     switch (overlay) {
       case "realm": return s[14] ? [S("own"), 0.4] : [MODE_COL[s[0]], 0.16];
@@ -74,6 +74,25 @@
       default: return null;
     }
   }
+  // The overlay style rule (item 133, Raven 29 Nov: "this is the style i'd like most overlays to
+  // take"). Thesis: the realms' views draw as the causes chart does, the terrain faint beneath,
+  // a dithered stain at each seat driven by the real figure, and the borders as sharp rays
+  // between nodes. Counter: the home view is where the land itself is read (its towns, roads,
+  // fields and caravans), and a chart over it hides all of that. Synthesis: every realms' view
+  // but "Your realm" is a chart; the stains carry the view's figure and the rays carry who holds
+  // what (each region's order), so a figure is always read against the map of power. Each entry:
+  // the stain's colour, its weight (0 to 1), the rays' colour, whether unrest eats holes.
+  const CHARTS = {
+    mode: () => [r => MODE_COL[F.r[r][0]], chartWeight(), r => MODE_COL[F.r[r][0]], true],
+    polity: () => { const c = r => POL_COL[F.r[r][1] % POL_COL.length]; return [c, chartWeight(), c, false]; },
+    unrest: () => [() => S("instab-unrest"), r => Math.min(1, 0.06 + 1.1 * F.r[r][4]), r => MODE_COL[F.r[r][0]], false],
+    hunger: () => [() => S("instab-hunger"), r => Math.min(1, 0.06 + 1.3 * F.r[r][15]), r => MODE_COL[F.r[r][0]], false],
+    strain: () => [() => S("instab-strain"), r => Math.min(1, 0.06 + F.r[r][13] / 3), r => MODE_COL[F.r[r][0]], false],
+    strength: () => { const top = Math.max(1e-6, ...(F.mil || [1])); return [() => S("conflict"), r => 0.06 + 0.8 * ((F.mil || [])[F.r[r][1]] || 0) / top, r => MODE_COL[F.r[r][0]], false]; },
+    principal: () => [r => ROT_COL[F.r[r][5]], chartWeight(), r => MODE_COL[F.r[r][0]], false],
+    culture: () => { const c = r => POL_COL[(world.regions[r].cul * 3 + 1) % POL_COL.length]; return [c, chartWeight(), c, false]; },
+  };
+  const chartOn = () => started && (overlay === "causes" || overlay === "trade" || !!CHARTS[overlay]);
   let lastKey = "";
   function drawMap() {
     if (!F) return;
@@ -83,7 +102,7 @@
     shadeColors();
     if (LOOP) groundDraw();
     const line = (x1, y1, x2, y2, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; };
-    const wire = started && (overlay === "causes" || overlay === "trade");
+    const wire = chartOn();
     document.body.classList.toggle("wire", wire);
     // every copy of the world the box shows (one, on a flat map)
     forCopies(ctx, bw, bh, () => {
@@ -101,6 +120,7 @@
     if (LOOP && started && !wire) { livingTowns(ctx); livingWorks(ctx); }
     if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight(), "seat", true);
     // the causes chart: each region glows by how angry and hungry it is, whatever its rulers call themselves
+    else if (wire && CHARTS[overlay]) { const [col, wt, ray, holes] = CHARTS[overlay](); drawWire(ctx, col, wt, overlay, holes, ray); }
     else if (wire && overlay === "trade") { tradePull(); drawWire(ctx, r => tradeStain(r)[0], r => tradeStain(r)[1], "trade:" + TRADE.g + ":" + TRADE.key, false); tradeChart(ctx); }
     else if (wire) drawWire(ctx, r => MODE_COL[F.r[r][0]], r => Math.min(1, 0.12 + 1.1 * Math.max(F.r[r][4], F.r[r][15])), "causes", false);
     else {
@@ -174,8 +194,10 @@
     else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
     else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
     else items = [];
+    // (in a figure's chart the borders take each region's order's colour)
+    if (started && ["unrest", "hunger", "strain", "strength", "principal"].includes(overlay)) items.push([C("line2"), "borders in each order's colour"]);
     if (overlay === "trade") items = null;
-    const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : !items ? tradeKey() : items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (overlay === "causes" ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
+    const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : !items ? tradeKey() : items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (wire ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
     // (the key is written only when it changes: a write each frame of a pan made the page
     // work out its styles again before the next frame's colours could be read)
     if (keyHTML !== lastKey) { lastKey = keyHTML; $("key").innerHTML = keyHTML; }
@@ -373,19 +395,21 @@
   }
   const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), h = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }; return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; };
   const CHART_DITH = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  function drawWire(ctx, colOf, weightOf, tag, holes) {
+  function drawWire(ctx, colOf, weightOf, tag, holes, rayOf = colOf) {
     if (!(cw > 0)) return;
     if (!chartGeo) chartBuild();
     // ---- splotches, kept on their own canvas until something beneath them changes; made at the
     // whole-map size and stretched when zoomed, so a zoom costs no rebuild
     const bc = cw0, bch = cw0 * ASP;
-    const dpr = window.devicePixelRatio || 1, key = [tag, W, H, bc.toFixed(3), dpr, F.y, F.mo, F.r.map(s => s[0] + ":" + Math.round(s[2] / 500) + ":" + s[3].toFixed(1) + ":" + s[4].toFixed(1)).join(",")].join("|");
+    // (kept until a stain's colour or weight changes: the key holds both, whatever the view)
+    const wt = world.regions.map((_, r) => weightOf(r)), cols = world.regions.map((_, r) => colOf(r));
+    const dpr = window.devicePixelRatio || 1, key = [tag, W, H, bc.toFixed(3), dpr, holes ? F.r.map(s => s[4].toFixed(2)).join(",") : "", wt.map(w => Math.round(w * 50)).join("."), cols.join("")].join("|");
     if (!chartSplot || chartSplot.key !== key) {
       const cv = (chartSplot && chartSplot.cv) || document.createElement("canvas"), B = Math.max(2, Math.round(bc * 0.42)), nx = Math.ceil(bc * W / B), ny = Math.ceil(bch * H / B);
       cv.width = Math.round(nx * B * dpr); cv.height = Math.round(ny * B * dpr);
       const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const tiles = new Float64Array(world.regions.length); for (let i = 0; i < W * H; i++) if (world.region[i] >= 0) tiles[world.region[i]]++;
-      const wt = world.regions.map((_, r) => weightOf(r)), cols = world.regions.map((_, r) => colOf(r)), red = C("red");
+      const red = C("red");
       for (let by = 0; by < ny; by++) for (let bx = 0; bx < nx; bx++) {
         const fx = (bx + 0.5) * B / bc, fy = (by + 0.5) * B / bch, r = world.region[Math.min(H - 1, fy | 0) * W + Math.min(W - 1, fx | 0)]; if (r < 0) continue;
         const cap = world.regions[r].cap, d = Math.hypot(fx - cap[0] - 0.5, (fy - cap[1] - 0.5) * ASP), R = Math.sqrt(tiles[r]) * (0.55 + 0.75 * wt[r]);
@@ -413,13 +437,13 @@
     for (const c of chartGeo.chains) {
       const n = c.n, o = c.o;
       const strong = n < 0 || o < 0 || F.r[n][1] !== F.r[o][1] || F.r[n][0] !== F.r[o][0];
-      if (!strong) { beam(c.ray, 0, colOf(n), false); }
-      else { if (n >= 0) beam(c.ray, o < 0 ? 0 : 1.4, colOf(n), true); if (o >= 0) beam(c.ray, n < 0 ? 0 : -1.4, colOf(o), true); }
+      if (!strong) { beam(c.ray, 0, rayOf(n), false); }
+      else { if (n >= 0) beam(c.ray, o < 0 ? 0 : 1.4, rayOf(n), true); if (o >= 0) beam(c.ray, n < 0 ? 0 : -1.4, rayOf(o), true); }
       // the realm you would play: every region of it, traced as one outline
       const inPick = r => r >= 0 && (tag === "seat" ? !!F.r[r][14] : r === sel), mn = inPick(n), mo = inPick(o);
       if (mn !== mo) pick.push([c.ray, mn ? 3.4 : -3.4]);
       // the corners a border turns on are small nodes of their own
-      ctx.fillStyle = colOf(n >= 0 ? n : o); ctx.globalAlpha = strong ? 0.95 : 0.4;
+      ctx.fillStyle = rayOf(n >= 0 ? n : o); ctx.globalAlpha = strong ? 0.95 : 0.4;
       for (let k = 1; k + 1 < c.ray.length; k++) { const [x, y] = P(c.ray[k]); ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5); }
       ctx.globalAlpha = 1;
     }
@@ -482,7 +506,7 @@
     if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
     // the caravans (item 91), under the fronts' smoke
-    TRADE.drawn = 0; if (cars) forCopies(sctx, bw, bh, () => tradeCaravans(sctx));
+    TRADE.drawn = 0; TRADE.at = []; if (cars) forCopies(sctx, bw, bh, () => tradeCaravans(sctx));
     if (!fighting && !sparks.length) return;
     // each front: the cells on one side of the border flare in that side's colour
     F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => {

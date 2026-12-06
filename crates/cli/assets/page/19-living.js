@@ -613,7 +613,7 @@
   if (BENCH) BENCH.waves = () => WAVE.step;
 
   function livingGround(g, s, k) {
-    if (!started || !GR || overlay === "causes" || overlay === "trade" || cw < FIELDS_NEAR || !F || !F.lv) return;
+    if (!started || !GR || chartOn() || cw < FIELDS_NEAR || !F || !F.lv) return;
     const dev = s * k;   // device pixels a tile
     g.save(); g.scale(s, s);
     const pats = fieldPats(g), fields = fieldPaths();
@@ -743,7 +743,7 @@
   // each good's colour, from the pack's palette: grain's gold, fuel's soot, ore's iron, cloth,
   // tools, arms, luxuries, data
   const GOOD_INK = ["yellow", "gray", "blue", "aqua", "orange", "red", "purple", "green"];
-  const TRADE = { key: "", j: null, t: 0, g: 0, land: null, sea: new Map(), seaIdle: 0, cars: null, carsKey: "", drawn: 0 };
+  const TRADE = { key: "", j: null, t: 0, g: 0, at: [], land: null, sea: new Map(), seaIdle: 0, cars: null, carsKey: "", drawn: 0 };
   function tradeReset() { Object.assign(TRADE, { key: "", j: null, land: null, cars: null, carsKey: "", seaIdle: 0 }); TRADE.sea.clear(); }
   // the engine's last market, read again only when a week has passed
   function tradePull() {
@@ -832,7 +832,7 @@
     WAY.sprites.set(key, c); return c;
   }
   // whether the caravans are on the map now: on the living map's ground, as near as its roads
-  const tradeCarsOn = () => LOOP && started && !!GR && !!F && GL === "terrain" && overlay !== "causes" && overlay !== "trade" && cw >= ROADS_NEAR;
+  const tradeCarsOn = () => LOOP && started && !!GR && !!F && GL === "terrain" && !chartOn() && cw >= ROADS_NEAR;
   // drawn on the sparks' canvas, which is drawn again a frame at a time: the map beneath is not
   function tradeCaravans(ctx) {
     if (!tradeCarsOn()) return;
@@ -849,7 +849,7 @@
       // facing the way it goes, as the copy is seen
       const east = (way.xs[hi] - way.xs[lo]) * (fwd ? -1 : 1) >= 0, turn = east === FLIP;
       const i = Math.min(H - 1, y | 0) * W + (x | 0), night = livingDark(sun, i) < -0.04, c = carSprite(kind, p, C(GOOD_INK[g]), night);
-      upright(ctx, Math.round(sx), Math.round(sy), () => { if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.height + p); TRADE.drawn++; }, 24);
+      upright(ctx, Math.round(sx), Math.round(sy), () => { if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.height + p); TRADE.drawn++; if (BENCH) TRADE.at.push(Math.round(sx) + "," + Math.round(sy)); }, 24);
     }
   }
   // the clock of the caravans: it runs while the game's clock runs, and holds still when paused
@@ -905,4 +905,4 @@
     return '<span class="wk">' + esc(world.goods[g]) + " " + p.toFixed(2) + " (the world's middle " + mid.toFixed(2) + ")" + (sh >= 0.05 ? " · " + pct(sh) + " short" : "") + (Math.abs(net) >= 0.5 ? " · " + (net > 0 ? "brought in " : "sent out ") + Math.round(Math.abs(net)).toLocaleString() + " a month" : "") + "</span>";
   }
   // ?bench: the trade as the page holds it, for tools/page/trade.js
-  if (BENCH) BENCH.trade = () => { const j = tradePull(); const cars = tradeCars(); return { lanes: j ? j.l.length : 0, sea: j ? j.l.filter(l => l[2]).length : 0, worth: j ? j.l.map(l => laneGoods(l, j).reduce((s, x) => s + x[1], 0)) : [], cars: cars.length, kinds: [0, 1, 2].map(k => cars.filter(c => c[4] === k).length), goods: cars.map(c => c[1]), each: cars.map(c => [c[6], c[1], c[2] ? 1 : 0, c[4]]), l: j ? j.l : [], load: [CAR_LOAD, SHIP_LOAD, CAR_MIN, CAR_MAX], land: TRADE.land ? TRADE.land.size : 0, seaWays: [...TRADE.sea.values()].filter(Boolean).length, seaTried: TRADE.sea.size, t: TRADE.t, drawn: TRADE.drawn, on: tradeCarsOn(), g: TRADE.g }; };
+  if (BENCH) BENCH.trade = () => { const j = tradePull(); const cars = tradeCars(); return { lanes: j ? j.l.length : 0, sea: j ? j.l.filter(l => l[2]).length : 0, worth: j ? j.l.map(l => laneGoods(l, j).reduce((s, x) => s + x[1], 0)) : [], cars: cars.length, kinds: [0, 1, 2].map(k => cars.filter(c => c[4] === k).length), goods: cars.map(c => c[1]), each: cars.map(c => [c[6], c[1], c[2] ? 1 : 0, c[4]]), l: j ? j.l : [], load: [CAR_LOAD, SHIP_LOAD, CAR_MIN, CAR_MAX], land: TRADE.land ? TRADE.land.size : 0, seaWays: [...TRADE.sea.values()].filter(Boolean).length, seaTried: TRADE.sea.size, t: TRADE.t, drawn: TRADE.drawn, on: tradeCarsOn(), g: TRADE.g, at: TRADE.at.join(" ") }; };
