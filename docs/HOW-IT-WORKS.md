@@ -992,6 +992,20 @@ The rest of item 63, page work over what the engine already holds.
 against the grain calendar, the benches against each bill's progress, and that a debate holds
 still while paused and peels with the superstructure.
 
+### Save slots (0.111.0)
+
+Backlog item 113. Thesis (Victoria 3, Crusader Kings 3): a list of named saves on the device,
+each showing its realm, its date and when it was kept; save over one, load one, delete one.
+Counter: each save is a whole game's code (the seed and every choice, item 285), and a browser
+keeps a few megabytes a site, so a list that grows without end fails one day in the middle of a
+save. Synthesis (`slotsRead`, `slotSave`, `slotRow` in page/02-saves.js): up to `SLOTS_MAX` (12)
+named saves in `localStorage["strata-slots"]` beside the month-end autosave (`strata-save`),
+newest first, each {name, realm, mode, y, mo, d, at, v, code} with the same code the Save button
+gives, so every slot loads through `loadCode` and is lifted like any code. A save the device has
+no room for says so and keeps the list it had; a delete asks once, on its own button, never in a
+browser dialog (a dialog would stop the page). `tools/page/save.js` checks the order, the badges,
+loading each, saving over, the two-press delete and a full list.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),

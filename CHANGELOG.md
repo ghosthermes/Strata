@@ -3,6 +3,19 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.111.0
+
+Save slots (backlog item 113, M3): more than one kept game on a device.
+
+- **Games kept by name**: the Save card keeps up to twelve games on this device, newest first,
+  each led by badges for its realm (in its order's colour) and its date, then its name and when
+  it was kept. Save as new (named after your realm and year unless you name it), save over one,
+  load one, or delete one (the button asks once more before it deletes). A save from an earlier
+  build carries its version as a badge.
+- **Load a game** on the start screen opens the same list, with the save code box below it.
+- When all twelve places are taken, or the device has no room left, the card says so and keeps
+  the games it had. The month-end autosave behind "Continue last game" is unchanged.
+
 ## 0.110.0
 
 More moving map features (backlog item 63, M3), the second and last slice.

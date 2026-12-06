@@ -45,6 +45,38 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('other history on the same map says both', /on the map you played/.test(m) && /history came out differently/.test(m), m);
   m = await load('STRATA.bm90IGEgc2F2ZQ');
   check('rubbish is not a save', /not a Strata save code/.test(m), m);
+  // save slots (item 113): games kept by name on the device, newest first; saved over, loaded,
+  // and deleted only on a second press; a full list says so
+  const slots = () => p.$$eval('.slot', xs => xs.map(x => x.querySelector('b').textContent));
+  if (await p.$eval('#card', x => x.hidden)) { await p.click('#savebtn'); await p.waitForTimeout(150); }
+  await p.fill('#slotname', 'First'); await p.click('#slotnew'); await p.waitForTimeout(150); await p.click('#goon');
+  await p.click('#play'); await p.waitForTimeout(1200); await p.click('#play'); await p.waitForTimeout(200);
+  const st1 = await p.evaluate(() => __strata.state());
+  await p.click('#savebtn'); await p.waitForTimeout(150);
+  await p.fill('#slotname', 'Second'); await p.click('#slotnew'); await p.waitForTimeout(150);
+  let names = await slots();
+  check('games are kept by name, newest first', names.join() === 'Second,First', names);
+  const badges = await p.$$eval('.slot:first-child .badge', xs => xs.map(x => x.textContent));
+  check('each kept game shows its realm and date as badges', badges.length >= 2 && /^Y \d+ · \d{2} [A-Z][a-z]{2}$/.test(badges[1]), badges);
+  await p.click('.slot[data-slot="1"] [data-slotgo="load"]'); await p.waitForTimeout(800);
+  const st0 = await p.evaluate(() => __strata.state());
+  check('loading a kept game brings it back', st0 !== st1 && await p.$eval('#card', x => x.hidden), st0 === st1);
+  await p.click('#savebtn'); await p.waitForTimeout(150);
+  await p.click('.slot[data-slot="0"] [data-slotgo="load"]'); await p.waitForTimeout(800);
+  check('and the other kept game is the later one', await p.evaluate(() => __strata.state()) === st1, '');
+  await p.click('#savebtn'); await p.waitForTimeout(150);
+  await p.click('.slot[data-slot="1"] [data-slotgo="over"]'); await p.waitForTimeout(150);
+  names = await slots();
+  check('saving over a kept game moves it to the top', names.join() === 'First,Second', names);
+  await p.click('.slot[data-slot="0"] [data-slotgo="del"]'); await p.waitForTimeout(100);
+  check('a first press on delete only asks', (await slots()).length === 2 && /for good/.test(await p.$eval('.slot[data-slot="0"] [data-slotgo="del"]', x => x.textContent)), await slots());
+  await p.click('.slot[data-slot="0"] [data-slotgo="del"]'); await p.waitForTimeout(150);
+  names = await slots();
+  check('a second press deletes it', names.join() === 'Second', names);
+  await p.evaluate(() => { const one = JSON.parse(localStorage.getItem('strata-slots'))[0]; localStorage.setItem('strata-slots', JSON.stringify(Array.from({ length: 12 }, () => one))); });
+  await p.click('#goon'); await p.click('#savebtn'); await p.waitForTimeout(150);
+  await p.click('#slotnew'); await p.waitForTimeout(150);
+  check('a full list says so and keeps what it had', /places are taken/.test(await p.$eval('#slotmsg', x => x.textContent)) && (await slots()).length === 12, await p.$eval('#slotmsg', x => x.textContent));
   check('no page errors', errs.length === 0, errs);
   await b.close();
   process.exit(failed ? 1 : 0);

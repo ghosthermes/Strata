@@ -66,15 +66,55 @@
     if (d.k) return (sameMap ? "Loaded, on the map you played. " : "Loaded, but the map came out differently. ") + "This save was made on an earlier build of the game (engine " + (d.e || "unknown") + ", this is " + ENGINE + "). Your choices were replayed under this build's rules, and history came out differently from the one you played.";
     return "Loaded. This save is from before saves carried a checksum, so there is no telling whether history came out the same as the one you played.";
   }
+  // ---------- save slots (item 113) ----------
+  // Thesis (Victoria 3, Crusader Kings 3): a list of named saves on the device, each showing its
+  // realm, its date and when it was kept; save over one, load one, delete one. Counter: each save
+  // here is a whole game's code, and a browser keeps a few megabytes a site, so a list that
+  // grows without end fails one day in the middle of a save. Synthesis: up to SLOTS_MAX named
+  // saves beside the month-end autosave, newest first, each the same code the Save button gives;
+  // a save the device has no room for says so and keeps the ones it had; a delete asks once, on
+  // its own button, never in a browser dialog.
+  const SLOTS_KEY = "strata-slots", SLOTS_MAX = 12, MODE_INK = ["yellow", "blue", "red", "purple", "gray"];
+  function slotsRead() { try { const s = JSON.parse(localStorage.getItem(SLOTS_KEY) || "[]"); return Array.isArray(s) ? s.filter(x => x && typeof x.code === "string") : []; } catch (e) { return []; } }
+  function slotsWrite(s) { try { localStorage.setItem(SLOTS_KEY, JSON.stringify(s)); return true; } catch (e) { return false; } }
+  function slotNow(name) {
+    const sr = F.seat ? F.seat.region : -1, s = sr >= 0 ? F.r[sr] : null;
+    return { name: String(name || "").trim().slice(0, 40) || (s ? F.pn[s[1]] : "A game") + ", year " + (F.y + 1), realm: s ? F.pn[s[1]] : "", mode: s ? s[0] : 4, y: F.y + 1, mo: F.mo, d: (F.d || 0) + 1, at: Date.now(), v: VERSION, code: saveCode() };
+  }
+  // keep a game: as a new slot (k < 0) or over slot k; false where the device has no room
+  function slotSave(name, k) {
+    const s = slotsRead(), one = slotNow(name);
+    if (k >= 0 && s[k]) { s.splice(k, 1); }
+    else if (s.length >= SLOTS_MAX) return "All " + SLOTS_MAX + " places are taken. Save over one, or delete one first.";
+    s.unshift(one);
+    return slotsWrite(s) ? "" : "This device has no room left for another save. Delete one, or copy the code below and keep it elsewhere.";
+  }
+  function slotRow(x, k) {
+    const when = new Date(x.at), stamp = isNaN(when) ? "" : when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    return '<div class="slot" data-slot="' + k + '"><div class="badges">' + badge(x.realm || "?", MODE_INK[x.mode] || "gray") + badge("Y " + x.y + " · " + String(x.d || 1).padStart(2, "0") + " " + (MONTH_NAMES[x.mo] || "")) + (x.v && x.v !== VERSION ? badge("v" + x.v, "orange", "Made on an earlier build: it loads, and history is replayed under this one's rules") : "") + '</div><b>' + esc(x.name) + '</b><small class="muted">kept ' + esc(stamp) + '</small><div class="row">' +
+      '<button data-slotgo="load">Load</button>' + (started ? '<button data-slotgo="over">Save over</button>' : "") + '<button data-slotgo="del">Delete</button></div></div>';
+  }
   function saveCard() {
     if (timer) play();
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const box = 'width:100%;box-sizing:border-box;background:#1d2021;color:#ebdbb2;border:1px solid #665c54;font-family:monospace;font-size:12px;line-height:1.3;padding:6px;word-break:break-all';
     let code = ""; if (started) { try { code = saveCode(); } catch (e) { code = ""; } }
+    const slots = slotsRead(), list = slots.length ? '<div class="slots">' + slots.map(slotRow).join("") + "</div>" : '<div class="muted">' + esc(started ? "No games kept by name on this device yet." : "No games kept by name on this device. Paste a code below instead.") + "</div>";
+    const name = started && F.seat ? F.pn[F.r[F.seat.region][1]] + ", year " + (F.y + 1) : "";
     c.innerHTML = started
-      ? '<div><h2>Save and load</h2><div class="muted">' + rich("Your game is kept on this device at the end of every month. The code below is this same game as text: copy it anywhere, or open it on another device. It works on version " + VERSION + ".") + '</div><textarea id="savecode" rows="5" style="' + box + '" spellcheck="false"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="savecopy">Copy code</button><button id="saveload">Load the code in the box</button><button id="goon">Close</button></div></div>'
-      : '<div><h2>Load a game</h2><div class="muted">' + rich("Paste a save code into the box, then load it. You get a code from the Save button once a game is running.") + '</div><textarea id="savecode" rows="5" style="' + box + '" spellcheck="false" placeholder="STRATA.…"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="saveload">Load the code in the box</button><button id="goon">Back</button></div></div>';
+      ? '<div><h2>Save and load</h2><div class="row"><input type="text" id="slotname" maxlength="40" value="' + esc(name) + '" aria-label="Name of the save"><button id="slotnew">Save as new</button></div><div class="muted" id="slotmsg"></div>' + list +
+        '<h3>Save code</h3><div class="muted">' + rich("This game as text, for another device or a backup. It works on version " + VERSION + ". The game is also kept on this device at the end of every month.") + '</div><textarea id="savecode" rows="3" style="' + box + '" spellcheck="false"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="savecopy">Copy code</button><button id="saveload">Load the code in the box</button><button id="goon">Close</button></div></div>'
+      : '<div><h2>Load a game</h2><div class="muted" id="slotmsg"></div>' + list + '<h3>Save code</h3><div class="muted">' + rich("Or paste a save code into the box, then load it.") + '</div><textarea id="savecode" rows="3" style="' + box + '" spellcheck="false" placeholder="STRATA.…"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="saveload">Load the code in the box</button><button id="goon">Back</button></div></div>';
     $("savecode").value = code;
+    if ($("slotnew")) $("slotnew").onclick = () => { const m = slotSave($("slotname").value, -1); saveCard(); $("slotmsg").textContent = m || "Kept."; };
+    c.querySelectorAll(".slot button").forEach(b => b.onclick = () => {
+      const k = +b.closest(".slot").dataset.slot, go = b.dataset.slotgo, x = slotsRead()[k]; if (!x) return saveCard();
+      if (go === "load") { const was = started, m = loadCode(x.code); if (m) { if (!started && !was) { $("slotmsg").textContent = m; return; } saveCard(); $("slotmsg").textContent = m; } return; }
+      if (go === "over") { const m = slotSave(x.name, k); saveCard(); $("slotmsg").textContent = m || "Kept over " + x.name + "."; return; }
+      // a delete asks once, on the button itself
+      if (b.dataset.sure) { const s = slotsRead(); s.splice(k, 1); slotsWrite(s); saveCard(); $("slotmsg").textContent = "Deleted " + x.name + "."; return; }
+      b.dataset.sure = "1"; b.textContent = "Delete for good?"; b.classList.add("warn");
+    });
     if (started && !code) $("savemsg").textContent = "The code could not be made. This is a bug: please report it where you got the game.";
     if ($("savecopy")) $("savecopy").onclick = () => {
       const t = $("savecode"); t.focus(); t.select(); let ok = false;
