@@ -32,10 +32,14 @@ fn every_realm_counts_its_buildings_and_the_usual_pace_never_piles_up() {
             continue;
         }
         let mut ordered = 0.0;
-        for r in sim.regions.iter().filter(|r| r.mode != Mode::Collapsed) {
+        for (i, r) in sim.regions.iter().enumerate().filter(|(_, r)| r.mode != Mode::Collapsed) {
             assert!(r.counted, "year {y}: a region nobody counts");
             // the usual pace's part is room for about half the people, however the trades have shifted
-            let usual = r.usual_was.iter().sum::<f64>() * HANDS / r.pop.max(1.0);
+            // (the people it was counted for: the year's moves come after the count, so those who
+            // arrived this year are housed by next year's, measured: a capitalist region took in
+            // a third again its people in year 80 of world 3)
+            let moved: f64 = sim.moves.iter().map(|m| if m.to == i { m.n } else if m.from == i { -m.n } else { 0.0 }).sum();
+            let usual = r.usual_was.iter().sum::<f64>() * HANDS / (r.pop - moved).max(1.0);
             // (or less, since 0.99, where the ground has no more room for a trade)
             let ground_full = (0..N).any(|g| r.full(g));
             assert!(usual <= 0.6 && (usual >= 0.4 || ground_full), "year {y}: the usual pace gives room for {usual:.2} of the people");
@@ -94,8 +98,12 @@ fn a_seat_that_orders_nothing_is_as_well_off_as_before() {
         // usual pace houses this year's newcomers in the next, so it is held to the people it
         // counted, those here before the year's arrivals)
         let counted = (r.pop - r.came) / r.pop;
+        // (and since 0.99 the ground caps the farms, fuel works and mines a region has room
+        // for: a seat on thin ore keeps the levels its ground holds, not the usual pace's)
         for g in 0..N {
-            assert!(r.plant[g] >= r.usual(g) * counted - 1e-9, "{}: {} against {} ({} came)", g, r.plant[g], r.usual(g), r.came);
+            let room = r.land.as_ref().map(|l| l.cap[g]).unwrap_or(f64::INFINITY);
+            let want = (r.usual(g) * counted).min(room);
+            assert!(r.plant[g] >= want - 1e-9, "{}: {} against {} ({} came, room for {})", g, r.plant[g], r.usual(g), r.came, room);
         }
         if r.mode == Mode::Capitalist && r.prod > 1.0 {
             assert!(usual_holds(r), "nobody ordered anything and the usual pace fell short");
@@ -215,7 +223,9 @@ fn the_queue_can_be_reordered_struck_and_is_bounded() {
 /// Every trade's levels house at least the usual half of the hands they needed before the
 /// plant was deepened (or everyone).
 fn usual_holds(r: &strata_sim::history::Region) -> bool {
-    (0..N).all(|g| r.housed(g) >= 0.999 || r.housed(g) * r.prod >= strata_sim::plant::HOUSED0 - 0.03)
+    // (a good whose levels fill all the room the ground has for them is held by the ground, not the pace)
+    let full = |g: usize| r.land.as_ref().map(|l| r.plant[g] >= l.cap[g] - 1e-9).unwrap_or(false);
+    (0..N).all(|g| full(g) || r.housed(g) >= 0.999 || r.housed(g) * r.prod >= strata_sim::plant::HOUSED0 - 0.03)
 }
 
 fn house_all(sim: &mut Sim, home: usize, skip: Option<usize>) {

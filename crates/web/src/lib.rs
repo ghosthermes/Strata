@@ -804,6 +804,13 @@ fn effect_words(var: &str, d: f64) -> String {
     if var == "reserves" {
         return format!("the call-up doubled while the war lasts: {} of every hundred hands under arms, the army a quarter stronger", (200.0 * strata_sim::war::MOBIL_HANDS).round());
     }
+    // migration's levers (item 418, release 2)
+    if var == "settle" {
+        return format!("{} in every hundred farmers of a crowded region sent to the realm's emptiest land", (d * 100.0).round());
+    }
+    if var == "turn" {
+        return format!("{} in every ten who came from abroad this year sent back", (d * 10.0).round());
+    }
     if var == "weary" {
         return format!("war weariness {} yr", format!("{:+.1}", d).replace('-', "−").replace(".0", ""));
     }
@@ -815,6 +822,7 @@ fn effect_words(var: &str, d: f64) -> String {
         "ruling.org" => "rulers' unity",
         "cadre.org" => "cadre privilege",
         "w" => "wages",
+        "v" => "hands at work",
         "capacity" => "land",
         "pop" => "people",
         "militia" => "militia",
@@ -977,6 +985,42 @@ pub extern "C" fn trade_json() -> *const u8 {
         let _ = write!(o, "\"p\":{},", list(sim.regions.iter(), |r| list(r.market.price.iter(), |x| num(*x, 3))));
         let _ = write!(o, "\"s\":{}}}", list(sim.regions.iter(), |r| list(r.market.shortage.iter(), |x| num(*x, 2))));
         put(o)
+    })
+}
+
+/// Who moved between regions in the last year (item 418, release 3), for the walkers on the
+/// living map, the region's tooltip and its card: each flow as [from, to, people, why (0 hunger,
+/// 1 work, 2 land, 3 wages, 4 war), the class most of them were (its number)], the classes of
+/// one reason summed. "null" before a game.
+#[no_mangle]
+pub extern "C" fn moves_json() -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        use strata_sim::migration::Why;
+        let why = |w: Why| match w {
+            Why::Hunger => 0,
+            Why::Work => 1,
+            Why::Land => 2,
+            Why::Wages => 3,
+            Why::War => 4,
+        };
+        // (from, to, why, people, the largest class and its people)
+        let mut f: Vec<(usize, usize, u8, f64, u8, f64)> = vec![];
+        for m in &game.sim.moves {
+            let w = why(m.why);
+            match f.iter_mut().find(|x| x.0 == m.from && x.1 == m.to && x.2 == w) {
+                Some(x) => {
+                    x.3 += m.n;
+                    if m.n > x.5 {
+                        x.4 = m.class as u8;
+                        x.5 = m.n;
+                    }
+                }
+                None => f.push((m.from, m.to, w, m.n, m.class as u8, m.n)),
+            }
+        }
+        put(list(f.iter().filter(|x| x.3 >= 0.5), |x| format!("[{},{},{},{},{}]", x.0, x.1, num(x.3, 0), x.2, x.4)))
     })
 }
 
@@ -1819,8 +1863,12 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let r = &sim.regions[i];
             let _ = write!(
                 o,
-                "\"sel\":{{\"i\":{},\"land\":{},\"theirs\":{},\"plant\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
+                "\"sel\":{{\"i\":{},\"enc\":[{},{},{}],\"land\":{},\"theirs\":{},\"plant\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
                 i,
+                // the lords' land enclosed, last year's change and the tenancies bought out (item 439)
+                num(r.enclosed, 3),
+                num(r.enclosing, 4),
+                num(r.tenants, 3),
                 // what the ground holds and gives here (M8 slice 3): room for farms, fuel works and
                 // mines (-1 for no limit), the harvest and the heating against the mean, south of the
                 // equator, the growing months and the coldest month

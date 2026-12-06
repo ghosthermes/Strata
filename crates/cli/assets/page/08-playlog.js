@@ -97,7 +97,7 @@
     });
     el.onclick = () => { clearTimeout(el._t1); clearTimeout(el._t2); el._held = null; el._next = null; el.hidden = true; };
   }
-  const KIND_TITLE = { 17: ["A cause", "orange"], 10: ["Crisis", "red"], 11: ["The order changes", "orange"], 13: ["Conquest", "red"], 14: ["Secession", "orange"], 15: ["The decade", "yellow"], 19: ["Your rule", "green"], 20: ["War", "red"], 21: ["Peace", "aqua"] };
+  const KIND_TITLE = { 17: ["A cause", "orange"], 10: ["Crisis", "red"], 11: ["The order changes", "orange"], 13: ["Conquest", "red"], 14: ["Secession", "orange"], 15: ["The decade", "yellow"], 19: ["Your rule", "green"], 20: ["War", "red"], 21: ["Peace", "aqua"], 23: ["People on the road", "aqua"] };
   function legendBanners(evs) {
     if (!F.seat) return;
     const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)), me = F.pn[F.seat.polity];

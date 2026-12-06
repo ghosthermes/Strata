@@ -24,8 +24,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(!!(await p.$('#soundbtn')), 'the start card has a Sound button');
   await p.click('#soundbtn'); await p.waitForTimeout(100);
   ok(!!(await p.$('#snd-on')) && !!(await p.$('#snd-bass')) && !!(await p.$('#snd-vol')), 'the Sound card holds sound, volume and bassline');
-  await p.click('#snd-pad'); await p.click('#snd-back');
-  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('strata-sound')).pad === true), 'a sound setting is kept on this device');
+  await p.click('#snd-hover'); await p.click('#snd-back');
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('strata-sound')).hover === false), 'a sound setting is kept on this device (hover ticks, on by default, turned off)');
   await p.evaluate(() => { window.__heard = []; StrataSound.hooks.play = i => __heard.push([i.id, performance.now()]); });
   await p.click('#begin'); await p.waitForTimeout(400);
   for (let i = 0; i < 4 && !(await p.$eval('#card', c => c.hidden)); i++) { const go = await p.$('#card #goon'); if (go) await go.click().catch(() => {}); else await p.keyboard.press('Escape'); await p.waitForTimeout(200); }

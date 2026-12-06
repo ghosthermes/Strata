@@ -1063,6 +1063,49 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### Enclosure (0.123.0, item 439)
+
+`Sim::enclose_year`, in the year's reckoning after the harvest, for each lords' region:
+`enclosed += PACE (0.002) x drive x law`, clamped to `MAX` (0.6), where drive is 1 + `DRIVE` (2)
+x the traders' growth over their base share and law is `ACT` (5) under an Enclosure act, 1 under
+custom and `CHARTER` (-2) under the Charter of the commons. `enclosure::shares` sets the lords'
+unwaged to `UNWAGED_BASE` (0.05) + `UNWAGED_PER` (0.35) x (enclosed - tenants), peasants taking
+the rest (also from `shape_jobs`). Capacity follows (1 + `YIELD` (0.15) x enclosed) and tribute
+rises by `RENT` (0.1) x the change. In `lords_end`, enclosed at `LANDLORD_ROAD` (0.3) or more
+opens the road to capital as fettered forces do. The question The hedges come down reads
+`enclosing` (last year's change) and moves `enclosed`, `tenants` (tenancies bought out) or
+`bound`. `STRATA_ENCLOSURE=off` turns it all off.
+
+### People on the road (0.122.0, item 418 release 3)
+
+The engine keeps last year's moves as a record (`Sim::moves`: from, to, class, people, why),
+rebuilt every year and not saved. The page reads it once a year (`moves_json`, each flow's
+classes summed by reason) and draws it three ways. On the living map, a walker for every
+`WALK_LOAD` (40) people, `WALK_MAX` (4) a flow at most, none under `WALK_MIN` (10), walks from
+seat to seat by the road where one runs and straight over where none does; refugees in war's
+red, others in the colour of the order they left. They move on the caravans' clock and peel
+with Relations. In the tooltip and on the region's card, who came and who went, with the reasons.
+And `Sim::migration_legends` writes the year's largest flow into the legends (one line a year,
+`LEGEND_SHARE` 1% of the region it left and `LEGEND_MIN` 50 people at least, not repeated within
+`LEGEND_GAP` 10 years), as a new event kind, `Migration`. Nothing in the engine reads it.
+
+### Who may cross (0.121.0, item 418 release 2)
+
+`Sim::gate` (migration.rs) now asks each realm's border law (`Sim::border_law`, from
+`laws::Law::border`). Between two realms at peace a mover passes `out × in`, the home realm's
+exit times the other's entry (`border_sides`): free movement 1 and 1, papers 0.5 and 1 (but
+only the open-hands term of the pull counts, and refugees enter only where there are open
+hands), closed 0 and 0, and custom the square root of `OTHER_REALM` each, so that two realms
+of custom still pass half. Residence papers act as papers at the border and shut the gate
+inside the realm to peasants and commoners (not to refugees). The Corvee law multiplies the
+peasants' mobility by `1 - CORVEE_HOLD`; the Charter of the commons multiplies the land push by
+`CHARTER_LAND`. Two new effects: `settle` (a decision: a share of a region's farmers to the
+realm's least crowded region of the same order, capped where the two loads meet) and `turn`
+(an answer: a share of last year's arrivals from other realms sent back where they came from).
+`v` moves employment in the wage pool directly. The question Arrivals at the gates reads
+`came`, last year's newcomers over the region's people. Thesis: borders are lines on a map.
+Counter: a border is a relation of force, and who crosses it is fought over by classes.
+Synthesis: the law sets the gate, and each class's creed fights the bill as it fights any other.
 ### Sound (0.120.0, items 434, 435, 438)
 
 Raven approved the sound bench on 6 Dec and asked for it in the game. Everything is synthesized

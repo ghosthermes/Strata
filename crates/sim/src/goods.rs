@@ -353,6 +353,29 @@ impl Sim {
         books.iter().find_map(|&l| all.get(l).map(|x| x.crafts).filter(|c| *c != 0)).unwrap_or(0)
     }
 
+    /// The border law in force in polity `p` (`laws::Law::border`, item 418): None is custom.
+    pub fn border_law(&self, p: usize) -> Option<u8> {
+        let all = crate::laws::laws();
+        let books = match &self.seat {
+            Some(s) if self.regions[s.region].polity == p => &s.enacted,
+            _ => &self.polities.get(p)?.purse.enacted,
+        };
+        books.iter().find_map(|&l| all.get(l).and_then(|x| x.border))
+    }
+
+    /// Whether the law `id` stands on polity `p`'s books (the player's by her own books).
+    pub fn law_stands(&self, p: usize, id: &str) -> bool {
+        let all = crate::laws::laws();
+        let books = match &self.seat {
+            Some(s) if self.regions[s.region].polity == p => &s.enacted,
+            _ => match self.polities.get(p) {
+                Some(x) => &x.purse.enacted,
+                None => return false,
+            },
+        };
+        books.iter().any(|&l| all.get(l).map(|x| x.id == id).unwrap_or(false))
+    }
+
     /// The trade law in force in polity `p` (item 253), if any: the player's by her books,
     /// another realm's by its ruler's.
     pub fn trade_policy(&self, p: usize, modes: &[Mode]) -> Option<u8> {

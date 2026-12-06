@@ -3,6 +3,120 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.123.0
+
+Enclosure and the flight from the land (backlog item 439; design approved by Raven on 6
+December: https://claude.ai/artifact/NtXi1JCGerr34mu4BJf7ou, section 1). The first of the five
+1.0 systems.
+
+- **The lords' land is hedged into farms** (`enclosure.rs`). Each lords' region carries a new
+  figure, enclosed (0 to 0.6): the share of its commons and open strips taken into consolidated
+  farms. Each year it grows by 0.002 x the towns' drive (1 + 2 x the traders' growth over their
+  base share) x the law: 5 under an Enclosure act, 1 under custom, -2 under the Charter of the
+  commons, which gives the commons back. Its outputs are people without land and rent: the
+  lords' unwaged are 5% + 35% of the landless share (a quarter of the region at 0.6), the lords'
+  tribute rises by 0.1 x enclosed, and the harvest only by 15% x enclosed. The evicted need no
+  new code to leave: the unwaged already walk to the towns where hands are wanted.
+- **Brenner's English road.** Past 0.3 enclosed, a lords' crisis that would have the lords give
+  ground turns them into landlords instead, and capital follows.
+- **The Enclosure act**, a third answer in the lords' Land and labour group beside the Charter
+  and the Corvee law. Lords and traders back it; the villages and the levellers oppose it.
+- **The hedges come down**, a question when the hedges went up fast last year (as fast as 0.05
+  in five years) and the villages' organisation is above 0.3 (Kett's rising, 1549; the Midland
+  Revolt, 1607): hang the levellers (the villages bound tighter), give back a tenth of the
+  enclosed land, buy out the tenants (they keep a farm, so fewer go unwaged), or let the hedges
+  stand.
+- On the region card, a badge row for the enclosed share, whether the hedges are going up or
+  coming down, and the tenancies bought out, with a glossary entry, Enclosure.
+- Measured on eight worlds over 50 years (`examples/enclosure.rs`): custom encloses 11% of the
+  lords' land, an Enclosure act everywhere 46%; the lords' unwaged rise from 9% to 21%, and the
+  flight from lords' regions to capital's grows from 0.5% to 3.9% of capital's people. All four
+  new options bite (rule 295): the act moves unrest 53%, the question's answers move
+  organisation 28% to 82%. Tests `tests/enclosure.rs`. `STRATA_ENCLOSURE=off` is the engine as
+  before, bit for bit.
+- **The police's files keep counting past plenty** (`Region::known`, `plant::KNOWN_MAX` 2):
+  what data takes from organising (`FILES_ORG`, back to 0.05) now grows until data is twice as
+  plentiful, where it stood still at plenty. With enclosure, data was plentiful nearly
+  everywhere and another Archive changed nothing (9% on the bite check); it now reads 16%.
+- Balance table re-pinned: the same two figures out as before (the late capital and Directorate
+  hunger ceilings, 19% and 10%); the lords hold fewer regions in the middle centuries and
+  capital more; people at year 300 849,773.
+
+## 0.122.0
+
+People move between regions, release 3 of 3 (backlog item 418): the move made visible. Item
+418 is done.
+
+- **People on the road.** Last year's moves walk the roads of the living map, from the seat of
+  the region they left to the seat of the one they reached (straight over where no road runs):
+  a walker for every 40 people, 4 a flow at most, none for fewer than 10. Those who fled a war
+  wear war's red; the rest the colour of the order they left, yours where they left your realm.
+  They walk on the caravans' clock, so only while the game runs (rule 388), only as near as the
+  roads are drawn, and they peel with the Relations stratum. The engine hands them over as
+  `moves_json` (from, to, people, why, the class most were).
+- **Who came and went.** The map's tooltip says how many came to a region last year and how
+  many went, with their two main reasons; the region's card has a badge row (came, went, the
+  reason most had), with a new glossary entry, Migration.
+- **The year's largest flow joins the legends**, one line a year at most (the world's largest
+  flow from one region to another, where it took at least 1% of the region it left and 50
+  people, and was not told in the last ten years): "340 people fled the fighting in X for Y, over
+  the border." About one year in two has one (`examples/flows.rs`). It has its own title on the
+  legend banners, People on the road, and its own sound, Arrivals. A record only: nothing in the
+  engine reads it.
+- Page test `tools/page/migration.js`: the walkers follow the flows in number, are drawn only
+  near, hold still when paused, walk while the clock runs and go with Relations.
+
+## 0.121.0
+
+People move between regions, release 2 of 3 (backlog item 418; design approved by Raven on 5
+December: https://claude.ai/artifact/1FXBrEhGdvRfSgzNjJ9H6h). The player's levers over who moves.
+
+- **A new law group, Movement of people**, copied from Victoria 3's migration laws under the
+  standing rule, for every order (`border =` in laws.txt, `migration::border_sides`). Free
+  movement opens the realm's exits and entries to all. Papers halve the exits and let in only
+  those who come to fill open hands. Closed borders let no one cross either way: refugees are
+  turned back and stay home. Residence papers (councils and the Directorate) are papers at the
+  border and hold peasants and commoners in their own regions inside the realm too, refugees
+  excepted. With no law, custom keeps each side half shut, as in 0.119. A crossing passes what
+  the home realm lets out times what the other lets in. Capital's creed backs free movement, the
+  lords' closed borders, and the levellers split.
+- **What each costs and brings** (rule 289, on material things; rule 295, each moves its realm
+  by 12% to 34% on the bite check over two world sets): free movement squeezes less tribute
+  from villages that can leave, lowers wages with a wider reserve army, and brings trades with
+  the hands (tribute -0.08, wages -0.06, tools +0.2). Papers keep a register and match hands to
+  the works but keep half the strangers' crafts out (rulers' unity +0.16, hands at work +0.07,
+  tools -0.14). Closed borders man the posts and shut out every craft from abroad (rulers'
+  unity +0.12, tools -0.2). Residence papers keep every household on the plan's books (cadre
+  privilege +0.18, rulers' unity +0.1, tools -0.18).
+- **Settle the new lands**, a decision for the lords and the councils: settlers go from a fuller
+  region of the realm to its emptiest, no further than leaves the two as full as each other
+  (`Sim::send_settlers`), and break new ground there (land +0.15, tools +0.08).
+- **Arrivals at the gates**, a question when newcomers pass a fiftieth of a region's people in a
+  year (`came` in dilemmas.txt): house them (the granary feeds them and they build their
+  housing), set them to work (hands at work up, wages down), turn them back (eight in ten of
+  those who came from abroad that year sent home, `Sim::turn_back`), or let them find their
+  own way.
+- **Old laws gain a say:** under the Corvee law the villages bound to the lords' works hold half
+  the peasants who would leave (`migration::CORVEE_HOLD`); under the Charter of the commons a
+  crowded village feels its want of land half as much (`CHARTER_LAND`). Enclosure's push off
+  the land waits for item 439.
+- **Sound starts as Raven set it** (6 Dec: "these should be the default sound settings for new
+  players"): sound, bassline, slow pad, ambience and hover ticks all on, volume 75%, music 95%,
+  the 16-bit mix. A player's own saved settings still win.
+- The page words the new effects ("hands at work", settlers, turned back). The bite example
+  takes several filters split by `|`.
+- **Tests** (`tests/migration.rs`): closed borders let no one cross; free movement moves more
+  across borders than custom; residence papers hold the villages.
+- **The balance table is re-pinned** (`tools/table-pinned.txt`): 2 figures outside their bands,
+  late hunger ceilings of capital (15%, was 8%) and the Directorate (11%, as before). The capital
+  figure moved with the border mechanics alone (the laws without their effects gave 15% too)
+  and reads 11% to 15% as single laws are taken out, so it is the eight worlds' chaos around a
+  figure already at its edge: for the balance pass. People at year 300: 890,944. Era badges
+  re-measured (`examples/eras.rs`): at year 80 capital holds 62% of the map and the lords 27%.
+- **The Archive's files bear harder on organising** (`plant::FILES_ORG` 0.05 to 0.07): with the
+  border laws the Archive read 9.7% on the bite check over 32 worlds, under the 10% bar; it now
+  reads 13% and 17% on the two world sets.
+
 ## 0.120.0
 
 Sound (backlog items 434, 435 and 438, first slice; the sound bench Raven approved on 6 December).

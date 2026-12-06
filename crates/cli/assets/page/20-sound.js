@@ -339,14 +339,15 @@
   root.StrataSound = API;
   })(typeof window !== 'undefined' ? window : globalThis);
   const SND = window.StrataSound;
-  const sndSet = { retro: "ps1", on: true, vol: 0.6, mus: 0.35, bass: true, pad: false, amb: false, hover: false };
+  // the defaults are Raven's own settings (6 Dec 2026: "these should be the default sound settings for new players")
+  const sndSet = { retro: "cart", on: true, vol: 0.75, mus: 0.95, bass: true, pad: true, amb: true, hover: true };
   try { Object.assign(sndSet, JSON.parse(localStorage.getItem("strata-sound") || "{}")); } catch (e) {}
   const sndSave = () => { try { localStorage.setItem("strata-sound", JSON.stringify(sndSet)); } catch (e) {} };
   const SND_MOP = ["lords", "capital", "council", "directorate", "lords"];
   // which legend kinds are heard, and which wins when several land in one month
   // (kinds: crates/sim/src/society.rs EventKind; only the player's own realm is heard)
-  const SND_KIND = { 11: "revolution", 13: "war", 20: "war", 21: "peace", 5: "rising", 14: "rising", 10: "crash", 7: "famine", 6: "crackdown", 3: "crackdown", 1: "strike", 19: "law", 8: "built", 22: "warning" };
-  const SND_RANK = [11, 13, 20, 21, 5, 14, 10, 7, 6, 3, 1, 19, 8, 22];
+  const SND_KIND = { 11: "revolution", 13: "war", 20: "war", 21: "peace", 5: "rising", 14: "rising", 10: "crash", 7: "famine", 6: "crackdown", 3: "crackdown", 1: "strike", 19: "law", 8: "built", 22: "warning", 23: "arrivals" };
+  const SND_RANK = [11, 13, 20, 21, 5, 14, 10, 7, 6, 3, 1, 19, 8, 23, 22];
   let sndLast = 0, sndYear = null;
   function sndApply() {
     SND.setVolume({ vol: sndSet.vol, mus: sndSet.mus, muted: !sndSet.on }); SND.setRetro(sndSet.retro);

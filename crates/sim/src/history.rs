@@ -150,6 +150,11 @@ pub struct Region {
     /// (`migration.rs`, item 418), in the units of `pop`.
     pub came: f64,
     pub went: f64,
+    /// The share of the lords' land taken into consolidated farms (`enclosure.rs`, item 439),
+    /// last year's change in it, and the share of it whose tenants were bought out.
+    pub enclosed: f64,
+    pub enclosing: f64,
+    pub tenants: f64,
     /// What the pithead smelts at home adds to tools a head, as it stood last year (`plant::SMELT`).
     pub smelted: f64,
     /// The crafts here by law under the lords (item 275, `laws::Law::crafts`): 1 free (labour
@@ -660,6 +665,9 @@ impl Sim {
                 struck: 0.0,
                 came: 0.0,
                 went: 0.0,
+                enclosed: 0.0,
+                enclosing: 0.0,
+                tenants: 0.0,
                 smelted: 0.0,
                 crafts: 0,
                 calm: 1.0,
@@ -1029,6 +1037,7 @@ impl Sim {
         for i in 0..self.regions.len() {
             self.produce(i, year);
             self.metabolism(i, year);
+            self.enclose_year(i);
             self.consciousness(i);
             self.rotors(i);
             self.gearbox(i);
@@ -1065,6 +1074,7 @@ impl Sim {
         // People move once the year is reckoned: hunger, work and land as they stood, the
         // fronts as they are now (item 418, `migration.rs`).
         self.migrate_year();
+        self.migration_legends(year);
         if year % 10 == 9 {
             self.epoch(year);
         }
@@ -2351,7 +2361,9 @@ impl Sim {
         let exhausted = b < crate::triangles::LORDS_TIGHTEN && self.regions[i].tri.tension[0] >= 1.0;
         let end = if (b >= crate::triangles::LORDS_GIVE_WAY && (self.regions[i].tri.revolution || self.regions[i].tri.tension[2] >= 1.0)) || exhausted {
             Some(None)
-        } else if b >= crate::triangles::LORDS_TIGHTEN && through_forces {
+        } else if b >= crate::triangles::LORDS_TIGHTEN && (through_forces || (crate::enclosure::on() && self.regions[i].enclosed >= crate::enclosure::LANDLORD_ROAD)) {
+            // (and where the land is already enclosed, the lords who give ground turn landlords
+            // instead: Brenner's English road, item 439)
             Some(Some(Mode::Capitalist))
         } else {
             None

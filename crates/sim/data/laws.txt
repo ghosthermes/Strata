@@ -554,3 +554,71 @@ crown = Fuel works
 effects = tribute +0.05
 text = The woods are the prince's. No lord may raise fuel works in them; only the crown cuts and burns there. The villages pay for wood they once took.
 done = The forest law was proclaimed at {region}. The woods are the crown's, and no lord may raise fuel works.
+
+# Movement of people (item 418, release 2; design approved 5 Dec 2026). Who may cross the
+# realm's borders (`border`, migration.rs). Capital wants cheap hands and backs free movement;
+# the lords want their villages kept and back closed exits; organised labour splits between
+# solidarity and the closed shop. With no law, custom keeps each border half shut.
+[free_movement]
+mode = tributary capitalist communal directorate
+label = Free movement
+kind = acceleration
+group = Movement of people
+stance = 0.2 0.1 0.5
+creeds = levellers 0.2, ledger 0.9, covenant -0.6, order -0.6
+border = free
+# (a village that can leave cannot be squeezed so hard; capital gets its cheap hands; hands bring their trades)
+effects = tribute -0.08, w -0.06, tools +0.2
+text = Anyone may leave and anyone may come. Hands follow the work across the border both ways, and the reserve army is as wide as the roads.
+done = Free movement was proclaimed at {region}. The border posts stand open.
+
+[border_papers]
+mode = tributary capitalist communal directorate
+label = Papers
+kind = reform
+group = Movement of people
+stance = 0.3 -0.1 0.2
+creeds = levellers -0.1, ledger 0.2, covenant 0.3, order 0.6
+border = papers
+# (the register: the state knows who is where, and the hands let in are those the works sent for; half the strangers' crafts are kept out)
+effects = ruling.org +0.16, v +0.07, tools -0.14
+text = Every crossing needs papers. Only those with work waiting are let in, and half of those who would go are kept at home.
+done = Papers were made law at {region}. The border posts keep a register.
+
+[border_closed]
+mode = tributary capitalist communal directorate
+label = Closed borders
+kind = reaction
+group = Movement of people
+stance = 0.4 -0.3 -0.2
+creeds = levellers 0.1, ledger -0.8, covenant 0.7, order 0.5
+border = closed
+# (the posts are manned, and no trade or craft comes in with strangers)
+effects = ruling.org +0.12, tools -0.2
+text = No one crosses, either way. Hands stay where they were born, and those fleeing a war are turned back at the posts to go hungry at home.
+done = The borders were closed at {region}. The posts turn everyone back.
+
+[residence_papers]
+mode = communal directorate
+label = Residence papers
+kind = reaction
+group = Movement of people
+stance = 0.5 -0.4 0.1
+creeds = levellers -0.3, ledger -0.4, covenant 0.2, order 0.9
+border = residence
+# (the plan keeps every household on its books)
+effects = cadre.org +0.18, ruling.org +0.1, tools -0.18
+text = Papers at the border, and papers inside it: peasants and commoners are registered to their own region and may not move to another without leave. The plan knows where every hand is.
+done = Residence papers were made law at {region}. Every household is registered where it stands.
+
+[enclosure_act]
+mode = tributary
+label = Enclosure act
+kind = reaction
+group = Land and labour
+stance = 0.8 -0.9 0.6
+creeds = levellers -0.9, ledger 0.6, covenant 0.2, order 0.3
+# (item 439: the commons and open strips are taken into consolidated farms five times as fast as custom takes them; the evicted labour by the day, and the lords take money rent from the hedged fields)
+effects = ruling.org +0.06
+text = Lets the lords hedge the commons and the open strips into farms of their own. The harvest rises a little and the rent a great deal; the families turned off the land go to work by the day, or to the towns.
+done = An Enclosure act was passed at {region}. The surveyors are out with their chains.

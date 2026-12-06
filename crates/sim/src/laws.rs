@@ -58,6 +58,12 @@ pub struct Law {
     /// gathered past the usual pace gains its scale (`plant::Region::scale`); `crafts = bound`
     /// (-1) seals them, so no hand leaves its craft for what pays (`goods::BOUND_PULL`). 0: custom.
     pub crafts: i8,
+    /// Who may cross the realm's borders (item 418, release 2, after Victoria 3's migration
+    /// laws): `border = free` (0) opens exits and entries to all, `papers` (1) halves the exits
+    /// and lets in only those who come to fill open hands, `closed` (2) lets no one cross either
+    /// way, `residence` (3) is papers at the border and holds peasants and commoners in their own
+    /// regions inside the realm too. None: custom (`migration::OTHER_REALM`).
+    pub border: Option<u8>,
     /// The buildings the law forbids (item 275, slice 2, after Victoria 3's laws that outlaw a
     /// building): `bars = Weaving mill` in laws.txt, by `plant::DEFS` name. While it stands no
     /// new level of them is ordered in the realm's regions of the law's order, by the realm, its
@@ -203,7 +209,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, border: None, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -272,6 +278,15 @@ pub fn laws() -> &'static [Law] {
                         "bound" => -1,
                         other => panic!("laws.txt: crafts takes free or bound, not `{other}`"),
                     };
+                }
+                "border" => {
+                    d.border = Some(match v {
+                        "free" => 0,
+                        "papers" => 1,
+                        "closed" => 2,
+                        "residence" => 3,
+                        other => panic!("laws.txt: border takes free, papers, closed or residence, not `{other}`"),
+                    });
                 }
                 "bars" => {
                     for name in v.split(',').map(str::trim).filter(|x| !x.is_empty()) {
