@@ -1063,6 +1063,22 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### Intellectuals and apparatuses (0.126.0, item 430, superstructure slice 2)
+
+`Region::app[k]` holds each apparatus kind's level (`data/apparatus.txt`, `superstructure::
+apparatus()`); `Sim::intel[p]` each realm's `Stratum` (posts held `n`, the player's `target`,
+creed shares, the state's `line` -2..2, `paid`). `Sim::super_year`, at the start of the year's
+reckoning: `posts(p)` = levels standing; `ceiling(p)` = `CEILING_SHARE` 0.5 x income / `KEEP` 3;
+the stratum is paid `n x KEEP` from the treasury (unpaid: x (1 - `SHRINK` 0.15)), then grows toward
+min(target or posts, ceiling) by max(`GROW` 0.1 x n, 1) or is let go as fast; `RETIRE` 4% a year are
+replaced under the ruling creed; each region's hour is kept in `hours`. `apparatus_inputs(i)` =
+for each kind, level x `staffed(p)` x (hour x info x `LINE_INFO`, hour x propaganda x `LINE_PROP` x
+the stratum's share of the ruling creed, hour x org_ruling, hour x org_ruled, holiday).
+`consciousness` adds them to information, propaganda and the two classes' organisation, multiplies
+the order's own propaganda by `LINE_PROP` and `info_base` by `LINE_BASE_INFO`, and the clarity loss
+to propaganda by (1 - want). `produce` multiplies output by (1 - holiday). Orders: `raise_apparatus`
+(30 x the new level), `set_line`, `set_intel_target`.
+
 ### Hegemony read (0.125.0, item 429, superstructure slice 1)
 
 `Sim::hegemony(i, year)` reads, and writes nothing. The ruling creed is the one whose `toward` is

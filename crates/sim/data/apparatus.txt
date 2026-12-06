@@ -1,0 +1,56 @@
+# The apparatuses (item 430, superstructure slice 2; Althusser's ideological state apparatuses).
+# Each stands in a region at a level from 0 to 3, staffed by the realm's intellectuals (`staff`
+# posts a level), kept out of the treasury through its staff, and raised for `cost` a level.
+# They act only on the inputs of consciousness (`Sim::consciousness`), scaled by the hour:
+#   info        = added to what the ruled can learn of their conditions, a level
+#   propaganda  = added to the pull of the ruling creed, a level (fails on the hungry)
+#   org_ruling  = organisation the ruling class gains a year, a level (the party, the diet)
+#   org_ruled   = organisation the exploited gain a year, a level (the hall)
+#   holiday     = share of a year's working days a level gives over to rest
+# modes = the orders under which one can be raised (every order keeps what it inherits; the
+# courts are raised from slice 3, when they set how far laws are obeyed, and the party from
+# slice 4, when it holds the congresses).
+# The school is not here: it is the existing School work, read as the school apparatus.
+
+[temple]
+name = Temple
+modes = tributary, capitalist, directorate, communal
+info = 0
+propaganda = 1.8
+help = A house of the creed: it preaches the ruling creed in the line its owner sets.
+
+[press]
+name = Press
+modes = capitalist, directorate, communal
+info = 0.3
+propaganda = 1.4
+help = Papers and printers: news of the world, and the realm's account of it.
+
+[courts]
+name = Courts
+modes =
+info = 0
+propaganda = 0
+help = Judges and clerks: the law's own voice. Later it decides how far laws are obeyed.
+
+[party]
+name = Party
+modes =
+info = 0
+propaganda = 0.1
+org_ruling = 0.04
+help = The ruling class gathered: the lords' diet, capital's parliament, the Directorate's party, the councils' assemblies.
+
+[hall]
+name = Hall
+modes = capitalist, directorate
+info = 0.03
+org_ruled = 0.02
+help = A workers' hall: the ruled meet, read and organise. Owned by the state, its line is the state's.
+
+[festival]
+name = Festival
+modes = tributary, capitalist, directorate, communal
+propaganda = 0.15
+holiday = 0.02
+help = Feast days: rest and the creed's pageant, paid for in working days.

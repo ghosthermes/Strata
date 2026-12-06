@@ -168,3 +168,306 @@ impl Sim {
         0.3 + 0.7 * (0.5 * fit + 0.5 * h)
     }
 }
+
+// ---------- slice 2 (item 430): intellectuals and apparatuses ----------
+//
+// Thesis (Victoria 3, Crusader Kings 3): superstructural moves cost an abstract currency,
+// Authority or piety, and a state funds institutions as modifiers. Counter (Marx, Gramsci,
+// Althusser): mental labour is done by people fed out of the surplus, and ideology exists in
+// apparatuses, built, staffed and owned. Synthesis: a realm has a counted stratum of
+// intellectuals, its ceiling set by its income; apparatuses stand in its regions at levels,
+// staffed by them; the state runs them in a line of five settings; and they act only on the inputs of
+// consciousness, scaled by the hour, with propaganda failing on the hungry.
+
+/// The apparatus kinds, in `data/apparatus.txt`'s order.
+pub const N_APP: usize = 6;
+pub const TEMPLE: usize = 0;
+pub const PRESS: usize = 1;
+pub const COURTS: usize = 2;
+pub const PARTY: usize = 3;
+pub const HALL: usize = 4;
+pub const FESTIVAL: usize = 5;
+/// The most levels an apparatus can stand at in a region.
+pub const APP_MAX: u8 = 3;
+/// An intellectual post's keep, a year, in treasury units; one post staffs one level.
+pub const KEEP: f64 = 3.0;
+/// What raising a level costs, times the level it is raised to.
+pub const RAISE: f64 = 30.0;
+/// The share of a year's income the stratum's keep may come to at most (the ceiling).
+pub const CEILING_SHARE: f64 = 0.5;
+/// How fast the stratum grows toward its target (a share a year, at least one post), and
+/// shrinks when its keep goes unpaid; and how many retire a year, replaced under the ruling creed.
+pub const GROW: f64 = 0.10;
+pub const SHRINK: f64 = 0.15;
+pub const RETIRE: f64 = 0.04;
+/// The line's five settings, -2 (Censored) to 2 (Open): what it multiplies information and
+/// propaganda by.
+pub const LINE_INFO: [f64; 5] = [0.0, 0.5, 1.0, 1.25, 1.5];
+pub const LINE_PROP: [f64; 5] = [3.0, 2.0, 1.0, 0.5, 0.0];
+pub const LINE_NAMES: [&str; 5] = ["Censored", "Guided", "Customary", "Lenient", "Open"];
+/// What the line does to the information the order's own channels carry (the apparatuses'
+/// own information takes `LINE_INFO`): news is never wholly stopped, nor wholly free.
+pub const LINE_BASE_INFO: [f64; 5] = [0.4, 0.7, 1.0, 1.2, 1.5];
+
+#[derive(Clone, Debug)]
+pub struct AppKind {
+    pub key: String,
+    pub name: String,
+    pub modes: Vec<crate::society::Mode>,
+    pub info: f64,
+    pub propaganda: f64,
+    pub org_ruling: f64,
+    pub org_ruled: f64,
+    pub holiday: f64,
+    pub help: String,
+}
+
+pub fn apparatus() -> &'static [AppKind] {
+    static A: std::sync::OnceLock<Vec<AppKind>> = std::sync::OnceLock::new();
+    A.get_or_init(|| {
+        let mut out: Vec<AppKind> = vec![];
+        for line in include_str!("../data/apparatus.txt").lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+            if line.starts_with('[') {
+                out.push(AppKind { key: line.trim_matches(|c| c == '[' || c == ']').into(), name: String::new(), modes: vec![], info: 0.0, propaganda: 0.0, org_ruling: 0.0, org_ruled: 0.0, holiday: 0.0, help: String::new() });
+                continue;
+            }
+            let (k, v) = line.split_once('=').expect("apparatus.txt: key = value");
+            let (k, v) = (k.trim(), v.trim());
+            let a = out.last_mut().expect("apparatus.txt: a value before any [kind]");
+            let num = || v.parse::<f64>().unwrap_or_else(|_| panic!("apparatus.txt: {k} = {v}"));
+            match k {
+                "name" => a.name = v.into(),
+                "help" => a.help = v.into(),
+                "modes" => a.modes = v.split(',').filter(|m| !m.trim().is_empty()).map(|m| crate::society::Mode::from_key(m.trim()).unwrap_or_else(|| panic!("apparatus.txt: no order `{m}`"))).collect(),
+                "info" => a.info = num(),
+                "propaganda" => a.propaganda = num(),
+                "org_ruling" => a.org_ruling = num(),
+                "org_ruled" => a.org_ruled = num(),
+                "holiday" => a.holiday = num(),
+                _ => panic!("apparatus.txt: unknown key `{k}`"),
+            }
+        }
+        assert_eq!(out.len(), N_APP, "apparatus.txt: {N_APP} kinds");
+        out
+    })
+}
+
+/// Superstructure slices 2 and 3 on (the default) or off (`STRATA_SUPER=off`: no
+/// intellectuals or apparatuses, the engine as in 0.125).
+pub fn on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_SUPER").map(|v| v != "off").unwrap_or(true))
+}
+
+/// A realm's intellectuals.
+#[derive(Clone, Debug, Default)]
+pub struct Stratum {
+    /// Posts held (one staffs one apparatus level).
+    pub n: f64,
+    /// What the realm orders: the player's own, or for a realm nobody plays half the ceiling.
+    pub target: Option<f64>,
+    /// The share of them holding each creed.
+    pub creeds: Vec<f64>,
+    /// The line the state runs its apparatuses in, -2 (Censored) to 2 (Open). (Thesis, the
+    /// design: a line for each apparatus. Counter, measured: an apparatus's own voice is small
+    /// beside the order's, so a line on one moved clarity 2 to 4% (rule 295 asks 15%). The
+    /// state speaks with one voice until owners split it (slice 5, capital's own press):
+    /// synthesis, one line, read on the order's own propaganda as well as the apparatuses'.)
+    pub line: i8,
+    /// Was their keep paid last year?
+    pub paid: bool,
+}
+
+impl Sim {
+    /// Posts realm `p`'s apparatuses need.
+    pub fn posts(&self, p: usize) -> f64 {
+        self.regions.iter().filter(|r| r.polity == p).map(|r| r.app.iter().map(|&l| l as f64).sum::<f64>()).sum()
+    }
+
+    /// The most intellectuals realm `p`'s income can feed.
+    pub fn ceiling(&self, p: usize) -> f64 {
+        // (a seat just taken has no month's pace of its own yet: its realm's last pace stands)
+        let income = self.income_of(p).max(12.0 * self.polities[p].purse.rate.max(0.0));
+        CEILING_SHARE * income / KEEP
+    }
+
+    /// How far realm `p`'s apparatuses are staffed, 0 to 1.
+    pub fn staffed(&self, p: usize) -> f64 {
+        let need = self.posts(p);
+        if need <= 0.0 {
+            return 0.0;
+        }
+        let n = self.intel.get(p).map(|s| s.n).unwrap_or(0.0);
+        (n / need).min(1.0)
+    }
+
+    /// Can region `i` raise apparatus `k` another level?
+    pub fn can_raise(&self, i: usize, k: usize) -> bool {
+        let r = &self.regions[i];
+        k < N_APP && r.app[k] < APP_MAX && apparatus()[k].modes.contains(&r.mode)
+    }
+
+    /// The player raises apparatus `k` a level in region `i` of her realm. True if done.
+    pub fn raise_apparatus(&mut self, i: usize, k: usize) -> bool {
+        if !on() || i >= self.regions.len() || !self.ruled(i) || !self.can_raise(i, k) {
+            return false;
+        }
+        let cost = RAISE * (self.regions[i].app[k] + 1) as f64;
+        let Some(s) = self.seat.as_mut() else { return false };
+        if s.treasury < cost {
+            return false;
+        }
+        s.treasury -= cost;
+        self.regions[i].app[k] += 1;
+        true
+    }
+
+    /// The player sets the state's line (-2 Censored .. 2 Open).
+    pub fn set_line(&mut self, v: i32) -> bool {
+        let Some(p) = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity) else { return false };
+        if !on() || !(-2..=2).contains(&v) {
+            return false;
+        }
+        self.grow_strata();
+        self.intel[p].line = v as i8;
+        true
+    }
+
+    /// What the state's line multiplies region `i`'s order's own propaganda and information by
+    /// (1 and 1 with the superstructure off).
+    pub(crate) fn line_of(&self, i: usize) -> (f64, f64) {
+        if !on() {
+            return (1.0, 1.0);
+        }
+        let l = self.intel.get(self.regions[i].polity).map(|s| (s.line + 2) as usize).unwrap_or(2);
+        (LINE_PROP[l], LINE_BASE_INFO[l])
+    }
+
+    /// The player sets how many intellectuals her realm keeps (negative: as many as the
+    /// apparatuses need).
+    pub fn set_intel_target(&mut self, n: f64) -> bool {
+        let Some(p) = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity) else { return false };
+        if !on() {
+            return false;
+        }
+        self.grow_strata();
+        self.intel[p].target = if n < 0.0 { None } else { Some(n) };
+        true
+    }
+
+    fn grow_strata(&mut self) {
+        let nc = creeds().len();
+        while self.intel.len() < self.polities.len() {
+            self.intel.push(Stratum { creeds: vec![0.0; nc], paid: true, ..Default::default() });
+        }
+    }
+
+    /// The year's reckoning of the superstructure (before the regions'): the apparatuses every
+    /// realm finds, the stratum grown, kept and renewed, and each region's hour for this year.
+    pub(crate) fn super_year(&mut self, year: i32) {
+        if !on() {
+            return;
+        }
+        let first = self.intel.is_empty();
+        self.grow_strata();
+        if first {
+            // What every order inherits is its own voice, the propaganda of its order, already
+            // in `consciousness`. (Thesis: a temple in every region, or at every seat, as every
+            // parish had one. Counter, measured: on top of the order's own propaganda, a temple
+            // at each seat took the councils' revolutions under their bands, tributary to
+            // communal 0.25 a century and Directorate to communal 0.75. Synthesis: the order's
+            // voice is the inheritance; an apparatus is what a realm raises beyond it.)
+            for p in 0..self.polities.len() {
+                let cap = self.polities[p].capital_region;
+                if let Some(k) = creeds().iter().position(|c| c.toward == self.regions[cap].mode) {
+                    self.intel[p].creeds[k] = 1.0;
+                }
+                self.intel[p].n = self.posts(p);
+            }
+        }
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive {
+                continue;
+            }
+            let need = self.posts(p);
+            let ceiling = self.ceiling(p);
+            let played = self.played(p);
+            let want = if played { self.intel[p].target.unwrap_or(need) } else { need.min(0.5 * ceiling) };
+            let want = want.min(ceiling).max(0.0);
+            // keep: a year's pay for those held, out of the treasury
+            let keep = self.intel[p].n * KEEP;
+            let paid = if played {
+                match self.seat.as_mut() {
+                    Some(s) if s.treasury >= keep => {
+                        s.treasury -= keep;
+                        true
+                    }
+                    _ => false,
+                }
+            } else {
+                let t = &mut self.polities[p].purse.treasury;
+                if *t >= keep {
+                    *t -= keep;
+                    true
+                } else {
+                    false
+                }
+            };
+            let st = &mut self.intel[p];
+            st.paid = paid;
+            if !paid {
+                st.n *= 1.0 - SHRINK;
+            } else if st.n < want {
+                st.n = (st.n + (GROW * st.n).max(1.0)).min(want);
+            } else if st.n > want {
+                // (a stratum larger than its target is let go as it would be grown: a tenth a year)
+                st.n = (st.n - (GROW * st.n).max(1.0)).max(want);
+            }
+            // retirements, replaced by people trained under the ruling creed
+            let cap = self.polities[p].capital_region;
+            if let Some(k) = creeds().iter().position(|c| c.toward == self.regions[cap].mode) {
+                let st = &mut self.intel[p];
+                for x in st.creeds.iter_mut() {
+                    *x *= 1.0 - RETIRE;
+                }
+                st.creeds[k] += RETIRE;
+                let tot: f64 = st.creeds.iter().sum();
+                if tot > 0.0 {
+                    for x in st.creeds.iter_mut() {
+                        *x /= tot;
+                    }
+                }
+            }
+        }
+        self.hours = (0..self.regions.len()).map(|i| self.hegemony(i, year).hour).collect();
+    }
+
+    /// What region `i`'s apparatuses add this year: (information, propaganda, ruling class
+    /// organisation, ruled organisation, holiday share). Zero with the superstructure off.
+    pub(crate) fn apparatus_inputs(&self, i: usize) -> [f64; 5] {
+        if !on() || self.intel.is_empty() {
+            return [0.0; 5];
+        }
+        let r = &self.regions[i];
+        let p = r.polity;
+        let Some(st) = self.intel.get(p) else { return [0.0; 5] };
+        let s = self.staffed(p);
+        let h = self.hours.get(i).copied().unwrap_or(1.0);
+        let ruling = creeds().iter().position(|c| c.toward == r.mode);
+        let faithful = ruling.map(|k| st.creeds.get(k).copied().unwrap_or(0.0)).unwrap_or(0.0);
+        let mut out = [0.0; 5];
+        for (k, a) in apparatus().iter().enumerate() {
+            let lv = r.app[k] as f64 * s;
+            if lv <= 0.0 {
+                continue;
+            }
+            let line = (st.line + 2) as usize;
+            out[0] += h * lv * a.info * LINE_INFO[line];
+            out[1] += h * lv * a.propaganda * LINE_PROP[line] * faithful;
+            out[2] += h * lv * a.org_ruling;
+            out[3] += h * lv * a.org_ruled;
+            out[4] += lv * a.holiday;
+        }
+        out
+    }
+}

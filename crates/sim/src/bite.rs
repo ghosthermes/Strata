@@ -70,6 +70,10 @@ pub enum Opt {
     Promise,
     /// A province of another order in the realm, remade after the realm's own (item 167).
     Remake,
+    /// An apparatus kind, raised a level at the seat whenever the treasury allows (item 430).
+    Apparatus(usize),
+    /// The state's line set to one setting, -2 Censored to 2 Open (item 430).
+    Line(i8),
 }
 
 #[derive(Clone, Debug)]
@@ -137,6 +141,15 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
             if sim.seat.as_ref().map(|s| s.sites.len() < crate::plant::SITES).unwrap_or(false) && sim.order_building(*g, site) {
                 uses += 1;
             }
+        }
+        Opt::Apparatus(k) => {
+            if sim.raise_apparatus(site, *k) {
+                uses += 1;
+            }
+        }
+        Opt::Line(v) => {
+            sim.set_line(*v as i32);
+            uses += (m == 0) as u32;
         }
         Opt::Cause(what) => {
             let ids: Vec<u32> = sim.causes.iter().filter(|c| sim.ruled(c.region) && (*what != 1 || (c.leader.is_some() && c.face != Face::Zealot))).map(|c| c.id).collect();
@@ -373,7 +386,19 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         add(n, with, &without.0, 1);
                     }
                     Opt::Decision(_) | Opt::Sponsor | Opt::Remake => {}
-                    Opt::Act(_) | Opt::Work(_) | Opt::Building(_) if due => {
+                    // (a line is the voice of what the state has raised: tried where the seat has a
+                    // temple, given in both forks, as a method is tried only where it changes the works)
+                    Opt::Line(_) if due => {
+                        let home = sim.seat.as_ref().map(|s| s.region).unwrap_or(realm[0]);
+                        let mut base = sim.clone();
+                        if base.regions[home].app.iter().all(|&l| l == 0) {
+                            base.regions[home].app[crate::superstructure::TEMPLE] = 1;
+                        }
+                        let q = window(&base, y, HELD, &[home], &nothing, None).0;
+                        let with = window(&base, y, HELD, &[home], &nothing, Some(opt));
+                        add(n, with, &q, 0);
+                    }
+                    Opt::Act(_) | Opt::Work(_) | Opt::Building(_) | Opt::Apparatus(_) if due => {
                         // done in one place and measured there: the seat, or for a work the first place that can take it (a port wants a coast)
                         let home = sim.seat.as_ref().map(|s| s.region).unwrap_or(realm[0]);
                         let site = match opt {
@@ -467,6 +492,17 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
     }
     for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
         out.push((format!("remake a province ({})", mode.name()), mode, Opt::Remake));
+    }
+    if crate::superstructure::on() {
+        for (k, a) in crate::superstructure::apparatus().iter().enumerate().filter(|(_, a)| !a.modes.is_empty()) {
+            // (tried under the first order that can raise it: a hall needs capital or the Directorate)
+            let mode = if a.modes.contains(&cap) { cap } else { a.modes[0] };
+            out.push((format!("apparatus: {}", a.name), mode, Opt::Apparatus(k)));
+        }
+        // (at its two ends, as a lever is tried: the middle settings are the way between)
+        for v in [-2i8, 2] {
+            out.push((format!("line: {}", crate::superstructure::LINE_NAMES[(v + 2) as usize]), cap, Opt::Line(v)));
+        }
     }
     for (d, def) in decisions().iter().enumerate() {
         for &mode in &def.modes {
