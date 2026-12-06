@@ -619,8 +619,8 @@
     const dev = s * k;   // device pixels a tile
     g.save(); g.scale(s, s);
     const pats = fieldPats(g), fields = fieldPaths();
-    for (let c = 0; c < 6; c++) { g.fillStyle = pats[c]; g.fill(fields[c]); }
-    if (cw >= ROADS_NEAR) {
+    if (SL[1]) for (let c = 0; c < 6; c++) { g.fillStyle = pats[c]; g.fill(fields[c]); }
+    if (cw >= ROADS_NEAR && SL[2]) {
       const [track, road, rail] = wayPaths(), px = v => v / dev;
       g.lineCap = "round"; g.lineJoin = "round";
       g.setLineDash([px(Math.max(2, dev / 6)), px(Math.max(2.5, dev / 5))]); g.strokeStyle = "rgba(226,208,166,0.8)"; g.lineWidth = px(Math.max(1.3, dev / 14)); g.stroke(track); g.setLineDash([]);
@@ -834,7 +834,7 @@
     WAY.sprites.set(key, c); return c;
   }
   // whether the caravans are on the map now: on the living map's ground, as near as its roads
-  const tradeCarsOn = () => LOOP && started && !!GR && !!F && GL === "terrain" && !chartOn() && cw >= ROADS_NEAR;
+  const tradeCarsOn = () => LOOP && started && !!GR && !!F && GL === "terrain" && !chartOn() && !!SL[2] && cw >= ROADS_NEAR;
   // drawn on the sparks' canvas, which is drawn again a frame at a time: the map beneath is not
   function tradeCaravans(ctx) {
     if (!tradeCarsOn()) return;
@@ -922,7 +922,7 @@
   const PICKET_SHARE = 0.05, PICKET_MAX = 10;
   const PICKETS = { drawn: 0 };
   const picketCount = r => { const out = F.r[r] ? F.r[r][18] || 0 : 0; return out > 0.004 ? Math.min(PICKET_MAX, Math.ceil(out / PICKET_SHARE - 1e-9)) : 0; };
-  const picketsOn = () => LOOP && started && !!GR && !!F && !chartOn() && cw >= TOWN_NEAR && F.r.some((s, r) => picketCount(r) > 0);
+  const picketsOn = () => LOOP && started && !!GR && !!F && !chartOn() && !!SL[4] && cw >= TOWN_NEAR && F.r.some((s, r) => picketCount(r) > 0);
   // where a region's pickets stand: its largest town but the seat's, or the seat's where it has
   // only the one
   function picketTown(r) {

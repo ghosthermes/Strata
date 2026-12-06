@@ -93,9 +93,41 @@
     culture: () => { const c = r => POL_COL[(world.regions[r].cul * 3 + 1) % POL_COL.length]; return [c, chartWeight(), c, false]; },
   };
   const chartOn = () => started && (overlay === "causes" || overlay === "trade" || !!CHARTS[overlay]);
+  // The five strata (item 364, from the look concept Raven approved, 4 Dec: "the screen is a
+  // cross-section"). Thesis: the map is drawn the way the engine thinks, the ground at the bottom,
+  // the base (people, fields, works and the figures they make), relations (roads, trade, whose
+  // example a cause followed), the superstructure (borders, names, seats, arms) and events (war,
+  // causes, strikes) on top; each can be peeled away. Counter: five switches beside a menu of
+  // views is two controls for one question, and a view peeled wrong hides what it is for.
+  // Synthesis: a view is a preset of the five (the concept's: a figure's chart keeps the ground,
+  // its stains and the borders; the trade chart adds relations; the ground's views keep only the
+  // ground and the borders), and the column on the map peels any of them from there until the
+  // view changes again.
+  const STRATA = [["Ground", "terrain, sea, weather, day and night"], ["Base", "people, fields, works, and a chart's stains"], ["Relations", "roads, caravans, trade lanes, whose example a cause followed"], ["Superstructure", "borders, names, seats, armies"], ["Events", "war, causes, strikes"]];
+  const SL = [1, 1, 1, 1, 1];
+  let slFor = "";
+  function strataPreset() {
+    if (!started || overlay === "realm" || overlay === "causes" || overlay === "terrain") return [1, 1, 1, 1, 1];
+    if (overlay === "trade") return [1, 1, 1, 1, 0];
+    if (CHARTS[overlay]) return [1, 1, 0, 1, 0];
+    if (GMODES[overlay]) return [1, 0, 0, 1, 0];
+    return [1, 1, 1, 1, 1];
+  }
+  // a new view takes its preset (read where the map is drawn, so every way a view is changed is heard)
+  function strataSync() {
+    const at = overlay + "|" + started; if (at === slFor) return;
+    slFor = at; strataPreset().forEach((v, k) => SL[k] = v); strataLook();
+  }
+  function strataLook() {
+    const el = $("strata"); if (!el) return;
+    el.hidden = !started;
+    el.innerHTML = STRATA.map((s, k) => [s, k]).reverse().map(([[nm, what], k]) => '<button type="button" class="st' + k + '" data-stratum="' + k + '" aria-pressed="' + !!SL[k] + '" title="' + esc(nm + ": " + what + (SL[k] ? ". Click to peel it away." : ". Click to lay it back.")) + '">' + nm + "</button>").join("");
+  }
+  $("strata").addEventListener("click", e => { const b = e.target.closest("[data-stratum]"); if (!b) return; const k = +b.dataset.stratum; SL[k] = SL[k] ? 0 : 1; strataLook(); drawMap(); });
   let lastKey = "";
   function drawMap() {
     if (!F) return;
+    strataSync();
     const tdm = BENCH ? performance.now() : 0;
     const ctx = mctx, bw = mapBW, bh = mapBH;
     ctx.clearRect(0, 0, bw, bh);
@@ -115,15 +147,15 @@
     for (let gy = 5; gy < H; gy += 5) { const Y = Math.round(gy * chh) + 0.5; ctx.moveTo(0, Y); ctx.lineTo(W * cw, Y); }
     ctx.stroke(); ctx.restore(); }
     // the lights on the night side, under the borders (the living map, 0.100.0)
-    if (LOOP) nightLights(ctx);
+    if (LOOP && SL[1]) nightLights(ctx);
     // the towns, under the borders (the living map, 0.101.0)
-    if (LOOP && started && !wire) { livingTowns(ctx); livingWorks(ctx); }
+    if (LOOP && started && !wire && SL[1]) { livingTowns(ctx); livingWorks(ctx); }
     if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight(), "seat", true);
     // the causes chart: each region glows by how angry and hungry it is, whatever its rulers call themselves
     else if (wire && CHARTS[overlay]) { const [col, wt, ray, holes] = CHARTS[overlay](); drawWire(ctx, col, wt, overlay, holes, ray); }
-    else if (wire && overlay === "trade") { tradePull(); drawWire(ctx, r => tradeStain(r)[0], r => tradeStain(r)[1], "trade:" + TRADE.g + ":" + TRADE.key, false); tradeChart(ctx); }
+    else if (wire && overlay === "trade") { tradePull(); drawWire(ctx, r => tradeStain(r)[0], r => tradeStain(r)[1], "trade:" + TRADE.g + ":" + TRADE.key, false); if (SL[2]) tradeChart(ctx); }
     else if (wire) drawWire(ctx, r => MODE_COL[F.r[r][0]], r => Math.min(1, 0.12 + 1.1 * Math.max(F.r[r][4], F.r[r][15])), "causes", false);
-    else {
+    else if (SL[3]) {
       // Atlas borders (slice 4, memo section 3: "Distinct territorial boundaries"): a realm's
       // border and the coast are a bright line on a dark casing; the line between two regions
       // of one realm is a run of short dashes, as a province line is drawn under a frontier.
@@ -165,7 +197,7 @@
     }
     const fs = Math.max(8, Math.min(chh, cw0 * 1.5 * 1.8) * 0.95);
     ctx.font = "600 " + fs + "px " + C("mono");
-    world.regions.forEach((g, r) => {
+    if (SL[3]) world.regions.forEach((g, r) => {
       const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
       if (!seen(x * cw, y * chh, 24)) return;
       // near enough that the seat's own town is drawn in its tile, the mark stands over the town
@@ -176,11 +208,11 @@
       ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
       upright(ctx, x * cw + cw / 2, my, () => ctx.fillText(seatHere ? "♛" : "◆", 0, 1));
     });
-    if (started && !wire) workMarks(ctx);
+    if (started && !wire && SL[1]) workMarks(ctx);
     // each realm's strength in arms, at its seat or its fronts (the living map, 0.101.0)
-    if (LOOP && started && !wire) livingArmies(ctx);
+    if (LOOP && started && !wire && SL[3]) livingArmies(ctx);
     if (started) causeMarks(ctx, wire && overlay === "causes");
-    atlasNames(ctx);
+    if (SL[3]) atlasNames(ctx);
     });
     let items;
     if (overlay === "realm") items = [[S("own"), "your realm"]];
@@ -372,7 +404,7 @@
   function causeMarks(ctx, full) {
     const cz = F.cz || [], seen = {};
     const at = r => { const [x, y] = world.regions[r].cap; return [x * cw + cw / 2, y * chh + chh / 2]; };
-    if (full) for (const [r, kind, rung, from] of cz) {
+    if (full && SL[2]) for (const [r, kind, rung, from] of cz) {
       if (from < 0) continue;
       const [x1, y1] = at(from), [x2, y2] = at(r), col = C(RUNG_COL[rung]);
       ctx.lineCap = "round";
@@ -382,7 +414,7 @@
       ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(mx + ux * 4, my + uy * 4); ctx.lineTo(mx - ux * 3 - uy * 3, my - uy * 3 + ux * 3); ctx.lineTo(mx - ux * 3 + uy * 3, my - uy * 3 - ux * 3); ctx.closePath(); ctx.fill();
       ctx.lineCap = "butt";
     }
-    for (const [r, kind, rung, from, str, face] of cz) {
+    if (SL[4]) for (const [r, kind, rung, from, str, face] of cz) {
       if (!full && rung === 0 && !F.r[r][14]) continue;      // off the chart, other realms' petitions are not news
       const k = seen[r] = (seen[r] || 0) + 1, [cx, cy] = at(r), px = cx + (full ? 0 : cw * 1.6) + (k - 1) * 9, py = cy - (full ? 0 : chh * 0.9), rad = (full ? 3.5 : 2.6) + 3 * str, col = C(RUNG_COL[rung]);
       ctx.globalAlpha = 1; ctx.fillStyle = rung === 2 ? col : C("deep"); ctx.strokeStyle = col; ctx.lineWidth = 1.4;
@@ -427,7 +459,8 @@
       }
       chartSplot = { cv, key, w: nx * B, h: ny * B };
     }
-    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = zoom <= 1.001; ctx.drawImage(chartSplot.cv, 0, 0, chartSplot.w * zoom, chartSplot.h * zoom); ctx.imageSmoothingEnabled = sm;
+    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = zoom <= 1.001; if (SL[1]) ctx.drawImage(chartSplot.cv, 0, 0, chartSplot.w * zoom, chartSplot.h * zoom); ctx.imageSmoothingEnabled = sm;
+    if (!SL[3]) return;
     // ---- rays
     const P = ([x, y]) => [x * cw, y * chh];
     const ray = (pts, off, col, w, a) => {
@@ -501,10 +534,11 @@
     tradeTick(t - lastSpark); lastSpark = t;
     const dpr = window.devicePixelRatio || 1, bw = mapBW, bh = mapBH;
     if (!borderCells) borders();
-    const fighting = F.wars.length || bursts.length, cars = tradeCarsOn() || picketsOn();
+    if (!SL[4]) { sparks = []; bursts = []; }
+    const fighting = SL[4] && (F.wars.length || bursts.length), cars = tradeCarsOn() || picketsOn();
     // the caravans alone, paused and with the view where it was, are left as they were drawn: an
     // open page holds still, and its canvas need not be painted again
-    const hold = !fighting && !sparks.length && cars ? [TRADE.t, vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(",")].join("|") : "";
+    const hold = !fighting && !sparks.length && cars ? [TRADE.t, vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), SL.join("")].join("|") : "";
     if (hold && hold === sparkStill) return;
     sparkStill = hold;
     if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }

@@ -113,6 +113,12 @@ body.zoomed #map { touch-action: none; } body.panning #map { cursor: grabbing; }
 #mapzoom button { width: 1.7em; height: 1.7em; padding: 0; font-weight: 600; font-size: 0.9em; line-height: 1; color: var(--fg); background: #000b; border: 1px solid var(--line2); cursor: pointer; }
 #mapzoom button:hover { border-color: var(--yellow); color: var(--yellow); }
 body:not(.zoomed) #mapzoom [data-z="0"] { display: none; }
+/* the strata column (item 364): read like a borehole, events on top, the ground at the bottom */
+#strata { position: absolute; left: 0.4em; bottom: 0.4em; z-index: 3; display: flex; flex-direction: column; border: 1px solid var(--line2); background: #000b; }
+#strata button { font-size: 0.72em; line-height: 1.2; text-align: left; padding: 0.15em 0.5em; min-height: 0; color: var(--faint); background: transparent; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; text-decoration: line-through; text-decoration-color: var(--line2); }
+#strata button:last-child { border-bottom: 0; }
+#strata button[aria-pressed="true"] { color: var(--fg); text-decoration: none; }
+#strata button:hover { color: var(--yellow); }
 .maptools { display: flex; flex-wrap: wrap; gap: 0.3em 0.8em; align-items: center; padding: 0.3em 0.6em; font-size: 0.75em; color: var(--dim); }
 .maptools i { display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.3em; }
 /* the key keeps two lines whatever the mode shows, so changing the map's mode never moves the map (rule 388) */

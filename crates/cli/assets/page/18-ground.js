@@ -327,12 +327,14 @@
         }
         g.drawImage(gchunk(s, fl, ci, cj), ci * n * s, cj * n * s);
       }
-      if (tiles) { g.globalAlpha = 0.85; g.drawImage(tiles, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
+      // (the ground peeled away, item 364: the dark of a borehole wall where the land was)
+      if (!SL[0]) { g.fillStyle = "#141617"; g.fillRect(0, 0, W * s, H * s); }
+      if (tiles && SL[3]) { g.globalAlpha = 0.85; g.drawImage(tiles, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
       // the fields and roads, in the ground and under the night (the living map, 0.102.0)
-      if (GL === "terrain") { seaWaves(g, s, k, X, Y, ww, hh, fl); livingGround(g, s, k); }
+      if (GL === "terrain") { if (SL[0]) seaWaves(g, s, k, X, Y, ww, hh, fl); livingGround(g, s, k); }
       // the weather, under the night (0.103.0)
-      if (wx) g.drawImage(wx, 0, 0, W, H, 0, 0, W * s, H * s);
-      if (night) g.drawImage(night, 0, 0, W, H, 0, 0, W * s, H * s);
+      if (wx && SL[0]) g.drawImage(wx, 0, 0, W, H, 0, 0, W * s, H * s);
+      if (night && SL[0]) g.drawImage(night, 0, 0, W, H, 0, 0, W * s, H * s);
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (late && !gPending) gPending = requestAnimationFrame(() => { gPending = 0; groundDraw(); });

@@ -3,6 +3,19 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.109.0
+
+Map modes as presets of the five strata (backlog item 364, M3), from the look concept's "the
+screen is a cross-section".
+
+- **The strata column**: at the map's bottom left, read like a borehole: Events (war, causes,
+  strikes), Superstructure (borders, names, seats, armies), Relations (roads, caravans, trade lanes,
+  whose example a cause followed), Base (people, fields, works, a chart's stains) and Ground
+  (terrain, sea, weather, day and night). Click one to peel it away, again to lay it back.
+- **Each view is a preset**: your realm, terrain and causes show all five; a figure's chart (orders,
+  hunger, unrest...) keeps the ground, its stains and the borders; the trade chart adds relations;
+  the ground's own views keep the ground and the borders. Choosing a view brings its preset back.
+
 ## 0.108.0
 
 More moving map features, each standing for a real number (backlog item 63, M3), first slice.

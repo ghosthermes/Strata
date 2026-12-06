@@ -947,6 +947,19 @@ the six, each tied to one figure the engine already holds:
 Left for a later slice: the harvest sweep, migration trails (the engine keeps no record of who
 moved where yet) and bill debates at the seat.
 
+### The map's five strata (0.109.0)
+
+Backlog item 364, from the look concept (Raven, 4 Dec: "im actually so impressed by the strata look
+and feel demo"): map modes as presets of the five strata. Thesis: draw the map the way the engine
+thinks, each layer peelable. Counter: five switches beside a menu of views is two controls for one
+question. Synthesis (`STRATA`, `SL`, `strataPreset` in page/10-map.js): each view sets the five, as
+the concept's presets did, and the column peels from there until the view changes. Every mark
+belongs to one stratum: Ground is the terrain, the sea's waves, the weather and the night's shade;
+Base the night's lights, fields, towns, works and a chart's stains; Relations the roads, caravans,
+trade lanes and the causes chart's rays; Superstructure the borders (and a chart's rays and nodes),
+the realm tint, names, seats and banners; Events war's sparks, cause marks and picket lines. The
+selected region's outline belongs to none. `tools/page/strata.js` checks the presets and peels.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),
@@ -955,7 +968,7 @@ with no script error, in a landscape and a portrait window) and `no-game-names.j
 player text in the page or the engine's data names another game; credits stay in comments).
 Since then: `perf.js` (the desktop budget, 0.96.0), `pan.js` (the looping map pans by the drag,
 0.97.1), `ground.js` (the ground's modes and the tile card, 0.98.0; a region's ground, 0.99.0),
-`night.js` (day and night, 0.100.0), `living.js` (towns and armies, 0.101.0; fields, roads and buildings, 0.102.0) `weather.js` (the weather, 0.103.0) and `trade.js` (goods on the map, 0.106.0).
+`night.js` (day and night, 0.100.0), `living.js` (towns and armies, 0.101.0; fields, roads and buildings, 0.102.0) `weather.js` (the weather, 0.103.0), `trade.js` (goods on the map, 0.106.0) and `strata.js` (the five strata, 0.109.0).
 They run before every release, beside the engine's gates.
 
 ### The page's words as data (0.95.0, item 345)
