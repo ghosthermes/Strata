@@ -3,6 +3,23 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.114.1
+
+Raven's QA note, 5 December 6:36 PM PT: "clicking a playable realm at new game causes a loading
+freeze for about 10 seconds. Loading is fine, but it's happening in an ugly way. a player on new
+game doesnt want to wait 10s to read and compare different realm starts on their generated world."
+
+- **Choosing a realm is immediate.** Each pick on the start card, by the arrows or on the map, made
+  the world and ran its history again. The history up to your arrival does not depend on who sits
+  where, so the engine now keeps the world as it stood before any seat was taken and only the seat
+  changes: about a tenth of a second where it was several seconds (`reseat` in the wasm). The game
+  that results is the same one, bit for bit, and its save code replays as before.
+- **Waits say what they are.** Another era, a new world and the way back to the start still run
+  history from the Severance, which takes seconds. The card now says so first ("Arriving in year
+  160", "Making a new world") and holds still while it runs, instead of freezing on the old card.
+  Begin needs no wait at all: the world you were reading is the one you play.
+- Test: `tools/page/reseat.js`.
+
 ## 0.114.0
 
 The figure rule (backlog item 419, at Raven's word: "a consistent distinction between flavor

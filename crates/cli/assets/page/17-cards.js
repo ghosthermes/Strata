@@ -95,16 +95,16 @@
       '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a game</button><button id="themebtn">Theme</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div>" +
       (PL.db && plogOn ? '<div class="muted">' + esc("Play log on. Each year's figures and your choices go to the developer, with no name. Off in the menu.") + "</div>" : "") + "</div>";
-    const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); boot(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
+    const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); reseat(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
     $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
     $("begin").onclick = () => { started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); plogStart("new"); };
-    $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
+    $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
     $("loadbtn").onclick = saveCard;
     $("aboutbtn").onclick = aboutCard;
     $("themebtn").onclick = themeCard;
     if ($("resume")) $("resume").onclick = () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(rich(m), "warn"); };
-    $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
+    $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; making("Arriving in year " + era, () => { boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; }); };
   }
   // Conquered to the last region: there is no realm left to be. The world goes on, and can be watched.
   function fallCard() {
@@ -112,14 +112,14 @@
     $("card").hidden = false;
     $("card").innerHTML = '<div><h2>Your realm is gone</h2><div>' + rich(last ? strip(last[3]).replace(/^Your realm is gone\.\s*/, "") : "") + '</div>' + (F.seat && F.seat.reigns.length ? reignSum(F.seat.reigns[F.seat.reigns.length - 1]) + '<div class="ledger"><span>' + tt("legacy", "Legacy") + " of " + F.seat.reigns.length + " reign" + (F.seat.reigns.length === 1 ? "" : "s") + " <b>" + signed(F.seat.legacy[2]) + '</b></span><span class="muted">' + rich("the rulers' account " + Math.round(F.seat.legacy[0]).toLocaleString() + " · the toll on the ruled " + Math.round(F.seat.legacy[1]).toLocaleString()) + "</span></div>" : "") + '<div>' + rich("The world goes on without you. You can watch what becomes of it, or begin again in a new one.") + '</div><div class="row"><button id="goon" aria-pressed="true">Watch on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("legends"); };
-    $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
+    $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
   }
   function reignCard() {
     const s = F.seat, last = events.filter(e => e[2] === 19 && /Your reign/.test(e[3])).pop();
     $("card").hidden = false;
     $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + runupHTML(["strain:" + s.region], -1) + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + "<div>" + rich("A fall ends a reign, not the game. You go on as " + s.ruler + ", with a new line: " + s.line.toLowerCase() + ". Your legacy so far, over " + (s.reigns.length - 1) + " reign" + (s.reigns.length === 2 ? "" : "s") + ": " + signed(s.legacy[2]) + ".") + '</div><div class="row"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("realm"); };
-    $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; boot(-1); startCard(); render(); };
+    $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
   }
 
   // ---------- controls ----------

@@ -444,6 +444,7 @@
   if (BENCH) BENCH.regionOf = i => world.region[i];
   if (BENCH) BENCH.fronts = () => { const out = {}; for (const w of F.wars || []) for (const [ra, rb] of w.fronts || []) for (const m of [ra, rb]) (out[F.r[m][1]] = out[F.r[m][1]] || []).push(m); return out; };
   if (BENCH) BENCH.seatTile = () => { const [x, y] = world.regions[F.seat ? F.seat.region : 0].cap; return y * W + x; };
+  if (BENCH) BENCH.capTile = r => { const [x, y] = world.regions[r].cap; return y * W + x; };
   // ?bench: look at a tile at a zoom (as the wheel would bring it to the middle of the box)
   if (BENCH) BENCH.look = (i, z) => { vx = i % W + 0.5; vy = ((i / W) | 0) + 0.5; zoom = Math.max(1, Math.min(zoomMax(), z)); reView(); };
 

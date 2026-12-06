@@ -307,7 +307,7 @@
     if (performance.now() - dragged < 250) return;
     const i = cellAt(ev); if (i < 0 || world.region[i] < 0) return;
     sel = world.region[i];
-    if (!started) { boot(sel); startCard(); }
+    if (!started) { reseat(sel); startCard(); }
     else { X.frame_json(sel); const f = read(); events.push(...f.ev); figures.push(...f.figs); F = f; showTab("region"); }
     render();
   });

@@ -26,6 +26,9 @@ struct Game {
 
 thread_local! {
     static GAME: RefCell<Option<Game>> = const { RefCell::new(None) };
+    /// The world of a new game as it stood before anyone took a seat, kept while the player is
+    /// still choosing who to play (`reseat`), and let go at the first day played.
+    static UNSEATED: RefCell<Option<(Sim, i32, u32)>> = const { RefCell::new(None) };
     static OUT: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
@@ -83,6 +86,7 @@ pub extern "C" fn new_game_gen(seed: u32, seat: i32, start: i32, gen: u32) {
     // the old game goes first: a world of the Ground is large, and two at once would double
     // what the page holds (a browser never gives back memory it has taken)
     GAME.with(|g| *g.borrow_mut() = None);
+    UNSEATED.with(|u| *u.borrow_mut() = None);
     let world = generate_gen(seed as u64, regions_of(gen), gen).unwrap_or_else(|| generate_gen(seed as u64, regions_of(GEN), GEN).unwrap());
     let map = {
         let h = fingerprint(&world);
@@ -92,6 +96,26 @@ pub extern "C" fn new_game_gen(seed: u32, seat: i32, start: i32, gen: u32) {
     for y in 1..=start {
         sim.step(y);
     }
+    // History up to the start does not depend on who will sit where: keep it, so that choosing
+    // another realm is a copy and a seat, not the whole history again (Raven's QA note of
+    // 5 Dec 6:36 PM PT: picking a realm froze the page for about ten seconds).
+    UNSEATED.with(|u| *u.borrow_mut() = Some((sim.clone(), start, map)));
+    seat_game(sim, seat, start, map);
+}
+
+/// Choose another seat in the world just made, without making it again: 1 if done, 0 if there
+/// is no unseated world to choose in (a day has been played, or no game was made), when the page
+/// falls back to `new_game_gen`. The game that results is the one `new_game_gen` would make with
+/// this seat, bit for bit.
+#[no_mangle]
+pub extern "C" fn reseat(seat: i32) -> i32 {
+    let Some((sim, start, map)) = UNSEATED.with(|u| u.borrow().as_ref().map(|(s, y, m)| (s.clone(), *y, *m))) else { return 0 };
+    GAME.with(|g| *g.borrow_mut() = None);
+    seat_game(sim, seat, start, map);
+    1
+}
+
+fn seat_game(mut sim: Sim, seat: i32, start: i32, map: u32) {
     let home = if seat >= 0 && (seat as usize) < sim.regions.len() {
         seat as usize
     } else {
@@ -216,6 +240,8 @@ pub extern "C" fn step() -> i32 {
     GAME.with(|g| {
         let mut g = g.borrow_mut();
         let Some(game) = g.as_mut() else { return -1 };
+        // the seat is taken for good once a day is played
+        UNSEATED.with(|u| *u.borrow_mut() = None);
         // one day of the year after the last one closed
         game.sim.day(game.year + 1, game.month, game.day);
         game.day += 1;

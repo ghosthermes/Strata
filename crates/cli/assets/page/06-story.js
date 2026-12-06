@@ -23,6 +23,27 @@
     // a looping world opens on the seat offered, not on the rectangle's middle
     if (LOOP && sel >= 0) { const c = world.regions[sel].cap; vx = c[0] + 0.5; vy = c[1] + 0.5; zoom = 1; }
   }
+  // Another realm chosen on the start card (Raven's QA note, 5 Dec 6:36 PM PT: each pick froze the
+  // page for about ten seconds). History up to the start does not depend on who will sit where, so
+  // the engine keeps the world as it stood before any seat was taken and only the seat changes:
+  // a moment, not the whole history again. The map, the ground and the living map stay as they
+  // are. Where the engine has no unseated world (a day has been played), the whole boot runs.
+  function reseat(seat) {
+    if (!RAW.reseat || !X.reseat(seat)) return boot(seat, bootGen);
+    LOG = []; bootSeat = seat;
+    fallen = false; events = []; figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
+    LIV.F = null; LIV.armies = null;
+    pull();
+    sel = F.seat.region; X.frame_json(sel); F.sel = read().sel;
+    if (LOOP && sel >= 0) { const c = world.regions[sel].cap; vx = c[0] + 0.5; vy = c[1] + 0.5; zoom = 1; }
+  }
+  // What takes the engine seconds (a new world, another era, the main menu) says so first, on the
+  // card, and runs once the page has drawn it: a still card, not a frozen one (rule 388: no motion).
+  function making(what, then) {
+    $("card").hidden = false; $("card").classList.add("start");
+    $("card").innerHTML = '<div class="making"><h2>' + esc(what) + "</h2><div class=\"muted\">" + rich("History is being run from the Severance to the year you arrive. This takes a few seconds.") + "</div></div>";
+    requestAnimationFrame(() => setTimeout(then, 0));
+  }
   function pull() {
     X.frame_json(sel);
     F = read();
