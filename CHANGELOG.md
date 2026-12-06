@@ -3,6 +3,30 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.122.0
+
+People move between regions, release 3 of 3 (backlog item 418): the move made visible. Item
+418 is done.
+
+- **People on the road.** Last year's moves walk the roads of the living map, from the seat of
+  the region they left to the seat of the one they reached (straight over where no road runs):
+  a walker for every 40 people, 4 a flow at most, none for fewer than 10. Those who fled a war
+  wear war's red; the rest the colour of the order they left, yours where they left your realm.
+  They walk on the caravans' clock, so only while the game runs (rule 388), only as near as the
+  roads are drawn, and they peel with the Relations stratum. The engine hands them over as
+  `moves_json` (from, to, people, why, the class most were).
+- **Who came and went.** The map's tooltip says how many came to a region last year and how
+  many went, with their two main reasons; the region's card has a badge row (came, went, the
+  reason most had), with a new glossary entry, Migration.
+- **The year's largest flow joins the legends**, one line a year at most (the world's largest
+  flow from one region to another, where it took at least 1% of the region it left and 50
+  people, and was not told in the last ten years): "340 people fled the fighting in X for Y, over
+  the border." About one year in two has one (`examples/flows.rs`). It has its own title on the
+  legend banners, People on the road, and its own sound, Arrivals. A record only: nothing in the
+  engine reads it.
+- Page test `tools/page/migration.js`: the walkers follow the flows in number, are drawn only
+  near, hold still when paused, walk while the clock runs and go with Relations.
+
 ## 0.121.0
 
 People move between regions, release 2 of 3 (backlog item 418; design approved by Raven on 5

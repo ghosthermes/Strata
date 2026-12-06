@@ -1063,6 +1063,19 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### People on the road (0.122.0, item 418 release 3)
+
+The engine keeps last year's moves as a record (`Sim::moves`: from, to, class, people, why),
+rebuilt every year and not saved. The page reads it once a year (`moves_json`, each flow's
+classes summed by reason) and draws it three ways. On the living map, a walker for every
+`WALK_LOAD` (40) people, `WALK_MAX` (4) a flow at most, none under `WALK_MIN` (10), walks from
+seat to seat by the road where one runs and straight over where none does; refugees in war's
+red, others in the colour of the order they left. They move on the caravans' clock and peel
+with Relations. In the tooltip and on the region's card, who came and who went, with the reasons.
+And `Sim::migration_legends` writes the year's largest flow into the legends (one line a year,
+`LEGEND_SHARE` 1% of the region it left and `LEGEND_MIN` 50 people at least, not repeated within
+`LEGEND_GAP` 10 years), as a new event kind, `Migration`. Nothing in the engine reads it.
+
 ### Who may cross (0.121.0, item 418 release 2)
 
 `Sim::gate` (migration.rs) now asks each realm's border law (`Sim::border_law`, from
