@@ -154,3 +154,77 @@ fn the_same_world_moves_the_same_people() {
         }
     }
 }
+
+/// Put law `id` on every realm's books (and keep it there against the rulers' own bills).
+fn decree_everywhere(sim: &mut Sim, id: &str) {
+    let all = strata_sim::laws::laws();
+    let l = all.iter().position(|x| x.id == id).unwrap();
+    let group = all[l].group.clone();
+    for p in sim.polities.iter_mut() {
+        p.purse.enacted.retain(|&k| all[k].group != group);
+        p.purse.enacted.push(l);
+    }
+}
+
+/// Does law `id` still stand on polity `p`'s books (a ruler's own bill may strike it in the year)?
+fn stands(sim: &Sim, p: usize, id: &str) -> bool {
+    let all = strata_sim::laws::laws();
+    sim.polities.get(p).map(|x| x.purse.enacted.iter().any(|&k| all[k].id == id)).unwrap_or(false)
+}
+
+/// Release 2: closed borders let no one cross between realms, refugees included; they stay home.
+#[test]
+fn closed_borders_let_no_one_cross() {
+    let mut inside = 0.0;
+    for seed in 1..=3u64 {
+        let mut sim = world(seed);
+        for y in 1..=80 {
+            decree_everywhere(&mut sim, "border_closed");
+            sim.step(y);
+            for m in sim.moves.iter().filter(|m| stands(&sim, sim.regions[m.from].polity, "border_closed") && stands(&sim, sim.regions[m.to].polity, "border_closed")) {
+                assert_eq!(sim.regions[m.from].polity, sim.regions[m.to].polity, "seed {seed} year {y}: {:?} crossed a closed border", m.class);
+                inside += m.n;
+            }
+        }
+    }
+    assert!(inside > 0.0, "with every border closed nobody moved even within a realm");
+}
+
+/// Release 2: free movement lets more cross between realms than custom does.
+#[test]
+fn free_movement_opens_the_borders() {
+    let crossed = |free: bool| -> f64 {
+        let mut n = 0.0;
+        for seed in 1..=3u64 {
+            let mut sim = world(seed);
+            for y in 1..=60 {
+                if free {
+                    decree_everywhere(&mut sim, "free_movement");
+                }
+                sim.step(y);
+                n += sim.moves.iter().filter(|m| sim.regions[m.from].polity != sim.regions[m.to].polity).map(|m| m.n).sum::<f64>();
+            }
+        }
+        n
+    };
+    let (custom, free) = (crossed(false), crossed(true));
+    assert!(free > custom, "free movement moved {free:.0} across borders, custom {custom:.0}");
+}
+
+/// Release 2: residence papers hold peasants and commoners in their own regions inside the realm
+/// (not those fleeing a front: no register holds people under fire).
+#[test]
+fn residence_papers_hold_the_villages() {
+    for seed in 1..=3u64 {
+        let mut sim = world(seed);
+        for y in 1..=80 {
+            decree_everywhere(&mut sim, "residence_papers");
+            sim.step(y);
+            for m in &sim.moves {
+                if matches!(m.class, ClassKind::Peasants | ClassKind::Commoners) && m.why != Why::War && stands(&sim, sim.regions[m.from].polity, "residence_papers") {
+                    assert_ne!(sim.regions[m.from].polity, sim.regions[m.to].polity, "seed {seed} year {y}: {:?} moved inside a realm with residence papers ({:?})", m.class, m.why);
+                }
+            }
+        }
+    }
+}

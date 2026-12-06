@@ -246,6 +246,8 @@ impl Sim {
             "clarity" => ex.map(|e| r.classes[e].clarity).unwrap_or(0.0),
             "org" => ex.map(|e| r.classes[e].org).unwrap_or(0.0),
             "hunger" => r.deprivation,
+            // newcomers last year, as a share of the people (`migration.rs`)
+            "came" => r.came / r.pop.max(1.0),
             "caste" => r.caste(),
             "siege" => r.siege,
             "strike" => if r.pressure.last_strike > 0 { (year - r.pressure.last_strike) as f64 } else { 999.0 },

@@ -224,6 +224,12 @@ impl Sim {
     }
 
     pub(crate) fn chunk_apply(&mut self, i: usize, inst: Option<usize>, fx: &[Effect]) {
+        for f in fx.iter().filter(|f| f.var == "settle") {
+            self.send_settlers(i, f.delta);
+        }
+        for f in fx.iter().filter(|f| f.var == "turn") {
+            self.turn_back(i, f.delta);
+        }
         let r = &mut self.regions[i];
         for f in fx {
             let ex = r.exploited();
@@ -240,6 +246,8 @@ impl Sim {
                     r.deprivation = (r.deprivation + f.delta).clamp(0.0, 1.0);
                 }
                 "w" => r.w = (r.w + f.delta).clamp(0.3, 0.97),
+                // hands taken on: employment in the wage pool (newcomers set to work, item 418)
+                "v" => r.v = (r.v + f.delta).clamp(0.45, 0.995),
                 "tribute" => r.tribute = (r.tribute + f.delta).clamp(0.03, 0.4),
                 "inst" => if let Some(k) = inst { r.insts[k].strength = (r.insts[k].strength + f.delta).clamp(0.0, 1.0) },
                 "tools" => r.tools *= 1.0 + f.delta,
@@ -253,12 +261,44 @@ impl Sim {
                     }
                 }
                 // a school in every district is built by the law that orders it (`Sim::schools_by_law`)
+                // settlers sent to the realm's open land (`Sim::send_settlers`, done above)
+                "settle" | "turn" => {}
                 "school" => {}
                 // a trade taught year on year (`Sim::standing_laws`): nothing happens the day it passes
                 "bench" => {}
                 other => panic!("chunks.txt: cannot change `{other}`"),
             }
         }
+    }
+
+    /// Settle the new lands (item 418, release 2): the realm pays to move a share of region
+    /// `i`'s peasants and commoners to the region of the realm, under the same order, with the
+    /// most land to spare. Thesis: the state can move people to the land faster than hunger
+    /// does. Counter: settlers sent where the land is no better than home only carry their
+    /// hunger with them. Synthesis: they go only from a fuller region to an emptier one, and no
+    /// further than leaves the two as full as each other. The order there sorts them as it sorts
+    /// every newcomer (`migration.rs`).
+    pub(crate) fn send_settlers(&mut self, i: usize, share: f64) {
+        let (p, mode) = (self.regions[i].polity, self.regions[i].mode);
+        if !matches!(mode, crate::society::Mode::Tributary | crate::society::Mode::Communal) || share <= 0.0 {
+            return;
+        }
+        let load = |r: &crate::history::Region| r.pop / r.capacity.max(1.0);
+        let Some(j) = (0..self.regions.len())
+            .filter(|&j| j != i && self.regions[j].polity == p && self.regions[j].mode == mode)
+            .min_by(|&a, &b| load(&self.regions[a]).partial_cmp(&load(&self.regions[b])).unwrap().then(a.cmp(&b)))
+        else {
+            return;
+        };
+        let (a, b) = (&self.regions[i], &self.regions[j]);
+        if load(a) <= load(b) {
+            return;
+        }
+        let farmers: f64 = a.classes.iter().filter(|c| matches!(c.kind, crate::society::ClassKind::Peasants | crate::society::ClassKind::Commoners)).map(|c| c.share).sum::<f64>() * a.pop;
+        let level = (a.pop * b.capacity - b.pop * a.capacity) / (a.capacity + b.capacity).max(1.0);
+        let m = (share * farmers).min(level).max(0.0);
+        self.regions[i].pop -= m;
+        self.regions[j].pop += m;
     }
 
     fn chunk_text(&self, i: usize, inst: Option<usize>, leader: usize, t: &str) -> String {

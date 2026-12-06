@@ -804,6 +804,13 @@ fn effect_words(var: &str, d: f64) -> String {
     if var == "reserves" {
         return format!("the call-up doubled while the war lasts: {} of every hundred hands under arms, the army a quarter stronger", (200.0 * strata_sim::war::MOBIL_HANDS).round());
     }
+    // migration's levers (item 418, release 2)
+    if var == "settle" {
+        return format!("{} in every hundred farmers of a crowded region sent to the realm's emptiest land", (d * 100.0).round());
+    }
+    if var == "turn" {
+        return format!("{} in every ten who came from abroad this year sent back", (d * 10.0).round());
+    }
     if var == "weary" {
         return format!("war weariness {} yr", format!("{:+.1}", d).replace('-', "−").replace(".0", ""));
     }
@@ -815,6 +822,7 @@ fn effect_words(var: &str, d: f64) -> String {
         "ruling.org" => "rulers' unity",
         "cadre.org" => "cadre privilege",
         "w" => "wages",
+        "v" => "hands at work",
         "capacity" => "land",
         "pop" => "people",
         "militia" => "militia",

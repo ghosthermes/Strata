@@ -51,6 +51,26 @@ pub const ROAD: f64 = 0.1;
 pub const BASE_PUSH: f64 = 0.1;
 /// A border between realms halves the pull (until the Movement of people laws set it).
 pub const OTHER_REALM: f64 = 0.5;
+/// The Corvee law binds the villages to the lords' works, and so to the village: it holds this
+/// share of the peasants who would leave (item 418, release 2: existing laws gain a say).
+pub const CORVEE_HOLD: f64 = 0.5;
+/// The Charter of the commons gives the villages back their common fields: a crowded village
+/// feels its want of land this much less.
+pub const CHARTER_LAND: f64 = 0.5;
+/// Papers at the border let out half of those who would go (`laws::Law::border`).
+pub const PAPERS_EXIT: f64 = 0.5;
+
+/// What one side of a border lets through by its law, as (out, in): free movement opens both,
+/// papers halve the way out (and let in only open hands: `Sim::gate`), closed borders shut both.
+/// Custom keeps each side half shut, so that two realms of custom pass `OTHER_REALM` between them.
+pub fn border_sides(law: Option<u8>) -> (f64, f64) {
+    match law {
+        Some(0) => (1.0, 1.0),
+        Some(1 | 3) => (PAPERS_EXIT, 1.0),
+        Some(2) => (0.0, 0.0),
+        _ => (OTHER_REALM.sqrt(), OTHER_REALM.sqrt()),
+    }
+}
 /// A sea link pulls half as hard as a land border.
 pub const SEA: f64 = 0.5;
 /// Another culture pulls half as hard (until item 26 lets a region hold several).
@@ -190,7 +210,7 @@ fn hope_here(r: &Region, k: ClassKind) -> Option<f64> {
 }
 
 /// How hard class `c` is pushed to leave region `r` (0 to 1), and the main reason.
-fn push(r: &Region, k: ClassKind, hunger: f64) -> (f64, Why) {
+fn push(r: &Region, k: ClassKind, hunger: f64, land_felt: f64) -> (f64, Why) {
     let wage_class = matches!(k, ClassKind::Proletariat | ClassKind::Unwaged);
     let work = if wage_class && waged(r.mode) {
         1.0 - r.v
@@ -200,7 +220,7 @@ fn push(r: &Region, k: ClassKind, hunger: f64) -> (f64, Why) {
         0.0
     };
     let load = r.pop / r.capacity.max(1.0);
-    let land = if matches!(k, ClassKind::Peasants | ClassKind::Commoners) { (2.0 * (load - 1.0)).max(0.0) } else { 0.0 };
+    let land = if matches!(k, ClassKind::Peasants | ClassKind::Commoners) { (2.0 * (load - 1.0)).max(0.0) * land_felt } else { 0.0 };
     let base = if wage_class { BASE_PUSH } else { 0.0 };
     let total = (hunger + work + land + base).min(1.0);
     let why = if hunger >= work && hunger >= land && hunger > base {
@@ -228,17 +248,28 @@ impl Sim {
         on
     }
 
-    /// The gate between two regions for a mover: 1 within a realm, `OTHER_REALM` across a
-    /// border, shut between realms at war with each other.
-    fn gate(&self, i: usize, j: usize) -> f64 {
+    /// The gate between two regions for a mover of class `k` (None: refugees), and whether only
+    /// those who come to fill open hands may pass (the papers). Within a realm it is open, unless
+    /// residence papers hold its peasants and commoners where they are registered (not refugees:
+    /// no register holds people under fire); between realms
+    /// at war it is shut; across any other border it is what the home realm lets out times what
+    /// the other lets in, by their border laws (`border_sides`).
+    fn gate(&self, law: &[Option<u8>], i: usize, j: usize, k: Option<ClassKind>) -> (f64, bool) {
         let (p, q) = (self.regions[i].polity, self.regions[j].polity);
+        let at = |x: usize| law.get(x).copied().flatten();
         if p == q {
-            1.0
-        } else if self.at_war(p, q) {
-            0.0
-        } else {
-            OTHER_REALM
+            let held = at(p) == Some(3) && matches!(k, Some(ClassKind::Peasants | ClassKind::Commoners));
+            return (if held { 0.0 } else { 1.0 }, false);
         }
+        if self.at_war(p, q) {
+            return (0.0, false);
+        }
+        if at(p).is_none() && at(q).is_none() {
+            return (OTHER_REALM, false);
+        }
+        let (out, _) = border_sides(at(p));
+        let (inn, _) = border_sides(at(q));
+        (out * inn, matches!(at(q), Some(1 | 3)))
     }
 
     /// The year's movement of people: see the module's notes. Called once a year, at its end.
@@ -254,6 +285,7 @@ impl Sim {
         let n = self.regions.len();
         let front = self.front_regions();
         let ex: Vec<f64> = (0..n).map(|i| self.exposed(i)).collect();
+        let law: Vec<Option<u8>> = (0..self.polities.len()).map(|p| self.border_law(p)).collect();
         let mut moves: Vec<Move> = vec![];
         for i in 0..n {
             let r = &self.regions[i];
@@ -264,20 +296,35 @@ impl Sim {
             let links = &self.links_of[i];
             let enough = r.enough();
             let bound = if r.mode == Mode::Tributary { r.tri.bound.clamp(0.0, 1.0) } else { 0.0 };
+            // the lords' laws on land and labour have their say (release 2)
+            let lords = r.mode == Mode::Tributary;
+            let corvee = if lords && self.law_stands(r.polity, "corvee") { 1.0 - CORVEE_HOLD } else { 1.0 };
+            let land_felt = if lords && self.law_stands(r.polity, "commons_charter") { CHARTER_LAND } else { 1.0 };
             // where people can go at all, and how near it is
-            let reach = |j: usize, sea: bool| -> f64 {
+            let reach = |j: usize, sea: bool, k: Option<ClassKind>| -> (f64, bool) {
                 let rj = &self.regions[j];
                 if rj.mode == Mode::Collapsed || rj.pop < 1.0 {
-                    return 0.0;
+                    return (0.0, false);
                 }
                 let kin = if self.world.regions[j].culture == culture { 1.0 } else { OTHER_CULTURE };
                 let dist = if sea { SEA } else { 1.0 };
-                kin * dist * self.gate(i, j)
+                let (g, papers) = self.gate(&law, i, j, k);
+                (kin * dist * g, papers)
             };
             if front[i] {
                 // refugees: every working class, bound or not, to wherever is not burning
                 // (and they go where people are not already going hungry)
-                let ways: Vec<(usize, f64)> = links.iter().filter(|&&(j, _)| !front[j]).map(|&(j, sea)| (j, reach(j, sea) * (1.0 - self.regions[j].deprivation).max(0.1))).filter(|w| w.1 > 0.0).collect();
+                // (behind papers, only where there are open hands for them)
+                let ways: Vec<(usize, f64)> = links
+                    .iter()
+                    .filter(|&&(j, _)| !front[j])
+                    .map(|&(j, sea)| {
+                        let (w, papers) = reach(j, sea, None);
+                        let w = if papers && open_hands(&self.regions[j]) <= 0.0 { 0.0 } else { w };
+                        (j, w * (1.0 - self.regions[j].deprivation).max(0.1))
+                    })
+                    .filter(|w| w.1 > 0.0)
+                    .collect();
                 let total: f64 = ways.iter().map(|w| w.1).sum();
                 if total > 0.0 {
                     for c in r.classes.iter().filter(|c| !owning(c.kind)) {
@@ -296,11 +343,11 @@ impl Sim {
             let hands_here = open_hands(r);
             for c in &r.classes {
                 let k = c.kind;
-                let mob = mobility(k) * if k == ClassKind::Peasants { 1.0 - bound } else { 1.0 };
+                let mob = mobility(k) * if k == ClassKind::Peasants { (1.0 - bound) * corvee } else { 1.0 };
                 if mob <= 0.0 || c.share <= 0.0 {
                     continue;
                 }
-                let (p, why) = push(r, k, c.below(enough));
+                let (p, why) = push(r, k, c.below(enough), land_felt);
                 if p <= 0.0 {
                     continue;
                 }
@@ -308,7 +355,7 @@ impl Sim {
                 let here = here.max(0.05);
                 let mut pulls: Vec<(usize, f64)> = vec![];
                 for &(j, sea) in links {
-                    let w = reach(j, sea);
+                    let (w, papers) = reach(j, sea, Some(k));
                     if w <= 0.0 {
                         continue;
                     }
@@ -318,7 +365,8 @@ impl Sim {
                     let gain = ((there.max(0.05) / here).dln() - ROAD).max(0.0);
                     let hands = if pool { (open_hands(rj) - hands_here).max(0.0) } else { 0.0 };
                     let land = if farms { (load_here - rj.pop / rj.capacity.max(1.0)).max(0.0) } else { 0.0 };
-                    let raw = gain + hands + land;
+                    // behind papers only those who come to fill open hands get in
+                    let raw = if papers { hands } else { gain + hands + land };
                     if raw > 0.0 {
                         pulls.push((j, raw * w));
                     }
@@ -385,5 +433,19 @@ impl Sim {
             r.pop = (r.pop - out[i] + into[i]).max(20.0);
         }
         self.moves = moves;
+    }
+
+    /// Turn the newcomers back (Arrivals at the gates, item 418, release 2): a `share` of those
+    /// who came into region `i` from another realm in the last year are sent back where they
+    /// came from. People are conserved; the wage pool they joined loses them as it gained them.
+    pub(crate) fn turn_back(&mut self, i: usize, share: f64) {
+        let p = self.regions[i].polity;
+        let back: Vec<(usize, f64)> = self.moves.iter().filter(|m| m.to == i && self.regions[m.from].polity != p).map(|m| (m.from, m.n * share.clamp(0.0, 1.0))).collect();
+        for (from, n) in back {
+            let n = n.min(self.regions[i].pop - 20.0).max(0.0);
+            self.regions[i].pop -= n;
+            self.regions[i].came = (self.regions[i].came - n).max(0.0);
+            self.regions[from].pop += n;
+        }
     }
 }
