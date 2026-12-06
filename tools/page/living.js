@@ -100,6 +100,34 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     ok(!d2.on && d2.drawn === 0, 'peeling the superstructure takes the debates away');
     await p.click('#strata [data-stratum="3"]'); await p.waitForTimeout(200);
   } else console.log('note no bill on any table in this world: no debate is drawn');
+  // figures thrown up from the map (item 375): run months at speed 4 until one throws figures
+  // up (most months move nothing past the line); each region's large changes rise beside its
+  // seat, two at most, then settle and hold still while paused
+  await p.click('#speed [data-s="4"]'); await p.click('#play');
+  let Fl = null;
+  for (let i = 0; i < 220; i++) {
+    await p.waitForTimeout(150);
+    if (!(await p.$eval('#card', c => c.hidden))) { const go = await p.$('#card #goon'); if (go) await go.click().catch(() => {}); else await p.keyboard.press('Escape'); await p.waitForTimeout(100); if (await p.$eval('#play', x => x.getAttribute('aria-pressed') !== 'true')) await p.click('#play').catch(() => {}); continue; }
+    Fl = await p.evaluate(() => STRATA_BENCH.floats()); if (Fl.was && Fl.list.length) break;
+  }
+  if (await p.$eval('#play', x => x.getAttribute('aria-pressed') === 'true')) await p.click('#play');
+  await p.click('#speed [data-s="3"]');
+  for (let i = 0; i < 4 && !(await p.$eval('#card', c => c.hidden)); i++) { const go = await p.$('#card #goon'); if (go) await go.click().catch(() => {}); else await p.keyboard.press('Escape'); await p.waitForTimeout(200); }
+  Fl = await p.evaluate(() => STRATA_BENCH.floats());
+  const big = (w, n) => { if (!w || !n || w[0] !== n[0]) return 0; return (Math.abs(n[2] - w[2]) >= 0.03 ? 1 : 0) + (Math.abs(n[3] - w[3]) >= 0.03 ? 1 : 0) + (w[1] > 0 && Math.abs(n[1] - w[1]) / w[1] >= 0.02 ? 1 : 0); };
+  if (Fl.was && Fl.list.length) {
+    const per = new Map(); for (const [r] of Fl.list) per.set(r, (per.get(r) || 0) + 1);
+    const moved = Fl.now.map((n, r) => big(Fl.was[r], n)), others = moved.filter((m, r) => m && !Fl.mine[r]).length;
+    ok(Fl.now.every((n, r) => !per.has(r) || per.get(r) === Math.min(2, moved[r])) && Fl.now.every((n, r) => !Fl.mine[r] || (per.get(r) || 0) === Math.min(2, moved[r])), `a month throws up a region's changes past the line, two at most, and every one of your own regions' (${Fl.list.length} figures in ${per.size} regions: ${Fl.list.slice(0, 3).map(x => x[1]).join(', ')})`);
+    ok([...per.keys()].filter(r => !Fl.mine[r]).length === Math.min(6, others), `beyond your realm only the six regions moved most (${others} moved past the line)`);
+    const r0 = Fl.list[0][0];
+    await p.evaluate(([i, z]) => STRATA_BENCH.look(i, z), [Fl.cap[r0], Fl.mine[r0] ? 4 : 8]); await p.waitForTimeout(500);
+    const a = await p.evaluate(() => STRATA_BENCH.floats()); await p.waitForTimeout(800); const c = await p.evaluate(() => STRATA_BENCH.floats());
+    ok(a.on && a.drawn > 0 && a.age === c.age, `near, the figures stand beside the seat and hold still while paused (${a.drawn} drawn)`);
+    await p.evaluate(i => STRATA_BENCH.look(i, 1), Fl.cap[r0]); await p.waitForTimeout(400);
+    const d = await p.evaluate(() => STRATA_BENCH.floats());
+    ok(d.drawn <= Fl.list.filter(x => Fl.mine[x[0]]).length, `from the whole map only your own regions' figures show (${d.drawn})`);
+  } else console.log('note no month moved any region past the line in this run');
   // the harvest sweep (item 63): through the year the fields grow, ripen, are reaped from the
   // towns out as the engine's grain comes in, stand in stubble, then lie bare; south of the
   // equator six months on; and every field is some stage, none lost or doubled

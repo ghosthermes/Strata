@@ -3,6 +3,21 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.113.0
+
+Figures thrown up from the map (backlog item 375, M3), like damage numbers.
+
+- **A month's big changes leap off the map**: when a region's unrest or hunger moves 3 points or
+  more in a month, or its people 2%, the change rises beside its seat in the colour of what it
+  means (worse in red and orange, better in green and aqua), its largest two at most. It rises
+  only while the clock runs, then settles there as a mark that keeps its number until the next
+  month's.
+- **Only what matters**: most months move nothing past the line. The year's turn moves nearly
+  every region at once, so beyond your own realm only the six regions hit hardest or relieved
+  most are thrown up; all of yours are. Your own show from the realm's zoom, others' only once
+  you are near enough to see towns. They peel with the Events stratum. At the top speed, where
+  a month passes in a few frames, none are thrown.
+
 ## 0.112.0
 
 A creed's own words (backlog item 358, M3).

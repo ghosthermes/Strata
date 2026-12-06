@@ -1039,6 +1039,70 @@
     const way = Math.round(100 * (b[1] + 0.5) / 1.5), pace = Math.abs(b[2]) < DEBATE_STALL ? "stalled" : b[2] > 0 ? "gaining" : "losing ground";
     return '<span class="wk">On the table: ' + (b[4] ? "to strike " : "") + esc(b[5]) + " · " + debateAyes(b) + " of " + DEBATE_BENCHES + " benches for it (" + way + "% of the way), " + pace + (b[3] ? ", pushed" : "") + "</span>";
   }
+  // Figures thrown up from the map (item 375). Thesis: when a region's month goes badly or well,
+  // the number should leap off the map where it happened, as damage numbers do, so the eye finds
+  // the change before the panel. Counter: numbers flying off every region every month are noise,
+  // and a number that flies and vanishes leaves nothing to read once you look (rule candidate
+  // 366: no motion for its own sake). Synthesis: at each new month, each region whose people,
+  // hunger or unrest moved past a threshold (FLOAT_STEP) throws up its one or two largest
+  // changes beside its seat, in the colour of their meaning (worse warm, better cool); they rise
+  // on the caravans' clock, so only while the game runs, and settle there, keeping their number,
+  // until the next month's. Your own regions show from the realms' zoom, others only from the
+  // towns'. Most months move nothing past the line, but the year's turn moves nearly every region
+  // at once, so beyond your own realm only the FLOAT_REGIONS hardest hit or most relieved are
+  // thrown up. They are events, and peel with that stratum.
+  const FLOAT_STEP = { unrest: 0.03, hunger: 0.03, people: 0.02 }, FLOAT_RISE = 1.2, FLOAT_MAX = 2, FLOAT_REGIONS = 6;
+  const FLOAT = { key: null, prev: null, was: null, list: [], t0: 0, drawn: 0 };
+  // a month's changes against the month before: [region, words, colour, weight]
+  function floatChanges(prev, now) {
+    const out = [], mine = r => !!(F.r[r] && F.r[r][14]);
+    now.forEach((s, r) => {
+      const p = prev[r]; if (!s || !p || p[1] !== s[1]) return;   // (a region that changed hands starts afresh)
+      const got = [], du = s[4] - p[4], dh = s[15] - p[15], dp = p[2] > 0 ? (s[2] - p[2]) / p[2] : 0;
+      const pts = x => (x > 0 ? "+" : "\u2212") + Math.round(Math.abs(x) * 100);
+      if (Math.abs(du) >= FLOAT_STEP.unrest) got.push([pts(du) + " unrest", du > 0 ? "red" : "green", Math.abs(du) / FLOAT_STEP.unrest]);
+      if (Math.abs(dh) >= FLOAT_STEP.hunger) got.push([pts(dh) + "% hunger", dh > 0 ? "orange" : "aqua", Math.abs(dh) / FLOAT_STEP.hunger]);
+      if (Math.abs(dp) >= FLOAT_STEP.people) got.push([(dp > 0 ? "+" : "\u2212") + Math.round(Math.abs(s[2] - p[2])).toLocaleString() + " people", dp > 0 ? "aqua" : "orange", Math.abs(dp) / FLOAT_STEP.people]);
+      got.sort((a, b) => b[2] - a[2]).slice(0, FLOAT_MAX).forEach(g => out.push([r, g[0], g[1], g[2]]));
+    });
+    // beyond your realm, the regions moved most (by each one's largest change)
+    const top = new Map(); for (const [r, , , w] of out) if (!mine(r)) top.set(r, Math.max(top.get(r) || 0, w));
+    const keep = new Set([...top.entries()].sort((a, b) => b[1] - a[1]).slice(0, FLOAT_REGIONS).map(x => x[0]));
+    return out.filter(([r]) => mine(r) || keep.has(r));
+  }
+  // read once a beat: a new month throws up its changes; a jump (a load, a new game) starts afresh
+  function floatPull() {
+    if (!F || !F.r) return;
+    const key = F.y * 12 + F.mo; if (key === FLOAT.key) return;
+    const snap = F.r.map(s => [s[0], s[1], s[2], 0, s[4], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, s[15]]);
+    // (at the top speed a month passes in a few frames: numbers flying that fast say nothing)
+    FLOAT.list = FLOAT.prev && FLOAT.key != null && key > FLOAT.key && key - FLOAT.key <= 2 && !(timer && speed >= 5) ? floatChanges(FLOAT.prev, snap) : [];
+    FLOAT.key = key; FLOAT.was = FLOAT.prev; FLOAT.prev = snap; FLOAT.t0 = TRADE.t;
+  }
+  const floatsOn = () => LOOP && started && !!GR && !!F && !chartOn() && !!SL[4] && cw >= ARMY_NEAR && (floatPull(), FLOAT.list.length > 0);
+  function livingFloats(ctx) {
+    if (!floatsOn()) return;
+    const age = still ? FLOAT_RISE : Math.min(FLOAT_RISE, Math.max(0, TRADE.t - FLOAT.t0)), k = age / FLOAT_RISE, ease = 1 - (1 - k) * (1 - k);
+    const px = cw >= TOWN_NEAR * 2 ? 16 : 12, font = px + "px " + C("font-display"), u = livUnit();
+    const n = new Map();
+    for (const [r, words, col] of FLOAT.list) {
+      if (!(F.r[r] && F.r[r][14]) && cw < TOWN_NEAR) continue;
+      const line = n.get(r) || 0; n.set(r, line + 1);
+      const [x, y] = world.regions[r].cap;
+      upright(ctx, Math.round((x + 0.5) * cw), Math.round((y + 0.5) * chh), () => {
+        FLOAT.drawn++;
+        const ox = Math.round(Math.max(cw / 2, (TOWN_UP + 0.6) * u) + 4), oy = Math.round(-line * (px + 2) - 6 - 14 * ease);
+        ctx.font = font; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+        // rising it is full and bright; settled it is a mark, still and a little dimmer
+        ctx.globalAlpha = k < 1 ? 1 : 0.85;
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,22,23,0.9)"; ctx.strokeText(words, ox, oy);
+        ctx.fillStyle = C(col); ctx.fillText(words, ox, oy);
+        ctx.globalAlpha = 1;
+      }, 120);
+    }
+  }
+  // ?bench: the figures thrown up this month, for tools/page/living.js
+  if (BENCH) BENCH.floats = () => { floatPull(); return { on: floatsOn(), drawn: FLOAT.drawn, list: FLOAT.list, key: FLOAT.key, was: FLOAT.was ? FLOAT.was.map(s => [s[1], s[2], s[4], s[15]]) : null, now: F.r.map(s => [s[1], s[2], s[4], s[15]]), mine: F.r.map(s => s[14] ? 1 : 0), cap: world.regions.map(g => g.cap[1] * W + g.cap[0]), age: TRADE.t - FLOAT.t0, rise: FLOAT_RISE }; };
   // ?bench: the debates, for tools/page/living.js
   if (BENCH) BENCH.debates = () => ({ on: debatesOn(), drawn: DEBATES.drawn, bl: F.bl || [], ayes: (F.bl || []).map(debateAyes), at: (F.bl || []).map(b => debateTown(b[0])), step: Math.floor(TRADE.t * 2), line: (F.bl || []).map(b => debateLine(b[0])) });
   // ?bench: the picket lines, for tools/page/living.js

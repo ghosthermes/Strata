@@ -1017,6 +1017,22 @@ it, on every movement card; on the map's hover only the strongest two movements 
 each after its rung. The frame's `cz` gains each cause's creed (its place in the file) as a
 seventh entry, and the seat's `abroad` causes a twelfth. `tools/page/creeds.js` checks both.
 
+### Figures thrown up from the map (0.113.0)
+
+Backlog item 375, with rule candidate 366 (no motion for its own sake; every flare settles into
+a mark that keeps its number). Thesis: when a region's month goes badly or well, the number should
+leap off the map where it happened, as damage numbers do. Counter: numbers flying off every
+region every month are noise, and one that flies and vanishes leaves nothing to read. Synthesis
+(`floatPull`, `floatChanges`, `livingFloats` in page/19-living.js): at each new month the page
+compares each region's unrest, hunger and people with the month before (`FLOAT_STEP` 0.03, 0.03
+and 2%), keeps a region's largest two, all of the player's regions and beyond them the
+`FLOAT_REGIONS` (6) moved most, and draws them beside the seat on the sparks' canvas. They rise
+over `FLOAT_RISE` on the caravans' clock (so only while the game runs; at once under reduced
+motion), then stay, a little dimmer, until the next month. Measured at year 80 over eight years:
+a month moves unrest past 0.03 in about 5% of regions and hunger in about 6%, mostly at the year's
+turn, when nearly all move. Skipped at speed 5. `tools/page/living.js` checks the selection, that
+they stand near and hold still while paused, and that from afar only the player's show.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),
