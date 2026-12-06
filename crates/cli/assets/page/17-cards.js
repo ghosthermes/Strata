@@ -119,7 +119,7 @@
       '<div class="band"><h3>When you arrive</h3><div class="muted small">' + rich("Under each era, what most worlds start from.") + '</div><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span>' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + '</small><span class="badges">' + eraBadges(y) + "</span></button>").join("") + "</div>" +
       '<div class="badges world">' + badge(nPol + " realms") + have + badge(mood[0], mood[1]) + "</div></div>" +
       '<div class="band">' + realmStory(sr[1], idx) + "</div>" +
-      '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a game</button><button id="themebtn">Theme</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
+      '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a game</button><button id="themebtn">Theme</button><button id="soundbtn">Sound</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div>" +
       (PL.db && plogOn ? '<div class="muted">' + esc("Play log on. Each year's figures and your choices go to the developer, with no name. Off in the menu.") + "</div>" : "") + "</div>";
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); reseat(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
@@ -133,6 +133,7 @@
     $("loadbtn").onclick = saveCard;
     $("aboutbtn").onclick = aboutCard;
     $("themebtn").onclick = themeCard;
+    $("soundbtn").onclick = soundCard;
     if ($("resume")) $("resume").onclick = () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(rich(m), "warn"); };
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; making("Arriving in year " + era, () => { boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; }); };
   }
