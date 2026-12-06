@@ -1063,6 +1063,39 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### People moving between regions (0.119.0, item 418)
+
+Raven, 5 Dec 5:49 PM PT: "I heard there's no migration pops mechanics yet, I'd definitely like to
+add that before 1.0." Design approved as drafted on 5 Dec 6:08 PM PT:
+https://claude.ai/artifact/1FXBrEhGdvRfSgzNjJ9H6h.
+
+`Sim::migrate_year` (`crates/sim/src/migration.rs`) runs at the end of `year_end`, after the
+wars, and reads every region before it writes any, so the order of regions changes nothing. It
+rolls no dice.
+
+- **Who can move** (`mobility`): proletariat, unwaged and peasants 1 (peasants times one less the
+  bound villages), commoners 0.5, petty owners 0.3, traders 0.2, owners and cadre 0.
+- **Push** (0 to 1): the class's share below what counts as enough here; under capital and the
+  Directorate, the share out of work for wage workers; for peasants and commoners, people past
+  the land's capacity; wage workers a standing 0.1.
+- **Pull**, for each land or sea neighbour: the log of the real income the newcomer would have
+  there over what they have here, less `ROAD` 0.1; the open hands there beyond here, for hands
+  (`open_hands`: the plant's vacancies less the region's own unwaged, since the reserve army at
+  the gate is hired first); how much emptier the land is there, for farmers. Times kin (another
+  culture 0.5), distance (a sea link 0.5) and the gate (another realm 0.5, a realm at war 0).
+- **Leavers** = people of the class times mobility times the smaller of `CAP` 3% and `RATE` 0.25
+  times push times the best pull, split among targets by pull. A region on a front sends 4% of
+  its working people as refugees to neighbours off the front, weighted away from hunger.
+- **What the newcomers become** is the order's affair: class shares in this engine are the
+  order's structure, so the step changes people, not shares. Under capital and the Directorate
+  it moves employment by head count. Under the lords, peasants who fled raise the bound villages
+  by 3 times their share times the lords' organisation.
+- **The pithead** (`plant::SMELT` 0.25, `SMELT_REF` 0.1, in `works_year`): housed shafts hold
+  their iron at home as a level, not a rate, scaled by how many of the region's hands are housed
+  miners; it goes with migration, which it answers.
+- **Records**: `Sim::moves` (from, to, class, people, why: hunger, work, land, wages or war) and
+  `Region::came` and `went`, rebuilt each year and not saved (a save replays).
+
 ### A history that opens (0.118.0, item 424)
 
 The outside report asked to click a line of history and inspect the conditions that produced

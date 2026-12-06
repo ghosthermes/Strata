@@ -90,8 +90,12 @@ fn a_seat_that_orders_nothing_is_as_well_off_as_before() {
     }
     for i in sim.realm() {
         let r = &sim.regions[i];
+        // (since 0.119 people move at the very end of the year, after the plant is counted: the
+        // usual pace houses this year's newcomers in the next, so it is held to the people it
+        // counted, those here before the year's arrivals)
+        let counted = (r.pop - r.came) / r.pop;
         for g in 0..N {
-            assert!(r.plant[g] >= r.usual(g) - 1e-9);
+            assert!(r.plant[g] >= r.usual(g) * counted - 1e-9, "{}: {} against {} ({} came)", g, r.plant[g], r.usual(g), r.came);
         }
         if r.mode == Mode::Capitalist && r.prod > 1.0 {
             assert!(usual_holds(r), "nobody ordered anything and the usual pace fell short");
@@ -362,10 +366,15 @@ fn buildings_short_of_hands_take_on_the_unwaged() {
         if with.regions[home].mode != Mode::Capitalist || without.regions[home].mode != Mode::Capitalist {
             continue;
         }
-        let (idle, was) = (1.0 - with.regions[home].v, 1.0 - without.regions[home].v);
-        assert!(idle <= was + 1e-9, "year {start}: empty room put hands out of work ({idle:.4} against {was:.4})");
+        // (counted in hands, not as a share: since 0.119 empty room also draws people from next
+        // door, who arrive at the year's end looking for work and are taken on the year after, so
+        // the share out of work can rise while more are at work)
+        let pool = |r: &strata_sim::history::Region| r.pop * r.classes.iter().filter(|c| matches!(c.kind, ClassKind::Proletariat | ClassKind::Unwaged)).map(|c| c.share).sum::<f64>();
+        let (at_work, was_at_work) = (with.regions[home].v * pool(&with.regions[home]), without.regions[home].v * pool(&without.regions[home]));
+        let was_idle = (1.0 - without.regions[home].v) * pool(&without.regions[home]);
+        assert!(at_work >= was_at_work - 1e-9, "year {start}: empty room put hands out of work ({at_work:.0} at work against {was_at_work:.0})");
         seats += 1;
-        gain += (was - idle) / was.max(1e-9);
+        gain += (at_work - was_at_work) / was_idle.max(1e-9);
     }
     assert!(seats >= 4, "too few capitalist seats: {seats}");
     let gain = gain / seats as f64;
