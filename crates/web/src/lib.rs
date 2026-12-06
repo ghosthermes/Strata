@@ -1960,3 +1960,52 @@ mod tests {
         assert!(s.ends_with('}'));
     }
 }
+
+/// The hegemony read (item 429, superstructure slice 1). For a region `i`: {"h", "ruling" (creed
+/// number or null), "hour", "band" (0 settled, 1 stirring, 2 open), "fetter", "risk", "rival",
+/// "rc" (the rival creed or null), "organic" (0/1), "classes": [[class, share, own reading,
+/// agreement, consent, creed, [laws furthest apart]]], "laws": [[law, fit, compliance, its name]] over the
+/// laws in force}. For `i` < 0, every region as [h, ruling, rival creed, band,
+/// organic, the order the ruling creed leads toward, the order the rival's does], for the
+/// map's Hegemony view. Read only: nothing here changes the world. "null" before a game.
+#[no_mangle]
+pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        let sim = &game.sim;
+        let year = game.year + 1;
+        let opt = |o: Option<usize>| o.map(|k| k.to_string()).unwrap_or_else(|| "null".into());
+        if i < 0 {
+            return put(list(0..sim.regions.len(), |j| {
+                let h = sim.hegemony(j, year);
+                let toward = |o: Option<usize>| o.map(|k| strata_sim::causes::creeds()[k].toward.index().to_string()).unwrap_or_else(|| "null".into());
+                format!("[{},{},{},{},{},{},{}]", num(h.hegemony, 2), opt(h.ruling), opt(h.rival_creed), strata_sim::superstructure::band(h.hour), h.organic as u8, toward(h.ruling), toward(h.rival_creed))
+            }));
+        }
+        let i = i as usize;
+        if i >= sim.regions.len() {
+            return put("null".into());
+        }
+        let h = sim.hegemony(i, year);
+        let p = sim.regions[i].polity;
+        let laws = sim.laws_here(i);
+        put(format!(
+            "{{\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            num(h.hegemony, 3),
+            opt(h.ruling),
+            num(h.hour, 2),
+            strata_sim::superstructure::band(h.hour),
+            num(h.fetter, 2),
+            num(h.risk, 2),
+            num(h.rival, 2),
+            opt(h.rival_creed),
+            h.organic as u8,
+            list(h.classes.iter(), |c| format!("[{},{},{},{},{},{},{}]", c.kind as u8, num(c.share, 3), num(c.own, 2), num(c.agree, 2), num(c.consent, 3), c.creed, list(c.against.iter(), |l| l.to_string()))),
+            list(laws.iter(), |&l| {
+                let fit = sim.fit(p, l);
+                format!("[{},{},{},{}]", l, num(fit, 2), num(Sim::compliance(fit, h.hegemony), 2), esc(&strata_sim::laws::laws()[l].label))
+            })
+        ))
+    })
+}

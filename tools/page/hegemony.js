@@ -1,0 +1,54 @@
+// Page test: the hegemony read (item 429, superstructure slice 1). Thesis: the engine's consent,
+// hegemony, the hour and the laws' compliance are shown as badges and bars on the realm's and
+// the region's Hegemony pages, and as a chart on the map. Counter: a read that does not add up
+// (consent outside its formula, a band without its hour), or that moves while the page is
+// paused, teaches the player something false and breaks rule 388. Synthesis: check the figures
+// against their formula, the pages and the map view, and that a paused page holds still.
+//
+// Run after `cargo run --release --bin strata -- game`:  node tools/page/hegemony.js
+const path = require('path');
+const { chromium } = require('playwright');
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?bench';
+
+let failed = 0;
+const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if (!good) failed++; };
+
+(async () => {
+  const b = await chromium.launch();
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(PAGE);
+  await p.waitForSelector('#begin', { timeout: 60000 });
+  await p.click('[data-era="160"]'); await p.waitForTimeout(1500);
+  await p.click('#begin'); await p.waitForTimeout(800);
+  const R = await p.evaluate(() => STRATA_BENCH.living().per.length);
+  let H = await p.evaluate(() => STRATA_BENCH.hegemony());
+  const j = H.j;
+  ok(H.all === R, `every region has a read for the map (${H.all} of ${R})`);
+  ok(j && j.h >= 0 && j.h <= 1 && j.band >= 0 && j.band <= 2 && j.hour >= 0.5 && j.hour <= 2, `the seat's hegemony ${j && j.h} and hour ${j && j.hour} (band ${j && j.band}) in range`);
+  ok(j.band === (j.hour > 1.5 ? 2 : j.hour >= 0.9 ? 1 : 0), 'the hour\'s name follows its figure');
+  ok(j.classes.length > 0 && j.classes.every(([k, sh, own, ag, c, cr]) => c >= 0 && c <= 1 && (cr === j.ruling ? c === 1 : Math.abs(c - ((1 - own) + own * ag)) < 0.02)), `consent follows its formula for each of ${j.classes.length} classes`);
+  const people = j.classes.reduce((s, c) => s + c[1], 0), mean = j.classes.reduce((s, c) => s + c[1] * c[4], 0) / people;
+  ok(Math.abs(mean - j.h) < 0.02, `hegemony is consent by people (${mean.toFixed(3)} against ${j.h})`);
+  ok(j.laws.every(([l, fit, comp, name]) => name && Math.abs(comp - (0.3 + 0.7 * (0.5 * fit + 0.5 * j.h))) < 0.02), `the compliance of ${j.laws.length} laws in force follows fit and hegemony`);
+  ok(/Hegemony of/.test(H.html) && /the hour: (settled|stirring|open)/.test(H.html), 'the Hegemony page leads with its badges');
+  // the realm's Hegemony page
+  await p.click('.tabs [data-tab="realm"]'); await p.waitForTimeout(300);
+  await p.click('#pane-realm .subtabs [data-sub="hegemony"]'); await p.waitForTimeout(400);
+  const shown = await p.evaluate(() => { const d = [...document.querySelectorAll('#pane-realm > div')].find(x => x.dataset.sub === 'hegemony'); return d && !d.hidden ? d.textContent : ''; });
+  ok(/Hegemony of/.test(shown) && /compliance/.test(shown), 'the realm has a Hegemony page with consent and compliance');
+  // paused, it holds still
+  await p.waitForTimeout(1200);
+  const again = await p.evaluate(() => { const d = [...document.querySelectorAll('#pane-realm > div')].find(x => x.dataset.sub === 'hegemony'); return d ? d.textContent : ''; });
+  ok(again === shown, 'paused, the page holds still');
+  // the map's Hegemony view
+  await p.selectOption('#overlay', 'hegemony'); await p.waitForTimeout(600);
+  const key = await p.evaluate(() => document.getElementById('key').textContent);
+  ok(/organic crisis/.test(key), 'the map has a Hegemony view with its key');
+  H = await p.evaluate(() => STRATA_BENCH.hegemony());
+  ok(H.stain[1] > 0 && H.stain[1] <= 1, `the seat's stain weighs ${H.stain[1].toFixed(2)}`);
+  if (process.env.PROMO) { await p.screenshot({ path: process.env.PROMO }); }
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
+  await b.close();
+  process.exit(failed ? 1 : 0);
+})();

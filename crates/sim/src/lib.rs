@@ -28,6 +28,7 @@ pub mod rulers;
 pub mod scriptlets;
 pub mod site;
 pub mod skills;
+pub mod superstructure;
 pub mod society;
 pub mod triangles;
 pub mod war;

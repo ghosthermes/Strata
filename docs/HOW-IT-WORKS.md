@@ -1063,6 +1063,20 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### Hegemony read (0.125.0, item 429, superstructure slice 1)
+
+`Sim::hegemony(i, year)` reads, and writes nothing. The ruling creed is the one whose `toward` is
+the region's order (none in collapse). For each class but the ruling one: own = 0.5 + 0.5 x
+clarity; agree = 1 - mean |stance(ruling) - stance(own)| / 2 over `laws_here(i)` that name
+creeds (0.5 if none); consent = (1 - own) + own x agree, 1 for a class of the ruling creed.
+Hegemony = consent by share. The rival creed is the one with the most share x own among the
+ruled; organic crisis = hegemony < `ORGANIC` (0.35) and that rival under a half. The hour =
+0.5 + 1.5 x max(fetter, risk), fetter = `tri.tension[1]` (idle forces under the relations),
+risk = (`risk().near` - `RISK_FROM` 0.5) / 0.5, both clamped 0 to 1; `band` names it.
+`Sim::fit(p, l)` = 0.5 + 0.5 x sum of clout x `stance_in` over `law_realm(p)`;
+`Sim::compliance(fit, h)` = 0.3 + 0.7 x (0.5 fit + 0.5 h). The web's `hegemony_json(i)` hands
+one region's read, or every region's for the map (`21-hegemony.js`).
+
 ### Skills that travel (0.124.0, item 440)
 
 `Sim::learn_year`, at the start of the year's reckoning, reads every region's `learning(i)`

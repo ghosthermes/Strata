@@ -5,7 +5,7 @@
   const ALIAS = { "war goals": "war goal", "regime change": "change of order", "subject realms": "subject realm", "overlord": "subject realm", "bound to the soil": "bound villages", "rotors": "rotor", "laws": "law", "bill": "law", "principal": "principal contradiction", "dilemmas": "dilemma", "reigns": "reign", "the cadre": "cadre", "strip": "class strips", "districts": "district", "polities": "polity", "organization": "organisation", "the realm": "realm", "your realm": "realm", "your line": "line", "unions": "union", "militias": "militia", "encircled": "encirclement", "ringed": "encirclement", "blockaded": "blockade", "weariness": "war-weariness", "war weariness": "war-weariness", "mode": "mode of production", "modes of production": "mode of production", "aims": "aim", "means of production": "tools", "tools a head": "tools", "seats": "seat", "exploited": "the exploited" };
   // ("capital" also names a realm's chief region, and "seat" a place in a bloc, so these are put where they
   // are meant, never found in a sentence)
-  const NOAUTO = ["capital", "seat", "seats"];
+  const NOAUTO = ["capital", "seat", "seats", "the hour"];
   const TERMS = Object.keys(G).filter(k => !NOAUTO.includes(k)).concat(Object.keys(ALIAS).filter(a => !NOAUTO.includes(a) && !["principal", "strip", "mode", "your line"].includes(a))).sort((a, b) => b.length - a.length);
   const TERM_RE = new RegExp("\\b(" + TERMS.map(t => t.replace(/[-]/g, "\\-")).join("|") + ")\\b", "gi");
   const keyOf = w => { const l = w.toLowerCase(); return G[l] ? l : ALIAS[l]; };

@@ -68,6 +68,7 @@
       const col = x[4] > 0.5 ? C("red") : x[4] > 0.2 ? C("orange") : C("aqua");
       return '<div class="district"><div class="dh"><b>' + esc(x[0]) + "</b><span>" + Math.round(x[2]).toLocaleString() + '</span></div><div class="dg" style="color:' + col + '">' + esc(x[1].repeat(Math.max(1, Math.round(x[2] / tot * 50)))) + '</div><div class="muted">' + pct(x[4]) + " poor · income " + x[3].toFixed(2) + " · unrest " + pct(x[5]) + "</div></div>";
     }).join("") + "</div></div>";
+    h += hegemonyHTML(sel);
     if (d.insts.length) h += "<div><h3>Institutions</h3><div class=\"muted\">" + d.insts.map(x => esc(x[0]) + " (" + pct(x[1]) + ")").join(" · ") + "</div></div>";
     p.innerHTML = h;
     subtabs(p, "region");
@@ -295,8 +296,8 @@
   }
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {
-    realm: [["overview", "Overview", null], ["build", "Build", /^construction|^buildings of|^works of|^projects/], ["budget", "Books", /^the books/], ["market", "Market", /^market/], ["causes", "Movements", /^movements/], ["classes", "Classes", /^classes of/], ["laws", "Laws", /^laws/], ["war", "War", /^war and peace/]],
-    region: [["overview", "Overview", null], ["buildings", "Buildings", /^buildings/], ["works", "Works", /^works/], ["market", "Market", /^market/], ["classes", "Classes", /^classes/], ["city", "City", /^the capital|^institutions/]],
+    realm: [["overview", "Overview", null], ["build", "Build", /^construction|^buildings of|^works of|^projects/], ["budget", "Books", /^the books/], ["market", "Market", /^market/], ["causes", "Movements", /^movements/], ["classes", "Classes", /^classes of/], ["laws", "Laws", /^laws/], ["hegemony", "Hegemony", /^hegemony/], ["war", "War", /^war and peace/]],
+    region: [["overview", "Overview", null], ["buildings", "Buildings", /^buildings/], ["works", "Works", /^works/], ["market", "Market", /^market/], ["classes", "Classes", /^classes/], ["hegemony", "Hegemony", /^hegemony/], ["city", "City", /^the capital|^institutions/]],
   };
   const subSel = { realm: "overview", region: "overview" };
   function subBadge(key, id) {
