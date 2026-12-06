@@ -348,6 +348,8 @@ pub enum EventKind {
     Peace,
     /// A harvest cut by the weather (22, `weather.rs`).
     Weather,
+    /// People who left one region for another (item 418, release 3).
+    Migration,
 }
 
 #[derive(Clone, Debug)]

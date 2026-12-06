@@ -988,6 +988,42 @@ pub extern "C" fn trade_json() -> *const u8 {
     })
 }
 
+/// Who moved between regions in the last year (item 418, release 3), for the walkers on the
+/// living map, the region's tooltip and its card: each flow as [from, to, people, why (0 hunger,
+/// 1 work, 2 land, 3 wages, 4 war), the class most of them were (its number)], the classes of
+/// one reason summed. "null" before a game.
+#[no_mangle]
+pub extern "C" fn moves_json() -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        use strata_sim::migration::Why;
+        let why = |w: Why| match w {
+            Why::Hunger => 0,
+            Why::Work => 1,
+            Why::Land => 2,
+            Why::Wages => 3,
+            Why::War => 4,
+        };
+        // (from, to, why, people, the largest class and its people)
+        let mut f: Vec<(usize, usize, u8, f64, u8, f64)> = vec![];
+        for m in &game.sim.moves {
+            let w = why(m.why);
+            match f.iter_mut().find(|x| x.0 == m.from && x.1 == m.to && x.2 == w) {
+                Some(x) => {
+                    x.3 += m.n;
+                    if m.n > x.5 {
+                        x.4 = m.class as u8;
+                        x.5 = m.n;
+                    }
+                }
+                None => f.push((m.from, m.to, w, m.n, m.class as u8, m.n)),
+            }
+        }
+        put(list(f.iter().filter(|x| x.3 >= 0.5), |x| format!("[{},{},{},{},{}]", x.0, x.1, num(x.3, 0), x.2, x.4)))
+    })
+}
+
 /// Everything the ground knows about one tile, for the tile card under the pointer: where it is,
 /// its height or depth, ground, months, rain, water, rock, plate, fertility and deposits, with
 /// their names. "null" for a world without a ground.

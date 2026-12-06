@@ -1065,6 +1065,7 @@ impl Sim {
         // People move once the year is reckoned: hunger, work and land as they stood, the
         // fronts as they are now (item 418, `migration.rs`).
         self.migrate_year();
+        self.migration_legends(year);
         if year % 10 == 9 {
             self.epoch(year);
         }

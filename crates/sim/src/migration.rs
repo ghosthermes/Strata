@@ -78,6 +78,12 @@ pub const OTHER_CULTURE: f64 = 0.5;
 /// How fast the lords bind the villages against flight: the bound villages rise by this times
 /// the share of peasants who left, times the lords' organisation.
 pub const BIND_ON_FLIGHT: f64 = 3.0;
+/// A flow joins the legends only when it took this share of the region it left...
+pub const LEGEND_SHARE: f64 = 0.01;
+/// ...and at least this many people.
+pub const LEGEND_MIN: f64 = 50.0;
+/// A flow told is not told again for this many years.
+pub const LEGEND_GAP: i32 = 10;
 
 /// Why people left, for the record and the map.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -433,6 +439,62 @@ impl Sim {
             r.pop = (r.pop - out[i] + into[i]).max(20.0);
         }
         self.moves = moves;
+    }
+
+    /// The year's largest flows join the legends (item 418, release 3).
+    ///
+    /// Thesis: a people on the road is history, and the legends are where the page keeps it.
+    /// Counter: people move every year in every world, and a legend for each flow would bury
+    /// the strikes and the wars under a list of carts. Synthesis: one line a year at most, for
+    /// the world's largest flow from one region to another (its classes summed), where it took
+    /// at least LEGEND_SHARE of the region it left and was not told in the last LEGEND_GAP years. A record only: nothing in the engine reads it.
+    pub(crate) fn migration_legends(&mut self, year: i32) {
+        if self.moves.is_empty() {
+            return;
+        }
+        // (from, to, war) summed over the classes, in the order the flows were found
+        let mut flows: Vec<(usize, usize, bool, f64, Why, f64)> = vec![];
+        for m in &self.moves {
+            let war = m.why == Why::War;
+            match flows.iter_mut().find(|f| f.0 == m.from && f.1 == m.to && f.2 == war) {
+                Some(f) => {
+                    f.3 += m.n;
+                    if m.n > f.5 {
+                        f.4 = m.why;
+                        f.5 = m.n;
+                    }
+                }
+                None => flows.push((m.from, m.to, war, m.n, m.why, m.n)),
+            }
+        }
+        let big = |f: &&(usize, usize, bool, f64, Why, f64)| f.3 >= LEGEND_SHARE * (self.regions[f.0].pop + self.regions[f.0].went) && f.3 >= LEGEND_MIN;
+        let most = |a: &&(usize, usize, bool, f64, Why, f64), b: &&(usize, usize, bool, f64, Why, f64)| a.3.partial_cmp(&b.3).unwrap_or(std::cmp::Ordering::Equal);
+        // one line a year, and none for a flow told in the last LEGEND_GAP years (a war's
+        // flight runs year after year down the same road: the first year is the news)
+        let Some((from, to, war, n, why, _)) = flows.iter().filter(big).max_by(most).copied() else { return };
+        let b = self.regions[to].name.clone();
+        let told = self.events.iter().rev().take_while(|e| e.year > year - LEGEND_GAP).any(|e| e.kind == crate::society::EventKind::Migration && e.region == Some(from) && e.text.contains(&b));
+        if told {
+            return;
+        }
+        {
+            let a = self.regions[from].name.clone();
+            let abroad = self.regions[from].polity != self.regions[to].polity;
+            let n = (n / 10.0).round() * 10.0;
+            let text = if war {
+                format!("Year {}: {} people fled the fighting in {} for {}{}.", year, n as i64, a, b, if abroad { ", over the border" } else { "" })
+            } else {
+                let cause = match why {
+                    Why::Hunger => "hunger drove them out",
+                    Why::Work => "there was no work at home",
+                    Why::Land => "the land at home was full",
+                    Why::Wages => "the wages were better there",
+                    Why::War => "the war drove them out",
+                };
+                format!("Year {}: {} people left {} for {}{}: {}.", year, n as i64, a, b, if abroad { ", over the border" } else { "" }, cause)
+            };
+            self.event(year, Some(from), crate::society::EventKind::Migration, text, vec![]);
+        }
     }
 
     /// Turn the newcomers back (Arrivals at the gates, item 418, release 2): a `share` of those

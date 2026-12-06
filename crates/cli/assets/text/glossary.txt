@@ -655,3 +655,9 @@ voice = Engine
 title = Terrain
 text = The ground as it lies: its biomes, relief and water, with no realm's colours over it. Hover a tile for what lies there.
 
+
+[migration]
+voice = Engine
+title = Migration
+text = People leave a region once a year, when the year is reckoned: for hunger, for want of work, for want of land, for better wages elsewhere, or to flee a war. They go to the neighbours they can reach, near before far, their own speech before another's, and the realm's border laws decide who may cross. Lords hold their villages back; the bound do not leave.
+text = On the map they walk the road from the seat they left to the one they reached, one walker for every forty people, in the colour of the order they left, or war's red when they fled. The region's card and tooltip count who came and who went.

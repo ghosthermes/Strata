@@ -285,7 +285,7 @@
   const TOWN_NEAR = 4, HOUSES_NEAR = 14, ARMY_NEAR = 3, PIPS_NEAR = 8;
   // each order's roofs, from the prototype; walls of the land's own clay and timber
   const ROOF = [[150, 96, 52], [92, 106, 120], [150, 62, 50], [112, 92, 120], [102, 92, 84]], WALL = [213, 196, 161];
-  function livingReset() { nightReset(); wayReset(); wxReset(); tradeReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
+  function livingReset() { nightReset(); wayReset(); wxReset(); tradeReset(); movesReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
   const chord = (P, a, b) => Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]) / 127;
   // each region's places, best first: its seat, then the land a town would grow on
   function townSites() {
@@ -892,6 +892,112 @@
   }
   // the clock of the caravans: it runs while the game's clock runs, and holds still when paused
   function tradeTick(ms) { if (timer && !document.hidden && !still) TRADE.t += Math.min(0.2, ms / 1000) * CAR_SPEED[speed - 1]; }
+
+  // ---------- people on the road (item 418, release 3) ----------
+  // Thesis (the migration design): the people the engine moved last year should be seen on the
+  // road, as the caravans are, so a famine or a war reads as a road filling. Counter: a walker
+  // for every head is a crowd that hides the land, and walkers that drift about when no one moved
+  // are motion for its own sake (the motion rule). Synthesis: each flow of last year (the engine's
+  // `moves`) sends a walker for every WALK_LOAD people, WALK_MAX at most, from the seat of the
+  // region they left to the seat of the one they reached, by the road where there is one and
+  // straight over where there is not (a sea crossing, a track). Those fleeing a war wear war's
+  // red; the rest wear the realm view's ink, the colour of the order they left (yours where they
+  // left your realm). They walk on the caravans' clock, so only while the game runs (rule 388),
+  // and only as near as the roads are drawn; they are relations between places, and peel with
+  // that stratum.
+  const WALK_LOAD = 40;      // people a walker stands for
+  const WALK_MIN = 10;       // a flow of fewer people than this sends none
+  const WALK_MAX = 4;        // walkers on one flow at most
+  const WALK_PACE = 0.4;     // tiles a second at speed 3 (slower than a cart)
+  const WHY_WORDS = ["hunger", "work", "land", "wages", "war"];
+  const MOVES = { key: "", j: [], walkers: null, wkey: "", drawn: 0 };
+  function movesReset() { Object.assign(MOVES, { key: "", j: [], walkers: null, wkey: "" }); }
+  // the engine's last year of moves, read again only when the year has turned
+  function movesPull() {
+    if (!F) return [];
+    const key = String(F.y);
+    if (key !== MOVES.key) { MOVES.key = key; X.moves_json(); const j = JSON.parse(outText()); MOVES.j = Array.isArray(j) ? j : []; MOVES.walkers = null; }
+    return MOVES.j;
+  }
+  // a straight way between two seats, the east-west seam unwrapped, for a flow with no road
+  function seatLine(a, b) {
+    const [x1, y1] = world.regions[a].cap, [x2, y2] = world.regions[b].cap;
+    let dx = x2 - x1; if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W;
+    const dy = y2 - y1, n = Math.max(2, Math.ceil(Math.hypot(dx, dy))), xs = new Float32Array(n), ys = new Float32Array(n), at = new Float32Array(n);
+    for (let k = 0; k < n; k++) { const f = k / (n - 1); xs[k] = x1 + 0.5 + dx * f; ys[k] = y1 + 0.5 + dy * f; at[k] = f * Math.hypot(dx, dy); }
+    return { xs, ys, at, len: at[n - 1] || 1 };
+  }
+  // this year's walkers: [way, backwards along it, phase, colour key]
+  function moveWalkers() {
+    const j = movesPull(); if (!j.length || !WAY.links) return [];
+    if (!TRADE.land) { TRADE.land = new Map(); for (const [a, b, p] of WAY.links) TRADE.land.set(a * 1000 + b, carPath(p)); }
+    if (MOVES.walkers && MOVES.wkey === MOVES.key) return MOVES.walkers;
+    const out = [];
+    for (const [from, to, n, why] of j) {
+      if (n < WALK_MIN || !world.regions[from] || !world.regions[to]) continue;
+      // a road's way runs from its second seat to its first
+      let way = TRADE.land.get(from * 1000 + to), back = true;
+      if (!way) { way = TRADE.land.get(to * 1000 + from); back = false; }
+      if (!way || Math.abs(way.ys[0] - way.ys[way.ys.length - 1]) > 90) { way = seatLine(from, to); back = false; }
+      const k = Math.min(WALK_MAX, Math.ceil(n / WALK_LOAD)), ink = why === 4 ? "war" : F.r[from] && F.r[from][14] ? "own" : "mode" + (F.r[from] ? F.r[from][0] : 4);
+      for (let q = 0; q < k; q++) out.push([way, back, ghash(from * 977 + to * 13 + q * 7 + why, 67), ink]);
+    }
+    MOVES.wkey = MOVES.key; return (MOVES.walkers = out);
+  }
+  const walkInk = k => k === "war" ? C("red") : k === "own" ? S("own") : MODE_COL[+k.slice(4)] || C("gray");
+  // a walker with a bundle on the back, its legs in one of two steps: H head, C coat in its
+  // ink, B the bundle, K legs
+  const WALK_ART = [[".H.", "CCB", ".C.", "K.K"], [".H.", "CCB", ".C.", ".K."]];
+  function walkSprite(step, p, col, night) {
+    const key = "walk|" + step + "|" + p + "|" + col + "|" + night; let c = WAY.sprites.get(key); if (c) return c;
+    const A = WALK_ART[step], h = A.length, w = A[0].length, k = night ? 0.5 : 1, coat = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
+    const ink = { H: [213, 196, 161], B: [168, 153, 132], K: [60, 56, 54], C: coat };
+    c = document.createElement("canvas"); c.width = w * p + 2; c.height = h * p + 2; const x = c.getContext("2d");
+    x.fillStyle = "rgba(0,0,0,0.55)";
+    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) if (A[r][q] !== ".") x.fillRect(q * p, r * p, p + 2, p + 2);
+    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) { const ch = A[r][q]; if (ch === ".") continue; x.fillStyle = rgbs(ink[ch], k); x.fillRect(1 + q * p, 1 + r * p, p, p); }
+    WAY.sprites.set(key, c); return c;
+  }
+  const walkersOn = () => LOOP && started && !!GR && !!F && GL === "terrain" && !chartOn() && !!SL[2] && cw >= ROADS_NEAR && movesPull().length > 0;
+  function livingWalkers(ctx) {
+    if (!walkersOn()) return;
+    const ws = moveWalkers(); if (!ws.length) return;
+    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, step = Math.floor(TRADE.t * 3) % 2;
+    for (const [way, back, ph, ink] of ws) {
+      let s = (TRADE.t * WALK_PACE / way.len + ph) % 1; if (back) s = 1 - s;
+      const d = s * way.len, A = way.at; let lo = 0, hi = A.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (A[m] <= d) lo = m; else hi = m; }
+      const f = A[hi] > A[lo] ? (d - A[lo]) / (A[hi] - A[lo]) : 0;
+      let x = way.xs[lo] + (way.xs[hi] - way.xs[lo]) * f; const y = way.ys[lo] + (way.ys[hi] - way.ys[lo]) * f;
+      x = ((x % W) + W) % W;
+      const sx = x * cw, sy = y * chh; if (!seen(sx, sy, 24)) continue;
+      const east = (way.xs[hi] - way.xs[lo]) * (back ? -1 : 1) >= 0, turn = east === FLIP;
+      const i = Math.min(H - 1, y | 0) * W + (x | 0), night = livingDark(sun, i) < -0.04, c = walkSprite(step, p, walkInk(ink), night);
+      upright(ctx, Math.round(sx), Math.round(sy), () => { if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.height + p); MOVES.drawn++; }, 24);
+    }
+  }
+  // who came and went last year, by reason: [came, went, came by reason, went by reason]
+  function movesOf(r) {
+    const came = [0, 0, 0, 0, 0], went = [0, 0, 0, 0, 0];
+    for (const [a, b, n, why] of movesPull()) { if (b === r) came[why] += n; if (a === r) went[why] += n; }
+    return [came.reduce((x, y) => x + y, 0), went.reduce((x, y) => x + y, 0), came, went];
+  }
+  const whyList = v => v.map((n, k) => [n, k]).filter(x => x[0] >= 0.5).sort((x, y) => y[0] - x[0]).slice(0, 2).map(([n, k]) => WHY_WORDS[k] + " " + Math.round(n).toLocaleString()).join(", ");
+  // a region's line in the map's tooltip
+  function movesLine(r) {
+    if (!started) return "";
+    const [c, w, cv, wv] = movesOf(r); if (c < 0.5 && w < 0.5) return "";
+    return '<span class="wk">Last year ' + (c >= 0.5 ? Math.round(c).toLocaleString() + " came (" + whyList(cv) + ")" : "") + (c >= 0.5 && w >= 0.5 ? " · " : "") + (w >= 0.5 ? Math.round(w).toLocaleString() + " went (" + whyList(wv) + ")" : "") + "</span>";
+  }
+  // the region card's row: who came, who went, and the reason most of them had
+  function movesRow(r) {
+    if (!started) return "";
+    const [c, w, cv, wv] = movesOf(r); if (c < 0.5 && w < 0.5) return "";
+    const top = v => v.indexOf(Math.max(...v)), why = k => badge(WHY_WORDS[k], k === 4 ? "red" : k === 0 ? "orange" : "", "The reason most of them had");
+    return '<div class="badges moves"><span class="lbl">' + tt("migration", "last year") + "</span> " + (c >= 0.5 ? badge(Math.round(c).toLocaleString() + " came", "aqua", "People who arrived here from other regions in the last year") + why(top(cv)) : "") + (w >= 0.5 ? badge(Math.round(w).toLocaleString() + " went", "orange", "People who left here for other regions in the last year") + why(top(wv)) : "") + "</div>";
+  }
+  // ?bench: the moves as the page holds them, for tools/page/migration.js
+  if (BENCH) BENCH.moves = () => { const j = movesPull(); const ws = moveWalkers(); const big = j.slice().sort((a, b) => b[2] - a[2])[0], cap = big ? world.regions[big[0]].cap : null; return { j, load: [WALK_LOAD, WALK_MIN, WALK_MAX], at: cap ? cap[1] * W + cap[0] : -1, to: big ? big[1] : -1, line: big ? movesLine(big[1]) : "", row: big ? movesRow(big[1]) : "", flows: j.length, people: j.reduce((s, f) => s + f[2], 0), walkers: ws.length, war: ws.filter(w => w[3] === "war").length, drawn: MOVES.drawn, on: walkersOn(), t: TRADE.t, key: MOVES.key }; };
 
   // The Trade chart (items 91 and 133): the realms view of one good. Each region's stain is how
   // its price stands against the world's middle price of that good: dear warm, cheap cool, and
