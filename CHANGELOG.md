@@ -34,9 +34,13 @@ December: https://claude.ai/artifact/NtXi1JCGerr34mu4BJf7ou, section 1). The fir
   new options bite (rule 295): the act moves unrest 53%, the question's answers move
   organisation 28% to 82%. Tests `tests/enclosure.rs`. `STRATA_ENCLOSURE=off` is the engine as
   before, bit for bit.
+- **The police's files keep counting past plenty** (`Region::known`, `plant::KNOWN_MAX` 2):
+  what data takes from organising (`FILES_ORG`, back to 0.05) now grows until data is twice as
+  plentiful, where it stood still at plenty. With enclosure, data was plentiful nearly
+  everywhere and another Archive changed nothing (9% on the bite check); it now reads 16%.
 - Balance table re-pinned: the same two figures out as before (the late capital and Directorate
-  hunger ceilings, 14% and 10%); the lords hold 6% of the map at 80-160 (9% before), capital 76%
-  (64%); people at year 300 869,563.
+  hunger ceilings, 19% and 10%); the lords hold fewer regions in the middle centuries and
+  capital more; people at year 300 849,773.
 
 ## 0.122.0
 
