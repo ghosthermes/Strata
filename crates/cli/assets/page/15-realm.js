@@ -241,6 +241,7 @@
     h += withLevers(causesHTML(s), "causes");
     h += withLevers(classesHTML(s), "classes");
     h += lawsHTML(s);
+    h += hegemonyHTML(s.region);
     h += warHTML(s);
     h += "<div><h3>Your reigns</h3>" + s.reigns.slice().reverse().map(reignSum).join("") + "</div>";
     p.innerHTML = h;

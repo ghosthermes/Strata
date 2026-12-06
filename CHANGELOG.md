@@ -3,6 +3,31 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.125.0
+
+The superstructure, slice 1: hegemony read (backlog item 429; design approved by Raven on
+6 December, https://claude.ai/artifact/PPP4cVvbiA5RpS4StwMdXL, slice S1). Computed and shown;
+nothing acts yet, and every world runs bit for bit as in 0.124.0 (the sums agree).
+
+- **Consent by class** (`superstructure.rs`). A class reads its world through the ruling creed
+  for 1 - own, and through its own creed for own = 0.5 + 0.5 x clarity; consent is the first
+  part plus the second as far as the two creeds agree on the laws in force (1 - the mean stance
+  gap / 2, a half where no law in force names a creed). A class of the ruling creed consents in
+  full. **Hegemony** is consent by people over everyone outside the ruling class.
+- **The hour**: 0.5 + 1.5 x the larger of layer 2's fetter and the crisis risk past halfway,
+  settled under 0.9, stirring to 1.5, open above. Measured on eight worlds
+  (`examples/hegemony.rs`): read whole, the risk called four regions in five open in every
+  century, so it counts only past halfway to breaking (`RISK_FROM`).
+- **Fit and compliance** of each law in force: fit = 0.5 + 0.5 x clout-weighted stances, as a
+  bill is backed; compliance = 0.3 + 0.7 x (half fit, half hegemony).
+- **Organic crisis**: hegemony under 0.35 with no rival creed holding half the ruled's reading.
+- **On the page**: a Hegemony page on the Realm and Region tabs, badges first (hegemony, the
+  hour and what raised it, an organic crisis, the rival creed's hold), one bar a class (read
+  through the ruling creed, own creed agreeing, own creed against) with the laws they stand
+  apart on, and the laws' fit and compliance. A Hegemony view on the map stains each seat in the
+  colour of the order its ruled read toward, stronger as they withhold consent, red in an organic
+  crisis. Glossary: hegemony, consent, the hour, compliance. Page test `tools/page/hegemony.js`.
+
 ## 0.124.0
 
 Skills that travel (backlog item 440; design approved by Raven on 6 December:

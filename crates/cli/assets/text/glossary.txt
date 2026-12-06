@@ -673,3 +673,24 @@ voice = Engine
 title = Know-how
 text = Know-how leaks between regions, over land borders and along the trade lanes, from those with better tools to those behind them; but only a region's own investment installs it. Where partners work with better tools, each unit invested here buys more, the more so where schools teach people to read what they see. A partner behind a tariff or mercantilism teaches half as much, and an enemy at war nothing.
 text = Skilled hands carry it too: wage workers and small owners who come from a region with better tools raise the tools where they settle. Foreign engineers, hired for five years, teach from the best partner's plant at twice the reach.
+
+[hegemony]
+voice = Engine
+title = Hegemony
+text = Rule is consent armoured by coercion. Hegemony is the consent of everyone outside the ruling class, counted by people: how far the ruled read their world through the ruling creed, and how far their own creed agrees with it on the laws in force.
+text = Under thirty-five in a hundred, with no rival creed holding the reading of half the ruled, a region is in an organic crisis: the old cannot rule and the new cannot be born. For now it is only shown; it will come to set how much is collected without a soldier at the door, what force costs, and how far laws are obeyed.
+
+[consent]
+voice = Engine
+title = Consent
+text = A class reads part of its world through the ruling creed, the more the less clearly it sees who rules it, and the rest through its own creed. Consent is the first part, plus the second as far as the two creeds agree on the laws in force. A class that holds the ruling creed consents in full.
+
+[the hour]
+voice = Engine
+title = The hour
+text = Ideas count most when the base is cracking. The hour runs from settled through stirring to open, raised by the forces left idle by the relations of production, or by a crisis past halfway to breaking. In a settled hour what people read mostly reproduces what is; in an open one it can decide which order comes next, for the ruler and the opposition alike.
+
+[compliance]
+voice = Engine
+title = Compliance
+text = How far a law is obeyed where it stands: from three tenths, rising with its fit, how far the balance of class forces backs it, and with the region's hegemony. A law passed against the strongest classes in a region that does not consent is partly evaded. Shown only for now.
