@@ -86,7 +86,9 @@ pub const SCALE_MAX: f64 = 0.2;
 /// much, and the trade draws `METHOD_IN` of tools and fuel for each unit it makes. Short of
 /// those inputs, the gain falls back toward working by hand.
 pub const METHODS: [&str; 3] = ["By hand", "With tools", "Powered"];
-pub const METHOD_YIELD: [f64; 3] = [1.0, 1.3, 1.75];
+/// (With tools 1.3 until 0.119: once people moved and a housed pithead kept its iron, the
+/// councils' choice to work by hand read 10% on the bite gate, the gap between the two too narrow.)
+pub const METHOD_YIELD: [f64; 3] = [1.0, 1.4, 1.75];
 /// Tools and fuel drawn for each unit a housed hand turns out, by method.
 pub const METHOD_IN: [(f64, f64); 3] = [(0.0, 0.0), (0.06, 0.0), (0.08, 0.12)];
 /// How much of a method's gain a shortage of its inputs takes, for each point short.
@@ -142,13 +144,14 @@ pub const ATELIER: f64 = 0.16;
 /// What plentiful data adds to the rulers' propaganda (see `Region::on_file`). Propaganda
 /// wears clarity at 0.03 a year for each point, so this is 0.05 a year where data is
 /// plentiful: what the state's favour for data takes. (1.0 until 0.30.2; the Archive then
-/// read 9 to 12% on the bite check.)
-pub const FILES: f64 = 5.0 / 3.0;
+/// read 9 to 12% on the bite check; 5/3 until 0.119, when people moving and the pithead's iron
+/// left data plentiful nearly everywhere and the Archive read 10% again.)
+pub const FILES: f64 = 2.5;
 /// What plentiful data takes from the organisation of the ruled each year, where there is a
 /// state to keep files: the organisers are known, the lists are kept, and a meeting costs more
 /// to hold (see `Region::on_file`). Added at 0.65.0: the Archive read 10% on the bite check
-/// once capital's growth was retuned (item 295).
-pub const FILES_ORG: f64 = 0.03;
+/// once capital's growth was retuned (item 295); 0.03 until 0.119.
+pub const FILES_ORG: f64 = 0.05;
 /// How much more a coin must buy than at par for a good to count as plentiful (see
 /// `Region::plenty`): about a seventh more, which is a price an eighth under par. (A quarter
 /// more until 0.30.2: the Atelier and Archive then read 9 to 12% on the bite check, flipping

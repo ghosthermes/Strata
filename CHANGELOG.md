@@ -41,13 +41,21 @@ and the decision come in the second release, the trails on the map in the third.
   80, and they send people away (1% of their people a year, net) instead of drawing them in.
 - **The table is re-pinned** (`tools/table-pinned.txt`): 1 figure out of band, where 0.118 had 2,
   the Directorate's hunger ceiling in years 240 to 300 (11%, against a tenth). People at year 300,
-  median world: 954,229 (765,832). `STRATA_MIGRATION=off` keeps the engine of 0.118 bit for bit,
-  the pithead's smelting with it: its 52 checksums match.
+  median world: 851,546 (765,832). `STRATA_MIGRATION=off` turns off the movement of people and
+  the pithead's smelting with it, and the 52 checksums then match 0.118's (the two retunes below
+  apply either way).
 - Tests: `crates/sim/tests/migration.rs` (people conserved, owners stay, no class loses more than
   3% in peace, refugees only from the front and never into an enemy realm, bound villages hold,
   the lords bind tighter, the same world moves the same people).
 - The start card's era badges are measured again with people moving (`examples/eras.rs`): in year
-  80 capital holds 73% of the map in most worlds (60% before) and hunger is 21% (29%).
+  80 capital holds 77% of the map in most worlds (60% before) and hunger is 23% (29%).
+- **Two options that slipped under the bar, put back by material routes.** With people moving and
+  the pithead's iron kept, data was plentiful nearly everywhere and the Archive read 10%: the state's
+  files now weigh more on the ruled, `FILES` 5/3 to 2.5 and `FILES_ORG` 0.03 to 0.05. The councils'
+  choice to work by hand read 10%: working with tools now turns out 1.4 times what hands alone do
+  (`METHOD_YIELD`, was 1.3). Both bite again, and so does the Mine.
+- A building test assumed nobody arrives between the plant's count and the year's end; it now
+  holds the usual pace to the people it counted (`tests/plant.rs`).
 
 ## 0.118.0
 
