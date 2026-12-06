@@ -3,6 +3,51 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.121.0
+
+People move between regions, release 2 of 3 (backlog item 418; design approved by Raven on 5
+December: https://claude.ai/artifact/1FXBrEhGdvRfSgzNjJ9H6h). The player's levers over who moves.
+
+- **A new law group, Movement of people**, copied from Victoria 3's migration laws under the
+  standing rule, for every order (`border =` in laws.txt, `migration::border_sides`). Free
+  movement opens the realm's exits and entries to all. Papers halve the exits and let in only
+  those who come to fill open hands. Closed borders let no one cross either way: refugees are
+  turned back and stay home. Residence papers (councils and the Directorate) are papers at the
+  border and hold peasants and commoners in their own regions inside the realm too, refugees
+  excepted. With no law, custom keeps each side half shut, as in 0.119. A crossing passes what
+  the home realm lets out times what the other lets in. Capital's creed backs free movement, the
+  lords' closed borders, and the levellers split.
+- **What each costs and brings** (rule 289, on material things; rule 295, each moves its realm
+  by 12% to 34% on the bite check over two world sets): free movement squeezes less tribute
+  from villages that can leave, lowers wages with a wider reserve army, and brings trades with
+  the hands (tribute -0.08, wages -0.06, tools +0.2). Papers keep a register and match hands to
+  the works but keep half the strangers' crafts out (rulers' unity +0.16, hands at work +0.07,
+  tools -0.14). Closed borders man the posts and shut out every craft from abroad (rulers'
+  unity +0.12, tools -0.2). Residence papers keep every household on the plan's books (cadre
+  privilege +0.18, rulers' unity +0.1, tools -0.18).
+- **Settle the new lands**, a decision for the lords and the councils: settlers go from a fuller
+  region of the realm to its emptiest, no further than leaves the two as full as each other
+  (`Sim::send_settlers`), and break new ground there (land +0.15, tools +0.08).
+- **Arrivals at the gates**, a question when newcomers pass a fiftieth of a region's people in a
+  year (`came` in dilemmas.txt): house them (the granary feeds them and they build their
+  housing), set them to work (hands at work up, wages down), turn them back (eight in ten of
+  those who came from abroad that year sent home, `Sim::turn_back`), or let them find their
+  own way.
+- **Old laws gain a say:** under the Corvee law the villages bound to the lords' works hold half
+  the peasants who would leave (`migration::CORVEE_HOLD`); under the Charter of the commons a
+  crowded village feels its want of land half as much (`CHARTER_LAND`). Enclosure's push off
+  the land waits for item 439.
+- The page words the new effects ("hands at work", settlers, turned back). The bite example
+  takes several filters split by `|`.
+- **Tests** (`tests/migration.rs`): closed borders let no one cross; free movement moves more
+  across borders than custom; residence papers hold the villages.
+- **The balance table is re-pinned** (`tools/table-pinned.txt`): 2 figures outside their bands,
+  late hunger ceilings of capital (15%, was 8%) and the Directorate (11%, as before). The capital
+  figure moved with the border mechanics alone (the laws without their effects gave 15% too)
+  and reads 11% to 15% as single laws are taken out, so it is the eight worlds' chaos around a
+  figure already at its edge: for the balance pass. People at year 300: 785,117. Era badges
+  re-measured (`examples/eras.rs`): at year 80 capital holds 62% of the map and the lords 27%.
+
 ## 0.120.0
 
 Sound (backlog items 434, 435 and 438, first slice; the sound bench Raven approved on 6 December).

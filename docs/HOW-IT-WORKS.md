@@ -1063,6 +1063,23 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### Who may cross (0.121.0, item 418 release 2)
+
+`Sim::gate` (migration.rs) now asks each realm's border law (`Sim::border_law`, from
+`laws::Law::border`). Between two realms at peace a mover passes `out × in`, the home realm's
+exit times the other's entry (`border_sides`): free movement 1 and 1, papers 0.5 and 1 (but
+only the open-hands term of the pull counts, and refugees enter only where there are open
+hands), closed 0 and 0, and custom the square root of `OTHER_REALM` each, so that two realms
+of custom still pass half. Residence papers act as papers at the border and shut the gate
+inside the realm to peasants and commoners (not to refugees). The Corvee law multiplies the
+peasants' mobility by `1 - CORVEE_HOLD`; the Charter of the commons multiplies the land push by
+`CHARTER_LAND`. Two new effects: `settle` (a decision: a share of a region's farmers to the
+realm's least crowded region of the same order, capped where the two loads meet) and `turn`
+(an answer: a share of last year's arrivals from other realms sent back where they came from).
+`v` moves employment in the wage pool directly. The question Arrivals at the gates reads
+`came`, last year's newcomers over the region's people. Thesis: borders are lines on a map.
+Counter: a border is a relation of force, and who crosses it is fought over by classes.
+Synthesis: the law sets the gate, and each class's creed fights the bill as it fights any other.
 ### Sound (0.120.0, items 434, 435, 438)
 
 Raven approved the sound bench on 6 Dec and asked for it in the game. Everything is synthesized
