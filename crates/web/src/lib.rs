@@ -1605,7 +1605,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                                 esc(&o.label),
                                 num(o.cost, 0),
                                 list(o.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))),
-                                o.cost <= s.treasury
+                                strata_sim::dilemmas::can_pay(o.cost, s.treasury)
                             ))
                         )
                     }

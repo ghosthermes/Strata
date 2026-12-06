@@ -3,6 +3,17 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.119.1
+
+- **A question can always be answered.** A dilemma holds the clock until it is answered, but
+  every answer was greyed out when the realm's treasury was in debt, the free one too, because
+  "free" was read as "costs no more than the treasury holds", and a treasury below zero holds
+  less than nothing (Raven, 6 Dec: "Ringed by enemies" at year 169 in a council realm, a soft
+  lock). Now an answer that is free, or pays, can always be given (`dilemmas::can_pay`), for
+  the card, the answer itself and standing answers alike. Test: `tests/seat.rs`,
+  `every_question_can_be_answered_from_debt`. A save stuck on such a card loads and plays on:
+  saves replay the game, and the card comes back with its free answer open.
+
 ## 0.119.0
 
 People move between regions (backlog item 418, the first of three releases; design approved by

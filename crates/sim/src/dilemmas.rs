@@ -41,6 +41,14 @@ pub struct Dilemma {
     pub omen: String,
 }
 
+/// Can an answer that costs `cost` be given from a treasury of `treasury`? A free answer, or
+/// one that pays, can always be given, even from a treasury in debt: a question that holds the
+/// clock must always leave the ruler a way through it (Raven's soft lock, 6 Dec 2026: every
+/// answer greyed out on a realm in debt, the free one too).
+pub fn can_pay(cost: f64, treasury: f64) -> bool {
+    cost <= 0.0 || cost <= treasury
+}
+
 /// A dilemma waiting for an answer.
 #[derive(Clone, Debug)]
 pub struct Pending {
@@ -368,7 +376,7 @@ impl Sim {
         let Some(p) = s.pending.as_mut() else { return false };
         let d = &dilemmas()[p.dilemma];
         match d.options.get(k) {
-            Some(o) if o.cost <= treasury => {
+            Some(o) if can_pay(o.cost, treasury) => {
                 p.answer = Some(k);
                 true
             }
@@ -464,7 +472,7 @@ impl Sim {
         s.rising = Some(Rising { region: i, to, label, how });
         s.dilemma_used.insert(di, year);
         if let Some(&(k, y)) = s.standing.get(&di) {
-            if year - y < s.stand_years && dilemmas()[di].options[k].cost <= s.treasury {
+            if year - y < s.stand_years && can_pay(dilemmas()[di].options[k].cost, s.treasury) {
                 self.apply_choice(di, k, i, year, true, None);
                 return;
             }
@@ -523,7 +531,7 @@ impl Sim {
         // the same question within twenty years gets the same answer, without asking,
         // as long as the treasury can still pay for it
         if let Some(&(k, y)) = s.standing.get(&di) {
-            if year - y < s.stand_years && dilemmas()[di].options[k].cost <= s.treasury {
+            if year - y < s.stand_years && can_pay(dilemmas()[di].options[k].cost, s.treasury) {
                 self.apply_choice(di, k, i, year, true, None);
                 return;
             }

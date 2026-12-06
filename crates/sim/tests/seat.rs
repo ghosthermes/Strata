@@ -841,3 +841,21 @@ fn a_refused_peace_is_paid_for_only_by_a_weary_realm() {
     }
     assert!(!sim.answer_offer(0, true, 32), "nothing on the table, nothing to answer");
 }
+
+/// A question holds the clock until it is answered, so no question may leave the ruler without
+/// an answer to give, however deep in debt the realm is (Raven's soft lock, 6 Dec 2026: "Ringed
+/// by enemies" put to a council realm in debt, all three answers greyed out, the free one too).
+#[test]
+fn every_question_can_be_answered_from_debt() {
+    let mut sim = seated(4);
+    let home = sim.seat.as_ref().unwrap().region;
+    for (d, def) in strata_sim::dilemmas::dilemmas().iter().enumerate() {
+        let s = sim.seat.as_mut().unwrap();
+        s.treasury = -500.0;
+        s.pending = Some(strata_sim::dilemmas::Pending { dilemma: d, region: home, year: 1, answer: None, voice: None });
+        let open: Vec<usize> = (0..def.options.len()).filter(|&k| strata_sim::dilemmas::can_pay(def.options[k].cost, -500.0)).collect();
+        assert!(!open.is_empty(), "dilemma {}: no answer can be given from a treasury in debt", def.id);
+        assert!(open.contains(&(def.options.len() - 1)), "dilemma {}: its last answer (letting it pass) must always be open", def.id);
+        assert!(sim.answer(def.options.len() - 1), "dilemma {}: the free answer was refused to a realm in debt", def.id);
+    }
+}
