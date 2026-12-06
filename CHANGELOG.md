@@ -3,6 +3,30 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.120.0
+
+Sound (backlog items 434, 435 and 438, first slice; the sound bench Raven approved on 6 December).
+Page only: the engine and the sim are untouched, and the 52 same-engine checksums match 0.119's.
+
+- **Every sound is made as it plays**, from data in `20-sound.js`: no recordings. One tonal
+  context pitches everything (item 438): a pentatonic key, major or minor as the player's own
+  realm stands (growth, hunger, wages, unrest and strain, war), with a dead band so it does not
+  flicker. At each year's end the tonic moves a semitone up after a better year and down after a
+  worse one, wrapping within an octave. No era progression: the key follows the realm, never the
+  calendar.
+- **Each order has its own voice**: the lords plucked and slow over a sub, capital in bright
+  squares with a machine echo, the councils three-fold and swelling, the Directorate narrow as a
+  radio channel. A short bassline in the order's own rhythm sits under everything.
+- **A few events heard** (item 435): a revolution, a war, a peace, a rising, a crash, a famine, a
+  crackdown, a strike, a law, a works opening, only in the player's own realm, and never two
+  stings within a breath. The year's end closes in the order's own way, with a layer for the kind
+  of year it was. Dilemmas and event cards open with their own sounds; buttons, tabs and backs
+  click. Hover ticks only if asked.
+- **A Sound card** on the start card and in the menu: sound on or off, volume, music, bassline,
+  a slow pad, ambience, hover ticks, and how coarse the mix is. Kept on this device. Nothing is
+  told by sound alone (item 437): every sound answers something already on the page.
+- Built in the sound thread (PR 3); hooks wrap `pull`, `yearCard`, `dilemmaCard` and
+  `eventCard`, so no other part of the page changed for it. Test: `tools/page/sound.js`.
 ## 0.119.1
 
 - **A question can always be answered.** A dilemma holds the clock until it is answered, but

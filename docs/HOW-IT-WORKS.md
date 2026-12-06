@@ -1063,6 +1063,22 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### Sound (0.120.0, items 434, 435, 438)
+
+Raven approved the sound bench on 6 Dec and asked for it in the game. Everything is synthesized
+on the page with WebAudio from the tables at the top of `crates/cli/assets/page/20-sound.js`
+(`MOP` voices per order, `INSTR` stings, `CFG` key rules): no recordings, and the sim never
+waits on it. `sndFigures()` reads the frame the top bar reads (the player's realm only: hunger
+`r[15]`, unrest `r[4]`, strain `r[13]`, the treasury's series for growth, wars from the story
+threads) into six figures; their weighted sum picks major or minor past a dead band of 0.08, and
+`closeYear()` moves the tonic a semitone with the year's direction, wrapped inside A3's octave.
+The hooks wrap four page functions: `pull` (new legends; `SND_KIND` maps legend kinds to stings,
+`SND_RANK` picks one a month, 1.5 s apart), `yearCard`, `dilemmaCard`, `eventCard`. Settings
+live under `strata-sound` in local storage. Thesis: sound makes the realm's condition felt
+without reading. Counter: sound that carries news alone shuts out anyone muted, and a noisy game
+tires. Synthesis: every sting answers a line already on the page, and all of it is one card
+from off. Migration raises no legend yet, so the `arrivals` sting waits for release 2.
+
 ### People moving between regions (0.119.0, item 418)
 
 Raven, 5 Dec 5:49 PM PT: "I heard there's no migration pops mechanics yet, I'd definitely like to
