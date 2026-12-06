@@ -150,8 +150,9 @@ pub const FILES: f64 = 2.5;
 /// What plentiful data takes from the organisation of the ruled each year, where there is a
 /// state to keep files: the organisers are known, the lists are kept, and a meeting costs more
 /// to hold (see `Region::on_file`). Added at 0.65.0: the Archive read 10% on the bite check
-/// once capital's growth was retuned (item 295); 0.03 until 0.119.
-pub const FILES_ORG: f64 = 0.05;
+/// once capital's growth was retuned (item 295); 0.03 until 0.119, 0.05 until 0.121, when the
+/// border laws left the Archive at 9.7% on CI's bite check.)
+pub const FILES_ORG: f64 = 0.07;
 /// How much more a coin must buy than at par for a good to count as plentiful (see
 /// `Region::plenty`): about a seventh more, which is a price an eighth under par. (A quarter
 /// more until 0.30.2: the Atelier and Archive then read 9 to 12% on the bite check, flipping

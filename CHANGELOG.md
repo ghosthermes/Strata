@@ -48,8 +48,11 @@ December: https://claude.ai/artifact/1FXBrEhGdvRfSgzNjJ9H6h). The player's lever
   late hunger ceilings of capital (15%, was 8%) and the Directorate (11%, as before). The capital
   figure moved with the border mechanics alone (the laws without their effects gave 15% too)
   and reads 11% to 15% as single laws are taken out, so it is the eight worlds' chaos around a
-  figure already at its edge: for the balance pass. People at year 300: 785,117. Era badges
+  figure already at its edge: for the balance pass. People at year 300: 890,944. Era badges
   re-measured (`examples/eras.rs`): at year 80 capital holds 62% of the map and the lords 27%.
+- **The Archive's files bear harder on organising** (`plant::FILES_ORG` 0.05 to 0.07): with the
+  border laws the Archive read 9.7% on the bite check over 32 worlds, under the 10% bar; it now
+  reads 13% and 17% on the two world sets.
 
 ## 0.120.0
 
