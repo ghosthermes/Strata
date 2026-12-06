@@ -43,6 +43,7 @@ const PAGE_PARTS: &[(&str, &str)] = &[
     ("14-panes.js", include_str!("../assets/page/14-panes.js")),
     ("15-realm.js", include_str!("../assets/page/15-realm.js")),
     ("16-region.js", include_str!("../assets/page/16-region.js")),
+    ("20-sound.js", include_str!("../assets/page/20-sound.js")),
     ("17-cards.js", include_str!("../assets/page/17-cards.js")),
 ];
 
