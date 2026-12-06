@@ -32,6 +32,10 @@ text = New in 0.25: capital runs on Marx's accounts. Owners invest out of surplu
 voice = Engine
 text = New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.
 
+[new 0.117]
+voice = Engine
+text = New in 0.117: the contradictions box, the start card and each region now carry one line that says what the figures mean together: the line against bread, seeing against acting, a region against the rest of the realm.
+
 [new 0.116]
 voice = Engine
 text = New in 0.116: every figure in the top bar and the contradictions box carries ten years beside it, green when it goes the realm's way, red when it does not. Hover one to read it.

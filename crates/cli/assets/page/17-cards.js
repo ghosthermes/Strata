@@ -106,7 +106,8 @@
     const risk = (F.risks || []).find(x => x[0] === F.seat.region), feeds = risk ? risk[6] : [];
     const near = x => x >= 1 ? "red" : x >= 0.6 ? "orange" : "";
     const order = '<div class="order"><div><span class="lbl">' + tt("lever", "levers") + "</span> " + F.seat.levers.map(l => badge(l[0])).join("") + "</div>" +
-      (feeds.length ? '<div><span class="lbl">' + tt("strain", "feeds") + "</span> " + feeds.map(([name, x]) => badge(name, near(x), pct(Math.min(1, x)) + " of its limit here")).join("") + "</div>" : "") + "</div>";
+      (feeds.length ? '<div><span class="lbl">' + tt("strain", "feeds") + "</span> " + feeds.map(([name, x]) => badge(name, near(x), pct(Math.min(1, x)) + " of its limit here")).join("") + "</div>" : "") +
+      (F.y > 0 ? '<div class="reading">' + rich(readSeat()) + "</div>" : "") + "</div>";
     const mood = un > 0.45 ? ["unrest high everywhere", "red"] : un > 0.25 ? ["unrest rising", "orange"] : un > 0.08 ? ["unrest low", "green"] : ["no one organised yet", ""];
     $("card").innerHTML = '<div data-mode="' + sr[0] + '"><h2>Choose who you play</h2>' +
       '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + '</b><span class="chip" style="background:' + MODE_COL[sr[0]] + '">' + MODES[sr[0]] + '</span> <span class="muted">' + tt("seat", "seat") + " " + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +

@@ -1063,6 +1063,19 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### Lines that read the world (0.117.0, item 426)
+
+The outside report's favourite line said what figures mean together ("It is too little to keep a
+class of landlords: it is eaten at capital's table"). Thesis: a sentence beside every figure.
+Counter: the figures already say themselves, and a sentence that repeats one is the unrewarding
+reading the badge rule forbids. Synthesis: one sentence a panel, and only ever a relation between
+figures, the one that weighs most this year. `readFeeding()` in `15-realm.js` weighs the line
+against hunger over the ten-year record, clarity against organisation, hunger against unrest, and
+where strain stands; a strain reading weighs less than a relation, since its meter already shows
+it. `readSeat()` gives the start card the nearest limit and the strongest neighbour in arms, from
+the same readings as the story's warnings. `readRegion()` sets a region against the rest of the
+realm, or a foreign one against yours. None of them sets a task. Test: `tools/page/reading.js`.
+
 ### Ten years beside each figure (0.116.0, item 425)
 
 The outside report read every figure as a level. Thesis: keep a history in the simulation and

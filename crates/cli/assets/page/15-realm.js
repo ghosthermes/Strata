@@ -130,6 +130,75 @@
       (note || laws.length ? '<div class="lvnote">' + note + (laws.length ? " Held by the " + laws.join(" and the ") + "." : "") + "</div>" : "") +
       (FC ? foreHTML(FC[k], cur) : "") + "</div>";
   }
+  // Lines that read the world (item 426, the outside report of 5 Dec: "What the owners drew"
+  // read the realm, "more of this"). Thesis: a sentence beside every figure. Counter: the figures
+  // already say themselves, and a sentence that repeats one is the unrewarding reading the badge
+  // rule forbids. Synthesis: one sentence a panel, and only ever a relation between figures (the
+  // line against bread, seeing against acting, want against anger), the one that weighs most
+  // this year. It is chosen from the figures alone, so it holds still while paused (rule 388),
+  // and it sets no task: what to do about it is the player's.
+  const pts = x => "by " + Math.round(Math.abs(x) * 100) + " points";
+  function strainAt() {
+    let R = null;
+    for (const x of F.risks || []) if (F.r[x[0]] && F.r[x[0]][14] && (!R || x[1] > R[1])) R = x;
+    if (!R) return null;
+    const top = (R[6] || []).slice().sort((a, b) => b[1] - a[1])[0];
+    return { reg: R[0], nm: world.regions[R[0]].name, near: R[1], open: R[1] >= 1 && R[2] > 0 && !(R[5] > 0), top: top ? top[0] : "" };
+  }
+  // where strain stands against its limit, said as the story's beats say it
+  const strainSaid = R => R.open ? "strain in " + R.nm + " is past its limit, and a crisis can break there in any year" : R.near >= 1 ? "strain in " + R.nm + " stands at its limit" : "strain in " + R.nm + " stands at " + pct(R.near) + " of where a crisis can break";
+  function readFeeding(s, hu, un, cl, og) {
+    const H = trendOf(6), L = (s.series || []).slice(-H.length).map(x => x[1]), c = [];
+    if (H.length >= 3 && L.length === H.length) {
+      const dl = (L[L.length - 1] - L[0]) / Math.max(1, Math.abs(L[0])), dh = H[H.length - 1] - H[0], n = H.length - 1;
+      if (dl > 0.05 && dh > 0.03) c.push([dh * 4 + dl, "In " + n + " years your " + s.line.toLowerCase() + " rose " + Math.round(dl * 100) + "% while hunger went from " + pct(H[0]) + " to " + pct(hu) + ": the surplus is coming out of bread."]);
+      else if (dl < -0.05 && dh < -0.03) c.push([-dh * 3, "In " + n + " years your " + s.line.toLowerCase() + " fell " + Math.round(-dl * 100) + "% while hunger went from " + pct(H[0]) + " to " + pct(hu) + ": what the realm no longer takes, its people eat."]);
+    }
+    if (cl - og > 0.2) c.push([cl - og, "The exploited see what is done to them, clarity " + cl.toFixed(2) + ", but are not yet bound together, organisation " + og.toFixed(2) + ": anger without a body."]);
+    else if (og - cl > 0.2) c.push([og - cl, "The exploited are organised, " + og.toFixed(2) + ", beyond what they yet see, " + cl.toFixed(2) + ": a body that whoever names its enemy can lead."]);
+    else if (cl > 0.5 && og > 0.5) c.push([Math.min(cl, og), "The exploited see clearly and are organised: the order now stands only as long as strain stays low."]);
+    if (hu > 0.3 && un < hu / 3) c.push([hu - un, "Hunger reaches " + pct(hu) + " but unrest only " + pct(un) + ": want has not yet found its words."]);
+    else if (un > 0.2 && hu < un / 3) c.push([un - hu, "Unrest stands at " + pct(un) + " with hunger at " + pct(hu) + ": this anger is not about bread but about who rules."]);
+    const R = strainAt();
+    // a strain reading weighs less than a relation between two figures: the meter already shows it
+    if (R && R.near >= 0.6) c.push([0.3 * Math.min(1, R.near) + (R.open ? 0.15 : 0), strainSaid(R).replace(/^./, x => x.toUpperCase()) + (R.top ? ", fed most by " + R.top : "") + "."]);
+    if (!c.length) return "";
+    c.sort((a, b) => b[0] - a[0]);
+    return c[0][1];
+  }
+  // a region against the realm it belongs to, or a foreign one against yours
+  function readRegion(i) {
+    const s = F.r[i], realm = F.r.map((r, k) => r[14] ? k : -1).filter(k => k >= 0);
+    const others = s[14] ? realm.filter(k => k !== i) : realm;
+    if (!others.length || !F.seat || F.seat.over) return "";
+    const pop = others.reduce((a, k) => a + F.r[k][2], 0) || 1, avg = j => others.reduce((a, k) => a + F.r[k][j] * F.r[k][2], 0) / pop;
+    const tools = s[3] / Math.max(0.01, avg(3)), dh = s[15] - avg(15), du = s[4] - avg(4);
+    const them = s[14] ? "the rest of your realm" : "your realm";
+    if (s[14]) {
+      if (dh >= 0.1 && tools >= 1.1) return "Better tooled than " + them + " and hungrier " + pts(dh) + ": what is made here is carried off.";
+      if (dh >= 0.1 && tools <= 0.9) return "Hungrier than " + them + " " + pts(dh) + ", on poorer tools: the realm's back country.";
+      if (du >= 0.1 && dh <= 0.03) return "Angrier than " + them + " " + pts(du) + " of unrest, and no hungrier: what is asked here is not bread.";
+      if (dh <= -0.1 && tools >= 1.1) return "Better fed and better tooled than " + them + ": the realm's showplace, and what the rest is measured against.";
+      return "";
+    }
+    if (tools >= 1.3) return "Its people work with " + tools.toFixed(1) + " times the tools a head yours do" + (dh <= -0.05 ? ", and eat better" : dh >= 0.05 ? ", and still go hungrier" : "") + ".";
+    if (tools <= 0.7) return "Its people work with " + Math.round(tools * 100) + "% of the tools a head yours do" + (dh >= 0.05 ? ", and go hungrier" : dh <= -0.05 ? ", and still eat better" : "") + ".";
+    return "";
+  }
+  // the seat's circumstances on the start card: the nearest limit and the danger next door
+  function readSeat() {
+    const R = strainAt(), out = [];
+    // what feeds it is already in the badges above, coloured by nearness: not said twice
+    if (R) out.push(R.near >= 0.6 ? "The nearest limit: " + strainSaid(R) + "." : "No limit is near: the worst strain, in " + R.nm + ", stands at " + pct(R.near) + " of where a crisis can break.");
+    const war = (F.wars || []).find(w => w.mine);
+    const T = (F.threat || []).slice().sort((a, b) => b[2] - a[2])[0];
+    if (war) out.push("You are already at war.");
+    else if (T && T[2] >= 1.05) out.push("Next door, the " + F.pn[T[0]] + " has " + T[2].toFixed(1) + " times your strength in arms" + (T[1] > 0 ? ", and its rulers make war on weaker neighbours." : "."));
+    else if (T && T[2] >= 0.85) out.push("Next door, the " + F.pn[T[0]] + " matches your strength in arms.");
+    else out.push("No neighbour outmatches you in arms.");
+    return out.join(" ");
+  }
+  window.__strata.reading = i => ({ seat: readSeat(), region: readRegion(i) });
   function renderRealm() {
     const p = $("pane-realm"), s = F.seat;
     if (!s) { p.innerHTML = ""; return; }
@@ -156,6 +225,7 @@
       (F.reeling > 0 ? meter(tt("reeling", "reeling"), F.reeling, S("instab-reeling"), pct(F.reeling)) : "") +
       meter(tt("the exploited", "exploited") + " " + tt("clarity", "clarity"), avg(6), S("consc"), avg(6).toFixed(2) + spark(trendOf(3), false, true, "The exploited's clarity"), ['data-sub-go="classes"', "Classes"]) +
       meter(tt("the exploited", "exploited") + " " + tt("organisation", "organisation"), avg(7), S("consc"), avg(7).toFixed(2) + spark(trendOf(4), false, true, "The exploited's organisation"), ['data-sub-go="causes"', "Movements"]) + "</div>" +
+      (() => { const t = readFeeding(s, avg(15), avg(4), avg(6), avg(7)); return t ? '<div class="reading">' + rich(t) + "</div>" : ""; })() +
       (F.calm >= 6 && !(F.reeling > 0) ? '<div class="muted">' + rich(F.calm + " years of " + "long calm" + ". Claimants gather, and more is asked of you.") + "</div>" : "") + "</div>";
     // the box takes the colour of whatever is worst, in the theme's own hue for it
     meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + '">');

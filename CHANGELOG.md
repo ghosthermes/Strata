@@ -3,6 +3,23 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.117.0
+
+More lines that read the world (backlog item 426). The outside reviewer's favourite line was the
+one under "What the owners drew", which says what the figures mean together; they asked for more.
+
+- **The contradictions box reads itself.** Under the meters, one sentence naming the relation that
+  weighs most this year: the line rising while hunger rises, the exploited seeing more than they
+  are organised to act on (or the other way round), hunger that has not yet turned to anger, anger
+  that is not about bread, or where strain stands nearest its limit and what feeds it.
+- **The start card reads the seat.** Its nearest limit and the danger next door, from the same
+  figures the story's warnings use. It sets no task.
+- **A region is set against the realm.** Your own regions against the rest of your realm (the
+  better-tooled one that goes hungry, the back country, the showplace); a foreign one against
+  yours, by its tools and its bread.
+- Every reading is chosen from the figures alone, so it holds still while paused.
+- Test: `tools/page/reading.js`.
+
 ## 0.116.0
 
 Which way the figures have gone, from the same outside report (backlog item 425). The reviewer

@@ -405,6 +405,8 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .card.start .band { border-top: 1px solid var(--line2); padding-top: 0.6em; margin-top: 0.4em; }
   .card.start .order { display: grid; gap: 0.2em; font-size: 0.9em; }
   .card.start .order .lbl { color: var(--dim); font-size: 0.85em; letter-spacing: 0.06em; margin-right: 0.2em; }
+  /* a line that reads the world (item 426): one relation between figures, in the book face, set off by a rule */
+  .reading { font-style: italic; border-left: 2px solid var(--line2); padding-left: 0.5em; margin-top: 0.35em; }
   .playstyle summary { cursor: pointer; color: var(--accent, var(--yellow)); font-weight: 600; letter-spacing: 0.06em; }
   .playstyle[open] summary { margin-bottom: 0.25em; }
   body.choosing #shade, body.wire #shade { filter: brightness(0.25) saturate(0.2) contrast(1.15); }
