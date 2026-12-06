@@ -368,39 +368,31 @@
         for (let h = seat ? 1 : 0; h < houses + (seat ? 1 : 0) && h < 6; h++) {
           const [a, b] = HOUSE_AT[h === 0 ? 0 : 1 + (h - 1 + o) % 5], hx = Math.round((a - 1) * u), hy = Math.round((b - 1) * u), w = 2 * u, t = Math.max(1, Math.round(0.7 * u));
           if (mode === 4) { ctx.fillStyle = rgbs([80, 73, 69], k); ctx.fillRect(hx, hy + u, w * 0.7, u); continue; }   // ruins
-          ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(hx - 1, hy - 1, w + 2, 2 * u + 2);
-          ctx.fillStyle = rgbs(WALL, k); ctx.fillRect(hx, hy, w, 2 * u);
-          ctx.fillStyle = rgbs(roof, k); ctx.fillRect(hx, hy, w, t);
-          if (night) { ctx.fillStyle = "rgba(250,189,47,0.95)"; ctx.fillRect(hx + Math.floor(u * 0.7), hy + t + Math.floor(u * 0.4), Math.max(1, Math.round(u * 0.5)), Math.max(1, Math.round(u * 0.5))); }
+          const hc = housePic(mode, u, night); ctx.drawImage(hc, hx - hc.ax, hy + 2 * u - hc.ay);
         }
         if (seat && mode < 4) seatSign(ctx, mode, u, k, night);
       }, 8 * u);
     }
   }
-  // each order's mark in the middle of its seat's town
+  // a house as a block: the order's roof over the land's ivory walls, a lit window by night
+  function housePic(mode, u, night) {
+    const p = Math.max(1, Math.round(2 * u / 3)), key = "house|" + mode + "|" + p + "|" + night; let c = WAY.sprites.get(key); if (c) return c;
+    const k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], kk = c3 => c3.map(v => Math.round(v * k));
+    c = isoPic(["RRR", "WWW", "WNW"], ch => ch === "R" ? kk(roof) : ch === "N" && night ? [250, 189, 47] : kk(WALL), p, 2);
+    WAY.sprites.set(key, c); return c;
+  }
+  // each order's mark as a block, the same way (item 450)
+  const SIGN = [
+    ["S.S.", "SSSS", "SDSS", "SSNS", "SSSS", "SSSS"],                                   // the lords' keep, crenelled
+    ["...r", "...C", "...C", "...C", "MMMM", "MMNM", "MMMM", "MMMM"],                    // capital's mill and its chimney
+    ["....PFF.", "....PFF.", "....P...", "....P...", "RRRRRRRR", "WWWNWWWW", "WWWWWWWW"], // the councils' hall under its flag
+    ["TTT", "GGG", "GGG", "GNG", "GGG", "GGG", "GGG", "GGG"],                             // the Directorate's tower
+  ];
+  const SIGN_PAL = { S: [168, 153, 132], D: [60, 56, 54], r: [204, 36, 29], C: [80, 73, 69], M: [124, 111, 100], P: [235, 219, 178], F: [204, 36, 29], R: [150, 62, 50], W: [213, 196, 161], T: [112, 92, 120], G: [146, 140, 130] };
   function seatSign(ctx, mode, u, k, night) {
-    const dk = "rgba(0,0,0,0.5)", lit = "rgba(250,189,47,0.95)";
-    if (mode === 0) {   // the lords' keep: a square tower, crenelled
-      ctx.fillStyle = dk; ctx.fillRect(-u - 1, -2 * u - 1, 2 * u + 2, 3 * u + 2);
-      ctx.fillStyle = rgbs([168, 153, 132], k); ctx.fillRect(-u, -2 * u, 2 * u, 3 * u);
-      ctx.fillStyle = rgbs([60, 56, 54], k); ctx.fillRect(-Math.round(u / 3), -2 * u, Math.max(1, Math.round(u / 2)), Math.max(1, Math.round(u / 2)));
-    } else if (mode === 1) {   // capital's stack: a mill and its chimney
-      ctx.fillStyle = dk; ctx.fillRect(-u - 1, -u - 1, 2 * u + 2, 2 * u + 2); ctx.fillRect(Math.round(u / 2) - 1, -3 * u - 1, Math.max(1, Math.round(u / 2)) + 2, 2 * u + 2);
-      ctx.fillStyle = rgbs([124, 111, 100], k); ctx.fillRect(-u, -u, 2 * u, 2 * u);
-      ctx.fillStyle = rgbs([80, 73, 69], k); ctx.fillRect(Math.round(u / 2), -3 * u, Math.max(1, Math.round(u / 2)), 2 * u);
-      ctx.fillStyle = rgbs([204, 36, 29], k); ctx.fillRect(Math.round(u / 2), -3 * u, Math.max(1, Math.round(u / 2)), Math.max(1, Math.round(u / 3)));
-    } else if (mode === 2) {   // the councils' hall: long and low, its flag over it
-      ctx.fillStyle = dk; ctx.fillRect(-2 * u - 1, -Math.round(u / 2) - 1, 4 * u + 2, 1.5 * u + 2);
-      ctx.fillStyle = rgbs(WALL, k); ctx.fillRect(-2 * u, -Math.round(u / 2), 4 * u, 1.5 * u);
-      ctx.fillStyle = rgbs([150, 62, 50], k); ctx.fillRect(-2 * u, -Math.round(u / 2), 4 * u, Math.max(1, Math.round(u / 2)));
-      ctx.fillStyle = rgbs([235, 219, 178], k); ctx.fillRect(0, -2 * u, 1, 1.5 * u);
-      ctx.fillStyle = rgbs([204, 36, 29], k); ctx.fillRect(1, -2 * u, u, Math.max(1, Math.round(u * 0.6)));
-    } else if (mode === 3) {   // the Directorate's tower: tall and plain
-      ctx.fillStyle = dk; ctx.fillRect(-Math.round(u * 0.6) - 1, -3 * u - 1, Math.round(1.2 * u) + 2, 4 * u + 2);
-      ctx.fillStyle = rgbs([146, 140, 130], k); ctx.fillRect(-Math.round(u * 0.6), -3 * u, Math.round(1.2 * u), 4 * u);
-      ctx.fillStyle = rgbs([112, 92, 120], k); ctx.fillRect(-Math.round(u * 0.6), -3 * u, Math.round(1.2 * u), Math.max(1, Math.round(u / 3)));
-    }
-    if (night) { ctx.fillStyle = lit; ctx.fillRect(0, -u, Math.max(1, Math.round(u / 2)), Math.max(1, Math.round(u / 2))); }
+    const p = Math.max(1, Math.round(u / 2)), key = "sign|" + mode + "|" + p + "|" + night; let c = WAY.sprites.get(key);
+    if (!c) { const rows = SIGN[mode], wall = rows[rows.length - 1][0]; c = isoPic(rows, ch => ch === "N" ? (night ? [250, 189, 47] : SIGN_PAL[wall].map(v => Math.round(v * k))) : SIGN_PAL[ch].map(v => Math.round(v * k)), p, 2); WAY.sprites.set(key, c); }
+    ctx.drawImage(c, -Math.round(c.fw / 2) - c.ax, u - c.ay);
   }
   // the banners, over the works: a pole in the land's ivory and a flag in the realm's own
   // order's colour, your own with a gilt finial (a pale flag would read as a white one), and
@@ -667,6 +659,45 @@
     }
     g.restore();
   }
+  // Item 450 (Raven's QA note, 6 Dec 10:56 AM PT): "the icons on map shouldn't have soft drop
+  // shadows, and the standard view for icons should be isometric". Thesis: a flat picture with a
+  // dark half-clear edge reads on any ground. Counter: the half-clear edge is a soft shadow, and a
+  // flat face is a sign, not a building standing on the land. Synthesis: every picture on the map
+  // is raised as a block in the pixel artist's isometric (two across for one down): its picture
+  // on the near face, its depth on the right in shade and on top in light, and a hard edge of ink
+  // one pixel round it. Kept as a canvas, so drawing it costs one copy.
+  const INK = [29, 32, 33], INKS = "rgb(29,32,33)";
+  function isoPic(rows, col, p, D) {
+    const n = rows[0].length, m = rows.length, Wf = n * p, Dp = D * p, off = Math.floor(Dp / 2) + 1;
+    const cwid = Wf + Dp + 2, chgt = off + m * p + Math.floor(Wf / 2) + 2;
+    const c = document.createElement("canvas"); c.width = cwid; c.height = chgt;
+    const x = c.getContext("2d"), im = x.createImageData(cwid, chgt), d = im.data;
+    const put = (X, Y, rgb) => { if (X < 0 || Y < 0 || X >= cwid || Y >= chgt) return; const o = (Y * cwid + X) * 4; d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = 255; };
+    const sh = (rgb, f) => rgb.map(v => Math.min(255, Math.round(v * f)));
+    const fy = X => off + Math.floor(X / 2);   // the near face's top, at column X: it falls toward the near corner
+    for (let q = 0; q < n; q++) {   // the tops: each column's highest dot, swept back
+      let r = 0; while (r < m && rows[r][q] === ".") r++; if (r === m) continue;
+      const t = sh(col(rows[r][q]), 1.15);
+      for (let i = 0; i < p; i++) { const X = q * p + i; for (let k = 0; k < Dp; k++) put(1 + X + k, fy(X) + r * p - 1 - Math.floor(k / 2), t); }
+    }
+    for (let r = 0; r < m; r++) {   // the right sides: each row's last dot, swept back
+      let q = n - 1; while (q >= 0 && rows[r][q] === ".") q--; if (q < 0) continue;
+      const sd = sh(col(rows[r][q]), 0.66), X0 = (q + 1) * p;
+      for (let k = 0; k < Dp; k++) for (let j = 0; j < p; j++) put(1 + X0 + k, fy(X0) + r * p + j - Math.floor((k + 1) / 2), sd);
+    }
+    for (let r = 0; r < m; r++) for (let q = 0; q < n; q++) {   // the near face: the picture itself
+      const ch = rows[r][q]; if (ch === ".") continue; const f = col(ch);
+      for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) put(1 + q * p + i, fy(q * p + i) + r * p + j, f);
+    }
+    const edge = [];   // a hard edge of ink, one pixel round the whole
+    for (let Y = 0; Y < chgt; Y++) for (let X = 0; X < cwid; X++) {
+      if (d[(Y * cwid + X) * 4 + 3]) continue;
+      const on = (a, b) => a >= 0 && b >= 0 && a < cwid && b < chgt && d[(b * cwid + a) * 4 + 3] === 255;
+      if (on(X - 1, Y) || on(X + 1, Y) || on(X, Y - 1) || on(X, Y + 1)) edge.push([X, Y]);
+    }
+    for (const [X, Y] of edge) { const o = (Y * cwid + X) * 4; d[o] = INK[0]; d[o + 1] = INK[1]; d[o + 2] = INK[2]; d[o + 3] = 254; }
+    x.putImageData(im, 0, 0); c.ax = 1; c.ay = off + m * p; c.fw = Wf; return c;
+  }
   // the buildings as small pictures, eight across and five high, in the land's colours (R takes
   // the order's roofs, N is a window: dark by day, lit by night)
   const SPRITE = [
@@ -686,14 +717,8 @@
   function sprite(kind, p, mode, night, lift) {
     const key = kind + "|" + p + "|" + mode + "|" + night + "|" + !!lift; let c = WAY.sprites.get(key); if (c) return c;
     const S8 = SPRITE[kind], k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], pal = lift ? Object.assign({}, SPAL, SPAL_LIFT) : SPAL;
-    c = document.createElement("canvas"); c.width = 8 * p + 2; c.height = 5 * p + 2; const x = c.getContext("2d");
-    x.fillStyle = "rgba(0,0,0,0.5)";
-    for (let r = 0; r < 5; r++) for (let q = 0; q < 8; q++) if (S8[r][q] !== ".") x.fillRect(q * p, r * p, p + 2, p + 2);
-    for (let r = 0; r < 5; r++) for (let q = 0; q < 8; q++) {
-      const ch = S8[r][q]; if (ch === ".") continue;
-      x.fillStyle = ch === "N" ? (night ? "rgb(250,189,47)" : rgbs(pal.D, k)) : ch === "O" ? "rgb(254,128,25)" : rgbs(ch === "R" ? roof : pal[ch], k);
-      x.fillRect(1 + q * p, 1 + r * p, p, p);
-    }
+    const kk = c3 => c3.map(v => Math.round(v * k));
+    c = isoPic(S8, ch => ch === "N" ? (night ? [250, 189, 47] : kk(pal.D)) : ch === "O" ? [254, 128, 25] : kk(ch === "R" ? roof : pal[ch]), p, 3);
     WAY.sprites.set(key, c); return c;
   }
   // the Buildings page's picture of each building, in the order's roofs (item 229)
@@ -861,7 +886,7 @@
     const key = "car|" + kind + "|" + p + "|" + col + "|" + night; let c = WAY.sprites.get(key); if (c) return c;
     const A = CAR_ART[kind], h = A.length, w = A[0].length, k = night ? 0.5 : 1, load = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
     c = document.createElement("canvas"); c.width = w * p + 2; c.height = h * p + 2; const x = c.getContext("2d");
-    x.fillStyle = "rgba(0,0,0,0.55)";
+    x.fillStyle = INKS;
     for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) if (A[r][q] !== ".") x.fillRect(q * p, r * p, p + 2, p + 2);
     for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) {
       const ch = A[r][q]; if (ch === ".") continue;
@@ -953,7 +978,7 @@
     const A = WALK_ART[step], h = A.length, w = A[0].length, k = night ? 0.5 : 1, coat = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
     const ink = { H: [213, 196, 161], B: [168, 153, 132], K: [60, 56, 54], C: coat };
     c = document.createElement("canvas"); c.width = w * p + 2; c.height = h * p + 2; const x = c.getContext("2d");
-    x.fillStyle = "rgba(0,0,0,0.55)";
+    x.fillStyle = INKS;
     for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) if (A[r][q] !== ".") x.fillRect(q * p, r * p, p + 2, p + 2);
     for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) { const ch = A[r][q]; if (ch === ".") continue; x.fillStyle = rgbs(ink[ch], k); x.fillRect(1 + q * p, 1 + r * p, p, p); }
     WAY.sprites.set(key, c); return c;
@@ -1098,13 +1123,13 @@
         const x0 = -Math.round(n * u * 0.9), y0 = Math.round((TOWN_UP + 1.5) * u);
         for (let f = 0; f < n; f++) {
           const fx = x0 + Math.round(f * 1.8 * u), up = (f + step) % 2 ? 0 : -Math.max(1, Math.round(u / 2));
-          ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(fx - 1, y0 - 1, u + 2, 2 * u + 2);
+          ctx.fillStyle = INKS; ctx.fillRect(fx - 1, y0 - 1, u + 2, 2 * u + 2);
           ctx.fillStyle = "#3c3836"; ctx.fillRect(fx, y0 + Math.round(u * 0.6), u, Math.round(1.4 * u));   // a body
           ctx.fillStyle = "#d5c4a1"; ctx.fillRect(fx, y0, u, Math.round(u * 0.6));                         // a head
           // a placard on its stick (a strike), a flag on its pole (a rising)
           const sy = y0 - 2 * u + up;
           ctx.fillStyle = "#a89984"; ctx.fillRect(fx + u - 1, sy, 1, 2 * u);
-          ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(fx - 1 + (flag ? u : 0), sy - 1, 2 * u + 2, u + 2);
+          ctx.fillStyle = INKS; ctx.fillRect(fx - 1 + (flag ? u : 0), sy - 1, 2 * u + 2, u + 2);
           ctx.fillStyle = col; ctx.fillRect(fx + (flag ? u : 0), sy, 2 * u, u);
         }
       }, 40 + 20 * u);
@@ -1142,13 +1167,13 @@
         for (let f = 0; f < DEBATE_BENCHES; f++) {
           const a = Math.PI * (1 - f / (DEBATE_BENCHES - 1)), fx = Math.round(Math.cos(a) * rx - u / 2), forIt = f < ayes;
           const up = side !== 0 && (side > 0) === forIt && (f + step) % 2 ? -Math.max(1, Math.round(u / 2)) : 0, fy = Math.round(cy - Math.sin(a) * ry) + up;
-          ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(fx - 1, fy - 1, u + 2, 2 * u + 2);
+          ctx.fillStyle = INKS; ctx.fillRect(fx - 1, fy - 1, u + 2, 2 * u + 2);
           ctx.fillStyle = forIt ? aye : no; ctx.fillRect(fx, fy + Math.round(u * 0.6), u, Math.round(1.4 * u));   // a coat in its side's colour
           ctx.fillStyle = "#d5c4a1"; ctx.fillRect(fx, fy, u, Math.round(u * 0.6));                              // a head
         }
         if (b[3]) {   // the ruler's speaker, pushing it, at the front of the floor
           const sx = -Math.round(u / 2), sy = cy + Math.round(u * 0.4);
-          ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(sx - 1, sy - 1, u + 2, 2 * u + 2);
+          ctx.fillStyle = INKS; ctx.fillRect(sx - 1, sy - 1, u + 2, 2 * u + 2);
           ctx.fillStyle = gold; ctx.fillRect(sx, sy + Math.round(u * 0.6), u, Math.round(1.4 * u));
           ctx.fillStyle = "#d5c4a1"; ctx.fillRect(sx, sy, u, Math.round(u * 0.6));
         }
