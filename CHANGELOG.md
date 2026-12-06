@@ -3,6 +3,36 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.127.0
+
+The superstructure, slice 3: the cost of rule (backlog item 431; design approved by Raven on 5
+December, slice S3). Hegemony now acts, and only on material things. `STRATA_SUPER=off` runs the
+engine bit for bit as 0.125.0.
+
+- **Collection.** Of the tribute, tax and levies owed, a region hands over 0.85 + 0.15 x its
+  hegemony. Under the lords the tribute withheld stays in the villages; under the other orders
+  the treasury's take falls.
+- **The cost of force.** The same pay for soldiers and police buys 1 / (1.6 - hegemony) of the
+  force: dearer where nobody consents, cheaper where everyone does. (Thesis, the design: the
+  upkeep rises. Counter, measured: charged as upkeep it came off the table, and three hunger
+  ceilings left their bands, the Directorate's at 10 to 13%. Synthesis: the price is paid in
+  force, not in bread; a Security setting buys less repression and a smaller army.)
+- **Compliance.** What a law does to the ruled (wages, tribute, hunger, the bound, and the old
+  pushes on unrest and clarity until item 288 rewrites them) works at its compliance where it
+  stands, when it passes and each year it stays; its bind on your own levers holds in full.
+- **Courts** can be raised in every order. Each level takes a quarter of the gap to full
+  compliance, full collection and the cost of force at full consent.
+- **Measured.** 260 options on the bite gate. Three fell short and were given material routes:
+  Courts (13 and 11%, after they were made to cheapen force), Free trade under the lords (tools
+  +0.08, 24 and 45%), Levelled pay (its push on unrest became the cadre's organisation -0.12, 11
+  and 11%).
+- Table re-pinned: 1 figure out (late capital hunger ceiling, 12%). Era badges re-measured.
+- Page: the Hegemony page shows what a region collects and what its force costs, and each law's
+  compliance with the courts counted. Glossary: hegemony and compliance say what they now do.
+- Births and deaths by class (441), drafted to share this re-pin, wait for their own release:
+  as drafted they shrank the median world at year 300 from 0.94 to 0.30 million, since births
+  fall with the square of tools while deaths keep a floor.
+
 ## 0.126.0
 
 The superstructure, slice 2: intellectuals and apparatuses (backlog item 430; design approved by

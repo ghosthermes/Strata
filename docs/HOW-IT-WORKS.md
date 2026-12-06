@@ -1063,6 +1063,17 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### The cost of rule (0.127.0, item 431, superstructure slice 3)
+
+`superstructure.rs` keeps each region's hegemony from the year before (`Sim::hegs`, filled in
+`super_year`). `collection(i)` = 0.85 + 0.15 H scales the lords' tribute at the source and other
+orders' treasury inflow; `force_cost(i)` = 1.6 - H divides the force a Security or Retainers
+setting buys (`state_share`, which is repression and the army). `compliance_at(i, l)` =
+0.3 + 0.7 (0.5 fit + 0.5 H) scales the law's effects on the ruled (`RULED_VARS`) at passing
+(`obeyed`) and each year (`standing_obeyed`, per law, fits computed once a realm). Courts
+(`comply` 0.25 a level, times the realm's staffed share) take that share of the gap to full on
+compliance and collection, and toward 0.6 on the cost of force.
+
 ### Intellectuals and apparatuses (0.126.0, item 430, superstructure slice 2)
 
 `Region::app[k]` holds each apparatus kind's level (`data/apparatus.txt`, `superstructure::

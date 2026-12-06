@@ -219,6 +219,8 @@ pub struct AppKind {
     pub org_ruling: f64,
     pub org_ruled: f64,
     pub holiday: f64,
+    /// How far a level brings the laws toward full compliance (slice 3: the courts).
+    pub comply: f64,
     pub help: String,
 }
 
@@ -228,7 +230,7 @@ pub fn apparatus() -> &'static [AppKind] {
         let mut out: Vec<AppKind> = vec![];
         for line in include_str!("../data/apparatus.txt").lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
             if line.starts_with('[') {
-                out.push(AppKind { key: line.trim_matches(|c| c == '[' || c == ']').into(), name: String::new(), modes: vec![], info: 0.0, propaganda: 0.0, org_ruling: 0.0, org_ruled: 0.0, holiday: 0.0, help: String::new() });
+                out.push(AppKind { key: line.trim_matches(|c| c == '[' || c == ']').into(), name: String::new(), modes: vec![], info: 0.0, propaganda: 0.0, org_ruling: 0.0, org_ruled: 0.0, holiday: 0.0, comply: 0.0, help: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("apparatus.txt: key = value");
@@ -244,6 +246,7 @@ pub fn apparatus() -> &'static [AppKind] {
                 "org_ruling" => a.org_ruling = num(),
                 "org_ruled" => a.org_ruled = num(),
                 "holiday" => a.holiday = num(),
+                "comply" => a.comply = num(),
                 _ => panic!("apparatus.txt: unknown key `{k}`"),
             }
         }
@@ -439,7 +442,9 @@ impl Sim {
                 }
             }
         }
-        self.hours = (0..self.regions.len()).map(|i| self.hegemony(i, year).hour).collect();
+        let reads: Vec<(f64, f64)> = (0..self.regions.len()).map(|i| { let h = self.hegemony(i, year); (h.hour, h.hegemony) }).collect();
+        self.hours = reads.iter().map(|x| x.0).collect();
+        self.hegs = reads.iter().map(|x| x.1).collect();
     }
 
     /// What region `i`'s apparatuses add this year: (information, propaganda, ruling class
@@ -470,4 +475,92 @@ impl Sim {
         }
         out
     }
+}
+
+use crate::scriptlets::Effect;
+
+// ---------- slice 3 (item 431): the cost of rule ----------
+//
+// Thesis (Victoria 3): legitimacy is one number, and low legitimacy makes laws slow.
+// Counter (Gramsci): rule is consent armoured by coercion. Force can rule a hostile majority,
+// but force is paid for, and one number for both hides the choice. Synthesis: hegemony acts
+// only on material things. It sets how much of the take is in fact collected, what the
+// soldiers and police cost for the repression they deliver, and how far a law's effects on the
+// ruled are obeyed. The law's bind on the ruler's own levers holds in full.
+
+/// Collected = nominal x (COLLECT_FLOOR + (1 - COLLECT_FLOOR) x hegemony).
+pub const COLLECT_FLOOR: f64 = 0.85;
+/// Force costs (FORCE_TOP - hegemony) of what it would cost bought at the lever's share.
+pub const FORCE_TOP: f64 = 1.6;
+/// What a law does to the ruled, worked at its compliance (the rulers' own effects in full).
+pub const RULED_VARS: [&str; 8] = ["w", "tribute", "unrest", "ex.org", "ex.clarity", "hunger", "bound", "v"];
+
+impl Sim {
+    fn heg_at(&self, i: usize) -> Option<f64> {
+        if !on() {
+            return None;
+        }
+        self.hegs.get(i).copied()
+    }
+
+    /// The share of the nominal take region `i` in fact hands over (1 with the superstructure off).
+    pub fn collection(&self, i: usize) -> f64 {
+        self.heg_at(i).map(|h| self.by_courts(i, COLLECT_FLOOR + (1.0 - COLLECT_FLOOR) * h)).unwrap_or(1.0)
+    }
+
+    /// The courts' pull on a share obeyed, `c`, toward full: a level takes `comply` of the gap.
+    fn by_courts(&self, i: usize, c: f64) -> f64 {
+        let courts = self.regions[i].app[COURTS] as f64 * self.staffed(self.regions[i].polity) * apparatus()[COURTS].comply;
+        (c + courts.min(1.0) * (1.0 - c)).clamp(0.0, 1.0)
+    }
+
+    /// What a unit of repression costs in region `i` (1 with the superstructure off).
+    pub fn force_cost(&self, i: usize) -> f64 {
+        // (the courts take a share of the way to what force costs at full consent: a ruling
+        // that jails by judgment needs fewer soldiers than one that rules by the soldier alone)
+        self.heg_at(i).map(|h| { let floor = FORCE_TOP - 1.0; let f = FORCE_TOP - h; f - self.by_courts(i, 0.0) * (f - floor) }).unwrap_or(1.0)
+    }
+
+    /// Law `l`'s compliance in region `i`, with the courts' pull toward full (1 when off).
+    pub fn compliance_at(&self, i: usize, l: usize) -> f64 {
+        self.compliance_fit(i, self.fit(self.regions[i].polity, l))
+    }
+
+    fn compliance_fit(&self, i: usize, fit: f64) -> f64 {
+        let Some(h) = self.heg_at(i) else { return 1.0 };
+        self.by_courts(i, Sim::compliance(fit, h))
+    }
+
+    /// Law `l`'s effects as obeyed in region `i`: what falls on the ruled at its compliance.
+    pub(crate) fn obeyed(&self, i: usize, l: usize, fx: &[Effect]) -> Vec<Effect> {
+        if self.heg_at(i).is_none() {
+            return fx.to_vec();
+        }
+        let c = self.compliance_at(i, l);
+        at(c, fx)
+    }
+
+    /// Each law's fit in realm `p` (empty with the superstructure off: nothing is scaled).
+    pub(crate) fn fits(&self, p: usize, by_law: &[(usize, Vec<Effect>)]) -> Vec<f64> {
+        if !on() || self.hegs.is_empty() {
+            return vec![];
+        }
+        by_law.iter().map(|(l, _)| self.fit(p, *l)).collect()
+    }
+
+    /// What the laws in force do again this year in region `i`, each at its compliance there.
+    pub(crate) fn standing_obeyed(&self, i: usize, by_law: &[(usize, Vec<Effect>)], fits: &[f64]) -> Vec<Effect> {
+        let mut out = vec![];
+        for (n, (_, fx)) in by_law.iter().enumerate() {
+            match fits.get(n) {
+                Some(&f) => out.extend(at(self.compliance_fit(i, f), fx)),
+                None => out.extend(fx.iter().cloned()),
+            }
+        }
+        out
+    }
+}
+
+fn at(c: f64, fx: &[Effect]) -> Vec<Effect> {
+    fx.iter().map(|e| Effect { var: e.var.clone(), delta: if RULED_VARS.contains(&e.var.as_str()) { e.delta * c } else { e.delta } }).collect()
 }

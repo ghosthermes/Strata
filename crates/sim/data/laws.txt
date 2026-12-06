@@ -292,7 +292,7 @@ kind = reform
 group = The cadre's share
 stance = -0.8 0.8 0.3
 creeds = levellers 0.8, ledger -0.3, covenant -0.2, order -0.8
-effects = unrest -0.18, ruling.org -0.1, ex.clarity -0.03
+effects = cadre.org -0.12, ruling.org -0.1, ex.clarity -0.03
 bind = Investment min 1.0
 text = Caps what a director may draw at a multiple of a fitter's pay. The surplus goes to the plant; the cadre has less to hold together for.
 done = Pay in {region} was levelled by law.
@@ -455,6 +455,7 @@ group = Trade policy
 stance = 0.2 0.1 0.6
 creeds = levellers 0.2, ledger 0.9, covenant -0.5, order -0.4
 trade = free
+effects = tools +0.08
 text = Every border open, no tolls, no customs. What is cheap abroad is cheap at home, and what is made at home must sell against the whole world.
 done = Free trade was proclaimed at {region}. The customs houses are shut.
 

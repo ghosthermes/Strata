@@ -471,6 +471,9 @@ pub struct Sim {
     /// (`superstructure.rs`, item 430); empty with the superstructure off.
     pub intel: Vec<crate::superstructure::Stratum>,
     pub(crate) hours: Vec<f64>,
+    /// Each region's hegemony last year (slice 3, item 431): what it collects, what force
+    /// costs and how far laws are obeyed; empty with the superstructure off.
+    pub(crate) hegs: Vec<f64>,
 }
 
 #[derive(Clone, Debug)]
@@ -731,6 +734,7 @@ impl Sim {
             learn: vec![],
             intel: vec![],
             hours: vec![],
+            hegs: vec![],
             regions,
             polities,
             events: vec![],
@@ -1150,6 +1154,8 @@ impl Sim {
         let mut paid_home: Vec<(usize, f64)> = vec![];
         let world = std::env::var("STRATA_MARGIN").map(|v| v == "world").unwrap_or(false);
         let margin = self.regions.iter().filter(|q| q.pop > 1.0 && (world || q.polity == pol)).map(crate::triangles::land_factor).fold(f64::INFINITY, f64::min);
+        // what hegemony lets the rulers collect, and what their force costs them (slice 3)
+        let (collect, force) = (self.collection(i), self.force_cost(i));
         let r = &mut self.regions[i];
         let land = (r.capacity * r.fert / r.pop.max(1.0)).max(0.05).dpow(0.35);
         let salv = 1.0 + 0.3 * r.salvage;
@@ -1204,7 +1210,8 @@ impl Sim {
                     Some(v) => r.tribute += 0.5 * (v[0] - r.tribute),
                     None => r.tribute += 0.05 * (target - r.tribute),
                 }
-                let lords_take = r.tribute * y * (1.0 + 0.3 * militia);
+                // (what the villages withhold where they do not consent stays in the villages)
+                let lords_take = r.tribute * y * (1.0 + 0.3 * militia) * collect;
                 let (retain, relief) = (lvx(1, 0.3), lvx(2, 0.0));
                 // (the traders' take grows with their numbers: towns that are built trade more)
                 let towns = if r.counted { r.class(ClassKind::Traders).map(|c| r.classes[c].share / 0.06).unwrap_or(1.0) } else { 1.0 };
@@ -1240,7 +1247,8 @@ impl Sim {
                 incomes.insert(ClassKind::Traders, traders_take * 0.75 / (pop * ts));
                 incomes.insert(ClassKind::Peasants, peasant_pc * 0.97);
                 incomes.insert(ClassKind::Unwaged, peasant_pc * 0.5);
-                r.state_share = retain * lords_take / y.max(1.0);
+                // (the same pay buys fewer armed men where nobody consents: slice 3)
+                r.state_share = retain * lords_take / force / y.max(1.0);
                 if lv.is_some() {
                     // armed men on the roads keep the villages quiet; grain handed back keeps them patient
                     r.sway(-0.08 * (retain - 0.3) - 0.1 * (relief - 0.25));
@@ -1369,7 +1377,8 @@ impl Sim {
                     r.arms = armed / y.max(1.0);
                 }
                 let profits = profits - armed;
-                r.state_share = state / y.max(1.0);
+                // (the same pay buys less force where nobody consents: slice 3, `force_cost`)
+                r.state_share = state / force / y.max(1.0);
                 let ps = r.class(ClassKind::Proletariat).map(|c| r.classes[c].share).unwrap_or(0.7);
                 incomes.insert(ClassKind::Proletariat, wages / (pop * ps.max(0.01)));
                 incomes.insert(ClassKind::Unwaged, welfare / (pop * us.max(0.01)));
@@ -1612,6 +1621,8 @@ impl Sim {
         if pooled.1 > 0.0 {
             self.pool_income(self.regions[i].polity, pooled.0, pooled.1);
         }
+        // (tribute is collected at the source, above; tax and levies here)
+        let inflow = if self.regions[i].mode == Mode::Tributary { inflow } else { inflow * collect };
         if lv.is_some() {
             let y = self.regions[i].output;
             self.seat_income(i, inflow, y);

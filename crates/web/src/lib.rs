@@ -2018,7 +2018,9 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
         };
         let names = if app == "null" { "null".to_string() } else { list(ss::apparatus().iter(), |a| format!("[{},{}]", esc(&a.name), esc(&a.help))) };
         put(format!(
-            "{{\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            "{{\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            num(sim.collection(i), 3),
+            num(sim.force_cost(i), 3),
             names,
             app,
             intel,
@@ -2034,7 +2036,7 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
             list(h.classes.iter(), |c| format!("[{},{},{},{},{},{},{}]", c.kind as u8, num(c.share, 3), num(c.own, 2), num(c.agree, 2), num(c.consent, 3), c.creed, list(c.against.iter(), |l| l.to_string()))),
             list(laws.iter(), |&l| {
                 let fit = sim.fit(p, l);
-                format!("[{},{},{},{}]", l, num(fit, 2), num(Sim::compliance(fit, h.hegemony), 2), esc(&strata_sim::laws::laws()[l].label))
+                format!("[{},{},{},{}]", l, num(fit, 2), num(if ss::on() { sim.compliance_at(i, l) } else { Sim::compliance(fit, h.hegemony) }, 2), esc(&strata_sim::laws::laws()[l].label))
             })
         ))
     })

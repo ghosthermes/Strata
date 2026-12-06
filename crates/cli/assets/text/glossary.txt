@@ -677,7 +677,7 @@ text = Skilled hands carry it too: wage workers and small owners who come from a
 [hegemony]
 voice = Engine
 title = Hegemony
-text = Rule is consent armoured by coercion. Hegemony is the consent of everyone outside the ruling class, counted by people: how far the ruled read their world through the ruling creed, and how far their own creed agrees with it on the laws in force.
+text = Rule is consent armoured by coercion. Hegemony is the consent of everyone outside the ruling class, counted by people: how far the ruled read their world through the ruling creed, and how far their own creed agrees with it on the laws in force. Consent is cheap rule: the more of it, the more of the take is collected and the further the pay of soldiers and police goes.
 text = Under thirty-five in a hundred, with no rival creed holding the reading of half the ruled, a region is in an organic crisis: the old cannot rule and the new cannot be born. For now it is only shown; it will come to set how much is collected without a soldier at the door, what force costs, and how far laws are obeyed.
 
 [consent]
@@ -693,7 +693,7 @@ text = Ideas count most when the base is cracking. The hour runs from settled th
 [compliance]
 voice = Engine
 title = Compliance
-text = How far a law is obeyed where it stands: from three tenths, rising with its fit, how far the balance of class forces backs it, and with the region's hegemony. A law passed against the strongest classes in a region that does not consent is partly evaded. Shown only for now.
+text = How far a law is obeyed where it stands: from three tenths, rising with its fit, how far the balance of class forces backs it, and with the region's hegemony. A law passed against the strongest classes in a region that does not consent is partly evaded: what it does to wages, tribute and the ruled works at its compliance, while its bind on your own levers holds in full. Courts bring the laws toward full compliance.
 
 [intellectuals]
 voice = Engine

@@ -72,7 +72,8 @@ fn apparatuses_are_inherited_staffed_and_raised() {
     for (p, pol) in sim.polities.iter().enumerate().filter(|(_, p)| p.alive) {
         let cap = &sim.regions[pol.capital_region];
         assert!(cap.polity != p || cap.app[COURTS] + cap.app[PARTY] <= 6);
-        let st = &sim.intel[p];
+        // (a realm born since the year turned has no stratum yet)
+        let Some(st) = sim.intel.get(p) else { continue };
         assert!(st.n >= 0.0 && st.n <= sim.posts(p).max(sim.ceiling(p)) + 1.0, "realm {p}: {} held, {} posts, ceiling {}", st.n, sim.posts(p), sim.ceiling(p));
         let tot: f64 = st.creeds.iter().sum();
         assert!(tot == 0.0 || (tot - 1.0).abs() < 1e-9);
@@ -89,4 +90,37 @@ fn apparatuses_are_inherited_staffed_and_raised() {
     let p = sim.regions[seat].polity;
     assert_eq!(sim.intel[p].line, -2);
     assert!(!sim.set_line(3), "a line has five settings");
+}
+
+#[test]
+fn hegemony_sets_collection_force_and_compliance() {
+    use strata_sim::superstructure::{self as ss, COLLECT_FLOOR, COURTS, FORCE_TOP};
+    if !ss::on() {
+        return;
+    }
+    let mut sim = world(7);
+    for y in 1..=100 {
+        sim.step(y);
+    }
+    for i in 0..sim.regions.len() {
+        let h = sim.hegemony(i, 100).hegemony;
+        let c = sim.collection(i);
+        let f = sim.force_cost(i);
+        assert!((COLLECT_FLOOR..=1.0).contains(&c), "region {i}: collects {c}");
+        assert!((FORCE_TOP - 1.0..=FORCE_TOP).contains(&f), "region {i}: force costs {f}");
+        // (more consent collects more and buys force cheaper; last year's read is what acts)
+        assert!(h >= 0.0 && h <= 1.0);
+    }
+    // a court brings a law toward full compliance, and never past it
+    let Some(seat) = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == strata_sim::society::Mode::Capitalist && sim.polities[sim.regions[i].polity].capital_region == i) else { return };
+    let Some(&l) = sim.laws_here(seat).first() else { return };
+    sim.take_seat(seat, 101);
+    sim.seat.as_mut().unwrap().treasury = 500.0;
+    let before = sim.compliance_at(seat, l);
+    assert!(sim.can_raise(seat, COURTS), "courts are raised from slice 3");
+    assert!(sim.raise_apparatus(seat, COURTS));
+    sim.step(101);
+    let after = sim.compliance_at(seat, l);
+    assert!(after <= 1.0 && after > 0.0);
+    assert!(after + 0.05 >= before, "a court does not lower compliance: {before} to {after}");
 }
