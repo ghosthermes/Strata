@@ -1990,8 +1990,38 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
         let h = sim.hegemony(i, year);
         let p = sim.regions[i].polity;
         let laws = sim.laws_here(i);
+        // the apparatuses here and the realm's intellectuals (item 430): "app": [[level, can raise,
+        // cost of the next level]] by kind; "intel": [held, ceiling, posts, staffed, paid, target
+        // or -1, the state's line 0..4, [share by creed]]; null with the superstructure off
+        use strata_sim::superstructure as ss;
+        let app = if ss::on() && !sim.intel.is_empty() {
+            list(0..ss::N_APP, |k| {
+                let lv = sim.regions[i].app[k];
+                format!("[{},{},{}]", lv, (sim.ruled(i) && sim.can_raise(i, k)) as u8, num(ss::RAISE * (lv + 1) as f64, 0))
+            })
+        } else {
+            "null".into()
+        };
+        let intel = match sim.intel.get(p) {
+            Some(st) if ss::on() => format!(
+                "[{},{},{},{},{},{},{},{}]",
+                num(st.n, 1),
+                num(sim.ceiling(p), 1),
+                num(sim.posts(p), 0),
+                num(sim.staffed(p), 2),
+                st.paid as u8,
+                st.target.map(|t| num(t, 0)).unwrap_or_else(|| "-1".into()),
+                st.line + 2,
+                list(st.creeds.iter(), |&c| num(c, 2))
+            ),
+            _ => "null".into(),
+        };
+        let names = if app == "null" { "null".to_string() } else { list(ss::apparatus().iter(), |a| format!("[{},{}]", esc(&a.name), esc(&a.help))) };
         put(format!(
-            "{{\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            "{{\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            names,
+            app,
+            intel,
             num(h.hegemony, 3),
             opt(h.ruling),
             num(h.hour, 2),
@@ -2008,4 +2038,23 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
             })
         ))
     })
+}
+
+/// Raise apparatus `k` a level in region `i` of the player's realm (item 430). 1 if done.
+#[no_mangle]
+pub extern "C" fn raise_apparatus(i: u32, k: u32) -> u32 {
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.raise_apparatus(i as usize, k as usize) as u32).unwrap_or(0))
+}
+
+/// Set the state's line: 0 Censored, 1 Guided, 2 Customary, 3 Lenient, 4 Open. 1 if set.
+#[no_mangle]
+pub extern "C" fn set_line(v: u32) -> u32 {
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.set_line(v as i32 - 2) as u32).unwrap_or(0))
+}
+
+/// Set how many intellectuals the realm keeps; a negative number keeps as many as its
+/// apparatuses need. 1 if set.
+#[no_mangle]
+pub extern "C" fn set_intel_target(n: i32) -> u32 {
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.set_intel_target(n as f64) as u32).unwrap_or(0))
 }

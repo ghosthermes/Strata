@@ -46,8 +46,38 @@
       return '<div class="strow" title="' + esc(tip) + '"><span>' + esc(cap1(CLASSES[k])) + " <small>" + (share < 0.005 ? "under 1%" : pct(share)) + "</small></span><b>" + pct(consent) + '</b><span class="lean" style="flex:1">' +
         (creed === j.ruling ? '<i style="flex:1;background:var(--class-0)"></i>' : '<i style="flex:' + through.toFixed(3) + ';background:var(--class-0)"></i><i style="flex:' + ok.toFixed(3) + ';background:var(--class-1)"></i><i style="flex:' + no.toFixed(3) + ';background:var(--class-3)"></i>') + "</span></div>";
     }).join("") + "</div>";
+    h += apparatusHTML(r, j);
     if (j.laws.length) h += "<small>" + rich("Laws in force, how far the balance of class forces backs each, and how far it would be obeyed: ") + "</small>" + j.laws.map(l => '<div class="strow"><span>' + esc(l[3]) + "</span><b>" + pct(l[2]) + "</b><span>" + tt("compliance", "compliance") + " · fit " + pct(l[1]) + "</span></div>").join("");
     return h + "</div>";
   }
+  // The apparatuses (item 430): where ideology is made, built, staffed and run in a line.
+  // Badges for the intellectuals first (held, the most the income can feed, how far they staff
+  // what stands, the state's line), on the realm's page the line's five settings (the lever
+  // shape: two each way and the customary middle), then a row a kind: its level here and a
+  // raise button where the realm is yours.
+  function apparatusHTML(r, j) {
+    if (!j.app || !j.intel) return "";
+    const [n, ceil, posts, staffed, paid, target, line, cr] = j.intel, mine = F.r[r] && F.r[r][14], seat = F.seat && F.seat.region === r;
+    const top = cr.map((x, k) => [x, k]).sort((a, b) => b[0] - a[0])[0];
+    let h = '<div class="badges">' + badge("intellectuals " + n.toFixed(1) + " of " + ceil.toFixed(1), n > ceil ? "red" : "aqua", "Held now, of the most a year's income can feed (half of it at " + KEEP_POST + " a post)") +
+      badge("staffed " + pct(staffed), staffed >= 0.999 ? "green" : staffed >= 0.5 ? "yellow" : "red", posts + " posts stand in the realm's apparatuses; a level unstaffed does nothing. New staff are hired at the turn of the year") +
+      (!paid ? badge("unpaid", "red", "Their keep was not paid last year: a sixth leave") : "") +
+      (top && top[0] < 0.999 ? badge(pct(top[0]) + " " + creedName(top[1]), "purple", "The creeds the realm's intellectuals hold. Those of an older order keep teaching its creed until they retire, a twenty-fifth a year") : "") +
+      badge("line: " + APP_LINES[line], ["red", "orange", "yellow", "aqua", "green"][line], "How the state speaks, in its own channels and its apparatuses: Censored doubles the propaganda and lets little news through, Open preaches nothing and lets everything through") + "</div>";
+    if (seat && mine) h += '<div class="row"><span class="lineset">' + [0, 1, 2, 3, 4].map(v => '<button data-line="' + v + '" aria-pressed="' + (v === line) + '">' + APP_LINES[v] + "</button>").join("") + "</span></div>";
+    h += j.app.map(([lv, can, cost], k) => {
+      const [name, help] = j.an[k];
+      const raise = mine && can ? '<button data-raise="' + r + ":" + k + '"' + (F.seat && F.seat.treasury < cost ? " disabled" : "") + ">Raise · " + cost + "</button>" : "";
+      if (!lv && !raise) return "";
+      return '<div class="strow" title="' + esc(help) + '"><span>' + esc(name) + "</span><b>" + "▮".repeat(lv) + "▯".repeat(3 - lv) + "</b><span>" + raise + "</span></div>";
+    }).join("");
+    return h;
+  }
+  const APP_LINES = ["Censored", "Guided", "Customary", "Lenient", "Open"], KEEP_POST = 3;
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-raise],[data-line]"); if (!b || !started) return;
+    if (b.dataset.raise) { const [r, k] = b.dataset.raise.split(":").map(Number); if (X.raise_apparatus(r, k)) { HEG.key = ""; orderDue = true; render(); } }
+    else if (X.set_line(+b.dataset.line)) { HEG.key = ""; render(); }
+  });
   // ?bench: the read as the page holds it, for tools/page/hegemony.js
   if (BENCH) BENCH.hegemony = r => { if (r === undefined) r = F.seat ? F.seat.region : 0; const all = hegAll(), j = hegOf(r); return { r, all: all.length, j, html: hegemonyHTML(r), stain: hegStain(r) }; };

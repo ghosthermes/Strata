@@ -36,11 +36,24 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.click('.tabs [data-tab="realm"]'); await p.waitForTimeout(300);
   await p.click('#pane-realm .subtabs [data-sub="hegemony"]'); await p.waitForTimeout(400);
   const shown = await p.evaluate(() => { const d = [...document.querySelectorAll('#pane-realm > div')].find(x => x.dataset.sub === 'hegemony'); return d && !d.hidden ? d.textContent : ''; });
-  ok(/Hegemony of/.test(shown) && /compliance/.test(shown), 'the realm has a Hegemony page with consent and compliance');
+  ok(/Hegemony of/.test(shown) && (!j.laws.length || /compliance/.test(shown)), `the realm has a Hegemony page with consent${j.laws.length ? ' and compliance' : ' (no law in force here)'}`);
   // paused, it holds still
   await p.waitForTimeout(1200);
   const again = await p.evaluate(() => { const d = [...document.querySelectorAll('#pane-realm > div')].find(x => x.dataset.sub === 'hegemony'); return d ? d.textContent : ''; });
   ok(again === shown, 'paused, the page holds still');
+  // the state's line and the apparatuses (item 430)
+  const sub = () => p.evaluate(() => { const d = [...document.querySelectorAll('#pane-realm > div')].find(x => x.dataset.sub === 'hegemony'); return d ? d.textContent : ''; });
+  if (/intellectuals/.test(shown)) {
+    await p.click('#pane-realm [data-line="0"]'); await p.waitForTimeout(400);
+    ok(/line: Censored/.test(await sub()), 'the state\'s line is set from its five settings');
+    const before = await p.evaluate(() => (STRATA_BENCH.hegemony().j.app || []).map(a => a[0]).join());
+    const raise = await p.$('#pane-realm [data-raise]:not([disabled])');
+    if (raise) {
+      await raise.click(); await p.waitForTimeout(400);
+      const after = await p.evaluate(() => (STRATA_BENCH.hegemony().j.app || []).map(a => a[0]).join());
+      ok(after !== before, `an apparatus is raised a level (${before} to ${after})`);
+    }
+  } else ok(false, 'the realm\'s Hegemony page shows its intellectuals');
   // the map's Hegemony view
   await p.selectOption('#overlay', 'hegemony'); await p.waitForTimeout(600);
   const key = await p.evaluate(() => document.getElementById('key').textContent);

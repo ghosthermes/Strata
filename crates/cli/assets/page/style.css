@@ -703,3 +703,7 @@ button[aria-pressed=true], .decs button.queued { background: var(--grain), color
 .fig { color: var(--fig-ink); font-weight: 700; font-size: 0.94em; letter-spacing: -0.01em; white-space: nowrap; }
 .ins { color: var(--ins-ink); }
 .good .fig, .bad .fig, [style^="color:"] .fig, [style*=";color:"] .fig, .good .ins, .bad .ins, [style^="color:"] .ins, [style*=";color:"] .ins { color: inherit; }
+/* the apparatuses' line (item 430): five settings in the lever shape, the one in force lit */
+.lineset { display: flex; gap: 2px; flex-wrap: wrap; }
+.lineset button { font-size: 0.8em; padding: 0.1em 0.4em; }
+.lineset button[aria-pressed=true] { color: var(--yellow); border-color: var(--yellow); }

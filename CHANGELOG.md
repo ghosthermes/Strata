@@ -3,6 +3,40 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.126.0
+
+The superstructure, slice 2: intellectuals and apparatuses (backlog item 430; design approved by
+Raven on 5 December, https://claude.ai/artifact/PPP4cVvbiA5RpS4StwMdXL, slice S2).
+`STRATA_SUPER=off` runs the engine bit for bit as 0.125.0.
+
+- **Apparatuses in data** (`data/apparatus.txt`): Temple, Press, Hall and Festival, raised a level
+  at a time (to 3) in a region of your realm for 30 times the level. Courts and the party are in
+  the data but are raised from slices 3 and 4, when they set how far laws are obeyed and hold the
+  congresses. The school is the School work, as before.
+- **Intellectuals**: a realm's stratum, one post for each level standing, kept at 3 a post a
+  year out of the treasury. It can feed at most as many as half its income pays for, grows a
+  tenth a year (at least one), and loses a sixth in a year its keep goes unpaid. Each holds a
+  creed: those of an older order teach its creed until they retire, a twenty-fifth a year. An
+  apparatus understaffed works at its staffed share.
+- **What they do**, only through the inputs of consciousness and scaled by the hour: the temple and
+  the press add to the ruling creed's propaganda (as far as the stratum holds that creed), the
+  press adds information, the hall organises the ruled, and the festival gives working days to rest
+  and preaches. **The state's line** (Censored, Guided, Customary, Lenient, Open) multiplies the
+  propaganda of the order and of its apparatuses (3, 2, 1, a half, none) and their information.
+  **Propaganda fails on the hungry**: its pull on a class is multiplied by one minus its want.
+- **Measured.** Every new option bites on both sets of sixteen worlds: temple 26 and 28%, press 21
+  and 22%, festival 20 and 19%, hall 13 and 13% (thin, judged on 32 worlds), Censored 25 and 28%,
+  Open 18 and 20%. The first draft's numbers moved clarity 1 to 4%, so the effects are several
+  times the draft's; a line on its own, with nothing raised, barely moves anything, so it is
+  tried where the seat has a temple. Realms nobody plays raise no apparatuses yet (their
+  congresses and drives come with slices 4 and 5); a temple at every seat measured too strong on
+  top of each order's own voice (two of the table's revolution bands fell out).
+- Table re-pinned: 1 figure out (late capital hunger ceiling, 13%), down from 2. Era badges
+  re-measured.
+- Page: the Hegemony page gains intellectuals badges (held of the most the income can feed,
+  staffed, unpaid, their creeds, the line), the line's five settings at your seat, and a row per
+  apparatus with its level and a Raise button. Glossary: intellectuals, apparatus.
+
 ## 0.125.0
 
 The superstructure, slice 1: hegemony read (backlog item 429; design approved by Raven on

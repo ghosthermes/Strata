@@ -130,6 +130,8 @@ pub struct Region {
     /// rest of `plant` is what a ruler ordered beyond it, and that part is kept as trades and
     /// people move.
     pub usual_was: [f64; crate::goods::N],
+    /// The apparatuses standing here, a level each (`superstructure.rs`, item 430).
+    pub app: [u8; crate::superstructure::N_APP],
     /// The production method the realm works each building by here (item 228, `plant::METHODS`):
     /// set each month from the player's choice or the ruler's habit. Under capital, capital's
     /// own levels go by `plant::method_of_prod` instead.
@@ -465,6 +467,10 @@ pub struct Sim {
     /// What the know-how leaking in multiplies each region's investment in tools by this year
     /// (`skills.rs`, item 440), read at the year's start; empty with skills off.
     pub(crate) learn: Vec<f64>,
+    /// Each realm's intellectuals (by polity) and each region's hour this year
+    /// (`superstructure.rs`, item 430); empty with the superstructure off.
+    pub intel: Vec<crate::superstructure::Stratum>,
+    pub(crate) hours: Vec<f64>,
 }
 
 #[derive(Clone, Debug)]
@@ -661,6 +667,7 @@ impl Sim {
                 why_hunger: [0.0; 2],
                 plant: [0.0; crate::goods::N],
                 usual_was: [0.0; crate::goods::N],
+                app: [0; crate::superstructure::N_APP],
                 land: lands[g.id].clone(),
                 refused: 0.0,
                 method: [0; crate::goods::N],
@@ -722,6 +729,8 @@ impl Sim {
             carried: vec![],
             moves: vec![],
             learn: vec![],
+            intel: vec![],
+            hours: vec![],
             regions,
             polities,
             events: vec![],
@@ -1042,6 +1051,7 @@ impl Sim {
         self.seat_decisions(year);
         self.encirclement(year);
         self.learn_year();
+        self.super_year(year);
         for i in 0..self.regions.len() {
             self.produce(i, year);
             self.metabolism(i, year);
@@ -1099,6 +1109,8 @@ impl Sim {
     }
 
     fn produce(&mut self, i: usize, year: i32) {
+        // (feast days are working days given to rest: `superstructure.rs`)
+        let holiday = self.apparatus_inputs(i)[4];
         // the player's levers, if the player rules here (None: the AI ruling class decides)
         let lv = self.seat_levers(i);
         let lvx = |k: usize, d: f64| lv.as_ref().and_then(|v| v.get(k).cloned()).unwrap_or(d);
@@ -1172,7 +1184,7 @@ impl Sim {
         // wages and profits are split below.)
         let yf = if r.mode == Mode::Capitalist && crate::triangles::law_on() { r.prod.max(1.0).dpow(crate::triangles::prod_yield()) } else { 1.0 };
         let prod_pc = prod_pc * yf;
-        let y = r.pop * prod_pc * labour * intensity;
+        let y = r.pop * prod_pc * labour * intensity * (1.0 - holiday);
         r.output = y;
         let y_pc = y / r.pop.max(1.0);
         r.tools_prev = r.tools;
@@ -1674,20 +1686,24 @@ impl Sim {
     }
 
     fn consciousness(&mut self, i: usize) {
+        // what the apparatuses add (item 430): information, propaganda, the two classes' organisation
+        let [app_info, app_prop, app_org_ruling, app_org_ruled, _] = self.apparatus_inputs(i);
+        let (line_prop, line_info) = self.line_of(i);
+        let starve = crate::superstructure::on();
         let r = &mut self.regions[i];
         let union = r.inst(InstKind::Union);
         let sect = r.inst(InstKind::Sect);
         let council = r.inst(InstKind::Council);
         let guild = r.inst(InstKind::CourierGuild);
         let repression = r.repression();
-        let info = (r.info_base + 0.25 * guild + 0.02 * r.trade.dln_1p() + 0.15 * union).clamp(0.05, 1.0);
+        let info = (r.info_base * line_info + 0.25 * guild + 0.02 * r.trade.dln_1p() + 0.15 * union + app_info).clamp(0.05, 1.0);
         let propaganda = match r.mode {
             Mode::Directorate => 0.6,
             Mode::Capitalist => 0.35,
             Mode::Tributary => 0.25,
             Mode::Communal => 0.1,
             Mode::Collapsed => 0.1,
-        } + 0.5 * sect + r.on_file();
+        } * line_prop + 0.5 * sect + r.on_file() + app_prop;
         // How thickly the ruled are gathered, which is how fast they can organise.
         // Thesis (v0): a constant of the order. The wage relation gathers the class, the manor
         // scatters it across its strips.
@@ -1728,18 +1744,21 @@ impl Sim {
                     let dep = c.below(enough);
                     let ineq = (ruling_inc / c.income.max(0.05)).dln().max(0.0);
                     let primary = Some(k) == ex;
+                    // (propaganda fails on the hungry, with the superstructure on: its pull is
+                    // multiplied by one minus the class's want, the guard against idealism)
                     c.clarity += 0.07 * dep * info * (1.0 - c.clarity) + 0.006 * ineq * (1.0 - c.clarity)
-                        - 0.03 * propaganda * c.clarity
+                        - 0.03 * propaganda * c.clarity * if starve { 1.0 - dep } else { 1.0 }
                         - 0.01 * c.clarity;
                     c.org += 0.045 * (dep + 0.15) * density * (1.0 - c.org)
                         + if primary { 0.04 * union + 0.03 * sect + 0.05 * council } else { 0.01 * union } * if crate::triangles::taper_on() { 1.0 - c.org } else { 1.0 }
+                        + app_org_ruled * (1.0 - c.org)
                         - 0.09 * repression * c.org
                         - filed * c.org
                         - 0.014 * c.org;
                 }
                 Role::Ruling => {
                     c.clarity += 0.02 * (0.8 - c.clarity);
-                    c.org += (harden.unwrap_or(0.05 * threat) + furnished) * (1.0 - c.org) - 0.012 * c.org;
+                    c.org += (harden.unwrap_or(0.05 * threat) + furnished + app_org_ruling) * (1.0 - c.org) - 0.012 * c.org;
                 }
                 Role::Middle => {
                     c.clarity += 0.01 * (0.5 - c.clarity);
