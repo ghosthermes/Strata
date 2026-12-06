@@ -780,6 +780,8 @@ fn a_side_whose_will_is_spent_gives_in() {
             }
             let count = |sim: &strata_sim::history::Sim, p: usize| sim.regions.iter().filter(|r| r.polity == p).count();
             let (mine0, theirs0) = (count(&sim, me), count(&sim, q));
+            // (the province a spent side gives up may be an ally's on that side, not the enemy's own)
+            let holder = take.map(|(r, _)| owner(&sim, r));
             'year: for m in 0..MONTHS {
                 for d in 0..DAYS {
                     sim.day(31, m, d);
@@ -792,7 +794,7 @@ fn a_side_whose_will_is_spent_gives_in() {
             match (case, give, take) {
                 (0, _, Some((r, last))) => {
                     assert!(over && owner(&sim, r) == me, "a spent enemy gives up the province named");
-                    assert_eq!(last, !sim.polities[q].alive, "and ends with it only if it was its last");
+                    assert_eq!(last, !sim.polities[holder.unwrap()].alive, "and ends its holder only if it was the holder's last");
                     ceded += 1;
                     ended += last as i32;
                 }
