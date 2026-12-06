@@ -652,7 +652,28 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         let law = &laws()[l];
         // (an inherited law's passing never pushed the mood here: only its material part is undone)
         let theirs = s.inherited.contains(&l);
-        let back: Vec<Effect> = law.effects.iter().filter(|e| matches!(e.var.as_str(), "unrest" | "ex.org" | "ex.clarity" | "ruling.org" | "cadre.org" | "w" | "tribute") && (!theirs || material(e))).map(|e| Effect { var: e.var.clone(), delta: -e.delta * REPEAL }).collect();
+        let back: Vec<Effect> = law
+            .effects
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e.var.as_str(),
+                    "unrest"
+                        | "ex.org"
+                        | "ex.clarity"
+                        | "ruling.org"
+                        | "cadre.org"
+                        | "w"
+                        | "tribute"
+                        | "info"
+                        | "hunger"
+                ) && (!theirs || material(e))
+            })
+            .map(|e| Effect {
+                var: e.var.clone(),
+                delta: -e.delta * REPEAL,
+            })
+            .collect();
         for j in self.realm() {
             self.chunk_apply(j, None, &back);
         }
@@ -1076,13 +1097,29 @@ fn standing_parts(enacted: &[usize], decreed: &[usize]) -> (Vec<Effect>, f64) {
                 "ex.org" | "ex.clarity" | "unrest" => e.delta < 0.0,
                 "ruling.org" | "cadre.org" | "tribute" => e.delta > 0.0,
                 "w" => e.delta < 0.0,
+                "hunger" => e.delta > 0.0,
                 _ => false,
             };
             if decree && for_rulers {
                 continue;
             }
-            if matches!(e.var.as_str(), "unrest" | "ex.org" | "ex.clarity" | "ruling.org" | "cadre.org" | "w" | "tribute") {
-                part.push(Effect { var: e.var.clone(), delta: e.delta * STANDING });
+            // (bread made dearer or cheaper by a law stays so while it stands: item 288 put the
+            // old pushes on unrest there, and a push that worked each year must still)
+            if matches!(
+                e.var.as_str(),
+                "unrest"
+                    | "ex.org"
+                    | "ex.clarity"
+                    | "ruling.org"
+                    | "cadre.org"
+                    | "w"
+                    | "tribute"
+                    | "hunger"
+            ) {
+                part.push(Effect {
+                    var: e.var.clone(),
+                    delta: e.delta * STANDING,
+                });
             }
         }
     }

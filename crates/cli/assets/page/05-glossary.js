@@ -91,6 +91,14 @@
   const handWords = hand => { if (!hand || !world.goods) return ""; const nm = g => world.goods[g].toLowerCase(), up = hand.map((h, g) => h > 0 ? nm(g) : null).filter(Boolean), dn = hand.map((h, g) => h < 0 ? nm(g) : null).filter(Boolean);
     return up.length || dn.length ? " Its rulers " + [up.length ? "pay a subsidy on " + up.join(" and ") : "", dn.length ? "levy " + dn.join(" and ") + ", being short of money" : ""].filter(Boolean).join(" and ") + ", on the terms you would." : " Its rulers leave every good alone."; };
   const LIVE = {
+    line: () => {
+      const s = F.seat, A = s.aims, L = s.legacy || [0, 0, 0], cur = realmTotals().line, rows = [];
+      if (s.mode === 0) rows.push(["in store", Math.round(s.treasury).toLocaleString()], ["in buildings and works", Math.round(s.estate || 0).toLocaleString()]);
+      if (A) { const next = A.got.findIndex(g => g < 0); rows.push(["The aims of this reign, from the " + Math.round(A.first).toLocaleString() + " it was handed"]); A.at.forEach((t, k) => rows.push([(A.got[k] >= 0 ? "✓ " : "") + A.names[k], A.got[k] >= 0 ? "year " + A.got[k] : Math.round(t).toLocaleString() + (k === next ? " · " + Math.max(0, Math.round(t - cur)).toLocaleString() + " to go" : ""), A.got[k] >= 0 ? "good" : ""])); }
+      else rows.push(["The aims of this reign are set when the year first turns"]);
+      rows.push(["Legacy"], ["the rulers' account", Math.round(L[0]).toLocaleString()], ["the toll on the ruled", Math.round(L[1]).toLocaleString()], ["legacy", signed(L[2]), L[2] >= 0 ? "good" : "bad"]);
+      return rows;
+    },
     treasury: () => { const b = F.book; if (!b) return []; const sum = k => b[k].reduce((x, y) => x + y, 0), rows = BOOK.map((h, i) => [h, b[1][i] || 0]).filter(r => Math.abs(r[1]) >= 0.5).map(([h, v]) => [h + ", this year", signed(v), v > 0 ? "good" : "bad"]); rows.push(["in all, this year so far", signed(sum(1)), sum(1) >= 0 ? "good" : "bad"], ["in all, last year", signed(sum(0)), sum(0) >= 0 ? "good" : "bad"], ["the take, a day", ((b[0][0] || 0) / 360).toFixed(1)]); const c = F.seat && F.seat.credit; if (c) { if (F.seat.treasury < 0) rows.push(["owed", Math.round(-F.seat.treasury).toLocaleString() + " of " + c[1].toLocaleString() + " before a default", "bad"]); rows.push(c[2] > 0 ? ["credit", "shut for " + c[2] + (c[2] === 1 ? " more year" : " more years"), "bad"] : ["may still borrow", Math.round(c[0] + Math.min(0, F.seat.treasury)).toLocaleString()]); } return rows; },
     hunger: () => whyOf("hunger").concat([["Where it is worst"]], byRegion(15, pct), [["grain in store", realmTotals().food.toFixed(1) + " months"]]),
     unrest: () => whyOf("unrest").concat([["Where it is worst"]], byRegion(4, pct)),
@@ -103,24 +111,32 @@
   };
   function liveHTML(key) { if (!started || !F || !F.seat || F.seat.over || !LIVE[key]) return ""; try { return liveRows(LIVE[key]()); } catch (e) { return ""; } }
   const tips = []; let tipTimer = null, closeTimer = null;
+  // an open tip on a figure of the top row keeps moving while it is watched (item 453)
+  function tipLive() {
+    for (const d of tips) {
+      const key = d && d.dataset.key, box = d && d.querySelector(":scope > .tiplive");
+      if (!box || !(key in TRENDS) || box.querySelector(".tip")) continue;
+      box.innerHTML = trendHTML(key) + liveHTML(key); drawTrend(box.querySelector(".tipchart"));
+    }
+  }
   const TIP_LOCK_MS = 1600;
   function closeFrom(level) { while (tips.length > level) tips.pop().remove(); }
   // the first tip from `level` on that has not locked closes, with every tip it opened
   function closeLoose(level) { const k = tips.findIndex((d, i) => i >= level && !d.classList.contains("locked")); if (k >= 0) closeFrom(k); }
-  function openTip(el, lockNow) {
+  function openTip(el, lockNow, anchor) {
     const key = el.dataset.t, g = G[key]; if (!g) return;
     const parent = el.closest(".tip"), level = parent ? +parent.dataset.level + 1 : 0;
     if (tips[level] && tips[level].dataset.key === key) return;
     closeFrom(level);
     const fr = $("frame"), d = document.createElement("div");
     d.className = "tip"; d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
-    d.innerHTML = '<div class="lockbar"></div><h4>' + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + liveHTML(key) + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
-    fr.appendChild(d); tips[level] = d;
+    d.innerHTML = '<div class="lockbar"></div><h4>' + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
+    fr.appendChild(d); tips[level] = d; drawTrend(d.querySelector(".tipchart"));
     if (lockNow) d.classList.add("locked");
     // Timer lock, as in Victoria 3 (Raven, 4 Dec 10:55 AM PT): the bar fills for TIP_LOCK_MS while
     // the pointer stays on the word or the tip; moving away while it fills closes it (`tipWatch`).
-    else { d._el = el; requestAnimationFrame(() => { const b = d.querySelector(".lockbar"); if (b) b.style.width = "calc(100% + 1.5em)"; }); d._lock = setTimeout(() => { if (d.isConnected) d.classList.add("locked"); }, TIP_LOCK_MS); }
-    const fb = fr.getBoundingClientRect(), a = el.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
+    else { d._el = anchor || el; requestAnimationFrame(() => { const b = d.querySelector(".lockbar"); if (b) b.style.width = "calc(100% + 1.5em)"; }); d._lock = setTimeout(() => { if (d.isConnected) d.classList.add("locked"); }, TIP_LOCK_MS); }
+    const fb = fr.getBoundingClientRect(), a = (anchor || el).getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
     d._a = a;   // (where the word stood, if the clock's redraw replaces it under the pointer)
     let x = Math.min(Math.max(4, a.left - fb.left), fb.width - w - 4);
     // never over the word it explains: below if it fits, else whichever side has more room, scrolling inside it
@@ -159,8 +175,8 @@
   }, true);
   fr0.addEventListener("pointerover", e => {
     if (e.pointerType !== "mouse" || Date.now() - lastTouch < 700) return;
-    const t = e.target.closest(".tt, .tth");
-    if (t) { clearTimeout(tipTimer); clearTimeout(closeTimer); tipTimer = setTimeout(() => openTip(t), t.closest(".tip") ? 120 : 260); return; }
+    const cell = e.target.closest("#ticker .res[data-fig]"), t = e.target.closest(".tt, .tth") || (cell && cell.querySelector(".tt"));
+    if (t) { clearTimeout(tipTimer); clearTimeout(closeTimer); tipTimer = setTimeout(() => openTip(t, false, cell || undefined), t.closest(".tip") ? 120 : 260); return; }
     const over = e.target.closest(".tip");
     clearTimeout(tipTimer); clearTimeout(closeTimer);
     const shut = () => {

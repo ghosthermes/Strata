@@ -57,7 +57,7 @@
     const hasGen = d.g >= 1 && d.g <= RAW.gen();
     boot(d.seat, hasGen ? d.g : RAW.gen());
     for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); }
-    LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel;
+    LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel; histReset(); histTick(); fitRealm();
     try { storyRestore(d.st); } catch (e) {}
     started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); plogStart("loaded");
     if (!hasGen) return "Loaded, but this build does not have the map maker this save was made with (generator " + d.g + "), so your choices were replayed on a new map. History will not be the one you played.";

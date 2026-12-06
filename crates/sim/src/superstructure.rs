@@ -493,7 +493,17 @@ pub const COLLECT_FLOOR: f64 = 0.85;
 /// Force costs (FORCE_TOP - hegemony) of what it would cost bought at the lever's share.
 pub const FORCE_TOP: f64 = 1.6;
 /// What a law does to the ruled, worked at its compliance (the rulers' own effects in full).
-pub const RULED_VARS: [&str; 8] = ["w", "tribute", "unrest", "ex.org", "ex.clarity", "hunger", "bound", "v"];
+pub const RULED_VARS: [&str; 9] = [
+    "w",
+    "tribute",
+    "unrest",
+    "ex.org",
+    "ex.clarity",
+    "hunger",
+    "bound",
+    "v",
+    "info",
+];
 
 impl Sim {
     fn heg_at(&self, i: usize) -> Option<f64> {

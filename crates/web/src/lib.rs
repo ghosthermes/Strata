@@ -394,6 +394,17 @@ pub extern "C" fn treasury() -> f64 {
     GAME.with(|g| g.borrow().as_ref().and_then(|game| game.sim.seat.as_ref().map(|s| s.treasury)).unwrap_or(0.0))
 }
 
+/// The seat's line as it stands today (items 452 and 453), or NaN with no seat
+#[no_mangle]
+pub extern "C" fn line_now() -> f64 {
+    GAME.with(|g| {
+        g.borrow()
+            .as_ref()
+            .and_then(|game| game.sim.line_now())
+            .unwrap_or(f64::NAN)
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn set_lever(k: u32, v: f64) {
     GAME.with(|g| {
@@ -818,6 +829,9 @@ fn effect_words(var: &str, d: f64) -> String {
         "front" => "the front",
         "bill" => "the bill",
         "ex.clarity" => "clarity",
+        // (what the ruled can learn of their conditions: item 288)
+        "info" => "news",
+        "hunger" => "bread prices",
         "ex.org" => "organisation",
         "ruling.org" => "rulers' unity",
         "cadre.org" => "cadre privilege",

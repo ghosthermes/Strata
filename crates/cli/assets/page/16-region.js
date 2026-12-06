@@ -257,9 +257,93 @@
     const s = F.seat, realm = F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0);
     const pop = realm.reduce((a, i) => a + F.r[i][2], 0), w = pop || 1;
     const avg = k => realm.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / w;
-    const line = s.series.length ? s.series[s.series.length - 1][1] : 0;
+    // the line as it stands today, so it moves through the year as the graph does (item 453)
+    const ln = RAW.line_now ? RAW.line_now() : NaN, line = isFinite(ln) ? ln : s.series.length ? s.series[s.series.length - 1][1] : 0;
     const mk = s.market || [], gi = Math.max(0, (world.goods || []).findIndex(g => /grain/i.test(g)));
     return { y: F.y, reign: s.reigns.length, treasury: s.treasury, line, pop, tools: avg(3), hunger: avg(15), unrest: avg(4), regions: realm.length, food: mk[gi] ? mk[gi][6] : 0, output: mk.reduce((a, m) => a + m[0], 0) };
+  }
+  // ---------- a figure, month by month (items 452 and 453) ----------
+  // Thesis: rule 388, an open page holds still, so the line's graph moved only when a year closed.
+  // Counter (Raven's QA note, 6 Dec 10:56 AM PT): "the line graphs should update by month or by
+  // week if the player looks at them, not by year", and the graph should not take the Overview's
+  // room but open from the figure in the top row. Synthesis: the page keeps every figure of the
+  // top row month by month from the moment play begins, its newest point moving with each week's
+  // beat; a figure's tooltip draws the engine's years before that and these months after, and
+  // redraws while it is open. Prose still holds still: only a graph being watched moves.
+  const HIST = { rows: [] };
+  function histReset() { HIST.rows = []; }
+  function histTick() {
+    if (!F || !F.seat || F.seat.over) return;
+    const now = realmTotals(), rows = HIST.rows;
+    now.k = F.y * 12 + F.mo; now.t = F.y + (F.mo + (F.d || 0) / DAYS) / 12;
+    if (rows.length && rows[rows.length - 1].k === now.k) rows[rows.length - 1] = now; else rows.push(now);
+    if (rows.length > 600) rows.splice(0, rows.length - 600);
+    tipLive();
+  }
+  // each figure of the top row: its value in a month's row, its years from the engine where it
+  // keeps them, which way is good, and how it is written
+  const yrs = vals => { const t = trend(); return t && t.y ? vals.map((v, i) => [t.y[i], v]) : []; };
+  const TRENDS = {
+    treasury: { v: r => r.treasury, years: () => yrs((trend() || { t: [] }).t || []), up: true, fmt: x => Math.round(x).toLocaleString() },
+    line: { v: r => r.reign === F.seat.reigns.length ? r.line : null, years: () => F.seat.series.map(p => [p[0], p[1]]), up: true, fmt: x => Math.round(x).toLocaleString() },
+    "food store": { v: r => r.food, years: () => [], up: true, fmt: x => x.toFixed(1) + " mo" },
+    "total product": { v: r => r.output, years: () => [], up: true, fmt: x => Math.round(x).toLocaleString() },
+    "people count": { v: r => r.pop, years: () => yrs(trendOf(0, "sum")), up: true, fmt: x => Math.round(x).toLocaleString() },
+    tools: { v: r => r.tools, years: () => yrs(trendOf(1)), up: true, fmt: x => x.toFixed(2) },
+    hunger: { v: r => r.hunger, years: () => yrs(trendOf(6)), up: false, share: true, fmt: pct },
+    unrest: { v: r => r.unrest, years: () => yrs(trendOf(2)), up: false, share: true, fmt: pct },
+    realm: { v: r => r.regions, years: () => [], up: true, fmt: x => String(Math.round(x)) },
+  };
+  function trendPts(key) {
+    const T = TRENDS[key], m = HIST.rows.map(r => [r.t, T.v(r)]).filter(p => p[1] !== null && isFinite(p[1])), first = m.length ? m[0][0] : Infinity;
+    return T.years().filter(p => p[0] < first - 1e-6 && p[1] !== null && isFinite(p[1])).concat(m);
+  }
+  // the graph and its change, for a figure's tooltip
+  function trendHTML(key) {
+    if (!TRENDS[key] || !started || !F || !F.seat || F.seat.over) return "";
+    const T = TRENDS[key], pts = trendPts(key);
+    let cap = "";
+    if (pts.length >= 2) {
+      const [t1, v1] = pts[pts.length - 1], back = pts.filter(p => p[0] <= t1 - 1 + 1e-6), [t0, v0] = back.length ? back[back.length - 1] : pts[0];
+      const d = v1 - v0, moved = T.share ? Math.abs(d) >= 0.005 : Math.abs(d) >= 0.005 * Math.max(Math.abs(v0), 1e-9), good = T.up ? d > 0 : d < 0;
+      const span = t1 - t0 >= 0.95 ? "since a year ago" : "since " + MONTH_NAMES[Math.floor(((t0 % 1) + 1e-6) * 12) % 12];
+      cap = '<div class="cap"><span>' + (moved ? (d > 0 ? "▲ " : "▼ ") + (T.share ? Math.round(Math.abs(d) * 100) + " pt" : T.fmt(Math.abs(d))) : "level") + " " + span + '</span><b class="' + (moved ? (good ? "good" : "bad") : "") + '">' + T.fmt(v1) + "</b></div>";
+    }
+    if (key === "line") cap += '<div class="muted">' + rich(F.seat.lineHelp) + "</div>";
+    return '<div class="tiptrend"><canvas class="chart tipchart" data-k="' + esc(key) + '" aria-label="' + esc(key + " over time") + '"></canvas>' + cap + "</div>";
+  }
+  function drawTrend(c) {
+    if (!c || !c.isConnected) return;
+    const key = c.dataset.k, T = TRENDS[key]; if (!T || !F || !F.seat) return;
+    const pts = trendPts(key), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    if (w < 8 || h < 8) return;
+    c.width = w * dpr; c.height = h * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr);
+    x.fillStyle = C("deep"); x.fillRect(0, 0, w, h);
+    if (pts.length < 2) { x.fillStyle = C("dim"); x.font = "italic 13px " + C("font-editorial"); x.fillText("The graph starts with the next month.", 8, h / 2 + 4); return; }
+    const vs = pts.map(p => p[1]); let lo = Math.min(...vs); const top = Math.max(...vs);
+    if (T.share) lo = Math.min(lo, Math.max(0, top - 0.05));
+    // the line's next aim is drawn when it is within reach of the picture
+    const A = key === "line" ? F.seat.aims : null, nextAim = A ? A.at.find((t, k) => A.got[k] < 0) : undefined, shown = nextAim !== undefined && nextAim <= top + Math.max((top - lo) * 1.5, top * 0.15);
+    const hi = shown ? Math.max(top, nextAim) : top, span = (hi - lo) || 1;
+    const pl = 46, pr = 6, pt = 6, pb = 14;
+    const X0 = pts[0][0], X1 = pts[pts.length - 1][0];
+    const px = t => pl + (t - X0) / Math.max(1e-6, X1 - X0) * (w - pl - pr), py = v => pt + (1 - (v - lo) / span) * (h - pt - pb);
+    x.strokeStyle = C("line"); x.lineWidth = 1;
+    [lo, (lo + hi) / 2, hi].forEach(v => { x.beginPath(); x.moveTo(pl, py(v)); x.lineTo(w - pr, py(v)); x.stroke(); });
+    // where the months begin, a faint mark: before it a point a year, after it a point a month
+    const m0 = HIST.rows.length ? HIST.rows[0].t : null;
+    if (m0 !== null && m0 > X0 + 1e-6) { x.setLineDash([2, 3]); x.beginPath(); x.moveTo(px(m0), pt); x.lineTo(px(m0), h - pb); x.stroke(); x.setLineDash([]); }
+    x.fillStyle = C("dim"); x.font = "10px " + C("mono"); x.textAlign = "right";
+    [lo, hi].forEach(v => x.fillText(T.fmt(v), pl - 5, py(v) + 3));
+    const yl = t => "Y " + (Math.floor(t + 1e-6) + 1) + (X1 - X0 < 2 ? " " + MONTH_NAMES[Math.floor(((t % 1) + 1e-6) * 12) % 12] : "");
+    x.textAlign = "left"; x.fillText(yl(X0), pl, h - 2); x.textAlign = "right"; x.fillText(yl(X1), w - pr, h - 2);
+    const d = vs[vs.length - 1] - vs[Math.max(0, vs.length - 13)], col = Math.abs(d) < 1e-9 ? C("dim") : (T.up ? d > 0 : d < 0) ? C("green") : C("red");
+    x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(px(p[0]), py(p[1])) : x.moveTo(px(p[0]), py(p[1])));
+    x.lineTo(px(X1), h - pb); x.lineTo(px(X0), h - pb); x.closePath(); x.globalAlpha = 0.16; x.fillStyle = col; x.fill(); x.globalAlpha = 1;
+    x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(px(p[0]), py(p[1])) : x.moveTo(px(p[0]), py(p[1])));
+    x.strokeStyle = col; x.lineWidth = 1.6; x.stroke();
+    const last = pts[pts.length - 1]; x.fillStyle = col; x.beginPath(); x.arc(px(last[0]), py(last[1]), 3, 0, 7); x.fill();
+    if (shown) { x.setLineDash([5, 4]); x.strokeStyle = C("yellow"); x.lineWidth = 1; x.beginPath(); x.moveTo(pl, py(nextAim)); x.lineTo(w - pr, py(nextAim)); x.stroke(); x.setLineDash([]); x.fillStyle = C("yellow"); x.textAlign = "right"; x.fillText("aim " + Math.round(nextAim).toLocaleString(), w - pr - 3, py(nextAim) + (py(nextAim) < 16 ? 11 : -3)); }
   }
   function renderTicker() {
     if (!F || !F.seat) return;

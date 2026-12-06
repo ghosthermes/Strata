@@ -273,6 +273,9 @@ impl Sim {
                 "school" => {}
                 // a trade taught year on year (`Sim::standing_laws`): nothing happens the day it passes
                 "bench" => {}
+                // what the ruled can learn of their conditions (item 288: the old pushes on their
+                // clarity became this, so a law or an answer teaches through what people can see)
+                "info" => r.info_base = (r.info_base + f.delta).clamp(0.05, 1.5),
                 other => panic!("chunks.txt: cannot change `{other}`"),
             }
         }
