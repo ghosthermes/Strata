@@ -142,7 +142,7 @@
     bs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const seen = new Set(); bs = bs.filter(b => !seen.has(b[2]) && seen.add(b[2])).slice(-5);
     if (!bs.length) return "";
-    return '<div class="runup"><h3>How it came to this</h3>' + bs.map(b => "<div><b>Y " + b[0] + "</b> " + esc(b[2]) + "</div>").join("") + "</div>";
+    return '<div class="runup"><h3>How it came to this</h3>' + bs.map(b => "<div><b>Y " + b[0] + "</b> " + rich(b[2]) + "</div>").join("") + "</div>";
   }
   // a face on a stop: the portrait, who they are, and what they are already known for
   function whoHTML(f, lead, brief) {
@@ -157,7 +157,7 @@
     if (!open.length) return "";
     return '<div><h3>What is brewing' + qm("What is brewing", "Troubles the realm can see coming. Press one to open it: how it has grown, how long you have, and what you can do about it. None of them has stopped the clock yet.") + '</h3><div class="threads">' + open.map(t => {
       const b = t.beats[t.beats.length - 1];
-      return '<div class="th" role="button" tabindex="0" data-ev="' + esc(t.key) + '" aria-label="' + esc("Open: " + t.title) + '">' + (t.face ? faceImg(t.face) : "") + '<span class="more">open ›</span><span><b>' + esc(t.title) + "</b></span><small>Y " + b[0] + " · " + esc(b[2]) + "</small></div>";
+      return '<div class="th" role="button" tabindex="0" data-ev="' + esc(t.key) + '" aria-label="' + esc("Open: " + t.title) + '">' + (t.face ? faceImg(t.face) : "") + '<span class="more">open ›</span><span><b>' + esc(t.title) + "</b></span><small>Y " + b[0] + " · " + rich(b[2]) + "</small></div>";
     }).join("") + "</div></div>";
   }
   // ---------- the storyteller: trouble comes in beats, with a rest after each ----------

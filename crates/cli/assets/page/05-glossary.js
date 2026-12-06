@@ -7,8 +7,54 @@
   const TERM_RE = new RegExp("\\b(" + TERMS.map(t => t.replace(/[-]/g, "\\-")).join("|") + ")\\b", "gi");
   const keyOf = w => { const l = w.toLowerCase(); return G[l] ? l : ALIAS[l]; };
   const tt = (key, label) => '<span class="tt" data-t="' + key + '" tabindex="0">' + bionic(label) + "</span>";
-  // rich text: bionic reading plus tooltips on every glossary term
-  const rich = s => String(s).split(TERM_RE).map((part, i) => i % 2 ? tt(keyOf(part), part) : bionic(part)).join("");
+  // THE FIGURE RULE (Raven, 6 Dec 2026, 5:48 PM PT: "a consistent distinction between flavor text
+  // and its embedded modular deterministic stats or influenced phrases, perhaps by color coding or
+  // bolding"; item 419). Thesis: the words around a number are the game's voice and the number is
+  // the engine's, so the eye should tell them apart at once, everywhere. Counter: marking by hand
+  // at each of the hundreds of places a sentence is built misses some, and two surfaces that mark
+  // differently teach nothing. Synthesis: the one function every sentence passes through marks
+  // them: every figure (a number, signed, with its % or pt) in the ledger face, bold, in the
+  // figure ink; every name the world made (its regions, its realms, the laws on your books) in
+  // the name ink. The prose keeps the book face and the body's colour. Glossary terms keep their
+  // dotted rule.
+  // (a number, signed, with its % or pt; or an effect's bare sign, "clarity +")
+  const FIG_RE = /((?:[+\u2212]|-(?=\d))?\d[\d,]*(?:\.\d+)?(?:\s?%| pt\b)?|(?<=\s)[+\u2212](?=[,.;:)]|\s|$))/;
+  // The world's names: its regions, its realms, the laws on your books and the people it has
+  // named so far. Thousands by a late game, so they are found word by word in a set (a name is a
+  // run of up to four words), not by one long pattern.
+  const INS_WORDS = 4, WORD_RE = /[\p{L}\d][\p{L}\d'\u2019-]*/gu;
+  let insF = null, insW = null, insN = -1, INS = new Set();
+  function insSet() {
+    if (typeof world === "undefined" || !world || !world.regions) return INS;
+    const f = typeof F === "undefined" ? null : F;
+    if (insF === f && insW === world && insN === figures.length) return INS;
+    insF = f; insW = world; insN = figures.length;
+    INS = new Set(world.regions.map(g => g.name));
+    if (f && f.pn) for (const n of f.pn) INS.add(n);
+    if (f && f.seat && f.seat.laws) for (const l of f.seat.laws) if (l[1]) INS.add(l[1]);
+    for (const x of figures) if (x && x[0]) INS.add(x[0]);
+    for (const n of INS) if (n.length < 3) INS.delete(n);
+    return INS;
+  }
+  // a text cut into prose and names, turn about: [prose, name, prose, ..., prose]
+  function insSplit(s) {
+    const set = insSet(); if (!set.size) return [s];
+    const words = []; let m; WORD_RE.lastIndex = 0;
+    while ((m = WORD_RE.exec(s))) words.push([m.index, m.index + m[0].length]);
+    const out = []; let last = 0;
+    for (let k = 0; k < words.length; k++) {
+      for (let n = Math.min(INS_WORDS, words.length - k); n >= 1; n--) {
+        const a = words[k][0], b = words[k + n - 1][1], cand = s.slice(a, b);
+        if (set.has(cand)) { out.push(s.slice(last, a), cand); last = b; k += n - 1; break; }
+      }
+    }
+    out.push(s.slice(last)); return out;
+  }
+  const figs = s => String(s).split(FIG_RE).map((p, i) => i % 2 ? '<span class="fig">' + esc(p) + "</span>" : bionic(p)).join("");
+  const terms = s => s.split(TERM_RE).map((part, i) => i % 2 ? tt(keyOf(part), part) : figs(part)).join("");
+  // rich text: bionic reading, tooltips on every glossary term, and the figure rule (the world's
+  // names first, whole, so a name with a glossary word in it stays one name)
+  const rich = s => insSplit(String(s)).map((p, i) => i % 2 ? '<span class="ins">' + esc(p) + "</span>" : terms(p)).join("");
   // A standing paragraph of explanation becomes a "?" beside its heading: hover or tap for it.
   // Thesis: the page should explain itself. Counter-case: a paragraph on every block is read once
   // and then only takes room. So the words stay, one hover away, as in Victoria 3.

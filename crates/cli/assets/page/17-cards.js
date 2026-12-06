@@ -103,7 +103,7 @@
     $("loadbtn").onclick = saveCard;
     $("aboutbtn").onclick = aboutCard;
     $("themebtn").onclick = themeCard;
-    if ($("resume")) $("resume").onclick = () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(esc(m), "warn"); };
+    if ($("resume")) $("resume").onclick = () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(rich(m), "warn"); };
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
   }
   // Conquered to the last region: there is no realm left to be. The world goes on, and can be watched.

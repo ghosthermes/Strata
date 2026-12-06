@@ -139,7 +139,7 @@
       if (asked) links = '<button data-figdo="question">Open the question</button>';
     }
     const decs = EV_HELPS[kind] ? decBtns(s, "all", EV_HELPS[kind], true) : "";
-    const bs = t.beats, story = bs.length ? '<div class="runup"><h3>The story so far</h3>' + bs.slice(-5).map((b, k, a) => "<div><b" + (k === a.length - 1 ? ' class="now"' : "") + ">Y " + b[0] + "</b> " + esc(b[2]) + "</div>").join("") + "</div>" : "";
+    const bs = t.beats, story = bs.length ? '<div class="runup"><h3>The story so far</h3>' + bs.slice(-5).map((b, k, a) => "<div><b" + (k === a.length - 1 ? ' class="now"' : "") + ">Y " + b[0] + "</b> " + rich(b[2]) + "</div>").join("") + "</div>" : "";
     const kick = { cause: "A cause", strain: "Strain", war: kind === "war" && body ? "A war" : "A neighbour in arms", dil: "A question gathering" }[kind] || "Brewing";
     c.hidden = false; c.classList.remove("start");
     c.innerHTML = '<div class="figwin evwin" data-ev="' + esc(key) + '"' + (wmode !== "" ? ' data-mode="' + wmode + '"' : "") + '><h3>' + kick + (rn && kind !== "war" ? " in " + esc(rn) : "") + " · year " + F.y + "</h3><h2>" + esc(t.title) + "</h2>" +

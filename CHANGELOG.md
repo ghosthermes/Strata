@@ -3,6 +3,22 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.114.0
+
+The figure rule (backlog item 419, at Raven's word: "a consistent distinction between flavor
+text and its embedded modular deterministic stats or influenced phrases, perhaps by color coding
+or bolding").
+
+- **Figures stand out**: inside every sentence the game builds, each figure from the engine (a
+  number, signed, with its % or pt, and an effect's bare + or −) is bold, in the ledger face, in a
+  warm figure ink. Where a figure already carries a colour of meaning (good, bad, a rung) that
+  colour stays.
+- **So do the world's names**: every region, realm, law on your books and named person in a
+  sentence is in a cool name ink. The prose around them keeps the book face and the body's colour,
+  and glossary terms keep their dotted rule.
+- One place does it for the whole game, the function every sentence passes through, so legends,
+  the news line, tooltips, movement cards, story threads and the panes all follow it.
+
 ## 0.113.0
 
 Figures thrown up from the map (backlog item 375, M3), like damage numbers.

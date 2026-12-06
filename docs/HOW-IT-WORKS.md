@@ -1033,6 +1033,24 @@ a month moves unrest past 0.03 in about 5% of regions and hunger in about 6%, mo
 turn, when nearly all move. Skipped at speed 5. `tools/page/living.js` checks the selection, that
 they stand near and hold still while paused, and that from afar only the player's show.
 
+### The figure rule (0.114.0)
+
+Backlog item 419, Raven, 5 Dec 5:48 PM PT: "I'd like the ux to make a consistent distinction
+between flavor text and its embedded modular deterministic stats or influenced phrases, perhaps by
+color coding or bolding." Thesis: the words around a number are the game's voice and the number is
+the engine's, so the eye should tell them apart at once, everywhere. Counter: marking by hand at
+each of the hundreds of places a sentence is built misses some, and two surfaces that mark
+differently teach nothing. Synthesis (`rich`, `insSplit`, `figs` in page/05-glossary.js): the one
+function every sentence passes through marks them. First the world's names, found word by word
+in a set of up to four-word runs (regions, realms in `F.pn`, the laws on the seat's books, every
+named person the page has been sent; thousands late in a game, so not one long pattern), then
+glossary terms, then figures (`FIG_RE`). `.fig` takes the ledger face from the type block, bold,
+in `--fig-ink` (yellow toward the body colour); `.ins` takes `--ins-ink` (aqua toward it); both
+mixed from the pack's palette, so every theme has them. A figure inside text that already has a
+colour of meaning inherits it. Thread beats and movement cards' built lines now pass through
+`rich` too. `tools/page/figures.js` checks the legends: every digit in a figure, every region and
+realm named there marked, and three distinct inks.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),

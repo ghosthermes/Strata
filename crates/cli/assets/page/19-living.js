@@ -1115,3 +1115,5 @@
   // ?bench: what a region's movements say on the map's hover, and the creeds' words, for tools/page/creeds.js
   if (BENCH) BENCH.causeWords = r => causeWords(r);
   if (BENCH) BENCH.creedw = () => world.creedw || [];
+  // ?bench: the world's region and realm names, for tools/page/figures.js
+  if (BENCH) BENCH.names = () => [...world.regions.map(g => g.name), ...(F.pn || [])].filter(n => n.length > 2);

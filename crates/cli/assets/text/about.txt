@@ -32,6 +32,10 @@ text = New in 0.25: capital runs on Marx's accounts. Owners invest out of surplu
 voice = Engine
 text = New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.
 
+[new 0.114]
+voice = Engine
+text = New in 0.114: the engine's figures and the world's names stand apart from the words around them. In every sentence a figure is bold in the figure ink, and a region, realm, law or person is in the name ink.
+
 [new 0.113]
 voice = Engine
 text = New in 0.113: when a month hits a region hard, or relieves it, the change leaps off the map beside its seat, in the colour of what it means, and stays there as a mark until the next month.
