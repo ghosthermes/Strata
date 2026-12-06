@@ -3,6 +3,22 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.116.0
+
+Which way the figures have gone, from the same outside report (backlog item 425). The reviewer
+read every figure as a level and asked whether it was rising or falling.
+
+- **Ten years beside each figure.** In the top bar, people, tools a head, hunger and unrest (and
+  the treasury and the line once you have held the seat a few years) carry a small line of the
+  last ten years; so do hunger, unrest, strain and the exploited's clarity and organisation in the
+  contradictions box. Green when it moves the way the realm would want, red when it does not, faint
+  when it has hardly moved. Hover one to read it in words.
+- **The record is kept from before you arrive.** A start in year 160 already shows years 150 to
+  160, and a game loaded from its save code shows the same lines, since loading replays the years.
+- The record lives in the page's half of the engine (`crates/web`), outside the simulation, so the
+  same world runs the same in the browser and natively.
+- Test: `tools/page/trends.js`.
+
 ## 0.115.0
 
 The start card, after an outside first-impression report Raven shared on 5 December (backlog

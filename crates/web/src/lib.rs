@@ -22,13 +22,54 @@ struct Game {
     /// The map's print, taken once: the world never changes in play, and a generator 2 world
     /// costs milliseconds to print, which every month's autosave asked for at full speed.
     map: u32,
+    /// The last eleven years' close, for the trends on the page (item 425): see `Past`.
+    past: Past,
+}
+
+/// What each region stood at as each of the last years closed, for the trends beside the
+/// figures (item 425, after the outside QA report of 5 Dec: "trends would help me understand
+/// whether I'm observing recovery, stagnation, or the beginning of another crisis"). Thesis:
+/// the page can keep what it has shown. Counter: a player arrives in year 80 or 160 with ten
+/// years already lived, and a page that remembers only what it showed starts every trend
+/// blank. Synthesis: the history run to the start is sampled as it runs, the days played
+/// after it at each year's close, here beside the engine and not in it, so a replayed save
+/// rebuilds the same trends and the engine is untouched. Per year: the year, each region's
+/// people, tools a head, unrest, the exploited's clarity and organisation, strain and hunger
+/// (the frame's own figures), and the seat's treasury once there is a seat.
+type Past = Vec<(i32, Vec<[f32; 7]>, f32)>;
+const PAST_YEARS: usize = 11;
+
+fn sample(sim: &Sim) -> Vec<[f32; 7]> {
+    sim.regions
+        .iter()
+        .map(|r| {
+            let ex = r.exploited();
+            [
+                r.pop as f32,
+                r.tools as f32,
+                r.unrest as f32,
+                ex.map(|e| r.classes[e].clarity).unwrap_or(0.0) as f32,
+                ex.map(|e| r.classes[e].org).unwrap_or(0.0) as f32,
+                r.tension as f32,
+                r.deprivation as f32,
+            ]
+        })
+        .collect()
+}
+
+fn keep(past: &mut Past, year: i32, sim: &Sim) {
+    let t = sim.seat.as_ref().map(|s| s.treasury as f32).unwrap_or(f32::NAN);
+    past.push((year, sample(sim), t));
+    if past.len() > PAST_YEARS {
+        past.remove(0);
+    }
 }
 
 thread_local! {
     static GAME: RefCell<Option<Game>> = const { RefCell::new(None) };
     /// The world of a new game as it stood before anyone took a seat, kept while the player is
     /// still choosing who to play (`reseat`), and let go at the first day played.
-    static UNSEATED: RefCell<Option<(Sim, i32, u32)>> = const { RefCell::new(None) };
+    static UNSEATED: RefCell<Option<(Sim, i32, u32, Past)>> = const { RefCell::new(None) };
     static OUT: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
@@ -93,14 +134,21 @@ pub extern "C" fn new_game_gen(seed: u32, seat: i32, start: i32, gen: u32) {
         (h ^ (h >> 32)) as u32
     };
     let mut sim = Sim::new(world, seed as u64);
+    let mut past: Past = vec![];
+    if start < PAST_YEARS as i32 {
+        keep(&mut past, 0, &sim);
+    }
     for y in 1..=start {
         sim.step(y);
+        if y > start - PAST_YEARS as i32 {
+            keep(&mut past, y, &sim);
+        }
     }
     // History up to the start does not depend on who will sit where: keep it, so that choosing
     // another realm is a copy and a seat, not the whole history again (Raven's QA note of
     // 5 Dec 6:36 PM PT: picking a realm froze the page for about ten seconds).
-    UNSEATED.with(|u| *u.borrow_mut() = Some((sim.clone(), start, map)));
-    seat_game(sim, seat, start, map);
+    UNSEATED.with(|u| *u.borrow_mut() = Some((sim.clone(), start, map, past.clone())));
+    seat_game(sim, seat, start, map, past);
 }
 
 /// Choose another seat in the world just made, without making it again: 1 if done, 0 if there
@@ -109,13 +157,13 @@ pub extern "C" fn new_game_gen(seed: u32, seat: i32, start: i32, gen: u32) {
 /// this seat, bit for bit.
 #[no_mangle]
 pub extern "C" fn reseat(seat: i32) -> i32 {
-    let Some((sim, start, map)) = UNSEATED.with(|u| u.borrow().as_ref().map(|(s, y, m)| (s.clone(), *y, *m))) else { return 0 };
+    let Some((sim, start, map, past)) = UNSEATED.with(|u| u.borrow().as_ref().map(|(s, y, m, p)| (s.clone(), *y, *m, p.clone()))) else { return 0 };
     GAME.with(|g| *g.borrow_mut() = None);
-    seat_game(sim, seat, start, map);
+    seat_game(sim, seat, start, map, past);
     1
 }
 
-fn seat_game(mut sim: Sim, seat: i32, start: i32, map: u32) {
+fn seat_game(mut sim: Sim, seat: i32, start: i32, map: u32, past: Past) {
     let home = if seat >= 0 && (seat as usize) < sim.regions.len() {
         seat as usize
     } else {
@@ -141,7 +189,7 @@ fn seat_game(mut sim: Sim, seat: i32, start: i32, map: u32) {
     sim.take_seat(home, start + 1);
     // the past is sent too: the player is fresh, the world is not, and the legends say how it got here
     let (ev, fig) = (0, 0);
-    GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: start, month: 0, day: 0, sent_events: ev, sent_figures: fig, map }));
+    GAME.with(|g| *g.borrow_mut() = Some(Game { sim, year: start, month: 0, day: 0, sent_events: ev, sent_figures: fig, map, past }));
 }
 
 /// A fingerprint of the world as it stands: the date and every region's people, tools, mood,
@@ -252,8 +300,25 @@ pub extern "C" fn step() -> i32 {
         if game.month == strata_sim::goods::MONTHS {
             game.month = 0;
             game.year += 1;
+            let (year, sim) = (game.year, &game.sim);
+            keep(&mut game.past, year, sim);
         }
         game.day as i32
+    })
+}
+
+/// The trends (item 425): `{"y":[years],"r":[[[7 figures] per region] per year],"t":[treasury or null]}`,
+/// oldest first. Read once a year by the page, not with every frame.
+#[no_mangle]
+pub extern "C" fn trend_json() -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        let f = |x: f32| if x.is_finite() { format!("{}", (x * 1000.0).round() / 1000.0) } else { "null".into() };
+        let years: Vec<String> = game.past.iter().map(|p| p.0.to_string()).collect();
+        let rows: Vec<String> = game.past.iter().map(|p| format!("[{}]", p.1.iter().map(|r| format!("[{}]", r.iter().map(|&x| f(x)).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join(","))).collect();
+        let t: Vec<String> = game.past.iter().map(|p| f(p.2)).collect();
+        put(format!("{{\"y\":[{}],\"r\":[{}],\"t\":[{}]}}", years.join(","), rows.join(","), t.join(",")))
     })
 }
 

@@ -95,6 +95,9 @@ body { background: #0f1011; color: var(--fg); margin: 0; overflow: hidden; displ
 .res .v { font-size: 1.1em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .res .d { font-size: 0.78em; font-variant-numeric: tabular-nums; color: var(--faint); }
 .res .d.good { color: var(--green); } .res .d.bad { color: var(--red); }
+/* trends (item 425): a still line of the last ten years beside a figure */
+.spark { display: inline-block; vertical-align: middle; margin-left: 0.3em; overflow: visible; }
+.res .tr { grid-column: 1 / -1; line-height: 0; } .res .tr .spark { margin-left: 0; }
 button, select, input[type=number] { font: inherit; font-size: 0.95em; background: var(--panel); color: var(--fg); border: 1px solid var(--line2); border-radius: 3px; padding: 0.2em 0.6em; }
 button { cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--yellow); }

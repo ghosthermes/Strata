@@ -1063,6 +1063,19 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### Ten years beside each figure (0.116.0, item 425)
+
+The outside report read every figure as a level. Thesis: keep a history in the simulation and
+chart it. Counter: the simulation is the one thing two builds must run the same, and a history
+inside it is state every save would have to carry. Synthesis: the page's half of the engine
+(`crates/web`) keeps the last eleven year-ends of each realm (people, tools, unrest, the
+exploited's clarity and organisation, strain, hunger, and the seat's treasury); loading a save
+replays the years, so the record comes back by itself, and a start in year 160 keeps the years it
+ran through. `trend_json()` hands it over; `spark()` in `16-region.js` draws ten years as a line
+34 by 11, green or red by whether the realm wants it up or down, faint under a hundredth of a share
+or two per cent of a count, so still figures do not draw the eye. Each line says itself in words
+on hover and to a screen reader. Test: `tools/page/trends.js`.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),

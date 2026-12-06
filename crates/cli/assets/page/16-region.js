@@ -181,6 +181,40 @@
   }
   // ---------- the ticker: what your realm has, and which way each is moving ----------
   let tickPrev = null, tickNow = null;
+  // ---------- trends (item 425): which way a figure has gone over the last ten years ----------
+  // (the outside QA report of 5 Dec: "trends would help me understand whether I'm observing
+  // recovery, stagnation, or the beginning of another crisis"). The years are kept beside the
+  // engine (`trend_json`, read once a year), so a player arriving in year 160 sees the ten
+  // before; the realm is the one ruled now, its regions' figures summed as the top bar sums them.
+  let TREND = null;
+  function trend() {
+    if (!F || !world) return null;
+    if (!TREND || TREND.at !== F.y || TREND.w !== world) { X.trend_json(); const t = read(); TREND = t ? Object.assign(t, { at: F.y, w: world }) : null; }
+    return TREND;
+  }
+  // k: 0 people, 1 tools a head, 2 unrest, 3 clarity, 4 organisation, 5 strain, 6 hunger;
+  // "sum" adds the regions, "max" takes the worst, otherwise each counts by its people
+  function trendOf(k, how) {
+    const t = trend(); if (!t || !t.y.length) return [];
+    const realm = F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0);
+    return t.r.map(rows => {
+      const pop = realm.reduce((a, i) => a + rows[i][0], 0) || 1;
+      return how === "sum" ? realm.reduce((a, i) => a + rows[i][k], 0) : how === "max" ? Math.max(0, ...realm.map(i => rows[i][k])) : realm.reduce((a, i) => a + rows[i][k] * rows[i][0], 0) / pop;
+    });
+  }
+  // A small still line of the last years (rule 388: it changes only when a year closes), green
+  // or red by whether the way it went is good for you, faint when it barely moved: less than a
+  // point for a share, a fiftieth for a count.
+  function spark(vals, goodUp, share, name) {
+    vals = vals.filter(v => v !== null && isFinite(v));
+    if (vals.length < 3) return "";
+    const a = vals[0], b = vals[vals.length - 1], lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+    const moved = share ? Math.abs(b - a) >= 0.01 : Math.abs(b - a) >= 0.02 * Math.max(Math.abs(a), 1e-9);
+    const up = b > a, col = !moved ? "var(--faint)" : (goodUp ? up : !up) ? "var(--green)" : "var(--red)";
+    const W = 34, H = 11, pts = vals.map((v, i) => (i * W / (vals.length - 1)).toFixed(1) + "," + (H - 1.5 - (v - lo) / span * (H - 3)).toFixed(1)).join(" ");
+    const said = (name ? name + ": " : "") + (!moved ? "flat" : up ? "rising" : "falling") + " over the last " + (vals.length - 1) + " years";
+    return '<svg class="spark" data-trend="' + (!moved ? 0 : up ? 1 : -1) + '" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(said) + '"><title>' + esc(said) + '</title><polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+  }
   function realmTotals() {
     const s = F.seat, realm = F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0);
     const pop = realm.reduce((a, i) => a + F.r[i][2], 0), w = pop || 1;
@@ -196,7 +230,7 @@
     else if (now.y !== tickNow.y) { tickPrev = tickNow; tickNow = now; plogYear(tickPrev, now); yearCard(tickPrev, now); }
     else tickNow = now;
     const p = tickPrev, s = F.seat;
-    const cell = (key, label, val, d, goodUp, fmt) => {
+    const cell = (key, label, val, d, goodUp, fmt, sp) => {
       let dh = "";
       if (p && d !== null && Math.abs(d) > 1e-9 && !/^0(\.0+)?( pt)?$/.test(fmt(Math.abs(d)))) { const good = goodUp ? d > 0 : d < 0; dh = '<span class="d ' + (good ? "good" : "bad") + '">' + (d > 0 ? "▲" : "▼") + fmt(Math.abs(d)) + "</span>"; }
       else dh = '<span class="d">' + (p ? "–" : "") + "</span>";
@@ -204,21 +238,21 @@
       // juice (Raven, 4 Dec 1:28 PM PT: "if any of these juiced bars are also shown as stats on the
       // main hud topline bar, juice that bar visually similarly")
       const jv = key === "hunger" ? now.hunger : key === "unrest" ? now.unrest : null, j = jv == null ? null : juiceOf("top:" + key, jv, S("instab-" + key), false);
-      return '<div class="res' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (key ? ' data-fig="' + key + '"' : "") + (j ? j.attrs : "") + ">" + (j ? j.canvas : "") + '<span class="k">' + (key ? tt(key, label) : esc(label)) + '</span><span class="v">' + val + "</span>" + dh + (j ? '<div class="bar"><i style="width:' + Math.min(100, Math.max(0, jv * 100)) + "%;background-color:" + S("instab-" + key) + '"></i></div>' : "") + "</div>";
+      return '<div class="res' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (key ? ' data-fig="' + key + '"' : "") + (j ? j.attrs : "") + ">" + (j ? j.canvas : "") + '<span class="k">' + (key ? tt(key, label) : esc(label)) + '</span><span class="v">' + val + "</span>" + dh + (sp ? '<span class="tr">' + sp + "</span>" : "") + (j ? '<div class="bar"><i style="width:' + Math.min(100, Math.max(0, jv * 100)) + "%;background-color:" + S("instab-" + key) + '"></i></div>' : "") + "</div>";
     };
     // on a phone the ticker is two rows of five, so long figures are shortened to fit
     const narrow = matchMedia("(orientation: portrait)").matches;
     const n0 = x => narrow && Math.abs(x) >= 10000 ? (x / 1000).toFixed(1) + "k" : Math.round(x).toLocaleString(), pc = x => Math.round(x * 100) + "%", pp = x => Math.round(x * 100) + " pt";
     const dn = x => narrow && Math.abs(x) >= 1000 ? (x / 1000).toFixed(1) + "k" : n0(x);
     $("ticker").innerHTML =
-      cell("treasury", "Treasury", n0(now.treasury), p ? now.treasury - p.treasury : null, true, dn) +
-      cell("line", s.line, n0(now.line), p ? now.line - p.line : null, true, dn) +
+      cell("treasury", "Treasury", n0(now.treasury), p ? now.treasury - p.treasury : null, true, dn, spark((trend() || { t: [] }).t, true, false, "Treasury")) +
+      cell("line", s.line, n0(now.line), p ? now.line - p.line : null, true, dn, spark(s.series.slice(-11).map(x => x[1]), true, false, s.line)) +
       cell("food store", "Food", (now.food < 1 ? '<span style="color:var(--red)">' : "<span>") + now.food.toFixed(1) + (narrow ? "" : " mo") + "</span>", p ? now.food - p.food : null, true, x => x.toFixed(1)) +
       cell("total product", "Product", n0(now.output), p ? now.output - p.output : null, true, dn) +
-      cell("people count", "People", n0(now.pop), p ? now.pop - p.pop : null, true, dn) +
-      cell("tools", narrow ? "Tools" : "Tools a head", now.tools.toFixed(2), p ? now.tools - p.tools : null, true, x => x.toFixed(2)) +
-      cell("hunger", "Hunger", pc(now.hunger), p ? now.hunger - p.hunger : null, false, pp) +
-      cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp) +
+      cell("people count", "People", n0(now.pop), p ? now.pop - p.pop : null, true, dn, spark(trendOf(0, "sum"), true, false, "People")) +
+      cell("tools", narrow ? "Tools" : "Tools a head", now.tools.toFixed(2), p ? now.tools - p.tools : null, true, x => x.toFixed(2), spark(trendOf(1), true, false, "Tools a head")) +
+      cell("hunger", "Hunger", pc(now.hunger), p ? now.hunger - p.hunger : null, false, pp, spark(trendOf(6), false, true, "Hunger")) +
+      cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp, spark(trendOf(2), false, true, "Unrest")) +
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
       (F.wars.some(w => w.mine) ? '<div class="res"><span class="k" style="color:var(--red)">' + tt("war", "At war") + '</span><span class="v" style="color:var(--red)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "");
   }
