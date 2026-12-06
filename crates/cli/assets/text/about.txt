@@ -32,6 +32,10 @@ text = New in 0.25: capital runs on Marx's accounts. Owners invest out of surplu
 voice = Engine
 text = New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.
 
+[new 0.112]
+voice = Engine
+text = New in 0.112: movements speak. Every movement card opens with one line in its creed's own words, and hovering a region on the map tells you what its strongest movements say.
+
 [new 0.111]
 voice = Engine
 text = New in 0.111: save slots. The Save card keeps up to twelve games on this device by name, each with its realm and date, to save over, load or delete; Load a game on the start screen opens the same list.

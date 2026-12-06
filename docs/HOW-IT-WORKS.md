@@ -1006,6 +1006,17 @@ no room for says so and keeps the list it had; a delete asks once, on its own bu
 browser dialog (a dialog would stop the page). `tools/page/save.js` checks the order, the badges,
 loading each, saving over, the two-press delete and a full list.
 
+### A creed's own words (0.112.0)
+
+Backlog item 358. Thesis: a movement should speak, one line in its creed's own voice, so the
+player hears what it wants the world to be before reading what it demands. Counter: a quote under
+every card is more reading, and the same few lines repeated read as wallpaper. Synthesis
+(`creedLine`, `causeWords` in page/12-politics.js): one line, the creed's `words` from
+crates/sim/data/creeds.txt (the world's `creedw`, beside `creeds`), the creed's name small after
+it, on every movement card; on the map's hover only the strongest two movements a region has,
+each after its rung. The frame's `cz` gains each cause's creed (its place in the file) as a
+seventh entry, and the seat's `abroad` causes a twelfth. `tools/page/creeds.js` checks both.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),

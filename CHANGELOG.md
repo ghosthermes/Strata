@@ -3,6 +3,17 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.112.0
+
+A creed's own words (backlog item 358, M3).
+
+- **Movements speak**: every movement card (realm-wide movements, local causes and causes across
+  your borders) opens with one line in its creed's own words, quoted, with the creed's name
+  after it: "No lords and no owners: those who do the work decide." the Levellers' creed.
+- **On the map**: hovering a region names what its strongest two movements say, each after its
+  rung (petition, strike or rising) in that rung's colour.
+- The words come from the creeds' data file, so a creed an expansion adds speaks too.
+
 ## 0.111.0
 
 Save slots (backlog item 113, M3): more than one kept game on a device.

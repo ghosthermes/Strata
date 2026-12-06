@@ -24,6 +24,21 @@
   // A class under a twentieth of the clout is marginal: shown, not counted (Victoria 3).
   // (item 338: the creeds come from data, so a tendency an expansion adds is named here too)
   const creedName = k => (world.creeds || [])[k] || "";
+  // A creed's own words (item 358). Thesis: a movement should speak, one line in its creed's own
+  // voice, so the player hears what it wants the world to be before reading what it demands.
+  // Counter: a quote under every card is more reading, and the same four lines repeated read as
+  // wallpaper. Synthesis: one line, the creed's `words` from creeds.txt as its people say them,
+  // and the creed's name small after it; on the map, only the strongest two movements a region
+  // has, and only the line.
+  const creedSays = k => (world.creedw || [])[k] || "";
+  // a cause's creed by its place, from the "name: words" the engine sends with each cause
+  const creedOf = t => (world.creeds || []).findIndex(n => String(t || "").startsWith(n + ":"));
+  const creedLine = (k, cls) => { const w = creedSays(k); return w ? '<small class="creedq' + (cls ? " " + cls : "") + '">\u201c' + esc(w.charAt(0).toUpperCase() + w.slice(1)) + '.\u201d <span class="muted">' + esc(creedName(k)) + "</span></small>" : ""; };
+  // the map's hover: what the strongest movements in a region say
+  function causeWords(r) {
+    return (F.cz || []).filter(c => c[0] === r && c[6] != null).sort((a, b) => b[4] - a[4]).slice(0, 2)
+      .map(c => '<span class="wk creedq"><b style="color:var(--' + RUNG_COL[c[2]] + ')">' + RUNGS[c[2]] + "</b> \u201c" + esc(creedSays(c[6])) + "\u201d</span>").join("");
+  }
   function cloutHTML(st, s) {
     const cl = s.clout || []; if (!st || !cl.length) return "";
     return '<div class="sides">' + cl.map((c, j) => {
@@ -210,6 +225,7 @@
     const classes = [...new Set(cs.map(c => c[12]))].join(", ");
     const btn = ([label, cost, fx, can], attr) => "<button " + attr + (can ? "" : " disabled") + "><span>" + esc(label) + "</span>" + (cost ? "<small>" + esc(cost) + "</small>" : "") + fx.map(([w, ok]) => '<small class="' + (ok ? "good" : "bad") + '">' + (ok ? "+ " : "− ") + esc(w) + "</small>").join("") + "</button>";
     return '<div class="cause move" style="border-left-color:var(--' + RUNG_COL[rung] + ')"><div class="wh"><b>' + esc(MOVE_NAME[kind] || "A movement") + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + ')">' + RUNGS[rung] + "</span></div>" +
+      (creedOf(x[14]) >= 0 ? creedLine(creedOf(x[14])) : "") +
       "<small>" + cs.length + " chapter" + (cs.length === 1 ? "" : "s") + " · of the " + esc(classes) + " · " + heat + "</small>" +
       '<div class="meter2"><span>' + tt("movement support", "support") + '</span><div class="gbar" style="width:100%"><i style="width:' + Math.min(100, Math.round(support * 100)) + "%;background:var(--" + RUNG_COL[rung] + ')"></i></div><span>' + (support * 100 < 1 ? "<1" : Math.round(support * 100)) + "%</span></div>" +
       "<small>" + rich("Grew out of " + x[9] + ". ") + "<b>It wants:</b> " + (wantsLaw && lawName ? '<button class="linkish" data-lawopen="' + law + '">' + esc(lawName) + "</button> made law." : rich(x[10] + ".")) + "</small>" +
@@ -272,19 +288,22 @@
     h += ab.map(abroadCard).join("");
     return h + "</div>";
   }
-  const abroadCard = ([id, kind, reg, name, rung, str, pol, face, backed, leader, who]) => { const s = F.seat; return '<div class="cause abroad" style="border-left-color:var(--' + RUNG_COL[rung] + ')">' + faceImg(who) + '<div class="wh"><b>' + esc(name) + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + ')">' + RUNGS[rung] + "</span>" + (face === 1 ? ' <span class="chip" style="background:var(--purple)">zealot</span>' : face === 2 ? ' <span class="chip" style="background:var(--aqua)">adventurer</span>' : "") + "</div>" +
+  const abroadCard = ([id, kind, reg, name, rung, str, pol, face, backed, leader, who, creed]) => { const s = F.seat; return '<div class="cause abroad" style="border-left-color:var(--' + RUNG_COL[rung] + ')">' + faceImg(who) + '<div class="wh"><b>' + esc(name) + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + ')">' + RUNGS[rung] + "</span>" + (face === 1 ? ' <span class="chip" style="background:var(--purple)">zealot</span>' : face === 2 ? ' <span class="chip" style="background:var(--aqua)">adventurer</span>' : "") + "</div>" +
+      (creed != null ? creedLine(creed) : "") +
       "<small>" + (leader ? "led by " + esc(leader) + " · " : "") + esc(F.pn[pol]) + ' · <button class="linkish" data-goto="' + reg + '">' + esc(world.regions[reg].name) + "</button> · strength " + Math.round(str * 100) + "%</small>" +
       '<div class="row"><button data-sponsor="' + id + '"' + (backed || s.funds < s.sponsor ? " disabled" : "") + ">" + (backed === 1 ? "You are backing it" : backed === 2 ? "Someone else is backing it" : "Back it · " + s.sponsor) + "</button></div></div>"; };
   function causeCard([id, kind, reg, name, leader, rung, str, g, line, why, want, buy, cls, face, creed, backer, from, who, , law, buyOdds, repOdds], s, noFace) {
     {
       const wantsLaw = law >= 0, tabled = wantsLaw && s.bill && s.bill.law === law && !s.bill.repeal, lawName = wantsLaw ? (s.laws.find(x => x[0] === law) || [])[1] : null;
       const live = g >= 0.7 * line, zealot = face === 1 && leader, adv = face === 2 && leader;
+      const ck = creedOf(creed);
       return '<div class="cause" style="border-left-color:var(--' + RUNG_COL[rung] + ')">' + (noFace ? "" : faceImg(who)) + '<div class="wh"><b>' + esc(name) + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + ')">' + RUNGS[rung] + "</span>" + (zealot ? ' <span class="chip" style="background:var(--purple)">' + tt("zealot", "zealot") + "</span>" : adv ? ' <span class="chip" style="background:var(--aqua)">' + tt("adventurer", "adventurer") + "</span>" : "") + "</div>" +
+        (ck >= 0 ? creedLine(ck) : "") +
         "<small>" + (leader ? "led by " + esc(leader) : "no leader for now") + ", of the " + esc(cls) + ' · <button class="linkish" data-goto="' + reg + '">' + esc(world.regions[reg].name) + "</button></small>" +
         '<div class="meter2"><span>strength</span><div class="gbar" style="width:100%"><i style="width:' + Math.round(str * 100) + "%;background:var(--" + RUNG_COL[rung] + ')"></i></div><span>' + Math.round(str * 100) + "%</span></div>" +
         "<small>" + rich("Grew out of " + why + ". ") + '<span style="color:var(--' + (live ? "orange" : "green") + ')">' + (live ? "The grievance is still sharp (" + Math.round(g * 100) + "%, it eases below " + Math.round(line * 70) + "%)." : "The grievance has eased (" + Math.round(g * 100) + "%). It is losing people.") + "</span></small>" +
         (from >= 0 ? "<small>" + rich("It followed the example of " + world.regions[from].name + ".") + "</small>" : "") +
-        (zealot ? '<small style="color:var(--purple)">' + rich("Its leader holds to " + creed + ". No post or pension will move that, and if you give the cause what it asks it will take up the next grievance here.") + "</small>" : "") +
+        (zealot ? '<small style="color:var(--purple)">' + rich("Its leader holds to " + (ck >= 0 ? creedName(ck) : creed) + ". No post or pension will move that, and if you give the cause what it asks it will take up the next grievance here.") + "</small>" : "") +
         (adv ? '<small style="color:var(--aqua)">' + rich("Its leader is out for himself. He will take this to a rising whatever it began as, and move on to the next angry district when it is spent. He can be bought.") + "</small>" : "") +
         (backer ? '<small style="color:var(--red)">' + rich("Paid for from abroad by the " + backer + ". It grows faster for it.") + "</small>" : "") +
         "<small><b>It wants:</b> " + esc(wantsLaw && lawName ? "the " + lawName + " made law" : want) + ".</small>" +
