@@ -269,6 +269,14 @@ impl Sim {
             // forges are where tools come from: a realm that houses its toolmakers accumulates faster
             if r.counted {
                 r.tools *= 1.0 + crate::plant::FORGE * r.housed_over(TOOLS);
+                // and ore is first worked where it is dug: a housed pithead holds its iron at home,
+                // as a level that rises and falls with the housed shafts (`plant::SMELT`)
+                // (it answers what migration does to a Mine, so it goes with migration: off, the old engine)
+                if crate::migration::on() {
+                    let smelt = crate::plant::SMELT * r.housed_over(ORE).clamp(0.0, 1.0) * (r.market.alloc[ORE] / crate::plant::SMELT_REF).min(1.0);
+                    r.tools *= (1.0 + smelt) / (1.0 + r.smelted);
+                    r.smelted = smelt;
+                }
                 // people gathered under one roof find each other: what the ruler builds organises the ruled
                 let gathered = crate::plant::GATHERED * r.built_over(None).max(0.0);
                 if let Some(e) = r.exploited() {
