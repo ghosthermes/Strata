@@ -36,8 +36,54 @@ struct Game {
 /// rebuilds the same trends and the engine is untouched. Per year: the year, each region's
 /// people, tools a head, unrest, the exploited's clarity and organisation, strain and hunger
 /// (the frame's own figures), and the seat's treasury once there is a seat.
-type Past = Vec<(i32, Vec<[f32; 7]>, f32)>;
+///
+/// A history that opens (item 424, the same report: "let me click the historical events and
+/// inspect the economic and social conditions that produced them"). Thesis: the engine writes
+/// each legend line, so the engine should keep its figures with it. Counter: the legends are
+/// the engine's own record and every save replays them; a field added there is engine state,
+/// and the figures are already in hand here as the world runs. Synthesis: kept here too. Each
+/// region as the last year closed (`last`), and for each legend line in order, the figures of
+/// its region the year before and as the line was written, with the world's means beside them
+/// (`notes`, one per legend line, `None` where a line has no region).
+#[derive(Clone, Default)]
+struct Past {
+    years: Vec<(i32, Vec<[f32; 7]>, f32)>,
+    last: Vec<[f32; 9]>,
+    notes: Vec<Option<[f32; 21]>>,
+}
 const PAST_YEARS: usize = 11;
+
+/// The seven figures of `sample`, then the region's order and its realm.
+fn sample9(sim: &Sim) -> Vec<[f32; 9]> {
+    sample(sim)
+        .into_iter()
+        .zip(sim.regions.iter())
+        .map(|(a, r)| [a[0], a[1], a[2], a[3], a[4], a[5], a[6], r.mode.index() as f32, r.polity as f32])
+        .collect()
+}
+
+/// Notes for the legend lines written since the last call: before (9), as written (9), and the
+/// world's means the year before (tools a head, unrest, hunger, by people).
+fn note(past: &mut Past, sim: &Sim) {
+    if past.notes.len() >= sim.events.len() {
+        return;
+    }
+    let now = sample9(sim);
+    let pop: f32 = past.last.iter().map(|b| b[0]).sum::<f32>().max(1.0);
+    let mean = |k: usize| past.last.iter().map(|b| b[k] * b[0]).sum::<f32>() / pop;
+    let world = [mean(1), mean(2), mean(6)];
+    while past.notes.len() < sim.events.len() {
+        let e = &sim.events[past.notes.len()];
+        past.notes.push(e.region.and_then(|r| {
+            let (b, a) = (past.last.get(r)?, now.get(r)?);
+            let mut o = [0.0f32; 21];
+            o[..9].copy_from_slice(b);
+            o[9..18].copy_from_slice(a);
+            o[18..].copy_from_slice(&world);
+            Some(o)
+        }));
+    }
+}
 
 fn sample(sim: &Sim) -> Vec<[f32; 7]> {
     sim.regions
@@ -59,9 +105,9 @@ fn sample(sim: &Sim) -> Vec<[f32; 7]> {
 
 fn keep(past: &mut Past, year: i32, sim: &Sim) {
     let t = sim.seat.as_ref().map(|s| s.treasury as f32).unwrap_or(f32::NAN);
-    past.push((year, sample(sim), t));
-    if past.len() > PAST_YEARS {
-        past.remove(0);
+    past.years.push((year, sample(sim), t));
+    if past.years.len() > PAST_YEARS {
+        past.years.remove(0);
     }
 }
 
@@ -134,12 +180,15 @@ pub extern "C" fn new_game_gen(seed: u32, seat: i32, start: i32, gen: u32) {
         (h ^ (h >> 32)) as u32
     };
     let mut sim = Sim::new(world, seed as u64);
-    let mut past: Past = vec![];
+    let mut past = Past { last: sample9(&sim), ..Past::default() };
+    note(&mut past, &sim);
     if start < PAST_YEARS as i32 {
         keep(&mut past, 0, &sim);
     }
     for y in 1..=start {
         sim.step(y);
+        note(&mut past, &sim);
+        past.last = sample9(&sim);
         if y > start - PAST_YEARS as i32 {
             keep(&mut past, y, &sim);
         }
@@ -292,6 +341,7 @@ pub extern "C" fn step() -> i32 {
         UNSEATED.with(|u| *u.borrow_mut() = None);
         // one day of the year after the last one closed
         game.sim.day(game.year + 1, game.month, game.day);
+        note(&mut game.past, &game.sim);
         game.day += 1;
         if game.day == strata_sim::goods::DAYS {
             game.day = 0;
@@ -302,6 +352,7 @@ pub extern "C" fn step() -> i32 {
             game.year += 1;
             let (year, sim) = (game.year, &game.sim);
             keep(&mut game.past, year, sim);
+            game.past.last = sample9(sim);
         }
         game.day as i32
     })
@@ -315,10 +366,25 @@ pub extern "C" fn trend_json() -> *const u8 {
         let g = g.borrow();
         let Some(game) = g.as_ref() else { return put("null".into()) };
         let f = |x: f32| if x.is_finite() { format!("{}", (x * 1000.0).round() / 1000.0) } else { "null".into() };
-        let years: Vec<String> = game.past.iter().map(|p| p.0.to_string()).collect();
-        let rows: Vec<String> = game.past.iter().map(|p| format!("[{}]", p.1.iter().map(|r| format!("[{}]", r.iter().map(|&x| f(x)).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join(","))).collect();
-        let t: Vec<String> = game.past.iter().map(|p| f(p.2)).collect();
+        let years: Vec<String> = game.past.years.iter().map(|p| p.0.to_string()).collect();
+        let rows: Vec<String> = game.past.years.iter().map(|p| format!("[{}]", p.1.iter().map(|r| format!("[{}]", r.iter().map(|&x| f(x)).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join(","))).collect();
+        let t: Vec<String> = game.past.years.iter().map(|p| f(p.2)).collect();
         put(format!("{{\"y\":[{}],\"r\":[{}],\"t\":[{}]}}", years.join(","), rows.join(","), t.join(",")))
+    })
+}
+
+/// A legend line opened (item 424): `[before 9, as written 9, world 3]` for line `k` in the
+/// order the legends were written, or `null` where it has no region. The nine: people, tools
+/// a head, unrest, the exploited's clarity and organisation, strain, hunger, order, realm.
+#[no_mangle]
+pub extern "C" fn legend_json(k: i32) -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        match game.past.notes.get(k.max(0) as usize).copied().flatten() {
+            Some(o) => put(format!("[{}]", o.iter().map(|x| format!("{}", (x * 1000.0).round() / 1000.0)).collect::<Vec<_>>().join(","))),
+            None => put("null".into()),
+        }
     })
 }
 

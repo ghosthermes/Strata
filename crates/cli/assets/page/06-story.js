@@ -17,7 +17,7 @@
     const t1 = BENCH ? performance.now() : 0;
     X.world_json(); world = read(); W = world.W; H = world.H; groundLoad();
     if (BENCH) { BENCH.boot.push({ era, engine: t1 - t0, world: performance.now() - t1 }); BENCH.worldBytes = BENCH.frameBytes; }
-    fallen = false; events = []; figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
+    fallen = false; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     pull();
     if (sel < 0 || seat >= 0) { sel = F.seat.region; X.frame_json(sel); F.sel = read().sel; }
     // a looping world opens on the seat offered, not on the rectangle's middle
@@ -31,7 +31,7 @@
   function reseat(seat) {
     if (!RAW.reseat || !X.reseat(seat)) return boot(seat, bootGen);
     LOG = []; bootSeat = seat;
-    fallen = false; events = []; figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
+    fallen = false; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     LIV.F = null; LIV.armies = null;
     pull();
     sel = F.seat.region; X.frame_json(sel); F.sel = read().sel;

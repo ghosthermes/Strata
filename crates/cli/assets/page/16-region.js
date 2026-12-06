@@ -85,11 +85,47 @@
   }
 
   // ---------- legends ----------
+  // A history that opens (item 424, the outside report of 5 Dec: "let me click the historical
+  // events and inspect the economic and social conditions that produced them"). Thesis: open a
+  // window on the year. Counter: a window over the list hides the lines around it, and the
+  // lines around it are the history. Synthesis: the line opens in place, onto a small ledger of
+  // its region the year before and the year it was written, the world's means beside them, and
+  // who held it before and after when that changed. The record is kept beside the engine as the
+  // world runs (`legend_json`), so every line from the year of the Severance on opens.
+  const LORDERS = ["the lords", "capital", "the councils", "a Directorate", "collapse"];
+  function legFig(k) {
+    X.legend_json(k); const o = read(); if (!o) return "";
+    const b = o.slice(0, 9), a = o.slice(9, 18), w = o.slice(18);
+    const share = x => pct(x), two = x => x.toFixed(2), ppl = x => Math.round(x).toLocaleString();
+    const rows = [["hunger", 6, share, w[2]], ["unrest", 2, share, w[1]], ["strain", 5, two], ["tools a head", 1, two, w[0]], ["the exploited's clarity", 3, two], ["the exploited's organisation", 4, two], ["people", 0, ppl]];
+    const cell = t => "<td>" + rich(t) + "</td>";
+    let h = '<table class="legfig"><tr><th></th><th>the year before</th><th>that year</th><th>the world then</th></tr>' +
+      rows.map(([name, i, f, wv]) => "<tr><th>" + rich(name) + "</th>" + cell(f(b[i])) + cell(f(a[i])) + (wv === undefined ? "<td></td>" : cell(f(wv))) + "</tr>").join("") + "</table>";
+    const held = [];
+    if (b[7] !== a[7]) held.push("The order passed from " + LORDERS[b[7]] + " to " + LORDERS[a[7]] + ".");
+    if (b[8] !== a[8] && F.pn[b[8]] && F.pn[a[8]]) held.push("The region passed from the " + F.pn[b[8]] + " to the " + F.pn[a[8]] + ".");
+    return '<div class="legopen">' + h + (held.length ? '<div class="reading">' + rich(held.join(" ")) + "</div>" : "") + "</div>";
+  }
+  // a line that opens: marked, and openable by pointer or by key
+  // (a line of the year of the Severance itself has no year before it to show)
+  const legAttrs = (k, e) => e[1] >= 0 && e[0] > 0 ? ' data-ev="' + k + '" tabindex="0" role="button" aria-expanded="' + openEv.has(k) + '"' : "";
+  function toggleLeg(e, redraw) {
+    const li = e.target.closest("[data-ev]");
+    if (!li || e.target.closest(".tt, a, button, .legopen")) return false;
+    const k = +li.dataset.ev, box = li.closest("#card") ? $("card") : $("events");
+    openEv.has(k) ? openEv.delete(k) : openEv.add(k); redraw();
+    // the line is drawn anew: keep the keyboard on it
+    if (e.type === "keydown") { const again = box.querySelector('[data-ev="' + k + '"]'); if (again) again.focus(); }
+    return true;
+  }
   function renderLegends() {
     const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
-    const list = events.filter(e => lfilter === "all" || (lfilter === "sel" ? e[1] === sel : (realm.has(e[1]) || e[2] === 19 || e[2] === 15 || e[2] === 20 || e[2] === 21)));
-    $("events").innerHTML = list.slice(-150).reverse().map(e => '<li class="' + KCLASS(e[2]) + '"><span class="y">Y ' + e[0] + "</span><span>" + rich(strip(e[3])) + "</span></li>").join("") || '<li><span></span><span class="muted">Nothing yet.</span></li>';
+    const keep = e => lfilter === "all" || (lfilter === "sel" ? e[1] === sel : (realm.has(e[1]) || e[2] === 19 || e[2] === 15 || e[2] === 20 || e[2] === 21));
+    const list = []; events.forEach((e, k) => { if (keep(e)) list.push(k); });
+    $("events").innerHTML = list.slice(-150).reverse().map(k => { const e = events[k]; return '<li class="' + KCLASS(e[2]) + '"' + legAttrs(k, e) + '><span class="y">Y ' + e[0] + "</span><span>" + rich(strip(e[3])) + (openEv.has(k) ? legFig(k) : "") + "</span></li>"; }).join("") || '<li><span></span><span class="muted">Nothing yet.</span></li>';
   }
+  $("events").addEventListener("click", e => toggleLeg(e, renderLegends));
+  $("events").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, renderLegends)) e.preventDefault(); });
   function renderTick() {
     const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
     const e = F.ev.filter(e => realm.has(e[1]) || e[2] === 19).pop() || F.ev[F.ev.length - 1];

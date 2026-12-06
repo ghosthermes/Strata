@@ -44,8 +44,8 @@
     const line = t => { let o = strip(t).replace(/^Years? [\d–-]+:\s*/, ""); const m = o.match(/^.*?[.!?](?=\s+[A-Z]|$)/); if (m) o = m[0]; if (o.length > 160) { o = o.slice(0, 160); o = o.slice(0, o.lastIndexOf(" ")) + "…"; } return o; };
     const tally = { war: 0, won: 0, lost: 0, famine: 0, crushed: 0, rose: 0, strikes: 0, bad: 0 };
     const cand = [];
-    for (const e of events) {
-      const [y, r, k, text] = e, here = r >= 0 && mine.has(r), nm = named.test(text);
+    for (let ek = 0; ek < events.length; ek++) {
+      const e = events[ek], [y, r, k, text] = e, here = r >= 0 && mine.has(r), nm = named.test(text);
       if (!here && !nm) continue;
       let b = null;
       if (k === 0 && (nm || r === seat)) b = ["Founded", "yellow", 9, true];
@@ -59,7 +59,7 @@
       else if (k === 7 && here) { tally.famine++; b = ["Famine", "red", 5]; }
       else if (k === 22 && here) { const lost = +((text.match(/(\d+)% of/) || [])[1] || 0); if (lost >= 20) { tally.bad++; b = ["Bad harvest", "yellow", 2]; } }
       else if ((k === 2 || k === 3) && here) tally.strikes++;
-      if (b) cand.push({ y, text, label: b[0], col: b[1], w: b[2] + 3 * y / Math.max(1, F.y), origin: !!b[3] });
+      if (b) cand.push({ y, text, ek, label: b[0], col: b[1], w: b[2] + 3 * y / Math.max(1, F.y), origin: !!b[3] });
     }
     if (!cand.length) return '<div class="story"><h3>The story so far</h3><div class="muted">' + rich(F.y === 0 ? "None yet: the Severance has only just happened. What this realm becomes begins with you." : "A quiet past: nothing in the chronicle marks it out.") + "</div></div>";
     // the line its present form dates from: its founding, its breaking away, or the last time its seat changed order
@@ -72,7 +72,7 @@
     pick.sort((a, b) => a.y - b.y);
     const n = (k, one, many, col) => tally[k] ? badge(tally[k] + " " + (tally[k] === 1 ? one : many), col) : "";
     const counts = [n("war", "war declared", "wars declared", "orange"), n("won", "region won", "regions won", "green"), n("lost", "region lost", "regions lost", "red"), n("rose", "rising won", "risings won", "orange"), n("crushed", "rising crushed", "risings crushed", "red"), n("famine", "famine", "famines", "red"), n("bad", "bad harvest", "bad harvests", "yellow"), n("strikes", "strike", "strikes", "")].join("");
-    return '<div class="story"><h3>The story so far</h3><ol class="tl">' + pick.map(c => "<li>" + badge("Y " + c.y) + badge(c.label, c.col) + " <span>" + rich(line(c.text)) + "</span></li>").join("") + "</ol>" + (counts ? '<div class="badges">' + counts + "</div>" : "") + "</div>";
+    return '<div class="story"><h3>The story so far</h3><ol class="tl">' + pick.map(c => "<li" + legAttrs(c.ek, events[c.ek]) + ">" + badge("Y " + c.y) + badge(c.label, c.col) + " <span>" + rich(line(c.text)) + "</span>" + (openEv.has(c.ek) ? legFig(c.ek) : "") + "</li>").join("") + "</ol>" + (counts ? '<div class="badges">' + counts + "</div>" : "") + "</div>";
   }
   function startCard() {
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region], idx = realmIdx();
@@ -124,6 +124,9 @@
       (PL.db && plogOn ? '<div class="muted">' + esc("Play log on. Each year's figures and your choices go to the developer, with no name. Off in the menu.") + "</div>" : "") + "</div>";
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); reseat(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
     $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
+    // the story's lines open in place, as the legends do (item 424)
+    const tl = $("card").querySelector(".story .tl"), again = () => { const keep = $("card").firstElementChild.scrollTop; startCard(); $("card").firstElementChild.scrollTop = keep; };
+    if (tl) { tl.onclick = e => toggleLeg(e, again); tl.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, again)) e.preventDefault(); }; }
     $("begin").onclick = () => { started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); plogStart("new"); };
     $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };

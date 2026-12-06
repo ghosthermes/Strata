@@ -1063,6 +1063,18 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### A history that opens (0.118.0, item 424)
+
+The outside report asked to click a line of history and inspect the conditions that produced
+it. Thesis: the engine writes each legend line, so the engine should keep its figures with it.
+Counter: the legends are the engine's own record, replayed by every save; a field added there is
+engine state, and the figures are already in hand beside the engine as the world runs.
+Synthesis: the web layer keeps them (`Past.notes` in `crates/web`): each region as the last year
+closed, and for each legend line its region's figures the year before and as the line was
+written, with the world's means. `legend_json(k)` hands one over; the page opens the line in place
+(`legFig` in `16-region.js`), never in a window over the list, since the lines around it are the
+history. Lines of the year of the Severance do not open: there is no year before them.
+
 ### Lines that read the world (0.117.0, item 426)
 
 The outside report's favourite line said what figures mean together ("It is too little to keep a

@@ -3,6 +3,22 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.118.0
+
+A history that opens (backlog item 424). The outside reviewer asked to click a line of the
+realm's history and see the conditions that produced it.
+
+- **Every line of the legends opens**, by pointer or by key, and so does every line of the story
+  on the start card. It opens in place, onto a small ledger of its region: hunger, unrest,
+  strain, tools a head, the exploited's clarity and organisation, and people, the year before
+  and the year it was written, with the world's hunger, unrest and tools beside them.
+- **Who rose and who fell.** Where the region changed order or realm, the open line says from
+  whom to whom.
+- The figures are kept beside the engine as the world runs, from the first year after the
+  Severance on, and a game loaded from its save code opens the same lines onto the same figures.
+- An open line stays open as the months turn.
+- Test: `tools/page/history.js`.
+
 ## 0.117.0
 
 More lines that read the world (backlog item 426). The outside reviewer's favourite line was the
