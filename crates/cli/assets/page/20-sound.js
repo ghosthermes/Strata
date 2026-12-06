@@ -339,7 +339,8 @@
   root.StrataSound = API;
   })(typeof window !== 'undefined' ? window : globalThis);
   const SND = window.StrataSound;
-  const sndSet = { retro: "ps1", on: true, vol: 0.6, mus: 0.35, bass: true, pad: false, amb: false, hover: false };
+  // the defaults are Raven's own settings (6 Dec 2026: "these should be the default sound settings for new players")
+  const sndSet = { retro: "cart", on: true, vol: 0.75, mus: 0.95, bass: true, pad: true, amb: true, hover: true };
   try { Object.assign(sndSet, JSON.parse(localStorage.getItem("strata-sound") || "{}")); } catch (e) {}
   const sndSave = () => { try { localStorage.setItem("strata-sound", JSON.stringify(sndSet)); } catch (e) {} };
   const SND_MOP = ["lords", "capital", "council", "directorate", "lords"];

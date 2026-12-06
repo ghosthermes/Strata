@@ -37,6 +37,9 @@ December: https://claude.ai/artifact/1FXBrEhGdvRfSgzNjJ9H6h). The player's lever
   the peasants who would leave (`migration::CORVEE_HOLD`); under the Charter of the commons a
   crowded village feels its want of land half as much (`CHARTER_LAND`). Enclosure's push off
   the land waits for item 439.
+- **Sound starts as Raven set it** (6 Dec: "these should be the default sound settings for new
+  players"): sound, bassline, slow pad, ambience and hover ticks all on, volume 75%, music 95%,
+  the 16-bit mix. A player's own saved settings still win.
 - The page words the new effects ("hands at work", settlers, turned back). The bite example
   takes several filters split by `|`.
 - **Tests** (`tests/migration.rs`): closed borders let no one cross; free movement moves more
