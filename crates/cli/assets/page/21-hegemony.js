@@ -4,7 +4,7 @@
   // missing and over which laws. Synthesis: badges first (hegemony, the hour, an organic
   // crisis), then one bar per class showing how much of its reading goes through the ruling
   // creed and how far its own creed agrees on the laws in force, then the laws' fit and
-  // compliance. Nothing here acts yet (slice 2): the page only lets the player see it. Read once
+  // compliance; since slice 3 (item 431) what hegemony collects and what force costs. Read once
   // a year (rule 388: an open page holds still).
   const HEG = { key: "", all: [], one: {} };
   function hegAll() {
@@ -34,9 +34,11 @@
     const j = r >= 0 && F.r[r] ? hegOf(r) : null; if (!j || j.ruling === null) return "";
     const hr = HOUR[j.band], rul = creedName(j.ruling);
     const why = j.fetter >= j.risk ? (j.fetter > 0.005 ? "forces left idle by the relations, " + pct(j.fetter) + " of the limit" : "") : "a crisis " + pct(j.risk) + " of the way from halfway to breaking";
-    let h = "<div><h3>Hegemony of " + esc(world.regions[r].name) + qm("Hegemony", "Consent over everyone outside the ruling class, by people. A class reads its world partly through the ruling creed (more, the less clearly it sees who rules it) and partly through its own; how far its own creed agrees with the ruling one on the laws in force is how far that part consents. Under " + Math.round(ORGANIC_H * 100) + "% with no rival creed holding half the ruled is an organic crisis. Shown only for now: it does not yet change collection, the cost of force or how laws are obeyed.") + "</h3>";
+    let h = "<div><h3>Hegemony of " + esc(world.regions[r].name) + qm("Hegemony", "Consent over everyone outside the ruling class, by people. A class reads its world partly through the ruling creed (more, the less clearly it sees who rules it) and partly through its own; how far its own creed agrees with the ruling one on the laws in force is how far that part consents. Under " + Math.round(ORGANIC_H * 100) + "% with no rival creed holding half the ruled is an organic crisis. It sets how much of the take is collected, what force costs and how far laws are obeyed.") + "</h3>";
     h += '<div class="badges">' + badge("hegemony " + pct(j.h), hegCol(j.h), "Consent of the ruled to " + rul + ", by people") +
       badge("the hour: " + hr[0], hr[1], hr[2] + (why ? " Raised by " + why + "." : "")) +
+      (j.collect !== undefined ? badge("collects " + pct(j.collect), j.collect < 0.9 ? "orange" : "", "Of the tribute, tax and levies owed here, the share in fact handed over. What is withheld where nobody consents stays with the ruled") : "") +
+      (j.force !== undefined ? badge("force costs " + pct(j.force), j.force > 1.2 ? "red" : j.force < 0.9 ? "aqua" : "", "What the soldiers and police buy here, against the same pay where three in five consent: the same pay buys less force where nobody consents, and more where everyone does") : "") +
       (j.organic ? badge("organic crisis", "red", "Hegemony under " + Math.round(ORGANIC_H * 100) + "% and no rival creed holds the reading of half the ruled: the old cannot rule and the new cannot be born") : "") +
       (j.rc !== null ? badge(creedName(j.rc) + " reads for " + pct(j.rival), "aqua", "The largest share of the ruled reading the world through a creed other than the ruling one") : "") + "</div>";
     h += '<div class="consent">' + j.classes.slice().sort((a, b) => b[1] - a[1]).map(c => {

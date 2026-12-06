@@ -7,9 +7,10 @@
 #   org_ruling  = organisation the ruling class gains a year, a level (the party, the diet)
 #   org_ruled   = organisation the exploited gain a year, a level (the hall)
 #   holiday     = share of a year's working days a level gives over to rest
-# modes = the orders under which one can be raised (every order keeps what it inherits; the
-# courts are raised from slice 3, when they set how far laws are obeyed, and the party from
-# slice 4, when it holds the congresses).
+#   comply      = share of the way to full compliance a level brings the laws in force and the
+#                 take owed (slice 3)
+# modes = the orders under which one can be raised (the party from slice 4, when it holds the
+# congresses).
 # The school is not here: it is the existing School work, read as the school apparatus.
 
 [temple]
@@ -28,10 +29,11 @@ help = Papers and printers: news of the world, and the realm's account of it.
 
 [courts]
 name = Courts
-modes =
+modes = tributary, capitalist, directorate, communal
 info = 0
 propaganda = 0
-help = Judges and clerks: the law's own voice. Later it decides how far laws are obeyed.
+comply = 0.25
+help = Judges and clerks: the law's own voice. Each level brings the laws in force, and the tribute and taxes owed, a share of the way to being obeyed in full, and the cost of force the same share toward what full consent would pay.
 
 [party]
 name = Party

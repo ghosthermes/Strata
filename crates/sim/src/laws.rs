@@ -550,19 +550,26 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         if s.over || s.enacted.is_empty() {
             return;
         }
-        let (part, bench) = standing_parts(&s.enacted, &s.decreed);
-        // (what was inherited echoes on material things only, as it did abroad)
-        let part: Vec<Effect> = if s.inherited.is_empty() {
-            part
-        } else {
-            let (mine, _) = standing_parts(&s.enacted.iter().copied().filter(|l| !s.inherited.contains(l)).collect::<Vec<_>>(), &s.decreed);
-            let (theirs, _) = standing_parts(&s.enacted.iter().copied().filter(|l| s.inherited.contains(l)).collect::<Vec<_>>(), &[]);
-            // (and under the hidden training wheels: what she found on the books bears on her
-            // as fully as history would only as her exposure rises, item 43.0's rule)
-            let k = self.exposure();
-            mine.into_iter().chain(theirs.into_iter().filter(material).map(|e| Effect { var: e.var, delta: e.delta * k })).collect()
-        };
+        let (_, bench) = standing_parts(&s.enacted, &s.decreed);
+        // (what was inherited echoes on material things only, as it did abroad; and under the
+        // hidden training wheels what she found on the books bears on her as fully as history
+        // would only as her exposure rises, item 43.0's rule)
+        let k = self.exposure();
+        let by_law: Vec<(usize, Vec<Effect>)> = s
+            .enacted
+            .iter()
+            .map(|&l| {
+                if s.inherited.contains(&l) {
+                    (l, standing_parts(&[l], &[]).0.into_iter().filter(material).map(|e| Effect { var: e.var, delta: e.delta * k }).collect())
+                } else {
+                    (l, standing_parts(&[l], &s.decreed).0)
+                }
+            })
+            .collect();
+        let p = self.player_polity().unwrap_or(0);
+        let fits = self.fits(p, &by_law);
         for j in self.realm() {
+            let part = self.standing_obeyed(j, &by_law, &fits);
             self.chunk_apply(j, None, &part);
             if bench != 0.0 && self.ruled(j) {
                 self.regions[j].tools *= 1.0 + bench;
@@ -609,7 +616,9 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
                     self.found_public(j, kind, year, why.into());
                 }
             }
-            self.chunk_apply(j, None, &law.effects);
+            // (what falls on the ruled is obeyed as far as the law's compliance there: slice 3)
+            let fx = self.obeyed(j, l, &law.effects);
+            self.chunk_apply(j, None, &fx);
         }
         self.schools_by_law();
         let text = format!("Year {}: {}{}", year, law.done.replace("{region}", &self.regions[i].name), if decree { " It came by decree, without a bill." } else { "" });
@@ -1179,9 +1188,11 @@ impl Sim {
             }
             let realm = self.law_realm(p);
             if !self.polities[p].purse.enacted.is_empty() {
-                let (part, bench) = standing_parts(&self.polities[p].purse.enacted, &[]);
-                let part: Vec<Effect> = part.into_iter().filter(material).collect();
+                let (_, bench) = standing_parts(&self.polities[p].purse.enacted, &[]);
+                let by_law: Vec<(usize, Vec<Effect>)> = self.polities[p].purse.enacted.iter().map(|&l| (l, standing_parts(&[l], &[]).0.into_iter().filter(material).collect())).collect();
+                let fits = self.fits(p, &by_law);
                 for &j in &realm {
+                    let part = self.standing_obeyed(j, &by_law, &fits);
                     self.chunk_apply(j, None, &part);
                     if bench != 0.0 {
                         self.regions[j].tools *= 1.0 + bench;
@@ -1288,6 +1299,7 @@ impl Sim {
                     self.found_public(j, kind, year, "under the new law".into());
                 }
             }
+            let fx = self.obeyed(j, l, &fx);
             self.chunk_apply(j, None, &fx);
         }
         self.polities[p].purse.enacted.push(l);
