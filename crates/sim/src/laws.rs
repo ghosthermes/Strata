@@ -1131,7 +1131,7 @@ impl Sim {
 
     /// How far a year's push carries in realm `p`: by the share of the clout its ruling class
     /// (and the order's founding partner) hold, as in hers (`push_reach`).
-    fn reach_in(&self, p: usize) -> f64 {
+    pub fn reach_in(&self, p: usize) -> f64 {
         let cap = self.polities[p].capital_region;
         let r = &self.regions[cap];
         let mut gov: Vec<ClassKind> = r.ruling().map(|c| r.classes[c].kind).into_iter().collect();

@@ -86,6 +86,34 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     const q1 = await p.evaluate(() => STRATA_BENCH.pickets());
     ok(q0.drawn > 0 && q0.step === q1.step, `near, the picket line stands at its town, and holds still while paused (${Pk.counts[pr]} figures)`);
   } else console.log('note no hands out in this world: the picket line is not drawn');
+  // the debates at the seats (item 63): a house over each seat with a bill on its table, as many
+  // benches for it as it has come, the side its backing favours standing while the clock runs
+  const Db = await p.evaluate(() => STRATA_BENCH.debates());
+  ok(Db.bl.every((b, k) => b.length === 6 && b[1] >= -0.5 && b[1] <= 1 && Db.ayes[k] === Math.round(9 * (b[1] + 0.5) / 1.5) && Db.at[k] >= 0), `a bill on a realm's table fills as many of nine benches as it has come (${Db.bl.length} bills: ${Db.bl.map((b, k) => Db.ayes[k]).join(' ')})`);
+  if (Db.bl.length) {
+    await p.evaluate(i => STRATA_BENCH.look(i, 12), Db.at[0]); await p.waitForTimeout(400);
+    const d0 = await p.evaluate(() => STRATA_BENCH.debates()); await p.waitForTimeout(1000);
+    const d1 = await p.evaluate(() => STRATA_BENCH.debates());
+    ok(d0.on && d0.drawn > 0 && d0.step === d1.step && /On the table/.test(d0.line[0]), `near, the house sits over the seat and holds still while paused (${d0.line[0].replace(/<[^>]+>/g, '')})`);
+    await p.click('#strata [data-stratum="3"]'); await p.waitForTimeout(300);
+    const d2 = await p.evaluate(() => STRATA_BENCH.debates());
+    ok(!d2.on && d2.drawn === 0, 'peeling the superstructure takes the debates away');
+    await p.click('#strata [data-stratum="3"]'); await p.waitForTimeout(200);
+  } else console.log('note no bill on any table in this world: no debate is drawn');
+  // the harvest sweep (item 63): through the year the fields grow, ripen, are reaped from the
+  // towns out as the engine's grain comes in, stand in stubble, then lie bare; south of the
+  // equator six months on; and every field is some stage, none lost or doubled
+  const Hv = await p.evaluate(() => { STRATA_BENCH.ways(); const out = {}; for (const [mo, d] of [[1, 0], [4, 0], [6, 0], [7, 0], [8, 0], [8, 15], [9, 20], [10, 0]]) { out['n' + mo + '.' + d] = STRATA_BENCH.harvestAt(mo, d, false); out['s' + mo + '.' + d] = STRATA_BENCH.harvestAt((mo + 6) % 12, d, true); } return out; });
+  const tot = h => h.stages.reduce((a, b) => a + b, 0), all = tot(Hv['n4.0']), blight = Hv['n4.0'].stages[4], sAll = tot(Hv['s4.0']);
+  const keys = ['1.0', '4.0', '6.0', '7.0', '8.0', '8.15', '9.20', '10.0'];
+  ok(all > 0 && keys.every(k => tot(Hv['n' + k]) === all && tot(Hv['s' + k]) === sAll), `every field stands at one stage the whole year round (${all} fields north, ${sAll} south)`);
+  ok(Hv['n4.0'].stages[0] === all - blight && Hv['n6.0'].stages[1] === all - blight, `in the north the crop is green in May and gold in July, but for what the weather blighted (${blight} fields)`);
+  const r = k => Hv['n' + k].reapedShare;
+  ok(r('7.0') === 0 && r('8.0') > 0.2 && r('8.0') < 0.4 && r('8.15') > r('8.0') && r('9.20') > r('8.15') && r('9.20') < 1, `the reaping follows the grain coming in: none on 1 August, ${Math.round(r('8.0') * 100)}% by September, ${Math.round(r('8.15') * 100)}% mid-September, ${Math.round(r('9.20') * 100)}% late October`);
+  ok(Hv['n10.0'].stages[2] + Hv['n10.0'].stages[4] === all && Hv['n1.0'].stages[3] === all, `the stubble stands in November and the earth lies bare in winter (${Hv['n10.0'].stages} ; ${Hv['n1.0'].stages})`);
+  // (each region rounds its own reaped fields, so the two halves' shares agree to that rounding)
+  const slack = h => 0.5 * h.regions / Math.max(1, tot(h)) + 0.005;
+  ok(sAll === 0 || keys.every(k => Hv['s' + k].bases === Hv['n' + k].bases && Math.abs(Hv['s' + k].reapedShare - Hv['n' + k].reapedShare) <= slack(Hv['s' + k]) + slack(Hv['n' + k])), `south of the equator the same year comes six months on (${keys.map(k => Hv['s' + k].bases + '/' + Math.round(100 * Hv['s' + k].reapedShare)).join(' ')})`);
   // the Buildings page shows each building as the map draws it
   await p.click('[data-tab="region"]'); await p.waitForTimeout(250);
   const sub = await p.$('#pane-region [data-sub="buildings"]');

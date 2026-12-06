@@ -945,7 +945,8 @@ the six, each tied to one figure the engine already holds:
   every fifth.
 
 Left for a later slice: the harvest sweep, migration trails (the engine keeps no record of who
-moved where yet) and bill debates at the seat.
+moved where yet) and bill debates at the seat. The first and last came in 0.110.0 (below);
+migration trails wait on item 418, people moving between regions in the engine.
 
 ### The map's five strata (0.109.0)
 
@@ -959,6 +960,37 @@ Base the night's lights, fields, towns, works and a chart's stains; Relations th
 trade lanes and the causes chart's rays; Superstructure the borders (and a chart's rays and nodes),
 the realm tint, names, seats and banners; Events war's sparks, cause marks and picket lines. The
 selected region's outline belongs to none. `tools/page/strata.js` checks the presets and peels.
+
+### Harvests and debates on the map (0.110.0)
+
+The rest of item 63, page work over what the engine already holds.
+
+- The harvest sweep (`fieldSeason`, page/19-living.js). Thesis: the fields show the year.
+  Counter: a field's colour that follows the calendar and nothing else is a clock painted on the
+  land. Synthesis: the engine's own grain calendar (`goods::HARVEST`, the share of the year's
+  grain each month brings in, copied into the page) decides it. The months that bring in more
+  than their share (August, September, October) are the reaping: through them a region's fields
+  are reaped nearest its towns first, as many as the reaping's grain has come in (the months
+  before summed, the current one by its day). Before it the crop is green (April to June), then
+  gold (July); after it stubble (November, December), then bare earth (January to March). South
+  of the equator (the seat's tile on the sphere, as `land.rs` decides by latitude) six months
+  on. A region's fields stand blighted, from the far end, as the weather's record says its year
+  has lost (`lost`, summed over causes), except over bare earth. Each field is one of 30 classes
+  (six patterns by five stages), each its own path and its own pattern in the stage's ink.
+- The debates (`livingDebates`). Thesis: a bill on a realm's table is fought over, and the map
+  can show the house. Counter: a crowd at every seat is decoration, and one that waves whether
+  or not anything moves is noise. Synthesis: the frame's `bl` lists each bill on any realm's
+  table: [seat region, progress (-0.5 defeated to 1 enacted), pace (a year's backing plus the
+  ruler's push, `laws::PUSH` x the reach), pushed, repeal, law]. Nine benches stand for the road
+  from -0.5 to 1, a sixth each, those for it in aqua on the left and those against in red; the
+  side the pace favours stands in turn on the caravans' clock (still under 0.02 a year, and
+  still while paused); a pushed bill has a gold speaker. Drawn on the sparks' canvas over the
+  seat's town (or its mark) from `TOWN_NEAR`; Superstructure peels it. `Sim::reach_in` is now
+  public for the frame; nothing else in the engine changed.
+
+`tools/page/living.js` checks the stages through the year in both hemispheres, the reaping
+against the grain calendar, the benches against each bill's progress, and that a debate holds
+still while paused and peels with the superstructure.
 
 ### Page tests (0.94.0)
 

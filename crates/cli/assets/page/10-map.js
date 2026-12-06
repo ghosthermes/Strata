@@ -535,16 +535,16 @@
     const dpr = window.devicePixelRatio || 1, bw = mapBW, bh = mapBH;
     if (!borderCells) borders();
     if (!SL[4]) { sparks = []; bursts = []; }
-    const fighting = SL[4] && (F.wars.length || bursts.length), cars = tradeCarsOn() || picketsOn();
+    const fighting = SL[4] && (F.wars.length || bursts.length), cars = tradeCarsOn() || picketsOn() || debatesOn();
     // the caravans alone, paused and with the view where it was, are left as they were drawn: an
     // open page holds still, and its canvas need not be painted again
-    const hold = !fighting && !sparks.length && cars ? [TRADE.t, vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), SL.join("")].join("|") : "";
+    const hold = !fighting && !sparks.length && cars ? [TRADE.t, vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), SL.join("")].join("|") : "";
     if (hold && hold === sparkStill) return;
     sparkStill = hold;
     if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
-    // the caravans (item 91) and the picket lines (item 63), under the fronts' smoke
-    TRADE.drawn = 0; TRADE.at = []; PICKETS.drawn = 0; if (cars) forCopies(sctx, bw, bh, () => { tradeCaravans(sctx); livingPickets(sctx); });
+    // the caravans (item 91), the picket lines and the debates at the seats (item 63), under the fronts' smoke
+    TRADE.drawn = 0; TRADE.at = []; PICKETS.drawn = 0; DEBATES.drawn = 0; if (cars) forCopies(sctx, bw, bh, () => { tradeCaravans(sctx); livingPickets(sctx); livingDebates(sctx); });
     if (!fighting && !sparks.length) return;
     // each front: the cells on one side of the border flare in that side's colour
     F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => {

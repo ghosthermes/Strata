@@ -527,15 +527,45 @@
     WAY.roadKey = key; WAY.counts = [0, 1, 2].map(g => gr.filter(x => x === g).length);
     return (WAY.roads = P);
   }
+  // The harvest sweep (item 63). Thesis: the fields show the year, green as the crop grows, gold
+  // as it ripens, reaped from the towns outward. Counter: a field's colour that follows the
+  // calendar and nothing else is a clock painted on the land. Synthesis: the engine's own grain
+  // calendar (goods::HARVEST, the share of the year's grain each month brings in) decides it:
+  // the months it brings in more than its share (Aug, Sep, Oct) are the reaping, and through them
+  // the fields are reaped nearest the towns first, as much of them as the reaping's grain has
+  // come in; the months before it the crop grows and then ripens; after it the stubble stands
+  // and in winter the earth is bare. South of the equator all of it six months later, as in the
+  // engine. And as much of a region's fields as its year has lost to the weather (what the
+  // engine records for the chronicle) stands blighted, from the far end in.
+  const HARVEST = [0.55, 0.55, 0.6, 0.7, 0.8, 0.9, 1.0, 1.5, 2.1, 1.7, 0.9, 0.7];   // goods::HARVEST
+  const REAPING = [7, 8, 9], REAP_ALL = REAPING.reduce((a, m) => a + HARVEST[m], 0);
+  let fieldDate = null;   // ?bench: a date to show the fields at, in place of the clock's
+  // a region's fields at a date: the stage of those not yet reaped (0 growing, 1 ripe, 2 stubble,
+  // 3 bare), how many of nf are reaped, and how many stand blighted (stage 4)
+  function fieldSeason(r, mo, d, nf) {
+    const P = nightPos(), [cx, cy] = world.regions[r].cap, south = P[3 * (cy * W + cx)] < 0;
+    const t = (mo + (south ? 6 : 0)) % 12 + d / DAYS, m = Math.floor(t), f = t - m;
+    let base, reaped = 0;
+    if (m >= REAPING[0] && m <= REAPING[REAPING.length - 1]) {
+      let got = HARVEST[m] * f; for (const q of REAPING) if (q < m) got += HARVEST[q];
+      base = 1; reaped = Math.round(nf * got / REAP_ALL);
+    } else base = m >= 3 && m <= 5 ? 0 : m === 6 ? 1 : m >= 10 ? 2 : 3;
+    const j = WX.j, lost = j && j.lost && j.lost[r] ? Math.min(1, j.lost[r].reduce((a, b) => a + b, 0)) : 0;
+    return { base, reaped, blight: base === 3 ? 0 : Math.min(nf - reaped, Math.round(nf * lost)) };
+  }
   // the fields: a region's farm levels as tiles of field, nearest its towns first
   function fieldPaths() {
     livingNow();
+    if (wxOnNow()) wxPull();
     const lv = F.lv || [], shown = world.regions.map(() => []);
     for (const t of LIV.towns) shown[world.region[t[0]]].push(t[0]);
-    const key = world.regions.map((g, r) => (lv[r] ? lv[r][0] : 0) + ":" + shown[r].length + ":" + (F.r[r] ? F.r[r][0] : 4)).join(",");
+    const want = r => Math.min(FIELD_TILES * (lv[r] ? lv[r][0] : 0), WAY.order && WAY.order[r] ? WAY.order[r].tiles.length : 1e9);
+    const [mo, day] = fieldDate || [F.mo, F.d || 0];
+    const seasons = world.regions.map((g, r) => { const s = fieldSeason(r, mo, day, want(r)); return s.base + "." + s.reaped + "." + s.blight; });
+    const key = world.regions.map((g, r) => (lv[r] ? lv[r][0] : 0) + ":" + shown[r].length + ":" + (F.r[r] ? F.r[r][0] : 4) + ":" + seasons[r]).join(",");
     if (WAY.fieldKey === key) return WAY.fields;
     if (!WAY.order) WAY.order = world.regions.map(() => null);
-    const cls = new Uint8Array(W * H);   // 0 none; 1 + pattern
+    const cls = new Uint8Array(W * H);   // 0 none; 1 + pattern + 6 x stage
     let count = 0;
     world.regions.forEach((g, r) => {
       const want = FIELD_TILES * (lv[r] ? lv[r][0] : 0); if (!want) return;
@@ -549,11 +579,14 @@
         }
         o = WAY.order[r] = { n: shown[r].length, tiles: out };
       }
-      const mode = F.r[r] ? F.r[r][0] : 4;
-      for (let k = 0; k < want && k < o.tiles.length; k++) { const i = o.tiles[k]; cls[i] = 1 + (mode === 0 ? (ghash(i, 21) < 0.5 ? 0 : 5) : mode); count++; }
+      const mode = F.r[r] ? F.r[r][0] : 4, nf = Math.min(want, o.tiles.length), sea = fieldSeason(r, mo, day, nf);
+      for (let k = 0; k < nf; k++) {
+        const i = o.tiles[k], stage = k < sea.reaped ? 2 : k >= nf - sea.blight ? 4 : sea.base;
+        cls[i] = 1 + (mode === 0 ? (ghash(i, 21) < 0.5 ? 0 : 5) : mode) + 6 * stage; count++;
+      }
     });
-    // runs along each row, one path a pattern
-    const P = [0, 1, 2, 3, 4, 5].map(() => new Path2D());
+    // runs along each row, one path a pattern and stage
+    const P = Array.from({ length: 30 }, () => new Path2D());
     for (let y = 0; y < H; y++) for (let x = 0; x < W;) {
       const c = cls[y * W + x]; if (!c) { x++; continue; }
       let e = x + 1; while (e < W && cls[y * W + e] === c) e++;
@@ -563,17 +596,19 @@
     return (WAY.fields = P);
   }
   // the six field patterns, four pixels a tile: strips (two ways), enclosures, small plots, one
-  // great field, fallow; a crop's gold laid over the ground, the pattern in its light
+  // great field, fallow; each in the five stages of the year (the crop green, then gold, the
+  // stubble pale, the earth bare, a blight's grey-brown), the pattern in its light
+  const FIELD_INK = [[104, 140, 60, 170], [176, 156, 80, 170], [196, 178, 132, 150], [116, 92, 64, 120], [104, 92, 78, 170]];
   function fieldPats(g) {
     if (WAY.pats) return WAY.pats;
     const shade = [(x, y) => [0.9, 1.1, 0.98, 1.04][y], (x, y) => (x & 1) === 0 && (y & 1) === 0 ? 0.78 : 0.97 + 0.1 * ghash(x * 7 + (y >> 1), 2), (x, y) => 0.9 + 0.22 * ghash(x * 4 + y, 4),
       (x, y) => x === 0 || y === 0 ? 0.8 : 1.06, (x, y) => { const h = ghash(x * 4 + y, 5); return h < 0.2 ? 0.75 : h > 0.9 ? 1.2 : 1; }, (x, y) => [0.9, 1.1, 0.98, 1.04][x]];
-    WAY.pats = shade.map((f, k) => {
+    WAY.pats = FIELD_INK.flatMap(ink => shade.map((f, k) => {
       const c = document.createElement("canvas"); c.width = c.height = 4; const cx = c.getContext("2d"), im = cx.createImageData(4, 4);
-      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const m = 1 + 1.8 * (f(x, y) - 1), o = 4 * (y * 4 + x); im.data[o] = 176 * m; im.data[o + 1] = 156 * m; im.data[o + 2] = 80 * m; im.data[o + 3] = k === 4 ? 90 : 170; }
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const m = 1 + 1.8 * (f(x, y) - 1), o = 4 * (y * 4 + x); im.data[o] = ink[0] * m; im.data[o + 1] = ink[1] * m; im.data[o + 2] = ink[2] * m; im.data[o + 3] = k === 4 ? Math.round(ink[3] * 0.53) : ink[3]; }
       cx.putImageData(im, 0, 0);
       const p = g.createPattern(c, "repeat"); p.setTransform(new DOMMatrix().scale(0.25)); return p;
-    });
+    }));
     return WAY.pats;
   }
   // laid in the ground in each copy (groundDraw), before the night: s ground pixels a tile, the
@@ -619,7 +654,7 @@
     const dev = s * k;   // device pixels a tile
     g.save(); g.scale(s, s);
     const pats = fieldPats(g), fields = fieldPaths();
-    if (SL[1]) for (let c = 0; c < 6; c++) { g.fillStyle = pats[c]; g.fill(fields[c]); }
+    if (SL[1]) for (let c = 0; c < 30; c++) { g.fillStyle = pats[c]; g.fill(fields[c]); }
     if (cw >= ROADS_NEAR && SL[2]) {
       const [track, road, rail] = wayPaths(), px = v => v / dev;
       g.lineCap = "round"; g.lineJoin = "round";
@@ -953,7 +988,63 @@
       }, 40 + 20 * u);
     });
   }
+  // The debates at the seat (item 63). Thesis: a bill on a realm's table is fought over, and the
+  // map can show the house it is fought in, its benches filling for and against. Counter: a crowd
+  // drawn at every seat is a decoration, and one that waves its arms whether or not anything
+  // moves is noise. Synthesis: a house sits over a realm's seat only while a bill is on its table
+  // (the engine's `bl`), nine benches for the bill's whole road from defeat (-0.5) to law (1): as
+  // many sit for it, in aqua, as it has come, a sixth of the way a bench, the rest against it in
+  // red; the side the year's backing (and the ruler's push) favours stands and shouts while the
+  // clock runs, and no one stands where the bill has stalled; a pushed bill has the ruler's own
+  // speaker, in gold, at the front. It is the superstructure, and peels with it.
+  const DEBATE_BENCHES = 9, DEBATE_STALL = 0.02;
+  const DEBATES = { drawn: 0 };
+  const debateAyes = b => Math.max(0, Math.min(DEBATE_BENCHES, Math.round(DEBATE_BENCHES * (b[1] + 0.5) / 1.5)));
+  const debatesOn = () => LOOP && started && !!GR && !!F && !chartOn() && !!SL[3] && cw >= TOWN_NEAR && (F.bl || []).length > 0;
+  // where a seat's house stands: its seat's town, or its seat where the town is not drawn
+  function debateTown(r) {
+    livingNow();
+    for (const [i, , , isSeat] of LIV.towns) if (isSeat && world.region[i] === r) return i;
+    const [x, y] = world.regions[r].cap; return y * W + x;
+  }
+  function livingDebates(ctx) {
+    if (!debatesOn()) return;
+    const u = livUnit(), step = Math.floor(TRADE.t * 2), aye = C("aqua"), no = C("red"), gold = C("yellow");
+    for (const b of F.bl) {
+      const i = debateTown(b[0]), ayes = debateAyes(b), side = Math.abs(b[2]) < DEBATE_STALL ? 0 : Math.sign(b[2]);
+      upright(ctx, Math.round((i % W + 0.5) * cw), Math.round((((i / W) | 0) + 0.5) * chh), () => {
+        DEBATES.drawn++;
+        // the house: an arc of benches over the town, the bill's friends on the left as a
+        // chamber is drawn, the floor between them
+        const cy = -Math.round((TOWN_UP + 2) * u), rx = 3.4 * u, ry = 2 * u;
+        for (let f = 0; f < DEBATE_BENCHES; f++) {
+          const a = Math.PI * (1 - f / (DEBATE_BENCHES - 1)), fx = Math.round(Math.cos(a) * rx - u / 2), forIt = f < ayes;
+          const up = side !== 0 && (side > 0) === forIt && (f + step) % 2 ? -Math.max(1, Math.round(u / 2)) : 0, fy = Math.round(cy - Math.sin(a) * ry) + up;
+          ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(fx - 1, fy - 1, u + 2, 2 * u + 2);
+          ctx.fillStyle = forIt ? aye : no; ctx.fillRect(fx, fy + Math.round(u * 0.6), u, Math.round(1.4 * u));   // a coat in its side's colour
+          ctx.fillStyle = "#d5c4a1"; ctx.fillRect(fx, fy, u, Math.round(u * 0.6));                              // a head
+        }
+        if (b[3]) {   // the ruler's speaker, pushing it, at the front of the floor
+          const sx = -Math.round(u / 2), sy = cy + Math.round(u * 0.4);
+          ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(sx - 1, sy - 1, u + 2, 2 * u + 2);
+          ctx.fillStyle = gold; ctx.fillRect(sx, sy + Math.round(u * 0.6), u, Math.round(1.4 * u));
+          ctx.fillStyle = "#d5c4a1"; ctx.fillRect(sx, sy, u, Math.round(u * 0.6));
+        }
+      }, 40 + 20 * u);
+    }
+  }
+  // what is on a seat's table, for the map's tooltip
+  function debateLine(r) {
+    const b = (F.bl || []).find(x => x[0] === r); if (!b) return "";
+    const way = Math.round(100 * (b[1] + 0.5) / 1.5), pace = Math.abs(b[2]) < DEBATE_STALL ? "stalled" : b[2] > 0 ? "gaining" : "losing ground";
+    return '<span class="wk">On the table: ' + (b[4] ? "to strike " : "") + esc(b[5]) + " · " + debateAyes(b) + " of " + DEBATE_BENCHES + " benches for it (" + way + "% of the way), " + pace + (b[3] ? ", pushed" : "") + "</span>";
+  }
+  // ?bench: the debates, for tools/page/living.js
+  if (BENCH) BENCH.debates = () => ({ on: debatesOn(), drawn: DEBATES.drawn, bl: F.bl || [], ayes: (F.bl || []).map(debateAyes), at: (F.bl || []).map(b => debateTown(b[0])), step: Math.floor(TRADE.t * 2), line: (F.bl || []).map(b => debateLine(b[0])) });
   // ?bench: the picket lines, for tools/page/living.js
   if (BENCH) BENCH.pickets = () => ({ on: picketsOn(), drawn: PICKETS.drawn, out: F.r.map(s => s[18] || 0), counts: F.r.map((s, r) => picketCount(r)), at: F.r.map((s, r) => picketCount(r) ? picketTown(r) : -1), step: Math.floor(TRADE.t * 2) });
   // ?bench: the works standing or going up, [cell, kind, built, region, share of its months done]
   if (BENCH) BENCH.wk = () => F.wk;
+  // ?bench: the fields' stages at a date (0 growing, 1 ripe, 2 reaped or stubble, 3 bare, 4 blighted), for tools/page/living.js
+  if (BENCH) BENCH.harvestAt = (mo, d, south) => { const P = nightPos(), out = [0, 0, 0, 0, 0], bases = new Set(); let reaped = 0, all = 0, regions = 0; world.regions.forEach((g, r) => { if ((P[3 * (g.cap[1] * W + g.cap[0])] < 0) !== south) return; const nf = Math.min(FIELD_TILES * (F.lv && F.lv[r] ? F.lv[r][0] : 0), WAY.order && WAY.order[r] ? WAY.order[r].tiles.length : 1e9); if (!nf) return; const s = fieldSeason(r, mo, d, nf); bases.add(s.base); regions++; out[2] += s.reaped; out[4] += s.blight; out[s.base] += nf - s.reaped - s.blight; if (s.base === 1) { reaped += s.reaped; all += nf; } }); return { stages: out, bases: [...bases].sort().join(), regions, reapedShare: all ? reaped / all : 0 }; };
+  if (BENCH) BENCH.fieldsAt = (mo, d) => { fieldDate = mo == null ? null : [mo, d || 0]; mapSoon(); let best = -1, n = 0; (WAY.order || []).forEach((o, r) => { const k = o ? Math.min(o.tiles.length, FIELD_TILES * (F.lv[r] ? F.lv[r][0] : 0)) : 0; if (k > n) { n = k; best = r; } }); return best < 0 ? -1 : WAY.order[best].tiles[0]; };

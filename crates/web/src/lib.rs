@@ -1049,6 +1049,27 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             })
         );
         let me = sim.player_polity();
+        // the bills on each realm's table, for the debates at its seat (item 63): [seat region,
+        // how far it has come (-0.5 defeated .. 1 enacted), how far it moves in a year with the
+        // push, pushed, a repeal, the law]
+        let _ = write!(o, "\"bl\":{},", {
+            let laws = strata_sim::laws::laws();
+            let mut v: Vec<String> = Vec::new();
+            if let (Some(s), Some(_)) = (sim.seat.as_ref(), me) {
+                if let Some(b) = &s.bill {
+                    let pace = b.backing + if b.pushed { strata_sim::laws::PUSH * sim.push_reach() } else { 0.0 };
+                    v.push(format!("[{},{},{},{},{},{}]", s.region, num(b.progress, 3), num(pace, 3), b.pushed as u8, b.repeal as u8, esc(&laws[b.law].label)));
+                }
+            }
+            for (p, x) in sim.polities.iter().enumerate() {
+                if !x.alive || Some(p) == me { continue; }
+                if let Some(b) = &x.purse.bill {
+                    let pace = b.backing + if b.pushed { strata_sim::laws::PUSH * sim.reach_in(p) } else { 0.0 };
+                    v.push(format!("[{},{},{},{},{},{}]", x.capital_region, num(b.progress, 3), num(pace, 3), b.pushed as u8, b.repeal as u8, esc(&laws[b.law].label)));
+                }
+            }
+            format!("[{}]", v.join(","))
+        });
         // who might make war on the seat: [polity, chance this year, strength against yours]
         // great questions gathering in the realm: [title, region, what is heard]
         let _ = write!(

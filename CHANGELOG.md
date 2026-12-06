@@ -3,6 +3,25 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.110.0
+
+More moving map features (backlog item 63, M3), the second and last slice.
+
+- **The harvest sweep**: the fields follow the year as the engine's grain calendar does: green
+  while the crop grows (April to June), gold as it ripens (July), reaped from the towns outward
+  through August, September and October as fast as those months bring the grain in (about 30%
+  by September, 90% by late October), stubble in November and December, bare earth in winter.
+  South of the equator all of it six months later. As much of a region's fields as the weather
+  has cost its year's harvest stands blighted, grey-brown, from the far end in.
+- **Debates at the seat**: while a bill is on a realm's table, a house of nine benches sits over
+  its seat, as many for the bill (in aqua) as it has come of its road from defeat to law, a sixth
+  a bench, the rest against it (in red). The side the year's backing favours stands and shouts
+  while the clock runs; nobody stands where the bill has stalled; a bill the ruler pushes has a
+  speaker in gold at the front. Hovering the seat names the bill and how it stands. It peels
+  with the superstructure.
+- Migration trails, the last of the item, need the engine to move people between regions, which
+  it does not yet do. Logged as item 418, for an engine design.
+
 ## 0.109.0
 
 Map modes as presets of the five strata (backlog item 364, M3), from the look concept's "the
