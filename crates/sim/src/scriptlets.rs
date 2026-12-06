@@ -253,6 +253,8 @@ impl Sim {
                 "v" => r.v = (r.v + f.delta).clamp(0.45, 0.995),
                 "tribute" => r.tribute = (r.tribute + f.delta).clamp(0.03, 0.4),
                 // the villages bound to the soil (`Triangles::bound`), as the lords' courts tie them
+                // the foreign engineers' years here (`skills.rs`, item 440)
+                "engineers" => r.engineers = r.engineers.max(f.delta * crate::skills::ENGINEERS),
                 "bound" => r.tri.bound = (r.tri.bound + f.delta).clamp(0.0, 1.0),
                 "inst" => if let Some(k) = inst { r.insts[k].strength = (r.insts[k].strength + f.delta).clamp(0.0, 1.0) },
                 "tools" => r.tools *= 1.0 + f.delta,

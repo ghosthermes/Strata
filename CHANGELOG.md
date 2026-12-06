@@ -3,6 +3,33 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.124.0
+
+Skills that travel (backlog item 440; design approved by Raven on 6 December:
+https://claude.ai/artifact/NtXi1JCGerr34mu4BJf7ou, section 4). Know-how leaks; machines cost.
+
+- **Know-how leaks along the lanes and over the borders** (`skills.rs`). Each year a region's
+  investment in tools buys 1 + 0.4 x gap x reach as much, where the gap is how far its land
+  neighbours' and trade partners' tools stand above its own (in log terms, at most 1), and reach
+  rises from 0.3 with no school to 1 with three. Partners count by the goods that crossed;
+  one behind a tariff or mercantilism counts at half, an enemy at war not at all. A region that
+  leads learns nothing, and one that does not invest gains nothing: catching up still takes
+  accumulation. No new figure is kept.
+- **Skill in the migrants' hands.** Wage workers and small owners who arrive from a region
+  with better tools raise the tools where they settle (0.5 x their share of the people x the gap).
+- **Hire foreign engineers** (Buy the foreign plant under the Directorate), a decision for 140:
+  for five years the region learns from its best partner's plant at twice its reach, and the
+  first works go up at once (tools +12%). Bites 22% to 28%.
+- On the region card, a know-how badge row: what investment buys here, and the engineers' years
+  left, with a glossary entry, Know-how.
+- Measured on eight worlds (`examples/skills.rs`): regions behind their partners at year 60
+  close 14% of the gap by year 110, against 7% without it. The leak was drafted at 0.8; at that
+  strength late capital's tools rose 40% and the Weaving mill (7%) and the Mine (10%) stopped
+  biting, so it was halved (rule 295 decides). `STRATA_SKILLS=off` is the engine as before, bit
+  for bit.
+- Balance table re-pinned: 2 figures out, as before (late capital and Directorate hunger
+  ceilings, 15% and 10%); people at year 300 871,457.
+
 ## 0.123.0
 
 Enclosure and the flight from the land (backlog item 439; design approved by Raven on 6

@@ -1004,6 +1004,13 @@
       (e[1] > 0.0005 ? badge("hedges going up", e[1] >= 0.009 ? "orange" : "", "Enclosed last year: " + (e[1] * 100).toFixed(1) + " points") : e[1] < -0.0005 ? badge("commons coming back", "aqua", "Given back last year: " + (-e[1] * 100).toFixed(1) + " points") : "") +
       (e[2] > 0.005 ? badge(pct(e[2]) + " bought out", "aqua", "Enclosed land whose tenants the treasury bought out: they keep a farm") : "") + "</div>";
   }
+  // the region card's know-how badges (item 440): what partners' better tools teach, and the
+  // foreign engineers' years
+  function learnRow(r) {
+    const l = F.sel && F.sel.learn; if (!l || !F.r[r] || (l[0] < 1.005 && l[2] <= 0)) return "";
+    return '<div class="badges learn"><span class="lbl">' + tt("know-how", "know-how") + "</span> " + (l[0] >= 1.005 ? badge("investment buys +" + Math.round((l[0] - 1) * 100) + "%", "aqua", "What partners' better tools teach: each unit invested in tools here buys this much more. Partners work with " + l[1].toFixed(2) + " tools a head") : "") +
+      (l[2] > 0 ? badge("engineers " + l[2] + (l[2] === 1 ? " year" : " years"), "yellow", "Foreign engineers on contract here: the region learns from its best partner at twice its reach") : "") + "</div>";
+  }
   // ?bench: the moves as the page holds them, for tools/page/migration.js
   if (BENCH) BENCH.moves = () => { const j = movesPull(); const ws = moveWalkers(); const big = j.slice().sort((a, b) => b[2] - a[2])[0], cap = big ? world.regions[big[0]].cap : null; return { j, load: [WALK_LOAD, WALK_MIN, WALK_MAX], at: cap ? cap[1] * W + cap[0] : -1, to: big ? big[1] : -1, line: big ? movesLine(big[1]) : "", row: big ? movesRow(big[1]) : "", flows: j.length, people: j.reduce((s, f) => s + f[2], 0), walkers: ws.length, war: ws.filter(w => w[3] === "war").length, drawn: MOVES.drawn, on: walkersOn(), t: TRADE.t, key: MOVES.key }; };
 

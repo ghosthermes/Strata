@@ -1863,12 +1863,17 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let r = &sim.regions[i];
             let _ = write!(
                 o,
-                "\"sel\":{{\"i\":{},\"enc\":[{},{},{}],\"land\":{},\"theirs\":{},\"plant\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
+                "\"sel\":{{\"i\":{},\"enc\":[{},{},{}],\"learn\":[{},{},{}],\"land\":{},\"theirs\":{},\"plant\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
                 i,
                 // the lords' land enclosed, last year's change and the tenancies bought out (item 439)
                 num(r.enclosed, 3),
                 num(r.enclosing, 4),
                 num(r.tenants, 3),
+                // what know-how leaking in from partners multiplies investment by, the tools it
+                // learns from, and the engineers' years left (item 440)
+                num(sim.learning(i), 3),
+                num(sim.frontier(i).0, 2),
+                num(r.engineers, 0),
                 // what the ground holds and gives here (M8 slice 3): room for farms, fuel works and
                 // mines (-1 for no limit), the harvest and the heating against the mean, south of the
                 // equator, the growing months and the coldest month

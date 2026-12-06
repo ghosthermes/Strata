@@ -1063,6 +1063,19 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### Skills that travel (0.124.0, item 440)
+
+`Sim::learn_year`, at the start of the year's reckoning, reads every region's `learning(i)`
+before any is reckoned: 1 + `LEAK` (0.4) x gap x reach. `frontier(i)` is the weighted mean of
+the tools of its land neighbours (1 each) and lane partners (`LANE` 2 x their share of the goods
+that crossed last week), a partner behind a tariff, a closed border or mercantilism at `SHUT`
+(0.5), none across a war. gap = min(1, ln(frontier / tools)), 0 where the region leads; reach =
+`REACH0` (0.3) + 0.7 x school level / 3. `produce()` multiplies the investment line by it. While
+`Region::engineers` (years) is above 0 the frontier is the best partner and reach doubles.
+`carried_skill`, after the year's moves, raises a region's tools by `CARRY` (0.5) x the
+proletarians and petty owners who came from a better-tooled region over its people x the gap.
+`STRATA_SKILLS=off` turns it off.
+
 ### Enclosure (0.123.0, item 439)
 
 `Sim::enclose_year`, in the year's reckoning after the harvest, for each lords' region:
