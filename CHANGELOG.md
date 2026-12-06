@@ -3,6 +3,23 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.105.1
+
+Raven's QA note, 5 December 3:50 PM PT: "the placement of certain buidings in the environment
+doesnt always make sense. ports not being on coasts or rivers is confusing. Also the ocean used to
+be prettier, pixel art waves on the surface. i liked that. kinda a final fantasy vibe."
+
+- **Works stand where such things are built**: a port on the shore nearest the seat (a river where a
+  region has no shore), a workshop quarter or a school in the seat's town, a granary among the best
+  fields near it, a road out along the low ground, a fort on the border on the highest ground there.
+  Until now each stood on any cell of its region. Four worlds at year 160: all 137 ports on a
+  shore, 150 of 152 forts on a border (the other two hold islands), no two works on one cell
+  (`examples/workspots.rs`). Only the picture moves: nothing in the engine reads where a work
+  stands.
+- **Waves on the sea**: small pixel-art crests at one size on the screen whatever the zoom, more over
+  deep water, none on the surf line. Each lives a few steps, drifting east a pixel a step; they step
+  only while the clock runs, and hold when paused.
+
 ## 0.105.0
 
 Raven's notes on the start card, 5 December 3:44 PM PT: "shouldn't the new game menu give the

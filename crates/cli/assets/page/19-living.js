@@ -576,6 +576,42 @@
   }
   // laid in the ground in each copy (groundDraw), before the night: s ground pixels a tile, the
   // copy drawn at k of them a device pixel
+  // ---------- the sea's surface (0.105.1) ----------
+  // Raven, 5 Dec 3:50 PM PT: "the ocean used to be prettier, pixel art waves on the surface. i
+  // liked that. kinda a final fantasy vibe." Thesis (the atlas map until 0.96): small wave crests
+  // drifting over the sea, drawn in the screen's own pixels. Counter (her rule, 4 Dec: motion
+  // follows change, and "uninteresting things shouldn't draw attention to themselves"): a sea that
+  // churns for nothing pulls the eye off the land. Synthesis: the crests come back as pixel art at
+  // one size on the screen whatever the zoom, more of them over deep water and none on the surf
+  // line; each lives a few steps, drifting east a pixel a step, and they step only while the clock
+  // runs. Paused, the sea holds still (rule 388).
+  const WAVE = { step: 0 };
+  const WAVE_GLYPH = [[1, 0], [2, 0], [0, 1], [3, 1], [4, 1]];   // a crest: two pixels over a trough and its tail
+  function seaWaves(g, s, k, X, Y, ww, hh, fl) {
+    if (!GR) return;
+    const dpr = window.devicePixelRatio || 1, want = s * k, P = Math.max(2, Math.round(1.5 * dpr)), u = P / k;
+    let S = 1; while (S * want < 26 * dpr && S < 64) S *= 2;
+    // the tiles of this copy that land on the box
+    const t0 = fl ? (X + ww - shc.width) / want : -X / want, t1 = fl ? (X + ww) / want : (shc.width - X) / want;
+    const r0 = fl ? (Y + hh - shc.height) / want : -Y / want, r1 = fl ? (Y + hh) / want : (shc.height - Y) / want;
+    const ax0 = Math.max(0, Math.floor(t0 / S) * S), ax1 = Math.min(W, Math.ceil(t1)), ay0 = Math.max(0, Math.floor(r0 / S) * S), ay1 = Math.min(H, Math.ceil(r1));
+    const crest = new Path2D(), sea = i => GR.h8[i] <= 0 && !GR.lake[i];
+    for (let ay = ay0; ay < ay1; ay += S) for (let ax = ax0; ax < ax1; ax += S) {
+      const h1 = ghash(ax * 977 + ay, 41), h2 = ghash(ax, ay * 131 + 7), h3 = ghash(ay * 29 + ax * 3, 59);
+      const x = Math.min(W - 1, ax + Math.floor(h1 * S)), y = Math.min(H - 1, ay + Math.floor(h2 * S)), i = y * W + x;
+      if (!sea(i) || !sea(gnb(i, 0)) || !sea(gnb(i, 1)) || !sea(gnb(i, 2)) || !sea(gnb(i, 3))) continue;
+      const deep = Math.min(1, -GR.h8[i] / 60);
+      if (h3 > 0.3 + 0.55 * deep) continue;
+      // its life: four steps seen, drifting a pixel east each, then two unseen
+      const age = (WAVE.step + Math.floor(h1 * 97)) % 6; if (age > 3) continue;
+      const bx = x * s + ((h1 * 7919) % 1) * s, by = y * s + ((h2 * 104729) % 1) * s;
+      for (const [gx, gy] of WAVE_GLYPH) crest.rect(bx + (gx + age) * u, by + gy * u, u, u);
+    }
+    g.fillStyle = "rgba(168,206,198,0.5)"; g.fill(crest);
+  }
+  setInterval(() => { if (timer && F && LOOP && !document.hidden && GL === "terrain") { WAVE.step++; mapSoon(); } }, 700);
+  if (BENCH) BENCH.waves = () => WAVE.step;
+
   function livingGround(g, s, k) {
     if (!started || !GR || overlay === "causes" || cw < FIELDS_NEAR || !F || !F.lv) return;
     const dev = s * k;   // device pixels a tile

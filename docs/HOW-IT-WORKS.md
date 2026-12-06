@@ -863,6 +863,22 @@ badge and a kind badge. The rest are counted in badges. A `badge` is a short wor
 colour; the seat's figures, the world's and the story's kinds all use it. How the seat plays folds
 away under its heading.
 
+### Where works stand, and the sea's waves (0.105.1)
+
+Raven, 5 Dec, 3:50 PM PT: "ports not being on coasts or rivers is confusing", and "the ocean used
+to be prettier, pixel art waves on the surface". A work's cell (`Sim::work_cell`) was any cell of
+its region by a hash, since the engine reads nothing of where a work stands; the map shows the cell,
+and a port inland reads as a mistake. Each kind now ranks the region's cells: a port the shore cells
+by nearness to the seat (river cells where there is no shore), a workshop quarter or school all cells
+by nearness, a granary by fertility less 0.04 a tile of distance, a road the cells 2 to 8 tiles out
+by lowness, a fort the border cells by height; it takes one of the four best not already holding a
+work. The waves (`seaWaves` in page/19-living.js) are drawn into the ground under the night: anchors
+on a grid of tiles spaced so they fall about 26 screen pixels apart (a power of two of tiles, so a
+zoom does not shuffle them within a step), one crest at a hashed place in each anchor's square where
+the sea is open on all four sides, kept with odds rising with depth. A crest is five wave pixels of
+1.5 screen pixels each (two at least); it lives four steps of six, a pixel further east each step,
+and the step advances every 0.7 s only while the clock runs, so a paused map holds still (rule 388).
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),

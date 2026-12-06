@@ -67,12 +67,65 @@ impl crate::history::Region {
 }
 
 impl Sim {
-    fn work_cell(&self, i: usize, salt: usize) -> usize {
-        let cells: Vec<usize> = self.world.region.iter().enumerate().filter(|(_, r)| **r == i as i32).map(|(c, _)| c).collect();
+    /// Where a work of this kind stands in region `i`. Thesis (until 0.105): any cell of the
+    /// region, by a hash, since the engine reads nothing of where. Counter (Raven, 5 Dec 3:50 PM
+    /// PT): "ports not being on coasts or rivers is confusing"; the map shows the cell, and a
+    /// place that makes no sense reads as a mistake. Synthesis: each kind stands where such a
+    /// thing is built. A port on the shore (or, failing a shore, a river) nearest the seat; a
+    /// workshop quarter or a school in the seat's town; a granary among the best fields near it;
+    /// a road out along the low ground; a fort on the border, on the highest ground there. Still
+    /// only a picture: nothing in the engine reads it. Cells already holding a work are passed
+    /// over while others will do.
+    fn work_cell(&self, i: usize, kind: usize, salt: usize) -> usize {
+        let w = &self.world;
+        let (ww, hh) = (w.w, w.h);
+        let cells: Vec<usize> = w.region.iter().enumerate().filter(|(_, r)| **r == i as i32).map(|(c, _)| c).collect();
         if cells.is_empty() {
             return 0;
         }
-        cells[(i * 7919 + salt * 104729 + 13) % cells.len()]
+        let taken: Vec<usize> = self.regions[i].works.iter().map(|x| x.cell).collect();
+        let (sx, sy) = w.regions[i].capital;
+        let looped = w.loops();
+        let dist = |c: usize| {
+            let (x, y) = (c % ww, c / ww);
+            let dx = x.abs_diff(sx);
+            let dx = if looped { dx.min(ww - dx) } else { dx };
+            ((dx * dx + y.abs_diff(sy) * y.abs_diff(sy)) as f64).sqrt()
+        };
+        // the four cells beside a cell (east and west wrap on a looping map; the poles are left out)
+        let beside = |c: usize| {
+            let (x, y) = (c % ww, c / ww);
+            let mut out = Vec::with_capacity(4);
+            if x + 1 < ww { out.push(c + 1) } else if looped { out.push(c + 1 - ww) }
+            if x > 0 { out.push(c - 1) } else if looped { out.push(c + ww - 1) }
+            if y > 0 { out.push(c - ww) }
+            if y + 1 < hh { out.push(c + ww) }
+            out
+        };
+        let shore = |c: usize| beside(c).into_iter().any(|o| w.region[o] < 0);
+        let border = |c: usize| beside(c).into_iter().any(|o| w.region[o] >= 0 && w.region[o] != i as i32);
+        let elev = |c: usize| w.elev.get(c).copied().unwrap_or(0.0) as f64;
+        let fert = |c: usize| w.fert.get(c).copied().unwrap_or(0.0) as f64;
+        let river = |c: usize| w.river.get(c).copied().unwrap_or(false);
+        // (the candidates a kind may stand on, and how well each suits it: higher is better)
+        let (pool, score): (Vec<usize>, Box<dyn Fn(usize) -> f64>) = match kind {
+            PORT => {
+                let sea: Vec<usize> = cells.iter().copied().filter(|&c| shore(c)).collect();
+                let by_river: Vec<usize> = cells.iter().copied().filter(|&c| river(c)).collect();
+                (if !sea.is_empty() { sea } else if !by_river.is_empty() { by_river } else { cells.clone() }, Box::new(move |c| -dist(c)))
+            }
+            WORKSHOP | SCHOOL => (cells.clone(), Box::new(move |c| -dist(c))),
+            GRANARY => (cells.clone(), Box::new(move |c| fert(c) - 0.04 * dist(c))),
+            ROAD => (cells.iter().copied().filter(|&c| (2.0..=8.0).contains(&dist(c))).collect(), Box::new(move |c| -4.0 * elev(c) - 0.02 * dist(c))),
+            _ => (cells.iter().copied().filter(|&c| border(c)).collect(), Box::new(move |c| elev(c) - 0.002 * dist(c))),
+        };
+        let pool = if pool.is_empty() { cells.clone() } else { pool };
+        let mut ranked: Vec<(f64, usize)> = pool.iter().map(|&c| (score(c), c)).collect();
+        ranked.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
+        let free: Vec<usize> = ranked.iter().map(|x| x.1).filter(|c| !taken.contains(c)).collect();
+        let best = if free.is_empty() { ranked.iter().map(|x| x.1).collect() } else { free };
+        // one of the few best, so a second of a kind does not stand on the first
+        best[(i * 7919 + salt * 104729 + 13) % best.len().min(4)]
     }
 
     /// Why this work cannot be started here, if it cannot.
@@ -101,7 +154,7 @@ impl Sim {
 
     fn start_work(&mut self, kind: usize, i: usize) {
         let salt = self.regions[i].works.len() * KINDS + kind;
-        let cell = self.work_cell(i, salt);
+        let cell = self.work_cell(i, kind, salt);
         self.regions[i].works.push(Work { kind, cell, done: 0.0, built: false, halted: false });
     }
 
