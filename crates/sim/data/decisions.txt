@@ -183,3 +183,21 @@ cooldown = 12
 # (item 418, release 2: settlers go from a fuller region of the realm to the emptiest, `Sim::send_settlers`)
 effects = settle +0.2, capacity +0.15, tools +0.08
 text = Wagons of settlers left the crowded villages around {region} for the realm's open land.
+
+[engineers]
+mode = tributary capitalist communal
+label = Hire foreign engineers
+cost = 140
+cooldown = 15
+# (item 440: for five years the region learns from its best partner's plant, at twice its reach: `skills.rs`)
+effects = engineers +1, tools +0.12
+text = Engineers from abroad came to {region} on a five-year contract, with drawings of their own works.
+
+[foreign_plant]
+mode = directorate
+label = Buy the foreign plant
+cost = 140
+cooldown = 15
+# (the Ford and Kahn contracts of 1929 to 1932: whole works bought abroad, with the men to raise them)
+effects = engineers +1, tools +0.12
+text = The plan bought a whole works abroad for {region}, and the foreign engineers came with it to raise it.

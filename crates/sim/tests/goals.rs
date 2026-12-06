@@ -47,7 +47,10 @@ fn a_goal_is_counted_against_a_name_the_day_it_is_named_and_once() {
             assert_eq!(sim.goal_cost(me, q, Deal::LAND), if n > 1 { Some(1.0) } else { None }, "a realm of one region has no province short of itself");
             assert_eq!(sim.goal_cost(me, q, ANNEX), if n <= ANNEX_MOST { Some(n as f64) } else { None });
             assert_eq!(sim.goal_cost(me, q, Deal { humble: true, ..ANNEX }), None, "nothing is named with annexation");
-            assert_eq!(sim.goal_cost(me, q, Deal { province: n > 1, ..SUBJECT }), Some(1.0 + (n > 1) as u8 as f64));
+            // (a realm already some overlord's subject, on either side, cannot be made one: since
+            // 0.124 one of these worlds seats a realm beside a subject in year 30)
+            let free = sim.overlord_of(me).is_none() && sim.overlord_of(q).is_none();
+            assert_eq!(sim.goal_cost(me, q, Deal { province: n > 1, ..SUBJECT }), if free { Some(1.0 + (n > 1) as u8 as f64) } else { None });
             // a humbling: nothing counted, at the declaration or after
             let mut w = sim.clone();
             let before = w.infamy_of(me);

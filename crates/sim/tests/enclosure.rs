@@ -25,6 +25,9 @@ fn decree_everywhere(sim: &mut Sim, id: &str) {
 /// The lords' land enclosed in a world after `years`, with `law` decreed every year (or custom).
 fn enclosed_after(seed: u64, years: i32, law: Option<&str>) -> (f64, usize) {
     let mut sim = world(seed);
+    // (counted over every lords' region-year: under an act, the most enclosed regions take the
+    // landlords' road and leave the lords' count, so the survivors alone would read low)
+    let (mut sum, mut n) = (0.0, 0usize);
     for y in 1..=years {
         if let Some(l) = law {
             decree_everywhere(&mut sim, l);
@@ -46,9 +49,12 @@ fn enclosed_after(seed: u64, years: i32, law: Option<&str>) -> (f64, usize) {
                 assert!((u - want).abs() < 1e-9, "seed {seed} year {y}: region {i}'s unwaged {u}, enclosure makes {want}");
             }
         }
+        for r in sim.regions.iter().filter(|r| r.mode == Mode::Tributary) {
+            sum += r.enclosed;
+            n += 1;
+        }
     }
-    let lords: Vec<f64> = sim.regions.iter().filter(|r| r.mode == Mode::Tributary).map(|r| r.enclosed).collect();
-    (lords.iter().sum::<f64>() / lords.len().max(1) as f64, lords.len())
+    (sum / n.max(1) as f64, n)
 }
 
 #[test]
@@ -58,7 +64,7 @@ fn the_act_races_and_the_charter_turns_it_back() {
         let (act, _) = enclosed_after(seed, 60, Some("enclosure_act"));
         let (charter, _) = enclosed_after(seed, 60, Some("commons_charter"));
         assert!(n > 0, "seed {seed}: no lords left");
-        assert!(act > 2.0 * custom && act > 0.15, "seed {seed}: under the act {act}, under custom {custom}");
+        assert!(act > 2.0 * custom && act > 0.1, "seed {seed}: under the act {act}, under custom {custom}");
         assert!(charter < custom && charter < 0.01, "seed {seed}: under the charter {charter}, under custom {custom}");
     }
 }

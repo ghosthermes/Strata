@@ -155,6 +155,8 @@ pub struct Region {
     pub enclosed: f64,
     pub enclosing: f64,
     pub tenants: f64,
+    /// Years the foreign engineers have left here (`skills.rs`, item 440).
+    pub engineers: f64,
     /// What the pithead smelts at home adds to tools a head, as it stood last year (`plant::SMELT`).
     pub smelted: f64,
     /// The crafts here by law under the lords (item 275, `laws::Law::crafts`): 1 free (labour
@@ -460,6 +462,9 @@ pub struct Sim {
     /// Who moved between regions in the last year (`migration.rs`, item 418): a record for the
     /// map and the legends, rebuilt every year from the engine's own figures, so not saved.
     pub moves: Vec<crate::migration::Move>,
+    /// What the know-how leaking in multiplies each region's investment in tools by this year
+    /// (`skills.rs`, item 440), read at the year's start; empty with skills off.
+    pub(crate) learn: Vec<f64>,
 }
 
 #[derive(Clone, Debug)]
@@ -668,6 +673,7 @@ impl Sim {
                 enclosed: 0.0,
                 enclosing: 0.0,
                 tenants: 0.0,
+                engineers: 0.0,
                 smelted: 0.0,
                 crafts: 0,
                 calm: 1.0,
@@ -715,6 +721,7 @@ impl Sim {
             wx: crate::weather::Week::default(),
             carried: vec![],
             moves: vec![],
+            learn: vec![],
             regions,
             polities,
             events: vec![],
@@ -1034,6 +1041,7 @@ impl Sim {
     fn year_end(&mut self, year: i32) {
         self.seat_decisions(year);
         self.encirclement(year);
+        self.learn_year();
         for i in 0..self.regions.len() {
             self.produce(i, year);
             self.metabolism(i, year);
@@ -1075,6 +1083,7 @@ impl Sim {
         // fronts as they are now (item 418, `migration.rs`).
         self.migrate_year();
         self.migration_legends(year);
+        self.carried_skill();
         if year % 10 == 9 {
             self.epoch(year);
         }
@@ -1553,7 +1562,9 @@ impl Sim {
         r.superprofit *= 0.5;
         let depreciation = if r.mode == Mode::Collapsed { 0.05 } else { 0.022 };
         let tools_was = r.tools;
-        r.tools = (r.tools * (1.0 - depreciation) + invest / r.pop.max(1.0) * 0.55).max(0.1);
+        // (know-how leaking in from richer partners makes each unit of investment buy more: `skills.rs`)
+        let learn = self.learn.get(i).copied().unwrap_or(1.0);
+        r.tools = (r.tools * (1.0 - depreciation) + invest / r.pop.max(1.0) * 0.55 * learn).max(0.1);
         if r.mode == Mode::Capitalist && crate::triangles::law_on() {
             crate::triangles::accumulate_law(r, tools_was);
         }
