@@ -49,7 +49,9 @@
     // chequerboard laid over the land, so each tile takes its own even shade
     const D = NIGHT.img.data, lit = [], hs = NIGHT.hs, dith = NIGHT.dith = cw < NIGHT_DITHER;
     // a share of each region's land lit, as its people are many on it, more on its fertile ground
-    const share = world.regions.map((g, r) => F && F.r[r] ? Math.min(0.2, 0.004 * F.r[r][2] / Math.max(1, NIGHT.land[r])) : 0);
+    // (and famine thins them, item 63: of what would be lit, as many go dark as its hunger is
+    // deep, half again over: a region in want at 0.4 keeps 40% of its lights, at 0.6 a tenth)
+    const share = world.regions.map((g, r) => F && F.r[r] ? Math.min(0.2, 0.004 * F.r[r][2] / Math.max(1, NIGHT.land[r])) * (1 - Math.min(0.9, 1.5 * Math.max(0, F.r[r][15]))) : 0);
     for (let i = 0; i < N; i++) {
       const d = (P[3 * i] * s[0] + P[3 * i + 1] * s[1] + P[3 * i + 2] * s[2]) / 127, o = 4 * i;
       const a = gsmooth(0.1, -0.12, d) * 0.55, x = i % W, y = (i / W) | 0, q = dith ? Math.floor(a * 4 + GBAYER[(y & 3) * 4 + (x & 3)]) / 4 : a;
@@ -906,3 +908,52 @@
   }
   // ?bench: the trade as the page holds it, for tools/page/trade.js
   if (BENCH) BENCH.trade = () => { const j = tradePull(); const cars = tradeCars(); return { lanes: j ? j.l.length : 0, sea: j ? j.l.filter(l => l[2]).length : 0, worth: j ? j.l.map(l => laneGoods(l, j).reduce((s, x) => s + x[1], 0)) : [], cars: cars.length, kinds: [0, 1, 2].map(k => cars.filter(c => c[4] === k).length), goods: cars.map(c => c[1]), each: cars.map(c => [c[6], c[1], c[2] ? 1 : 0, c[4]]), l: j ? j.l : [], load: [CAR_LOAD, SHIP_LOAD, CAR_MIN, CAR_MAX], land: TRADE.land ? TRADE.land.size : 0, seaWays: [...TRADE.sea.values()].filter(Boolean).length, seaTried: TRADE.sea.size, t: TRADE.t, drawn: TRADE.drawn, on: tradeCarsOn(), g: TRADE.g, at: TRADE.at.join(" ") }; };
+
+  // ---------- strike pickets (item 63) ----------
+  // Thesis (the backlog): a strike or a rising shows on the land where it is, as people out in
+  // the street. Counter: the map already marks every cause beside its seat, and figures that
+  // stand for nothing are crowd decoration (a cause's strength, how many it could turn out, sits
+  // at its ceiling in most strikes, so it cannot be the count). Synthesis: a picket line at one
+  // of the region's towns, a figure for every twentieth of its hands out of work (the share the
+  // engine empties its buildings by), ten at most: placards in a strike's orange, flags in a
+  // rising's red. The placards rise and fall in turn while the clock runs and hold still when
+  // paused (rule 388); a petition, which puts no one out, draws none. Drawn with the caravans,
+  // as near as the towns.
+  const PICKET_SHARE = 0.05, PICKET_MAX = 10;
+  const PICKETS = { drawn: 0 };
+  const picketCount = r => { const out = F.r[r] ? F.r[r][18] || 0 : 0; return out > 0.004 ? Math.min(PICKET_MAX, Math.ceil(out / PICKET_SHARE - 1e-9)) : 0; };
+  const picketsOn = () => LOOP && started && !!GR && !!F && !chartOn() && cw >= TOWN_NEAR && F.r.some((s, r) => picketCount(r) > 0);
+  // where a region's pickets stand: its largest town but the seat's, or the seat's where it has
+  // only the one
+  function picketTown(r) {
+    livingNow(); let seat = -1;
+    for (const [i, , , isSeat] of LIV.towns) if (world.region[i] === r) { if (!isSeat) return i; if (seat < 0) seat = i; }
+    return seat;
+  }
+  function livingPickets(ctx) {
+    if (!picketsOn()) return;
+    const u = livUnit(), step = Math.floor(TRADE.t * 2), risen = new Set((F.cz || []).filter(c => c[2] === 2).map(c => c[0]));
+    F.r.forEach((s, r) => {
+      const n = picketCount(r), i = n ? picketTown(r) : -1; if (i < 0) return;
+      const flag = risen.has(r), col = C(flag ? "red" : "orange");
+      upright(ctx, Math.round((i % W + 0.5) * cw), Math.round((((i / W) | 0) + 0.5) * chh), () => {
+        PICKETS.drawn++;
+        const x0 = -Math.round(n * u * 0.9), y0 = Math.round((TOWN_UP + 1.5) * u);
+        for (let f = 0; f < n; f++) {
+          const fx = x0 + Math.round(f * 1.8 * u), up = (f + step) % 2 ? 0 : -Math.max(1, Math.round(u / 2));
+          ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(fx - 1, y0 - 1, u + 2, 2 * u + 2);
+          ctx.fillStyle = "#3c3836"; ctx.fillRect(fx, y0 + Math.round(u * 0.6), u, Math.round(1.4 * u));   // a body
+          ctx.fillStyle = "#d5c4a1"; ctx.fillRect(fx, y0, u, Math.round(u * 0.6));                         // a head
+          // a placard on its stick (a strike), a flag on its pole (a rising)
+          const sy = y0 - 2 * u + up;
+          ctx.fillStyle = "#a89984"; ctx.fillRect(fx + u - 1, sy, 1, 2 * u);
+          ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(fx - 1 + (flag ? u : 0), sy - 1, 2 * u + 2, u + 2);
+          ctx.fillStyle = col; ctx.fillRect(fx + (flag ? u : 0), sy, 2 * u, u);
+        }
+      }, 40 + 20 * u);
+    });
+  }
+  // ?bench: the picket lines, for tools/page/living.js
+  if (BENCH) BENCH.pickets = () => ({ on: picketsOn(), drawn: PICKETS.drawn, out: F.r.map(s => s[18] || 0), counts: F.r.map((s, r) => picketCount(r)), at: F.r.map((s, r) => picketCount(r) ? picketTown(r) : -1), step: Math.floor(TRADE.t * 2) });
+  // ?bench: the works standing or going up, [cell, kind, built, region, share of its months done]
+  if (BENCH) BENCH.wk = () => F.wk;

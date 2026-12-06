@@ -32,6 +32,10 @@ text = New in 0.25: capital runs on Marx's accounts. Owners invest out of surplu
 voice = Engine
 text = New in 0.26: every realm runs on the rules yours does. Their buildings are counted and a strike empties them. Room no longer piles up unordered, in your realm or anyone's, and what a ruler ordered stands through a conquest. Other rulers still order nothing past the usual pace: that comes next.
 
+[new 0.108]
+voice = Engine
+text = New in 0.108: strikes and risings put people in the street, a figure for every twentieth of a region's hands out; famine puts out a region's lights at night; and works going up rise out of their scaffolds as the builders get on.
+
 [new 0.107]
 voice = Engine
 text = New in 0.107: every view of the realms but your own is a chart now, as the causes and trade views were: a stain at each seat for the figure shown, the borders as rays in each order's colour, the land faint beneath.

@@ -923,6 +923,30 @@ so the figure is read against the map of power. `drawWire` keeps its stains unti
 weight changes (the key holds both), and a chart turns off the shader's tint, the living map's
 ground and the caravans.
 
+### Moving features that stand for numbers (0.108.0)
+
+Backlog item 63: "strike pickets, harvest sweep, famine thinning the lights, migration trails,
+building rising when land is cleared, bill debates at the capital. Each must stand for a real
+number in the simulation." Thesis: the map moves where the world changes. Counter: motion that
+stands for nothing is decoration, and draws the eye for nothing (Raven, 4 Dec). Synthesis, three of
+the six, each tied to one figure the engine already holds:
+
+- Picket lines (`livingPickets`, page/19-living.js): a region's share of hands out of work
+  (`Region::struck`, the share a strike or rising empties its buildings by; the frame's 19th region
+  figure), a figure for every 5%, ten at most, at its largest town but the seat's. A cause's
+  strength (how many it could turn out) sits at its ceiling in most strikes, so it is not the
+  count. Flags where the region has a rising, placards where it has a strike. Drawn on the
+  sparks' canvas with the caravans; the placards alternate on the caravans' clock, which runs
+  only while the game's does.
+- Famine thinning the lights (`nightBuild`): a region's share of lit tiles is multiplied by
+  1 - min(0.9, 1.5 x its deprivation).
+- Works rising (`workMarks`, page/10-map.js): the frame's works carry the share of their months
+  done; a work going up draws its finished sign over its scaffold from the ground up, a row for
+  every fifth.
+
+Left for a later slice: the harvest sweep, migration trails (the engine keeps no record of who
+moved where yet) and bill debates at the seat.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),

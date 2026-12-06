@@ -3,6 +3,20 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.108.0
+
+More moving map features, each standing for a real number (backlog item 63, M3), first slice.
+
+- **Picket lines**: where a strike or a rising has people out of work, a line of figures stands
+  at one of the region's towns, one for every twentieth of its hands out (the share the engine
+  empties its buildings by), ten at most: placards in a strike's orange, flags in a rising's red.
+  The placards rise and fall in turn while the clock runs and hold still when paused.
+- **Famine thins the lights**: at night a region in want keeps fewer of its lights, as many going
+  dark as its hunger is deep, half again over (at 0.4 it keeps 40% of them, at 0.6 a tenth).
+- **Works rise**: a work going up rises out of its scaffold on the map, a row of its sign for every
+  fifth of its months done. The frame now carries each work's progress and each region's share
+  of hands out.
+
 ## 0.107.0
 
 The overlay style rule (backlog item 133, M3; Raven, 29 November: "this is the style i'd like most

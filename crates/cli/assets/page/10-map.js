@@ -352,12 +352,16 @@
   }
   function workMarks(ctx) {
     const px = Math.max(1, Math.round(Math.min(cw, chh) / 3.2)), o = -Math.round(2.5 * px) - px;
-    for (const [cell, kind, built, reg] of F.wk || []) {
+    for (const [cell, kind, built, reg, done] of F.wk || []) {
       const x = cell % W, y = Math.floor(cell / W); if (!WORK_SIGN[kind]) continue;
       const mine = !!(F.r[reg] && F.r[reg][14]), pic = workSprite(kind, !!built, mine, px);
       upright(ctx, Math.round(x * cw + cw / 2), Math.round(y * chh + chh / 2), () => {
         ctx.globalAlpha = built ? (mine ? 1 : 0.6) : 0.55;
         ctx.drawImage(pic, o, o, 7 * px, 7 * px);
+        // a work going up rises out of its scaffold, a row of its sign for every fifth of its
+        // months done (item 63: what is drawn is how far the builders have got)
+        const k = built ? 0 : Math.min(4, Math.floor((done || 0) * 5));
+        if (k > 0) { const full = workSprite(kind, true, mine, px), q = full.width / 7; ctx.globalAlpha = mine ? 1 : 0.6; ctx.drawImage(full, 0, (6 - k) * q, full.width, k * q, o, o + (6 - k) * px, 7 * px, k * px); }
       }, 7 * px);
     }
     ctx.globalAlpha = 1;
@@ -497,16 +501,16 @@
     tradeTick(t - lastSpark); lastSpark = t;
     const dpr = window.devicePixelRatio || 1, bw = mapBW, bh = mapBH;
     if (!borderCells) borders();
-    const fighting = F.wars.length || bursts.length, cars = tradeCarsOn();
+    const fighting = F.wars.length || bursts.length, cars = tradeCarsOn() || picketsOn();
     // the caravans alone, paused and with the view where it was, are left as they were drawn: an
     // open page holds still, and its canvas need not be painted again
-    const hold = !fighting && !sparks.length && cars ? [TRADE.t, vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, overlay, NIGHT.phase].join("|") : "";
+    const hold = !fighting && !sparks.length && cars ? [TRADE.t, vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(",")].join("|") : "";
     if (hold && hold === sparkStill) return;
     sparkStill = hold;
     if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
-    // the caravans (item 91), under the fronts' smoke
-    TRADE.drawn = 0; TRADE.at = []; if (cars) forCopies(sctx, bw, bh, () => tradeCaravans(sctx));
+    // the caravans (item 91) and the picket lines (item 63), under the fronts' smoke
+    TRADE.drawn = 0; TRADE.at = []; PICKETS.drawn = 0; if (cars) forCopies(sctx, bw, bh, () => { tradeCaravans(sctx); livingPickets(sctx); });
     if (!fighting && !sparks.length) return;
     // each front: the cells on one side of the border flare in that side's colour
     F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => {

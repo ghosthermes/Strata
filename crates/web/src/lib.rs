@@ -1005,11 +1005,18 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         let _ = write!(o, "\"y\":{},\"mo\":{},\"d\":{},", game.year, game.month, game.day);
         let _ = write!(o, "\"cz\":{},", list(game.sim.causes.iter(), |c| format!("[{},{},{},{},{},{}]", c.region, c.kind.index(), c.rung, c.from.map(|f| f as i32).unwrap_or(-1), num(c.strength, 2), c.face.index())));
         let _ = write!(o, "\"pn\":{},", list(sim.polities.iter(), |p| esc(&p.name)));
-        // works standing or going up anywhere: [cell, kind, built, region]
+        // works standing or going up anywhere: [cell, kind, built, region, share of its months done]
         let _ = write!(
             o,
             "\"wk\":{},",
-            list(sim.regions.iter().enumerate().flat_map(|(i, r)| r.works.iter().map(move |w| (i, w))), |(i, w)| format!("[{},{},{},{}]", w.cell, w.kind, w.built as u8, i))
+            list(sim.regions.iter().enumerate().flat_map(|(i, r)| r.works.iter().map(move |w| (i, w))), |(i, w)| format!(
+                "[{},{},{},{},{}]",
+                w.cell,
+                w.kind,
+                w.built as u8,
+                i,
+                if w.built { "1".into() } else { num(w.done / strata_sim::works::DEFS[w.kind].months, 2) }
+            ))
         );
         let _ = write!(
             o,
@@ -1017,7 +1024,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             list(sim.regions.iter(), |r| {
                 let ex = r.exploited();
                 format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     r.mode.index(),
                     r.polity,
                     num(r.pop, 0),
@@ -1035,7 +1042,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     if sim.ruled(r.id) { 1 } else { 0 },
                     num(r.deprivation, 2),
                     num(r.caste(), 2),
-                    num(r.siege, 2)
+                    num(r.siege, 2),
+                    // (the share of its hands out on strike or risen: the map's picket lines)
+                    num(r.struck, 2)
                 )
             })
         );

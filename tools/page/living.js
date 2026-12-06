@@ -73,6 +73,19 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const a = await p.evaluate(() => JSON.stringify(STRATA_BENCH.living().armies)); await p.waitForTimeout(1200);
   const c = await p.evaluate(() => JSON.stringify(STRATA_BENCH.living().armies));
   ok(a === c, 'paused, the banners hold still');
+  // works going up carry how far along they are, and rise out of their scaffolds by it (item 63)
+  const wk = await p.evaluate(() => STRATA_BENCH.wk());
+  ok(wk.length > 0 && wk.every(w => w.length === 5 && w[4] >= 0 && w[4] <= 1 && (!w[2] || w[4] === 1)), `each work carries the share of its months done (${wk.filter(w => !w[2]).length} going up)`);
+  // picket lines (item 63): a figure for every twentieth of a region's hands out, ten at most
+  const Pk = await p.evaluate(() => STRATA_BENCH.pickets());
+  ok(Pk.counts.every((n, r) => n === (Pk.out[r] > 0.004 ? Math.min(10, Math.ceil(Pk.out[r] / 0.05 - 1e-9)) : 0)), `a picket for every twentieth of a region's hands out, ten at most (${Pk.counts.filter(n => n).length} regions with hands out)`);
+  const pr = Pk.counts.findIndex(n => n > 0);
+  if (pr >= 0) {
+    await p.evaluate(i => STRATA_BENCH.look(i, 12), Pk.at[pr]); await p.waitForTimeout(400);
+    const q0 = await p.evaluate(() => STRATA_BENCH.pickets()); await p.waitForTimeout(1000);
+    const q1 = await p.evaluate(() => STRATA_BENCH.pickets());
+    ok(q0.drawn > 0 && q0.step === q1.step, `near, the picket line stands at its town, and holds still while paused (${Pk.counts[pr]} figures)`);
+  } else console.log('note no hands out in this world: the picket line is not drawn');
   // the Buildings page shows each building as the map draws it
   await p.click('[data-tab="region"]'); await p.waitForTimeout(250);
   const sub = await p.$('#pane-region [data-sub="buildings"]');
