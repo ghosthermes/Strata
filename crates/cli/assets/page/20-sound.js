@@ -346,8 +346,8 @@
   const SND_MOP = ["lords", "capital", "council", "directorate", "lords"];
   // which legend kinds are heard, and which wins when several land in one month
   // (kinds: crates/sim/src/society.rs EventKind; only the player's own realm is heard)
-  const SND_KIND = { 11: "revolution", 13: "war", 20: "war", 21: "peace", 5: "rising", 14: "rising", 10: "crash", 7: "famine", 6: "crackdown", 3: "crackdown", 1: "strike", 19: "law", 8: "built", 22: "warning" };
-  const SND_RANK = [11, 13, 20, 21, 5, 14, 10, 7, 6, 3, 1, 19, 8, 22];
+  const SND_KIND = { 11: "revolution", 13: "war", 20: "war", 21: "peace", 5: "rising", 14: "rising", 10: "crash", 7: "famine", 6: "crackdown", 3: "crackdown", 1: "strike", 19: "law", 8: "built", 22: "warning", 23: "arrivals" };
+  const SND_RANK = [11, 13, 20, 21, 5, 14, 10, 7, 6, 3, 1, 19, 8, 23, 22];
   let sndLast = 0, sndYear = null;
   function sndApply() {
     SND.setVolume({ vol: sndSet.vol, mus: sndSet.mus, muted: !sndSet.on }); SND.setRetro(sndSet.retro);
