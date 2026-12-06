@@ -146,6 +146,12 @@ pub struct Region {
     /// The share of this region's housed hands that are out on strike or in the streets this
     /// month (0 to 0.6). Set only where buildings are counted: see `causes::Sim::causes_month`.
     pub struck: f64,
+    /// People who arrived here and who left in the last year's movement of people
+    /// (`migration.rs`, item 418), in the units of `pop`.
+    pub came: f64,
+    pub went: f64,
+    /// What the pithead smelts at home adds to tools a head, as it stood last year (`plant::SMELT`).
+    pub smelted: f64,
     /// The crafts here by law under the lords (item 275, `laws::Law::crafts`): 1 free (labour
     /// follows what an hour fetches further, and a trade gathered past the usual pace gains its
     /// scale), -1 bound by guild charter, 0 custom. Set each month by the market.
@@ -446,6 +452,9 @@ pub struct Sim {
     /// trade chart): (region a, region b, by sea, what went from a to b of each good, less what
     /// came back). A record only: nothing in the engine reads it, and it is not saved.
     pub carried: Vec<(usize, usize, bool, [f64; crate::goods::N])>,
+    /// Who moved between regions in the last year (`migration.rs`, item 418): a record for the
+    /// map and the legends, rebuilt every year from the engine's own figures, so not saved.
+    pub moves: Vec<crate::migration::Move>,
 }
 
 #[derive(Clone, Debug)]
@@ -649,6 +658,9 @@ impl Sim {
                 abroad: vec![],
                 counted: false,
                 struck: 0.0,
+                came: 0.0,
+                went: 0.0,
+                smelted: 0.0,
                 crafts: 0,
                 calm: 1.0,
                 siege: 0.0,
@@ -694,6 +706,7 @@ impl Sim {
             climate,
             wx: crate::weather::Week::default(),
             carried: vec![],
+            moves: vec![],
             regions,
             polities,
             events: vec![],
@@ -1049,6 +1062,9 @@ impl Sim {
             self.wars(year, quiet);
         }
         self.tidy_polities();
+        // People move once the year is reckoned: hunger, work and land as they stood, the
+        // fronts as they are now (item 418, `migration.rs`).
+        self.migrate_year();
         if year % 10 == 9 {
             self.epoch(year);
         }

@@ -157,6 +157,19 @@ pub const PLENTY: f64 = 0.15;
 /// How much faster tools a head grow in a year when every toolmaker has room in a forge, and
 /// how much slower when none has.
 pub const FORGE: f64 = 0.012;
+/// Ore worked where it is dug (item 418, Raven's cards of 5 Dec, "Smelt at the pithead", then
+/// "Draft a stronger pithead channel"). Thesis: ore is a raw material, and what it is worth is
+/// settled where it is sold. Counter: once people can move, a Mine's jobs and wages are matched
+/// by neighbours moving in and its ore sells to the world, so a Mine changed its own region by 4
+/// to 8% on the bite gate. A growth rate like `FORGE`'s (0.012 a year) moved it 4% and, compounded
+/// over three centuries, tripled late tools a head and pushed late capital's hunger out of band.
+/// Synthesis: a level, not a rate. Where the shafts are housed, smelter and smithy stand at the
+/// pithead and the iron stays: the region holds more tools a head, by up to `SMELT` where housed
+/// miners are a tenth of its hands (`SMELT_REF`), less where they are fewer. It is a stock held,
+/// not a pace, so it lifts a mining region once and does not compound; when the shafts empty, it
+/// is lost again.
+pub const SMELT: f64 = 0.25;
+pub const SMELT_REF: f64 = 0.1;
 /// Jobs. How far the middle strata shrink or swell as buildings take over a trade: under
 /// capital, people working on their own account; under the lords, the traders of the towns.
 pub const OWN_ACCOUNT: f64 = 0.75;

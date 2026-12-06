@@ -3,6 +3,52 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.119.0
+
+People move between regions (backlog item 418, the first of three releases; design approved by
+Raven on 5 December: https://claude.ai/artifact/1FXBrEhGdvRfSgzNjJ9H6h). Engine only: the laws
+and the decision come in the second release, the trails on the map in the third.
+
+- **A yearly movement of people** (`migration.rs`), once the year is reckoned. Hunger, lost work,
+  land too full and war push people out; a better real income, open hands at the plant and room
+  pull them to the region's land and sea neighbours. A border between realms halves the pull and
+  a war shuts it; another culture halves it too, until regions can hold several.
+- **Open hands are room past the local unwaged.** A plant's spare places draw hands from next
+  door only once the region's own unwaged are taken on: the reserve army at the gate is hired
+  before anyone walks in (`open_hands`).
+- **Class by class.** Wage workers follow wages even when nothing drives them (free in the double
+  sense); peasants move unless their villages are bound; commoners half as freely, petty owners
+  and traders a little. Lords, landlords, capital and the cadre never move: owners move capital,
+  not bodies.
+- **The order sorts the newcomers.** Under capital and the Directorate they arrive as hands
+  looking for work, and employment falls by the head count, so wages are pressed down where they
+  land and up where they left. In the lords' land a peasant family is taken in, but a wage
+  worker finds no strip and labours by the day.
+- **The lords answer flight**: the bound villages rise with the share of peasants who left, as
+  far as the lords are organised, and bound villages hold their peasants at home.
+- **Refugees** leave the front, 4% of a front region's working people a year, for neighbours not
+  at war and not already going hungry.
+- **Smelting at the pithead** (Raven's cards of 5 December). Once people could move, a Mine's
+  jobs were matched by neighbours moving in and its ore sold to the world, so it moved its own
+  region by only 4 to 8%. Smelting as a yearly rate, as forges grow tools, moved it 4% and tripled
+  late tools a head, so it was dropped. Now housed shafts hold their iron at home as a level: up
+  to a quarter more tools a head where housed miners are a tenth of the hands, lost again when the
+  shafts empty (`plant::SMELT`). The Mine now moves its region's hunger by 16%.
+- Measured on 8 worlds over 300 years (`cargo run --release --example migration`): in peace
+  0.2% of the world's people move a year in the first decade, 0.8% by year 100, 1.1% by year 160
+  and 1.3% from year 240; refugees 0.3% to 0.6%. No region loses more than 3% of a class in a
+  peaceful year. Capital's regions at the hunger ceiling are 3.3% of its region-years after year
+  80, and they send people away (1% of their people a year, net) instead of drawing them in.
+- **The table is re-pinned** (`tools/table-pinned.txt`): 1 figure out of band, where 0.118 had 2,
+  the Directorate's hunger ceiling in years 240 to 300 (11%, against a tenth). People at year 300,
+  median world: 954,229 (765,832). `STRATA_MIGRATION=off` keeps the engine of 0.118 bit for bit,
+  the pithead's smelting with it: its 52 checksums match.
+- Tests: `crates/sim/tests/migration.rs` (people conserved, owners stay, no class loses more than
+  3% in peace, refugees only from the front and never into an enemy realm, bound villages hold,
+  the lords bind tighter, the same world moves the same people).
+- The start card's era badges are measured again with people moving (`examples/eras.rs`): in year
+  80 capital holds 73% of the map in most worlds (60% before) and hunger is 21% (29%).
+
 ## 0.118.0
 
 A history that opens (backlog item 424). The outside reviewer asked to click a line of the
