@@ -283,7 +283,7 @@
   const TOWN_NEAR = 4, HOUSES_NEAR = 14, ARMY_NEAR = 3, PIPS_NEAR = 8;
   // each order's roofs, from the prototype; walls of the land's own clay and timber
   const ROOF = [[150, 96, 52], [92, 106, 120], [150, 62, 50], [112, 92, 120], [102, 92, 84]], WALL = [213, 196, 161];
-  function livingReset() { nightReset(); wayReset(); wxReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
+  function livingReset() { nightReset(); wayReset(); wxReset(); tradeReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
   const chord = (P, a, b) => Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]) / 127;
   // each region's places, best first: its seat, then the land a town would grow on
   function townSites() {
@@ -473,7 +473,7 @@
   // the cheapest way over land, round the lakes, dearer up a slope and across a great river
   let WD = null, WP = null, WS = null, wStamp = 0;
   const wayCost = (i, j, diag) => (diag ? 1.41 : 1) * (1 + 10 * Math.abs(GR.h8[j] - GR.h8[i]) / 120 + 2 * Math.max(0, GR.h8[j] / 120 - 0.3)) + ((GR.riv[j] & 3) >= 2 ? 0.8 : 0);
-  function wayTree(src, ok, stop) {
+  function wayTree(src, ok, stop, cost = wayCost) {
     const N = W * H; if (!WD) { WD = new Float64Array(N); WP = new Int32Array(N); WS = new Int32Array(N); }   // (in float64: a cost rounded to float32 on the way in compared unequal on the way out, and the search churned)
     const st = ++wStamp, hc = [0], hi = [src]; WD[src] = 0; WP[src] = -1; WS[src] = st;
     const push = (c, i) => { let k = hc.length; hc.push(c); hi.push(i); while (k > 0) { const p = (k - 1) >> 1; if (hc[p] <= hc[k]) break; [hc[p], hc[k]] = [hc[k], hc[p]]; [hi[p], hi[k]] = [hi[k], hi[p]]; k = p; } };
@@ -482,7 +482,7 @@
       const [d, i] = pop(); if (d > WD[i]) continue; if (i === stop) break;
       for (let k = 0; k < 8; k++) {
         const j = gnb(i, k); if (!ok(j)) continue;
-        const nd = d + wayCost(i, j, k >= 4);
+        const nd = d + cost(i, j, k >= 4);
         if (WS[j] !== st || nd < WD[j]) { WS[j] = st; WD[j] = nd; WP[j] = i; push(nd, j); }
       }
     }
@@ -613,7 +613,7 @@
   if (BENCH) BENCH.waves = () => WAVE.step;
 
   function livingGround(g, s, k) {
-    if (!started || !GR || overlay === "causes" || cw < FIELDS_NEAR || !F || !F.lv) return;
+    if (!started || !GR || overlay === "causes" || overlay === "trade" || cw < FIELDS_NEAR || !F || !F.lv) return;
     const dev = s * k;   // device pixels a tile
     g.save(); g.scale(s, s);
     const pats = fieldPats(g), fields = fieldPaths();
@@ -720,3 +720,189 @@
   }
   // ?bench: the ground's share of the living map, for tools/page/living.js
   if (BENCH) BENCH.ways = () => { if (!GR || !F || !F.lv) return null; wayPaths(); fieldPaths(); const m = markSites(), s = shopsNow(); return { fields: WAY.fieldCount, grades: WAY.counts, links: WAY.links.length, trees: WAY.trees.map(t => t.filter(Boolean).length), marks: m.map(x => x.map(y => y.length)), shops: s.reduce((a, x) => a + x.length, 0), lv: F.lv, gr: wayGrades(), roadsBuilt: (F.wk || []).filter(w => w[1] === 1 && w[2]).map(w => w[3]), tools: F.r.map(r => r[3]) }; };
+
+  // ---------- goods on the map (item 91): caravans, ships and the Trade chart ----------
+  // Thesis (the backlog's item 91): a caravan on the road carries the good the market actually
+  // moved, so the map shows trade as it is, not as a pattern. Counter: the engine trades by the
+  // week as sums between regions, not as loads on a road, and a map of carts that move for
+  // nothing pulls the eye off the land (Raven, 4 Dec: "uninteresting things shouldn't draw
+  // attention to themselves"). Synthesis: each open lane's last week, read from the engine,
+  // decides how many go and with what: a cart for every CAR_LOAD of goods a month (at their price
+  // where they were bought), a ship for every SHIP_LOAD, CAR_MAX at most, each carrying a good in its share of the lane's
+  // value, the way that good went. Carts take the road between the two seats (a train once both
+  // regions have railways), ships the sea; they move only while the clock runs (rule 388), at a
+  // calm pace whatever the speed, and only as near as the roads are drawn.
+  // (at year 80 a lane carries 15 a month at the tenth, 47 at the middle, 130 at the ninetieth
+  // and up to 470: the middle lane sends one caravan, a busy one three)
+  const CAR_LOAD = 50;         // goods a month (valued at the price where they were bought) a caravan stands for
+  const CAR_MIN = 8;           // a lane carrying less than this a month sends none
+  const CAR_MAX = 3;           // caravans on one lane at most
+  const SHIP_LOAD = 100;       // ...and a ship (the sea carries in bulk: a busy sea would fill with sails)
+  const CAR_PACE = { track: 0.55, road: 0.9, rail: 2, sea: 1.3 };   // tiles a second at speed 3
+  const CAR_SPEED = [0.5, 0.75, 1, 1.4, 1.8];                         // ...and at each speed against that
+  // each good's colour, from the pack's palette: grain's gold, fuel's soot, ore's iron, cloth,
+  // tools, arms, luxuries, data
+  const GOOD_INK = ["yellow", "gray", "blue", "aqua", "orange", "red", "purple", "green"];
+  const TRADE = { key: "", j: null, t: 0, g: 0, land: null, sea: new Map(), seaIdle: 0, cars: null, carsKey: "", drawn: 0 };
+  function tradeReset() { Object.assign(TRADE, { key: "", j: null, land: null, cars: null, carsKey: "", seaIdle: 0 }); TRADE.sea.clear(); }
+  // the engine's last market, read again only when a week has passed
+  function tradePull() {
+    if (!F) return null;
+    const key = F.y + ":" + F.mo + ":" + Math.min(4, ((F.d || 0) / 7) | 0);
+    if (key !== TRADE.key) { TRADE.key = key; X.trade_json(); const j = JSON.parse(outText()); TRADE.j = j && j.l ? j : null; }
+    return TRADE.j;
+  }
+  // a lane's goods by what they are worth, most first: [good, worth, from the first region to the second]
+  function laneGoods(l, j) {
+    const [a, b, , q] = l, out = [];
+    for (let g = 0; g < q.length; g++) if (q[g]) out.push([g, Math.abs(q[g]) * (q[g] > 0 ? j.p[a][g] : j.p[b][g]), q[g] > 0]);
+    return out.sort((x, y) => y[1] - x[1]);
+  }
+  // a way as points in tile units, the east-west seam unwrapped (a step across the pole, where the
+  // land comes back turned round half a world over, is no step at all), with the distance walked
+  // to each point
+  function carPath(tiles) {
+    const n = tiles.length, xs = new Float32Array(n), ys = new Float32Array(n), at = new Float32Array(n);
+    for (let k = 0; k < n; k++) {
+      let x = tiles[k] % W + 0.5; const y = ((tiles[k] / W) | 0) + 0.5;
+      if (k) { const dx = x - xs[k - 1]; if (dx > W / 2) x -= W; else if (dx < -W / 2) x += W; }
+      xs[k] = x; ys[k] = y;
+      at[k] = k ? at[k - 1] + (Math.abs(y - ys[k - 1]) > 1.5 || Math.abs(x - xs[k - 1]) > 1.5 ? 0 : Math.hypot(x - xs[k - 1], y - ys[k - 1])) : 0;
+    }
+    return { xs, ys, at, len: at[n - 1] || 1 };
+  }
+  // the ways between seats by land (found with the roads), and by sea, found when first wanted:
+  // the cheapest way from seat to seat over the region's own land and the open sea
+  function seaWays(j) {
+    const want = j.l.filter(l => l[2] && !TRADE.sea.has(l[0] * 1000 + l[1]));
+    if (!want.length || TRADE.seaIdle) return;
+    TRADE.seaIdle = 1;
+    (window.requestIdleCallback || setTimeout)(() => {
+      TRADE.seaIdle = 0; if (!GR || !started) return;
+      const sites = townSites(), wet = j => GR.h8[j] <= 0 && !GR.lake[j];
+      const cost = (i, j, diag) => (diag ? 1.41 : 1) * (wet(j) ? 0.5 : wayCost(i, j, false));
+      for (const [a, b] of want) {
+        const st = wayTree(sites[a][0], q => wet(q) || landOf(q, a, b), sites[b][0], cost), p = wayBack(st, sites[b][0]);
+        // a ship sails from shore to shore: the legs over land to the seats are left to the carts
+        let k0 = -1, k1 = -1; if (p) for (let k = 0; k < p.length; k++) if (wet(p[k])) { if (k0 < 0) k0 = k; k1 = k; }
+        TRADE.sea.set(a * 1000 + b, k1 - k0 >= 2 ? carPath(p.slice(Math.max(0, k0 - 1), k1 + 2)) : null);
+      }
+      TRADE.cars = null;
+    });
+  }
+  // the caravans of this week: [way, good, forward, phase, kind, tiles a second, lane] (kind: 0
+  // cart, 1 train, 2 ship)
+  function tradeCars() {
+    const j = tradePull(); if (!j || !WAY.links) return [];
+    if (!TRADE.land) { TRADE.land = new Map(); for (const [a, b, p] of WAY.links) TRADE.land.set(a * 1000 + b, carPath(p)); }
+    seaWays(j);
+    const gr = wayGrades(), key = TRADE.key + "|" + TRADE.sea.size + "|" + gr.join("");
+    if (TRADE.cars && TRADE.carsKey === key) return TRADE.cars;
+    const cars = [];
+    j.l.forEach((l, li) => {
+      const [a, b, sea] = l, way = (sea ? TRADE.sea : TRADE.land).get(a * 1000 + b); if (!way) return;
+      const goods = laneGoods(l, j), worth = goods.reduce((s, x) => s + x[1], 0); if (worth < CAR_MIN) return;
+      const n = Math.min(CAR_MAX, Math.ceil(worth / (sea ? SHIP_LOAD : CAR_LOAD))), kind = sea ? 2 : Math.min(gr[a], gr[b]) === 2 ? 1 : 0;
+      const pace = sea ? CAR_PACE.sea : kind === 1 ? CAR_PACE.rail : Math.min(gr[a], gr[b]) === 1 ? CAR_PACE.road : CAR_PACE.track;
+      // each caravan takes the good whose share of the lane's worth its place falls in; its
+      // phase is its own (a caravan added does not move the others)
+      for (let k = 0; k < n; k++) {
+        let c = 0, pick = goods[0]; for (const x of goods) { c += x[1]; if (c >= (k + 0.5) / n * worth) { pick = x; break; } }
+        cars.push([way, pick[0], pick[2], ghash(a * 977 + b * 13 + k, 61), kind, pace, li]);
+      }
+    });
+    TRADE.carsKey = key; return (TRADE.cars = cars);
+  }
+  // the pictures: a covered cart, a train, a ship; C is the load in its good's colour
+  const CAR_ART = [
+    [".CCC..", "CCCCC.", "EEEEEK", ".K..K."],                   // cart: its load under a cover, a draught beast
+    ["K.......", "KKK.CCC.", "KKKKCCCC", ".K.K.K.K"],           // train: an engine and a wagon
+    ["...D...", "..CCC..", ".CCCC..", "EEEEEEE", ".EEEEE."],    // ship: its sail in its load's colour
+  ];
+  function carSprite(kind, p, col, night) {
+    const key = "car|" + kind + "|" + p + "|" + col + "|" + night; let c = WAY.sprites.get(key); if (c) return c;
+    const A = CAR_ART[kind], h = A.length, w = A[0].length, k = night ? 0.5 : 1, load = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
+    c = document.createElement("canvas"); c.width = w * p + 2; c.height = h * p + 2; const x = c.getContext("2d");
+    x.fillStyle = "rgba(0,0,0,0.55)";
+    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) if (A[r][q] !== ".") x.fillRect(q * p, r * p, p + 2, p + 2);
+    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) {
+      const ch = A[r][q]; if (ch === ".") continue;
+      x.fillStyle = rgbs(ch === "C" ? load : SPAL[ch], k); x.fillRect(1 + q * p, 1 + r * p, p, p);
+    }
+    WAY.sprites.set(key, c); return c;
+  }
+  // whether the caravans are on the map now: on the living map's ground, as near as its roads
+  const tradeCarsOn = () => LOOP && started && !!GR && !!F && GL === "terrain" && overlay !== "causes" && overlay !== "trade" && cw >= ROADS_NEAR;
+  // drawn on the sparks' canvas, which is drawn again a frame at a time: the map beneath is not
+  function tradeCaravans(ctx) {
+    if (!tradeCarsOn()) return;
+    const cars = tradeCars(); if (!cars.length) return;
+    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
+    for (const [way, g, fwd, ph, kind, pace] of cars) {
+      let s = (TRADE.t * pace / way.len + ph) % 1; if (fwd) s = 1 - s;   // (each way runs from the second seat to the first)
+      const d = s * way.len, A = way.at; let lo = 0, hi = A.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (A[m] <= d) lo = m; else hi = m; }
+      const f = A[hi] > A[lo] ? (d - A[lo]) / (A[hi] - A[lo]) : 0;
+      let x = way.xs[lo] + (way.xs[hi] - way.xs[lo]) * f; const y = way.ys[lo] + (way.ys[hi] - way.ys[lo]) * f;
+      x = ((x % W) + W) % W;
+      const sx = x * cw, sy = y * chh; if (!seen(sx, sy, 24)) continue;
+      // facing the way it goes, as the copy is seen
+      const east = (way.xs[hi] - way.xs[lo]) * (fwd ? -1 : 1) >= 0, turn = east === FLIP;
+      const i = Math.min(H - 1, y | 0) * W + (x | 0), night = livingDark(sun, i) < -0.04, c = carSprite(kind, p, C(GOOD_INK[g]), night);
+      upright(ctx, Math.round(sx), Math.round(sy), () => { if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.height + p); TRADE.drawn++; }, 24);
+    }
+  }
+  // the clock of the caravans: it runs while the game's clock runs, and holds still when paused
+  function tradeTick(ms) { if (timer && !document.hidden && !still) TRADE.t += Math.min(0.2, ms / 1000) * CAR_SPEED[speed - 1]; }
+
+  // The Trade chart (items 91 and 133): the realms view of one good. Each region's stain is how
+  // its price stands against the world's middle price of that good: dear warm, cheap cool, and
+  // red where people go without. The lanes that carried it last week are rays between the seats,
+  // wider as more went, a head pointing the way it went, dashed by sea. Drawn as the causes
+  // chart is: dark ground, stains, rays and nodes.
+  function tradeMid(j, g) { const v = j.p.map(p => p[g]).sort((a, b) => a - b); return v[v.length >> 1] || 1; }
+  function tradeStain(r) {
+    const j = tradePull(); if (!j || !j.p[r]) return [C("faint"), 0.1];
+    const g = TRADE.g, sh = j.s[r][g], lr = Math.log2(j.p[r][g] / tradeMid(j, g));
+    if (sh >= 0.05) return [C("red"), Math.min(1, 0.45 + 1.5 * sh)];
+    return [lr >= 0 ? C("orange") : C("aqua"), Math.min(1, 0.22 + 1.2 * Math.abs(lr))];
+  }
+  function tradeChart(ctx) {
+    const j = tradePull(); if (!j) return;
+    const g = TRADE.g, top = Math.max(1e-6, ...j.l.map(l => Math.abs(l[3][g])));
+    const at = r => { const [x, y] = world.regions[r].cap; return [x + 0.5, y + 0.5]; };
+    ctx.lineCap = "round";
+    for (const l of j.l) {
+      const [a, b, sea, q] = l; let [x1, y1] = at(a), [x2, y2] = at(b);
+      if (x2 - x1 > W / 2) x2 -= W; else if (x1 - x2 > W / 2) x2 += W;
+      if (Math.abs(y2 - y1) > 90 || Math.abs(x2 - x1) > 90) continue;   // (a lane across the pole is not drawn: its seats lie half a world apart on the plane)
+      if (q[g] < 0) [x1, y1, x2, y2] = [x2, y2, x1, y1];
+      const X1 = x1 * cw, Y1 = y1 * chh, X2 = x2 * cw, Y2 = y2 * chh, v = Math.abs(q[g]) / top;
+      ctx.setLineDash(sea ? [5, 4] : []);
+      if (v < 0.06) continue;   // (a lane that carried next to none of it is left out: the chart shows where it went)
+      const w = 0.8 + 2.6 * Math.sqrt(v), col = C("fg");
+      for (const [lw, a] of [[w + 4, 0.13], [w, 0.95]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(X1, Y1); ctx.lineTo(X2, Y2); ctx.stroke(); }
+      ctx.setLineDash([]);
+      // a head two thirds of the way along, so the direction reads (as the causes' rays do)
+      const L = Math.hypot(X2 - X1, Y2 - Y1) || 1, ux = (X2 - X1) / L, uy = (Y2 - Y1) / L, mx = X1 + (X2 - X1) * 0.66, my = Y1 + (Y2 - Y1) * 0.66, hs = 2.5 + 0.9 * w;
+      ctx.globalAlpha = 1; ctx.fillStyle = C(GOOD_INK[g]); ctx.strokeStyle = C("deep"); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(mx + ux * hs, my + uy * hs); ctx.lineTo(mx - ux * hs * 0.7 - uy * hs * 0.7, my - uy * hs * 0.7 + ux * hs * 0.7); ctx.lineTo(mx - ux * hs * 0.7 + uy * hs * 0.7, my - uy * hs * 0.7 - ux * hs * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineCap = "butt";
+  }
+  // the chart's key: the good it shows, picked from the row, and what its colours say
+  function tradeKey() {
+    // (each good is its sign alone, but the one shown, which carries its name: the key is one line)
+    const pick = (world.goods || []).map((n, g) => '<button type="button" class="badge" data-tradeg="' + g + '" aria-pressed="' + (g === TRADE.g) + '" aria-label="' + esc(n) + '" title="' + esc(n) + '" style="--b:var(--' + GOOD_INK[g] + ')">' + GOOD_GLYPH[g] + (g === TRADE.g ? " " + esc(n) : "") + "</button>").join("");
+    return '<span class="tgoods">' + pick + "</span> " + [["red", "short"], ["orange", "dear"], ["aqua", "cheap"]].map(([c, l]) => '<span><i style="background:var(--' + c + ')"></i>' + l + "</span>").join(" ") + " <span>rays: what went, wider is more, dashed by sea</span>";
+  }
+  $("key").addEventListener("click", e => { const b = e.target.closest("[data-tradeg]"); if (!b) return; TRADE.g = +b.dataset.tradeg; drawMap(); });
+  // a region's line in the map's tooltip, in the Trade chart
+  function tradeLine(r) {
+    const j = tradePull(); if (!j || !j.p[r] || !world.goods) return "";
+    const g = TRADE.g, p = j.p[r][g], mid = tradeMid(j, g), sh = j.s[r][g];
+    let net = 0; for (const [a, b, , q] of j.l) { if (a === r) net -= q[g]; else if (b === r) net += q[g]; }
+    return '<span class="wk">' + esc(world.goods[g]) + " " + p.toFixed(2) + " (the world's middle " + mid.toFixed(2) + ")" + (sh >= 0.05 ? " · " + pct(sh) + " short" : "") + (Math.abs(net) >= 0.5 ? " · " + (net > 0 ? "brought in " : "sent out ") + Math.round(Math.abs(net)).toLocaleString() + " a month" : "") + "</span>";
+  }
+  // ?bench: the trade as the page holds it, for tools/page/trade.js
+  if (BENCH) BENCH.trade = () => { const j = tradePull(); const cars = tradeCars(); return { lanes: j ? j.l.length : 0, sea: j ? j.l.filter(l => l[2]).length : 0, worth: j ? j.l.map(l => laneGoods(l, j).reduce((s, x) => s + x[1], 0)) : [], cars: cars.length, kinds: [0, 1, 2].map(k => cars.filter(c => c[4] === k).length), goods: cars.map(c => c[1]), each: cars.map(c => [c[6], c[1], c[2] ? 1 : 0, c[4]]), l: j ? j.l : [], load: [CAR_LOAD, SHIP_LOAD, CAR_MIN, CAR_MAX], land: TRADE.land ? TRADE.land.size : 0, seaWays: [...TRADE.sea.values()].filter(Boolean).length, seaTried: TRADE.sea.size, t: TRADE.t, drawn: TRADE.drawn, on: tradeCarsOn(), g: TRADE.g }; };

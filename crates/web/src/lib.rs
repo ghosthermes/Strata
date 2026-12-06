@@ -803,6 +803,26 @@ pub extern "C" fn weather_json() -> *const u8 {
     })
 }
 
+/// The last market's trade (item 91), for the caravans on the living map and the Trade chart:
+/// each open lane as [region, region, by sea, what crossed it of each good, a month's worth:
+/// above nothing from the first to the second, below nothing the other way]; and each region's
+/// price and shortage of each good. "null" before a game.
+#[no_mangle]
+pub extern "C" fn trade_json() -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        let sim = &game.sim;
+        // (the market is reckoned weekly: a lane's flow is shown a month, as the market page shows it)
+        let k = strata_sim::goods::TICKS as f64;
+        let mut o = String::with_capacity(16384);
+        let _ = write!(o, "{{\"l\":{},", list(sim.carried.iter(), |l| format!("[{},{},{},{}]", l.0, l.1, l.2 as u8, list(l.3.iter(), |q| num(q * k, 1)))));
+        let _ = write!(o, "\"p\":{},", list(sim.regions.iter(), |r| list(r.market.price.iter(), |x| num(*x, 3))));
+        let _ = write!(o, "\"s\":{}}}", list(sim.regions.iter(), |r| list(r.market.shortage.iter(), |x| num(*x, 2))));
+        put(o)
+    })
+}
+
 /// Everything the ground knows about one tile, for the tile card under the pointer: where it is,
 /// its height or depth, ground, months, rain, water, rock, plate, fertility and deposits, with
 /// their names. "null" for a world without a ground.

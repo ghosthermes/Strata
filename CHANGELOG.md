@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.106.0
+
+Goods on the map (backlog item 91, M3): "caravans carry the good actually traded; a map view for
+prices and shortages".
+
+- **Caravans and ships**: zoomed in as far as the roads show, carts go along the roads between seats
+  and ships sail between coasts, each carrying a good its lane actually carried at the last week's
+  market, the way it went, its load in that good's colour. A cart stands for 50 goods a month (at
+  their price where they were bought) and a ship for 100, three on a lane at most; a lane carrying
+  under 8 sends none. Where both regions have railways a train goes instead. They move only while
+  the clock runs, at a calm pace whatever the speed, and hold still when paused.
+- **The Trade chart** (map overlay "Trade"): one good at a time, picked in the key. Each region's
+  stain says how its price stands against the world's middle price of that good (dear orange, cheap
+  green, red where people go short), drawn in the chart style the causes view uses; the lanes that
+  carried the good are rays between the seats, wider as more went, a head pointing the way it went,
+  dashed by sea. Over a region, the tooltip gives its price, the world's middle price, any shortage,
+  and what it brought in or sent out a month.
+- The engine now keeps what each lane carried at its last market (`Sim::carried`); nothing it
+  decides reads it, and every pinned history comes out the same.
+
 ## 0.105.1
 
 Raven's QA note, 5 December 3:50 PM PT: "the placement of certain buidings in the environment

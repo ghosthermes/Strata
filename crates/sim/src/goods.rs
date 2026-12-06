@@ -578,12 +578,14 @@ impl Sim {
                     let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { if ca == 1 || cb == 1 { TARIFF_OPEN } else { TOLLS_OPEN } } else { 1.0 } * built * embargo).min(0.95) * self.wx.way(a, b, sea);
                     let (da, db) = (ra.market.demand, rb.market.demand);
                     let (pa, pb) = (ra.market.price, rb.market.price);
-                    lanes.push((a, b, foreign, stance, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb));
+                    lanes.push((a, b, sea, foreign, stance, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb));
                 }
             }
         }
+        // (what each lane carried, both passes, kept for the map: `Sim::carried`)
+        let mut carried = vec![[0.0; N]; lanes.len()];
         for _pass in 0..2 {
-            for &(a, b, foreign, stance, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb) in &lanes {
+            for (li, &(a, b, _sea, foreign, stance, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb)) in lanes.iter().enumerate() {
                     for g in 0..N {
                         let (sa, sb) = (avail[a][g] - da[g], avail[b][g] - db[g]);
                         let mut q = if sa > 0.0 && sb < 0.0 { open * sa.min(-sb) } else if sb > 0.0 && sa < 0.0 { -open * sb.min(-sa) } else { 0.0 };
@@ -611,6 +613,7 @@ impl Sim {
                         }
                         avail[a][g] -= q;
                         avail[b][g] += q;
+                        carried[li][g] += q;
                         self.regions[a].market.imports[g] -= q;
                         self.regions[b].market.imports[g] += q;
                         if foreign {
@@ -620,6 +623,7 @@ impl Sim {
                     }
             }
         }
+        self.carried = lanes.iter().zip(carried).map(|(l, q)| (l.0, l.1, l.2, q)).collect();
         // 3. prices, where labour goes next year, and what shortage does to people
         let crafts: Vec<i8> = (0..self.polities.len()).map(|p| self.crafts_law(p)).collect();
         for i in 0..n {

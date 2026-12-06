@@ -83,7 +83,7 @@
     shadeColors();
     if (LOOP) groundDraw();
     const line = (x1, y1, x2, y2, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; };
-    const wire = started && overlay === "causes";
+    const wire = started && (overlay === "causes" || overlay === "trade");
     document.body.classList.toggle("wire", wire);
     // every copy of the world the box shows (one, on a flat map)
     forCopies(ctx, bw, bh, () => {
@@ -101,6 +101,7 @@
     if (LOOP && started && !wire) { livingTowns(ctx); livingWorks(ctx); }
     if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight(), "seat", true);
     // the causes chart: each region glows by how angry and hungry it is, whatever its rulers call themselves
+    else if (wire && overlay === "trade") { tradePull(); drawWire(ctx, r => tradeStain(r)[0], r => tradeStain(r)[1], "trade:" + TRADE.g + ":" + TRADE.key, false); tradeChart(ctx); }
     else if (wire) drawWire(ctx, r => MODE_COL[F.r[r][0]], r => Math.min(1, 0.12 + 1.1 * Math.max(F.r[r][4], F.r[r][15])), "causes", false);
     else {
       // Atlas borders (slice 4, memo section 3: "Distinct territorial boundaries"): a realm's
@@ -158,7 +159,7 @@
     if (started && !wire) workMarks(ctx);
     // each realm's strength in arms, at its seat or its fronts (the living map, 0.101.0)
     if (LOOP && started && !wire) livingArmies(ctx);
-    if (started) causeMarks(ctx, wire);
+    if (started) causeMarks(ctx, wire && overlay === "causes");
     atlasNames(ctx);
     });
     let items;
@@ -173,7 +174,8 @@
     else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
     else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
     else items = [];
-    const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (overlay === "causes" ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
+    if (overlay === "trade") items = null;
+    const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : !items ? tradeKey() : items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (overlay === "causes" ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
     // (the key is written only when it changes: a write each frame of a pan made the page
     // work out its styles again before the next frame's colours could be read)
     if (keyHTML !== lastKey) { lastKey = keyHTML; $("key").innerHTML = keyHTML; }
@@ -433,7 +435,7 @@
   }
   // ---------- sparks: war drawn as pixels flaring along the contested border, in each side's colour ----------
   const sp = $("sparks"), sctx = sp.getContext("2d");
-  let borderCells = null, bursts = [], sparks = [], lastSpark = 0;
+  let borderCells = null, bursts = [], sparks = [], lastSpark = 0, sparkStill = "";
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function borders() {
     borderCells = new Map();
@@ -468,12 +470,19 @@
   function sparkFrame(t) {
     requestAnimationFrame(sparkFrame);
     if (!F || !world || t - lastSpark < 50) return;
-    lastSpark = t;
+    tradeTick(t - lastSpark); lastSpark = t;
     const dpr = window.devicePixelRatio || 1, bw = mapBW, bh = mapBH;
+    if (!borderCells) borders();
+    const fighting = F.wars.length || bursts.length, cars = tradeCarsOn();
+    // the caravans alone, paused and with the view where it was, are left as they were drawn: an
+    // open page holds still, and its canvas need not be painted again
+    const hold = !fighting && !sparks.length && cars ? [TRADE.t, vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, overlay, NIGHT.phase].join("|") : "";
+    if (hold && hold === sparkStill) return;
+    sparkStill = hold;
     if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
-    if (!borderCells) borders();
-    const fighting = F.wars.length || bursts.length;
+    // the caravans (item 91), under the fronts' smoke
+    TRADE.drawn = 0; if (cars) forCopies(sctx, bw, bh, () => tradeCaravans(sctx));
     if (!fighting && !sparks.length) return;
     // each front: the cells on one side of the border flare in that side's colour
     F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => {

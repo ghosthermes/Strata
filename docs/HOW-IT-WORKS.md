@@ -879,6 +879,35 @@ the sea is open on all four sides, kept with odds rising with depth. A crest is 
 1.5 screen pixels each (two at least); it lives four steps of six, a pixel further east each step,
 and the step advances every 0.7 s only while the clock runs, so a paused map holds still (rule 388).
 
+### Goods on the map (0.106.0)
+
+Backlog item 91: "caravans carry the good actually traded; a map view for prices and shortages".
+
+Thesis: a caravan on the road carries the good the market actually moved, so the map shows trade
+as it is. Counter: the engine trades by the week as sums between regions, not loads on a road, and
+carts that move for nothing pull the eye off the land ("uninteresting things shouldn't draw
+attention to themselves"). Synthesis: the weekly market keeps what crossed each open lane, both
+passes, as `Sim::carried` (region, region, by sea, each good: above nothing from the first to the
+second), handed to the page by `trade_json` with each region's prices and shortages, a month's
+worth as the market page shows. On the page (`page/19-living.js`), each lane's goods are valued at
+the price where they were bought; a lane worth CAR_MIN (8) a month or more sends a cart for every
+CAR_LOAD (50), a ship for every SHIP_LOAD (100), CAR_MAX (3) at most (at year 80 a lane carries 15 a
+month at the tenth, 47 at the middle, 130 at the ninetieth). Each caravan takes the good whose share
+of the lane's worth its place falls in, the way that good went, its load in the good's colour; its
+phase is its own, so a caravan added does not move the others. Carts take the way the roads take
+between the two seats (a train once both regions have railways); ships take the cheapest way over
+open sea between the seats, trimmed to the stretch from shore to shore. They are drawn on the sparks'
+canvas a frame at a time, so the map beneath is not redrawn; their clock runs only while the game's
+clock runs (rule 388), at a pace in tiles a second that rises only gently with the speed, and while
+nothing else moves on that canvas a paused frame is not painted again.
+
+The Trade chart follows the overlay style rule (item 133): the causes chart's dark ground, dithered
+stains and rays. A region's stain is its price of the chosen good against the world's middle price
+(log2 of the ratio: dear orange, cheap green), red where 5% or more of the demand went unmet; the
+rays are the lanes that carried at least 6% of the busiest lane's flow of it, wider with the square
+root of the flow, a head two thirds along pointing the way it went, dashed by sea. A lane whose seats
+lie across the pole is not drawn. The key's badges pick the good.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),
@@ -887,7 +916,7 @@ with no script error, in a landscape and a portrait window) and `no-game-names.j
 player text in the page or the engine's data names another game; credits stay in comments).
 Since then: `perf.js` (the desktop budget, 0.96.0), `pan.js` (the looping map pans by the drag,
 0.97.1), `ground.js` (the ground's modes and the tile card, 0.98.0; a region's ground, 0.99.0),
-`night.js` (day and night, 0.100.0), `living.js` (towns and armies, 0.101.0; fields, roads and buildings, 0.102.0) and `weather.js` (the weather, 0.103.0).
+`night.js` (day and night, 0.100.0), `living.js` (towns and armies, 0.101.0; fields, roads and buildings, 0.102.0) `weather.js` (the weather, 0.103.0) and `trade.js` (goods on the map, 0.106.0).
 They run before every release, beside the engine's gates.
 
 ### The page's words as data (0.95.0, item 345)

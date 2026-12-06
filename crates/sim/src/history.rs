@@ -442,6 +442,10 @@ pub struct Sim {
     /// meets it again.
     pub climate: std::sync::Arc<crate::weather::Climate>,
     pub wx: crate::weather::Week,
+    /// What crossed each open lane at the week's market (item 91, for the map's caravans and
+    /// trade chart): (region a, region b, by sea, what went from a to b of each good, less what
+    /// came back). A record only: nothing in the engine reads it, and it is not saved.
+    pub carried: Vec<(usize, usize, bool, [f64; crate::goods::N])>,
 }
 
 #[derive(Clone, Debug)]
@@ -689,6 +693,7 @@ impl Sim {
             world: std::sync::Arc::new(world),
             climate,
             wx: crate::weather::Week::default(),
+            carried: vec![],
             regions,
             polities,
             events: vec![],
