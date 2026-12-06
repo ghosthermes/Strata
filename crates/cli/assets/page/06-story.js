@@ -2,7 +2,7 @@
   function fit() {
     const fr = $("frame"), w = fr.clientWidth, portrait = fr.clientHeight > w;
     fr.style.setProperty("--fs", Math.max(11, Math.min(17, portrait ? w / 27 : w / 78)) + "px");
-    sizeMap(); drawMap(); drawChart(); shDirty = true;
+    sizeMap(); drawMap(); shDirty = true;
   }
   // The map box changes size whenever the bars around it do (a new ticker cell, a wrapped
   // top bar). Re-measure then, or the borders drift off the land they belong to.
@@ -20,8 +20,9 @@
     fallen = false; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     pull();
     if (sel < 0 || seat >= 0) { sel = F.seat.region; X.frame_json(sel); F.sel = read().sel; }
-    // a looping world opens on the seat offered, not on the rectangle's middle
-    if (LOOP && sel >= 0) { const c = world.regions[sel].cap; vx = c[0] + 0.5; vy = c[1] + 0.5; zoom = 1; }
+    // the map opens on the whole realm offered (item 451), not on the rectangle's middle
+    if (sel >= 0) fitRealm();
+    histReset(); histTick();
   }
   // Another realm chosen on the start card (Raven's QA note, 5 Dec 6:36 PM PT: each pick froze the
   // page for about ten seconds). History up to the start does not depend on who will sit where, so
@@ -35,7 +36,8 @@
     LIV.F = null; LIV.armies = null;
     pull();
     sel = F.seat.region; X.frame_json(sel); F.sel = read().sel;
-    if (LOOP && sel >= 0) { const c = world.regions[sel].cap; vx = c[0] + 0.5; vy = c[1] + 0.5; zoom = 1; }
+    if (sel >= 0) fitRealm();
+    histReset(); histTick();
   }
   // What takes the engine seconds (a new world, another era, the main menu) says so first, on the
   // card, and runs once the page has drawn it: a still card, not a frozen one (rule 388: no motion).
@@ -224,7 +226,7 @@
       $("year").innerHTML = dateLabel();
       return;
     }
-    pull(); const fresh = heldEv.concat(F.ev); heldEv = []; burstFor(fresh);
+    pull(); histTick(); const fresh = heldEv.concat(F.ev); heldEv = []; burstFor(fresh);
     legendBanners(fresh);
     feedThreads(fresh);
     for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");

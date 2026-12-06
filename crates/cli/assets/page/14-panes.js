@@ -1,42 +1,4 @@
   // ---------- realm pane ----------
-  function drawChart() {
-    const c = document.getElementById("chart"); if (!c || !F || !F.seat) return;
-    const s = F.seat.series, dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
-    c.width = w * dpr; c.height = h * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr);
-    x.fillStyle = C("deep"); x.fillRect(0, 0, w, h);
-    if (s.length < 2) { x.fillStyle = C("dim"); x.font = "italic 14px " + C("font-editorial"); x.fillText("The line starts when the year turns.", 10, h / 2); return; }
-    const vs = s.map(p => p[1]), lo = Math.min(...vs), top = Math.max(...vs);
-    // the next aim is drawn when it is within reach of the picture: no further above the line than the line's own range, half again
-    const A = F.seat.aims, nextAim = A ? A.at.find((t, k) => A.got[k] < 0) : undefined, shown = nextAim !== undefined && nextAim <= top + Math.max((top - lo) * 1.5, top * 0.15);
-    const hi = shown ? Math.max(top, nextAim) : top, span = (hi - lo) || 1;
-    const pl = 44, pr = 8, pt = 8, pb = 16;
-    const X0 = s[0][0], X1 = s[s.length - 1][0];
-    const px = yv => pl + (yv - X0) / Math.max(1, X1 - X0) * (w - pl - pr);
-    const py = v => pt + (1 - (v - lo) / span) * (h - pt - pb);
-    x.strokeStyle = C("line"); x.lineWidth = 1;
-    [lo, (lo + hi) / 2, hi].forEach(v => { x.beginPath(); x.moveTo(pl, py(v)); x.lineTo(w - pr, py(v)); x.stroke(); });
-    x.fillStyle = C("dim"); x.font = "11px " + C("mono"); x.textAlign = "right";
-    [lo, hi].forEach(v => x.fillText(Math.round(v), pl - 6, py(v) + 4));
-    x.textAlign = "left"; x.fillText("Y " + X0, pl, h - 3); x.textAlign = "right"; x.fillText("Y " + X1, w - pr, h - 3);
-    x.beginPath(); s.forEach((p, i) => i ? x.lineTo(px(p[0]), py(p[1])) : x.moveTo(px(p[0]), py(p[1])));
-    x.lineTo(px(X1), h - pb); x.lineTo(px(X0), h - pb); x.closePath(); x.globalAlpha = 0.18; x.fillStyle = C("green"); x.fill(); x.globalAlpha = 1;
-    x.beginPath(); s.forEach((p, i) => i ? x.lineTo(px(p[0]), py(p[1])) : x.moveTo(px(p[0]), py(p[1])));
-    x.strokeStyle = C("green"); x.lineWidth = 2; x.stroke();
-    const last = s[s.length - 1]; x.fillStyle = C("green"); x.beginPath(); x.arc(px(last[0]), py(last[1]), 3.5, 0, 7); x.fill();
-    if (shown) { x.setLineDash([5, 4]); x.strokeStyle = C("yellow"); x.lineWidth = 1; x.beginPath(); x.moveTo(pl, py(nextAim)); x.lineTo(w - pr, py(nextAim)); x.stroke(); x.setLineDash([]); x.fillStyle = C("yellow"); x.textAlign = "right"; x.fillText("aim " + Math.round(nextAim), w - pr - 4, py(nextAim) + (py(nextAim) < 20 ? 12 : -4)); }
-  }
-  // ---------- the aims of this reign, and the ledger history keeps ----------
-  function aimsHTML(s, cur) {
-    const A = s.aims, L = s.legacy || [0, 0, 0];
-    let h = "";
-    if (A) {
-      const next = A.got.findIndex(g => g < 0);
-      h += '<div class="aims">' + A.at.map((t, k) => '<div class="aim' + (A.got[k] >= 0 ? " got" : k === next ? " next" : "") + '"><b>' + (A.got[k] >= 0 ? "✓ " : "") + esc(A.names[k]) + "</b><span>" + Math.round(t).toLocaleString() + (A.got[k] >= 0 ? " · year " + A.got[k] : k === next ? " · " + Math.max(0, Math.round(t - cur)).toLocaleString() + " to go" : "") + '</span><i style="width:' + (A.got[k] >= 0 ? 100 : Math.max(0, Math.min(100, 100 * (cur - A.first) / Math.max(1e-9, t - A.first)))).toFixed(0) + '%"></i></div>').join("") + "</div>" +
-        '<div class="muted">' + rich("The aims of this reign: your line against the " + Math.round(A.first).toLocaleString() + " it was handed. Each one reached is written into your legacy.") + "</div>";
-    } else h += '<div class="muted">' + rich("The aims of this reign are set when the year first turns.") + "</div>";
-    h += '<div class="ledger"><span>' + tt("legacy", "Legacy") + " <b>" + signed(L[2]) + '</b></span><span class="muted">' + rich("the rulers' account " + Math.round(L[0]).toLocaleString() + " · the toll on the ruled " + Math.round(L[1]).toLocaleString()) + "</span></div>";
-    return h;
-  }
   // ---------- a window on one figure ----------
   // Raven: a tap on hunger or unrest should land on that figure, not on the top of a page, and
   // a window can offer the situations around it to step through. So: what makes the figure,

@@ -12,7 +12,7 @@ mode = tributary
 label = Feast the villages
 cost = 80
 cooldown = 6
-effects = unrest -0.15, ex.clarity -0.03
+effects = tribute -0.06, info -0.048
 text = The lords of {region} opened their halls and fed the villages for a week.
 
 [keep]
@@ -20,7 +20,7 @@ mode = tributary
 label = Raise a keep and retainers
 cost = 160
 cooldown = 15
-effects = militia +0.3, ex.org -0.1, ex.clarity +0.03
+effects = militia +0.3, ex.org -0.1, info +0.048
 text = A new keep went up over {region}, and armed retainers rode the roads.
 
 [clear_land]
@@ -37,7 +37,7 @@ mode = tributary
 label = Grant a tribute cut
 cost = 0
 cooldown = 10
-effects = tribute -0.03, unrest -0.12, ex.org -0.03
+effects = tribute -0.078, ex.org -0.03
 text = The lords of {region} announced a cut in the tribute.
 
 [reform]
@@ -45,7 +45,7 @@ mode = capitalist
 label = Concede reforms
 cost = 0
 cooldown = 8
-effects = w +0.03, unrest -0.2, union -0.1, ex.clarity -0.03
+effects = w +0.11, union -0.1, info -0.048
 text = The owners of {region} conceded a shorter week and a raise.
 
 [security]
@@ -53,7 +53,7 @@ mode = capitalist directorate
 label = Hire security contractors
 cost = 150
 cooldown = 10
-effects = militia +0.3, ex.org -0.12, ex.clarity +0.03
+effects = militia +0.3, ex.org -0.12, info +0.048
 text = Security contractors took over the gates and the stations of {region}.
 
 [press]
@@ -64,7 +64,7 @@ label = Buy the newsfeeds
 tools = 5
 cost = 120
 cooldown = 10
-effects = ex.clarity -0.2
+effects = info -0.32, ex.org -0.06
 text = The feeds of {region} changed hands, and the stories changed with them.
 
 [new_works]
@@ -108,7 +108,7 @@ mode = directorate
 label = Order a purge
 cost = 60
 cooldown = 12
-effects = ex.org -0.12, ruling.org +0.05, ex.clarity +0.05, unrest +0.05
+effects = ex.org -0.12, ruling.org +0.05, info +0.08, hunger +0.04
 text = The Directorate of {region} drew up lists, and the arrests began.
 
 [push]
@@ -116,7 +116,7 @@ mode = directorate
 label = Launch a production push
 cost = 120
 cooldown = 10
-effects = tools +0.12, unrest +0.1, ex.clarity +0.02
+effects = tools +0.12, hunger +0.08, info +0.032
 text = The Directorate of {region} announced a production push; shifts doubled.
 
 [congress]
@@ -132,7 +132,7 @@ mode = communal
 label = Recall the cadre
 cost = 0
 cooldown = 12
-effects = cadre.org -0.18, ex.clarity +0.04, tools -0.03
+effects = cadre.org -0.18, tools -0.03, info +0.064
 text = The councils of {region} recalled their delegates and sent the cadre back to the benches.
 
 [commons]
@@ -140,7 +140,7 @@ mode = communal
 label = Build new commons
 cost = 200
 cooldown = 10
-effects = capacity +0.1, tools +0.07, unrest -0.12
+effects = capacity +0.1, tools +0.07, hunger -0.096
 text = Volunteer brigades in {region} built housing, kitchens and clinics held in common.
 
 # Item 25, last slice (0.67): one decision the forces of production open where there was none.
@@ -164,7 +164,7 @@ mode = communal
 label = Open the archives
 cost = 40
 cooldown = 15
-effects = ex.clarity +0.08, cadre.org -0.14
+effects = cadre.org -0.14, info +0.128
 text = The councils of {region} opened the old corporate archives to everyone.
 
 [rebuild]

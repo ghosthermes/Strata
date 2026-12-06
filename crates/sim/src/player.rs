@@ -910,6 +910,57 @@ impl Sim {
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
     }
 
+    /// The line by the year's reckoning, for `mode`, over `realm` of `pop` people; `acc` is the
+    /// communes' (months, free time, use-value) summed over the year.
+    fn line_value(&self, mode: Mode, realm: &[usize], pop: f64, acc: (f64, f64, f64)) -> f64 {
+        let seat = self.seat.as_ref().unwrap();
+        match mode {
+            // Thesis: the lords count what their halls hold. Counter-case: then every mill and
+            // road is a loss on the day it is paid for, and the reign that does nothing scores
+            // best. Synthesis: a lord counts his estate, the granary and what was raised from it.
+            Mode::Tributary | Mode::Collapsed => seat.treasury + seat.estate,
+            Mode::Capitalist => {
+                realm
+                    .iter()
+                    .map(|&j| self.regions[j].tools * self.regions[j].pop)
+                    .sum::<f64>()
+                    / pop
+                    * 100.0
+            }
+            Mode::Directorate => {
+                realm.iter().map(|&j| self.regions[j].output).sum::<f64>() / pop * 100.0
+            }
+            Mode::Communal => {
+                let (ft, uv) = if acc.0 > 0.0 {
+                    (acc.1 / acc.0, acc.2 / acc.0)
+                } else {
+                    (0.0, 1.0)
+                };
+                // (This was capped at three bread-baskets a head, which a mature commune passes: its line then lay flat whatever was done.)
+                uv * (1.0 + ft * 2.0) * 100.0
+            }
+        }
+    }
+    /// The line as it stands today, read before the year closes (items 452 and 453: a graph
+    /// being watched moves by the month). Thesis: the line is reckoned when the year turns.
+    /// Counter: a graph that moves once a year shows nothing while it is watched. Synthesis: the
+    /// same reckoning, on today's figures; the communes' months so far, or last year's before
+    /// the first month is in. A reading only: nothing in the world changes by it.
+    pub fn line_now(&self) -> Option<f64> {
+        let seat = self.seat.as_ref().filter(|s| !s.over)?;
+        let realm = self.realm();
+        let pop: f64 = realm
+            .iter()
+            .map(|&j| self.regions[j].pop)
+            .sum::<f64>()
+            .max(1.0);
+        let acc = if seat.acc.0 > 0.0 {
+            seat.acc
+        } else {
+            (1.0, seat.free_time, seat.use_value)
+        };
+        Some(self.line_value(self.regions[seat.region].mode, &realm, pop, acc))
+    }
     /// End of year: record the line, and notice if the reign has ended.
     pub(crate) fn seat_year(&mut self, year: i32) {
         let Some(seat) = &self.seat else { return };
@@ -989,21 +1040,8 @@ impl Sim {
             // as with reeling, no more than two blows count in a year: a slump that takes five provinces is one slump
             r.toll += TOLL_YEAR * (stand[3] + stand[4]) + TOLL_BLOW * blows.min(2) as f64;
         }
-        let seat = self.seat.as_ref().unwrap();
-        let acc = seat.acc;
-        let value = match mode {
-            // Thesis: the lords count what their halls hold. Counter-case: then every mill and
-            // road is a loss on the day it is paid for, and the reign that does nothing scores
-            // best. Synthesis: a lord counts his estate, the granary and what was raised from it.
-            Mode::Tributary | Mode::Collapsed => seat.treasury + seat.estate,
-            Mode::Capitalist => realm.iter().map(|&j| self.regions[j].tools * self.regions[j].pop).sum::<f64>() / pop * 100.0,
-            Mode::Directorate => realm.iter().map(|&j| self.regions[j].output).sum::<f64>() / pop * 100.0,
-            Mode::Communal => {
-                let (ft, uv) = if acc.0 > 0.0 { (acc.1 / acc.0, acc.2 / acc.0) } else { (0.0, 1.0) };
-                // (This was capped at three bread-baskets a head, which a mature commune passes: its line then lay flat whatever was done.)
-                uv * (1.0 + ft * 2.0) * 100.0
-            }
-        };
+        let acc = self.seat.as_ref().unwrap().acc;
+        let value = self.line_value(mode, &realm, pop, acc);
         let seat = self.seat.as_mut().unwrap();
         seat.grace = (seat.grace - 1).max(0);
         if acc.0 > 0.0 {

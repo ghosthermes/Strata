@@ -1063,6 +1063,16 @@ and the contradictions of its order as the rupture-risk reading names them, colo
 near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
 open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
 
+### Material effects only (0.128.0, item 288)
+
+No law, decision or dilemma answer pushes `unrest` or `ex.clarity` any more (two laws excepted,
+see `data/laws.txt`). The translation, done once with a script and then tuned by the bite gate:
+`ex.clarity d` became `info d` (`chunk_apply` moves `Region::info_base`, clamped 0.05 to 1.5;
+not standing, repealed at `REPEAL`); `unrest d` became tribute d/4 (lords), wage share -d/4
+(capital) or hunger d/2 (Directorate, councils), times 1.6 for one-off answers, added to the same
+effect where the option already had one. `hunger` joined the standing effects (`standing_parts`),
+so a law's bread prices hold while it stands.
+
 ### The cost of rule (0.127.0, item 431, superstructure slice 3)
 
 `superstructure.rs` keeps each region's hegemony from the year before (`Sim::hegs`, filled in
@@ -1246,6 +1256,23 @@ ran through. `trend_json()` hands it over; `spark()` in `16-region.js` draws ten
 34 by 11, green or red by whether the realm wants it up or down, faint under a hundredth of a share
 or two per cent of a count, so still figures do not draw the eye. Each line says itself in words
 on hover and to a screen reader. Test: `tools/page/trends.js`.
+
+### A graph in every figure of the top row (0.128.0, items 451 to 453)
+
+Raven's QA note (6 December): the line's graph took the Overview's room, and graphs that moved
+once a year showed nothing while watched. Thesis: rule 388, an open page holds still. Counter: a
+graph is looked at for its motion. Synthesis: only a graph being watched moves. `histTick()` in
+`16-region.js` keeps `realmTotals()` month by month from the moment play begins (the month's row
+is replaced at each of the week's beats, so its newest point moves with them; 600 months at
+most), and `trendPts()` puts the engine's years from `trend_json()` (or the seat's series, for
+the line) before the first month. `openTip()` adds `trendHTML()` and `drawTrend()` for any key in
+`TRENDS`, above the live rows, and `tipLive()` rebuilds both in every open tip at each beat. The
+whole cell of a figure opens its tip. The line is read with `line_now()` (`Sim::line_now`, the
+year's reckoning in `line_value()` on today's figures, the communes' months so far), so it moves
+through the year; the reckoning at the turn of the year is the same function. Taking a seat or
+loading a save calls `fitRealm()` in `10-map.js`: the realm's squares framed with a margin of
+15%, measured the short way round the seam of a looping world, zoom held between 1 and the
+map's most.
 
 ### Page tests (0.94.0)
 

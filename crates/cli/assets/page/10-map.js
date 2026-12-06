@@ -21,6 +21,7 @@
     // on a phone the seat card starts exactly where the map ends
     const fr = $("frame"); $("card").style.setProperty("--maprow", Math.round(box.getBoundingClientRect().bottom - fr.getBoundingClientRect().top - fr.clientTop) + "px");
     cw0 = Math.min(bw / W, bh / (H * ASP)); view(bw, bh);
+    if (fitDue) fitRealm();
     map.width = Math.round(bw * dpr); map.height = Math.round(bh * dpr);
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -58,6 +59,42 @@
     reView();
   }
   function panBy(dx, dy) { vx -= dx / cw; vy -= dy / chh; reView(); }
+  // Item 451 (Raven's QA note, 6 Dec 10:56 AM PT): taking a seat shows the whole realm, "so the
+  // player isn't confused at start". Thesis: centre on the seat at the widest view, as before.
+  // Counter: on a looping world the widest view is a tenth of the plane and a large realm runs
+  // off it, while a small one is a speck. Synthesis: frame the realm's own squares, with a
+  // margin, zoomed no closer than the map allows; on a looping world the realm is measured the
+  // short way round the seam. A box not yet laid out keeps the wish until it is.
+  let fitDue = false;
+  function fitRealm() {
+    if (!W || !F || !F.r || !world.region) return;
+    const bw = mapBW, bh = mapBH;
+    if (bw < 8 || bh < 8) { fitDue = true; return; }
+    fitDue = false;
+    const mine = F.r.map(r => !!r[14]), cols = new Uint8Array(W);
+    let y0 = H, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const a = world.region[y * W + x];
+      if (a >= 0 && mine[a]) { cols[x] = 1; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (y1 < 0) return;
+    // the widest run of empty columns, counted round the seam on a looping world, is where the
+    // realm is not; it starts at the first column after that run
+    let x0 = 0, span = W;
+    if (LOOP) {
+      let best = 0, bestEnd = -1, run = 0;
+      for (let k = 0; k < 2 * W; k++) { if (cols[k % W]) run = 0; else if (++run > best && run <= W) { best = run; bestEnd = k; } }
+      if (best > 0) { x0 = (bestEnd + 1) % W; span = W - best; }
+    } else {
+      let a = W, b = -1; for (let x = 0; x < W; x++) if (cols[x]) { if (x < a) a = x; if (x > b) b = x; }
+      x0 = a; span = b - a + 1;
+    }
+    const c0 = Math.min(bw / W, bh / (H * ASP)), ys = y1 - y0 + 1;
+    zoom = Math.max(1, Math.min(zoomMax(), 0.85 * Math.min(bw / (span * c0), bh / (ys * c0 * ASP))));
+    vx = x0 + span / 2; vy = y0 + ys / 2;
+    if (LOOP) vx = ((vx % W) + W) % W;
+    reView();
+  }
   function tint(reg) {
     if (reg < 0 || chartOn()) return null;
     const s = F.r[reg];

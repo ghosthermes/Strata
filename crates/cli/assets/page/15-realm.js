@@ -211,7 +211,8 @@
     const series = s.series, cur = series.length ? series[series.length - 1][1] : 0;
     const reign = s.reigns[s.reigns.length - 1];
     let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as ") + rulerTT(s.ruler) + rich(" over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
-    h += '<div class="linehead" style="margin-top:0.5em"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp + (s.mode === 0 ? " Today " + Math.round(s.treasury) + " in store and " + Math.round(s.estate || 0) + " in buildings and works; the figure is reckoned at each turn of the year." : "")) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas>' + aimsHTML(s, cur) + "</div>";
+    // the line, its graph and the aims open from the line in the top row (item 452): "the overview real estate is too valuable to be given to just a line graph score card"
+    h += "</div>";
     if (s.pending) h += dilHTML(s.pending, false);
     h += riskHTML(s);
     h += brewingHTML();
@@ -246,6 +247,5 @@
     h += "<div><h3>Your reigns</h3>" + s.reigns.slice().reverse().map(reignSum).join("") + "</div>";
     p.innerHTML = h;
     subtabs(p, "realm");
-    drawChart();
   }
 

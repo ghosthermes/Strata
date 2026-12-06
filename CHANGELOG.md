@@ -3,6 +3,51 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.128.0
+
+Item 288 (closes superstructure slice 3, item 431): the old direct pushes on unrest and on the
+ruled's clarity in laws, decisions and dilemmas are rewritten as material effects, as rule 289
+asks of new ones. 136 effect lines changed.
+
+- **Clarity became information.** A push on the ruled's clarity is now `info`: what they can
+  learn of their conditions (`Region::info_base`), which consciousness reads. It is set once and
+  stays; it is not repeated each year a law stands, and a repeal takes part of it back.
+- **Unrest became what people have.** Under the lords a push on unrest is now tribute (a quarter
+  of the push), under capital the wage share (a quarter, the other way), under the Directorate
+  and the councils the price of bread (`hunger`, half). Answers to dilemmas and decisions carry
+  1.6 times the laws' rate, since they act once. A law's bread prices now hold each year it
+  stands, as its push on unrest did.
+- **Hand-tuned where that was not enough** (the bite gate's 20 short options, then 4): the
+  Ten-hour day now drives mechanisation (tools +0.2, as the factory acts did), Votes for all
+  grows the unions, One-man management and Four-day week work through tools, the Thaw loosens
+  the party's hold, and several answers organise or disorganise the ruled. Hunger pushes on six
+  laws that burden the ruled (five of them the Directorate's) were taken out: carried by every
+  realm, they put four hunger ceilings out of their bands.
+- **Two holdouts.** Votes for property and the Closed list keep their old push on unrest beside
+  new material effects (a militia, a weaker vote for the ruled): nothing material moved their
+  realms past 10%. Logged on item 288.
+- Realms nobody plays now feel these laws too, since they apply a law's material effects: the
+  lords hold 15% of the map at year 80 (32% in 0.127). Table re-pinned: 2 figures out (late
+  capital hunger ceiling 15%, late Directorate 10%). Era badges re-measured.
+
+Raven's QA notes of 6 December (items 451 to 453):
+
+- **Taking a seat shows the whole realm** (451): the map frames the realm's own squares, with a
+  margin, zoomed as close as the whole realm allows; on a looping world the realm is measured
+  the short way round the seam. Loading a save does the same.
+- **The line leaves the Overview** (452): its graph, its aims and the legacy now open from the
+  line in the top row, and hovering anywhere on a figure of the top row opens its panel. Every
+  figure there that has a history (treasury, line, food, product, people, tools, hunger,
+  unrest, regions) shows a graph of it with its change since a year ago, above what pushes it
+  up and down where the engine keeps that (the treasury's books, the terms of hunger and
+  unrest, food made, eaten and brought in).
+- **A graph being watched moves** (453): the page keeps each figure month by month from the
+  moment play begins, its newest point moving with each week's beat, and an open panel redraws
+  as it changes. The engine's years fill in before that. The line is read as it stands today
+  (`Sim::line_now`, the year's reckoning on today's figures), so it moves through the year
+  instead of once at its turn; the reckoning itself is unchanged. This narrows rule 388 for
+  graphs being watched; pages of prose still hold still.
+
 ## 0.127.0
 
 The superstructure, slice 3: the cost of rule (backlog item 431; design approved by Raven on 5
