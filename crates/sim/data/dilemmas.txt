@@ -88,7 +88,7 @@ cooldown = 10
 voice = ex aware
 title = A union drive at the works
 text = Organisers at {region} are signing up shift after shift. Within a season they will ask for recognition.
-option = Recognise the union | 0 | union +0.2, w +0.075, info -0.08 | The owners at {region} recognised the union.
+option = Recognise the union | 0 | union +0.2, w +0.09, info -0.08 | The owners at {region} recognised the union.
 option = Blacklist the organisers | 50 | ex.org -0.12, info +0.064, w -0.02 | Organisers at {region} found their names on a blacklist.
 option = Say nothing | 0 | ex.org +0.05 | The union drive at {region} went on unanswered.
 
