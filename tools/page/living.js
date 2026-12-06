@@ -53,6 +53,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(Wy.gr.every((g, r) => (g > 0) === built.has(r) && (g === 2) === (built.has(r) && Wy.tools[r] >= 12)), `a region's tracks are made roads only where it has built a road, railways once its tools reach 12 (${Wy.gr.filter(g => g === 0).length} with tracks, ${Wy.gr.filter(g => g === 1).length} roads, ${Wy.gr.filter(g => g === 2).length} railways)`);
   ok(Wy.marks.every((m, r) => m[0] <= 6 && m[1] <= 6) && Wy.shops > 0, `mines and fuel works have their places, mills and forges stand in the towns (${Wy.shops} in towns)`);
   // drawn whole, the map shows none of it; near, all of it, the seat's own town among them
+  // (a seat taken opens on the whole realm, item 451: the whole map is one press away)
+  await p.click('#mapzoom [data-z="0"]'); await p.waitForTimeout(400);
   const whole = await p.evaluate(() => STRATA_BENCH.livingDrawn());
   ok(whole.every(x => x === 0), `the whole map draws no towns, banners or buildings (${whole})`);
   const seat = await p.evaluate(() => STRATA_BENCH.seatTile());
