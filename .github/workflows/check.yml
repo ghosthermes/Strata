@@ -5,8 +5,43 @@ on:
   pull_request:
 permissions:
   contents: read
+# Three jobs side by side (0.115.0). Thesis (to 0.114): one job, thirty minutes. Counter: the
+# suite outgrew it; from 5 December nearly every run was cut off at thirty minutes, the "does it
+# bite" gate alone taking about as long on four cores. Synthesis: the gate gets its own job and
+# an hour, the other tests and the engine check run beside it, and each finishes on its own.
 jobs:
   test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache the build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-test-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+      - name: Tests, all but the "does it bite" gate
+        run: cargo test --release --workspace -- --skip every_option_bites
+  bite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache the build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-bite-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+      # Optimised: the gate plays thousands of short games (crates/sim/tests/bite.rs).
+      - name: The "does it bite" gate
+        run: cargo test --release -p strata-sim --test bite
+  same-engine:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -18,10 +53,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
-      # Optimised, so the "does it bite" gate (crates/sim/tests/bite.rs) runs with the rest.
-      - name: Tests, including the "does it bite" gate
-        run: cargo test --release --workspace
+          key: cargo-wasm-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
       # Players run the wasm; tests and bots run native. They must tell the same history.
       - name: The browser engine and the native engine agree
         run: |

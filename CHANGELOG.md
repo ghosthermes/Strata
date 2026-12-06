@@ -3,6 +3,31 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.115.0
+
+The start card, after an outside first-impression report Raven shared on 5 December (backlog
+items 421, 422, 423 and 427). The reviewer asked what the terms mean, what the eras differ in and
+what kind of rule each seat is; on seeing the play screen they withdrew their ask for a scripted
+first objective, which the no-tutorial rule rules out in any case.
+
+- **Every term explains itself.** New hover entries for the seat, capital as an order, the
+  exploited, rupture risk and wage pressure, and "aims", "means of production" and "tools a head"
+  now open the entries they belong to. "Capital" and "seat" also mean a realm's chief region and a
+  place in a bloc, so those two open only where the order or the seat is meant.
+- **Each era says what it starts from.** Under each era button, as badges: how hard a start it
+  usually is, how much of the map the leading orders hold, hunger and wars under way, the median of
+  sixteen worlds read at that year (`cargo run --release --example eras`). The world actually made
+  still shows its own figures under the buttons.
+- **Each seat says what kind of rule it is.** The order's own levers and the contradictions it
+  feeds, as the engine hands them over, each coloured by how near its limit it stands in this
+  realm. The paragraph on how the order plays stays folded below.
+- **The start card in three bands:** who you play, when you arrive, and the story so far.
+- Test: `tools/page/startcard.js`.
+- **GitHub checks run in three jobs side by side.** From 5 December nearly every run was cut off
+  at its thirty minutes, the "does it bite" gate alone taking about that long. The gate now has its
+  own job and an hour, beside the other tests and the browser-against-native check
+  (`.github/workflows/check.yml`).
+
 ## 0.114.1
 
 Raven's QA note, 5 December 6:36 PM PT: "clicking a playable realm at new game causes a loading

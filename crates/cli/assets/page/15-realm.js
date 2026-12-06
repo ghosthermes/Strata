@@ -141,7 +141,7 @@
     const worst = k => Math.max(0, ...realm.map(i => F.r[i][k] || 0));
     const series = s.series, cur = series.length ? series[series.length - 1][1] : 0;
     const reign = s.reigns[s.reigns.length - 1];
-    let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as " + s.ruler + " over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
+    let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as ") + rulerTT(s.ruler) + rich(" over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
     h += '<div class="linehead" style="margin-top:0.5em"><span><h3 style="margin:0">' + tt("line", s.line) + '</h3><span class="muted">' + rich(s.lineHelp + (s.mode === 0 ? " Today " + Math.round(s.treasury) + " in store and " + Math.round(s.estate || 0) + " in buildings and works; the figure is reckoned at each turn of the year." : "")) + '</span></span><b>' + Math.round(cur) + '</b></div><canvas class="chart" id="chart" aria-label="Your line over time"></canvas>' + aimsHTML(s, cur) + "</div>";
     if (s.pending) h += dilHTML(s.pending, false);
     h += riskHTML(s);
@@ -154,8 +154,8 @@
       (cap[0] === 2 ? meter(tt("encirclement", "encirclement"), worst(17), S("conflict"), pct(worst(17)) + (worst(17) > 0.5 ? " · blockaded" : ""), ['data-sub-go="war"', "War"]) + meter(tt("caste", "caste"), Math.min(1, worst(16) / 0.24), S("instab-caste"), pct(Math.min(1, worst(16) / 0.24)), s.levers.some(l => l[0] === "Equality") ? goLever("Equality") : null) : "") +
       (s.overhang >= 0 ? meter(tt("unsold goods", "unsold goods"), s.overhang, S("instab-unsold"), pct(s.overhang) + (s.overhang >= 1 ? " · piled high" : ""), goLever(s.levers[0][0])) : "") +
       (F.reeling > 0 ? meter(tt("reeling", "reeling"), F.reeling, S("instab-reeling"), pct(F.reeling)) : "") +
-      meter("exploited " + tt("clarity", "clarity"), avg(6), S("consc"), avg(6).toFixed(2), ['data-sub-go="classes"', "Classes"]) +
-      meter("exploited " + tt("organisation", "organisation"), avg(7), S("consc"), avg(7).toFixed(2), ['data-sub-go="causes"', "Movements"]) + "</div>" +
+      meter(tt("the exploited", "exploited") + " " + tt("clarity", "clarity"), avg(6), S("consc"), avg(6).toFixed(2), ['data-sub-go="classes"', "Classes"]) +
+      meter(tt("the exploited", "exploited") + " " + tt("organisation", "organisation"), avg(7), S("consc"), avg(7).toFixed(2), ['data-sub-go="causes"', "Movements"]) + "</div>" +
       (F.calm >= 6 && !(F.reeling > 0) ? '<div class="muted">' + rich(F.calm + " years of " + "long calm" + ". Claimants gather, and more is asked of you.") + "</div>" : "") + "</div>";
     // the box takes the colour of whatever is worst, in the theme's own hue for it
     meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + '">');

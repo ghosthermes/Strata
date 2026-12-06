@@ -1051,6 +1051,18 @@ colour of meaning inherits it. Thread beats and movement cards' built lines now 
 `rich` too. `tools/page/figures.js` checks the legends: every digit in a figure, every region and
 realm named there marked, and three distinct inks.
 
+### The start card says what it offers (0.115.0)
+
+An outside first-impression report (5 December) found the start card evocative but unclear:
+what the terms mean, what the eras differ in, what kind of rule a seat is. Thesis: answer each
+in a paragraph. Counter: players hate unrewarding reading (the badge rule), and a paragraph can
+promise what the engine does not do. Synthesis: badges read from the engine. Each era button
+carries the median of sixteen worlds at its year (`examples/eras.rs`): a word for how hard it
+is, the leading orders' share of the map, hunger and wars. Each seat lists its order's levers
+and the contradictions of its order as the rupture-risk reading names them, coloured by how
+near each stands to its limit. Terms missing from the glossary were added; "capital" and "seat"
+open only where meant (`NOAUTO` in `05-glossary.js`), since both also name other things.
+
 ### Page tests (0.94.0)
 
 `tools/page/run.sh` runs every page test on the built page: `save.js` (save codes, seven checks),

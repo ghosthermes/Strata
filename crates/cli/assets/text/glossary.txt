@@ -512,6 +512,36 @@ voice = Engine
 title = Free time
 text = Hours not spent working. Under the councils it counts toward the line as much as goods do.
 
+[capital]
+voice = Engine
+title = Capital (the order)
+text = The order where owners hold the works and hire wage workers, keep what the work makes beyond the wage as profit, and put it back in to grow. Its line is that growth.
+text = Its contradictions: goods the wages cannot buy pile up unsold while the works will not hire the hands it has thrown out, and owners and workers pull the surplus between them. When one stands at its limit two years running, a crisis clears it.
+
+[seat]
+voice = Engine
+title = Seat
+text = The region your realm is ruled from. You do not play a person: you play the order that rules there (capital, the lords, the councils or the Directorate) and act through its levers, laws, buildings and decisions.
+text = The order's kind decides which levers you have, what you can pass and build, and which contradictions your rule feeds.
+
+[the exploited]
+voice = Engine
+title = The exploited
+text = The class whose work keeps the order going and whose surplus is taken: wage workers under capital and the Directorate, the villages under the lords, the commoners under the councils.
+text = Their clarity (seeing where hardship comes from) and organisation (acting together) are what end reigns. Strain gives them the moment; clarity and organisation decide whether they take it.
+
+[rupture risk]
+voice = Engine
+title = Rupture risk
+text = How close the order in a region is to breaking: Calm, Tense or Breaking. A contradiction that stands at its limit two years running breaks into a crisis; the meter shows the sharpest one against its limit, and the box names what is nearest.
+text = How a break ends depends on the order: under the lords, on the balance of class power; under the councils, on the assemblies against the caste and the market. Outside your seat, a region that breaks may rise and leave your realm.
+
+[wage pressure]
+voice = Engine
+title = Wage pressure
+text = Capital's lever on wages, from None to Brutal. Harder pressure leaves more surplus to reinvest, so your line climbs faster.
+text = But wages are what buy the goods. Held down, unsold goods pile up, about 7 points a year at Brutal, until an overproduction crisis clears them. At None the pile drains about 3 points a year.
+
 [the lords]
 voice = Engine
 title = The lords

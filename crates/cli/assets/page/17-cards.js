@@ -7,11 +7,26 @@
   // "a brief on the selected realm's generated history? instead of a prescriptive era fluff
   // text". The world's own figures stand under the buttons as badges, and the realm's own story
   // above them.)
+  // What each era usually starts from (item 422, the outside QA report of 5 Dec: the eras were
+  // "evocative, but I don't understand their mechanical differences"). Thesis: read it from the
+  // world. Counter: the world is only made for the era chosen, and making the others costs
+  // seconds each. Synthesis: the median of sixteen worlds read at each era's year
+  // (`cargo run --release --example eras`, 0.115.0), shown as badges on each button, said to be
+  // what most worlds start from; the world actually made shows its own figures under the buttons.
+  // usual: [[order, share of the map], ...] largest first, then hunger, unrest, wars under way.
+  // hard: how the four compare, hunger and unrest rising from each era to the next.
   const ERAS = {
-    0: { name: "The Severance", tag: "everything undecided" },
-    80: { name: "The First Overturnings", tag: "a good first game" },
-    160: { name: "The High Strain", tag: "you inherit a crisis" },
-    240: { name: "The Long Contest", tag: "old powers, old grudges" },
+    0: { name: "The Severance", tag: "everything undecided", hard: ["lean years", "orange"], usual: [[[0, 1]], null, null, 0] },
+    80: { name: "The First Overturnings", tag: "a good first game", hard: ["mildest", "green"], usual: [[[1, 0.6], [0, 0.28]], 0.29, 0.2, 3] },
+    160: { name: "The High Strain", tag: "you inherit a crisis", hard: ["harder", "orange"], usual: [[[1, 0.62], [3, 0.3]], 0.36, 0.3, 3] },
+    240: { name: "The Long Contest", tag: "old powers, old grudges", hard: ["hardest", "red"], usual: [[[3, 0.53], [1, 0.37]], 0.43, 0.35, 2] },
+  };
+  const eraBadges = y => {
+    const e = ERAS[y], [orders, hu, un, wars] = e.usual;
+    return badge(e.hard[0], e.hard[1], "How hard a start this usually is, against the other eras") +
+      orders.map(([m, x]) => '<span class="chip" style="background:' + MODE_COL[m] + '" title="' + esc("The share of the map this order holds at year " + y + " in most worlds") + '">' + MODES[m] + " " + Math.round(x * 100) + "%</span>").join(" ") +
+      (hu === null ? badge("hunger to come", "orange", "Nothing has been lived yet: the first harvests are thin") : badge("hunger " + pct(hu), hu > 0.3 ? "orange" : "", "Hunger across the world, in most worlds")) +
+      (wars ? badge(wars + (wars === 1 ? " war" : " wars"), "", "Wars under way, in most worlds") : "");
   };
   // A badge: a short word on a tint of its colour, read before any sentence (Raven, same note:
   // "badging behind some text to make it more easy to approach in a prioritized manner").
@@ -82,16 +97,27 @@
     const people = idx.reduce((a, i) => a + F.r[i][2], 0), n = idx.length;
     const holds = badge(n + (n === 1 ? " region" : " regions"), n > 2 ? "" : "orange", n > 2 ? "Room to lose a harvest in one and fight on a border" : "Every shortage and strike is felt at once, and a lost war can end you") + badge(Math.round(people).toLocaleString() + " people") +
       (sr[3] > 8 ? badge("among the best tools", "green") : sr[3] < 2 ? badge("bare hands", "orange") : "");
+    // What kind of rule this is (item 423, the outside QA report of 5 Dec: "different modifiers or
+    // genuinely different systems of agency?"). Thesis: say it in a paragraph per order. Counter:
+    // players hate unrewarding reading (the BADGE RULE), and a paragraph can promise what the
+    // engine does not do. Synthesis: the order's own levers and its own contradictions as the
+    // engine hands them over, each contradiction coloured by how near its limit it stands here;
+    // the paragraph stays folded below.
+    const risk = (F.risks || []).find(x => x[0] === F.seat.region), feeds = risk ? risk[6] : [];
+    const near = x => x >= 1 ? "red" : x >= 0.6 ? "orange" : "";
+    const order = '<div class="order"><div><span class="lbl">' + tt("lever", "levers") + "</span> " + F.seat.levers.map(l => badge(l[0])).join("") + "</div>" +
+      (feeds.length ? '<div><span class="lbl">' + tt("strain", "feeds") + "</span> " + feeds.map(([name, x]) => badge(name, near(x), pct(Math.min(1, x)) + " of its limit here")).join("") + "</div>" : "") + "</div>";
     const mood = un > 0.45 ? ["unrest high everywhere", "red"] : un > 0.25 ? ["unrest rising", "orange"] : un > 0.08 ? ["unrest low", "green"] : ["no one organised yet", ""];
     $("card").innerHTML = '<div data-mode="' + sr[0] + '"><h2>Choose who you play</h2>' +
-      '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + '</b><span class="chip" style="background:' + MODE_COL[sr[0]] + '">' + MODES[sr[0]] + '</span> <span class="muted">seat ' + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
+      '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + '</b><span class="chip" style="background:' + MODE_COL[sr[0]] + '">' + MODES[sr[0]] + '</span> <span class="muted">' + tt("seat", "seat") + " " + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
       '<div class="muted small">' + rich("Tap any outlined realm on the map, or use the arrows. Colour is its mode of production.") + "</div>" +
       '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + ')">' + hard.name + '</b> <span class="muted">' + hard.tag + "</span>" + (hard.text ? "<div>" + rich(hard.text) + "</div>" : "") + '<div class="badges">' + hard.figs + holds + "</div></div>" +
-      realmStory(sr[1], idx) +
-      '<div class="goal">' + rich("You rule as " + F.seat.ruler + ". Push your line up: every lever that does it feeds the contradictions that can overthrow you.") + "</div>" +
+      order +
+      '<div class="goal">' + rich("You rule as ") + rulerTT(F.seat.ruler) + rich(". Push your line up: every lever that does it feeds the contradictions that can overthrow you.") + "</div>" +
       '<details class="playstyle"><summary>How a ' + esc(MODES[F.seat.mode] || "") + " seat plays</summary>" + rich(PLAYSTYLE[F.seat.mode] || "") + "</details>" +
-      '<div><h3>When you arrive</h3><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span>' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + "</small></button>").join("") + "</div>" +
+      '<div class="band"><h3>When you arrive</h3><div class="muted small">' + rich("Under each era, what most worlds start from.") + '</div><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span>' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + '</small><span class="badges">' + eraBadges(y) + "</span></button>").join("") + "</div>" +
       '<div class="badges world">' + badge(nPol + " realms") + have + badge(mood[0], mood[1]) + "</div></div>" +
+      '<div class="band">' + realmStory(sr[1], idx) + "</div>" +
       '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a game</button><button id="themebtn">Theme</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div>" +
       (PL.db && plogOn ? '<div class="muted">' + esc("Play log on. Each year's figures and your choices go to the developer, with no name. Off in the menu.") + "</div>" : "") + "</div>";

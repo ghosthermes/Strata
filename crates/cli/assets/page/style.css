@@ -398,6 +398,10 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .story .tl .badge { margin: 0; }
   .card.start .muted.small { font-size: 0.85em; }
   .card.start .goal { border-left: 3px solid var(--accent, var(--yellow)); padding-left: 0.7em; }
+  /* the start card in three bands (item 427): who you play, when you arrive, the story so far */
+  .card.start .band { border-top: 1px solid var(--line2); padding-top: 0.6em; margin-top: 0.4em; }
+  .card.start .order { display: grid; gap: 0.2em; font-size: 0.9em; }
+  .card.start .order .lbl { color: var(--dim); font-size: 0.85em; letter-spacing: 0.06em; margin-right: 0.2em; }
   .playstyle summary { cursor: pointer; color: var(--accent, var(--yellow)); font-weight: 600; letter-spacing: 0.06em; }
   .playstyle[open] summary { margin-bottom: 0.25em; }
   body.choosing #shade, body.wire #shade { filter: brightness(0.25) saturate(0.2) contrast(1.15); }
@@ -416,6 +420,7 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .eras button { text-align: left; display: grid; gap: 0.1em; padding: 0.4em 0.6em; }
   .eras button small { color: var(--dim); font-size: 0.78em; letter-spacing: 0.06em; }
   .eras button[aria-pressed=true] small { color: inherit; }
+  .eras button .badges { font-size: 0.8em; margin-top: 0.15em; }
   .card.start .beginrow { position: sticky; bottom: -1.2em; background: var(--panel); padding: 0.6em 0 0.9em; margin-bottom: -0.6em; border-top: 1px solid var(--line2); z-index: 1; }
   .step { color: var(--accent, var(--yellow)); margin-right: 0.5em; }
   .borders { display: grid; gap: 0.3em; margin-top: 0.6em; padding-top: 0.5em; border-top: 1px dashed var(--bg3); }

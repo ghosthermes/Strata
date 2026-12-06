@@ -173,7 +173,7 @@
     holdStill($("pane-" + tab), () => {
       renderTicker();
       renderAlerts();
-      if (F.seat) $("who").innerHTML = '<span class="chip" style="background:' + MODE_COL[F.seat.mode] + '">' + esc(F.seat.ruler) + "</span>";
+      if (F.seat) $("who").innerHTML = '<span class="chip" style="background:' + MODE_COL[F.seat.mode] + '">' + rulerTT(F.seat.ruler) + "</span>";
       drawMap();
       if (tab === "realm") renderRealm(); else if (tab === "region") renderRegion(); else renderLegends();
     });
