@@ -165,9 +165,11 @@ fn a_schism_is_born_past_drift() {
             t.take_seat(r, 61);
             let (Some(q), Some(c)) = (t.player_polity(), t.regions[r].exploited()) else { return false };
             let kind = t.regions[r].classes[c].kind;
-            !t.congress_toward(q, kind, 2, 2.0 * strata_sim::doctrine::STEP).is_empty()
+            // (and whose creed has not yet drifted: a realm nobody played amends by quarters,
+            // and one already near the line splits at its first congress)
+            t.doctrine(q).map(|d| d.drift.abs() < 1e-9).unwrap_or(false) && !t.congress_toward(q, kind, 2, 2.0 * strata_sim::doctrine::STEP).is_empty()
         })
-        .expect("no realm has a creed to amend");
+        .expect("no realm has an unamended creed to amend");
     sim.take_seat(home, 61);
     let p = sim.player_polity().unwrap();
     let mode = sim.regions[home].mode;
