@@ -137,3 +137,4 @@ and says so (milestone M4 is where that is planned).
 - The frame stays inside 16:9 or 9:16.
 - No servers. No dependencies in the engine.
 - New or edited player-facing text follows the flavor guide's WIP brief (approved 3 Dec 2026, https://claude.ai/artifact/3jSxteV24iCCt6JwdJ8eWg#c389114c-11f4); rewriting existing text waits for the language milestone (M9, item 269).
+- New or edited game text also passes the flavour guide's Never tab (the AI voice: closing zingers, "not X but Y", stock literary words, hedged grandeur, the same shape line after line). Run `python3 docs/voice-scan.py --strict <changed text files>` before a PR; a ban hit is rewritten or listed with its reason in `docs/voice-allow.txt`. Old text's hits wait for M9. Patterns: `docs/voice-never.txt`.
