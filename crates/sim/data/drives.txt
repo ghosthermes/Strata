@@ -50,6 +50,6 @@ through = press
 years = 3
 posts = 2
 cost = 25
-propaganda = 3.0
+propaganda = 4.0
 war = yes
 help = Every paper carries the front's news as the state tells it, while the war lasts.

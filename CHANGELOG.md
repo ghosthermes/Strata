@@ -53,8 +53,10 @@ older maps stay as they were. The press and faith laws bring the treasury nothin
 paid in every realm let the realms that did not build catch up with those that did. Charter of
 the commons, Guild charter and Rectification act a little harder, so each still changes
 something that matters. A realm born in the middle of a year can run a drive without crashing.
-Table re-pinned: 4 figures out (late capital and Directorate unrest ceilings at 10% and 12%,
-early capital hunger 0.04).
+Five more options act a little harder so that each still changes something that matters: the
+Waterworks, the Fuel works (cheaper to raise), Courts, the War bulletin and two answers to
+Arrivals at the gates. Table re-pinned: 4 figures out (capital and Directorate unrest ceilings
+at 10% to 14%, early capital hunger 0.04).
 
 ## 0.131.0
 
