@@ -14,9 +14,14 @@ what its order usually works by, so a region that works as usual runs as before:
   usual) and teaches them who rules them, at half the weight of want.
 - **Hold:** where stopping a trade stops the rest (tools, fuel), those who work weigh more in the
   realm's politics and their strikes reach further.
-The Fuel works and the Mine are cheaper to raise (4 and 6), a strike in a held trade reaches half as far again as its hold (`HOLD_STRIKE` 0.5: at full weight the pit towns' strikes took back what the pits relieve), and a powered method turns out 1.85 times what a
-hand does (from 1.75), so each still changes something that matters once their trades' tempers act. Skill follows in slice T3. `STRATA_TRADES=off` runs 0.133's engine. The table is re-pinned: 4 figures out, as at 0.132
-(early capital hunger 0.04; capital unrest ceilings 12% and 16%, late Directorate's 10%).
+**A pit level holds half again the hands** (`PIT` 1.5: 150 to a level of the Fuel works or
+the Mine, where other works hold 100): coal and ore were dug by many hands with little machinery.
+Without it the pits' new politics outweighed what they dig, and both buildings read 7-11% on the
+bite gate whatever their price; with it 16-17%. The Fuel works and the Mine cost 4 and 5 to raise,
+a strike in a held trade reaches half as far again as its hold (`HOLD_STRIKE` 0.5), the Guild
+charter's tribute is +0.1, and a powered method turns out 1.85 times what a hand does (from
+1.75). Skill follows in slice T3. `STRATA_TRADES=off` runs 0.133's engine. The table is
+re-pinned: 3 figures out (early capital hunger 0.04; capital unrest ceilings 10% and 15%).
 
 ## 0.133.0
 

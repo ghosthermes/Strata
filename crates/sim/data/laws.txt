@@ -527,7 +527,7 @@ stance = 0.5 -0.3 0.4
 creeds = levellers -0.3, ledger -0.8, covenant 0.5, order 0.8
 crafts = bound
 bars = Weaving mill
-effects = ruling.org +0.06, tools -0.06, tribute +0.085
+effects = ruling.org +0.06, tools -0.06, tribute +0.1
 text = The lords seal the guilds' charters. Every trade is a closed body with its masters fixed in number, and no hand leaves the craft it was born to for work that pays better. No clothier may set looms under one roof outside the guild: no weaving mill is raised while the charter stands. The masters pay the lords for their charters, and the villages pay the masters. Prices hold, and so does the order.
 done = The guilds' charters were sealed at {region}. Every craft is a closed body under the lords, and no new weaving mill may be raised.
 
