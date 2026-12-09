@@ -21,9 +21,9 @@ owners. Under capital, capital raises presses of its own and the church temples 
 with its own staff and its own line: the state's line reaches only what the state owns, and the
 Hegemony card shows every other owner's apparatus beside the state's with the creed it preaches.
 Two new law groups decide who may own. **The press:** Press licensing (capital may keep one press
-a region and pays the state for the licence), Freedom of the press (capital and the movement
+a region under the state's licence), Freedom of the press (capital and the movement
 print freely), State press (every press but the state's is shut). **Faith and the state:**
-Established church (only the state keeps temples; its tithe is the treasury's), Toleration (the
+Established church (only the state keeps temples, and the ruled give working time to its tithe), Toleration (the
 church raises its own, kept by a tithe on the faithful), Separation of church and state (the
 temples pass to the church, one to a region, and the state keeps none). The Right to combine lets
 the movement of the ruled raise its own halls as it organises; the Combination act shuts them.
@@ -34,7 +34,13 @@ intellectuals for their years and work through the apparatus they need. Under th
 Also: the class breakdown names each lean by order and class, so capital's leaders are no longer
 called vanguard (item 462); the bionic-text button is hidden for now, its code kept for an
 accessibility pass after 1.0 (item 463); open sea at the map's four fold points, so continents
-rarely meet their own turned copy in a bowtie (item 467). The table is re-pinned.
+rarely meet their own turned copy in a bowtie (item 467); the fold seas are generator 5, so
+older maps stay as they were. The press and faith laws bring the treasury nothing: a yearly fee
+paid in every realm let the realms that did not build catch up with those that did. Charter of
+the commons, Guild charter and Rectification act a little harder, so each still changes
+something that matters. A realm born in the middle of a year can run a drive without crashing.
+Table re-pinned: 4 figures out (late capital and Directorate unrest ceilings at 10% and 12%,
+early capital hunger 0.04).
 
 ## 0.131.0
 

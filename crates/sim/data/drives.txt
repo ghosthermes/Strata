@@ -39,8 +39,8 @@ years = 5
 posts = 2
 cost = 30
 info = 0.4
-org_ruled = 0.07
-org_ruling = -0.25
+org_ruled = 0.1
+org_ruling = -0.4
 help = The assemblies call the delegates to account: the commoners learn who sits in the offices, and organise to recall them.
 
 [bulletin]

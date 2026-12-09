@@ -29,7 +29,7 @@ kind = reform
 group = Land and labour
 stance = -0.8 0.9 0.2
 creeds = levellers 0.9, ledger 0.2, covenant -0.6, order 0.1
-effects = tribute -0.09, ruling.org -0.08, ex.org +0.03
+effects = tribute -0.09, ruling.org -0.11, ex.org +0.03
 bind = Tribute max 0.14
 text = Fixes the tribute in writing and gives the villages back their common fields.
 done = The Charter of the commons was sealed at {region}. The tribute is fixed in writing.
@@ -527,7 +527,7 @@ stance = 0.5 -0.3 0.4
 creeds = levellers -0.3, ledger -0.8, covenant 0.5, order 0.8
 crafts = bound
 bars = Weaving mill
-effects = ruling.org +0.06, tools -0.05, tribute +0.065
+effects = ruling.org +0.06, tools -0.06, tribute +0.085
 text = The lords seal the guilds' charters. Every trade is a closed body with its masters fixed in number, and no hand leaves the craft it was born to for work that pays better. No clothier may set looms under one roof outside the guild: no weaving mill is raised while the charter stands. The masters pay the lords for their charters, and the villages pay the masters. Prices hold, and so does the order.
 done = The guilds' charters were sealed at {region}. Every craft is a closed body under the lords, and no new weaving mill may be raised.
 
@@ -677,7 +677,7 @@ group = Faith and the state
 stance = 0.6 -0.4 0.3
 creeds = levellers -0.2, ledger 0.3, covenant 0.9, order 0.3
 faith = established
-effects = ex.clarity -0.08, ruling.org +0.03
+effects = ex.clarity -0.12, ruling.org +0.04
 text = The church is the state's: only the state raises and keeps temples, and they preach in the state's line. The church's own temples are shut.
 done = The church was established by law at {region}.
 
