@@ -3618,7 +3618,7 @@ Staffing: `trades::staffed(r, g, m)` works trade `g` one method lower where its 
 `skill_stock(r)` = `SKILL0` (0.65) + `SKILL_SCHOOL` (0.15) x the region's School levels; read by
 `trade_here` and by `Region::method_shares` for the realm's own method (capital's levels under its
 law follow `prod`, and capital pays for skill in the wage). Premium: the accumulation step's
-wage pull (`phi`) adds `PREMIUM` (0.2) x the skill excess of `tempers`, beside a union's 0.02.
+wage pull (`phi`) adds `PREMIUM` (0.2) x the skill excess of `tempers` where it is above zero (never a discount), beside a union's 0.02.
 Drift: `Sim::drift_year` sets each realm's `Stratum::drift` = `DRIFT` (3) x its people-weighted
 skill excess, clamped 0..`DRIFT_MAX` (0.5). `drift_of(p, mode, kind)` gives (share, payer creed)
 for the exploited class of the realm's capital: `payer_creed` is the Open Ledger under capital and

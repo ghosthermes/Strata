@@ -17,9 +17,11 @@ Item 476 (trades and their tempers, slice T3): **skill.** A trade's skill now ac
   Directorate. That share's stance on every bill and its consent are that creed's. The Hegemony
   card shows the share.
 The Mine costs 6 to raise and the Peace of the realm loosens the lords' grip a little more, so each still
-changes something that matters. `STRATA_TRADES=off` runs 0.134's engine without trades. Table re-pinned: 4 figures out (capital
-unrest ceilings at 11% and 13%, early capital hunger 0.04, 41 changes of ruling order a century
-in years 0 to 80).
+changes something that matters. `STRATA_TRADES=off` runs 0.134's engine without trades. The premium is paid only past the usual skill, never
+taken off below it: a discount cut the wage of every region given a Fuel works or a Weaving mill
+(their hands need little skill), and both read 7-9% on the bite gate. Votes for all organises the
+exploited a little more (+0.19). Table re-pinned: 3 figures out (capital unrest ceilings at 10%
+and 14%, early capital hunger 0.04).
 
 ## 0.134.0
 

@@ -1205,8 +1205,13 @@ impl Sim {
         let y_pc = y / r.pop.max(1.0);
         r.tools_prev = r.tools;
         let union = r.inst(InstKind::Union);
-        // (skill past the order's usual bargains as a union does: the premium, item 476)
-        let skilled = crate::trades::PREMIUM * crate::trades::tempers(r)[2];
+        // (skill past the order's usual bargains as a union does: the premium, item 476. Only
+        // past it: thesis, skill below the usual bargains for less, a discount as the premium's
+        // mirror. Counter, measured: then every works that hires plain hands (the Fuel works,
+        // the Weaving mill) cut the wage of the region it was built to relieve, and both read
+        // 7-9% on the bite gate. Synthesis: the approved design is a premium, up to half again;
+        // hands with no rare skill are paid what hands are paid. Weaving mill 14-15%.)
+        let skilled = crate::trades::PREMIUM * crate::trades::tempers(r)[2].max(0.0);
         let ration = r.inst(InstKind::RationLaw);
         let militia = r.inst(InstKind::Militia);
         let cartel = r.inst(InstKind::Cartel);
