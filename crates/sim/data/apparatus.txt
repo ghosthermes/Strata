@@ -32,7 +32,7 @@ name = Courts
 modes = tributary, capitalist, directorate, communal
 info = 0
 propaganda = 0
-comply = 0.25
+comply = 0.3
 help = Judges and clerks: the law's own voice. Each level brings the laws in force, and the tribute and taxes owed, a share of the way to being obeyed in full, and the cost of force the same share toward what full consent would pay.
 
 [party]
