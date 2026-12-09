@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.131.0
+
+Item 432 (superstructure slice 4): **doctrine and congresses.** The ruling creed can now be
+amended. Every five years (or at once in an organic crisis, or after a change of order) a
+congress may move the creed's stance on up to two laws by a quarter or a half step. The ruled
+read a creed by the laws in force, so a creed widened toward them wins their consent; each step
+away from what the ruling class believes costs that class's approval (0.3 a step, fading over
+ten years, at most 0.6). Each creed has a core law that cannot be amended against its order
+(the assemblies' rotation, laissez-faire, the right of the sword, the binding plan). Past a
+whole step of drift the faithful split away under the old name (the Old Ledger, the True
+Covenant...): the realm keeps its amended creed, but its own ruling class reads the laws by the
+creed as it was. Realms nobody plays hold congresses too, one step toward the strongest class
+outside their rulers' creed, when their consent has failed. Congresses change stances only
+(rule 289). The Doctrine card sits under the realm's hegemony on the seat's page.
+
+Measured by the consent it wins (Raven's ruling, 9 Dec): under the stances-only design a
+congress moved unrest and output under 8%, so its bite is the ruled class's consent, 10% and
+12% on the two world sets. Table re-pinned: two figures out (capitalist regions pinned at a
+ceiling, 160-240 now at the line of 10%, 240-300 as before). `STRATA_SUPER=off` is unchanged.
+
 ## 0.130.0
 
 Item 441 (the five 1.0 systems, part 2): **births and deaths by class.** Each class now grows or

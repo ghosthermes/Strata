@@ -45,7 +45,7 @@ const HELD: i32 = 10;
 const EVERY: i32 = 10;
 
 const N: usize = 12;
-/// The last, consent (the hegemony of the regions measured), counts only for a congress
+/// The last, consent (of the ruled, the exploited class), counts only for a congress
 /// (Raven, card, 2026-12-09: a congress is measured by the consent it wins; what consent then
 /// does to bread and unrest is the third slice's, measured there).
 pub const OUTCOMES: [&str; N] = ["unrest", "hunger", "people", "tools", "organisation", "clarity", "the rulers' grip", "causes risen", "output a head", "the wage share", "the army", "consent"];
@@ -255,7 +255,12 @@ fn window(from: &Sim, year: i32, span: i32, at: &[usize], first: &dyn Fn(&mut Si
                 acc[6] += r.ruling().map(|e| r.classes[e].org).unwrap_or(0.0) / k;
                 acc[8] += r.output / r.pop.max(1.0) / k;
                 acc[9] += r.w / k;
-                acc[11] += sim.hegs.get(i).copied().unwrap_or(0.0) / k;
+                // (the consent of the ruled, read once a year as the hegemony is: twelve months' worth)
+                if m == 11 {
+                    let ex_kind = ex.map(|e| r.classes[e].kind);
+                    let c = sim.hegemony(i, y).classes.iter().find(|c| Some(c.kind) == ex_kind).map(|c| c.consent).unwrap_or(0.0);
+                    acc[11] += 12.0 * c / k;
+                }
             }
             // what the realm these regions belong to can put in the field
             acc[10] += sim.military(sim.regions[site].polity);
@@ -285,6 +290,8 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
     for (base, home) in bases {
         let mut sim = base.clone();
         sim.take_seat(*home, start + 1);
+        // (what the realm's last rulers carried, kept aside for the congress, which amends it)
+        let inherited: Vec<usize> = sim.seat.as_ref().map(|s| s.enacted.clone()).unwrap_or_default();
         if let Some(s) = sim.seat.as_mut() {
             s.stand_years = 0;
             // the check is whether a choice matters in ordinary play, not in a new ruler's years of grace
@@ -372,13 +379,13 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         add(n, with, &without.0, 1);
                     }
                     Opt::Congress(to) if due => {
-                        // Thesis: a congress measured alone, against none. Counter, measured: a
-                        // creed's stances reach the world through what the realm then does with
-                        // them, and an idle seat does nothing (consent alone moved hegemony 8 to
-                        // 30% but no outcome 1%). Synthesis: the bill the amendment is for is
-                        // pushed in both copies alike, and the congress is measured by what it
-                        // carries: two laws not in force that the class wants and the creed
-                        // resists, amended a half step each toward that class.
+                        // Measured by the consent it wins (Raven, card, 2026-12-09). Thesis: from
+                        // the bare seat every other option is tried from. Counter, measured: the
+                        // ruled read a creed by the laws in force, and the bare seat has none, so
+                        // a congress moved consent 6 to 8% there and 8 to 30% in a realm with its
+                        // laws. Synthesis: both copies keep the laws the realm's last rulers
+                        // carried, and the congress amends two of them a half step each toward
+                        // the class it courts.
                         let Some(p) = sim.player_polity() else { continue };
                         let seat = sim.seat.as_ref().map(|s| s.region).unwrap_or(realm[0]);
                         let r = &sim.regions[seat];
@@ -390,23 +397,20 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                             sim.clout_in(&sim.law_realm(p)).into_iter().map(|c| c.0).find(|&k| Some(k) != rk && Some(crate::causes::creed_of(k)) != hc)
                         };
                         let Some(kind) = kind else { continue };
-                        let theirs = crate::causes::creed_of(kind);
-                        let busy = sim.seat.as_ref().map(|s| s.bill.is_some()).unwrap_or(true);
-                        let mut want: Vec<(f64, usize)> = sim
-                            .open_laws()
-                            .into_iter()
-                            .filter(|&(l, on)| !on && !crate::laws::laws()[l].creeds.is_empty() && sim.law_open(p, l))
-                            .map(|(l, _)| (crate::laws::laws()[l].creeds[theirs] - sim.doctrine_stance(p, l), l))
-                            .filter(|g| g.0 >= crate::doctrine::STEP && sim.amend_to(p, g.1, 2.0 * crate::doctrine::STEP).is_some())
-                            .collect();
-                        want.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-                        let a: Vec<(usize, i32)> = want.iter().take(crate::doctrine::AMENDS).map(|g| (g.1, 2)).collect();
-                        if busy || a.is_empty() || !sim.congress_open(p, y) {
+                        let mut base = sim.clone();
+                        if let Some(s) = base.seat.as_mut() {
+                            for &l in &inherited {
+                                if !s.enacted.contains(&l) && crate::laws::laws()[l].modes.contains(&mode) {
+                                    s.enacted.push(l);
+                                }
+                            }
+                        }
+                        let a: Vec<(usize, i32)> = base.congress_toward(p, kind, crate::doctrine::AMENDS, 2.0 * crate::doctrine::STEP).into_iter().map(|a| (a.0, (a.1 / crate::doctrine::STEP).round() as i32)).collect();
+                        if a.is_empty() || !base.congress_open(p, y) {
                             continue;
                         }
-                        let bill = Opt::Law(a[0].0);
-                        let with = window(&sim, y, HELD, &realm, &|s: &mut Sim| { s.call_congress(&a, y); }, Some(&bill));
-                        let without = window(&sim, y, HELD, &realm, &nothing, Some(&bill));
+                        let with = window(&base, y, HELD, &realm, &|s: &mut Sim| { s.call_congress(&a, y); }, None);
+                        let without = window(&base, y, HELD, &realm, &nothing, None);
                         add(n, (with.0, 1), &without.0, 1);
                     }
                     Opt::Sponsor if due && !abroad.is_empty() => {
@@ -550,7 +554,6 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
             out.push((format!("line: {}", crate::superstructure::LINE_NAMES[(v + 2) as usize]), cap, Opt::Line(v)));
         }
         out.push(("congress: toward the ruled".into(), cap, Opt::Congress(1)));
-        out.push(("congress: toward the strongest outside".into(), cap, Opt::Congress(0)));
     }
     for (d, def) in decisions().iter().enumerate() {
         for &mode in &def.modes {

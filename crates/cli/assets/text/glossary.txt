@@ -674,6 +674,16 @@ title = Know-how
 text = Know-how leaks between regions, over land borders and along the trade lanes, from those with better tools to those behind them; but only a region's own investment installs it. Where partners work with better tools, each unit invested here buys more, the more so where schools teach people to read what they see. A partner behind a tariff or mercantilism teaches half as much, and an enemy at war nothing.
 text = Skilled hands carry it too: wage workers and small owners who come from a region with better tools raise the tools where they settle. Foreign engineers, hired for five years, teach from the best partner's plant at twice the reach.
 
+[congress]
+voice = Engine
+title = Congress
+text = Where a ruling creed is amended: the party congress, the convention, the synod. One every five years, or at once in an organic crisis. Up to two laws, a quarter or half step each. Each step away from the creed costs the class that holds it.
+
+[schism]
+voice = Engine
+title = Schism
+text = Amend a creed a whole step from what its class believes and the faithful split away under its old name. The realm keeps the amended creed; its rulers read the laws by the old one.
+
 [hegemony]
 voice = Engine
 title = Hegemony

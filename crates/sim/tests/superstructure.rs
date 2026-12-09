@@ -142,3 +142,40 @@ fn births_and_deaths_go_by_class() {
     let g = births::curve(1.15, 1.0, 0.0);
     assert!(g.abs() < 1e-12, "at the old break-even income nobody is added: {g}");
 }
+
+/// Slice 4 (item 432). Thesis: a creed amended at congresses goes where its rulers push it.
+/// Counter: a creed is held by a class, and past what that class will bear it splits. So: one
+/// congress every five years, the core law locked against its order, each step away from the
+/// creed counted against the class that holds it, and past a whole step the faithful split away.
+#[test]
+fn a_schism_is_born_past_drift() {
+    use strata_sim::doctrine::{held, EVERY, SCHISM};
+    let mut sim = world(4);
+    for y in 1..=60 {
+        sim.step(y);
+    }
+    let home = sim.polities.iter().position(|p| p.alive).map(|p| sim.polities[p].capital_region).unwrap();
+    sim.take_seat(home, 61);
+    let p = sim.player_polity().unwrap();
+    let mode = sim.regions[home].mode;
+    let h = held(mode).unwrap();
+    let core = strata_sim::laws::laws().iter().position(|l| l.id == strata_sim::causes::creeds()[h].core);
+    if let Some(c) = core.filter(|&c| strata_sim::laws::laws()[c].modes.contains(&mode)) {
+        let against = -strata_sim::laws::laws()[c].creeds[h].signum() * 0.5;
+        assert!(sim.amend_to(p, c, against).is_none(), "the core law moved against its order");
+    }
+    let kind = sim.regions[home].exploited().map(|c| sim.regions[home].classes[c].kind).unwrap();
+    let mut year = 61;
+    let mut sat = 0;
+    while sim.doctrine(p).map(|d| d.split.is_none()).unwrap_or(false) && sat < 6 {
+        let a: Vec<(usize, i32)> = sim.congress_toward(p, kind, 2, 0.5).into_iter().map(|a| (a.0, (a.1 / 0.25).round() as i32)).collect();
+        assert!(!a.is_empty(), "nothing left to amend");
+        assert!(sim.call_congress(&a, year));
+        assert!(!sim.call_congress(&a, year + 1) || sim.congress_open(p, year + 1), "a second congress inside {EVERY} years");
+        year += EVERY;
+        sat += 1;
+    }
+    let d = sim.doctrine(p).unwrap();
+    assert!(d.split.is_some() && d.schisms == 1, "no schism after {sat} congresses (drift {})", d.drift);
+    assert!(sat >= 2, "split after one congress: drift past {SCHISM} needs more than two half steps");
+}

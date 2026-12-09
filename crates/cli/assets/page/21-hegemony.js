@@ -49,6 +49,7 @@
         (creed === j.ruling ? '<i style="flex:1;background:var(--class-0)"></i>' : '<i style="flex:' + through.toFixed(3) + ';background:var(--class-0)"></i><i style="flex:' + ok.toFixed(3) + ';background:var(--class-1)"></i><i style="flex:' + no.toFixed(3) + ';background:var(--class-3)"></i>') + "</span></div>";
     }).join("") + "</div>";
     h += apparatusHTML(r, j);
+    h += doctrineHTML(r, j);
     if (j.laws.length) h += "<small>" + rich("Laws in force, how far the balance of class forces backs each, and how far it would be obeyed: ") + "</small>" + j.laws.map(l => '<div class="strow"><span>' + esc(l[3]) + "</span><b>" + pct(l[2]) + "</b><span>" + tt("compliance", "compliance") + " · fit " + pct(l[1]) + "</span></div>").join("");
     return h + "</div>";
   }
@@ -75,9 +76,44 @@
     }).join("");
     return h;
   }
+  // The doctrine (item 432): the ruling creed as its congresses have amended it. Badges first
+  // (drift toward the schism line, whether a congress may sit), then a row a law the order knows,
+  // its stance as a bar (the creed's own mark beside it where amended, the core locked), and on
+  // the seat's page, when a congress may sit, a step each way on each law; up to two are carried
+  // to the congress. Read once a year with the rest (rule 388).
+  const CONG = { pick: [] };
+  function doctrineHTML(r, j) {
+    const d = j.doc, seat = F.seat && F.seat.region === r && F.r[r] && F.r[r][14];
+    if (!d || !seat) return "";
+    const [cr, drift, open, split, schisms, last, ls] = d;
+    let h = "<h3>Doctrine of " + esc(creedName(cr)) + qm("Doctrine", "The ruling creed as your congresses have amended it. Every " + 5 + " years (or at once in an organic crisis, or after a change of order) a congress may move its stance on up to two laws by a quarter or a half step. A creed that speaks for the ruled wins their consent; each step away from what the ruling class believes costs that class's approval for ten years, and past a whole step of drift its faithful split away and read the laws by the creed as it was.") + "</h3>";
+    h += '<div class="badges">' + badge("drift " + drift.toFixed(2) + " of 1", drift > 0.75 ? "red" : drift > 0.4 ? "orange" : "", "Steps taken away from the creed since the last split. Past a whole step the faithful split away") +
+      (open ? badge("a congress may sit", "aqua", "Choose up to two steps below, then call it") : badge("next congress " + (last + 5), "", "One sits every five years, or at once in an organic crisis")) +
+      (split ? badge("the faithful split away", "red", "The ruling class reads the laws by the creed as it was before your amendments") : "") +
+      (schisms > 1 ? badge(schisms + " schisms", "purple", "Times the creed has split") : "") + "</div>";
+    h += ls.map(([l, base, now, core, name]) => {
+      const p = CONG.pick.find(x => x[0] === l), q = p ? p[1] : 0, bar = v => '<i style="flex:' + ((v + 1) / 2).toFixed(3) + ';background:var(--class-1)"></i><i style="flex:' + ((1 - v) / 2).toFixed(3) + ';background:var(--class-3)"></i>';
+      const steps = open ? [-2, -1, 1, 2].map(s => '<button data-amend="' + l + ":" + s + '" aria-pressed="' + (q === s) + '"' + (core && s * base < 0 ? " disabled" : "") + ">" + (s > 0 ? "+" : "\u2212") + (Math.abs(s) === 2 ? "\u00bd" : "\u00bc") + "</button>").join("") : "";
+      return '<div class="strow" title="' + esc((core ? "Core law: cannot be amended against the order. " : "") + "The creed said " + base.toFixed(2) + ", now " + now.toFixed(2)) + '"><span>' + esc(name) + (core ? " \u26bf" : "") + "</span><b>" + now.toFixed(2) + (Math.abs(now - base) > 0.001 ? " <small>was " + base.toFixed(2) + "</small>" : "") + '</b><span class="lean" style="flex:1">' + bar(now) + "</span>" + (steps ? '<span class="lineset">' + steps + "</span>" : "") + "</div>";
+    }).join("");
+    if (open) h += '<div class="row"><button data-congress="1"' + (CONG.pick.length ? "" : " disabled") + ">Call the congress" + (CONG.pick.length ? " \u00b7 " + CONG.pick.length + " amendment" + (CONG.pick.length > 1 ? "s" : "") : "") + "</button></div>";
+    return h;
+  }
   const APP_LINES = ["Censored", "Guided", "Customary", "Lenient", "Open"], KEEP_POST = 3;
   document.addEventListener("click", e => {
-    const b = e.target.closest("[data-raise],[data-line]"); if (!b || !started) return;
+    const b = e.target.closest("[data-raise],[data-line],[data-amend],[data-congress]"); if (!b || !started) return;
+    if (b.dataset.amend) {
+      const [l, q] = b.dataset.amend.split(":").map(Number), at = CONG.pick.findIndex(x => x[0] === l);
+      if (at >= 0 && CONG.pick[at][1] === q) CONG.pick.splice(at, 1);
+      else if (at >= 0) CONG.pick[at][1] = q;
+      else { CONG.pick.push([l, q]); if (CONG.pick.length > 2) CONG.pick.shift(); }
+      render(); return;
+    }
+    if (b.dataset.congress) {
+      const [a, z] = [CONG.pick[0] || [-1, 0], CONG.pick[1] || [-1, 0]];
+      if (X.call_congress(a[0], a[1], z[0], z[1])) { CONG.pick = []; HEG.key = ""; render(); }
+      return;
+    }
     if (b.dataset.raise) { const [r, k] = b.dataset.raise.split(":").map(Number); if (X.raise_apparatus(r, k)) { HEG.key = ""; orderDue = true; render(); } }
     else if (X.set_line(+b.dataset.line)) { HEG.key = ""; render(); }
   });
