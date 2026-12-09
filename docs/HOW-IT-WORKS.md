@@ -3562,9 +3562,9 @@ creed held by its order, reset when the order changes. Every class's stance (`do
 which `laws::stance_in` is with no amendments) reads the held creed as amended, so a congress
 reaches bills, a law's fit and compliance, and the ruled's agreement and so hegemony. A congress
 sits every 5 years, or at once in an organic crisis or after a change of order, and passes up
-to two amendments of 0.25 or 0.5; a creed's `core` law (creeds.txt) cannot move against its
-order. Each quarter step away from the creed costs the classes that hold it 0.3 approval,
-fading over 10 years, at most 0.6. Drift past 1.0 is a schism: the ruling class's own reading
+to two amendments of 0.5 or 1.0; a creed's `core` law (creeds.txt) cannot move against its
+order. Each half step away from the creed costs the classes that hold it 0.3 approval,
+fading over 10 years, at most 0.6. Drift past 2.0 is a schism: the ruling class's own reading
 returns to the unamended creed, approval -0.2 for 10 years. Unplayed realms in an organic crisis
 amend one step toward the strongest class outside their rulers' creed. Bite: the ruled class's
 consent (Raven, 9 Dec).

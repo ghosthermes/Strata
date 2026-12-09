@@ -677,12 +677,12 @@ text = Skilled hands carry it too: wage workers and small owners who come from a
 [congress]
 voice = Engine
 title = Congress
-text = Where a ruling creed is amended: the party congress, the convention, the synod. One every five years, or at once in an organic crisis. Up to two laws, a quarter or half step each. Each step away from the creed costs the class that holds it.
+text = Where a ruling creed is amended: the party congress, the convention, the synod. One every five years, or at once in an organic crisis. Up to two laws, a half or whole step each. Each step away from the creed costs the class that holds it.
 
 [schism]
 voice = Engine
 title = Schism
-text = Amend a creed a whole step from what its class believes and the faithful split away under its old name. The realm keeps the amended creed; its rulers read the laws by the old one.
+text = Amend a creed two whole steps from what its class believes and the faithful split away under its old name. The realm keeps the amended creed; its rulers read the laws by the old one.
 
 [hegemony]
 voice = Engine

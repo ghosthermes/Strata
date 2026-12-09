@@ -168,7 +168,7 @@ fn a_schism_is_born_past_drift() {
     let mut year = 61;
     let mut sat = 0;
     while sim.doctrine(p).map(|d| d.split.is_none()).unwrap_or(false) && sat < 6 {
-        let a: Vec<(usize, i32)> = sim.congress_toward(p, kind, 2, 0.5).into_iter().map(|a| (a.0, (a.1 / 0.25).round() as i32)).collect();
+        let a: Vec<(usize, i32)> = sim.congress_toward(p, kind, 2, 2.0 * strata_sim::doctrine::STEP).into_iter().map(|a| (a.0, (a.1 / strata_sim::doctrine::STEP).round() as i32)).collect();
         assert!(!a.is_empty(), "nothing left to amend");
         assert!(sim.call_congress(&a, year));
         assert!(!sim.call_congress(&a, year + 1) || sim.congress_open(p, year + 1), "a second congress inside {EVERY} years");
@@ -177,5 +177,5 @@ fn a_schism_is_born_past_drift() {
     }
     let d = sim.doctrine(p).unwrap();
     assert!(d.split.is_some() && d.schisms == 1, "no schism after {sat} congresses (drift {})", d.drift);
-    assert!(sat >= 2, "split after one congress: drift past {SCHISM} needs more than two half steps");
+    assert!(sat >= 2, "split after one congress: drift past {SCHISM} needs more than one congress's two whole steps");
 }

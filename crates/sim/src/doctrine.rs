@@ -4,7 +4,7 @@
 //! says the same thing in a merchant republic and a mill town. Counter: every ruling order
 //! revises its creed to keep the ruled in hand (the poor law, the New Deal, the NEP), and a
 //! creed that never bends is a creed that only rules by force. Synthesis: a realm amends its
-//! creed at congresses, one law at a time and a quarter step at a time, and every step taken
+//! creed at congresses, one law at a time and a half step at a time, and every step taken
 //! away from what its own class believes costs that class's approval. Past a whole step of
 //! drift the faithful split away under the old creed's name: the realm keeps its amended
 //! doctrine, but its own ruling class now reads its laws through the creed as it was.
@@ -25,8 +25,11 @@ use crate::superstructure::{on, ORGANIC};
 /// Years between ordinary congresses (one may be called at once in an organic crisis, or
 /// after a change of order).
 pub const EVERY: i32 = 5;
-/// One step of amendment; an amendment moves a stance by one or two.
-pub const STEP: f64 = 0.25;
+/// One step of amendment; an amendment moves a stance by one or two. (Thesis, the design: a
+/// quarter step. Counter, measured on the bite check: two quarter-step pairs won the ruled's
+/// consent 9.95%, under the gate of 10%. Synthesis: a half step, and the schism line doubled
+/// with it, so a creed still splits after the same number of congresses.)
+pub const STEP: f64 = 0.5;
 /// Amendments at one congress.
 pub const AMENDS: usize = 2;
 /// Approval a class loses for each step its own creed is moved away from what it believes.
@@ -36,7 +39,7 @@ pub const COST_MAX: f64 = 0.6;
 /// Years an amendment is held against the rulers, fading.
 pub const REMEMBER: i32 = 10;
 /// Drift past this, and the faithful split away.
-pub const SCHISM: f64 = 1.0;
+pub const SCHISM: f64 = 2.0;
 /// Approval the ruling class loses while the memory of the split is fresh.
 pub const SPLIT_COST: f64 = 0.2;
 
@@ -116,7 +119,7 @@ impl Sim {
         let mode = self.regions[self.polities[p].capital_region].mode;
         let h = held(mode)?;
         let law = laws().get(l)?;
-        if law.creeds.is_empty() || !law.modes.contains(&mode) || !(step.abs() == STEP || step.abs() == 2.0 * STEP) {
+        if law.creeds.is_empty() || !law.modes.contains(&mode) || ![0.5 * STEP, STEP, 2.0 * STEP].iter().any(|s| (step.abs() - s).abs() < 1e-9) {
             return None;
         }
         let base = law.creeds[h];
@@ -165,7 +168,7 @@ impl Sim {
         true
     }
 
-    /// The player's congress: up to two amendments, each a law and a step in quarters (-2..2).
+    /// The player's congress: up to two amendments, each a law and a step in halves (-2..2).
     pub fn call_congress(&mut self, amends: &[(usize, i32)], year: i32) -> bool {
         let Some(p) = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity) else { return false };
         let a: Vec<(usize, f64)> = amends.iter().filter(|a| a.1 != 0).map(|&(l, q)| (l, q as f64 * STEP)).collect();
@@ -182,10 +185,12 @@ impl Sim {
         let mut gaps: Vec<(f64, usize, bool)> = (0..laws().len())
             .filter(|&l| !laws()[l].creeds.is_empty() && laws()[l].modes.contains(&mode))
             .map(|l| (laws()[l].creeds[theirs] - self.doctrine_stance(p, l), l, self.law_in_force(cap, l)))
-            .filter(|g| g.0.abs() >= STEP)
+            .filter(|g| g.0.abs() >= step.min(STEP))
             .collect();
         gaps.sort_by(|a, b| b.2.cmp(&a.2).then(b.0.abs().total_cmp(&a.0.abs())).then(a.1.cmp(&b.1)));
-        gaps.into_iter().map(|g| (g.1, step.min(g.0.abs()).max(STEP) * g.0.signum())).filter(|a| self.amend_to(p, a.0, a.1).is_some()).take(n).collect()
+        // (each the largest step allowed, no larger than `step`, that the gap has room for)
+        let size = |gap: f64| [2.0 * STEP, STEP, 0.5 * STEP].into_iter().filter(|&s| s <= step + 1e-9).find(|&s| s <= gap + 1e-9);
+        gaps.into_iter().filter_map(|g| size(g.0.abs()).map(|s| (g.1, s * g.0.signum()))).filter(|a| self.amend_to(p, a.0, a.1).is_some()).take(n).collect()
     }
 
     /// The doctrine's part of class `kind`'s approval in the player's realm, as of `year`.
@@ -237,7 +242,9 @@ impl Sim {
             let ruling = self.regions[cap].ruling().map(|c| self.regions[cap].classes[c].kind);
             let hc = self.intel[p].doc.creed;
             let Some(kind) = self.clout_in(&self.law_realm(p)).into_iter().map(|c| c.0).find(|&k| Some(k) != ruling && Some(creed_of(k)) != hc) else { continue };
-            let a = self.congress_toward(p, kind, 1, STEP);
+            // (by half a step: the quarter the design drafted, which keeps the world's history where
+            // it was measured; a ruler amending only in a crisis moves no faster than that)
+            let a = self.congress_toward(p, kind, 1, 0.5 * STEP);
             if !a.is_empty() {
                 // (it sits whether or not a crisis allows the ordinary interval: it waited)
                 self.hold_congress(p, &a, year);

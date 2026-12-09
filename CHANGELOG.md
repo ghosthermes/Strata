@@ -7,20 +7,22 @@ Version numbers: the middle number rises with each push of new features, the las
 
 Item 432 (superstructure slice 4): **doctrine and congresses.** The ruling creed can now be
 amended. Every five years (or at once in an organic crisis, or after a change of order) a
-congress may move the creed's stance on up to two laws by a quarter or a half step. The ruled
+congress may move the creed's stance on up to two laws by a half or a whole step. The ruled
 read a creed by the laws in force, so a creed widened toward them wins their consent; each step
-away from what the ruling class believes costs that class's approval (0.3 a step, fading over
-ten years, at most 0.6). Each creed has a core law that cannot be amended against its order
-(the assemblies' rotation, laissez-faire, the right of the sword, the binding plan). Past a
-whole step of drift the faithful split away under the old name (the Old Ledger, the True
+away from what the ruling class believes costs that class's approval (0.3 a half step, fading
+over ten years, at most 0.6). Each creed has a core law that cannot be amended against its order
+(the assemblies' rotation, laissez-faire, the right of the sword, the binding plan). Past two
+whole steps of drift the faithful split away under the old name (the Old Ledger, the True
 Covenant...): the realm keeps its amended creed, but its own ruling class reads the laws by the
 creed as it was. Realms nobody plays hold congresses too, one step toward the strongest class
 outside their rulers' creed, when their consent has failed. Congresses change stances only
 (rule 289). The Doctrine card sits under the realm's hegemony on the seat's page.
 
 Measured by the consent it wins (Raven's ruling, 9 Dec): under the stances-only design a
-congress moved unrest and output under 8%, so its bite is the ruled class's consent, 10% and
-12% on the two world sets. Table re-pinned: one figure out, as before. `STRATA_SUPER=off` is
+congress moved unrest and output under 8%, so its bite is the ruled class's consent. With the
+design's quarter steps that read 9.95%, under the gate, so a step is now a half (an amendment a
+half or a whole) and the schism line is doubled to match: 23% and 16% on the two world sets.
+Realms nobody plays still amend by a quarter, so the world's history holds where it was. Table re-pinned: one figure out, as before. `STRATA_SUPER=off` is
 unchanged.
 
 The bite gate held in the new world: calling up the reserves sends more to the front (+0.18,
