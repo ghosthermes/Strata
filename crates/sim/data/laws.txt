@@ -29,7 +29,7 @@ kind = reform
 group = Land and labour
 stance = -0.8 0.9 0.2
 creeds = levellers 0.9, ledger 0.2, covenant -0.6, order 0.1
-effects = tribute -0.09, ruling.org -0.08, ex.org +0.03
+effects = tribute -0.09, ruling.org -0.11, ex.org +0.03
 bind = Tribute max 0.14
 text = Fixes the tribute in writing and gives the villages back their common fields.
 done = The Charter of the commons was sealed at {region}. The tribute is fixed in writing.
@@ -78,6 +78,7 @@ mode = capitalist
 label = Combination act
 kind = reaction
 group = Association
+halls = closed
 stance = 0.9 -1.0 0.1
 creeds = levellers -1.0, ledger 0.9, covenant 0.4, order 0.3
 effects = ex.org -0.25, union -0.4, info +0.1, w -0.035
@@ -243,6 +244,7 @@ mode = capitalist
 label = Right to combine
 kind = reform
 group = Association
+halls = legal
 # unions come with hands gathered by the hundred under powered works
 tools = 5
 stance = -0.7 1.0 0.2
@@ -525,7 +527,7 @@ stance = 0.5 -0.3 0.4
 creeds = levellers -0.3, ledger -0.8, covenant 0.5, order 0.8
 crafts = bound
 bars = Weaving mill
-effects = ruling.org +0.06, tools -0.05, tribute +0.065
+effects = ruling.org +0.06, tools -0.06, tribute +0.085
 text = The lords seal the guilds' charters. Every trade is a closed body with its masters fixed in number, and no hand leaves the craft it was born to for work that pays better. No clothier may set looms under one roof outside the guild: no weaving mill is raised while the charter stands. The masters pay the lords for their charters, and the villages pay the masters. Prices hold, and so does the order.
 done = The guilds' charters were sealed at {region}. Every craft is a closed body under the lords, and no new weaving mill may be raised.
 
@@ -627,3 +629,77 @@ creeds = levellers -0.9, ledger 0.6, covenant 0.2, order 0.3
 effects = ruling.org +0.06
 text = Lets the lords hedge the commons and the open strips into farms of their own. The harvest rises a little and the rent a great deal; the families turned off the land go to work by the day, or to the towns.
 done = An Enclosure act was passed at {region}. The surveyors are out with their chains.
+
+# Superstructure slice 5 (item 433): who may own the means of mental production. Marx, The German
+# Ideology: the class that has the means of material production has the means of mental
+# production too. A press capital owns preaches capital's creed whatever line the state keeps;
+# these laws decide who may own one.
+[press_licensed]
+mode = capitalist
+label = Press licensing
+kind = reaction
+group = The press
+stance = 0.5 -0.6 0.2
+creeds = levellers -0.3, ledger 0.7, covenant 0.6, order 0.4
+press = licensed
+effects = ex.clarity -0.13
+text = Every press needs the state's licence. Capital may keep one in a region; the movements may keep none.
+done = Press licensing was made law at {region}. The printers queue for their stamps.
+
+[press_free]
+mode = capitalist
+label = Freedom of the press
+kind = reform
+group = The press
+stance = 0.3 0.5 0.6
+creeds = levellers 0.6, ledger 0.7, covenant -0.5, order -0.4
+press = free
+text = Anyone may print. Capital raises presses where its money is, and the movements print their own papers beside their halls.
+done = Freedom of the press was made law at {region}. New mastheads appear within the month.
+
+[press_state]
+mode = capitalist
+label = State press
+kind = reaction
+group = The press
+stance = -0.4 -0.3 -0.2
+creeds = levellers 0.2, ledger 0.0, covenant 0.6, order 0.8
+press = state
+effects = ex.clarity -0.06, ex.org -0.03
+text = Only the state may print. Capital's presses and the movements' papers are shut, and the state's line is the only line in print.
+done = The private presses of {region} were shut by law.
+
+[faith_established]
+mode = capitalist
+label = Established church
+kind = reaction
+group = Faith and the state
+stance = 0.6 -0.4 0.3
+creeds = levellers -0.2, ledger 0.3, covenant 0.9, order 0.3
+faith = established
+effects = ex.clarity -0.12, ruling.org +0.04
+text = The church is the state's: only the state raises and keeps temples, and they preach in the state's line. The church's own temples are shut.
+done = The church was established by law at {region}.
+
+[faith_tolerated]
+mode = capitalist
+label = Toleration
+kind = reform
+group = Faith and the state
+stance = 0.2 0.1 0.5
+creeds = levellers 0.4, ledger 0.7, covenant -0.1, order 0.0
+faith = tolerated
+effects = ex.clarity -0.03
+text = The church may raise temples of its own beside the state's, kept by a tithe on the faithful, and preaches its own creed in them.
+done = Toleration was made law at {region}. The church collects its own tithe.
+
+[faith_separated]
+mode = capitalist
+label = Separation of church and state
+kind = reform
+group = Faith and the state
+stance = -0.2 0.5 0.4
+creeds = levellers 0.6, ledger 0.4, covenant -0.9, order 0.5
+faith = separated
+text = The temples pass to the church, one to a region at most, and the state keeps none. No tithe is owed by law.
+done = Church and state were separated at {region}. The state's temples were handed to the church.

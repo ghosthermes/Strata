@@ -58,6 +58,10 @@ fn plates_of(gen: u32) -> usize {
 /// Plates, land share and erosion passes, as approved.
 const PLATES: usize = 14;
 const LAND: f64 = 0.31;
+/// How far round each fold point of the map (as a chord of the unit sphere, about 29 degrees)
+/// the crust sinks, and how deep at the point itself (1.0 = 5 km): item 467.
+const FOLD_REACH: f64 = 0.5;
+const FOLD_SEA: f64 = 0.8;
 const EROSION: usize = 5;
 /// The sphere's radius in km, for distances.
 pub const R_KM: f64 = 6371.0;
@@ -848,6 +852,23 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
     }
     // what made the relief is not needed again (the page keeps what a browser cannot give back)
     drop((crust, bconv, is_b, other, bsrc, warpn));
+    // Open sea where the map folds (item 467, Raven's note of 9 December). Thesis: true tiling
+    // turns the land half round over the top and bottom edges, and that is the sphere. Counter:
+    // at the four points where an edge folds back on itself, a continent that crosses meets its
+    // own turned copy, and the map shows a bowtie no coast on a globe draws. Synthesis: the crust
+    // sinks toward those four points, so the folds lie mostly under open sea and the land share
+    // is kept by the sea level read after it. Generator 5 (0.132.0): generators 2 to 4 are frozen.
+    let folds: Vec<[f64; 3]> = if gen >= 5 { [(0.0, 0.0), (1.0, 0.0), (0.5, HT), (1.5, HT)].iter().map(|&(u, v)| to_sphere(u, v)).collect() } else { vec![] };
+    for i in 0..n {
+        let (x, y, z) = (p[3 * i], p[3 * i + 1], p[3 * i + 2]);
+        for f in &folds {
+            let c = ((x - f[0]) * (x - f[0]) + (y - f[1]) * (y - f[1]) + (z - f[2]) * (z - f[2])).sqrt();
+            if c < FOLD_REACH {
+                let k = 1.0 - c / FOLD_REACH;
+                elev[i] -= (FOLD_SEA * k * k) as f32;
+            }
+        }
+    }
     let sea = sorted_f32(&elev)[((1.0 - LAND) * n as f64) as usize];
     let mut h: Vec<f32> = elev.iter().map(|&e| e - sea).collect(); // 1.0 = 5 km
     drop(elev);

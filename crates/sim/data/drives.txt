@@ -1,0 +1,55 @@
+# Drives (superstructure slice 5, item 433): one-off campaigns a realm runs through the
+# apparatuses it has, the Victoria 3 decree shape. Each spends intellectual-years (posts held
+# for its years, on top of what the apparatuses need) and treasury, and while it runs adds to
+# the same rates the apparatuses set, in every region of the realm where its apparatus stands,
+# by that apparatus's level, the hour and how far the realm's intellectuals are staffed.
+#
+# name = how the page names it. modes = the orders that may run it. through = the apparatus it
+# runs through (by key in apparatus.txt). years = how long it runs. posts = intellectuals it
+# holds while it runs. cost = treasury when begun. info, propaganda, org_ruled, org_ruling = what it adds
+# a level, as in apparatus.txt; skill = schools' worth of skill it adds a level (tools a head). war = yes: only while the realm is at war. help = the tooltip.
+# New drives go at the end: saves name them by their place in this file.
+
+[literacy]
+name = Literacy drive
+modes = capitalist, directorate, communal
+through = press
+years = 5
+posts = 3
+cost = 40
+info = 0.6
+skill = 4
+help = Primers, night classes and reading rooms: the ruled learn to read, and read the news for themselves.
+
+[revival]
+name = Revival
+modes = tributary, capitalist, directorate, communal
+through = temple
+years = 5
+posts = 2
+cost = 30
+propaganda = 3.5
+help = A mission through the parishes: the creed preached again, loud, in every village where it has a house.
+
+[rectification]
+name = Rectification
+modes = communal
+through = party
+years = 5
+posts = 2
+cost = 30
+info = 0.4
+org_ruled = 0.1
+org_ruling = -0.4
+help = The assemblies call the delegates to account: the commoners learn who sits in the offices, and organise to recall them.
+
+[bulletin]
+name = War bulletin
+modes = tributary, capitalist, directorate, communal
+through = press
+years = 3
+posts = 2
+cost = 25
+propaganda = 6.0
+war = yes
+help = Every paper carries the front's news as the state tells it, while the war lasts.

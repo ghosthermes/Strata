@@ -64,6 +64,17 @@ pub struct Law {
     /// way, `residence` (3) is papers at the border and holds peasants and commoners in their own
     /// regions inside the realm too. None: custom (`migration::OTHER_REALM`).
     pub border: Option<u8>,
+    /// Who may own a press (superstructure slice 5, item 433): `press = licensed` (0) lets
+    /// capital hold one level a region by the state's licence, `free` (1) lets capital and the
+    /// movements raise their own, `state` (2) takes every press into the state's hands.
+    pub press: Option<u8>,
+    /// Faith and the state (slice 5): `faith = established` (0) makes every temple the state's,
+    /// `tolerated` (1) lets the church raise its own beside the state's, kept by a tithe on the
+    /// ruled, `separated` (2) gives the temples to the church, one level a region at most, and
+    /// the state raises none.
+    pub faith: Option<u8>,
+    /// May the ruled keep their own halls (slice 5): `halls = legal` (1) or `closed` (-1).
+    pub halls: i8,
     /// The buildings the law forbids (item 275, slice 2, after Victoria 3's laws that outlaw a
     /// building): `bars = Weaving mill` in laws.txt, by `plant::DEFS` name. While it stands no
     /// new level of them is ordered in the realm's regions of the law's order, by the realm, its
@@ -209,7 +220,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, border: None, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, border: None, press: None, faith: None, halls: 0, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -287,6 +298,29 @@ pub fn laws() -> &'static [Law] {
                         "residence" => 3,
                         other => panic!("laws.txt: border takes free, papers, closed or residence, not `{other}`"),
                     });
+                }
+                "press" => {
+                    d.press = Some(match v {
+                        "licensed" => 0,
+                        "free" => 1,
+                        "state" => 2,
+                        other => panic!("laws.txt: press takes licensed, free or state, not `{other}`"),
+                    });
+                }
+                "faith" => {
+                    d.faith = Some(match v {
+                        "established" => 0,
+                        "tolerated" => 1,
+                        "separated" => 2,
+                        other => panic!("laws.txt: faith takes established, tolerated or separated, not `{other}`"),
+                    });
+                }
+                "halls" => {
+                    d.halls = match v {
+                        "legal" => 1,
+                        "closed" => -1,
+                        other => panic!("laws.txt: halls takes legal or closed, not `{other}`"),
+                    };
                 }
                 "bars" => {
                     for name in v.split(',').map(str::trim).filter(|x| !x.is_empty()) {

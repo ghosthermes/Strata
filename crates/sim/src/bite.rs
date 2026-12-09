@@ -80,6 +80,8 @@ pub enum Opt {
     /// A congress called, its two amendments a half step each toward the creed of the realm's
     /// ruled (1) or of the class with most clout outside the rulers' creed (0) (item 432).
     Congress(u8),
+    /// A drive begun (item 433), its apparatus standing at the seat in both copies.
+    Drive(usize),
 }
 
 #[derive(Clone, Debug)]
@@ -213,7 +215,7 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                 }
             }
         }
-        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) => {}
+        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) | Opt::Drive(_) => {}
     }
     uses
 }
@@ -377,6 +379,34 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         let with = window(&sim, y, ONCE, &realm, &|s: &mut Sim| { pay(s); s.decide(*d, y); }, None);
                         let without = window(&sim, y, ONCE, &realm, &|s: &mut Sim| pay(s), None);
                         add(n, with, &without.0, 1);
+                    }
+                    Opt::Drive(k) if due => {
+                        // (begun once, as a decision is, and measured over its years at the seat;
+                        // the apparatus it runs through is given in both copies, as a line is tried
+                        // where a temple stands, and the money found for it)
+                        let d = &crate::drives::drives()[*k];
+                        let Some(p) = sim.player_polity() else { continue };
+                        let home = sim.seat.as_ref().map(|s| s.region).unwrap_or(realm[0]);
+                        let mut base = sim.clone();
+                        if base.regions[home].app[d.through] == 0 {
+                            base.regions[home].app[d.through] = 1;
+                        }
+                        if let Some(s) = base.seat.as_mut() {
+                            s.treasury += d.cost;
+                        }
+                        // (and the intellectuals to staff it: a realm that runs a drive has them)
+                        let staff = base.posts(p) + d.posts;
+                        if let Some(st) = base.intel.get_mut(p) {
+                            st.n = st.n.max(staff);
+                            st.target = Some(st.n);
+                        }
+                        if base.drive_blocked(p, *k).is_some() {
+                            continue;
+                        }
+                        let span = d.years.max(ONCE);
+                        let with = window(&base, y, span, &[home], &|s: &mut Sim| { s.start_drive(*k, y); }, None);
+                        let without = window(&base, y, span, &[home], &nothing, None);
+                        add(n, (with.0, 1), &without.0, 1);
                     }
                     Opt::Congress(to) if due => {
                         // Measured by the consent it wins (Raven, card, 2026-12-09). Thesis: from
@@ -554,6 +584,11 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
             out.push((format!("line: {}", crate::superstructure::LINE_NAMES[(v + 2) as usize]), cap, Opt::Line(v)));
         }
         out.push(("congress: toward the ruled".into(), cap, Opt::Congress(1)));
+        for (k, d) in crate::drives::drives().iter().enumerate() {
+            // (tried under the first order that can run it, as an apparatus is)
+            let mode = if d.modes.contains(&cap) { cap } else { d.modes[0] };
+            out.push((format!("drive: {}", d.name), mode, Opt::Drive(k)));
+        }
     }
     for (d, def) in decisions().iter().enumerate() {
         for &mode in &def.modes {

@@ -45,7 +45,7 @@ pub const WATER_CUT: f64 = 0.2;
 /// And the deaths it saves in every class, a year a level: the child who did not drink the
 /// cholera. Without it a town that eats well sees nothing (the bite gate: 2% on people; 5% at
 /// 0.002).
-pub const WATER_SAVES: f64 = 0.005;
+pub const WATER_SAVES: f64 = 0.006;
 
 /// The single rate's curve: growth a year at mean income `inc`, with `fewer` the fall in births
 /// as the works grow and `starving` the share below the hunger line.

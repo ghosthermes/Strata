@@ -154,3 +154,14 @@ fn generator_4_continents_do_not_follow_the_plates() {
     }
     assert!(four < 0.25 && three > 0.3, "coast on a plate's edge: generator 3 {:.0}%, generator 4 {:.0}%", three * 100.0, four * 100.0);
 }
+
+/// Generator 5 (0.132.0, item 467): generator 4 with open sea at the map's four fold points.
+const PINNED_5: [(u64, u64); 4] = [(1, 14316499596854218155), (2, 3953649159480878141), (3, 5893611394836419377), (13, 5543885351843777344)];
+
+#[test]
+fn generator_5_is_frozen() {
+    let got: Vec<(u64, u64)> = PINNED_5.iter().map(|&(s, _)| (s, fingerprint(&generate_gen(s, regions_of(5), 5).unwrap()))).collect();
+    for (&(s, want), &(_, have)) in PINNED_5.iter().zip(got.iter()) {
+        assert_eq!(have, want, "generator 5 made a different map for seed {s} (all now: {got:?})");
+    }
+}

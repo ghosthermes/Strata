@@ -684,6 +684,12 @@ voice = Engine
 title = Schism
 text = Amend a creed two whole steps from what its class believes and the faithful split away under its old name. The realm keeps the amended creed; its rulers read the laws by the old one.
 
+[owners]
+voice = Engine
+title = Who owns the voice
+text = The state sets the line only in what it owns. Under capital, capital raises presses of its own, the church temples of its own, and the movement of the ruled its own halls, each staffed and paid by its owner and preaching its owner's creed.
+text = The laws decide who may own. Press licensing lets capital keep one press a region and pays the state for it; Freedom of the press lets capital and the movement print; a State press shuts every press but the state's. An established church is the state's and its tithe the treasury's; Toleration lets the church raise its own, kept by a tithe on the faithful; Separation gives it the temples and the state none. The Right to combine makes the movement's halls legal; the Combination act shuts them.
+
 [hegemony]
 voice = Engine
 title = Hegemony

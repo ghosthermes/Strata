@@ -106,6 +106,7 @@ fn a_seat_that_inherits_a_remaking_carries_it() {
             kept.wars_on.clear();
             let mut dropped = kept.clone();
             dropped.remakes.retain(|r| r.by != me);
+            let n0 = kept.remakes.iter().filter(|r| r.by == me).count();
             let mut unpaid = 0;
             for m in 0..12 {
                 kept.month(y + 1, m);
@@ -114,7 +115,9 @@ fn a_seat_that_inherits_a_remaking_carries_it() {
             }
             let n = kept.remakes.iter().filter(|r| r.by == me).count().max(1) as f64;
             let (a, b) = (kept.seat.as_ref().unwrap(), dropped.seat.as_ref().unwrap());
-            if a.over || b.over {
+            // (a remaking finished or lost inside the year changes what the province yields, so
+            // the gap is no longer its cost: such forks measure something else)
+            if a.over || b.over || kept.remakes.iter().filter(|r| r.by == me).count() < n0 {
                 continue;
             }
             assert_eq!(unpaid, 0, "seed {seed}: an inherited remaking went unpaid in the seat's first year");
@@ -125,7 +128,8 @@ fn a_seat_that_inherits_a_remaking_carries_it() {
             kept.step(y + 2);
             dropped.step(y + 2);
             let (a, b) = (kept.seat.as_ref().unwrap(), dropped.seat.as_ref().unwrap());
-            if !a.over && !b.over {
+            // (and the same in the second year: a province that came over is no longer a cost)
+            if !a.over && !b.over && kept.remakes.iter().filter(|r| r.by == me).count() >= n0 {
                 let gap2 = b.treasury - a.treasury - gap;
                 assert!(gap2 <= n * (SHARE * rate * 12.0).max(48.0 * FLOOR) + 1e-6, "seed {seed}: the second year cost {gap2:.1} on {:.1} a year", rate * 12.0);
             }
