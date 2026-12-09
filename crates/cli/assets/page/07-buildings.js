@@ -75,7 +75,7 @@
   }
   // (trades::SKILL0 and SKILL_SCHOOL: the skill a region staffs without a school, and per level)
   function staffNote(skill) {
-    const n = Math.ceil((skill - 0.5) / 0.15 - 1e-6);
+    const n = Math.ceil((skill - 0.65) / 0.15 - 1e-6);
     return n > 0 ? " Staffed only where " + n + (n > 1 ? " levels" : " level") + " of school stand; short of them it is worked one method lower." : "";
   }
   function tempersHTML(tf) {

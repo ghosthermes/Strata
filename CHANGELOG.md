@@ -7,8 +7,8 @@ Version numbers: the middle number rises with each push of new features, the las
 
 Item 476 (trades and their tempers, slice T3): **skill.** A trade's skill now acts.
 - **Staffing:** a trade asking more skill than the region's schools give is worked one method
-  lower. A region staffs skill 0.5 with no school and 0.15 more per level of school, so
-  machinists need two levels and engineers three. The Buildings page says how many a trade needs.
+  lower. A region staffs skill 0.65 with no school and 0.15 more per level of school, so
+  machinists need one level and engineers two. The Buildings page says how many a trade needs.
 - **The premium:** skill past the order's usual bargains for the wage as a union does, and the
   premium comes out of profit.
 - **The skilled drift:** one creed per class becomes a mix. A share of the working class, in
@@ -17,7 +17,7 @@ Item 476 (trades and their tempers, slice T3): **skill.** A trade's skill now ac
   Directorate. That share's stance on every bill and its consent are that creed's. The Hegemony
   card shows the share.
 `STRATA_TRADES=off` runs 0.134's engine without trades. Table re-pinned: 2 figures out (late
-capital and Directorate unrest ceilings at 13% and 10%).
+capital unrest ceiling 14%, 41 changes of ruling order a century in years 0 to 80).
 
 ## 0.134.0
 

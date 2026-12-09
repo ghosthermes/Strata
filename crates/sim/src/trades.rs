@@ -203,7 +203,7 @@ pub fn gathered(r: &Region) -> f64 {
 
 /// What a region's people know without a school, and what each level of school adds: the
 /// skill a trade asks (`Trade::skill`) above this and it works one method lower.
-pub const SKILL0: f64 = 0.5;
+pub const SKILL0: f64 = 0.65;
 pub const SKILL_SCHOOL: f64 = 0.15;
 /// The pull of skill past the usual on the wage, beside a union's 0.02 (`history.rs`).
 pub const PREMIUM: f64 = 0.2;

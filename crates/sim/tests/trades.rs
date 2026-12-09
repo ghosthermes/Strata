@@ -55,7 +55,7 @@ fn skill_staffs_and_drifts() {
     let tools = strata_sim::goods::TOOLS;
     let r = sim.regions.iter().find(|r| r.counted && r.level(strata_sim::works::SCHOOL) == 0).expect("a region without a school");
     assert!((skill_stock(r) - SKILL0).abs() < 1e-12);
-    // engineers (0.9) and machinists (0.8) need schools; smiths (0.6) do too, but by hand is the floor
+    // engineers (0.9) and machinists (0.8) need schools; by hand is the floor
     assert_eq!(staffed(r, tools, 2), 1, "powered tools staffed without a school");
     assert_eq!(staffed(r, tools, 0), 0);
     assert_eq!(staffed(r, strata_sim::goods::GRAIN, 2), 2, "tractor gangs (0.4) need no school");

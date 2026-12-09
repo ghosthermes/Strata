@@ -44,7 +44,16 @@ fn the_read_follows_its_formula() {
         for c in &h.classes {
             assert!(Some(c.kind) != rc, "the ruling class is not asked its consent");
             let want = if Some(c.creed) == h.ruling { 1.0 } else if h.ruling.is_some() { (1.0 - c.own) + c.own * c.agree } else { 0.0 };
-            assert!((c.consent - want).abs() < 1e-9);
+            let r = &sim.regions[i];
+            match (sim.drift_of(r.polity, r.mode, c.kind), h.ruling) {
+                // (the skilled drift, item 476: that share reads through the payer's creed, whose
+                // consent lies between the unread part and full)
+                (Some((d, _)), Some(_)) => {
+                    let (lo, hi) = ((1.0 - d) * want + d * (1.0 - c.own), (1.0 - d) * want + d);
+                    assert!(c.consent >= lo - 1e-9 && c.consent <= hi + 1e-9, "region {i}: consent {} outside {lo}..{hi}", c.consent);
+                }
+                _ => assert!((c.consent - want).abs() < 1e-9),
+            }
             people += c.share;
             sum += c.share * c.consent;
         }

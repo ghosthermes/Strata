@@ -3615,7 +3615,7 @@ a strike's `struck` share by 1 + `HOLD_STRIKE` x the same. Test `trades_gather_a
 ### Skill (0.135.0, item 476)
 
 Staffing: `trades::staffed(r, g, m)` works trade `g` one method lower where its skill exceeds
-`skill_stock(r)` = `SKILL0` (0.5) + `SKILL_SCHOOL` (0.15) x the region's School levels; read by
+`skill_stock(r)` = `SKILL0` (0.65) + `SKILL_SCHOOL` (0.15) x the region's School levels; read by
 `trade_here` and by `Region::method_shares` for the realm's own method (capital's levels under its
 law follow `prod`, and capital pays for skill in the wage). Premium: the accumulation step's
 wage pull (`phi`) adds `PREMIUM` (0.2) x the skill excess of `tempers`, beside a union's 0.02.
