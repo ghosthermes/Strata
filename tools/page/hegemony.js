@@ -54,6 +54,17 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
       ok(after !== before, `an apparatus is raised a level (${before} to ${after})`);
     }
   } else ok(false, 'the realm\'s Hegemony page shows its intellectuals');
+  // the doctrine and a congress (item 432)
+  if (/Doctrine of/.test(await sub())) {
+    const amend = await p.$$('#pane-realm [data-amend]:not([disabled])');
+    if (amend.length) {
+      const d0 = await p.evaluate(() => STRATA_BENCH.hegemony().j.doc[1]);
+      await amend[amend.length - 1].click(); await p.waitForTimeout(300);
+      await p.click('#pane-realm [data-congress]'); await p.waitForTimeout(400);
+      const d = await p.evaluate(() => STRATA_BENCH.hegemony().j.doc);
+      ok(d[5] >= 0 && !d[2], `a congress sits and closes until the next (drift ${d0} to ${d[1]})`);
+    } else ok(/next congress/.test(await sub()), 'the doctrine says when the next congress sits');
+  } else ok(false, 'the seat\'s Hegemony page shows its doctrine');
   // the map's Hegemony view
   await p.selectOption('#overlay', 'hegemony'); await p.waitForTimeout(600);
   const key = await p.evaluate(() => document.getElementById('key').textContent);

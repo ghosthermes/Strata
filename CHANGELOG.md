@@ -3,6 +3,35 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.131.0
+
+Item 432 (superstructure slice 4): **doctrine and congresses.** The ruling creed can now be
+amended. Every five years (or at once in an organic crisis, or after a change of order) a
+congress may move the creed's stance on up to two laws by a half or a whole step. The ruled
+read a creed by the laws in force, so a creed widened toward them wins their consent; each step
+away from what the ruling class believes costs that class's approval (0.3 a half step, fading
+over ten years, at most 0.6). Each creed has a core law that cannot be amended against its order
+(the assemblies' rotation, laissez-faire, the right of the sword, the binding plan). Past two
+whole steps of drift the faithful split away under the old name (the Old Ledger, the True
+Covenant...): the realm keeps its amended creed, but its own ruling class reads the laws by the
+creed as it was. Realms nobody plays hold congresses too, one step toward the strongest class
+outside their rulers' creed, when their consent has failed. Congresses change stances only
+(rule 289). The Doctrine card sits under the realm's hegemony on the seat's page.
+
+Measured by the consent it wins (Raven's ruling, 9 Dec): under the stances-only design a
+congress moved unrest and output under 8%, so its bite is the ruled class's consent. With the
+design's quarter steps that read 9.95%, under the gate, so a step is now a half (an amendment a
+half or a whole) and the schism line is doubled to match: 23% and 16% on the two world sets.
+Realms nobody plays still amend by a quarter, so the world's history holds where it was. Table re-pinned: one figure out, as before. `STRATA_SUPER=off` is
+unchanged.
+
+The bite gate held in the new world: calling up the reserves sends more to the front (+0.18,
+militia +0.34), a works council without powers quiets the workers more (-0.05), votes for all
+organises them more (+0.17), free trade in labour cuts wages more and deepens plant more
+(-0.22, tools +0.16), and a mine costs less to keep (draw 0.007). The building-pace test now
+holds the usual pace to the people counted before the year's arrivals, as the levels already
+were: a sixth of a province can arrive in one year.
+
 ## 0.130.0
 
 Item 441 (the five 1.0 systems, part 2): **births and deaths by class.** Each class now grows or

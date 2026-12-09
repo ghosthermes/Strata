@@ -44,10 +44,13 @@ const HELD: i32 = 10;
 /// A fork is made this often along the idle game.
 const EVERY: i32 = 10;
 
-const N: usize = 11;
-pub const OUTCOMES: [&str; N] = ["unrest", "hunger", "people", "tools", "organisation", "clarity", "the rulers' grip", "causes risen", "output a head", "the wage share", "the army"];
+const N: usize = 12;
+/// The last, consent (of the ruled, the exploited class), counts only for a congress
+/// (Raven, card, 2026-12-09: a congress is measured by the consent it wins; what consent then
+/// does to bread and unrest is the third slice's, measured there).
+pub const OUTCOMES: [&str; N] = ["unrest", "hunger", "people", "tools", "organisation", "clarity", "the rulers' grip", "causes risen", "output a head", "the wage share", "the army", "consent"];
 /// Below this an outcome is too close to nothing for a share of it to mean anything.
-const FLOOR: [f64; N] = [0.03, 0.03, 1.0, 0.2, 0.03, 0.03, 0.03, 0.1, 0.05, 0.05, 1.0];
+const FLOOR: [f64; N] = [0.03, 0.03, 1.0, 0.2, 0.03, 0.03, 0.03, 0.1, 0.05, 0.05, 1.0, 0.03];
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Opt {
@@ -74,6 +77,9 @@ pub enum Opt {
     Apparatus(usize),
     /// The state's line set to one setting, -2 Censored to 2 Open (item 430).
     Line(i8),
+    /// A congress called, its two amendments a half step each toward the creed of the realm's
+    /// ruled (1) or of the class with most clout outside the rulers' creed (0) (item 432).
+    Congress(u8),
 }
 
 #[derive(Clone, Debug)]
@@ -207,7 +213,7 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                 }
             }
         }
-        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake => {}
+        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) => {}
     }
     uses
 }
@@ -249,6 +255,12 @@ fn window(from: &Sim, year: i32, span: i32, at: &[usize], first: &dyn Fn(&mut Si
                 acc[6] += r.ruling().map(|e| r.classes[e].org).unwrap_or(0.0) / k;
                 acc[8] += r.output / r.pop.max(1.0) / k;
                 acc[9] += r.w / k;
+                // (the consent of the ruled, read once a year as the hegemony is: twelve months' worth)
+                if m == 11 {
+                    let ex_kind = ex.map(|e| r.classes[e].kind);
+                    let c = sim.hegemony(i, y).classes.iter().find(|c| Some(c.kind) == ex_kind).map(|c| c.consent).unwrap_or(0.0);
+                    acc[11] += 12.0 * c / k;
+                }
             }
             // what the realm these regions belong to can put in the field
             acc[10] += sim.military(sim.regions[site].polity);
@@ -278,6 +290,8 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
     for (base, home) in bases {
         let mut sim = base.clone();
         sim.take_seat(*home, start + 1);
+        // (what the realm's last rulers carried, kept aside for the congress, which amends it)
+        let inherited: Vec<usize> = sim.seat.as_ref().map(|s| s.enacted.clone()).unwrap_or_default();
         if let Some(s) = sim.seat.as_mut() {
             s.stand_years = 0;
             // the check is whether a choice matters in ordinary play, not in a new ruler's years of grace
@@ -364,6 +378,41 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         let without = window(&sim, y, ONCE, &realm, &|s: &mut Sim| pay(s), None);
                         add(n, with, &without.0, 1);
                     }
+                    Opt::Congress(to) if due => {
+                        // Measured by the consent it wins (Raven, card, 2026-12-09). Thesis: from
+                        // the bare seat every other option is tried from. Counter, measured: the
+                        // ruled read a creed by the laws in force, and the bare seat has none, so
+                        // a congress moved consent 6 to 8% there and 8 to 30% in a realm with its
+                        // laws. Synthesis: both copies keep the laws the realm's last rulers
+                        // carried, and the congress amends two of them a half step each toward
+                        // the class it courts.
+                        let Some(p) = sim.player_polity() else { continue };
+                        let seat = sim.seat.as_ref().map(|s| s.region).unwrap_or(realm[0]);
+                        let r = &sim.regions[seat];
+                        let rk = r.ruling().map(|c| r.classes[c].kind);
+                        let hc = sim.doctrine(p).and_then(|d| d.creed);
+                        let kind = if *to == 1 {
+                            r.exploited().map(|c| r.classes[c].kind)
+                        } else {
+                            sim.clout_in(&sim.law_realm(p)).into_iter().map(|c| c.0).find(|&k| Some(k) != rk && Some(crate::causes::creed_of(k)) != hc)
+                        };
+                        let Some(kind) = kind else { continue };
+                        let mut base = sim.clone();
+                        if let Some(s) = base.seat.as_mut() {
+                            for &l in &inherited {
+                                if !s.enacted.contains(&l) && crate::laws::laws()[l].modes.contains(&mode) {
+                                    s.enacted.push(l);
+                                }
+                            }
+                        }
+                        let a: Vec<(usize, i32)> = base.congress_toward(p, kind, crate::doctrine::AMENDS, 2.0 * crate::doctrine::STEP).into_iter().map(|a| (a.0, (a.1 / crate::doctrine::STEP).round() as i32)).collect();
+                        if a.is_empty() || !base.congress_open(p, y) {
+                            continue;
+                        }
+                        let with = window(&base, y, HELD, &realm, &|s: &mut Sim| { s.call_congress(&a, y); }, None);
+                        let without = window(&base, y, HELD, &realm, &nothing, None);
+                        add(n, (with.0, 1), &without.0, 1);
+                    }
                     Opt::Sponsor if due && !abroad.is_empty() => {
                         // backing a cause abroad shows abroad
                         let q = *quiet_abroad.get_or_insert_with(|| window(&sim, y, HELD, &abroad, &nothing, None).0);
@@ -449,7 +498,8 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
 
 fn row(name: String, mode: Mode, with: [f64; N], without: [f64; N], uses: u32, forks: u32) -> Row {
     let rel = |k: usize| (with[k] - without[k]).abs() / without[k].abs().max(FLOOR[k] * forks.max(1) as f64);
-    let best = (0..N).max_by(|&a, &b| rel(a).partial_cmp(&rel(b)).unwrap()).unwrap();
+    let counted = if name.starts_with("congress") { N } else { N - 1 };
+    let best = (0..counted).max_by(|&a, &b| rel(a).partial_cmp(&rel(b)).unwrap()).unwrap();
     Row { name, mode, uses, forks, best, moved: rel(best), bites: uses > 0 && rel(best) >= BITE, with, without }
 }
 
@@ -503,6 +553,7 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
         for v in [-2i8, 2] {
             out.push((format!("line: {}", crate::superstructure::LINE_NAMES[(v + 2) as usize]), cap, Opt::Line(v)));
         }
+        out.push(("congress: toward the ruled".into(), cap, Opt::Congress(1)));
     }
     for (d, def) in decisions().iter().enumerate() {
         for &mode in &def.modes {

@@ -14,7 +14,7 @@
 
 use crate::causes::{creed_of, creeds};
 use crate::history::Sim;
-use crate::laws::{laws, stance_in};
+use crate::laws::laws;
 use crate::society::ClassKind;
 
 /// Hegemony under which a region is in organic crisis, when no rival creed holds the reading
@@ -76,13 +76,15 @@ pub fn band(hour: f64) -> u8 {
 
 /// How far two creeds agree over a set of laws: 1 - mean |stance gap| / 2 (stances run -1..1),
 /// 0.5 where no law in force names a creed. With the laws furthest apart, worst first.
-fn agreement(ruling: usize, own: usize, in_force: &[usize]) -> (f64, Vec<usize>) {
+fn agreement(ruling: usize, own: usize, in_force: &[usize], off: &[f64]) -> (f64, Vec<usize>) {
     let mut gaps: Vec<(f64, usize)> = in_force
         .iter()
         .filter(|&&l| !laws()[l].creeds.is_empty())
         .map(|&l| {
             let st = &laws()[l].creeds;
-            ((st[ruling] - st[own]).abs() / 2.0, l)
+            // (the ruling creed as the realm's congresses have amended it, slice 4)
+            let r = (st[ruling] + off.get(l).copied().unwrap_or(0.0)).clamp(-1.0, 1.0);
+            ((r - st[own]).abs() / 2.0, l)
         })
         .collect();
     if gaps.is_empty() {
@@ -105,6 +107,7 @@ impl Sim {
         let ruling = creeds().iter().position(|c| c.toward == r.mode);
         let in_force = self.laws_here(i);
         let rc = r.ruling();
+        let off: &[f64] = self.doctrine(r.polity).filter(|d| d.creed == ruling).map(|d| d.off.as_slice()).unwrap_or(&[]);
         let mut classes = vec![];
         for (n, c) in r.classes.iter().enumerate() {
             if c.share <= 0.0 || Some(n) == rc {
@@ -114,7 +117,7 @@ impl Sim {
             let own = 0.5 + 0.5 * c.clarity.clamp(0.0, 1.0);
             let (agree, against) = match ruling {
                 Some(k) if k == creed => (1.0, vec![]),
-                Some(k) => agreement(k, creed, &in_force),
+                Some(k) => agreement(k, creed, &in_force, off),
                 None => (0.0, vec![]),
             };
             let consent = match ruling {
@@ -158,7 +161,7 @@ impl Sim {
             return 0.5;
         }
         let mode = self.regions[self.polities[p].capital_region].mode;
-        let s: f64 = self.clout_in(&self.law_realm(p)).iter().map(|c| c.1 * stance_in(mode, c.0, c.2, l)).sum();
+        let s: f64 = self.clout_in(&self.law_realm(p)).iter().map(|c| c.1 * self.stance_at(p, mode, c.0, c.2, l)).sum();
         (0.5 + 0.5 * s).clamp(0.0, 1.0)
     }
 
@@ -279,6 +282,8 @@ pub struct Stratum {
     pub line: i8,
     /// Was their keep paid last year?
     pub paid: bool,
+    /// The realm's creed as its congresses have amended it (slice 4, item 432).
+    pub doc: crate::doctrine::Doctrine,
 }
 
 impl Sim {
@@ -373,6 +378,7 @@ impl Sim {
         }
         let first = self.intel.is_empty();
         self.grow_strata();
+        self.doctrine_year(year);
         if first {
             // What every order inherits is its own voice, the propaganda of its order, already
             // in `consciousness`. (Thesis: a temple in every region, or at every seat, as every

@@ -196,6 +196,10 @@ pub struct Creed {
     /// The classes whose zealots hold it (and every class no creed names, for the default).
     pub classes: Vec<ClassKind>,
     pub default: bool,
+    /// The law its congresses may not amend against its order (item 432), by key in `laws.txt`.
+    pub core: String,
+    /// What the faithful call themselves when the creed is amended too far and they split away.
+    pub schism: String,
 }
 
 const CREEDS_SOURCE: &str = include_str!("../data/creeds.txt");
@@ -208,7 +212,7 @@ pub fn creeds() -> &'static [Creed] {
         let mut out: Vec<Creed> = vec![];
         for line in CREEDS_SOURCE.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
             if line.starts_with('[') {
-                out.push(Creed { key: line.trim_matches(|c| c == '[' || c == ']').into(), name: String::new(), toward: Mode::Collapsed, words: String::new(), classes: vec![], default: false });
+                out.push(Creed { key: line.trim_matches(|c| c == '[' || c == ']').into(), name: String::new(), toward: Mode::Collapsed, words: String::new(), classes: vec![], default: false, core: String::new(), schism: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("creeds.txt: bad line");
@@ -219,6 +223,8 @@ pub fn creeds() -> &'static [Creed] {
                 "toward" => c.toward = Mode::from_key(v).unwrap_or_else(|| panic!("creeds.txt: no order `{v}`")),
                 "words" => c.words = v.into(),
                 "default" => c.default = v == "yes",
+                "core" => c.core = v.into(),
+                "schism" => c.schism = v.into(),
                 "classes" => {
                     c.classes = v
                         .split_whitespace()

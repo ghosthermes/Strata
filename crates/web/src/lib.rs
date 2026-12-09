@@ -2038,8 +2038,33 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
             _ => "null".into(),
         };
         let names = if app == "null" { "null".to_string() } else { list(ss::apparatus().iter(), |a| format!("[{},{}]", esc(&a.name), esc(&a.help))) };
+        // the realm's doctrine (item 432): [creed, drift, congress open, split, schisms, last
+        // congress or -1, [[law, creed's stance, as amended, core, label]] for the laws its order
+        // knows]; null with the superstructure off or before the first year
+        let doc = match sim.doctrine(p) {
+            Some(d) => {
+                let c = d.creed.unwrap_or(0);
+                let mode = sim.regions[sim.polities[p].capital_region].mode;
+                let ls: Vec<usize> = (0..strata_sim::laws::laws().len()).filter(|&l| !strata_sim::laws::laws()[l].creeds.is_empty() && strata_sim::laws::laws()[l].modes.contains(&mode)).collect();
+                format!(
+                    "[{},{},{},{},{},{},{}]",
+                    c,
+                    num(d.drift, 2),
+                    sim.congress_open(p, year) as u8,
+                    d.split.is_some() as u8,
+                    d.schisms,
+                    d.last.unwrap_or(-1),
+                    list(ls.iter(), |&l| {
+                        let law = &strata_sim::laws::laws()[l];
+                        format!("[{},{},{},{},{}]", l, num(law.creeds[c], 2), num(sim.doctrine_stance(p, l), 2), (law.id == strata_sim::causes::creeds()[c].core) as u8, esc(&law.label))
+                    })
+                )
+            }
+            None => "null".into(),
+        };
         put(format!(
-            "{{\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            "{{\"doc\":{},\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            doc,
             num(sim.collection(i), 3),
             num(sim.force_cost(i), 3),
             names,
@@ -2073,6 +2098,19 @@ pub extern "C" fn raise_apparatus(i: u32, k: u32) -> u32 {
 #[no_mangle]
 pub extern "C" fn set_line(v: u32) -> u32 {
     GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.set_line(v as i32 - 2) as u32).unwrap_or(0))
+}
+
+/// Call the congress (item 432): up to two amendments, each a law and a step in quarters
+/// (-2..2; law -1 for none). 1 if it sat.
+#[no_mangle]
+pub extern "C" fn call_congress(l1: i32, q1: i32, l2: i32, q2: i32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        let a: Vec<(usize, i32)> = [(l1, q1), (l2, q2)].into_iter().filter(|a| a.0 >= 0 && a.1 != 0).map(|a| (a.0 as usize, a.1.clamp(-2, 2))).collect();
+        game.sim.call_congress(&a, y) as u32
+    })
 }
 
 /// Set how many intellectuals the realm keeps; a negative number keeps as many as its
