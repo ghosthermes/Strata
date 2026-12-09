@@ -128,7 +128,8 @@ fn a_seat_that_inherits_a_remaking_carries_it() {
             kept.step(y + 2);
             dropped.step(y + 2);
             let (a, b) = (kept.seat.as_ref().unwrap(), dropped.seat.as_ref().unwrap());
-            if !a.over && !b.over {
+            // (and the same in the second year: a province that came over is no longer a cost)
+            if !a.over && !b.over && kept.remakes.iter().filter(|r| r.by == me).count() >= n0 {
                 let gap2 = b.treasury - a.treasury - gap;
                 assert!(gap2 <= n * (SHARE * rate * 12.0).max(48.0 * FLOOR) + 1e-6, "seed {seed}: the second year cost {gap2:.1} on {:.1} a year", rate * 12.0);
             }
