@@ -62,6 +62,15 @@
         return '<details class="work"' + (building ? " open" : "") + '><summary class="wh"><span>' + nb + "</span><small>" + esc(fx) + '</small><span class="pips">' + "■".repeat(lvl) + "□".repeat(3 - lvl) + (building ? " ⚒︎" : "") + '</span></summary><small class="muted">' + esc(help) + '</small><small class="muted">wanted by ' + esc(wants) + ", paid for by " + esc(pays) + "</small>" + act + "</details>";
       }).join("") + "</div></div>";
     }
+    // Births and deaths by class (item 442): the gap first, as badges; the rows under them
+    if (d.vital && d.vital[2] && d.vital[2].length) {
+      const V = d.vital, rows = V[2].filter(c => c[1] >= 0.005), worst = rows.reduce((a, c) => c[3] > a[3] ? c : a, rows[0]), best = rows.reduce((a, c) => c[3] < a[3] ? c : a, rows[0]);
+      const gap = worst[3] - best[3], gcol = gap >= 20 ? "red" : gap >= 5 ? "orange" : "gray";
+      h += '<div><h3>Classes: born and dead' + qm("Born and dead", "Each class has children by what it has to live on, and dies by how far it goes short. Those who own have few heirs; those who go hungry bury more. Who works and who owns is still set by the order, not by who was born. A waterworks cuts the deaths of those going short by a fifth each.") + '</h3><div class="badges">' +
+        badge(Math.round(V[0]).toLocaleString() + " born", "green") + badge(Math.round(V[1]).toLocaleString() + " dead", V[1] > V[0] ? "red" : "gray") +
+        (gap >= 1 ? badge("the " + worst[0] + " bury " + Math.round(gap) + " a thousand more than the " + best[0], gcol) : badge("no class dies before its time", "green")) + "</div>" +
+        '<div class="stats">' + rows.map(c => "<div><b>" + c[2].toFixed(0) + " · " + c[3].toFixed(0) + "</b><span>" + rich(c[0] + ": born · dead a thousand") + "</span></div>").join("") + "</div></div>";
+    }
     h += '<div><h3>' + tt("class strips", "Classes") + ': 100 income percentiles each</h3><div id="classes" style="display:grid;gap:0.7em"></div><div class="keyrow">' + SUBS.map((n, k) => '<span><i class="sw" style="background:var(--lean-' + k + ')"></i>' + n + "</span>").join("") + '<span><i class="sw" style="background:var(--instab-hunger)"></i>below subsistence</span></div></div>';
     const tot = d.ds.reduce((a, x) => a + x[2], 0) || 1;
     h += "<div><h3>The capital, " + tt("district", "district by district") + "</h3><div style=\"display:grid;gap:0.5em\">" + d.ds.map(x => {

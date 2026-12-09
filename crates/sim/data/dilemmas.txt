@@ -53,7 +53,7 @@ cooldown = 12
 voice = ex vanguard
 title = A preacher says the land was stolen
 text = A wandering preacher draws crowds near {region}. The sermon is simple: the fields were common once, and the lords' charters are forgeries.
-option = Endow a rival shrine | 70 | info -0.112 | The lords of {region} endowed a shrine to preach obedience.
+option = Endow a rival shrine | 70 | info -0.13, ruling.org +0.05 | The lords of {region} endowed a shrine to preach obedience.
 option = Burn the preacher | 15 | ex.org +0.1, info -0.048, tribute +0.06 | A preacher was burned at {region}. The sermon outlived him.
 option = Let the crowds hear it | 0 | info +0.08 | The preacher at {region} was left to speak.
 
@@ -102,7 +102,7 @@ omen = Warehouses at {region} are filling faster than they empty. The owners hav
 title = Warehouses full, buyers gone
 text = The yards at {region} are stacked with goods nobody can afford. The wage bill is what is left to cut.
 option = Cut wages to restore profit | -50 | w -0.14, hunger +0.15, ex.org +0.06, info +0.064 | Wages were cut at {region} to clear the glut.
-option = Write off the stock | 60 | tools -0.06, hunger -0.06, w +0.032 | The owners at {region} wrote off a season of stock.
+option = Write off the stock | 60 | tools -0.07, hunger -0.06, w +0.032 | The owners at {region} wrote off a season of stock.
 option = Lay off a shift | 0 | pop -0.005, w -0.024, info +0.032 | A shift was laid off at {region}.
 
 [boom]
@@ -475,7 +475,7 @@ cooldown = 15
 voice = ex vanguard
 title = The blacklisted men are back
 text = The organisers you blacklisted at {region} could not find work anywhere, so they have had time. They are back at the gates with a paper of their own and a list of every foreman's name.
-option = Take them back on | 0 | ex.org +0.08, ruling.org -0.06, w +0.056 | The blacklisted organisers of {region} were taken back on.
+option = Take them back on | 0 | ex.org +0.095, ruling.org -0.06, w +0.056 | The blacklisted organisers of {region} were taken back on.
 option = Have the paper seized | 40 | ex.org -0.08, info +0.112, w -0.024 | The organisers' paper at {region} was seized.
 option = Ignore them | 0 | ex.org +0.04, info +0.08 | The blacklisted men of {region} were ignored.
 

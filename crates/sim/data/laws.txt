@@ -247,7 +247,7 @@ group = Association
 tools = 5
 stance = -0.7 1.0 0.2
 creeds = levellers 1.0, ledger -0.7, covenant -0.2, order -0.3
-effects = union +0.3, ex.org +0.18, w +0.04, info -0.05, hunger -0.08
+effects = union +0.3, ex.org +0.22, w +0.05, info -0.05, hunger -0.08
 bind = Security max 0.08
 text = Makes unions lawful and a strike no crime. The works are calmer, and the people in them are organised in the open.
 done = The Right to combine became law at {region}. The unions came out into the open.
@@ -525,7 +525,7 @@ stance = 0.5 -0.3 0.4
 creeds = levellers -0.3, ledger -0.8, covenant 0.5, order 0.8
 crafts = bound
 bars = Weaving mill
-effects = ruling.org +0.06, tools -0.05, tribute +0.05
+effects = ruling.org +0.06, tools -0.05, tribute +0.065
 text = The lords seal the guilds' charters. Every trade is a closed body with its masters fixed in number, and no hand leaves the craft it was born to for work that pays better. No clothier may set looms under one roof outside the guild: no weaving mill is raised while the charter stands. The masters pay the lords for their charters, and the villages pay the masters. Prices hold, and so does the order.
 done = The guilds' charters were sealed at {region}. Every craft is a closed body under the lords, and no new weaving mill may be raised.
 

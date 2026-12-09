@@ -116,6 +116,10 @@ pub struct Region {
     pub why_unrest: [f64; 7],
     /// What made this year's hunger: the ruled below enough, and goods the market could not supply.
     pub why_hunger: [f64; 2],
+    /// Last year's births and deaths of each class, as shares of its people (item 442), and the
+    /// region's people born and dead that year.
+    pub vital: Vec<[f64; 2]>,
+    pub born_died: [f64; 2],
     /// Levels of the building for each good, where they are counted (see `plant.rs`).
     pub plant: [f64; crate::goods::N],
     /// What the ground gives and allows here (`land.rs`, M8 slice 3): room for farms, mines and
@@ -668,6 +672,8 @@ impl Sim {
                 temper: 0.0,
                 why_unrest: [0.0; 7],
                 why_hunger: [0.0; 2],
+                vital: vec![],
+                born_died: [0.0; 2],
                 plant: [0.0; crate::goods::N],
                 usual_was: [0.0; crate::goods::N],
                 app: [0; crate::superstructure::N_APP],
@@ -1683,7 +1689,15 @@ impl Sim {
         let tooled = r.tools / 6.0;
         let births = 1.0 / (1.0 + tooled * tooled);
         let room = (0.02 * (mean_inc - 1.15)).clamp(-0.01, 0.022);
-        let growth = if room > 0.0 { room * births } else { room } - starving * 0.12;
+        // (item 441: by class, each on its own income; `STRATA_BIRTHS=off` keeps the single rate)
+        let growth = if crate::births::on() {
+            r.vital = crate::births::vital(r, &below);
+            let all: f64 = r.classes.iter().map(|c| c.share).sum::<f64>().max(1e-9);
+            r.born_died = [0, 1].map(|k| r.pop * r.classes.iter().zip(&r.vital).map(|(c, v)| c.share * v[k]).sum::<f64>() / all);
+            crate::births::growth(r, &below)
+        } else {
+            (if room > 0.0 { room * births } else { room }) - starving * 0.12
+        };
         r.pop = (r.pop * (1.0 + growth)).max(20.0);
         let load = r.pop / r.capacity;
         r.fert = (r.fert + 0.015 * (1.0 - r.fert) - 0.02 * (load - 0.9).max(0.0)).clamp(0.3, 1.0);
