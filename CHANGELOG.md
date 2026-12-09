@@ -22,7 +22,9 @@ by birth (Capital I, ch. 25: the surplus population is made by accumulation, not
   badges re-measured.
 
 
-Bite gate held with births on: four options had slipped under 10% in the new world. The rival
+Bite gate held with births on: six options had slipped under 10% in the new world. Taking the
+blacklisted men back organises them more (+0.095) and the right to combine more (+0.22, wages
++0.05). The rival
 shrine also organises the lords (info -0.13, rulers' organisation +0.05), writing off stock
 costs more plant (tools -0.07), the guild charter takes more tribute (+0.065), and a mine is
 sunk in 2.25 months, not 2.5. Table re-pinned (one figure out, as before); the eras' usual

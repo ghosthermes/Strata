@@ -475,7 +475,7 @@ cooldown = 15
 voice = ex vanguard
 title = The blacklisted men are back
 text = The organisers you blacklisted at {region} could not find work anywhere, so they have had time. They are back at the gates with a paper of their own and a list of every foreman's name.
-option = Take them back on | 0 | ex.org +0.08, ruling.org -0.06, w +0.056 | The blacklisted organisers of {region} were taken back on.
+option = Take them back on | 0 | ex.org +0.095, ruling.org -0.06, w +0.056 | The blacklisted organisers of {region} were taken back on.
 option = Have the paper seized | 40 | ex.org -0.08, info +0.112, w -0.024 | The organisers' paper at {region} was seized.
 option = Ignore them | 0 | ex.org +0.04, info +0.08 | The blacklisted men of {region} were ignored.
 
