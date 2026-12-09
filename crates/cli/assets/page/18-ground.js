@@ -310,8 +310,9 @@
     const want = cw * dpr, s = LADDER.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a, 1), n = Math.ceil(CH / s), k = want / s;
     const ncx = Math.ceil(W / n), ncy = Math.ceil(H / n), t0 = performance.now();
     let late = false;
-    const tiles = started ? gtint() : null, base = gbase(), night = nightLayer(), wx = started ? weatherLayer() : null;
-    for (const [tx, ty, fl] of copies(bw, bh)) {
+    const tiles = started ? gtint() : null, base = gbase(), night = nightLayer(), wx = started ? weatherLayer() : null, cps = copies(bw, bh);
+    const lit = GL === "terrain" && SL[0] && seaGL();
+    for (const [tx, ty, fl] of cps) {
       const X = tx * dpr, Y = ty * dpr, ww = W * cw * dpr, hh = H * chh * dpr;
       if (fl) g.setTransform(-k, 0, 0, -k, X + ww, Y + hh); else g.setTransform(k, 0, 0, k, X, Y);
       for (let cj = 0; cj < ncy; cj++) for (let ci = 0; ci < ncx; ci++) {
@@ -328,15 +329,17 @@
         g.drawImage(gchunk(s, fl, ci, cj), ci * n * s, cj * n * s);
       }
       // (the ground peeled away, item 364: the dark of a borehole wall where the land was)
-      if (!SL[0]) { g.fillStyle = "#141617"; g.fillRect(0, 0, W * s, H * s); }
+      if (!SL[0]) { g.fillStyle = C("deep"); g.fillRect(0, 0, W * s, H * s); }
       if (tiles && SL[3]) { g.globalAlpha = 0.85; g.drawImage(tiles, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
       // the fields and roads, in the ground and under the night (the living map, 0.102.0)
-      if (GL === "terrain") { if (SL[0]) seaWaves(g, s, k, X, Y, ww, hh, fl); livingGround(g, s, k); }
+      if (GL === "terrain") { if (SL[0] && !lit) seaWaves(g, s, k, X, Y, ww, hh, fl); livingGround(g, s, k); }
       // the weather, under the night (0.103.0)
       if (wx && SL[0]) g.drawImage(wx, 0, 0, W, H, 0, 0, W * s, H * s);
       if (night && SL[0]) g.drawImage(night, 0, 0, W, H, 0, 0, W * s, H * s);
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
+    // the lit ground over the drawn one (item 455), or the drawn one alone
+    if (lit) { seaLay(cps, s, k, dpr); seaPaint(true); } if (SEA_GL.cv) SEA_GL.cv.style.display = lit ? "" : "none";
     if (late && !gPending) gPending = requestAnimationFrame(() => { gPending = 0; groundDraw(); });
   }
   // the borders of every region, in tile units, kept until the realms change: a realm's border
@@ -418,3 +421,119 @@
     GR.atlas = by; GR.atlasKey = key;
     return by;
   }
+  // ---------- the sea and the land, lit (item 455) ----------
+  // Raven's QA note (6 Dec 10:56 AM PT): "I don't want little wave squiggles, I want a beautiful
+  // retro pixel art shader thing to make the ocean and land gorgeous with dynamic lighting
+  // variance." Thesis: light the ground on the graphics card, as a game's water shader does.
+  // Counter: a smooth shader reads as a modern render, not pixel art, and a sea that never stops
+  // moving draws the eye when nothing is happening (rule 388; "motion follows change"). Synthesis:
+  // the light is reckoned in blocks of screen pixels and stepped through a few levels with an
+  // ordered dither, as a sixteen-bit sea was, over the ground already drawn: swells that run
+  // with the wind, sun glints on their faces, the darker blue of deep water, foam that breaks on
+  // the shallows, and on land the sun coming and going under drifting cloud. It moves only while
+  // the clock runs; paused, it holds. Without WebGL the ground is drawn as before.
+  const SEA_GL = { gl: null, cv: null, mat: null, matKey: null, mc: null, prog: null, tx: [], t: 0, last: 0, raf: 0, ok: null };
+  const SEA_VS = "attribute vec2 p; varying vec2 v; void main(){ v = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }";
+  const SEA_FS = `precision mediump float;
+uniform sampler2D uM; uniform vec2 uRes, uOff; uniform float uT, uCell, uDark; uniform vec3 uSwell, uGlint, uShade;
+varying vec2 v;
+float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
+float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
+float hsh(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float vno(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(hsh(i), hsh(i + vec2(1.0, 0.0)), f.x), mix(hsh(i + vec2(0.0, 1.0)), hsh(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main(){
+  vec2 bp = floor(v * uRes), c = bp + 0.5; vec4 m = texture2D(uM, c / uRes);
+  vec2 w = (c - uOff) / uCell; float d = bay(bp), day = 1.0 - uDark; vec4 o = vec4(0.0);
+  if (m.r > 0.03 && m.b < 0.9) {
+    float dep = clamp((m.r - 0.03) * 1.6, 0.0, 1.0);
+    vec2 d1 = vec2(0.94, 0.34), d2 = vec2(-0.37, 0.93), d3 = vec2(0.71, -0.71);
+    float a1 = dot(w, d1) * 1.9 - uT * 0.9, a2 = dot(w, d2) * 3.1 - uT * 1.3 + 1.7, a3 = dot(w, d3) * 5.3 - uT * 2.1 + 4.1;
+    vec2 gr = d1 * cos(a1) * 0.9 + d2 * cos(a2) * 0.55 + d3 * cos(a3) * 0.3;
+    gr += (vec2(vno(w * 0.8 + uT * 0.07), vno(w * 0.8 - uT * 0.05 + 9.0)) - 0.5) * 1.2;
+    vec3 n = normalize(vec3(-gr * (0.18 + 0.22 * dep), 1.0)), L = normalize(vec3(-0.45, -0.55, 0.7));
+    float lit = (dot(n, L) - 0.7) * 6.0, sp2 = pow(max(0.0, dot(reflect(-L, n), vec3(0.0, 0.0, 1.0))), 40.0);
+    float lv = floor(clamp(lit * 0.5 + 0.5, 0.0, 1.0) * 3.0 + d) / 3.0;
+    float f = (0.8 + 0.42 * lv) * (1.0 - 0.18 * dep);
+    o = f < 1.0 ? vec4(uShade, 1.0 - f) : vec4(uSwell, (f - 1.0) * 0.9 * (0.5 + 0.5 * day));
+    if (sp2 * day + d * 0.25 > 0.62) o = vec4(uGlint, 0.6 * day);
+    float sh = 1.0 - smoothstep(0.02, 0.07, dep), fm = sin(dep * 40.0 - uT * 1.6 + vno(w * 2.0) * 3.0);
+    if (sh > 0.05 && fm + d * 0.6 > 1.15 - sh * 0.5) o = vec4(uGlint, (0.35 + 0.35 * sh) * (0.4 + 0.6 * day));
+  } else if (m.g > 0.0) {
+    float cl = vno(w * 0.22 + vec2(uT * 0.045, uT * 0.018)) * 0.65 + vno(w * 0.6 + vec2(uT * 0.09, -uT * 0.03)) * 0.35;
+    float s = smoothstep(0.5, 0.75, cl), b = smoothstep(0.32, 0.18, cl);
+    float k = (s > 0.5 ? -1.0 : 0.0) + (b > 0.5 ? 1.0 : 0.0);   // (no dither on land: a lone dot a few blocks apart reads as a grid)
+    o = k < 0.0 ? vec4(uShade, 0.16 * day) : k > 0.0 ? vec4(uGlint, 0.07 * day) : vec4(0.0);
+  }
+  gl_FragColor = o;
+}`;
+  function seaGL() {
+    if (SEA_GL.ok === false) return null;
+    if (SEA_GL.gl) return SEA_GL;
+    try {
+      const cv = document.createElement("canvas"); cv.id = "glground"; cv.setAttribute("aria-hidden", "true");
+      const gl = cv.getContext("webgl", { premultipliedAlpha: false, alpha: true, antialias: false, preserveDrawingBuffer: true });
+      if (!gl) { SEA_GL.ok = false; return null; }
+      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, SEA_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, SEA_FS)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+      gl.useProgram(pr);
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const at = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+      SEA_GL.tx = [1].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
+      gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1);
+      shc.after(cv); Object.assign(SEA_GL, { gl, cv, prog: pr, mc: document.createElement("canvas"), ok: true });
+      return SEA_GL;
+    } catch (e) { SEA_GL.ok = false; console.warn("sea shader off:", e.message); return null; }
+  }
+  // what the light needs of each tile: water's depth (red), the land's height (green), ice (blue)
+  function seaMat() {
+    if (SEA_GL.matKey === GR) return SEA_GL.mat;
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), im = x.createImageData(W, H), D = im.data;
+    for (let i = 0; i < W * H; i++) {
+      const h = GR.h8[i], lk = GR.lake[i] > 0, b = GR.g21[i], o = i * 4, water = h <= 0 || lk;
+      D[o] = water ? (lk ? 20 : Math.min(255, 12 + Math.round(-h * 2.2))) : 0; D[o + 1] = water ? 0 : Math.min(255, 1 + h * 2);
+      D[o + 2] = b === 2 || b === 5 ? 255 : 0; D[o + 3] = 255;
+    }
+    x.putImageData(im, 0, 0); SEA_GL.mat = c; SEA_GL.matKey = GR; return c;
+  }
+  // the material, laid with the same copies and turns as the ground
+  // (the light is reckoned once a block of P device pixels, so the canvases are P times smaller)
+  const seaP = () => Math.max(2, Math.round(2 * (window.devicePixelRatio || 1)));
+  function seaLay(copies, s, k, dpr) {
+    const S = SEA_GL; if (!S.ok) return;
+    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P);
+    const mc = S.mc; if (mc.width !== mw || mc.height !== mh) { mc.width = mw; mc.height = mh; }
+    const m = mc.getContext("2d"), mat = seaMat(); m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, mc.width, mc.height); m.imageSmoothingEnabled = true;
+    for (const [tx, ty, fl] of copies) {
+      const X = tx * dpr, Y = ty * dpr, ww = W * cw * dpr, hh = H * chh * dpr;
+      if (fl) m.setTransform(-k / P, 0, 0, -k / P, (X + ww) / P, (Y + hh) / P); else m.setTransform(k / P, 0, 0, k / P, X / P, Y / P);
+      m.drawImage(mat, 0, 0, W, H, 0, 0, W * s, H * s);
+    }
+    m.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  // draw the lit ground from the textures; `fresh` uploads them again (the ground was redrawn)
+  function seaPaint(fresh) {
+    const S = SEA_GL; if (!S.ok || !S.gl) return;
+    const gl = S.gl, cv = S.cv, dpr = window.devicePixelRatio || 1;
+    const P = seaP(); if (cv.width !== S.mc.width || cv.height !== S.mc.height) { cv.width = S.mc.width; cv.height = S.mc.height; fresh = true; }
+    gl.viewport(0, 0, cv.width, cv.height);
+    if (fresh) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, S.mc); }
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    const u = n => gl.getUniformLocation(S.prog, n), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
+    gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uOff"), ox * dpr / P, oy * dpr / P); gl.uniform1f(u("uT"), S.t);
+    // (its colours from the pack: the swell is the pack's blue lifted toward its ink, the glint and foam its ink, the shade its deepest ground)
+    const c3 = n => hex(C(n)).map(v => v / 255), mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), fgc = c3("fg");
+    gl.uniform3fv(u("uSwell"), mx(c3("blue"), fgc, 0.25)); gl.uniform3fv(u("uGlint"), fgc); gl.uniform3fv(u("uShade"), c3("deep"));
+    gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDark"), sun ? 0.5 : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  // the light moves only while the clock runs, about twenty times a second
+  function seaTick(now) {
+    SEA_GL.raf = 0;
+    if (!SEA_GL.ok || !timer || document.hidden || !LOOP || GL !== "terrain") { SEA_GL.last = 0; return; }
+    if (SEA_GL.last) SEA_GL.t += Math.min(0.1, (now - SEA_GL.last) / 1000);
+    SEA_GL.last = now; seaPaint(false);
+    SEA_GL.raf = requestAnimationFrame(t => setTimeout(() => seaTick(performance.now()), 30));
+  }
+  setInterval(() => { if (SEA_GL.ok && timer && !SEA_GL.raf && LOOP && GL === "terrain") SEA_GL.raf = requestAnimationFrame(seaTick); }, 500);
+  if (BENCH) BENCH.sea = () => ({ ok: SEA_GL.ok, t: SEA_GL.t });

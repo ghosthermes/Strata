@@ -3,6 +3,28 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.129.0
+
+Raven's QA notes of 6 December, the rest (items 450, 454, 455):
+
+- **Map pictures stand as blocks** (450): every building, house and seat's mark on the map is
+  drawn in the pixel artist's isometric (two across for one down), its picture on the near face,
+  its depth in shade on the right and in light on top, with a hard one-pixel edge of ink. The
+  soft, half-clear dark edge round each picture is gone; so are the half-clear edges round the
+  banners and works.
+- **A level for each sound** (454): the sound card has its own slider for the bassline, the slow
+  pad, the ambience, the hover ticks and the event and news sounds, beside the overall volume
+  and the music's. Each level is set before its echo and hall, so they follow it. Kept on this
+  device.
+- **The sea and the land, lit** (455): the wave squiggles give way to a light pass drawn on the
+  graphics card over the ground, reckoned in blocks of screen pixels and stepped through a few
+  levels with an ordered dither: swells that run with the wind, sun glints on their faces, deep
+  water darker, foam on the surf line, and on land the sun coming and going under drifting
+  cloud. It is dimmed by night, moves only while the clock runs and holds when paused. Without
+  WebGL the ground is drawn as before. Within the frame budget (p95 16.8 ms playing).
+- The living-map page test zooms out to the whole map before it checks that nothing is drawn
+  there, since a seat taken now opens on the whole realm (451).
+
 ## 0.128.0
 
 Item 288 (closes superstructure slice 3, item 431): the old direct pushes on unrest and on the

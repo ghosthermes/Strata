@@ -164,6 +164,7 @@
   $("strata").addEventListener("click", e => { const b = e.target.closest("[data-stratum]"); if (!b) return; const k = +b.dataset.stratum; SL[k] = SL[k] ? 0 : 1; strataLook(); drawMap(); });
   let lastKey = "";
   function drawMap() {
+    spPal();
     if (!F) return;
     strataSync();
     const tdm = BENCH ? performance.now() : 0;
