@@ -174,8 +174,9 @@ fn quantile(v: &[f32], q: f64) -> f32 {
 /// (item 285): each generator that has shipped keeps its number and is frozen, bit for bit
 /// (tests/generator.rs pins it). A new generator takes the next number; the old one stays here,
 /// callable, so a save rebuilds the map it was played on and only history runs on the new engine.
-/// Generator 4 (0.104.0): sixty regions on chunkier continents.
-pub const GEN: u32 = 4;
+/// Generator 4 (0.104.0): sixty regions on chunkier continents. Generator 5 (0.132.0, item 467):
+/// generator 4 with open sea at the four points where the map folds, so no bowties.
+pub const GEN: u32 = 5;
 
 /// The generator the balance table and the engine's tests are pinned to. Thesis: the Ground is
 /// the new map, so everything should run on it. Counter: a new map moves every figure in the
@@ -184,8 +185,9 @@ pub const GEN: u32 = 4;
 /// ran on generator 2, whose regions read in generator 1's units (`groundcal` holds them
 /// together). Slice 3 (0.99.0) re-pinned the table once, on purpose, on generator 3, the first
 /// whose ground feeds the economy for the tests too (`land.rs`). Generator 4 (0.104.0) is a
-/// larger world, so it re-pins the table again, on its own.
-pub const PINNED: u32 = 4;
+/// larger world, so it re-pins the table again, on its own. Generator 5 (0.132.0) moves only the
+/// seas at the folds; the table is re-pinned with that release.
+pub const PINNED: u32 = 5;
 
 /// How many regions a generator's world has (generator 2: 36, Raven's choice, 5 December;
 /// generator 4: 60, her choice the same afternoon, for a world two thirds larger).
@@ -203,7 +205,7 @@ pub fn regions_of(gen: u32) -> usize {
 pub fn generate_gen(seed: u64, n_regions: usize, gen: u32) -> Option<World> {
     match gen {
         1 => Some(generate_1(seed, n_regions)),
-        2..=4 => Some(crate::ground::generate_ground(seed, n_regions, gen)),
+        2..=5 => Some(crate::ground::generate_ground(seed, n_regions, gen)),
         _ => None,
     }
 }
