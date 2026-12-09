@@ -21,6 +21,13 @@ by birth (Capital I, ch. 25: the surplus population is made by accumulation, not
 - Table re-pinned: 1 figure out (late capital hunger ceiling 15%), one fewer than 0.128. Era
   badges re-measured.
 
+
+Bite gate held with births on: four options had slipped under 10% in the new world. The rival
+shrine also organises the lords (info -0.13, rulers' organisation +0.05), writing off stock
+costs more plant (tools -0.07), the guild charter takes more tribute (+0.065), and a mine is
+sunk in 2.25 months, not 2.5. Table re-pinned (one figure out, as before); the eras' usual
+starts re-read.
+
 ## 0.129.0
 
 Raven's QA notes of 6 December, the rest (items 450, 454, 455):
