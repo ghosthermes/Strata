@@ -73,7 +73,7 @@ pub fn trades() -> &'static [[Trade; 3]; N] {
 
 /// The trade good `g` hires here, by the method it is worked by.
 pub fn trade_here(r: &Region, g: usize) -> &'static Trade {
-    &trades()[g][(r.method[g] as usize).min(2)]
+    &trades()[g][staffed(r, g, (r.method[g] as usize).min(2))]
 }
 
 /// How much stopping good `g` stops the rest here (0 to 1): the share of the other hands whose
@@ -188,4 +188,57 @@ pub fn gathered(r: &Region) -> f64 {
         return h;
     }
     (h * m[0] / base).clamp(0.0, 1.0)
+}
+
+// ---------- slice T3 (item 476): skill ----------
+//
+// Thesis (the design, gate 2): a skilled trade draws a premium, needs the skill to staff it,
+// and its workers drift to the creed of whoever pays the premium (the labour aristocracy).
+// Counter: a premium written as a wage multiplier would sit outside the wage cycle the engine
+// already turns (`w` in the accumulation step), and a drift written as a mood is rule 289's
+// idealism. Synthesis: the premium is bargaining power in that cycle, as a union's is (skill
+// past the order's usual raises the wage's pull); the drift is the share of the class whose
+// stance is the payer's creed, in proportion to that same skill; and staffing is counted
+// against the region's schools.
+
+/// What a region's people know without a school, and what each level of school adds: the
+/// skill a trade asks (`Trade::skill`) above this and it works one method lower.
+pub const SKILL0: f64 = 0.5;
+pub const SKILL_SCHOOL: f64 = 0.15;
+/// The pull of skill past the usual on the wage, beside a union's 0.02 (`history.rs`).
+pub const PREMIUM: f64 = 0.2;
+/// The share of the class that takes the payer's creed, per point of skill past the usual.
+pub const DRIFT: f64 = 3.0;
+/// The most of a class that drifts.
+pub const DRIFT_MAX: f64 = 0.5;
+
+/// The skill region `r` can staff a trade with.
+pub fn skill_stock(r: &Region) -> f64 {
+    SKILL0 + SKILL_SCHOOL * r.level(crate::works::SCHOOL) as f64
+}
+
+/// The method trade `g` is worked by here, out of the method `m` ordered: one lower where the
+/// trade asks more skill than the region has (never below by hand).
+pub fn staffed(r: &Region, g: usize, m: usize) -> usize {
+    if m == 0 || !on() || !r.counted {
+        return m;
+    }
+    if trades()[g][m.min(2)].skill > skill_stock(r) + 1e-9 {
+        m - 1
+    } else {
+        m
+    }
+}
+
+/// The creed the skilled drift to under each order: whoever pays the premium. Capital and the
+/// lords' burghers pay from profit (the Open Ledger); the councils and the Directorate from the
+/// plan (the Doctrine of Order).
+pub fn payer_creed(mode: crate::society::Mode) -> Option<usize> {
+    use crate::society::Mode;
+    let key = match mode {
+        Mode::Capitalist | Mode::Tributary => "ledger",
+        Mode::Communal | Mode::Directorate => "order",
+        _ => return None,
+    };
+    crate::causes::creed_key(key)
 }

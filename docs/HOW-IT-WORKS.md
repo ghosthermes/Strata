@@ -3611,3 +3611,16 @@ of `housed_all`. Danger: the exploited class's clarity gain reads want + `DANGER
 the danger excess; `births::vital` adds `DANGER_DEATH` (0.01) x the excess to its deaths. Hold:
 `clout_in` weighs the exploited class's organised numbers by 1 + `HOLD_CLOUT` x the hold excess;
 a strike's `struck` share by 1 + `HOLD_STRIKE` x the same. Test `trades_gather_and_endanger`.
+
+### Skill (0.135.0, item 476)
+
+Staffing: `trades::staffed(r, g, m)` works trade `g` one method lower where its skill exceeds
+`skill_stock(r)` = `SKILL0` (0.5) + `SKILL_SCHOOL` (0.15) x the region's School levels; read by
+`trade_here` and by `Region::method_shares` for the realm's own method (capital's levels under its
+law follow `prod`, and capital pays for skill in the wage). Premium: the accumulation step's
+wage pull (`phi`) adds `PREMIUM` (0.2) x the skill excess of `tempers`, beside a union's 0.02.
+Drift: `Sim::drift_year` sets each realm's `Stratum::drift` = `DRIFT` (3) x its people-weighted
+skill excess, clamped 0..`DRIFT_MAX` (0.5). `drift_of(p, mode, kind)` gives (share, payer creed)
+for the exploited class of the realm's capital: `payer_creed` is the Open Ledger under capital and
+the lords, the Doctrine of Order under the councils and the Directorate. `stance_at` and
+`hegemony`'s consent mix that share at the payer creed's reading. Test `skill_staffs_and_drifts`.

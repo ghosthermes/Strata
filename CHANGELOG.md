@@ -3,6 +3,22 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.135.0
+
+Item 476 (trades and their tempers, slice T3): **skill.** A trade's skill now acts.
+- **Staffing:** a trade asking more skill than the region's schools give is worked one method
+  lower. A region staffs skill 0.5 with no school and 0.15 more per level of school, so
+  machinists need two levels and engineers three. The Buildings page says how many a trade needs.
+- **The premium:** skill past the order's usual bargains for the wage as a union does, and the
+  premium comes out of profit.
+- **The skilled drift:** one creed per class becomes a mix. A share of the working class, in
+  proportion to the realm's skill past the usual, takes the creed of whoever pays the premium:
+  the Open Ledger under capital and the lords, the Doctrine of Order under the councils and the
+  Directorate. That share's stance on every bill and its consent are that creed's. The Hegemony
+  card shows the share.
+`STRATA_TRADES=off` runs 0.134's engine without trades. Table re-pinned: 2 figures out (late
+capital unrest ceiling 16%, early capital hunger under 0.05).
+
 ## 0.134.0
 
 Item 475 (trades and their tempers, slice T2): **what is built now shapes how its workers
@@ -15,7 +31,7 @@ what its order usually works by, so a region that works as usual runs as before:
 - **Hold:** where stopping a trade stops the rest (tools, fuel), those who work weigh more in the
   realm's politics and their strikes reach further.
 Skill follows in slice T3. `STRATA_TRADES=off` runs 0.133's engine. The table is re-pinned: 3 figures out (late capital and Directorate
-unrest ceilings at 15% and 11%, early capital hunger 0.05).
+unrest ceilings at 15% and 11%, early capital hunger just under 0.05).
 
 ## 0.133.0
 

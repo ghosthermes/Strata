@@ -2102,8 +2102,18 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
         } else {
             "null".into()
         };
+        // "drift": [the share of the exploited class holding the payer's creed, that creed] or
+        // null (trades slice T3, item 476)
+        let drift = {
+            let r = &sim.regions[i];
+            r.exploited()
+                .and_then(|c| sim.drift_of(p, r.mode, r.classes[c].kind))
+                .map(|(d, c)| format!("[{},{}]", num(d, 3), c))
+                .unwrap_or_else(|| "null".into())
+        };
         put(format!(
-            "{{\"held\":{},\"drives\":{},\"doc\":{},\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            "{{\"drift\":{},\"held\":{},\"drives\":{},\"doc\":{},\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            drift,
             held,
             drives,
             doc,

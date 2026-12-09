@@ -42,3 +42,30 @@ fn trades_gather_and_endanger() {
     }
     assert!(seen > 5, "only {seen} regions with buildings");
 }
+
+/// Slice T3 (item 476): a trade asking more skill than the region's schools give is worked one
+/// method lower; the skilled drift goes to whoever pays the premium, and only past the usual.
+#[test]
+fn skill_staffs_and_drifts() {
+    use strata_sim::trades::{payer_creed, skill_stock, staffed, SKILL0};
+    let mut sim = Sim::new(generate_gen(3, regions_of(PINNED), PINNED).unwrap(), 3);
+    for y in 1..=40 {
+        sim.step(y);
+    }
+    let tools = strata_sim::goods::TOOLS;
+    let r = sim.regions.iter().find(|r| r.counted && r.level(strata_sim::works::SCHOOL) == 0).expect("a region without a school");
+    assert!((skill_stock(r) - SKILL0).abs() < 1e-12);
+    // engineers (0.9) and machinists (0.8) need schools; smiths (0.6) do too, but by hand is the floor
+    assert_eq!(staffed(r, tools, 2), 1, "powered tools staffed without a school");
+    assert_eq!(staffed(r, tools, 0), 0);
+    assert_eq!(staffed(r, strata_sim::goods::GRAIN, 2), 2, "tractor gangs (0.4) need no school");
+    use strata_sim::society::Mode;
+    let ledger = strata_sim::causes::creed_key("ledger");
+    let order = strata_sim::causes::creed_key("order");
+    assert_eq!(payer_creed(Mode::Capitalist), ledger);
+    assert_eq!(payer_creed(Mode::Directorate), order);
+    for p in 0..sim.polities.len() {
+        let d = sim.intel.get(p).map(|s| s.drift).unwrap_or(0.0);
+        assert!((0.0..=strata_sim::trades::DRIFT_MAX).contains(&d), "realm {p} drift {d}");
+    }
+}

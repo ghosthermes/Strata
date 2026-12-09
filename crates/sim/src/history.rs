@@ -1205,6 +1205,8 @@ impl Sim {
         let y_pc = y / r.pop.max(1.0);
         r.tools_prev = r.tools;
         let union = r.inst(InstKind::Union);
+        // (skill past the order's usual bargains as a union does: the premium, item 476)
+        let skilled = crate::trades::PREMIUM * crate::trades::tempers(r)[2];
         let ration = r.inst(InstKind::RationLaw);
         let militia = r.inst(InstKind::Militia);
         let cartel = r.inst(InstKind::Cartel);
@@ -1302,7 +1304,7 @@ impl Sim {
                     let pi = 1.0 - r.w / yf - rate * r.d - rent_share;
                     let kappa = kappa_of(pi);
                     let g = kappa / nu - delta;
-                    let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union - 0.015 * cartel
+                    let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union + skilled - 0.015 * cartel
                         - if dir { 0.02 } else { 0.0 };
                     let squeeze = if dir { 0.0 } else { 0.035 * lvx(0, 0.0) };
                     // A new hand on the seat. Thesis: a calm seat read at the top of the wage

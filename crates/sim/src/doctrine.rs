@@ -71,11 +71,15 @@ pub fn held(mode: Mode) -> Option<usize> {
 /// no doctrine): the held creed's stance moved by its amendments, and a class of the held
 /// creed reads it as amended unless the faithful have split away.
 pub fn stance(mode: Mode, kind: ClassKind, clarity: f64, l: usize, d: Option<&Doctrine>) -> f64 {
+    stance_as(mode, creed_of(kind), clarity, l, d)
+}
+
+/// `stance` for a class holding creed `own`.
+pub fn stance_as(mode: Mode, own: usize, clarity: f64, l: usize, d: Option<&Doctrine>) -> f64 {
     let st = &laws()[l].creeds;
     if st.is_empty() {
         return f64::NAN;
     }
-    let own = creed_of(kind);
     let Some(h) = held(mode) else { return st[own] };
     let d = d.filter(|d| d.creed == Some(h));
     let amended = (st[h] + d.and_then(|d| d.off.get(l)).copied().unwrap_or(0.0)).clamp(-1.0, 1.0);
@@ -95,7 +99,13 @@ impl Sim {
 
     /// A class's stance on law `l` in realm `p`, its doctrine read.
     pub fn stance_at(&self, p: usize, mode: Mode, kind: ClassKind, clarity: f64, l: usize) -> f64 {
-        stance(mode, kind, clarity, l, self.doctrine(p))
+        let s = stance(mode, kind, clarity, l, self.doctrine(p));
+        // (one creed per class becomes a mix: the skilled drift's share takes the stance of the
+        // creed whoever pays its premium holds, item 476)
+        match self.drift_of(p, mode, kind) {
+            Some((d, pc)) if !s.is_nan() => (1.0 - d) * s + d * stance_as(mode, pc, clarity, l, self.doctrine(p)),
+            _ => s,
+        }
     }
 
     /// What realm `p`'s held creed now says of law `l` (NaN for a law no creed names).

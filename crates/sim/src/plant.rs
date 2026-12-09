@@ -383,7 +383,9 @@ impl Region {
             // and its works keep pace with everyone's)
             [(1.0, method_of_prod(self.prod), false), (0.0, 0, false)]
         } else {
-            [(1.0, realm, true), (0.0, 0, false)]
+            // (worked one method lower where the region lacks the skill to staff it, item 476;
+            // capital's own levels above follow `prod`, and capital pays for skill in the wage)
+            [(1.0, crate::trades::staffed(self, g, realm), true), (0.0, 0, false)]
         }
     }
 

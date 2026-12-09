@@ -71,7 +71,12 @@
   const TEMPERS = [["gather", "How many work together under one master: the more, the faster they organise"], ["danger", "What the work does to the body: deaths each year, and a grievance that teaches"], ["skill", "The years it takes to learn: a better wage, and a lean toward whoever pays it"], ["hold", "How much stopping this trade stops the others: the strength of its strikes"]];
   function tradeTip(t, i) {
     const [name, ...f] = t;
-    return '<span class="tth" data-t="' + esc(regTip(name.replace(/^./, c => c.toUpperCase()) + " in " + world.regions[i].name, TEMPERS.map(([k, w], n) => k + " " + Math.round(f[n] * 100) + ": " + w).join(". ") + ".")) + '">' + esc(name) + "</span>";
+    return '<span class="tth" data-t="' + esc(regTip(name.replace(/^./, c => c.toUpperCase()) + " in " + world.regions[i].name, TEMPERS.map(([k, w], n) => k + " " + Math.round(f[n] * 100) + ": " + w).join(". ") + "." + staffNote(f[2]))) + '">' + esc(name) + "</span>";
+  }
+  // (trades::SKILL0 and SKILL_SCHOOL: the skill a region staffs without a school, and per level)
+  function staffNote(skill) {
+    const n = Math.ceil((skill - 0.5) / 0.15 - 1e-6);
+    return n > 0 ? " Staffed only where " + n + (n > 1 ? " levels" : " level") + " of school stand; short of them it is worked one method lower." : "";
   }
   function tempersHTML(tf) {
     if (!tf || tf.length < 4) return "";
