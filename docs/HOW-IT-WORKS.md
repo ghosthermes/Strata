@@ -94,7 +94,7 @@ Storm 3b, slice 1. Copied from Victoria 3 and bent to this engine.
 Every good has a **building**: farm, fuel works, mine, weaving mill, forge, arsenal, atelier,
 archive. Every trade can be worked two ways: at home (the strip, the hand loom, the pit dug
 with a spade), where a pair of hands turns out 0.6 of the old average, or in a building,
-where it turns out 1.4 (`COTTAGE`, `HOUSED`). A level gives room to 100 hands (`HANDS`).
+where it turns out 1.4 (`COTTAGE`, `HOUSED`). A level gives room to 100 hands (`HANDS`), and a level of the Fuel works or the Mine to 150 (`PIT`).
 
 - **Everywhere, since 0.26.0** (see "One set of rules" below; from 0.12 to 0.25 only the
   player's regions were counted and every other region was taken as half housed).

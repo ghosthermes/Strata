@@ -1146,8 +1146,8 @@ pub extern "C" fn world_json() -> *const u8 {
         let _ = write!(o, "\"works\":{},", list(strata_sim::works::DEFS.iter(), |d| format!("[{},{},{},{},{},{},{}]", esc(d.name), d.months, num(d.cost, 0), esc(d.effects), esc(d.help), esc(d.wants.name()), esc(d.pays.name()))));
         let _ = write!(o, "\"buildings\":{},", list(strata_sim::plant::DEFS.iter(), |d| format!("[{},{},{},{},{}]", esc(d.name), esc(d.home), d.months, num(d.cost, 1), esc(d.help))));
         {
-            use strata_sim::plant::{COTTAGE, HANDS, HOUSED, QUEUE, SITES};
-            let _ = write!(o, "\"plantK\":[{},{},{},{},{}],", HANDS, SITES, QUEUE, COTTAGE, HOUSED);
+            use strata_sim::plant::{COTTAGE, HANDS, HOUSED, PIT, QUEUE, SITES};
+            let _ = write!(o, "\"plantK\":[{},{},{},{},{},{}],", HANDS, SITES, QUEUE, COTTAGE, HOUSED, HANDS * PIT);
             // the creeds' names, in their order (item 338: from data)
             let _ = write!(o, "\"creeds\":{},", list(strata_sim::causes::creeds().iter(), |c| esc(&c.name)));
             // and what each says (item 358: its `words`, one line on a movement's card and the map's hover)
