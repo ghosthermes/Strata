@@ -5,6 +5,8 @@
 # name = how the page names it. toward = the order it wants. words = what it says.
 # classes = the classes whose zealots hold it, by name with spaces as underscores. The creed
 # marked `default = yes` is held by every class no other creed names.
+# core = the law a congress may not amend against the order (item 432); schism = the name of
+# those who split away when the creed is amended past what its class will bear.
 # New creeds go at the end of the file: saves and the page name creeds by their place in it.
 
 [levellers]
@@ -12,21 +14,29 @@ name = the Levellers' creed
 toward = communal
 words = no lords and no owners: those who do the work decide
 default = yes
+core = rotation
+schism = the True Levellers
 
 [ledger]
 name = the Open Ledger
 toward = capitalist
 words = every gate open and every thing for sale
 classes = traders capital petty_owners
+core = laissez_faire
+schism = the Old Ledger
 
 [covenant]
 name = the Old Covenant
 toward = tributary
 words = the land and its people returned to their rightful lords
 classes = lords landlords
+core = sword_right
+schism = the True Covenant
 
 [order]
 name = the Doctrine of Order
 toward = directorate
 words = one plan, and one hand to hold it, to end the chaos
 classes = cadre
+core = plan_first
+schism = the Old Order

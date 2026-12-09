@@ -6,6 +6,7 @@ pub mod births;
 pub mod debt;
 pub mod det;
 pub mod dilemmas;
+pub mod doctrine;
 pub mod enclosure;
 pub mod acts;
 pub mod causes;

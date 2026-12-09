@@ -440,7 +440,11 @@ impl Sim {
     /// rules it, and the creed of the order it lives under for the rest. Half is its own at
     /// any clarity: people know their hours are long before they know why.
     pub fn class_stance(&self, kind: ClassKind, clarity: f64, l: usize) -> f64 {
-        stance_in(self.seat.as_ref().map(|s| s.mode()).unwrap_or(Mode::Collapsed), kind, clarity, l)
+        let mode = self.seat.as_ref().map(|s| s.mode()).unwrap_or(Mode::Collapsed);
+        match self.seat.as_ref().map(|s| self.regions[s.region].polity) {
+            Some(p) => self.stance_at(p, mode, kind, clarity, l),
+            None => stance_in(mode, kind, clarity, l),
+        }
     }
 
     /// How far a bill for law `l` would move in a year without pushing: each class with more
@@ -853,6 +857,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         if self.bloc_classes().contains(&kind) {
             parts.push(("a seat in the bloc", 0.2));
         }
+        parts.extend(self.doctrine_approval(kind, last));
         (parts.iter().map(|p| p.1).sum::<f64>().clamp(-1.0, 1.0), parts)
     }
 
@@ -1068,15 +1073,9 @@ pub fn founding(mode: Mode) -> Option<ClassKind> {
 
 /// The stance of a class on law `l` under order `mode` (see `Sim::class_stance`).
 pub fn stance_in(mode: Mode, kind: ClassKind, clarity: f64, l: usize) -> f64 {
-    let st = &laws()[l].creeds;
-    if st.is_empty() {
-        // (a law that names no creed: as before 0.58, no stance)
-        return f64::NAN;
-    }
-    let own = crate::causes::creed_of(kind);
-    let Some(held) = crate::causes::creeds().iter().position(|c| c.toward == mode) else { return st[own] };
-    let k = 0.5 + 0.5 * clarity.clamp(0.0, 1.0);
-    k * st[own] + (1.0 - k) * st[held]
+    // (a law that names no creed: as before 0.58, no stance; a realm's amended creed is
+    // `doctrine::stance`, and this is it with no amendments)
+    crate::doctrine::stance(mode, kind, clarity, l, None)
 }
 
 /// What the laws in force do again each year (`Sim::standing_laws`), for any realm: the
@@ -1187,7 +1186,7 @@ impl Sim {
             return 0.0;
         }
         let mode = self.regions[self.polities[p].capital_region].mode;
-        BACKING * self.clout_in(&self.law_realm(p)).iter().filter(|c| c.1 >= MARGINAL).map(|c| c.1 * stance_in(mode, c.0, c.2, l)).sum::<f64>()
+        BACKING * self.clout_in(&self.law_realm(p)).iter().filter(|c| c.1 >= MARGINAL).map(|c| c.1 * self.stance_at(p, mode, c.0, c.2, l)).sum::<f64>()
     }
 
     /// How far a year's push carries in realm `p`: by the share of the clout its ruling class
@@ -1264,7 +1263,7 @@ impl Sim {
                 // what its ruling class wants, or what the street presses for hard enough that
                 // giving it is cheaper than facing it (Victoria 3's AI enacts a movement's law)
                 let street = self.causes_behind_in(p, l);
-                let want = stance_in(mode, rk, rc, l).max(if street >= CONCEDE { RULER_WANTS + street } else { f64::MIN });
+                let want = self.stance_at(p, mode, rk, rc, l).max(if street >= CONCEDE { RULER_WANTS + street } else { f64::MIN });
                 if want < RULER_WANTS || self.backing_in(p, l) + street + PUSH * reach <= 0.1 {
                     continue;
                 }
