@@ -3088,7 +3088,7 @@ the owners raise as they accumulate (`triangles::accumulate_law`), and Raven rul
 players get no lever on mechanisation there for now. So there is one ladder, not two.
 
 - Three methods (`METHODS`): by hand, with tools, powered. A housed hand turns out
-  `METHOD_YIELD` 1, 1.3 or 1.75 times as much (`Region::method_gain`, inside `plant_yield`), and
+  `METHOD_YIELD` 1, 1.4 or 1.85 times as much (`Region::method_gain`, inside `plant_yield`), and
   the trade draws `METHOD_IN` tools and fuel for each unit its housed hands make (none; 0.06
   tools; 0.08 tools and 0.12 fuel), added to the region's demand (`method_inputs`, `housed_part`).
   Short of an input, a works gains less and draws less, by `METHOD_STARVED` 0.85 for each point
