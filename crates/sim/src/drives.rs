@@ -110,6 +110,8 @@ impl Sim {
             return false;
         }
         let d = &drives()[k];
+        // (a realm born this year has no stratum until the year's end: give it one now)
+        self.grow_strata();
         self.intel[p].drives.push((k, year + d.years - 1));
         true
     }
