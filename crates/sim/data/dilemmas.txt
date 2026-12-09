@@ -258,7 +258,7 @@ voice = ruling reaction
 omen = The news from the front reaching {region} is bad, and getting worse.
 title = The front is giving way
 text = The line has been pushed back twice this season. The commanders at {region} say they can hold with more men, or hold less ground with the men they have.
-option = Call up the reserves | 100 | front +0.16, pop -0.02, reserves +1, militia +0.30 | The reserves of {region} were called up and sent to the front.
+option = Call up the reserves | 100 | front +0.18, pop -0.02, reserves +1, militia +0.34 | The reserves of {region} were called up and sent to the front.
 option = Shorten the line | 0 | front +0.06, ruling.org -0.08, tribute -0.016 | The line was shortened, and ground given up without a fight. {region} heard of it.
 option = Hold where they stand | 0 | tribute +0.02, info +0.048 | The army was told to hold where it stood.
 
@@ -465,7 +465,7 @@ voice = ex aware
 title = The union wants a seat on the board
 text = You recognised the union at {region}. It has grown, it has kept its word in two disputes, and now it asks for a seat where the investment is decided.
 option = Give it a seat | 0 | union +0.15, ex.org +0.06, ruling.org -0.1, w +0.048 | The union of {region} was given a seat on the board.
-option = Offer a works council without powers | 30 | ex.org -0.04, info +0.096, w +0.02 | A works council without powers was set up at {region}.
+option = Offer a works council without powers | 30 | ex.org -0.05, info +0.096, w +0.02 | A works council without powers was set up at {region}.
 option = Refuse | 0 | w -0.032, info +0.064 | The union of {region} was refused a seat on the board.
 
 [blacklist_returns]

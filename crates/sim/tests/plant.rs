@@ -106,7 +106,9 @@ fn a_seat_that_orders_nothing_is_as_well_off_as_before() {
             assert!(r.plant[g] >= want - 1e-9, "{}: {} against {} ({} came, room for {})", g, r.plant[g], r.usual(g), r.came, room);
         }
         if r.mode == Mode::Capitalist && r.prod > 1.0 {
-            assert!(usual_holds(r), "nobody ordered anything and the usual pace fell short");
+            // (held, as the levels are above, to those counted before the year's arrivals: a
+            // sixth of a province can arrive in one year, and its hands are housed the next)
+            assert!(usual_holds_of(r, counted), "nobody ordered anything and the usual pace fell short");
         } else {
             assert!(r.plant_mean() > 0.97 - 0.75 * r.struck, "nobody ordered anything and the yield is {} with {:.2} out on strike", r.plant_mean(), r.struck);
         }
@@ -231,9 +233,15 @@ fn the_queue_can_be_reordered_struck_and_is_bounded() {
 /// Every trade's levels house at least the usual half of the hands they needed before the
 /// plant was deepened (or everyone).
 fn usual_holds(r: &strata_sim::history::Region) -> bool {
+    usual_holds_of(r, 1.0)
+}
+
+/// As `usual_holds`, with only a share `counted` of the people there to house.
+fn usual_holds_of(r: &strata_sim::history::Region, counted: f64) -> bool {
     // (a good whose levels fill all the room the ground has for them is held by the ground, not the pace)
     let full = |g: usize| r.land.as_ref().map(|l| r.plant[g] >= l.cap[g] - 1e-9).unwrap_or(false);
-    (0..N).all(|g| full(g) || r.housed(g) >= 0.999 || r.housed(g) * r.prod >= strata_sim::plant::HOUSED0 - 0.03)
+    let housed = |g: usize| r.housed(g) / counted.max(1e-9);
+    (0..N).all(|g| full(g) || housed(g) >= 0.999 || housed(g) * r.prod >= strata_sim::plant::HOUSED0 - 0.03)
 }
 
 fn house_all(sim: &mut Sim, home: usize, skip: Option<usize>) {

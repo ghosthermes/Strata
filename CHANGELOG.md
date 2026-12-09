@@ -20,8 +20,15 @@ outside their rulers' creed, when their consent has failed. Congresses change st
 
 Measured by the consent it wins (Raven's ruling, 9 Dec): under the stances-only design a
 congress moved unrest and output under 8%, so its bite is the ruled class's consent, 10% and
-12% on the two world sets. Table re-pinned: two figures out (capitalist regions pinned at a
-ceiling, 160-240 now at the line of 10%, 240-300 as before). `STRATA_SUPER=off` is unchanged.
+12% on the two world sets. Table re-pinned: one figure out, as before. `STRATA_SUPER=off` is
+unchanged.
+
+The bite gate held in the new world: calling up the reserves sends more to the front (+0.18,
+militia +0.34), a works council without powers quiets the workers more (-0.05), votes for all
+organises them more (+0.17), free trade in labour cuts wages more and deepens plant more
+(-0.22, tools +0.16), and a mine costs less to keep (draw 0.007). The building-pace test now
+holds the usual pace to the people counted before the year's arrivals, as the levels already
+were: a sixth of a province can arrive in one year.
 
 ## 0.130.0
 
