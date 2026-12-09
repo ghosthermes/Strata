@@ -735,13 +735,16 @@ fn plant_json(sim: &Sim, i: usize) -> String {
     // who works how: [share of hands housed, empty room as a share of the people, [class, share, usual share]]
     let usual = strata_sim::history::layout_of(r.mode);
     let work = if r.counted { r.wage_share_of_people() } else { 0.0 };
+    // (and the region's tempers, items 474-477: [gather, danger, skill, hold], weighted by hands)
+    let tf = strata_sim::trades::figures(r);
     let jobs = format!(
-        "[{},{},{},{}]",
+        "[{},{},{},{},[{}]]",
         num(r.housed_all(), 3),
         num(r.vacancy(), 3),
         num(work, 3),
         // (landlords are listed only where they are a class: `Region::has_landlords`)
-        list(r.classes.iter().filter(|c| c.kind != ClassKind::Landlords || r.has_landlords()), |c| format!("[{},{},{}]", c.kind as u8, num(c.share, 4), num(usual.iter().find(|x| x.0 == c.kind).map(|x| x.1).unwrap_or(c.share), 4)))
+        list(r.classes.iter().filter(|c| c.kind != ClassKind::Landlords || r.has_landlords()), |c| format!("[{},{},{}]", c.kind as u8, num(c.share, 4), num(usual.iter().find(|x| x.0 == c.kind).map(|x| x.1).unwrap_or(c.share), 4))),
+        tf.iter().map(|x| num(*x, 2)).collect::<Vec<_>>().join(",")
     );
     format!(
         "[{},{},{},{},{},{}]",
@@ -759,7 +762,10 @@ fn plant_json(sim: &Sim, i: usize) -> String {
             // (and the most levels the ground holds here, M8 slice 3, `land.rs`: -1 for no limit)
             let cap = r.cap(g);
             let cap = if cap.is_finite() { num(cap.floor().max(0.0), 0) } else { "-1".into() };
-            format!("[{},{},{},{},{},{},{},{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2), list(own.iter(), |x| num(*x, 3)), sale, num(buy, 0), num(r.scale(g), 3), num(r.level_worth(g), 3), esc(bar), cap)
+            // (and the trade it hires, items 474-477: [name, gather, danger, skill, hold])
+            let t = strata_sim::trades::trade_here(r, g);
+            let trade = format!("[{},{},{},{},{}]", esc(&t.name), num(t.gather, 2), num(t.danger, 2), num(t.skill, 2), num(strata_sim::trades::hold(r, g), 2));
+            format!("[{},{},{},{},{},{},{},{},{},{},{},{},{}]", r.levels(g).floor() as i64, num(r.hands(g), 0), num(r.staffed(g), 2), num(r.housed(g), 2), num(r.plant_yield(g), 2), list(own.iter(), |x| num(*x, 3)), sale, num(buy, 0), num(r.scale(g), 3), num(r.level_worth(g), 3), esc(bar), cap, trade)
         }),
         if r.counted { 1 } else { 0 },
         jobs,
