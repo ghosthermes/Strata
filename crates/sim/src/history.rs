@@ -1746,11 +1746,15 @@ impl Sim {
         // point that the factory gathers the class is then read off what was built, by
         // whoever built it. (Measured at 0.30.0: at twice this slope one realm came to hold
         // more than half the map by year 300, a Directorate fused against a gathered class.)
+        // (since 0.134, item 475: gathered as the trades housed gather, `trades::gathered`;
+        // the share housed exactly where they gather as the order's usually do)
         let density = match r.mode {
             Mode::Capitalist | Mode::Directorate => 1.0,
             Mode::Communal => 0.9,
             _ => 0.55,
-        } * if gathered_on() { GATHER0 + 2.0 * (1.0 - GATHER0) * r.housed_all() } else { 1.0 };
+        } * if gathered_on() { GATHER0 + 2.0 * (1.0 - GATHER0) * crate::trades::gathered(r) } else { 1.0 };
+        // what the work does to the body teaches too (item 475): danger past the order's usual
+        let danger = crate::trades::DANGER_WANT * crate::trades::tempers(r)[1];
         let ruling_inc = r.ruling().map(|c| r.classes[c].income).unwrap_or(1.0);
         let ex = r.exploited();
         let threat = r.vanguard();
@@ -1775,7 +1779,7 @@ impl Sim {
                     let primary = Some(k) == ex;
                     // (propaganda fails on the hungry, with the superstructure on: its pull is
                     // multiplied by one minus the class's want, the guard against idealism)
-                    c.clarity += 0.07 * dep * info * (1.0 - c.clarity) + 0.006 * ineq * (1.0 - c.clarity)
+                    c.clarity += 0.07 * (dep + if primary { danger } else { 0.0 }).max(0.0) * info * (1.0 - c.clarity) + 0.006 * ineq * (1.0 - c.clarity)
                         - 0.03 * propaganda * c.clarity * if starve { 1.0 - dep } else { 1.0 }
                         - 0.01 * c.clarity;
                     c.org += 0.045 * (dep + 0.15) * density * (1.0 - c.org)

@@ -8,7 +8,10 @@
 //! the body (danger), the years it takes to learn (skill), and how much stopping it stops the
 //! others (hold, read from what the other trades draw).
 //!
-//! Slice T1 (item 474) reads and shows these; nothing in the engine reads them yet.
+//! Slice T1 (item 474) reads and shows these. Slice T2 (item 475) makes gather, danger and hold
+//! act, each as its excess over its order's mean mix (`MEAN`), so a region that works as its
+//! order usually does runs as the engine ran before, and one that builds pits and mills runs
+//! hotter. `STRATA_TRADES=off` keeps T1's engine bit for bit.
 use crate::goods::N;
 use crate::history::Region;
 use crate::plant::METHODS;
@@ -113,4 +116,76 @@ pub fn figures(r: &Region) -> [f64; 4] {
         out[3] += a * housed * hold(r, g);
     }
     out
+}
+
+pub fn on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_TRADES").map(|v| v != "off").unwrap_or(true))
+}
+
+/// The usual tempers of housed hands under each order (by `Mode as usize`): gather, danger,
+/// skill, hold. Measured by `examples/tempers.rs` over sixteen worlds, years 40 to 300, at 0.133.
+pub const MEAN: [[f64; 4]; 5] = [
+    [0.173, 0.201, 0.339, 0.065],
+    [0.392, 0.338, 0.357, 0.110],
+    [0.447, 0.373, 0.360, 0.163],
+    [0.618, 0.442, 0.403, 0.338],
+    [0.179, 0.223, 0.289, 0.055],
+];
+/// Danger past the usual, as want: half its weight in what teaches the ruled who rules them.
+pub const DANGER_WANT: f64 = 0.5;
+/// Danger past the usual, as deaths among those who work: a year, at a whole point.
+pub const DANGER_DEATH: f64 = 0.01;
+/// Hold past the usual, on the organised weight of those who work and on how far a strike reaches.
+pub const HOLD_CLOUT: f64 = 1.0;
+pub const HOLD_STRIKE: f64 = 1.0;
+
+/// The share of hands housed, and the housed hands' tempers weighted by hands.
+pub fn housed_means(r: &Region) -> (f64, [f64; 4]) {
+    let mut m = [0.0; 4];
+    let mut w = 0.0;
+    for g in 0..N {
+        let a = r.market.alloc[g] * r.housed(g);
+        if a <= 0.0 {
+            continue;
+        }
+        let t = trade_here(r, g);
+        m[0] += a * t.gather;
+        m[1] += a * t.danger;
+        m[2] += a * t.skill;
+        m[3] += a * hold(r, g);
+        w += a;
+    }
+    if w > 0.0 {
+        for x in m.iter_mut() {
+            *x /= w;
+        }
+    }
+    (r.housed_all(), m)
+}
+
+/// How far the region's housed trades stand from its order's usual, times the share housed:
+/// [gather, danger, skill, hold]; zero with trades off or where buildings are not counted.
+pub fn tempers(r: &Region) -> [f64; 4] {
+    if !on() || !r.counted {
+        return [0.0; 4];
+    }
+    let (h, m) = housed_means(r);
+    let base = MEAN[r.mode as usize];
+    [h * (m[0] - base[0]), h * (m[1] - base[1]), h * (m[2] - base[2]), h * (m[3] - base[3])]
+}
+
+/// What the organising rate reads as the share gathered: the share housed, scaled by how many
+/// work together in the housed trades against the order's usual (item 475; the share housed
+/// alone with trades off).
+pub fn gathered(r: &Region) -> f64 {
+    if !on() || !r.counted {
+        return r.housed_all();
+    }
+    let (h, m) = housed_means(r);
+    let base = MEAN[r.mode as usize][0];
+    if base <= 0.0 {
+        return h;
+    }
+    (h * m[0] / base).clamp(0.0, 1.0)
 }

@@ -448,10 +448,14 @@ impl Sim {
                     add(c, 0, r.output.max(0.0) / out_tot * x);
                 }
             }
+            // (those who work where stopping work stops the rest weigh more: hold, item 475)
+            let ex = r.exploited().map(|e| r.classes[e].kind);
+            let hold = (1.0 + crate::trades::HOLD_CLOUT * crate::trades::tempers(r)[3]).max(0.0);
             for c in &r.classes {
                 let n = r.pop.max(0.0) * c.share;
+                let held = if Some(c.kind) == ex { hold } else { 1.0 };
                 add(c.kind, 1, n * (c.income - 1.0).max(0.0) / above);
-                add(c.kind, 2, n / pop_tot * c.org * c.clarity);
+                add(c.kind, 2, n / pop_tot * c.org * c.clarity * held);
                 add(c.kind, 3, n);
                 add(c.kind, 4, n * c.clarity);
                 add(c.kind, 5, n * c.org);

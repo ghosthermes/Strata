@@ -67,7 +67,7 @@
   // the relation people work under, in a building and outside one, by order
   const JOB_WORDS = [["in the lords' works and the town shops", "in cottages and on their own strips"], ["for a wage under an owner's roof", "on their own account or put out at home"], ["in the commune's works", "at home and in small circles"], ["in the Directorate's works", "at home, unlisted"], ["under a roof", "at home"]];
   // The trade a building hires and its temper (items 474-477): the name, its figures one hover
-  // away. Nothing in the engine reads them yet (slice T1); the badges say what they will move.
+  // away. Gather, danger and hold act since 0.134 (slice T2); skill with slice T3.
   const TEMPERS = [["gather", "How many work together under one master: the more, the faster they organise"], ["danger", "What the work does to the body: deaths each year, and a grievance that teaches"], ["skill", "The years it takes to learn: a better wage, and a lean toward whoever pays it"], ["hold", "How much stopping this trade stops the others: the strength of its strikes"]];
   function tradeTip(t, i) {
     const [name, ...f] = t;

@@ -3,6 +3,19 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.134.0
+
+Item 475 (trades and their tempers, slice T2): **what is built now shapes how its workers
+fight.** Three of a trade's tempers act, each by how far the region's housed trades stand from
+what its order usually works by, so a region that works as usual runs as before:
+- **Gather:** the organising rate reads how many work together in the trades under a roof, not
+  only how many have a roof. Powered pits and mills organise faster than workshops.
+- **Danger:** dangerous work kills among those who do it (up to one in a hundred a year past the
+  usual) and teaches them who rules them, at half the weight of want.
+- **Hold:** where stopping a trade stops the rest (tools, fuel), those who work weigh more in the
+  realm's politics and their strikes reach further.
+Skill follows in slice T3. `STRATA_TRADES=off` runs 0.133's engine. The table is re-pinned.
+
 ## 0.133.0
 
 Item 474 (trades and their tempers, slice T1): **every building names the trade it hires.** A

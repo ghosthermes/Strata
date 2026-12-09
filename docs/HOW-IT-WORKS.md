@@ -3599,3 +3599,14 @@ for every method above the hand, fuel for powered; grain `GRAIN_HOLD` 0.5). `fig
 them by hands, housed hands by their trade and the rest at `AT_HOME`. Read only in T1 (test
 `every_region_reads_its_tempers`; page test `tools/page/trades.js`). Design:
 https://claude.ai/artifact/PwKcCyuAnBTXJgxM4p3MB2.
+
+
+### Gather, danger and hold (0.134.0, item 475)
+
+`trades::tempers(r)` is the housed hands' tempers less the order's usual (`trades::MEAN`, by
+`examples/tempers.rs`), times the share housed. Gather: `consciousness`'s density reads
+`trades::gathered(r)` = share housed x housed gather / the order's usual (clamped 0..1) in place
+of `housed_all`. Danger: the exploited class's clarity gain reads want + `DANGER_WANT` (0.5) x
+the danger excess; `births::vital` adds `DANGER_DEATH` (0.01) x the excess to its deaths. Hold:
+`clout_in` weighs the exploited class's organised numbers by 1 + `HOLD_CLOUT` x the hold excess;
+a strike's `struck` share by 1 + `HOLD_STRIKE` x the same. Test `trades_gather_and_endanger`.

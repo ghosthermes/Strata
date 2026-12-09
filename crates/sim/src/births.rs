@@ -62,13 +62,18 @@ pub fn vital(r: &Region, below: &[[f64; 2]]) -> Vec<[f64; 2]> {
     let fewer = 1.0 / (1.0 + tooled * tooled);
     let lv = r.level(crate::works::WATERWORKS) as f64;
     let water = 1.0 - WATER_CUT * lv;
+    // (the work's danger past its order's usual, among those who do it: item 475)
+    let ex = r.exploited();
+    let hurt = crate::trades::DANGER_DEATH * crate::trades::tempers(r)[1];
     r.classes
         .iter()
         .zip(below)
-        .map(|(c, b)| {
+        .enumerate()
+        .map(|(k, (c, b))| {
             let room = (0.02 * (c.income - 1.15)).clamp(-0.01, 0.022);
             let born = if room > 0.0 { room * fewer * weight(c.kind) } else { 0.0 };
-            [born + WATER_SAVES * lv, water * ((-room).max(0.0) + b[0] * STARVE_DEATH)]
+            let work = if Some(k) == ex { hurt } else { 0.0 };
+            [born + WATER_SAVES * lv, (water * ((-room).max(0.0) + b[0] * STARVE_DEATH) + work).max(0.0)]
         })
         .collect()
 }
