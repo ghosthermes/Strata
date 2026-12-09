@@ -17,7 +17,7 @@ Item 476 (trades and their tempers, slice T3): **skill.** A trade's skill now ac
   Directorate. That share's stance on every bill and its consent are that creed's. The Hegemony
   card shows the share.
 `STRATA_TRADES=off` runs 0.134's engine without trades. Table re-pinned: 2 figures out (late
-capital unrest ceiling 14%, 41 changes of ruling order a century in years 0 to 80).
+capital unrest ceiling 15%, early capital hunger 0.04).
 
 ## 0.134.0
 
@@ -30,8 +30,9 @@ what its order usually works by, so a region that works as usual runs as before:
   usual) and teaches them who rules them, at half the weight of want.
 - **Hold:** where stopping a trade stops the rest (tools, fuel), those who work weigh more in the
   realm's politics and their strikes reach further.
-Skill follows in slice T3. `STRATA_TRADES=off` runs 0.133's engine. The table is re-pinned: 2 figures out
-(late capital unrest ceiling 14%, early capital hunger under 0.05).
+The Fuel works and the Mine are cheaper to raise (4.5 and 6.5), so each still changes something that matters once
+their trades' tempers act. Skill follows in slice T3. `STRATA_TRADES=off` runs 0.133's engine. The table is re-pinned: 4 figures out
+(capital and Directorate unrest ceilings at 10% to 13%, early capital hunger 0.04).
 
 ## 0.133.0
 
