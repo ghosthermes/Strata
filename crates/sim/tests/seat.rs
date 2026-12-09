@@ -598,12 +598,18 @@ fn a_decree_does_not_go_on_working_for_the_rulers_as_a_carried_law_does() {
         let realm = sim.realm();
         Some(realm.iter().map(|&i| sim.regions[i].exploited().map(|e| sim.regions[i].classes[e].org).unwrap_or(0.0)).sum::<f64>() / realm.len() as f64)
     };
-    let (carried, decreed) = [1u64, 11, 21]
+    // (the mean over the seats found: one seat's six years can go either way on a strike or a
+    // war, and how low organisation already stands moves with every re-pin of the world)
+    let pairs: Vec<(f64, f64)> = [1u64, 11, 21, 31]
         .into_iter()
         .filter_map(|from| seated_as_from(Mode::Capitalist, 120, from))
-        .find_map(|(base, start, _)| Some((org_after(&base, start, false)?, org_after(&base, start, true)?)))
-        .expect("a capitalist seat whose reign lasts the six years of the test");
-    assert!(decreed > carried + 0.03, "six years under a carried ban break organisation further than six under a decree: {:.3} against {:.3}", carried, decreed);
+        .filter_map(|(base, start, _)| Some((org_after(&base, start, false)?, org_after(&base, start, true)?)))
+        .collect();
+    assert!(!pairs.is_empty(), "a capitalist seat whose reign lasts the six years of the test");
+    let n = pairs.len() as f64;
+    let carried = pairs.iter().map(|p| p.0).sum::<f64>() / n;
+    let decreed = pairs.iter().map(|p| p.1).sum::<f64>() / n;
+    assert!(decreed > carried + 0.03, "six years under a carried ban break organisation further than six under a decree: {:.3} against {:.3} ({} seats)", carried, decreed, pairs.len());
 }
 
 /// 0.43, Raven: "I don't want it to be a hard block on difficulty, it should be a gradient,
