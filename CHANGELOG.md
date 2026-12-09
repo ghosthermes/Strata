@@ -16,8 +16,10 @@ Item 476 (trades and their tempers, slice T3): **skill.** A trade's skill now ac
   the Open Ledger under capital and the lords, the Doctrine of Order under the councils and the
   Directorate. That share's stance on every bill and its consent are that creed's. The Hegemony
   card shows the share.
-`STRATA_TRADES=off` runs 0.134's engine without trades. Table re-pinned: 3 figures out (capital
-unrest ceilings at 11% and 14%, early capital hunger 0.04).
+The Mine costs 6 to raise and the Peace of the realm loosens the lords' grip a little more, so each still
+changes something that matters. `STRATA_TRADES=off` runs 0.134's engine without trades. Table re-pinned: 4 figures out (capital
+unrest ceilings at 10% and 12%, early capital hunger 0.04, 40 changes of ruling order a century in
+years 0 to 80).
 
 ## 0.134.0
 
