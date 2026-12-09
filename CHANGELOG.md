@@ -14,8 +14,8 @@ what its order usually works by, so a region that works as usual runs as before:
   usual) and teaches them who rules them, at half the weight of want.
 - **Hold:** where stopping a trade stops the rest (tools, fuel), those who work weigh more in the
   realm's politics and their strikes reach further.
-Skill follows in slice T3. `STRATA_TRADES=off` runs 0.133's engine. The table is re-pinned: 3 figures out (late capital and Directorate
-unrest ceilings at 15% and 11%, early capital hunger 0.05).
+Skill follows in slice T3. `STRATA_TRADES=off` runs 0.133's engine. The table is re-pinned: 2 figures out
+(late capital unrest ceiling 14%, early capital hunger under 0.05).
 
 ## 0.133.0
 
