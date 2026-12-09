@@ -124,3 +124,21 @@ fn hegemony_sets_collection_force_and_compliance() {
     assert!(after <= 1.0 && after > 0.0);
     assert!(after + 0.05 >= before, "a court does not lower compliance: {before} to {after}");
 }
+
+/// Item 441: births and deaths by class. A class living below the hunger line shrinks while one
+/// living well grows, and a region whose classes all live alike grows by the single rate's curve.
+#[test]
+fn births_and_deaths_go_by_class() {
+    use strata_sim::births;
+    let sim = world(7);
+    let r = &sim.regions[0];
+    let n = r.classes.len();
+    let starving = vec![[0.6, 0.9]; n];
+    let fed = vec![[0.0, 0.0]; n];
+    let s = births::by_class(r, &starving);
+    let f = births::by_class(r, &fed);
+    assert!(s.iter().zip(&f).all(|(a, b)| a < b), "a starving class grows slower than a fed one: {s:?} vs {f:?}");
+    assert!(s.iter().all(|&x| x < 0.0), "a class with three in five starving shrinks: {s:?}");
+    let g = births::curve(1.15, 1.0, 0.0);
+    assert!(g.abs() < 1e-12, "at the old break-even income nobody is added: {g}");
+}

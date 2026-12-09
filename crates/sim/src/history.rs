@@ -1683,7 +1683,12 @@ impl Sim {
         let tooled = r.tools / 6.0;
         let births = 1.0 / (1.0 + tooled * tooled);
         let room = (0.02 * (mean_inc - 1.15)).clamp(-0.01, 0.022);
-        let growth = if room > 0.0 { room * births } else { room } - starving * 0.12;
+        // (item 441: by class, each on its own income; `STRATA_BIRTHS=off` keeps the single rate)
+        let growth = if crate::births::on() {
+            crate::births::growth(r, &below)
+        } else {
+            (if room > 0.0 { room * births } else { room }) - starving * 0.12
+        };
         r.pop = (r.pop * (1.0 + growth)).max(20.0);
         let load = r.pop / r.capacity;
         r.fert = (r.fert + 0.015 * (1.0 - r.fert) - 0.02 * (load - 0.9).max(0.0)).clamp(0.3, 1.0);

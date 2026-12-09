@@ -17,9 +17,9 @@
   // hard: how the four compare, hunger and unrest rising from each era to the next.
   const ERAS = {
     0: { name: "The Severance", tag: "everything undecided", hard: ["lean years", "orange"], usual: [[[0, 1]], null, null, 0] },
-    80: { name: "The First Overturnings", tag: "a good first game", hard: ["mildest", "green"], usual: [[[1, 0.73], [0, 0.15]], 0.23, 0.2, 3] },
-    160: { name: "The High Strain", tag: "you inherit a crisis", hard: ["harder", "orange"], usual: [[[1, 0.67], [3, 0.23]], 0.33, 0.3, 3] },
-    240: { name: "The Long Contest", tag: "old powers, old grudges", hard: ["hardest", "red"], usual: [[[1, 0.48], [3, 0.43]], 0.39, 0.33, 2] },
+    80: { name: "The First Overturnings", tag: "a good first game", hard: ["mildest", "green"], usual: [[[1, 0.72], [0, 0.15]], 0.22, 0.19, 3] },
+    160: { name: "The High Strain", tag: "you inherit a crisis", hard: ["harder", "orange"], usual: [[[1, 0.65], [3, 0.25]], 0.33, 0.28, 2] },
+    240: { name: "The Long Contest", tag: "old powers, old grudges", hard: ["hardest", "red"], usual: [[[1, 0.47], [3, 0.38]], 0.37, 0.32, 2] },
   };
   const eraBadges = y => {
     const e = ERAS[y], [orders, hu, un, wars] = e.usual;
