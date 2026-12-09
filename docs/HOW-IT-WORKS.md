@@ -3585,5 +3585,6 @@ propaganda at `OWN_REACH` 0.15 where capital rules, the church's at `CHURCH_PROP
 tithe of working time (`TITHE`), the movement's halls adding `MOVEMENT_ORG` to the ruled's
 organisation. While a press or faith law stands `line_of` scales the order's own voice
 (`PRESS_INFO`, `PRESS_PROP`, `FAITH_PROP`), read live so a law struck leaves nothing behind;
-licence fees (`LICENCE`) and an established church's tithe (`STATE_TITHE`) go to the treasury.
+an established church's tithe (`STATE_TITHE`) is working time the ruled give up. Nothing goes to
+the treasury: a yearly fee paid in every realm let the realms that did not build catch up.
 Test `owners_set_the_line`; example `press`.

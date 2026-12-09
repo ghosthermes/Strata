@@ -154,7 +154,20 @@ fn a_schism_is_born_past_drift() {
     for y in 1..=60 {
         sim.step(y);
     }
-    let home = sim.polities.iter().position(|p| p.alive).map(|p| sim.polities[p].capital_region).unwrap();
+    // (the first realm alive whose creed has something left to amend toward its ruled: which
+    // realm that is moves with every re-pin of the world)
+    let base = sim.clone();
+    let home = (0..base.polities.len())
+        .filter(|&q| base.polities[q].alive)
+        .map(|q| base.polities[q].capital_region)
+        .find(|&r| {
+            let mut t = base.clone();
+            t.take_seat(r, 61);
+            let (Some(q), Some(c)) = (t.player_polity(), t.regions[r].exploited()) else { return false };
+            let kind = t.regions[r].classes[c].kind;
+            !t.congress_toward(q, kind, 2, 2.0 * strata_sim::doctrine::STEP).is_empty()
+        })
+        .expect("no realm has a creed to amend");
     sim.take_seat(home, 61);
     let p = sim.player_polity().unwrap();
     let mode = sim.regions[home].mode;

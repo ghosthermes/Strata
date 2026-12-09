@@ -373,7 +373,7 @@ impl Sim {
         true
     }
 
-    fn grow_strata(&mut self) {
+    pub(crate) fn grow_strata(&mut self) {
         let nc = creeds().len();
         while self.intel.len() < self.polities.len() {
             self.intel.push(Stratum { creeds: vec![0.0; nc], paid: true, ..Default::default() });
@@ -565,11 +565,7 @@ pub const FAITH_PROP: [f64; 3] = [3.0, 1.0, 0.7];
 pub const CHURCH_PROP: f64 = 0.1;
 /// A church temple's tithe, a share of working time given up, by level.
 pub const TITHE: f64 = 0.01;
-/// What capital pays the state a year for each licensed press, a share of the realm's income
-/// per press level, averaged over its regions.
-pub const LICENCE: f64 = 0.08;
-/// An established church's tithe: a share of the realm's income paid to the state, and the same
-/// share of working time given up by the ruled.
+/// An established church's tithe: the share of working time the ruled give up to it.
 pub const STATE_TITHE: f64 = 0.025;
 /// What a movement's own hall adds to the organisation of the ruled, by level, beside the hall's.
 pub const MOVEMENT_ORG: f64 = 0.02;
@@ -665,32 +661,12 @@ impl Sim {
                 }
             }
         }
-        // what the laws bring the treasury: capital pays for its licences, and an established
-        // church's tithe is the state's (borne by the ruled: see `apparatus_inputs`)
-        let press = app_key("press");
-        for p in 0..self.polities.len() {
-            if !self.polities[p].alive {
-                continue;
-            }
-            let regions: Vec<usize> = (0..self.regions.len()).filter(|&i| self.regions[i].polity == p && self.regions[i].counted).collect();
-            if regions.is_empty() {
-                continue;
-            }
-            let income = self.income_of(p);
-            let licensed: f64 = regions.iter().filter(|&&i| self.press_here(i) == Some(0)).map(|&i| press.map(|k| self.regions[i].held[O_CAPITAL][k] as f64).unwrap_or(0.0)).sum();
-            let established = regions.iter().filter(|&&i| self.faith_here(i) == Some(0)).count() as f64 / regions.len() as f64;
-            let take = income * (LICENCE * licensed / regions.len() as f64 + STATE_TITHE * established);
-            if take <= 0.0 {
-                continue;
-            }
-            if self.played(p) {
-                if let Some(s) = self.seat.as_mut() {
-                    s.treasury += take;
-                }
-            } else {
-                self.polities[p].purse.treasury += take;
-            }
-        }
+        // (Thesis: capital pays for its licences and an established church's tithe is the
+        // state's, so both once went to the treasury every year. Counter, measured: paid in every
+        // realm that keeps those laws, the money let the realms that did not build catch up with
+        // those that did, and the Fuel works, the Mine and the Weaving mill fell under the bite
+        // line. Synthesis: the tithe is borne as working time given up (`apparatus_inputs`) and
+        // the laws act on clarity once when passed; the treasury takes nothing.)
     }
 }
 
