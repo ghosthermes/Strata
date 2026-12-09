@@ -284,6 +284,8 @@ pub struct Stratum {
     pub paid: bool,
     /// The realm's creed as its congresses have amended it (slice 4, item 432).
     pub doc: crate::doctrine::Doctrine,
+    /// The drives it is running: (drive, the last year it runs) (slice 5, item 433).
+    pub drives: Vec<(usize, i32)>,
 }
 
 impl Sim {
@@ -301,7 +303,8 @@ impl Sim {
 
     /// How far realm `p`'s apparatuses are staffed, 0 to 1.
     pub fn staffed(&self, p: usize) -> f64 {
-        let need = self.posts(p);
+        // (a drive holds its posts for its years, on top of the apparatuses')
+        let need = self.posts(p) + self.drive_posts(p);
         if need <= 0.0 {
             return 0.0;
         }
@@ -379,6 +382,7 @@ impl Sim {
         let first = self.intel.is_empty();
         self.grow_strata();
         self.doctrine_year(year);
+        self.drives_year(year);
         if first {
             // What every order inherits is its own voice, the propaganda of its order, already
             // in `consciousness`. (Thesis: a temple in every region, or at every seat, as every
@@ -398,7 +402,7 @@ impl Sim {
             if !self.polities[p].alive {
                 continue;
             }
-            let need = self.posts(p);
+            let need = self.posts(p) + self.drive_posts(p);
             let ceiling = self.ceiling(p);
             let played = self.played(p);
             let want = if played { self.intel[p].target.unwrap_or(need) } else { need.min(0.5 * ceiling) };
@@ -479,6 +483,13 @@ impl Sim {
             out[3] += h * lv * a.org_ruled;
             out[4] += lv * a.holiday;
         }
+        // the drives running through these apparatuses (slice 5), staffed, by the hour and line
+        let [di, dp, dr, dg] = self.drive_inputs(i);
+        let line = (st.line + 2) as usize;
+        out[0] += h * s * di * LINE_INFO[line];
+        out[1] += h * s * dp * LINE_PROP[line] * faithful;
+        out[2] += h * s * dg;
+        out[3] += h * s * dr;
         out
     }
 }

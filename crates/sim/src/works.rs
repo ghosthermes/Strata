@@ -262,8 +262,10 @@ impl Sim {
             let mine = self.ruled(i);
             let roll = self.chunk_rng.f64();
             let pick3 = (self.chunk_rng.f64() * 3.0) as usize % 3;
+            // (a literacy drive teaches as schools do, item 433)
+            let taught = self.drive_schools(i);
             let r = &mut self.regions[i];
-            let (forts, schools, shops, ports) = (r.level(FORT) as f64, r.level(SCHOOL) as f64, r.level(WORKSHOP) as f64, r.level(PORT) as f64);
+            let (forts, schools, shops, ports) = (r.level(FORT) as f64, r.level(SCHOOL) as f64 + taught, r.level(WORKSHOP) as f64, r.level(PORT) as f64);
             // Guns over the square keep it quieter, and a full store steadies it, in proportion to
             // the trouble there is: they damp anger, they do not manufacture contentment. (They
             // used to push the mood down by a fixed amount each year, which left every old,

@@ -2062,8 +2062,20 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
             }
             None => "null".into(),
         };
+        // the drives (item 433): [[name, help, apparatus it runs through, years, posts, cost,
+        // why it cannot begin or null, the last year it runs or -1]]; null with the superstructure off
+        let drives = if ss::on() && !sim.intel.is_empty() {
+            list(strata_sim::drives::drives().iter().enumerate(), |(k, d)| {
+                let until = sim.drives_of(p).iter().find(|x| x.0 == k).map(|x| x.1).unwrap_or(-1);
+                let why = sim.drive_blocked(p, k).map(esc).unwrap_or_else(|| "null".into());
+                format!("[{},{},{},{},{},{},{},{}]", esc(&d.name), esc(&d.help), d.through, d.years, num(d.posts, 0), num(d.cost, 0), why, until)
+            })
+        } else {
+            "null".into()
+        };
         put(format!(
-            "{{\"doc\":{},\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            "{{\"drives\":{},\"doc\":{},\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            drives,
             doc,
             num(sim.collection(i), 3),
             num(sim.force_cost(i), 3),
@@ -2098,6 +2110,17 @@ pub extern "C" fn raise_apparatus(i: u32, k: u32) -> u32 {
 #[no_mangle]
 pub extern "C" fn set_line(v: u32) -> u32 {
     GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.set_line(v as i32 - 2) as u32).unwrap_or(0))
+}
+
+/// Begin drive `k` (item 433). 1 if begun.
+#[no_mangle]
+pub extern "C" fn start_drive(k: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.start_drive(k as usize, y) as u32
+    })
 }
 
 /// Call the congress (item 432): up to two amendments, each a law and a step in quarters

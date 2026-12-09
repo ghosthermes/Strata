@@ -186,6 +186,12 @@
   // they are, what they live on, how far they can act, which laws they stand for, and what
   // they are doing about it.
   const LEAN = [["atomised", "lean-0"], ["aware", "lean-1"], ["turned to reaction", "lean-2"], ["a vanguard", "lean-3"]];
+  // (item 462, Raven 9 Dec: capital's owners and bankers were called a vanguard.) The four
+  // parts of a class's consciousness are named by where the class stands: the ruled's clearest
+  // and most organised are a vanguard, the rulers' are their hard core, and the middle's are
+  // its radicals; the third part is whoever has gone over to the other side.
+  const LEAN_BY_ROLE = [["at their ease", "aware", "won over to reform", "a hard core"], ["atomised", "aware", "behind the rulers", "radicals"], ["atomised", "aware", "turned to reaction", "a vanguard"], ["atomised", "aware", "turned to reaction", "a vanguard"]];
+  const leanName = (k, q) => LEAN_BY_ROLE[ROLE_OF[k]][q];
   const classFace = k => '<img class="face big" alt="" src="' + faceURL(["The " + CLASSES[k], k, 0, 0, CLASSES[k], Math.floor(nowYear() / 5) * 5 - 36, -1, F.seat ? F.seat.region : -1], nowYear()) + '">';
   // What a head of the class goes short of (item 276): grain, fuel, cloth, after what its
   // income buys at the stalls and what the stalls lack.
@@ -212,8 +218,8 @@
           (pays > 0.005 ? '<div class="strow"><span>' + tt("take", "hands over") + "</span><b>" + pct(pays) + "</b><span>" + rich("of the realm's take") + "</span></div>" : "") +
           (k === 9 ? "<small>" + rich("They live by ground rent and spend it: none of it is ploughed back. The Books page shows what they drew.") + "</small>" : "") +
           '<div class="meters">' + meter(tt("clarity", "clarity"), cl, C("aqua"), cl.toFixed(2)) + meter(tt("organisation", "organisation"), org, C("aqua"), org.toFixed(2)) + "</div>" +
-          '<div class="lean">' + sub.map((x, q) => x > 0.005 ? '<i style="flex:' + x.toFixed(3) + ";background:var(--" + LEAN[q][1] + ')" title="' + esc(LEAN[q][0] + " " + pct(x)) + '"></i>' : "").join("") + "</div>" +
-          "<small>" + rich("Mostly " + LEAN[best][0] + " (" + pct(sub[best]) + ")" + (sub[3] >= 0.1 && best !== 3 ? ", with a vanguard of " + pct(sub[3]) : "") + "." + (ck ? " Clout " + pct(ck[1]) + (ck[1] < 0.05 ? ", marginal: its view on a bill is not counted" : "") + ". Reads laws through " + creedName(ck[4]) + (ck[5] >= 0 && ck[5] !== ck[4] ? ", and, as far as it does not see who rules it, " + creedName(ck[5]) : "") + "." : "")) + "</small>" +
+          '<div class="lean">' + sub.map((x, q) => x > 0.005 ? '<i style="flex:' + x.toFixed(3) + ";background:var(--" + LEAN[q][1] + ')" title="' + esc(leanName(k, q) + " " + pct(x)) + '"></i>' : "").join("") + "</div>" +
+          "<small>" + rich("Mostly " + leanName(k, best) + " (" + pct(sub[best]) + ")" + (sub[3] >= 0.1 && best !== 3 ? ", with " + leanName(k, 3) + " of " + pct(sub[3]) : "") + "." + (ck ? " Clout " + pct(ck[1]) + (ck[1] < 0.05 ? ", marginal: its view on a bill is not counted" : "") + ". Reads laws through " + creedName(ck[4]) + (ck[5] >= 0 && ck[5] !== ck[4] ? ", and, as far as it does not see who rules it, " + creedName(ck[5]) : "") + "." : "")) + "</small>" +
           (forL.length ? '<small><span class="good">for</span> ' + forL.map(lawBtn).join(", ") + "</small>" : "") +
           (agL.length ? '<small><span class="bad">against</span> ' + agL.map(lawBtn).join(", ") + "</small>" : "") +
           (mine.length ? "<small>" + (mine.length === 1 ? "A cause of theirs: " : "Causes of theirs: ") + mine.map(x => '<button class="linkish" data-ev="cause:' + x[1] + "/" + x[2] + '">' + esc(x[3]) + '</button> <span class="chip" style="background:var(--' + RUNG_COL[x[5]] + ')">' + RUNGS[x[5]] + "</span>").join(", ") + "</small>" : "") +

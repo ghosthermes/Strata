@@ -88,7 +88,7 @@
       el.innerHTML = '<div class="head"><span><i class="sw" style="background:var(--class-' + r + ')"></i><b>' + esc(cap1(CLASSES[k])) + "</b>" + pct(share) + "</span><span>mean " + mean.toFixed(2) + "</span></div>";
       el.appendChild(stripCanvas(cells, maxv, "class-" + r));
       const sb = document.createElement("div"); sb.className = "lean";
-      sb.innerHTML = sub.map((v, i) => v > 0.005 ? '<i style="flex:' + v.toFixed(3) + ";background:var(--lean-" + i + ')" title="' + esc(SUBS[i] + " " + pct(v)) + '"></i>' : "").join("");
+      sb.innerHTML = sub.map((v, i) => v > 0.005 ? '<i style="flex:' + v.toFixed(3) + ";background:var(--lean-" + i + ')" title="' + esc(leanName(k, i) + " " + pct(v)) + '"></i>' : "").join("");
       el.appendChild(sb); box.appendChild(el);
     });
     stripsWatch(box);

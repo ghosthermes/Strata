@@ -9,8 +9,8 @@
 #   holiday     = share of a year's working days a level gives over to rest
 #   comply      = share of the way to full compliance a level brings the laws in force and the
 #                 take owed (slice 3)
-# modes = the orders under which one can be raised (the party from slice 4, when it holds the
-# congresses).
+# modes = the orders under which one can be raised (the party since slice 5, item 433: it
+# holds the congresses and carries rectification).
 # The school is not here: it is the existing School work, read as the school apparatus.
 
 [temple]
@@ -37,10 +37,10 @@ help = Judges and clerks: the law's own voice. Each level brings the laws in for
 
 [party]
 name = Party
-modes =
+modes = communal
 info = 0
-propaganda = 0.1
-org_ruling = 0.04
+propaganda = 0.45
+org_ruling = 0.12
 help = The ruling class gathered: the lords' diet, capital's parliament, the Directorate's party, the councils' assemblies.
 
 [hall]

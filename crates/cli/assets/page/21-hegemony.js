@@ -49,6 +49,7 @@
         (creed === j.ruling ? '<i style="flex:1;background:var(--class-0)"></i>' : '<i style="flex:' + through.toFixed(3) + ';background:var(--class-0)"></i><i style="flex:' + ok.toFixed(3) + ';background:var(--class-1)"></i><i style="flex:' + no.toFixed(3) + ';background:var(--class-3)"></i>') + "</span></div>";
     }).join("") + "</div>";
     h += apparatusHTML(r, j);
+    h += drivesHTML(r, j);
     h += doctrineHTML(r, j);
     if (j.laws.length) h += "<small>" + rich("Laws in force, how far the balance of class forces backs each, and how far it would be obeyed: ") + "</small>" + j.laws.map(l => '<div class="strow"><span>' + esc(l[3]) + "</span><b>" + pct(l[2]) + "</b><span>" + tt("compliance", "compliance") + " · fit " + pct(l[1]) + "</span></div>").join("");
     return h + "</div>";
@@ -76,6 +77,18 @@
     }).join("");
     return h;
   }
+  // The drives (item 433), in the Decisions shape: a row each, what it runs through, its years,
+  // the posts it holds and its cost; a button where the realm can begin it, else why not.
+  function drivesHTML(r, j) {
+    const seat = F.seat && F.seat.region === r && F.r[r] && F.r[r][14];
+    if (!j.drives || !seat) return "";
+    const rows = j.drives.map(([name, help, through, years, posts, cost, why, until], k) => {
+      if (why === "not under this order") return "";
+      const act = until >= 0 ? badge("runs to " + until, "aqua", "Running: it holds " + posts + " posts until the end of " + until) : why ? "<small>" + esc(why) + "</small>" : '<button data-drive="' + k + '"' + (F.seat.treasury < cost ? " disabled" : "") + ">Begin · " + cost + "</button>";
+      return '<div class="strow" title="' + esc(help + " Runs through the " + ((j.an && j.an[through]) ? j.an[through][0] : "apparatus") + " where it stands, by its level, as staffed as your intellectuals allow and as loud as the hour") + '"><span>' + esc(name) + " <small>" + years + " years · " + posts + " posts</small></span><span>" + act + "</span></div>";
+    }).join("");
+    return rows ? "<h3>Drives" + qm("Drives", "One-off campaigns through the apparatuses you have: a drive holds intellectuals for its years, on top of what the apparatuses need, and works only where its apparatus stands. Louder in an open hour.") + "</h3>" + rows : "";
+  }
   // The doctrine (item 432): the ruling creed as its congresses have amended it. Badges first
   // (drift toward the schism line, whether a congress may sit), then a row a law the order knows,
   // its stance as a bar (the creed's own mark beside it where amended, the core locked), and on
@@ -101,7 +114,8 @@
   }
   const APP_LINES = ["Censored", "Guided", "Customary", "Lenient", "Open"], KEEP_POST = 3;
   document.addEventListener("click", e => {
-    const b = e.target.closest("[data-raise],[data-line],[data-amend],[data-congress]"); if (!b || !started) return;
+    const b = e.target.closest("[data-raise],[data-line],[data-amend],[data-congress],[data-drive]"); if (!b || !started) return;
+    if (b.dataset.drive) { if (X.start_drive(+b.dataset.drive)) { HEG.key = ""; render(); } return; }
     if (b.dataset.amend) {
       const [l, q] = b.dataset.amend.split(":").map(Number), at = CONG.pick.findIndex(x => x[0] === l);
       if (at >= 0 && CONG.pick[at][1] === q) CONG.pick.splice(at, 1);
