@@ -211,10 +211,15 @@ fn the_queue_can_be_reordered_struck_and_is_bounded() {
     let home = sim.seat.as_ref().unwrap().region;
     // (the test is about the orders it gives: whatever the seat came with is struck first)
     sim.seat.as_mut().unwrap().sites.clear();
-    assert!(sim.order_building(0, home) && sim.order_building(4, home) && sim.order_building(5, home));
+    // (three goods the seat may order at home: which these are moves with the world, as a law
+    // may bar one or the ground fill with another)
+    let open: Vec<usize> = (0..N).filter(|&g| sim.site_blocked(g, home).is_none()).take(3).collect();
+    assert_eq!(open.len(), 3, "the seat may order three kinds of building at home");
+    let (a, b, c) = (open[0], open[1], open[2]);
+    assert!(sim.order_building(a, home) && sim.order_building(b, home) && sim.order_building(c, home));
     assert!(sim.hurry_site(2));
     let order: Vec<usize> = sim.seat.as_ref().unwrap().sites.iter().map(|x| x.good).collect();
-    assert_eq!(order, vec![5, 0, 4]);
+    assert_eq!(order, vec![c, a, b]);
     assert!(sim.cancel_site(1));
     assert!(!sim.cancel_site(7));
     assert_eq!(sim.seat.as_ref().unwrap().sites.len(), 2);
@@ -226,7 +231,7 @@ fn the_queue_can_be_reordered_struck_and_is_bounded() {
     // somebody else's region takes no orders
     let other = (0..sim.regions.len()).find(|&i| !sim.ruled(i)).unwrap();
     sim.cancel_site(0);
-    assert!(!sim.order_building(0, other));
+    assert!(!sim.order_building(a, other));
 }
 
 /// House every hand of every trade but `skip` in the seat's home region.
