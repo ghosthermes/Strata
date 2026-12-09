@@ -115,7 +115,7 @@ button[aria-pressed=true] { background: var(--line2); border-color: var(--yellow
 .chip { display: inline-block; font-size: 0.85em; padding: 0 0.5em; border-radius: 2px; color: var(--bg); font-weight: 600; }
 .mapw { grid-area: map; position: relative; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; border-right: 1px solid var(--line); }
 @media (orientation: portrait) { .brand, .tre span.l { display: none; } .top { gap: 0.3em 0.5em; } .mapw { border-right: 0; border-bottom: 1px solid var(--line); height: 29dvh; max-height: calc(min(100dvh, 100vw * 16 / 9) * 0.3); } }
-.mapbox { position: relative; min-height: 0; background: #0d1416; overflow: hidden; }
+.mapbox { position: relative; min-height: 0; background: var(--deep); overflow: hidden; }
 #shade, #glground { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 #glground { pointer-events: none; }
 #sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
@@ -2389,6 +2389,7 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
   $("strata").addEventListener("click", e => { const b = e.target.closest("[data-stratum]"); if (!b) return; const k = +b.dataset.stratum; SL[k] = SL[k] ? 0 : 1; strataLook(); drawMap(); });
   let lastKey = "";
   function drawMap() {
+    spPal();
     if (!F) return;
     strataSync();
     const tdm = BENCH ? performance.now() : 0;
@@ -3485,7 +3486,7 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
         g.drawImage(gchunk(s, fl, ci, cj), ci * n * s, cj * n * s);
       }
       // (the ground peeled away, item 364: the dark of a borehole wall where the land was)
-      if (!SL[0]) { g.fillStyle = "#141617"; g.fillRect(0, 0, W * s, H * s); }
+      if (!SL[0]) { g.fillStyle = C("deep"); g.fillRect(0, 0, W * s, H * s); }
       if (tiles && SL[3]) { g.globalAlpha = 0.85; g.drawImage(tiles, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
       // the fields and roads, in the ground and under the night (the living map, 0.102.0)
       if (GL === "terrain") { if (SL[0] && !lit) seaWaves(g, s, k, X, Y, ww, hh, fl); livingGround(g, s, k); }
@@ -3591,7 +3592,7 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
   const SEA_GL = { gl: null, cv: null, mat: null, matKey: null, mc: null, prog: null, tx: [], t: 0, last: 0, raf: 0, ok: null };
   const SEA_VS = "attribute vec2 p; varying vec2 v; void main(){ v = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }";
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM; uniform vec2 uRes, uOff; uniform float uT, uCell, uDark;
+uniform sampler2D uM; uniform vec2 uRes, uOff; uniform float uT, uCell, uDark; uniform vec3 uSwell, uGlint, uShade;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
@@ -3610,15 +3611,15 @@ void main(){
     float lit = (dot(n, L) - 0.7) * 6.0, sp2 = pow(max(0.0, dot(reflect(-L, n), vec3(0.0, 0.0, 1.0))), 40.0);
     float lv = floor(clamp(lit * 0.5 + 0.5, 0.0, 1.0) * 3.0 + d) / 3.0;
     float f = (0.8 + 0.42 * lv) * (1.0 - 0.18 * dep);
-    o = f < 1.0 ? vec4(0.0, 0.02, 0.04, 1.0 - f) : vec4(0.55, 0.82, 0.8, (f - 1.0) * 0.9 * (0.5 + 0.5 * day));
-    if (sp2 * day + d * 0.25 > 0.62) o = vec4(0.86, 0.93, 0.88, 0.6 * day);
+    o = f < 1.0 ? vec4(uShade, 1.0 - f) : vec4(uSwell, (f - 1.0) * 0.9 * (0.5 + 0.5 * day));
+    if (sp2 * day + d * 0.25 > 0.62) o = vec4(uGlint, 0.6 * day);
     float sh = 1.0 - smoothstep(0.02, 0.07, dep), fm = sin(dep * 40.0 - uT * 1.6 + vno(w * 2.0) * 3.0);
-    if (sh > 0.05 && fm + d * 0.6 > 1.15 - sh * 0.5) o = vec4(0.88, 0.9, 0.82, (0.35 + 0.35 * sh) * (0.4 + 0.6 * day));
+    if (sh > 0.05 && fm + d * 0.6 > 1.15 - sh * 0.5) o = vec4(uGlint, (0.35 + 0.35 * sh) * (0.4 + 0.6 * day));
   } else if (m.g > 0.0) {
     float cl = vno(w * 0.22 + vec2(uT * 0.045, uT * 0.018)) * 0.65 + vno(w * 0.6 + vec2(uT * 0.09, -uT * 0.03)) * 0.35;
     float s = smoothstep(0.5, 0.75, cl), b = smoothstep(0.32, 0.18, cl);
     float k = (s > 0.5 ? -1.0 : 0.0) + (b > 0.5 ? 1.0 : 0.0);   // (no dither on land: a lone dot a few blocks apart reads as a grid)
-    o = k < 0.0 ? vec4(0.03, 0.03, 0.06, 0.16 * day) : k > 0.0 ? vec4(1.0, 0.94, 0.78, 0.07 * day) : vec4(0.0);
+    o = k < 0.0 ? vec4(uShade, 0.16 * day) : k > 0.0 ? vec4(uGlint, 0.07 * day) : vec4(0.0);
   }
   gl_FragColor = o;
 }`;
@@ -3677,6 +3678,9 @@ void main(){
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const u = n => gl.getUniformLocation(S.prog, n), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
     gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uOff"), ox * dpr / P, oy * dpr / P); gl.uniform1f(u("uT"), S.t);
+    // (its colours from the pack: the swell is the pack's blue lifted toward its ink, the glint and foam its ink, the shade its deepest ground)
+    const c3 = n => hex(C(n)).map(v => v / 255), mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), fgc = c3("fg");
+    gl.uniform3fv(u("uSwell"), mx(c3("blue"), fgc, 0.25)); gl.uniform3fv(u("uGlint"), fgc); gl.uniform3fv(u("uShade"), c3("deep"));
     gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDark"), sun ? 0.5 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
@@ -3976,7 +3980,22 @@ void main(){
   // CSS pixels a tile at which each comes in: towns as blocks, houses, banners, a banner's pips
   const TOWN_NEAR = 4, HOUSES_NEAR = 14, ARMY_NEAR = 3, PIPS_NEAR = 8;
   // each order's roofs, from the prototype; walls of the land's own clay and timber
-  const ROOF = [[150, 96, 52], [92, 106, 120], [150, 62, 50], [112, 92, 120], [102, 92, 84]], WALL = [213, 196, 161];
+  // The map's pictures take their colours from the pack (the art direction's note on 0.129: a
+  // colour baked in cannot be repainted by another palette). `spPal()` mixes them from the
+  // pack's own once a theme, and empties the kept pictures when the theme changes.
+  var ROOF, WALL, SPAL, SPAL_LIFT, SIGN_PAL, INK, INKS, LIT, FIRE, spTheme = null;
+  function spPal() {
+    if (spTheme === theme) return; spTheme = theme;
+    const pk = n => hex(C(n)), mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    const fg = pk("fg"), dim = pk("dim"), line = pk("line"), line2 = pk("line2"), panel = pk("panel"), gray = pk("gray"), faint = pk("faint");
+    WALL = mix(fg, dim, 0.35); INK = pk("bg"); INKS = "rgb(" + INK.join(",") + ")"; LIT = pk("yellow"); FIRE = pk("orange");
+    ROOF = [mix(pk("orange"), line, 0.5), mix(pk("blue"), line, 0.4), mix(pk("red"), line, 0.5), mix(pk("purple"), line, 0.5), mix(gray, line, 0.4)];
+    const stone = mix(gray, dim, 0.5);
+    SPAL = { W: WALL, D: line, G: stone, O: FIRE, K: panel, E: mix(pk("orange"), line, 0.7), F: mix(pk("yellow"), line, 0.35), C: pk("blue"), P: pk("red") };
+    SPAL_LIFT = { D: mix(line, dim, 0.45), K: mix(panel, dim, 0.4), E: mix(SPAL.E, dim, 0.35) };
+    SIGN_PAL = { S: dim, D: line, r: pk("red"), C: line2, M: faint, P: fg, F: pk("red"), R: ROOF[2], W: WALL, T: ROOF[3], G: stone };
+    WAY.sprites.clear();
+  }
   function livingReset() { nightReset(); wayReset(); wxReset(); tradeReset(); movesReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
   const chord = (P, a, b) => Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]) / 127;
   // each region's places, best first: its seat, then the land a town would grow on
@@ -4070,7 +4089,7 @@ void main(){
   function housePic(mode, u, night) {
     const p = Math.max(1, Math.round(2 * u / 3)), key = "house|" + mode + "|" + p + "|" + night; let c = WAY.sprites.get(key); if (c) return c;
     const k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], kk = c3 => c3.map(v => Math.round(v * k));
-    c = isoPic(["RRR", "WWW", "WNW"], ch => ch === "R" ? kk(roof) : ch === "N" && night ? [250, 189, 47] : kk(WALL), p, 2);
+    c = isoPic(["RRR", "WWW", "WNW"], ch => ch === "R" ? kk(roof) : ch === "N" && night ? LIT : kk(WALL), p, 2);
     WAY.sprites.set(key, c); return c;
   }
   // each order's mark as a block, the same way (item 450)
@@ -4080,10 +4099,9 @@ void main(){
     ["....PFF.", "....PFF.", "....P...", "....P...", "RRRRRRRR", "WWWNWWWW", "WWWWWWWW"], // the councils' hall under its flag
     ["TTT", "GGG", "GGG", "GNG", "GGG", "GGG", "GGG", "GGG"],                             // the Directorate's tower
   ];
-  const SIGN_PAL = { S: [168, 153, 132], D: [60, 56, 54], r: [204, 36, 29], C: [80, 73, 69], M: [124, 111, 100], P: [235, 219, 178], F: [204, 36, 29], R: [150, 62, 50], W: [213, 196, 161], T: [112, 92, 120], G: [146, 140, 130] };
   function seatSign(ctx, mode, u, k, night) {
     const p = Math.max(1, Math.round(u / 2)), key = "sign|" + mode + "|" + p + "|" + night; let c = WAY.sprites.get(key);
-    if (!c) { const rows = SIGN[mode], wall = rows[rows.length - 1][0]; c = isoPic(rows, ch => ch === "N" ? (night ? [250, 189, 47] : SIGN_PAL[wall].map(v => Math.round(v * k))) : SIGN_PAL[ch].map(v => Math.round(v * k)), p, 2); WAY.sprites.set(key, c); }
+    if (!c) { const rows = SIGN[mode], wall = rows[rows.length - 1][0]; c = isoPic(rows, ch => ch === "N" ? (night ? LIT : SIGN_PAL[wall].map(v => Math.round(v * k))) : SIGN_PAL[ch].map(v => Math.round(v * k)), p, 2); WAY.sprites.set(key, c); }
     ctx.drawImage(c, -Math.round(c.fw / 2) - c.ax, u - c.ay);
   }
   // the banners, over the works: a pole in the land's ivory and a flag in the realm's own
@@ -4358,7 +4376,6 @@ void main(){
   // is raised as a block in the pixel artist's isometric (two across for one down): its picture
   // on the near face, its depth on the right in shade and on top in light, and a hard edge of ink
   // one pixel round it. Kept as a canvas, so drawing it costs one copy.
-  const INK = [29, 32, 33], INKS = "rgb(29,32,33)";
   function isoPic(rows, col, p, D) {
     const n = rows[0].length, m = rows.length, Wf = n * p, Dp = D * p, off = Math.floor(Dp / 2) + 1;
     const cwid = Wf + Dp + 2, chgt = off + m * p + Math.floor(Wf / 2) + 2;
@@ -4402,15 +4419,13 @@ void main(){
     ["..CCCC..", ".CCCCCC.", ".WWWWWW.", ".WNWWNW.", ".WWDDWW."],   // atelier: a glass dome
     ["...D....", "..DDD...", "...D....", "GGGGGGG.", "GNGNGNG."],   // archive: a mast over a store
   ];
-  const SPAL = { W: [213, 196, 161], D: [60, 56, 54], G: [146, 140, 130], O: [254, 128, 25], K: [40, 36, 34], E: [110, 92, 70], F: [184, 160, 80], C: [131, 165, 152], P: [204, 36, 29] };
   // one picture at p pixels a dot, kept: a dark edge round it so it reads on any ground
   // (on a page's dark panel the coal and iron would vanish: a picture for the page lifts them)
-  const SPAL_LIFT = { D: [124, 116, 104], K: [96, 90, 84], E: [150, 126, 96] };
   function sprite(kind, p, mode, night, lift) {
     const key = kind + "|" + p + "|" + mode + "|" + night + "|" + !!lift; let c = WAY.sprites.get(key); if (c) return c;
     const S8 = SPRITE[kind], k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], pal = lift ? Object.assign({}, SPAL, SPAL_LIFT) : SPAL;
     const kk = c3 => c3.map(v => Math.round(v * k));
-    c = isoPic(S8, ch => ch === "N" ? (night ? [250, 189, 47] : kk(pal.D)) : ch === "O" ? [254, 128, 25] : kk(ch === "R" ? roof : pal[ch]), p, 3);
+    c = isoPic(S8, ch => ch === "N" ? (night ? LIT : kk(pal.D)) : ch === "O" ? FIRE : kk(ch === "R" ? roof : pal[ch]), p, 3);
     WAY.sprites.set(key, c); return c;
   }
   // the Buildings page's picture of each building, in the order's roofs (item 229)
@@ -4816,11 +4831,11 @@ void main(){
         for (let f = 0; f < n; f++) {
           const fx = x0 + Math.round(f * 1.8 * u), up = (f + step) % 2 ? 0 : -Math.max(1, Math.round(u / 2));
           ctx.fillStyle = INKS; ctx.fillRect(fx - 1, y0 - 1, u + 2, 2 * u + 2);
-          ctx.fillStyle = "#3c3836"; ctx.fillRect(fx, y0 + Math.round(u * 0.6), u, Math.round(1.4 * u));   // a body
-          ctx.fillStyle = "#d5c4a1"; ctx.fillRect(fx, y0, u, Math.round(u * 0.6));                         // a head
+          ctx.fillStyle = C("line"); ctx.fillRect(fx, y0 + Math.round(u * 0.6), u, Math.round(1.4 * u));   // a body
+          ctx.fillStyle = rgbs(WALL, 1); ctx.fillRect(fx, y0, u, Math.round(u * 0.6));                         // a head
           // a placard on its stick (a strike), a flag on its pole (a rising)
           const sy = y0 - 2 * u + up;
-          ctx.fillStyle = "#a89984"; ctx.fillRect(fx + u - 1, sy, 1, 2 * u);
+          ctx.fillStyle = C("dim"); ctx.fillRect(fx + u - 1, sy, 1, 2 * u);
           ctx.fillStyle = INKS; ctx.fillRect(fx - 1 + (flag ? u : 0), sy - 1, 2 * u + 2, u + 2);
           ctx.fillStyle = col; ctx.fillRect(fx + (flag ? u : 0), sy, 2 * u, u);
         }
@@ -4861,13 +4876,13 @@ void main(){
           const up = side !== 0 && (side > 0) === forIt && (f + step) % 2 ? -Math.max(1, Math.round(u / 2)) : 0, fy = Math.round(cy - Math.sin(a) * ry) + up;
           ctx.fillStyle = INKS; ctx.fillRect(fx - 1, fy - 1, u + 2, 2 * u + 2);
           ctx.fillStyle = forIt ? aye : no; ctx.fillRect(fx, fy + Math.round(u * 0.6), u, Math.round(1.4 * u));   // a coat in its side's colour
-          ctx.fillStyle = "#d5c4a1"; ctx.fillRect(fx, fy, u, Math.round(u * 0.6));                              // a head
+          ctx.fillStyle = rgbs(WALL, 1); ctx.fillRect(fx, fy, u, Math.round(u * 0.6));                              // a head
         }
         if (b[3]) {   // the ruler's speaker, pushing it, at the front of the floor
           const sx = -Math.round(u / 2), sy = cy + Math.round(u * 0.4);
           ctx.fillStyle = INKS; ctx.fillRect(sx - 1, sy - 1, u + 2, 2 * u + 2);
           ctx.fillStyle = gold; ctx.fillRect(sx, sy + Math.round(u * 0.6), u, Math.round(1.4 * u));
-          ctx.fillStyle = "#d5c4a1"; ctx.fillRect(sx, sy, u, Math.round(u * 0.6));
+          ctx.fillStyle = rgbs(WALL, 1); ctx.fillRect(sx, sy, u, Math.round(u * 0.6));
         }
       }, 40 + 20 * u);
     }
