@@ -284,7 +284,22 @@
   // CSS pixels a tile at which each comes in: towns as blocks, houses, banners, a banner's pips
   const TOWN_NEAR = 4, HOUSES_NEAR = 14, ARMY_NEAR = 3, PIPS_NEAR = 8;
   // each order's roofs, from the prototype; walls of the land's own clay and timber
-  const ROOF = [[150, 96, 52], [92, 106, 120], [150, 62, 50], [112, 92, 120], [102, 92, 84]], WALL = [213, 196, 161];
+  // The map's pictures take their colours from the pack (the art direction's note on 0.129: a
+  // colour baked in cannot be repainted by another palette). `spPal()` mixes them from the
+  // pack's own once a theme, and empties the kept pictures when the theme changes.
+  var ROOF, WALL, SPAL, SPAL_LIFT, SIGN_PAL, INK, INKS, LIT, FIRE, spTheme = null;
+  function spPal() {
+    if (spTheme === theme) return; spTheme = theme;
+    const pk = n => hex(C(n)), mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    const fg = pk("fg"), dim = pk("dim"), line = pk("line"), line2 = pk("line2"), panel = pk("panel"), gray = pk("gray"), faint = pk("faint");
+    WALL = mix(fg, dim, 0.35); INK = pk("bg"); INKS = "rgb(" + INK.join(",") + ")"; LIT = pk("yellow"); FIRE = pk("orange");
+    ROOF = [mix(pk("orange"), line, 0.5), mix(pk("blue"), line, 0.4), mix(pk("red"), line, 0.5), mix(pk("purple"), line, 0.5), mix(gray, line, 0.4)];
+    const stone = mix(gray, dim, 0.5);
+    SPAL = { W: WALL, D: line, G: stone, O: FIRE, K: panel, E: mix(pk("orange"), line, 0.7), F: mix(pk("yellow"), line, 0.35), C: pk("blue"), P: pk("red") };
+    SPAL_LIFT = { D: mix(line, dim, 0.45), K: mix(panel, dim, 0.4), E: mix(SPAL.E, dim, 0.35) };
+    SIGN_PAL = { S: dim, D: line, r: pk("red"), C: line2, M: faint, P: fg, F: pk("red"), R: ROOF[2], W: WALL, T: ROOF[3], G: stone };
+    WAY.sprites.clear();
+  }
   function livingReset() { nightReset(); wayReset(); wxReset(); tradeReset(); movesReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
   const chord = (P, a, b) => Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]) / 127;
   // each region's places, best first: its seat, then the land a town would grow on
@@ -378,7 +393,7 @@
   function housePic(mode, u, night) {
     const p = Math.max(1, Math.round(2 * u / 3)), key = "house|" + mode + "|" + p + "|" + night; let c = WAY.sprites.get(key); if (c) return c;
     const k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], kk = c3 => c3.map(v => Math.round(v * k));
-    c = isoPic(["RRR", "WWW", "WNW"], ch => ch === "R" ? kk(roof) : ch === "N" && night ? [250, 189, 47] : kk(WALL), p, 2);
+    c = isoPic(["RRR", "WWW", "WNW"], ch => ch === "R" ? kk(roof) : ch === "N" && night ? LIT : kk(WALL), p, 2);
     WAY.sprites.set(key, c); return c;
   }
   // each order's mark as a block, the same way (item 450)
@@ -388,10 +403,9 @@
     ["....PFF.", "....PFF.", "....P...", "....P...", "RRRRRRRR", "WWWNWWWW", "WWWWWWWW"], // the councils' hall under its flag
     ["TTT", "GGG", "GGG", "GNG", "GGG", "GGG", "GGG", "GGG"],                             // the Directorate's tower
   ];
-  const SIGN_PAL = { S: [168, 153, 132], D: [60, 56, 54], r: [204, 36, 29], C: [80, 73, 69], M: [124, 111, 100], P: [235, 219, 178], F: [204, 36, 29], R: [150, 62, 50], W: [213, 196, 161], T: [112, 92, 120], G: [146, 140, 130] };
   function seatSign(ctx, mode, u, k, night) {
     const p = Math.max(1, Math.round(u / 2)), key = "sign|" + mode + "|" + p + "|" + night; let c = WAY.sprites.get(key);
-    if (!c) { const rows = SIGN[mode], wall = rows[rows.length - 1][0]; c = isoPic(rows, ch => ch === "N" ? (night ? [250, 189, 47] : SIGN_PAL[wall].map(v => Math.round(v * k))) : SIGN_PAL[ch].map(v => Math.round(v * k)), p, 2); WAY.sprites.set(key, c); }
+    if (!c) { const rows = SIGN[mode], wall = rows[rows.length - 1][0]; c = isoPic(rows, ch => ch === "N" ? (night ? LIT : SIGN_PAL[wall].map(v => Math.round(v * k))) : SIGN_PAL[ch].map(v => Math.round(v * k)), p, 2); WAY.sprites.set(key, c); }
     ctx.drawImage(c, -Math.round(c.fw / 2) - c.ax, u - c.ay);
   }
   // the banners, over the works: a pole in the land's ivory and a flag in the realm's own
@@ -666,7 +680,6 @@
   // is raised as a block in the pixel artist's isometric (two across for one down): its picture
   // on the near face, its depth on the right in shade and on top in light, and a hard edge of ink
   // one pixel round it. Kept as a canvas, so drawing it costs one copy.
-  const INK = [29, 32, 33], INKS = "rgb(29,32,33)";
   function isoPic(rows, col, p, D) {
     const n = rows[0].length, m = rows.length, Wf = n * p, Dp = D * p, off = Math.floor(Dp / 2) + 1;
     const cwid = Wf + Dp + 2, chgt = off + m * p + Math.floor(Wf / 2) + 2;
@@ -710,15 +723,13 @@
     ["..CCCC..", ".CCCCCC.", ".WWWWWW.", ".WNWWNW.", ".WWDDWW."],   // atelier: a glass dome
     ["...D....", "..DDD...", "...D....", "GGGGGGG.", "GNGNGNG."],   // archive: a mast over a store
   ];
-  const SPAL = { W: [213, 196, 161], D: [60, 56, 54], G: [146, 140, 130], O: [254, 128, 25], K: [40, 36, 34], E: [110, 92, 70], F: [184, 160, 80], C: [131, 165, 152], P: [204, 36, 29] };
   // one picture at p pixels a dot, kept: a dark edge round it so it reads on any ground
   // (on a page's dark panel the coal and iron would vanish: a picture for the page lifts them)
-  const SPAL_LIFT = { D: [124, 116, 104], K: [96, 90, 84], E: [150, 126, 96] };
   function sprite(kind, p, mode, night, lift) {
     const key = kind + "|" + p + "|" + mode + "|" + night + "|" + !!lift; let c = WAY.sprites.get(key); if (c) return c;
     const S8 = SPRITE[kind], k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], pal = lift ? Object.assign({}, SPAL, SPAL_LIFT) : SPAL;
     const kk = c3 => c3.map(v => Math.round(v * k));
-    c = isoPic(S8, ch => ch === "N" ? (night ? [250, 189, 47] : kk(pal.D)) : ch === "O" ? [254, 128, 25] : kk(ch === "R" ? roof : pal[ch]), p, 3);
+    c = isoPic(S8, ch => ch === "N" ? (night ? LIT : kk(pal.D)) : ch === "O" ? FIRE : kk(ch === "R" ? roof : pal[ch]), p, 3);
     WAY.sprites.set(key, c); return c;
   }
   // the Buildings page's picture of each building, in the order's roofs (item 229)
@@ -1124,11 +1135,11 @@
         for (let f = 0; f < n; f++) {
           const fx = x0 + Math.round(f * 1.8 * u), up = (f + step) % 2 ? 0 : -Math.max(1, Math.round(u / 2));
           ctx.fillStyle = INKS; ctx.fillRect(fx - 1, y0 - 1, u + 2, 2 * u + 2);
-          ctx.fillStyle = "#3c3836"; ctx.fillRect(fx, y0 + Math.round(u * 0.6), u, Math.round(1.4 * u));   // a body
-          ctx.fillStyle = "#d5c4a1"; ctx.fillRect(fx, y0, u, Math.round(u * 0.6));                         // a head
+          ctx.fillStyle = C("line"); ctx.fillRect(fx, y0 + Math.round(u * 0.6), u, Math.round(1.4 * u));   // a body
+          ctx.fillStyle = rgbs(WALL, 1); ctx.fillRect(fx, y0, u, Math.round(u * 0.6));                         // a head
           // a placard on its stick (a strike), a flag on its pole (a rising)
           const sy = y0 - 2 * u + up;
-          ctx.fillStyle = "#a89984"; ctx.fillRect(fx + u - 1, sy, 1, 2 * u);
+          ctx.fillStyle = C("dim"); ctx.fillRect(fx + u - 1, sy, 1, 2 * u);
           ctx.fillStyle = INKS; ctx.fillRect(fx - 1 + (flag ? u : 0), sy - 1, 2 * u + 2, u + 2);
           ctx.fillStyle = col; ctx.fillRect(fx + (flag ? u : 0), sy, 2 * u, u);
         }
@@ -1169,13 +1180,13 @@
           const up = side !== 0 && (side > 0) === forIt && (f + step) % 2 ? -Math.max(1, Math.round(u / 2)) : 0, fy = Math.round(cy - Math.sin(a) * ry) + up;
           ctx.fillStyle = INKS; ctx.fillRect(fx - 1, fy - 1, u + 2, 2 * u + 2);
           ctx.fillStyle = forIt ? aye : no; ctx.fillRect(fx, fy + Math.round(u * 0.6), u, Math.round(1.4 * u));   // a coat in its side's colour
-          ctx.fillStyle = "#d5c4a1"; ctx.fillRect(fx, fy, u, Math.round(u * 0.6));                              // a head
+          ctx.fillStyle = rgbs(WALL, 1); ctx.fillRect(fx, fy, u, Math.round(u * 0.6));                              // a head
         }
         if (b[3]) {   // the ruler's speaker, pushing it, at the front of the floor
           const sx = -Math.round(u / 2), sy = cy + Math.round(u * 0.4);
           ctx.fillStyle = INKS; ctx.fillRect(sx - 1, sy - 1, u + 2, 2 * u + 2);
           ctx.fillStyle = gold; ctx.fillRect(sx, sy + Math.round(u * 0.6), u, Math.round(1.4 * u));
-          ctx.fillStyle = "#d5c4a1"; ctx.fillRect(sx, sy, u, Math.round(u * 0.6));
+          ctx.fillStyle = rgbs(WALL, 1); ctx.fillRect(sx, sy, u, Math.round(u * 0.6));
         }
       }, 40 + 20 * u);
     }

@@ -329,7 +329,7 @@
         g.drawImage(gchunk(s, fl, ci, cj), ci * n * s, cj * n * s);
       }
       // (the ground peeled away, item 364: the dark of a borehole wall where the land was)
-      if (!SL[0]) { g.fillStyle = "#141617"; g.fillRect(0, 0, W * s, H * s); }
+      if (!SL[0]) { g.fillStyle = C("deep"); g.fillRect(0, 0, W * s, H * s); }
       if (tiles && SL[3]) { g.globalAlpha = 0.85; g.drawImage(tiles, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
       // the fields and roads, in the ground and under the night (the living map, 0.102.0)
       if (GL === "terrain") { if (SL[0] && !lit) seaWaves(g, s, k, X, Y, ww, hh, fl); livingGround(g, s, k); }
@@ -435,7 +435,7 @@
   const SEA_GL = { gl: null, cv: null, mat: null, matKey: null, mc: null, prog: null, tx: [], t: 0, last: 0, raf: 0, ok: null };
   const SEA_VS = "attribute vec2 p; varying vec2 v; void main(){ v = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }";
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM; uniform vec2 uRes, uOff; uniform float uT, uCell, uDark;
+uniform sampler2D uM; uniform vec2 uRes, uOff; uniform float uT, uCell, uDark; uniform vec3 uSwell, uGlint, uShade;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
@@ -454,15 +454,15 @@ void main(){
     float lit = (dot(n, L) - 0.7) * 6.0, sp2 = pow(max(0.0, dot(reflect(-L, n), vec3(0.0, 0.0, 1.0))), 40.0);
     float lv = floor(clamp(lit * 0.5 + 0.5, 0.0, 1.0) * 3.0 + d) / 3.0;
     float f = (0.8 + 0.42 * lv) * (1.0 - 0.18 * dep);
-    o = f < 1.0 ? vec4(0.0, 0.02, 0.04, 1.0 - f) : vec4(0.55, 0.82, 0.8, (f - 1.0) * 0.9 * (0.5 + 0.5 * day));
-    if (sp2 * day + d * 0.25 > 0.62) o = vec4(0.86, 0.93, 0.88, 0.6 * day);
+    o = f < 1.0 ? vec4(uShade, 1.0 - f) : vec4(uSwell, (f - 1.0) * 0.9 * (0.5 + 0.5 * day));
+    if (sp2 * day + d * 0.25 > 0.62) o = vec4(uGlint, 0.6 * day);
     float sh = 1.0 - smoothstep(0.02, 0.07, dep), fm = sin(dep * 40.0 - uT * 1.6 + vno(w * 2.0) * 3.0);
-    if (sh > 0.05 && fm + d * 0.6 > 1.15 - sh * 0.5) o = vec4(0.88, 0.9, 0.82, (0.35 + 0.35 * sh) * (0.4 + 0.6 * day));
+    if (sh > 0.05 && fm + d * 0.6 > 1.15 - sh * 0.5) o = vec4(uGlint, (0.35 + 0.35 * sh) * (0.4 + 0.6 * day));
   } else if (m.g > 0.0) {
     float cl = vno(w * 0.22 + vec2(uT * 0.045, uT * 0.018)) * 0.65 + vno(w * 0.6 + vec2(uT * 0.09, -uT * 0.03)) * 0.35;
     float s = smoothstep(0.5, 0.75, cl), b = smoothstep(0.32, 0.18, cl);
     float k = (s > 0.5 ? -1.0 : 0.0) + (b > 0.5 ? 1.0 : 0.0);   // (no dither on land: a lone dot a few blocks apart reads as a grid)
-    o = k < 0.0 ? vec4(0.03, 0.03, 0.06, 0.16 * day) : k > 0.0 ? vec4(1.0, 0.94, 0.78, 0.07 * day) : vec4(0.0);
+    o = k < 0.0 ? vec4(uShade, 0.16 * day) : k > 0.0 ? vec4(uGlint, 0.07 * day) : vec4(0.0);
   }
   gl_FragColor = o;
 }`;
@@ -521,6 +521,9 @@ void main(){
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const u = n => gl.getUniformLocation(S.prog, n), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
     gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uOff"), ox * dpr / P, oy * dpr / P); gl.uniform1f(u("uT"), S.t);
+    // (its colours from the pack: the swell is the pack's blue lifted toward its ink, the glint and foam its ink, the shade its deepest ground)
+    const c3 = n => hex(C(n)).map(v => v / 255), mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), fgc = c3("fg");
+    gl.uniform3fv(u("uSwell"), mx(c3("blue"), fgc, 0.25)); gl.uniform3fv(u("uGlint"), fgc); gl.uniform3fv(u("uShade"), c3("deep"));
     gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDark"), sun ? 0.5 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
