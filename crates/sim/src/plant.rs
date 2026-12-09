@@ -88,7 +88,9 @@ pub const SCALE_MAX: f64 = 0.2;
 pub const METHODS: [&str; 3] = ["By hand", "With tools", "Powered"];
 /// (With tools 1.3 until 0.119: once people moved and a housed pithead kept its iron, the
 /// councils' choice to work by hand read 10% on the bite gate, the gap between the two too narrow.)
-pub const METHOD_YIELD: [f64; 3] = [1.0, 1.4, 1.75];
+/// (Powered 1.75 until 0.134: once powered trades gathered and endangered their hands, the
+/// councils' choice to power read 10% on output a head.)
+pub const METHOD_YIELD: [f64; 3] = [1.0, 1.4, 1.85];
 /// Tools and fuel drawn for each unit a housed hand turns out, by method.
 pub const METHOD_IN: [(f64, f64); 3] = [(0.0, 0.0), (0.06, 0.0), (0.08, 0.12)];
 /// How much of a method's gain a shortage of its inputs takes, for each point short.

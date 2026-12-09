@@ -14,9 +14,9 @@ what its order usually works by, so a region that works as usual runs as before:
   usual) and teaches them who rules them, at half the weight of want.
 - **Hold:** where stopping a trade stops the rest (tools, fuel), those who work weigh more in the
   realm's politics and their strikes reach further.
-The Fuel works and the Mine are cheaper to raise (4.5 and 6.5), so each still changes something that matters once
-their trades' tempers act. Skill follows in slice T3. `STRATA_TRADES=off` runs 0.133's engine. The table is re-pinned: 4 figures out
-(capital and Directorate unrest ceilings at 10% to 13%, early capital hunger 0.04).
+The Fuel works and the Mine are cheaper to raise (4.5 and 6.5), and a powered method turns out 1.85 times what a
+hand does (from 1.75), so each still changes something that matters once their trades' tempers act. Skill follows in slice T3. `STRATA_TRADES=off` runs 0.133's engine. The table is re-pinned: 2 figures out
+(late capital unrest ceiling 14%, early capital hunger just under 0.05).
 
 ## 0.133.0
 
