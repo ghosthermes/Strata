@@ -533,8 +533,8 @@ voice = ex aware
 title = Arrivals at the gates
 text = Families from beyond the border are camped outside {region}, more every week. Some fled a war, some heard there was work. They are asking to be let in for good.
 option = House them | 150 | hunger -0.2, v +0.04 | The granaries of {region} were opened to the newcomers camped at its gates.
-option = Set them to work | 0 | v +0.08, w -0.05 | The newcomers at {region} were taken on at whatever the works would pay.
-option = Turn them back | 20 | turn +0.8, v +0.07, militia +0.15 | The newcomers at {region} were marched back to the border.
+option = Set them to work | 0 | v +0.12, w -0.1 | The newcomers at {region} were taken on at whatever the works would pay.
+option = Turn them back | 20 | turn +0.8, v +0.09, militia +0.2 | The newcomers at {region} were marched back to the border.
 option = Let them find their own way | 0 | | The newcomers at {region} were left to find work and bread as they could.
 
 [hedges]
