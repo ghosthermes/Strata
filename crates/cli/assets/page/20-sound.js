@@ -125,12 +125,15 @@
     plenty: () => S.v.prosperity > 70 && S.v.hunger < 30, unrest: () => S.v.stability < 35
   };
   const BASE = JSON.parse(JSON.stringify(INSTR));
-  const S = { retro: 'ps1', lastDir: 0, v: { prosperity: 60, hunger: 20, wages: 50, stability: 60, war: 10, industry: 50 }, mop: 'capital', tonic: CFG.base, mode: 'major', prev: null, vol: 0.7, sfx: 1, mus: 0.5, muted: false };
+  const S = { retro: 'ps1', lastDir: 0, v: { prosperity: 60, hunger: 20, wages: 50, stability: 60, war: 10, industry: 50 }, mop: 'capital', tonic: CFG.base, mode: 'major', prev: null, vol: 0.7, sfx: 1, mus: 0.5, muted: false, el: { bass: 1, pad: 1, amb: 1, ev: 1, ui: 1 } };
   const nm = (m) => NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
   const hz = (m) => 440 * 2 ** ((m - 69) / 12);
   function pitch(deg, oct, ctx) { const sc = SCALES[ctx.mode], n = sc.length, o = Math.floor(deg / n), i = ((deg % n) + n) % n; return ctx.tonic + 12 * ((oct || 0) + o) + sc[i]; }
   function score() { let s = 0; for (const k in CFG.weights) s += CFG.weights[k] * ((S.v[k] ?? 50) - 50) / 50; return Math.round(s * 100) / 100; }
 
+  // Item 454 (Raven, 6 Dec 10:56 AM PT: "The individual music elements should have individual volume
+  // sliders"): each element has its own level, set before its sends, so its echo and hall follow it.
+  let bus = null; const BUS = {}, EL = {};
   let retroLp, retroNode = null, padIn, A, master, sfx, dry, wet, echoIn, echoD, echoFb, musG, bassIn, bassF, crush, noiseBuf, lfo;
   const hooks = { play: null, bar: null, mode: null };
   function boot() {
@@ -156,13 +159,15 @@
     lfo = A.createOscillator(); lfo.frequency.value = 0.09; const lg = A.createGain(); lg.gain.value = 40; lfo.connect(lg).connect(bassF.frequency); lfo.start();
     crush = A.createWaveShaper(); const top = A.createBiquadFilter(); top.type = 'lowpass'; top.frequency.value = 1900;
     const bassOut = A.createGain(); bassOut.gain.value = 0.5; // understated: sits under the sounds
-    bassIn.connect(bassF).connect(crush).connect(top).connect(bassOut).connect(musG);
-    const bs = A.createGain(); bs.gain.value = 0.12; bassOut.connect(bs).connect(wet);
+    EL.bass = A.createGain(); bassIn.connect(bassF).connect(crush).connect(top).connect(bassOut).connect(EL.bass).connect(musG);
+    const bs = A.createGain(); bs.gain.value = 0.12; EL.bass.connect(bs).connect(wet);
     // the pad bus: slow doubled saw chords -> soft lowpass -> Juno-style chorus (two swaying short delays, panned apart)
     padIn = A.createGain(); const pf = A.createBiquadFilter(); pf.type = 'lowpass'; pf.frequency.value = 1100; pf.Q.value = 0.5;
     const padOut = A.createGain(); padOut.gain.value = 0.55; padIn.connect(pf); pf.connect(padOut);
     [[0.0052, 0.51, -0.6], [0.0071, 0.63, 0.6]].forEach(([d, r, pan]) => { const dl = A.createDelay(0.05); dl.delayTime.value = d; const lf = A.createOscillator(); lf.frequency.value = r; const lfg = A.createGain(); lfg.gain.value = 0.0022; lf.connect(lfg).connect(dl.delayTime); lf.start(); const p = A.createStereoPanner(); p.pan.value = pan; pf.connect(dl).connect(p).connect(padOut); });
-    padOut.connect(musG); const ps = A.createGain(); ps.gain.value = 0.6; padOut.connect(ps).connect(wet);
+    EL.pad = A.createGain(); padOut.connect(EL.pad).connect(musG); const ps = A.createGain(); ps.gain.value = 0.6; EL.pad.connect(ps).connect(wet);
+    for (const k of ['amb', 'ev', 'ui']) BUS[k] = { d: A.createGain(), w: A.createGain(), e: A.createGain() };
+    for (const k in BUS) { BUS[k].d.connect(dry); BUS[k].w.connect(wet); BUS[k].e.connect(echoIn); }
     applyMop(); applyVol();
     return A;
   }
@@ -208,8 +213,8 @@
     echoD.delayTime.setTargetAtTime(p.echo.t, t, 0.05); echoFb.gain.setTargetAtTime(p.echo.fb, t, 0.05);
     bassF.frequency.setTargetAtTime(520 * p.bass.cut, t, 0.3); crush.curve = crushCurve(p.bass.bits + 4);
   }
-  function applyVol() { if (!A) return; const t = A.currentTime; master.gain.setTargetAtTime(S.muted ? 0 : S.vol * 0.9, t, 0.03); sfx.gain.setTargetAtTime(S.sfx, t, 0.03); musG.gain.setTargetAtTime(S.mus, t, 0.08); }
-  function out(g, send, pal) { g.connect(dry); if (send) { const s = A.createGain(); s.gain.value = send; g.connect(s).connect(wet); } if (pal && pal.echo.mix) { const e = A.createGain(); e.gain.value = pal.echo.mix; g.connect(e).connect(echoIn); } }
+  function applyVol() { if (!A) return; const t = A.currentTime; master.gain.setTargetAtTime(S.muted ? 0 : S.vol * 0.9, t, 0.03); sfx.gain.setTargetAtTime(S.sfx, t, 0.03); musG.gain.setTargetAtTime(S.mus, t, 0.08); for (const k in EL) EL[k].gain.setTargetAtTime(S.el[k] ?? 1, t, 0.05); for (const k in BUS) for (const n of ['d', 'w', 'e']) BUS[k][n].gain.setTargetAtTime(S.el[k] ?? 1, t, 0.05); }
+  function out(g, send, pal) { const b = bus && BUS[bus]; g.connect(b ? b.d : dry); if (send) { const s = A.createGain(); s.gain.value = send; g.connect(s).connect(b ? b.w : wet); } if (pal && pal.echo.mix) { const e = A.createGain(); e.gain.value = pal.echo.mix; g.connect(e).connect(b ? b.e : echoIn); } }
   function env(g, t, att, dur, gain) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(Math.max(gain, 0.0002), t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + att + dur); }
   function tone(t, m, p, pal) {
     const own = !!p.wave, voices = own ? [0] : pal.voices, att = (p.att || 0.005) * (own ? 1 : pal.att), dur = (p.dur || 0.2) * (own ? 1 : pal.dur), gain = (p.gain || 0.1) * (voices.length > 1 ? 1.4 / voices.length : 1);
@@ -239,13 +244,13 @@
   }
   function play(id, ctx) {
     const ins = INSTR[id]; if (!ins || !A || S.muted) return null;
-    ctx = ctx || S; const pal = MOP[ctx.mop || S.mop], t0 = A.currentTime + 0.02, notes = [];
+    ctx = ctx || S; const pal = MOP[ctx.mop || S.mop], t0 = A.currentTime + 0.02, notes = []; bus = ins.family === 'ui' ? 'ui' : 'ev';
     if (!ins.noaccent && pal.accent) step(pal.accent, t0, ctx, pal);
     const mop = ctx.mop || S.mop, own = ins.byMop && ins.byMop[mop], steps = (own || ins.steps).slice(), tags = [];
     for (const l of ins.layers || []) if (WHEN[l.when] && WHEN[l.when]()) { steps.push(...l.steps); tags.push(l.label); }
     for (const p of steps) { const m = step(p, t0 + (p.at || 0) + (ins.noaccent ? 0 : 0.012), ctx, pal); if (m != null && !notes.includes(m)) notes.push(m); }
     const info = { id, label: ins.label, what: ins.what, tags, tonic: ctx.tonic, mode: ctx.mode, notes };
-    if (hooks.play && id !== 'hover') hooks.play(info);
+    bus = null; if (hooks.play && id !== 'hover') hooks.play(info);
     return info;
   }
   // --- background bass ---
@@ -293,24 +298,25 @@
   // --- ambience bed (optional): drones on the tonic, wind, and each order's own texture ---
   let ambT = null, ast = 0, drones = [];
   function ambOn() {
-    if (!A || ambT) return;
+    if (!A || ambT) return; bus = 'amb';
     drones = [0, 3].map((d, i) => { const o = A.createOscillator(); o.type = i ? 'triangle' : 'sine'; o.frequency.value = hz(pitch(d, -2, S)); const g = A.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(i ? 0.014 : 0.028, A.currentTime, 1.5); o.connect(g); out(g, 0.3, null); o.start(); return { o, g, d }; });
     const w = A.createBufferSource(); w.buffer = noiseBuf; w.loop = true; const wf = A.createBiquadFilter(); wf.type = 'bandpass'; wf.Q.value = 1.2; wf.frequency.value = 400;
     const l = A.createOscillator(); l.frequency.value = 0.07; const lg = A.createGain(); lg.gain.value = 250; l.connect(lg).connect(wf.frequency); l.start();
     const wg = A.createGain(); wg.gain.value = 0; wg.gain.setTargetAtTime(0.025, A.currentTime, 2); w.connect(wf).connect(wg); out(wg, 0.4, null); w.start();
     drones.push({ o: w, g: wg }, { o: l, g: lg });
-    ambT = setInterval(ambStep, 250);
+    bus = null; ambT = setInterval(ambStep, 250);
   }
   function ambOff() { clearInterval(ambT); ambT = null; if (!A) return; for (const d of drones) { d.g.gain.setTargetAtTime(0, A.currentTime, 0.4); d.o.stop(A.currentTime + 2); } drones = []; }
   function retune() { if (!A) return; for (const d of drones) if (d.d != null) d.o.frequency.setTargetAtTime(hz(pitch(d.d, -2, S)), A.currentTime, 1.2); }
   function ambStep() {
-    if (!A || S.muted) return; ast++; const pal = MOP[S.mop], ind = (S.v.industry ?? 50) / 100, t = A.currentTime + 0.05, r = Math.random();
+    if (!A || S.muted) return; ast++; bus = 'amb'; const pal = MOP[S.mop], ind = (S.v.industry ?? 50) / 100, t = A.currentTime + 0.05, r = Math.random();
     const soft = { k: 'tone', dur: 0.9, att: 0.12, gain: 0.022, send: 0.6 };
     if (S.mop === 'lords') { if (r < 0.07) step({ ...soft, deg: Math.floor(r * 70) % 5, oct: 0 }, t, S, pal); }
     else if (S.mop === 'capital') { const k = Math.max(1, 8 - Math.round(ind * 7)); if (ast % k === 0) { step({ k: 'noise', deg: ast % 3, oct: 1, dur: 0.04, gain: 0.04 + ind * 0.04, q: 8 }, t, S, pal); if (ast % (k * 4) === 0) step({ k: 'metal', deg: 0, oct: -1, dur: 0.5, gain: 0.022, send: 0.4 }, t, S, pal); } }
     else if (S.mop === 'council') { if (r < 0.16) step({ ...soft, deg: Math.floor(r * 100) % 7, oct: 0, dur: 1.4 }, t, S, pal); }
     else if (S.mop === 'directorate') { if (ast % 4 === 0) step({ k: 'tone', deg: 0, oct: 0, dur: 0.05, gain: 0.025, send: 0.2 }, t, S, pal); }
     if (S.v.war > 55 && ast % 8 === 0) kick(t, { f0: 80, f1: 40, dur: 0.3, gain: 0.07 + S.v.war / 800 }, null);
+    bus = null;
   }
   // --- tonal state ---
   function evalMode() { const s = score(), was = S.mode; if (s > CFG.toMajor) S.mode = 'major'; else if (s < CFG.toMinor) S.mode = 'minor'; const changed = was !== S.mode; if (changed) retune(); if (changed && hooks.mode) hooks.mode(S.mode); return changed; }
@@ -340,7 +346,7 @@
   })(typeof window !== 'undefined' ? window : globalThis);
   const SND = window.StrataSound;
   // the defaults are Raven's own settings (6 Dec 2026: "these should be the default sound settings for new players")
-  const sndSet = { retro: "cart", on: true, vol: 0.75, mus: 0.95, bass: true, pad: true, amb: true, hover: true };
+  const sndSet = { retro: "cart", on: true, vol: 0.75, mus: 0.95, bass: true, pad: true, amb: true, hover: true, el: { bass: 1, pad: 1, amb: 1, ev: 1, ui: 1 } };
   try { Object.assign(sndSet, JSON.parse(localStorage.getItem("strata-sound") || "{}")); } catch (e) {}
   const sndSave = () => { try { localStorage.setItem("strata-sound", JSON.stringify(sndSet)); } catch (e) {} };
   const SND_MOP = ["lords", "capital", "council", "directorate", "lords"];
@@ -350,7 +356,7 @@
   const SND_RANK = [11, 13, 20, 21, 5, 14, 10, 7, 6, 3, 1, 19, 8, 23, 22];
   let sndLast = 0, sndYear = null;
   function sndApply() {
-    SND.setVolume({ vol: sndSet.vol, mus: sndSet.mus, muted: !sndSet.on }); SND.setRetro(sndSet.retro);
+    SND.setVolume({ vol: sndSet.vol, mus: sndSet.mus, muted: !sndSet.on, el: Object.assign({ bass: 1, pad: 1, amb: 1, ev: 1, ui: 1 }, sndSet.el) }); SND.setRetro(sndSet.retro);
     if (!SND.ctx) return;
     SND.music(sndSet.on && sndSet.bass && started); SND.pad(sndSet.on && sndSet.pad && started); SND.ambience(sndSet.on && sndSet.amb && started);
   }
@@ -401,15 +407,18 @@
     if (timer) play();
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const ck = (id, on, t) => '<label class="muted"><input type="checkbox" id="' + id + '" ' + (on ? "checked" : "") + "> " + t + "</label>";
-    const sl = (id, v, t) => '<label class="muted">' + t + ' <input type="range" id="' + id + '" min="0" max="100" value="' + Math.round(v * 100) + '"></label>';
+    const sl = (id, v, t, max) => '<label class="muted">' + t + ' <input type="range" id="' + id + '" min="0" max="' + (max || 100) + '" value="' + Math.round(v * 100) + '"></label>';
     c.innerHTML = '<div><h2>Sound</h2><div class="muted">' + rich("Every sound is made as it plays. Its key follows your realm: a better year raises it, a worse one lowers it, and want turns it minor. Each order has its own voice. Nothing is told by sound alone. Kept on this device.") + "</div>" +
       '<div class="row">' + ck("snd-on", sndSet.on, "sound") + sl("snd-vol", sndSet.vol, "volume") + "</div>" +
-      '<div class="row">' + ck("snd-bass", sndSet.bass, "bassline") + ck("snd-pad", sndSet.pad, "slow pad") + sl("snd-mus", sndSet.mus, "music") + "</div>" +
-      '<div class="row">' + ck("snd-amb", sndSet.amb, "ambience") + ck("snd-hover", sndSet.hover, "hover ticks") +
+      '<div class="row">' + sl("snd-mus", sndSet.mus, "all music") + "</div>" +
+      // each element on its own, with its own level (item 454)
+      '<div class="sndels">' + [["bass", "bassline", "bass"], ["pad", "slow pad", "pad"], ["amb", "ambience", "amb"], ["hover", "hover ticks", "ui"]].map(([on, t, k]) => ck("snd-" + on, sndSet[on], t) + sl("snd-el-" + k, (sndSet.el || {})[k] ?? 1, "level", 150)).join("") + "<span></span>" + sl("snd-el-ev", (sndSet.el || {}).ev ?? 1, "events and news", 150) + "</div>" +
+      '<div class="row">' +
       '<label class="muted">age <select id="snd-retro">' + Object.entries(SND.RETRO).map(([k, r]) => '<option value="' + k + '"' + (k === sndSet.retro ? " selected" : "") + ">" + esc(r.name) + "</option>").join("") + "</select></label></div>" +
       '<div class="row"><button id="snd-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
     const bind = (id, k, f) => { $(id).onchange = $(id).oninput = e => { sndSet[k] = f(e.target); sndSave(); if (!SND.ctx) SND.boot(); sndApply(); }; };
     bind("snd-on", "on", t => t.checked); bind("snd-vol", "vol", t => t.value / 100); bind("snd-mus", "mus", t => t.value / 100);
     bind("snd-bass", "bass", t => t.checked); bind("snd-pad", "pad", t => t.checked); bind("snd-amb", "amb", t => t.checked); bind("snd-hover", "hover", t => t.checked); bind("snd-retro", "retro", t => t.value);
+    for (const k of ["bass", "pad", "amb", "ui", "ev"]) $("snd-el-" + k).onchange = $("snd-el-" + k).oninput = e => { sndSet.el = Object.assign({}, sndSet.el, { [k]: e.target.value / 100 }); sndSave(); if (!SND.ctx) SND.boot(); sndApply(); };
     $("snd-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
