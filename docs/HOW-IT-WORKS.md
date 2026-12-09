@@ -3528,3 +3528,19 @@ the hardest seat.
 
 Moving armies, named characters you can deal with, diplomacy beyond war and peace, weather that
 drives harvests, a native window, sound.
+
+### Blocks, levels and light (0.129.0, items 450, 454, 455)
+
+`isoPic(rows, col, p, D)` in `19-living.js` raises an 8-by-5 (or any) picture as an isometric
+block: each column's top dot swept back D dots as the lit top, each row's last dot swept back as
+the shaded side, the picture on the near face, then a one-pixel edge of ink (`INK`) round the
+whole; kept as a canvas in `WAY.sprites`. `sprite()`, `housePic()` and `seatSign()` use it.
+`20-sound.js` gives the bass and pad their own gain nodes (`EL`) after their buses, and the
+ambience, event and interface sounds their own dry, hall and echo sends (`BUS`), chosen by `bus`
+while a sound is built; `S.el` holds the levels and `applyVol()` sets them. The light pass
+(`seaGL()` and friends at the end of `18-ground.js`) draws on a WebGL canvas over `#shade` at a
+block of `seaP()` device pixels: `seaMat()` writes each tile's water depth, land height and ice
+once a world; `seaLay()` lays it with the ground's copies and turns; the fragment shader returns
+a coloured, half-clear light, never the ground itself. `seaTick()` advances its time only while
+the clock runs (rule 388).
+
