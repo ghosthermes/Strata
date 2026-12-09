@@ -1877,7 +1877,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let r = &sim.regions[i];
             let _ = write!(
                 o,
-                "\"sel\":{{\"i\":{},\"enc\":[{},{},{}],\"learn\":[{},{},{}],\"land\":{},\"theirs\":{},\"plant\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{}}},",
+                "\"sel\":{{\"i\":{},\"enc\":[{},{},{}],\"learn\":[{},{},{}],\"land\":{},\"theirs\":{},\"plant\":{},\"works\":{},\"acts\":{},\"market\":{},\"living\":{},\"readout\":{},\"strips\":{},\"ds\":{},\"insts\":{},\"vital\":{}}},",
                 i,
                 // the lords' land enclosed, last year's change and the tenancies bought out (item 439)
                 num(r.enclosed, 3),
@@ -1943,7 +1943,14 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     num(x.unrest, 2),
                     list(x.by_class.iter(), |(k, p)| format!("[{},{}]", *k as u8, num(*p, 0)))
                 )),
-                list(r.insts.iter().filter(|x| x.dissolved.is_none()), |x| format!("[{},{}]", esc(&x.name), num(x.strength, 2)))
+                list(r.insts.iter().filter(|x| x.dissolved.is_none()), |x| format!("[{},{}]", esc(&x.name), num(x.strength, 2))),
+                // births and deaths by class, a year a thousand, and the region's born and dead (item 442)
+                format!(
+                    "[{},{},{}]",
+                    num(r.born_died[0], 0),
+                    num(r.born_died[1], 0),
+                    list(r.classes.iter().zip(&r.vital).filter(|(c, _)| c.kind != ClassKind::Landlords || r.has_landlords()), |(c, v)| format!("[{},{},{},{}]", esc(c.kind.name()), num(c.share, 3), num(v[0] * 1000.0, 1), num(v[1] * 1000.0, 1)))
+                )
             );
         }
         o.pop();

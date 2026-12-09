@@ -403,6 +403,7 @@
     ["#....", "#.#.#", "#####", "#####", "#####"],   // workshop: sawtooth roof and stack
     [".....", "##.##", "##.##", "##.##", "....."],   // school: an open book
     ["#.#.#", "#####", "#####", "##.##", "##.##"],   // fort: battlements and a gate
+    ["..#..", ".###.", "#####", "#####", ".###."],   // waterworks: a drop
   ];
   // Each sign is drawn once into a small picture at the screen's own pixels and laid down from
   // there: drawn square by square, the works of a whole world cost tens of thousands of fills a

@@ -10,7 +10,7 @@ use crate::goods::{FUEL, MONTHS, ORE, TOOLS};
 use crate::history::Sim;
 use crate::society::{ClassKind, Mode};
 
-pub const KINDS: usize = 6;
+pub const KINDS: usize = 7;
 pub const GRANARY: usize = 0;
 pub const ROAD: usize = 1;
 pub const PORT: usize = 2;
@@ -23,6 +23,8 @@ pub const SCHOOL: usize = 4;
 /// (item 242's list of thin options).
 pub const SCHOOL_TOOLS: f64 = 0.006;
 pub const FORT: usize = 5;
+/// Item 442: clean water and drains, in every order: fewer of those going short die (`births`).
+pub const WATERWORKS: usize = 6;
 pub const MAX_LEVEL: usize = 3;
 
 pub struct Def {
@@ -45,6 +47,7 @@ pub const DEFS: [Def; KINDS] = [
     Def { name: "Workshop quarter", months: 16.0, cost: 5.0, draw: 0.022, effects: "tools and arms +15%, output +12%, organisation +", help: "Sheds, forges and a workforce gathered in one place. Tools and arms are made faster. People gathered in one place also talk to each other.", wants: ClassKind::Capital, pays: ClassKind::Proletariat },
     Def { name: "School", months: 22.0, cost: 4.0, draw: 0.008, effects: "data +, tools grow faster, clarity +", help: "Teachers and a roof. Data and skill rise for good, and tools improve a little faster every year. People who can read, read everything.", wants: ClassKind::Proletariat, pays: ClassKind::Capital },
     Def { name: "Fort", months: 16.0, cost: 6.0, draw: 0.020, effects: "army +20%, unrest a sixth lower, clarity +", help: "Walls, a garrison, guns pointing both ways. Your army is stronger and the streets are quieter. Nobody living under the guns forgets who they point at.", wants: ClassKind::Lords, pays: ClassKind::Peasants },
+    Def { name: "Waterworks", months: 18.0, cost: 4.0, draw: 0.012, effects: "deaths among those going short a fifth lower each, people +", help: "Mains, pumps and a drain under the streets. Fewer children die of the water, and fewer of the poor die in a hard year. The cholera map was always a map of the classes.", wants: ClassKind::Proletariat, pays: ClassKind::Capital },
 ];
 
 #[derive(Clone, Debug)]
@@ -115,6 +118,8 @@ impl Sim {
                 (if !sea.is_empty() { sea } else if !by_river.is_empty() { by_river } else { cells.clone() }, Box::new(move |c| -dist(c)))
             }
             WORKSHOP | SCHOOL => (cells.clone(), Box::new(move |c| -dist(c))),
+            // waterworks draw from the river nearest the town
+            WATERWORKS => (cells.iter().copied().filter(|&c| river(c) || shore(c)).collect(), Box::new(move |c| -dist(c))),
             GRANARY => (cells.clone(), Box::new(move |c| fert(c) - 0.04 * dist(c))),
             ROAD => (cells.iter().copied().filter(|&c| (2.0..=8.0).contains(&dist(c))).collect(), Box::new(move |c| -4.0 * elev(c) - 0.02 * dist(c))),
             _ => (cells.iter().copied().filter(|&c| border(c)).collect(), Box::new(move |c| elev(c) - 0.002 * dist(c))),
