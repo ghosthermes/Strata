@@ -3,6 +3,28 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.132.0
+
+Item 433 (superstructure slice 5): **owners, civil society and drives.** Apparatuses now have
+owners. Under capital, capital raises presses of its own and the church temples of its own, each
+with its own staff and its own line: the state's line reaches only what the state owns, and the
+Hegemony card shows every other owner's apparatus beside the state's with the creed it preaches.
+Two new law groups decide who may own. **The press:** Press licensing (capital may keep one press
+a region and pays the state for the licence), Freedom of the press (capital and the movement
+print freely), State press (every press but the state's is shut). **Faith and the state:**
+Established church (only the state keeps temples; its tithe is the treasury's), Toleration (the
+church raises its own, kept by a tithe on the faithful), Separation of church and state (the
+temples pass to the church, one to a region, and the state keeps none). The Right to combine lets
+the movement of the ruled raise its own halls as it organises; the Combination act shuts them.
+**Drives**: literacy, revival, rectification and the war bulletin, one-off campaigns that hold
+intellectuals for their years and work through the apparatus they need. Under the councils the
+**Party** can be raised. Each new option passes the bite check (rule 295) on both world sets.
+
+Also: the class breakdown names each lean by order and class, so capital's leaders are no longer
+called vanguard (item 462); the bionic-text button is hidden for now, its code kept for an
+accessibility pass after 1.0 (item 463); open sea at the map's four fold points, so continents
+rarely meet their own turned copy in a bowtie (item 467). The table is re-pinned.
+
 ## 0.131.0
 
 Item 432 (superstructure slice 4): **doctrine and congresses.** The ruling creed can now be

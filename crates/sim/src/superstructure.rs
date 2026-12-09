@@ -467,7 +467,7 @@ impl Sim {
 
     /// What region `i`'s apparatuses add this year: (information, propaganda, ruling class
     /// organisation, ruled organisation, holiday share). Zero with the superstructure off.
-    pub(crate) fn apparatus_inputs(&self, i: usize) -> [f64; 5] {
+    pub fn apparatus_inputs(&self, i: usize) -> [f64; 5] {
         if !on() || self.intel.is_empty() {
             return [0.0; 5];
         }

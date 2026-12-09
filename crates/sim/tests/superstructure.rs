@@ -179,3 +179,54 @@ fn a_schism_is_born_past_drift() {
     assert!(d.split.is_some() && d.schisms == 1, "no schism after {sat} congresses (drift {})", d.drift);
     assert!(sat >= 2, "split after one congress: drift past {SCHISM} needs more than one congress's two whole steps");
 }
+
+/// Slice 5 (item 433): capital's own press follows capital's line, not the state's. A
+/// capitalist seat under Freedom of the press finds capital raising presses; the state's line
+/// moves nothing they say; a State press shuts them.
+#[test]
+fn owners_set_the_line() {
+    use strata_sim::laws::laws;
+    use strata_sim::society::Mode;
+    use strata_sim::superstructure::{app_key, O_CAPITAL};
+    let press = app_key("press").unwrap();
+    let free = laws().iter().position(|l| l.id == "press_free").unwrap();
+    let state = laws().iter().position(|l| l.id == "press_state").unwrap();
+    let mut seen = 0;
+    for seed in 1..=8u64 {
+        let mut sim = world(seed);
+        for y in 1..=100 {
+            sim.step(y);
+        }
+        let Some(home) = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.polities[sim.regions[i].polity].capital_region == i) else { continue };
+        sim.take_seat(home, 101);
+        if let Some(s) = sim.seat.as_mut() {
+            s.enacted.retain(|&l| laws()[l].press.is_none());
+            s.enacted.push(free);
+        }
+        for y in 101..=109 {
+            for m in 0..12 {
+                sim.month(y, m);
+            }
+        }
+        if sim.seat.as_ref().map(|s| s.over || s.mode() != Mode::Capitalist).unwrap_or(true) {
+            continue;
+        }
+        let Some(i) = sim.realm().into_iter().find(|&i| sim.regions[i].held[O_CAPITAL][press] > 0) else { continue };
+        seen += 1;
+        // only what capital holds speaks: the state's own apparatuses and drives set aside
+        let mut a = sim.clone();
+        a.regions[i].app = [0; strata_sim::superstructure::N_APP];
+        let mut b = a.clone();
+        assert!(a.set_line(-2) && b.set_line(2));
+        let (pa, pb) = (a.apparatus_inputs(i)[1], b.apparatus_inputs(i)[1]);
+        assert!(pa > 0.0 && (pa - pb).abs() < 1e-12, "seed {seed}: capital's press speaks {pa} under Censored and {pb} under Open");
+        // a State press shuts it at the turn of the year
+        if let Some(s) = sim.seat.as_mut() {
+            s.enacted.retain(|&l| l != free);
+            s.enacted.push(state);
+        }
+        sim.step(110);
+        assert_eq!(sim.regions[i].held[O_CAPITAL][press], 0, "seed {seed}: a State press leaves capital's presses standing");
+    }
+    assert!(seen >= 2, "capital raised presses under Freedom of the press on only {seen} of 8 worlds");
+}

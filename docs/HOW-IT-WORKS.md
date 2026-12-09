@@ -3568,3 +3568,22 @@ fading over 10 years, at most 0.6. Drift past 2.0 is a schism: the ruling class'
 returns to the unamended creed, approval -0.2 for 10 years. Unplayed realms in an organic crisis
 amend one step toward the strongest class outside their rulers' creed. Bite: the ruled class's
 consent (Raven, 9 Dec).
+
+
+### Owners and civil society (0.132.0, item 433)
+
+`Region.held[owner][kind]` holds the apparatus levels others own: capital, the church, the
+movement of the ruled (`superstructure::OWNERS`). `Sim::owners_year` (in `super_year`) raises one
+level every `OWN_EVERY` (4) years up to `own_ceiling`, which reads the laws in force: The press
+(`press = licensed|free|state`: capital's press ceiling 1, 2, 0; the movement prints under free),
+Faith and the state (`faith = established|tolerated|separated`: church temples 0, 2, 1; under
+separation the state's temples pass to the church and `can_raise` refuses the state a temple), and
+the Association laws (`halls = legal|closed`: the movement's halls rise with the ruled's
+organisation at 0.3, 0.5, 0.7). What a law forbids is shut. Owned levels speak in
+`apparatus_inputs` at their owner's line (`OWN_LINE`), with their own staff: capital's press
+propaganda at `OWN_REACH` 0.15 where capital rules, the church's at `CHURCH_PROP` 0.1 with a
+tithe of working time (`TITHE`), the movement's halls adding `MOVEMENT_ORG` to the ruled's
+organisation. While a press or faith law stands `line_of` scales the order's own voice
+(`PRESS_INFO`, `PRESS_PROP`, `FAITH_PROP`), read live so a law struck leaves nothing behind;
+licence fees (`LICENCE`) and an established church's tithe (`STATE_TITHE`) go to the treasury.
+Test `owners_set_the_line`; example `press`.

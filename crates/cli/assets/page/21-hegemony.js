@@ -75,6 +75,8 @@
       if (!lv && !raise) return "";
       return '<div class="strow" title="' + esc(help) + '"><span>' + esc(name) + "</span><b>" + "▮".repeat(lv) + "▯".repeat(3 - lv) + "</b><span>" + raise + "</span></div>";
     }).join("");
+    // what others own here (item 433): their line is their own, the owner's creed named
+    h += (j.held || []).map(([owner, k, lv, cr]) => '<div class="strow other" title="' + esc("Owned by " + owner + ", who keep their own staff and their own line. Your line does not reach it; who may own it is for the laws on the press, on faith, and on association.") + '"><span>' + esc(j.an[k][0]) + " <small>" + esc(owner) + "</small></span><b>" + "▮".repeat(lv) + "▯".repeat(3 - lv) + "</b><span>" + badge(creedName(cr), "purple", "The creed it preaches") + "</span></div>").join("");
     return h;
   }
   // The drives (item 433), in the Decisions shape: a row each, what it runs through, its years,

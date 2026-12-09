@@ -2062,6 +2062,29 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
             }
             None => "null".into(),
         };
+        // what others own here (slice 5, item 433): [[owner's name, kind, level, the owner's creed]]
+        let held = if ss::on() {
+            let r = &sim.regions[i];
+            let creed_of_owner = |o: usize| -> usize {
+                let key = match o {
+                    ss::O_CAPITAL => "ledger",
+                    ss::O_CHURCH => "covenant",
+                    _ => "",
+                };
+                strata_sim::causes::creed_key(key).unwrap_or_else(|| r.exploited().map(|e| strata_sim::causes::creed_of(r.classes[e].kind)).unwrap_or(0))
+            };
+            let mut rows = vec![];
+            for o in 0..ss::N_OWN {
+                for k in 0..ss::N_APP {
+                    if r.held[o][k] > 0 {
+                        rows.push(format!("[{},{},{},{}]", esc(ss::OWNERS[o]), k, r.held[o][k], creed_of_owner(o)));
+                    }
+                }
+            }
+            format!("[{}]", rows.join(","))
+        } else {
+            "null".into()
+        };
         // the drives (item 433): [[name, help, apparatus it runs through, years, posts, cost,
         // why it cannot begin or null, the last year it runs or -1]]; null with the superstructure off
         let drives = if ss::on() && !sim.intel.is_empty() {
@@ -2074,7 +2097,8 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
             "null".into()
         };
         put(format!(
-            "{{\"drives\":{},\"doc\":{},\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            "{{\"held\":{},\"drives\":{},\"doc\":{},\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            held,
             drives,
             doc,
             num(sim.collection(i), 3),
