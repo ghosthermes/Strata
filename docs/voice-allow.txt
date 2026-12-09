@@ -1,0 +1,9 @@
+# Lines the voice scan may flag but that stay, each with its reason. One a line:
+#   ID | file (from the repo root) | a fragment of the line, exact | why it stays
+# Keep the fragment short and exact, so the entry still matches when the line moves.
+
+N15 | crates/sim/data/dilemmas.txt | The villages will remember the names | kept by riders_remembered (after:bread_march), same file
+N06 | crates/sim/data/dilemmas.txt | Nobody called this strike | states the mechanic: unions outlawed, so nobody can call it off
+N01 | crates/cli/assets/page/20-sound.js | hall echo | literal: a reverb setting in the sound bench
+N01 | crates/cli/assets/page/20-sound.js | machine echo | literal: a reverb setting in the sound bench
+N03 | crates/cli/assets/text/glossary.txt | not land but people | states the scoring rule: the councils' legacy counts people, land counts nothing

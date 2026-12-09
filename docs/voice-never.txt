@@ -1,0 +1,31 @@
+# Banned and suspect patterns in Strata's game text: the "AI voice".
+# Read with docs/voice-scan.py. The reasons, the bad and better examples and the quality-pass
+# checklist are in the flavour guide's "Never" tab:
+#   https://claude.ai/artifact/3jSxteV24iCCt6JwdJ8eWg
+#
+# One pattern a line:  ID | tier | regex (Python, case-insensitive) | what it catches
+#   tier ban:  never in game text. Rewrite, or list the line in voice-allow.txt with a reason.
+#   tier look: often the AI voice, sometimes honest. A person reads each hit against the
+#              weight rule (names a thing, carries a number, opens a choice, remembers a deed,
+#              or pays off) and keeps it only if the form is the mechanic.
+# Two more checks are built into the script, not regexes:
+#   N05 closing zinger: a flavour line of two or more sentences whose last is four words or fewer.
+#   N17 same shape: three or more flavour lines in one file built the same way (short-short, or
+#       long then short), which is the "predictable formula" readers spot across a set.
+
+N01 | ban  | \b(whisper(s|ed|ing)?|echo(es|ed|ing)? (through|across|of)|tapestry|testament|woven|weav(e|es|ing) (a|the|together)|beacon|crucible|forged in|tides? of|ripples? (out|through|across)|unfold(s|ed|ing)?|looms? (large|over|ahead)|in the shadow of|the weight of (history|it all|the world)|resonat\w*|embod(y|ies|ied)|delve|palpable|poignant|stark reminder|serves as a (reminder|testament|symbol)|stands as a (reminder|testament|symbol)|in the heart of|bustling|vibrant|nestled|intricate|labyrinth\w*|symphony|kaleidoscope|ever-(shifting|changing|present|growing)|once-proud|eerie|haunting|indelible|inexorabl\w*|liminal|visceral) | stock "literary" words
+N02 | ban  | \s(—|--|–)\s?|— | em or en dash used as a beat (use a full stop)
+N03 | ban  | \bnot (just |only |merely |simply |about )?[^.;:]{1,40}?,? but (a |an |the )?\w|\bisn't (just )?about\b|\bmore than (just|merely|simply) (a|an|the)\b|\bmore than a (mere|simple)\b|\bless (a|an) \w+ than (a|an)\b | "not X but Y", "more than a", the rhetorical foil
+N04 | ban  | (^|\.\s+)(the|its|his|her|their) \w+( \w+)? (is|was|are|were|did|does) not\.|\b(is|was) over\.\s+[^.]{1,30}\b(is|was) not\b | mirror sentence: "The war is over. The decree is not."
+N06 | look | (^|\.\s+)(whoever|those who|he who|she who|no one who|nothing ever|everyone knows)\b|\bin the end\b|\bthey say\b|\bsome say\b|\bas they say\b|\bthe point (of|is)\b|\bnever forget\w*\b|\boutliv\w+ | aphorism or narrator verdict
+N07 | ban  | \bperhaps\b|\bseem(s|ed)? to\b|\bas if\b|\bas though\b|\balmost\b|\bsomehow\b|\bsomething like\b|\ba kind of\b|\bin a way\b|\bit is said\b|\bone might\b|\bsome would\b | hedged grandeur
+N08 | look | \b(this|that) is (what|how|why)\b|\b(the|its) (real|true) \w+\b|\bthe (price|cost|lesson|meaning) of\b|\bwhat it means to\b|\bthat is the (price|cost|lesson|point)\b | theme announced out loud
+N09 | look | \b\w+, (?:\w+ ){0,2}\w+,? and (?:\w+ ){0,3}\w+\b | rule of three (fine when the three are the engine's real inputs)
+N10 | ban  | \bof course\b|\bafter all\b|\bneedless to say\b|\bironically\b|\bit turns out\b|\bfunny\b|\bwink\w*\b|\bsurprise, |!\s*$|\byou might\b|\bwhen they think you\b | winking narrator, teasing the player
+N11 | look | \?\s*$|\?\s+[A-Z] | rhetorical question in a result, legend or omen
+N12 | ban  | \b(history|the land|the earth|time|fate|the people's heart|the soil) (remembers?|knows?|weeps?|waits?|demands?|judges?|forgives?|smiles?|watches?)\b|\bhistory will\b | personified abstraction
+N13 | ban  | ^(as (dawn|dusk|night|the sun)|under (a|the) \w+ sky|in the (quiet|stillness|silence)|the air (is|was|hangs))|\b(silence|stillness) (falls|fell|settles|settled)\b|\b(breathe|breathes|breathed|holds? (its|their) breath)\b | mood scene-setting and body-language beats
+N14 | ban  | \b(little did|what (no one|nobody) knew|for now\.|for now,|at least for now|but not for long|or so (it|they) (seemed|thought))\b | coy foreshadowing (an engine-kept promise is fine; name its hook)
+N15 | look | \b(will|shall) (remember|return|come back|not forget)\b|\b(the|a) day will come\b | promise: needs a dilemma, chunk or law that keeps it
+N16 | ban  | \b(quiet|silent|grim|bitter|hollow|fragile|uneasy|tense) (peace|victory|calm|truce|hope|resolve|silence|determination)\b|\b(simmering|brewing|seething|smoldering|smouldering) (anger|unrest|discontent|resentment|tension)\b | stock adjective-noun pairs
+N18 | look | \bmore than (the |an? |its |his |their )?\w+ (would|wanted|liked|bargained|expected|knew)\b|\bthan (anyone|they|he|she|it|the \w+) (would like|wanted|expected|bargained for)\b | wry twist at the end of a fact
