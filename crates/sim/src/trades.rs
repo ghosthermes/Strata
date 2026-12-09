@@ -138,7 +138,12 @@ pub const DANGER_WANT: f64 = 0.5;
 pub const DANGER_DEATH: f64 = 0.01;
 /// Hold past the usual, on the organised weight of those who work and on how far a strike reaches.
 pub const HOLD_CLOUT: f64 = 1.0;
-pub const HOLD_STRIKE: f64 = 1.0;
+/// Thesis: a strike in a held trade reaches as far again as its hold. Counter, measured at 0.134:
+/// the pit towns gather, organise and strike, and at full weight their strikes took back most of
+/// what a Fuel works or a Mine relieves, so building either read 8-9% in the bite gate, under
+/// rule 295. Synthesis: half weight. A held trade's strike still costs more than another's, and
+/// the works it stops are still worth building (16% and 12% over sixteen worlds).
+pub const HOLD_STRIKE: f64 = 0.5;
 
 /// The share of hands housed, and the housed hands' tempers weighted by hands.
 pub fn housed_means(r: &Region) -> (f64, [f64; 4]) {
