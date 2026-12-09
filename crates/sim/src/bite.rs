@@ -44,10 +44,13 @@ const HELD: i32 = 10;
 /// A fork is made this often along the idle game.
 const EVERY: i32 = 10;
 
-const N: usize = 11;
-pub const OUTCOMES: [&str; N] = ["unrest", "hunger", "people", "tools", "organisation", "clarity", "the rulers' grip", "causes risen", "output a head", "the wage share", "the army"];
+const N: usize = 12;
+/// The last, consent (the hegemony of the regions measured), counts only for a congress
+/// (Raven, card, 2026-12-09: a congress is measured by the consent it wins; what consent then
+/// does to bread and unrest is the third slice's, measured there).
+pub const OUTCOMES: [&str; N] = ["unrest", "hunger", "people", "tools", "organisation", "clarity", "the rulers' grip", "causes risen", "output a head", "the wage share", "the army", "consent"];
 /// Below this an outcome is too close to nothing for a share of it to mean anything.
-const FLOOR: [f64; N] = [0.03, 0.03, 1.0, 0.2, 0.03, 0.03, 0.03, 0.1, 0.05, 0.05, 1.0];
+const FLOOR: [f64; N] = [0.03, 0.03, 1.0, 0.2, 0.03, 0.03, 0.03, 0.1, 0.05, 0.05, 1.0, 0.03];
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Opt {
@@ -252,6 +255,7 @@ fn window(from: &Sim, year: i32, span: i32, at: &[usize], first: &dyn Fn(&mut Si
                 acc[6] += r.ruling().map(|e| r.classes[e].org).unwrap_or(0.0) / k;
                 acc[8] += r.output / r.pop.max(1.0) / k;
                 acc[9] += r.w / k;
+                acc[11] += sim.hegs.get(i).copied().unwrap_or(0.0) / k;
             }
             // what the realm these regions belong to can put in the field
             acc[10] += sim.military(sim.regions[site].polity);
@@ -490,7 +494,8 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
 
 fn row(name: String, mode: Mode, with: [f64; N], without: [f64; N], uses: u32, forks: u32) -> Row {
     let rel = |k: usize| (with[k] - without[k]).abs() / without[k].abs().max(FLOOR[k] * forks.max(1) as f64);
-    let best = (0..N).max_by(|&a, &b| rel(a).partial_cmp(&rel(b)).unwrap()).unwrap();
+    let counted = if name.starts_with("congress") { N } else { N - 1 };
+    let best = (0..counted).max_by(|&a, &b| rel(a).partial_cmp(&rel(b)).unwrap()).unwrap();
     Row { name, mode, uses, forks, best, moved: rel(best), bites: uses > 0 && rel(best) >= BITE, with, without }
 }
 
