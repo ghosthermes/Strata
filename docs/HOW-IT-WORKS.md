@@ -3544,3 +3544,13 @@ once a world; `seaLay()` lays it with the ground's copies and turns; the fragmen
 a coloured, half-clear light, never the ground itself. `seaTick()` advances its time only while
 the clock runs (rule 388).
 
+### Births and deaths by class (0.130.0, item 441)
+
+`crates/sim/src/births.rs`. `metabolism()` hands each class's shares below the hunger line and
+below enough (`below`) to `births::growth()`, which sums `by_class()` by share: each class takes
+the single rate's curve (`curve()`: room 0.02 a unit of income over 1.15, held between -0.01
+and 0.022, births falling as 1/(1+(tools/6)²) when there is room) on its own income, times its
+household weight (`weight()`), less 0.12 for each share starving. Class shares are not moved by
+births. `STRATA_BIRTHS=off` uses the region's mean income instead. Test:
+`births_and_deaths_go_by_class` in `crates/sim/tests/superstructure.rs`.
+

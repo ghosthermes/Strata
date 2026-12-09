@@ -3,6 +3,24 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.130.0
+
+Item 441 (the five 1.0 systems, part 2): **births and deaths by class.** Each class now grows or
+shrinks by its own income and its own share starving, on the single rate's old curve: a class
+below the bread line loses people while the one living on its labour gains them, and a region
+grows by the sum. What a child is to the household weighs the births: peasants 1.15 (hands on
+the land), workers, the unwaged and the commoners 1, petty owners and traders 0.85, owners,
+lords, landlords and cadre 0.7 (property passes whole). Shares stay set by the order and its
+plant, so more workers' children are more hands for the order to place, not more proletarians
+by birth (Capital I, ch. 25: the surplus population is made by accumulation, not by births).
+`STRATA_BIRTHS=off` gives the single rate back, bit for bit.
+
+- The first draft (births falling with tools squared, against a fixed death floor) left 297
+  thousand people at year 300 where the single rate left 937 thousand; it was set aside. This
+  one leaves 855 thousand (881 thousand in 0.128).
+- Table re-pinned: 1 figure out (late capital hunger ceiling 15%), one fewer than 0.128. Era
+  badges re-measured.
+
 ## 0.129.0
 
 Raven's QA notes of 6 December, the rest (items 450, 454, 455):
