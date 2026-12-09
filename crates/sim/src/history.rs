@@ -136,6 +136,9 @@ pub struct Region {
     pub usual_was: [f64; crate::goods::N],
     /// The apparatuses standing here, a level each (`superstructure.rs`, item 430).
     pub app: [u8; crate::superstructure::N_APP],
+    /// The apparatuses others own here, by owner (`superstructure::OWNERS`: capital, the church,
+    /// the movement) and kind, a level each (slice 5, item 433). The state's line does not reach them.
+    pub held: [[u8; crate::superstructure::N_APP]; crate::superstructure::N_OWN],
     /// The production method the realm works each building by here (item 228, `plant::METHODS`):
     /// set each month from the player's choice or the ruler's habit. Under capital, capital's
     /// own levels go by `plant::method_of_prod` instead.
@@ -677,6 +680,7 @@ impl Sim {
                 plant: [0.0; crate::goods::N],
                 usual_was: [0.0; crate::goods::N],
                 app: [0; crate::superstructure::N_APP],
+                held: [[0; crate::superstructure::N_APP]; crate::superstructure::N_OWN],
                 land: lands[g.id].clone(),
                 refused: 0.0,
                 method: [0; crate::goods::N],

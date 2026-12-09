@@ -315,7 +315,7 @@ impl Sim {
     /// Can region `i` raise apparatus `k` another level?
     pub fn can_raise(&self, i: usize, k: usize) -> bool {
         let r = &self.regions[i];
-        k < N_APP && r.app[k] < APP_MAX && apparatus()[k].modes.contains(&r.mode)
+        k < N_APP && r.app[k] < APP_MAX && apparatus()[k].modes.contains(&r.mode) && !(Some(k) == app_key("temple") && self.faith_here(i) == Some(2))
     }
 
     /// The player raises apparatus `k` a level in region `i` of her realm. True if done.
@@ -351,7 +351,14 @@ impl Sim {
             return (1.0, 1.0);
         }
         let l = self.intel.get(self.regions[i].polity).map(|s| (s.line + 2) as usize).unwrap_or(2);
-        (LINE_PROP[l], LINE_BASE_INFO[l])
+        // (slice 5: who may print and who may preach widen or narrow what everyone hears, while
+        // the law stands; read live, so a law passed and struck leaves nothing behind)
+        let (info, press_prop) = match self.press_here(i) {
+            Some(k) => (PRESS_INFO[k as usize], PRESS_PROP[k as usize]),
+            None => (1.0, 1.0),
+        };
+        let prop = press_prop * self.faith_here(i).map(|k| FAITH_PROP[k as usize]).unwrap_or(1.0);
+        (LINE_PROP[l] * prop, LINE_BASE_INFO[l] * info)
     }
 
     /// The player sets how many intellectuals her realm keeps (negative: as many as the
@@ -383,6 +390,7 @@ impl Sim {
         self.grow_strata();
         self.doctrine_year(year);
         self.drives_year(year);
+        self.owners_year(year);
         if first {
             // What every order inherits is its own voice, the propaganda of its order, already
             // in `consciousness`. (Thesis: a temple in every region, or at every seat, as every
@@ -483,6 +491,34 @@ impl Sim {
             out[3] += h * lv * a.org_ruled;
             out[4] += lv * a.holiday;
         }
+        // what others own here (slice 5): their own staff, their own line, the state's line
+        // not reaching them; propaganda counts where the owner's creed is the order's own, and
+        // the church's consolation at CHURCH_PROP wherever it preaches
+        for (o, row) in r.held.iter().enumerate() {
+            for (k, a) in apparatus().iter().enumerate() {
+                let lv = row[k] as f64;
+                if lv <= 0.0 {
+                    continue;
+                }
+                let line = OWN_LINE[o];
+                let voice = match o {
+                    O_CAPITAL => if r.mode == crate::society::Mode::Capitalist { OWN_REACH } else { 0.0 },
+                    O_CHURCH => CHURCH_PROP,
+                    _ => 0.0,
+                };
+                out[0] += h * lv * a.info * LINE_INFO[line];
+                out[1] += h * lv * a.propaganda * LINE_PROP[line] * voice;
+                if o == O_MOVEMENT {
+                    out[3] += h * lv * (a.org_ruled + MOVEMENT_ORG);
+                }
+                if o == O_CHURCH {
+                    out[4] += lv * TITHE;
+                }
+            }
+        }
+        if self.faith_here(i) == Some(0) {
+            out[4] += STATE_TITHE;
+        }
         // the drives running through these apparatuses (slice 5), staffed, by the hour and line
         let [di, dp, dr, dg] = self.drive_inputs(i);
         let line = (st.line + 2) as usize;
@@ -491,6 +527,170 @@ impl Sim {
         out[2] += h * s * dg;
         out[3] += h * s * dr;
         out
+    }
+}
+
+// ---------- slice 5 (item 433): owners and civil society ----------
+//
+// Thesis (the design, D4): apparatuses have owners, and the owner sets the line. Counter: the
+// player is the zeitgeist of the realm; taking the press out of her hands takes play away.
+// Synthesis (Marx, The German Ideology): under capital the means of mental production belong
+// to those who own the means of material production, so capital raises presses of its own and
+// the church temples of its own, and the movements of the ruled their halls; the player sets
+// the line of what the state owns, sees every other owner's, and changes who may own by law
+// (The press, Faith and the state, Association).
+
+/// Owners other than the state: capital, the church, the movement of the ruled.
+pub const N_OWN: usize = 3;
+pub const O_CAPITAL: usize = 0;
+pub const O_CHURCH: usize = 1;
+pub const O_MOVEMENT: usize = 2;
+pub const OWNERS: [&str; N_OWN] = ["capital", "the church", "the movement"];
+/// The line each owner keeps (index into LINE_*): capital and the church the customary middle,
+/// the movement Open.
+pub const OWN_LINE: [usize; N_OWN] = [2, 2, 4];
+/// An owner raises a level every so many years while under its ceiling.
+pub const OWN_EVERY: i32 = 4;
+/// How far a press capital owns reaches beside one the state runs: it sells to those who buy
+/// papers, where the state's is read out in every square.
+pub const OWN_REACH: f64 = 0.15;
+/// What the press law does to all a region hears, by law (licensed, free, state).
+pub const PRESS_INFO: [f64; 3] = [0.6, 1.2, 0.45];
+/// What the press law does to the order's own voice: licensed papers print what the licence
+/// allows, a state press only the state's account.
+pub const PRESS_PROP: [f64; 3] = [2.6, 0.8, 2.8];
+/// What the faith law does to the order's own preaching (established, tolerated, separated).
+pub const FAITH_PROP: [f64; 3] = [3.0, 1.0, 0.7];
+/// The church's propaganda, set beside the order's own: consolation more than the order's creed.
+pub const CHURCH_PROP: f64 = 0.1;
+/// A church temple's tithe, a share of working time given up, by level.
+pub const TITHE: f64 = 0.01;
+/// What capital pays the state a year for each licensed press, a share of the realm's income
+/// per press level, averaged over its regions.
+pub const LICENCE: f64 = 0.08;
+/// An established church's tithe: a share of the realm's income paid to the state, and the same
+/// share of working time given up by the ruled.
+pub const STATE_TITHE: f64 = 0.025;
+/// What a movement's own hall adds to the organisation of the ruled, by level, beside the hall's.
+pub const MOVEMENT_ORG: f64 = 0.02;
+/// The organisation of the ruled from which their movement raises a hall, and a level more for each.
+pub const MOVEMENT_FROM: [f64; 3] = [0.3, 0.5, 0.7];
+
+/// The apparatus kind with this key.
+pub fn app_key(key: &str) -> Option<usize> {
+    apparatus().iter().position(|a| a.key == key)
+}
+
+impl Sim {
+    fn law_key_here<T>(&self, i: usize, f: impl Fn(&crate::laws::Law) -> Option<T>) -> Option<T> {
+        let all = laws();
+        self.laws_here(i).into_iter().find_map(|l| f(&all[l]))
+    }
+    /// The press law in force in region `i` (0 licensed, 1 free, 2 state).
+    pub fn press_here(&self, i: usize) -> Option<u8> {
+        self.law_key_here(i, |l| l.press)
+    }
+    /// The faith law in force in region `i` (0 established, 1 tolerated, 2 separated).
+    pub fn faith_here(&self, i: usize) -> Option<u8> {
+        self.law_key_here(i, |l| l.faith)
+    }
+    /// Are the ruled's own halls legal here (1), closed (-1), or left to custom (0)?
+    pub fn halls_here(&self, i: usize) -> i8 {
+        self.law_key_here(i, |l| if l.halls != 0 { Some(l.halls) } else { None }).unwrap_or(0)
+    }
+
+    /// The most each owner may hold of each kind in region `i` under its laws.
+    pub fn own_ceiling(&self, i: usize) -> [[u8; N_APP]; N_OWN] {
+        let mut c = [[0u8; N_APP]; N_OWN];
+        let r = &self.regions[i];
+        let (Some(press), Some(temple), Some(hall)) = (app_key("press"), app_key("temple"), app_key("hall")) else { return c };
+        if r.mode == crate::society::Mode::Capitalist {
+            c[O_CAPITAL][press] = match self.press_here(i) {
+                Some(0) => 1,
+                Some(1) => 2,
+                _ => 0,
+            };
+            c[O_CHURCH][temple] = match self.faith_here(i) {
+                Some(1) => 2,
+                Some(2) => 1,
+                _ => 0,
+            };
+        }
+        if apparatus()[hall].modes.contains(&r.mode) {
+            let org = r.exploited().map(|e| r.classes[e].org).unwrap_or(0.0);
+            let legal = self.halls_here(i);
+            let top = MOVEMENT_FROM.iter().filter(|&&x| org >= x).count() as u8;
+            c[O_MOVEMENT][hall] = match legal {
+                -1 => 0,
+                1 => top,
+                _ => 0,
+            };
+            if self.press_here(i) == Some(1) {
+                c[O_MOVEMENT][press] = top.min(1);
+            }
+        }
+        c
+    }
+
+    /// Owners raise what their laws allow, one level every `OWN_EVERY` years; what a law forbids
+    /// them is shut (a state press shuts capital's presses, an established church the church's
+    /// own temples). Where the state may hold no temple (separation) its temples pass to the church.
+    /// (Thesis: the state takes what it forbids others, as nationalisation does. Counter,
+    /// measured: realms nobody plays toggle these laws, and every press taken in swelled the
+    /// state's posts until capital's realms held clarity at a third of its usual. Synthesis: shut.)
+    pub(crate) fn owners_year(&mut self, year: i32) {
+        for i in 0..self.regions.len() {
+            if !self.regions[i].counted {
+                continue;
+            }
+            let cap = self.own_ceiling(i);
+            let separated = self.faith_here(i) == Some(2);
+            let temple = app_key("temple");
+            let r = &mut self.regions[i];
+            for o in 0..N_OWN {
+                for k in 0..N_APP {
+                    let held = r.held[o][k];
+                    if held > cap[o][k] {
+                        r.held[o][k] = cap[o][k];
+                    } else if held < cap[o][k] && (year + i as i32 + o as i32) % OWN_EVERY == 0 {
+                        r.held[o][k] += 1;
+                    }
+                }
+            }
+            if separated {
+                if let Some(t) = temple {
+                    let give = r.app[t].min(cap[O_CHURCH][t].saturating_sub(r.held[O_CHURCH][t]));
+                    r.held[O_CHURCH][t] += give;
+                    r.app[t] = 0;
+                }
+            }
+        }
+        // what the laws bring the treasury: capital pays for its licences, and an established
+        // church's tithe is the state's (borne by the ruled: see `apparatus_inputs`)
+        let press = app_key("press");
+        for p in 0..self.polities.len() {
+            if !self.polities[p].alive {
+                continue;
+            }
+            let regions: Vec<usize> = (0..self.regions.len()).filter(|&i| self.regions[i].polity == p && self.regions[i].counted).collect();
+            if regions.is_empty() {
+                continue;
+            }
+            let income = self.income_of(p);
+            let licensed: f64 = regions.iter().filter(|&&i| self.press_here(i) == Some(0)).map(|&i| press.map(|k| self.regions[i].held[O_CAPITAL][k] as f64).unwrap_or(0.0)).sum();
+            let established = regions.iter().filter(|&&i| self.faith_here(i) == Some(0)).count() as f64 / regions.len() as f64;
+            let take = income * (LICENCE * licensed / regions.len() as f64 + STATE_TITHE * established);
+            if take <= 0.0 {
+                continue;
+            }
+            if self.played(p) {
+                if let Some(s) = self.seat.as_mut() {
+                    s.treasury += take;
+                }
+            } else {
+                self.polities[p].purse.treasury += take;
+            }
+        }
     }
 }
 
