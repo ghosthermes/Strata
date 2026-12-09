@@ -3,6 +3,17 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.133.0
+
+Item 474 (trades and their tempers, slice T1): **every building names the trade it hires.** A
+mine worked with tools hires miners, a powered mill mill hands, a powered toolworks engineers:
+24 trades, one for each good and method, in `trades.txt`. Each carries how many work together
+(gather), what the work does to the body (danger) and the years it takes to learn (skill); a
+fourth, hold, is read from how much of the region's other work draws on the trade's good. The
+Buildings page names the trade on each building, its tempers one hover away, and leads "who works
+how" with the region's four tempers. Nothing in the engine reads them yet: slices T2 and T3 will
+make them move organisation, clarity, deaths, wages and creeds.
+
 ## 0.132.0
 
 Item 433 (superstructure slice 5): **owners, civil society and drives.** Apparatuses now have

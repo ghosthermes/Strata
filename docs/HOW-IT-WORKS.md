@@ -3588,3 +3588,15 @@ organisation. While a press or faith law stands `line_of` scales the order's own
 an established church's tithe (`STATE_TITHE`) is working time the ruled give up. Nothing goes to
 the treasury: a yearly fee paid in every realm let the realms that did not build catch up.
 Test `owners_set_the_line`; example `press`.
+
+
+### Trades and their tempers (0.133.0, item 474)
+
+`trades.rs` reads `trades.txt`: a trade for each good and method (`plant::METHODS`), with gather,
+danger and skill from 0 to 1. `trade_here(r, g)` is the trade by the region's method for the good
+(`Region::method`; capital's own levels under capital go by `method_of_prod`, read here as the
+realm's). `hold(r, g)` is the share of the other goods' hands whose method draws the good (tools
+for every method above the hand, fuel for powered; grain `GRAIN_HOLD` 0.5). `figures(r)` weights
+them by hands, housed hands by their trade and the rest at `AT_HOME`. Read only in T1 (test
+`every_region_reads_its_tempers`; page test `tools/page/trades.js`). Design:
+https://claude.ai/artifact/PwKcCyuAnBTXJgxM4p3MB2.

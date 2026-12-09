@@ -1,0 +1,131 @@
+# Trades and their tempers (items 474-477; design approved by Raven, cards 9 Dec): who a
+# building hires, by good and by the method it is worked by, and the three workplace figures
+# that set how that trade's hands organise, see and lean.
+#
+# [good method] with good by its key in goods.rs order (grain fuel ore cloth tools arms lux data)
+# and method 0 by hand, 1 with tools, 2 powered.
+# name = what the trade is called. gather = how many work together under one master, 0 to 1.
+# danger = what the work does to the body, 0 to 1. skill = the years it takes to learn, 0 to 1.
+# Hold, the fourth figure, is not set here: it is read from what the realm's other trades draw.
+# Slice T1 shows these; nothing reads them yet (byte-identical).
+
+[grain 0]
+name = field hands
+gather = 0.1
+danger = 0.1
+skill = 0.1
+[grain 1]
+name = ploughmen
+gather = 0.2
+danger = 0.1
+skill = 0.3
+[grain 2]
+name = tractor gangs
+gather = 0.4
+danger = 0.2
+skill = 0.4
+[fuel 0]
+name = wood cutters
+gather = 0.2
+danger = 0.3
+skill = 0.1
+[fuel 1]
+name = colliers
+gather = 0.6
+danger = 0.7
+skill = 0.2
+[fuel 2]
+name = pit gangs
+gather = 0.9
+danger = 0.8
+skill = 0.3
+[ore 0]
+name = diggers
+gather = 0.2
+danger = 0.4
+skill = 0.1
+[ore 1]
+name = miners
+gather = 0.6
+danger = 0.7
+skill = 0.3
+[ore 2]
+name = shaft crews
+gather = 0.9
+danger = 0.6
+skill = 0.4
+[cloth 0]
+name = spinners at home
+gather = 0.1
+danger = 0.1
+skill = 0.3
+[cloth 1]
+name = loom hands
+gather = 0.5
+danger = 0.3
+skill = 0.2
+[cloth 2]
+name = mill hands
+gather = 0.9
+danger = 0.5
+skill = 0.1
+[tools 0]
+name = smiths
+gather = 0.2
+danger = 0.2
+skill = 0.6
+[tools 1]
+name = machinists
+gather = 0.5
+danger = 0.3
+skill = 0.8
+[tools 2]
+name = engineers
+gather = 0.7
+danger = 0.3
+skill = 0.9
+[arms 0]
+name = armourers
+gather = 0.3
+danger = 0.3
+skill = 0.6
+[arms 1]
+name = gunsmiths
+gather = 0.6
+danger = 0.4
+skill = 0.6
+[arms 2]
+name = arsenal hands
+gather = 0.8
+danger = 0.5
+skill = 0.4
+[lux 0]
+name = craftsmen
+gather = 0.1
+danger = 0.1
+skill = 0.7
+[lux 1]
+name = workshop hands
+gather = 0.3
+danger = 0.1
+skill = 0.4
+[lux 2]
+name = assembly lines
+gather = 0.7
+danger = 0.2
+skill = 0.1
+[data 0]
+name = scribes
+gather = 0.2
+danger = 0.0
+skill = 0.6
+[data 1]
+name = clerks
+gather = 0.5
+danger = 0.0
+skill = 0.5
+[data 2]
+name = operators
+gather = 0.8
+danger = 0.1
+skill = 0.4
