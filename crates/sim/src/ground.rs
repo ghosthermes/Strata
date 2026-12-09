@@ -857,8 +857,8 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
     // at the four points where an edge folds back on itself, a continent that crosses meets its
     // own turned copy, and the map shows a bowtie no coast on a globe draws. Synthesis: the crust
     // sinks toward those four points, so the folds lie mostly under open sea and the land share
-    // is kept by the sea level read after it.
-    let folds: Vec<[f64; 3]> = [(0.0, 0.0), (1.0, 0.0), (0.5, HT), (1.5, HT)].iter().map(|&(u, v)| to_sphere(u, v)).collect();
+    // is kept by the sea level read after it. Generator 5 (0.132.0): generators 2 to 4 are frozen.
+    let folds: Vec<[f64; 3]> = if gen >= 5 { [(0.0, 0.0), (1.0, 0.0), (0.5, HT), (1.5, HT)].iter().map(|&(u, v)| to_sphere(u, v)).collect() } else { vec![] };
     for i in 0..n {
         let (x, y, z) = (p[3 * i], p[3 * i + 1], p[3 * i + 2]);
         for f in &folds {
