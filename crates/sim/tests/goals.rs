@@ -36,7 +36,12 @@ const ANNEX: Deal = Deal { annex: true, province: false, humble: false, pay: fal
 #[test]
 fn a_goal_is_counted_against_a_name_the_day_it_is_named_and_once() {
     let (mut land, mut gestures) = (0, 0);
-    for seed in 1..=12u64 {
+    // (worlds until four provinces and eight humblings have been tried, at most 24: at 0.134 the
+    // first twelve offered three peaces that hand over a province, where earlier ones gave four)
+    for seed in 1..=24u64 {
+        if land >= 4 && gestures >= 8 {
+            break;
+        }
         let Some((sim, me, near)) = seated(seed, 30) else { continue };
         for q in near {
             let n = held(&sim, q);

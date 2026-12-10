@@ -37,7 +37,7 @@
   }
   function buildingsHTML(plant, i, mine, mk) {
     const [rows, counted, jobs, struck, owned] = plant, [HANDS, SITES, QUEUE] = world.plantK, full = F.build && F.build.sites.length >= QUEUE, theirs = !mine && F.sel && F.sel.i === i ? F.sel.theirs : null;
-    let h = "<div><h3>" + tt("buildings", "Buildings") + (mine ? qm("Buildings", "Each level gives room to " + HANDS + " hands. Hands with room in a building turn out more than twice what hands working at home do, and people drift toward buildings with room. Your people keep half of every trade housed by themselves; what you order goes beyond that. An order joins your realm's queue; builders work " + SITES + " sites at a time." + (F.seat && F.seat.mode === 0 ? " Under the lords this cuts both ways: what you build is counted in your line beside the granary, and wears slower than grain rots, but tools outgrowing the old order is what ends it." : "")) : "") + "</h3>" +
+    let h = "<div><h3>" + tt("buildings", "Buildings") + (mine ? qm("Buildings", "Each level gives room to " + HANDS + " hands (a Fuel works or Mine level, " + world.plantK[5] + "). Hands with room in a building turn out more than twice what hands working at home do, and people drift toward buildings with room. Your people keep half of every trade housed by themselves; what you order goes beyond that. An order joins your realm's queue; builders work " + SITES + " sites at a time." + (F.seat && F.seat.mode === 0 ? " Under the lords this cuts both ways: what you build is counted in your line beside the granary, and wears slower than grain rots, but tools outgrowing the old order is what ends it." : "")) : "") + "</h3>" +
       (mine ? "" : '<div class="muted">' + rich("You do not rule here, so you cannot order anything. Its owners build at the usual pace: room for half the hands in every trade. Its rulers order more out of a small share of what their treasury takes in (about a thirtieth), for whatever the realm is short of.") + (theirs ? " " + rich("Their treasury holds " + theirs[0].toLocaleString() + (theirs[1].length ? ", and " + theirs[1].length + (theirs[1].length === 1 ? " level is" : " levels are") + " on order here." : ", and nothing is on order here.") + handWords(theirs[2]) + lawsWords(theirs[3], theirs[4])) : "") + "</div>") +
       (struck > 0.005 ? '<div class="readout" style="color:var(--orange)">' + rich("A strike is on: " + Math.round(struck * 100) + " of every hundred hands with room in a building here are out over a cause, and while they are out their places turn out nothing. Everyone else works as before, and your building sites are not touched: what you have on order goes on rising. It lasts until the cause is answered or wears itself down, and a year at most: then the strike fund is dry and the strikers go back to work.") + ' <button class="linkish" data-sub-go="causes">Causes</button></div>' : "") + ownersLine(owned, "All buildings here are held by") + abroadLine(plant[5]) + '<div class="works">';
     h += rows.map(([lvl, hands, staffed, housed, yld, own, sale, buy, scale, , bar, cap, trade], g) => {
@@ -67,11 +67,16 @@
   // the relation people work under, in a building and outside one, by order
   const JOB_WORDS = [["in the lords' works and the town shops", "in cottages and on their own strips"], ["for a wage under an owner's roof", "on their own account or put out at home"], ["in the commune's works", "at home and in small circles"], ["in the Directorate's works", "at home, unlisted"], ["under a roof", "at home"]];
   // The trade a building hires and its temper (items 474-477): the name, its figures one hover
-  // away. Nothing in the engine reads them yet (slice T1); the badges say what they will move.
+  // away. Gather, danger and hold act since 0.134 (slice T2); skill with slice T3.
   const TEMPERS = [["gather", "How many work together under one master: the more, the faster they organise"], ["danger", "What the work does to the body: deaths each year, and a grievance that teaches"], ["skill", "The years it takes to learn: a better wage, and a lean toward whoever pays it"], ["hold", "How much stopping this trade stops the others: the strength of its strikes"]];
   function tradeTip(t, i) {
     const [name, ...f] = t;
-    return '<span class="tth" data-t="' + esc(regTip(name.replace(/^./, c => c.toUpperCase()) + " in " + world.regions[i].name, TEMPERS.map(([k, w], n) => k + " " + Math.round(f[n] * 100) + ": " + w).join(". ") + ".")) + '">' + esc(name) + "</span>";
+    return '<span class="tth" data-t="' + esc(regTip(name.replace(/^./, c => c.toUpperCase()) + " in " + world.regions[i].name, TEMPERS.map(([k, w], n) => k + " " + Math.round(f[n] * 100) + ": " + w).join(". ") + "." + staffNote(f[2]))) + '">' + esc(name) + "</span>";
+  }
+  // (trades::SKILL0 and SKILL_SCHOOL: the skill a region staffs without a school, and per level)
+  function staffNote(skill) {
+    const n = Math.ceil((skill - 0.65) / 0.15 - 1e-6);
+    return n > 0 ? " Staffed only where " + n + (n > 1 ? " levels" : " level") + " of school stand; short of them it is worked one method lower." : "";
   }
   function tempersHTML(tf) {
     if (!tf || tf.length < 4) return "";
@@ -143,7 +148,7 @@
     if (b.raised && b.raised[1] >= 0) h += '<div class="muted">' + esc("Last finished: " + world.buildings[b.raised[2]][0] + " in " + world.regions[b.raised[1]].name + ". " + b.raised[0] + " levels raised under this seat.") + "</div>";
     h += "</div>";
     // Victoria 3's buildings list: a row for each building, its regions under it, plus and minus on each.
-    h += '<div style="min-width:0"><h3>' + tt("buildings", "Buildings of your realm") + qm("Buildings of your realm", "One row for each building, with every level of it in your realm. Open a row for its regions: + orders one more level there, +5 orders five, − strikes the newest order. Each level gives room to " + HANDS + " hands, and hands with room turn out more than twice what hands at home do. The bar is how much of the trade has room: green all of it, orange under half.") + '</h3><div class="works">';
+    h += '<div style="min-width:0"><h3>' + tt("buildings", "Buildings of your realm") + qm("Buildings of your realm", "One row for each building, with every level of it in your realm. Open a row for its regions: + orders one more level there, +5 orders five, − strikes the newest order. Each level gives room to " + HANDS + " hands (a Fuel works or Mine level, " + world.plantK[5] + "), and hands with room turn out more than twice what hands at home do. The bar is how much of the trade has room: green all of it, orange under half.") + '</h3><div class="works">';
     h += methodLever(s);
     h += world.buildings.map(([name, , months, cost, help], g) => {
       const rs = b.realm.map(([i, [rows]]) => [i, rows[g]]);

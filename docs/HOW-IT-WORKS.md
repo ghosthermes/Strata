@@ -94,7 +94,7 @@ Storm 3b, slice 1. Copied from Victoria 3 and bent to this engine.
 Every good has a **building**: farm, fuel works, mine, weaving mill, forge, arsenal, atelier,
 archive. Every trade can be worked two ways: at home (the strip, the hand loom, the pit dug
 with a spade), where a pair of hands turns out 0.6 of the old average, or in a building,
-where it turns out 1.4 (`COTTAGE`, `HOUSED`). A level gives room to 100 hands (`HANDS`).
+where it turns out 1.4 (`COTTAGE`, `HOUSED`). A level gives room to 100 hands (`HANDS`), and a level of the Fuel works or the Mine to 150 (`PIT`).
 
 - **Everywhere, since 0.26.0** (see "One set of rules" below; from 0.12 to 0.25 only the
   player's regions were counted and every other region was taken as half housed).
@@ -3088,7 +3088,7 @@ the owners raise as they accumulate (`triangles::accumulate_law`), and Raven rul
 players get no lever on mechanisation there for now. So there is one ladder, not two.
 
 - Three methods (`METHODS`): by hand, with tools, powered. A housed hand turns out
-  `METHOD_YIELD` 1, 1.3 or 1.75 times as much (`Region::method_gain`, inside `plant_yield`), and
+  `METHOD_YIELD` 1, 1.4 or 1.85 times as much (`Region::method_gain`, inside `plant_yield`), and
   the trade draws `METHOD_IN` tools and fuel for each unit its housed hands make (none; 0.06
   tools; 0.08 tools and 0.12 fuel), added to the region's demand (`method_inputs`, `housed_part`).
   Short of an input, a works gains less and draws less, by `METHOD_STARVED` 0.85 for each point
@@ -3600,3 +3600,27 @@ for every method above the hand, fuel for powered; grain `GRAIN_HOLD` 0.5). `fig
 them by hands, housed hands by their trade and the rest at `AT_HOME`. Read only in T1 (test
 `every_region_reads_its_tempers`; page test `tools/page/trades.js`). Design:
 https://claude.ai/artifact/PwKcCyuAnBTXJgxM4p3MB2.
+
+
+### Gather, danger and hold (0.134.0, item 475)
+
+`trades::tempers(r)` is the housed hands' tempers less the order's usual (`trades::MEAN`, by
+`examples/tempers.rs`), times the share housed. Gather: `consciousness`'s density reads
+`trades::gathered(r)` = share housed x housed gather / the order's usual (clamped 0..1) in place
+of `housed_all`. Danger: the exploited class's clarity gain reads want + `DANGER_WANT` (0.5) x
+the danger excess; `births::vital` adds `DANGER_DEATH` (0.01) x the excess to its deaths. Hold:
+`clout_in` weighs the exploited class's organised numbers by 1 + `HOLD_CLOUT` x the hold excess;
+a strike's `struck` share by 1 + `HOLD_STRIKE` x the same. Test `trades_gather_and_endanger`.
+
+### Skill (0.135.0, item 476)
+
+Staffing: `trades::staffed(r, g, m)` works trade `g` one method lower where its skill exceeds
+`skill_stock(r)` = `SKILL0` (0.65) + `SKILL_SCHOOL` (0.15) x the region's School levels; read by
+`trade_here` and by `Region::method_shares` for the realm's own method (capital's levels under its
+law follow `prod`, and capital pays for skill in the wage). Premium: the accumulation step's
+wage pull (`phi`) adds `PREMIUM` (0.2) x the skill excess of `tempers` where it is above zero (never a discount), beside a union's 0.02.
+Drift: `Sim::drift_year` sets each realm's `Stratum::drift` = `DRIFT` (3) x its people-weighted
+skill excess, clamped 0..`DRIFT_MAX` (0.5). `drift_of(p, mode, kind)` gives (share, payer creed)
+for the exploited class of the realm's capital: `payer_creed` is the Open Ledger under capital and
+the lords, the Doctrine of Order under the councils and the Directorate. `stance_at` and
+`hegemony`'s consent mix that share at the payer creed's reading. Test `skill_staffs_and_drifts`.

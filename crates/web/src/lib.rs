@@ -1146,8 +1146,8 @@ pub extern "C" fn world_json() -> *const u8 {
         let _ = write!(o, "\"works\":{},", list(strata_sim::works::DEFS.iter(), |d| format!("[{},{},{},{},{},{},{}]", esc(d.name), d.months, num(d.cost, 0), esc(d.effects), esc(d.help), esc(d.wants.name()), esc(d.pays.name()))));
         let _ = write!(o, "\"buildings\":{},", list(strata_sim::plant::DEFS.iter(), |d| format!("[{},{},{},{},{}]", esc(d.name), esc(d.home), d.months, num(d.cost, 1), esc(d.help))));
         {
-            use strata_sim::plant::{COTTAGE, HANDS, HOUSED, QUEUE, SITES};
-            let _ = write!(o, "\"plantK\":[{},{},{},{},{}],", HANDS, SITES, QUEUE, COTTAGE, HOUSED);
+            use strata_sim::plant::{COTTAGE, HANDS, HOUSED, PIT, QUEUE, SITES};
+            let _ = write!(o, "\"plantK\":[{},{},{},{},{},{}],", HANDS, SITES, QUEUE, COTTAGE, HOUSED, HANDS * PIT);
             // the creeds' names, in their order (item 338: from data)
             let _ = write!(o, "\"creeds\":{},", list(strata_sim::causes::creeds().iter(), |c| esc(&c.name)));
             // and what each says (item 358: its `words`, one line on a movement's card and the map's hover)
@@ -2102,8 +2102,18 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
         } else {
             "null".into()
         };
+        // "drift": [the share of the exploited class holding the payer's creed, that creed] or
+        // null (trades slice T3, item 476)
+        let drift = {
+            let r = &sim.regions[i];
+            r.exploited()
+                .and_then(|c| sim.drift_of(p, r.mode, r.classes[c].kind))
+                .map(|(d, c)| format!("[{},{}]", num(d, 3), c))
+                .unwrap_or_else(|| "null".into())
+        };
         put(format!(
-            "{{\"held\":{},\"drives\":{},\"doc\":{},\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            "{{\"drift\":{},\"held\":{},\"drives\":{},\"doc\":{},\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            drift,
             held,
             drives,
             doc,

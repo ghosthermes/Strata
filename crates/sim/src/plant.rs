@@ -29,6 +29,23 @@ use crate::society::{ClassKind, Mode};
 
 /// Working people a level gives room to.
 pub const HANDS: f64 = 100.0;
+/// How many more hands a level of the Fuel works or the Mine holds than a level of other works.
+/// Thesis (to 0.133): every level is a hundred hands, a pit like a mill. Counter, measured once
+/// the trades acted (0.134): colliers and miners gather, organise, strike and die, and at a
+/// hundred hands a level the coal and ore a pit adds no longer outweighed what its town costs,
+/// so either building read 7-11% in the bite gate (rule 295), whatever its price. Synthesis:
+/// coal and ore were dug by many hands with little machinery, so a pit level holds half again
+/// as many. More fuel and ore for a level, and a bigger pit town to reckon with: 16-17% on two
+/// paired runs over sixteen worlds, both buildings.
+pub const PIT: f64 = 1.5;
+/// `PIT` for the pits, 1 for every other building.
+pub fn pit(g: usize) -> f64 {
+    if g == crate::goods::FUEL || g == crate::goods::ORE {
+        PIT
+    } else {
+        1.0
+    }
+}
 /// The share of every trade's hands that is housed where nobody is counting: the pace at
 /// which rulers and owners have always built. At this share a region turns out exactly what
 /// it did before buildings were counted.
@@ -88,7 +105,9 @@ pub const SCALE_MAX: f64 = 0.2;
 pub const METHODS: [&str; 3] = ["By hand", "With tools", "Powered"];
 /// (With tools 1.3 until 0.119: once people moved and a housed pithead kept its iron, the
 /// councils' choice to work by hand read 10% on the bite gate, the gap between the two too narrow.)
-pub const METHOD_YIELD: [f64; 3] = [1.0, 1.4, 1.75];
+/// (Powered 1.75 until 0.134: once powered trades gathered and endangered their hands, the
+/// councils' choice to power read 10% on output a head.)
+pub const METHOD_YIELD: [f64; 3] = [1.0, 1.4, 1.85];
 /// Tools and fuel drawn for each unit a housed hand turns out, by method.
 pub const METHOD_IN: [(f64, f64); 3] = [(0.0, 0.0), (0.06, 0.0), (0.08, 0.12)];
 /// How much of a method's gain a shortage of its inputs takes, for each point short.
@@ -235,8 +254,8 @@ pub struct Def {
 /// One building for each good, in the order of `goods::NAMES`.
 pub const DEFS: [Def; N] = [
     Def { name: "Farm", home: "strips and gardens", months: 1.5, cost: 4.5, draw: 0.004, help: "Enclosed fields, barns and a threshing floor. Grain is hunger's first answer: build farms where people go short of bread." },
-    Def { name: "Fuel works", home: "woodcutting and scavenging", months: 2.0, cost: 5.0, draw: 0.006, help: "Coal faces, charcoal ovens, cell-breaking sheds. Homes burn fuel, and so do the forges and arsenals." },
-    Def { name: "Mine", home: "hand-dug pits", months: 2.25, cost: 7.5, draw: 0.007, help: "Shafts, pumps and a tramway. Ore feeds the forges and arsenals; without it they stand idle. Rich only where the ground is." },
+    Def { name: "Fuel works", home: "woodcutting and scavenging", months: 2.0, cost: 4.0, draw: 0.006, help: "Coal faces, charcoal ovens, cell-breaking sheds. Homes burn fuel, and so do the forges and arsenals." },
+    Def { name: "Mine", home: "hand-dug pits", months: 2.25, cost: 5.0, draw: 0.007, help: "Shafts, pumps and a tramway. Ore feeds the forges and arsenals; without it they stand idle. Rich only where the ground is." },
     Def { name: "Weaving mill", home: "spinning and weaving at home", months: 2.0, cost: 6.0, draw: 0.006, help: "Looms under one roof. Cloth is a need for everyone and a comfort for those with money left over." },
     Def { name: "Forge", home: "smiths and tinkers", months: 3.0, cost: 9.0, draw: 0.010, help: "Furnaces, lathes and a pattern shop. Tools are what investment buys: a realm short of them cannot grow, and every building site eats them." },
     Def { name: "Arsenal", home: "armourers' benches", months: 3.0, cost: 9.0, draw: 0.010, help: "Powder mills and gun shops. The state buys arms; an army short of them fights worse." },
@@ -285,7 +304,7 @@ impl Region {
     /// hands (so a part of a level: a barn half raised). A seat that orders nothing is then
     /// exactly as well off as a region nobody counts.
     pub fn usual(&self, g: usize) -> f64 {
-        HOUSED0 * self.hands(g) / HANDS
+        HOUSED0 * self.hands(g) / (HANDS * pit(g))
     }
 
     /// Levels of the building for good `g`. Where nobody is counting, the usual.
@@ -299,6 +318,12 @@ impl Region {
 
     /// The hands a level of building needs here: `HANDS`, and under capital fewer as owners
     /// deepen the plant (`triangles::accumulate_law`).
+    /// The hands a level of the building for good `g` holds here: `hands_per`, and half again
+    /// in the pits (`PIT`).
+    pub fn room_per(&self, g: usize) -> f64 {
+        self.hands_per() * pit(g)
+    }
+
     pub fn hands_per(&self) -> f64 {
         if self.mode == crate::society::Mode::Capitalist && crate::triangles::law_on() {
             HANDS / self.prod.max(1.0)
@@ -316,13 +341,13 @@ impl Region {
         if hands <= 0.0 {
             1.0
         } else {
-            (self.plant[g] * self.hands_per() / hands).min(1.0)
+            (self.plant[g] * self.room_per(g) / hands).min(1.0)
         }
     }
 
     /// The share of the building's room that is filled (its employment bar, 0 to 1).
     pub fn staffed(&self, g: usize) -> f64 {
-        let room = self.levels(g) * self.hands_per();
+        let room = self.levels(g) * self.room_per(g);
         if room <= 0.0 {
             0.0
         } else {
@@ -551,8 +576,7 @@ impl Region {
             return 0.0;
         }
         let pop = self.pop.max(1.0);
-        let per = self.hands_per();
-        (0..N).map(|g| (self.plant[g] * per / pop - self.market.alloc[g]).max(0.0)).sum::<f64>().min(0.5)
+        (0..N).map(|g| (self.plant[g] * self.room_per(g) / pop - self.market.alloc[g]).max(0.0)).sum::<f64>().min(0.5)
     }
 
     /// Under capital and the Directorate: the share of the people who live by a wage or wait

@@ -945,7 +945,9 @@ impl Sim {
             // (people stop work over bread, the squeeze, a war and their own standing, not over
             // a school or a road; and nobody can stay out for ever: past a year the strike thins)
             let out = self.causes.iter().filter(|c| c.region == i && c.rung >= 1 && c.kind.stops_work()).map(|c| crate::plant::STRUCK[c.rung - 1] * c.strength * (12.0 / (c.on_rung.max(12) as f64))).fold(0.0, f64::max);
-            self.regions[i].struck = out.min(0.6);
+            // (a strike where stopping work stops the rest reaches further: hold, item 475)
+            let hold = (1.0 + crate::trades::HOLD_STRIKE * crate::trades::tempers(&self.regions[i])[3]).max(0.0);
+            self.regions[i].struck = (out * hold).min(0.6);
         }
     }
 

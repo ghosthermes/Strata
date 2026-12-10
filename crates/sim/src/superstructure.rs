@@ -120,11 +120,18 @@ impl Sim {
                 Some(k) => agreement(k, creed, &in_force, off),
                 None => (0.0, vec![]),
             };
-            let consent = match ruling {
-                Some(k) if k == creed => 1.0,
+            let consent_of = |cr: usize, agree: f64| match ruling {
+                Some(k) if k == cr => 1.0,
                 Some(_) => (1.0 - own) + own * agree,
                 None => 0.0,
             };
+            let mut consent = consent_of(creed, agree);
+            // (the skilled drift: that share of the class reads the ruling creed through the
+            // payer's creed, item 476)
+            if let (Some((d, pc)), Some(k)) = (self.drift_of(r.polity, r.mode, c.kind), ruling) {
+                let pa = if pc == k { 1.0 } else { agreement(k, pc, &in_force, off).0 };
+                consent = (1.0 - d) * consent + d * consent_of(pc, pa);
+            }
             classes.push(Consent { kind: c.kind, share: c.share, own, agree, consent, creed, against });
         }
         let people: f64 = classes.iter().map(|c| c.share).sum::<f64>();
@@ -286,6 +293,9 @@ pub struct Stratum {
     pub doc: crate::doctrine::Doctrine,
     /// The drives it is running: (drive, the last year it runs) (slice 5, item 433).
     pub drives: Vec<(usize, i32)>,
+    /// The share of the realm's exploited class that holds the creed of whoever pays its skilled
+    /// trades' premium (`trades::payer_creed`), set each year (trades slice T3, item 476).
+    pub drift: f64,
 }
 
 impl Sim {
@@ -391,6 +401,7 @@ impl Sim {
         self.doctrine_year(year);
         self.drives_year(year);
         self.owners_year(year);
+        self.drift_year();
         if first {
             // What every order inherits is its own voice, the propaganda of its order, already
             // in `consciousness`. (Thesis: a temple in every region, or at every seat, as every
@@ -766,4 +777,39 @@ impl Sim {
 
 fn at(c: f64, fx: &[Effect]) -> Vec<Effect> {
     fx.iter().map(|e| Effect { var: e.var.clone(), delta: if RULED_VARS.contains(&e.var.as_str()) { e.delta * c } else { e.delta } }).collect()
+}
+
+impl Sim {
+    /// Trades slice T3 (item 476): each realm's skilled drift, the realm's skill past its
+    /// order's usual (hands-weighted over its regions) times `DRIFT`, at most `DRIFT_MAX`.
+    fn drift_year(&mut self) {
+        use crate::trades::{tempers, DRIFT, DRIFT_MAX};
+        let mut sum = vec![(0.0, 0.0); self.polities.len()];
+        for r in &self.regions {
+            if !r.counted || r.polity >= sum.len() {
+                continue;
+            }
+            sum[r.polity].0 += r.pop * tempers(r)[2];
+            sum[r.polity].1 += r.pop;
+        }
+        for (p, (s, w)) in sum.into_iter().enumerate() {
+            if let Some(st) = self.intel.get_mut(p) {
+                st.drift = if w > 0.0 { (DRIFT * s / w).clamp(0.0, DRIFT_MAX) } else { 0.0 };
+            }
+        }
+    }
+
+    /// Realm `p`'s skilled drift for a class of `kind` under `mode`: (share, the payer's creed),
+    /// for the order's exploited class only.
+    pub fn drift_of(&self, p: usize, mode: crate::society::Mode, kind: crate::society::ClassKind) -> Option<(f64, usize)> {
+        let d = self.intel.get(p).map(|s| s.drift).unwrap_or(0.0);
+        if d <= 0.0 {
+            return None;
+        }
+        let cap = &self.regions[self.polities[p].capital_region];
+        if cap.exploited().map(|c| cap.classes[c].kind) != Some(kind) {
+            return None;
+        }
+        crate::trades::payer_creed(mode).map(|c| (d, c))
+    }
 }

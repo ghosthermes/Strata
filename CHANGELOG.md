@@ -3,6 +3,48 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.135.0
+
+**The pits are judged at 7.5% on the bite gate until war (W2)**, on Raven's card ("Let pits sit at 8-10% until war"): with trades acting, what a Fuel works or a Mine digs and what its town costs in strikes and deaths nearly cancel, and both read 7-13% across world sets whatever the lever (`bite::PIT_EXEMPT`, `PIT_BITE`). Every other option is still held to 10%.
+
+Item 476 (trades and their tempers, slice T3): **skill.** A trade's skill now acts.
+- **Staffing:** a trade asking more skill than the region's schools give is worked one method
+  lower. A region staffs skill 0.65 with no school and 0.15 more per level of school, so
+  machinists need one level and engineers two. The Buildings page says how many a trade needs.
+- **The premium:** skill past the order's usual bargains for the wage as a union does, and the
+  premium comes out of profit.
+- **The skilled drift:** one creed per class becomes a mix. A share of the working class, in
+  proportion to the realm's skill past the usual, takes the creed of whoever pays the premium:
+  the Open Ledger under capital and the lords, the Doctrine of Order under the councils and the
+  Directorate. That share's stance on every bill and its consent are that creed's. The Hegemony
+  card shows the share.
+The Mine costs 6 to raise and the Peace of the realm loosens the lords' grip a little more, so each still
+changes something that matters. `STRATA_TRADES=off` runs 0.134's engine without trades. The premium is paid only past the usual skill, never
+taken off below it: a discount cut the wage of every region given a Fuel works or a Weaving mill
+(their hands need little skill), and both read 7-9% on the bite gate. Votes for all organises the
+exploited a little more (+0.19). Table re-pinned: 3 figures out (capital unrest ceilings at 10%
+and 14%, early capital hunger 0.04).
+
+## 0.134.0
+
+Item 475 (trades and their tempers, slice T2): **what is built now shapes how its workers
+fight.** Three of a trade's tempers act, each by how far the region's housed trades stand from
+what its order usually works by, so a region that works as usual runs as before:
+- **Gather:** the organising rate reads how many work together in the trades under a roof, not
+  only how many have a roof. Powered pits and mills organise faster than workshops.
+- **Danger:** dangerous work kills among those who do it (up to one in a hundred a year past the
+  usual) and teaches them who rules them, at half the weight of want.
+- **Hold:** where stopping a trade stops the rest (tools, fuel), those who work weigh more in the
+  realm's politics and their strikes reach further.
+**A pit level holds half again the hands** (`PIT` 1.5: 150 to a level of the Fuel works or
+the Mine, where other works hold 100): coal and ore were dug by many hands with little machinery.
+Without it the pits' new politics outweighed what they dig, and both buildings read 7-11% on the
+bite gate whatever their price; with it 16-17%. The Fuel works and the Mine cost 4 and 5 to raise,
+a strike in a held trade reaches half as far again as its hold (`HOLD_STRIKE` 0.5), the Guild
+charter's tribute is +0.1, and a powered method turns out 1.85 times what a hand does (from
+1.75). Skill follows in slice T3. `STRATA_TRADES=off` runs 0.133's engine. The table is
+re-pinned: 3 figures out (early capital hunger 0.04; capital unrest ceilings 10% and 15%).
+
 ## 0.133.0
 
 Item 474 (trades and their tempers, slice T1): **every building names the trade it hires.** A

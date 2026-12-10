@@ -28,6 +28,7 @@ fn a_province_remade_comes_under_the_realms_order_at_its_pace() {
     for seed in 1..=6u64 {
         let Some((mut sim, i)) = with_foreign(seed, 120) else { continue };
         let me = sim.player_polity().unwrap();
+        let order = sim.seat.as_ref().unwrap().mode();
         assert!(!sim.ruled(i), "a province of another order is not governed");
         let pace = sim.remake_pace(i);
         assert!(pace <= PACE + 1e-9 && pace >= PACE / 2.0 - 1e-9);
@@ -48,10 +49,16 @@ fn a_province_remade_comes_under_the_realms_order_at_its_pace() {
         // from then on half of what the treasury takes in, and the seat carries it unaided
         let rate = sim.seat.as_ref().unwrap().rate;
         assert!((sim.remake_cost(me) - (SHARE * rate / 4.0).max(FLOOR)).abs() < 1e-9, "seed {seed}: a week costs {} on {rate} a month", sim.remake_cost(me));
+        // (a seat whose treasury ran short left weeks unpaid, which goes nowhere: that is the
+        // next test's case, not this one's)
+        let mut short = false;
         for y in 122..=121 + (1.0 / PACE * 2.0).ceil() as i32 + 2 {
             sim.step(y);
+            short |= sim.remakes.iter().any(|r| r.region == i && !r.paid);
         }
-        if sim.regions[i].polity == me && !sim.seat.as_ref().unwrap().over {
+        // (nor one whose own order changed under it: the seat's order is the one a ruled province holds)
+        let same = sim.seat.as_ref().map(|s| s.mode() == order).unwrap_or(false);
+        if sim.regions[i].polity == me && !sim.seat.as_ref().unwrap().over && !short && same {
             assert!(sim.ruled(i), "seed {seed}: the province was not remade in time");
             assert!(sim.remakes.iter().all(|r| r.region != i));
             done += 1;

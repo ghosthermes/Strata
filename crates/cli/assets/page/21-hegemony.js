@@ -40,6 +40,7 @@
       (j.collect !== undefined ? badge("collects " + pct(j.collect), j.collect < 0.9 ? "orange" : "", "Of the tribute, tax and levies owed here, the share in fact handed over. What is withheld where nobody consents stays with the ruled") : "") +
       (j.force !== undefined ? badge("force costs " + pct(j.force), j.force > 1.2 ? "red" : j.force < 0.9 ? "aqua" : "", "What the soldiers and police buy here, against the same pay where three in five consent: the same pay buys less force where nobody consents, and more where everyone does") : "") +
       (j.organic ? badge("organic crisis", "red", "Hegemony under " + Math.round(ORGANIC_H * 100) + "% and no rival creed holds the reading of half the ruled: the old cannot rule and the new cannot be born") : "") +
+      (j.drift ? badge(pct(j.drift[0]) + " of the workers hold " + creedName(j.drift[1]), "purple", "The skilled drift: where the trades worked here ask more skill than the order's usual, the premium they are paid draws that share of the working class to the creed of whoever pays it. Their stance on every bill is that creed's") : "") +
       (j.rc !== null ? badge(creedName(j.rc) + " reads for " + pct(j.rival), "aqua", "The largest share of the ruled reading the world through a creed other than the ruling one") : "") + "</div>";
     h += '<div class="consent">' + j.classes.slice().sort((a, b) => b[1] - a[1]).map(c => {
       const [k, share, own, agree, consent, creed, against] = c, through = 1 - own, ok = own * agree, no = own * (1 - agree);
