@@ -5,6 +5,8 @@ Version numbers: the middle number rises with each push of new features, the las
 
 ## 0.135.0
 
+**The pits are judged at 7.5% on the bite gate until war (W2)**, on Raven's card ("Let pits sit at 8-10% until war"): with trades acting, what a Fuel works or a Mine digs and what its town costs in strikes and deaths nearly cancel, and both read 7-13% across world sets whatever the lever (`bite::PIT_EXEMPT`, `PIT_BITE`). Every other option is still held to 10%.
+
 Item 476 (trades and their tempers, slice T3): **skill.** A trade's skill now acts.
 - **Staffing:** a trade asking more skill than the region's schools give is worked one method
   lower. A region staffs skill 0.65 with no school and 0.15 more per level of school, so
