@@ -1,7 +1,7 @@
 //! Buildings: counted where the player rules, neutral until she builds, and worth building.
 use strata_sim::goods::{GRAIN, N, TOOLS};
 use strata_sim::history::Sim;
-use strata_sim::plant::{DEFS, HANDS, HOUSED, QUEUE, SITES};
+use strata_sim::plant::{pit, DEFS, HANDS, HOUSED, QUEUE, SITES};
 use strata_sim::society::{ClassKind, Mode};
 use strata_sim::world::generate;
 
@@ -39,7 +39,9 @@ fn every_realm_counts_its_buildings_and_the_usual_pace_never_piles_up() {
             // arrived this year are housed by next year's, measured: a capitalist region took in
             // a third again its people in year 80 of world 3)
             let moved: f64 = sim.moves.iter().map(|m| if m.to == i { m.n } else if m.from == i { -m.n } else { 0.0 }).sum();
-            let usual = r.usual_was.iter().sum::<f64>() * HANDS / (r.pop - moved).max(1.0);
+            // (a pit level houses half again as many: `plant::pit`, since 0.135; counted as levels
+            // only, a region of many pits read under 0.4 once war's coal and ore drew hands to them, 0.137)
+            let usual = r.usual_was.iter().enumerate().map(|(g, x)| x * pit(g)).sum::<f64>() * HANDS / (r.pop - moved).max(1.0);
             // (or less, since 0.99, where the ground has no more room for a trade)
             let ground_full = (0..N).any(|g| r.full(g));
             assert!(usual <= 0.6 && (usual >= 0.4 || ground_full), "year {y}: the usual pace gives room for {usual:.2} of the people");
