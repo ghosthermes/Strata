@@ -497,7 +497,7 @@ pub const BILL_INVEST: [f64; 2] = [0.9, 0.85];
 /// by more than 1% in five years; the owners hold a twentieth of the say, so their will barely
 /// shifts a side's. What the tax buys is arms: 1.15 read 9%, so 1.2. Expropriation at 1.1
 /// read 7%; 1.3 reads 21%.)
-pub const TAXED_ARMS: f64 = 1.2;
+pub const TAXED_ARMS: f64 = 1.3;
 pub const EXPROPRIATED_ARMS: f64 = 1.3;
 /// Will a class loses while the bill falls on it; the owners expropriated lose more.
 pub const BILL_WILL: f64 = 15.0;

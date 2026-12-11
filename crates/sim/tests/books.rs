@@ -136,7 +136,11 @@ fn a_subsidy_the_treasury_cannot_pay_is_not_paid() {
     for m in 1..=3 {
         sim.month(start + 1, m);
         assert!(sim.seat.as_ref().unwrap().treasury >= 0.0, "a subsidy is never paid past the bottom of the treasury");
-        paid |= sim.regions[home].market.push[GRAIN] > 0.0;
+        // (paid is read in the books as well as in the stalls: the treasury pays weekly, and a
+        // realm whose levy just covers the subsidy can end the month with the last week unpaid
+        // and nothing pushed at that moment, its book showing it paid; seen at 0.141 in the
+        // world the front that turns left)
+        paid |= sim.regions[home].market.push[GRAIN] > 0.0 || sim.seat.as_ref().unwrap().book[B_SUBSIDY] < 0.0;
     }
     assert!(paid, "the levy never paid for the subsidy");
 }

@@ -426,6 +426,20 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                             st.n = st.n.max(staff);
                             st.target = Some(st.n);
                         }
+                        // (a drive for wartime is tried in a war both copies are in, as the war's
+                        // levers are: she declares on her weakest neighbour and the shooting starts.
+                        // At 0.141 her seats were seldom at war when the drive came due, and it
+                        // was tried in one fork in a hundred)
+                        if d.war && !base.in_any_war(p) {
+                            let mut ns: Vec<usize> = base.neighbours_of(p).into_iter().filter(|&q| !base.at_war(p, q)).collect();
+                            ns.sort_by(|&a, &b| base.military(a).total_cmp(&base.military(b)));
+                            if !ns.iter().any(|&q| base.player_declare(q, y)) {
+                                continue;
+                            }
+                            for w in base.wars_on.iter_mut().filter(|w| w.a.contains(&p) || w.b.contains(&p)) {
+                                w.crisis = 0.0;
+                            }
+                        }
                         if base.drive_blocked(p, *k).is_some() {
                             continue;
                         }
