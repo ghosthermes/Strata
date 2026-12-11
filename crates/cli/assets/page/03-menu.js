@@ -12,11 +12,12 @@
   function themeCard() {
     if (timer) play();
     const c = $("card"); c.hidden = false; c.classList.remove("start");
-    const sw = v => ["bg", "yellow", "blue", "red", "purple", "gray"].map(k => '<i style="background:' + v[k] + '"></i>').join("");
-    c.innerHTML = '<div><h2>Theme</h2><div class="muted">' + rich("Colours for the whole screen and the map. Every pack is light on dark. Kept on this device.") + '</div><div class="packs">' +
-      Object.entries(PACKS).map(([n, [d, v]]) => '<button class="pack" data-pack="' + esc(n) + '" aria-pressed="' + (n === theme) + '" style="background:' + v.panel + ";color:" + v.fg + ";border-color:" + (n === theme ? v.yellow : v.line2) + '"><span class="sw">' + sw(v) + '</span><span class="pn"><b style="color:' + v.yellow + '">' + esc(n) + '</b><small style="color:' + v.dim + '">' + esc(d) + "</small></span></button>").join("") +
-      '</div><div class="row"><button id="th-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
-    c.querySelector(".packs").onclick = e => { const b = e.target.closest("[data-pack]"); if (!b) return; applyTheme(b.dataset.pack); recolour(); save(); borderCells = null; shDirty = true; fit(); render(); themeCard(); };
+    const sw = v => ["bg", "yellow", "blue", "red", "purple", "gray", "hunger", "growth"].map(k => '<i style="background:' + v[k] + '"></i>').join("");
+    // two shelves (item 466): the press packs, printed matter; the terminal packs, screens
+    const shelf = g => '<h3>' + g + '</h3><div class="packs">' + Object.entries(PACKS).filter(e => e[1][2] === g).map(([n, [d, v]]) => '<button class="pack" data-pack="' + esc(n) + '" aria-pressed="' + (n === theme) + '" style="background:' + v.panel + ";color:" + v.fg + ";border-color:" + (n === theme ? v.fg : v.line2) + '"><span class="sw">' + sw(v) + '</span><span class="pn"><b style="color:' + v.fg + '">' + esc(n) + '</b><small style="color:' + v.dim + '">' + esc(d) + "</small></span></button>").join("") + "</div>";
+    c.innerHTML = '<div><h2>Theme</h2><div class="muted">' + rich("Colours for the whole screen and the map. Every pack is light on dark. Kept on this device.") + "</div>" + shelf("Press") + shelf("Terminal") +
+      '<div class="row"><button id="th-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
+    c.querySelectorAll(".packs").forEach(p => p.onclick = e => { const b = e.target.closest("[data-pack]"); if (!b) return; applyTheme(b.dataset.pack); recolour(); save(); borderCells = null; shDirty = true; fit(); render(); themeCard(); });
     $("th-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
   function menuCard() {

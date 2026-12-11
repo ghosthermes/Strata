@@ -728,3 +728,80 @@ button[aria-pressed=true], .decs button.queued { background: var(--grain), color
 /* the sound card's elements: a switch and its own level, two to a row (item 454) */
 .sndels { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 0.3em 0.8em; align-items: center; margin: 0.4em 0; }
 .sndels input[type=range] { width: 100%; }
+
+/* ==== Discipline (item 456, art direction slice 1) and the press packs (items 457, 466) ====
+   Art direction, passed by Raven 8 Dec (gate A: Pigment is the default) and decided by its
+   standing rules: colour is data only, so the chrome (frames, tabs, buttons, plates, the clock,
+   the brand) is carbon, cut lines and bone, and a pigment appears only where an engine figure
+   stands behind it (an order, a rung, hunger, growth, a loss). No tracked capitals: labels are in
+   sentence case. Outlined chips and badges become plain words in their ink. The typewriter face
+   is kept for figures and dates in columns; words move to the book or the screen face. */
+:root {
+  --hunger: color-mix(in srgb, var(--yellow) 62%, var(--orange)); --growth: var(--green); --loss: var(--red);
+  --perf-up: var(--growth); --perf-down: var(--loss); --instab-hunger: var(--hunger);
+  --chrome: var(--fg); --chrome-lo: color-mix(in srgb, var(--dim) 70%, var(--line2));
+  --well-ink: color-mix(in srgb, var(--deep) 70%, #000);
+}
+.packs { grid-template-columns: repeat(auto-fill, minmax(13em, 1fr)); }
+.pack[aria-pressed=true] { outline-color: var(--chrome); }
+/* the brand and the year are type, not signal */
+.brand, .year { color: var(--chrome); }
+/* the clock: still or running is told by the bone and the pulse, not by red and green */
+.clock, .clock[data-run="1"] { border-color: var(--line2); }
+.clock #play, .clock[data-run="1"] #play { color: var(--chrome); border-color: var(--line2); }
+.clock .state, .clock[data-run="1"] .state { color: var(--chrome-lo); }
+.clock[data-run="0"] .state { color: var(--chrome); }
+.pips button.on, .clock[data-run="1"] .pips button.on { background: var(--chrome); border-color: var(--chrome); }
+/* controls: a hover lights the plate's edge in bone; a pressed control is bone */
+button:hover:not(:disabled) { box-shadow: inset 1px 1px 0 var(--chrome-lo), inset -1px -1px 0 var(--ink); }
+#mapzoom button:hover, #strata button:hover { border-color: var(--chrome); color: var(--chrome); }
+:focus-visible { outline-color: var(--chrome); }
+button[aria-pressed=true], .lineset button[aria-pressed=true], .subtabs button[aria-pressed=true] { color: var(--fg-hi); border-color: var(--ink); }
+.steps button[aria-pressed=true]::before, .opts button.chosen::before { color: var(--chrome); }
+.opts button.chosen { border-color: var(--chrome); color: var(--fg-hi); }
+.aim.next { border-color: var(--chrome-lo); }
+/* tabs are chrome; the side's rail keeps the order of what it shows (that is data) */
+.tabs button[aria-selected=true] { color: var(--fg-hi); box-shadow: inset 0 -3px 0 var(--chrome-lo); border-bottom-color: var(--chrome-lo); }
+.toast { border-color: var(--ink); }
+.readout { border-left-color: var(--line2); }
+.threads .th:hover, .threads .th:focus-visible { border-color: var(--chrome-lo); }
+.threads .th .more, .step, .linkish { color: var(--chrome); }
+.evwin h2 { color: var(--fg); }
+.evwin[data-mode] h2 { color: var(--accent); }
+.win { --oa: var(--line2); }
+.win .plate { color: var(--fg); }
+table.goods .gi, .work .pips, table.plant td small { color: var(--dim); }
+/* plain figures, not coloured boxes: a badge is a word in its ink; a chip's ink moves from its
+   box into its letters (its colour is the order or rung it names) */
+.badge, #key button.badge { border: 0; background: none; padding: 0; margin: 0.12em 0.75em 0.12em 0; box-shadow: none; }
+#key button.badge[aria-pressed="true"] { background: none; color: var(--b); text-decoration: underline; text-underline-offset: 0.2em; }
+.chip, .cause .chip { background-clip: text !important; -webkit-background-clip: text !important; color: transparent; padding: 0; box-shadow: none; border-radius: 0; font-weight: 600; }
+/* no tracked capitals anywhere: sentence case, normal spacing */
+.clock .state, .res .k, .alerts button, .dealrow > span, .war .will1 > small, #maphint, table.goods th, .tip .live h5, .toast .bh, .eras button small, .card.start .order .lbl, .playstyle summary, .playstyle h3 { text-transform: none; letter-spacing: 0; }
+.clock .state::first-letter, .toast .bh::first-letter { text-transform: uppercase; }
+#maphint { color: var(--chrome); border-color: var(--line2); background: color-mix(in srgb, var(--ink) 85%, transparent); }
+.tip .live h5 { color: var(--dim); }
+/* the top bar reads as one status window: no tiles, no boxes, labels in the book face */
+.ticker { background: var(--grain), var(--panel); }
+.res { border-right: 0; box-shadow: none; padding: 0.3em 0.7em; }
+.res + .res { background: linear-gradient(var(--line), var(--line)) 0 25% / 1px 50% no-repeat; }
+.res .k { font-size: 0.8em; color: var(--dim); }
+.res .v { text-shadow: none; }
+.res .d.good, figwin .live b.good, #lvup .up { color: var(--perf-up); }
+.res .d.bad, .figwin .live b.bad, #lvup .dn, table.goods .bad { color: var(--perf-down); }
+/* words leave the typewriter: labels and chips to the book, commands to the screen face */
+.res .k, .badge, .chip, .toast .bh, .dealrow > span, label, .maptools, .tip .hint, .ownl small, .pick .who > .muted { font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; }
+.alerts button, #waiting, #maphint, .tip .live h5, .step { font-family: var(--font-display); font-size-adjust: none; }
+#key, .maptools select { font-family: var(--font-data); font-size-adjust: none; }
+/* the risograph's ink sits a hair off register on titles and figures */
+html[data-mat="riso"] :is(h2, .year, .res .v, .fig, .linehead > b, .stats div > b) { text-shadow: 1px 1px 0 color-mix(in srgb, var(--red) 55%, transparent); }
+/* literal blacks in gauges and wells take the pack's own ink */
+.res.juicy > .bar, .meter .bar, .billbar, .gbar { background: var(--well-deep); border-color: var(--ink); }
+#mapzoom button, #strata { background: color-mix(in srgb, var(--ink) 75%, transparent); }
+.chip *, .cause .chip * { color: transparent !important; }
+/* an alert is a word in its kind's ink on the well, not an outlined box */
+.alerts button { border-color: var(--ink) !important; font-size: var(--ld-s); }
+/* a window's title is bone; an order's own window wears its order, a danger its loss */
+h2 { color: var(--fg); }
+.side h2, .evwin[data-mode] h2 { color: var(--accent); }
+.danger h2 { color: var(--loss); }
