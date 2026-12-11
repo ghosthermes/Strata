@@ -47,9 +47,8 @@ Item 472 (war slice W5): **the crisis before a war.**
   in five to one in three; the design's half-strength rule gave 65); provinces changing hands in
   war 33 a century a world. `STRATA_CRISIS=old` restores 0.139. Page test `tools/page/crisis.js`.
 - **The plans, retuned for fewer wars.** With a third of declarations ending in a back-down,
-  Attrition, People's war and Shock and terror fell under a tenth in the bite gate. Attrition
-  now fights at ×0.35 the battles, leaves the enemy's army at ×0.9 and tires it twice as fast;
-  in a People's war the enemy fights at 0.7; Shock and terror advances ×1.25 on a win.
+  People's war and Shock and terror fell under a tenth in the bite gate. In a People's war the
+  enemy now fights at 0.7; Shock and terror advances ×1.25 on a win.
 - Tests read only what they ask about: the remake test skips a seat that also paid for works or
   a war in the year (one week of the remaking went unpaid in a thin treasury).
 
@@ -77,6 +76,13 @@ Item 471 (war slice W4): **the three levers of a war: who is sent, who pays, and
 - **Bite gate:** every step and plan moves an outcome by a tenth (12 of 16 at first; Profits
   tax, Expropriate, Buy the war and People's war were strengthened). War levers are also judged
   by months at war, land held and the war score, as the war design measures them.
+- **Held in the bite gate as the world moved.** Wars settled sooner and some options slipped
+  under a tenth: Fuel works costs 2.5 (was 4; 6% -> 11%), a port draws arrivals at 3.5 in 100 a
+  year while there is room (was 3; 9% -> 12%), Right to combine raises the commoners'
+  organisation +0.24 (was +0.22) and Established church takes clarity −0.13 (was −0.12), both
+  11%. Attrition fights ×0.35 the battles, leaves the enemy's army at ×0.9 and tires it twice as
+  fast (was ×0.5, ×0.965, half again). Raising what armies burn in coal instead moved seven other
+  options, so it stayed at 0.06.
 - Measured (8 worlds, 300 years): provinces changing hands in war 32 a century a world (27 at
   0.138), wars standing 2.1. Table: 2 figures out of band (3 before). `STRATA_LEVERS=old`
   restores 0.138. Page test `tools/page/levers.js`.

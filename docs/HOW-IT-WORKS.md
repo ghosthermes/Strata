@@ -3700,8 +3700,8 @@ revenue, with `RAID_INFAMY` a year; Buy the war (capital) `BOUGHT_STRENGTH` 1.5 
 pay; People's war (councils, defending only) the occupier at `PEOPLES_STRENGTH`, advancing at
 `PEOPLES_ADVANCE`, with no requisition, the defenders tiring at `PEOPLES_WEARY`; Shock and
 terror (Directorate) battles ×1.3 and its advance ×1.25, `TERROR_INFAMY` a year (0.140: with
-fewer wars after the crisis, Attrition went to battles ×0.35, `ATTRITION_STRENGTH` 0.9 and
-`ATTRITION_WEARY` 2, and `PEOPLES_STRENGTH` to 0.7, so each still moves an outcome by a tenth). A change costs `PLAN_YEARS` at
+fewer wars after the crisis, `PEOPLES_STRENGTH` went to 0.7, so it still moves an outcome by a
+tenth; Attrition's retune is 0.139's). A change costs `PLAN_YEARS` at
 `PLAN_CHANGE`. `rulers_levers` sets unplayed realms' levers daily: General when their lines
 average under -0.4, the bill on the ruled when funds are under a quarter of a year's pay,
 Offensive at 1.3 times the enemy's strength, Hold (People's war for councils defending) when
