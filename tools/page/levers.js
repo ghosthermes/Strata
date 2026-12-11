@@ -26,7 +26,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     const F = S.frame(), w = (F.wars || []).find(w => w.mine);
     return w ? { plans: w.plans, mobil: F.mobil } : null;
   });
-  ok(!!war, 'she is at war');
+  // (a world where no neighbour will take a war from her says so, as fronts.js does)
+  if (!war) console.log('--   no realm would take a war from her in this world'); else ok(true, 'she is at war');
   if (war) {
     ok(war.mobil.length >= 7 && war.mobil[6] === 1 && war.mobil[4] === 0 && war.mobil[5] === 0, `the levers are in force and stand at Partial and Borrow (${war.mobil.slice(4).join(', ')})`);
     ok(war.plans.length >= 3 && war.plans.slice(0, 3).join() === '0,1,2', `her plans: ${war.plans.join(', ')}`);

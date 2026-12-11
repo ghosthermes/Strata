@@ -26,6 +26,11 @@ Item 473 (war slice W6): **the war comes home.**
   is left out of the bite gate: it is asked only in a war whose front has turned.
   `STRATA_TURN=old` restores 0.140. Test `tests/turn.rs`.
 
+- **Wartime drives and Profits tax, measured again.** The War bulletin is now tried in a war
+  both copies are in (it came due at a seat at war in one fork in a hundred); it moves clarity
+  by 23%. Profits tax buys arms at ×1.3 (was 1.2, read 8% on the army with fewer wars; now 14%).
+- The subsidy test reads a subsidy paid in the books as well as in the stalls.
+
 ## 0.140.0
 
 Item 472 (war slice W5): **the crisis before a war.**
@@ -41,6 +46,12 @@ Item 472 (war slice W5): **the crisis before a war.**
 - Measured (8 worlds, 300 years): 29 declarations in 100 end in a back-down (the design asks one
   in five to one in three; the design's half-strength rule gave 65); provinces changing hands in
   war 33 a century a world. `STRATA_CRISIS=old` restores 0.139. Page test `tools/page/crisis.js`.
+- **The plans, retuned for fewer wars.** With a third of declarations ending in a back-down,
+  Attrition, People's war and Shock and terror fell under a tenth in the bite gate. Attrition
+  now fights at ×0.35 the battles, leaves the enemy's army at ×0.9 and tires it twice as fast;
+  in a People's war the enemy fights at 0.7; Shock and terror advances ×1.25 on a win.
+- Tests read only what they ask about: the remake test skips a seat that also paid for works or
+  a war in the year (one week of the remaking went unpaid in a thin treasury).
 
 ## 0.139.0
 

@@ -3684,7 +3684,7 @@ classes, says summing to one, dead by class), with the hook `__strata.declare(q)
 (0 steady), are each realm's, the player's included; `War::plan[side]` and `plan_wait` each
 side's (`NO_PLAN` 255 the officers' own). Call-up: `CALLUP_UNDER` sets the measure `mobilised`
 moves toward at war (up within half a year, down within one); `call_strength` multiplies
-`military` by `CALLUP_STRENGTH` (and while at war by `TAXED_ARMS` 1.2 under a profits tax,
+`military` by `CALLUP_STRENGTH` (and while at war by `TAXED_ARMS` 1.3 under a profits tax (1.2 at 0.139),
 `EXPROPRIATED_ARMS` 1.3 under expropriation); the weariness a year at war is multiplied by
 `CALLUP_WEARY`. The reserves answer sets the call-up to General. Who pays: `bill_of(p)` is the
 setting while at war; history.rs takes `BILL_TAKE` from the incomes it falls on (`bill_will`
@@ -3699,7 +3699,9 @@ regions facing it `Region::raided` (`RAIDED_OUTPUT` 0.8) and carries off `PLUNDE
 revenue, with `RAID_INFAMY` a year; Buy the war (capital) `BOUGHT_STRENGTH` 1.5 at twice the
 pay; People's war (councils, defending only) the occupier at `PEOPLES_STRENGTH`, advancing at
 `PEOPLES_ADVANCE`, with no requisition, the defenders tiring at `PEOPLES_WEARY`; Shock and
-terror (Directorate) battles ×1.3, `TERROR_INFAMY` a year. A change costs `PLAN_YEARS` at
+terror (Directorate) battles ×1.3 and its advance ×1.25, `TERROR_INFAMY` a year (0.140: with
+fewer wars after the crisis, Attrition went to battles ×0.35, `ATTRITION_STRENGTH` 0.9 and
+`ATTRITION_WEARY` 2, and `PEOPLES_STRENGTH` to 0.7, so each still moves an outcome by a tenth). A change costs `PLAN_YEARS` at
 `PLAN_CHANGE`. `rulers_levers` sets unplayed realms' levers daily: General when their lines
 average under -0.4, the bill on the ruled when funds are under a quarter of a year's pay,
 Offensive at 1.3 times the enemy's strength, Hold (People's war for councils defending) when

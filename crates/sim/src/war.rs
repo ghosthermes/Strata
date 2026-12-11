@@ -509,13 +509,14 @@ pub const NO_PLAN: u8 = 255;
 pub const PLAN_YEARS: f64 = 0.25;
 pub const PLAN_CHANGE: f64 = 0.9;
 /// Battles a year (as a multiple), the side's own dead, its advance when it wins, per plan.
-pub const PLAN_BATTLES: [f64; 7] = [0.6, 1.5, 0.5, 1.0, 1.0, 1.0, 1.3];
+pub const PLAN_BATTLES: [f64; 7] = [0.6, 1.5, 0.35, 1.0, 1.0, 1.0, 1.3];
 pub const PLAN_DEAD: [f64; 7] = [0.7, 1.4, 1.0, 1.0, 1.0, 1.0, 1.0];
-pub const PLAN_ADVANCE: [f64; 7] = [0.5, 1.3, 1.0, 1.0, 1.0, 1.0, 1.0];
-/// Attrition: the enemy's arms short by a tenth more (x 0.35, as `military` reads a shortage)
-/// and its weariness half again.
-pub const ATTRITION_STRENGTH: f64 = 0.965;
-pub const ATTRITION_WEARY: f64 = 1.5;
+pub const PLAN_ADVANCE: [f64; 7] = [0.5, 1.3, 1.0, 1.0, 1.0, 1.0, 1.25];
+/// Attrition: the enemy's arms short (0.139: x 0.965; 0.140: x 0.9, with battles x 0.35 and its
+/// weariness doubled: the crisis left fewer wars to fight it in, and it read 6 to 9.9% in the bite
+/// gate; now 11%).
+pub const ATTRITION_STRENGTH: f64 = 0.9;
+pub const ATTRITION_WEARY: f64 = 2.0;
 /// Raid and burn: no land held; the regions facing the raiders turn out `RAIDED_OUTPUT` and
 /// the raiders carry off `PLUNDER` of their revenue a year; infamy a year.
 pub const RAIDED_OUTPUT: f64 = 0.8;
@@ -531,7 +532,7 @@ pub const BOUGHT_STRENGTH: f64 = 1.5;
 /// cost the occupier `PEOPLES_STRENGTH` of its strength against them)
 pub const PEOPLES_ADVANCE: f64 = 0.5;
 pub const PEOPLES_WEARY: f64 = 0.7;
-pub const PEOPLES_STRENGTH: f64 = 0.8;
+pub const PEOPLES_STRENGTH: f64 = 0.7;
 /// Shock and terror: infamy a year.
 pub const TERROR_INFAMY: f64 = 1.0;
 /// The plan an order may take beside the three common ones.
