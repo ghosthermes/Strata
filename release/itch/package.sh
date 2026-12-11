@@ -1,0 +1,22 @@
+#!/bin/sh
+# Package the built game for itch.io (item 45). No game code is touched.
+#   sh release/itch/package.sh            # uses docs/index.html, the last released build
+# Writes out/itch/strata-web-<version>.zip (index.html at the root, for the browser embed)
+# and out/itch/strata-offline-<version>.html (the download). Checks before it writes:
+#   - the page carries the version it claims (page/01-core.js), so the zip is named right;
+#   - the claude.ai play log is guarded (window.claude.use), so it stays silent off claude.ai;
+#   - the page asks for nothing over the network (no fetch, no http(s) src), so it runs offline.
+set -e
+root=$(cd "$(dirname "$0")/../.." && pwd)
+page="$root/docs/index.html"
+ver=$(grep -o 'VERSION *= *"[0-9.]*"' "$root/crates/cli/assets/page/01-core.js" | grep -o '[0-9][0-9.]*')
+[ -n "$ver" ] || { echo "no VERSION in page/01-core.js"; exit 1; }
+grep -q "$ver" "$page" || { echo "docs/index.html is not build $ver: rebuild and copy first"; exit 1; }
+grep -q 'claude.use) return' "$page" || { echo "play log is not guarded"; exit 1; }
+if grep -qE 'fetch\(|src="https?:' "$page"; then echo "page reaches the network"; exit 1; fi
+out="$root/out/itch"; rm -rf "$out"; mkdir -p "$out/web"
+cp "$page" "$out/web/index.html"
+cp "$page" "$out/strata-offline-$ver.html"
+(cd "$out/web" && zip -q -9 "../strata-web-$ver.zip" index.html)
+rm -rf "$out/web"
+ls -l "$out"
