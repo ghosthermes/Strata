@@ -525,6 +525,11 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                             }
                         }
                         let Some(wi) = base.wars_on.iter().rposition(|w| w.a.contains(&p) || w.b.contains(&p)) else { continue };
+                        // (0.140: and the shooting starts. A declaration now opens six months of
+                        // crisis, half of a year's window in which no plan or bill does anything,
+                        // and the plans read 8-9% where they had read 10-35%; the levers are
+                        // judged in the fighting, as the war design measures them)
+                        base.wars_on[wi].crisis = 0.0;
                         if !went || (*lever == 2 && !base.plans_open(wi).contains(&(*v as u8))) {
                             continue;
                         }
