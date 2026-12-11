@@ -7,13 +7,18 @@ fn main() {
     let mut n = vec![0usize; keys.len()];
     let (mut war_years, mut years, mut len, mut ended) = (0usize, 0usize, 0i32, 0usize);
     let mut seen = 0usize;
+    // (provinces changing hands by war: a region's realm changing while that realm or its old one is at war, W2's measure)
+    let mut moved = 0usize;
     for seed in 1..=seeds {
         let mut sim = Sim::new(generate(seed, 24), seed);
         seen = 0;
         for y in 1..=300 {
             let before: Vec<i32> = sim.wars_on.iter().map(|w| w.since).collect();
+            let owner: Vec<usize> = sim.regions.iter().map(|r| r.polity).collect();
+            let fighting: Vec<usize> = sim.wars_on.iter().flat_map(|w| w.a.iter().chain(w.b.iter()).copied()).collect();
             sim.step(y);
             years += 1;
+            moved += sim.regions.iter().zip(&owner).filter(|(r, &o)| r.polity != o && fighting.contains(&o)).count();
             war_years += sim.wars_on.len();
             // (wars that ended this year: count by the events)
             for e in &sim.events[seen..] {
@@ -27,6 +32,7 @@ fn main() {
         }
     }
     let _ = seen;
+    println!("provinces changing hands in war: {:.1} a century a world", moved as f64 * 100.0 / years as f64);
     println!("{years} world-years, {:.1} wars standing in a mean year, {ended} ended", war_years as f64 / years as f64);
     for (k, key) in keys.iter().enumerate() {
         println!("  {:<32} {:>5}  ({:.1} a century a world)", key.trim(), n[k], 100.0 * n[k] as f64 / years as f64);

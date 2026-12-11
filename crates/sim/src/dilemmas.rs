@@ -306,10 +306,14 @@ impl Sim {
                 "front" => {
                     if let Some(me) = self.player_polity() {
                         for w in self.wars_on.iter_mut() {
-                            if w.a.contains(&me) {
-                                w.score = (w.score + e.delta).clamp(-0.99, 0.99);
-                            } else if w.b.contains(&me) {
-                                w.score = (w.score - e.delta).clamp(-0.99, 0.99);
+                            let d = if w.a.contains(&me) { e.delta } else if w.b.contains(&me) { -e.delta } else { continue };
+                            // (W2: every line of the war moves; the score follows them at the next day's fighting)
+                            if crate::war::fronts_rule() {
+                                for l in w.lines.iter_mut() {
+                                    l.x = (l.x + d).clamp(-0.99, 0.99);
+                                }
+                            } else {
+                                w.score = (w.score + d).clamp(-0.99, 0.99);
                             }
                         }
                     }

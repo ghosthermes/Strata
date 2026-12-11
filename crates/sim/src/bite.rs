@@ -45,6 +45,10 @@ pub const BITE: f64 = 0.10;
 /// digs and what its town costs nearly cancel, and both read 7-13% across world sets, at
 /// random. Synthesis: that near-cancelling is the trades design working; the pits are judged
 /// at 7.5% until war's levies and arsenals draw on them, then return to `BITE`.
+/// (0.137, war slice W2: armies now burn coal and ore, `war::MUNITIONS`. Measured on both world
+/// sets across five settings of the burn, the pits read 6% to 16% at random, no better on the
+/// whole, so they stay here until the war slices are done: W3's levy takes hands from each
+/// trade, W4 who pays for the war.)
 pub const PIT_EXEMPT: [&str; 2] = ["building: Fuel works", "building: Mine"];
 pub const PIT_BITE: f64 = 0.075;
 /// Years compared after a single choice, and while something is kept up.

@@ -420,6 +420,10 @@ impl Sim {
             let pop = r.pop.max(1.0);
             let counted = r.counted;
             let r_mobilised = r.mobilised;
+            // (W3) the levy comes out of its own classes' labour: on the land, or in the works
+            let (lev_land, lev_rest) = crate::war::levy_split(r);
+            // (W2) land an enemy army holds turns out half (`war::OCCUPIED_OUTPUT`)
+            let held = if r.held_by.is_some() && crate::war::fronts_rule() { crate::war::OCCUPIED_OUTPUT } else { 1.0 };
             let heat_here = heat(r);
             let (yields, parts) = r.plant_yields();
             let parts: [f64; N] = if counted { parts } else { [0.0; N] };
@@ -429,8 +433,8 @@ impl Sim {
             let m = &mut r.market;
             let mut supply = [0.0; N];
             // hands under arms make nothing (`war::MOBIL_HANDS`)
-            let at_work = 1.0 - crate::war::MOBIL_HANDS * r_mobilised;
             for g in 0..N {
+                let at_work = (1.0 - crate::war::MOBIL_HANDS * r_mobilised * if g == GRAIN { lev_land } else { lev_rest }).max(0.0) * held;
                 supply[g] = DT * YIELD * y * m.alloc[g] * prod[g] * at_work;
             }
             // (output already carries the buildings' average; each good gets its own building's share of it)
@@ -486,6 +490,11 @@ impl Sim {
             demand[ARMS] += state * 0.6 / m.price[ARMS].max(0.05);
             // an army in the field buys its arms in the realm's own markets (`war::MOBIL_ARMS`)
             demand[ARMS] += crate::war::MOBIL_ARMS * r_mobilised * y * DT / m.price[ARMS].max(0.05);
+            // (W2) and it burns coal and iron: rails, shells, horseshoes (`war::MUNITIONS`)
+            if crate::war::fronts_rule() {
+                demand[FUEL] += crate::war::munx(0) * r_mobilised * y * DT / m.price[FUEL].max(0.05);
+                demand[ORE] += crate::war::munx(1) * r_mobilised * y * DT / m.price[ORE].max(0.05);
+            }
             demand[FUEL] += state * 0.2 / m.price[FUEL].max(0.05);
             demand[DATA] += state * 0.2 / m.price[DATA].max(0.05);
             let now = ((r.tools - r.tools_prev * 0.978).max(0.0) * pop / 0.55).max(0.02 * y);
