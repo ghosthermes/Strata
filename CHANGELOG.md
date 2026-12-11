@@ -3,6 +3,24 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.142.0
+
+Item 468 (war slice W1): **the look of a war.** Page only: the engine and every save are as at
+0.141.0.
+- **Graves on the line.** Each hundred dead on a line leave an ash cross on it (a single pixel
+  zoomed out), placed by the battle so a replay digs the same graves, fading over twenty years.
+- **Battles burst once** in ash smoke and bone crackle where the lines meet. Every war colour now
+  reads from the theme pack: no gunfire in ochre (the tributary order's ink), no blood in madder
+  (hunger's).
+- **Push arrows.** A line that has moved carries an arrow the way it is being pushed, longer the
+  further it has gone.
+- **The war's road**, on the War page, after Minard: a band month by month, higher as the front
+  goes your way, as thick as your side's will to fight, with each month's dead of yours under
+  it in ash. Drawn from the months the page has seen.
+- **The dead by class**, both sides, under the wills: counted figures where lane 3's figures are in
+  the page, one figure for the same number on both sides; plain numbers until then.
+- Page test `tools/page/warlook.js`.
+
 ## 0.141.0
 
 Item 473 (war slice W6): **the war comes home.**

@@ -440,6 +440,16 @@ title = The crisis
 text = A declaration opens six months of crisis before any shot is fired. Both sides call up and pay their soldiers as at war, allies may be called and leagues may join, and nobody fights. Either side may back down: the side declared on gives what was named and is humbled; the side that declared is humbled and keeps the infamy it paid.
 text = When the crisis runs out, a ruler nobody plays backs down if its side, allies counted, is under a quarter of the other's strength (the side declared on) or under three quarters (the side that declared). Otherwise the war begins.
 
+[war's road]
+voice = Engine
+title = The war's road
+text = Your side of the war, month by month. The band stands higher as the front goes your way and lower as it goes against you; it is as thick as your side's will to fight. Under it, in ash, each month's dead of yours. It starts from the month this page first saw the war.
+
+[dead at the front]
+voice = Engine
+title = The dead
+text = Those killed at the front, by class, on both sides. Each class sends soldiers by the levy of its order, and officers die at four tenths the rate of the ranks. One figure stands for the same number of dead on both sides.
+
 [front turns]
 voice = Engine
 title = The front turns
