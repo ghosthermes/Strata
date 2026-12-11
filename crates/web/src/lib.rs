@@ -710,6 +710,17 @@ pub extern "C" fn set_war_plan(wi: u32, plan: u32) -> u32 {
     })
 }
 
+/// Back down in a crisis (W5): 1 if she did.
+#[no_mangle]
+pub extern "C" fn back_down(wi: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let y = game.year + 1;
+        game.sim.player_back_down(wi as usize, y) as u32
+    })
+}
+
 /// Declare war on polity `p`. 1 if accepted.
 #[no_mangle]
 pub extern "C" fn declare_war(p: u32) -> u32 {
@@ -1435,7 +1446,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 };
                 let offer = w.offer.map(|t| format!("[{},{}]", t, (w.offer_left * (strata_sim::goods::MONTHS * strata_sim::goods::DAYS) as f64).ceil().max(1.0) as i64)).unwrap_or("null".into());
                 format!(
-                    "{{\"goal\":{},\"pre\":{},\"can\":{},\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"pos\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{},\"lines\":{},\"battles\":{},\"plan\":[{},{}],\"plans\":{}}}",
+                    "{{\"goal\":{},\"pre\":{},\"can\":{},\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"pos\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{},\"lines\":{},\"battles\":{},\"plan\":[{},{}],\"plans\":{},\"crisis\":{}}}",
                     // what the side that declared named as its goal, in the page's bits
                     w.goal.bits(),
                     // (and the infamy it paid for that, not yet matched by anything taken)
@@ -1487,7 +1498,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // (W4) each side's plan (255: the officers' own) and months left of a change; the plans hers may take
                     format!("[{},{}]", w.plan[0], num(w.plan_wait[0] * 12.0, 1)),
                     format!("[{},{}]", w.plan[1], num(w.plan_wait[1] * 12.0, 1)),
-                    if mine != 0 { list(sim.plans_open(wi).into_iter(), |k| k.to_string()) } else { "[]".to_string() }
+                    if mine != 0 { list(sim.plans_open(wi).into_iter(), |k| k.to_string()) } else { "[]".to_string() },
+                    // (W5) months left of the crisis before the shooting starts (0: fought)
+                    num(w.crisis * 12.0, 2)
                 )
             })
         );

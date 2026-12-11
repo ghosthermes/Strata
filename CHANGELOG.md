@@ -3,6 +3,22 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.140.0
+
+Item 472 (war slice W5): **the crisis before a war.**
+- **A declaration opens six months of crisis.** Both sides call up and pay their soldiers as at
+  war; nobody fights, nobody tires of it yet; allies may be called and leagues may join. The War
+  page counts the months down.
+- **Either side may back down.** The side declared on gives what was named and is humbled; the
+  side that declared is humbled and keeps the infamy it paid. No shot is fired.
+- **Rulers nobody plays back down** when the crisis runs out with their side, allies counted,
+  under a quarter of the other's strength (the side declared on) or under about three quarters
+  (the side that declared). Your call-up counts: a realm called up to General in the crisis
+  can send a declarer home.
+- Measured (8 worlds, 300 years): 29 declarations in 100 end in a back-down (the design asks one
+  in five to one in three; the design's half-strength rule gave 65); provinces changing hands in
+  war 33 a century a world. `STRATA_CRISIS=old` restores 0.139. Page test `tools/page/crisis.js`.
+
 ## 0.139.0
 
 Item 471 (war slice W4): **the three levers of a war: who is sent, who pays, and the plan.**

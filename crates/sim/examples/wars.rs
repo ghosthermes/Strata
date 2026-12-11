@@ -3,7 +3,7 @@ use strata_sim::history::Sim;
 use strata_sim::world::generate;
 fn main() {
     let seeds: u64 = std::env::var("SEEDS").ok().and_then(|x| x.parse().ok()).unwrap_or(6);
-    let keys = ["declared war on", " conquered ", " took ", " was ceded ", "made peace after", "guttered out", "gave in", "could make its people carry", "entered the war", "imposed", "one side being no more"];
+    let keys = ["declared war on", " conquered ", " took ", " was ceded ", "made peace after", "guttered out", "gave in", "could make its people carry", "entered the war", "imposed", "one side being no more", "backed down"];
     let mut n = vec![0usize; keys.len()];
     let (mut war_years, mut years, mut len, mut ended) = (0usize, 0usize, 0i32, 0usize);
     let mut seen = 0usize;

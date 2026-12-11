@@ -57,6 +57,8 @@ pub struct War {
     /// Each side's war plan (`PLANS`, or `NO_PLAN`), and years left of a change of plan (W4).
     pub plan: [u8; 2],
     pub plan_wait: [f64; 2],
+    /// Years left of the crisis before the shooting starts (W5, `CRISIS_YEARS`; 0 once fought).
+    pub crisis: f64,
 }
 
 /// A front between two enemy realms that touch (war slice W2, item 469).
@@ -397,6 +399,38 @@ pub fn levy_weight(mode: Mode, k: ClassKind) -> f64 {
         _ => 1.0,
     }
 }
+/// The crisis before a war (war slice W5, item 472). Thesis (to 0.139): a declaration starts
+/// the shooting that day. Counter: the best of a war is the stand-off before it, who backs down
+/// and who joins (Victoria 3's diplomatic play; July 1914), and a war seen coming can be
+/// watched building. Synthesis: a declaration opens `CRISIS_YEARS` of crisis; both sides call up
+/// and pay as at war, nobody fights, allies may be called and leagues may join; either side may
+/// back down (the side declared on gives what was named and is humbled; the declarer is
+/// humbled and keeps the infamy it paid). `STRATA_CRISIS=old` restores 0.139.
+pub fn crisis_rule() -> bool {
+    static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *K.get_or_init(|| levers_rule() && std::env::var("STRATA_CRISIS").map(|x| x != "old").unwrap_or(true))
+}
+pub const CRISIS_YEARS: f64 = 0.5;
+/// Rulers nobody plays back down when the crisis ends with their side's strength, allies
+/// counted, under this share of the other's: the side declared on, and the declarer.
+/// (Measured, `examples/wars.rs`, 8 worlds: the design's 0.5 had 65 declarations in 100 end
+/// in a back-down, 0.3 36, 0.2 22; the design asks one in five to one in three: 0.25.)
+pub const BACK_DOWN_B: f64 = 0.25;
+pub const BACK_DOWN_A: f64 = 1.0 / 1.3;
+/// (tuning, native only: STRATA_BACKX="declared on, declarer")
+pub fn backx(i: usize) -> f64 {
+    static K: std::sync::OnceLock<[f64; 2]> = std::sync::OnceLock::new();
+    K.get_or_init(|| {
+        let mut k = [BACK_DOWN_B, BACK_DOWN_A];
+        if let Ok(x) = std::env::var("STRATA_BACKX") {
+            for (j, v) in x.split(',').enumerate().take(2) {
+                if let Ok(v) = v.parse() { k[j] = v; }
+            }
+        }
+        k
+    })[i]
+}
+
 /// The three levers of a war (war slice W4, item 471). Thesis (to 0.138): between declaring
 /// and the peace the player had one dilemma, the reserves, and nothing else to decide.
 /// Counter: the player is the realm's ruling order, never its general (Raven, 29 Nov), so the
@@ -896,7 +930,7 @@ impl Sim {
         if let Some(o) = self.overlord_of(pb).filter(|&o| !a.contains(&o) && !busy(o)) {
             b.push(o);
         }
-        self.wars_on.push(War { a, b, since: year, age: 0.0, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0, goal, prepaid, lines: vec![], battles: vec![], dead_by: [[0.0; 10]; 2], plan: [NO_PLAN; 2], plan_wait: [0.0; 2] });
+        self.wars_on.push(War { a, b, since: year, age: 0.0, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0, goal, prepaid, lines: vec![], battles: vec![], dead_by: [[0.0; 10]; 2], plan: [NO_PLAN; 2], plan_wait: [0.0; 2], crisis: if crisis_rule() { CRISIS_YEARS } else { 0.0 } });
         // the neighbours count what a realm sets out to take, the day it says so
         self.polities[pa].purse.infamy += prepaid;
         // (who came in with whom is said once, in the chronicle)
@@ -2143,7 +2177,7 @@ impl Sim {
         }
         // Every realm carries its wars: a year of weariness for each year at war, shed at half
         // that pace in peace. One war after another finds a people with no cheer left in it.
-        let fighting: Vec<bool> = (0..np).map(|p| self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p))).collect();
+        let fighting: Vec<bool> = (0..np).map(|p| self.wars_on.iter().any(|w| w.crisis <= 0.0 && (w.a.contains(&p) || w.b.contains(&p)))).collect();
         for p in 0..np {
             let step = |x: f64| if fighting[p] { (x + dt * weary_x[p]).min(20.0) } else { (x - 0.5 * dt).max(0.0) };
             if self.played(p) {
@@ -2211,8 +2245,43 @@ impl Sim {
         }
         // (war, the side that wins it if any): settled once the year's fighting is reckoned
         let mut ended: Vec<(usize, Option<Option<bool>>)> = vec![];
+        let mut backs: Vec<(usize, bool)> = vec![];
         for k in 0..self.wars_on.len() {
             let w = self.wars_on[k].clone();
+            // (W5) a crisis: both sides called up and paying, nobody fighting; when it runs out
+            // a ruler nobody plays whose side is far the weaker backs down
+            if w.crisis > 0.0 {
+                for &p in w.a.iter().chain(w.b.iter()) {
+                    if self.polities[p].purse.pays != 0 {
+                        continue;
+                    }
+                    let due = self.upkeep_of(p) * dt;
+                    if self.played(p) {
+                        if let Some(s) = self.seat.as_mut() {
+                            let paid = due.min(s.funds().max(0.0));
+                            s.spend(crate::player::B_WAR, paid);
+                        }
+                    } else {
+                        let x = &mut self.polities[p].purse;
+                        x.treasury -= due.min(x.funds().max(0.0));
+                    }
+                }
+                self.wars_on[k].crisis = (w.crisis - dt).max(0.0);
+                if self.wars_on[k].crisis <= 0.0 {
+                    let sa: f64 = w.a.iter().map(|&p| self.military(p)).sum::<f64>().max(1.0);
+                    let sb: f64 = w.b.iter().map(|&p| self.military(p)).sum::<f64>().max(1.0);
+                    if !self.played(w.b[0]) && sb < backx(0) * sa {
+                        backs.push((k, false));
+                    } else if !self.played(w.a[0]) && sa < backx(1) * sb {
+                        backs.push((k, true));
+                    } else if mine_in(me, &w) {
+                        let text = format!("Year {}: The crisis between the {} and the {} has run out. The shooting has started.", year, self.polities[w.a[0]].name, self.polities[w.b[0]].name);
+                        let cap = self.seat.as_ref().map(|s| s.region).unwrap_or(0);
+                        self.event(year, Some(cap), EventKind::War, text, vec![]);
+                    }
+                }
+                continue;
+            }
             let lines = fronts_rule();
             let mine_war = mine_in(me, &w);
             let mut score = if lines {
@@ -2442,7 +2511,16 @@ impl Sim {
         // ends with it. Nothing is thrown for it: the will to fight is the realm's own figures.
         // Both spent at once go home with nothing changing hands. And a letter taken ends
         // the war on its terms.
-        for (k, how) in ended.into_iter().rev() {
+        let mut todo: Vec<(usize, Result<Option<Option<bool>>, bool>)> = ended.into_iter().map(|(k, h)| (k, Ok(h))).chain(backs.into_iter().map(|(k, a)| (k, Err(a)))).collect();
+        todo.sort_by_key(|x| x.0);
+        for (k, how) in todo.into_iter().rev() {
+            let how = match how {
+                Err(a_backs) => {
+                    self.back_down(k, a_backs, year);
+                    continue;
+                }
+                Ok(h) => h,
+            };
             match how {
                 None => self.give_in(k, year),
                 // (a letter that hands the side that declared its victory hands it what it
@@ -2456,6 +2534,39 @@ impl Sim {
                 Some(winner) => self.settle(k, winner, Deal::LAND, year),
             }
         }
+    }
+
+    /// A side backs down in a crisis (W5): the side declared on gives what was named and is
+    /// humbled; the declarer is humbled, keeps the infamy it paid and takes nothing.
+    pub(crate) fn back_down(&mut self, k: usize, a_backs: bool, year: i32) {
+        let Some(w) = self.wars_on.get(k).cloned() else { return };
+        let (who, to) = if a_backs { (w.a[0], w.b[0]) } else { (w.b[0], w.a[0]) };
+        let text = format!("Year {}: The {} backed down before the {} without a shot fired.", year, self.polities[who].name, self.polities[to].name);
+        let mine = self.player_polity().filter(|m| w.a.contains(m) || w.b.contains(m)).is_some();
+        let cap = if mine { self.seat.as_ref().map(|s| s.region).unwrap_or(0) } else { self.polities[who].capital_region };
+        self.event(year, Some(cap), EventKind::War, text, vec![]);
+        if a_backs {
+            self.settle(k, Some(false), Deal { humble: true, ..Deal::default() }, year);
+        } else {
+            // (what was named passes as if the front had won it: the province the peace names
+            // need not be held)
+            self.wars_on[k].score = 1.0;
+            let held = self.regions.iter().filter(|r| r.polity == w.b[0]).count();
+            let g = if w.goal.annex && held > ANNEX_MOST { Deal::LAND } else { w.goal };
+            self.settle(k, Some(true), Deal { humble: !g.annex, ..g }, year);
+        }
+    }
+
+    /// The player backs down in a crisis she is in (W5). True if it was a crisis and she did.
+    pub fn player_back_down(&mut self, wi: usize, year: i32) -> bool {
+        let Some(me) = self.player_polity() else { return false };
+        let Some(w) = self.wars_on.get(wi) else { return false };
+        if w.crisis <= 0.0 || (w.a[0] != me && w.b[0] != me) {
+            return false;
+        }
+        let a = w.a[0] == me;
+        self.back_down(wi, a, year);
+        true
     }
 
     fn give_in(&mut self, k: usize, year: i32) {

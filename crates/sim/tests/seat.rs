@@ -761,6 +761,8 @@ fn a_side_whose_will_is_spent_gives_in() {
             // twelve years in, three provinces gone: the side has nothing left to carry it
             sim.wars_on[0].since = 19;
             sim.wars_on[0].age = 12.0;
+            // (0.140, W5: and long past its crisis)
+            sim.wars_on[0].crisis = 0.0;
             sim.wars_on[0].offer_wait = 9.0;
             sim.wars_on[0].score = 0.0;
             // (0.137, war slice W2: a peace names land an army holds, so the side that has

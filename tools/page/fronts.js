@@ -36,8 +36,11 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   // class, [kind, will, weight, dead], weights summing to one; only her own wars carry the wills
   const her = await p.evaluate(() => {
     const S = window.__strata;
-    for (let q = 0; q < 64 && !(S.frame().wars || []).some(w => w.mine); q++) S.declare(q);
-    for (let m = 0; m < 48; m++) {
+    // (0.140: a declaration opens six months of crisis, and a realm far the weaker backs down
+    // without a shot; she then declares on the next)
+    let q = 0;
+    for (let m = 0; m < 120; m++) {
+      for (; q < 64 && !(S.frame().wars || []).some(w => w.mine); q++) S.declare(q);
       const w = (S.frame().wars || []).find(w => w.mine && w.age >= 1);
       if (w) {
         const cl = w.sup.map(s => s[2] || []);
