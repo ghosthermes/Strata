@@ -406,36 +406,35 @@
     ["#.#.#", "#####", "#####", "##.##", "##.##"],   // fort: battlements and a gate
     ["..#..", ".###.", "#####", "#####", ".###."],   // waterworks: a drop
   ];
-  // Each sign is drawn once into a small picture at the screen's own pixels and laid down from
-  // there: drawn square by square, the works of a whole world cost tens of thousands of fills a
-  // frame across the copies of a looping map.
+  // Each sign is drawn once into a small picture and laid down from there: drawn square by
+  // square, the works of a whole world cost tens of thousands of fills a frame across the copies
+  // of a looping map. Item 450 (Raven's QA notes, 6 Dec: "the icons on map shouldn't have soft
+  // drop shadows, and the standard view for icons should be isometric"): each sign is a small
+  // block in the iso projection the towns use (isoPic), with the same hard ink edge and no dark
+  // plate behind it. Bone when it is yours, ash when it is another realm's.
   const workSprites = new Map();
-  function workSprite(kind, built, mine, px) {
-    const dpr = window.devicePixelRatio || 1, key = kind + "|" + built + "|" + mine + "|" + px + "|" + dpr + "|" + theme;
+  // k: courses of the sign standing (5 when finished); the rest is scaffold, every other dot
+  function workSprite(kind, k, mine, px) {
+    const key = kind + "|" + k + "|" + mine + "|" + px + "|" + theme;
     let c = workSprites.get(key); if (c) return c;
     if (workSprites.size > 240) workSprites.clear();
-    const sg = WORK_SIGN[kind], q = px * dpr;
-    c = document.createElement("canvas"); c.width = c.height = 7 * q;
-    const g = c.getContext("2d");
-    g.fillStyle = C("deep"); g.fillRect(0, 0, 7 * q, 7 * q);
-    g.fillStyle = built ? C(mine ? "fg" : "gray") : C("yellow");
-    for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (sg[j][i] === "#" && (built || (i + j) % 2 === 0)) g.fillRect((i + 1) * q, (j + 1) * q, q, q);
+    const sg = WORK_SIGN[kind], ink = hex(C(mine ? "fg" : "dim")), sc = hex(C("faint"));
+    const rows = sg.map((r, j) => [...r].map((ch, i) => ch !== "#" ? "." : j >= 5 - k ? "W" : (i + j) % 2 === 0 ? "S" : ".").join(""));
+    c = isoPic(rows, ch => ch === "W" ? ink : sc, px, 2);
     workSprites.set(key, c);
     return c;
   }
   function workMarks(ctx) {
-    const px = Math.max(1, Math.round(Math.min(cw, chh) / 3.2)), o = -Math.round(2.5 * px) - px;
+    const px = Math.max(1, Math.round(Math.min(cw, chh) / 6.4));
     for (const [cell, kind, built, reg, done] of F.wk || []) {
       const x = cell % W, y = Math.floor(cell / W); if (!WORK_SIGN[kind]) continue;
-      const mine = !!(F.r[reg] && F.r[reg][14]), pic = workSprite(kind, !!built, mine, px);
+      // a work going up rises out of its scaffold, a row of its sign for every fifth of its
+      // months done (item 63: what is drawn is how far the builders have got)
+      const mine = !!(F.r[reg] && F.r[reg][14]), k = built ? 5 : Math.min(4, Math.floor((done || 0) * 5)), pic = workSprite(kind, k, mine, px);
       upright(ctx, Math.round(x * cw + cw / 2), Math.round(y * chh + chh / 2), () => {
-        ctx.globalAlpha = built ? (mine ? 1 : 0.6) : 0.55;
-        ctx.drawImage(pic, o, o, 7 * px, 7 * px);
-        // a work going up rises out of its scaffold, a row of its sign for every fifth of its
-        // months done (item 63: what is drawn is how far the builders have got)
-        const k = built ? 0 : Math.min(4, Math.floor((done || 0) * 5));
-        if (k > 0) { const full = workSprite(kind, true, mine, px), q = full.width / 7; ctx.globalAlpha = mine ? 1 : 0.6; ctx.drawImage(full, 0, (6 - k) * q, full.width, k * q, o, o + (6 - k) * px, 7 * px, k * px); }
-      }, 7 * px);
+        ctx.globalAlpha = built ? (mine ? 1 : 0.75) : 0.8;
+        ctx.drawImage(pic, -Math.round(pic.fw / 2) - pic.ax, Math.round(2.5 * px) - pic.ay);
+      }, 8 * px);
     }
     ctx.globalAlpha = 1;
   }

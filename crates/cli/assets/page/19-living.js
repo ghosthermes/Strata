@@ -365,29 +365,60 @@
   // mine at the same scale
   const livUnit = () => Math.max(1, Math.round(Math.min(cw, chh) / 3.2));
   // where a town's houses stand round its middle, in units, and how far the town reaches up
-  const HOUSE_AT = [[0, 0], [2.3, 0.4], [-2.3, 0.5], [1.1, -1.8], [-1.2, -1.7], [0.2, 2.1]], TOWN_UP = 3;
+  const TOWN_UP = 3;
   // the towns, under the borders: a few houses, as many as the town's people, under each
   // order's roofs; the seat's town only once its houses can be told apart (before that the
   // seat's own mark stands there), with the order's mark among them: the lords' keep, capital's
   // stack, the councils' hall, the Directorate's tower. By night the walls darken and a window
   // shows in each house.
+  // Crowded towns (art slice 8, item 465; Raven, 9 Dec: buildings "cluster on the map and z-fight
+  // a little, or ... look a little busy"). Every picture in a town stands on a cell of one 2:1
+  // lattice, one picture a cell, and the town is drawn from its back row to its front, so nothing
+  // is drawn over what stands in front of it. A town's works grow up, not out: each kind is one
+  // block, a wall course taller for each more mark of it (three at most). Zoomed out a town shows
+  // only its biggest works (or one house), and its houses come in as the zoom rises.
+  const LATTICE = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [0, 2], [-2, 0], [0, -2], [2, 1], [1, 2]];
   function livingTowns(ctx) {
     if (cw < TOWN_NEAR || !GR) return;
     livingNow();
-    const u = livUnit(), near = cw >= HOUSES_NEAR, sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
-    for (const [i, houses, mode, seat] of LIV.towns) {
-      if (seat && !near) continue;
-      const x = i % W, y = (i / W) | 0, night = livingDark(sun, i) < -0.04, k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], o = (ghash(i, 4) * 6) | 0;
+    const u = livUnit(), near = cw >= HOUSES_NEAR, works = cw >= BUILD_NEAR && !!F.lv, shops = works ? shopsNow() : null, p = Math.max(1, Math.round(u / 2));
+    const sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, S = 1.5 * u;
+    LIV.towns.forEach(([i, houses, mode, seat], n) => {
+      if (seat && !near) return;
+      const x = i % W, y = (i / W) | 0, night = livingDark(sun, i) < -0.04, k = night ? 0.42 : 1;
+      // this town's works, one block a kind, the most marks first
+      const kinds = new Map(); if (shops) for (const g of shops[n]) kinds.set(g, (kinds.get(g) || 0) + 1);
+      const blocks = [...kinds.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+      // what stands, in the order it takes the lattice's cells (the seat's mark in the middle)
+      const pics = [];
+      if (seat && mode < 4) pics.push(["sign"]);
+      if (near) { for (let h = 0; h < Math.min(6, houses); h++) pics.push(["house"]); for (const [g, c] of blocks) pics.push(["works", g, c]); }
+      else if (blocks.length) pics.push(["works", blocks[0][0], blocks[0][1]]);
+      else pics.push(["house"]);
+      // a house and a works take turns for the near cells, so the town mixes
+      if (near && blocks.length) { const hs = pics.filter(q => q[0] === "house"), ws = pics.filter(q => q[0] === "works"), out = pics.filter(q => q[0] === "sign"); while (hs.length || ws.length) { if (hs.length) out.push(hs.shift()); if (ws.length) out.push(ws.shift()); } pics.splice(0, pics.length, ...out); }
+      const o = (ghash(i, 4) * 4) | 0;
+      const placed = pics.slice(0, LATTICE.length).map((q, j) => { const [a, b] = LATTICE[j === 0 ? 0 : 1 + (j - 1 + o) % (LATTICE.length - 1)]; return [q, Math.round((a - b) * S), Math.round((a + b) * S / 2)]; });
+      placed.sort((A, B) => A[2] - B[2] || A[1] - B[1]);   // back to front, then left to right
       upright(ctx, x * cw + cw / 2, y * chh + chh / 2, () => {
         LIV.drawn[0]++; if (seat) LIV.drawn[2]++;
-        for (let h = seat ? 1 : 0; h < houses + (seat ? 1 : 0) && h < 6; h++) {
-          const [a, b] = HOUSE_AT[h === 0 ? 0 : 1 + (h - 1 + o) % 5], hx = Math.round((a - 1) * u), hy = Math.round((b - 1) * u), w = 2 * u, t = Math.max(1, Math.round(0.7 * u));
-          if (mode === 4) { ctx.fillStyle = rgbs([80, 73, 69], k); ctx.fillRect(hx, hy + u, w * 0.7, u); continue; }   // ruins
-          const hc = housePic(mode, u, night); ctx.drawImage(hc, hx - hc.ax, hy + 2 * u - hc.ay);
+        for (const [[kind, g, c], hx, hy] of placed) {
+          if (kind === "sign") { seatSign(ctx, mode, u, k, night, hx, hy - u); continue; }
+          if (mode === 4 && kind === "house") { ctx.fillStyle = rgbs(SPAL.G, k * 0.6); ctx.fillRect(hx - u, hy, Math.round(1.4 * u), u); continue; }   // ruins
+          const pc = kind === "house" ? housePic(mode, u, night) : shopPic(g, p, mode, night, c);
+          if (kind === "works") LIV.drawn[3]++;
+          ctx.drawImage(pc, hx - Math.round(pc.fw / 2) - pc.ax, hy + u - pc.ay);
         }
-        if (seat && mode < 4) seatSign(ctx, mode, u, k, night);
-      }, 8 * u);
-    }
+      }, 10 * u);
+    });
+  }
+  // a town's works of one kind as one block, a wall course taller for each mark more (three at most)
+  function shopPic(kind, p, mode, night, count) {
+    const extra = Math.min(3, Math.max(0, (count || 1) - 1)), key = "shop|" + kind + "|" + p + "|" + mode + "|" + night + "|" + extra; let c = WAY.sprites.get(key); if (c) return c;
+    const S8 = SPRITE[kind], rows = S8.slice(0, -1).concat(Array(extra).fill(S8[S8.length - 2]), [S8[S8.length - 1]]), k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4];
+    const kk = c3 => c3.map(v => Math.round(v * k));
+    c = isoPic(rows, ch => ch === "N" ? (night ? LIT : kk(SPAL.D)) : ch === "O" ? FIRE : kk(ch === "R" ? roof : SPAL[ch]), p, 3);
+    WAY.sprites.set(key, c); return c;
   }
   // a house as a block: the order's roof over the land's ivory walls, a lit window by night
   function housePic(mode, u, night) {
@@ -403,10 +434,10 @@
     ["....PFF.", "....PFF.", "....P...", "....P...", "RRRRRRRR", "WWWNWWWW", "WWWWWWWW"], // the councils' hall under its flag
     ["TTT", "GGG", "GGG", "GNG", "GGG", "GGG", "GGG", "GGG"],                             // the Directorate's tower
   ];
-  function seatSign(ctx, mode, u, k, night) {
+  function seatSign(ctx, mode, u, k, night, dx = 0, dy = 0) {
     const p = Math.max(1, Math.round(u / 2)), key = "sign|" + mode + "|" + p + "|" + night; let c = WAY.sprites.get(key);
     if (!c) { const rows = SIGN[mode], wall = rows[rows.length - 1][0]; c = isoPic(rows, ch => ch === "N" ? (night ? LIT : SIGN_PAL[wall].map(v => Math.round(v * k))) : SIGN_PAL[ch].map(v => Math.round(v * k)), p, 2); WAY.sprites.set(key, c); }
-    ctx.drawImage(c, -Math.round(c.fw / 2) - c.ax, u - c.ay);
+    ctx.drawImage(c, dx - Math.round(c.fw / 2) - c.ax, dy + u - c.ay);
   }
   // the banners, over the works: a pole in the land's ivory and a flag in the realm's own
   // order's colour, your own with a gilt finial (a pale flag would read as a white one), and
@@ -781,12 +812,10 @@
     });
     WAY.shopKey = key; return WAY.shops;
   }
-  // where a town's shops stand round it, in its houses' units
-  const SHOP_AT = [[4.6, 1.2], [0.6, 4.2], [4.2, 4.6], [-3.4, 4.0], [4.0, -2.6]];
   // the mines and fuel works, and the shops beside the towns, drawn with the towns
   function livingWorks(ctx) {
     if (cw < BUILD_NEAR || !GR || !F.lv) return;
-    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites(), shops = shopsNow();
+    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites();
     const put = (i, kind, mode, dx, dy) => {
       const night = livingDark(sun, i) < -0.04, c = sprite(kind, p, mode, night);
       upright(ctx, (i % W + 0.5) * cw, (((i / W) | 0) + 0.5) * chh, () => { LIV.drawn[3]++; ctx.drawImage(c, Math.round(dx * u - c.width / 2), Math.round(dy * u - c.height)); }, 10 * u);
@@ -795,11 +824,7 @@
       const l = F.lv[r]; if (!l || !F.r[r]) return; const mode = F.r[r][0];
       for (let k = 0; k < 2; k++) { const n = Math.min(marks[r][k].length, Math.ceil(l[1 + k] / MARK_PER)); for (let j = 0; j < n; j++) put(marks[r][k][j], 1 + k, mode, 0, 0.5); }
     });
-    const near = cw >= HOUSES_NEAR;
-    LIV.towns.forEach(([i, , mode, seat], n) => {
-      if (seat && !near) return;   // (the seat's mark stands there until its town is drawn)
-      shops[n].slice(0, SHOP_AT.length).forEach((kind, j) => put(i, kind, mode, SHOP_AT[j][0], SHOP_AT[j][1]));
-    });
+    // (a town's own works stand on its lattice, drawn with its houses: livingTowns)
   }
   // ?bench: the ground's share of the living map, for tools/page/living.js
   if (BENCH) BENCH.ways = () => { if (!GR || !F || !F.lv) return null; wayPaths(); fieldPaths(); const m = markSites(), s = shopsNow(); return { fields: WAY.fieldCount, grades: WAY.counts, links: WAY.links.length, trees: WAY.trees.map(t => t.filter(Boolean).length), marks: m.map(x => x.map(y => y.length)), shops: s.reduce((a, x) => a + x.length, 0), lv: F.lv, gr: wayGrades(), roadsBuilt: (F.wk || []).filter(w => w[1] === 1 && w[2]).map(w => w[3]), tools: F.r.map(r => r[3]) }; };
@@ -896,22 +921,23 @@
     });
     TRADE.carsKey = key; return (TRADE.cars = cars);
   }
-  // the pictures: a covered cart, a train, a ship; C is the load in its good's colour
+  // the pictures (art slice 8, item 465; Raven, 9 Dec: the vehicles and boats "look wacky cartoony
+  // next to the distinguished isometric buildings"): low blocks drawn the way the buildings are,
+  // with the same ink edge and the pack's own colours. C is the load, its good's ink mixed halfway
+  // to the cut line, so a load reads without shouting. [rows, depth in dots]
   const CAR_ART = [
-    [".CCC..", "CCCCC.", "EEEEEK", ".K..K."],                   // cart: its load under a cover, a draught beast
-    ["K.......", "KKK.CCC.", "KKKKCCCC", ".K.K.K.K"],           // train: an engine and a wagon
-    ["...D...", "..CCC..", ".CCCC..", "EEEEEEE", ".EEEEE."],    // ship: its sail in its load's colour
+    [[".CCC.", "CCCCC", "EEEEE"], 2],                    // cart: a covered load on its bed
+    [["KK.CCC", "KKKCCC", "KKKCCC"], 3],                 // train: an engine and a wagon
+    [["..D...", ".CCC..", ".CCC..", "EEEEEE"], 4],       // ship: a sail in its load's colour over the hull
   ];
-  function carSprite(kind, p, col, night) {
-    const key = "car|" + kind + "|" + p + "|" + col + "|" + night; let c = WAY.sprites.get(key); if (c) return c;
-    const A = CAR_ART[kind], h = A.length, w = A[0].length, k = night ? 0.5 : 1, load = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
-    c = document.createElement("canvas"); c.width = w * p + 2; c.height = h * p + 2; const x = c.getContext("2d");
-    x.fillStyle = INKS;
-    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) if (A[r][q] !== ".") x.fillRect(q * p, r * p, p + 2, p + 2);
-    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) {
-      const ch = A[r][q]; if (ch === ".") continue;
-      x.fillStyle = rgbs(ch === "C" ? load : SPAL[ch], k); x.fillRect(1 + q * p, 1 + r * p, p, p);
-    }
+  // the end of a vehicle, for a way that runs up or down the screen: each course's own stuff,
+  // as wide as the vehicle was deep, and as deep as it was long
+  const carEnd = rows => rows.map(r => { const t = {}; let best = ".", n = 0; for (const ch of r) if (ch !== "." && (t[ch] = (t[ch] || 0) + 1) > n) { n = t[ch]; best = ch; } return best; });
+  function carSprite(kind, p, col, night, end) {
+    const key = "car|" + kind + "|" + p + "|" + col + "|" + night + "|" + !!end; let c = WAY.sprites.get(key); if (c) return c;
+    const [A, D] = CAR_ART[kind], k = night ? 0.5 : 1, l2 = hex(C("line2")), load = hex(col).map((v, i) => Math.round((v + l2[i]) / 2));
+    const kk = c3 => c3.map(v => Math.round(v * k)), pal = ch => kk(ch === "C" ? load : SPAL[ch]);
+    c = end ? isoPic(carEnd(A).map(ch => ch.repeat(D)), pal, p, A[0].length) : isoPic(A, pal, p, D);
     WAY.sprites.set(key, c); return c;
   }
   // whether the caravans are on the map now: on the living map's ground, as near as its roads
@@ -930,9 +956,12 @@
       x = ((x % W) + W) % W;
       const sx = x * cw, sy = y * chh; if (!seen(sx, sy, 24)) continue;
       // facing the way it goes, as the copy is seen
-      const east = (way.xs[hi] - way.xs[lo]) * (fwd ? -1 : 1) >= 0, turn = east === FLIP;
-      const i = Math.min(H - 1, y | 0) * W + (x | 0), night = livingDark(sun, i) < -0.04, c = carSprite(kind, p, C(GOOD_INK[g]), night);
-      upright(ctx, Math.round(sx), Math.round(sy), () => { if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.height + p); TRADE.drawn++; if (BENCH) TRADE.at.push(Math.round(sx) + "," + Math.round(sy)); }, 24);
+      // turned to its lane: side on along a way that runs across the screen, end on along one that
+      // runs up or down it (four headings: each pair is one picture and its mirror)
+      const ddx = (way.xs[hi] - way.xs[lo]) * (fwd ? -1 : 1), ddy = (way.ys[hi] - way.ys[lo]) * (fwd ? -1 : 1), end = Math.abs(ddy) > Math.abs(ddx) * 1.2;
+      const east = end ? ddy >= 0 : ddx >= 0, turn = east === FLIP;
+      const i = Math.min(H - 1, y | 0) * W + (x | 0), night = livingDark(sun, i) < -0.04, c = carSprite(kind, p, C(GOOD_INK[g]), night, end);
+      upright(ctx, Math.round(sx), Math.round(sy), () => { if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.ay + p); TRADE.drawn++; if (BENCH) TRADE.at.push(Math.round(sx) + "," + Math.round(sy)); }, 24);
     }
   }
   // the clock of the caravans: it runs while the game's clock runs, and holds still when paused
