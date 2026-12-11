@@ -71,6 +71,10 @@ Item 472 (war slice W5): **the crisis before a war.**
   People's war and Shock and terror fell under a tenth in the bite gate. In a People's war the
   enemy now fights at 0.7; Shock and terror advances ×1.25 on a win. Profits tax buys arms at ×1.3 (was
   1.2; it read 8% on the army with fewer wars).
+- **The levers are judged in the fighting.** The bite gate now starts the shooting in the copies
+  it compares, since a declaration's six months of crisis took half of the year it reads and
+  left the plans at 8-9%. All 16 war levers bite (Raid and burn 11%, Attrition 21% once fronts
+  can turn, in 0.141.0).
 - Tests read only what they ask about: the remake test skips a seat that also paid for works or
   a war in the year (one week of the remaking went unpaid in a thin treasury).
 
