@@ -683,6 +683,33 @@ pub extern "C" fn withdraw_bill() -> u32 {
     })
 }
 
+/// The war levers (W4): the call-up and who pays, -2..2.
+#[no_mangle]
+pub extern "C" fn set_call(v: i32) {
+    GAME.with(|g| {
+        if let Some(game) = g.borrow_mut().as_mut() {
+            game.sim.set_call(v as i8);
+        }
+    })
+}
+#[no_mangle]
+pub extern "C" fn set_pays(v: i32) {
+    GAME.with(|g| {
+        if let Some(game) = g.borrow_mut().as_mut() {
+            game.sim.set_pays(v as i8);
+        }
+    })
+}
+/// Her side's plan in war `wi` (`war::PLANS`; 255 leaves it to the officers). 1 if taken.
+#[no_mangle]
+pub extern "C" fn set_war_plan(wi: u32, plan: u32) -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        game.sim.set_plan(wi as usize, plan.min(255) as u8) as u32
+    })
+}
+
 /// Declare war on polity `p`. 1 if accepted.
 #[no_mangle]
 pub extern "C" fn declare_war(p: u32) -> u32 {
@@ -897,6 +924,9 @@ fn effect_words(var: &str, d: f64) -> String {
     }
     if var == "bench" {
         return format!("tools grow {} in a thousand faster each year it stands", (d * 1000.0).round());
+    }
+    if var == "reserves" && strata_sim::war::levers_rule() {
+        return format!("the call-up set to General: {} of every hundred hands under arms, the army a quarter stronger", (100.0 * strata_sim::war::CALLUP_UNDER[3] * strata_sim::war::MOBIL_HANDS).round());
     }
     if var == "reserves" {
         return format!("the call-up doubled while the war lasts: {} of every hundred hands under arms, the army a quarter stronger", (200.0 * strata_sim::war::MOBIL_HANDS).round());
@@ -1405,7 +1435,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 };
                 let offer = w.offer.map(|t| format!("[{},{}]", t, (w.offer_left * (strata_sim::goods::MONTHS * strata_sim::goods::DAYS) as f64).ceil().max(1.0) as i64)).unwrap_or("null".into());
                 format!(
-                    "{{\"goal\":{},\"pre\":{},\"can\":{},\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"pos\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{},\"lines\":{},\"battles\":{}}}",
+                    "{{\"goal\":{},\"pre\":{},\"can\":{},\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"pos\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{},\"lines\":{},\"battles\":{},\"plan\":[{},{}],\"plans\":{}}}",
                     // what the side that declared named as its goal, in the page's bits
                     w.goal.bits(),
                     // (and the infamy it paid for that, not yet matched by anything taken)
@@ -1453,7 +1483,11 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // (W2) each line: [realm on the side that declared, realm on the other, where it stands]
                     list(w.lines.iter(), |l| format!("[{},{},{}]", l.p, l.q, num(l.x, 2))),
                     // the last battles, newest last: [year, p, q, did the side that declared win, dead of each side]
-                    list(w.battles.iter().rev().take(12).rev(), |b| format!("[{},{},{},{},{},{}]", b.year, b.p, b.q, b.a_won as u8, num(b.dead.0, 3), num(b.dead.1, 3)))
+                    list(w.battles.iter().rev().take(12).rev(), |b| format!("[{},{},{},{},{},{}]", b.year, b.p, b.q, b.a_won as u8, num(b.dead.0, 3), num(b.dead.1, 3))),
+                    // (W4) each side's plan (255: the officers' own) and months left of a change; the plans hers may take
+                    format!("[{},{}]", w.plan[0], num(w.plan_wait[0] * 12.0, 1)),
+                    format!("[{},{}]", w.plan[1], num(w.plan_wait[1] * 12.0, 1)),
+                    if mine != 0 { list(sim.plans_open(wi).into_iter(), |k| k.to_string()) } else { "[]".to_string() }
                 )
             })
         );
@@ -1498,7 +1532,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         // the most regions a realm annexed whole may hold, arms against the overlord's at which
         // a subject nobody plays throws it off]
         let _ = write!(o, "\"subj\":{},\"subjk\":[{},{},{},{},{},{},{}],", list((0..sim.polities.len()).filter_map(|s| sim.overlord_of(s).map(|ov| (s, ov))), |(s, ov)| format!("[{},{},{}]", s, ov, num(sim.tribute_of(s), 0))), strata_sim::war::W_SUBJECT, strata_sim::war::W_ANNEX, strata_sim::war::SUBJECT_TRIBUTE, strata_sim::war::ANNEX_MOST, strata_sim::war::SUBJECT_BREAK, strata_sim::war::W_REGIME, strata_sim::war::W_RIGHTS);
-        let _ = write!(o, "\"mobil\":[{},{},{},{}],", strata_sim::war::MOBIL_HANDS, strata_sim::war::MOBIL_ARMS, num(called, 2), num(sim.war_upkeep(), 1));
+        // (W4) and her levers: [.., call-up -2..2, who pays -2..2, whether the levers are in force]
+        let purse = me_p.map(|p| (sim.polities[p].purse.call, sim.polities[p].purse.pays)).unwrap_or((0, 0));
+        let _ = write!(o, "\"mobil\":[{},{},{},{},{},{},{}],", strata_sim::war::MOBIL_HANDS, strata_sim::war::MOBIL_ARMS, num(called, 2), num(sim.war_upkeep(), 1), purse.0, purse.1, strata_sim::war::levers_rule() as u8);
         if sim.seat.as_ref().map(|s| !s.over).unwrap_or(false) {
             // the classes of the realm, summed over its regions:
             // [kind, people, income, clarity, organisation, causes, [atomised, aware, reaction, vanguard]]

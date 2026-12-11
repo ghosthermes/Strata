@@ -3677,3 +3677,32 @@ class), and the two class terms appear as power-weighted causes. `Support::class
 `classWills` (13-war.js). Measured (`examples/wars.rs`): provinces changing hands in war 26.4 a
 century a world, wars standing 2.5 (3.0 at 0.137). Test: `tools/page/fronts.js` (her war's
 classes, says summing to one, dead by class), with the hook `__strata.declare(q)`.
+
+### The three levers of a war (0.139.0, war slice W4, item 471)
+
+`levers_rule()` (`STRATA_LEVERS=old` restores 0.138). `Purse::call` and `Purse::pays`, -2..2
+(0 steady), are each realm's, the player's included; `War::plan[side]` and `plan_wait` each
+side's (`NO_PLAN` 255 the officers' own). Call-up: `CALLUP_UNDER` sets the measure `mobilised`
+moves toward at war (up within half a year, down within one); `call_strength` multiplies
+`military` by `CALLUP_STRENGTH` (and while at war by `TAXED_ARMS` 1.2 under a profits tax,
+`EXPROPRIATED_ARMS` 1.3 under expropriation); the weariness a year at war is multiplied by
+`CALLUP_WEARY`. The reserves answer sets the call-up to General. Who pays: `bill_of(p)` is the
+setting while at war; history.rs takes `BILL_TAKE` from the incomes it falls on (`bill_will`
+lists them), a wage stop adds `WAGE_STOP_GAIN` to capital's, and a profits tax or expropriation
+keeps `BILL_INVEST` of investment; any bill but Borrow pays the soldiers off the books (no
+upkeep from the treasury, never unpaid). `side_support` takes `BILL_WILL` (15), or
+`EXPROPRIATED_WILL` (40), from each class the bill falls on, as the cause "the war's bill".
+Plans (`PLANS`, `plan_fx`): `PLAN_BATTLES` multiplies the battle rate (both sides' plans),
+`PLAN_DEAD` the side's dead, `PLAN_ADVANCE` its step when it wins; Attrition costs the enemy
+`ATTRITION_STRENGTH` and `ATTRITION_WEARY`; Raid and burn (lords) never occupies, marks the
+regions facing it `Region::raided` (`RAIDED_OUTPUT` 0.8) and carries off `PLUNDER` of their
+revenue, with `RAID_INFAMY` a year; Buy the war (capital) `BOUGHT_STRENGTH` 1.5 at twice the
+pay; People's war (councils, defending only) the occupier at `PEOPLES_STRENGTH`, advancing at
+`PEOPLES_ADVANCE`, with no requisition, the defenders tiring at `PEOPLES_WEARY`; Shock and
+terror (Directorate) battles ×1.3, `TERROR_INFAMY` a year. A change costs `PLAN_YEARS` at
+`PLAN_CHANGE`. `rulers_levers` sets unplayed realms' levers daily: General when their lines
+average under -0.4, the bill on the ruled when funds are under a quarter of a year's pay,
+Offensive at 1.3 times the enemy's strength, Hold (People's war for councils defending) when
+losing. Bite: `Opt::War`, measured in a war both copies are in, judged also on outcomes 12-14
+(months at war, land held, the war score). Web: `set_call`, `set_pays`, `set_war_plan`;
+frame `mobil[4..6]`, `wars[].plan`, `wars[].plans`. Test `tools/page/levers.js`.

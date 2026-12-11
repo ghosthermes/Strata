@@ -57,13 +57,15 @@ const HELD: i32 = 10;
 /// A fork is made this often along the idle game.
 const EVERY: i32 = 10;
 
-const N: usize = 12;
+const N: usize = 15;
 /// The last, consent (of the ruled, the exploited class), counts only for a congress
 /// (Raven, card, 2026-12-09: a congress is measured by the consent it wins; what consent then
 /// does to bread and unrest is the third slice's, measured there).
-pub const OUTCOMES: [&str; N] = ["unrest", "hunger", "people", "tools", "organisation", "clarity", "the rulers' grip", "causes risen", "output a head", "the wage share", "the army", "consent"];
+/// The last three count only for the war's levers (W4, as the approved war design measures
+/// them: how long the war lasts, the land held, where it stands).
+pub const OUTCOMES: [&str; N] = ["unrest", "hunger", "people", "tools", "organisation", "clarity", "the rulers' grip", "causes risen", "output a head", "the wage share", "the army", "consent", "months at war", "land held", "the war score"];
 /// Below this an outcome is too close to nothing for a share of it to mean anything.
-const FLOOR: [f64; N] = [0.03, 0.03, 1.0, 0.2, 0.03, 0.03, 0.03, 0.1, 0.05, 0.05, 1.0, 0.03];
+const FLOOR: [f64; N] = [0.03, 0.03, 1.0, 0.2, 0.03, 0.03, 0.03, 0.1, 0.05, 0.05, 1.0, 0.03, 0.1, 0.3, 0.2];
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Opt {
@@ -95,6 +97,9 @@ pub enum Opt {
     Congress(u8),
     /// A drive begun (item 433), its apparatus standing at the seat in both copies.
     Drive(usize),
+    /// A war lever (item 471): 0 the call-up, 1 who pays (both -2..2), 2 the plan (`war::PLANS`),
+    /// set in a war both copies are in.
+    War(u8, i8),
 }
 
 #[derive(Clone, Debug)]
@@ -228,7 +233,7 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                 }
             }
         }
-        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) | Opt::Drive(_) => {}
+        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) | Opt::Drive(_) | Opt::War(..) => {}
     }
     uses
 }
@@ -278,7 +283,15 @@ fn window(from: &Sim, year: i32, span: i32, at: &[usize], first: &dyn Fn(&mut Si
                 }
             }
             // what the realm these regions belong to can put in the field
-            acc[10] += sim.military(sim.regions[site].polity);
+            let me = sim.regions[site].polity;
+            acc[10] += sim.military(me);
+            // (W4) her wars: whether she is at war, the regions held either way, where it stands for her
+            let wars: Vec<&crate::war::War> = sim.wars_on.iter().filter(|w| w.a.contains(&me) || w.b.contains(&me)).collect();
+            if !wars.is_empty() {
+                acc[12] += 1.0;
+                acc[13] += sim.regions.iter().filter(|r| r.held_by.is_some() && (r.held_by == Some(me) || r.polity == me)).count() as f64;
+                acc[14] += wars.iter().map(|w| if w.a.contains(&me) { w.score } else { -w.score }).sum::<f64>();
+            }
             acc[7] += sim.causes.iter().filter(|c| c.rung >= 1 && at.contains(&c.region)).count() as f64;
             n += 1.0;
         }
@@ -480,6 +493,39 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                     Opt::Decision(_) | Opt::Sponsor | Opt::Remake => {}
                     // (a line is the voice of what the state has raised: tried where the seat has a
                     // temple, given in both forks, as a method is tried only where it changes the works)
+                    Opt::War(lever, v) if due && pending.is_none() => {
+                        // (W4) a war both copies are in: she declares on her weakest neighbour, or
+                        // for a people's war (defending only) it declares on her; the lever is set
+                        // in one copy, left at its steady place in the other
+                        let Some(p) = sim.player_polity() else { continue };
+                        let mut ns: Vec<usize> = sim.neighbours_of(p).into_iter().filter(|&q| !sim.at_war(p, q)).collect();
+                        ns.sort_by(|&a, &b| sim.military(a).total_cmp(&sim.military(b)));
+                        let mut base = sim.clone();
+                        let defend = *lever == 2 && *v == 5;
+                        let mut went = false;
+                        for &q in &ns {
+                            let ok = if defend { base.declare_war(q, p, y) } else { base.player_declare(q, y) };
+                            if ok {
+                                went = true;
+                                break;
+                            }
+                        }
+                        let Some(wi) = base.wars_on.iter().rposition(|w| w.a.contains(&p) || w.b.contains(&p)) else { continue };
+                        if !went || (*lever == 2 && !base.plans_open(wi).contains(&(*v as u8))) {
+                            continue;
+                        }
+                        let (l, v) = (*lever, *v);
+                        let set = move |s: &mut Sim| match l {
+                            0 => s.set_call(v),
+                            1 => s.set_pays(v),
+                            _ => {
+                                s.set_plan(wi, v as u8);
+                            }
+                        };
+                        let with = window(&base, y, ONCE, &realm, &set, None);
+                        let without = window(&base, y, ONCE, &realm, &nothing, None);
+                        add(n, (with.0, 1), &without.0, 1);
+                    }
                     Opt::Line(_) if due => {
                         let home = sim.seat.as_ref().map(|s| s.region).unwrap_or(realm[0]);
                         let mut base = sim.clone();
@@ -541,8 +587,9 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
 
 fn row(name: String, mode: Mode, with: [f64; N], without: [f64; N], uses: u32, forks: u32) -> Row {
     let rel = |k: usize| (with[k] - without[k]).abs() / without[k].abs().max(FLOOR[k] * forks.max(1) as f64);
-    let counted = if name.starts_with("congress") { N } else { N - 1 };
-    let best = (0..counted).max_by(|&a, &b| rel(a).partial_cmp(&rel(b)).unwrap()).unwrap();
+    let war = name.starts_with("call-up") || name.starts_with("who pays") || name.starts_with("war plan");
+    let counted: Vec<usize> = (0..N).filter(|&k| k < 11 || (k == 11 && name.starts_with("congress")) || (k >= 12 && war)).collect();
+    let best = counted.into_iter().max_by(|&a, &b| rel(a).partial_cmp(&rel(b)).unwrap()).unwrap();
     let bar = if PIT_EXEMPT.contains(&name.as_str()) { PIT_BITE } else { BITE };
     Row { name, mode, uses, forks, best, moved: rel(best), bites: uses > 0 && rel(best) >= bar, with, without }
 }
@@ -631,6 +678,24 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
     }
     for (w, name) in ["concede", "buy off", "repress"].iter().enumerate() {
         out.push((format!("cause answer: {name}"), cap, Opt::Cause(w)));
+    }
+    // the war's levers (W4): the call-up's steps and the common plans from capital's seat, who
+    // pays from the seats whose classes it falls on, each order's own plan from its own
+    if crate::war::levers_rule() {
+        for v in [-2i8, -1, 1, 2] {
+            out.push((format!("call-up: {}", crate::war::CALLUP[crate::war::step5(v)]), cap, Opt::War(0, v)));
+        }
+        for (v, mode) in [(-2i8, Mode::Tributary), (-2, Mode::Communal), (-1, cap), (1, cap), (2, cap)] {
+            out.push((format!("who pays: {} ({})", crate::war::PAYS[crate::war::step5(v)], mode.name()), mode, Opt::War(1, v)));
+        }
+        for k in 0..3i8 {
+            out.push((format!("war plan: {}", crate::war::PLANS[k as usize]), cap, Opt::War(2, k)));
+        }
+        for mode in [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate] {
+            if let Some(k) = crate::war::order_plan(mode) {
+                out.push((format!("war plan: {} ({})", crate::war::PLANS[k as usize], mode.name()), mode, Opt::War(2, k as i8)));
+            }
+        }
     }
     out.push(("back a cause abroad".into(), cap, Opt::Sponsor));
     out.push(("promise a cause its law".into(), cap, Opt::Promise));
