@@ -435,7 +435,7 @@
   const SEA_GL = { gl: null, cv: null, mat: null, matKey: null, mc: null, prog: null, tx: [], t: 0, last: 0, raf: 0, ok: null };
   const SEA_VS = "attribute vec2 p; varying vec2 v; void main(){ v = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }";
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM; uniform vec2 uRes, uOff; uniform float uT, uCell, uDark; uniform vec3 uSwell, uGlint, uShade;
+uniform sampler2D uM; uniform vec2 uRes, uOff; uniform float uT, uCell, uDark; uniform vec3 uSwell, uGlint, uShade, uL;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
@@ -450,11 +450,12 @@ void main(){
     float a1 = dot(w, d1) * 1.9 - uT * 0.9, a2 = dot(w, d2) * 3.1 - uT * 1.3 + 1.7, a3 = dot(w, d3) * 5.3 - uT * 2.1 + 4.1;
     vec2 gr = d1 * cos(a1) * 0.9 + d2 * cos(a2) * 0.55 + d3 * cos(a3) * 0.3;
     gr += (vec2(vno(w * 0.8 + uT * 0.07), vno(w * 0.8 - uT * 0.05 + 9.0)) - 0.5) * 1.2;
-    vec3 n = normalize(vec3(-gr * (0.18 + 0.22 * dep), 1.0)), L = normalize(vec3(-0.45, -0.55, 0.7));
+    vec3 n = normalize(vec3(-gr * (0.18 + 0.22 * dep), 1.0)), L = uL;
+    float band = floor(dep * 3.0 + d * 0.9) / 3.0;   // deep water in three stepped bands, dithered at their edges
     float lit = (dot(n, L) - 0.7) * 6.0, sp2 = pow(max(0.0, dot(reflect(-L, n), vec3(0.0, 0.0, 1.0))), 40.0);
     float lv = floor(clamp(lit * 0.5 + 0.5, 0.0, 1.0) * 3.0 + d) / 3.0;
     float f = (0.8 + 0.42 * lv) * (1.0 - 0.18 * dep);
-    o = f < 1.0 ? vec4(uShade, 1.0 - f) : vec4(uSwell, (f - 1.0) * 0.9 * (0.5 + 0.5 * day));
+    o = f < 1.0 ? vec4(uShade, min(0.9, 1.0 - f + 0.2 * band)) : band > 0.5 ? vec4(mix(uSwell, uShade, 0.55), 0.12 + 0.1 * band) : vec4(uSwell, (f - 1.0) * 0.9 * (0.5 + 0.5 * day));
     if (sp2 * day + d * 0.25 > 0.62) o = vec4(uGlint, 0.6 * day);
     float sh = 1.0 - smoothstep(0.02, 0.07, dep), fm = sin(dep * 40.0 - uT * 1.6 + vno(w * 2.0) * 3.0);
     if (sh > 0.05 && fm + d * 0.6 > 1.15 - sh * 0.5) o = vec4(uGlint, (0.35 + 0.35 * sh) * (0.4 + 0.6 * day));
@@ -525,6 +526,16 @@ void main(){
     const c3 = n => hex(C(n)).map(v => v / 255), mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), fgc = c3("fg");
     gl.uniform3fv(u("uSwell"), mx(c3("blue"), fgc, 0.25)); gl.uniform3fv(u("uGlint"), fgc); gl.uniform3fv(u("uShade"), c3("deep"));
     gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDark"), sun ? 0.5 : 0);
+    // the light comes from where the sun stands over the middle of the view: from the east in the
+    // morning, high at noon, low from the west at evening, lower in the winter months; with day and
+    // night off it leans a few degrees back and forth as the clock runs (Raven: "dynamic lighting
+    // variance"), so a long reign is not lit by one lamp
+    let L;
+    if (sun && NIGHT.pos) {
+      const c = Math.min(H - 1, Math.max(0, vy | 0)) * W + Math.min(W - 1, Math.max(0, vx | 0)), h = 2 * Math.PI * (NIGHT.phase - noonAt(NIGHT.pos, c)), lo = 0.3 + 0.25 * Math.abs(sun[0]);
+      L = [-0.85 * Math.sin(h), -lo, Math.max(0.3, Math.cos(h))];
+    } else { const a = -2.25 + 0.22 * Math.sin(S.t * 0.04); L = [0.7 * Math.cos(a), 0.7 * Math.sin(a), 0.7]; }
+    const ll = Math.hypot(...L); gl.uniform3f(u("uL"), L[0] / ll, L[1] / ll, L[2] / ll);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   // the light moves only while the clock runs, about twenty times a second
