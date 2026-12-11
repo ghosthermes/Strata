@@ -1,0 +1,18 @@
+{
+ "about": "Item 220. Stops of the clock a decade on the built page at speed 5, every card answered with its first choice. The storyteller rests 5 years after a stop (page/06-story.js REST), but a must-stop (a rising in your realm, a war offer, a fall) can break a rest. Measured at 0.136.0, one world each: era 80 0.75, era 160 1.25, era 240 0.75 a decade (0.92 over all), every stop a strike, a rising or a revolt. The band guards against a card that stops every year (over 4) and against a game that asks nothing (under 0.4). Each run is a new world, so the figure wanders.",
+ "eras": [
+  80,
+  160,
+  240
+ ],
+ "years": 40,
+ "wall_ms": 240000,
+ "max_per_decade": 4,
+ "min_per_decade": 0.4,
+ "measured_at_0_136_0": {
+  "era_80": 0.75,
+  "era_160": 1.25,
+  "era_240": 0.75,
+  "all": 0.92
+ }
+}
