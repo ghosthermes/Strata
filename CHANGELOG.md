@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.136.0
+
+Item 477 (trades and their tempers, slice T4) with item 464 (art slice 7, the works yard).
+- **The works yard:** the realm's Build page draws a tile for each building as the map draws it,
+  taller the more levels of it the realm has, with ten marks for its good under it (hollow, in
+  hunger's colour, for the share short). Pick a tile and the building opens in the section below:
+  its hands as counted figures (lit for those housed, dim for those at home) with the exact
+  number, its goods marked, its price read against its worth, its owners, and each region's row
+  with − + +5 as before.
+- **Sites rise:** a site in the queue is its building drawn course by course from the ground as
+  the months are worked, under a faint outline of the whole, in place of the yellow bar.
+- **The forecast:** hover or focus a build or method button and the box under the section shows
+  the region ten years on: hands won or lost by trade, the exploited class's organisation and
+  clarity, the tempers, unrest, hunger and the skilled drift. Two copies of the game run on the
+  same dice, one with the order and one without; the game itself is not touched, and the answer
+  fills its own box only (rule 388). `forecast_works` in the web crate.
+- **The workforce strip:** a region's Buildings page opens with its trades as counted figures, one
+  group a trade, so a pit town and a clerk town look different at a glance.
+- Engine untouched: the pinned table is byte-identical. Page test `tools/page/works.js`.
+
 ## 0.135.0
 
 **The pits are judged at 7.5% on the bite gate until war (W2)**, on Raven's card ("Let pits sit at 8-10% until war"): with trades acting, what a Fuel works or a Mine digs and what its town costs in strikes and deaths nearly cancel, and both read 7-13% across world sets whatever the lever (`bite::PIT_EXEMPT`, `PIT_BITE`). Every other option is still held to 10%.

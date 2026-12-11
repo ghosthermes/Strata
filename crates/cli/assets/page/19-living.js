@@ -732,6 +732,15 @@
     c = isoPic(S8, ch => ch === "N" ? (night ? LIT : kk(pal.D)) : ch === "O" ? FIRE : kk(ch === "R" ? roof : pal[ch]), p, 3);
     WAY.sprites.set(key, c); return c;
   }
+  // the works yard's picture of a building (art slice 7, item 464): taller by its levels, a wall
+  // course more for every three doublings, three at most (a works grows up, not out)
+  function worksPic(kind, p, mode, lv) {
+    const extra = Math.min(3, Math.floor(Math.log2(Math.max(1, lv || 1)) / 1.6));
+    const key = "yard|" + kind + "|" + p + "|" + mode + "|" + extra; let c = WAY.sprites.get(key); if (c) return c;
+    const S8 = SPRITE[kind], rows = S8.slice(0, -1).concat(Array(extra).fill(S8[S8.length - 2]), [S8[S8.length - 1]]), roof = ROOF[mode] || ROOF[4], pal = Object.assign({}, SPAL, SPAL_LIFT);
+    c = isoPic(rows, ch => ch === "N" ? pal.D : ch === "O" ? FIRE : ch === "R" ? roof : pal[ch], p, 3);
+    WAY.sprites.set(key, c); return c;
+  }
   // the Buildings page's picture of each building, in the order's roofs (item 229)
   function buildingIcon(g, mode) {
     const key = g + "|" + mode; let u = WAY.icons.get(key);

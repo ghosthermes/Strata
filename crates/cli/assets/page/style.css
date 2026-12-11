@@ -270,6 +270,20 @@ h3 .qm { float: right; margin-left: 0.6em; } .qm:hover, .qm:focus { color: var(-
 .dchip { font-size: 0.85em; padding: 0.3em 0.6em; min-height: 2.2em; } .dchip small { color: var(--dim); } .dchip[aria-pressed="true"] { border-color: var(--yellow); color: var(--yellow); background: var(--line); } .dchip[aria-disabled="true"] { opacity: 0.5; }
 .ownl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin: 0.25em 0; } .ownl small { color: var(--dim); font-size: 0.85em; } .obar { display: inline-flex; width: 5em; height: 0.55em; background: #0b0c0d; border: 1px solid #000; flex: none; } .obar i { display: block; height: 100%; }
 .brow .bl { } .brow .bl small { color: var(--yellow); } .brow .bq { display: flex; gap: 0.25em; }
+/* the works yard and section (item 464), the forecast (477) and the workforce strip */
+img.pix { image-rendering: pixelated; height: auto; vertical-align: bottom; }
+.yard { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5em, 1fr)); gap: 0.35em; margin: 0.5em 0; }
+.ytile { display: flex; flex-direction: column; align-items: center; gap: 0.15em; padding: 0.35em 0.25em; min-height: 0; font: inherit; }
+.ytile .ypic { display: flex; align-items: flex-end; justify-content: center; min-height: 72px; }
+.ytile b { font-weight: 400; font-size: 0.95em; } .ytile small { color: var(--dim); font-size: 0.8em; }
+.ytile[aria-pressed="true"] { border-color: var(--fg); }
+.section { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.8em; align-items: start; margin: 0.4em 0; padding-top: 0.4em; border-top: 1px dotted var(--line2); }
+.secpic img { max-width: 9em; }
+.srow { display: grid; grid-template-columns: 4em auto minmax(0, 1fr); gap: 0.5em; align-items: center; font-size: 0.85em; margin: 0.2em 0; } .srow > span:first-child { color: var(--dim); }
+.srow > span:nth-child(2) { overflow: hidden; max-width: 22em; }
+.work.site { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6em; align-items: center; } .work.site .rise { display: flex; align-items: flex-end; min-height: 40px; }
+.wfore { margin: 0.5em 0; padding: 0.4em 0.6em; border: 1px dotted var(--line2); min-height: 9em; } .wfore ul.wf { margin: 0.3em 0; padding-left: 1.1em; font-size: 0.85em; }
+.wforce { display: flex; flex-wrap: wrap; gap: 0.3em 0.9em; align-items: flex-end; margin: 0.4em 0; } .wforce .wfg { display: flex; flex-direction: column; gap: 0.1em; } .wforce small { font-size: 0.75em; color: var(--dim); }
 .brow .bq button { min-height: 1.9em; min-width: 2em; padding: 0.1em 0.5em; font-size: 0.9em; }
 table.goods.ctl .gbar { min-width: 2em; } table.goods.ctl td, table.goods.ctl th { padding-left: 0.15em; padding-right: 0.15em; } table.goods td.hc { text-align: right; padding: 0 0 0 0.1em; } table.goods td.hc button { font-size: 0.85em; padding: 0.1em 0.2em; min-height: 1.8em; min-width: 0; white-space: nowrap; letter-spacing: -0.02em; } table.goods td.hc button[aria-expanded=true] { border-color: var(--dim); }
 table.goods tr.handrow td { padding: 0.3em 0 0.6em; white-space: normal; } tr.handrow .fx { display: block; margin-top: 0.3em; color: var(--dim); }
