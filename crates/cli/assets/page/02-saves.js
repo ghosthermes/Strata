@@ -6,7 +6,7 @@
     const th = {};
     const keep = Object.entries(threads).filter(([, t]) => t.open ? F.y - (t.y || 0) <= 25 : F.y - (t.y || 0) <= 10).sort((a, b) => (b[1].y || 0) - (a[1].y || 0)).slice(0, 16);
     for (const [k, t] of keep) th[k] = Object.assign({}, t, { beats: t.beats.slice(-4) });
-    return { th, sc: seenCause, sr: seenRisk, st: seenThreat, sb: seenBrew, ad: afterDue, oy: omenYear, s: story };
+    return { th, sc: seenCause, sr: seenRisk, st: seenThreat, sb: seenBrew, ad: afterDue, oy: omenYear, s: story, ml: moodLog };
   }
   function storyRestore(m) {
     if (!m || typeof m !== "object") return;
@@ -15,6 +15,7 @@
     for (const [k, t] of Object.entries(obj(m.th))) if (t && Array.isArray(t.beats)) threads[k] = t;
     seenCause = obj(m.sc); seenRisk = obj(m.sr); seenThreat = obj(m.st); seenBrew = obj(m.sb);
     afterDue = Array.isArray(m.ad) ? m.ad : []; omenYear = +m.oy || -99;
+    moodLog = Array.isArray(m.ml) ? m.ml.filter(x => Array.isArray(x) && x.length === 4).slice(-24) : [];
     if (m.s && typeof m.s.quiet === "number") story = { quiet: m.s.quiet, told: obj(m.s.told) };
   }
   // ---------- save codes (item 285) ----------

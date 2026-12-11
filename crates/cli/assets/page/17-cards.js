@@ -127,7 +127,9 @@
     // the story's lines open in place, as the legends do (item 424)
     const tl = $("card").querySelector(".story .tl"), again = () => { const keep = $("card").firstElementChild.scrollTop; startCard(); $("card").firstElementChild.scrollTop = keep; };
     if (tl) { tl.onclick = e => toggleLeg(e, again); tl.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, again)) e.preventDefault(); }; }
-    $("begin").onclick = () => { started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); plogStart("new"); };
+    // (item 266: what is already brewing at the start is read before the first frame, so the
+    // Overview opens whole instead of growing a block on the first day)
+    $("begin").onclick = () => { feedThreads([]); started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); plogStart("new"); };
     $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
     $("loadbtn").onclick = saveCard;

@@ -261,7 +261,7 @@
     if (vals.length < 3) return "";
     const a = vals[0], b = vals[vals.length - 1], lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
     const moved = share ? Math.abs(b - a) >= 0.01 : Math.abs(b - a) >= 0.02 * Math.max(Math.abs(a), 1e-9);
-    const up = b > a, col = !moved ? "var(--faint)" : (goodUp ? up : !up) ? "var(--green)" : "var(--red)";
+    const up = b > a, col = !moved ? "var(--faint)" : (goodUp ? up : !up) ? "var(--perf-up)" : "var(--perf-down)";
     const W = 34, H = 11, pts = vals.map((v, i) => (i * W / (vals.length - 1)).toFixed(1) + "," + (H - 1.5 - (v - lo) / span * (H - 3)).toFixed(1)).join(" ");
     const said = (name ? name + ": " : "") + (!moved ? "flat" : up ? "rising" : "falling") + " over the last " + (vals.length - 1) + " years";
     return '<svg class="spark" data-trend="' + (!moved ? 0 : up ? 1 : -1) + '" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(said) + '"><title>' + esc(said) + '</title><polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="1.3" stroke-linejoin="round"/></svg>';
@@ -360,6 +360,14 @@
     const last = pts[pts.length - 1]; x.fillStyle = col; x.beginPath(); x.arc(px(last[0]), py(last[1]), 3, 0, 7); x.fill();
     if (shown) { x.setLineDash([5, 4]); x.strokeStyle = C("yellow"); x.lineWidth = 1; x.beginPath(); x.moveTo(pl, py(nextAim)); x.lineTo(w - pr, py(nextAim)); x.stroke(); x.setLineDash([]); x.fillStyle = C("yellow"); x.textAlign = "right"; x.fillText("aim " + Math.round(nextAim).toLocaleString(), w - pr - 3, py(nextAim) + (py(nextAim) < 16 ? 11 : -3)); }
   }
+  // the top bar's people as a counted row (items 459 and 456): a dozen figures at most, each
+  // class in its tone and mark, uppermost first; the unit is in the row's label for a reader
+  function peopleRow(pop) {
+    if (!(pop > 0)) return "";
+    const unit = cfUnit(pop, 12), cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]);
+    const rows = cs.length ? cs.map(c => cfRow(c[1], unit, Object.assign(cfClass(c[0], c[1], { hungry: c[2] < 1 ? c[1] : 0 }), { scale: 1 }))) : [cfRow(pop, unit, { scale: 1 })];
+    return '<span class="cfticker" title="' + esc(cfUnitWords(unit)) + '">' + rows.join("") + "</span>";
+  }
   function renderTicker() {
     if (!F || !F.seat) return;
     const now = realmTotals();
@@ -384,14 +392,14 @@
     $("ticker").innerHTML =
       cell("treasury", "Treasury", n0(now.treasury), p ? now.treasury - p.treasury : null, true, dn, spark((trend() || { t: [] }).t, true, false, "Treasury")) +
       cell("line", s.line, n0(now.line), p ? now.line - p.line : null, true, dn, spark(s.series.slice(-11).map(x => x[1]), true, false, s.line)) +
-      cell("food store", "Food", (now.food < 1 ? '<span style="color:var(--red)">' : "<span>") + now.food.toFixed(1) + (narrow ? "" : " mo") + "</span>", p ? now.food - p.food : null, true, x => x.toFixed(1)) +
+      cell("food store", "Food", (now.food < 1 ? '<span style="color:var(--hunger, var(--instab-hunger))">' : "<span>") + now.food.toFixed(1) + (narrow ? "" : " mo") + "</span>", p ? now.food - p.food : null, true, x => x.toFixed(1)) +
       cell("total product", "Product", n0(now.output), p ? now.output - p.output : null, true, dn) +
-      cell("people count", "People", n0(now.pop), p ? now.pop - p.pop : null, true, dn, spark(trendOf(0, "sum"), true, false, "People")) +
+      cell("people count", "People", n0(now.pop) + peopleRow(now.pop), p ? now.pop - p.pop : null, true, dn, spark(trendOf(0, "sum"), true, false, "People")) +
       cell("tools", narrow ? "Tools" : "Tools a head", now.tools.toFixed(2), p ? now.tools - p.tools : null, true, x => x.toFixed(2), spark(trendOf(1), true, false, "Tools a head")) +
       cell("hunger", "Hunger", pc(now.hunger), p ? now.hunger - p.hunger : null, false, pp, spark(trendOf(6), false, true, "Hunger")) +
       cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp, spark(trendOf(2), false, true, "Unrest")) +
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
-      (F.wars.some(w => w.mine) ? '<div class="res"><span class="k" style="color:var(--red)">' + tt("war", "At war") + '</span><span class="v" style="color:var(--red)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "");
+      (F.wars.some(w => w.mine) ? '<div class="res"><span class="k" style="color:var(--conflict)">' + tt("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "");
   }
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {

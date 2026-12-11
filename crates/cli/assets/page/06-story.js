@@ -17,7 +17,7 @@
     const t1 = BENCH ? performance.now() : 0;
     X.world_json(); world = read(); W = world.W; H = world.H; groundLoad();
     if (BENCH) { BENCH.boot.push({ era, engine: t1 - t0, world: performance.now() - t1 }); BENCH.worldBytes = BENCH.frameBytes; }
-    fallen = false; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
+    fallen = false; moodLog = []; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     pull();
     if (sel < 0 || seat >= 0) { sel = F.seat.region; X.frame_json(sel); F.sel = read().sel; }
     // the map opens on the whole realm offered (item 451), not on the rectangle's middle
@@ -33,7 +33,7 @@
   function reseat(seat) {
     if (!RAW.reseat || !X.reseat(seat)) return boot(seat, bootGen);
     LOG = []; bootSeat = seat;
-    fallen = false; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
+    fallen = false; moodLog = []; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     LIV.F = null; LIV.armies = null;
     pull();
     sel = F.seat.region; X.frame_json(sel); F.sel = read().sel;
@@ -307,3 +307,31 @@
   // one line on each good: text/goods.txt
   const GOOD_HELP = Object.fromEntries(Object.entries(TEXT.goods).map(([k, e]) => [k, e.text.join(" ")]));
   for (const k in GOOD_HELP) G["good:" + k] = [k[0].toUpperCase() + k.slice(1), GOOD_HELP[k]];
+  // ---------- what was done, and the mood it left (item 207) ----------
+  // Thesis: the unrest tooltip should say which law, lever or answer left the anger it counts.
+  // Counter: the engine keeps one mood figure a region, not one a cause, so any split the page
+  // made of it would be a guess. Synthesis: the page keeps its own book of what the player did
+  // that bears on the mood (acts, decisions, answers to causes, levers turned), with the points
+  // the engine said each would move where it says so, and the tooltip lists the latest under the
+  // mood's line: what was done, not a share of the figure.
+  let moodLog = [];
+  function moodNote(what, fx) {
+    if (!F || !started) return;
+    const m = String(fx || "").match(/unrest ([+−-])\s*(\d+)/);
+    moodLog.push([F.y, F.mo, what, m ? (m[1] === "+" ? 1 : -1) * +m[2] : null]);
+    if (moodLog.length > 24) moodLog.splice(0, moodLog.length - 24);
+  }
+  for (const [op, say] of [
+    ["act", (n, reg) => [world.acts[n][0] + " in " + world.regions[reg].name, world.acts[n][3]]],
+    ["decide", i => [world.decisions[i][0], (world.decisions[i][3] || []).join(", ")]],
+    ["answer_cause", (id, what) => { const c = ((F.seat && F.seat.causes) || []).find(x => x[0] === id); return [["Conceded to ", "Offered a pension to ", "Repressed "][what] + (c ? c[3] : "a cause"), what === 2 ? "unrest +4" : ""]; }],
+    ["set_lever", (k, v) => { const l = F.seat && F.seat.levers[k]; return l ? [l[0] + (v > l[3] ? " raised" : " lowered"), ""] : null; }],
+  ]) {
+    const f = X[op]; if (!f) continue;
+    X[op] = (...a) => { let note = null; try { note = say(...a); } catch (e) {} const r = f(...a); if (r && note) moodNote(note[0], note[1]); return r; };
+  }
+  // rows for the unrest tooltip: the latest four things done, newest first
+  function moodRows() {
+    const xs = moodLog.slice(-4).reverse(); if (!xs.length) return [];
+    return [["What was done, latest first"]].concat(xs.map(([y, , what, pts]) => ["Y " + (y + 1) + " · " + what, pts === null ? "·" : (pts > 0 ? "+" : "−") + Math.abs(pts), pts > 0 ? "bad" : pts < 0 ? "good" : ""]));
+  }

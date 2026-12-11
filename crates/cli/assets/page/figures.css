@@ -21,3 +21,6 @@ figure.woodcut img { display: block; width: 100%; max-width: 480px; height: auto
 figure.woodcut figcaption { color: var(--faint); font-family: var(--font-editorial); font-size: 0.75em; font-style: italic; margin-top: 0.2em; }
 /* text offered to copy by hand where the browser refuses the clipboard (item 223) */
 textarea.copybox { width: 100%; box-sizing: border-box; margin-top: 0.5em; background: var(--deep); color: var(--fg); border: 1px solid var(--line2); font-family: var(--font-data); font-size: 12px; line-height: 1.35; padding: 6px; }
+/* the top bar's people, counted (items 459, 456): the classes side by side under the number */
+.cfticker { display: flex; align-items: flex-end; gap: 2px; margin-top: 2px; line-height: 0; }
+.cfticker svg.cf { display: block; }
