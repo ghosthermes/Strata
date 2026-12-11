@@ -1402,7 +1402,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 };
                 let offer = w.offer.map(|t| format!("[{},{}]", t, (w.offer_left * (strata_sim::goods::MONTHS * strata_sim::goods::DAYS) as f64).ceil().max(1.0) as i64)).unwrap_or("null".into());
                 format!(
-                    "{{\"goal\":{},\"pre\":{},\"can\":{},\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"pos\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{}}}",
+                    "{{\"goal\":{},\"pre\":{},\"can\":{},\"fold\":[{},{}],\"take\":{},\"give\":{},\"dead\":[{},{}],\"sup\":[{},{}],\"offer\":{},\"a\":{},\"b\":{},\"since\":{},\"age\":{},\"pos\":{},\"score\":{},\"mine\":{},\"fronts\":{},\"peace\":{},\"friends\":{},\"lines\":{},\"battles\":{}}}",
                     // what the side that declared named as its goal, in the page's bits
                     w.goal.bits(),
                     // (and the infamy it paid for that, not yet matched by anything taken)
@@ -1446,7 +1446,11 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     mine,
                     list(sim.fronts(w).iter(), |(x, y)| format!("[{},{}]", x, y)),
                     list(peace.iter(), |x| x.to_string()),
-                    list(friends.iter(), |x| x.to_string())
+                    list(friends.iter(), |x| x.to_string()),
+                    // (W2) each line: [realm on the side that declared, realm on the other, where it stands]
+                    list(w.lines.iter(), |l| format!("[{},{},{}]", l.p, l.q, num(l.x, 2))),
+                    // the last battles, newest last: [year, p, q, did the side that declared win, dead of each side]
+                    list(w.battles.iter().rev().take(12).rev(), |b| format!("[{},{},{},{},{},{}]", b.year, b.p, b.q, b.a_won as u8, num(b.dead.0, 3), num(b.dead.1, 3)))
                 )
             })
         );
@@ -1455,6 +1459,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         // (0.43: a new hand's training wheels are not in the frame: nothing on the page names them)
         let _ = write!(o, "\"reeling\":{},\"calm\":{},\"budget\":{},", num(sim.seat.as_ref().map(|s| s.reeling).unwrap_or(0.0), 2), sim.seat.as_ref().map(|s| s.calm).unwrap_or(0), num(sim.budget(), 2));
         // every polity's strength in arms, for the strength view of the map
+        // (W2) who holds each region in war: -1 for none
+        let _ = write!(o, "\"held_by\":{},", list(sim.regions.iter(), |r| r.held_by.map_or(-1, |h| h as i64).to_string()));
         let _ = write!(o, "\"mil\":{},", list(0..sim.polities.len(), |p| num(sim.military(p), 2)));
         // every region's buildings, whole levels a good, for the map (the living map, item 229)
         let _ = write!(o, "\"lv\":{},", list(sim.regions.iter(), |r| list(0..strata_sim::goods::N, |g| (r.levels(g).floor().max(0.0) as i64).to_string())));

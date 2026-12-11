@@ -763,12 +763,27 @@ fn a_side_whose_will_is_spent_gives_in() {
             sim.wars_on[0].age = 12.0;
             sim.wars_on[0].offer_wait = 9.0;
             sim.wars_on[0].score = 0.0;
+            // (0.137, war slice W2: a peace names land an army holds, so the side that has
+            // taken provinces holds one of the other's next to its own; where both are spent,
+            // neither, as nothing changes hands)
+            let hold = |sim: &mut Sim, by: usize, of: usize| {
+                let w = sim.world.regions.clone();
+                if let Some(i) = (0..sim.regions.len()).find(|&i| sim.regions[i].polity == of && w[i].neighbours.iter().any(|&n| sim.regions[n].polity == by)) {
+                    sim.regions[i].held_by = Some(by);
+                }
+            };
             if case != 1 {
                 sim.wars_on[0].taken.0 = 3;
+                if case == 0 {
+                    hold(&mut sim, me, q);
+                }
             }
             if case != 0 {
                 sim.wars_on[0].taken.1 = 3;
                 sim.seat.as_mut().unwrap().weary = 12.0;
+                if case == 1 {
+                    hold(&mut sim, q, me);
+                }
             }
             let (ours, theirs) = (sim.war_support(0, true, 31).now, sim.war_support(0, false, 31).now);
             // (a side spent by its troubles at home, unrest and an empty treasury, before it has

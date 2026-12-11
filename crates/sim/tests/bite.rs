@@ -6,7 +6,7 @@
 //! or cut it. See `strata_sim::bite` for how each kind is measured.
 //!
 //! Slow (about a minute optimised), so it only runs under `cargo test --release`.
-use strata_sim::bite::{report, BITE, OUTCOMES, PIT_BITE, PIT_EXEMPT};
+use strata_sim::bite::{report, BITE, OUTCOMES};
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "slow: run with cargo test --release")]
@@ -20,7 +20,7 @@ fn every_option_bites() {
             if r.uses == 0 {
                 format!("  {}: never came up in eight worlds, so nobody knows what it does", r.name)
             } else {
-                format!("  {}: tried in {} forks, moved {} by {:.0}% (needs {:.0}%)", r.name, r.forks, OUTCOMES[r.best], r.moved * 100.0, if PIT_EXEMPT.contains(&r.name.as_str()) { PIT_BITE } else { BITE } * 100.0)
+                format!("  {}: tried in {} forks, moved {} by {:.0}% (needs {:.0}%)", r.name, r.forks, OUTCOMES[r.best], r.moved * 100.0, BITE * 100.0)
             }
         })
         .collect();

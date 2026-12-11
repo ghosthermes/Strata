@@ -38,15 +38,9 @@ pub const WORLDS: [u64; 16] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
 pub const YEARS: i32 = 60;
 /// An option bites if it moves some outcome by this share of what it would have been.
 pub const BITE: f64 = 0.10;
-/// Options held to `PIT_BITE` instead of `BITE` until war (slice W2) gives coal and ore new
-/// uses. Raven's card, 2026-12-09 4:35 PM PT: "Let pits sit at 8-10% until war". Thesis: every
-/// option offered moves something by a tenth. Counter, measured over ten levers and four CI
-/// runs at 0.134-0.135: once colliers and miners gather, strike and die (trades T2), what a pit
-/// digs and what its town costs nearly cancel, and both read 7-13% across world sets, at
-/// random. Synthesis: that near-cancelling is the trades design working; the pits are judged
-/// at 7.5% until war's levies and arsenals draw on them, then return to `BITE`.
-pub const PIT_EXEMPT: [&str; 2] = ["building: Fuel works", "building: Mine"];
-pub const PIT_BITE: f64 = 0.075;
+// (0.135-0.136 held the Fuel works and the Mine to 7.5% on Raven's card, "Let pits sit at
+// 8-10% until war". War slice W2 gave coal and ore their use at the front, `war::MUNITIONS`;
+// measured on 16 worlds the pits then read 11% and 20%, and they answer to `BITE` again.)
 /// Years compared after a single choice, and while something is kept up.
 const ONCE: i32 = 5;
 const HELD: i32 = 10;
@@ -539,8 +533,7 @@ fn row(name: String, mode: Mode, with: [f64; N], without: [f64; N], uses: u32, f
     let rel = |k: usize| (with[k] - without[k]).abs() / without[k].abs().max(FLOOR[k] * forks.max(1) as f64);
     let counted = if name.starts_with("congress") { N } else { N - 1 };
     let best = (0..counted).max_by(|&a, &b| rel(a).partial_cmp(&rel(b)).unwrap()).unwrap();
-    let bar = if PIT_EXEMPT.contains(&name.as_str()) { PIT_BITE } else { BITE };
-    Row { name, mode, uses, forks, best, moved: rel(best), bites: uses > 0 && rel(best) >= bar, with, without }
+    Row { name, mode, uses, forks, best, moved: rel(best), bites: uses > 0 && rel(best) >= BITE, with, without }
 }
 
 /// Every option the player has, with the mode of the seat it is tried from.

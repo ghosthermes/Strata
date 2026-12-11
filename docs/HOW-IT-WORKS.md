@@ -459,8 +459,9 @@ councils on the contradiction engine (0.44.0)" below.
 ## War (`war.rs`)
 
 The player decides the politics of war and does not move armies. Strength is people, tools, the
-state's share of output, militia and arms. The score drifts toward the stronger side, and at
-either end a region changes hands. War costs upkeep that rises with the regions held. A realm
+state's share of output, militia and arms. Since 0.137 (war slice W2) each pair of enemy realms
+that touch has a line, moved by battles; at either end the side pushing occupies a region across
+it, and only a peace moves a border (see "Fronts, occupation and battles" at the end). War costs upkeep that rises with the regions held. A realm
 carries a year of weariness for each year at war and sleeps it off at half that pace. Peace
 brings a five-year truce.
 
@@ -3624,3 +3625,29 @@ skill excess, clamped 0..`DRIFT_MAX` (0.5). `drift_of(p, mode, kind)` gives (sha
 for the exploited class of the realm's capital: `payer_creed` is the Open Ledger under capital and
 the lords, the Doctrine of Order under the councils and the Directorate. `stance_at` and
 `hegemony`'s consent mix that share at the payer creed's reading. Test `skill_staffs_and_drifts`.
+
+### Fronts, occupation and battles (0.137.0, war slice W2, item 469)
+
+`War::lines`: one `Line { p, q, x }` per pair of enemy realms that touch (`p` on the side that
+declared), refreshed each day from `fronts()`; a new pair starts at 0. `fight_lines` shares each
+side's strength among its lines by the people on each (`people_on`). Each line has a battle on a
+day with chance `BATTLES_A_YEAR` (12) x dt; the side that declared wins with odds
+`fa / (fa + fb)`, and the line moves `drift() / BATTLES_A_YEAR` toward the winner, so the yearly
+move expected is the old drift. A battle kills `BATTLE_DEAD` (0.003 / 12) of the people on the
+line, the loser three in four (replaces the flat 0.3% a year at the front). The last
+`BATTLES_KEPT` (64) battles are kept for the page. At |x| = 1 `break_line` frees one of the
+pusher's regions held by the other, or occupies the other's most peopled region next to land the
+pusher controls (`Region::held_by`); the line returns to `LINE_AFTER` (0.35). Occupied regions
+turn out `OCCUPIED_OUTPUT` (0.5) in `goods.rs`, and the occupier takes `REQUISITION` (0.1) of the
+region's share by people of its realm's revenue (`requisitioned`). A hold lifts once holder and
+owner are no longer at war. `war_score` = `SCORE_HELD` (0.6) x (people held of the other side
+less people held of one's own, as shares) + `SCORE_LINES` (0.4) x mean line; it is `War::score`,
+read by `position` and the peace rules as before. Breakthroughs no longer move borders;
+`pick_prize` names the most peopled held region first, and one not held only from a war score of
+`SCORE_PROVINCE` (0.5). An army at war buys `MUNITIONS` (fuel 0.015, ore 0.01 of output) in its
+markets, and `military` loses `MUNITIONS_SHORT` (0.25) x the fuel shortage, which returned the
+Fuel works and the Mine to the 10% bite bar (11% and 20%). `STRATA_FRONTS=old` restores 0.135's
+war. Measured (`examples/wars.rs`, 8 worlds, 300 years): provinces changing hands in war 24-26 a
+century a world against 33; realms ended by a breakthrough 1.5 a century against 18.8. Page:
+`warMarks` (10-map.js) draws held land and the trenches; `linesHTML` (13-war.js) the lines and
+battles; frame fields `held_by`, `wars[].lines`, `wars[].battles`. Test `tools/page/fronts.js`.

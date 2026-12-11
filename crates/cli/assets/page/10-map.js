@@ -225,6 +225,7 @@
       ctx.globalAlpha = 1; ctx.lineCap = "butt";
       }
     }
+    if (started && !wire) warMarks(ctx);
     if (started && !wire && LOOP && sel >= 0) { ctx.save(); ctx.scale(cw, chh); ctx.strokeStyle = S("sel"); ctx.lineWidth = 2 / cw; ctx.stroke(gselPath()); ctx.restore(); }
     else if (started && !wire) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x; if (world.region[i] !== sel) continue;
@@ -550,6 +551,43 @@
         borderCells.get(k).push([x, y]);
       });
     }
+  }
+  // War on the map (war slice W2, item 469). Thesis: a war is sparks over its borders. Counter:
+  // a war now has lines that move and land that is held; sparks say neither. Synthesis, as the
+  // art direction drew it: land held by an enemy army carries its own sparse diagonal ticks in
+  // the occupier's pigment (never the order weaves, which mean a mode of production), and each
+  // line is a bone trench along the border of the side being pushed back, with teeth toward
+  // the enemy, deeper the further the line has moved.
+  const CELLS = new Map();
+  const cellsOf = r => { let c = CELLS.get(r); if (!c) { c = regionCells(r); CELLS.set(r, c); } return c; };
+  const pigmentOf = p => { const at = (F.pseat || [])[p]; return at >= 0 && F.r[at] ? MODE_COL[F.r[at][0]] : C("fg"); };
+  function warMarks(ctx) {
+    const hb = F.held_by || [];
+    ctx.save(); ctx.lineWidth = Math.max(1, cw / 6); ctx.globalAlpha = 0.85;
+    hb.forEach((h, r) => {
+      if (h < 0) return;
+      ctx.strokeStyle = pigmentOf(h); ctx.beginPath();
+      cellsOf(r).forEach(([x, y]) => { if ((x + 2 * y) % 3) return; ctx.moveTo(x * cw + cw * 0.2, (y + 0.8) * chh); ctx.lineTo(x * cw + cw * 0.8, (y + 0.2) * chh); });
+      ctx.stroke();
+    });
+    if (!borderCells) borders();
+    ctx.strokeStyle = C("fg"); ctx.globalAlpha = 0.95;
+    (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q, x]) => {
+      // the side pushed back digs in on its own border: its cells facing the other's
+      const [back, fore] = x >= 0 ? [q, p] : [p, q], deep = 0.15 + 0.35 * Math.abs(x);
+      ctx.beginPath();
+      F.r.forEach((rr, a) => { if (rr[1] !== back) return; F.r.forEach((ss, b) => { if (ss[1] !== fore) return;
+        const cells = borderCells.get(a + ":" + b); if (!cells) return;
+        // (the teeth point from this region's seat toward the enemy's)
+        const [ax, ay] = world.regions[a].cap, [bx, by] = world.regions[b].cap, d = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / d, uy = (by - ay) / d;
+        cells.forEach(([cx, cy], k) => {
+          const mx = (cx + 0.5) * cw, my = (cy + 0.5) * chh;
+          ctx.moveTo(mx - uy * cw * 0.5, my + ux * chh * 0.5); ctx.lineTo(mx + uy * cw * 0.5, my - ux * chh * 0.5);
+          if (k % 2 === 0) { ctx.moveTo(mx, my); ctx.lineTo(mx + ux * deep * cw, my + uy * deep * chh); }
+        }); }); });
+      ctx.stroke();
+    }));
+    ctx.restore();
   }
   function regionCells(r) { const out = []; for (let i = 0; i < W * H; i++) if (world.region[i] === r) out.push([i % W, (i / W) | 0]); return out; }
   // What a front looks like from above: mostly smoke, churned mud and blood, with the amber

@@ -486,6 +486,11 @@ impl Sim {
             demand[ARMS] += state * 0.6 / m.price[ARMS].max(0.05);
             // an army in the field buys its arms in the realm's own markets (`war::MOBIL_ARMS`)
             demand[ARMS] += crate::war::MOBIL_ARMS * r_mobilised * y * DT / m.price[ARMS].max(0.05);
+            // (W2) and it burns coal and iron: rails, shells, horseshoes (`war::MUNITIONS`)
+            if crate::war::fronts_rule() {
+                demand[FUEL] += crate::war::MUNITIONS[0] * r_mobilised * y * DT / m.price[FUEL].max(0.05);
+                demand[ORE] += crate::war::MUNITIONS[1] * r_mobilised * y * DT / m.price[ORE].max(0.05);
+            }
             demand[FUEL] += state * 0.2 / m.price[FUEL].max(0.05);
             demand[DATA] += state * 0.2 / m.price[DATA].max(0.05);
             let now = ((r.tools - r.tools_prev * 0.978).max(0.0) * pop / 0.55).max(0.02 * y);

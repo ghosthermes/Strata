@@ -728,3 +728,4 @@ button[aria-pressed=true], .decs button.queued { background: var(--grain), color
 /* the sound card's elements: a switch and its own level, two to a row (item 454) */
 .sndels { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 0.3em 0.8em; align-items: center; margin: 0.4em 0; }
 .sndels input[type=range] { width: 100%; }
+.war ul.battles { margin: 0.2em 0; padding-left: 1.1em; font-size: 0.85em; }

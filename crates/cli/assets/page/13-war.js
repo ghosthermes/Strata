@@ -112,13 +112,28 @@
         chip(true, 64, "Take their order", WR, !!can[6] && !!can[2], can[6] && can[2] ? "Every region you hold is put under " + ORDERS[can[7]] + ", as theirs is: new rulers, new classes. You keep your borders and your name. Your reign ends with your order. Weighs " + WR + "." : can[6] ? "Only the realm that leads its side can give its order up." : "You live under the same order: there is nothing to give.") + "</div>" +
       '<div class="decs answers">' + warBtn('data-propose="' + wi + '"', signs, label, "", fx) + "</div></div>";
   }
+  // The lines of a war (W2, item 469): one for each pair of enemy realms that touch, with where it
+  // stands for you, and the last battles fought on them.
+  function linesHTML(w, us) {
+    if (!w.lines || !w.lines.length) return "";
+    const side = w.mine > 0 ? 1 : -1;
+    const rows = w.lines.map(([p, q, x]) => {
+      const v = x * side, ours = us.includes(p) ? p : q, theirs = ours === p ? q : p;
+      return '<div class="lh2"><span>' + esc(F.pn[ours]) + " against " + esc(F.pn[theirs]) + '</span><span class="' + (v > 0.15 ? "good" : v < -0.15 ? "bad" : "") + '">' + (v >= 0 ? "+" : "−") + Math.abs(Math.round(v * 100)) + '</span></div><div class="billbar"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (v + 1) / 2 * 100)) + "%;background:var(--" + (v >= 0 ? "green" : "red") + ')"></b></div>';
+    }).join("");
+    const bt = (w.battles || []).slice().reverse().slice(0, 6).map(([y, p, q, aw, da, db]) => {
+      const won = (aw ? 1 : -1) * side > 0, ours = us.includes(p) ? p : q, theirs = ours === p ? q : p, [mine, other] = side > 0 ? [da, db] : [db, da];
+      return "<li>" + rich("Year " + (y + 1) + ": " + (won ? "won" : "lost") + " against the " + F.pn[theirs] + (ours !== (F.seat && F.seat.polity) ? ", by the " + F.pn[ours] : "") + "; " + Math.round(mine).toLocaleString() + " dead of yours, " + Math.round(other).toLocaleString() + " of theirs") + "</li>";
+    }).join("");
+    return "<div><h3>" + tt("lines", "The lines") + "</h3>" + rows + (bt ? '<h3>Battles</h3><ul class="battles">' + bt + "</ul>" : "") + "</div>";
+  }
   function warCard(w, wi, s) {
     const us = w.mine > 0 ? w.a : w.b, them = w.mine > 0 ? w.b : w.a, sc = w.score * w.mine, f = Math.round(sc * 100);
     const rn = r => r >= 0 && world.regions[r] ? world.regions[r].name : "a province", ppl = r => r >= 0 && F.r[r] ? Math.round(F.r[r][2]).toLocaleString() + " people" : "";
     // the province that would do the taking is the one across the front from the prize
     const taker = (w.fronts.find(p => p[w.mine > 0 ? 1 : 0] === w.take) || [])[w.mine > 0 ? 0 : 1];
     const foreign = (r, home) => r >= 0 && world.regions[r] && world.regions[home] && world.regions[r].cul !== world.regions[home].cul;
-    const state = sc > 0.5 ? "you are breaking through" : sc > 0.15 ? "you are winning" : sc < -0.5 ? "your front is breaking" : sc < -0.15 ? "you are losing" : "stalemate";
+    const state = sc > 0.5 ? "you are winning the war" : sc > 0.15 ? "you are winning" : sc < -0.5 ? "your front is breaking" : sc < -0.15 ? "you are losing" : "stalemate";
     const peace = [["peace is popular: unrest −6 across your realm", 1], ["a truce of five years", 1]];
     // (0.42) what the side that declared named, and whether her infamy for it is already counted
     const goal = w.goal || 1, iDeclared = w.mine > 0, paid = iDeclared && (w.pre || 0) >= 1, PAID = ["no new infamy: it was counted when you named your goal", 1];
@@ -146,8 +161,9 @@
         warBtn('data-offer="' + wi + ',0"', true, "Send it back", "the war goes on", price.concat([["they will not write again for three years", 0]])) +
         '</div><div class="muted">It stands for ' + days + " more day" + (days === 1 ? "" : "s") + ". Left unanswered, it counts as sent back.</div></div>";
     }
-    h += "<div><h3>The front" + qm("The front", "Where the war stands, from −100 (they break through and take a province) to +100 (you do). It drifts toward the side that is stronger in arms, with luck on top. A province that falls to a breakthrough is taken without a treaty, and the front settles again. The side that declared breaks through only in a war it declared for land: one that named a humbling, reparations or a subject holds the front it has won and takes nothing.") + '</h3><div class="billbar"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (sc + 1) / 2 * 100)) + "%;background:var(--" + (sc >= 0 ? "green" : "red") + ')"></b></div>' +
+    h += "<div><h3>The war score" + qm("The war score", "Where the war stands, from −100 to +100: six parts the people each side's army holds of the other's, four parts where the lines stand. Each pair of enemy realms that touch has its own line, moved by battles toward whoever is stronger there, with luck in every battle. At either end of a line the side pushing occupies a region across it, or frees one of its own; occupied land turns out half and pays a tenth of its revenue to the army that holds it. Land held is not land owned: only the peace moves a border, and it names held land first. A province nobody holds is named' only from +50.") + '</h3><div class="billbar"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (sc + 1) / 2 * 100)) + "%;background:var(--" + (sc >= 0 ? "green" : "red") + ')"></b></div>' +
       '<div class="ends"><span>' + (w.give >= 0 ? "they take " + esc(rn(w.give)) + (w.peace[2] ? "" : ", your last") : "they can take nothing") + "</span><span>" + state + " · " + signed(f) + "</span><span>" + (iDeclared && !(goal & 33) ? "you named no land" : w.take >= 0 ? "you take " + esc(rn(w.take)) : "you can take nothing") + "</span></div></div>" +
+      linesHTML(w, us) +
       "<div><h3>" + tt("will to fight", "Will to fight") + qm("Will to fight", WILL_HELP) + '</h3><div class="wills">' + willHTML("you", w.sup[0], w.dead[0], fold(0)) +
       willHTML(esc(F.pn[them[0]]), w.sup[1], w.dead[1], fold(1)) + "</div></div>";
     const runway = F.upkeep > 0 ? s.treasury / F.upkeep : 99;
@@ -204,7 +220,7 @@
       cost > 0 ? ["infamy +" + cost + " today, to " + x.toFixed(1) + (o > 0 ? ": in each year of any war, " + Math.round(o * 100) + " chances in 100 that a neighbour joins your enemies" : ": the neighbours stir at " + (F.league || [2])[0]) + ". It is counted whether or not you win", 0] : ["no infamy: you name nothing that is taken", 1],
       ["at the peace you can ask for what you named or anything lighter: up to " + w, 1],
       ["if they give in, they give what you named and are humbled", 1],
-      ...(bits & 113 ? [["a province, a crown, an order or a realm is signed away only with the front at +50 for you"  + (bits & 33 ? "" : "; a breakthrough takes no land in a war that names none"), 0]] : [["you take no land in this war, even at a breakthrough", 0]]),
+      ...(bits & 113 ? [["a province, a crown, an order or a realm is signed away only with the war score at +50 for you, or a province your army holds"  + (bits & 33 ? "" : "; land held is given back at a peace that names none"), 0]] : [["you take no land in this war, even at a breakthrough", 0]]),
       [Math.round((F.mobil || [0.03])[0] * 100) + " of every hundred working hands under arms while it lasts, and the soldiers' pay", 0]];
     c.hidden = false; c.classList.remove("start");
     c.innerHTML = '<div class="figwin"><h3>Declare war' + qm("War goals", G["war goal"].slice(1).join(" ")) + "</h3><h2>" + esc(nm) + "</h2>" +

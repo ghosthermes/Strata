@@ -3,6 +3,30 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.137.0
+
+Item 469 (war slice W2): **fronts, occupation and battles.**
+- **A line for each pair of enemy realms that touch**, from −100 to +100, moved by battles about
+  once a month. Each side's strength goes to its lines by the people living on each; the stronger
+  side wins more battles, and each moves the line a step and kills on both sides, the loser three
+  of every four dead. The yearly move expected is the old drift.
+- **Occupation:** at either end of a line the side pushing occupies a region across it, or frees
+  one of its own. Occupied land turns out half, and the army that holds it takes a tenth of what it
+  pays its own realm. Land held is not land owned: **no border moves until the peace**, which names
+  held land first, and a province nobody holds only from a war score of +50.
+- **The war score** is six parts the people each side's army holds of the other's and four parts
+  where the lines stand.
+- **Coal and ore go to war:** an army in the field buys fuel and ore in its realm's markets, and
+  short of fuel it fights up to a quarter weaker. The Fuel works and the Mine read 11% and 20% on
+  the bite gate and answer to the 10% bar again; their exemption (Raven's card, 0.135) is lifted.
+- **On the map**, held land carries sparse diagonal ticks in the occupier's colour, and each line is
+  a bone trench on the side being pushed back, its teeth toward the enemy, deeper as the line moves.
+  **The War page** shows each line and the last battles.
+- Measured on 8 worlds over 300 years: provinces changing hands in war 24-26 a century a world
+  (33 before); realms ended outright by a breakthrough 1.5 a century (18.8 before), as land now
+  passes only by treaty. Table re-pinned: 2 figures out of band (3 before).
+- `STRATA_FRONTS=old` (native) restores the war of 0.136. Page test `tools/page/fronts.js`.
+
 ## 0.136.0
 
 Item 477 (trades and their tempers, slice T4) with item 464 (art slice 7, the works yard).

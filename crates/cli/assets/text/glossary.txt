@@ -270,8 +270,8 @@ text = One-off acts of rule, paid from the treasury. You order one, it is carrie
 voice = Engine
 title = War and peace
 text = You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly.
-text = The side that declares names what the war is for. The score drifts toward the stronger side. At either end, in a war for land, a region changes hands. Sparks on the map show where it is being fought, in the colours of each side's mode of production.
-text = Declaring costs nothing. The war costs: a realm at war is called up within half a year, 3 of every hundred working hands are under arms and make nothing, the army buys arms in the realm's own markets (which pulls hands to the arsenals, away from bread and tools), and soldiers are paid by the year from the treasury. It stands down over a year of peace.
+text = The side that declares names what the war is for. Each pair of enemy realms that touch has its own line, moved by battles toward whoever is stronger there. At either end of a line the side pushing occupies a region across it, or frees one of its own. Land held is not land owned: only the peace moves a border. The map draws each line as a trench on the side being pushed back, and held land with ticks in the occupier's colour.
+text = Declaring costs nothing. The war costs: a realm at war is called up within half a year, 3 of every hundred working hands are under arms and make nothing, the army buys arms, coal and ore in the realm's own markets (which pulls hands to the arsenals and the pits, away from bread and tools; short of fuel it fights a quarter weaker), and soldiers are paid by the year from the treasury. It stands down over a year of peace.
 text = Every other ruler fights by the same rule: they declare, call up, pay their soldiers from their own treasury, carry their weariness, write letters and give in. Their wars spark on the map too. And a realm that takes provinces gathers infamy.
 
 [bloc]
@@ -410,13 +410,19 @@ title = Bound villages
 text = How far the villages are tied to the soil and to their lord. It rises a quarter each time the lords tighten their grip in a crisis, halves when they give ground, and fades over about thirty years.
 text = Bound villages can neither take up new tools nor leave for the towns, so tools lie idle sooner under the tribute. A tighter grip buys time and brings the next crisis of the order nearer.
 
+[lines]
+voice = Engine
+title = The lines
+text = One line for each pair of enemy realms that touch, from −100 (they are pushing into you) to +100 (you into them). Each side's strength goes to its lines by the people living on each. Battles come about once a month on a line; the stronger side wins more of them, and each moves the line a step and kills on both sides, the loser three of every four.
+text = At either end, the side pushing occupies a region across the line, or frees one of its own, and the line settles back a third of the way. An occupied region turns out half, and the army that holds it takes a tenth of what it pays its own realm.
+
 [war goal]
 voice = Engine
 title = War goals
 text = The side that declares a war names what it is fighting for: to humble the other realm, make it pay, take a province, make it a subject, put down its order, open its land to its capital (investment rights), or annex it whole if it is small. More than one can be named, except with annexation; with a change of order only a humbling or reparations.
 text = Naming a goal is counted against your name the day you declare, whether or not you win: 1 infamy for a province, 1 for a subject, 1 for a change of order, half of one for investment rights, 1 for each region of a realm annexed. A humbling and reparations cost none.
 text = At the peace the side that declared can ask for what it named or anything lighter, and no more. While it has the front and the will to fight, nothing lighter than what it came for sends it home. If the side declared on gives in, it gives what was named and is humbled. If the side that declared gives in, it is humbled and loses a province.
-text = A breakthrough takes a province only in a war declared for land. The side declared on never chose the war: it can ask for whatever its position commands.
+text = A peace names first a province the winner's army holds; one it does not hold, only with the war score at +50. The side declared on never chose the war: it can ask for whatever its position commands.
 text = Every ruler declares by this rule, and each wants what its order lives on. Capital whose own land is too dear for it goes to war for investment rights and a humbling. Lords and a Directorate twice as strong as their neighbour make it a subject, which pays them tribute; otherwise they take a province. Councils take a province. A realm of a single region is annexed, and a commune that alarms an owning realm next door has its order put down.
 
 [remaking]
