@@ -318,8 +318,10 @@ pub const MOBIL_ARMS: f64 = 0.02;
 /// were wanted only by the tool and arms works, so a pit was a poor choice whatever the times.
 /// Counter: no war was fought without them; the pits are what an army runs on. Synthesis: an
 /// army in the field buys both in its realm's markets, and short of fuel it moves slowly
-/// (`MUNITIONS_SHORT`), so pits matter most when they are most needed.
-pub const MUNITIONS: [f64; 2] = [0.06, 0.04];
+/// (`MUNITIONS_SHORT`), so pits matter most when they are most needed. (0.139: fuel 0.06 -> 0.09.
+/// The call-up and the plans settle wars sooner, the pits were burnt less, and Fuel works fell
+/// to 6% in the bite gate; at 0.09 it reads 8%.)
+pub const MUNITIONS: [f64; 2] = [0.09, 0.04];
 /// The share of an army's strength lost with no fuel at all in its markets.
 pub const MUNITIONS_SHORT: f64 = 0.3;
 /// Tuning switch while the pits are calibrated (native only): STRATA_MUNX="fuel,ore,short,ore_short".

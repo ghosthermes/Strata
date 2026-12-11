@@ -249,7 +249,7 @@ halls = legal
 tools = 5
 stance = -0.7 1.0 0.2
 creeds = levellers 1.0, ledger -0.7, covenant -0.2, order -0.3
-effects = union +0.3, ex.org +0.22, w +0.05, info -0.05, hunger -0.08
+effects = union +0.3, ex.org +0.24, w +0.05, info -0.05, hunger -0.08
 bind = Security max 0.08
 text = Makes unions lawful and a strike no crime. The works are calmer, and the people in them are organised in the open.
 done = The Right to combine became law at {region}. The unions came out into the open.
@@ -677,7 +677,7 @@ group = Faith and the state
 stance = 0.6 -0.4 0.3
 creeds = levellers -0.2, ledger 0.3, covenant 0.9, order 0.3
 faith = established
-effects = ex.clarity -0.12, ruling.org +0.04
+effects = ex.clarity -0.13, ruling.org +0.04
 text = The church is the state's: only the state raises and keeps temples, and they preach in the state's line. The church's own temples are shut.
 done = The church was established by law at {region}.
 
