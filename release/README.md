@@ -1,0 +1,25 @@
+# Release kit
+
+Everything needed to put a build on itch.io. Nothing here is game code; lane 4 ("Ship") owns
+this folder.
+
+- `itch/PAGE.md`: the store page, ready to paste, with the settings table and the AI disclosure.
+- `itch/scan.sh`: runs `docs/voice-scan.py` over the page copy. Run it after any edit.
+- `itch/package.sh`: makes `out/itch/strata-web-<version>.zip` (browser embed) and
+  `out/itch/strata-offline-<version>.html` (the download) from `docs/index.html`.
+
+## What needs Raven's hands (about 40 minutes in all)
+
+1. Make or sign in to an itch.io account, and set up payouts (Settings, Payouts: PayPal or
+   Stripe; itch asks for tax information before the first payout).
+2. Create the project (Dashboard, Create new project) and paste the settings and body from
+   `itch/PAGE.md`. Keep it a draft, or "Restricted" with a secret link for the stranger playtest.
+3. Upload the two files from `package.sh` and the cover (630 x 500) and screenshots from
+   `/mnt/project-files/strata/promo/release/` once they exist.
+4. On release day, set it Public, then post once a day for a week (the plan doc lists where).
+
+## Order on release day
+
+1. The release build is merged and `docs/index.html` is rebuilt at the 1.0 version.
+2. `sh release/itch/package.sh`, then upload both files and remove the candidate's.
+3. Tag the release in git (`v1.0.0`), which also closes item 178.
