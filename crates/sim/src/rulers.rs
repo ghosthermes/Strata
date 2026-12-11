@@ -54,6 +54,10 @@ pub struct Purse {
     /// The realm this one is a subject of, if any (0.41, `war::SUBJECT_TRIBUTE`). Read it
     /// through `Sim::overlord_of`, which knows whether that realm still stands.
     pub overlord: Option<usize>,
+    /// The war levers (war slice W4): call-up and who pays, -2..2, 0 steady (`war::CALLUP`,
+    /// `war::PAYS`). The player's realm keeps hers here too.
+    pub call: i8,
+    pub pays: i8,
     /// Each kind of owner's investment pool in this realm (item 302, `owners::POOL`), in the
     /// same units as the treasury, and what each put in last year and this year so far.
     pub pools: [f64; crate::owners::N_OWNERS],

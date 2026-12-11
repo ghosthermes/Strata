@@ -54,6 +54,9 @@ pub struct War {
     pub battles: Vec<Battle>,
     /// The dead of each side by class kind (`ClassKind as usize`), W3.
     pub dead_by: [[f64; 10]; 2],
+    /// Each side's war plan (`PLANS`, or `NO_PLAN`), and years left of a change of plan (W4).
+    pub plan: [u8; 2],
+    pub plan_wait: [f64; 2],
 }
 
 /// A front between two enemy realms that touch (war slice W2, item 469).
@@ -394,6 +397,108 @@ pub fn levy_weight(mode: Mode, k: ClassKind) -> f64 {
         _ => 1.0,
     }
 }
+/// The three levers of a war (war slice W4, item 471). Thesis (to 0.138): between declaring
+/// and the peace the player had one dilemma, the reserves, and nothing else to decide.
+/// Counter: the player is the realm's ruling order, never its general (Raven, 29 Nov), so the
+/// verbs cannot be orders to armies. Synthesis: three class decisions in the five-button form,
+/// who is sent (the call-up), who pays (the bill) and the war plan, one plan to a side of a
+/// war, never one to a front. `STRATA_LEVERS=old` restores 0.138.
+pub fn levers_rule() -> bool {
+    static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *K.get_or_init(|| levy_rule() && std::env::var("STRATA_LEVERS").map(|x| x != "old").unwrap_or(true))
+}
+/// The call-up, -2 (stand down) to +2 (total), 0 the steady partial call-up: hands under arms
+/// as a multiple of `MOBIL_HANDS`, the army's strength and the weariness a year of war brings.
+/// General (+1) replaces the reserves dilemma's answer.
+pub const CALLUP: [&str; 5] = ["Stand down", "Garrison", "Partial", "General", "Total"];
+pub const CALLUP_UNDER: [f64; 5] = [0.3, 0.6, 1.0, 1.6, 2.4];
+pub const CALLUP_STRENGTH: [f64; 5] = [0.55, 0.8, 1.0, 1.25, 1.45];
+pub const CALLUP_WEARY: [f64; 5] = [0.5, 0.75, 1.0, 1.35, 1.8];
+/// Who pays for the war, -2 to +2, 0 the steady default (borrowing, `debt.rs`): the bill
+/// falls on the land, on the workers' wages, on nobody now, on profits, or on the owners of
+/// the arms works. Anything but borrowing feeds the soldiers off the treasury's books.
+pub const PAYS: [&str; 5] = ["Requisition", "Wage stop", "Borrow", "Profits tax", "Expropriate"];
+/// What the bill takes from the incomes it falls on while the war lasts (the steps in order).
+pub const BILL_TAKE: [f64; 5] = [0.08, 0.10, 0.0, 0.10, 0.20];
+/// What a wage stop hands the owners, of their own income.
+pub const WAGE_STOP_GAIN: f64 = 0.10;
+/// Investment kept under a profits tax and under expropriation.
+pub const BILL_INVEST: [f64; 2] = [0.9, 0.85];
+/// Strength the arms bought with a profits tax give, and the arms works under the state's
+/// hand. (Measured on the bite gate: a profits tax that only slowed investment moved nothing
+/// by more than 1% in five years; the owners hold a twentieth of the say, so their will barely
+/// shifts a side's. What the tax buys is arms: 1.15 read 9%, so 1.2. Expropriation at 1.1
+/// read 7%; 1.3 reads 21%.)
+pub const TAXED_ARMS: f64 = 1.2;
+pub const EXPROPRIATED_ARMS: f64 = 1.3;
+/// Will a class loses while the bill falls on it; the owners expropriated lose more.
+pub const BILL_WILL: f64 = 15.0;
+pub const EXPROPRIATED_WILL: f64 = 40.0;
+/// War plans: three any side may take, and one for each order. `NO_PLAN`: the officers' own.
+pub const PLANS: [&str; 7] = ["Hold the line", "Offensive", "Attrition", "Raid and burn", "Buy the war", "People's war", "Shock and terror"];
+pub const NO_PLAN: u8 = 255;
+/// Years a change of plan costs, at `PLAN_CHANGE` of the side's strength.
+pub const PLAN_YEARS: f64 = 0.25;
+pub const PLAN_CHANGE: f64 = 0.9;
+/// Battles a year (as a multiple), the side's own dead, its advance when it wins, per plan.
+pub const PLAN_BATTLES: [f64; 7] = [0.6, 1.5, 0.5, 1.0, 1.0, 1.0, 1.3];
+pub const PLAN_DEAD: [f64; 7] = [0.7, 1.4, 1.0, 1.0, 1.0, 1.0, 1.0];
+pub const PLAN_ADVANCE: [f64; 7] = [0.5, 1.3, 1.0, 1.0, 1.0, 1.0, 1.0];
+/// Attrition: the enemy's arms short by a tenth more (x 0.35, as `military` reads a shortage)
+/// and its weariness half again.
+pub const ATTRITION_STRENGTH: f64 = 0.965;
+pub const ATTRITION_WEARY: f64 = 1.5;
+/// Raid and burn: no land held; the regions facing the raiders turn out `RAIDED_OUTPUT` and
+/// the raiders carry off `PLUNDER` of their revenue a year; infamy a year.
+pub const RAIDED_OUTPUT: f64 = 0.8;
+pub const PLUNDER: f64 = 0.15;
+pub const RAID_INFAMY: f64 = 0.5;
+/// Buy the war: strength for twice the soldiers' pay.
+/// (1.2 and 1.3 read 6-10%: twice the pay empties a treasury and unpaid soldiers fight at
+/// three quarters, so the bought war must buy more)
+pub const BOUGHT_STRENGTH: f64 = 1.5;
+/// People's war (defending only): the occupier advances at 0.7, takes no requisition, and the
+/// defenders tire at 0.8.
+/// (0.7 and 0.8 read 9% on the bite gate, 0.5 and 0.7 8%: the partisans behind the lines also
+/// cost the occupier `PEOPLES_STRENGTH` of its strength against them)
+pub const PEOPLES_ADVANCE: f64 = 0.5;
+pub const PEOPLES_WEARY: f64 = 0.7;
+pub const PEOPLES_STRENGTH: f64 = 0.8;
+/// Shock and terror: infamy a year.
+pub const TERROR_INFAMY: f64 = 1.0;
+/// The plan an order may take beside the three common ones.
+pub fn order_plan(mode: Mode) -> Option<u8> {
+    match mode {
+        Mode::Tributary => Some(3),
+        Mode::Capitalist => Some(4),
+        Mode::Communal => Some(5),
+        Mode::Directorate => Some(6),
+        _ => None,
+    }
+}
+/// Will class `k` loses to bill `bill` (-2..2), as `war::PAYS` lays it.
+pub fn bill_will(bill: i8, k: ClassKind) -> f64 {
+    use ClassKind::*;
+    match (bill, k) {
+        (-2, Peasants | Commoners) | (-1, Proletariat) | (1, Capital | Landlords | Traders) => BILL_WILL,
+        (2, Capital | Landlords) => EXPROPRIATED_WILL,
+        _ => 0.0,
+    }
+}
+/// Index into the five-step tables for a setting -2..2.
+pub fn step5(x: i8) -> usize {
+    (x.clamp(-2, 2) + 2) as usize
+}
+/// Effects of a side's plan (battles, own dead, own advance), `NO_PLAN` neutral.
+pub fn plan_fx(plan: u8) -> (f64, f64, f64) {
+    if levers_rule() && (plan as usize) < PLANS.len() {
+        let k = plan as usize;
+        (PLAN_BATTLES[k], PLAN_DEAD[k], PLAN_ADVANCE[k])
+    } else {
+        (1.0, 1.0, 1.0)
+    }
+}
+
 /// Does class `k` give an order `mode` its officers (who die at `OFFICERS_DIE` the rate)?
 pub fn officers(mode: Mode, k: ClassKind) -> bool {
     use ClassKind::*;
@@ -561,15 +666,18 @@ impl Sim {
     /// What a polity can put in the field: people, tools, the state's share, organisation.
     pub fn military(&self, p: usize) -> f64 {
         // soldiers who are not paid fight badly: an empty treasury in wartime costs a quarter of the army
-        let unpaid = self.treasury_of(p) <= 0.0 && self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p));
+        // (W4: unless the bill falls on a class, which feeds them whatever the treasury holds)
+        let unpaid = self.treasury_of(p) <= 0.0 && self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p)) && (!levers_rule() || self.polities[p].purse.pays == 0);
         let paid = if unpaid { 0.75 } else { 1.0 };
-        paid * self.regions
+        let levers = self.call_strength(p);
+        let reserves = |m: f64| if levers_rule() { 1.0 } else { 1.0 + RESERVES * (m - 1.0).max(0.0) };
+        levers * paid * self.regions
             .iter()
             .filter(|r| r.polity == p)
             .map(|r| {
                 let org_bonus = if r.mode == Mode::Communal { 1.0 + r.classes.iter().map(|c| c.org * c.share).sum::<f64>() } else { 1.0 };
                 // an angry rear fights badly
-                (1.0 + RESERVES * (r.mobilised - 1.0).max(0.0)) * r.arsenal() * r.pop * (r.state_share * 3.0 + r.arms * crate::history::ARMS_YIELD + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus * (1.0 - 0.5 * r.unrest) * (1.0 - 0.35 * r.market.shortage[crate::goods::ARMS]) * (1.0 - if fronts_rule() { munx(2) * r.market.shortage[crate::goods::FUEL] + munx(3) * r.market.shortage[crate::goods::ORE] } else { 0.0 }) * (1.0 + 0.2 * r.level(crate::works::FORT) as f64)
+                reserves(r.mobilised) * r.arsenal() * r.pop * (r.state_share * 3.0 + r.arms * crate::history::ARMS_YIELD + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus * (1.0 - 0.5 * r.unrest) * (1.0 - 0.35 * r.market.shortage[crate::goods::ARMS]) * (1.0 - if fronts_rule() { munx(2) * r.market.shortage[crate::goods::FUEL] + munx(3) * r.market.shortage[crate::goods::ORE] } else { 0.0 }) * (1.0 + 0.2 * r.level(crate::works::FORT) as f64)
             })
             .sum::<f64>()
     }
@@ -788,7 +896,7 @@ impl Sim {
         if let Some(o) = self.overlord_of(pb).filter(|&o| !a.contains(&o) && !busy(o)) {
             b.push(o);
         }
-        self.wars_on.push(War { a, b, since: year, age: 0.0, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0, goal, prepaid, lines: vec![], battles: vec![], dead_by: [[0.0; 10]; 2] });
+        self.wars_on.push(War { a, b, since: year, age: 0.0, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0, goal, prepaid, lines: vec![], battles: vec![], dead_by: [[0.0; 10]; 2], plan: [NO_PLAN; 2], plan_wait: [0.0; 2] });
         // the neighbours count what a realm sets out to take, the day it says so
         self.polities[pa].purse.infamy += prepaid;
         // (who came in with whom is said once, in the chronicle)
@@ -955,6 +1063,122 @@ impl Sim {
     }
 
     /// Years of war realm `p` has not yet slept off.
+    /// What realm `p`'s call-up and bill do to its army (W4): the call-up's strength, and the
+    /// arms works under the state's hand while it expropriates them at war.
+    pub fn call_strength(&self, p: usize) -> f64 {
+        if !levers_rule() {
+            return 1.0;
+        }
+        let x = &self.polities[p].purse;
+        let at_war = x.pays > 0 && self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p));
+        CALLUP_STRENGTH[step5(x.call)] * if !at_war { 1.0 } else if x.pays == 2 { EXPROPRIATED_ARMS } else { TAXED_ARMS }
+    }
+
+    /// Who pays for realm `p`'s wars now: its bill (-2..2) while it is at war, else 0.
+    pub fn bill_of(&self, p: usize) -> i8 {
+        if !levers_rule() || p >= self.polities.len() || !self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p)) {
+            return 0;
+        }
+        self.polities[p].purse.pays
+    }
+
+    /// The player's war levers: the call-up and the bill, -2..2.
+    pub fn set_call(&mut self, v: i8) {
+        if let Some(me) = self.player_polity() {
+            self.polities[me].purse.call = v.clamp(-2, 2);
+        }
+    }
+    pub fn set_pays(&mut self, v: i8) {
+        if let Some(me) = self.player_polity() {
+            self.polities[me].purse.pays = v.clamp(-2, 2);
+        }
+    }
+
+    /// The plans the player's side of war `wi` may take: the three common ones, her order's
+    /// own, and the people's war only on the side declared on.
+    pub fn plans_open(&self, wi: usize) -> Vec<u8> {
+        let (Some(me), Some(w)) = (self.player_polity(), self.wars_on.get(wi)) else { return vec![] };
+        let mut out = vec![0, 1, 2];
+        if let Some(k) = order_plan(self.polity_mode(me)) {
+            if k != 5 || w.b.contains(&me) {
+                out.push(k);
+            }
+        }
+        out
+    }
+
+    /// The player sets her side's plan in war `wi` (`NO_PLAN` to leave it to the officers). A
+    /// change costs `PLAN_YEARS` at `PLAN_CHANGE` of the side's strength.
+    pub fn set_plan(&mut self, wi: usize, plan: u8) -> bool {
+        let Some(me) = self.player_polity() else { return false };
+        if plan != NO_PLAN && !self.plans_open(wi).contains(&plan) {
+            return false;
+        }
+        let Some(w) = self.wars_on.get_mut(wi) else { return false };
+        let side = if w.a.contains(&me) { 0 } else { 1 };
+        if w.plan[side] != plan {
+            if w.plan[side] != NO_PLAN || plan != NO_PLAN {
+                w.plan_wait[side] = PLAN_YEARS;
+            }
+            w.plan[side] = plan;
+        }
+        true
+    }
+
+    /// Unplayed rulers' war levers, by a script per order (W4): called up generally when their
+    /// lines are lost, the bill on the ruled when the treasury cannot pay, a plan by the odds.
+    fn rulers_levers(&mut self, dt: f64) {
+        let me = self.player_polity();
+        for k in 0..self.wars_on.len() {
+            let w = self.wars_on[k].clone();
+            let sa: f64 = w.a.iter().map(|&p| self.military(p)).sum::<f64>().max(1.0);
+            let sb: f64 = w.b.iter().map(|&p| self.military(p)).sum::<f64>().max(1.0);
+            let mean = if w.lines.is_empty() { 0.0 } else { w.lines.iter().map(|l| l.x).sum::<f64>() / w.lines.len() as f64 };
+            for side in 0..2 {
+                let lead = if side == 0 { w.a[0] } else { w.b[0] };
+                if Some(lead) == me {
+                    continue;
+                }
+                let (ours, theirs, x) = if side == 0 { (sa, sb, mean) } else { (sb, sa, -mean) };
+                let plan = if ours > 1.3 * theirs && x > -0.2 {
+                    1
+                } else if x < -0.3 {
+                    if side == 1 && self.polity_mode(lead) == Mode::Communal { 5 } else { 0 }
+                } else {
+                    NO_PLAN
+                };
+                if self.wars_on[k].plan[side] != plan {
+                    self.wars_on[k].plan[side] = plan;
+                    self.wars_on[k].plan_wait[side] = PLAN_YEARS;
+                }
+            }
+        }
+        for p in 0..self.polities.len() {
+            if Some(p) == me || !self.polities[p].alive {
+                continue;
+            }
+            let lines: Vec<f64> = self.wars_on.iter().flat_map(|w| w.lines.iter().filter_map(|l| if l.p == p { Some(l.x) } else if l.q == p { Some(-l.x) } else { None }).collect::<Vec<_>>()).collect();
+            if !self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p)) {
+                self.polities[p].purse.call = 0;
+                self.polities[p].purse.pays = 0;
+                continue;
+            }
+            let mean = if lines.is_empty() { 0.0 } else { lines.iter().sum::<f64>() / lines.len() as f64 };
+            self.polities[p].purse.call = if mean < -0.4 { 1 } else { 0 };
+            let broke = self.polities[p].purse.funds() < self.upkeep_of(p) * 0.25;
+            self.polities[p].purse.pays = if !broke {
+                0
+            } else {
+                match self.polity_mode(p) {
+                    Mode::Tributary | Mode::Communal => -2,
+                    Mode::Capitalist | Mode::Directorate => -1,
+                    _ => 0,
+                }
+            };
+        }
+        let _ = dt;
+    }
+
     pub fn weary_of(&self, p: usize) -> f64 {
         if self.played(p) { self.seat.as_ref().map(|s| s.weary).unwrap_or(0.0) } else { self.polities[p].purse.weary }
     }
@@ -1239,7 +1463,7 @@ impl Sim {
         causes.push((if score >= 0.0 { "winning at the front" } else { "losing at the front" }, if score >= 0.0 { 15.0 * score } else { 30.0 * score }));
         causes.push(("provinces lost or overrun", -15.0 * lost));
         causes.push(("unrest at home", -40.0 * unrest));
-        if self.treasury_of(side[0]) <= 0.0 {
+        if self.treasury_of(side[0]) <= 0.0 && (!levers_rule() || self.polities[side[0]].purse.pays == 0) {
             causes.push(("soldiers unpaid", -20.0));
         }
         // (W3) will to fight by class: each class tires by its own dead and its own hands under
@@ -1249,34 +1473,39 @@ impl Sim {
         let mut classes = vec![];
         if levy_rule() {
             let sd = if a { 0 } else { 1 };
-            let (mut pk, mut sk, mut ok, mut rk) = ([0.0f64; 10], [0.0f64; 10], [0.0f64; 10], [false; 10]);
+            let (mut pk, mut sk, mut ok, mut rk, mut bk) = ([0.0f64; 10], [0.0f64; 10], [0.0f64; 10], [false; 10], [0.0f64; 10]);
             for r in self.regions.iter().filter(|r| side.contains(&r.polity)) {
                 let lv = levy_of(r);
                 let ruling = r.ruling().map(|c| r.classes[c].kind as usize);
+                let bill = self.bill_of(r.polity);
                 for (c, x) in r.classes.iter().zip(lv) {
                     let k = c.kind as usize;
                     pk[k] += r.pop * c.share;
+                    // (W4) and by the bill, on the classes it falls on
+                    bk[k] += r.pop * c.share * bill_will(bill, c.kind);
                     ok[k] += r.pop * c.share * c.org;
                     sk[k] += r.pop * MOBIL_HANDS * r.mobilised * x;
                     rk[k] |= ruling == Some(k);
                 }
             }
-            let (mut dead, mut hands, mut power) = (0.0, 0.0, 0.0);
+            let (mut dead, mut hands, mut paying, mut power) = (0.0, 0.0, 0.0, 0.0);
             let common = causes.iter().map(|c| c.1).sum::<f64>();
             for k in 0..10 {
                 if pk[k] < 1e-9 {
                     continue;
                 }
                 let pw = pk[k] * (0.5 + ok[k] / pk[k]) * if rk[k] { 2.0 } else { 1.0 };
-                let (dk, hk) = (-WILL_DEAD * w.dead_by[sd][k] / pk[k], -WILL_HANDS * sk[k] / pk[k]);
+                let (dk, hk, bkk) = (-WILL_DEAD * w.dead_by[sd][k] / pk[k], -WILL_HANDS * sk[k] / pk[k], -bk[k] / pk[k]);
                 dead += pw * dk;
                 hands += pw * hk;
+                paying += pw * bkk;
                 power += pw;
-                classes.push((k as u8, (100.0 + common + dk + hk).clamp(0.0, 100.0), pw));
+                classes.push((k as u8, (100.0 + common + dk + hk + bkk).clamp(0.0, 100.0), pw));
             }
             if power > 0.0 {
                 causes.push(("the dead, by the classes that bury them", dead / power));
                 causes.push(("hands under arms, by the classes that give them", hands / power));
+                causes.push(("the war's bill, by the classes that pay it", paying / power));
                 for c in classes.iter_mut() {
                     c.2 /= power;
                 }
@@ -1729,19 +1958,33 @@ impl Sim {
         // each side's strength, shared among its lines by the people on each
         let sa: f64 = w.a.iter().map(|&p| self.military(p)).sum::<f64>().max(1.0);
         let sb: f64 = w.b.iter().map(|&p| self.military(p)).sum::<f64>().max(1.0);
+        // (W4) the plans: strength bought or lost to a change of plan or a blockade, battles
+        // sought or shunned, the dead, the advance
+        let plan_str = |side: usize| -> f64 {
+            if !levers_rule() {
+                return 1.0;
+            }
+            let (mine, theirs) = (w.plan[side], w.plan[1 - side]);
+            (if mine == 4 { BOUGHT_STRENGTH } else { 1.0 }) * (if w.plan_wait[side] > 0.0 { PLAN_CHANGE } else { 1.0 }) * (if theirs == 2 { ATTRITION_STRENGTH } else { 1.0 }) * (if theirs == 5 { PEOPLES_STRENGTH } else { 1.0 })
+        };
+        let (sa, sb) = (sa * plan_str(0), sb * plan_str(1));
+        let (fxa, fxb) = (plan_fx(w.plan[0]), plan_fx(w.plan[1]));
         let on: Vec<(f64, f64)> = lines.iter().map(|l| (self.people_on(l.p, l.q), self.people_on(l.q, l.p))).collect();
         let (ta, tb) = (on.iter().map(|x| x.0).sum::<f64>().max(1.0), on.iter().map(|x| x.1).sum::<f64>().max(1.0));
         let step = drift() / BATTLES_A_YEAR;
         for (n, l) in lines.iter_mut().enumerate() {
-            if !self.chunk_rng.chance((BATTLES_A_YEAR * dt).min(1.0)) {
+            if !self.chunk_rng.chance((BATTLES_A_YEAR * fxa.0 * fxb.0 * dt).min(1.0)) {
                 continue;
             }
             let (fa, fb) = (sa * on[n].0 / ta, sb * on[n].1 / tb);
             let a_won = self.chunk_rng.chance(fa / (fa + fb).max(1e-9));
-            l.x = (l.x + if a_won { step } else { -step }).clamp(-1.0, 1.0);
+            // (a people's war slows whoever pushes into the land that wages it)
+            let slow = |loser: usize| if levers_rule() && w.plan[loser] == 5 { PEOPLES_ADVANCE } else { 1.0 };
+            l.x = (l.x + if a_won { step * fxa.2 * slow(1) } else { -step * fxb.2 * slow(0) }).clamp(-1.0, 1.0);
             // the dead: of the people on the line, the loser three in four
             let toll = BATTLE_DEAD * (on[n].0 + on[n].1);
             let (da, db) = if a_won { (0.5 * toll, 1.5 * toll) } else { (1.5 * toll, 0.5 * toll) };
+            let (da, db) = (da * fxa.1, db * fxb.1);
             for (p, q, d) in [(l.p, l.q, da), (l.q, l.p, db)] {
                 let people = self.people_on(p, q).max(1.0);
                 let side = if w.a.contains(&p) { 0 } else { 1 };
@@ -1771,6 +2014,12 @@ impl Sim {
             }
             if l.x >= 1.0 || l.x <= -1.0 {
                 let (p, q) = if l.x > 0.0 { (l.p, l.q) } else { (l.q, l.p) };
+                // (raiders hold nothing: they burn and go back to the line)
+                let raid = levers_rule() && w.plan[if w.a.contains(&p) { 0 } else { 1 }] == 3;
+                if raid {
+                    l.x = LINE_AFTER * l.x.signum();
+                    continue;
+                }
                 l.x = if self.break_line(p, q, year, mine).is_some() { LINE_AFTER * l.x.signum() } else { l.x.signum() };
                 if l.x.abs() < 1.0 {
                     if l.p == p { self.wars_on[k].taken.0 += 1 } else { self.wars_on[k].taken.1 += 1 }
@@ -1832,7 +2081,8 @@ impl Sim {
             if self.wars_on.iter().any(|w| ((w.a.contains(&h) && w.b.contains(&o)) || (w.b.contains(&h) && w.a.contains(&o))) && w.goal.land()) {
                 self.polities[h].purse.infamy += HOLD_INFAMY * dt;
             }
-            let took = self.requisitioned(i) * dt;
+            let peoples = levers_rule() && self.wars_on.iter().any(|w| (w.a.contains(&o) && w.b.contains(&h) && w.plan[0] == 5) || (w.b.contains(&o) && w.a.contains(&h) && w.plan[1] == 5));
+            let took = if peoples { 0.0 } else { self.requisitioned(i) * dt };
             if self.played(h) {
                 if let Some(s) = self.seat.as_mut() {
                     s.gain(crate::player::B_WAR, took);
@@ -1841,12 +2091,61 @@ impl Sim {
                 self.polities[h].purse.treasury += took;
             }
         }
+        // (W4) the plans run on: a change wears off, raiders and terror gather infamy, the raided
+        // regions turn out less and the raiders carry off their revenue
+        let np = self.polities.len();
+        let mut weary_x = vec![1.0f64; np];
+        for r in self.regions.iter_mut() {
+            r.raided = false;
+        }
+        if levers_rule() {
+            self.rulers_levers(dt);
+            for k in 0..self.wars_on.len() {
+                for side in 0..2 {
+                    let x = &mut self.wars_on[k].plan_wait[side];
+                    *x = (*x - dt).max(0.0);
+                }
+                let w = self.wars_on[k].clone();
+                for side in 0..2 {
+                    let ours = if side == 0 { &w.a } else { &w.b };
+                    let plan = w.plan[side];
+                    for &p in ours {
+                        weary_x[p] *= if plan == 5 { PEOPLES_WEARY } else { 1.0 } * if w.plan[1 - side] == 2 { ATTRITION_WEARY } else { 1.0 };
+                        if plan == 3 {
+                            self.polities[p].purse.infamy += RAID_INFAMY * dt;
+                        } else if plan == 6 {
+                            self.polities[p].purse.infamy += TERROR_INFAMY * dt;
+                        }
+                    }
+                    if plan == 3 {
+                        for l in w.lines.iter() {
+                            let (raider, prey) = if ours.contains(&l.p) { (l.p, l.q) } else { (l.q, l.p) };
+                            for i in 0..self.regions.len() {
+                                if self.regions[i].polity == prey && self.world.regions[i].neighbours.iter().any(|&m| self.regions[m].polity == raider) {
+                                    self.regions[i].raided = true;
+                                    let took = PLUNDER * self.requisitioned(i) / REQUISITION * dt;
+                                    if self.played(raider) {
+                                        if let Some(s) = self.seat.as_mut() {
+                                            s.gain(crate::player::B_WAR, took);
+                                        }
+                                    } else {
+                                        self.polities[raider].purse.treasury += took;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            for p in 0..np {
+                weary_x[p] *= CALLUP_WEARY[step5(self.polities[p].purse.call)];
+            }
+        }
         // Every realm carries its wars: a year of weariness for each year at war, shed at half
         // that pace in peace. One war after another finds a people with no cheer left in it.
-        let np = self.polities.len();
         let fighting: Vec<bool> = (0..np).map(|p| self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p))).collect();
         for p in 0..np {
-            let step = |x: f64| if fighting[p] { (x + dt).min(20.0) } else { (x - 0.5 * dt).max(0.0) };
+            let step = |x: f64| if fighting[p] { (x + dt * weary_x[p]).min(20.0) } else { (x - 0.5 * dt).max(0.0) };
             if self.played(p) {
                 if let Some(s) = self.seat.as_mut() {
                     s.weary = step(s.weary);
@@ -1863,9 +2162,18 @@ impl Sim {
         }
         // every realm in a war is called up, and stands down over a year of peace
         let warring: Vec<bool> = (0..np).map(|p| self.wars_on.iter().any(|w| w.a.contains(&p) || w.b.contains(&p))).collect();
+        let call_under: Vec<f64> = (0..np).map(|p| CALLUP_UNDER[step5(self.polities[p].purse.call)]).collect();
         for r in self.regions.iter_mut() {
             // (reserves called stand past the usual measure until the peace; then all go home within the year)
-            r.mobilised = if warring[r.polity] { r.mobilised.max((r.mobilised + 2.0 * dt).min(1.0)) } else { (r.mobilised - r.mobilised.max(1.0) * dt).max(0.0) };
+            r.mobilised = if warring[r.polity] && levers_rule() {
+                // (W4) toward the call-up's measure: up within half a year, down within one
+                let to = call_under[r.polity];
+                if r.mobilised < to { (r.mobilised + 2.0 * to * dt).min(to) } else { (r.mobilised - to.max(1.0) * dt).max(to) }
+            } else if warring[r.polity] {
+                r.mobilised.max((r.mobilised + 2.0 * dt).min(1.0))
+            } else {
+                (r.mobilised - r.mobilised.max(1.0) * dt).max(0.0)
+            };
         }
         // reparations: paid by the day out of the loser's treasury, as far as it goes
         let mut k = 0;
@@ -1940,7 +2248,15 @@ impl Sim {
             }
             // every realm in it pays its soldiers, out of its own treasury
             for &p in w.a.iter().chain(w.b.iter()) {
-                let due = self.upkeep_of(p) * dt;
+                // (W4: twice for a bought war; nothing from the treasury when the bill falls on a class)
+                let side = if w.a.contains(&p) { 0 } else { 1 };
+                let due = if !levers_rule() {
+                    self.upkeep_of(p) * dt
+                } else if self.polities[p].purse.pays != 0 {
+                    0.0
+                } else {
+                    self.upkeep_of(p) * dt * if w.plan[side] == 4 { 2.0 } else { 1.0 }
+                };
                 if self.played(p) {
                     if let Some(s) = self.seat.as_mut() {
                         let paid = due.min(s.funds().max(0.0));
