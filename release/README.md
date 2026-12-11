@@ -5,6 +5,8 @@ this folder.
 
 - `itch/PAGE.md`: the store page, ready to paste, with the settings table and the AI disclosure.
 - `itch/scan.sh`: runs `docs/voice-scan.py` over the page copy. Run it after any edit.
+- `PLAYTEST.md`: the stranger playtest kit (items 308, 360): who, what to send, seven questions.
+- `../tools/promo/record.js`: one uncut take of a seeded world as .webm and .mp4 (item 447).
 - `itch/package.sh`: makes `out/itch/strata-web-<version>.zip` (browser embed) and
   `out/itch/strata-offline-<version>.html` (the download) from `docs/index.html`.
 
