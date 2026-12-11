@@ -1313,3 +1313,107 @@
   if (BENCH) BENCH.creedw = () => world.creedw || [];
   // ?bench: the world's region and realm names, for tools/page/figures.js
   if (BENCH) BENCH.names = () => [...world.regions.map(g => g.name), ...(F.pn || [])].filter(n => n.length > 2);
+
+  // ---------- view options (item 428) ----------
+  // Raven, 5 Dec 7:13 PM PT: "some gamers will likely reject us for the way the daynight cyckle
+  // and/or the authagraphic map projection look on screen. I like it remaining a baffling default
+  // to make us distinguished, but the theme options menu should also add some options for
+  // customizing map projection style to more conventional modes, or perhaps even a (charmingly
+  // retro) globe projection. as well as finer tuning options for ui to user taste." The defaults
+  // stay. Thesis: let the play map itself take another projection. Counter: the play map is the
+  // generator's own grid (every town, road, border and click is placed on it), and redrawing all
+  // of that through a second projection before the freeze would put the whole map at risk.
+  // Synthesis: the world can be looked at in three other projections in its own window (a globe
+  // you turn, a plain rectangle, a Mercator), drawn from each tile's place on the sphere; the
+  // night can be softer; and the interface takes a text size, a denser layout and a calm mode
+  // with less motion. Kept on this device.
+  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0 };
+  try { Object.assign(VIEW, JSON.parse(localStorage.getItem("strata-view") || "{}")); } catch (e) {}
+  function viewApply() {
+    const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis);
+    document.body.classList.toggle("dense", !!VIEW.dense); document.body.classList.toggle("calm", !!VIEW.calm);
+    try { localStorage.setItem("strata-view", JSON.stringify(VIEW)); } catch (e) {}
+  }
+  viewApply();
+  // each tile's latitude and longitude, from its place on the sphere (the first axis is the pole)
+  function worldLL() {
+    const P = nightPos(), N = W * H, lat = new Float32Array(N), lon = new Float32Array(N);
+    for (let i = 0; i < N; i++) { lat[i] = Math.asin(Math.max(-1, Math.min(1, P[3 * i] / 127))); lon[i] = Math.atan2(P[3 * i + 2], P[3 * i + 1]); }
+    return { lat, lon };
+  }
+  // the world laid flat by longitude and latitude (a plain rectangle), each tile's colour spread
+  // over its cell and the gaps filled from their neighbours; the realms' colours over the land
+  function worldFlat(w, h) {
+    const { lat, lon } = worldLL(), base = (GR.bases.terrain || gbase()).getContext("2d").getImageData(0, 0, W, H).data;
+    const tint = started ? gtint().getContext("2d").getImageData(0, 0, W, H).data : null;
+    const out = new Uint8ClampedArray(w * h * 4), have = new Uint8Array(w * h);
+    for (let i = 0; i < W * H; i++) {
+      const x = Math.floor((lon[i] / (2 * Math.PI) + 0.5) * w) % w, y = Math.min(h - 1, Math.floor((0.5 - lat[i] / Math.PI) * h)), o = i * 4;
+      let c = [base[o], base[o + 1], base[o + 2]];
+      if (tint && tint[o + 3]) { const a = tint[o + 3] / 255 * 0.55; c = c.map((v, k) => v + (tint[o + k] - v) * a); }
+      // (near the poles a tile spans more longitude: it is spread wider there)
+      const sx = Math.min(24, Math.ceil(1 / Math.max(0.04, Math.cos(lat[i]))));
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -sx; dx <= sx; dx++) {
+        const X = (x + dx + w) % w, Y = y + dy; if (Y < 0 || Y >= h) continue; const j = Y * w + X;
+        if (have[j] === 2 && (dx || dy)) continue;
+        out[j * 4] = c[0]; out[j * 4 + 1] = c[1]; out[j * 4 + 2] = c[2]; out[j * 4 + 3] = 255; have[j] = dx || dy ? 1 : 2;
+      }
+    }
+    for (let pass = 0; pass < 6; pass++) for (let j = 0; j < w * h; j++) {
+      if (have[j]) continue; const x = j % w, y = (j / w) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const Y = y + dy; if (Y < 0 || Y >= h) continue; const k = Y * w + (x + dx + w) % w; if (have[k]) { out.set(out.subarray(k * 4, k * 4 + 4), j * 4); have[j] = 1; break; } }
+    }
+    return out;
+  }
+  // a globe, turned by yaw and tilt, lit from the upper left and dithered at its edge as an old
+  // atlas program drew one; a Mercator from the flat world, cut at 80 degrees
+  const GLOBE = { yaw: 0, tilt: 0.35, mode: "globe", flat: null, fw: 360, fh: 180 };
+  function globeDraw(cv) {
+    const g = cv.getContext("2d"), w = cv.width, h = cv.height, F2 = GLOBE.flat, fw = GLOBE.fw, fh = GLOBE.fh;
+    const img = g.createImageData(w, h), d = img.data, bg = hex(C("deep")), ink = hex(C("line2"));
+    const sample = (lo, la, o) => { const x = Math.floor((lo / (2 * Math.PI) + 0.5) * fw) % fw, y = Math.min(fh - 1, Math.max(0, Math.floor((0.5 - la / Math.PI) * fh))), k = ((y * fw + (x + fw) % fw)) * 4; d[o] = F2[k]; d[o + 1] = F2[k + 1]; d[o + 2] = F2[k + 2]; d[o + 3] = 255; };
+    for (let j = 0; j < w * h; j++) { d[j * 4] = bg[0]; d[j * 4 + 1] = bg[1]; d[j * 4 + 2] = bg[2]; d[j * 4 + 3] = 255; }
+    if (GLOBE.mode === "globe") {
+      const R = Math.min(w, h) / 2 - 3, cx = w / 2, cy = h / 2, cy0 = Math.cos(GLOBE.tilt), sy0 = Math.sin(GLOBE.tilt);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const X = (x + 0.5 - cx) / R, Y = (cy - y - 0.5) / R, r2 = X * X + Y * Y, o = (y * w + x) * 4;
+        if (r2 > 1) { if (r2 < 1.04) { d[o] = ink[0]; d[o + 1] = ink[1]; d[o + 2] = ink[2]; } continue; }
+        const Z = Math.sqrt(1 - r2), y1 = Y * cy0 + Z * sy0, z1 = -Y * sy0 + Z * cy0;   // tilt toward the viewer
+        sample(Math.atan2(X, z1) + GLOBE.yaw, Math.asin(y1), o);
+        // light from the upper left, in four steps with an ordered dither (no smooth shading)
+        const l = Math.max(0, -0.45 * X + 0.55 * Y + 0.7 * Z), b = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y & 3) * 4 + (x & 3)] / 16;
+        const f = 0.55 + 0.15 * Math.floor(l * 3 + b); d[o] *= f; d[o + 1] *= f; d[o + 2] *= f;
+      }
+    } else {
+      const merc = GLOBE.mode === "mercator", top = Math.log(Math.tan(Math.PI / 4 + 80 * Math.PI / 360));
+      for (let y = 0; y < h; y++) {
+        const t = 1 - 2 * (y + 0.5) / h, la = merc ? 2 * Math.atan(Math.exp(t * top)) - Math.PI / 2 : t * Math.PI / 2;
+        for (let x = 0; x < w; x++) sample((x + 0.5) / w * 2 * Math.PI - Math.PI + GLOBE.yaw, la, (y * w + x) * 4);
+      }
+    }
+    g.putImageData(img, 0, 0);
+  }
+  function viewCard() {
+    if (timer) play();
+    const c = $("card"); c.hidden = false; c.classList.remove("start");
+    const opt = (id, v, t) => '<button data-vw="' + id + '" data-v="' + v + '" aria-pressed="' + (String(VIEW[id]) === String(v)) + '">' + t + "</button>";
+    const projs = [["globe", "Globe"], ["plain", "Plain rectangle"], ["mercator", "Mercator"]];
+    c.innerHTML = '<div><h2>View</h2><div class="muted">' + rich("The play map keeps its own projection. Here the same world can be looked at as a globe, a plain rectangle or a Mercator; drag to turn it. Kept on this device.") + "</div>" +
+      (LOOP && GR && W ? '<div class="row" id="vw-proj">' + projs.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + (GLOBE.mode === k) + '">' + t + "</button>").join("") + '</div><canvas id="vw-globe" class="globe" width="' + (GLOBE.mode === "globe" ? 300 : 480) + '" height="' + (GLOBE.mode === "globe" ? 300 : GLOBE.mode === "mercator" ? 330 : 240) + '"></canvas>' : "") +
+      '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
+      '<h3>Interface</h3><div class="row"><span class="muted">Text</span>' + opt("uis", 0.9, "Smaller") + opt("uis", 1, "As made") + opt("uis", 1.15, "Larger") + opt("uis", 1.3, "Largest") + "</div>" +
+      '<div class="row"><span class="muted">Layout</span>' + opt("dense", 0, "Roomy") + opt("dense", 1, "Dense") + "</div>" +
+      '<div class="row"><span class="muted">Motion</span>' + opt("calm", 0, "As made") + opt("calm", 1, "Calm") + "</div>" +
+      '<div class="row"><button id="vw-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
+    c.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => { const k = b.dataset.vw; VIEW[k] = +b.dataset.v; viewApply(); fit(); render(); drawMap(); viewCard(); });
+    c.querySelectorAll("[data-proj]").forEach(b => b.onclick = () => { GLOBE.mode = b.dataset.proj; viewCard(); });
+    $("vw-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
+    const cv = $("vw-globe"); if (!cv) return;
+    if (!GLOBE.flat || GLOBE.key !== F) { GLOBE.flat = worldFlat(GLOBE.fw, GLOBE.fh); GLOBE.key = F; }
+    globeDraw(cv);
+    let drag = null;
+    cv.onpointerdown = e => { drag = [e.clientX, e.clientY, GLOBE.yaw, GLOBE.tilt]; cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => { if (!drag) return; GLOBE.yaw = drag[2] - (e.clientX - drag[0]) * 0.012; if (GLOBE.mode === "globe") GLOBE.tilt = Math.max(-1.2, Math.min(1.2, drag[3] + (e.clientY - drag[1]) * 0.01)); globeDraw(cv); };
+    cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+  }
+  if (BENCH) BENCH.view428 = () => ({ ...VIEW, mode: GLOBE.mode });

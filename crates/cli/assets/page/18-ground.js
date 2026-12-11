@@ -335,7 +335,8 @@
       if (GL === "terrain") { if (SL[0] && !lit) seaWaves(g, s, k, X, Y, ww, hh, fl); livingGround(g, s, k); }
       // the weather, under the night (0.103.0)
       if (wx && SL[0]) g.drawImage(wx, 0, 0, W, H, 0, 0, W * s, H * s);
-      if (night && SL[0]) g.drawImage(night, 0, 0, W, H, 0, 0, W * s, H * s);
+      // (a softer night, item 428: the dark at half strength, the lights as they are)
+      if (night && SL[0]) { g.globalAlpha = VIEW.soft ? 0.5 : 1; g.drawImage(night, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     // the lit ground over the drawn one (item 455), or the drawn one alone

@@ -28,6 +28,7 @@
       '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
       '<button id="m-main"><span>Main menu</span><small>start a new world. This game stays under Continue last game until a new one has run a month</small></button>' +
       '<button id="m-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
+      '<button id="m-view"><span>View</span><small>the world as a globe or a flat map, a softer night, text size, layout and motion</small></button>' +
       '<button id="m-sound"><span>Sound</span><small>volume, the bassline, and what is heard</small></button>' +
       '<button id="m-about"><span>About</span><small>this version, what is in it, and how it was made</small></button></div>' +
       '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + '<label class="muted"><input type="checkbox" id="m-lvup" ' + (lvupOn ? "checked" : "") + "> year's end card</label>" + (LOOP ? '<label class="muted">day and night <select id="m-day">' + [[0, "off"], [2, "a day in 2 min"], [4, "a day in 4 min"], [8, "a day in 8 min"]].map(([v, t]) => '<option value="' + v + '"' + (v === dayMin ? " selected" : "") + ">" + t + "</option>").join("") + "</select></label>" + '<label class="muted"><input type="checkbox" id="m-wx" ' + (wxOn ? "checked" : "") + "> weather on the map</label>" : "") + (PL.db ? '<label class="muted"><input type="checkbox" id="m-plog" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div></div>";
@@ -35,6 +36,7 @@
     $("m-save").onclick = saveCard;
     $("m-about").onclick = aboutCard;
     $("m-theme").onclick = themeCard;
+    $("m-view").onclick = viewCard;
     $("m-sound").onclick = soundCard;
     $("m-pause").onchange = e => { pauseOn = e.target.checked; };
     if ($("m-plog")) $("m-plog").onchange = e => { plogOn = e.target.checked; save(); if (plogOn) plogFlush(true); };

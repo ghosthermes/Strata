@@ -820,3 +820,8 @@ h2 { color: var(--fg); }
 .sdetail .ledger b, .sdetail .ledger span { font-family: var(--font-data); font-size: 1em; font-size-adjust: none; }
 /* the logo is drawn (item 461): a core sample, not a face */
 .brand { line-height: 0; top: 0; padding: 0 0.2em 0 0; } #logo { display: block; image-rendering: pixelated; }
+/* view options (item 428): text size, a dense layout, calm motion; the world viewer's canvas */
+.frame { font-size: calc(var(--fs, 14px) * var(--uis, 1)); --px-s: calc(var(--fs, 14px) * var(--uis, 1) * 16 / 17); --px-m: calc(var(--fs, 14px) * var(--uis, 1) * 24 / 17); --px-l: calc(var(--fs, 14px) * var(--uis, 1) * 32 / 17); --ld-s: calc(var(--fs, 14px) * var(--uis, 1) * 12.5 / 17); }
+body.dense .pane > div, body.dense .card > div { padding: 0.45em 0.6em; } body.dense .pane { gap: 0.35em; } body.dense .res { padding: 0.15em 0.5em; } body.dense h3 { margin-bottom: 0.3em; }
+body.calm *, body.calm *::before, body.calm *::after { animation: none !important; transition: none !important; }
+canvas.globe { display: block; margin: 0.5em auto; max-width: 100%; image-rendering: pixelated; cursor: grab; touch-action: none; border: 2px solid var(--ink); background: var(--deep); }
