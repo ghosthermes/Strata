@@ -420,6 +420,8 @@ impl Sim {
             let pop = r.pop.max(1.0);
             let counted = r.counted;
             let r_mobilised = r.mobilised;
+            // (W3) the levy comes out of its own classes' labour: on the land, or in the works
+            let (lev_land, lev_rest) = crate::war::levy_split(r);
             // (W2) land an enemy army holds turns out half (`war::OCCUPIED_OUTPUT`)
             let held = if r.held_by.is_some() && crate::war::fronts_rule() { crate::war::OCCUPIED_OUTPUT } else { 1.0 };
             let heat_here = heat(r);
@@ -431,8 +433,8 @@ impl Sim {
             let m = &mut r.market;
             let mut supply = [0.0; N];
             // hands under arms make nothing (`war::MOBIL_HANDS`)
-            let at_work = (1.0 - crate::war::MOBIL_HANDS * r_mobilised) * held;
             for g in 0..N {
+                let at_work = (1.0 - crate::war::MOBIL_HANDS * r_mobilised * if g == GRAIN { lev_land } else { lev_rest }).max(0.0) * held;
                 supply[g] = DT * YIELD * y * m.alloc[g] * prod[g] * at_work;
             }
             // (output already carries the buildings' average; each good gets its own building's share of it)

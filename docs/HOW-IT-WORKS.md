@@ -3645,7 +3645,8 @@ less people held of one's own, as shares) + `SCORE_LINES` (0.4) x mean line; it 
 read by `position` and the peace rules as before. Breakthroughs no longer move borders;
 `pick_prize` names the most peopled held region first, and one not held only from a war score of
 `SCORE_PROVINCE` (0.5); `settle` then signs over every other held region, never the loser's last.
-A holder gathers `HOLD_INFAMY` (0.1) infamy a year per region held, which keeps the leagues
+A holder gathers `HOLD_INFAMY` (0.1) infamy a year per region held while a war for land stands
+between them (`Deal::land`), which keeps the leagues
 (`tests/wars.rs`: feared realm-years 360 and leagues joined 84, against 574 and 128 at 0.136 and
 18 and 4 without it). An army at war buys `MUNITIONS` (fuel 0.06, ore 0.04 of output) in its
 markets, and `military` loses `MUNITIONS_SHORT` (0.3) x the fuel shortage and
@@ -3656,3 +3657,23 @@ war. Measured (`examples/wars.rs`, 8 worlds, 300 years): provinces changing hand
 century a world (25-26) against 33; realms ended by a breakthrough 1.5 a century against 18.8. Page:
 `warMarks` (10-map.js) draws held land and the trenches; `linesHTML` (13-war.js) the lines and
 battles; frame fields `held_by`, `wars[].lines`, `wars[].battles`. Test `tools/page/fronts.js`.
+
+### The levy and the will by class (0.138.0, war slice W3, item 470)
+
+`levy_rule()` (`STRATA_LEVY=old` restores 0.137; needs `fronts_rule`). `levy_weight(mode, kind)`
+weighs a head of each class in the levy (tributary: peasants 1, lords 0.5, others 0.3;
+capitalist: unwaged 1.2, proletariat 1, petty owners 0.6, traders and landlords 0.3, capital 0.2;
+communal: commoners and cadre 1; directorate: proletariat and unwaged 1, capital 0.1; others 0.5).
+`levy_of(r)` gives each class's share of a region's soldiers; the total stays `MOBIL_HANDS`.
+`levy_split(r)` turns it into (land, rest) factors, each at most 3, and `goods.rs` takes the
+soldiers out of the grain by the first and out of every other good by the second. `fight_lines`
+shares each region's dead among its classes by the levy, those that give the officers
+(`officers`: lords; capital and landlords; cadre) at `OFFICERS_DIE` (0.4), into
+`War::dead_by[side][kind]`. `side_support` gives each class k a will of its own: the side's
+common causes plus `-WILL_DEAD` (400) x dead / people and `-WILL_HANDS` (250) x soldiers /
+people; the side's will is the mean weighed by people x (0.5 + organisation) x (2 for the ruling
+class), and the two class terms appear as power-weighted causes. `Support::classes` carries
+(kind, will, weight) to the page: frame `wars[].sup[s][2]` = [kind, will, weight, dead];
+`classWills` (13-war.js). Measured (`examples/wars.rs`): provinces changing hands in war 26.4 a
+century a world, wars standing 2.5 (3.0 at 0.137). Test: `tools/page/fronts.js` (her war's
+classes, says summing to one, dead by class), with the hook `__strata.declare(q)`.

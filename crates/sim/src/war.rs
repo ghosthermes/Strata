@@ -52,6 +52,8 @@ pub struct War {
     pub lines: Vec<Line>,
     /// The last battles of this war, newest last (`BATTLES_KEPT` at most), for the page.
     pub battles: Vec<Battle>,
+    /// The dead of each side by class kind (`ClassKind as usize`), W3.
+    pub dead_by: [[f64; 10]; 2],
 }
 
 /// A front between two enemy realms that touch (war slice W2, item 469).
@@ -285,6 +287,9 @@ pub struct Support {
     pub now: f64,
     /// (cause, points); the points sum, with 100, to `now` before it is held to 0..100.
     pub causes: Vec<(&'static str, f64)>,
+    /// (W3) each class kind on the side: (kind as u8, its own will 0..100, its weight in the
+    /// side's will 0..1), for the War page.
+    pub classes: Vec<(u8, f64, f64)>,
 }
 
 /// Years an offer from the other side stands, and the wait before the next.
@@ -365,6 +370,72 @@ pub fn fronts_rule() -> bool {
     static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *K.get_or_init(|| std::env::var("STRATA_FRONTS").map(|x| x != "old").unwrap_or(true))
 }
+/// The levy by class (war slice W3, item 470). Thesis (to 0.137): the call-up took 3 in a
+/// hundred of every region's hands, evenly. Counter: no army was drawn evenly. The lords ride
+/// and the peasants march; owners' sons are officers and workers the infantry; that is the
+/// whole class content of war. Synthesis: each order draws its army by a table of weights a
+/// head, the soldiers come out of their own class's labour, and the dead come from the classes
+/// that were sent, officers at four tenths the rate. `STRATA_LEVY=old` (native) draws evenly.
+pub fn levy_rule() -> bool {
+    static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *K.get_or_init(|| fronts_rule() && std::env::var("STRATA_LEVY").map(|x| x != "old").unwrap_or(true))
+}
+/// The weight a head of class `k` carries in the levy of an order `mode`.
+pub fn levy_weight(mode: Mode, k: ClassKind) -> f64 {
+    use ClassKind::*;
+    match mode {
+        // the peasants march; the lords ride with their retinues
+        Mode::Tributary => match k { Peasants => 1.0, Lords => 0.5, _ => 0.3 },
+        // the unwaged enlist for pay; workers fill the ranks; owners buy commissions
+        Mode::Capitalist => match k { Unwaged => 1.2, Proletariat => 1.0, PettyOwners => 0.6, Traders | Landlords => 0.3, Capital => 0.2, _ => 0.5 },
+        // one militia
+        Mode::Communal => match k { Commoners | Cadre => 1.0, _ => 0.5 },
+        Mode::Directorate => match k { Proletariat | Unwaged => 1.0, Capital => 0.1, _ => 0.5 },
+        _ => 1.0,
+    }
+}
+/// Does class `k` give an order `mode` its officers (who die at `OFFICERS_DIE` the rate)?
+pub fn officers(mode: Mode, k: ClassKind) -> bool {
+    use ClassKind::*;
+    match mode {
+        Mode::Tributary => k == Lords,
+        Mode::Capitalist => matches!(k, Capital | Landlords),
+        Mode::Communal | Mode::Directorate => k == Cadre,
+        _ => false,
+    }
+}
+pub const OFFICERS_DIE: f64 = 0.4;
+/// Will a class loses for its dead, as a share of its people (400 points for all of them), and
+/// for its hands under arms (250 points for all of them: 7.5 for the usual three in a hundred).
+pub const WILL_DEAD: f64 = 400.0;
+pub const WILL_HANDS: f64 = 250.0;
+/// The share of region `r`'s soldiers each of its classes gives (in the order of `r.classes`).
+pub fn levy_of(r: &crate::history::Region) -> Vec<f64> {
+    let w: Vec<f64> = r.classes.iter().map(|c| c.share * if levy_rule() { levy_weight(r.mode, c.kind) } else { 1.0 }).collect();
+    let t: f64 = w.iter().sum::<f64>().max(1e-12);
+    w.into_iter().map(|x| x / t).collect()
+}
+/// How hard the levy falls on the land against the rest of the region's work: (on the grain,
+/// on everything else), each 1 where the levy falls evenly. The soldiers come out of their own
+/// class's labour: a peasant levy cuts the grain, a workers' levy the mills.
+pub fn levy_split(r: &crate::history::Region) -> (f64, f64) {
+    if !levy_rule() {
+        return (1.0, 1.0);
+    }
+    let land = |k: ClassKind| matches!(k, ClassKind::Peasants | ClassKind::Commoners);
+    let lv = levy_of(r);
+    let (mut sold, mut pop) = (0.0, 0.0);
+    for (c, x) in r.classes.iter().zip(&lv) {
+        if land(c.kind) {
+            sold += x;
+            pop += c.share;
+        }
+    }
+    let a = if pop > 0.01 { (sold / pop).min(3.0) } else { 1.0 };
+    let b = if pop < 0.99 { ((1.0 - sold) / (1.0 - pop)).min(3.0) } else { 1.0 };
+    (a, b)
+}
+
 /// Battles on a line in a year. Each moves the line `drift() / BATTLES_A_YEAR` toward its
 /// winner, and the winner is drawn by strength, so the yearly move expected is the drift of
 /// old (thesis kept: the stronger side gains as fast as before; only the steps are now events).
@@ -717,7 +788,7 @@ impl Sim {
         if let Some(o) = self.overlord_of(pb).filter(|&o| !a.contains(&o) && !busy(o)) {
             b.push(o);
         }
-        self.wars_on.push(War { a, b, since: year, age: 0.0, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0, goal, prepaid, lines: vec![], battles: vec![] });
+        self.wars_on.push(War { a, b, since: year, age: 0.0, score: 0.0, taken: (0, 0), dead: (0.0, 0.0), offer: None, offer_left: 0.0, offer_wait: 1.0, goal, prepaid, lines: vec![], battles: vec![], dead_by: [[0.0; 10]; 2] });
         // the neighbours count what a realm sets out to take, the day it says so
         self.polities[pa].purse.infamy += prepaid;
         // (who came in with whom is said once, in the chronicle)
@@ -1131,7 +1202,7 @@ impl Sim {
 
     /// Support for war `wi` on the player's side (`mine`) or the other.
     pub fn war_support(&self, wi: usize, mine: bool, year: i32) -> Support {
-        let none = Support { now: 0.0, causes: vec![] };
+        let none = Support { now: 0.0, causes: vec![], classes: vec![] };
         let (Some(me), Some(w)) = (self.player_polity(), self.wars_on.get(wi)) else { return none };
         if !w.a.contains(&me) && !w.b.contains(&me) {
             return none;
@@ -1141,7 +1212,7 @@ impl Sim {
 
     /// Support for war `wi` on one side of it (`a`: the side that declared), whoever rules there.
     pub fn side_support(&self, wi: usize, a: bool, _year: i32) -> Support {
-        let none = Support { now: 0.0, causes: vec![] };
+        let none = Support { now: 0.0, causes: vec![], classes: vec![] };
         let Some(w) = self.wars_on.get(wi) else { return none };
         let side = if a { &w.a } else { &w.b };
         let score = if a { w.score } else { -w.score };
@@ -1171,9 +1242,49 @@ impl Sim {
         if self.treasury_of(side[0]) <= 0.0 {
             causes.push(("soldiers unpaid", -20.0));
         }
+        // (W3) will to fight by class: each class tires by its own dead and its own hands under
+        // arms, and the side's will is the classes' wills weighed by their power in the state
+        // (their people, by half again their organisation, the ruling class twice over), so the
+        // peace stays a decision of whoever rules
+        let mut classes = vec![];
+        if levy_rule() {
+            let sd = if a { 0 } else { 1 };
+            let (mut pk, mut sk, mut ok, mut rk) = ([0.0f64; 10], [0.0f64; 10], [0.0f64; 10], [false; 10]);
+            for r in self.regions.iter().filter(|r| side.contains(&r.polity)) {
+                let lv = levy_of(r);
+                let ruling = r.ruling().map(|c| r.classes[c].kind as usize);
+                for (c, x) in r.classes.iter().zip(lv) {
+                    let k = c.kind as usize;
+                    pk[k] += r.pop * c.share;
+                    ok[k] += r.pop * c.share * c.org;
+                    sk[k] += r.pop * MOBIL_HANDS * r.mobilised * x;
+                    rk[k] |= ruling == Some(k);
+                }
+            }
+            let (mut dead, mut hands, mut power) = (0.0, 0.0, 0.0);
+            let common = causes.iter().map(|c| c.1).sum::<f64>();
+            for k in 0..10 {
+                if pk[k] < 1e-9 {
+                    continue;
+                }
+                let pw = pk[k] * (0.5 + ok[k] / pk[k]) * if rk[k] { 2.0 } else { 1.0 };
+                let (dk, hk) = (-WILL_DEAD * w.dead_by[sd][k] / pk[k], -WILL_HANDS * sk[k] / pk[k]);
+                dead += pw * dk;
+                hands += pw * hk;
+                power += pw;
+                classes.push((k as u8, (100.0 + common + dk + hk).clamp(0.0, 100.0), pw));
+            }
+            if power > 0.0 {
+                causes.push(("the dead, by the classes that bury them", dead / power));
+                causes.push(("hands under arms, by the classes that give them", hands / power));
+                for c in classes.iter_mut() {
+                    c.2 /= power;
+                }
+            }
+        }
         causes.retain(|c| c.1.abs() >= 0.5);
         let now = (100.0 + causes.iter().map(|c| c.1).sum::<f64>()).clamp(0.0, 100.0);
-        Support { now, causes }
+        Support { now, causes, classes }
     }
 
     /// What the other side would put on the table today, if anything (see `War::offer`).
@@ -1605,6 +1716,7 @@ impl Sim {
     /// its line; battles move it, kill on both sides, and at either end a region is occupied
     /// or freed. Returns the war score.
     fn fight_lines(&mut self, k: usize, year: i32, dt: f64, mine: bool) -> f64 {
+        let k_war = k;
         let w = self.wars_on[k].clone();
         let mut pairs: Vec<(usize, usize)> = vec![];
         for (ra, rb) in self.fronts(&w) {
@@ -1632,10 +1744,21 @@ impl Sim {
             let (da, db) = if a_won { (0.5 * toll, 1.5 * toll) } else { (1.5 * toll, 0.5 * toll) };
             for (p, q, d) in [(l.p, l.q, da), (l.q, l.p, db)] {
                 let people = self.people_on(p, q).max(1.0);
+                let side = if w.a.contains(&p) { 0 } else { 1 };
                 for i in 0..self.regions.len() {
                     if self.regions[i].polity == p && self.world.regions[i].neighbours.iter().any(|&m| self.regions[m].polity == q) {
                         let r = &mut self.regions[i];
+                        let before = r.pop;
                         r.pop = (r.pop - d * r.pop / people).max(r.pop * 0.5);
+                        // (W3) the dead are counted by the classes that were sent, officers at four tenths
+                        let fell = before - r.pop;
+                        let lv = levy_of(r);
+                        let wt: Vec<f64> = r.classes.iter().zip(&lv).map(|(c, x)| x * if officers(r.mode, c.kind) { OFFICERS_DIE } else { 1.0 }).collect();
+                        let t: f64 = wt.iter().sum::<f64>().max(1e-12);
+                        let kinds: Vec<usize> = r.classes.iter().map(|c| c.kind as usize).collect();
+                        for (k, x) in kinds.into_iter().zip(wt) {
+                            self.wars_on[k_war].dead_by[side][k] += fell * x / t;
+                        }
                     }
                 }
             }

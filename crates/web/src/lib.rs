@@ -1398,7 +1398,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 let dead = if mine >= 0 { w.dead } else { (w.dead.1, w.dead.0) };
                 let sup = |m: bool| {
                     let s = sim.war_support(wi, m, game.year + 1);
-                    format!("[{},{}]", num(s.now, 0), list(s.causes.iter(), |c| format!("[{},{}]", esc(c.0), num(c.1, 0))))
+                    // (W3) and by class: [kind, its will, its weight in the side's will, its dead]
+                    let a_side = sim.player_polity().map(|p| w.a.contains(&p)).unwrap_or(true) == m;
+                    let dead = &w.dead_by[if a_side { 0 } else { 1 }];
+                    format!("[{},{},{}]", num(s.now, 0), list(s.causes.iter(), |c| format!("[{},{}]", esc(c.0), num(c.1, 0))), list(s.classes.iter(), |c| format!("[{},{},{},{}]", c.0, num(c.1, 0), num(c.2, 3), num(dead[c.0 as usize], 1))))
                 };
                 let offer = w.offer.map(|t| format!("[{},{}]", t, (w.offer_left * (strata_sim::goods::MONTHS * strata_sim::goods::DAYS) as f64).ceil().max(1.0) as i64)).unwrap_or("null".into());
                 format!(

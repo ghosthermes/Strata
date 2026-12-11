@@ -39,12 +39,18 @@
   // and what moves it, the terms with the provinces they name, and any letter from the other camp.
   const WILL_HELP = TEXT.help.will.text.join(" ");
   const COST_HELP = TEXT.help.cost.text.join(" ");
+  // Will to fight by class (W3, item 470): each class's own will, its weight in the side's (its
+  // people, organisation, and twice over if it rules), and its dead. Heaviest first.
+  function classWills(cl) {
+    if (!cl || !cl.length) return "";
+    return '<div class="live cw">' + cl.slice().sort((a, b) => b[2] - a[2]).filter(c => c[2] >= 0.01).map(([k, wl, wt, dd]) => "<div><span>" + tt(CLASSES[k], CLASSES[k]) + " <small class=\"muted\">say " + Math.round(wt * 100) + (dd >= 1 ? " · " + Math.round(dd).toLocaleString() + " dead" : "") + "</small></span><b class=\"" + (wl <= 25 ? "bad" : wl <= 50 ? "" : "good") + "\">" + Math.round(wl) + "</b></div>").join("") + "</div>";
+  }
   function willHTML(title, sup, dead, zero) {
     const [now, causes] = sup, col = now <= 25 ? "red" : now <= 50 ? "orange" : "green";
     return '<div class="will1"><small class="muted">' + title + '</small><div class="will"><b style="color:var(--' + col + ')">' + now + '</b><span class="muted"> of 100</span></div>' +
       '<div class="billbar"><b style="width:' + now + "%;background:var(--" + col + ')"></b></div><div class="live">' +
       causes.map(([c, p]) => "<div><span>" + esc(c) + '</span><b class="' + (p < 0 ? "bad" : "good") + '">' + signed(p) + "</b></div>").join("") +
-      "<div><span>dead at the front</span><b>" + Math.round(dead).toLocaleString() + '</b></div></div><div class="zero ' + (now <= 25 && zero[1] ? "bad" : "muted") + '">At zero: ' + esc(zero[0]) + ".</div></div>";
+      "<div><span>dead at the front</span><b>" + Math.round(dead).toLocaleString() + "</b></div></div>" + classWills(sup[2]) + '<div class="zero ' + (now <= 25 && zero[1] ? "bad" : "muted") + '">At zero: ' + esc(zero[0]) + ".</div></div>";
   }
   const warBtn = (attr, on, label, note, fx) => "<button " + attr + (on ? "" : " disabled") + "><span>" + esc(label) + "</span>" + (note ? "<small>" + esc(note) + "</small>" : "") + fx.map(([w, ok]) => '<small class="' + (ok ? "good" : "bad") + '">' + (ok ? "+ " : "− ") + esc(w) + "</small>").join("") + "</button>";
   // The league (see the glossary's "infamy"): the chance in a year of war that a neighbour joins a realm's enemies.

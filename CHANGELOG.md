@@ -3,6 +3,29 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.138.0
+
+Item 470 (war slice W3): **the levy and the will to fight, by class.**
+- **Each order draws its army by its own table.** The lords' realms call up the peasants first
+  and the lords ride at half their weight; capital's realms call up the unwaged and the workers,
+  the petty owners at six in ten and the owners at a fifth; the communes call commoners and cadre
+  alike; the Directorate calls the workers and spares capital. The army is still three in a
+  hundred of the hands, but it comes out of its own classes' work: a peasant levy cuts the grain,
+  a workers' levy the mills.
+- **The dead are counted by class.** Each battle's dead are shared among the classes by the levy,
+  and the class that gives the officers (the lords, capital and the landlords, the cadre) loses
+  them at four tenths the rate.
+- **The will to fight is each class's, weighed by its say.** A class loses will for its own dead
+  (400 points for all its people) and for its own hands under arms (250); the side's will is the
+  classes' wills weighed by their numbers, their organisation and, for the ruling class, double.
+  The War page shows each class's will, its say and its dead. The causes "the dead, by the
+  classes that bury them" and "hands under arms, by the classes that give them" replace the old
+  flat ones.
+- Measured (8 worlds, 300 years): provinces changing hands in war 26 a century a world; wars
+  standing at once 2.5 against 3.0. The table holds 3 figures out of band as before (changes of
+  ruling order in the first 80 years 41, band to 40). `STRATA_LEVY=old` restores 0.137's levy.
+- Holding land gathers infamy only in a war for land (a fix to 0.137.0).
+
 ## 0.137.0
 
 Item 469 (war slice W2): **fronts, occupation and battles.**
