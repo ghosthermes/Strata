@@ -81,6 +81,13 @@ fn the_alarmed_arm_out_of_their_rulers_table() {
         if [p, q].iter().any(|&x| alarmed.polity_mode(x) != sim.polity_mode(x) || calm.polity_mode(x) != sim.polity_mode(x)) {
             continue;
         }
+        // (nor while the alarmed realm keeps the same land: a region it takes at a peace in the
+        // year brings the alarm it had under its old masters, seen at 0.32 in the calm fork
+        // once war plans let raids and seizures settle within a year, 0.139)
+        let land = |s: &Sim| s.regions.iter().map(|r| r.polity == q).collect::<Vec<_>>();
+        if land(&alarmed) != land(&sim) || land(&calm) != land(&sim) {
+            continue;
+        }
         seen += 1;
         let of = |s: &Sim| {
             let rs: Vec<_> = s.regions.iter().filter(|r| r.polity == q && owning(r.mode)).collect();
