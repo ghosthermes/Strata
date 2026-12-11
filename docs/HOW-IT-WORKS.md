@@ -3644,11 +3644,14 @@ owner are no longer at war. `war_score` = `SCORE_HELD` (0.6) x (people held of t
 less people held of one's own, as shares) + `SCORE_LINES` (0.4) x mean line; it is `War::score`,
 read by `position` and the peace rules as before. Breakthroughs no longer move borders;
 `pick_prize` names the most peopled held region first, and one not held only from a war score of
-`SCORE_PROVINCE` (0.5). An army at war buys `MUNITIONS` (fuel 0.06, ore 0.04 of output) in its
+`SCORE_PROVINCE` (0.5); `settle` then signs over every other held region, never the loser's last.
+A holder gathers `HOLD_INFAMY` (0.1) infamy a year per region held, which keeps the leagues
+(`tests/wars.rs`: feared realm-years 360 and leagues joined 84, against 574 and 128 at 0.136 and
+18 and 4 without it). An army at war buys `MUNITIONS` (fuel 0.06, ore 0.04 of output) in its
 markets, and `military` loses `MUNITIONS_SHORT` (0.3) x the fuel shortage and
-`MUNITIONS_ORE_SHORT` (0.2) x the ore shortage (`STRATA_MUNX` tunes all four natively), which
-returned the Fuel works and the Mine to the 10% bite bar (15% and 12% on worlds 1-16, 16% and 10%
-on 17-32; 0.015/0.01 read 5-11%). `STRATA_FRONTS=old` restores 0.135's
+`MUNITIONS_ORE_SHORT` (0.2) x the ore shortage (`STRATA_MUNX` tunes all four natively). The Fuel
+works and the Mine read 6-16% on the bite gate at random across burns of 0.015 to 0.09, so
+`bite::PIT_EXEMPT` stays until the war slices are done. `STRATA_FRONTS=old` restores 0.135's
 war. Measured (`examples/wars.rs`, 8 worlds, 300 years): provinces changing hands in war 24-26 a
 century a world (25-26) against 33; realms ended by a breakthrough 1.5 a century against 18.8. Page:
 `warMarks` (10-map.js) draws held land and the trenches; `linesHTML` (13-war.js) the lines and

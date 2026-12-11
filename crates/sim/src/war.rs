@@ -377,6 +377,14 @@ pub const BATTLE_DEAD: f64 = 0.003 / BATTLES_A_YEAR;
 pub const OCCUPIED_OUTPUT: f64 = 0.5;
 /// The share of an occupied region's revenue its occupier takes for itself.
 pub const REQUISITION: f64 = 0.1;
+/// Infamy a realm gathers in a year for each region its armies hold of another's (W2). Thesis
+/// (to 0.136): infamy was counted when a province changed hands, and breakthroughs changed
+/// many. Counter: with borders moved only at a peace, the leagues that ringed a conqueror
+/// almost never formed (`tests/wars.rs`, four worlds: feared realm-years 574 at 0.136, 18).
+/// Synthesis: neighbours fear an army standing in another realm's land, as they feared land
+/// taken; holding two regions ten years counts as taking two (feared realm-years 360, leagues
+/// joined 84 against 128 at 0.136).
+pub const HOLD_INFAMY: f64 = 0.1;
 /// War score: weights of the people held (occupied over all) and of the lines' mean.
 pub const SCORE_HELD: f64 = 0.6;
 pub const SCORE_LINES: f64 = 0.4;
@@ -1294,6 +1302,26 @@ impl Sim {
                     self.take_region(taker, lost, year, true);
                     self.named(wi, a_wins);
                     tail = format!(" {} passed to the {}.", name, self.polities[self.regions[lost].polity].name);
+                    // (W2) and with it every other region the winner's armies hold, as a peace
+                    // signs over the land occupied (Victoria 3's occupied states): a war of long
+                    // advances still takes many provinces, each counted against the taker's name.
+                    // Never the loser's last.
+                    if fronts_rule() {
+                        let mut more = vec![];
+                        while let Some((t, l)) = self.pick_prize(&w, a_wins) {
+                            let lp = self.regions[l].polity;
+                            let held = self.regions[l].held_by.map(|h| won.contains(&h)).unwrap_or(false);
+                            if !held || self.regions.iter().filter(|r| r.polity == lp).count() <= 1 {
+                                break;
+                            }
+                            more.push(self.regions[l].name.clone());
+                            self.take_region(t, l, year, true);
+                            self.named(wi, a_wins);
+                        }
+                        if !more.is_empty() {
+                            tail = format!(" {} and {} passed to the {}.", name, more.join(", "), self.polities[self.regions[lost].polity].name);
+                        }
+                    }
                 }
             }
             let (winner, loser) = (won[0], lost_side[0]);
@@ -1675,6 +1703,7 @@ impl Sim {
                 self.regions[i].held_by = None;
                 continue;
             }
+            self.polities[h].purse.infamy += HOLD_INFAMY * dt;
             let took = self.requisitioned(i) * dt;
             if self.played(h) {
                 if let Some(s) = self.seat.as_mut() {

@@ -12,21 +12,25 @@ Item 469 (war slice W2): **fronts, occupation and battles.**
   of every four dead. The yearly move expected is the old drift.
 - **Occupation:** at either end of a line the side pushing occupies a region across it, or frees
   one of its own. Occupied land turns out half, and the army that holds it takes a tenth of what it
-  pays its own realm. Land held is not land owned: **no border moves until the peace**, which names
-  held land first, and a province nobody holds only from a war score of +50.
+  pays its own realm. Land held is not land owned: **no border moves until the peace**, which signs
+  over every region the winner's armies hold (never the loser's last), and a province nobody holds
+  only from a war score of +50.
+- **Holding land is feared:** a realm gathers a tenth of a point of infamy a year for each region
+  its armies hold, so a conqueror is ringed by leagues as before (with one province a peace, leagues
+  had all but stopped forming).
 - **The war score** is six parts the people each side's army holds of the other's and four parts
   where the lines stand.
 - **Coal and ore go to war:** an army in the field buys fuel and ore in its realm's markets (6 and
   4 in a hundred of what its regions turn out), and fights up to three tenths weaker short of fuel
-  and a fifth short of ore. The Fuel works and the Mine read 15% and 12% on the bite gate's first
-  16 worlds (16% and 10% on the next 16) and answer to the 10% bar again; their exemption (Raven's
-  card, 0.135) is lifted.
+  and a fifth short of ore. The pits still read 6-16% on the bite gate at random across five
+  settings of the burn, so they stay judged at 7.5% (Raven's card, 0.135, "until war") until the
+  war slices are done.
 - **On the map**, held land carries sparse diagonal ticks in the occupier's colour, and each line is
   a bone trench on the side being pushed back, its teeth toward the enemy, deeper as the line moves.
   **The War page** shows each line and the last battles.
 - Measured on 8 worlds over 300 years: provinces changing hands in war 25-26 a century a world
   (33 before); realms ended outright by a breakthrough 1.5 a century (18.8 before), as land now
-  passes only by treaty. Table re-pinned: 2 figures out of band (3 before).
+  passes only by treaty. Table re-pinned: 3 figures out of band, as before.
 - `STRATA_FRONTS=old` (native) restores the war of 0.136. Page test `tools/page/fronts.js`.
 
 ## 0.136.0
