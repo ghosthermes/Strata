@@ -69,6 +69,8 @@ fn a_ruler_at_war_pays_from_the_purse_and_fights_badly_unpaid() {
     }
     let paid = sim.military(pa);
     assert!(sim.declare_war(pa, pb, 41));
+    // (0.140, W5: past its crisis, which carries no weariness)
+    sim.wars_on[0].crisis = 0.0;
     assert!((sim.military(pa) - paid).abs() < 1e-9, "a paid army keeps its strength");
     sim.polities[pa].purse.treasury = 0.0;
     assert!((sim.military(pa) - 0.75 * paid).abs() < 1e-6 * paid.max(1.0), "an unpaid one loses a quarter");

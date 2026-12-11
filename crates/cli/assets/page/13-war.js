@@ -138,9 +138,9 @@
   const CALL = ["Stand down", "Garrison", "Partial", "General", "Total"];
   const CALL_FX = ["0.9 in 100 hands under arms · army ×0.55 · tires at half the pace", "1.8 in 100 · army ×0.8 · tires ×0.75", "3 in 100 · the army as it stands", "4.8 in 100 · army ×1.25 · tires ×1.35", "7.2 in 100 · army ×1.45 · tires ×1.8"];
   const PAYS = ["Requisition", "Wage stop", "Borrow", "Profits tax", "Expropriate"];
-  const PAYS_FX = ["grain taken at the gate: peasants and commoners live on 8 in 100 less, and lose 15 will", "wages held: workers live on 10 in 100 less and lose 15 will; owners' incomes rise a tenth", "the treasury pays, and borrows past what it holds; the interest comes after the peace", "the tax buys arms: army ×1.2; owners, landlords and traders live on a tenth less and lose 15 will; investment falls a tenth", "the arms works pass to the state: army ×1.3; owners and landlords live on a fifth less and lose 40 will"];
+  const PAYS_FX = ["grain taken at the gate: peasants and commoners live on 8 in 100 less, and lose 15 will", "wages held: workers live on 10 in 100 less and lose 15 will; owners' incomes rise a tenth", "the treasury pays, and borrows past what it holds; the interest comes after the peace", "the tax buys arms: army ×1.3; owners, landlords and traders live on a tenth less and lose 15 will; investment falls a tenth", "the arms works pass to the state: army ×1.3; owners and landlords live on a fifth less and lose 40 will"];
   const PLANS = ["Hold the line", "Offensive", "Attrition", "Raid and burn", "Buy the war", "People's war", "Shock and terror"];
-  const PLAN_FX = ["battles ×0.6 · your dead ×0.7 · your advance ×0.5", "battles ×1.5 · your dead ×1.4 · your advance ×1.3", "battles ×0.35 · their army ×0.9, short of arms · they tire twice as fast", "no land held: the regions facing you turn out 4 in 5 and you carry off their revenue · infamy 0.5 a year", "army ×1.5 for twice the soldiers' pay", "only in defence: the enemy fights at 0.8, advances at half the pace and takes nothing from what it holds · you tire at 0.7", "battles ×1.3 · infamy 1 a year"];
+  const PLAN_FX = ["battles ×0.6 · your dead ×0.7 · your advance ×0.5", "battles ×1.5 · your dead ×1.4 · your advance ×1.3", "battles ×0.35 · their army ×0.9, short of arms · they tire twice as fast", "no land held: the regions facing you turn out 4 in 5 and you carry off their revenue · infamy 0.5 a year", "army ×1.5 for twice the soldiers' pay", "only in defence: the enemy fights at 0.7, advances at half the pace and takes nothing from what it holds · you tire at 0.7", "battles ×1.3 · your advance ×1.25 · infamy 1 a year"];
   const stepRow = (attr, names, fx, at) => '<div class="steps" role="group">' + names.map((n, k) => '<button ' + attr + '="' + (k - 2) + '" aria-pressed="' + (k - 2 === at) + '" title="' + esc(n + ": " + fx[k]) + '">' + esc(n) + "</button>").join("") + "</div>" + '<div class="muted">' + rich(names[at + 2] + ": " + fx[at + 2] + ".") + "</div>";
   function leversHTML(atWar) {
     if (!F.mobil || !F.mobil[6]) return "";
@@ -178,9 +178,16 @@
       return [(you ? "you give in: " : "they give in: ") + andList(parts) + (you ? ". It is what they declared for" : ". It is what you declared for"), flag];
     };
     const gives = w.give >= 0 ? [[rn(w.give) + " and its " + ppl(w.give) + " pass to them", 0]] : [];
-    let h = '<div class="war"><h3>At war since year ' + w.since + " · " + warAge(w.age) + '</h3><h2>' + them.map(p => esc(F.pn[p])).join(", ") + "</h2>" +
+    let h = '<div class="war"><h3>' + (w.crisis > 0 ? "In crisis since year " + w.since : "At war since year " + w.since + " · " + warAge(w.age)) + '</h3><h2>' + them.map(p => esc(F.pn[p])).join(", ") + "</h2>" +
       (us.length > 1 ? '<div class="muted">Beside you: ' + us.filter(p => p !== s.polity).map(p => esc(F.pn[p])).join(", ") + "</div>" : "") +
       '<div class="muted">' + (iDeclared ? "You declared this war " : "They declared this war ") + tt("war goal", goalWords(goal, iDeclared)) + ". " + rich(iDeclared ? "At the peace you can ask for that or anything lighter: up to " + goalWeight(goal) + "." : "While they have the front and the will, nothing lighter sends them home: " + goalWeight(goal) + ".") + "</div>";
+    // (W5) the crisis before the shooting: both sides called up and paying, nobody fighting yet
+    if (w.crisis > 0) {
+      const months = Math.max(1, Math.ceil(w.crisis));
+      h += '<div class="offer"><h3>' + tt("crisis", "The crisis") + " · " + months + " month" + (months === 1 ? "" : "s") + " to the shooting</h3><div>" + rich("Both armies are called up and paid, and nobody has fired. Allies may still be called. When the crisis runs out, a side far the weaker may back down; if neither does, the war begins.") + '</div><div class="decs answers">' +
+        warBtn('data-back="' + wi + '"', true, "Back down", "no shot fired", iDeclared ? [["you are humbled: your rulers' unity falls in every region", 0], ["the infamy you paid for your goal stays", 0], ["a truce", 1]] : [["you give what they came for: " + goalWords(goal, false).replace(/^to /, ""), 0], ["you are humbled", 0], ["no one dies", 1]]) +
+        "</div></div>";
+    }
     if (w.offer) {
       const [t, days] = w.offer, nm = F.pn[them[0]];
       const what = ["The " + nm + " offers a peace with nothing changing hands.", "The " + nm + " offers to give up " + rn(w.take) + " for peace.", "The " + nm + " names its price: " + rn(w.give) + ", and the war ends."][t];
@@ -356,6 +363,8 @@
     }
     const pc = e.target.closest("[data-peace]");
     if (pc) { if (!pc.disabled) { const [w, t] = pc.dataset.peace.split(",").map(Number); if (X.make_peace(w, t)) { pull(); render(); } } return true; }
+    const bk = e.target.closest("[data-back]");
+    if (bk) { if (X.back_down(+bk.dataset.back)) { toast("<b>You backed down.</b> No shot was fired.", "ok"); pull(); render(); } return true; }
     const cu = e.target.closest("[data-callup]");
     if (cu) { X.set_call(+cu.dataset.callup); pull(); render(); return true; }
     const py = e.target.closest("[data-pays]");

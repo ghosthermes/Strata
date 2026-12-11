@@ -3,6 +3,32 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.140.0
+
+Item 472 (war slice W5): **the crisis before a war.**
+- **A declaration opens six months of crisis.** Both sides call up and pay their soldiers as at
+  war; nobody fights, nobody tires of it yet; allies may be called and leagues may join. The War
+  page counts the months down.
+- **Either side may back down.** The side declared on gives what was named and is humbled; the
+  side that declared is humbled and keeps the infamy it paid. No shot is fired.
+- **Rulers nobody plays back down** when the crisis runs out with their side, allies counted,
+  under a quarter of the other's strength (the side declared on) or under about three quarters
+  (the side that declared). Your call-up counts: a realm called up to General in the crisis
+  can send a declarer home.
+- Measured (8 worlds, 300 years): 29 declarations in 100 end in a back-down (the design asks one
+  in five to one in three; the design's half-strength rule gave 65); provinces changing hands in
+  war 33 a century a world. `STRATA_CRISIS=old` restores 0.139. Page test `tools/page/crisis.js`.
+- **The plans, retuned for fewer wars.** With a third of declarations ending in a back-down,
+  People's war and Shock and terror fell under a tenth in the bite gate. In a People's war the
+  enemy now fights at 0.7; Shock and terror advances ×1.25 on a win. Profits tax buys arms at ×1.3 (was
+  1.2; it read 8% on the army with fewer wars).
+- **The levers are judged in the fighting.** The bite gate now starts the shooting in the copies
+  it compares, since a declaration's six months of crisis took half of the year it reads and
+  left the plans at 8-9%. All 16 war levers bite (Raid and burn 11%, Attrition 21% once fronts
+  can turn, in 0.141.0).
+- Tests read only what they ask about: the remake test skips a seat that also paid for works or
+  a war in the year (one week of the remaking went unpaid in a thin treasury).
+
 ## 0.139.0
 
 Item 471 (war slice W4): **the three levers of a war: who is sent, who pays, and the plan.**

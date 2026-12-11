@@ -434,6 +434,12 @@ title = War plan
 text = One plan for each side of a war, never one for each front: Hold the line, Offensive or Attrition, and one of the order's own (the lords raid and burn, capital buys the war, the councils wage a people's war in defence, the Directorate rules by shock and terror). Each changes how often battles come, who dies in them and how far a win moves the line.
 text = Changing the plan costs three months at nine tenths of the side's strength. Rulers nobody plays choose theirs by the odds.
 
+[crisis]
+voice = Engine
+title = The crisis
+text = A declaration opens six months of crisis before any shot is fired. Both sides call up and pay their soldiers as at war, allies may be called and leagues may join, and nobody fights. Either side may back down: the side declared on gives what was named and is humbled; the side that declared is humbled and keeps the infamy it paid.
+text = When the crisis runs out, a ruler nobody plays backs down if its side, allies counted, is under a quarter of the other's strength (the side declared on) or under three quarters (the side that declared). Otherwise the war begins.
+
 [war goal]
 voice = Engine
 title = War goals
