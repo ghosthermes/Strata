@@ -56,6 +56,11 @@ Item 469 (war slice W2): **fronts, occupation and battles.**
   passes only by treaty. Table re-pinned: 3 figures out of band, as before.
 - `STRATA_FRONTS=old` (native) restores the war of 0.136. Page test `tools/page/fronts.js`.
 
+From the other lanes:
+- **Pacing is tested on the built page (item 220).** `tools/page/pacing.js` plays three eras for 40 years at speed 5, answers each card with its first choice and holds the clock's stops a decade between 0.4 and 4 (`tools/page/pacing-budget.json`; 0.92 at 0.136.0). CI gains a fourth job, `page`, that builds the page and runs the smoke and pacing tests on it. Engine untouched.
+- **Sound is one press away (item 437).** A Sound button beside Dyslexic in the top bar, and the M key, turn all sound off and on; the Sound card's box and the button agree. A player whose system asks for reduced motion starts at a lower volume with no hover ticks, until they set the sound themselves. Page test `tools/page/mute.js`. Engine untouched.
+- **A promo recorder (item 447).** `node tools/promo/record.js [seed] [era] [seconds]` records one uncut take of a seeded world at speed 5, every card answered with its first choice, to `out/promo/` as .webm and .mp4.
+
 ## 0.136.0
 
 Item 477 (trades and their tempers, slice T4) with item 464 (art slice 7, the works yard).
