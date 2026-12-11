@@ -3,6 +3,29 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.141.0
+
+Item 473 (war slice W6): **the war comes home.**
+- **The front turns.** When the will to fight of the class a realm exploits is at 10 or under,
+  its soldiers are 2 in 100 of the realm's people or more and its clarity is 40 or more, the
+  front may turn: one chance in ten a year, twice that when the war is being lost. You are asked:
+  Peace at any price (the enemy gets what it asks; your rulers' unity falls), Shoot the
+  ringleaders (the odds are shown: the armed force at your capital against how organised the
+  soldiers' class is; if it fails, the regiments turn), Give them a voice (weariness shed, your
+  rulers' unity falls, the soldiers' class organises), or Let it run: the regiments march on
+  your capital, it passes to the order of those who were sent (a commune's soldiers make a
+  Directorate) and the new power gives the war up.
+- Rulers nobody plays answer by their order: the lords and the Directorate shoot, capital and
+  the councils give a voice.
+- **Veterans.** Two years after any peace the soldiers come home, the class that died most at
+  their head, asking for land (peasants), pay (workers) or a voice (commoners). Where it is
+  already theirs they add to their class's organisation; where it is not they found a
+  Veterans' League, a cause like any other.
+- Measured (8 worlds, 300 years): fronts turned 35 times and made 6 changes of order, in 4 of 8
+  worlds (the design's thresholds made 33, in all 8). Table: 3 figures out of band. The question
+  is left out of the bite gate: it is asked only in a war whose front has turned.
+  `STRATA_TURN=old` restores 0.140. Test `tests/turn.rs`.
+
 ## 0.140.0
 
 Item 472 (war slice W5): **the crisis before a war.**

@@ -975,6 +975,17 @@ fn effect_words(var: &str, d: f64) -> String {
     format!("{} {}", name, n.replace('-', "−"))
 }
 
+/// (W6) What each answer to the front turning does, with the odds where the answer is a throw.
+fn turn_words(sim: &strata_sim::history::Sim, d: f64) -> String {
+    let odds = sim.player_polity().map(|p| sim.turn_odds(p)).unwrap_or(0.5);
+    match d.round() as i32 {
+        1 => "the war ends: the enemy gets what it asks".to_string(),
+        2 => format!("{} in 100 it holds: the war goes on and the soldiers learn who gives the orders; otherwise the regiments march on your capital", (odds * 100.0).round()),
+        3 => format!("weariness {} yr", format!("{:+.1}", -strata_sim::war::VOICE_WEARY).replace('-', "−")),
+        _ => "the regiments march on your capital, and it passes to the order of those who were sent".to_string(),
+    }
+}
+
 /// Trade across your borders: 0 open, 1 tariff, 2 closed.
 #[no_mangle]
 pub extern "C" fn set_trade(n: u32) {
@@ -1806,7 +1817,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                                 "[{},{},{},{}]",
                                 esc(&o.label),
                                 num(o.cost, 0),
-                                list(o.effects.iter(), |e| esc(&effect_words(&e.var, e.delta))),
+                                list(o.effects.iter(), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else { effect_words(&e.var, e.delta) })),
                                 strata_sim::dilemmas::can_pay(o.cost, s.treasury)
                             ))
                         )

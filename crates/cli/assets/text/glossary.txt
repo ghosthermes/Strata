@@ -440,6 +440,12 @@ title = The crisis
 text = A declaration opens six months of crisis before any shot is fired. Both sides call up and pay their soldiers as at war, allies may be called and leagues may join, and nobody fights. Either side may back down: the side declared on gives what was named and is humbled; the side that declared is humbled and keeps the infamy it paid.
 text = When the crisis runs out, a ruler nobody plays backs down if its side, allies counted, is under a quarter of the other's strength (the side declared on) or under three quarters (the side that declared). Otherwise the war begins.
 
+[front turns]
+voice = Engine
+title = The front turns
+text = When the will to fight of the class a realm exploits is at 10 or under, its soldiers are 2 in 100 of the realm's people or more, and it sees clearly who sent it (clarity 40 or more), the front may turn: about one chance in ten a year, twice that when the war is being lost. The rulers can buy peace at any price, shoot the ringleaders (the odds are the armed force kept at the capital against how organised the soldiers' class is), or give the soldiers' committees a voice. Left to run, the regiments march on the capital and it passes to the order of those who were sent.
+text = Two years after any peace the soldiers come home, the class that died most at their head, asking for land, pay or a voice. Where it is already theirs they add to their class's organisation; where it is not they found a Veterans' League.
+
 [war goal]
 voice = Engine
 title = War goals

@@ -451,6 +451,9 @@ pub struct Sim {
     pub wars_on: Vec<crate::war::War>,
     /// Reparations still owed under a peace (`war::Due`), paid day by day.
     pub dues: Vec<crate::war::Due>,
+    /// Soldiers due home from a war (W6): the realm, the year they come home, the class that
+    /// fought most.
+    pub veterans: Vec<(usize, i32, ClassKind)>,
     /// How the player's last forceful answer to a cause came out.
     pub last_try: Option<crate::causes::Try>,
     /// Movements below the state: see `causes.rs`.
@@ -771,6 +774,7 @@ impl Sim {
             seat: None,
             wars_on: vec![],
             dues: vec![],
+            veterans: vec![],
             last_try: None,
             causes: vec![],
             next_cause: 0,

@@ -659,6 +659,12 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
         }
     }
     for (d, def) in dilemmas().iter().enumerate() {
+        // (W6: the front turning is asked only in a war whose front has turned, and its answers
+        // are peace, a firing squad or a revolution; it is measured by how often lost wars end
+        // in a change of order, `examples/wars.rs`, not in a fork of an idle game at peace)
+        if def.id == "front_turns" {
+            continue;
+        }
         let Some(&mode) = def.modes.iter().find(|m| **m != Mode::Collapsed) else { continue };
         // a rising needs a realm with provinces, so it is tried from the seats that have them
         let seats = if def.special { vec![Mode::Capitalist, Mode::Directorate] } else { vec![mode] };

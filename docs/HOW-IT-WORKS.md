@@ -3720,3 +3720,26 @@ humbling of it; the side declared on backing down is settled with the goal (scor
 `pick_prize` may name an unheld province) and a humbling. `player_back_down`; web `back_down`,
 frame `wars[].crisis` (months). `examples/wars.rs` counts "backed down": 0.5 gave 65 in 100
 declarations, 0.3 36, 0.2 22, 0.25 about 29. Test `tools/page/crisis.js`.
+
+### The war comes home (0.141.0, war slice W6, item 473)
+
+`turn_rule()` (`STRATA_TURN=old` restores 0.140). `war_comes_home`, daily at the end of
+`step_wars`: `turn_ready(p)` holds for a realm leading a war past its crisis when its capital's
+exploited class has a will (from `side_support`) at or under `TURN_WILL` (10), soldiers of that
+class (levy shares of `MOBIL_HANDS` x `mobilised`) of at least `TURN_SOLDIERS` (0.02) of the
+realm's people, and a people-weighted clarity of at least `TURN_CLARITY` (0.4); the front then
+turns at `MUTINY_ODDS` (0.1) a year, doubled while losing (score past 0.2 against). The player:
+`Seat::turned` raises the dilemma `front_turns` at the year's end (`when = turned > 0`); its
+seat effect `turn` calls `answer_turn`: 1 `concede_war` (the deal a side that gives in pays),
+2 a throw at `turn_odds` (0.45 + 0.6 x the capital's repression - 0.6 x its exploited class's
+organisation, less 0.2 unpaid, within 0.1..0.9): `shot` (weariness -2, the class's clarity
++0.05) or `insurrection`; 3 weariness -1.5; 4 `insurrection`: the war conceded and the capital
+`transition`ed to the councils (a commune's to a Directorate). Unplayed: tributary and
+Directorate throw, others give a voice (ruling org -0.15, exploited org +0.05). Veterans:
+`settle` records (realm, year + `VETERANS_YEARS`, the class with most `dead_by`) in
+`Sim::veterans` for each realm of a war older than a quarter year; when due, `veterans_home`
+founds a Veterans' League (Ease for peasants, Hours for workers, Rotation for commoners) in the
+realm's most peopled region where that grievance stands, or else adds `VETERANS_ORG` to the
+class. Web: `turn_words` gives the answers with the odds. `examples/wars.rs` counts turns and
+changes of order by world: 0.3 and 15 turned 185, 33 changes in 8 of 8; 0.1 and 10 turn 35, 6
+in 4 of 8. Test `tests/turn.rs`. The dilemma is left out of `bite::options`.

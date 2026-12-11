@@ -399,6 +399,38 @@ pub fn levy_weight(mode: Mode, k: ClassKind) -> f64 {
         _ => 1.0,
     }
 }
+/// The war comes home (war slice W6, item 473). Thesis (to 0.140): a lost war humbles the
+/// rulers and teaches the exploited a little. Counter: a lost war is where the modern
+/// revolutions came from (Paris 1871, Petrograd 1917, Kiel 1918), and a war puts rifles in the
+/// hands of the class sent to fight it. Synthesis: when the exploited class's will is spent
+/// while it is under arms in numbers and sees who sent it, the front may turn; the rulers
+/// answer with odds read from the realm's own figures (rule 273), and an unanswered turn is an
+/// armed rising at the capital. A war won or lost sends veterans home with a demand two years
+/// on. `STRATA_TURN=old` restores 0.140.
+pub fn turn_rule() -> bool {
+    static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *K.get_or_init(|| crisis_rule() && std::env::var("STRATA_TURN").map(|x| x != "old").unwrap_or(true))
+}
+/// The front may turn when the exploited class's will is at or under `TURN_WILL`, its soldiers
+/// are `TURN_SOLDIERS` of the realm's people or more, and its clarity `TURN_CLARITY`; then by
+/// `MUTINY_ODDS` a year, twice that when the side is losing.
+/// (Measured, `examples/wars.rs`, 8 worlds of 300 years: the design's 15 and 0.3 turned 185
+/// fronts and made 33 changes of order, in all 8 worlds; 10 and 0.1 turn 35 and make 6, in 4
+/// of 8: "in some worlds and not most", as the design asks.)
+pub const TURN_WILL: f64 = 10.0;
+pub const TURN_SOLDIERS: f64 = 0.02;
+pub const TURN_CLARITY: f64 = 0.4;
+pub const MUTINY_ODDS: f64 = 0.1;
+/// Shooting the ringleaders, when it works: weariness shed and what the class learns.
+pub const SHOT_WEARY: f64 = 2.0;
+pub const SHOT_CLARITY: f64 = 0.05;
+/// A voice given: weariness shed.
+pub const VOICE_WEARY: f64 = 1.5;
+/// Years after a peace that the soldiers come home with a demand.
+pub const VETERANS_YEARS: i32 = 2;
+/// What veterans whose demand is already met add to their class's organisation.
+pub const VETERANS_ORG: f64 = 0.03;
+
 /// The crisis before a war (war slice W5, item 472). Thesis (to 0.139): a declaration starts
 /// the shooting that day. Counter: the best of a war is the stand-off before it, who backs down
 /// and who joins (Victoria 3's diplomatic play; July 1914), and a war seen coming can be
@@ -1650,6 +1682,22 @@ impl Sim {
     /// carries, and both sides keep a truce.
     fn settle(&mut self, wi: usize, winner_is_a: Option<bool>, deal: Deal, year: i32) {
         let w = self.wars_on[wi].clone();
+        // (W6) the soldiers of a war that was fought come home two years on, the class that
+        // died most at their head
+        if turn_rule() && w.age > 0.25 {
+            for (side, ps) in [(0, &w.a), (1, &w.b)] {
+                let most = (0..10).max_by(|&x, &y| w.dead_by[side][x].total_cmp(&w.dead_by[side][y])).unwrap_or(0);
+                if w.dead_by[side][most] <= 0.0 {
+                    continue;
+                }
+                let kind = crate::society::CLASS_KINDS.get(most).copied();
+                if let Some(kind) = kind {
+                    for &p in ps.iter() {
+                        self.veterans.push((p, year + VETERANS_YEARS, kind));
+                    }
+                }
+            }
+        }
         let mut tail = String::new();
         let mut truce = TRUCE;
         if let Some(a_wins) = winner_is_a {
@@ -2534,6 +2582,7 @@ impl Sim {
                 Some(winner) => self.settle(k, winner, Deal::LAND, year),
             }
         }
+        self.war_comes_home(year, dt);
     }
 
     /// A side backs down in a crisis (W5): the side declared on gives what was named and is
@@ -2567,6 +2616,202 @@ impl Sim {
         let a = w.a[0] == me;
         self.back_down(wi, a, year);
         true
+    }
+
+    /// (W6) Whether realm `p`'s front can turn: the war it leads in, and whether its side is losing.
+    pub fn turn_ready(&self, p: usize, year: i32) -> Option<(usize, bool)> {
+        if !turn_rule() || !self.polities[p].alive {
+            return None;
+        }
+        let k = self.wars_on.iter().position(|w| w.crisis <= 0.0 && (w.a[0] == p || w.b[0] == p))?;
+        let w = &self.wars_on[k];
+        let a = w.a[0] == p;
+        let ex = {
+            let r = &self.regions[self.capital_of(p)];
+            r.exploited().map(|e| r.classes[e].kind)?
+        };
+        let sup = self.side_support(k, a, year);
+        let will = sup.classes.iter().find(|c| c.0 == ex as u8).map(|c| c.1)?;
+        if will > TURN_WILL {
+            return None;
+        }
+        let (mut pop, mut sold, mut cpop, mut clar) = (0.0, 0.0, 0.0, 0.0);
+        for r in self.regions.iter().filter(|r| r.polity == p) {
+            pop += r.pop;
+            let lv = levy_of(r);
+            for (c, x) in r.classes.iter().zip(lv) {
+                if c.kind == ex {
+                    sold += r.pop * MOBIL_HANDS * r.mobilised * x;
+                    cpop += r.pop * c.share;
+                    clar += r.pop * c.share * c.clarity;
+                }
+            }
+        }
+        if pop <= 0.0 || cpop <= 0.0 || sold / pop < TURN_SOLDIERS || clar / cpop < TURN_CLARITY {
+            return None;
+        }
+        Some((k, if a { w.score < -0.2 } else { w.score > 0.2 }))
+    }
+
+    /// (W6) The odds that shooting the ringleaders works for realm `p`: the armed force it keeps
+    /// at its capital against how organised its exploited class is there (as repressing a
+    /// cause is reckoned), less a fifth when the treasury cannot pay.
+    pub fn turn_odds(&self, p: usize) -> f64 {
+        let r = &self.regions[self.capital_of(p)];
+        let org = r.exploited().map(|e| r.classes[e].org).unwrap_or(0.0);
+        let unpaid = if self.treasury_of(p) <= 0.0 && self.polities[p].purse.pays == 0 { 0.2 } else { 0.0 };
+        (0.45 + 0.6 * r.repression() - 0.6 * org - unpaid).clamp(0.1, 0.9)
+    }
+
+    /// (W6) Realm `p`'s side gives the war up: what the other side asks, as when its will runs out.
+    fn concede_war(&mut self, k: usize, p: usize, year: i32) {
+        let w = self.wars_on[k].clone();
+        let winner_a = !w.a.contains(&p);
+        let pay = self.position(k, winner_a, year) >= W_PROVINCE + W_HUMBLE + W_PAY;
+        let deal = if winner_a && goal_rule() {
+            let held = self.regions.iter().filter(|r| r.polity == w.b[0]).count();
+            let g = if w.goal.annex && held > ANNEX_MOST { Deal::LAND } else { w.goal };
+            Deal { humble: !g.annex, pay: !g.annex && (pay || g.pay), ..g }
+        } else {
+            Deal { province: true, humble: true, pay, ..Deal::default() }
+        };
+        if deal.province {
+            self.wars_on[k].score = if winner_a { 1.0 } else { -1.0 };
+        }
+        self.settle(k, Some(winner_a), deal, year);
+    }
+
+    /// (W6) The soldiers turn their rifles on the capital: it passes to the order of the class
+    /// that was sent (the councils; a commune's soldiers make a Directorate), and the new power
+    /// gives the war up.
+    fn insurrection(&mut self, p: usize, year: i32) {
+        let cap = self.capital_of(p);
+        let to = if self.regions[cap].mode == Mode::Communal { Mode::Directorate } else { Mode::Communal };
+        if let Some(k) = self.wars_on.iter().position(|w| w.a[0] == p || w.b[0] == p) {
+            self.concede_war(k, p, year);
+        }
+        let name = self.polities[p].name.clone();
+        self.transition(cap, to, "The front turned", &format!("the soldiers of the {} marched home with their rifles", name), year);
+    }
+
+    /// (W6) The player answers the front turning (`dilemmas.txt`, front_turns).
+    pub(crate) fn answer_turn(&mut self, how: u8, year: i32) {
+        let Some(me) = self.player_polity() else { return };
+        if let Some(s) = self.seat.as_mut() {
+            s.turned = false;
+        }
+        let k = self.wars_on.iter().position(|w| w.a[0] == me || w.b[0] == me);
+        match how {
+            1 => {
+                if let Some(k) = k {
+                    self.concede_war(k, me, year);
+                }
+            }
+            // (shooting and letting it run need a war that turned: never without one)
+            2 if k.is_some() => {
+                let odds = self.turn_odds(me);
+                if self.chunk_rng.chance(odds) {
+                    self.shot(me);
+                } else {
+                    let text = format!("Year {}: The firing squads were not obeyed. The regiments of the {} turned.", year, self.polities[me].name);
+                    let cap = self.capital_of(me);
+                    self.event(year, Some(cap), EventKind::War, text, vec![]);
+                    self.insurrection(me, year);
+                }
+            }
+            3 => {
+                if let Some(s) = self.seat.as_mut() {
+                    s.weary = (s.weary - VOICE_WEARY).max(0.0);
+                }
+            }
+            4 if k.is_some() => self.insurrection(me, year),
+            _ => {}
+        }
+    }
+
+    /// (W6) The ringleaders shot, and it held: the war goes on, and the class has learned.
+    fn shot(&mut self, p: usize) {
+        if self.played(p) {
+            if let Some(s) = self.seat.as_mut() {
+                s.weary = (s.weary - SHOT_WEARY).max(0.0);
+            }
+        } else {
+            let x = &mut self.polities[p].purse;
+            x.weary = (x.weary - SHOT_WEARY).max(0.0);
+        }
+        for r in self.regions.iter_mut().filter(|r| r.polity == p) {
+            if let Some(e) = r.exploited() {
+                r.classes[e].clarity = (r.classes[e].clarity + SHOT_CLARITY).min(1.0);
+            }
+        }
+    }
+
+    /// (W6) Each day: fronts that turn, and veterans coming home.
+    fn war_comes_home(&mut self, year: i32, dt: f64) {
+        if !turn_rule() {
+            return;
+        }
+        let me = self.player_polity();
+        for p in 0..self.polities.len() {
+            if Some(p) == me && self.seat.as_ref().map(|s| s.turned).unwrap_or(false) {
+                continue;
+            }
+            let Some((_, losing)) = self.turn_ready(p, year) else { continue };
+            if !self.chunk_rng.chance((MUTINY_ODDS * if losing { 2.0 } else { 1.0 } * dt).min(1.0)) {
+                continue;
+            }
+            let cap = self.capital_of(p);
+            let text = format!("Year {}: The front of the {} has turned: its soldiers will not go forward, and their committees ask who sent them.", year, self.polities[p].name);
+            self.event(year, Some(cap), EventKind::War, text, vec![]);
+            if Some(p) == me {
+                if let Some(s) = self.seat.as_mut() {
+                    s.turned = true;
+                }
+                continue;
+            }
+            // rulers nobody plays: the lords and the Directorate shoot, capital and the councils give a voice
+            match self.polity_mode(p) {
+                Mode::Tributary | Mode::Directorate => {
+                    if self.chunk_rng.chance(self.turn_odds(p)) {
+                        self.shot(p);
+                    } else {
+                        self.insurrection(p, year);
+                    }
+                }
+                _ => {
+                    let x = &mut self.polities[p].purse;
+                    x.weary = (x.weary - VOICE_WEARY).max(0.0);
+                    for r in self.regions.iter_mut().filter(|r| r.polity == p) {
+                        if let Some(c) = r.ruling() {
+                            r.classes[c].org = (r.classes[c].org - 0.15).max(0.01);
+                        }
+                        if let Some(e) = r.exploited() {
+                            r.classes[e].org = (r.classes[e].org + 0.05).min(0.99);
+                        }
+                    }
+                }
+            }
+        }
+        // veterans: two years after a peace, the class that fought most comes home with a demand
+        let mut k = 0;
+        while k < self.veterans.len() {
+            let (p, due, class) = self.veterans[k];
+            if year < due {
+                k += 1;
+                continue;
+            }
+            self.veterans.remove(k);
+            if !self.polities[p].alive {
+                continue;
+            }
+            let kind = match class {
+                ClassKind::Peasants => crate::causes::Kind::Ease,
+                ClassKind::Proletariat | ClassKind::Unwaged => crate::causes::Kind::Hours,
+                ClassKind::Commoners => crate::causes::Kind::Rotation,
+                _ => continue,
+            };
+            self.veterans_home(p, kind, class, year);
+        }
     }
 
     fn give_in(&mut self, k: usize, year: i32) {

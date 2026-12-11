@@ -396,6 +396,8 @@ pub struct Seat {
     /// Years of war the realm still carries: one for each year at war, shed at half that pace
     /// in peace. The rally to the flag only comes to a rested people.
     pub weary: f64,
+    /// The war whose front has turned against her rulers (W6), until she answers it.
+    pub turned: bool,
     /// Realms a peace was made with, and the first year war may be declared on them again.
     pub truce: BTreeMap<usize, i32>,
     /// The state's hand on each good, from a hard levy (-2) through leaving it alone (0) to a
@@ -522,6 +524,7 @@ impl Sim {
             carry_on: true,
             over: false,
             weary: 0.0,
+            turned: false,
             truce: BTreeMap::new(),
             hand: [0; crate::goods::N],
             // (a new seat finds the methods its predecessors worked by)

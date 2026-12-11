@@ -379,6 +379,36 @@ impl Sim {
         best
     }
 
+    /// (W6) Realm `p`'s veterans come home two years after a peace, the class that died most at
+    /// their head, asking for land (peasants), pay (workers) or a voice (commoners). Where what
+    /// they ask is already met they add to their class's organisation; where it is not, they
+    /// found a cause of their own in the realm's most peopled region of that grievance.
+    pub(crate) fn veterans_home(&mut self, p: usize, kind: Kind, class: ClassKind, year: i32) {
+        let modes: Vec<Mode> = (0..self.polities.len()).map(|q| if self.polities[q].alive { self.polity_mode(q) } else { Mode::Collapsed }).collect();
+        let at = (0..self.regions.len())
+            .filter(|&i| self.regions[i].polity == p && self.regions[i].class(class).is_some() && self.grievance(kind, i, year, &modes) >= kind.line())
+            .max_by(|&x, &y| self.regions[x].pop.total_cmp(&self.regions[y].pop));
+        let Some(i) = at.filter(|&i| self.room_for_cause(i) && !self.causes.iter().any(|c| c.region == i && c.kind == kind)) else {
+            for r in self.regions.iter_mut().filter(|r| r.polity == p) {
+                if let Some(e) = r.class(class) {
+                    r.classes[e].org = (r.classes[e].org + crate::war::VETERANS_ORG).min(0.99);
+                }
+            }
+            return;
+        };
+        let face = self.face_for(i, class, false);
+        let f = self.figure(i, class, Sub::Aware, year);
+        let name = format!("{} Veterans' League", self.regions[i].name);
+        let g = self.grievance(kind, i, year, &modes).min(1.0);
+        self.next_cause += 1;
+        let c = Cause { id: self.next_cause, kind, region: i, class, name: name.clone(), strength: 0.35, rung: 0, born: year, on_rung: 0, leader: Some(f), headless: 0, grievance: g, mark: self.mark_of(kind, i), face, creed: creed_of(class), backer: None, from: None, rest: 0, spurned: 0 };
+        self.causes.push(c);
+        if self.ruled(i) {
+            let who = self.who(f);
+            self.cause_event(year, i, format!("The soldiers came home to {} and founded the {}, led by {}. They ask for {}.", self.regions[i].name, name, who, kind.demand_words()), vec![f]);
+        }
+    }
+
     fn room_for_cause(&self, i: usize) -> bool {
         self.regions[i].mode != Mode::Collapsed && self.causes.iter().filter(|c| c.region == i).count() < if self.ruled(i) { 2 } else { 1 }
     }
