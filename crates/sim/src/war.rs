@@ -1703,7 +1703,12 @@ impl Sim {
                 self.regions[i].held_by = None;
                 continue;
             }
-            self.polities[h].purse.infamy += HOLD_INFAMY * dt;
+            // (only in a war for land: an army that holds a province in a war for reparations
+            // will hand it back at the peace, and the neighbours know it)
+            let o = self.regions[i].polity;
+            if self.wars_on.iter().any(|w| ((w.a.contains(&h) && w.b.contains(&o)) || (w.b.contains(&h) && w.a.contains(&o))) && w.goal.land()) {
+                self.polities[h].purse.infamy += HOLD_INFAMY * dt;
+            }
             let took = self.requisitioned(i) * dt;
             if self.played(h) {
                 if let Some(s) = self.seat.as_mut() {

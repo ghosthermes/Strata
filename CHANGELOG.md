@@ -16,7 +16,7 @@ Item 469 (war slice W2): **fronts, occupation and battles.**
   over every region the winner's armies hold (never the loser's last), and a province nobody holds
   only from a war score of +50.
 - **Holding land is feared:** a realm gathers a tenth of a point of infamy a year for each region
-  its armies hold, so a conqueror is ringed by leagues as before (with one province a peace, leagues
+  its armies hold in a war for land (never in a war for reparations or a humbling), so a conqueror is ringed by leagues as before (with one province a peace, leagues
   had all but stopped forming).
 - **The war score** is six parts the people each side's army holds of the other's and four parts
   where the lines stand.
