@@ -20,6 +20,6 @@ this folder.
 
 ## Order on release day
 
-1. The release build is merged and `docs/index.html` is rebuilt at the 1.0 version.
+1. The release candidate is merged and `docs/index.html` is rebuilt at its 0.x version.
 2. `sh release/itch/package.sh`, then upload both files and remove the candidate's.
-3. Tag the release in git (`v1.0.0`), which also closes item 178.
+3. Tag it in git (`v0.<minor>.0-ea`). `v1.0.0` waits until every 1.0 goal is met.

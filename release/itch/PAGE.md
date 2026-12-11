@@ -1,7 +1,7 @@
 # Strata on itch.io: the page, ready to paste
 
-Draft for the 1.0 page. Every line passed `docs/voice-scan.py` (see `scan.sh`). Lines marked
-**[check]** rely on an item that has not shipped yet; cut the line if the item misses 1.0.
+Draft for the early access page (Raven's card, 10 Dec: "Early access, full 1.0 later"). Every line passed `docs/voice-scan.py` (see `scan.sh`). Lines marked
+**[check]** rely on an item that has not shipped yet; cut the line if the item misses the 29 December build.
 
 ## Settings
 
@@ -12,7 +12,7 @@ Draft for the 1.0 page. Every line passed `docs/voice-scan.py` (see `scan.sh`). 
 | Classification | Games |
 | Kind of project | HTML (upload `strata-web-<version>.zip`, tick "This file will be played in the browser") |
 | Viewport | 1600 x 900, tick "Fullscreen button" and "Automatically start on page load" off |
-| Release status | Released (or "In development" if 1.0 is not approved) |
+| Release status | In development (early access; 1.0 comes when its goals are met) |
 | Pricing | Donate / pay what you want: minimum $0, suggested $5 |
 | Downloads | `strata-offline-<version>.html` (same game, one file, runs from disk) |
 | Genre | Strategy |
@@ -33,7 +33,7 @@ Build mills and you hire the hands who will strike them. Leave a province hungry
 take the road to your rival's towns. Send the poor to war **[check: W6, 473]** and the veterans
 come home with their own demands.
 
-### In 1.0
+### In this build
 
 - A generated world of 60 regions on a map that loops at every edge. Rock, rain, cold and the
   seasons decide where farms, mines and fuel works pay.
@@ -59,8 +59,9 @@ Hover any underlined word for what it means. There is no tutorial.
 
 ### Pay what you want
 
-The whole game is free to play. If it held you for an evening, $5 pays for the next free update
-(named people and their stories, planned for January) and for a Steam release.
+Strata is in early access: whole and playable, with more coming before 1.0. The whole game is free
+to play. If it held you for an evening, $5 pays for the next free update (named people and their
+stories, planned for January) and for a Steam release.
 
 ### How it was made
 
