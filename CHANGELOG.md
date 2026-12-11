@@ -26,6 +26,11 @@ Item 473 (war slice W6): **the war comes home.**
   is left out of the bite gate: it is asked only in a war whose front has turned.
   `STRATA_TURN=old` restores 0.140. Test `tests/turn.rs`.
 
+- **The front turning rolls its own dice.** A mutiny is rolled on each day a front is ready to
+  turn, and those rolls shared the world's stream of chance, so two copies of a world that
+  differed by one law drifted apart on things the law never touched; the bite gate read eight
+  peacetime options (Fuel works, Concede reforms, two strike dilemmas, Votes for all, Press
+  licensing, Established church, the Party) at 7-9%. With a stream of its own they read 10% or more again.
 - **Measured again once fronts can turn.** The War bulletin is now tried in a war both copies
   are in (it came due at a seat at war in one fork in a hundred); it moves clarity by 23%. Buy
   the war fights at ×1.7 (was 1.5; 9% -> 12%) and Shock and terror at battles ×1.6 with its
