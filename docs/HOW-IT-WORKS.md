@@ -3696,10 +3696,10 @@ Plans (`PLANS`, `plan_fx`): `PLAN_BATTLES` multiplies the battle rate (both side
 `PLAN_DEAD` the side's dead, `PLAN_ADVANCE` its step when it wins; Attrition costs the enemy
 `ATTRITION_STRENGTH` and `ATTRITION_WEARY`; Raid and burn (lords) never occupies, marks the
 regions facing it `Region::raided` (`RAIDED_OUTPUT` 0.8) and carries off `PLUNDER` of their
-revenue, with `RAID_INFAMY` a year; Buy the war (capital) `BOUGHT_STRENGTH` 1.5 at twice the
+revenue, with `RAID_INFAMY` a year; Buy the war (capital) `BOUGHT_STRENGTH` 1.7 (1.5 to 0.140) at twice the
 pay; People's war (councils, defending only) the occupier at `PEOPLES_STRENGTH`, advancing at
 `PEOPLES_ADVANCE`, with no requisition, the defenders tiring at `PEOPLES_WEARY`; Shock and
-terror (Directorate) battles ×1.3 and its advance ×1.25, `TERROR_INFAMY` a year (0.140: with
+terror (Directorate) battles ×1.6 and its advance ×1.4 (×1.3 and ×1.25 to 0.140), `TERROR_INFAMY` a year (0.140: with
 fewer wars after the crisis, `PEOPLES_STRENGTH` went to 0.7, so it still moves an outcome by a
 tenth; Attrition's retune is 0.139's). A change costs `PLAN_YEARS` at
 `PLAN_CHANGE`. `rulers_levers` sets unplayed realms' levers daily: General when their lines

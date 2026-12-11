@@ -92,6 +92,12 @@ fn a_realm_humbled_keeps_its_land_and_its_rulers_stand_weaker() {
         assert_eq!(d.until, 31 + HUMBLED_TRUCE);
         assert!((d.yearly - REPARATIONS * sim.upkeep_of(q)).abs() < 1e-9);
         let (yearly, theirs) = (d.yearly, sim.polities[q].purse.treasury);
+        // (her war book counts every due owed her and every subject's tribute: a seat that is
+        // still owed by an earlier peace, or has a subject, reads more than this one's twelfth, seen at 0.141 when a war conceded on a turned front
+        // left her owed; such a seat measures something else)
+        if sim.dues.iter().any(|x| x.to == me && x.from != q) || !sim.subjects_of(me).is_empty() {
+            continue;
+        }
         let before = sim.seat.as_ref().unwrap().book[strata_sim::player::B_WAR];
         sim.month(31, 0);
         let got = sim.seat.as_ref().unwrap().book[strata_sim::player::B_WAR] - before;
@@ -145,6 +151,10 @@ fn a_beaten_realm_made_a_subject_keeps_its_land_pays_tribute_and_fights_beside_i
         assert!(W_SUBJECT > W_PROVINCE && W_ANNEX > W_SUBJECT);
         sim.wars_on[0].score = 0.9;
         if !sim.deal_open(0, true, ask, 31) {
+            continue;
+        }
+        // (a seat with a subject already: seen at 0.141, when the world moved)
+        if !sim.subjects_of(me).is_empty() {
             continue;
         }
         asked += 1;

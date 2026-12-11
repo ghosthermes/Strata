@@ -44,10 +44,13 @@ Item 473 (war slice W6): **the war comes home.**
   is left out of the bite gate: it is asked only in a war whose front has turned.
   `STRATA_TURN=old` restores 0.140. Test `tests/turn.rs`.
 
-- **Wartime drives and Profits tax, measured again.** The War bulletin is now tried in a war
-  both copies are in (it came due at a seat at war in one fork in a hundred); it moves clarity
-  by 23%. Profits tax buys arms at ×1.3 (was 1.2, read 8% on the army with fewer wars; now 14%).
-- The subsidy test reads a subsidy paid in the books as well as in the stalls.
+- **Measured again once fronts can turn.** The War bulletin is now tried in a war both copies
+  are in (it came due at a seat at war in one fork in a hundred); it moves clarity by 23%. Buy
+  the war fights at ×1.7 (was 1.5; 9% -> 12%) and Shock and terror at battles ×1.6 with its
+  advance ×1.4 (was 1.3 and 1.25; 6% -> 15%).
+- Tests read only what they ask about: the subsidy test reads a subsidy paid in the books as
+  well as in the stalls; the peace tests skip a seat already owed by an earlier peace or holding
+  a subject; the inherited-remaking test skips a seat that also paid for works.
 
 ## 0.140.0
 
@@ -66,7 +69,8 @@ Item 472 (war slice W5): **the crisis before a war.**
   war 33 a century a world. `STRATA_CRISIS=old` restores 0.139. Page test `tools/page/crisis.js`.
 - **The plans, retuned for fewer wars.** With a third of declarations ending in a back-down,
   People's war and Shock and terror fell under a tenth in the bite gate. In a People's war the
-  enemy now fights at 0.7; Shock and terror advances ×1.25 on a win.
+  enemy now fights at 0.7; Shock and terror advances ×1.25 on a win. Profits tax buys arms at ×1.3 (was
+  1.2; it read 8% on the army with fewer wars).
 - Tests read only what they ask about: the remake test skips a seat that also paid for works or
   a war in the year (one week of the remaking went unpaid in a thin treasury).
 
@@ -98,7 +102,7 @@ Item 471 (war slice W4): **the three levers of a war: who is sent, who pays, and
   under a tenth: Fuel works costs 2.5 (was 4; 6% -> 11%), a port draws arrivals at 3.5 in 100 a
   year while there is room (was 3; 9% -> 12%), Right to combine raises the commoners'
   organisation +0.24 (was +0.22) and Established church takes clarity −0.13 (was −0.12), both
-  11%. Attrition fights ×0.35 the battles, leaves the enemy's army at ×0.9 and tires it twice as
+  11%. Recognising the union raises wages +0.14 (was +0.11; 9% -> 11%). Attrition fights ×0.35 the battles, leaves the enemy's army at ×0.9 and tires it twice as
   fast (was ×0.5, ×0.965, half again). Raising what armies burn in coal instead moved seven other
   options, so it stayed at 0.06.
 - Measured (8 worlds, 300 years): provinces changing hands in war 32 a century a world (27 at
