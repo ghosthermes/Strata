@@ -44,4 +44,39 @@
     $("m-main").onclick = () => { plogNote("LEFT FOR THE MAIN MENU"); PL.run = null; autosave(); started = false; sel = -1; making("Back to the start", () => { boot(-1); startCard(); render(); }); };
   }
   $("brand").onclick = menuCard; $("menubtn").onclick = menuCard;
+  // The logo (art slice 6, item 461; gate D, Raven's card 8 Dec: "redraw as a core sample"): the
+  // word cut across the five layers the map reads by (events, superstructure, relations, base,
+  // ground), lightest at the top as a borehole's core is, with a cut line between each layer, and
+  // the contradiction triangle for the counter of each A. Drawn dot by dot in the pack's own bone
+  // and cut tones, so every pack repaints it; whole device pixels, so it stays sharp at any zoom.
+  const LOGO = [
+    [".####.", "##..##", "##....", "##....", ".####.", "....##", "....##", "##..##", "##..##", ".####."],
+    ["######", "######", "..##..", "..##..", "..##..", "..##..", "..##..", "..##..", "..##..", "..##.."],
+    ["#####.", "##..##", "##..##", "##..##", "#####.", "####..", "##.##.", "##..##", "##..##", "##..##"],
+    ["...##...", "..####..", "..#^^#..", ".##^^##.", ".#^^^^#.", "##^^^^##", "########", "##....##", "##....##", "##....##"],
+  ];
+  const LOGO_WORD = [0, 1, 2, 3, 1, 3];
+  function drawLogo() {
+    const cv = $("logo"); if (!cv) return;
+    const fs = parseFloat(getComputedStyle($("frame")).getPropertyValue("--fs")) || 14, dpr = window.devicePixelRatio || 1;
+    const q = Math.max(2, Math.round(fs * 0.21 * dpr)), gap = 2, cols = LOGO_WORD.reduce((a, g) => a + LOGO[g][0].length + gap, -gap);
+    cv.width = cols * q; cv.height = 10 * q; cv.style.width = cv.width / dpr + "px"; cv.style.height = cv.height / dpr + "px";
+    const h3 = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), g = cv.getContext("2d"), fg = h3(C("fg")), dim = h3(C("faint")), mix = t => "rgb(" + fg.map((v, i) => Math.round(v + (dim[i] - v) * t)).join(",") + ")";
+    const band = [0, 0.16, 0.32, 0.5, 0.68].map(mix), cut = C("bg"), tri = C("line2");
+    let x0 = 0;
+    for (const k of LOGO_WORD) {
+      const G = LOGO[k];
+      for (let r = 0; r < 10; r++) for (let c = 0; c < G[r].length; c++) {
+        const ch = G[r][c]; if (ch === ".") continue;
+        g.fillStyle = ch === "^" ? tri : band[r >> 1]; g.fillRect((x0 + c) * q, r * q, q, q);
+      }
+      x0 += G[0].length + gap;
+    }
+    // the cut between each layer, a device pixel thick, across the whole word
+    g.fillStyle = cut; for (let b = 1; b < 5; b++) g.fillRect(0, b * 2 * q - Math.max(1, q >> 2), cv.width, Math.max(1, q >> 2));
+  }
+  // (drawn once the page has its sizes: the parts after this one are still being read)
+  setTimeout(drawLogo, 0);
+  new MutationObserver(drawLogo).observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+  window.addEventListener("resize", () => requestAnimationFrame(drawLogo));
   window.__strata = { frame: () => F, story: () => storyState(), fall: () => RAW.test_fall(), foreign: () => { const i = RAW.test_foreign(); pull(); render(); return i; }, enact: l => { const k = RAW.test_enact(l); pull(); render(); return k; }, puff: n => { if (!borderCells) borders(); const k = [...borderCells.keys()][n % borderCells.size], [a, b] = k.split(":"); spawn(borderCells.get(k), MODE_COL[F.r[a][0]], 5, 14); spawn(borderCells.get(b + ":" + a) || [], MODE_COL[F.r[b][0]], 5, 14); }, faceSheet: () => { const out = []; for (let cl = 0; cl < 9; cl++) for (const [nm, born] of [["Abia Unaen", 100], ["Teo Vash", 100], ["Liva Orrun", 100]]) for (const age of [22, 48, 74]) out.push(faceURL([nm + cl, cl, 0, 50, "x", born, -1, cl % world.regions.length], born + age)); return out; }, save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };
