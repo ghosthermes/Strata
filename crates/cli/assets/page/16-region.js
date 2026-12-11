@@ -69,9 +69,13 @@
       h += '<div><h3>Classes: born and dead' + qm("Born and dead", "Each class has children by what it has to live on, and dies by how far it goes short. Those who own have few heirs; those who go hungry bury more. Who works and who owns is still set by the order, not by who was born. A waterworks cuts the deaths of those going short by a fifth each.") + '</h3><div class="badges">' +
         badge(Math.round(V[0]).toLocaleString() + " born", "green") + badge(Math.round(V[1]).toLocaleString() + " dead", V[1] > V[0] ? "red" : "gray") +
         (gap >= 1 ? badge("the " + worst[0] + " bury " + Math.round(gap) + " a thousand more than the " + best[0], gcol) : badge("no class dies before its time", "green")) + "</div>" +
+        cfRows([{ name: "born", n: V[0], head: "bare", tone: "var(--class-1)" }, { name: "dead", n: V[1], head: "bare", tone: "var(--class-3)" }], { cls: "small" }) +
         '<div class="stats">' + rows.map(c => "<div><b>" + c[2].toFixed(0) + " · " + c[3].toFixed(0) + "</b><span>" + rich(c[0] + ": born · dead a thousand") + "</span></div>").join("") + "</div></div>";
     }
-    h += '<div><h3>' + tt("class strips", "Classes") + ': 100 income percentiles each</h3><div id="classes" style="display:grid;gap:0.7em"></div><div class="keyrow">' + SUBS.map((n, k) => '<span><i class="sw" style="background:var(--lean-' + k + ')"></i>' + n + "</span>").join("") + '<span><i class="sw" style="background:var(--instab-hunger)"></i>below subsistence</span></div></div>';
+    h += '<div><h3>' + tt("class strips", "Classes") + '</h3>' +
+      // counted figures (item 459): how many each class is here, those below subsistence last
+      cfRows(d.strips.map(([k, share, , cells]) => cfClass(k, share * s[2], { hungry: share * s[2] * cells.filter(v => v < 1).length / Math.max(1, cells.length) }))) +
+      '<small class="muted">' + rich("Under the figures, each class in 100 income percentiles:") + '</small><div id="classes" style="display:grid;gap:0.7em"></div><div class="keyrow">' + SUBS.map((n, k) => '<span><i class="sw" style="background:var(--lean-' + k + ')"></i>' + n + "</span>").join("") + '<span><i class="sw" style="background:var(--instab-hunger)"></i>below subsistence</span></div></div>';
     const tot = d.ds.reduce((a, x) => a + x[2], 0) || 1;
     h += "<div><h3>The capital, " + tt("district", "district by district") + "</h3><div style=\"display:grid;gap:0.5em\">" + d.ds.map(x => {
       const col = x[4] > 0.5 ? C("red") : x[4] > 0.2 ? C("orange") : C("aqua");
@@ -319,6 +323,8 @@
       cap = '<div class="cap"><span>' + (moved ? (d > 0 ? "▲ " : "▼ ") + (T.share ? Math.round(Math.abs(d) * 100) + " pt" : T.fmt(Math.abs(d))) : "level") + " " + span + '</span><b class="' + (moved ? (good ? "good" : "bad") : "") + '">' + T.fmt(v1) + "</b></div>";
     }
     if (key === "line") cap += '<div class="muted">' + rich(F.seat.lineHelp) + "</div>";
+    // the realm's people counted by class (item 459), uppermost first
+    if (key === "people count" && (F.cls || []).length) cap += cfRows(F.cls.slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]).map(c => cfClass(c[0], c[1], { hungry: c[2] < 1 ? c[1] : 0 })), { cls: "small", room: 16 });
     return '<div class="tiptrend"><canvas class="chart tipchart" data-k="' + esc(key) + '" aria-label="' + esc(key + " over time") + '"></canvas>' + cap + "</div>";
   }
   function drawTrend(c) {

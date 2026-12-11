@@ -1,0 +1,21 @@
+/* Counted figures (item 459) and woodcuts (item 460). Owned by lane 3; read with style.css. */
+/* A block of rows: the name in the book face, the figures, the exact number in the ledger face
+   at the row's end. The figures are drawn at a whole-pixel scale and never smoothed. */
+.cfrows { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 0.7em; row-gap: 0.25em; align-items: center; margin: 0.4em 0 0.2em; }
+.cfrow { display: contents; }
+.cfrow > .cfw { font-family: var(--font-editorial); font-size: 0.85em; color: var(--dim); white-space: nowrap; }
+.cfrow > svg.cf { justify-self: start; max-width: 100%; height: auto; image-rendering: pixelated; }
+.cfrow > .cfn { font-family: var(--font-data); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ins-ink, var(--fg)); text-align: right; font-size: 0.9em; }
+.cfrow > .cfnote { grid-column: 1 / -1; color: var(--dim); font-size: 0.75em; margin: -0.15em 0 0.2em; }
+.cfunit { grid-column: 1 / -1; margin: 0.25em 0 0; color: var(--faint); font-family: var(--font-editorial); font-size: 0.78em; font-style: italic; }
+svg.cf { display: inline-block; vertical-align: middle; image-rendering: pixelated; }
+/* one row standing alone in a sentence or a tooltip (no name, no grid) */
+.cfline { display: flex; align-items: center; gap: 0.5em; flex-wrap: wrap; margin: 0.3em 0; }
+.cfline .cfn { font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--ins-ink, var(--fg)); }
+/* compact rows in a card or a tooltip */
+.cfrows.small { font-size: 0.9em; row-gap: 0.15em; }
+/* A woodcut at the head of an event card (item 460): cut at 240 by 104 and printed at whole
+   pixels, never smoothed; the caption says what the shapes count. */
+figure.woodcut { margin: 0.2em 0 0.5em; }
+figure.woodcut img { display: block; width: 100%; max-width: 480px; height: auto; image-rendering: pixelated; border: 1px solid var(--line2); }
+figure.woodcut figcaption { color: var(--faint); font-family: var(--font-editorial); font-size: 0.75em; font-style: italic; margin-top: 0.2em; }
