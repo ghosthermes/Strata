@@ -2713,7 +2713,7 @@ impl Sim {
             // (shooting and letting it run need a war that turned: never without one)
             2 if k.is_some() => {
                 let odds = self.turn_odds(me);
-                if self.chunk_rng.chance(odds) {
+                if self.turn_rng.chance(odds) {
                     self.shot(me);
                 } else {
                     let text = format!("Year {}: The firing squads were not obeyed. The regiments of the {} turned.", year, self.polities[me].name);
@@ -2760,7 +2760,7 @@ impl Sim {
                 continue;
             }
             let Some((_, losing)) = self.turn_ready(p, year) else { continue };
-            if !self.chunk_rng.chance((MUTINY_ODDS * if losing { 2.0 } else { 1.0 } * dt).min(1.0)) {
+            if !self.turn_rng.chance((MUTINY_ODDS * if losing { 2.0 } else { 1.0 } * dt).min(1.0)) {
                 continue;
             }
             let cap = self.capital_of(p);
@@ -2775,7 +2775,7 @@ impl Sim {
             // rulers nobody plays: the lords and the Directorate shoot, capital and the councils give a voice
             match self.polity_mode(p) {
                 Mode::Tributary | Mode::Directorate => {
-                    if self.chunk_rng.chance(self.turn_odds(p)) {
+                    if self.turn_rng.chance(self.turn_odds(p)) {
                         self.shot(p);
                     } else {
                         self.insurrection(p, year);
