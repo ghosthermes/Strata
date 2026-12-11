@@ -420,6 +420,8 @@ impl Sim {
             let pop = r.pop.max(1.0);
             let counted = r.counted;
             let r_mobilised = r.mobilised;
+            // (W2) land an enemy army holds turns out half (`war::OCCUPIED_OUTPUT`)
+            let held = if r.held_by.is_some() && crate::war::fronts_rule() { crate::war::OCCUPIED_OUTPUT } else { 1.0 };
             let heat_here = heat(r);
             let (yields, parts) = r.plant_yields();
             let parts: [f64; N] = if counted { parts } else { [0.0; N] };
@@ -429,7 +431,7 @@ impl Sim {
             let m = &mut r.market;
             let mut supply = [0.0; N];
             // hands under arms make nothing (`war::MOBIL_HANDS`)
-            let at_work = 1.0 - crate::war::MOBIL_HANDS * r_mobilised;
+            let at_work = (1.0 - crate::war::MOBIL_HANDS * r_mobilised) * held;
             for g in 0..N {
                 supply[g] = DT * YIELD * y * m.alloc[g] * prod[g] * at_work;
             }
@@ -488,8 +490,8 @@ impl Sim {
             demand[ARMS] += crate::war::MOBIL_ARMS * r_mobilised * y * DT / m.price[ARMS].max(0.05);
             // (W2) and it burns coal and iron: rails, shells, horseshoes (`war::MUNITIONS`)
             if crate::war::fronts_rule() {
-                demand[FUEL] += crate::war::MUNITIONS[0] * r_mobilised * y * DT / m.price[FUEL].max(0.05);
-                demand[ORE] += crate::war::MUNITIONS[1] * r_mobilised * y * DT / m.price[ORE].max(0.05);
+                demand[FUEL] += crate::war::munx(0) * r_mobilised * y * DT / m.price[FUEL].max(0.05);
+                demand[ORE] += crate::war::munx(1) * r_mobilised * y * DT / m.price[ORE].max(0.05);
             }
             demand[FUEL] += state * 0.2 / m.price[FUEL].max(0.05);
             demand[DATA] += state * 0.2 / m.price[DATA].max(0.05);

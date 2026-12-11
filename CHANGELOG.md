@@ -16,13 +16,15 @@ Item 469 (war slice W2): **fronts, occupation and battles.**
   held land first, and a province nobody holds only from a war score of +50.
 - **The war score** is six parts the people each side's army holds of the other's and four parts
   where the lines stand.
-- **Coal and ore go to war:** an army in the field buys fuel and ore in its realm's markets, and
-  short of fuel it fights up to a quarter weaker. The Fuel works and the Mine read 11% and 20% on
-  the bite gate and answer to the 10% bar again; their exemption (Raven's card, 0.135) is lifted.
+- **Coal and ore go to war:** an army in the field buys fuel and ore in its realm's markets (6 and
+  4 in a hundred of what its regions turn out), and fights up to three tenths weaker short of fuel
+  and a fifth short of ore. The Fuel works and the Mine read 15% and 12% on the bite gate's first
+  16 worlds (16% and 10% on the next 16) and answer to the 10% bar again; their exemption (Raven's
+  card, 0.135) is lifted.
 - **On the map**, held land carries sparse diagonal ticks in the occupier's colour, and each line is
   a bone trench on the side being pushed back, its teeth toward the enemy, deeper as the line moves.
   **The War page** shows each line and the last battles.
-- Measured on 8 worlds over 300 years: provinces changing hands in war 24-26 a century a world
+- Measured on 8 worlds over 300 years: provinces changing hands in war 25-26 a century a world
   (33 before); realms ended outright by a breakthrough 1.5 a century (18.8 before), as land now
   passes only by treaty. Table re-pinned: 2 figures out of band (3 before).
 - `STRATA_FRONTS=old` (native) restores the war of 0.136. Page test `tools/page/fronts.js`.

@@ -40,7 +40,8 @@ pub const YEARS: i32 = 60;
 pub const BITE: f64 = 0.10;
 // (0.135-0.136 held the Fuel works and the Mine to 7.5% on Raven's card, "Let pits sit at
 // 8-10% until war". War slice W2 gave coal and ore their use at the front, `war::MUNITIONS`;
-// measured on 16 worlds the pits then read 11% and 20%, and they answer to `BITE` again.)
+// measured on worlds 1-16 the pits then read 15% and 12% (16% and 10% on 17-32), and they
+// answer to `BITE` again.)
 /// Years compared after a single choice, and while something is kept up.
 const ONCE: i32 = 5;
 const HELD: i32 = 10;

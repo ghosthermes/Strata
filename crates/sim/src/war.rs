@@ -309,9 +309,24 @@ pub const MOBIL_ARMS: f64 = 0.02;
 /// Counter: no war was fought without them; the pits are what an army runs on. Synthesis: an
 /// army in the field buys both in its realm's markets, and short of fuel it moves slowly
 /// (`MUNITIONS_SHORT`), so pits matter most when they are most needed.
-pub const MUNITIONS: [f64; 2] = [0.015, 0.01];
+pub const MUNITIONS: [f64; 2] = [0.06, 0.04];
 /// The share of an army's strength lost with no fuel at all in its markets.
-pub const MUNITIONS_SHORT: f64 = 0.25;
+pub const MUNITIONS_SHORT: f64 = 0.3;
+/// Tuning switch while the pits are calibrated (native only): STRATA_MUNX="fuel,ore,short,ore_short".
+pub fn munx(i: usize) -> f64 {
+    static K: std::sync::OnceLock<[f64; 4]> = std::sync::OnceLock::new();
+    K.get_or_init(|| {
+        let mut k = [MUNITIONS[0], MUNITIONS[1], MUNITIONS_SHORT, MUNITIONS_ORE_SHORT];
+        if let Ok(x) = std::env::var("STRATA_MUNX") {
+            for (j, v) in x.split(',').enumerate().take(4) {
+                if let Ok(v) = v.parse() { k[j] = v; }
+            }
+        }
+        k
+    })[i]
+}
+/// The share lost with no ore: shot and shoes.
+pub const MUNITIONS_ORE_SHORT: f64 = 0.2;
 /// The reserves: a realm that calls them up (the answer "Call up the reserves" when the front
 /// gives way) doubles its call-up for as long as the war lasts, and its army is this much
 /// stronger for it. Until 0.37 the answer cost unrest by decree; now it costs what a second
@@ -475,7 +490,7 @@ impl Sim {
             .map(|r| {
                 let org_bonus = if r.mode == Mode::Communal { 1.0 + r.classes.iter().map(|c| c.org * c.share).sum::<f64>() } else { 1.0 };
                 // an angry rear fights badly
-                (1.0 + RESERVES * (r.mobilised - 1.0).max(0.0)) * r.arsenal() * r.pop * (r.state_share * 3.0 + r.arms * crate::history::ARMS_YIELD + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus * (1.0 - 0.5 * r.unrest) * (1.0 - 0.35 * r.market.shortage[crate::goods::ARMS]) * (1.0 - if fronts_rule() { MUNITIONS_SHORT * r.market.shortage[crate::goods::FUEL] } else { 0.0 }) * (1.0 + 0.2 * r.level(crate::works::FORT) as f64)
+                (1.0 + RESERVES * (r.mobilised - 1.0).max(0.0)) * r.arsenal() * r.pop * (r.state_share * 3.0 + r.arms * crate::history::ARMS_YIELD + 0.05 + 0.2 * r.inst(InstKind::Militia)) * r.tools.sqrt() * org_bonus * (1.0 - 0.5 * r.unrest) * (1.0 - 0.35 * r.market.shortage[crate::goods::ARMS]) * (1.0 - if fronts_rule() { munx(2) * r.market.shortage[crate::goods::FUEL] + munx(3) * r.market.shortage[crate::goods::ORE] } else { 0.0 }) * (1.0 + 0.2 * r.level(crate::works::FORT) as f64)
             })
             .sum::<f64>()
     }
