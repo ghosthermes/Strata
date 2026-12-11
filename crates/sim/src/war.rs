@@ -318,10 +318,8 @@ pub const MOBIL_ARMS: f64 = 0.02;
 /// were wanted only by the tool and arms works, so a pit was a poor choice whatever the times.
 /// Counter: no war was fought without them; the pits are what an army runs on. Synthesis: an
 /// army in the field buys both in its realm's markets, and short of fuel it moves slowly
-/// (`MUNITIONS_SHORT`), so pits matter most when they are most needed. (0.139: fuel 0.06 -> 0.09.
-/// The call-up and the plans settle wars sooner, the pits were burnt less, and Fuel works fell
-/// to 6% in the bite gate; at 0.09 it reads 8%.)
-pub const MUNITIONS: [f64; 2] = [0.09, 0.04];
+/// (`MUNITIONS_SHORT`), so pits matter most when they are most needed.
+pub const MUNITIONS: [f64; 2] = [0.06, 0.04];
 /// The share of an army's strength lost with no fuel at all in its markets.
 pub const MUNITIONS_SHORT: f64 = 0.3;
 /// Tuning switch while the pits are calibrated (native only): STRATA_MUNX="fuel,ore,short,ore_short".
@@ -480,9 +478,9 @@ pub const PLAN_CHANGE: f64 = 0.9;
 pub const PLAN_BATTLES: [f64; 7] = [0.6, 1.5, 0.35, 1.0, 1.0, 1.0, 1.3];
 pub const PLAN_DEAD: [f64; 7] = [0.7, 1.4, 1.0, 1.0, 1.0, 1.0, 1.0];
 pub const PLAN_ADVANCE: [f64; 7] = [0.5, 1.3, 1.0, 1.0, 1.0, 1.0, 1.25];
-/// Attrition: the enemy's arms short (0.139: x 0.965; 0.140: x 0.9, with battles x 0.35 and its
-/// weariness doubled: the crisis left fewer wars to fight it in, and it read 6 to 9.9% in the bite
-/// gate; now 11%).
+/// Attrition: the enemy's arms short (x 0.9) and its weariness doubled, with battles at x 0.35
+/// (0.139: x 0.965, half again and x 0.5 read 6 to 9.9% in the bite gate once wars settled
+/// sooner; now 11%).
 pub const ATTRITION_STRENGTH: f64 = 0.9;
 pub const ATTRITION_WEARY: f64 = 2.0;
 /// Raid and burn: no land held; the regions facing the raiders turn out `RAIDED_OUTPUT` and
