@@ -5,7 +5,7 @@ on:
   pull_request:
 permissions:
   contents: read
-# Three jobs side by side (0.115.0). Thesis (to 0.114): one job, thirty minutes. Counter: the
+# Four jobs side by side (three from 0.115.0; the page job from item 220). Thesis (to 0.114): one job, thirty minutes. Counter: the
 # suite outgrew it; from 5 December nearly every run was cut off at thirty minutes, the "does it
 # bite" gate alone taking about as long on four cores. Synthesis: the gate gets its own job and
 # an hour, the other tests and the engine check run beside it, and each finishes on its own.
@@ -59,3 +59,32 @@ jobs:
         run: |
           rustup target add wasm32-unknown-unknown
           tools/same-engine.sh
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache the build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-page-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+      # Item 220: the built page is played as a player plays it. Smoke opens every page; pacing
+      # plays three eras for 40 years at speed 5 and holds the stops a decade in its band
+      # (tools/page/pacing-budget.json). The other page tests stay local (tools/page/run.sh).
+      - name: Build the page
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --release -p strata-web --target wasm32-unknown-unknown
+          cargo run --release --bin strata -- game
+      - name: A browser to play it in
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: Smoke and pacing on the built page
+        run: |
+          node tools/page/smoke.js
+          node tools/page/pacing.js
