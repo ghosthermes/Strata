@@ -507,9 +507,9 @@ pub const NO_PLAN: u8 = 255;
 pub const PLAN_YEARS: f64 = 0.25;
 pub const PLAN_CHANGE: f64 = 0.9;
 /// Battles a year (as a multiple), the side's own dead, its advance when it wins, per plan.
-pub const PLAN_BATTLES: [f64; 7] = [0.6, 1.5, 0.35, 1.0, 1.0, 1.0, 1.3];
+pub const PLAN_BATTLES: [f64; 7] = [0.6, 1.5, 0.35, 1.0, 1.0, 1.0, 1.6];
 pub const PLAN_DEAD: [f64; 7] = [0.7, 1.4, 1.0, 1.0, 1.0, 1.0, 1.0];
-pub const PLAN_ADVANCE: [f64; 7] = [0.5, 1.3, 1.0, 1.0, 1.0, 1.0, 1.25];
+pub const PLAN_ADVANCE: [f64; 7] = [0.5, 1.3, 1.0, 1.0, 1.0, 1.0, 1.4];
 /// Attrition: the enemy's arms short (x 0.9) and its weariness doubled, with battles at x 0.35
 /// (0.139: x 0.965, half again and x 0.5 read 6 to 9.9% in the bite gate once wars settled
 /// sooner; now 11%).
@@ -523,7 +523,9 @@ pub const RAID_INFAMY: f64 = 0.5;
 /// Buy the war: strength for twice the soldiers' pay.
 /// (1.2 and 1.3 read 6-10%: twice the pay empties a treasury and unpaid soldiers fight at
 /// three quarters, so the bought war must buy more)
-pub const BOUGHT_STRENGTH: f64 = 1.5;
+/// (0.141: 1.5 -> 1.7, and Shock and terror battles 1.3 -> 1.6, advance 1.25 -> 1.4: once
+/// fronts can turn, both read under a tenth in the bite gate)
+pub const BOUGHT_STRENGTH: f64 = 1.7;
 /// People's war (defending only): the occupier advances at 0.7, takes no requisition, and the
 /// defenders tire at 0.8.
 /// (0.7 and 0.8 read 9% on the bite gate, 0.5 and 0.7 8%: the partisans behind the lines also
