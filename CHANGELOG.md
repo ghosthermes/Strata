@@ -18,6 +18,12 @@ Item 472 (war slice W5): **the crisis before a war.**
 - Measured (8 worlds, 300 years): 29 declarations in 100 end in a back-down (the design asks one
   in five to one in three; the design's half-strength rule gave 65); provinces changing hands in
   war 33 a century a world. `STRATA_CRISIS=old` restores 0.139. Page test `tools/page/crisis.js`.
+- **The plans, retuned for fewer wars.** With a third of declarations ending in a back-down,
+  Attrition, People's war and Shock and terror fell under a tenth in the bite gate. Attrition
+  now fights at ×0.35 the battles, leaves the enemy's army at ×0.9 and tires it twice as fast;
+  in a People's war the enemy fights at 0.7; Shock and terror advances ×1.25 on a win.
+- Tests read only what they ask about: the remake test skips a seat that also paid for works or
+  a war in the year (one week of the remaking went unpaid in a thin treasury).
 
 ## 0.139.0
 
