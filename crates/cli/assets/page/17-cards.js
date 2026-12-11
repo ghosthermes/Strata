@@ -220,6 +220,7 @@
     const cb = e.target.closest("[data-cause]"); if (cb && !cb.disabled) { const [id, what] = cb.dataset.cause.split(",").map(Number); answerCause(id, what); return; }
     const gt = e.target.closest("[data-goto]"); if (gt) { sel = +gt.dataset.goto; X.frame_json(sel); F.sel = read().sel; subSel.region = gt.dataset.gosub || "overview"; showTab("region"); drawMap(); return; }
     const bd = e.target.closest("[data-border]"); if (bd) { const [q, n] = bd.dataset.border.split(",").map(Number); X.set_border(q, n); pull(); renderRealm(); return; }
+    const yd = e.target.closest("[data-yard]"); if (yd) { YARD.pick = +yd.dataset.yard; renderRealm(); return; }
     const ho = e.target.closest("[data-handopen]"); if (ho) { const g = +ho.dataset.handopen; if (handOpen.has(g)) handOpen.delete(g); else handOpen.add(g); renderRealm(); return; }
     const mb = e.target.closest("[data-method]"); if (mb) { const [g, k] = mb.dataset.method.split(",").map(Number); X.set_method(g, k); if (F.methods) F.methods[0] = F.methods[0].map((x, j) => g < 0 || j === g ? k : x); renderRealm(); return; }
     const hb = e.target.closest("[data-hand]"); if (hb) { const [g, l] = hb.dataset.hand.split(",").map(Number); X.set_hand(g, l); F.seat.hand[g][0] = l; renderRealm(); return; }

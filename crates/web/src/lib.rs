@@ -330,6 +330,86 @@ pub extern "C" fn forecast(k: u32, v: f64, years: u32, rolls: u32, first: u32) -
     })
 }
 
+/// Where region `i` stands, for the works forecast (item 477): the housed hands of each trade,
+/// the region's tempers, the exploited class's organisation and clarity, unrest, hunger, the
+/// classes' shares and the skilled drift of its realm.
+fn works_snapshot(sim: &Sim, i: usize) -> String {
+    let r = &sim.regions[i];
+    let ex = r.exploited().map(|c| &r.classes[c]);
+    let p = r.polity;
+    let drift = sim.drift_of(p, r.mode, ex.map(|c| c.kind).unwrap_or(ClassKind::Peasants));
+    format!(
+        "{{\"hands\":[{}],\"temp\":[{}],\"org\":{},\"clar\":{},\"unrest\":{},\"hunger\":{},\"cls\":{},\"drift\":{},\"pop\":{}}}",
+        (0..strata_sim::goods::N).map(|g| num(r.hands(g) * r.housed(g), 0)).collect::<Vec<_>>().join(","),
+        strata_sim::trades::figures(r).iter().map(|x| num(*x, 3)).collect::<Vec<_>>().join(","),
+        num(ex.map(|c| c.org).unwrap_or(0.0), 3),
+        num(ex.map(|c| c.clarity).unwrap_or(0.0), 3),
+        num(r.unrest, 3),
+        num(r.deprivation, 3),
+        list(r.classes.iter(), |c| format!("[{},{}]", c.kind as u8, num(c.share, 4))),
+        drift.map(|(d, c)| format!("[{},{}]", num(d, 3), c)).unwrap_or_else(|| "null".into()),
+        num(r.pop, 0)
+    )
+}
+
+/// What one more level of the building for good `g` in region `i` would do there over `years`
+/// (item 477, trades slice T4), or, with `m` 0 to 2, setting building `g`'s method to `m`
+/// (every building's, with `g` past the goods).
+/// Two copies of the game run on with the same dice, one with the order (put at the front of
+/// the queue, so the forecast is of the level itself) and one without; where region `i` stands
+/// in each is reported, and both copies are thrown away. The game itself is not touched.
+/// Thesis: tell the player what a works will do to the people who work it. Counter: a forecast
+/// is one roll of the dice, and the page must not promise what will happen. Synthesis: paired
+/// copies on the same dice, so the difference is the works' own; the page calls it a forecast.
+#[no_mangle]
+pub extern "C" fn forecast_works(g: u32, i: u32, m: i32, years: u32, roll: u32) -> *const u8 {
+    GAME.with(|gm| {
+        let gm = gm.borrow();
+        let Some(game) = gm.as_ref() else { return put("null".into()) };
+        let i = i as usize;
+        if i >= game.sim.regions.len() {
+            return put("null".into());
+        }
+        let run = |change: bool| -> Option<String> {
+            let mut sim = game.sim.clone();
+            if change {
+                if m >= 0 {
+                    // one building's method, or (g past the goods) every building's
+                    for k in 0..strata_sim::goods::N {
+                        if (g as usize) >= strata_sim::goods::N || k == g as usize {
+                            sim.set_method(k, m);
+                        }
+                    }
+                } else {
+                    if !sim.order_building(g as usize, i) {
+                        return None;
+                    }
+                    let last = sim.seat.as_ref().map(|s| s.sites.len()).unwrap_or(1).saturating_sub(1);
+                    sim.hurry_site(last);
+                }
+            }
+            sim.reroll(game.year as u64 * 16 + 7 + roll as u64);
+            let (mut year, mut month, mut day) = (game.year, game.month, game.day);
+            for _ in 0..years as usize * strata_sim::goods::MONTHS * strata_sim::goods::DAYS {
+                sim.day(year + 1, month, day);
+                day += 1;
+                if day == strata_sim::goods::DAYS {
+                    day = 0;
+                    month += 1;
+                }
+                if month == strata_sim::goods::MONTHS {
+                    month = 0;
+                    year += 1;
+                }
+            }
+            Some(works_snapshot(&sim, i))
+        };
+        let Some(with) = run(true) else { return put("null".into()) };
+        let base = run(false).unwrap_or_else(|| "null".into());
+        put(format!("{{\"now\":{},\"base\":{},\"with\":{},\"years\":{}}}", works_snapshot(&game.sim, i), base, with, years))
+    })
+}
+
 /// Run one day. The thirtieth closes the month and the twelfth month closes the year.
 /// Returns the day of the month now reached (0: a month has just closed).
 #[no_mangle]
