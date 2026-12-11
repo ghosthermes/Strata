@@ -19,3 +19,5 @@ svg.cf { display: inline-block; vertical-align: middle; image-rendering: pixelat
 figure.woodcut { margin: 0.2em 0 0.5em; }
 figure.woodcut img { display: block; width: 100%; max-width: 480px; height: auto; image-rendering: pixelated; border: 1px solid var(--line2); }
 figure.woodcut figcaption { color: var(--faint); font-family: var(--font-editorial); font-size: 0.75em; font-style: italic; margin-top: 0.2em; }
+/* text offered to copy by hand where the browser refuses the clipboard (item 223) */
+textarea.copybox { width: 100%; box-sizing: border-box; margin-top: 0.5em; background: var(--deep); color: var(--fg); border: 1px solid var(--line2); font-family: var(--font-data); font-size: 12px; line-height: 1.35; padding: 6px; }

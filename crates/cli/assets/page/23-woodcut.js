@@ -140,6 +140,7 @@
     return woodcut("overturn", { crowd: Math.round(crowd), head, pigment: C(["yellow", "blue", "red", "purple", "gray"][r[0]] || "red"), say: "The banner of " + ["the lords", "capital", "the councils", "the Directorate", "no one"][r[0]] + "; each head is " + cfNum(head) + " of the " + cfNum(crowd) + " in the streets." },
       key, "The order overturned in " + world.regions[reg].name + ": the statue down, a new banner over the gate");
   }
-  // for the page test (tools/page/woodcut.js): cut a scene from given figures, and read one row
+  // for the page tests (tools/page/counted.js, share.js): cut a scene, draw a row, read the link
   if (BENCH) BENCH.woodcut = (name, d, key) => woodcut(name, d, key, name);
   if (BENCH) BENCH.cfRow = (n, unit, o) => cfRow(n, unit, o || {});
+  if (BENCH) BENCH.share = () => ({ link: worldLink(), reign: reignText(), seed, era, seat: bootSeat, sel, gen: bootGen });

@@ -23,6 +23,7 @@
     // the map opens on the whole realm offered (item 451), not on the rectangle's middle
     if (sel >= 0) fitRealm();
     histReset(); histTick();
+    markLink();   // the address names this world and seat (item 223)
   }
   // Another realm chosen on the start card (Raven's QA note, 5 Dec 6:36 PM PT: each pick froze the
   // page for about ten seconds). History up to the start does not depend on who will sit where, so
@@ -38,6 +39,7 @@
     sel = F.seat.region; X.frame_json(sel); F.sel = read().sel;
     if (sel >= 0) fitRealm();
     histReset(); histTick();
+    markLink();   // the address names this world and seat (item 223)
   }
   // What takes the engine seconds (a new world, another era, the main menu) says so first, on the
   // card, and runs once the page has drawn it: a still card, not a frozen one (rule 388: no motion).

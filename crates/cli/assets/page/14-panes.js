@@ -233,13 +233,22 @@
       }).join("") + "</div></div>";
   }
   // ---------- a reign, summed up ----------
-  function reignSum(r) {
-    const [mode, from, to, peak, a, b, built, laws, wars, spent, aims, account, toll, blows] = r; if (!a || !b) return "";
-    if (!(b[1] > 0)) return '<div class="reignsum"><h3>' + ["The lords", "Capital", "The councils", "The Directorate", "No one"][mode] + ", from year " + from + '</h3><div class="muted">' + rich("This reign has only just begun.") + "</div></div>";
+  // a reign's figures from its start to its end (or now), named as the chronicle names it; read
+  // by the summary below and by the reign copied as text (item 223)
+  function reignData(r) {
+    const [mode, from, to, peak, a, b, built, laws, wars, spent, aims, account, toll, blows] = r; if (!a || !b) return null;
+    const who = ["The lords", "Capital", "The councils", "The Directorate", "No one"][mode];
+    if (!(b[1] > 0)) return { head: who + ", from year " + from, name: "", rows: [], fresh: true };
     const years = (to < 0 ? F.y : to) - from, ch = (x, y, f) => f(x) + (f(x) === f(y) ? "" : " → " + f(y)), int = x => Math.round(x).toLocaleString();
     const name = wars >= 2 && b[0] > a[0] ? "the Conqueror" : wars >= 2 ? "the Warlike" : built >= 5 ? "the Builder" : laws >= 3 ? "the Lawgiver" : b[3] >= 0.5 ? "the Hungry Years" : b[2] > a[2] * 1.5 ? "the Years of Plenty" : years < 10 ? "the Brief" : b[0] < a[0] ? "the Shrinking" : years >= 40 ? "the Long Peace" : "the Quiet Years";
     const rows = [["Years", years], ["Regions", ch(a[0], b[0], int)], ["People", ch(a[1], b[1], int)], ["Tools a head", ch(a[2], b[2], x => x.toFixed(1))], ["Hunger", ch(a[3], b[3], pct)], ["Unrest", ch(a[4], b[4], pct)], ["Best line", int(peak)], ["Works finished", built], ["Laws enacted", laws], ["Wars declared", wars], ["Treasury paid out", int(spent)], ["Aims reached", aims + " of 3"], ["Blows taken", blows], ["The rulers' account", int(account)], ["The toll on the ruled", "−" + int(toll)], [tt("legacy", "Legacy") + " of this reign", "<b>" + signed(account - toll) + "</b>"]];
-    return '<div class="reignsum"><h3>' + ["The lords", "Capital", "The councils", "The Directorate", "No one"][mode] + ", year " + from + (to < 0 ? " to now" : " to " + to) + " · remembered as " + name + '</h3><table class="goods">' + rows.map(x => "<tr><td>" + x[0] + '</td><td class="num">' + x[1] + "</td></tr>").join("") + "</table></div>";
+    return { head: who + ", year " + from + (to < 0 ? " to now" : " to " + to), name, rows, fresh: false };
+  }
+  function reignSum(r) {
+    const d = reignData(r); if (!d) return "";
+    if (d.fresh) return '<div class="reignsum"><h3>' + esc(d.head) + '</h3><div class="muted">' + rich("This reign has only just begun.") + "</div></div>";
+    return '<div class="reignsum"><h3>' + esc(d.head) + " · remembered as " + d.name + '</h3><table class="goods">' + d.rows.map(x => "<tr><td>" + x[0] + '</td><td class="num">' + x[1] + "</td></tr>").join("") + "</table>" +
+      '<div class="row"><button data-copyreign="' + F.seat.reigns.indexOf(r) + '">Copy this reign as text</button><button data-copylink="1">Copy this world\'s link</button><span class="muted copymsg"></span></div></div>';
   }
   // ---------- rupture risk: how close the break is, and what feeds it ----------
   function riskHTML(s, reg) {

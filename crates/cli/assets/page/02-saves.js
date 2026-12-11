@@ -103,6 +103,7 @@
     const name = started && F.seat ? F.pn[F.r[F.seat.region][1]] + ", year " + (F.y + 1) : "";
     c.innerHTML = started
       ? '<div><h2>Save and load</h2><div class="row"><input type="text" id="slotname" maxlength="40" value="' + esc(name) + '" aria-label="Name of the save"><button id="slotnew">Save as new</button></div><div class="muted" id="slotmsg"></div>' + list +
+        '<h3>Share</h3><div class="row"><button data-copylink="1">Copy this world\'s link</button>' + (F.seat && F.seat.reigns.length ? '<button data-copyreign="' + (F.seat.reigns.length - 1) + '">Copy your reign as text</button>' : "") + '<span class="muted copymsg"></span></div><div class="muted">' + rich("The link opens this world, in this era, with your realm picked: a friend plays it from the start. The reign is its figures and its chronicle, as plain text.") + "</div>" +
         '<h3>Save code</h3><div class="muted">' + rich("This game as text, for another device or a backup. It works on version " + VERSION + ". The game is also kept on this device at the end of every month.") + '</div><textarea id="savecode" rows="3" style="' + box + '" spellcheck="false"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="savecopy">Copy code</button><button id="saveload">Load the code in the box</button><button id="goon">Close</button></div></div>'
       : '<div><h2>Load a game</h2><div class="muted" id="slotmsg"></div>' + list + '<h3>Save code</h3><div class="muted">' + rich("Or paste a save code into the box, then load it.") + '</div><textarea id="savecode" rows="3" style="' + box + '" spellcheck="false" placeholder="STRATA.…"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="saveload">Load the code in the box</button><button id="goon">Back</button></div></div>';
     $("savecode").value = code;
@@ -126,3 +127,55 @@
     $("goon").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
   // What this build is and how it was made. Reached from the start screen and from the menu.
+  // ---------- something to share (item 223) ----------
+  // Thesis (the engagement lens's relatedness gap, critique round 2): a player who can hand a
+  // friend the same world, or tell what happened in it, brings the game a second player. Counter:
+  // sharing usually means a server, and Strata has none. Synthesis: the world travels in the
+  // link (its number, era, map maker and seat, after the #, so it never reaches any server), and
+  // a reign's story is copied as plain text for any chat or forum. A link opened starts on the
+  // start card of that world with that seat picked; nothing is played for the friend.
+  function worldLink() {
+    const at = String(location.href).replace(/#.*$/, "");
+    return at + "#world=" + seed + "&era=" + era + "&gen=" + bootGen + (bootSeat >= 0 ? "&seat=" + bootSeat : sel >= 0 ? "&seat=" + sel : "");
+  }
+  // the world a link names, or null: { seed, era, gen, seat }
+  function linkWorld() {
+    const m = String(location.hash || "").replace(/^#/, ""), q = {};
+    for (const kv of m.split("&")) { const [k, v] = kv.split("="); if (k) q[k] = v; }
+    const s = +q.world;
+    if (!(s >= 1 && s <= 1e9 && Number.isInteger(s))) return null;
+    const e = +q.era;
+    return { seed: s, era: [0, 80, 160, 240].includes(e) ? e : 160, gen: +q.gen >= 1 ? +q.gen | 0 : 0, seat: q.seat !== undefined && +q.seat >= 0 ? +q.seat | 0 : -1 };
+  }
+  // keep the address bar on the world being played, so copying it from there works too
+  function markLink() { try { history.replaceState(null, "", worldLink()); } catch (e) {} }
+  // Text to the clipboard; ok(true) when it got there. A page from a file or in a frame may be
+  // refused the clipboard; then the text is offered in a box, selected, to copy by hand.
+  function copyText(text, ok) {
+    const done = y => { if (!y) { const c = $("card"), t = document.createElement("textarea"); t.className = "copybox"; t.value = text; t.rows = 6; t.readOnly = true; (c.hidden ? document.body : c.firstElementChild || c).appendChild(t); t.focus(); t.select(); } ok && ok(y); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
+    else { const t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); let y = false; try { y = document.execCommand("copy"); } catch (e) {} t.remove(); done(y); }
+  }
+  // A reign as text: who, where, the figures from start to end, the chronicle's lines for the
+  // realm in those years, and the link to the world.
+  function reignText(k) {
+    const s = F.seat; if (!s || !s.reigns.length) return "";
+    const r = s.reigns[k === undefined ? s.reigns.length - 1 : k], d = reignData(r); if (!d) return "";
+    const realm = F.pn[s.polity] || "", seat = world.regions[s.region] ? world.regions[s.region].name : "";
+    const [, from, to] = r, until = to < 0 ? F.y : to, mine = new Set(F.r.map((x, i) => x[14] ? i : -1).filter(i => i >= 0));
+    const lines = events.filter(e => e[0] >= from && e[0] <= until && (mine.has(e[1]) || e[2] === 19 || e[2] === 20 || e[2] === 21)).map(e => "Y " + e[0] + "  " + strip(e[3]).replace(/^Years? [\d–-]+:\s*/, ""));
+    const keep = lines.length > 40 ? lines.slice(0, 15).concat(["… " + (lines.length - 35) + " more lines …"], lines.slice(-20)) : lines;
+    return ["STRATA " + VERSION + ": " + realm + ", seat " + seat + " (world " + seed + ", arrived year " + era + ")",
+      d.head + (d.name ? ", remembered as " + d.name : d.fresh ? ". This reign has only just begun." : ""), "",
+      ...d.rows.map(([label, v]) => label.replace(/<[^>]+>/g, "") + ": " + String(v).replace(/<[^>]+>/g, "")), "",
+      ...(keep.length ? ["The chronicle:", ...keep, ""] : []),
+      "Play this world: " + worldLink()].join("\n");
+  }
+  // the buttons, wherever a card shows them
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-copyreign], [data-copylink]"); if (!b) return;
+    const msg = b.parentElement.querySelector(".copymsg"), say = t => { if (msg) msg.textContent = t; };
+    const text = b.dataset.copyreign !== undefined ? reignText(+b.dataset.copyreign) : worldLink();
+    if (!text) { say("Nothing to copy yet."); return; }
+    copyText(text, y => say(y ? (b.dataset.copyreign !== undefined ? "The reign is copied, as text." : "The link is copied. It opens this world, with this seat picked.") : "This browser blocked the copy. The text is in the box: copy it by hand."));
+  });
