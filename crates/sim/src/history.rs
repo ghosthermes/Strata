@@ -1620,9 +1620,13 @@ impl Sim {
                     *x *= 1.0 - take;
                 }
             }
+            // (the owners' gain from a wage stop goes to capital and the landlords alike: under
+            // capital they draw from one table, `tests/owners.rs`)
             if bill == -1 {
-                if let Some(x) = incomes.get_mut(&ClassKind::Capital) {
-                    *x *= 1.0 + crate::war::WAGE_STOP_GAIN;
+                for k in [ClassKind::Capital, ClassKind::Landlords] {
+                    if let Some(x) = incomes.get_mut(&k) {
+                        *x *= 1.0 + crate::war::WAGE_STOP_GAIN;
+                    }
                 }
             }
             if bill > 0 {
