@@ -3,6 +3,64 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.138.0
+
+Item 470 (war slice W3): **the levy and the will to fight, by class.**
+- **Each order draws its army by its own table.** The lords' realms call up the peasants first
+  and the lords ride at half their weight; capital's realms call up the unwaged and the workers,
+  the petty owners at six in ten and the owners at a fifth; the communes call commoners and cadre
+  alike; the Directorate calls the workers and spares capital. The army is still three in a
+  hundred of the hands, but it comes out of its own classes' work: a peasant levy cuts the grain,
+  a workers' levy the mills.
+- **The dead are counted by class.** Each battle's dead are shared among the classes by the levy,
+  and the class that gives the officers (the lords, capital and the landlords, the cadre) loses
+  them at four tenths the rate.
+- **The will to fight is each class's, weighed by its say.** A class loses will for its own dead
+  (400 points for all its people) and for its own hands under arms (250); the side's will is the
+  classes' wills weighed by their numbers, their organisation and, for the ruling class, double.
+  The War page shows each class's will, its say and its dead. The causes "the dead, by the
+  classes that bury them" and "hands under arms, by the classes that give them" replace the old
+  flat ones.
+- Measured (8 worlds, 300 years): provinces changing hands in war 26 a century a world; wars
+  standing at once 2.5 against 3.0. The table holds 3 figures out of band as before (changes of
+  ruling order in the first 80 years 41, band to 40). `STRATA_LEVY=old` restores 0.137's levy.
+- Holding land gathers infamy only in a war for land (a fix to 0.137.0).
+
+## 0.137.0
+
+Item 469 (war slice W2): **fronts, occupation and battles.**
+- **A line for each pair of enemy realms that touch**, from −100 to +100, moved by battles about
+  once a month. Each side's strength goes to its lines by the people living on each; the stronger
+  side wins more battles, and each moves the line a step and kills on both sides, the loser three
+  of every four dead. The yearly move expected is the old drift.
+- **Occupation:** at either end of a line the side pushing occupies a region across it, or frees
+  one of its own. Occupied land turns out half, and the army that holds it takes a tenth of what it
+  pays its own realm. Land held is not land owned: **no border moves until the peace**, which signs
+  over every region the winner's armies hold (never the loser's last), and a province nobody holds
+  only from a war score of +50.
+- **Holding land is feared:** a realm gathers a tenth of a point of infamy a year for each region
+  its armies hold in a war for land (never in a war for reparations or a humbling), so a conqueror is ringed by leagues as before (with one province a peace, leagues
+  had all but stopped forming).
+- **The war score** is six parts the people each side's army holds of the other's and four parts
+  where the lines stand.
+- **Coal and ore go to war:** an army in the field buys fuel and ore in its realm's markets (6 and
+  4 in a hundred of what its regions turn out), and fights up to three tenths weaker short of fuel
+  and a fifth short of ore. The pits still read 6-16% on the bite gate at random across five
+  settings of the burn, so they stay judged at 7.5% (Raven's card, 0.135, "until war") until the
+  war slices are done.
+- **On the map**, held land carries sparse diagonal ticks in the occupier's colour, and each line is
+  a bone trench on the side being pushed back, its teeth toward the enemy, deeper as the line moves.
+  **The War page** shows each line and the last battles.
+- Measured on 8 worlds over 300 years: provinces changing hands in war 25-26 a century a world
+  (33 before); realms ended outright by a breakthrough 1.5 a century (18.8 before), as land now
+  passes only by treaty. Table re-pinned: 3 figures out of band, as before.
+- `STRATA_FRONTS=old` (native) restores the war of 0.136. Page test `tools/page/fronts.js`.
+
+From the other lanes:
+- **Pacing is tested on the built page (item 220).** `tools/page/pacing.js` plays three eras for 40 years at speed 5, answers each card with its first choice and holds the clock's stops a decade between 0.4 and 4 (`tools/page/pacing-budget.json`; 0.92 at 0.136.0). CI gains a fourth job, `page`, that builds the page and runs the smoke and pacing tests on it. Engine untouched.
+- **Sound is one press away (item 437).** A Sound button beside Dyslexic in the top bar, and the M key, turn all sound off and on; the Sound card's box and the button agree. A player whose system asks for reduced motion starts at a lower volume with no hover ticks, until they set the sound themselves. Page test `tools/page/mute.js`. Engine untouched.
+- **A promo recorder (item 447).** `node tools/promo/record.js [seed] [era] [seconds]` records one uncut take of a seeded world at speed 5, every card answered with its first choice, to `out/promo/` as .webm and .mp4.
+
 ## 0.136.0
 
 Item 477 (trades and their tempers, slice T4) with item 464 (art slice 7, the works yard).

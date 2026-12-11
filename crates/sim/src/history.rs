@@ -185,6 +185,10 @@ pub struct Region {
     /// How far this region is called up for a war its realm is fighting, 0 to 1 (see
     /// `war::MOBIL_HANDS`): hands under arms make nothing, and the army buys arms here.
     pub mobilised: f64,
+    /// The realm whose army holds this region in war, if any (war slice W2, item 469): its
+    /// output is halved and a share of it requisitioned until the peace, when the hold lifts.
+    /// The region stays its own realm's; only a treaty moves a border.
+    pub held_by: Option<usize>,
     /// The share of output a besieged commune turns over to arms.
     pub arms: f64,
     pub deprivation: f64,
@@ -700,6 +704,7 @@ impl Sim {
                 siege: 0.0,
                 alarm: 0.0,
                 mobilised: 0.0,
+                held_by: None,
                 arms: 0.0,
                 tension: 0.0,
                 trade: 0.0,
