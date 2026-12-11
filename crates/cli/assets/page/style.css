@@ -805,3 +805,16 @@ html[data-mat="riso"] :is(h2, .year, .res .v, .fig, .linehead > b, .stats div > 
 h2 { color: var(--fg); }
 .side h2, .evwin[data-mode] h2 { color: var(--accent); }
 .danger h2 { color: var(--loss); }
+/* the works shop (item 464): a list with the triangle cursor, the picked work in full beside it */
+.shop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0.6em; margin: 0.4em 0; align-items: start; }
+.slist { display: grid; gap: 2px; }
+.sline { display: grid; grid-template-columns: 1em auto minmax(0, 1fr) auto; gap: 0.4em; align-items: center; text-align: left; padding: 0.2em 0.4em; min-height: 0; }
+.sline .cur { color: var(--chrome); font-size: 0.8em; } .sline .spic { display: flex; align-items: flex-end; min-height: 22px; }
+.sline b { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sline small.num { font-family: var(--font-data); color: var(--dim); }
+.sline.dimmed { opacity: 0.55; } .sline[aria-pressed=true] { opacity: 1; color: var(--fg-hi); }
+.sdetail { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6em; align-items: start; padding: 0.5em; background: var(--grain), var(--well); border: 1px solid var(--ink); box-shadow: var(--sunk); }
+.sdetail .nm { display: block; margin-bottom: 0.2em; } .sdetail .nm small { color: var(--dim); }
+.sdetail .ledger { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 0 0.8em; font-size: 0.85em; } .sdetail .ledger span { color: var(--dim); } .sdetail .ledger b { font-weight: 400; text-align: right; }
+.sdetail .sfx { margin: 0.35em 0; font-size: 0.9em; } .sdetail .raise { margin: 0.2em 0 0.35em; } .sdetail small.muted { display: block; font-size: 0.8em; }
+@media (orientation: portrait) { .shop { grid-template-columns: minmax(0, 1fr); } }
+.sdetail .ledger b, .sdetail .ledger span { font-family: var(--font-data); font-size: 1em; font-size-adjust: none; }
