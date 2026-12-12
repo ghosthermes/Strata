@@ -1342,7 +1342,8 @@
   // generator's own grid (every town, road, border and click is placed on it), and redrawing all
   // of that through a second projection before the freeze would put the whole map at risk.
   // Synthesis: the world can be looked at in three other projections in its own window (a globe
-  // you turn, a plain rectangle, a Mercator), drawn from each tile's place on the sphere; the
+  // you turn, a plain rectangle, a Mercator), drawn from each tile's place on the sphere, and a
+  // tap on a region there takes the play map to it, so each one can be steered by; the
   // night can be softer; and the interface takes a text size, a denser layout and a calm mode
   // with less motion. Kept on this device.
   var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0 };
@@ -1364,7 +1365,7 @@
   function worldFlat(w, h) {
     const { lat, lon } = worldLL(), base = (GR.bases.terrain || gbase()).getContext("2d").getImageData(0, 0, W, H).data;
     const tint = started ? gtint().getContext("2d").getImageData(0, 0, W, H).data : null;
-    const out = new Uint8ClampedArray(w * h * 4), have = new Uint8Array(w * h);
+    const out = new Uint8ClampedArray(w * h * 4), have = new Uint8Array(w * h), idx = new Int32Array(w * h).fill(-1);
     for (let i = 0; i < W * H; i++) {
       const x = Math.floor((lon[i] / (2 * Math.PI) + 0.5) * w) % w, y = Math.min(h - 1, Math.floor((0.5 - lat[i] / Math.PI) * h)), o = i * 4;
       let c = [base[o], base[o + 1], base[o + 2]];
@@ -1374,18 +1375,43 @@
       for (let dy = -1; dy <= 1; dy++) for (let dx = -sx; dx <= sx; dx++) {
         const X = (x + dx + w) % w, Y = y + dy; if (Y < 0 || Y >= h) continue; const j = Y * w + X;
         if (have[j] === 2 && (dx || dy)) continue;
-        out[j * 4] = c[0]; out[j * 4 + 1] = c[1]; out[j * 4 + 2] = c[2]; out[j * 4 + 3] = 255; have[j] = dx || dy ? 1 : 2;
+        out[j * 4] = c[0]; out[j * 4 + 1] = c[1]; out[j * 4 + 2] = c[2]; out[j * 4 + 3] = 255; have[j] = dx || dy ? 1 : 2; idx[j] = i;
       }
     }
     for (let pass = 0; pass < 6; pass++) for (let j = 0; j < w * h; j++) {
       if (have[j]) continue; const x = j % w, y = (j / w) | 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const Y = y + dy; if (Y < 0 || Y >= h) continue; const k = Y * w + (x + dx + w) % w; if (have[k]) { out.set(out.subarray(k * 4, k * 4 + 4), j * 4); have[j] = 1; break; } }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const Y = y + dy; if (Y < 0 || Y >= h) continue; const k = Y * w + (x + dx + w) % w; if (have[k]) { out.set(out.subarray(k * 4, k * 4 + 4), j * 4); have[j] = 1; idx[j] = idx[k]; break; } }
     }
+    // the borders between regions, in the cut line's ink, as the play map draws them
+    const ink = hex(C("line2")), reg = j => idx[j] < 0 ? -2 : world.region[idx[j]];
+    for (let j = 0; j < w * h; j++) {
+      const x = j % w, a = reg(j); if (a < 0) continue;
+      const r = reg(j - x + (x + 1) % w), d = j + w < w * h ? reg(j + w) : a;
+      if (r !== a || d !== a) for (let k = 0; k < 3; k++) out[j * 4 + k] = (out[j * 4 + k] + 2 * ink[k]) / 3;
+    }
+    GLOBE.idx = idx;
     return out;
   }
   // a globe, turned by yaw and tilt, lit from the upper left and dithered at its edge as an old
   // atlas program drew one; a Mercator from the flat world, cut at 80 degrees
-  const GLOBE = { yaw: 0, tilt: 0.35, mode: "globe", flat: null, fw: 360, fh: 180 };
+  const GLOBE = { yaw: 0, tilt: 0.35, mode: "globe", flat: null, idx: null, fw: 480, fh: 240 };
+  // where a spot on the viewer falls on the sphere (the draw below, run backwards), or null off it
+  function globeLL(cv, px, py) {
+    const w = cv.width, h = cv.height;
+    if (GLOBE.mode === "globe") {
+      const R = Math.min(w, h) / 2 - 3, X = (px - w / 2) / R, Y = (h / 2 - py) / R, r2 = X * X + Y * Y; if (r2 > 1) return null;
+      const Z = Math.sqrt(1 - r2), cy0 = Math.cos(GLOBE.tilt), sy0 = Math.sin(GLOBE.tilt), y1 = Y * cy0 + Z * sy0, z1 = -Y * sy0 + Z * cy0;
+      return [Math.atan2(X, z1) + GLOBE.yaw, Math.asin(y1)];
+    }
+    const top = Math.log(Math.tan(Math.PI / 4 + 80 * Math.PI / 360)), t = 1 - 2 * py / h;
+    return [px / w * 2 * Math.PI - Math.PI + GLOBE.yaw, GLOBE.mode === "mercator" ? 2 * Math.atan(Math.exp(t * top)) - Math.PI / 2 : t * Math.PI / 2];
+  }
+  // the tile under a spot on the viewer, or -1
+  function globeTile(cv, px, py) {
+    const ll = globeLL(cv, px, py); if (!ll || !GLOBE.idx) return -1; const fw = GLOBE.fw, fh = GLOBE.fh;
+    const x = ((Math.floor((ll[0] / (2 * Math.PI) + 0.5) * fw) % fw) + fw) % fw, y = Math.min(fh - 1, Math.max(0, Math.floor((0.5 - ll[1] / Math.PI) * fh)));
+    return GLOBE.idx[y * fw + x];
+  }
   function globeDraw(cv) {
     const g = cv.getContext("2d"), w = cv.width, h = cv.height, F2 = GLOBE.flat, fw = GLOBE.fw, fh = GLOBE.fh;
     const img = g.createImageData(w, h), d = img.data, bg = hex(C("deep")), ink = hex(C("line2"));
@@ -1410,14 +1436,26 @@
       }
     }
     g.putImageData(img, 0, 0);
+    // where the play map is looking: a ring in the cut line's ink (only where it is on the face shown)
+    const mid = Math.min(H - 1, Math.max(0, vy | 0)) * W + Math.min(W - 1, Math.max(0, vx | 0)), LL = GLOBE.ll && GLOBE.ll.lat.length === W * H ? GLOBE.ll : (GLOBE.ll = worldLL());
+    let lo = LL.lon[mid] - GLOBE.yaw, la = LL.lat[mid], at = null; lo = Math.atan2(Math.sin(lo), Math.cos(lo));
+    if (GLOBE.mode === "globe") {
+      const R = Math.min(w, h) / 2 - 3, x1 = Math.cos(la) * Math.sin(lo), y1 = Math.sin(la), z1 = Math.cos(la) * Math.cos(lo);
+      const Y = y1 * Math.cos(GLOBE.tilt) - z1 * Math.sin(GLOBE.tilt), Z = y1 * Math.sin(GLOBE.tilt) + z1 * Math.cos(GLOBE.tilt);
+      if (Z > 0) at = [w / 2 + x1 * R, h / 2 - Y * R];
+    } else {
+      const top = Math.log(Math.tan(Math.PI / 4 + 80 * Math.PI / 360)), t = GLOBE.mode === "mercator" ? Math.log(Math.tan(Math.PI / 4 + Math.max(-1.39, Math.min(1.39, la)) / 2)) / top : la / (Math.PI / 2);
+      at = [(lo + Math.PI) / (2 * Math.PI) * w, (1 - t) * h / 2];
+    }
+    if (at) { g.strokeStyle = C("fg"); g.lineWidth = 2; g.beginPath(); g.arc(Math.round(at[0]), Math.round(at[1]), 6, 0, 2 * Math.PI); g.stroke(); }
   }
   function viewCard() {
     if (timer) play();
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const opt = (id, v, t) => '<button data-vw="' + id + '" data-v="' + v + '" aria-pressed="' + (String(VIEW[id]) === String(v)) + '">' + t + "</button>";
     const projs = [["globe", "Globe"], ["plain", "Plain rectangle"], ["mercator", "Mercator"]];
-    c.innerHTML = '<div><h2>View</h2><div class="muted">' + rich("The play map keeps its own projection. Here the same world can be looked at as a globe, a plain rectangle or a Mercator; drag to turn it. Kept on this device.") + "</div>" +
-      (LOOP && GR && W ? '<div class="row" id="vw-proj">' + projs.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + (GLOBE.mode === k) + '">' + t + "</button>").join("") + '</div><canvas id="vw-globe" class="globe" width="' + (GLOBE.mode === "globe" ? 300 : 480) + '" height="' + (GLOBE.mode === "globe" ? 300 : GLOBE.mode === "mercator" ? 330 : 240) + '"></canvas>' : "") +
+    c.innerHTML = '<div><h2>View</h2><div class="muted">' + rich("The play map keeps its own projection. Here the same world can be looked at as a globe, a plain rectangle or a Mercator: drag to turn it, tap a region to take the play map there. The ring is where the play map is looking. Kept on this device.") + "</div>" +
+      (LOOP && GR && W ? '<div class="row" id="vw-proj">' + projs.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + (GLOBE.mode === k) + '">' + t + "</button>").join("") + '</div><canvas id="vw-globe" class="globe" width="' + (GLOBE.mode === "globe" ? 300 : 480) + '" height="' + (GLOBE.mode === "globe" ? 300 : GLOBE.mode === "mercator" ? 330 : 240) + '"></canvas><div class="muted small" id="vw-at">&nbsp;</div>' : "") +
       '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
       '<h3>Interface</h3><div class="row"><span class="muted">Text</span>' + opt("uis", 0.9, "Smaller") + opt("uis", 1, "As made") + opt("uis", 1.15, "Larger") + opt("uis", 1.3, "Largest") + "</div>" +
       '<div class="row"><span class="muted">Layout</span>' + opt("dense", 0, "Roomy") + opt("dense", 1, "Dense") + "</div>" +
@@ -1429,9 +1467,24 @@
     const cv = $("vw-globe"); if (!cv) return;
     if (!GLOBE.flat || GLOBE.key !== F) { GLOBE.flat = worldFlat(GLOBE.fw, GLOBE.fh); GLOBE.key = F; }
     globeDraw(cv);
-    let drag = null;
-    cv.onpointerdown = e => { drag = [e.clientX, e.clientY, GLOBE.yaw, GLOBE.tilt]; cv.setPointerCapture(e.pointerId); };
-    cv.onpointermove = e => { if (!drag) return; GLOBE.yaw = drag[2] - (e.clientX - drag[0]) * 0.012; if (GLOBE.mode === "globe") GLOBE.tilt = Math.max(-1.2, Math.min(1.2, drag[3] + (e.clientY - drag[1]) * 0.01)); globeDraw(cv); };
-    cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+    let drag = null, moved = 0;
+    const spot = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height]; };
+    const regAt = e => { const i = globeTile(cv, ...spot(e)); return i >= 0 && world.region[i] >= 0 ? i : -1; };
+    cv.onpointerdown = e => { drag = [e.clientX, e.clientY, GLOBE.yaw, GLOBE.tilt]; moved = 0; cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => {
+      if (!drag) { const i = regAt(e); $("vw-at").textContent = i < 0 ? "\u00a0" : world.regions[world.region[i]].name; cv.style.cursor = i < 0 ? "" : "pointer"; return; }
+      moved = Math.max(moved, Math.abs(e.clientX - drag[0]) + Math.abs(e.clientY - drag[1]));
+      GLOBE.yaw = drag[2] - (e.clientX - drag[0]) * 0.012; if (GLOBE.mode === "globe") GLOBE.tilt = Math.max(-1.2, Math.min(1.2, drag[3] + (e.clientY - drag[1]) * 0.01)); globeDraw(cv); };
+    cv.onpointercancel = () => { drag = null; };
+    // a tap (not a drag) on a region takes the play map there and opens the region, as a tap on the map does
+    cv.onpointerup = e => {
+      const tap = drag && moved < 5; drag = null; if (!tap) return;
+      const i = regAt(e); if (i < 0) return;
+      vx = i % W + 0.5; vy = ((i / W) | 0) + 0.5; reView();
+      sel = world.region[i];
+      if (!started) { reseat(sel); startCard(); render(); return; }
+      c.hidden = true; X.frame_json(sel); const f = read(); events.push(...f.ev); figures.push(...f.figs); F = f; showTab("region"); render();
+    };
   }
   if (BENCH) BENCH.view428 = () => ({ ...VIEW, mode: GLOBE.mode });
+  if (BENCH) BENCH.globeTap = (px, py) => { const cv = $("vw-globe"); if (!cv) return -2; const i = globeTile(cv, px, py); return i < 0 ? -1 : world.region[i]; };
