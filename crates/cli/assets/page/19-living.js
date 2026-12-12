@@ -365,29 +365,76 @@
   // mine at the same scale
   const livUnit = () => Math.max(1, Math.round(Math.min(cw, chh) / 3.2));
   // where a town's houses stand round its middle, in units, and how far the town reaches up
-  const HOUSE_AT = [[0, 0], [2.3, 0.4], [-2.3, 0.5], [1.1, -1.8], [-1.2, -1.7], [0.2, 2.1]], TOWN_UP = 3;
+  const TOWN_UP = 3;
   // the towns, under the borders: a few houses, as many as the town's people, under each
   // order's roofs; the seat's town only once its houses can be told apart (before that the
   // seat's own mark stands there), with the order's mark among them: the lords' keep, capital's
   // stack, the councils' hall, the Directorate's tower. By night the walls darken and a window
   // shows in each house.
+  // Crowded towns (art slice 8, item 465; Raven, 9 Dec: buildings "cluster on the map and z-fight
+  // a little, or ... look a little busy"). Every picture in a town stands on a cell of one 2:1
+  // lattice, one picture a cell, and the town is drawn from its back row to its front, so nothing
+  // is drawn over what stands in front of it. A town's works grow up, not out: each kind is one
+  // block, a wall course taller for each more mark of it (three at most). Zoomed out a town shows
+  // only its biggest works (or one house), and its houses come in as the zoom rises.
+  const LATTICE = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [0, 2], [-2, 0], [0, -2], [2, 1], [1, 2]];
   function livingTowns(ctx) {
     if (cw < TOWN_NEAR || !GR) return;
     livingNow();
-    const u = livUnit(), near = cw >= HOUSES_NEAR, sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
-    for (const [i, houses, mode, seat] of LIV.towns) {
-      if (seat && !near) continue;
-      const x = i % W, y = (i / W) | 0, night = livingDark(sun, i) < -0.04, k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], o = (ghash(i, 4) * 6) | 0;
-      upright(ctx, x * cw + cw / 2, y * chh + chh / 2, () => {
+    const u = livUnit(), near = cw >= HOUSES_NEAR, works = cw >= BUILD_NEAR && !!F.lv, shops = works ? shopsNow() : null, p = Math.max(1, Math.round(u / 2));
+    const sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, S = 1.5 * u;
+    LIV.pics = [];
+    LIV.towns.forEach(([i, houses, mode, seat], n) => {
+      if (seat && !near) return;
+      const x = i % W, y = (i / W) | 0, night = livingDark(sun, i) < -0.04, k = night ? 0.42 : 1;
+      // this town's works, one block a kind, the most marks first
+      const kinds = new Map(); if (shops) for (const g of shops[n]) kinds.set(g, (kinds.get(g) || 0) + 1);
+      const blocks = [...kinds.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+      // what stands, in the order it takes the lattice's cells (the seat's mark in the middle)
+      const pics = [];
+      if (seat && mode < 4) pics.push(["sign"]);
+      if (near) { for (let h = 0; h < Math.min(6, houses); h++) pics.push(["house"]); for (const [g, c] of blocks) pics.push(["works", g, c]); }
+      else if (blocks.length) pics.push(["works", blocks[0][0], blocks[0][1]]);
+      else pics.push(["house"]);
+      // a house and a works take turns for the near cells, so the town mixes
+      if (near && blocks.length) { const hs = pics.filter(q => q[0] === "house"), ws = pics.filter(q => q[0] === "works"), out = pics.filter(q => q[0] === "sign"); while (hs.length || ws.length) { if (hs.length) out.push(hs.shift()); if (ws.length) out.push(ws.shift()); } pics.splice(0, pics.length, ...out); }
+      const o = (ghash(i, 4) * 4) | 0;
+      const placed = pics.slice(0, LATTICE.length).map((q, j) => { const [a, b] = LATTICE[j === 0 ? 0 : 1 + (j - 1 + o) % (LATTICE.length - 1)]; return [q, Math.round((a - b) * S), Math.round((a + b) * S / 2)]; });
+      placed.sort((A, B) => A[2] - B[2] || A[1] - B[1]);   // back to front, then left to right
+      const cx = x * cw + cw / 2, cy = y * chh + chh / 2;
+      const one = (c2, [kind, g, c], hx, hy) => {
+        if (kind === "sign") { seatSign(c2, mode, u, k, night, hx, hy - u); return; }
+        if (mode === 4 && kind === "house") { c2.fillStyle = rgbs(SPAL.G, k * 0.6); c2.fillRect(hx - u, hy, Math.round(1.4 * u), u); return; }   // ruins
+        const pc = kind === "house" ? housePic(mode, u, night) : shopPic(g, p, mode, night, c);
+        c2.drawImage(pc, hx - Math.round(pc.fw / 2) - pc.ax, hy + u - pc.ay);
+      };
+      // each picture kept with where its foot stands, so a cart passing behind it can be covered
+      for (const [q, hx, hy] of placed) LIV.pics.push([cx, cy, hx, hy + u, 3 * u, 5 * u, (c2) => one(c2, q, hx, hy)]);
+      upright(ctx, cx, cy, () => {
         LIV.drawn[0]++; if (seat) LIV.drawn[2]++;
-        for (let h = seat ? 1 : 0; h < houses + (seat ? 1 : 0) && h < 6; h++) {
-          const [a, b] = HOUSE_AT[h === 0 ? 0 : 1 + (h - 1 + o) % 5], hx = Math.round((a - 1) * u), hy = Math.round((b - 1) * u), w = 2 * u, t = Math.max(1, Math.round(0.7 * u));
-          if (mode === 4) { ctx.fillStyle = rgbs([80, 73, 69], k); ctx.fillRect(hx, hy + u, w * 0.7, u); continue; }   // ruins
-          const hc = housePic(mode, u, night); ctx.drawImage(hc, hx - hc.ax, hy + 2 * u - hc.ay);
-        }
-        if (seat && mode < 4) seatSign(ctx, mode, u, k, night);
-      }, 8 * u);
+        for (const [q, hx, hy] of placed) { if (q[0] === "works") LIV.drawn[3]++; one(ctx, q, hx, hy); }
+      }, 10 * u);
+    });
+  }
+  // A cart is drawn on the layer over the map, so on its own it would show over a building it is
+  // behind (art slice 8's gap). After the carts, each town picture whose foot stands in front of
+  // a cart it overlaps is drawn again over it, so the cart passes behind the town, not over it.
+  function townsOver(ctx, cars) {
+    if (!LIV.pics || !LIV.pics.length || !cars.length) return;
+    const fwd = FLIP ? -1 : 1;
+    for (const [cx, cy, hx, foot, hw, ht, draw] of LIV.pics) {
+      const fx = FLIP ? cx - hx : cx + hx, fy = FLIP ? cy - foot : cy + foot;
+      if (!cars.some(([sx, sy, w, h]) => (fy - sy) * fwd > 0 && Math.abs(fx - sx) < hw + w / 2 && Math.abs(fy - sy) < ht + h)) continue;
+      upright(ctx, cx, cy, () => draw(ctx), 10 * hw);
     }
+  }
+  // a town's works of one kind as one block, a wall course taller for each mark more (three at most)
+  function shopPic(kind, p, mode, night, count) {
+    const extra = Math.min(3, Math.max(0, (count || 1) - 1)), key = "shop|" + kind + "|" + p + "|" + mode + "|" + night + "|" + extra; let c = WAY.sprites.get(key); if (c) return c;
+    const S8 = SPRITE[kind], rows = S8.slice(0, -1).concat(Array(extra).fill(S8[S8.length - 2]), [S8[S8.length - 1]]), k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4];
+    const kk = c3 => c3.map(v => Math.round(v * k));
+    c = isoPic(rows, ch => ch === "N" ? (night ? LIT : kk(SPAL.D)) : ch === "O" ? FIRE : kk(ch === "R" ? roof : SPAL[ch]), p, 3);
+    WAY.sprites.set(key, c); return c;
   }
   // a house as a block: the order's roof over the land's ivory walls, a lit window by night
   function housePic(mode, u, night) {
@@ -403,10 +450,10 @@
     ["....PFF.", "....PFF.", "....P...", "....P...", "RRRRRRRR", "WWWNWWWW", "WWWWWWWW"], // the councils' hall under its flag
     ["TTT", "GGG", "GGG", "GNG", "GGG", "GGG", "GGG", "GGG"],                             // the Directorate's tower
   ];
-  function seatSign(ctx, mode, u, k, night) {
+  function seatSign(ctx, mode, u, k, night, dx = 0, dy = 0) {
     const p = Math.max(1, Math.round(u / 2)), key = "sign|" + mode + "|" + p + "|" + night; let c = WAY.sprites.get(key);
     if (!c) { const rows = SIGN[mode], wall = rows[rows.length - 1][0]; c = isoPic(rows, ch => ch === "N" ? (night ? LIT : SIGN_PAL[wall].map(v => Math.round(v * k))) : SIGN_PAL[ch].map(v => Math.round(v * k)), p, 2); WAY.sprites.set(key, c); }
-    ctx.drawImage(c, -Math.round(c.fw / 2) - c.ax, u - c.ay);
+    ctx.drawImage(c, dx - Math.round(c.fw / 2) - c.ax, dy + u - c.ay);
   }
   // the banners, over the works: a pole in the land's ivory and a flag in the realm's own
   // order's colour, your own with a gilt finial (a pale flag would read as a white one), and
@@ -781,12 +828,10 @@
     });
     WAY.shopKey = key; return WAY.shops;
   }
-  // where a town's shops stand round it, in its houses' units
-  const SHOP_AT = [[4.6, 1.2], [0.6, 4.2], [4.2, 4.6], [-3.4, 4.0], [4.0, -2.6]];
   // the mines and fuel works, and the shops beside the towns, drawn with the towns
   function livingWorks(ctx) {
     if (cw < BUILD_NEAR || !GR || !F.lv) return;
-    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites(), shops = shopsNow();
+    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites();
     const put = (i, kind, mode, dx, dy) => {
       const night = livingDark(sun, i) < -0.04, c = sprite(kind, p, mode, night);
       upright(ctx, (i % W + 0.5) * cw, (((i / W) | 0) + 0.5) * chh, () => { LIV.drawn[3]++; ctx.drawImage(c, Math.round(dx * u - c.width / 2), Math.round(dy * u - c.height)); }, 10 * u);
@@ -795,11 +840,7 @@
       const l = F.lv[r]; if (!l || !F.r[r]) return; const mode = F.r[r][0];
       for (let k = 0; k < 2; k++) { const n = Math.min(marks[r][k].length, Math.ceil(l[1 + k] / MARK_PER)); for (let j = 0; j < n; j++) put(marks[r][k][j], 1 + k, mode, 0, 0.5); }
     });
-    const near = cw >= HOUSES_NEAR;
-    LIV.towns.forEach(([i, , mode, seat], n) => {
-      if (seat && !near) return;   // (the seat's mark stands there until its town is drawn)
-      shops[n].slice(0, SHOP_AT.length).forEach((kind, j) => put(i, kind, mode, SHOP_AT[j][0], SHOP_AT[j][1]));
-    });
+    // (a town's own works stand on its lattice, drawn with its houses: livingTowns)
   }
   // ?bench: the ground's share of the living map, for tools/page/living.js
   if (BENCH) BENCH.ways = () => { if (!GR || !F || !F.lv) return null; wayPaths(); fieldPaths(); const m = markSites(), s = shopsNow(); return { fields: WAY.fieldCount, grades: WAY.counts, links: WAY.links.length, trees: WAY.trees.map(t => t.filter(Boolean).length), marks: m.map(x => x.map(y => y.length)), shops: s.reduce((a, x) => a + x.length, 0), lv: F.lv, gr: wayGrades(), roadsBuilt: (F.wk || []).filter(w => w[1] === 1 && w[2]).map(w => w[3]), tools: F.r.map(r => r[3]) }; };
@@ -896,22 +937,23 @@
     });
     TRADE.carsKey = key; return (TRADE.cars = cars);
   }
-  // the pictures: a covered cart, a train, a ship; C is the load in its good's colour
+  // the pictures (art slice 8, item 465; Raven, 9 Dec: the vehicles and boats "look wacky cartoony
+  // next to the distinguished isometric buildings"): low blocks drawn the way the buildings are,
+  // with the same ink edge and the pack's own colours. C is the load, its good's ink mixed halfway
+  // to the cut line, so a load reads without shouting. [rows, depth in dots]
   const CAR_ART = [
-    [".CCC..", "CCCCC.", "EEEEEK", ".K..K."],                   // cart: its load under a cover, a draught beast
-    ["K.......", "KKK.CCC.", "KKKKCCCC", ".K.K.K.K"],           // train: an engine and a wagon
-    ["...D...", "..CCC..", ".CCCC..", "EEEEEEE", ".EEEEE."],    // ship: its sail in its load's colour
+    [[".CCC.", "CCCCC", "EEEEE"], 2],                    // cart: a covered load on its bed
+    [["KK.CCC", "KKKCCC", "KKKCCC"], 3],                 // train: an engine and a wagon
+    [["..D...", ".CCC..", ".CCC..", "EEEEEE"], 4],       // ship: a sail in its load's colour over the hull
   ];
-  function carSprite(kind, p, col, night) {
-    const key = "car|" + kind + "|" + p + "|" + col + "|" + night; let c = WAY.sprites.get(key); if (c) return c;
-    const A = CAR_ART[kind], h = A.length, w = A[0].length, k = night ? 0.5 : 1, load = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
-    c = document.createElement("canvas"); c.width = w * p + 2; c.height = h * p + 2; const x = c.getContext("2d");
-    x.fillStyle = INKS;
-    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) if (A[r][q] !== ".") x.fillRect(q * p, r * p, p + 2, p + 2);
-    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) {
-      const ch = A[r][q]; if (ch === ".") continue;
-      x.fillStyle = rgbs(ch === "C" ? load : SPAL[ch], k); x.fillRect(1 + q * p, 1 + r * p, p, p);
-    }
+  // the end of a vehicle, for a way that runs up or down the screen: each course's own stuff,
+  // as wide as the vehicle was deep, and as deep as it was long
+  const carEnd = rows => rows.map(r => { const t = {}; let best = ".", n = 0; for (const ch of r) if (ch !== "." && (t[ch] = (t[ch] || 0) + 1) > n) { n = t[ch]; best = ch; } return best; });
+  function carSprite(kind, p, col, night, end) {
+    const key = "car|" + kind + "|" + p + "|" + col + "|" + night + "|" + !!end; let c = WAY.sprites.get(key); if (c) return c;
+    const [A, D] = CAR_ART[kind], k = night ? 0.5 : 1, l2 = hex(C("line2")), load = hex(col).map((v, i) => Math.round((v + l2[i]) / 2));
+    const kk = c3 => c3.map(v => Math.round(v * k)), pal = ch => kk(ch === "C" ? load : SPAL[ch]);
+    c = end ? isoPic(carEnd(A).map(ch => ch.repeat(D)), pal, p, A[0].length) : isoPic(A, pal, p, D);
     WAY.sprites.set(key, c); return c;
   }
   // whether the caravans are on the map now: on the living map's ground, as near as its roads
@@ -920,7 +962,7 @@
   function tradeCaravans(ctx) {
     if (!tradeCarsOn()) return;
     const cars = tradeCars(); if (!cars.length) return;
-    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
+    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, drawnCars = [];
     for (const [way, g, fwd, ph, kind, pace] of cars) {
       let s = (TRADE.t * pace / way.len + ph) % 1; if (fwd) s = 1 - s;   // (each way runs from the second seat to the first)
       const d = s * way.len, A = way.at; let lo = 0, hi = A.length - 1;
@@ -930,10 +972,15 @@
       x = ((x % W) + W) % W;
       const sx = x * cw, sy = y * chh; if (!seen(sx, sy, 24)) continue;
       // facing the way it goes, as the copy is seen
-      const east = (way.xs[hi] - way.xs[lo]) * (fwd ? -1 : 1) >= 0, turn = east === FLIP;
-      const i = Math.min(H - 1, y | 0) * W + (x | 0), night = livingDark(sun, i) < -0.04, c = carSprite(kind, p, C(GOOD_INK[g]), night);
-      upright(ctx, Math.round(sx), Math.round(sy), () => { if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.height + p); TRADE.drawn++; if (BENCH) TRADE.at.push(Math.round(sx) + "," + Math.round(sy)); }, 24);
+      // turned to its lane: side on along a way that runs across the screen, end on along one that
+      // runs up or down it (four headings: each pair is one picture and its mirror)
+      const ddx = (way.xs[hi] - way.xs[lo]) * (fwd ? -1 : 1), ddy = (way.ys[hi] - way.ys[lo]) * (fwd ? -1 : 1), end = Math.abs(ddy) > Math.abs(ddx) * 1.2;
+      const east = end ? ddy >= 0 : ddx >= 0, turn = east === FLIP;
+      const i = Math.min(H - 1, y | 0) * W + (x | 0), night = livingDark(sun, i) < -0.04, c = carSprite(kind, p, C(GOOD_INK[g]), night, end);
+      drawnCars.push([Math.round(sx), Math.round(sy), c.width, c.height]);
+      upright(ctx, Math.round(sx), Math.round(sy), () => { if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.ay + p); TRADE.drawn++; if (BENCH) TRADE.at.push(Math.round(sx) + "," + Math.round(sy)); }, 24);
     }
+    townsOver(ctx, drawnCars);
   }
   // the clock of the caravans: it runs while the game's clock runs, and holds still when paused
   function tradeTick(ms) { if (timer && !document.hidden && !still) TRADE.t += Math.min(0.2, ms / 1000) * CAR_SPEED[speed - 1]; }
@@ -1284,3 +1331,160 @@
   if (BENCH) BENCH.creedw = () => world.creedw || [];
   // ?bench: the world's region and realm names, for tools/page/figures.js
   if (BENCH) BENCH.names = () => [...world.regions.map(g => g.name), ...(F.pn || [])].filter(n => n.length > 2);
+
+  // ---------- view options (item 428) ----------
+  // Raven, 5 Dec 7:13 PM PT: "some gamers will likely reject us for the way the daynight cyckle
+  // and/or the authagraphic map projection look on screen. I like it remaining a baffling default
+  // to make us distinguished, but the theme options menu should also add some options for
+  // customizing map projection style to more conventional modes, or perhaps even a (charmingly
+  // retro) globe projection. as well as finer tuning options for ui to user taste." The defaults
+  // stay. Thesis: let the play map itself take another projection. Counter: the play map is the
+  // generator's own grid (every town, road, border and click is placed on it), and redrawing all
+  // of that through a second projection before the freeze would put the whole map at risk.
+  // Synthesis: the world can be looked at in three other projections in its own window (a globe
+  // you turn, a plain rectangle, a Mercator), drawn from each tile's place on the sphere, and a
+  // tap on a region there takes the play map to it, so each one can be steered by; the
+  // night can be softer; and the interface takes a text size, a denser layout and a calm mode
+  // with less motion. Kept on this device.
+  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0 };
+  try { Object.assign(VIEW, JSON.parse(localStorage.getItem("strata-view") || "{}")); } catch (e) {}
+  function viewApply() {
+    const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis);
+    document.body.classList.toggle("dense", !!VIEW.dense); document.body.classList.toggle("calm", !!VIEW.calm);
+    try { localStorage.setItem("strata-view", JSON.stringify(VIEW)); } catch (e) {}
+  }
+  viewApply();
+  // each tile's latitude and longitude, from its place on the sphere (the first axis is the pole)
+  function worldLL() {
+    const P = nightPos(), N = W * H, lat = new Float32Array(N), lon = new Float32Array(N);
+    for (let i = 0; i < N; i++) { lat[i] = Math.asin(Math.max(-1, Math.min(1, P[3 * i] / 127))); lon[i] = Math.atan2(P[3 * i + 2], P[3 * i + 1]); }
+    return { lat, lon };
+  }
+  // the world laid flat by longitude and latitude (a plain rectangle), each tile's colour spread
+  // over its cell and the gaps filled from their neighbours; the realms' colours over the land
+  function worldFlat(w, h) {
+    const { lat, lon } = worldLL(), base = (GR.bases.terrain || gbase()).getContext("2d").getImageData(0, 0, W, H).data;
+    const tint = started ? gtint().getContext("2d").getImageData(0, 0, W, H).data : null;
+    const out = new Uint8ClampedArray(w * h * 4), have = new Uint8Array(w * h), idx = new Int32Array(w * h).fill(-1);
+    for (let i = 0; i < W * H; i++) {
+      const x = Math.floor((lon[i] / (2 * Math.PI) + 0.5) * w) % w, y = Math.min(h - 1, Math.floor((0.5 - lat[i] / Math.PI) * h)), o = i * 4;
+      let c = [base[o], base[o + 1], base[o + 2]];
+      if (tint && tint[o + 3]) { const a = tint[o + 3] / 255 * 0.55; c = c.map((v, k) => v + (tint[o + k] - v) * a); }
+      // (near the poles a tile spans more longitude: it is spread wider there)
+      const sx = Math.min(24, Math.ceil(1 / Math.max(0.04, Math.cos(lat[i]))));
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -sx; dx <= sx; dx++) {
+        const X = (x + dx + w) % w, Y = y + dy; if (Y < 0 || Y >= h) continue; const j = Y * w + X;
+        if (have[j] === 2 && (dx || dy)) continue;
+        out[j * 4] = c[0]; out[j * 4 + 1] = c[1]; out[j * 4 + 2] = c[2]; out[j * 4 + 3] = 255; have[j] = dx || dy ? 1 : 2; idx[j] = i;
+      }
+    }
+    for (let pass = 0; pass < 6; pass++) for (let j = 0; j < w * h; j++) {
+      if (have[j]) continue; const x = j % w, y = (j / w) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const Y = y + dy; if (Y < 0 || Y >= h) continue; const k = Y * w + (x + dx + w) % w; if (have[k]) { out.set(out.subarray(k * 4, k * 4 + 4), j * 4); have[j] = 1; idx[j] = idx[k]; break; } }
+    }
+    // the borders between regions, in the cut line's ink, as the play map draws them
+    const ink = hex(C("line2")), reg = j => idx[j] < 0 ? -2 : world.region[idx[j]];
+    for (let j = 0; j < w * h; j++) {
+      const x = j % w, a = reg(j); if (a < 0) continue;
+      const r = reg(j - x + (x + 1) % w), d = j + w < w * h ? reg(j + w) : a;
+      if (r !== a || d !== a) for (let k = 0; k < 3; k++) out[j * 4 + k] = (out[j * 4 + k] + 2 * ink[k]) / 3;
+    }
+    GLOBE.idx = idx;
+    return out;
+  }
+  // a globe, turned by yaw and tilt, lit from the upper left and dithered at its edge as an old
+  // atlas program drew one; a Mercator from the flat world, cut at 80 degrees
+  const GLOBE = { yaw: 0, tilt: 0.35, mode: "globe", flat: null, idx: null, fw: 480, fh: 240 };
+  // where a spot on the viewer falls on the sphere (the draw below, run backwards), or null off it
+  function globeLL(cv, px, py) {
+    const w = cv.width, h = cv.height;
+    if (GLOBE.mode === "globe") {
+      const R = Math.min(w, h) / 2 - 3, X = (px - w / 2) / R, Y = (h / 2 - py) / R, r2 = X * X + Y * Y; if (r2 > 1) return null;
+      const Z = Math.sqrt(1 - r2), cy0 = Math.cos(GLOBE.tilt), sy0 = Math.sin(GLOBE.tilt), y1 = Y * cy0 + Z * sy0, z1 = -Y * sy0 + Z * cy0;
+      return [Math.atan2(X, z1) + GLOBE.yaw, Math.asin(y1)];
+    }
+    const top = Math.log(Math.tan(Math.PI / 4 + 80 * Math.PI / 360)), t = 1 - 2 * py / h;
+    return [px / w * 2 * Math.PI - Math.PI + GLOBE.yaw, GLOBE.mode === "mercator" ? 2 * Math.atan(Math.exp(t * top)) - Math.PI / 2 : t * Math.PI / 2];
+  }
+  // the tile under a spot on the viewer, or -1
+  function globeTile(cv, px, py) {
+    const ll = globeLL(cv, px, py); if (!ll || !GLOBE.idx) return -1; const fw = GLOBE.fw, fh = GLOBE.fh;
+    const x = ((Math.floor((ll[0] / (2 * Math.PI) + 0.5) * fw) % fw) + fw) % fw, y = Math.min(fh - 1, Math.max(0, Math.floor((0.5 - ll[1] / Math.PI) * fh)));
+    return GLOBE.idx[y * fw + x];
+  }
+  function globeDraw(cv) {
+    const g = cv.getContext("2d"), w = cv.width, h = cv.height, F2 = GLOBE.flat, fw = GLOBE.fw, fh = GLOBE.fh;
+    const img = g.createImageData(w, h), d = img.data, bg = hex(C("deep")), ink = hex(C("line2"));
+    const sample = (lo, la, o) => { const x = Math.floor((lo / (2 * Math.PI) + 0.5) * fw) % fw, y = Math.min(fh - 1, Math.max(0, Math.floor((0.5 - la / Math.PI) * fh))), k = ((y * fw + (x + fw) % fw)) * 4; d[o] = F2[k]; d[o + 1] = F2[k + 1]; d[o + 2] = F2[k + 2]; d[o + 3] = 255; };
+    for (let j = 0; j < w * h; j++) { d[j * 4] = bg[0]; d[j * 4 + 1] = bg[1]; d[j * 4 + 2] = bg[2]; d[j * 4 + 3] = 255; }
+    if (GLOBE.mode === "globe") {
+      const R = Math.min(w, h) / 2 - 3, cx = w / 2, cy = h / 2, cy0 = Math.cos(GLOBE.tilt), sy0 = Math.sin(GLOBE.tilt);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const X = (x + 0.5 - cx) / R, Y = (cy - y - 0.5) / R, r2 = X * X + Y * Y, o = (y * w + x) * 4;
+        if (r2 > 1) { if (r2 < 1.04) { d[o] = ink[0]; d[o + 1] = ink[1]; d[o + 2] = ink[2]; } continue; }
+        const Z = Math.sqrt(1 - r2), y1 = Y * cy0 + Z * sy0, z1 = -Y * sy0 + Z * cy0;   // tilt toward the viewer
+        sample(Math.atan2(X, z1) + GLOBE.yaw, Math.asin(y1), o);
+        // light from the upper left, in four steps with an ordered dither (no smooth shading)
+        const l = Math.max(0, -0.45 * X + 0.55 * Y + 0.7 * Z), b = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y & 3) * 4 + (x & 3)] / 16;
+        const f = 0.55 + 0.15 * Math.floor(l * 3 + b); d[o] *= f; d[o + 1] *= f; d[o + 2] *= f;
+      }
+    } else {
+      const merc = GLOBE.mode === "mercator", top = Math.log(Math.tan(Math.PI / 4 + 80 * Math.PI / 360));
+      for (let y = 0; y < h; y++) {
+        const t = 1 - 2 * (y + 0.5) / h, la = merc ? 2 * Math.atan(Math.exp(t * top)) - Math.PI / 2 : t * Math.PI / 2;
+        for (let x = 0; x < w; x++) sample((x + 0.5) / w * 2 * Math.PI - Math.PI + GLOBE.yaw, la, (y * w + x) * 4);
+      }
+    }
+    g.putImageData(img, 0, 0);
+    // where the play map is looking: a ring in the cut line's ink (only where it is on the face shown)
+    const mid = Math.min(H - 1, Math.max(0, vy | 0)) * W + Math.min(W - 1, Math.max(0, vx | 0)), LL = GLOBE.ll && GLOBE.ll.lat.length === W * H ? GLOBE.ll : (GLOBE.ll = worldLL());
+    let lo = LL.lon[mid] - GLOBE.yaw, la = LL.lat[mid], at = null; lo = Math.atan2(Math.sin(lo), Math.cos(lo));
+    if (GLOBE.mode === "globe") {
+      const R = Math.min(w, h) / 2 - 3, x1 = Math.cos(la) * Math.sin(lo), y1 = Math.sin(la), z1 = Math.cos(la) * Math.cos(lo);
+      const Y = y1 * Math.cos(GLOBE.tilt) - z1 * Math.sin(GLOBE.tilt), Z = y1 * Math.sin(GLOBE.tilt) + z1 * Math.cos(GLOBE.tilt);
+      if (Z > 0) at = [w / 2 + x1 * R, h / 2 - Y * R];
+    } else {
+      const top = Math.log(Math.tan(Math.PI / 4 + 80 * Math.PI / 360)), t = GLOBE.mode === "mercator" ? Math.log(Math.tan(Math.PI / 4 + Math.max(-1.39, Math.min(1.39, la)) / 2)) / top : la / (Math.PI / 2);
+      at = [(lo + Math.PI) / (2 * Math.PI) * w, (1 - t) * h / 2];
+    }
+    if (at) { g.strokeStyle = C("fg"); g.lineWidth = 2; g.beginPath(); g.arc(Math.round(at[0]), Math.round(at[1]), 6, 0, 2 * Math.PI); g.stroke(); }
+  }
+  function viewCard() {
+    if (timer) play();
+    const c = $("card"); c.hidden = false; c.classList.remove("start");
+    const opt = (id, v, t) => '<button data-vw="' + id + '" data-v="' + v + '" aria-pressed="' + (String(VIEW[id]) === String(v)) + '">' + t + "</button>";
+    const projs = [["globe", "Globe"], ["plain", "Plain rectangle"], ["mercator", "Mercator"]];
+    c.innerHTML = '<div><h2>View</h2><div class="muted">' + rich("The play map keeps its own projection. Here the same world can be looked at as a globe, a plain rectangle or a Mercator: drag to turn it, tap a region to take the play map there. The ring is where the play map is looking. Kept on this device.") + "</div>" +
+      (LOOP && GR && W ? '<div class="row" id="vw-proj">' + projs.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + (GLOBE.mode === k) + '">' + t + "</button>").join("") + '</div><canvas id="vw-globe" class="globe" width="' + (GLOBE.mode === "globe" ? 300 : 480) + '" height="' + (GLOBE.mode === "globe" ? 300 : GLOBE.mode === "mercator" ? 330 : 240) + '"></canvas><div class="muted small" id="vw-at">&nbsp;</div>' : "") +
+      '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
+      '<h3>Interface</h3><div class="row"><span class="muted">Text</span>' + opt("uis", 0.9, "Smaller") + opt("uis", 1, "As made") + opt("uis", 1.15, "Larger") + opt("uis", 1.3, "Largest") + "</div>" +
+      '<div class="row"><span class="muted">Layout</span>' + opt("dense", 0, "Roomy") + opt("dense", 1, "Dense") + "</div>" +
+      '<div class="row"><span class="muted">Motion</span>' + opt("calm", 0, "As made") + opt("calm", 1, "Calm") + "</div>" +
+      '<div class="row"><button id="vw-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
+    c.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => { const k = b.dataset.vw; VIEW[k] = +b.dataset.v; viewApply(); fit(); render(); drawMap(); viewCard(); });
+    c.querySelectorAll("[data-proj]").forEach(b => b.onclick = () => { GLOBE.mode = b.dataset.proj; viewCard(); });
+    $("vw-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
+    const cv = $("vw-globe"); if (!cv) return;
+    if (!GLOBE.flat || GLOBE.key !== F) { GLOBE.flat = worldFlat(GLOBE.fw, GLOBE.fh); GLOBE.key = F; }
+    globeDraw(cv);
+    let drag = null, moved = 0;
+    const spot = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height]; };
+    const regAt = e => { const i = globeTile(cv, ...spot(e)); return i >= 0 && world.region[i] >= 0 ? i : -1; };
+    cv.onpointerdown = e => { drag = [e.clientX, e.clientY, GLOBE.yaw, GLOBE.tilt]; moved = 0; cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => {
+      if (!drag) { const i = regAt(e); $("vw-at").textContent = i < 0 ? "\u00a0" : world.regions[world.region[i]].name; cv.style.cursor = i < 0 ? "" : "pointer"; return; }
+      moved = Math.max(moved, Math.abs(e.clientX - drag[0]) + Math.abs(e.clientY - drag[1]));
+      GLOBE.yaw = drag[2] - (e.clientX - drag[0]) * 0.012; if (GLOBE.mode === "globe") GLOBE.tilt = Math.max(-1.2, Math.min(1.2, drag[3] + (e.clientY - drag[1]) * 0.01)); globeDraw(cv); };
+    cv.onpointercancel = () => { drag = null; };
+    // a tap (not a drag) on a region takes the play map there and opens the region, as a tap on the map does
+    cv.onpointerup = e => {
+      const tap = drag && moved < 5; drag = null; if (!tap) return;
+      const i = regAt(e); if (i < 0) return;
+      vx = i % W + 0.5; vy = ((i / W) | 0) + 0.5; reView();
+      sel = world.region[i];
+      if (!started) { reseat(sel); startCard(); render(); return; }
+      c.hidden = true; X.frame_json(sel); const f = read(); events.push(...f.ev); figures.push(...f.figs); F = f; showTab("region"); render();
+    };
+  }
+  if (BENCH) BENCH.view428 = () => ({ ...VIEW, mode: GLOBE.mode });
+  if (BENCH) BENCH.globeTap = (px, py) => { const cv = $("vw-globe"); if (!cv) return -2; const i = globeTile(cv, px, py); return i < 0 ? -1 : world.region[i]; };

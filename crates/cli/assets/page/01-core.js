@@ -9,19 +9,47 @@ const TEXT = /*TEXT*/null;
   // and a style read after any change on the page made the browser work out every style again)
   const cKept = new Map();
   const C = n => { let v = cKept.get(n); if (v === undefined) { v = css.getPropertyValue("--" + n).trim(); cKept.set(n, v); } return v; };
-  // Theme packs (item 371): a base palette and the five order accents (tributary yellow,
-  // capital blue, councils red, Directorate purple, ruin gray), from the look concept. Gruvbox is
-  // the default; every pack stays light on dark. Chosen in the menu and kept on this device.
+  // Theme packs (item 371; item 466, Raven 9 Dec: "I'd like a wider range of theme options by 1.0").
+  // A base palette and the five order inks (tributary yellow, capital blue, councils red,
+  // Directorate purple, ruin gray), then hunger (below subsistence) and growth (rising output).
+  // Pigment is the default (art direction gate A, Raven's card, 8 Dec): earth pigments on carbon.
+  // Every pack stays light on dark. The third field is the shelf it stands on in the theme card.
+  // The press packs are written short (bg, panel, line2, fg, dim, five inks, hunger, growth) and
+  // the rest is mixed from them, so a new pack is one line.
+  const mixh = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
+  const press = (bg, panel, line2, fg, dim, [yellow, blue, red, purple, gray], hunger, growth, x = {}) => Object.assign({ bg, panel, deep: mixh(bg, "#000000", 0.3), line: mixh(bg, line2, 0.5), line2, fg, dim, faint: mixh(dim, bg, 0.38),
+    green: growth, red, yellow, orange: mixh(yellow, red, 0.45), blue, purple, gray, aqua: mixh(growth, fg, 0.35), hunger, growth,
+    "class-0": fg, "class-1": dim, "class-2": mixh(dim, bg, 0.38), "class-3": mixh(dim, bg, 0.62) }, x);
   const PACKS = {
-    "Gruvbox": ["Default. Warm, lean, dark.", { bg: "#1d2021", panel: "#282828", deep: "#141617", line: "#3c3836", line2: "#504945", fg: "#ebdbb2", dim: "#a89984", faint: "#7c6f64", green: "#b8bb26", red: "#fb4934", yellow: "#fabd2f", orange: "#fe8019", blue: "#83a598", purple: "#d3869b", gray: "#928374", aqua: "#8ec07c" }],
-    "Phosphor": ["Amber and green tubes.", { bg: "#0c100b", panel: "#131a12", deep: "#070a07", line: "#223021", line2: "#33472f", fg: "#cdf5c4", dim: "#8fb487", faint: "#5f7d59", green: "#7dff6a", red: "#ff5a3c", yellow: "#ffbf3f", orange: "#ff8a3c", blue: "#5fd6b0", purple: "#b8a2ff", gray: "#6f8a69", aqua: "#9be8c8" }],
-    "Mimeograph": ["Spirit duplicator violet.", { bg: "#16121d", panel: "#1f1a29", deep: "#0f0c14", line: "#2f2840", line2: "#433a58", fg: "#e6dcf5", dim: "#ab9fc2", faint: "#7a6f91", green: "#a6d189", red: "#ff6f7d", yellow: "#efc87a", orange: "#f59e6b", blue: "#8fb3e8", purple: "#c99bf0", gray: "#8b8399", aqua: "#9fd6c4" }],
-    "Situation room": ["Cold blue night.", { bg: "#0e1218", panel: "#151b23", deep: "#090c10", line: "#232c38", line2: "#334052", fg: "#d8dfe8", dim: "#9aa7b6", faint: "#6b7889", green: "#8fd18f", red: "#f47067", yellow: "#e2c25c", orange: "#f0a35e", blue: "#6cb6ff", purple: "#dcbdfb", gray: "#7d8796", aqua: "#7fd1c7" }],
+    "Pigment": ["Default. Earth pigments on carbon.", press("#1a1513", "#231c19", "#5a4739", "#e9dcc2", "#b9aa8f", ["#d3a03a", "#4d82b6", "#d4492b", "#9b6aa6", "#7d746b"], "#a8333b", "#5fa38b",
+      { deep: "#120e0d", line: "#3a2e28", faint: "#857a6c", "class-2": "#857a6c", "class-3": "#574d44" }), "Press"],
+    "Cyanotype": ["The engineer's blueprint. Prussian ground, white line.", press("#0f2236", "#152b43", "#36587a", "#e4eef5", "#a7bccd", ["#e0c36a", "#cfe8ff", "#ee7a62", "#c3a3e0", "#8496a8"], "#d0566a", "#7fcfb4"), "Press"],
+    "Risograph": ["The zine. Bright inks, a hair off register.", press("#1b1b1f", "#24242a", "#4a4a55", "#f2efe6", "#b8b4aa", ["#ffd23f", "#3b7dd8", "#ff5a6e", "#a06cd5", "#8a8a90"], "#e0303f", "#2fbf9b"), "Press"],
+    "Woodblock": ["The carved block. Black ink, one seal red.", press("#141210", "#1c1916", "#47403a", "#f0e8d8", "#b7ad9c", ["#c9a45a", "#6f8fa8", "#c8322a", "#8c6c8c", "#6e6862"], "#9e2a2a", "#7a9a6a"), "Press"],
+    "Bookcloth": ["The bound report. Oxblood cloth, bone type.", press("#1e1416", "#281b1d", "#5a4043", "#eadfcf", "#bba997", ["#c99b45", "#5b86a8", "#d0563c", "#9a7aa8", "#7d7270"], "#b23a48", "#6fa58a"), "Press"],
+    "Signal": ["Plain contrast, safe for colour blindness.", press("#101010", "#1a1a1a", "#555555", "#ffffff", "#c8c8c8", ["#e69f00", "#56b4e9", "#d55e00", "#cc79a7", "#999999"], "#f0e442", "#009e73"), "Press"],
+    "Mimeograph": ["Spirit duplicator violet.", { bg: "#16121d", panel: "#1f1a29", deep: "#0f0c14", line: "#2f2840", line2: "#433a58", fg: "#e6dcf5", dim: "#ab9fc2", faint: "#7a6f91", green: "#a6d189", red: "#ff6f7d", yellow: "#efc87a", orange: "#f59e6b", blue: "#8fb3e8", purple: "#c99bf0", gray: "#8b8399", aqua: "#9fd6c4" }, "Press"],
+    "Gruvbox": ["Warm, lean, dark. Strata's first look.", { bg: "#1d2021", panel: "#282828", deep: "#141617", line: "#3c3836", line2: "#504945", fg: "#ebdbb2", dim: "#a89984", faint: "#7c6f64", green: "#b8bb26", red: "#fb4934", yellow: "#fabd2f", orange: "#fe8019", blue: "#83a598", purple: "#d3869b", gray: "#928374", aqua: "#8ec07c" }, "Terminal"],
+    "Phosphor": ["Amber and green tubes.", { bg: "#0c100b", panel: "#131a12", deep: "#070a07", line: "#223021", line2: "#33472f", fg: "#cdf5c4", dim: "#8fb487", faint: "#5f7d59", green: "#7dff6a", red: "#ff5a3c", yellow: "#ffbf3f", orange: "#ff8a3c", blue: "#5fd6b0", purple: "#b8a2ff", gray: "#6f8a69", aqua: "#9be8c8" }, "Terminal"],
+    "Situation room": ["Cold blue night.", { bg: "#0e1218", panel: "#151b23", deep: "#090c10", line: "#232c38", line2: "#334052", fg: "#d8dfe8", dim: "#9aa7b6", faint: "#6b7889", green: "#8fd18f", red: "#f47067", yellow: "#e2c25c", orange: "#f0a35e", blue: "#6cb6ff", purple: "#dcbdfb", gray: "#7d8796", aqua: "#7fd1c7" }, "Terminal"],
   };
+  // The older packs had no hunger or growth ink: theirs stay what they were (hunger the warm
+  // mix the sheet gave it, growth their green, a loss their red), and their class ramp stays
+  // mixed in the sheet. In a press pack a loss is the hunger ink, not the councils' red.
+  for (const n in PACKS) { const v = PACKS[n][1]; if (!v.hunger) { v.hunger = mixh(v.yellow, v.orange, 0.38); v.growth = v.green; v.loss = v.red; } else v.loss = v.hunger; }
+  const PACK_OPT = ["class-0", "class-1", "class-2", "class-3"];
   // Each pack's material (item 385, Raven: "keeping theme variance in mind!"): the strength of its
   // grain and the size of its texel (the mimeograph's paper is coarser), how much light falls on
-  // a window's top edge, and the palette colour its corners and plates are cast in.
+  // a window's top edge, and the palette colour its corners and plates are cast in. The press
+  // packs (item 466) cast nothing: their corners are cut lines (line2), and each has its own
+  // stuff under the grain: paper tooth, wood, cloth, or a riso's ink a hair off register.
   const MAT = {
+    "Pigment": { grain: 0.035, gs: 1, lift: 5, metal: "line2" },
+    "Cyanotype": { grain: 0.03, gs: 2, lift: 4, metal: "line2", tex: "tooth" },
+    "Risograph": { grain: 0.05, gs: 2, lift: 6, metal: "line2", tex: "riso" },
+    "Woodblock": { grain: 0.025, gs: 1, lift: 5, metal: "line2", tex: "wood" },
+    "Bookcloth": { grain: 0.02, gs: 1, lift: 6, metal: "line2", tex: "cloth" },
+    "Signal": { grain: 0, gs: 1, lift: 0, metal: "line2", tex: "plain" },
     "Gruvbox": { grain: 0.04, gs: 1, lift: 8, metal: "yellow" },
     "Phosphor": { grain: 0.035, gs: 1, lift: 7, metal: "yellow" },
     // (the mimeograph's grain at 0.055 read as noise over the words: Raven, 5 Dec 3:42 PM PT, "it
@@ -35,7 +63,7 @@ const TEXT = /*TEXT*/null;
   // carry meaning: tributary crossed hatch, capital's ruled grid, the communes' banner stripe, the
   // Directorate's ruled lines, the wastes' scattered rubble); the grain is the pack's own material.
   function paintTextures() {
-    const v = PACKS[theme][1], m = MAT[theme] || MAT.Gruvbox, dpr = window.devicePixelRatio || 1, t = Math.max(1, Math.round(dpr)), css = t / dpr;
+    const m = MAT[theme] || MAT.Gruvbox, v = PACKS[theme][1], dpr = window.devicePixelRatio || 1, t = Math.max(1, Math.round(dpr)), css = t / dpr;
     const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
     const tile = (w, h, at, sc = 1) => {
       const k = t * sc, c = document.createElement("canvas"); c.width = w * k; c.height = h * k;
@@ -51,7 +79,12 @@ const TEXT = /*TEXT*/null;
     // the grain: a fixed hash, so the same specks every time; most texels near nothing, a few strong
     const hash = (i, j) => { let x = (i * 374761393 + j * 668265263) ^ 0x5bd1e995; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
     const st = document.documentElement.style;
-    st.setProperty("--grain", tile(64, 64, (i, j) => { const r = hash(i, j) + hash(j + 97, i + 31) - 1; return r > 0 ? [255, 255, 255, m.grain * r * 1.6] : [0, 0, 0, m.grain * -r * 2.4]; }, m.gs));
+    // the grain, and under it the pack's stuff: wood runs in long wavering rows, cloth in a two
+    // by two weave, paper tooth in short upright fibres; plain (Signal) has none at all
+    const stuff = (i, j) => m.tex === "wood" ? 0.035 * Math.sin((j + 2.2 * Math.sin(i * 0.098 + j * 0.05)) * 1.3) * (0.6 + 0.4 * hash(j, 7))
+      : m.tex === "cloth" ? ((((i >> 1) + (j >> 1)) & 1) ? 0.03 : -0.03) * (i & 1 ? 0.7 : 1)
+      : m.tex === "tooth" ? (hash(i, j >> 2) > 0.9 ? 0.018 : 0) : 0;
+    st.setProperty("--grain", m.tex === "plain" ? "none" : tile(64, 64, (i, j) => { const r = (hash(i, j) + hash(j + 97, i + 31) - 1) * m.grain + stuff(i, j); return r > 0 ? [255, 255, 255, r * 1.6] : [0, 0, 0, -r * 2.4]; }, m.gs));
     st.setProperty("--weave-0", tile(8, 8, (i, j) => i === j || i === 7 - j ? ink(v.yellow, 0.06) : null));
     st.setProperty("--weave-1", tile(8, 8, (i, j) => j === 0 ? ink(v.blue, 0.085) : i === 0 ? ink(v.blue, 0.055) : null));
     st.setProperty("--weave-2", tile(8, 8, (i, j) => (i + j) % 8 < 2 ? ink(v.red, 0.065) : null));
@@ -59,11 +92,15 @@ const TEXT = /*TEXT*/null;
     const RUBBLE = { "1,2": 1, "9,4": 1, "5,9": 1, "12,11": 1, "3,13": 1, "6,1": -1, "11,7": -1, "2,6": -1, "8,12": -1, "13,1": -1 };
     st.setProperty("--weave-4", tile(14, 14, (i, j) => { const r = RUBBLE[i + "," + j]; return r > 0 ? ink(v.fg, 0.07) : r < 0 ? [0, 0, 0, 0.3] : null; }));
   }
-  let theme = "Gruvbox";
+  let theme = "Pigment";
   const applyTheme = name => {
     if (!PACKS[name]) return; theme = name; cKept.clear(); const v = PACKS[name][1], m = MAT[name] || MAT.Gruvbox, st = document.documentElement.style;
+    for (const k of PACK_OPT) st.removeProperty("--" + k);
     for (const k in v) st.setProperty("--" + k, v[k]);
     st.setProperty("--metal", "var(--" + m.metal + ")"); st.setProperty("--lift", m.lift + "%");
+    // a pack that casts no metal has cut corners: the bronze is its line2, unmixed
+    if (m.metal === "line2") st.setProperty("--bronze", "var(--line2)"); else st.removeProperty("--bronze");
+    document.documentElement.dataset.mat = m.tex || "";
     paintTextures();
   };
   try { const t = JSON.parse(localStorage.getItem("strata-game") || "{}").theme; if (t && PACKS[t]) theme = t; } catch (e) {}

@@ -87,7 +87,7 @@
     const [housed, vacancy, work, cls, tf] = jobs, mode = F.r[i][0], shaped = JOBS_SHAPED[mode] || [];
     let h = '<h3 style="margin-top:0.8em">' + tt("jobs", "Who works how") + qm("Who works how", (JOBS_NOTE[mode] || "") + " Everywhere, people gathered under one roof find each other: the more of them are housed, the faster those who work organise.") + "</h3>";
     h += tempersHTML(tf);
-    h += '<div class="readout">' + esc("Of every hundred working hands here, " + Math.round(housed * 100) + " have room in a building and " + (100 - Math.round(housed * 100)) + " work at home." + (vacancy > 0.005 ? " Buildings stand short of hands for " + pct(vacancy) + " of the people: the unwaged are being taken on." : "")) + "</div>";
+    h += '<div class="readout">' + esc("Of every hundred working hands here, " + Math.round(housed * 100) + " have room in a building and " + (100 - Math.round(housed * 100)) + " work at home." + (vacancy > 0.005 ? " Room stands empty for " + pct(vacancy) + " of the people. They are hired as the wage cycle allows: in a downturn layoffs run ahead of hiring, so the unwaged can grow beside empty room." : "")) + "</div>";
     h += '<div class="works">' + cls.map(([k, share, usual]) => {
       const moved = shaped.includes(k) && Math.abs(share - usual) > 0.0005, up = share > usual;
       return '<div class="work"><div class="wh wrap"><span><b>' + esc(CLASSES[k]) + "</b> " + (share * 100).toFixed(1) + "%</span><small" + (moved ? ' style="color:var(--' + (up ? "yellow" : "aqua") + ')"' : "") + ">" + (k === 9 ? "as many as the rent keeps" : k === 3 && mode === 1 && cls.some(c => c[0] === 9) ? "those who own, less the landlords" : moved ? (up ? "▲ " : "▼ ") + "usually " + (usual * 100).toFixed(1) + "% · moved by what is built" : shaped.includes(k) ? "as usual" : (k === 5 || k === 6) && work ? "follows the wage cycle" : "not moved by buildings") + "</small></div></div>";
@@ -133,7 +133,11 @@
   // pictures take room, and no figure from the old line may be lost. Synthesis: a dense yard of
   // small tiles shows every works on one screen; the full figures move into one section window
   // for the works picked, each in a place of its own.
-  const YARD = { pick: -1 }, PIX = new Map();
+  const YARD = { pick: -1 }, SHOP = { pick: 0 }, PIX = new Map();
+  // a work (granary, road...) as the map draws it: its sign as a block (item 450)
+  function workImg(k, p, sc) { const c = workSprite(k, 5, true, p); return imgOf(pixOf("ws|" + k + "|" + p + "|" + theme, () => c), sc, c.width, world.works[k][0]); }
+  // the shop's list picks a work (the yard's own clicks are read with the pane's)
+  $("pane-realm").addEventListener("click", e => { const sp = e.target.closest("[data-shop]"); if (sp) { SHOP.pick = +sp.dataset.shop; renderRealm(); } });
   const pixOf = (key, make) => { const k = key + "|" + C("fg") + C("dim") + C("red"); let u = PIX.get(k); if (!u) { u = make().toDataURL(); PIX.set(k, u); } return u; };
   const imgOf = (u, sc, w, alt) => '<img class="pix" src="' + u + '" style="width:' + (w * sc) + 'px" alt="' + esc(alt || "") + '">';
   // a works as the map draws it, taller by its levels
@@ -318,22 +322,32 @@
         }).join("") + "</div></div>";
     }
     h += wforeBox() + "</div>";
-    // Works too: a row for each work, its regions under it, a Build button on each (0.34: they were only on a region's own page).
+    // Works too, as a shop (art slice 7, item 464: "Raise new works: JRPG shop"). A list of every
+    // kind of work, its block and its price, the picked one under the triangle; beside it the
+    // picked work in full: its block, its price and months, your treasury, what it does, one
+    // Raise button for the region it suits best (or what the treasury is short), and every region's
+    // row with its own Build, Halt or reason (every control of the old rows kept). A work the
+    // treasury cannot pay dims, and stays on the list.
     if (b.works && b.works.length) {
-      h += '<div style="min-width:0"><h3>' + tt("works", "Works of your realm") + qm("Works of your realm", "Granary, road, port, workshop quarter, school and fort: lasting things a region builds once, up to three of each. Open a row for its regions. A work is paid for month by month and eats tools, ore and fuel while it rises; a region raises two at a time. A region's own page shows the same list.") + '</h3><div class="works">';
-      h += world.works.map(([name, months, cost, fx, help], k) => {
+      h += '<div style="min-width:0"><h3>' + tt("works", "Works of your realm") + qm("Works of your realm", "Granary, road, port, workshop quarter, school and fort: lasting things a region builds once, up to three of each. Pick one on the list to see it in full; Raise begins one where there is least of it, and each region's row has its own Build. A work is paid for month by month and eats tools, ore and fuel while it rises; a region raises two at a time. A region's own page shows the same list.") + "</h3>";
+      const rows = world.works.map(([name, months, cost, fx, help], k) => {
         const rs = b.works.map(([i, ws]) => [i, ws[k]]), lvl = rs.reduce((a, [, w]) => a + w[0], 0), rising = rs.filter(([, w]) => w[1] >= 0).length;
-        // the name begins one where it can be begun and there is least of it
         const can = rs.filter(([, w]) => w[1] < 0 && !w[3]).sort((x, y) => x[1][0] - y[1][0])[0], poor = s.funds < cost;
-        const why = !can ? (rs.find(([, w]) => w[1] >= 0) ? "One is already rising wherever it can be built." : (rs[0] && rs[0][1][3]) || "It cannot be built now.") : poor ? "Your treasury cannot pay the first month." : "";
-        const nb = nameBtn("<b>" + esc(name) + "</b>", can ? 'data-build="' + k + '" data-at="' + can[0] + '"' : "", "Build a " + name.toLowerCase() + (can ? " in " + world.regions[can[0]].name : ""), (why ? why + " " : "Click to begin one. ") + cost + " a month for " + months + " months." + (can && rs.length > 1 ? " Open the row to pick another region." : ""), !can || poor);
-        return '<details class="work" data-dk="wrk' + k + '"><summary class="wh wrap"><span>' + nb + " ×" + lvl + (rising ? ' <small style="color:var(--yellow)">+' + rising + " rising</small>" : "") + "</span><small>" + esc(fx) + "</small></summary>" +
-          '<small class="muted">' + esc(help + " " + cost + " a month for " + months + " months.") + "</small>" +
-          rs.map(([i, [l, done, halted, blocked]]) => {
-            const act = done >= 0 ? "<small>" + (halted ? "halted at " : "") + Math.floor(done) + " of " + months + " months</small>" : blocked ? "<small>" + esc(blocked) + "</small>" : '<button data-build="' + k + '" data-at="' + i + '"' + (s.funds < cost ? " disabled" : "") + ">Build · " + cost + " a month</button>";
-            return '<div class="brow"><button class="linkish" style="text-align:left" data-goto="' + i + '">' + esc(world.regions[i].name) + '</button><span class="pips">' + "■".repeat(l) + "□".repeat(Math.max(0, 3 - l)) + "</span><span></span><span>" + act + "</span></div>";
-          }).join("") + "</details>";
-      }).join("") + "</div></div>";
+        const why = !can ? (rs.find(([, w]) => w[1] >= 0) ? "One is already rising wherever it can be built." : (rs[0] && rs[0][1][3]) || "It cannot be built now.") : "";
+        return { k, name, months, cost, fx, help, rs, lvl, rising, can, poor, why };
+      });
+      if (!rows[SHOP.pick]) SHOP.pick = 0;
+      h += '<div class="shop"><div class="slist" role="group" aria-label="Works to raise">' + rows.map(r => '<button class="sline' + (r.poor || !r.can ? " dimmed" : "") + '" data-shop="' + r.k + '" aria-pressed="' + (r.k === SHOP.pick) + '"><span class="cur" aria-hidden="true">' + (r.k === SHOP.pick ? "▶" : "") + '</span><span class="spic">' + workImg(r.k, 2, 1) + "</span><b>" + esc(r.name) + '</b><small class="num">' + r.cost + "</small></button>").join("") + "</div>";
+      const r = rows[SHOP.pick], ri = r.can ? r.can[0] : -1, short = Math.ceil(r.cost - s.funds);
+      h += '<div class="sdetail"><div class="secpic">' + workImg(r.k, 4, 1) + '</div><div><b class="nm">' + esc(r.name) + " ×" + r.lvl + (r.rising ? ' <small>+' + r.rising + " rising</small>" : "") + "</b>" +
+        '<div class="ledger"><span>a month</span><b>' + r.cost + "</b><span>months</span><b>" + r.months + '</b><span>treasury</span><b' + (r.poor ? ' class="bad"' : "") + ">" + Math.floor(s.funds).toLocaleString() + "</b></div>" +
+        '<div class="sfx">' + rich(r.fx) + "</div>" +
+        (r.can && !r.poor ? '<button class="raise" data-build="' + r.k + '" data-at="' + ri + '">Raise in ' + esc(world.regions[ri].name) + " · " + r.cost + " a month</button>" : '<button class="raise" disabled>' + esc(r.can ? "Short " + short + " in the treasury" : r.why) + "</button>") +
+        '<small class="muted">' + esc(r.help) + "</small></div></div></div>" +
+        '<div class="works">' + r.rs.map(([i, [l, done, halted, blocked]]) => {
+          const act = done >= 0 ? "<small>" + (halted ? "halted at " : "") + Math.floor(done) + " of " + r.months + " months</small>" : blocked ? "<small>" + esc(blocked) + "</small>" : '<button data-build="' + r.k + '" data-at="' + i + '"' + (s.funds < r.cost ? " disabled" : "") + ">Build · " + r.cost + " a month</button>";
+          return '<div class="brow"><button class="linkish" style="text-align:left" data-goto="' + i + '">' + esc(world.regions[i].name) + '</button><span class="pips">' + "■".repeat(l) + "□".repeat(Math.max(0, 3 - l)) + "</span><span></span><span>" + act + "</span></div>";
+        }).join("") + "</div></div>";
     }
     const pj = s ? decsHTML(s, "project") : "";
     if (pj) h += "<div><h3>Projects" + qm("Projects", "One-off works ordered across your whole realm. Each shows its price and what it changes. It is carried out the day after you order it, then rests for some years before it can be ordered again.") + "</h3>" + pj + "</div>";
