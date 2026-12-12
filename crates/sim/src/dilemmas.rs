@@ -186,7 +186,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
 
 /// Effects of an answer that fall on the realm's war, bill or laws, not on a region.
 pub fn is_seat_effect(var: &str) -> bool {
-    matches!(var, "weary" | "bill" | "front" | "reserves") || var.starts_with("enact:") || var.starts_with("repeal:")
+    matches!(var, "weary" | "bill" | "front" | "reserves" | "turn") || var.starts_with("enact:") || var.starts_with("repeal:")
 }
 
 /// How much of a blow still weighs on the realm a year later, and how much a single blow weighs.
@@ -246,6 +246,8 @@ impl Sim {
             "clarity" => ex.map(|e| r.classes[e].clarity).unwrap_or(0.0),
             "org" => ex.map(|e| r.classes[e].org).unwrap_or(0.0),
             "hunger" => r.deprivation,
+            // (W6) the front has turned against her rulers
+            "turned" => self.seat.as_ref().map(|s| s.turned as u8 as f64).unwrap_or(0.0),
             // newcomers last year, as a share of the people (`migration.rs`)
             "came" => r.came / r.pop.max(1.0),
             // the land taken into consolidated farms, and how fast it went last year (item 439)
@@ -284,6 +286,11 @@ impl Sim {
     fn seat_effects(&mut self, fx: &[Effect], year: i32) {
         for e in fx {
             match e.var.as_str() {
+                // (W6) the answer to the front turning: 1 peace at any price, 2 shoot the
+                // ringleaders (a roll), 3 give them a voice, 4 let it run
+                "turn" => {
+                    self.answer_turn(e.delta.round() as u8, year);
+                }
                 "weary" => {
                     if let Some(s) = self.seat.as_mut() {
                         s.weary = (s.weary + e.delta).clamp(0.0, 20.0);

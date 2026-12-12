@@ -140,7 +140,7 @@
   const PAYS = ["Requisition", "Wage stop", "Borrow", "Profits tax", "Expropriate"];
   const PAYS_FX = ["grain taken at the gate: peasants and commoners live on 8 in 100 less, and lose 15 will", "wages held: workers live on 10 in 100 less and lose 15 will; owners' incomes rise a tenth", "the treasury pays, and borrows past what it holds; the interest comes after the peace", "the tax buys arms: army ×1.3; owners, landlords and traders live on a tenth less and lose 15 will; investment falls a tenth", "the arms works pass to the state: army ×1.3; owners and landlords live on a fifth less and lose 40 will"];
   const PLANS = ["Hold the line", "Offensive", "Attrition", "Raid and burn", "Buy the war", "People's war", "Shock and terror"];
-  const PLAN_FX = ["battles ×0.6 · your dead ×0.7 · your advance ×0.5", "battles ×1.5 · your dead ×1.4 · your advance ×1.3", "battles ×0.35 · their army ×0.9, short of arms · they tire twice as fast", "no land held: the regions facing you turn out 4 in 5 and you carry off their revenue · infamy 0.5 a year", "army ×1.5 for twice the soldiers' pay", "only in defence: the enemy fights at 0.7, advances at half the pace and takes nothing from what it holds · you tire at 0.7", "battles ×1.3 · your advance ×1.25 · infamy 1 a year"];
+  const PLAN_FX = ["battles ×0.6 · your dead ×0.7 · your advance ×0.5", "battles ×1.5 · your dead ×1.4 · your advance ×1.3", "battles ×0.35 · their army ×0.9, short of arms · they tire twice as fast", "no land held: the regions facing you turn out 4 in 5 and you carry off their revenue · infamy 0.5 a year", "army ×1.7 for twice the soldiers' pay", "only in defence: the enemy fights at 0.7, advances at half the pace and takes nothing from what it holds · you tire at 0.7", "battles ×1.6 · your advance ×1.4 · infamy 1 a year"];
   const stepRow = (attr, names, fx, at) => '<div class="steps" role="group">' + names.map((n, k) => '<button ' + attr + '="' + (k - 2) + '" aria-pressed="' + (k - 2 === at) + '" title="' + esc(n + ": " + fx[k]) + '">' + esc(n) + "</button>").join("") + "</div>" + '<div class="muted">' + rich(names[at + 2] + ": " + fx[at + 2] + ".") + "</div>";
   function leversHTML(atWar) {
     if (!F.mobil || !F.mobil[6]) return "";
@@ -155,6 +155,51 @@
     const btn = (k, label, fx) => '<button data-plan="' + wi + "," + k + '" aria-pressed="' + (ours[0] === k) + '" title="' + esc(label + ": " + fx) + '">' + esc(label) + "</button>";
     return "<div><h3>" + tt("war plan", "War plan") + qm("War plan", "One plan for your side of this war, never one for each front. Changing it costs three months at nine tenths of your army's strength, while the officers turn round.") + '</h3><div class="steps" role="group">' + btn(255, "Officers' own", "as the officers see fit") + w.plans.map(k => btn(k, PLANS[k], PLAN_FX[k])).join("") + "</div>" +
       '<div class="muted">' + rich((ours[0] < PLANS.length ? PLANS[ours[0]] + ": " + PLAN_FX[ours[0]] + "." : "The officers fight as they see fit.") + (ours[1] > 0 ? " Turning round: " + Math.ceil(ours[1]) + " month" + (Math.ceil(ours[1]) === 1 ? "" : "s") + " at nine tenths." : "") + (theirs[0] < PLANS.length ? " Their plan: " + PLANS[theirs[0]] + "." : "")) + "</div></div>";
+  }
+  // The war's road (W1 look, item 468), after Minard's chart of the march on Moscow. Thesis: the
+  // war score is one number, and a number says where a war stands, never how it got there.
+  // Counter: a chart of the score alone hides what it cost. Synthesis: one band a month wide, its
+  // height on the page where the front stood (up is the front won), its thickness your side's
+  // will to go on, and under it in ash each month's dead of yours. Kept by the page from the
+  // months it has seen, so a war loaded from a save draws from the loading on.
+  const ROAD_MONTHS = 120, ROADS = new Map();
+  function warLog() {
+    if (!F || !F.wars || !F.seat) return;
+    F.wars.forEach(w => {
+      if (w.crisis > 0 || !w.sup || !w.dead) return;
+      const key = w.since + ":" + w.a.join(",") + ":" + w.b.join(","), m = Math.round(w.age * 12);
+      let r = ROADS.get(key); if (!r) { r = []; ROADS.set(key, r); }
+      if (r.length && r[r.length - 1].m >= m) return;
+      r.push({ m, score: w.score * w.mine, will: w.sup[0][0], dead: w.dead[0] });
+      if (r.length > ROAD_MONTHS) r.shift();
+    });
+  }
+  function roadHTML(w) {
+    const r = ROADS.get(w.since + ":" + w.a.join(",") + ":" + w.b.join(","));
+    if (!r || r.length < 2) return "";
+    const W = 320, H = 72, base = 58, m0 = r[0].m, span = Math.max(12, r[r.length - 1].m - m0), X = m => 2 + (W - 4) * (m - m0) / span;
+    const Y = sc => base / 2 - Math.max(-1, Math.min(1, sc)) * base * 0.45, T = wl => 1 + 13 * Math.max(0, wl) / 100;
+    const top = r.map(p => X(p.m).toFixed(1) + "," + (Y(p.score) - T(p.will) / 2).toFixed(1)), bot = r.slice().reverse().map(p => X(p.m).toFixed(1) + "," + (Y(p.score) + T(p.will) / 2).toFixed(1));
+    const month = r.map((p, k) => k ? Math.max(0, p.dead - r[k - 1].dead) : 0), most = Math.max(1, ...month), tick = Math.max(1, (W - 4) / span - 0.5);
+    const dead = month.map((d, k) => d > 0 ? '<rect x="' + X(r[k].m).toFixed(1) + '" y="' + base + '" width="' + tick.toFixed(1) + '" height="' + Math.max(1, 13 * d / most).toFixed(1) + '"/>' : "").join("");
+    const last = r[r.length - 1], said = "The front at " + signed(Math.round(last.score * 100)) + ", your will to fight " + Math.round(last.will) + ", over " + (last.m - m0) + " months; the most dead in a month " + Math.round(most).toLocaleString() + ".";
+    return "<div><h3>" + tt("war's road", "The war's road") + "</h3>" + '<svg class="road" viewBox="0 0 ' + W + " " + H + '" width="100%" height="' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(said) + '"><title>' + esc(said) + "</title>" +
+      '<line x1="0" x2="' + W + '" y1="' + Y(0) + '" y2="' + Y(0) + '" style="stroke:var(--faint)" stroke-dasharray="1 3"/>' +
+      '<polygon points="' + top.concat(bot).join(" ") + '" style="fill:var(--fg);opacity:0.8"/>' +
+      '<g style="fill:var(--gray)">' + dead + "</g></svg></div>";
+  }
+  // The dead counted by class (W1 look): one figure for the same number of the dead on both
+  // sides, in the darkest tone of the class ramp, bare-headed, as lane 3's counted figures draw
+  // them; plain numbers until those figures are in the page.
+  function deadHTML(w, them) {
+    const sides = [["You", w.sup[0][2] || []], ["The " + F.pn[them[0]], w.sup[1][2] || []]];
+    const rows = sides.map(([who, cl]) => [who, cl.filter(c => c[3] >= 1).sort((a, b) => b[3] - a[3])]);
+    const most = Math.max(0, ...rows.flatMap(([, cl]) => cl.map(c => c[3])));
+    if (most < 1) return "";
+    const figs = typeof cfRow === "function" && typeof cfUnit === "function", unit = figs ? cfUnit(most, 20) : 1;
+    const row = c => '<div class="lh2"><span>' + tt(CLASSES[c[0]], CLASSES[c[0]]) + "</span><span>" + (figs ? cfRow(c[3], unit, { head: "bare", tone: "var(--class-3)", what: "dead" }) + " " : "") + "<b>" + Math.round(c[3]).toLocaleString() + "</b></span></div>";
+    return "<div><h3>" + tt("dead at the front", "The dead") + "</h3>" + rows.map(([who, cl]) => cl.length ? "<small class=\"muted\">" + esc(who) + "</small>" + cl.map(row).join("") : "").join("") +
+      (figs ? '<div class="muted"><small>' + esc(cfUnitWords(unit)) + "</small></div>" : "") + "</div>";
   }
   function warCard(w, wi, s) {
     const us = w.mine > 0 ? w.a : w.b, them = w.mine > 0 ? w.b : w.a, sc = w.score * w.mine, f = Math.round(sc * 100);
@@ -199,9 +244,9 @@
     }
     h += "<div><h3>The war score" + qm("The war score", "Where the war stands, from −100 to +100: six parts the people each side's army holds of the other's, four parts where the lines stand. Each pair of enemy realms that touch has its own line, moved by battles toward whoever is stronger there, with luck in every battle. At either end of a line the side pushing occupies a region across it, or frees one of its own; occupied land turns out half and pays a tenth of its revenue to the army that holds it. Land held is not land owned: only the peace moves a border, and it names held land first. A province nobody holds is named' only from +50.") + '</h3><div class="billbar"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (sc + 1) / 2 * 100)) + "%;background:var(--" + (sc >= 0 ? "green" : "red") + ')"></b></div>' +
       '<div class="ends"><span>' + (w.give >= 0 ? "they take " + esc(rn(w.give)) + (w.peace[2] ? "" : ", your last") : "they can take nothing") + "</span><span>" + state + " · " + signed(f) + "</span><span>" + (iDeclared && !(goal & 33) ? "you named no land" : w.take >= 0 ? "you take " + esc(rn(w.take)) : "you can take nothing") + "</span></div></div>" +
-      linesHTML(w, us) + planHTML(w, wi) +
+      roadHTML(w) + linesHTML(w, us) + planHTML(w, wi) +
       "<div><h3>" + tt("will to fight", "Will to fight") + qm("Will to fight", WILL_HELP) + '</h3><div class="wills">' + willHTML("you", w.sup[0], w.dead[0], fold(0)) +
-      willHTML(esc(F.pn[them[0]]), w.sup[1], w.dead[1], fold(1)) + "</div></div>";
+      willHTML(esc(F.pn[them[0]]), w.sup[1], w.dead[1], fold(1)) + "</div></div>" + deadHTML(w, them);
     const runway = F.upkeep > 0 ? s.treasury / F.upkeep : 99;
     h += '<div class="muted">' + (s.funds <= 0 ? '<b style="color:var(--red)">The treasury is empty: the soldiers go unpaid and a quarter of your army is gone.</b>' : "The war costs " + F.upkeep + " a year" + (F.held > 2 ? ": 12, and 6 for each of the other " + (F.held - 1) + " regions under your flag" : F.held === 2 ? ": 12, and 6 for the other region under your flag" : "") + ". The treasury holds " + (runway >= 10 ? "ten years of that and more" : runway < 1 ? "less than a year of that" : "about " + Math.round(runway) + " year" + (Math.round(runway) > 1 ? "s" : "") + " of that") + ".") + qm("What a war costs", COST_HELP) + "</div>";
     h += peaceTable(w, wi, s, { rn, takes, gives, f, them, goal, iDeclared, paid, PAID });
@@ -385,3 +430,6 @@
     return false;
   }
 
+  // (for the page tests: how many graves the map holds, and how many months each war's road has)
+  window.__strata.graves = () => graves.length;
+  window.__strata.roads = () => [...ROADS.values()].map(r => r.length);

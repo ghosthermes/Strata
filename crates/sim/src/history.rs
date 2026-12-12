@@ -443,6 +443,13 @@ pub struct Sim {
     /// The budget for trouble (`Sim::budget`). Off: the dice ignore how the realm is faring.
     pub budget_on: bool,
     pub(crate) chunk_rng: Rng,
+    /// (W6) The front turning's own dice. Thesis: one stream of chance for the whole world.
+    /// Counter: a mutiny is rolled each day of a war whose front is ready to turn, so one more
+    /// day of readiness shifted every later roll of the shared stream, and two copies of a world
+    /// that differ by a single law drifted apart on things the law never touched (the bite gate
+    /// read eight peacetime options 1-3 points low). Synthesis: the turning keeps its own stream,
+    /// so what it does is all it changes.
+    pub(crate) turn_rng: Rng,
     /// Fitted stand-ins for the slow metabolism rotor (off by default; see heuristics.rs).
     pub heuristics_on: bool,
     /// The player's seat of power, if a person is playing.
@@ -451,6 +458,9 @@ pub struct Sim {
     pub wars_on: Vec<crate::war::War>,
     /// Reparations still owed under a peace (`war::Due`), paid day by day.
     pub dues: Vec<crate::war::Due>,
+    /// Soldiers due home from a war (W6): the realm, the year they come home, the class that
+    /// fought most.
+    pub veterans: Vec<(usize, i32, ClassKind)>,
     /// How the player's last forceful answer to a cause came out.
     pub last_try: Option<crate::causes::Try>,
     /// Movements below the state: see `causes.rs`.
@@ -767,10 +777,12 @@ impl Sim {
             scriptlets_on: true,
             budget_on: true,
             chunk_rng: Rng::new(seed ^ 0xC4_0C5),
+            turn_rng: Rng::new(seed ^ 0x7_0A9),
             heuristics_on: false,
             seat: None,
             wars_on: vec![],
             dues: vec![],
+            veterans: vec![],
             last_try: None,
             causes: vec![],
             next_cause: 0,

@@ -262,6 +262,21 @@ option = Call up the reserves | 100 | front +0.2, pop -0.02, reserves +1, militi
 option = Shorten the line | 0 | front +0.06, ruling.org -0.08, tribute -0.016 | The line was shortened, and ground given up without a fight. {region} heard of it.
 option = Hold where they stand | 0 | tribute +0.02, info +0.048 | The army was told to hold where it stood.
 
+[front_turns]
+major = yes
+urgent = yes
+mode = tributary capitalist directorate communal
+when = turned > 0
+cooldown = 1
+voice = ex vanguard
+omen = Letters from the front reaching {region} are no longer signed by officers.
+title = The front has turned
+text = The regiments will not go forward. Their committees meet in the open and ask who sent them, and for what. The officers at {region} say it can be stopped, if it is stopped now.
+option = Peace at any price | 0 | turn +1, ruling.org -0.1 | Peace was bought at any price, and the regiments came home to {region}.
+option = Shoot the ringleaders | 0 | turn +2 | The ringleaders were taken out of the lines and shot. {region} heard the volleys.
+option = Give them a voice | 0 | turn +3, ruling.org -0.15, ex.org +0.05 | The soldiers' committees were given seats beside the officers, and the war went on.
+option = Let it run | 0 | turn +4 | Nothing was done. The regiments started for {region}.
+
 [war_chest]
 mode = tributary capitalist
 when = war > 0, treasury < 40
