@@ -34,7 +34,9 @@
       ? act(0, "Send grain to") + '<button data-goto="' + w0 + '" data-gosub="buildings">Build farms in ' + wn + "</button>" + leverLinks(s) + '<button data-sub-go="market">Market</button>'
       : act(2, "Hear petitions in") + act(1, "Garrison") + leverLinks(s) + '<button data-sub-go="causes">Causes</button><button data-sub-go="laws">Laws</button>';
     c.hidden = false; c.classList.remove("start");
-    c.innerHTML = '<div class="figwin" data-fig="' + key + '"><h2>' + title + " <b>" + pct(all) + "</b></h2><div>" + rich(g ? g[1] : "") + "</div>" +
+    // the harvest, cut from the realm's figures (item 460): grain in store, the hungry
+    const gm = (s.market || [])[GRAIN()], cut = key === "hunger" && gm ? wcHarvest(all, gm[6], idx.reduce((a, i) => a + F.r[i][15] * F.r[i][2], 0), "harvest|" + s.polity + "|" + F.y) : "";
+    c.innerHTML = '<div class="figwin" data-fig="' + key + '">' + cut + '<h2>' + title + " <b>" + pct(all) + "</b></h2><div>" + rich(g ? g[1] : "") + "</div>" +
       (why.length ? '<div><h3>What makes it, in points</h3><div class="live">' + why.map(([nm, v, tone]) => "<div><span>" + esc(nm) + '</span><b class="' + (tone || "") + '">' + esc(v) + "</b></div>").join("") + "</div></div>" : "") +
       '<div><h3>Where it is worst</h3><div class="live">' + worst.slice(0, 5).map(([i, v]) => '<div><button class="linkish" data-goto="' + i + '">' + esc(world.regions[i].name) + "</button><b>" + pct(v) + "</b></div>").join("") + "</div></div>" +
       (sit.length ? '<div><h3>What is going on</h3><div class="sit">' + sit.map(x => "<div>" + x + "</div>").join("") + "</div></div>" : "") +
@@ -66,13 +68,14 @@
     // the place it is happening is the place selected, so the map shows it and its acts are known
     if (mine && kind !== "war" && sel !== reg) { sel = reg; X.frame_json(sel); F.sel = read().sel; drawMap(); }
     const chip = (txt, col) => '<span class="chip" style="background:var(--' + col + ')">' + txt + "</span>";
-    let clock = "", body = "", can = "", links = "", wmode = "";
+    let clock = "", body = "", can = "", links = "", wmode = "", cut = "";
     if (kind === "cause") {
       const [ck, cr] = id.split("/").map(Number), cs = (s.causes || []).filter(x => x[1] === ck && x[2] === cr).sort((a, b) => b[5] - a[5]);
       if (cs.length) {
         const x = cs[0], rung = x[5];
         clock = chip(RUNGS[rung], RUNG_COL[rung]) + "<span>" + esc(rung === 0 ? "Next: a strike, if the petition goes unanswered." : rung === 1 ? (x[18] ? "Next: a rising, within months." : "Next: a rising, if the strike gathers strength. Unanswered for a year, it is spent: the strikers go back, poorer and better organised, and it is a petition again.") : "It has risen. It burns out, or it wins.") + "</span>";
         body = cs.map(x => causeCard(x, s, !!t.face)).join("");
+        cut = wcStrike(x, key + "|" + F.y);   // a strike or a rising, cut from its figures (item 460)
       } else clock = chip("Quiet", "green") + "<span>Nobody is organised around this now.</span>";
       if (mine && cs.length) can = actBtns(reg, [2, 1]);
       { const sib = (s.causes || []).filter(x => x[1] === ck).length; links = '<button data-sub-go="causes">' + esc(WIDE.has(ck) ? (MOVE_NAME[ck] || "The movement") + ": " + (sib > 1 ? "all " + sib + " chapters" : "its one chapter") : "All movements and causes") + "</button>"; }
@@ -104,7 +107,7 @@
     const bs = t.beats, story = bs.length ? '<div class="runup"><h3>The story so far</h3>' + bs.slice(-5).map((b, k, a) => "<div><b" + (k === a.length - 1 ? ' class="now"' : "") + ">Y " + b[0] + "</b> " + rich(b[2]) + "</div>").join("") + "</div>" : "";
     const kick = { cause: "A cause", strain: "Strain", war: kind === "war" && body ? "A war" : "A neighbour in arms", dil: "A question gathering" }[kind] || "Brewing";
     c.hidden = false; c.classList.remove("start");
-    c.innerHTML = '<div class="figwin evwin" data-ev="' + esc(key) + '"' + (wmode !== "" ? ' data-mode="' + wmode + '"' : "") + '><h3>' + kick + (rn && kind !== "war" ? " in " + esc(rn) : "") + " · year " + F.y + "</h3><h2>" + esc(t.title) + "</h2>" +
+    c.innerHTML = '<div class="figwin evwin" data-ev="' + esc(key) + '"' + (wmode !== "" ? ' data-mode="' + wmode + '"' : "") + '><h3>' + kick + (rn && kind !== "war" ? " in " + esc(rn) : "") + " · year " + F.y + "</h3>" + cut + "<h2>" + esc(t.title) + "</h2>" +
       whoHTML(t.face, kind === "cause" ? "leads it." : kind === "war" ? "is behind it." : "stands in the middle of it.", true) +
       (clock ? '<div class="clock">' + clock + "</div>" : "") + (kind === "strain" || kind === "war" ? body + story : story + body) +
       (can || decs || links ? "<div><h3>" + (body && kind === "cause" ? "What else you can do" : "What you can do") + qm("What you can do here", "An act is aimed at this one region, paid at once, and rests some months there. A decision is carried out across your whole realm tomorrow and rests for years. On each, aqua eases a pressure and red feeds one: most do both.") + "</h3>" + (can || decs ? '<div class="decs">' + can + decs + "</div>" : "") + (links ? '<div class="row">' + links + "</div>" : "") + "</div>" : "") +
@@ -204,7 +207,10 @@
     const cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]); if (!cs.length) return "";
     const all = cs.reduce((a, c) => a + c[1], 0) || 1, mean = cs.reduce((a, c) => a + c[1] * c[2], 0) / all;
     const wants = k => (world.works || []).filter(w => w[5] === CLASSES[k]).map(w => w[0].toLowerCase());
-    return "<div><h3>Classes of your realm" + qm("Classes of your realm", "Who lives in your realm, uppermost first. Lives on: what a head of that class has to live on, where 1.00 is bare subsistence, set against the mean of your realm. Clarity is how far they see who rules them and organisation how far they can act together: the two together are what end reigns. The bar under them is how the class leans. A class is for a law that serves it and against one that does not, and its weight moves the bill.") + '</h3><div class="strata">' +
+    return "<div><h3>Classes of your realm" + qm("Classes of your realm", "Who lives in your realm, uppermost first. Lives on: what a head of that class has to live on, where 1.00 is bare subsistence, set against the mean of your realm. Clarity is how far they see who rules them and organisation how far they can act together: the two together are what end reigns. The bar under them is how the class leans. A class is for a law that serves it and against one that does not, and its weight moves the bill.") + '</h3>' +
+      // counted figures (item 459): how many each class is, before what each lives on
+      cfRows(cs.map(c => cfClass(c[0], c[1], { hungry: c[2] < 1 ? c[1] : 0, title: cap1(CLASSES[c[0]]) + ": " + cfNum(c[1]) + (c[2] < 1 ? ", below subsistence" : "") }))) +
+      '<div class="strata">' +
       cs.map(c => {
         const [k, n, inc, cl, org, , sub, short, pays] = c, r = ROLE_OF[k], best = sub.indexOf(Math.max(...sub)), w = wants(k), nm = CLASSES[k];
         const side = (s.clout || []).findIndex(x => x[0] === k), ck = side >= 0 ? s.clout[side] : null;
@@ -227,13 +233,22 @@
       }).join("") + "</div></div>";
   }
   // ---------- a reign, summed up ----------
-  function reignSum(r) {
-    const [mode, from, to, peak, a, b, built, laws, wars, spent, aims, account, toll, blows] = r; if (!a || !b) return "";
-    if (!(b[1] > 0)) return '<div class="reignsum"><h3>' + ["The lords", "Capital", "The councils", "The Directorate", "No one"][mode] + ", from year " + from + '</h3><div class="muted">' + rich("This reign has only just begun.") + "</div></div>";
+  // a reign's figures from its start to its end (or now), named as the chronicle names it; read
+  // by the summary below and by the reign copied as text (item 223)
+  function reignData(r) {
+    const [mode, from, to, peak, a, b, built, laws, wars, spent, aims, account, toll, blows] = r; if (!a || !b) return null;
+    const who = ["The lords", "Capital", "The councils", "The Directorate", "No one"][mode];
+    if (!(b[1] > 0)) return { head: who + ", from year " + from, name: "", rows: [], fresh: true };
     const years = (to < 0 ? F.y : to) - from, ch = (x, y, f) => f(x) + (f(x) === f(y) ? "" : " → " + f(y)), int = x => Math.round(x).toLocaleString();
     const name = wars >= 2 && b[0] > a[0] ? "the Conqueror" : wars >= 2 ? "the Warlike" : built >= 5 ? "the Builder" : laws >= 3 ? "the Lawgiver" : b[3] >= 0.5 ? "the Hungry Years" : b[2] > a[2] * 1.5 ? "the Years of Plenty" : years < 10 ? "the Brief" : b[0] < a[0] ? "the Shrinking" : years >= 40 ? "the Long Peace" : "the Quiet Years";
     const rows = [["Years", years], ["Regions", ch(a[0], b[0], int)], ["People", ch(a[1], b[1], int)], ["Tools a head", ch(a[2], b[2], x => x.toFixed(1))], ["Hunger", ch(a[3], b[3], pct)], ["Unrest", ch(a[4], b[4], pct)], ["Best line", int(peak)], ["Works finished", built], ["Laws enacted", laws], ["Wars declared", wars], ["Treasury paid out", int(spent)], ["Aims reached", aims + " of 3"], ["Blows taken", blows], ["The rulers' account", int(account)], ["The toll on the ruled", "−" + int(toll)], [tt("legacy", "Legacy") + " of this reign", "<b>" + signed(account - toll) + "</b>"]];
-    return '<div class="reignsum"><h3>' + ["The lords", "Capital", "The councils", "The Directorate", "No one"][mode] + ", year " + from + (to < 0 ? " to now" : " to " + to) + " · remembered as " + name + '</h3><table class="goods">' + rows.map(x => "<tr><td>" + x[0] + '</td><td class="num">' + x[1] + "</td></tr>").join("") + "</table></div>";
+    return { head: who + ", year " + from + (to < 0 ? " to now" : " to " + to), name, rows, fresh: false };
+  }
+  function reignSum(r) {
+    const d = reignData(r); if (!d) return "";
+    if (d.fresh) return '<div class="reignsum"><h3>' + esc(d.head) + '</h3><div class="muted">' + rich("This reign has only just begun.") + "</div></div>";
+    return '<div class="reignsum"><h3>' + esc(d.head) + " · remembered as " + d.name + '</h3><table class="goods">' + d.rows.map(x => "<tr><td>" + x[0] + '</td><td class="num">' + x[1] + "</td></tr>").join("") + "</table>" +
+      '<div class="row"><button data-copyreign="' + F.seat.reigns.indexOf(r) + '">Copy this reign as text</button><button data-copylink="1">Copy this world\'s link</button><span class="muted copymsg"></span></div></div>';
   }
   // ---------- rupture risk: how close the break is, and what feeds it ----------
   function riskHTML(s, reg) {
