@@ -1,7 +1,7 @@
 # Strata on itch.io: the page, ready to paste
 
-Draft for the early access page (Raven's card, 10 Dec: "Early access, full 1.0 later"). Every line passed `docs/voice-scan.py` (see `scan.sh`). Lines marked
-**[check]** rely on an item that has not shipped yet; cut the line if the item misses the 29 December build.
+Draft for the early access page (Raven's card, 10 Dec: "Early access, full 1.0 later"). Every line passed `docs/voice-scan.py` (see `scan.sh`). Every
+feature it names shipped by 0.145.0.
 
 ## Settings
 
@@ -18,7 +18,7 @@ Draft for the early access page (Raven's card, 10 Dec: "Early access, full 1.0 l
 | Genre | Strategy |
 | Tags | grand-strategy, simulation, economy, politics, historical, procedural-generation, sandbox, marxism, singleplayer, pixel-art |
 | AI disclosure | Yes. Tag ai-generated, with code and text ticked; graphics and sound not ticked (drawn and synthesised by code, no generator) |
-| Accessibility | Tick "Color-blind friendly" only if pack 466 Signal ships; "Configurable controls" no; "Subtitles" n/a |
+| Accessibility | Tick "Color-blind friendly" (the Signal pack, Okabe-Ito inks); "Configurable controls" no; "Subtitles" n/a |
 | Community | Comments on |
 | Revenue share to itch | 10% (default) |
 
@@ -30,7 +30,7 @@ class. Who makes what, who takes it, who goes hungry, who is organised, and who 
 
 Push your line up, and every lever that does it feeds the contradictions that can overthrow you.
 Build mills and you hire the hands who will strike them. Leave a province hungry and its people
-take the road to your rival's towns. Send the poor to war **[check: W6, 473]** and the veterans
+take the road to your rival's towns. Send the poor to war and the veterans
 come home with their own demands.
 
 ### In this build
@@ -44,9 +44,9 @@ come home with their own demands.
 - Laws, congresses, the press and the churches, each owned by someone who sets its line.
 - Migration, enclosure, and births and deaths counted by class.
 - War on fronts with occupation. You choose who is called up, who pays and the war plan
-  **[check: W4, 471]**. A lost war can turn into a revolution **[check: W6, 473]**.
+ . A lost war can turn into a revolution.
 - Other realms play by the same rules you do.
-- Ten theme packs **[check: 466]** and OpenDyslexic one tap away. Everything on screen is drawn
+- Ten theme packs and OpenDyslexic one tap away. Everything on screen is drawn
   by code: no textures and no generated images.
 
 ### Play
