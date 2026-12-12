@@ -18,9 +18,13 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
+  // up to four worlds, so a world with no war of hers does not leave the window untested
+  let got = { none: true };
+  for (let world = 0; world < 4 && got.none; world++) {
+  if (world) { await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 }); await p.click('#reseed'); await p.waitForTimeout(2500); }
   await p.click('[data-era="160"]'); await p.waitForTimeout(1500);
   await p.click('#begin'); await p.waitForTimeout(800);
-  const got = await p.evaluate(() => {
+  got = await p.evaluate(() => {
     const S = window.__strata;
     let q = 0;
     for (let m = 0; m < 60; m++) {
@@ -32,6 +36,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     }
     return { none: true, late: true, graves: S.graves() };
   });
+  }
   if (got.none) console.log('--   no war of hers with battles in five years of this world (graves ' + (got.graves || 0) + ')');
   else {
     ok(got.graves >= 1, `a war of a year leaves ${got.graves} graves on the map (${Math.round(got.dead)} dead)`);
@@ -41,6 +46,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     ok(await p.locator('svg.road').count() >= 1, "the war window draws the war's road");
     const heads = await p.locator('.war h3').allTextContents();
     ok(heads.some(h => h.startsWith('The dead')), 'the war window counts the dead by class');
+    const figs = await p.$$eval('.war svg.cf', xs => xs.length);
+    ok(figs >= 1, `the dead are drawn as counted figures (${figs} rows)`);
     if (process.argv[2]) { const r = await p.$('svg.road'); if (r) await r.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.screenshot({ path: process.argv[2] }); }
   }
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));

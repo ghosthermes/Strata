@@ -3,6 +3,76 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.145.0
+
+The lanes' work for early access, folded into one release: the look (art slices 1, 2, 6 to 9 and
+items 428, 450, 455), counted figures and woodcuts (459, 460), sharing (223) and small fixes (207,
+233, 266), and the war's dead as counted figures. Engine untouched: the pinned table is
+byte-identical.
+
+- **The unrest tooltip names what was done** (item 207). The engine keeps one mood figure a region, so the page keeps its own book of what the player did that bears on it (acts, decisions, answers to causes, levers turned), with the points the engine said each moves where it says so. The tooltip lists the latest four under "anger at what has been done". Kept in the save.
+- **Something to share** (item 223). The world travels in the link: its number, era, map maker and seat after the `#`, so nothing reaches a server. A link opened lands on the start card of that world with that realm picked. "Copy link" on the start card, and a Share box on the Save card: "Copy this world's link" and "Copy your reign as text" (the reign's figures, the chronicle's lines for the realm in those years, and the link), also under each reign's summary when a reign ends. Where the browser refuses the clipboard the text is offered in a box to copy by hand. Page test `tools/page/share.js`.
+- Item 233: the Buildings page's line on empty room no longer says the unwaged "are being taken on"
+  when they are growing. It now reads: room stands empty for X of the people; they are hired as the
+  wage cycle allows, and in a downturn layoffs run ahead of hiring, so the unwaged can grow beside
+  empty room. (Wording from lane 3.)
+- **The Overview opens whole** (item 266, Raven 30 Nov: the bars "abruptly pop into screen as their data populates"). What is already brewing when a game begins is read before the first frame, so the Overview no longer grows a 300-pixel block on the first day.
+- Item 428 (view options): a View window in the menu. The play map keeps its AuthaGraph projection
+  and its day and night as defaults; the same world can be looked at as a globe you turn by
+  dragging, a plain rectangle or a Mercator, drawn from each tile's place on the sphere. The night
+  can be softer (half the dark). The interface takes four text sizes, a dense layout and a calm mode
+  with less motion. Kept on this device.
+  The other projections steer the play map: the regions' borders are drawn on them, the region under
+  the pointer is named, a tap takes the play map there and opens the region, and a ring shows where
+  the play map is looking. The play map itself stays on the generator's grid (towns, roads, borders
+  and clicks are placed on it); drawing all of that through a second projection waits for after
+  early access. Test: tools/page/view.js.
+- Item 450 (map icons, finished): the works' signs on the map (granary, road, port, workshop,
+  school, fort, waterworks) are small iso blocks with the towns' hard ink edge, not flat squares on
+  a dark plate. A works going up shows its standing courses solid and the rest as scaffold.
+- Item 455 (finished): the lit sea steps down through three bands of depth, dithered at their
+  edges, so deep water reads darker than the shelf. The light comes from where the sun stands over
+  the middle of the view (east in the morning, high at noon, west at evening, lower in winter); with
+  day and night off it leans a few degrees back and forth as the clock runs. Paused, it holds.
+- Item 456 (art slice 1, discipline): the chrome loses its hues. Brand, year, clock, tabs, hovers,
+  pressed buttons and window titles are bone and cut lines; a colour stands only where an engine
+  figure stands behind it. Chips and badges are plain words in their ink, not boxes. No tracked
+  capitals anywhere. The top bar reads as one status strip, labels in the book face. Gains read in
+  the growth ink, losses in the loss ink (madder in the press packs).
+  Not yet: the top bar rebuilt as a status window with the realm's name plate and counted people
+  needs page/16-region.js (lane 3) and counted figures (459).
+- Item 457 (art slice 2): Pigment is the default theme. Carbon ground, bone type, the order inks as
+  earth pigments (ochre tributary, Prussian blue capital, vermilion councils, manganese Directorate,
+  cinder wastes), madder for hunger and losses, verdigris for growth; the class ramp in bone tones;
+  corners cut in line2, no gold. A saved choice of another pack is kept.
+- **Counted figures** (item 459, art slice 4; Raven's card, 8 Dec: "everywhere people are counted"). People are counted as rows of small pixel figures, Isotype's method: one figure always stands for the same number of people on a page, more people means more figures, the last figure is cut to its fraction, and every row ends with the exact number. A figure wears its class's mark (the owner's hat, the worker's cap, the bare head of the middle and the unwaged) and its class's tone; people below subsistence take hunger's colour. On the realm's Classes page, the region's Classes page, born and dead, Hegemony (bright figures consent, faded ones withhold it), each movement's support, and the People figure's tooltip. New `page/22-figures.js` (`cfRow`, `cfRows`, `cfUnit`, `cfClass`) for the other lanes: migration flows and war's dead.
+- The top bar counts its people in figures (item 459, with 456): the classes side by side under the number, in their tones and marks. Shortages, losses and war in the top bar take the pack's hunger, loss and conflict colours instead of plain red.
+- **Woodcuts** (item 460, art slice 5; Raven's card, 8 Dec: three scenes before 1.0). Event cards open on a pixel woodcut cut from code: two inks and one pigment from the theme pack, every shape from the event's figures, seeded by the event so a replayed save cuts the same block. A strike or rising (its window and the rising card): a head for every so many out, the works' chimneys by its largest level, lit windows for the hands still at work, smoke when it has risen. The harvest (the Hunger window): a stook for each month of grain in store, bare furrows for the share going hungry, a head for every so many with nothing to bring in. An overturning (its crisis card): the crowd at the seat, the statue down, the new order's banner in its colour. A caption under each says what the shapes count. New `page/23-woodcut.js`.
+- Item 461 (art slice 6): the corner logo is drawn, not typed. STRATA cut across the five layers the
+  map reads by, lightest at the top as a core sample is, with a cut line between each layer and the
+  contradiction triangle as the counter of each A. Drawn dot by dot in the pack's bone and cut
+  tones, so every pack repaints it. The VT323 font is no longer loaded. Promo shots of the lane's
+  slices are in /mnt/project-files/strata/promo/lane2/.
+- Item 464 (art slice 7, last part): the works (granary, road, port, workshop quarter, school, fort,
+  waterworks) are raised from a shop. A list on the left shows each work's block and its price a
+  month, with the triangle on the one picked; beside it the picked work in full: its block, price,
+  months and your treasury, what it does, one Raise button for the region with least of it (or
+  "Short N in the treasury"), and every region's row with its own Build. A work you cannot pay for
+  dims and stays on the list. Projects keep their place under it.
+- Item 465 (art slice 8): carts, trains and ships are low iso blocks drawn the way the buildings are
+  (same ink edge, the pack's colours), side on along a way across the screen and end on along one up
+  or down it; a load is its good's ink mixed halfway to the cut line. Every picture in a town stands
+  on one cell of a 2:1 lattice and the town is drawn back to front, so nothing overlaps. A town's
+  works of one kind are one block, a course taller for each more mark (three at most). Zoomed out a
+  town shows only its biggest works, or one house.
+  A cart passing behind a town goes behind it: after the carts, each town picture whose foot stands
+  in front of a cart it overlaps is drawn again over that cart.
+- Item 466 (art slice 9): ten theme packs on two shelves. Press: Pigment, Cyanotype, Risograph,
+  Woodblock, Bookcloth, Signal (Okabe-Ito inks, safe for colour blindness), Mimeograph. Terminal:
+  Gruvbox, Phosphor, Situation room. Each press pack has its own stuff under the grain: paper tooth,
+  a riso's ink a hair off register on titles and figures, wood rows, cloth weave; Signal none.
+- **The war's dead are counted figures** (W1 with item 459): the war window's dead by class are rows of bare-headed figures in the darkest class tone, one figure for the same number of the dead on both sides, the exact number at each row's end. `tools/page/warlook.js` tries up to four worlds so the window is always tested, and checks the figures are drawn.
+
 ## 0.144.1
 
 Fixes (items 272, 222, 342).
