@@ -189,17 +189,17 @@
       '<g style="fill:var(--gray)">' + dead + "</g></svg></div>";
   }
   // The dead counted by class (W1 look): one figure for the same number of the dead on both
-  // sides, in the darkest tone of the class ramp, bare-headed, as lane 3's counted figures draw
-  // them; plain numbers until those figures are in the page.
+  // sides, in the darkest tone of the class ramp, bare-headed, drawn by page/22-figures.js
+  // (item 459) as every other count of people is, with the exact number at the row's end.
   function deadHTML(w, them) {
     const sides = [["You", w.sup[0][2] || []], ["The " + F.pn[them[0]], w.sup[1][2] || []]];
     const rows = sides.map(([who, cl]) => [who, cl.filter(c => c[3] >= 1).sort((a, b) => b[3] - a[3])]);
     const most = Math.max(0, ...rows.flatMap(([, cl]) => cl.map(c => c[3])));
     if (most < 1) return "";
-    const figs = typeof cfRow === "function" && typeof cfUnit === "function", unit = figs ? cfUnit(most, 20) : 1;
-    const row = c => '<div class="lh2"><span>' + tt(CLASSES[c[0]], CLASSES[c[0]]) + "</span><span>" + (figs ? cfRow(c[3], unit, { head: "bare", tone: "var(--class-3)", what: "dead" }) + " " : "") + "<b>" + Math.round(c[3]).toLocaleString() + "</b></span></div>";
+    const unit = cfUnit(most, 20);
+    const row = c => '<div class="lh2"><span>' + tt(CLASSES[c[0]], CLASSES[c[0]]) + "</span><span>" + cfRow(c[3], unit, { head: "bare", tone: "var(--class-3)", what: "dead" }) + " " + "<b>" + Math.round(c[3]).toLocaleString() + "</b></span></div>";
     return "<div><h3>" + tt("dead at the front", "The dead") + "</h3>" + rows.map(([who, cl]) => cl.length ? "<small class=\"muted\">" + esc(who) + "</small>" + cl.map(row).join("") : "").join("") +
-      (figs ? '<div class="muted"><small>' + esc(cfUnitWords(unit)) + "</small></div>" : "") + "</div>";
+      '<div class="muted"><small>' + esc(cfUnitWords(unit).replace("people.", "dead.").replace("person.", "dead.")) + "</small></div></div>";
   }
   function warCard(w, wi, s) {
     const us = w.mine > 0 ? w.a : w.b, them = w.mine > 0 ? w.b : w.a, sc = w.score * w.mine, f = Math.round(sc * 100);
