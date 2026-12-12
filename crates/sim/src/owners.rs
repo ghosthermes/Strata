@@ -427,6 +427,19 @@ impl crate::history::Sim {
         if !sales_on() {
             return;
         }
+        // (item 443) under Land to the nation the estates' land works pass to the realm
+        if crate::triangles::land_rule() {
+            for i in 0..self.regions.len() {
+                if self.regions[i].mode == Mode::Capitalist && self.regions[i].counted && self.land_here(i) == Some(2) {
+                    let r = &mut self.regions[i];
+                    for g in crate::triangles::LAND_GOODS {
+                        let f = r.owners[g][LANDED].min(crate::triangles::NATION_YEARLY);
+                        r.owners[g][LANDED] -= f;
+                        r.owners[g][STATE] += f;
+                    }
+                }
+            }
+        }
         for p in 0..self.polities.len() {
             if !self.polities[p].alive {
                 continue;

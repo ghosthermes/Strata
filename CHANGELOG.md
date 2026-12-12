@@ -3,6 +3,24 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.143.0
+
+Item 443 (ground rent's politics, the five-systems design part 3): **who takes the rent.**
+- **The land**, a new law group under capital. The estates' title stays the custom: rent is
+  theirs, as since 0.39. A **Land value tax** owes half of every rent to the treasury: capital
+  pays what it paid, the landlords keep half, and their class shrinks with its take. **Land to
+  the nation** makes all the ground the nation's: every farm, pit and mine pays rent to the
+  treasury, capital's own as well as the estates', the estates' works pass to the realm a tenth
+  a year, and the landlords fade to a name. Capital still rules and still takes its profit;
+  the bloc of capital and the estates loses some of its unity over it.
+- **The landlords take sides on trade.** A tariff raises the home price of grain, and so the
+  rent: the landlords back Protectionism, Mercantilism and Isolationism more, and Free trade
+  less, than their creed alone says (the corn-law fight; the League's repeal of 1846).
+- Measured on the bite gate: Land value tax 19% (the army a treasury can keep), Land to the
+  nation 15% (tools); every trade law still bites. `STRATA_LAND=old` restores 0.142.
+  Tests `tests/rent.rs`: rent is conserved between the estates and the treasury; Land to the
+  nation leaves the estates no land works after ten years; the landlords' corn-law side.
+
 ## 0.142.0
 
 Item 468 (war slice W1): **the look of a war.** Page only: the engine and every save are as at

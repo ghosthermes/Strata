@@ -601,6 +601,11 @@ impl Sim {
     pub fn faith_here(&self, i: usize) -> Option<u8> {
         self.law_key_here(i, |l| l.faith)
     }
+    /// The land law in force in region `i` (0 landed estates, 1 land value tax, 2 land to the
+    /// nation; item 443). None: custom, which under capital is the estates'.
+    pub fn land_here(&self, i: usize) -> Option<u8> {
+        self.law_key_here(i, |l| l.land)
+    }
     /// Are the ruled's own halls legal here (1), closed (-1), or left to custom (0)?
     pub fn halls_here(&self, i: usize) -> i8 {
         self.law_key_here(i, |l| if l.halls != 0 { Some(l.halls) } else { None }).unwrap_or(0)

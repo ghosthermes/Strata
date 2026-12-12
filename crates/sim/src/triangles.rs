@@ -136,6 +136,38 @@ pub fn crisis_label(mode: Mode, k: usize) -> &'static str {
 /// Only the estates' share of the land's buildings (farms, fuel works, mines) pays it to the
 /// estates: what capital owns pays itself, what the realm owns clears to the treasury.
 pub const ABS_RENT: f64 = 0.05;
+/// Ground rent's politics (item 443, the five-systems design part 3). Thesis: rent is done, a
+/// quiet deduction the estates take before capital sees its profit. Counter: it was one of
+/// capital's great fights (the Anti-Corn Law League against the landlords, repeal in 1846), and
+/// the first measure of the Manifesto is "abolition of property in land and application of all
+/// rents of land to public purposes". Synthesis: the formula stays; a law group decides who
+/// takes it. Under a Land value tax the treasury takes `LAND_TAX` of it, and capital pays what
+/// it paid: what changes is who eats it, and so how large a class the landlords stay. Under
+/// Land to the nation all the ground is the nation's: rent is charged on every farm, pit and
+/// mine, capital's own too, all of it goes to the treasury, and the estates' land works pass
+/// to the realm by `NATION_YEARLY` a year. `STRATA_LAND=old` restores 0.142 (the estates take it all).
+pub const LAND_TAX: f64 = 0.5;
+pub const NATION_YEARLY: f64 = 0.1;
+pub fn land_rule() -> bool {
+    static K: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *K.get_or_init(|| std::env::var("STRATA_LAND").map(|v| v != "old").unwrap_or(true))
+}
+/// The share of the rent the treasury takes under land law `law` (`Sim::land_here`).
+pub fn land_take(law: Option<u8>) -> f64 {
+    if !land_rule() {
+        return 0.0;
+    }
+    match law {
+        Some(1) => LAND_TAX,
+        Some(2) => 1.0,
+        _ => 0.0,
+    }
+}
+/// The landlords' side in the corn-law fight: a tariff raises the home price of grain, and so
+/// the rent (Ricardo, Principles ch. 2 and 7; the League's repeal of 1846). Added to the
+/// landlords' stance on a trade law that shelters the harvest (Protectionism, Mercantilism,
+/// Isolationism) and taken from it on Free trade.
+pub const LANDLORDS_TRADE: f64 = 0.4;
 pub const LAND_GOODS: [usize; 3] = [crate::goods::GRAIN, crate::goods::FUEL, crate::goods::ORE];
 /// The engine's land factor: land per head, as `produce` reads it.
 pub fn land_factor(r: &Region) -> f64 {
@@ -143,7 +175,7 @@ pub fn land_factor(r: &Region) -> f64 {
     x.dpow(0.35)
 }
 /// Rent paid to the estates this year out of output `y`, given the poorest land in use.
-pub fn ground_rent(r: &Region, y: f64, margin: f64) -> f64 {
+pub fn ground_rent(r: &Region, y: f64, margin: f64, nation: bool) -> f64 {
     if !rent_on() {
         return 0.0;
     }
@@ -154,7 +186,10 @@ pub fn ground_rent(r: &Region, y: f64, margin: f64) -> f64 {
     }
     let on_land: f64 = LAND_GOODS.iter().map(|&g| val(g)).sum::<f64>() / all;
     let lv: f64 = LAND_GOODS.iter().map(|&g| r.levels(g)).sum();
-    let landed = if lv > 0.0 {
+    // (item 443: where the land is the nation's, all of it is let, capital's plant included)
+    let landed = if nation {
+        1.0
+    } else if lv > 0.0 {
         LAND_GOODS.iter().map(|&g| r.owners[g][crate::owners::LANDED] * r.levels(g)).sum::<f64>() / lv
     } else {
         r.owned()[crate::owners::LANDED]
