@@ -1303,6 +1303,13 @@ pub extern "C" fn world_json() -> *const u8 {
     })
 }
 
+/// For the page's own tests only (item 222): the engine faults, as a bug would, so the page's
+/// guard can be seen to hold the clock and say so. Not a move in the game.
+#[no_mangle]
+pub extern "C" fn test_fault() {
+    panic!("a test fault");
+}
+
 /// For the page's own tests only: the seat's realm falls, as if conquered. Not a move in the
 /// game, so it is not recorded in a save.
 #[no_mangle]
