@@ -128,3 +128,51 @@ fn the_landlords_take_the_corn_law_side() {
         assert!(if more { s > own } else { s < own }, "{id}: {s} against {own}");
     }
 }
+
+/// Improvement rent (item 444): the ledger passes into rent only when a region's lease runs
+/// out, and never under Land to the nation.
+#[test]
+fn improvements_pass_into_rent_only_at_lease_ends() {
+    use strata_sim::triangles::LEASE_YEARS;
+    let mut grew = 0;
+    for seed in [1u64, 2, 3] {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=160 {
+            let was: Vec<f64> = sim.regions.iter().map(|r| r.lease_rent).collect();
+            sim.step(y);
+            for (i, r) in sim.regions.iter().enumerate() {
+                if (r.lease_rent - was[i]).abs() > 1e-12 {
+                    assert_eq!((y + i as i32).rem_euclid(LEASE_YEARS), 0, "seed {seed}, {}: lease rent moved in year {y}", r.name);
+                    grew += 1;
+                }
+            }
+        }
+    }
+    assert!(grew > 10, "only {grew} lease ends added rent");
+}
+
+/// Under Land to the nation no lease end adds rent.
+#[test]
+fn the_nations_ground_has_no_lease_to_run_out() {
+    let l = law("land_nation");
+    let mut seen = 0;
+    for seed in [1u64, 2] {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=160 {
+            for p in 0..sim.polities.len() {
+                let x = &mut sim.polities[p].purse;
+                x.enacted.retain(|k| laws()[*k].group != "The land");
+                x.enacted.push(l);
+            }
+            let was: Vec<(f64, Option<u8>, usize)> = (0..sim.regions.len()).map(|i| (sim.regions[i].lease_rent, sim.land_here(i), sim.regions[i].polity)).collect();
+            sim.step(y);
+            for i in 0..sim.regions.len() {
+                if was[i].1 == Some(2) && sim.land_here(i) == Some(2) && was[i].2 == sim.regions[i].polity {
+                    assert!(sim.regions[i].lease_rent <= was[i].0 + 1e-12, "seed {seed} year {y}: {}", sim.regions[i].name);
+                    seen += 1;
+                }
+            }
+        }
+    }
+    assert!(seen > 100, "only {seen} region-years under the law");
+}

@@ -3,6 +3,22 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.144.0
+
+Item 444 (ground rent, second slice): **improvement rent**, Marx's differential rent II.
+- Where capital raises a farm, a fuel works or a mine on ground the estates hold, the levels it
+  adds are kept in a ledger. When the region's lease runs out, every nineteen years (leases run
+  out in different years in different places), the ledger passes into rent: a fiftieth of the
+  land's yield for each level raised a level standing, at most 6% of the yield. Capital's
+  investment on the estates' ground pays less than on its own, for as long as the estates hold it.
+- The leak halves under a Land value tax and stops under Land to the nation.
+- Kept small: at a tenth a level (2-4% of the land's yield by year 120) it moved the world
+  enough to put eight other options under the bite gate's bar. Votes for all raises the
+  organisation of the ruled by 0.21 (was 0.19; 9.95% on the gate with the lease ends in).
+  Votes for property stirs the seat's streets by 0.1 (was 0.08; 9% on unrest); a deeper wage
+  cut instead moved every realm that passes it and put two buildings under the bar.
+  `STRATA_LAND=old` restores 0.142 (no land laws, no lease ends). Tests in `tests/rent.rs`.
+
 ## 0.143.0
 
 Item 443 (ground rent's politics, the five-systems design part 3): **who takes the rent.**
