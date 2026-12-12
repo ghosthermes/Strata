@@ -9,10 +9,11 @@ permissions:
 # suite outgrew it; from 5 December nearly every run was cut off at thirty minutes, the "does it
 # bite" gate alone taking about as long on four cores. Synthesis: the gate gets its own job and
 # an hour, the other tests and the engine check run beside it, and each finishes on its own.
+# (0.143: the other tests outgrew 45 minutes in turn, cut off in the seat tests; 70 now.)
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - name: Cache the build

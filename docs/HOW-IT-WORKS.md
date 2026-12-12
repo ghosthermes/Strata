@@ -2470,8 +2470,8 @@ tenth) a year (`owners_law_year`). The landlords' stance on a trade law moves by
 **Improvement rent (0.144.0, item 444).** `triangles::lease_year`, each year under capital:
 the land-work levels raised since the last look, times the estates' share of the region's land
 works, go into `Region::improved`. When `(year + region) % LEASE_YEARS` (19) is 0 the lease runs
-out: `lease_rent` rises by `IMPROVE_RENT` (0.1) x improved / levels standing x (1 - the land
-law's take), at most `LEASE_MAX` (0.25), and the ledger empties. `ground_rent` adds
+out: `lease_rent` rises by `IMPROVE_RENT` (0.02) x improved / levels standing x (1 - the land
+law's take), at most `LEASE_MAX` (0.06), and the ledger empties. `ground_rent` adds
 `lease_rent` beside the differential and absolute rent, except on the nation's ground.
 
 **The page.** The Classes page shows a Landlords card where they are a class. The Books

@@ -23,11 +23,13 @@ Fixes (items 272, 222, 342).
 Item 444 (ground rent, second slice): **improvement rent**, Marx's differential rent II.
 - Where capital raises a farm, a fuel works or a mine on ground the estates hold, the levels it
   adds are kept in a ledger. When the region's lease runs out, every nineteen years (leases run
-  out in different years in different places), the ledger passes into rent: a tenth of the
-  land's yield for each level raised a level standing, at most a quarter of the yield. Capital's
+  out in different years in different places), the ledger passes into rent: a fiftieth of the
+  land's yield for each level raised a level standing, at most 6% of the yield. Capital's
   investment on the estates' ground pays less than on its own, for as long as the estates hold it.
 - The leak halves under a Land value tax and stops under Land to the nation.
-- Measured on four worlds: the lease ends add 2-4% of the land's yield to the rent by year 120.
+- Kept small: at a tenth a level (2-4% of the land's yield by year 120) it moved the world
+  enough to put eight other options under the bite gate's bar. Votes for all raises the
+  organisation of the ruled by 0.21 (was 0.19; 9.95% on the gate with the lease ends in).
   `STRATA_LAND=old` restores 0.142 (no land laws, no lease ends). Tests in `tests/rent.rs`.
 
 ## 0.143.0

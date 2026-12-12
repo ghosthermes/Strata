@@ -176,12 +176,13 @@ pub const LANDLORDS_TRADE: f64 = 0.4;
 /// anything"). Synthesis: the land-work levels raised on the estates' ground are kept in a
 /// ledger (`Region::improved`); every `LEASE_YEARS` (Marx's 99 and 19-year leases: here the
 /// short one) the ledger passes into rent, `IMPROVE_RENT` of the yield for each level raised a
-/// level standing, at most `LEASE_MAX`. So capital's investment in the estates' ground pays less
+/// level standing, at most `LEASE_MAX`. (0.1 and 0.25 as drafted moved the world enough to put
+/// eight other options under the bite gate's bar; kept small.) So capital's investment in the estates' ground pays less
 /// than on its own, and a law on the land changes it: the leak halves under a Land value tax
 /// (the treasury takes half of it anyway) and stops under Land to the nation.
 pub const LEASE_YEARS: i32 = 19;
-pub const IMPROVE_RENT: f64 = 0.1;
-pub const LEASE_MAX: f64 = 0.25;
+pub const IMPROVE_RENT: f64 = 0.02;
+pub const LEASE_MAX: f64 = 0.06;
 /// The year's ledger of improvements in region `i`, and its lease end if one falls this year.
 pub fn lease_year(r: &mut Region, i: usize, year: i32, take: f64) {
     if !rent_on() || !land_rule() {
