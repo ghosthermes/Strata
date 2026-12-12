@@ -587,22 +587,89 @@
       ctx.stroke();
     }));
     ctx.restore();
+    graveMarks(ctx); pushArrows(ctx);
+  }
+  // The war's marks after the shooting (W1 look, item 468). Thesis: a battle is a flare over the
+  // line, gone in a second. Counter: the dead stay where they fell, and a map that forgets them
+  // tells the player that war costs nothing she can see. Synthesis: each battle bursts once in ash
+  // smoke and bone crackle, and each hundred dead on a line leave an ash cross on it (the dead
+  // are tallied by the line, since most battles kill fewer than a hundred), a single pixel when the map is zoomed out, fading over twenty years. Each
+  // line that has moved carries an arrow the way it is being pushed, longer the further it has gone.
+  const GRAVE_DEAD = 100, GRAVE_MOST = 12, GRAVE_YEARS = 20, GRAVES_KEPT = 900;
+  let graves = [], seenBattles = new Set(), lineDead = new Map();
+  // the cells of p's land on its border with q
+  function lineCells(p, q) {
+    if (!borderCells) borders();
+    const out = [];
+    F.r.forEach((rr, a) => { if (rr[1] !== p) return; F.r.forEach((ss, b) => { if (ss[1] === q) (borderCells.get(a + ":" + b) || []).forEach(c => out.push(c)); }); });
+    return out;
+  }
+  function battleMarks() {
+    if (!F || !world || !F.wars) return;
+    const now = new Set();
+    F.wars.forEach(w => (w.battles || []).forEach(([y, p, q, aw, da, db]) => {
+      const key = y + ":" + p + ":" + q + ":" + da + ":" + db; now.add(key);
+      if (seenBattles.has(key)) return;
+      const cells = lineCells(p, q).concat(lineCells(q, p));
+      if (!cells.length) return;
+      bursts.push({ cells, col: C("fg"), left: 12 });
+      const lk = Math.min(p, q) + ":" + Math.max(p, q), tally = (lineDead.get(lk) || 0) + da + db, n = Math.min(GRAVE_MOST, Math.floor(tally / GRAVE_DEAD));
+      lineDead.set(lk, tally - n * GRAVE_DEAD);
+      for (let k = 0; k < n; k++) {
+        // (placed by a hash of the battle, so a replay digs the same graves)
+        const c = cells[Math.floor(hash(y * 31 + p * 7 + k, q * 13 + k) * cells.length)];
+        graves.push({ x: c[0] + 0.2 + 0.6 * hash(c[0] + k, c[1]), y: c[1] + 0.2 + 0.6 * hash(c[1] + k, c[0]), year: F.y });
+      }
+    }));
+    seenBattles = now;
+    graves = graves.filter(g => F.y - g.year < GRAVE_YEARS).slice(-GRAVES_KEPT);
+  }
+  function graveMarks(ctx) {
+    if (!graves.length) return;
+    const one = cw < 4;
+    ctx.save(); ctx.fillStyle = C("gray");
+    graves.forEach(g => {
+      ctx.globalAlpha = 0.85 * (1 - (F.y - g.year) / GRAVE_YEARS);
+      const x = Math.round(g.x * cw), y = Math.round(g.y * chh);
+      if (one) ctx.fillRect(x, y, 1, 1);
+      else { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
+    });
+    ctx.restore();
+  }
+  function pushArrows(ctx) {
+    ctx.save(); ctx.strokeStyle = C("fg"); ctx.fillStyle = C("fg"); ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(1, cw / 5);
+    (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q, x]) => {
+      if (Math.abs(x) < 0.1) return;
+      const [back, fore] = x >= 0 ? [q, p] : [p, q], cells = lineCells(back, fore);
+      const sb = (F.pseat || [])[back], sf = (F.pseat || [])[fore];
+      if (!cells.length || !(sb >= 0) || !(sf >= 0) || !world.regions[sb] || !world.regions[sf]) return;
+      // (from the middle of the line, the way from the pusher's seat to the pushed one's)
+      const [cx, cy] = cells[cells.length >> 1], [fx, fy] = world.regions[sf].cap, [bx, by] = world.regions[sb].cap;
+      const d = Math.hypot(bx - fx, by - fy) || 1, ux = (bx - fx) / d, uy = (by - fy) / d, len = 1 + 2 * Math.abs(x);
+      const x0 = (cx + 0.5) * cw, y0 = (cy + 0.5) * chh, x1 = x0 + ux * len * cw, y1 = y0 + uy * len * chh, hd = Math.max(2, cw * 0.6);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x1 + ux * hd, y1 + uy * hd); ctx.lineTo(x1 - uy * hd * 0.7, y1 + ux * hd * 0.7); ctx.lineTo(x1 + uy * hd * 0.7, y1 - ux * hd * 0.7); ctx.closePath(); ctx.fill();
+    }));
+    ctx.restore();
   }
   function regionCells(r) { const out = []; for (let i = 0; i < W * H; i++) if (world.region[i] === r) out.push([i % W, (i / W) | 0]); return out; }
   // What a front looks like from above: mostly smoke, churned mud and blood, with the amber
   // crackle of weapons through it. A share stays in the side's own colour so the map still says
   // who is fighting; a rare tuft of white is a shell bursting.
-  const SMOKE = ["#928374", "#7c6f64", "#665c54", "#504945"], MUD = ["#5a4a32", "#4a3b28", "#6b5a3c"], BLOOD = ["#9d0006", "#7a1410", "#cc241d"], CRACKLE = ["#fabd2f", "#fe8019", "#d65d0e"];
+  // (W1 look, item 468: every war colour reads from the theme pack, never a literal. The smoke is
+  // ash, the crackle bone: ochre is the tributary order's ink and madder is hunger's, so neither
+  // stands for gunfire or blood. The fallen are the pack's deepest ground.)
+  const SMOKE = () => [C("gray"), C("faint"), C("line2")], MUD = () => [C("line"), C("line2")], FALLEN = () => [C("deep"), C("line")], CRACKLE = () => [C("fg"), C("dim"), C("faint")];
   const any = a => a[(Math.random() * a.length) | 0];
   function spawn(cells, col, n, life) {
     for (let k = 0; k < n && cells.length; k++) {
       const c = cells[(Math.random() * cells.length) | 0], u = Math.random();
       const s = { x: c[0] + Math.random(), y: c[1] + Math.random(), vx: (Math.random() - 0.5) * 0.05, vy: -Math.random() * 0.06, col, life, age: 0, kind: 0, size: 1, peak: 1 };
-      if (u < 0.36) { s.kind = 1; s.col = any(SMOKE); s.life = life * 2; s.vy = -0.02 - Math.random() * 0.05; s.vx = 0.01 + Math.random() * 0.03; s.size = 1.3; s.peak = 0.55; }       // smoke drifts up and downwind
-      else if (u < 0.52) { s.kind = 2; s.col = any(MUD); s.vy = (Math.random() - 0.7) * 0.05; s.peak = 0.8; }                                                                    // mud thrown up
-      else if (u < 0.64) { s.kind = 3; s.col = any(BLOOD); s.vx *= 0.3; s.vy = Math.random() * 0.01; s.life = life * 1.5; s.peak = 0.85; }                                         // blood stays where it fell
+      if (u < 0.36) { s.kind = 1; s.col = any(SMOKE()); s.life = life * 2; s.vy = -0.02 - Math.random() * 0.05; s.vx = 0.01 + Math.random() * 0.03; s.size = 1.3; s.peak = 0.55; }       // smoke drifts up and downwind
+      else if (u < 0.52) { s.kind = 2; s.col = any(MUD()); s.vy = (Math.random() - 0.7) * 0.05; s.peak = 0.8; }                                                                    // mud thrown up
+      else if (u < 0.64) { s.kind = 3; s.col = any(FALLEN()); s.vx *= 0.3; s.vy = Math.random() * 0.01; s.life = life * 1.5; s.peak = 0.85; }                                         // blood stays where it fell
       else if (u < 0.82) { s.kind = 4; s.life = 4 + ((Math.random() * 5) | 0); s.vx *= 2.4; s.vy = (Math.random() - 0.5) * 0.12; s.size = 0.75; }                                   // weapons crackle
-      else if (u < 0.845) { s.kind = 5; s.col = "#ebdbb2"; s.life = 6; s.vx = 0; s.vy = -0.01; s.size = 1.2; s.peak = 0.9; }                                                       // a shell bursts
+      else if (u < 0.845) { s.kind = 5; s.col = C("fg"); s.life = 6; s.vx = 0; s.vy = -0.01; s.size = 1.2; s.peak = 0.9; }                                                       // a shell bursts
       sparks.push(s);
     }
   }
@@ -643,7 +710,7 @@
       if (!seen(s.x * cw, s.y * chh, 8)) return;
       const a = (1 - s.age / s.life) * s.peak, q = px * s.size;
       sctx.globalAlpha = s.kind === 4 && s.age % 2 ? a * 0.5 : a;
-      sctx.fillStyle = s.kind === 4 ? CRACKLE[Math.min(2, (s.age / s.life * 3) | 0)] : s.col;
+      sctx.fillStyle = s.kind === 4 ? CRACKLE()[Math.min(2, (s.age / s.life * 3) | 0)] : s.col;
       sctx.fillRect(Math.round(s.x * cw), Math.round(s.y * chh), q, q);
     });
     sctx.globalAlpha = 1;
@@ -651,5 +718,5 @@
   }
   requestAnimationFrame(sparkFrame);
   // conquests elsewhere in the world flare once, in the conqueror's colour
-  function burstFor(evs) { evs.forEach(e => { if (e[2] === 13 && e[1] >= 0 && e[0] === F.y) bursts.push({ cells: regionCells(e[1]), col: MODE_COL[F.r[e[1]][0]], left: 40 }); }); }
+  function burstFor(evs) { battleMarks(); warLog(); evs.forEach(e => { if (e[2] === 13 && e[1] >= 0 && e[0] === F.y) bursts.push({ cells: regionCells(e[1]), col: MODE_COL[F.r[e[1]][0]], left: 40 }); }); }
 

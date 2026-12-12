@@ -3,6 +3,62 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.142.0
+
+Item 468 (war slice W1): **the look of a war.** Page only: the engine and every save are as at
+0.141.0.
+- **Graves on the line.** Each hundred dead on a line leave an ash cross on it (a single pixel
+  zoomed out), placed by the battle so a replay digs the same graves, fading over twenty years.
+- **Battles burst once** in ash smoke and bone crackle where the lines meet. Every war colour now
+  reads from the theme pack: no gunfire in ochre (the tributary order's ink), no blood in madder
+  (hunger's).
+- **Push arrows.** A line that has moved carries an arrow the way it is being pushed, longer the
+  further it has gone.
+- **The war's road**, on the War page, after Minard: a band month by month, higher as the front
+  goes your way, as thick as your side's will to fight, with each month's dead of yours under
+  it in ash. Drawn from the months the page has seen.
+- **The dead by class**, both sides, under the wills: counted figures where lane 3's figures are in
+  the page, one figure for the same number on both sides; plain numbers until then.
+- Page test `tools/page/warlook.js`.
+
+## 0.141.0
+
+Item 473 (war slice W6): **the war comes home.**
+- **The front turns.** When the will to fight of the class a realm exploits is at 10 or under,
+  its soldiers are 2 in 100 of the realm's people or more and its clarity is 40 or more, the
+  front may turn: one chance in ten a year, twice that when the war is being lost. You are asked:
+  Peace at any price (the enemy gets what it asks; your rulers' unity falls), Shoot the
+  ringleaders (the odds are shown: the armed force at your capital against how organised the
+  soldiers' class is; if it fails, the regiments turn), Give them a voice (weariness shed, your
+  rulers' unity falls, the soldiers' class organises), or Let it run: the regiments march on
+  your capital, it passes to the order of those who were sent (a commune's soldiers make a
+  Directorate) and the new power gives the war up.
+- Rulers nobody plays answer by their order: the lords and the Directorate shoot, capital and
+  the councils give a voice.
+- **Veterans.** Two years after any peace the soldiers come home, the class that died most at
+  their head, asking for land (peasants), pay (workers) or a voice (commoners). Where it is
+  already theirs they add to their class's organisation; where it is not they found a
+  Veterans' League, a cause like any other.
+- Measured (8 worlds, 300 years): fronts turned 35 times and made 6 changes of order, in 4 of 8
+  worlds (the design's thresholds made 33, in all 8). Table: 3 figures out of band. The question
+  is left out of the bite gate: it is asked only in a war whose front has turned.
+  `STRATA_TURN=old` restores 0.140. Test `tests/turn.rs`.
+
+- **The front turning rolls its own dice.** A mutiny is rolled on each day a front is ready to
+  turn, and those rolls shared the world's stream of chance, so two copies of a world that
+  differed by one law drifted apart on things the law never touched; the bite gate read eight
+  peacetime options (Fuel works, Concede reforms, two strike dilemmas, Votes for all, Press
+  licensing, Established church, the Party) at 7-9%. With a stream of its own they read 10% or more again.
+- The Mine costs 4.5 to raise (was 5): with fronts that can turn it read 7% on tools in the
+  bite gate, under the pits' 7.5%; now 9%.
+- **Measured again once fronts can turn.** The War bulletin is now tried in a war both copies
+  are in (it came due at a seat at war in one fork in a hundred); it moves clarity by 23%. Buy
+  the war fights at ×1.7 (was 1.5; 9% -> 12%) and Shock and terror at battles ×1.6 with its
+  advance ×1.4 (was 1.3 and 1.25; 6% -> 15%).
+- Tests read only what they ask about: the subsidy test reads a subsidy paid in the books as
+  well as in the stalls; the peace tests skip a seat already owed by an earlier peace or holding
+  a subject; the inherited-remaking test skips a seat that also paid for works.
+
 ## 0.140.0
 
 Item 472 (war slice W5): **the crisis before a war.**

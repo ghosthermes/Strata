@@ -426,6 +426,20 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                             st.n = st.n.max(staff);
                             st.target = Some(st.n);
                         }
+                        // (a drive for wartime is tried in a war both copies are in, as the war's
+                        // levers are: she declares on her weakest neighbour and the shooting starts.
+                        // At 0.141 her seats were seldom at war when the drive came due, and it
+                        // was tried in one fork in a hundred)
+                        if d.war && !base.in_any_war(p) {
+                            let mut ns: Vec<usize> = base.neighbours_of(p).into_iter().filter(|&q| !base.at_war(p, q)).collect();
+                            ns.sort_by(|&a, &b| base.military(a).total_cmp(&base.military(b)));
+                            if !ns.iter().any(|&q| base.player_declare(q, y)) {
+                                continue;
+                            }
+                            for w in base.wars_on.iter_mut().filter(|w| w.a.contains(&p) || w.b.contains(&p)) {
+                                w.crisis = 0.0;
+                            }
+                        }
                         if base.drive_blocked(p, *k).is_some() {
                             continue;
                         }
@@ -664,6 +678,12 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
         }
     }
     for (d, def) in dilemmas().iter().enumerate() {
+        // (W6: the front turning is asked only in a war whose front has turned, and its answers
+        // are peace, a firing squad or a revolution; it is measured by how often lost wars end
+        // in a change of order, `examples/wars.rs`, not in a fork of an idle game at peace)
+        if def.id == "front_turns" {
+            continue;
+        }
         let Some(&mode) = def.modes.iter().find(|m| **m != Mode::Collapsed) else { continue };
         // a rising needs a realm with provinces, so it is tried from the seats that have them
         let seats = if def.special { vec![Mode::Capitalist, Mode::Directorate] } else { vec![mode] };
