@@ -462,12 +462,18 @@ fn buildings_outlast_the_order_that_raised_them() {
 #[test]
 fn other_rulers_pay_for_what_they_push_and_levy_when_short() {
     use strata_sim::goods::ARMS;
-    let mut sim = Sim::new(generate(7, 24), 7);
-    for y in 1..=40 {
-        sim.step(y);
-    }
-    let p = (0..sim.polities.len())
-        .find(|&p| sim.polities[p].alive && sim.polity_mode(p) == Mode::Tributary && sim.regions[sim.polities[p].capital_region].mode == Mode::Tributary)
+    // (0.141: a lost war can now turn a lords' realm over, so the world that is read is the
+    // first of a few that still has one at year 40)
+    let (sim, p) = [7u64, 8, 9, 11, 13]
+        .iter()
+        .find_map(|&seed| {
+            let mut sim = Sim::new(generate(seed, 24), seed);
+            for y in 1..=40 {
+                sim.step(y);
+            }
+            let p = (0..sim.polities.len()).find(|&p| sim.polities[p].alive && sim.polity_mode(p) == Mode::Tributary && sim.regions[sim.polities[p].capital_region].mode == Mode::Tributary)?;
+            Some((sim, p))
+        })
         .expect("a lords' realm at year 40");
     let cap = sim.polities[p].capital_region;
     assert_eq!(sim.polities[p].purse.hand[ARMS], 1, "the lords push arms, and it is the hand that does it");
