@@ -5,6 +5,7 @@ this folder.
 
 - `itch/PAGE.md`: the store page, ready to paste, with the settings table and the AI disclosure.
 - `itch/scan.sh`: runs `docs/voice-scan.py` over the page copy. Run it after any edit.
+- `devlog/01-jonun-block.md`: the first dev post (item 449), one province's 180 years from world 7's chronicle, every quote checked.
 - `PLAYTEST.md`: the stranger playtest kit (items 308, 360): who, what to send, seven questions.
 - `../tools/promo/record.js`: one uncut take of a seeded world as .webm and .mp4 (item 447).
 - `itch/package.sh`: makes `out/itch/strata-web-<version>.zip` (browser embed) and
