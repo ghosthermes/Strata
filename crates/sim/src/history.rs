@@ -232,6 +232,12 @@ pub struct Region {
     /// Goods held unsold last year, as a share of a year's demand (`triangles::unsold`).
     /// Read under capital (investment follows sales).
     pub held_was: f64,
+    /// Improvement rent (item 444): the land-work levels raised on the estates' ground since the
+    /// last lease ran out, the levels counted at the last look, and the rent the lease ends have
+    /// added so far, as a share of what the land yields (`triangles::ground_rent`).
+    pub improved: f64,
+    pub land_was: f64,
+    pub lease_rent: f64,
     /// How far the realm's income a head has stood above the producers' over a generation
     /// (`triangles::keep_custom`): read only by the social element of enough (`STRATA_SOCIAL`).
     pub custom_ratio: f64,
@@ -736,6 +742,9 @@ impl Sim {
             book: 1.0,
             ages: vec![],
             held_was: 0.0,
+            improved: 0.0,
+            land_was: -1.0,
+            lease_rent: 0.0,
             custom_ratio: 0.0,
             aristocracy: 0.0,
             hours: 1.0,
@@ -1327,6 +1336,9 @@ impl Sim {
                 let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + crate::det::e_minus_5() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
                 // ground rent comes off the surplus before capital sees its profit (Capital III
                 // ch. 37): what the owners plough back and what they owe is out of the rest
+                if marx {
+                    crate::triangles::lease_year(r, i, year, land_take);
+                }
                 let rent = if marx { crate::triangles::ground_rent(r, y, margin, nation) } else { 0.0 };
                 let rent_share = rent / y.max(1.0);
                 for _ in 0..4 {
