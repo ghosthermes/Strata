@@ -383,6 +383,7 @@
     livingNow();
     const u = livUnit(), near = cw >= HOUSES_NEAR, works = cw >= BUILD_NEAR && !!F.lv, shops = works ? shopsNow() : null, p = Math.max(1, Math.round(u / 2));
     const sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, S = 1.5 * u;
+    LIV.pics = [];
     LIV.towns.forEach(([i, houses, mode, seat], n) => {
       if (seat && !near) return;
       const x = i % W, y = (i / W) | 0, night = livingDark(sun, i) < -0.04, k = night ? 0.42 : 1;
@@ -400,17 +401,32 @@
       const o = (ghash(i, 4) * 4) | 0;
       const placed = pics.slice(0, LATTICE.length).map((q, j) => { const [a, b] = LATTICE[j === 0 ? 0 : 1 + (j - 1 + o) % (LATTICE.length - 1)]; return [q, Math.round((a - b) * S), Math.round((a + b) * S / 2)]; });
       placed.sort((A, B) => A[2] - B[2] || A[1] - B[1]);   // back to front, then left to right
-      upright(ctx, x * cw + cw / 2, y * chh + chh / 2, () => {
+      const cx = x * cw + cw / 2, cy = y * chh + chh / 2;
+      const one = (c2, [kind, g, c], hx, hy) => {
+        if (kind === "sign") { seatSign(c2, mode, u, k, night, hx, hy - u); return; }
+        if (mode === 4 && kind === "house") { c2.fillStyle = rgbs(SPAL.G, k * 0.6); c2.fillRect(hx - u, hy, Math.round(1.4 * u), u); return; }   // ruins
+        const pc = kind === "house" ? housePic(mode, u, night) : shopPic(g, p, mode, night, c);
+        c2.drawImage(pc, hx - Math.round(pc.fw / 2) - pc.ax, hy + u - pc.ay);
+      };
+      // each picture kept with where its foot stands, so a cart passing behind it can be covered
+      for (const [q, hx, hy] of placed) LIV.pics.push([cx, cy, hx, hy + u, 3 * u, 5 * u, (c2) => one(c2, q, hx, hy)]);
+      upright(ctx, cx, cy, () => {
         LIV.drawn[0]++; if (seat) LIV.drawn[2]++;
-        for (const [[kind, g, c], hx, hy] of placed) {
-          if (kind === "sign") { seatSign(ctx, mode, u, k, night, hx, hy - u); continue; }
-          if (mode === 4 && kind === "house") { ctx.fillStyle = rgbs(SPAL.G, k * 0.6); ctx.fillRect(hx - u, hy, Math.round(1.4 * u), u); continue; }   // ruins
-          const pc = kind === "house" ? housePic(mode, u, night) : shopPic(g, p, mode, night, c);
-          if (kind === "works") LIV.drawn[3]++;
-          ctx.drawImage(pc, hx - Math.round(pc.fw / 2) - pc.ax, hy + u - pc.ay);
-        }
+        for (const [q, hx, hy] of placed) { if (q[0] === "works") LIV.drawn[3]++; one(ctx, q, hx, hy); }
       }, 10 * u);
     });
+  }
+  // A cart is drawn on the layer over the map, so on its own it would show over a building it is
+  // behind (art slice 8's gap). After the carts, each town picture whose foot stands in front of
+  // a cart it overlaps is drawn again over it, so the cart passes behind the town, not over it.
+  function townsOver(ctx, cars) {
+    if (!LIV.pics || !LIV.pics.length || !cars.length) return;
+    const fwd = FLIP ? -1 : 1;
+    for (const [cx, cy, hx, foot, hw, ht, draw] of LIV.pics) {
+      const fx = FLIP ? cx - hx : cx + hx, fy = FLIP ? cy - foot : cy + foot;
+      if (!cars.some(([sx, sy, w, h]) => (fy - sy) * fwd > 0 && Math.abs(fx - sx) < hw + w / 2 && Math.abs(fy - sy) < ht + h)) continue;
+      upright(ctx, cx, cy, () => draw(ctx), 10 * hw);
+    }
   }
   // a town's works of one kind as one block, a wall course taller for each mark more (three at most)
   function shopPic(kind, p, mode, night, count) {
@@ -946,7 +962,7 @@
   function tradeCaravans(ctx) {
     if (!tradeCarsOn()) return;
     const cars = tradeCars(); if (!cars.length) return;
-    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
+    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, drawnCars = [];
     for (const [way, g, fwd, ph, kind, pace] of cars) {
       let s = (TRADE.t * pace / way.len + ph) % 1; if (fwd) s = 1 - s;   // (each way runs from the second seat to the first)
       const d = s * way.len, A = way.at; let lo = 0, hi = A.length - 1;
@@ -961,8 +977,10 @@
       const ddx = (way.xs[hi] - way.xs[lo]) * (fwd ? -1 : 1), ddy = (way.ys[hi] - way.ys[lo]) * (fwd ? -1 : 1), end = Math.abs(ddy) > Math.abs(ddx) * 1.2;
       const east = end ? ddy >= 0 : ddx >= 0, turn = east === FLIP;
       const i = Math.min(H - 1, y | 0) * W + (x | 0), night = livingDark(sun, i) < -0.04, c = carSprite(kind, p, C(GOOD_INK[g]), night, end);
+      drawnCars.push([Math.round(sx), Math.round(sy), c.width, c.height]);
       upright(ctx, Math.round(sx), Math.round(sy), () => { if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.ay + p); TRADE.drawn++; if (BENCH) TRADE.at.push(Math.round(sx) + "," + Math.round(sy)); }, 24);
     }
+    townsOver(ctx, drawnCars);
   }
   // the clock of the caravans: it runs while the game's clock runs, and holds still when paused
   function tradeTick(ms) { if (timer && !document.hidden && !still) TRADE.t += Math.min(0.2, ms / 1000) * CAR_SPEED[speed - 1]; }
