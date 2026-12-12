@@ -2456,6 +2456,17 @@ head of each lives about as well as the other, and the landlords dwindle as the 
 plant wears out and capital's replaces it. They count among the rich who buy luxuries.
 They have no causes and back no law yet: laws on who may own are item 303.
 
+**Who takes the rent (0.143.0, item 443).** The law group The land, under capital. Custom is
+the estates' title. A Land value tax (`land = tax`) takes `triangles::LAND_TAX` (half) of the
+rent into the treasury (`history.rs`, beside what the realm's own works draw); the estates'
+line (`Region.dividend[LANDED]`) is what is left, and `rent_of_table` reads that line, so the
+landlords shrink with it. Land to the nation (`land = nation`) charges rent on every land
+work, capital's own too (`ground_rent(.., nation)`), takes all of it, forbids the estates new
+works (`owns = estates -`) and passes their land works to the realm by `NATION_YEARLY` (a
+tenth) a year (`owners_law_year`). The landlords' stance on a trade law moves by
+`LANDLORDS_TRADE` (0.4) toward a tariff and away from free trade (`Sim::stance_at`).
+`STRATA_LAND=old` restores 0.142.
+
 **The page.** The Classes page shows a Landlords card where they are a class. The Books
 page has a section "What the owners drew" under capital: capital's profit not ploughed
 back, the estates' ground rent, what the realm's own buildings earned (and that capital

@@ -654,7 +654,9 @@ impl Region {
     /// Ground rent as a share of all that the owners drew last year (0 where nothing was).
     pub fn rent_of_table(&self) -> f64 {
         let table: f64 = self.dividend.iter().sum();
-        if self.mode == Mode::Capitalist && table > 0.0 { (self.rent / table).clamp(0.0, 1.0) } else { 0.0 }
+        // (item 443: the estates' own line, what the land law leaves them of the rent)
+        let rent = if crate::triangles::land_rule() { self.dividend[crate::owners::LANDED] } else { self.rent };
+        if self.mode == Mode::Capitalist && table > 0.0 { (rent / table).clamp(0.0, 1.0) } else { 0.0 }
     }
 
     /// Is there a landlord class here worth the name: under capital, does rent keep at least

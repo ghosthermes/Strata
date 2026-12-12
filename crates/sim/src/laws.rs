@@ -73,6 +73,11 @@ pub struct Law {
     /// ruled, `separated` (2) gives the temples to the church, one level a region at most, and
     /// the state raises none.
     pub faith: Option<u8>,
+    /// Who takes the ground rent under capital (item 443, The land): `land = estates` (0) leaves
+    /// it to the estates (the custom, so no law says it), `tax` (1) takes `triangles::LAND_TAX`
+    /// of it into the treasury, `nation` (2) charges it on every land work, capital's too, takes
+    /// all of it, and passes the estates' land works to the realm, a tenth a year.
+    pub land: Option<u8>,
     /// May the ruled keep their own halls (slice 5): `halls = legal` (1) or `closed` (-1).
     pub halls: i8,
     /// The buildings the law forbids (item 275, slice 2, after Victoria 3's laws that outlaw a
@@ -220,7 +225,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, border: None, press: None, faith: None, halls: 0, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, border: None, press: None, faith: None, land: None, halls: 0, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -313,6 +318,14 @@ pub fn laws() -> &'static [Law] {
                         "tolerated" => 1,
                         "separated" => 2,
                         other => panic!("laws.txt: faith takes established, tolerated or separated, not `{other}`"),
+                    });
+                }
+                "land" => {
+                    d.land = Some(match v {
+                        "estates" => 0,
+                        "tax" => 1,
+                        "nation" => 2,
+                        other => panic!("laws.txt: land takes estates, tax or nation, not `{other}`"),
                     });
                 }
                 "halls" => {
