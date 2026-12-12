@@ -297,6 +297,14 @@ impl Sim {
                 // the reserves are called: the call-up in every region of the realm goes past
                 // its usual measure, and stays there while the war lasts (`step_wars`)
                 "reserves" => {
+                    // (W4: the answer moves the call-up lever to General, which replaces it)
+                    if crate::war::levers_rule() {
+                        if let Some(me) = self.player_polity() {
+                            let x = &mut self.polities[me].purse.call;
+                            *x = (*x).max(1);
+                        }
+                        continue;
+                    }
                     for j in self.realm() {
                         let r = &mut self.regions[j];
                         r.mobilised = (r.mobilised.max(1.0) + e.delta).clamp(0.0, 2.0);

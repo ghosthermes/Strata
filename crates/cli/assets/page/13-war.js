@@ -133,6 +133,29 @@
     }).join("");
     return "<div><h3>" + tt("lines", "The lines") + "</h3>" + rows + (bt ? '<h3>Battles</h3><ul class="battles">' + bt + "</ul>" : "") + "</div>";
   }
+  // The three levers of a war (W4, item 471): who is sent, who pays, and the plan, each in the
+  // five-button form; the plan is one for your side of each war.
+  const CALL = ["Stand down", "Garrison", "Partial", "General", "Total"];
+  const CALL_FX = ["0.9 in 100 hands under arms · army ×0.55 · tires at half the pace", "1.8 in 100 · army ×0.8 · tires ×0.75", "3 in 100 · the army as it stands", "4.8 in 100 · army ×1.25 · tires ×1.35", "7.2 in 100 · army ×1.45 · tires ×1.8"];
+  const PAYS = ["Requisition", "Wage stop", "Borrow", "Profits tax", "Expropriate"];
+  const PAYS_FX = ["grain taken at the gate: peasants and commoners live on 8 in 100 less, and lose 15 will", "wages held: workers live on 10 in 100 less and lose 15 will; owners' incomes rise a tenth", "the treasury pays, and borrows past what it holds; the interest comes after the peace", "the tax buys arms: army ×1.3; owners, landlords and traders live on a tenth less and lose 15 will; investment falls a tenth", "the arms works pass to the state: army ×1.3; owners and landlords live on a fifth less and lose 40 will"];
+  const PLANS = ["Hold the line", "Offensive", "Attrition", "Raid and burn", "Buy the war", "People's war", "Shock and terror"];
+  const PLAN_FX = ["battles ×0.6 · your dead ×0.7 · your advance ×0.5", "battles ×1.5 · your dead ×1.4 · your advance ×1.3", "battles ×0.35 · their army ×0.9, short of arms · they tire twice as fast", "no land held: the regions facing you turn out 4 in 5 and you carry off their revenue · infamy 0.5 a year", "army ×1.5 for twice the soldiers' pay", "only in defence: the enemy fights at 0.7, advances at half the pace and takes nothing from what it holds · you tire at 0.7", "battles ×1.3 · your advance ×1.25 · infamy 1 a year"];
+  const stepRow = (attr, names, fx, at) => '<div class="steps" role="group">' + names.map((n, k) => '<button ' + attr + '="' + (k - 2) + '" aria-pressed="' + (k - 2 === at) + '" title="' + esc(n + ": " + fx[k]) + '">' + esc(n) + "</button>").join("") + "</div>" + '<div class="muted">' + rich(names[at + 2] + ": " + fx[at + 2] + ".") + "</div>";
+  function leversHTML(atWar) {
+    if (!F.mobil || !F.mobil[6]) return "";
+    const [, , called, upkeep, call, pays] = F.mobil;
+    let h = "<div><h3>" + tt("call-up", "Call-up") + qm("Call-up", "How many of your realm's working hands are under arms. Each step up makes the army stronger and takes more hands from the fields and the mills, by the levy of your order; each also changes how fast a war wears your people out. The call-up takes half a year to reach its measure and a year to stand down.") + "</h3>" + stepRow("data-callup", CALL, CALL_FX, call) + (atWar ? '<div class="muted">' + rich("Under arms now: " + pct(called * F.mobil[0]) + " of the hands.") + "</div>" : "") + "</div>";
+    if (atWar) h += "<div><h3>" + tt("who pays", "Who pays") + qm("Who pays", "Where the war's cost falls while it lasts. Borrowing puts it on nobody now and on the treasury later; every other step feeds the soldiers off the treasury's books and takes it from one class instead, whose will to fight falls by it.") + "</h3>" + stepRow("data-pays", PAYS, PAYS_FX, pays) + (pays === 0 ? '<div class="muted">' + rich("Soldiers' pay: " + Math.round(upkeep) + " a year for each war.") + "</div>" : "") + "</div>";
+    return h;
+  }
+  function planHTML(w, wi) {
+    if (!F.mobil || !F.mobil[6] || !w.plans || !w.plans.length) return "";
+    const ours = w.mine > 0 ? w.plan[0] : w.plan[1], theirs = w.mine > 0 ? w.plan[1] : w.plan[0];
+    const btn = (k, label, fx) => '<button data-plan="' + wi + "," + k + '" aria-pressed="' + (ours[0] === k) + '" title="' + esc(label + ": " + fx) + '">' + esc(label) + "</button>";
+    return "<div><h3>" + tt("war plan", "War plan") + qm("War plan", "One plan for your side of this war, never one for each front. Changing it costs three months at nine tenths of your army's strength, while the officers turn round.") + '</h3><div class="steps" role="group">' + btn(255, "Officers' own", "as the officers see fit") + w.plans.map(k => btn(k, PLANS[k], PLAN_FX[k])).join("") + "</div>" +
+      '<div class="muted">' + rich((ours[0] < PLANS.length ? PLANS[ours[0]] + ": " + PLAN_FX[ours[0]] + "." : "The officers fight as they see fit.") + (ours[1] > 0 ? " Turning round: " + Math.ceil(ours[1]) + " month" + (Math.ceil(ours[1]) === 1 ? "" : "s") + " at nine tenths." : "") + (theirs[0] < PLANS.length ? " Their plan: " + PLANS[theirs[0]] + "." : "")) + "</div></div>";
+  }
   function warCard(w, wi, s) {
     const us = w.mine > 0 ? w.a : w.b, them = w.mine > 0 ? w.b : w.a, sc = w.score * w.mine, f = Math.round(sc * 100);
     const rn = r => r >= 0 && world.regions[r] ? world.regions[r].name : "a province", ppl = r => r >= 0 && F.r[r] ? Math.round(F.r[r][2]).toLocaleString() + " people" : "";
@@ -155,9 +178,16 @@
       return [(you ? "you give in: " : "they give in: ") + andList(parts) + (you ? ". It is what they declared for" : ". It is what you declared for"), flag];
     };
     const gives = w.give >= 0 ? [[rn(w.give) + " and its " + ppl(w.give) + " pass to them", 0]] : [];
-    let h = '<div class="war"><h3>At war since year ' + w.since + " · " + warAge(w.age) + '</h3><h2>' + them.map(p => esc(F.pn[p])).join(", ") + "</h2>" +
+    let h = '<div class="war"><h3>' + (w.crisis > 0 ? "In crisis since year " + w.since : "At war since year " + w.since + " · " + warAge(w.age)) + '</h3><h2>' + them.map(p => esc(F.pn[p])).join(", ") + "</h2>" +
       (us.length > 1 ? '<div class="muted">Beside you: ' + us.filter(p => p !== s.polity).map(p => esc(F.pn[p])).join(", ") + "</div>" : "") +
       '<div class="muted">' + (iDeclared ? "You declared this war " : "They declared this war ") + tt("war goal", goalWords(goal, iDeclared)) + ". " + rich(iDeclared ? "At the peace you can ask for that or anything lighter: up to " + goalWeight(goal) + "." : "While they have the front and the will, nothing lighter sends them home: " + goalWeight(goal) + ".") + "</div>";
+    // (W5) the crisis before the shooting: both sides called up and paying, nobody fighting yet
+    if (w.crisis > 0) {
+      const months = Math.max(1, Math.ceil(w.crisis));
+      h += '<div class="offer"><h3>' + tt("crisis", "The crisis") + " · " + months + " month" + (months === 1 ? "" : "s") + " to the shooting</h3><div>" + rich("Both armies are called up and paid, and nobody has fired. Allies may still be called. When the crisis runs out, a side far the weaker may back down; if neither does, the war begins.") + '</div><div class="decs answers">' +
+        warBtn('data-back="' + wi + '"', true, "Back down", "no shot fired", iDeclared ? [["you are humbled: your rulers' unity falls in every region", 0], ["the infamy you paid for your goal stays", 0], ["a truce", 1]] : [["you give what they came for: " + goalWords(goal, false).replace(/^to /, ""), 0], ["you are humbled", 0], ["no one dies", 1]]) +
+        "</div></div>";
+    }
     if (w.offer) {
       const [t, days] = w.offer, nm = F.pn[them[0]];
       const what = ["The " + nm + " offers a peace with nothing changing hands.", "The " + nm + " offers to give up " + rn(w.take) + " for peace.", "The " + nm + " names its price: " + rn(w.give) + ", and the war ends."][t];
@@ -169,7 +199,7 @@
     }
     h += "<div><h3>The war score" + qm("The war score", "Where the war stands, from −100 to +100: six parts the people each side's army holds of the other's, four parts where the lines stand. Each pair of enemy realms that touch has its own line, moved by battles toward whoever is stronger there, with luck in every battle. At either end of a line the side pushing occupies a region across it, or frees one of its own; occupied land turns out half and pays a tenth of its revenue to the army that holds it. Land held is not land owned: only the peace moves a border, and it names held land first. A province nobody holds is named' only from +50.") + '</h3><div class="billbar"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (sc + 1) / 2 * 100)) + "%;background:var(--" + (sc >= 0 ? "green" : "red") + ')"></b></div>' +
       '<div class="ends"><span>' + (w.give >= 0 ? "they take " + esc(rn(w.give)) + (w.peace[2] ? "" : ", your last") : "they can take nothing") + "</span><span>" + state + " · " + signed(f) + "</span><span>" + (iDeclared && !(goal & 33) ? "you named no land" : w.take >= 0 ? "you take " + esc(rn(w.take)) : "you can take nothing") + "</span></div></div>" +
-      linesHTML(w, us) +
+      linesHTML(w, us) + planHTML(w, wi) +
       "<div><h3>" + tt("will to fight", "Will to fight") + qm("Will to fight", WILL_HELP) + '</h3><div class="wills">' + willHTML("you", w.sup[0], w.dead[0], fold(0)) +
       willHTML(esc(F.pn[them[0]]), w.sup[1], w.dead[1], fold(1)) + "</div></div>";
     const runway = F.upkeep > 0 ? s.treasury / F.upkeep : 99;
@@ -299,7 +329,8 @@
     if (inf >= 0.05) h += '<div class="muted">' + tt("infamy", "Infamy") + " " + inf.toFixed(1) + ": " + (lo > 0 ? '<b style="color:var(--red)">your neighbours fear you. In each year you are at war, ' + Math.round(lo * 100) + " chances in 100 that one of them joins your enemies.</b>" : "the neighbours stir at " + (F.league || [2])[0] + ".") + " It fades by one in twenty years.</div>";
     h += alarmLine(s) + subjectLines(s);
     for (const [from, to, until, yearly] of F.dues || []) h += '<div class="muted">' + rich(from === s.polity ? "Reparations: you pay the " + F.pn[to] + " " + yearly + " a year until year " + until + "." : "Reparations: the " + F.pn[from] + " pays you " + yearly + " a year until year " + until + ", as far as its treasury goes.") + "</div>";
-    if (mine.length && F.mobil) h += '<div class="muted">' + rich("Called up: " + pct(F.mobil[2]) + ". At full call-up " + Math.round(F.mobil[0] * 100) + " of every hundred working hands are under arms and make nothing, and the army buys arms worth " + Math.round(F.mobil[1] * 100) + " in a hundred of what the realm makes. Soldiers' pay: " + Math.round(F.mobil[3]) + " a year for each war.") + "</div>";
+    if (F.mobil && F.mobil[6]) h += leversHTML(mine.length > 0);
+    else if (mine.length && F.mobil) h += '<div class="muted">' + rich("Called up: " + pct(F.mobil[2]) + ". At full call-up " + Math.round(F.mobil[0] * 100) + " of every hundred working hands are under arms and make nothing, and the army buys arms worth " + Math.round(F.mobil[1] * 100) + " in a hundred of what the realm makes. Soldiers' pay: " + Math.round(F.mobil[3]) + " a year for each war.") + "</div>";
     mine.forEach(([w, wi]) => { h += warCard(w, wi, s); });
     if (!mine.length && F.weary >= 0.1) h += '<div class="muted">' + rich("Your realm still carries " + F.weary.toFixed(1) + " years of war: a new one would start with " + Math.round(Math.min(60, 6 * F.weary)) + " off its will to fight" + (F.weary >= 2 ? ", and there would be no rally" : "") + ".") + qm("Will to fight", WILL_HELP) + "</div>";
     const peaceful = F.near.filter(n => !n[3]);
@@ -332,6 +363,14 @@
     }
     const pc = e.target.closest("[data-peace]");
     if (pc) { if (!pc.disabled) { const [w, t] = pc.dataset.peace.split(",").map(Number); if (X.make_peace(w, t)) { pull(); render(); } } return true; }
+    const bk = e.target.closest("[data-back]");
+    if (bk) { if (X.back_down(+bk.dataset.back)) { toast("<b>You backed down.</b> No shot was fired.", "ok"); pull(); render(); } return true; }
+    const cu = e.target.closest("[data-callup]");
+    if (cu) { X.set_call(+cu.dataset.callup); pull(); render(); return true; }
+    const py = e.target.closest("[data-pays]");
+    if (py) { X.set_pays(+py.dataset.pays); pull(); render(); return true; }
+    const pl = e.target.closest("[data-plan]");
+    if (pl) { const [w, k] = pl.dataset.plan.split(",").map(Number); if (X.set_war_plan(w, k)) { pull(); render(); } return true; }
     const cl = e.target.closest("[data-call]");
     if (cl) { if (!cl.disabled) { const [w, q] = cl.dataset.call.split(",").map(Number); if (X.call_ally(w, q)) { pull(); render(); } } return true; }
     const of = e.target.closest("[data-offer]");

@@ -189,6 +189,8 @@ pub struct Region {
     /// output is halved and a share of it requisitioned until the peace, when the hold lifts.
     /// The region stays its own realm's; only a treaty moves a border.
     pub held_by: Option<usize>,
+    /// Raided this day by an enemy whose plan is to raid and burn (W4, `war::RAIDED_OUTPUT`).
+    pub raided: bool,
     /// The share of output a besieged commune turns over to arms.
     pub arms: f64,
     pub deprivation: f64,
@@ -705,6 +707,7 @@ impl Sim {
                 alarm: 0.0,
                 mobilised: 0.0,
                 held_by: None,
+                raided: false,
                 arms: 0.0,
                 tension: 0.0,
                 trade: 0.0,
@@ -1157,6 +1160,8 @@ impl Sim {
         // the poorest land in use in this realm, whose grain sets the price the rest sells at:
         // the margin differential rent is measured from (`STRATA_MARGIN=world`: anywhere)
         let pol = self.regions[i].polity;
+        // (W4) who pays for the realm's war, while it lasts (`war::PAYS`)
+        let bill = self.bill_of(pol);
         // Export of capital (item 40, Raven's card of 2026-12-02): what capital from abroad holds
         // here, and whether capital from here has anywhere to go
         let held_abroad = if crate::triangles::export_on() { self.regions[i].owned_abroad() } else { vec![] };
@@ -1599,6 +1604,33 @@ impl Sim {
                 incomes.insert(ClassKind::Unwaged, (y - take) / (pop * (1.0 - boss)));
                 r.state_share = 0.04;
                 invest = 0.0;
+            }
+        }
+        // (W4) the war's bill: taken from the incomes it falls on, and from what is invested
+        if bill != 0 {
+            let take = crate::war::BILL_TAKE[crate::war::step5(bill)];
+            let on: &[ClassKind] = match bill {
+                -2 => &[ClassKind::Peasants, ClassKind::Commoners],
+                -1 => &[ClassKind::Proletariat],
+                1 => &[ClassKind::Capital, ClassKind::Landlords, ClassKind::Traders],
+                _ => &[ClassKind::Capital, ClassKind::Landlords],
+            };
+            for k in on {
+                if let Some(x) = incomes.get_mut(k) {
+                    *x *= 1.0 - take;
+                }
+            }
+            // (the owners' gain from a wage stop goes to capital and the landlords alike: under
+            // capital they draw from one table, `tests/owners.rs`)
+            if bill == -1 {
+                for k in [ClassKind::Capital, ClassKind::Landlords] {
+                    if let Some(x) = incomes.get_mut(&k) {
+                        *x *= 1.0 + crate::war::WAGE_STOP_GAIN;
+                    }
+                }
+            }
+            if bill > 0 {
+                invest *= crate::war::BILL_INVEST[(bill - 1) as usize];
             }
         }
         r.capital_in *= 0.5;

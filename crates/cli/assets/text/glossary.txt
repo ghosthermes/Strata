@@ -416,6 +416,30 @@ title = The lines
 text = One line for each pair of enemy realms that touch, from −100 (they are pushing into you) to +100 (you into them). Each side's strength goes to its lines by the people living on each. Battles come about once a month on a line; the stronger side wins more of them, and each moves the line a step and kills on both sides, the loser three of every four.
 text = At either end, the side pushing occupies a region across the line, or frees one of its own, and the line settles back a third of the way. An occupied region turns out half, and the army that holds it takes a tenth of what it pays its own realm.
 
+[call-up]
+voice = Engine
+title = Call-up
+text = How many of the realm's working hands are under arms, in five steps from Stand down (0.9 in 100) to Total (7.2 in 100); Partial, 3 in 100, is where a realm stands unless told otherwise. A higher step makes the army stronger and wears the people out faster, and the soldiers come out of their own classes' work, by the levy of the order.
+text = General is what the reserves used to be. The setting holds in peace too: a realm stood down looks weaker to its neighbours.
+
+[who pays]
+voice = Engine
+title = Who pays
+text = Where a war's cost falls while it lasts. Borrow: the treasury pays the soldiers and borrows past what it holds. Requisition: grain taken at the gate from peasants and commoners. Wage stop: the workers' wages held, the owners' incomes up. Profits tax: owners, landlords and traders, and the investment they make; what it raises buys arms. Expropriate: the arms works pass to the state, the army is stronger still, and the owners lose the most.
+text = Every step but Borrow feeds the soldiers off the treasury's books, so an empty treasury no longer leaves them unpaid; and the class the bill falls on loses will to fight.
+
+[war plan]
+voice = Engine
+title = War plan
+text = One plan for each side of a war, never one for each front: Hold the line, Offensive or Attrition, and one of the order's own (the lords raid and burn, capital buys the war, the councils wage a people's war in defence, the Directorate rules by shock and terror). Each changes how often battles come, who dies in them and how far a win moves the line.
+text = Changing the plan costs three months at nine tenths of the side's strength. Rulers nobody plays choose theirs by the odds.
+
+[crisis]
+voice = Engine
+title = The crisis
+text = A declaration opens six months of crisis before any shot is fired. Both sides call up and pay their soldiers as at war, allies may be called and leagues may join, and nobody fights. Either side may back down: the side declared on gives what was named and is humbled; the side that declared is humbled and keeps the infamy it paid.
+text = When the crisis runs out, a ruler nobody plays backs down if its side, allies counted, is under a quarter of the other's strength (the side declared on) or under three quarters (the side that declared). Otherwise the war begins.
+
 [war goal]
 voice = Engine
 title = War goals

@@ -318,7 +318,7 @@ impl Sim {
             }
             // a port town draws people from inland and from over the water, and news with them
             // (they come while there is room: a port fills a town, it does not conjure a people)
-            r.pop *= 1.0 + 0.03 * ports * (1.0 - r.pop / (1.2 * r.capacity).max(1.0)).clamp(0.0, 1.0);
+            r.pop *= 1.0 + 0.035 * ports * (1.0 - r.pop / (1.2 * r.capacity).max(1.0)).clamp(0.0, 1.0);
             if let Some(e) = r.exploited() {
                 let c = &mut r.classes[e];
                 // what a school or a port teaches, it teaches those who have not yet seen it

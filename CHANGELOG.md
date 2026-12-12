@@ -3,6 +3,67 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.140.0
+
+Item 472 (war slice W5): **the crisis before a war.**
+- **A declaration opens six months of crisis.** Both sides call up and pay their soldiers as at
+  war; nobody fights, nobody tires of it yet; allies may be called and leagues may join. The War
+  page counts the months down.
+- **Either side may back down.** The side declared on gives what was named and is humbled; the
+  side that declared is humbled and keeps the infamy it paid. No shot is fired.
+- **Rulers nobody plays back down** when the crisis runs out with their side, allies counted,
+  under a quarter of the other's strength (the side declared on) or under about three quarters
+  (the side that declared). Your call-up counts: a realm called up to General in the crisis
+  can send a declarer home.
+- Measured (8 worlds, 300 years): 29 declarations in 100 end in a back-down (the design asks one
+  in five to one in three; the design's half-strength rule gave 65); provinces changing hands in
+  war 33 a century a world. `STRATA_CRISIS=old` restores 0.139. Page test `tools/page/crisis.js`.
+- **The plans, retuned for fewer wars.** With a third of declarations ending in a back-down,
+  People's war and Shock and terror fell under a tenth in the bite gate. In a People's war the
+  enemy now fights at 0.7; Shock and terror advances ×1.25 on a win. Profits tax buys arms at ×1.3 (was
+  1.2; it read 8% on the army with fewer wars).
+- **The levers are judged in the fighting.** The bite gate now starts the shooting in the copies
+  it compares, since a declaration's six months of crisis took half of the year it reads and
+  left the plans at 8-9%. All 16 war levers bite (Raid and burn 11%, Attrition 21% once fronts
+  can turn, in 0.141.0).
+- Tests read only what they ask about: the remake test skips a seat that also paid for works or
+  a war in the year (one week of the remaking went unpaid in a thin treasury).
+
+## 0.139.0
+
+Item 471 (war slice W4): **the three levers of a war: who is sent, who pays, and the plan.**
+- **Call-up**, five steps on the War page: Stand down (0.9 in 100 hands under arms, the army at
+  0.55, weariness at half the pace), Garrison, Partial (3 in 100, where every realm stands),
+  General (4.8 in 100, ×1.25) and Total (7.2 in 100, ×1.45, weariness ×1.8). The soldiers still
+  come out of their classes' work by the levy. General replaces the reserves: that answer now
+  moves the lever. The setting holds in peace, so a realm stood down looks weaker.
+- **Who pays**, five steps while a war lasts: Requisition (peasants and commoners live on 8 in
+  100 less), Wage stop (workers on a tenth less, owners on a tenth more), Borrow (the treasury,
+  as before), Profits tax (owners, landlords and traders on a tenth less, investment a tenth
+  less, the army ×1.2 in arms bought) and Expropriate (the arms works to the state, army ×1.3,
+  owners and landlords on a fifth less). Every step but Borrow feeds the soldiers off the
+  treasury's books, so they are never unpaid; the class the bill falls on loses 15 will to fight
+  (40 for the owners expropriated), shown as a cause.
+- **War plan**, one for each side of a war: Hold the line, Offensive and Attrition, and one for
+  each order: the lords Raid and burn (no land held, plunder, the raided regions at four fifths),
+  capital Buys the war (army ×1.5 for twice the pay), the councils wage a People's war in
+  defence (the enemy at 0.8, advancing at half the pace, taking nothing from what it holds), the
+  Directorate Shock and terror (battles ×1.3, infamy a year). A change costs three months at nine
+  tenths. Rulers nobody plays set all three by the odds and their treasuries.
+- **Bite gate:** every step and plan moves an outcome by a tenth (12 of 16 at first; Profits
+  tax, Expropriate, Buy the war and People's war were strengthened). War levers are also judged
+  by months at war, land held and the war score, as the war design measures them.
+- **Held in the bite gate as the world moved.** Wars settled sooner and some options slipped
+  under a tenth: Fuel works costs 2.5 (was 4; 6% -> 11%), a port draws arrivals at 3.5 in 100 a
+  year while there is room (was 3; 9% -> 12%), Right to combine raises the commoners'
+  organisation +0.24 (was +0.22) and Established church takes clarity −0.13 (was −0.12), both
+  11%. Recognising the union raises wages +0.14 (was +0.11; 9% -> 11%). Attrition fights ×0.35 the battles, leaves the enemy's army at ×0.9 and tires it twice as
+  fast (was ×0.5, ×0.965, half again). Raising what armies burn in coal instead moved seven other
+  options, so it stayed at 0.06.
+- Measured (8 worlds, 300 years): provinces changing hands in war 32 a century a world (27 at
+  0.138), wars standing 2.1. Table: 2 figures out of band (3 before). `STRATA_LEVERS=old`
+  restores 0.138. Page test `tools/page/levers.js`.
+
 ## 0.138.0
 
 Item 470 (war slice W3): **the levy and the will to fight, by class.**

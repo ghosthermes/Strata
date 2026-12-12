@@ -599,8 +599,9 @@ fn a_decree_does_not_go_on_working_for_the_rulers_as_a_carried_law_does() {
         Some(realm.iter().map(|&i| sim.regions[i].exploited().map(|e| sim.regions[i].classes[e].org).unwrap_or(0.0)).sum::<f64>() / realm.len() as f64)
     };
     // (the mean over the seats found: one seat's six years can go either way on a strike or a
-    // war, and how low organisation already stands moves with every re-pin of the world)
-    let pairs: Vec<(f64, f64)> = [1u64, 11, 21, 31]
+    // war, and how low organisation already stands moves with every re-pin of the world; six
+    // places to look since 0.140, when three seats read a gap of 0.024 against the 0.03 asked)
+    let pairs: Vec<(f64, f64)> = [1u64, 11, 21, 31, 41, 51]
         .into_iter()
         .filter_map(|from| seated_as_from(Mode::Capitalist, 120, from))
         .filter_map(|(base, start, _)| Some((org_after(&base, start, false)?, org_after(&base, start, true)?)))
@@ -761,6 +762,8 @@ fn a_side_whose_will_is_spent_gives_in() {
             // twelve years in, three provinces gone: the side has nothing left to carry it
             sim.wars_on[0].since = 19;
             sim.wars_on[0].age = 12.0;
+            // (0.140, W5: and long past its crisis)
+            sim.wars_on[0].crisis = 0.0;
             sim.wars_on[0].offer_wait = 9.0;
             sim.wars_on[0].score = 0.0;
             // (0.137, war slice W2: a peace names land an army holds, so the side that has

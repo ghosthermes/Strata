@@ -423,7 +423,7 @@ impl Sim {
             // (W3) the levy comes out of its own classes' labour: on the land, or in the works
             let (lev_land, lev_rest) = crate::war::levy_split(r);
             // (W2) land an enemy army holds turns out half (`war::OCCUPIED_OUTPUT`)
-            let held = if r.held_by.is_some() && crate::war::fronts_rule() { crate::war::OCCUPIED_OUTPUT } else { 1.0 };
+            let held = (if r.held_by.is_some() && crate::war::fronts_rule() { crate::war::OCCUPIED_OUTPUT } else { 1.0 }) * if r.raided { crate::war::RAIDED_OUTPUT } else { 1.0 };
             let heat_here = heat(r);
             let (yields, parts) = r.plant_yields();
             let parts: [f64; N] = if counted { parts } else { [0.0; N] };
