@@ -93,7 +93,7 @@ kind = reform
 group = The vote
 stance = -0.5 0.8 0.6
 creeds = levellers 0.8, ledger -0.2, covenant -0.7, order -0.3
-effects = ex.org +0.19, ruling.org -0.1, w +0.062, info -0.08, hunger -0.12, union +0.3
+effects = ex.org +0.21, ruling.org -0.1, w +0.062, info -0.08, hunger -0.12, union +0.3
 bind = Security max 0.14
 text = Gives every adult a vote. Anger gets a channel; capital has to share the state.
 done = Every adult in {region} won the vote.
@@ -261,7 +261,7 @@ kind = reaction
 group = The vote
 stance = 0.8 -0.7 0.4
 creeds = levellers -0.8, ledger 0.7, covenant 0.6, order -0.2
-effects = ruling.org +0.15, info +0.08, w -0.05, militia +0.3, unrest +0.08
+effects = ruling.org +0.15, info +0.08, w -0.05, militia +0.3, unrest +0.1
 bind = Security min 0.04
 bind = Reinvestment max 0.7
 text = Only those who own may vote or sit. The state is the owners' own committee, and says so.
@@ -703,3 +703,38 @@ creeds = levellers 0.6, ledger 0.4, covenant -0.9, order 0.5
 faith = separated
 text = The temples pass to the church, one to a region at most, and the state keeps none. No tithe is owed by law.
 done = Church and state were separated at {region}. The state's temples were handed to the church.
+
+# The land (item 443): who takes the ground rent under capital. The formula stays as built in
+# 0.39 (`triangles::ground_rent`); these decide who eats it. Under capital the estates' title is
+# the custom (the design's Landed estates), so no law is offered for it: repealing either law
+# brings it back. Land to the nation is the Manifesto's first measure inside the old order: all
+# the ground is the nation's, so capital pays rent on its own farms, pits and mines too, and
+# profit is otherwise untouched.
+[land_tax]
+mode = capitalist
+label = Land value tax
+kind = reform
+group = The land
+stance = 0.1 0.3 0.6
+creeds = levellers 0.4, ledger 0.6, covenant -0.8, order 0.3
+land = tax
+text = Half of every rent is owed to the treasury. Capital pays what it paid; the landlords keep half, and their class shrinks with its take.
+done = A tax on the value of land was laid at {region}. The estates' surveyors are surveyed.
+
+[land_nation]
+mode = capitalist
+label = Land to the nation
+kind = acceleration
+group = The land
+stance = -0.6 0.7 0.2
+creeds = levellers 0.9, ledger -0.2, covenant -1.0, order 0.7
+land = nation
+owns = estates -
+# (the bloc of capital and the estates breaks over it: the landlords' title was capital's own
+# guarantee that property is untouchable; and the rent the estates ate is the treasury's to sink
+# into the ground, at once, as the other ownership laws' tools are. Rent is a small share of the
+# surplus once the margins close, so without these the law moved its realms 3% to 8%; tools
+# +0.15 read 11%)
+effects = ruling.org -0.08, tools +0.2
+text = The ground is the nation's. Every farm, pit and mine pays rent to the treasury, capital's own as well as the estates', and the estates' works pass to the realm, a tenth of them a year. The landlords fade to a name; capital still rules, and still takes its profit.
+done = The land of {region}'s realm was declared the nation's. The estates' deeds go to the treasury.

@@ -3,6 +3,55 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.144.1
+
+Fixes (items 272, 222, 342).
+- **A realm takes its name from its seat at once** (272): a seat taken in a province of another
+  order than the old capital's (a councils' province of a Directorate) named the realm for the
+  old order ("Directorate Suya") until the year turned. Test `tests/names.rs`.
+- **If the engine faults, the page says so** (222): the clock stops and a card says the engine
+  stopped and that reloading goes back to the last autosave, instead of a page that looks alive
+  and does nothing. Every call into the engine is guarded. The data files are built into the
+  engine, so a bad line in them fails the tests by file and key before a build ships; moving
+  player text out of Rust's format strings stays with item 408. Page test `tools/page/fault.js`.
+- **The Archive** (342) measured again: it bites at 22% (unrest) and its own channel, the files,
+  now moves clarity 12% (5% when logged). Letting the files keep counting past plenty made it
+  worse (13%), so nothing changes.
+
+## 0.144.0
+
+Item 444 (ground rent, second slice): **improvement rent**, Marx's differential rent II.
+- Where capital raises a farm, a fuel works or a mine on ground the estates hold, the levels it
+  adds are kept in a ledger. When the region's lease runs out, every nineteen years (leases run
+  out in different years in different places), the ledger passes into rent: a fiftieth of the
+  land's yield for each level raised a level standing, at most 6% of the yield. Capital's
+  investment on the estates' ground pays less than on its own, for as long as the estates hold it.
+- The leak halves under a Land value tax and stops under Land to the nation.
+- Kept small: at a tenth a level (2-4% of the land's yield by year 120) it moved the world
+  enough to put eight other options under the bite gate's bar. Votes for all raises the
+  organisation of the ruled by 0.21 (was 0.19; 9.95% on the gate with the lease ends in).
+  Votes for property stirs the seat's streets by 0.1 (was 0.08; 9% on unrest); a deeper wage
+  cut instead moved every realm that passes it and put two buildings under the bar.
+  `STRATA_LAND=old` restores 0.142 (no land laws, no lease ends). Tests in `tests/rent.rs`.
+
+## 0.143.0
+
+Item 443 (ground rent's politics, the five-systems design part 3): **who takes the rent.**
+- **The land**, a new law group under capital. The estates' title stays the custom: rent is
+  theirs, as since 0.39. A **Land value tax** owes half of every rent to the treasury: capital
+  pays what it paid, the landlords keep half, and their class shrinks with its take. **Land to
+  the nation** makes all the ground the nation's: every farm, pit and mine pays rent to the
+  treasury, capital's own as well as the estates', the estates' works pass to the realm a tenth
+  a year, and the landlords fade to a name. Capital still rules and still takes its profit;
+  the bloc of capital and the estates loses some of its unity over it.
+- **The landlords take sides on trade.** A tariff raises the home price of grain, and so the
+  rent: the landlords back Protectionism, Mercantilism and Isolationism more, and Free trade
+  less, than their creed alone says (the corn-law fight; the League's repeal of 1846).
+- Measured on the bite gate: Land value tax 19% (the army a treasury can keep), Land to the
+  nation 15% (tools); every trade law still bites. `STRATA_LAND=old` restores 0.142.
+  Tests `tests/rent.rs`: rent is conserved between the estates and the treasury; Land to the
+  nation leaves the estates no land works after ten years; the landlords' corn-law side.
+
 ## 0.142.0
 
 Item 468 (war slice W1): **the look of a war.** Page only: the engine and every save are as at

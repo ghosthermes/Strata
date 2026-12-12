@@ -99,7 +99,13 @@ impl Sim {
 
     /// A class's stance on law `l` in realm `p`, its doctrine read.
     pub fn stance_at(&self, p: usize, mode: Mode, kind: ClassKind, clarity: f64, l: usize) -> f64 {
-        let s = stance(mode, kind, clarity, l, self.doctrine(p));
+        let mut s = stance(mode, kind, clarity, l, self.doctrine(p));
+        // (item 443: the landlords take sides on trade by their rent, the corn-law fight)
+        if kind == ClassKind::Landlords && crate::triangles::land_rule() && !s.is_nan() {
+            if let Some(t) = laws()[l].trade {
+                s = (s + crate::triangles::LANDLORDS_TRADE * if t == 0 { -1.0 } else { 1.0 }).clamp(-1.0, 1.0);
+            }
+        }
         // (one creed per class becomes a mix: the skilled drift's share takes the stance of the
         // creed whoever pays its premium holds, item 476)
         match self.drift_of(p, mode, kind) {

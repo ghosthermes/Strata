@@ -232,6 +232,12 @@ pub struct Region {
     /// Goods held unsold last year, as a share of a year's demand (`triangles::unsold`).
     /// Read under capital (investment follows sales).
     pub held_was: f64,
+    /// Improvement rent (item 444): the land-work levels raised on the estates' ground since the
+    /// last lease ran out, the levels counted at the last look, and the rent the lease ends have
+    /// added so far, as a share of what the land yields (`triangles::ground_rent`).
+    pub improved: f64,
+    pub land_was: f64,
+    pub lease_rent: f64,
     /// How far the realm's income a head has stood above the producers' over a generation
     /// (`triangles::keep_custom`): read only by the social element of enough (`STRATA_SOCIAL`).
     pub custom_ratio: f64,
@@ -736,6 +742,9 @@ impl Sim {
             book: 1.0,
             ages: vec![],
             held_was: 0.0,
+            improved: 0.0,
+            land_was: -1.0,
+            lease_rent: 0.0,
             custom_ratio: 0.0,
             aristocracy: 0.0,
             hours: 1.0,
@@ -1188,6 +1197,9 @@ impl Sim {
         let margin = self.regions.iter().filter(|q| q.pop > 1.0 && (world || q.polity == pol)).map(crate::triangles::land_factor).fold(f64::INFINITY, f64::min);
         // what hegemony lets the rulers collect, and what their force costs them (slice 3)
         let (collect, force) = (self.collection(i), self.force_cost(i));
+        // who takes the ground rent (item 443): the estates, or the treasury in part or whole
+        let land_take = crate::triangles::land_take(self.land_here(i));
+        let nation = land_take >= 1.0;
         let r = &mut self.regions[i];
         let land = (r.capacity * r.fert / r.pop.max(1.0)).max(0.05).dpow(0.35);
         let salv = 1.0 + 0.3 * r.salvage;
@@ -1324,7 +1336,10 @@ impl Sim {
                 let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + crate::det::e_minus_5() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
                 // ground rent comes off the surplus before capital sees its profit (Capital III
                 // ch. 37): what the owners plough back and what they owe is out of the rest
-                let rent = if marx { crate::triangles::ground_rent(r, y, margin) } else { 0.0 };
+                if marx {
+                    crate::triangles::lease_year(r, i, year, land_take);
+                }
+                let rent = if marx { crate::triangles::ground_rent(r, y, margin, nation) } else { 0.0 };
                 let rent_share = rent / y.max(1.0);
                 for _ in 0..4 {
                     let dt = 0.25;
@@ -1443,10 +1458,13 @@ impl Sim {
                 // the workers', not capital's: it goes to the wage earners' income.
                 let coop = if dir { 0.0 } else { owned[crate::owners::WORKERS] };
                 let capital_owns = (1.0 - owned[crate::owners::STATE] - coop).max(0.0);
+                // (item 443: what the land law takes of the rent is the treasury's, not the estates')
+                let taxed = rent * land_take;
+                let rent = rent - taxed;
                 r.dividend = [drawn * owned[crate::owners::STATE], drawn * capital_owns, rent, drawn * coop];
                 // (under capital only: a Directorate's surplus is the cadre's cut of the state, below)
-                realm_drew = if !dir && crate::owners::realm_paid() { r.dividend[crate::owners::STATE] } else { 0.0 };
-                let mut eaten = drawn - realm_drew - r.dividend[crate::owners::WORKERS];
+                realm_drew = taxed + if !dir && crate::owners::realm_paid() { r.dividend[crate::owners::STATE] } else { 0.0 };
+                let mut eaten = drawn - (realm_drew - taxed) - r.dividend[crate::owners::WORKERS];
                 // what capital from abroad holds here draws for its home realm, not for this table
                 if !dir && owned[crate::owners::CAPITAL] > 1e-9 {
                     for &(q, share) in &held_abroad {

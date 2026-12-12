@@ -114,7 +114,18 @@ const TEXT = /*TEXT*/null;
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const RAW = instance.exports, VERSION = "0.142.0", ENGINE = "/*ENGINE*/";
+  const VERSION = "0.144.1", ENGINE = "/*ENGINE*/";
+  // (item 222) If the engine ever stops on a fault, say so and hold the clock, instead of
+  // leaving a page that looks alive and does nothing. The game up to the last autosave stays.
+  let broken = null;
+  const engineStopped = e => {
+    if (broken) return; broken = String((e && e.message) || e);
+    try { if (typeof pause === "function") pause(); } catch (_) {}
+    const c = $("card"); c.hidden = false; c.classList.remove("start");
+    c.innerHTML = '<div><h2>The engine stopped</h2><div>The simulation hit a fault it cannot go on from. Your game is kept as it was at its last autosave, at the start of a month: reload the page to go back to it.</div><small>Engine ' + VERSION + ', fault: ' + broken.replace(/[<>&]/g, "") + '</small></div>';
+  };
+  const guard = f => (...a) => { if (broken) throw new Error("engine stopped"); try { return f(...a); } catch (e) { if (e instanceof WebAssembly.RuntimeError) engineStopped(e); throw e; } };
+  const RAW = Object.fromEntries(Object.entries(instance.exports).map(([k, f]) => [k, typeof f === "function" ? guard(f) : f]));
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.

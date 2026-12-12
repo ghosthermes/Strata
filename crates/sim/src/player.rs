@@ -604,6 +604,10 @@ impl Sim {
             c.on_rung = 0;
             c.strength *= 0.6;
         }
+        // (item 272) the seat is the realm's capital from now on, and the realm is named for
+        // its order there at once: a seat taken in a councils' province of a Directorate was
+        // still 'Directorate Suya' until the year turned
+        self.tidy_polities();
     }
 
     /// Order a lever to a new setting. The order is taken at once; what is in force follows
