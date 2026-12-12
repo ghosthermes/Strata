@@ -1037,17 +1037,20 @@
     MOVES.wkey = MOVES.key; return (MOVES.walkers = out);
   }
   const walkInk = k => k === "war" ? C("red") : k === "own" ? S("own") : MODE_COL[+k.slice(4)] || C("gray");
-  // a walker with a bundle on the back, its legs in one of two steps: H head, C coat in its
-  // ink, B the bundle, K legs
-  const WALK_ART = [[".H.", "CCB", ".C.", "K.K"], [".H.", "CCB", ".C.", ".K."]];
+  // a walker is the counted figure (item 459, art slice 4) on the road: the same bare-headed
+  // glyph the region card counts people with, in the ink of why they left, its legs in one of
+  // two steps. One glyph for people wherever they are counted or seen.
+  // (the second step only: the first is the figure's own legs, read when drawn, as the figures load after this part)
+  const WALK_STEP = ["..X.X..", "..XX...", "..XX..."];
   function walkSprite(step, p, col, night) {
     const key = "walk|" + step + "|" + p + "|" + col + "|" + night; let c = WAY.sprites.get(key); if (c) return c;
-    const A = WALK_ART[step], h = A.length, w = A[0].length, k = night ? 0.5 : 1, coat = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
-    const ink = { H: [213, 196, 161], B: [168, 153, 132], K: [60, 56, 54], C: coat };
-    c = document.createElement("canvas"); c.width = w * p + 2; c.height = h * p + 2; const x = c.getContext("2d");
+    const A = CF_HEAD.bare.concat(CF_BODY.slice(0, -3), step ? WALK_STEP : CF_BODY.slice(-3)).slice(2), h = A.length, w = A[0].length, k = night ? 0.5 : 1;
+    const q = Math.max(1, Math.round(p * 0.6)), coat = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
+    c = document.createElement("canvas"); c.width = w * q + 2; c.height = h * q + 2; const x = c.getContext("2d");
     x.fillStyle = INKS;
-    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) if (A[r][q] !== ".") x.fillRect(q * p, r * p, p + 2, p + 2);
-    for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) { const ch = A[r][q]; if (ch === ".") continue; x.fillStyle = rgbs(ink[ch], k); x.fillRect(1 + q * p, 1 + r * p, p, p); }
+    for (let r = 0; r < h; r++) for (let j = 0; j < w; j++) if (A[r][j] === "X") x.fillRect(j * q, r * q, q + 2, q + 2);
+    x.fillStyle = rgbs(coat, k);
+    for (let r = 0; r < h; r++) for (let j = 0; j < w; j++) if (A[r][j] === "X") x.fillRect(1 + j * q, 1 + r * q, q, q);
     WAY.sprites.set(key, c); return c;
   }
   const walkersOn = () => LOOP && started && !!GR && !!F && GL === "terrain" && !chartOn() && !!SL[2] && cw >= ROADS_NEAR && movesPull().length > 0;
@@ -1085,8 +1088,12 @@
   function movesRow(r) {
     if (!started) return "";
     const [c, w, cv, wv] = movesOf(r); if (c < 0.5 && w < 0.5) return "";
-    const top = v => v.indexOf(Math.max(...v)), why = k => badge(WHY_WORDS[k], k === 4 ? "red" : k === 0 ? "orange" : "", "The reason most of them had");
-    return '<div class="badges moves"><span class="lbl">' + tt("migration", "last year") + "</span> " + (c >= 0.5 ? badge(Math.round(c).toLocaleString() + " came", "aqua", "People who arrived here from other regions in the last year") + why(top(cv)) : "") + (w >= 0.5 ? badge(Math.round(w).toLocaleString() + " went", "orange", "People who left here for other regions in the last year") + why(top(wv)) : "") + "</div>";
+    // counted figures (item 459): who came and who went on one unit, the reason most had after
+    const why = v => esc(whyList(v));
+    return '<div class="moves"><span class="lbl">' + tt("migration", "last year") + "</span>" + cfRows([
+      { html: "came", n: c, head: "bare", tone: "var(--growth)", note: why(cv), title: "People who arrived here from other regions in the last year" },
+      { html: "went", n: w, head: "bare", tone: "var(--loss)", note: why(wv), title: "People who left here for other regions in the last year" },
+    ], { room: 16 }) + "</div>";
   }
   // the region card's enclosure badges (item 439): how much of the lords' land is hedged into
   // farms, whether the hedges are going up, and how many tenancies were bought out
