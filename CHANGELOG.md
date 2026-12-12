@@ -3,6 +3,21 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.144.1
+
+Fixes (items 272, 222, 342).
+- **A realm takes its name from its seat at once** (272): a seat taken in a province of another
+  order than the old capital's (a councils' province of a Directorate) named the realm for the
+  old order ("Directorate Suya") until the year turned. Test `tests/names.rs`.
+- **If the engine faults, the page says so** (222): the clock stops and a card says the engine
+  stopped and that reloading goes back to the last autosave, instead of a page that looks alive
+  and does nothing. Every call into the engine is guarded. The data files are built into the
+  engine, so a bad line in them fails the tests by file and key before a build ships; moving
+  player text out of Rust's format strings stays with item 408. Page test `tools/page/fault.js`.
+- **The Archive** (342) measured again: it bites at 22% (unrest) and its own channel, the files,
+  now moves clarity 12% (5% when logged). Letting the files keep counting past plenty made it
+  worse (13%), so nothing changes.
+
 ## 0.144.0
 
 Item 444 (ground rent, second slice): **improvement rent**, Marx's differential rent II.
