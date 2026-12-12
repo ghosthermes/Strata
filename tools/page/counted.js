@@ -1,0 +1,43 @@
+// Page test: counted figures and woodcuts (items 459, 460). Thesis: people are counted as rows of
+// figures, one unit a page, the last figure cut to its fraction, every row ending in its exact
+// number; event cards open on a woodcut cut from the event's figures. Counter: a picture that
+// does not follow the figures, or a replay that cuts a different block, is decoration. Synthesis:
+// check a row's figures against its number, the Classes page against the engine's classes, and
+// that the same event cuts the same block while other figures cut another.
+//
+// Run after `cargo run --release --bin strata -- game`:  node tools/page/counted.js
+const path = require('path');
+const { chromium } = require('playwright');
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?bench';
+let failed = 0;
+const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if (!good) failed++; };
+(async () => {
+  const b = await chromium.launch();
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(PAGE);
+  await p.waitForSelector('#begin', { timeout: 60000 });
+  // a row: 4,500 people at 1,000 a figure is four whole figures and half of one
+  const R = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = STRATA_BENCH.cfRow(4500, 1000, { head: 'cap' }); const s = d.firstChild; return { uses: s.querySelectorAll('use').length, cut: s.querySelectorAll('svg svg').length, w: +s.getAttribute('viewBox').split(' ')[2] }; });
+  ok(R.uses === 5 && R.cut === 1, `4,500 at 1,000 a figure: ${R.uses} figures, ${R.cut} cut to its fraction`);
+  const H = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = STRATA_BENCH.cfRow(3000, 1000, { hungry: 1000 }); return [...d.querySelectorAll('use')].map(u => u.getAttribute('style')); });
+  ok(H.length === 3 && /hunger/.test(H[2]) && !/hunger/.test(H[0]), 'the hungry are drawn last, in hunger\'s colour');
+  // woodcuts: the same event cuts the same block; other figures cut another
+  const W = await p.evaluate(() => { const f = (d, k) => STRATA_BENCH.woodcut('strike', d, k).match(/src="([^"]+)"/)[1]; const d = { out: 2000, head: 100, level: 3, lit: 0.5, risen: false }; return { same: f(d, 'x') === f(Object.assign({}, d), 'x'), crowd: f(d, 'x') !== f(Object.assign({}, d, { out: 800 }), 'x'), none: STRATA_BENCH.woodcut('nothing', d, 'x') === '' }; });
+  ok(W.same, 'the same event cuts the same block');
+  ok(W.crowd, 'a smaller strike cuts a smaller crowd');
+  ok(W.none, 'a scene with nothing behind it is not cut');
+  // in play: the Classes page counts each class, and the numbers sum to the realm's people
+  await p.click('#begin'); await p.waitForTimeout(500);
+  await p.click('[data-tab="realm"]'); await p.waitForTimeout(200);
+  await p.click('#pane-realm [data-sub="classes"]'); await p.waitForTimeout(400);
+  const C = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#pane-realm > [data-sub="classes"]:not([hidden]) .cfrows .cfn')].map(x => +x.textContent.replace(/,/g, '')), unit: (document.querySelector('#pane-realm > [data-sub="classes"]:not([hidden]) .cfunit') || {}).textContent || '', people: +document.querySelector('#ticker .res[data-fig="people count"] .v').childNodes[0].textContent.replace(/,/g, '') }));
+  const sum = C.rows.reduce((a, x) => a + x, 0);
+  ok(C.rows.length >= 2 && /^One figure is [\d,]+ people\./.test(C.unit), `the Classes page counts ${C.rows.length} classes (${C.unit})`);
+  ok(Math.abs(sum - C.people) <= Math.max(5, C.people * 0.01), `the rows add up to the realm's people (${sum} against ${C.people})`);
+  ok(await p.$('#ticker .cfticker svg.cf') !== null, 'the top bar counts its people in figures');
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  await b.close();
+  console.log(failed ? failed + ' failed' : 'all pass');
+  process.exit(failed ? 1 : 0);
+})();

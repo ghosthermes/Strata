@@ -85,7 +85,7 @@
   }
   const whyOf = key => key === "hunger"
     ? whyRows(1, 15, ["the ruled living below enough", "goods the market could not supply"], ["shortage since the year turned", "relief since the year turned"])
-    : whyRows(0, 4, [F.seat.mode === 2 ? "the organised, saying the table is thin" : "the vanguard among the ruled", "the cadre grown into a caste apart", "the aware who go without", "the organised but unclear who go without", "famine", "forts and granaries damp it", "fear of police and soldiers holds it down"], ["anger at what has been done", "patience won by what has been done"]);
+    : whyRows(0, 4, [F.seat.mode === 2 ? "the organised, saying the table is thin" : "the vanguard among the ruled", "the cadre grown into a caste apart", "the aware who go without", "the organised but unclear who go without", "famine", "forts and granaries damp it", "fear of police and soldiers holds it down"], ["anger at what has been done", "patience won by what has been done"]).concat(moodRows());
   const GRAIN = () => Math.max(0, (world.goods || []).findIndex(g => /grain/i.test(g)));
   // what another ruler's hand on goods is doing (0.32: the same five-step hand as yours, at your price)
   const handWords = hand => { if (!hand || !world.goods) return ""; const nm = g => world.goods[g].toLowerCase(), up = hand.map((h, g) => h > 0 ? nm(g) : null).filter(Boolean), dn = hand.map((h, g) => h < 0 ? nm(g) : null).filter(Boolean);

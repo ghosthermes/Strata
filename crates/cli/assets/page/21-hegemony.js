@@ -42,6 +42,10 @@
       (j.organic ? badge("organic crisis", "red", "Hegemony under " + Math.round(ORGANIC_H * 100) + "% and no rival creed holds the reading of half the ruled: the old cannot rule and the new cannot be born") : "") +
       (j.drift ? badge(pct(j.drift[0]) + " of the workers hold " + creedName(j.drift[1]), "purple", "The skilled drift: where the trades worked here ask more skill than the order's usual, the premium they are paid draws that share of the working class to the creed of whoever pays it. Their stance on every bill is that creed's") : "") +
       (j.rc !== null ? badge(creedName(j.rc) + " reads for " + pct(j.rival), "aqua", "The largest share of the ruled reading the world through a creed other than the ruling one") : "") + "</div>";
+    // the balance of forces counted (item 459): each class outside the rulers by its people,
+    // those who consent in the class's tone, those who withhold it faded
+    const pop = F.r[r] ? F.r[r][2] : 0;
+    if (pop > 0) h += cfRows(j.classes.slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]).map(([k, share, , , consent]) => cfClass(k, share * pop, { tail: share * pop * (1 - consent), what: "people", title: cap1(CLASSES[k]) + ": " + cfNum(share * pop * consent) + " consent, " + cfNum(share * pop * (1 - consent)) + " withhold it" })), { note: "Bright figures consent to " + rul + ", faded ones withhold it." });
     h += '<div class="consent">' + j.classes.slice().sort((a, b) => b[1] - a[1]).map(c => {
       const [k, share, own, agree, consent, creed, against] = c, through = 1 - own, ok = own * agree, no = own * (1 - agree);
       const lawNames = against.map(l => (j.laws.find(x => x[0] === l) || [, , , ""])[3]).filter(Boolean);

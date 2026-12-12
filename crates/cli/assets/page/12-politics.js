@@ -213,7 +213,7 @@
     for (const c of s.causes || []) if (WIDE.has(c[1])) (by[c[1]] = by[c[1]] || []).push(c);
     return Object.keys(by).map(k => { const cs = by[k].slice().sort((x, y) => y[5] - x[5] || y[6] - x[6]); return { kind: +k, cs, support: cs.reduce((a, c) => a + (F.r[c[2]] ? F.r[c[2]][2] : 0) * c[6], 0) / realmPeople(), rung: cs[0][5] }; }).sort((x, y) => y.rung - x.rung || y.support - x.support);
   }
-  function moveCard(m, s) {
+  function moveCard(m, s, unit) {
     const { kind, cs, support, rung } = m, x = cs[0], law = x[19], wantsLaw = law >= 0, lawName = wantsLaw ? (s.laws.find(l => l[0] === law) || [])[1] : null;
     const n100 = p => Math.max(1, Math.min(99, Math.round(p * 100))), span = ps => { const lo = Math.min(...ps), hi = Math.max(...ps); return lo === hi ? "about " + n100(lo) : n100(lo) + " to " + n100(hi); };
     const con = concedeOf([x[0], kind, x[2], x[4], x[12], x[13], law, x[11]], s);
@@ -227,7 +227,9 @@
     return '<div class="cause move" style="border-left-color:var(--' + RUNG_COL[rung] + ')"><div class="wh"><b>' + esc(MOVE_NAME[kind] || "A movement") + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + ')">' + RUNGS[rung] + "</span></div>" +
       (creedOf(x[14]) >= 0 ? creedLine(creedOf(x[14])) : "") +
       "<small>" + rich(cs.length + " chapter" + (cs.length === 1 ? "" : "s") + " · of the " + classes + " · " + heat) + "</small>" +
-      '<div class="meter2"><span>' + tt("movement support", "support") + '</span><div class="gbar" style="width:100%"><i style="width:' + Math.min(100, Math.round(support * 100)) + "%;background:var(--" + RUNG_COL[rung] + ')"></i></div><span>' + (support * 100 < 1 ? "<1" : Math.round(support * 100)) + "%</span></div>" +
+      // its people counted (item 459): one figure a fixed number of the realm's people, in the
+      // tone of the class it rose from, the exact number and its share of the realm after them
+      (() => { const n = support * realmPeople(), k = CLASSES.indexOf(x[12]), c = cfClass(k >= 0 ? k : 5, n); return '<div class="cfline" title="' + esc(cfNum(n) + " of your realm's people stand with it. " + cfUnitWords(unit || cfUnit(n))) + '"><span class="muted">' + tt("movement support", "support") + "</span>" + cfRow(n, unit || cfUnit(n, 18), c) + '<b class="cfn">' + cfNum(n) + '</b><span class="muted">' + (support * 100 < 1 ? "<1" : Math.round(support * 100)) + "%</span></div>"; })() +
       "<small>" + rich("Grew out of " + x[9] + ". ") + "<b>It wants:</b> " + (wantsLaw && lawName ? '<button class="linkish" data-lawopen="' + law + '">' + esc(lawName) + "</button> made law." : rich(x[10] + ".")) + "</small>" +
       '<div class="chapters">' + cs.map(c => '<button class="chapter" data-ev="cause:' + c[1] + "/" + c[2] + '"><span class="chip" style="background:var(--' + RUNG_COL[c[5]] + ')">' + RUNGS[c[5]] + "</span><span>" + esc(world.regions[c[2]].name) + "</span><small>" + (c[4] ? esc(c[4]) + (c[13] === 1 ? ", a zealot" : c[13] === 2 ? ", an adventurer" : "") : "no leader for now") + (c[23] === 1 ? " · coming out" : c[23] === 2 ? " · sitting out" : "") + "</small><b>" + Math.round(c[6] * 100) + "%</b></button>").join("") + "</div>" +
       '<div class="decs answers">' + (kind === 4 ? btn(["Make peace", "on the War page", [["only peace answers it: every chapter goes home when the war ends", 1]], true], 'data-sub-go="war"') : btn(con, 'data-cause="' + x[0] + ',0"')) + promiseBtn(law, lawName, s, btn) + btn(pens, 'data-move="' + kind + ',1"') + btn(repB, 'data-move="' + kind + ',2"') +
@@ -280,7 +282,10 @@
   function causesHTML(s) {
     const cs = s.causes || [], ms = movements(s), local = cs.filter(c => !WIDE.has(c[1]));
     let h = "<div><h3>" + tt("movement", "Movements") + qm("Movements and causes", "People in your realm who want one thing and have organised to get it. What some want can only be given by the whole realm: an easier take, open or shut borders, peace, a law. Those are movements, with a chapter in each region where the grievance stands, and one answer serves them all. What others want is local: grain, a road. The Lamp Societies want schooling made law; a school built where a chapter stands answers that chapter. Each grows while its grievance lasts and climbs from petition to strike to rising if it is not answered. Conceding always does what it says. A pension and repression show their odds.") + "</h3>" + (cs.length ? "" : '<div class="muted">' + rich("Nobody in your realm is organised around a demand right now.") + "</div>");
-    h += ms.map(m => moveCard(m, s)).join("");
+    // one unit for every movement on the page (item 459): the largest fills its row
+    const munit = cfUnit(Math.max(1, ...ms.map(m => m.support * realmPeople())), 18);
+    if (ms.length) h += '<p class="cfunit">' + esc(cfUnitWords(munit)) + "</p>";
+    h += ms.map(m => moveCard(m, s, munit)).join("");
     if (local.length) h += "<h3>Local causes</h3>" + local.map(c => causeCard(c, s)).join("");
     const ab = s.abroad || [];
     h += "<h3>Across your borders</h3>";
