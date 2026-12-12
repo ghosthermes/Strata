@@ -17,17 +17,19 @@
     if (!W) return;
     const box = map.parentElement, bw = box.clientWidth, bh = box.clientHeight, dpr = window.devicePixelRatio || 1;
     mapBW = bw; mapBH = bh;
+    if (pjOn()) { PJ.sw = bw; PJ.sh = bh; }   // (the projected play map: the box is the screen, the plane is drawn larger)
     if (bw < 8 || bh < 8) return;   // folded away
     // on a phone the seat card starts exactly where the map ends
     const fr = $("frame"); $("card").style.setProperty("--maprow", Math.round(box.getBoundingClientRect().bottom - fr.getBoundingClientRect().top - fr.clientTop) + "px");
     cw0 = Math.min(bw / W, bh / (H * ASP)); view(bw, bh);
     if (fitDue) fitRealm();
-    map.width = Math.round(bw * dpr); map.height = Math.round(bh * dpr);
+    map.width = Math.round(mapBW * dpr); map.height = Math.round(mapBH * dpr);
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   // place the map for the current zoom and centre, held so no edge of the land comes past the
   // box's edge (a map smaller than the box sits in the middle)
   function view(bw, bh) {
+    if (pjOn()) { pjView(); return; }
     if (Number.isNaN(vx) || Number.isNaN(vy)) { vx = W / 2; vy = H / 2; }
     cw = cw0 * zoom; chh = cw * ASP;
     // a looping world has no edge to hold: the centre stays in one period of the plane
@@ -50,6 +52,7 @@
   }
   // zoom by a factor, keeping the spot under (px, py) in the box where it was
   function zoomBy(f, px, py) {
+    if (pjOn()) { pjZoom(f, px, py); reView(); return; }
     const bw = mapBW, bh = mapBH;
     if (px == null) { px = bw / 2; py = bh / 2; }
     const z = Math.max(1, Math.min(zoomMax(), zoom * f)); if (z === zoom) return;
@@ -58,7 +61,7 @@
     vx = (bw / 2 - (px - fx * ncw)) / ncw; vy = (bh / 2 - (py - fy * nch)) / nch;
     reView();
   }
-  function panBy(dx, dy) { vx -= dx / cw; vy -= dy / chh; reView(); }
+  function panBy(dx, dy) { if (pjOn()) { pjPan(dx, dy); reView(); return; } vx -= dx / cw; vy -= dy / chh; reView(); }
   // Item 451 (Raven's QA note, 6 Dec 10:56 AM PT): taking a seat shows the whole realm, "so the
   // player isn't confused at start". Thesis: centre on the seat at the widest view, as before.
   // Counter: on a looping world the widest view is a tenth of the plane and a large realm runs
@@ -68,7 +71,7 @@
   let fitDue = false;
   function fitRealm() {
     if (!W || !F || !F.r || !world.region) return;
-    const bw = mapBW, bh = mapBH;
+    const bw = pjOn() ? PJ.sw : mapBW, bh = pjOn() ? PJ.sh : mapBH;
     if (bw < 8 || bh < 8) { fitDue = true; return; }
     fitDue = false;
     const mine = F.r.map(r => !!r[14]), cols = new Uint8Array(W);
@@ -166,6 +169,7 @@
   function drawMap() {
     spPal();
     if (!F) return;
+    if (pjOn()) PJ.dirty |= 4;
     strataSync();
     const tdm = BENCH ? performance.now() : 0;
     const ctx = mctx, bw = mapBW, bh = mapBH;
@@ -686,6 +690,7 @@
     const hold = !fighting && !sparks.length && cars ? [TRADE.t, vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, MOVES.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), FLOAT.key, Math.min(FLOAT_RISE, TRADE.t - FLOAT.t0) >= FLOAT_RISE, SL.join("")].join("|") : "";
     if (hold && hold === sparkStill) return;
     sparkStill = hold;
+    if (pjOn()) PJ.dirty |= 8;
     if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
     // the caravans (item 91), the walkers (item 418), the picket lines and the debates at the seats (item 63), under the fronts' smoke

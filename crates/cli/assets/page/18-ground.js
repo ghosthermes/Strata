@@ -27,6 +27,7 @@
   // called when a world is read: generator 2 sends its layers as bytes
   function groundLoad() {
     LOOP = !!world.loops; ASP = LOOP ? 1 : 1.5; GR = null; FLIP = false; livingReset();
+    if (pjOn()) { PJ.set = null; PJ.ref = null; }   // (a new world: the projection takes its view afresh)
     // the ground's modes need a world of the Ground; an old save's flat map keeps Terrain alone
     document.querySelectorAll("#overlay option[data-ground]").forEach(o => { o.hidden = o.disabled = !LOOP; });
     if (!LOOP) return;
@@ -173,13 +174,13 @@
   // a turned copy is drawn through a half-turn, so FLIP says which way up text must be set
   // VIS is the part of the copy in hand that the box shows, in the copy's own CSS pixels, so a
   // copy half off the box draws only its marks that can be seen
-  const VIS = [0, 0, 0, 0];
+  const VIS = [0, 0, 0, 0], CUR_COPY = [0, 0, false];
   const seen = (x, y, pad) => x > VIS[0] - pad && x < VIS[2] + pad && y > VIS[1] - pad && y < VIS[3] + pad;
   function forCopies(ctx, bw, bh, draw) {
     for (const [tx, ty, fl] of copies(bw, bh)) {
       if (fl) { const ex = tx + W * cw, ey = ty + H * chh; VIS[0] = ex - bw; VIS[1] = ey - bh; VIS[2] = ex; VIS[3] = ey; }
       else { VIS[0] = -tx; VIS[1] = -ty; VIS[2] = bw - tx; VIS[3] = bh - ty; }
-      ctx.save(); FLIP = fl;
+      ctx.save(); FLIP = fl; CUR_COPY[0] = tx; CUR_COPY[1] = ty; CUR_COPY[2] = fl;
       if (fl) ctx.transform(-1, 0, 0, -1, tx + W * cw, ty + H * chh); else ctx.translate(tx, ty);
       draw(fl);
       ctx.restore();
@@ -188,7 +189,13 @@
   }
   // set things upright at (x, y) of the copy: text and signs read the same in every copy
   // (nothing is drawn for a mark more than `pad` pixels off the box)
-  function upright(ctx, x, y, draw, pad = 160) { if (!seen(x, y, pad)) return; ctx.save(); ctx.translate(x, y); if (FLIP) ctx.rotate(Math.PI); draw(); ctx.restore(); }
+  // (on a projected play map the mark is drawn through the inverse of how the projection bends
+  // the plane there, so on screen it stands upright and at its own size: item 428)
+  function upright(ctx, x, y, draw, pad = 160) {
+    if (!seen(x, y, pad)) return; ctx.save(); ctx.translate(x, y);
+    if (pjOn()) { if (!pjUpright(ctx, x, y)) { ctx.restore(); return; } } else if (FLIP) ctx.rotate(Math.PI);
+    draw(); ctx.restore();
+  }
   // the plane point under a spot in the box, as a tile (or -1)
   function planeCell(px, py) {
     const X = (px - ox) / cw, Y = (py - oy) / chh;
@@ -303,6 +310,7 @@
     if (!LOOP || !GR) return;
     const bw = mapBW, bh = mapBH, dpr = window.devicePixelRatio || 1;
     if (bw < 8) return;
+    if (pjOn()) PJ.dirty |= 1;
     if (shc.width !== Math.round(bw * dpr) || shc.height !== Math.round(bh * dpr)) { shc.width = Math.round(bw * dpr); shc.height = Math.round(bh * dpr); }
     GL = groundMode() ? overlay : "terrain"; glayers(GMODES[GL].need);
     const g = shx; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
@@ -516,6 +524,7 @@ void main(){
   // draw the lit ground from the textures; `fresh` uploads them again (the ground was redrawn)
   function seaPaint(fresh) {
     const S = SEA_GL; if (!S.ok || !S.gl) return;
+    if (pjOn()) PJ.dirty |= 2;
     const gl = S.gl, cv = S.cv, dpr = window.devicePixelRatio || 1;
     const P = seaP(); if (cv.width !== S.mc.width || cv.height !== S.mc.height) { cv.width = S.mc.width; cv.height = S.mc.height; fresh = true; }
     gl.viewport(0, 0, cv.width, cv.height);

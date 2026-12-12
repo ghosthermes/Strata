@@ -219,6 +219,7 @@
 
   function cellAt(ev) {
     const r = map.getBoundingClientRect();
+    if (pjOn()) return pjCell(ev.clientX - r.left, ev.clientY - r.top);
     return planeCell(ev.clientX - r.left, ev.clientY - r.top);
   }
   // With a mouse, the map answers before you click: the region under the pointer, who holds
@@ -279,7 +280,8 @@
   window.addEventListener("pointerup", dragEnd); window.addEventListener("pointercancel", dragEnd);
   $("mapzoom").addEventListener("click", ev => {
     const z = +((ev.target.closest("button") || {}).dataset || {}).z; if (isNaN(z)) return;
-    if (z === 0) { zoom = 1; vx = W / 2; vy = H / 2; reView(); } else zoomBy(z > 0 ? 1.5 : 1 / 1.5);
+    if (z === 0 && pjOn()) { PJ.S = 0; PJ.lat0 = 0; reView(); }
+    else if (z === 0) { zoom = 1; vx = W / 2; vy = H / 2; reView(); } else zoomBy(z > 0 ? 1.5 : 1 / 1.5);
   });
   // WASD and the arrows pan while held, at a pace set by the box, not by the zoom
   const held = new Set(), PAN_KEYS = { w: [0, 1], a: [1, 0], s: [0, -1], d: [-1, 0], arrowup: [0, 1], arrowleft: [1, 0], arrowdown: [0, -1], arrowright: [-1, 0] };
@@ -288,7 +290,7 @@
     if (!held.size) { panLast = 0; return; }
     const dt = panLast ? Math.min(0.05, (t - panLast) / 1000) : 0.016; panLast = t;
     let dx = 0, dy = 0; held.forEach(k => { dx += PAN_KEYS[k][0]; dy += PAN_KEYS[k][1]; });
-    const v = 0.9 * Math.max(mapBW, mapBH) * dt;
+    const v = 0.9 * (pjOn() ? Math.max(PJ.sw, PJ.sh) : Math.max(mapBW, mapBH)) * dt;
     if (dx || dy) panBy(dx * v, dy * v);
     requestAnimationFrame(panLoop);
   }
