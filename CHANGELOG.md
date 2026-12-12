@@ -30,6 +30,7 @@ Item 444 (ground rent, second slice): **improvement rent**, Marx's differential 
 - Kept small: at a tenth a level (2-4% of the land's yield by year 120) it moved the world
   enough to put eight other options under the bite gate's bar. Votes for all raises the
   organisation of the ruled by 0.21 (was 0.19; 9.95% on the gate with the lease ends in).
+  Votes for property cuts wages by 0.06 (was 0.05; 9% on unrest).
   `STRATA_LAND=old` restores 0.142 (no land laws, no lease ends). Tests in `tests/rent.rs`.
 
 ## 0.143.0
