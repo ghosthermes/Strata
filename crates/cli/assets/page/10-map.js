@@ -193,7 +193,11 @@
     if (LOOP && SL[1]) nightLights(ctx);
     // the towns, under the borders (the living map, 0.101.0)
     if (LOOP && started && !wire && SL[1]) { livingTowns(ctx); livingWorks(ctx); }
-    if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], chartWeight(), "seat", true);
+    // Before a game the map is the ground itself with each order's colour washed flat over its
+    // land (item 489; Raven's card, 15 Dec: "Colour wash over terrain"; the outside review of 16 Dec
+    // took the dither chart for "a placeholder texture" and missed the geography under it). The
+    // chart keeps its dither for the overlays in play.
+    if (!started) drawWire(ctx, r => MODE_COL[F.r[r][0]], () => 1, "seat", true, undefined, true);
     // the causes chart: each region glows by how angry and hungry it is, whatever its rulers call themselves
     else if (wire && CHARTS[overlay]) { const [col, wt, ray, holes] = CHARTS[overlay](); drawWire(ctx, col, wt, overlay, holes, ray); }
     else if (wire && overlay === "trade") { tradePull(); drawWire(ctx, r => tradeStain(r)[0], r => tradeStain(r)[1], "trade:" + TRADE.g + ":" + TRADE.key, false); if (SL[2]) tradeChart(ctx); }
@@ -274,7 +278,7 @@
     // (in a figure's chart the borders take each region's order's colour)
     if (started && ["unrest", "hunger", "strain", "strength", "principal", "hegemony"].includes(overlay)) items.push([C("line2"), "borders in each order's colour"]);
     if (overlay === "trade") items = null;
-    const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : !items ? tradeKey() : items.map(([c, l]) => '<span><i style="background:' + c + '"></i>' + esc(l) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (wire ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
+    const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : !items ? tradeKey() : items.map(([c, l], i) => '<span><i style="background:' + c + '"></i>' + (overlay === "mode" ? tt(MODE_TT[i], l) : esc(l)) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (wire ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
     // (the key is written only when it changes: a write each frame of a pan made the page
     // work out its styles again before the next frame's colours could be read)
     if (keyHTML !== lastKey) { lastKey = keyHTML; $("key").innerHTML = keyHTML; }
@@ -304,8 +308,9 @@
         e.sx += x; e.sy += y; e.n++; e.pts.push(x, y);
       }
     }
-    const mine = started && F.seat && !F.seat.over ? F.seat.polity : -1, placed = [];
-    const free = b => !placed.some(q => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3]);
+    const mine = F.seat && !F.seat.over ? F.seat.polity : -1, placed = [];   // (before a game, the realm picked: always named, in the selection ink)
+    const span = LOOP ? W * cw : 0, hit = (q, b, dx) => q[0] + dx < b[2] && b[0] < q[2] + dx && q[1] < b[3] && b[1] < q[3];
+    const free = b => !placed.some(q => hit(q, b, 0) || (span && (hit(q, b, span) || hit(q, b, -span))));
     ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     ctx.font = "16px " + C("font-display");
     const letter = s => { if ("letterSpacing" in ctx) ctx.letterSpacing = s; };
@@ -323,9 +328,9 @@
       if (LOOP) bx = ((bx % W) + W) % W;
       // at the heart of the land, else just below or above it (a one-region realm's heart is its
       // seat's mark); your own realm is always named
-      const X = Math.round((bx + 0.5) * cw), Y0 = Math.round((bY + 0.5) * chh), w = ctx.measureText(name).width + 4, at = y => [X - w / 2, y - 9, X + w / 2, y + 9];
-      let Y = [Y0, Y0 + 17, Y0 - 17].find(y => free(at(y)));
-      if (Y == null) { if (p !== mine) continue; Y = Y0 + 17; }
+      const X = Math.round((bx + 0.5) * cw), Y0 = Math.round((bY + 0.5) * chh), w = ctx.measureText(name).width + 16, at = y => [X - w / 2, y - 11, X + w / 2, y + 11];
+      let Y = [Y0, Y0 + 21, Y0 - 21].find(y => free(at(y)));
+      if (Y == null) { if (p !== mine) continue; Y = Y0 + 21; }
       placed.push(at(Y));
       upright(ctx, X, Y, () => {
         ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(name, 0, 0);
@@ -336,7 +341,7 @@
       letter("0px");
       world.regions.forEach((g, r) => {
         // (below the seat's town and its buildings once they are drawn, 0.102.0)
-        const X = Math.round((g.cap[0] + 0.5) * cw), Y = Math.round(LOOP && started && cw >= HOUSES_NEAR ? (g.cap[1] + 0.5) * chh + 5.2 * livUnit() + 9 : (g.cap[1] + 1) * chh + 9), w = ctx.measureText(g.name).width + 4, box = [X - w / 2, Y - 9, X + w / 2, Y + 9];
+        const X = Math.round((g.cap[0] + 0.5) * cw), Y = Math.round(LOOP && started && cw >= HOUSES_NEAR ? (g.cap[1] + 0.5) * chh + 5.2 * livUnit() + 9 : (g.cap[1] + 1) * chh + 9), w = ctx.measureText(g.name).width + 12, box = [X - w / 2, Y - 10, X + w / 2, Y + 10];
         if (!free(box)) return; placed.push(box);
         upright(ctx, X, Y, () => {
           ctx.strokeStyle = "rgba(0,0,0,0.78)"; ctx.lineWidth = 3; ctx.strokeText(g.name, 0, 0);
@@ -476,7 +481,8 @@
   }
   const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), h = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }; return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; };
   const CHART_DITH = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  function drawWire(ctx, colOf, weightOf, tag, holes, rayOf = colOf) {
+  let startTint = null;
+  function drawWire(ctx, colOf, weightOf, tag, holes, rayOf = colOf, wash = false) {
     if (!(cw > 0)) return;
     if (!chartGeo) chartBuild();
     // ---- splotches, kept on their own canvas until something beneath them changes; made at the
@@ -485,7 +491,7 @@
     // (kept until a stain's colour or weight changes: the key holds both, whatever the view)
     const wt = world.regions.map((_, r) => weightOf(r)), cols = world.regions.map((_, r) => colOf(r));
     const dpr = window.devicePixelRatio || 1, key = [tag, W, H, bc.toFixed(3), dpr, holes ? F.r.map(s => s[4].toFixed(2)).join(",") : "", wt.map(w => Math.round(w * 50)).join("."), cols.join("")].join("|");
-    if (!chartSplot || chartSplot.key !== key) {
+    if (!wash && (!chartSplot || chartSplot.key !== key)) {
       const cv = (chartSplot && chartSplot.cv) || document.createElement("canvas"), B = Math.max(2, Math.round(bc * 0.42)), nx = Math.ceil(bc * W / B), ny = Math.ceil(bch * H / B);
       cv.width = Math.round(nx * B * dpr); cv.height = Math.round(ny * B * dpr);
       const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -504,7 +510,19 @@
       }
       chartSplot = { cv, key, w: nx * B, h: ny * B };
     }
-    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = zoom <= 1.001; if (SL[1]) ctx.drawImage(chartSplot.cv, 0, 0, chartSplot.w * zoom, chartSplot.h * zoom); ctx.imageSmoothingEnabled = sm;
+    const sm = ctx.imageSmoothingEnabled;
+    if (wash) {
+      // one pixel a tile; the realm picked is laid on heavier than the rest (item 486)
+      const pol = F.seat ? F.seat.polity : -1, k = cols.join("") + pol + F.r.map(x => x[1]).join(",");
+      if (!startTint || startTint.key !== k || startTint.w !== world) {
+        const cv = (startTint && startTint.cv) || document.createElement("canvas"); cv.width = W; cv.height = H;
+        const g = cv.getContext("2d"), img = g.createImageData(W, H), D = img.data, rgb = cols.map(c => hex(c));
+        for (let i = 0; i < W * H; i++) { const r = world.region[i]; if (r < 0) continue; const o = i * 4, c = rgb[r]; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = F.r[r][1] === pol ? 128 : 92; }
+        g.putImageData(img, 0, 0); startTint = { cv, key: k, w: world };
+      }
+      ctx.imageSmoothingEnabled = false; if (SL[1]) ctx.drawImage(startTint.cv, 0, 0, W * cw, H * chh);
+    } else { ctx.imageSmoothingEnabled = zoom <= 1.001; if (SL[1]) ctx.drawImage(chartSplot.cv, 0, 0, chartSplot.w * zoom, chartSplot.h * zoom); }
+    ctx.imageSmoothingEnabled = sm;
     if (!SL[3]) return;
     // ---- rays
     const P = ([x, y]) => [x * cw, y * chh];

@@ -14,7 +14,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     await p.goto(PAGE); await p.waitForTimeout(700);
     check(shape + ': the start card offers a seat', await p.$('#begin') !== null, null);
     // the theme card's palette strips run the width of each pack (Raven's QA note, 4 Dec: squashed)
-    await p.click('#themebtn'); await p.waitForTimeout(250);
+    await p.evaluate(() => { const d = document.querySelector('details.setup'); if (d) d.open = true; }); await p.click('#themebtn'); await p.waitForTimeout(250);
     const strips = await p.$$eval('.pack', ps => ps.map(x => x.querySelector('.sw').getBoundingClientRect().width / x.getBoundingClientRect().width));
     check(shape + ': theme swatches span their packs', strips.length === 10 && strips.every(r => r > 0.9), strips);
     await p.click('#th-back'); await p.waitForTimeout(250);

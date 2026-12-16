@@ -25,7 +25,7 @@ const W = 1600, H = 900;
   const p = await ctx.newPage();
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
-  await p.fill('#seed', String(seed)); await p.click('#reseed'); await p.waitForTimeout(1500);
+  await p.evaluate(() => { const d = document.querySelector('details.setup'); if (d) d.open = true; }); await p.fill('#seed', String(seed)); await p.click('#reseed'); await p.waitForTimeout(1500);
   const e = await p.$(`[data-era="${era}"]`); if (e) { await e.click(); await p.waitForTimeout(1500); }
   await p.click('#begin'); await p.waitForTimeout(600);
   await p.click('#speed [data-s="5"]');

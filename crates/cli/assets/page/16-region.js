@@ -375,6 +375,12 @@
     else if (now.y !== tickNow.y) { tickPrev = tickNow; tickNow = now; plogYear(tickPrev, now); yearCard(tickPrev, now); }
     else tickNow = now;
     const p = tickPrev, s = F.seat;
+    // on a phone the ticker is two rows of five, so long figures are shortened to fit
+    const narrow = matchMedia("(orientation: portrait)").matches;
+    // (item 479, the outside review of 16 Dec: "I don't want to have to guess whether I'm looking at
+    // world statistics, national statistics, or the statistics of my selected seat", and "no visible
+    // units": before a game the row is headed with the realm picked; a figure that has a unit says it)
+    const unit = u => narrow ? "" : ' <small class="u">' + u + "</small>";
     const cell = (key, label, val, d, goodUp, fmt, sp) => {
       let dh = "";
       if (p && d !== null && Math.abs(d) > 1e-9 && !/^0(\.0+)?( pt)?$/.test(fmt(Math.abs(d)))) { const good = goodUp ? d > 0 : d < 0; dh = '<span class="d ' + (good ? "good" : "bad") + '">' + (d > 0 ? "▲" : "▼") + fmt(Math.abs(d)) + "</span>"; }
@@ -385,21 +391,22 @@
       const jv = key === "hunger" ? now.hunger : key === "unrest" ? now.unrest : null, j = jv == null ? null : juiceOf("top:" + key, jv, S("instab-" + key), false);
       return '<div class="res' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (key ? ' data-fig="' + key + '"' : "") + (j ? j.attrs : "") + ">" + (j ? j.canvas : "") + '<span class="k">' + (key ? tt(key, label) : esc(label)) + '</span><span class="v">' + val + "</span>" + dh + (sp ? '<span class="tr">' + sp + "</span>" : "") + (j ? '<div class="bar"><i style="width:' + Math.min(100, Math.max(0, jv * 100)) + "%;background-color:" + S("instab-" + key) + '"></i></div>' : "") + "</div>";
     };
-    // on a phone the ticker is two rows of five, so long figures are shortened to fit
-    const narrow = matchMedia("(orientation: portrait)").matches;
     const n0 = x => narrow && Math.abs(x) >= 10000 ? (x / 1000).toFixed(1) + "k" : Math.round(x).toLocaleString(), pc = x => Math.round(x * 100) + "%", pp = x => Math.round(x * 100) + " pt";
     const dn = x => narrow && Math.abs(x) >= 1000 ? (x / 1000).toFixed(1) + "k" : n0(x);
     $("ticker").innerHTML =
+      (started ? "" : '<div class="res whose"><span class="k">You picked</span><span class="v">' + esc(F.pn[s.polity]) + "</span></div>") +
       cell("treasury", "Treasury", n0(now.treasury), p ? now.treasury - p.treasury : null, true, dn, spark((trend() || { t: [] }).t, true, false, "Treasury")) +
       cell("line", s.line, n0(now.line), p ? now.line - p.line : null, true, dn, spark(s.series.slice(-11).map(x => x[1]), true, false, s.line)) +
-      cell("food store", "Food", (now.food < 1 ? '<span style="color:var(--hunger, var(--instab-hunger))">' : "<span>") + now.food.toFixed(1) + (narrow ? "" : " mo") + "</span>", p ? now.food - p.food : null, true, x => x.toFixed(1)) +
-      cell("total product", "Product", n0(now.output), p ? now.output - p.output : null, true, dn) +
+      cell("food store", narrow ? "Food" : "Food in store", (now.food < 1 ? '<span style="color:var(--hunger, var(--instab-hunger))">' : "<span>") + now.food.toFixed(1) + "</span>" + unit(now.food < 1 ? "months, thin" : "months"), p ? now.food - p.food : null, true, x => x.toFixed(1)) +
+      cell("total product", "Product", n0(now.output) + unit("a month"), p ? now.output - p.output : null, true, dn) +
+      // (before a game the card covers the rest of the row, and gives the people and the regions itself)
+      (!started ? "" :
       cell("people count", "People", n0(now.pop) + peopleRow(now.pop), p ? now.pop - p.pop : null, true, dn, spark(trendOf(0, "sum"), true, false, "People")) +
       cell("tools", narrow ? "Tools" : "Tools a head", now.tools.toFixed(2), p ? now.tools - p.tools : null, true, x => x.toFixed(2), spark(trendOf(1), true, false, "Tools a head")) +
       cell("hunger", "Hunger", pc(now.hunger), p ? now.hunger - p.hunger : null, false, pp, spark(trendOf(6), false, true, "Hunger")) +
       cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp, spark(trendOf(2), false, true, "Unrest")) +
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
-      (F.wars.some(w => w.mine) ? '<div class="res"><span class="k" style="color:var(--conflict)">' + tt("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "");
+      (F.wars.some(w => w.mine) ? '<div class="res"><span class="k" style="color:var(--conflict)">' + tt("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : ""));
   }
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {

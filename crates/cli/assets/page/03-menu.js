@@ -39,7 +39,7 @@
     $("m-view").onclick = viewCard;
     $("m-sound").onclick = soundCard;
     $("m-pause").onchange = e => { pauseOn = e.target.checked; };
-    if ($("m-plog")) $("m-plog").onchange = e => { plogOn = e.target.checked; save(); if (plogOn) plogFlush(true); };
+    if ($("m-plog")) $("m-plog").onchange = e => { plogOn = e.target.checked; plogPick = true; save(); if (plogOn) plogFlush(true); };
     if ($("m-day")) $("m-day").onchange = e => { dayMin = +e.target.value; save(); if (nightOn()) nightBuild(); drawMap(); };
     if ($("m-wx")) $("m-wx").onchange = e => { wxOn = e.target.checked; save(); WX.key = ""; drawMap(); };
     $("m-lvup").onchange = e => { lvupOn = e.target.checked; save(); if (!lvupOn) { const l = $("lvup"); l.hidden = true; l._held = l._next = null; } };

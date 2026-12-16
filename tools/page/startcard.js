@@ -19,7 +19,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const order = await p.evaluate(() => { const o = document.querySelector('#card .order'); return o ? [o.querySelectorAll('.badge').length, __strata.frame().seat.levers.length] : null; });
   check('the seat shows its levers and contradictions (' + (order && order[0]) + ' badges)', order && order[0] > order[1], order);
   const bands = await p.$$eval('#card .band', xs => xs.length);
-  check('the card stands in bands (who, when, the story)', bands === 2, bands);
+  check('the card stands in bands (when, who, the story, settings)', bands === 4, bands);
   const terms = await p.$$eval('#card .tt', xs => [...new Set(xs.map(x => x.dataset.t))]);
   check('the seat and the ruling order open their entries', terms.includes('seat') && terms.some(t => ['capital', 'the lords', 'the councils', 'the directorate'].includes(t)), terms);
   await p.click('#begin'); await p.waitForTimeout(500);

@@ -21,13 +21,37 @@
       if (can === false) return;
       PL.uid = await user.id(); PL.db = db;
       if (!started && $("card").classList.contains("start")) startCard();
+      else if (started && PL.run) plogAsk();
     } catch (e) {}
   })();
   function plogStart(how) {
     PL.run = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), how, v: VERSION, engine: ENGINE, gen: bootGen, seed, era, seat: bootSeat,
       realm: F.seat ? F.pn[F.seat.polity] : "", order: F.seat ? MODES[F.r[F.seat.region][0]] : "", y0: F.y };
     PL.lines = []; PL.logAt = LOG.length; PL.yearAt = performance.now(); PL.last = 0;
-    plogFlush(true);
+    if (PL.db && !plogPick) plogAsk(); else plogFlush(true);
+  }
+  // The choice (item 478, the outside review of 16 Dec: "an explicit first-launch disclosure with a
+  // clear opt-in or opt-out"). Thesis: the log was on, with one line under Begin and a box in the
+  // menu. Counter: a default nobody chose is not consent, and "with no name" does not say what is
+  // sent. Synthesis: nothing is sent until the player has answered this card once, before their
+  // first game runs; it lists what a log holds, and its two buttons weigh the same. The answer is
+  // kept on this device and can be changed in Options or the menu.
+  const PLOG_HOLDS = [
+    "One line for each year played: the speed, the seconds it took, and your line, treasury, product, tools, hunger, unrest and regions.",
+    "The choices you made that year, and the chronicle's line for it.",
+    "The save code of the game, so a moment can be played again exactly.",
+    "Any error the page raised.",
+  ];
+  function plogAsk() {
+    if (!PL.db || plogPick) return;
+    if (timer) play();
+    const c = $("card"); c.hidden = false; c.classList.remove("start");
+    c.innerHTML = '<div class="consent"><h2>Send play logs?</h2><div>' + rich("This copy of Strata can send its developer a log of each game you play. The logs show where the simulation breaks and where a game stalls. Nothing has been sent, and nothing will be unless you say yes here.") + "</div>" +
+      '<div><h3>What a log holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" +
+      '<div class="muted">' + esc("No name and no email are stored. Your games are filed under your account's id number so they read as one player's. A log is written at most once in twenty seconds while you play. You can change this answer at any time, in Options on the start screen or in the menu, and it takes effect at once.") + "</div>" +
+      '<div class="row"><button id="plog-yes">Send play logs</button><button id="plog-no">Do not send</button></div></div>';
+    const pick = on => { plogPick = true; plogOn = on; save(); c.hidden = true; if (on) plogFlush(true); };
+    $("plog-yes").onclick = () => pick(true); $("plog-no").onclick = () => pick(false);
   }
   function plogDid() {
     const ops = LOG.slice(PL.logAt).filter(op => typeof op !== "number").map(op => OPS[op[0]] + " " + op.slice(1).join(","));
