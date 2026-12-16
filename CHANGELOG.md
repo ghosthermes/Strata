@@ -3,6 +3,60 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.147.0
+
+Ledger windows behind food, product and treasury (491), named geography on the map (492), a
+start-map comparison with your pick (493), the legends as a chronicle (355), choices for a
+neighbour in arms (274), and a random-press soak test with the two crashes it found (494). The
+simulation (crates/sim) and the pinned table are untouched.
+
+- Item 274 (the window on a neighbour in arms offers little): the window now holds the two
+  choices the engine already has for a neighbour. Declare war opens the goal card (or the button
+  says what forbids it: a truce, a tie of subjection), and the border with that realm can be shut
+  or set back to follow policy in place, read back from the engine. A question that is gathering
+  is unchanged: it has no choice until it is asked. Test: tools/page/neighbour.js.
+- Item 355 (Legends read as a chronicle), the layout half: in Legends a year is written once in
+  the margin, at the first line under it, with a rule above; a year in which one of your reigns
+  began is headed with the order that took the seat. The Record's voice waits for the language
+  pass (M9); a reign copied out as text shipped with item 223. Test: tools/page/history.js.
+- Item 491, windows behind food, product and the treasury (C3 of the outside first-impressions
+  review of 16 Dec, kept then for after launch). Page only: the engine and the pinned table are
+  byte-identical; the frame carries one more figure per region (what it makes).
+  
+  - 491: a tap on Food in store, Product or Treasury in the top row opens a window, as Hunger and
+    Unrest do. Food: what fills and empties the store in a month, where people go hungry, the price
+    of grain and your hand on it, and buttons to send grain, build farms, the Market and the Hunger
+    window. Product: the eight goods by what is made of each, the regions by their share and what
+    they make a thousand people, strikes, sites going up and goods short, and buttons to Build,
+    the Market and each lever. Treasury: the largest lines of the books, what is promised for the
+    year ahead, debt, credit and a war's draw, and buttons to the Books, levies and aid, and each
+    lever. The clock stops while a window is open and runs again when it shuts. Test:
+    tools/page/ledger.js.
+- Item 492, named geography (C4 of the outside first-impressions review of 16 Dec: "ranges,
+  rivers and seas lettered on the map as an atlas does"). Every world of the looping generators
+  now carries up to six seas, six ranges, six great rivers and three lakes, found from the ground
+  as it stands (the points of salt water farthest from any shore, the highest land in runs that
+  touch, the longest stem to each river mouth, the largest lakes) and named in the tongue of the
+  nearest region, from dice of their own seeded by the world: the same world always carries the
+  same names, no two features share one, and none takes a region's. The map letters them in its
+  quiet ink only where nothing else stands: seas at every zoom, ranges and lakes a step in,
+  rivers a step further. View has "Names on the map" to put them away. No engine change: the
+  generator, the world's checksum and the pinned table are untouched (crates/web/src/geo.rs
+  reads the finished world). Tests: a unit test in geo.rs, tools/page/geo.js.
+- Item 493, a neighbour weighed against your pick (C2 of the outside first-impressions review of
+  16 Dec: "inspect a neighbour without losing your pick"). Before a game, the map's hover over
+  another realm sets it beside the realm picked: regions, people, tools a head, hunger and
+  unrest, the better of each pair marked. Over the picked realm, and once play begins, the hover
+  is as it was. Test: tools/page/beside.js.
+- Item 494, a random-press soak, and the two crashes it found. `tools/page/soak.js` presses
+  whatever stands on the screen with seeded dice (buttons, links, the top row, the map, the wheel,
+  Escape) between runs of months, and fails on any script error; sixteen worlds across the four
+  eras were run on 16 Dec. Fixed: pressing "Decide" (or a window's "Open it") for a question that
+  had lapsed since the button was drawn threw and left the card empty; it now does nothing and
+  the button goes. Fixed: a word pressed inside a tooltip that had already left the stack put its
+  tip a level too deep, and the next close threw, leaving tips stuck open; the stack no longer
+  takes a gap.
+
 ## 0.146.0
 
 The first screen after an outside first-impressions review (items 478 to 490), the play map in the
