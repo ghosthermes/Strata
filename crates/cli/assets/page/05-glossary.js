@@ -127,6 +127,12 @@
   function closeFrom(level) { while (tips.length > level) { const d = tips.pop(); if (d) d.remove(); } }
   // the first tip from `level` on that has not locked closes, with every tip it opened
   function closeLoose(level) { const k = tips.findIndex((d, i) => i >= level && !d.classList.contains("locked")); if (k >= 0) closeFrom(k); }
+  // How a tip is worked is said on the first three a player opens, and never inside another tip
+  // (item 499, the outside review of 16 Dec: the same line under every box "bloats every box and
+  // reads like a tutorial band-aid"). The count is kept on the device.
+  const TIP_HINTS = 3; let tipsSeen = 0;
+  try { tipsSeen = +localStorage.getItem("strata-tips") || 0; } catch (e) {}
+  function tipHint(level) { if (level > 0 || tipsSeen >= TIP_HINTS) return false; tipsSeen++; try { localStorage.setItem("strata-tips", tipsSeen); } catch (e) {} return true; }
   function openTip(el, lockNow, anchor) {
     const key = el.dataset.t, g = G[key]; if (!g) return;
     const parent = el.closest(".tip"), deep = parent ? +parent.dataset.level + 1 : 0;
@@ -135,7 +141,7 @@
     const level = Math.min(deep, tips.length);   // never above a gap
     const fr = $("frame"), d = document.createElement("div");
     d.className = "tip"; d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
-    d.innerHTML = '<div class="lockbar"></div><h4>' + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
+    d.innerHTML = '<div class="lockbar"></div><h4>' + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + (tipHint(level) ? '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>" : "");
     fr.appendChild(d); tips[level] = d; drawTrend(d.querySelector(".tipchart"));
     if (lockNow) d.classList.add("locked");
     // Timer lock, as in Victoria 3 (Raven, 4 Dec 10:55 AM PT): the bar fills for TIP_LOCK_MS while
@@ -151,6 +157,14 @@
     else if (h <= above) y = a.top - fb.top - h - 4;
     else if (below >= above) { d.style.maxHeight = Math.max(80, below) + "px"; y = a.bottom - fb.top + 4; }
     else { d.style.maxHeight = Math.max(80, above) + "px"; y = a.top - fb.top - Math.max(80, above) - 4; }
+    // A tip opened from a word inside another stands beside the one it came from, where there is
+    // room, and never over its text (item 500, same review: "Your realm pops right on top of
+    // Food in store"). Else it drops under the word as before.
+    if (parent) {
+      const pr = parent.getBoundingClientRect(), right = fb.right - pr.right - 8, left = pr.left - fb.left - 8;
+      const side = w <= right ? pr.right - fb.left + 4 : w <= left ? pr.left - fb.left - w - 4 : null;
+      if (side !== null) { x = side; d.style.maxHeight = ""; y = Math.min(Math.max(4, a.top - fb.top - 8), Math.max(4, fb.height - Math.min(h, fb.height - 8) - 4)); if (h > fb.height - 8) d.style.maxHeight = fb.height - 8 + "px"; }
+    }
     d.style.left = x + "px"; d.style.top = Math.max(4, y) + "px";
     // the longer text opens inside the tip, which then scrolls within whatever room is left under it
     const more = d.querySelector("details.more");

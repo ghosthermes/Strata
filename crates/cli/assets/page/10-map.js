@@ -254,7 +254,11 @@
       if (over) { ctx.fillStyle = C("deep"); upright(ctx, x * cw + cw / 2, my, () => ctx.fillRect(-fs / 2 - 1, -fs / 2 - 1, fs + 2, fs + 2)); }
       else if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
       ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
+      // (item 505: before a game, seen from far off, every region's seat at full ink is white
+      // speckle over the whole world; they stand back until the view is close)
+      if (!started && zoom < 1.3 && !seatHere) ctx.globalAlpha = 0.4;
       upright(ctx, x * cw + cw / 2, my, () => ctx.fillText(seatHere ? "♛" : "◆", 0, 1));
+      ctx.globalAlpha = 1;
     });
     if (started && !wire && SL[1]) workMarks(ctx);
     // each realm's strength in arms, at its seat or its fronts (the living map, 0.101.0)
@@ -282,6 +286,7 @@
     // (the key is written only when it changes: a write each frame of a pan made the page
     // work out its styles again before the next frame's colours could be read)
     if (keyHTML !== lastKey) { lastKey = keyHTML; $("key").innerHTML = keyHTML; }
+    modeSync();
     if (BENCH) { const d = performance.now() - tdm; GB_STAT.draws++; GB_STAT.drawMs += d; GB_STAT.worstDraw = Math.max(GB_STAT.worstDraw, d); }
   }
   // ---------- atlas lettering (slice 4, memo section 3) ----------
@@ -566,14 +571,19 @@
       if (mn !== mo) pick.push([c.ray, mn ? 3.4 : -3.4]);
       // the corners a border turns on are small nodes of their own
       ctx.fillStyle = rayOf(n >= 0 ? n : o); ctx.globalAlpha = strong ? 0.95 : 0.4;
-      for (let k = 1; k + 1 < c.ray.length; k++) { const [x, y] = P(c.ray[k]); ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5); }
+      // (item 505: seen from far off before a game the corners crowd into white speckle, so the
+      // start map leaves them out until the view is close enough to tell them apart)
+      if (!(wash && zoom < 1.3)) for (let k = 1; k + 1 < c.ray.length; k++) { const [x, y] = P(c.ray[k]); ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5); }
       ctx.globalAlpha = 1;
     }
     // the seat you are looking at, traced once more just inside its own border
-    for (const [pts, off] of pick) { ray(pts, off, "#fbf1c7", 6, 0.16); ray(pts, off, "#fbf1c7", 1.5, 1); }
+    // (item 505: from far off the pick is a small shape among thirty, so its outline is drawn
+    // heavier there, with a wider glow)
+    const far = wash && zoom < 1.3;
+    for (const [pts, off] of pick) { ray(pts, off, "#fbf1c7", far ? 11 : 6, far ? 0.22 : 0.16); ray(pts, off, "#fbf1c7", far ? 2.6 : 1.5, 1); }
     // ---- junction nodes: where three or more meet
     for (const [x, y, k] of chartGeo.nodes) {
-      const [px, py] = P([x, y]), rad = k >= 4 ? 3.4 : k === 3 ? 2.7 : 2.1;
+      const [px, py] = P([x, y]), rad = (k >= 4 ? 3.4 : k === 3 ? 2.7 : 2.1) * (wash && zoom < 1.3 ? 0.7 : 1);
       ctx.fillStyle = C("deep"); ctx.strokeStyle = C("fg"); ctx.lineWidth = 1.1;
       ctx.beginPath(); ctx.moveTo(px, py - rad); ctx.lineTo(px + rad, py); ctx.lineTo(px, py + rad); ctx.lineTo(px - rad, py); ctx.closePath(); ctx.fill(); ctx.stroke();
     }

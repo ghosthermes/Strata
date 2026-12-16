@@ -63,15 +63,26 @@
     const anyRealm = new RegExp("\\b" + REALM_WORDS + " "), mine = new Set(idx), seat = F.seat.region;
     // the first sentence, without its date, and not too long to take in at a glance
     const line = t => { let o = strip(t).replace(/^Years? [\d–-]+:\s*/, ""); const m = o.match(/^.*?[.!?](?=\s+[A-Z]|$)/); if (m) o = m[0]; if (o.length > 160) { o = o.slice(0, 160); o = o.slice(0, o.lastIndexOf(" ")) + "…"; } return o; };
+    // the held-out half of a change-of-order line, said as one sentence with the realm it left
+    const heldOut = t => { const m = strip(t).match(/The (.*?) became the (.*?)\. (?:.*? went over with the capital\. )?(.*?) held out for the old order as the (.*?)\.?$/); return m ? "When the " + m[1] + " became the " + m[2] + ", " + m[3].replace(/, ([^,]*)$/, " and $1") + " held out for the old order as the " + m[4] + "." : t; };
     const tally = { war: 0, won: 0, lost: 0, famine: 0, crushed: 0, rose: 0, strikes: 0, bad: 0 };
     const cand = [];
     for (let ek = 0; ek < events.length; ek++) {
       const e = events[ek], [y, r, k, text] = e, here = r >= 0 && mine.has(r), nm = named.test(text);
       if (!here && !nm) continue;
       let b = null;
-      if (k === 0 && (nm || r === seat)) b = ["Founded", "yellow", 9, true];
+      if (k === 0 && (nm || r === seat)) b = [nm ? "Founded" : "Seat founded", "yellow", 9, true];   // (504: under another realm's name, it is the seat's founding)
       else if (k === 11 && here) b = [...turnKind(text), r === seat ? 8 : 6, r === seat];
-      else if (k === 14 && nm) { const after = text.split(" became ")[1] || ""; b = named.test(after) ? ["Broke away", "yellow", 9, true] : ["Lost land", "red", 6]; if (!named.test(after)) tally.lost++; }
+      else if (k === 14 && nm) {
+        // (item 504) "The Combine A became the Directorate A. X held out for the old order as the
+        // Combine B." is one chronicle line about two realms: to A it is its change of order, by
+        // its kind, and to B the day it was founded by holding out. Neither "broke away".
+        const turned = /^(?:Years? [\d–-]+:\s*)?The .*? became the /.test(strip(text)) && !/ broke away from /.test(text), [first, rest] = text.split(/ became the (.*)/s), heldAs = (text.match(/held out for the old order as the (.*?)\.?$/) || [])[1] || "";
+        if (turned && named.test(heldAs)) b = ["Held out", "yellow", 9, true, heldOut(text)];
+        else if (turned && named.test((rest || "").split(".")[0])) b = [...turnKind(text), 9, true];
+        else if (turned && named.test(first)) { b = ["Lost land", "red", 6]; tally.lost++; }
+        else { const after = text.split(" became ")[1] || ""; b = named.test(after) ? ["Broke away", "yellow", 9, true] : ["Lost land", "red", 6]; if (!named.test(after)) tally.lost++; }
+      }
       else if (k === 13 && nm) { const won = text.search(named) === text.search(anyRealm); b = won ? ["Won land", "green", 6] : ["Lost land", "red", 6]; tally[won ? "won" : "lost"]++; }
       else if (k === 20 && nm) { if (/declared war/.test(text)) tally.war++; b = ["War", "orange", 4]; }
       else if (k === 21 && nm) b = ["Peace", "aqua", 3];
@@ -80,7 +91,7 @@
       else if (k === 7 && here) { tally.famine++; b = ["Famine", "red", 5]; }
       else if (k === 22 && here) { const lost = +((text.match(/(\d+)% of/) || [])[1] || 0); if (lost >= 20) { tally.bad++; b = ["Bad harvest", "yellow", 2]; } }
       else if ((k === 2 || k === 3) && here) tally.strikes++;
-      if (b) cand.push({ y, text, ek, label: b[0], col: b[1], w: b[2] + 3 * y / Math.max(1, F.y), origin: !!b[3] });
+      if (b) cand.push({ y, text: b[4] || text, ek, label: b[0], col: b[1], w: b[2] + 3 * y / Math.max(1, F.y), origin: !!b[3] });
     }
     if (!cand.length) return '<div class="story"><h3>The story so far</h3><div class="muted">' + rich(F.y === 0 ? "None yet: the Severance has only just happened. What this realm becomes begins with you." : "A quiet past: nothing in the chronicle marks it out.") + "</div></div>";
     // the line its present form dates from: its founding, its breaking away, or the last time its seat changed order
@@ -95,6 +106,8 @@
     const counts = [n("war", "war declared", "wars declared", "orange"), n("won", "region won", "regions won", "green"), n("lost", "region lost", "regions lost", "red"), n("rose", "rising won", "risings won", "orange"), n("crushed", "rising crushed", "risings crushed", "red"), n("famine", "famine", "famines", "red"), n("bad", "bad harvest", "bad harvests", "yellow"), n("strikes", "strike", "strikes", "")].join("");
     return '<div class="story"><h3>The story so far</h3><ol class="tl">' + pick.map(c => "<li" + legAttrs(c.ek, events[c.ek]) + ">" + badge("Y " + c.y) + badge(c.label, c.col) + " <span>" + rich(line(c.text)) + "</span>" + (openEv.has(c.ek) ? legFig(c.ek) : "") + "</li>").join("") + "</ol>" + (counts ? '<div class="badges">' + counts + "</div>" : "") + "</div>";
   }
+  // the map-mode button says the mode in force, whoever set it (509); called from the map's draw
+  function modeSync() { const b = document.getElementById("modebtn"); if (!b || b.dataset.m === overlay) return; const o = document.querySelector('#overlay option[value="' + overlay + '"]'); if (!o) return; b.dataset.m = overlay; b.innerHTML = '<i class="sw" data-m="' + overlay + '"></i><b>' + esc(o.textContent) + '</b><span aria-hidden="true">▾</span>'; }
   function startCard() {
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region], idx = realmIdx();
     const counts = MODES.map((m, i) => F.r.filter(x => x[0] === i).length);
@@ -118,7 +131,7 @@
     })();
     const people = idx.reduce((a, i) => a + F.r[i][2], 0), n = idx.length;
     const holds = badge(n + (n === 1 ? " region" : " regions"), n > 2 ? "" : "orange", n > 2 ? "Room to lose a harvest in one and fight on a border" : "Every shortage and strike is felt at once, and a lost war can end you") + badge(Math.round(people).toLocaleString() + " people") +
-      (sr[3] > 8 ? badge("among the best tools", "green") : sr[3] < 2 ? badge("bare hands", "orange") : "");
+      (sr[3] > 8 ? badge("tools among the best", "green", "How much one worker makes with the tools at the seat, beside every other region of this world") : sr[3] < 2 ? badge("bare hands", "orange", "Next to no tools at the seat: the work is done by hand") : "");
     // What kind of rule this is (item 423, the outside QA report of 5 Dec: "different modifiers or
     // genuinely different systems of agency?"). Thesis: say it in a paragraph per order. Counter:
     // players hate unrewarding reading (the BADGE RULE), and a paragraph can promise what the
@@ -127,8 +140,8 @@
     // the paragraph stays folded below.
     const risk = (F.risks || []).find(x => x[0] === F.seat.region), feeds = risk ? risk[6] : [];
     const near = x => x >= 1 ? "red" : x >= 0.6 ? "orange" : "";
-    const order = '<div class="order"><div><span class="lbl">' + tt("lever", "levers") + "</span> " + F.seat.levers.map(l => badge(l[0])).join("") + "</div>" +
-      (feeds.length ? '<div><span class="lbl">' + tt("what feeds strain", "contradictions") + '</span><ul class="feeds">' + feeds.map(([name, x]) => "<li>" + badge(name, near(x)) + '<span class="lim" style="--b:var(--' + (near(x) || "dim") + ')"><i style="width:' + Math.round(Math.min(1, x) * 100) + '%"></i></span><span class="fig">' + pct(Math.min(1, x)) + '</span> <span class="muted">of its limit</span></li>').join("") + "</ul></div>" : "") +
+    const order = '<div class="order"><div><span class="lbl">' + tt("lever", "levers") + "</span> " + F.seat.levers.map(l => { const [name, lo, hi, v, , def] = l, at = (STEPS[name] || ["Lowest", "Low", "Middle", "High", "Highest"])[stepOf(lo, hi, def, v)]; return '<span class="lv">' + esc(name) + ' <span class="at">' + esc(at) + "</span></span>"; }).join("") + "</div>" +
+      (feeds.length ? '<div><span class="lbl">' + tt("what feeds strain", "contradictions") + '</span><span class="muted small">how near each stands to its limit</span><ul class="feeds">' + feeds.map(([name, x]) => "<li>" + badge(name, near(x)) + '<span class="lim" style="--b:var(--' + (near(x) || "dim") + ')"><i style="width:' + Math.round(Math.min(1, x) * 100) + '%"></i></span><span class="fig">' + pct(Math.min(1, x)) + "</span></li>").join("") + "</ul></div>" : "") +
       (F.y > 0 ? '<div class="reading">' + rich(readSeat()) + "</div>" : "") + "</div>";
     const modeChip = (i, label) => '<span class="chip" style="background:' + MODE_COL[i] + '">' + tt(MODE_TT[i], label) + "</span>";
     const mood = un > 0.45 ? ["unrest high everywhere", "red"] : un > 0.25 ? ["unrest rising", "orange"] : un > 0.08 ? ["unrest low", "green"] : ["no one organised yet", ""];
@@ -234,6 +247,30 @@
   $("speed").onclick = e => { const b = e.target.closest("[data-s]"); if (b) setSpeed(+b.dataset.s); };
   clockLook();
   $("overlay").onchange = () => { overlay = $("overlay").value; drawMap(); };
+  // ---------- the map-mode menu (item 509) ----------
+  // The outside review of 16 Dec: the browser's own list is "an unstyled floating list", every row
+  // the same. Raven's card, 16 Dec: "Styled menu with swatches". The list of modes stays where it
+  // was, in the select (now out of sight; every other part of the page still reads and sets it);
+  // the button names the mode in force with its swatch, and opens the modes in two columns, each
+  // with its swatch and a line on what it shows.
+  const modeRow = o => '<i class="sw" data-m="' + o.value + '"></i><b>' + esc(o.textContent) + "</b>";
+  function modeMenu(open) {
+    const m = $("modemenu"), b = $("modebtn");
+    m.hidden = !open; b.setAttribute("aria-expanded", open);
+    if (!open) return;
+    m.innerHTML = [...$("overlay").querySelectorAll("optgroup")].map(g => '<div class="col"><h4>' + esc(g.label) + "</h4>" + [...g.children].filter(o => !o.disabled).map(o => '<button type="button" data-mode="' + o.value + '" aria-pressed="' + (o.value === overlay) + '">' + modeRow(o) + "<small>" + esc(o.dataset.note || "") + "</small></button>").join("") + "</div>").join("");
+    const cur = m.querySelector('[aria-pressed="true"]'); if (cur) cur.focus({ preventScroll: true });
+  }
+  $("modebtn").onclick = () => modeMenu($("modemenu").hidden);
+  $("modemenu").onclick = e => { const b = e.target.closest("[data-mode]"); if (!b) return; $("overlay").value = b.dataset.mode; $("overlay").onchange(); modeMenu(false); $("modebtn").focus({ preventScroll: true }); };
+  document.addEventListener("pointerdown", e => { if (!$("modemenu").hidden && !e.target.closest("#modemenu, #modebtn")) modeMenu(false); }, true);
+  document.addEventListener("keydown", e => {
+    if ($("modemenu").hidden) return;
+    if (e.key === "Escape") { modeMenu(false); $("modebtn").focus({ preventScroll: true }); return; }
+    const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return;
+    const bs = [...$("modemenu").querySelectorAll("[data-mode]")], k = bs.indexOf(document.activeElement); e.preventDefault(); bs[(k + d + bs.length) % bs.length].focus({ preventScroll: true });
+  });
+  modeSync();
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
   document.querySelectorAll("#lf button").forEach(b => b.onclick = () => { lfilter = b.dataset.f; document.querySelectorAll("#lf button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderLegends(); });
   $("pane-realm").addEventListener("click", e => {
