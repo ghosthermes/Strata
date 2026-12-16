@@ -738,3 +738,51 @@ owns = estates -
 effects = ruling.org -0.08, tools +0.2
 text = The ground is the nation's. Every farm, pit and mine pays rent to the treasury, capital's own as well as the estates', and the estates' works pass to the realm, a tenth of them a year. The landlords fade to a name; capital still rules, and still takes its profit.
 done = The land of {region}'s realm was declared the nation's. The estates' deeds go to the treasury.
+
+# The banks (item 495, the Capital expansion's first law group, after Victoria 3's banking
+# laws): who lends to the realm. Under custom the financiers' houses do, at `debt::INTEREST`
+# and `debt::CREDIT_MONTHS`. Each law names another lender, and the terms follow from who that
+# is (`debt::terms`). The interest is still capital's income where capital may own, so easy
+# money for the treasury is a rent for the money owners, and a default still ends in their
+# hands taking the realm's works.
+[bank_free]
+mode = capitalist
+label = Free banking
+kind = acceleration
+group = The banks
+stance = 0.6 -0.2 0.5
+creeds = levellers -0.3, ledger 0.9, covenant -0.4, order -0.5
+bank = free
+# (the houses bid for borrowers, so money that lay idle reaches the small masters' benches)
+effects = tools +0.22
+text = Any house may lend and print its own notes. The realm may owe 18 months of its income at 8%, and a default shuts its credit for 5 years, not 10.
+done = Free banking was proclaimed at {region}. Every counting house prints its own notes.
+
+[bank_chartered]
+mode = capitalist
+label = Chartered bank
+kind = reform
+group = The banks
+stance = 0.7 -0.1 0.1
+creeds = levellers -0.2, ledger 0.5, covenant 0.4, order 0.3
+bank = chartered
+# (a funded debt is what a standing state is paid from, and its holders are one body with one
+# claim on the treasury: the money owners organised)
+effects = capacity +0.16, ruling.org +0.1
+text = One bank holds the monopoly of the note, and pays for it by carrying the realm's debt. The realm may owe 18 months of its income at 4%.
+done = A bank was chartered at {region} with the monopoly of the note. It carries the realm's debt.
+
+[bank_central]
+mode = capitalist
+label = Central bank
+kind = reform
+group = The banks
+tools = 5
+stance = -0.3 0.4 0.2
+creeds = levellers 0.5, ledger -0.6, covenant -0.1, order 0.8
+bank = central
+# (the money owners lose the lever the debt gave them, and the state's own bank discounts the
+# works' bills in a slump, so plant is kept that the houses would have called in)
+effects = tools +0.18, ruling.org -0.08
+text = The bank of issue is the state's own. The realm may owe 24 months of its income at 3%, and half the interest comes back to the treasury.
+done = The bank of issue at {region} was made the state's own. Half of what the realm pays in interest comes home.

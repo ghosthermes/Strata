@@ -57,6 +57,11 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.keyboard.press('Escape'); await p.waitForTimeout(1200);
   const d3 = await p.evaluate(() => { const F = window.__strata.frame(); return F.y * 360 + F.mo * 30 + F.d; });
   ok(d3 > d2, `closing it starts the clock again (${d3 - d2} days on)`);
+  // item 495: a treasury in debt says who it owes and what a year of the debt costs
+  const debt = await p.evaluate(() => { const F = window.__strata.frame(), c = F.seat.credit; const was = c.slice(); F.seat.treasury = -40; c[4] = 40; c[5] = 1; document.querySelector('#ticker .res[data-fig="treasury"] .v').click(); const f = document.querySelector('#card .ledgerwin'); return { was, text: f ? f.textContent : '' }; });
+  ok(debt.was.length === 6 && { '-1': 60, 0: 80, 1: 40, 2: 15 }[debt.was[5]] === debt.was[4], `the frame carries the lender and the interest (bank law ${debt.was[5]}, ${debt.was[4] / 10} in 100)`);
+  ok(/to the chartered bank at 4 in 100 a year/.test(debt.text), 'Treasury: a debt names its lender and its interest');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close();
   process.exit(failed ? 1 : 0);

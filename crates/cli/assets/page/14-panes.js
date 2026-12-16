@@ -100,7 +100,9 @@
         if (next < 0) sit.push('<b style="color:var(--red)">' + esc("At this pace the treasury runs dry within the year. Sites stand idle and subsidies stop when it does.") + "</b>");
       }
       const cr = s.credit;
-      if (cr) { if (s.treasury < 0) sit.push(rich("Owed: " + n0(-s.treasury) + " of " + cr[1].toLocaleString() + " before a default.")); sit.push(rich(cr[2] > 0 ? "Credit is shut for " + cr[2] + (cr[2] === 1 ? " more year." : " more years.") : "The realm may still borrow " + n0(cr[0] + Math.min(0, s.treasury)) + ".")); }
+      // (item 495: who lends, and what a year of the debt costs, by the bank law in force)
+      const LENDER = ["the financiers' houses", "the note-printing houses", "the chartered bank", "the central bank"];
+      if (cr) { if (s.treasury < 0) sit.push(rich("Owed: " + n0(-s.treasury) + " of " + cr[1].toLocaleString() + " before a default" + (cr.length > 5 ? ", to " + LENDER[cr[5] + 1] + " at " + (cr[4] / 10) + " in 100 a year" + (cr[5] === 2 ? " after the half that comes home" : "") : "") + ".")); sit.push(rich(cr[2] > 0 ? "Credit is shut for " + cr[2] + (cr[2] === 1 ? " more year." : " more years.") : "The realm may still borrow " + n0(cr[0] + Math.min(0, s.treasury)) + ".")); }
       if ((F.wars || []).some(w => w.mine)) sit.push(rich("At war: the war draws " + F.upkeep + " a year.") + ' <button class="linkish" data-sub-go="war">War</button>');
       can = '<button data-sub-go="budget">Books</button><button data-sub-go="market">Levies and aid</button>' + leverLinks(s);
     }

@@ -21,6 +21,25 @@
 //! `SHUT_YEARS`. So a default is privatisation by force, and its cost is material: the
 //! dividends the realm no longer draws, and the clout the owners gain. Same rules in every
 //! realm (item 291).
+//!
+//! The banks (item 495, the Capital expansion's first law group).
+//!
+//! Thesis (Victoria 3): banking is a law group, and each law is a modifier on the interest a
+//! country pays and on how much it may owe.
+//! Counter: a modifier has no lender behind it. Marx's point in Capital III (ch. 25 to 36) is
+//! that credit is a relation between the owners of money and whoever must borrow, and that the
+//! state's debt is the oldest lever the money owners have on the state (I, ch. 31: the Bank of
+//! England began by lending its money to the government at 8%). Who the lender is decides who
+//! is paid, who can refuse, and who takes the works when the debt goes bad.
+//! Synthesis: a bank law names the lender, and the terms follow from who that is (`terms`).
+//! Under custom the financiers' houses lend as before. Free banking lets every house issue its
+//! own notes: money is easy, dear and quick to forgive, because the houses bid against each
+//! other and none can hold a grudge alone. A chartered bank buys the monopoly of the note by
+//! carrying the state's debt cheap: the realm borrows more for less, and one body of
+//! creditors holds all of it. A central bank is the state's own: it lends furthest and
+//! cheapest, and half the interest comes home, so the money owners lose their oldest lever,
+//! which is why their creed fights it. Nothing here touches mood (rule 289): every term is
+//! money owed, money paid, or works seized.
 
 use crate::owners::{CAPITAL, LANDED, STATE};
 
@@ -31,12 +50,44 @@ pub const INTEREST: f64 = 0.06;
 /// Years a realm's credit stays shut after it defaults.
 pub const SHUT_YEARS: i32 = 10;
 
-/// What a treasury with this income may borrow, unless its credit is shut.
-pub fn credit(rate: f64, shut: i32) -> f64 {
+/// The terms a realm borrows on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Terms {
+    /// How far the treasury may run into debt: months of its income.
+    pub months: f64,
+    /// Interest a year on what is owed.
+    pub interest: f64,
+    /// Years its credit stays shut after a default.
+    pub shut: i32,
+    /// The share of the interest that comes back to the treasury (the bank is the state's).
+    pub home: f64,
+}
+
+/// The terms under bank law `bank` (`Law::bank`; None is custom). See the module's note.
+pub fn terms(bank: Option<u8>) -> Terms {
+    match bank {
+        // free banking: many houses, each with its own notes
+        Some(0) => Terms { months: 18.0, interest: 0.08, shut: 5, home: 0.0 },
+        // a chartered bank: the monopoly of the note, paid for with cheap loans to the state
+        Some(1) => Terms { months: 18.0, interest: 0.04, shut: SHUT_YEARS, home: 0.0 },
+        // a central bank: the state's own lender
+        Some(2) => Terms { months: 24.0, interest: 0.03, shut: SHUT_YEARS, home: 0.5 },
+        _ => Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0 },
+    }
+}
+
+/// The bank law among these laws in force, if any.
+pub fn bank_of(enacted: &[usize]) -> Option<u8> {
+    let all = crate::laws::laws();
+    enacted.iter().find_map(|&l| all.get(l).and_then(|x| x.bank))
+}
+
+/// What a treasury with this income may borrow under these terms, unless its credit is shut.
+pub fn credit(rate: f64, shut: i32, terms: Terms) -> f64 {
     if shut > 0 || !debt_on() {
         0.0
     } else {
-        CREDIT_MONTHS * rate.max(0.0)
+        terms.months * rate.max(0.0)
     }
 }
 
@@ -49,7 +100,11 @@ pub fn debt_on() -> bool {
 impl crate::player::Seat {
     /// What the treasury may borrow now.
     pub fn credit(&self) -> f64 {
-        credit(self.rate, self.shut)
+        credit(self.rate, self.shut, self.terms())
+    }
+    /// The terms the treasury borrows on, by the bank law in force.
+    pub fn terms(&self) -> Terms {
+        terms(bank_of(&self.enacted))
     }
     /// What may be spent: the treasury and what it may borrow.
     pub fn funds(&self) -> f64 {
@@ -59,7 +114,10 @@ impl crate::player::Seat {
 
 impl crate::rulers::Purse {
     pub fn credit(&self) -> f64 {
-        credit(self.rate, self.shut)
+        credit(self.rate, self.shut, self.terms())
+    }
+    pub fn terms(&self) -> Terms {
+        terms(bank_of(&self.enacted))
     }
     pub fn funds(&self) -> f64 {
         self.treasury + self.credit()
@@ -67,6 +125,13 @@ impl crate::rulers::Purse {
 }
 
 impl crate::history::Sim {
+    /// The terms realm `p` borrows on: the player's by her books, another realm's by its ruler's.
+    pub fn terms_of(&self, p: usize) -> Terms {
+        match self.seat.as_ref().filter(|s| !s.over) {
+            Some(s) if self.regions[s.region].polity == p => s.terms(),
+            _ => self.polities[p].purse.terms(),
+        }
+    }
     /// The year's interest and defaults, in every realm (see the module's note). Run after
     /// the books are closed.
     pub(crate) fn debt_year(&mut self, year: i32) {
@@ -80,12 +145,12 @@ impl crate::history::Sim {
             }
             let played = me == Some(p);
             let home = self.polities[p].capital_region;
-            let (treasury, rate, shut) = if played {
+            let (treasury, rate, shut, terms) = if played {
                 let s = self.seat.as_ref().unwrap();
-                (s.treasury, s.rate, s.shut)
+                (s.treasury, s.rate, s.shut, s.terms())
             } else {
                 let x = &self.polities[p].purse;
-                (x.treasury, x.rate, x.shut)
+                (x.treasury, x.rate, x.shut, x.terms())
             };
             if shut > 0 {
                 if played {
@@ -99,13 +164,15 @@ impl crate::history::Sim {
                 continue;
             }
             // the interest, to the lenders at home if there are any
-            let interest = INTEREST * owed;
-            self.pay_debt(p, played, -interest);
+            // (under a central bank a share of it comes home: the lender is the state's own)
+            let interest = terms.interest * owed;
+            let out = interest * (1.0 - terms.home);
+            self.pay_debt(p, played, -out);
             if self.may_own_at(home, CAPITAL) {
-                self.polities[p].purse.pools[CAPITAL] += interest;
+                self.polities[p].purse.pools[CAPITAL] += out;
             }
-            let owed = owed + interest;
-            if owed <= CREDIT_MONTHS * rate.max(0.0) && shut <= 0 {
+            let owed = owed + out;
+            if owed <= terms.months * rate.max(0.0) && shut <= 0 {
                 continue;
             }
             // default: the creditors take the realm's works at their written-down worth
@@ -150,18 +217,18 @@ impl crate::history::Sim {
             self.pay_debt(p, played, owed);
             if played {
                 let s = self.seat.as_mut().unwrap();
-                s.shut = SHUT_YEARS;
+                s.shut = terms.shut;
                 s.defaults += 1;
             } else {
                 let x = &mut self.polities[p].purse;
-                x.shut = SHUT_YEARS;
+                x.shut = terms.shut;
                 x.defaults += 1;
             }
             let name = self.polities[p].name.clone();
             let text = if took >= 0.05 {
-                format!("Year {year}: {name} defaulted on its debts. Its creditors took {:.0} levels of its works at their written-down worth, and the rest of what it owed was repudiated. Its credit is shut for {SHUT_YEARS} years.", took.max(1.0))
+                format!("Year {year}: {name} defaulted on its debts. Its creditors took {:.0} levels of its works at their written-down worth, and the rest of what it owed was repudiated. Its credit is shut for {} years.", took.max(1.0), terms.shut)
             } else {
-                format!("Year {year}: {name} defaulted on its debts and repudiated them. Its credit is shut for {SHUT_YEARS} years.")
+                format!("Year {year}: {name} defaulted on its debts and repudiated them. Its credit is shut for {} years.", terms.shut)
             };
             self.event(year, Some(home), crate::society::EventKind::Crisis, text, vec![]);
         }
@@ -179,6 +246,72 @@ impl crate::history::Sim {
             }
         } else {
             self.polities[p].purse.treasury += amount;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::history::Sim;
+    use crate::world::generate;
+
+    fn law(id: &str) -> usize {
+        crate::laws::laws().iter().position(|l| l.id == id).unwrap_or_else(|| panic!("no law {id}"))
+    }
+
+    /// Three bank laws beside the custom, one group, under capital, and each names its terms.
+    #[test]
+    fn the_banks_are_three_laws_beside_the_custom() {
+        for (n, id) in ["bank_free", "bank_chartered", "bank_central"].iter().enumerate() {
+            let l = &crate::laws::laws()[law(id)];
+            assert_eq!(l.group, "The banks");
+            assert_eq!(l.modes, vec![crate::society::Mode::Capitalist]);
+            assert_eq!(l.bank, Some(n as u8));
+            assert_eq!(bank_of(&[law(id)]), Some(n as u8));
+            assert_ne!(terms(l.bank), terms(None), "{id} lends on the custom's terms: it is a name only");
+        }
+        assert_eq!(bank_of(&[law("ten_hours")]), None);
+        assert_eq!(terms(None), Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0 });
+        // the state's own bank lends furthest and cheapest; free money is the dearest
+        assert!(terms(Some(2)).months > terms(Some(1)).months && terms(Some(2)).interest < terms(Some(1)).interest);
+        assert!(terms(Some(0)).interest > INTEREST && terms(Some(0)).shut < SHUT_YEARS);
+    }
+
+    /// A realm that owes pays the interest its bank law sets, and under a central bank half of
+    /// it comes home; past the law's limit it defaults and its credit is shut for the law's years.
+    #[test]
+    fn a_realm_borrows_on_its_bank_laws_terms() {
+        for id in ["custom", "bank_free", "bank_chartered", "bank_central"] {
+            let mut sim = Sim::new(generate(3, 24), 3);
+            for y in 1..=20 {
+                sim.step(y);
+            }
+            let p = (0..sim.polities.len()).find(|&p| sim.polities[p].alive).unwrap();
+            let enacted = if id == "custom" { vec![] } else { vec![law(id)] };
+            let t = terms(bank_of(&enacted));
+            {
+                let x = &mut sim.polities[p].purse;
+                x.enacted = enacted.clone();
+                x.rate = 10.0;
+                x.shut = 0;
+                x.treasury = -60.0;
+            }
+            assert_eq!(sim.polities[p].purse.credit(), t.months * 10.0, "{id}");
+            let defaults = sim.polities[p].purse.defaults;
+            sim.debt_year(21);
+            let x = &sim.polities[p].purse;
+            let paid = 60.0 * t.interest * (1.0 - t.home);
+            assert!((x.treasury + 60.0 + paid).abs() < 1e-9, "{id}: owes {} after a year, not {}", -x.treasury, 60.0 + paid);
+            assert_eq!(x.defaults, defaults, "{id}: 60 owed on an income of 120 a year is within every limit");
+            // past the limit
+            sim.polities[p].purse.treasury = -(t.months * 10.0 + 1.0);
+            sim.debt_year(22);
+            let x = &sim.polities[p].purse;
+            assert_eq!(x.defaults, defaults + 1, "{id}");
+            assert_eq!(x.shut, t.shut, "{id}");
+            assert!(x.treasury.abs() < 1e-9, "{id}: a default leaves nothing owed");
+            assert_eq!(x.credit(), 0.0, "{id}: credit is shut after a default");
         }
     }
 }

@@ -1762,9 +1762,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 esc(ln),
                 esc(ld),
                 num(s.treasury, 0),
-                // what may be spent, and the debt: [credit room, the most it may owe, years shut, defaults]
+                // what may be spent, and the debt: [credit room, the most it may owe, years shut, defaults,
+                // interest a year in 1000, the bank law in force (-1 custom, 0 free, 1 chartered, 2 central)]
                 num(s.funds(), 0),
-                format!("[{},{},{},{}]", num(s.credit(), 0), num(strata_sim::debt::CREDIT_MONTHS * s.rate.max(0.0), 0), s.shut, s.defaults),
+                format!("[{},{},{},{},{},{}]", num(s.credit(), 0), num(s.terms().months * s.rate.max(0.0), 0), s.shut, s.defaults, num(s.terms().interest * (1.0 - s.terms().home) * 1000.0, 0), strata_sim::debt::bank_of(&s.enacted).map_or(-1, |b| b as i32)),
                 num(s.estate, 0),
                 // each lever: name, lowest, highest, what is ordered, help, default; then what is in
                 // force, the floor and ceiling the laws allow and the laws that set them, days until
