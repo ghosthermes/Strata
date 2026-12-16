@@ -2,6 +2,7 @@
 //! A plain C ABI: JavaScript calls these functions and reads JSON strings back out of
 //! wasm memory with `out_ptr()` and `out_len()`.
 
+mod geo;
 use std::cell::RefCell;
 use std::fmt::Write;
 use strata_sim::history::Sim;
@@ -1257,6 +1258,8 @@ pub extern "C" fn world_json() -> *const u8 {
             let _ = write!(o, "\"fert8\":\"{}\",", b(&|i| (w.fert[i] as f64 * 255.0).round() as u8));
             let _ = write!(o, "\"lakes\":{},", list(g.lake_salt.iter(), |s| if *s { "1".into() } else { "0".into() }));
             let _ = write!(o, "\"lake8\":\"{}\",", b(&|i| if g.lake[i] < 0 { 0 } else if g.lake_salt[g.lake[i] as usize] { 2 } else { 1 }));
+            // the seas, ranges, great rivers and lakes, found and named (item 492)
+            let _ = write!(o, "\"geo\":{},", geo::geo_json(w));
         } else {
             let glyphs: String = (0..W * H).map(|i| if w.river[i] && !w.biome[i].is_water() { '~' } else { w.biome[i].glyph() }).collect();
             let _ = write!(o, "\"glyph\":{},", esc(&glyphs));

@@ -296,6 +296,7 @@
   // is still the Combine's, and the Combine is still capital however feudal its provinces.
   const POL_MODE = { Fiefs: 0, Combine: 1, "Free Commune": 2, Directorate: 3, Wastes: 4 };
   const polMode = p => { const m = POL_WORD.exec(F.pn[p] || ""); return m ? POL_MODE[m[1]] : -1; };
+  let geoDrawn = 0; if (BENCH) BENCH.geo = () => ({ geo: world.geo, drawn: geoDrawn, zoom });
   function atlasNames(ctx) {
     let by;
     if (LOOP) by = gatlas();
@@ -336,6 +337,27 @@
         ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(name, 0, 0);
         ctx.fillStyle = p === mine ? S("own") : MODE_COL[polMode(p)] || MODE_COL[e.mode] || C("fg"); ctx.fillText(name, 0, 0);
       });
+    }
+    // Named geography (item 492, C4 of the outside review of 16 Dec: "ranges, rivers and seas
+    // lettered on the map as an atlas does"). The engine finds and names them from the ground
+    // (crates/web/src/geo.rs); here they are lettered only where nothing else stands, after the
+    // realms and before the regions, in the map's own quiet ink: no hue, since no figure stands
+    // behind a name. Seas at every zoom, ranges and lakes a step in, rivers a step further.
+    const GEO = world.geo; geoDrawn = 0;
+    if (GEO && VIEW.geo !== 0) {   // (it can be put away in View)
+      const put = (x, y, words, size, space, ink, alpha) => {
+        ctx.font = size + "px " + C("font-display"); letter(space);
+        const X = Math.round((x + 0.5) * cw), Y = Math.round((y + 0.5) * chh), w = ctx.measureText(words).width + 14, hh = size * 0.5 + 4, box = [X - w / 2, Y - hh, X + w / 2, Y + hh];
+        if (!free(box)) return; placed.push(box); geoDrawn++;
+        upright(ctx, X, Y, () => { ctx.globalAlpha = alpha; ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.lineWidth = 3; ctx.strokeText(words, 0, 0); ctx.fillStyle = ink; ctx.fillText(words, 0, 0); ctx.globalAlpha = 1; });
+      };
+      GEO.seas.forEach(([x, y, nm, reach], k) => put(x, y, (nm + (k < 2 && reach >= 14 ? " Ocean" : " Sea")).toUpperCase(), 13, "5px", C("fg"), 0.6));
+      if (zoom >= 1.3) {
+        GEO.ranges.forEach(([x, y, nm]) => put(x, y, (nm + " Range").toUpperCase(), 11, "3px", C("fg"), 0.8));
+        GEO.lakes.forEach(([x, y, nm]) => put(x, y + 1.6, "Lake " + nm, 12, "1px", C("fg"), 0.8));
+      }
+      if (zoom >= 1.7) GEO.rivers.forEach(([x, y, nm]) => put(x, y - 1.4, nm + " River", 12, "1px", C("fg"), 0.8));
+      ctx.font = "16px " + C("font-display");
     }
     if (zoom >= 2.2) {
       letter("0px");
