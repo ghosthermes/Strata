@@ -374,6 +374,21 @@ pub fn invest_share(pi: f64, nu: f64) -> f64 {
     let will = ((pi / nu - R_LOW) / (R_HIGH - R_LOW)).clamp(0.0, 1.0 - OWNERS_EAT);
     will * pi.max(0.0)
 }
+/// The credit triangle's tension: the interest the works pay (a share of output) over the
+/// surplus that stands above the profit floor before interest is paid. `profit` is the profit
+/// share after interest, as the engine keeps it. 1 when what is left after interest is the
+/// floor; 0 with no debt; 1.5 at most, as every tension.
+pub fn credit_tension(interest: f64, profit: f64, floor: f64) -> f64 {
+    if interest <= 0.0 {
+        return 0.0;
+    }
+    let above = profit + interest - floor;
+    if above <= 0.0 {
+        1.5
+    } else {
+        clamp(interest / above)
+    }
+}
 /// The profit share below which capital cannot replace worn plant even ploughing back all the
 /// owners do not eat. Derived, not chosen.
 pub fn profit_floor(nu: f64) -> f64 {
@@ -432,6 +447,12 @@ pub struct Triangles {
     /// here over half of it; 1 is the limit. Not antagonistic: it never breaks an order, and
     /// acts through the surplus layer (capital's squeeze is read after rent).
     pub rent: f64,
+    /// The credit triangle (Raven's approval, 16 Dec; a triangle inside the surplus layer, under
+    /// capital): productive capital against interest-bearing capital, mediated by the banks, on
+    /// the ground of the works' debt. Interest over the surplus above the profit floor
+    /// (`credit_tension`); 1 is the limit, where interest leaves the works less than replaces
+    /// worn plant. Not antagonistic: it acts through the surplus layer.
+    pub credit: f64,
     /// Years each layer has stood at its limit, running.
     pub at_limit: [u32; 5],
     /// Would an antagonistic triangle break the order this year?
@@ -470,6 +491,11 @@ impl Triangles {
         t.rent = if r.mode == Mode::Capitalist && r.output > 0.0 {
             let rs = r.rent / r.output;
             clamp(rs / (rs + r.profit_share.max(0.0)).max(1e-6) / 0.5)
+        } else {
+            0.0
+        };
+        t.credit = if r.mode == Mode::Capitalist && marx_accumulation() {
+            credit_tension(r.interest * r.d, r.profit_share, profit_floor(capital_output_of(r)))
         } else {
             0.0
         };

@@ -314,4 +314,53 @@ mod tests {
             assert_eq!(x.credit(), 0.0, "{id}: credit is shut after a default");
         }
     }
+
+    /// The credit triangle's reading (slice 1): no debt, no tension; at the limit the works
+    /// keep the floor and no more; past it the reading stands at its ceiling.
+    #[test]
+    fn credit_is_read_against_the_profit_floor() {
+        use crate::triangles::credit_tension;
+        assert_eq!(credit_tension(0.0, 0.25, 0.12), 0.0);
+        // 2 of output in interest out of 15 above the floor before it is paid
+        assert!((credit_tension(0.02, 0.25, 0.12) - 0.02 / 0.15).abs() < 1e-12);
+        // what is left after interest is exactly the floor
+        assert!((credit_tension(0.05, 0.12, 0.12) - 1.0).abs() < 1e-12);
+        assert_eq!(credit_tension(0.05, 0.02, 0.12), 1.5);
+        assert!(credit_tension(0.03, 0.2, 0.12) < credit_tension(0.06, 0.17, 0.12), "more interest out of the same surplus is more tension");
+    }
+
+    /// Under capital the works pay their realm's bank law's rate, and what they pay reaches
+    /// capital's pool: the money owners' take.
+    #[test]
+    fn the_works_pay_interest_at_the_bank_laws_rate_into_the_pool() {
+        use crate::owners::CAPITAL;
+        use crate::society::Mode;
+        let run = |id: &str, debt: f64| -> (f64, f64, f64) {
+            let mut sim = Sim::new(generate(3, 24), 3);
+            for y in 1..=120 {
+                sim.step(y);
+            }
+            let i = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].counted && sim.may_own_at(i, CAPITAL)).expect("a capitalist region by year 120");
+            let p = sim.regions[i].polity;
+            sim.polities[p].purse.enacted.retain(|&l| crate::laws::laws()[l].bank.is_none());
+            if id != "custom" {
+                sim.polities[p].purse.enacted.push(law(id));
+            }
+            for j in 0..sim.regions.len() {
+                if sim.regions[j].polity == p {
+                    sim.regions[j].d = debt;
+                }
+            }
+            sim.step(121);
+            (sim.regions[i].interest, sim.polities[p].purse.pooled[CAPITAL], sim.regions[i].tri.credit)
+        };
+        for id in ["custom", "bank_free", "bank_chartered", "bank_central"] {
+            let t = terms(if id == "custom" { None } else { Some(crate::laws::laws()[law(id)].bank.unwrap()) });
+            let (rate, with, tension) = run(id, 1.0);
+            let (_, without, calm) = run(id, 0.0);
+            assert_eq!(rate, t.interest, "{id}");
+            assert!(with > without, "{id}: interest on a debt of a year's output did not reach the pool ({with} against {without})");
+            assert!(tension > calm, "{id}: a debt of a year's output raised no credit tension ({tension} against {calm})");
+        }
+    }
 }

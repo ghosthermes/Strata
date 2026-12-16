@@ -82,6 +82,18 @@
       if (by.length && by[0][1] > 0) { whereT = "Where it is made"; where = rows(by.slice(0, 6).map(([i, v]) => [go(i), pct(v / sumR) + ' <small class="muted">' + (v / sumR * all / Math.max(1, F.r[i][2]) * 1000).toFixed(0) + " a thousand people</small>"])); }
       const out = idx.filter(i => F.r[i][18] > 0.004).sort((a, b) => F.r[b][18] - F.r[a][18]);
       for (const i of out.slice(0, 3)) sit.push(go(i) + ": " + rich(pct(F.r[i][18]) + " of its hands are out on strike or risen."));
+      // The credit triangle, slice 1: what the works owe the banks and how the surplus divides
+      // between the owners of the works and the owners of money, weighed by what each region
+      // makes. Shown only where interest is a figure worth reading (BADGE RULE).
+      const cap = idx.filter(i => F.r[i].length > 23 && F.r[i][21] > 0), wsum = cap.reduce((a, i) => a + (F.r[i][19] || 0), 0);
+      if (wsum > 0) {
+        const wavg = f => cap.reduce((a, i) => a + f(F.r[i]) * (F.r[i][19] || 0), 0) / wsum, owed = wavg(r => r[20]), intr = wavg(r => r[20] * r[21] / 1000), prof = wavg(r => Math.max(0, r[22]));
+        if (intr >= 0.001) {
+          sit.push(rich("The works owe the banks " + (owed * 100).toFixed(0) + " in 100 of a year's product. Of the surplus, " + pct(prof / (prof + intr)) + " is profit of enterprise and " + pct(intr / (prof + intr)) + " is interest."));
+          const hot = cap.filter(i => F.r[i][23] >= 0.5).sort((a, b) => F.r[b][23] - F.r[a][23])[0];
+          if (hot !== undefined) sit.push(go(hot) + ": " + rich("interest takes " + pct(Math.min(1, F.r[hot][23])) + " of what the works clear above the cost of replacing worn plant."));
+        }
+      }
       const sites = (F.build && F.build.sites) || []; if (sites.length) sit.push(rich(sites.length + (sites.length === 1 ? " building is" : " buildings are") + " going up.") + ' <button class="linkish" data-sub-go="build">Build</button>');
       const shortG = mk.map((m, k) => [k, m[3]]).filter(x => x[1] > 0.25).sort((a, b) => b[1] - a[1]).slice(0, 3);
       if (shortG.length) sit.push(rich("Short on the market: " + shortG.map(([k, v]) => world.goods[k].toLowerCase() + " (" + pct(v) + ")").join(", ") + ".") + ' <button class="linkish" data-sub-go="market">Market</button>');

@@ -232,6 +232,9 @@ pub struct Region {
     /// Goods held unsold last year, as a share of a year's demand (`triangles::unsold`).
     /// Read under capital (investment follows sales).
     pub held_was: f64,
+    /// The rate of interest the works paid on their debt `d` this year: the bank law's
+    /// (`debt::terms`; the credit triangle, slice 1). 0 outside capital.
+    pub interest: f64,
     /// Improvement rent (item 444): the land-work levels raised on the estates' ground since the
     /// last lease ran out, the levels counted at the last look, and the rent the lease ends have
     /// added so far, as a share of what the land yields (`triangles::ground_rent`).
@@ -742,6 +745,7 @@ impl Sim {
             book: 1.0,
             ages: vec![],
             held_was: 0.0,
+            interest: 0.0,
             improved: 0.0,
             land_was: -1.0,
             lease_rent: 0.0,
@@ -1200,6 +1204,9 @@ impl Sim {
         // who takes the ground rent (item 443): the estates, or the treasury in part or whole
         let land_take = crate::triangles::land_take(self.land_here(i));
         let nation = land_take >= 1.0;
+        // who lends to the works, and at what rate (the credit triangle, slice 1)
+        let bank = self.terms_of(pol);
+        let mut interest_paid = 0.0;
         let r = &mut self.regions[i];
         let land = (r.capacity * r.fert / r.pop.max(1.0)).max(0.05).dpow(0.35);
         let salv = 1.0 + 0.3 * r.salvage;
@@ -1322,6 +1329,14 @@ impl Sim {
                 // Under capital, accumulation follows Marx (triangles.rs): owners invest out of
                 // surplus by how well capital pays, and the capital-output ratio rises with plant.
                 let marx = !dir && crate::triangles::marx_accumulation();
+                // The credit triangle, slice 1 (Raven's approval, 16 Dec). Thesis: the works'
+                // debt paid a fixed 3% to nobody. Counter: interest is a part of the surplus
+                // that one fraction of capital pays another (Capital III ch. 23); a rate with
+                // no lender and no receiver is a leak, not a relation. Synthesis: the rate is
+                // the bank law's, and what is paid goes into capital's pool below, as the
+                // money owners' take.
+                let rate = if marx { bank.interest } else { rate };
+                r.interest = if marx { rate } else { 0.0 };
                 let nu = if marx { crate::triangles::capital_output_of(r) } else { nu };
                 // under the general law, productivity grows as fast as owners deepen their plant
                 let alpha = if marx && crate::triangles::law_on() { r.prod_growth } else { alpha };
@@ -1373,6 +1388,9 @@ impl Sim {
                     r.d = r.d.clamp(if marx { 0.0 } else { -1.0 }, 12.0);
                 }
                 let pi = 1.0 - r.w / yf - rate * r.d - rent_share;
+                if marx {
+                    interest_paid = rate * r.d * y;
+                }
                 r.rent = rent;
                 // goods made this year and left in the warehouses: surplus not realised
                 let (held, unsold_now) = if marx && crate::triangles::sales_on() {
@@ -1704,6 +1722,9 @@ impl Sim {
         }
         if pooled.1 > 0.0 {
             self.pool_income(self.regions[i].polity, pooled.0, pooled.1);
+        }
+        if interest_paid > 0.0 && crate::owners::pools_on() {
+            self.pool_income(self.regions[i].polity, crate::owners::CAPITAL, interest_paid);
         }
         // (tribute is collected at the source, above; tax and levies here)
         let inflow = if self.regions[i].mode == Mode::Tributary { inflow } else { inflow * collect };
@@ -2396,7 +2417,8 @@ impl Sim {
             Mode::Capitalist => {
                 let pi = r.profit_share;
                 let over = if r.w < 0.45 && r.v < 0.85 { 1.0 } else { r.pressure.overhang };
-                let feeds = vec![("debt", r.d / 3.5), ("squeezed profit", ((0.1 - pi) / 0.1).clamp(0.0, 1.0)), ("unsold goods", over), ("anger in the streets", unrest / 0.65)];
+                // (the debt line reads the credit triangle: interest against the surplus above the floor)
+                let feeds = vec![("debt", if crate::triangles::marx_accumulation() { r.tri.credit } else { r.d / 3.5 }), ("squeezed profit", ((0.1 - pi) / 0.1).clamp(0.0, 1.0)), ("unsold goods", over), ("anger in the streets", unrest / 0.65)];
                 let met = r.d > 3.5 || pi < 0.0 || over >= 1.0 || unrest > 0.65;
                 (feeds, if met { 1.0 } else { 0.0 }, (7 - (year - r.pressure.last_crisis)).max(6 - since))
             }
