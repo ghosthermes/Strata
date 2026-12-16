@@ -22,7 +22,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.click('[data-era="160"]'); await p.waitForSelector('#begin', { timeout: 60000 });
   ok(await p.evaluate(() => !!window.StrataSound && Object.keys(StrataSound.INSTR).length >= 20), 'the sound engine is on the page');
   ok(!!(await p.$('#soundbtn')), 'the start card has a Sound button');
-  await p.click('#soundbtn'); await p.waitForTimeout(100);
+  await p.evaluate(() => { const d = document.querySelector('details.setup'); if (d) d.open = true; }); await p.click('#soundbtn'); await p.waitForTimeout(100);
   ok(!!(await p.$('#snd-on')) && !!(await p.$('#snd-bass')) && !!(await p.$('#snd-vol')), 'the Sound card holds sound, volume and bassline');
   await p.click('#snd-hover'); await p.click('#snd-back');
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem('strata-sound')).hover === false), 'a sound setting is kept on this device (hover ticks, on by default, turned off)');

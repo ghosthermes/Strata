@@ -16,15 +16,15 @@
   // usual: [[order, share of the map], ...] largest first, then hunger, unrest, wars under way.
   // hard: how the four compare, hunger and unrest rising from each era to the next.
   const ERAS = {
-    0: { name: "The Severance", tag: "everything undecided", hard: ["lean years", "orange"], usual: [[[0, 1]], null, null, 0] },
-    80: { name: "The First Overturnings", tag: "a good first game", hard: ["mildest", "green"], usual: [[[1, 0.73], [0, 0.10]], 0.21, 0.20, 3] },
-    160: { name: "The High Strain", tag: "you inherit a crisis", hard: ["harder", "orange"], usual: [[[1, 0.70], [3, 0.22]], 0.31, 0.30, 2] },
-    240: { name: "The Long Contest", tag: "old powers, old grudges", hard: ["hardest", "red"], usual: [[[1, 0.47], [3, 0.43]], 0.41, 0.36, 2] },
+    0: { name: "The Severance", tag: "everything undecided", why: "Every realm starts as fiefs of the same size, and no one is armed against you. The first harvests are thin, so the trouble is food.", hard: ["lean years", "orange"], usual: [[[0, 1]], null, null, 0] },
+    80: { name: "The First Overturnings", tag: "a good first game", why: "Mildest because the fewest go hungry, rivals are still small, and the wars are local.", hard: ["mildest", "green"], usual: [[[1, 0.73], [0, 0.10]], 0.21, 0.20, 3] },
+    160: { name: "The High Strain", tag: "you inherit a crisis", why: "Harder because a third go hungry, the first Directorates have formed, and most seats arrive with a crisis under way.", hard: ["harder", "orange"], usual: [[[1, 0.70], [3, 0.22]], 0.31, 0.30, 2] },
+    240: { name: "The Long Contest", tag: "old powers, old grudges", why: "Hardest because four in ten go hungry, capital and the Directorates split the map, and every rival is large and armed.", hard: ["hardest", "red"], usual: [[[1, 0.47], [3, 0.43]], 0.41, 0.36, 2] },
   };
   const eraBadges = y => {
     const e = ERAS[y], [orders, hu, un, wars] = e.usual;
     return badge(e.hard[0], e.hard[1], "How hard a start this usually is, against the other eras") +
-      orders.map(([m, x]) => '<span class="chip" style="background:' + MODE_COL[m] + '" title="' + esc("The share of the map this order holds at year " + y + " in most worlds") + '">' + MODES[m] + " " + Math.round(x * 100) + "%</span>").join(" ") +
+      orders.map(([m, x]) => '<span class="chip" style="background:' + MODE_COL[m] + '" title="' + esc("The share of the map this order holds at year " + y + " in most worlds") + '">' + MODES[m] + " " + Math.round(x * 100) + "%</span>").join(" ") + " " +
       (hu === null ? badge("hunger to come", "orange", "Nothing has been lived yet: the first harvests are thin") : badge("hunger " + pct(hu), hu > 0.3 ? "orange" : "", "Hunger across the world, in most worlds")) +
       (wars ? badge(wars + (wars === 1 ? " war" : " wars"), "", "Wars under way, in most worlds") : "");
   };
@@ -37,6 +37,27 @@
   // to be as it is, land won and lost, risings, famines, wars and peaces), one sentence each
   // under a year and a badge, at most five, and the rest only counted.
   const REALM_WORDS = "(?:Fiefs|Combine|Free Commune|Directorate|Wastes)";
+  // What kind of overturning (item 483, the outside review of 16 Dec: "a bourgeois revolution, a
+  // military coup, a general uprising, and a socialist revolution shouldn't necessarily share the
+  // same event classification"). The engine already tells them apart: each change of order is one
+  // of its named ways out of a crisis (history.rs), and a realm's name carries the order it left
+  // and the order it took. The badge names the way, in the colour of the order that came of it.
+  const TURN_WORDS = [[/overthrew the lords/, "Burghers' revolution", 1], [/seized the land in common/, "Peasant rising", 2], [/workers' councils took/, "Workers' revolution", 2], [/fused into a Directorate/, "Directorate formed", 3],
+    [/general rising overthrew/, "General rising", 2], [/liberal charter/, "Liberal charter", 1], [/cadre turned the councils/, "Cadre takeover", 3], [/market reformers/, "Market restoration", 1],
+    [/warlord imposed tribute/, "Warlord's tribute", 0], [/federated into a commune/, "Commune founded", 2], [/dissolved into hunger|sprawl fell apart|warring bureaus|commune broke apart/, "Collapse", 4]];
+  const TURN_PAIR = { "Fiefs>Combine": 0, "Fiefs>Free Commune": 1, "Combine>Free Commune": 2, "Combine>Directorate": 3, "Directorate>Free Commune": 4, "Directorate>Combine": 5, "Free Commune>Directorate": 6, "Free Commune>Combine": 7, "Wastes>Fiefs": 8, "Wastes>Free Commune": 9 };
+  const TURN_COL = ["yellow", "blue", "red", "purple", "gray"];
+  function turnKind(text) {
+    let t = TURN_WORDS.find(w => w[0].test(text));
+    if (!t) { const m = text.match(new RegExp("The (" + REALM_WORDS.slice(3, -1) + ") .*? became the (" + REALM_WORDS.slice(3, -1) + ") ")); if (m) t = m[2] === "Wastes" ? TURN_WORDS[10] : TURN_WORDS[TURN_PAIR[m[1] + ">" + m[2]]]; }
+    if (t) return [t[1], TURN_COL[t[2]]];
+    // an order put in from outside or from above, and a war's front turning on its rulers
+    const to = (text.match(/(?:gave way to|to) (tributary|capitalist|communal|directorate|collapsed)\b/) || [])[1], col = to ? TURN_COL[MODES.indexOf(to)] || "purple" : "purple";
+    if (/remade .* after its own order/.test(text)) return ["Remade from above", col];
+    if (/victors put their own order in|and imposed \w+ relations/.test(text)) return ["Order imposed by war", col];
+    if (/front turned/.test(text)) return ["Front turned", "orange"];
+    return ["Change of order", "purple"];
+  }
   function realmStory(p, idx) {
     const base = F.pn[p].replace(new RegExp("^" + REALM_WORDS + " "), ""), named = new RegExp("\\b" + REALM_WORDS + " " + base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b");
     const anyRealm = new RegExp("\\b" + REALM_WORDS + " "), mine = new Set(idx), seat = F.seat.region;
@@ -49,7 +70,7 @@
       if (!here && !nm) continue;
       let b = null;
       if (k === 0 && (nm || r === seat)) b = ["Founded", "yellow", 9, true];
-      else if (k === 11 && here) b = ["Overturned", "purple", r === seat ? 8 : 6, r === seat];
+      else if (k === 11 && here) b = [...turnKind(text), r === seat ? 8 : 6, r === seat];
       else if (k === 14 && nm) { const after = text.split(" became ")[1] || ""; b = named.test(after) ? ["Broke away", "yellow", 9, true] : ["Lost land", "red", 6]; if (!named.test(after)) tally.lost++; }
       else if (k === 13 && nm) { const won = text.search(named) === text.search(anyRealm); b = won ? ["Won land", "green", 6] : ["Lost land", "red", 6]; tally[won ? "won" : "lost"]++; }
       else if (k === 20 && nm) { if (/declared war/.test(text)) tally.war++; b = ["War", "orange", 4]; }
@@ -77,7 +98,7 @@
   function startCard() {
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region], idx = realmIdx();
     const counts = MODES.map((m, i) => F.r.filter(x => x[0] === i).length);
-    const have = MODES.map((m, i) => counts[i] ? '<span class="chip" style="background:' + MODE_COL[i] + '">' + counts[i] + " " + m + "</span>" : "").join(" ");
+    const have = MODES.map((m, i) => counts[i] ? '<span class="chip" style="background:' + MODE_COL[i] + '">' + tt(MODE_TT[i], counts[i] + " " + m) + "</span>" : "").join(" ");
     overlay = "mode"; $("overlay").value = "mode"; drawMap();
     $("card").hidden = false; $("card").classList.add("start");
     const pols = [...new Set(F.r.map(x => x[1]))], nPol = pols.length, un = F.r.reduce((a, x) => a + x[4], 0) / F.r.length;
@@ -88,9 +109,10 @@
       const hu = avg(15), un = avg(4), st = Math.max(0, ...idx.map(i => F.r[i][13])), nc = (F.seat.causes || []).length, war = F.wars.some(w => w.mine);
       // at the Severance nothing has been lived yet, so every reading is an empty zero: say what the first years are instead
       if (F.y === 0) return { col: "orange", name: "An untried seat", tag: "lean years ahead", text: "Nothing has been lived here yet. The harvests after the Severance are thin: expect about half the people hungry for years, a famine in a bad year, and anger in the villages by the time the quiet years end.", figs: "" };
-      const lvl = hu > 0.5 || un > 0.4 || st > 2.5 ? 2 : hu > 0.25 || un > 0.2 || st > 1.2 || war ? 1 : 0;
+      const food = realmTotals().food;
+      const lvl = hu > 0.5 || un > 0.4 || st > 2.5 ? 2 : hu > 0.25 || un > 0.2 || st > 1.2 || war || food < 1 ? 1 : 0;
       const tone = (x, a, b) => x > b ? "red" : x > a ? "orange" : "green";
-      const figs = badge("hunger " + pct(hu), tone(hu, 0.25, 0.5), "Hunger across the realm") + badge("unrest " + pct(un), tone(un, 0.2, 0.4), "Unrest across the realm") + badge("strain " + st.toFixed(2), tone(st, 1.2, 2.5), "The worst strain in the realm") +
+      const figs = badge("hunger " + pct(hu), tone(hu, 0.25, 0.5), "Hunger across the realm") + badge("food " + food.toFixed(1) + " mo", food < 1 ? "red" : food < 3 ? "orange" : "green", "Months the realm could eat from the grain in store. Under one month, a bad harvest is hunger at once") + badge("unrest " + pct(un), tone(un, 0.2, 0.4), "Unrest across the realm") + badge("strain " + st.toFixed(2), tone(st, 1.2, 2.5), "The worst strain in the realm") +
         (nc ? badge(nc + " cause" + (nc === 1 ? "" : "s") + " afoot", "orange") : "") + (war ? badge("at war", "red") : "");
       return { col: ["green", "orange", "red"][lvl], name: ["A calm seat", "A tense seat", "A seat on the edge"][lvl], tag: ["a good place to learn", "trouble is gathering", "a hard campaign"][lvl], text: "", figs };
     })();
@@ -106,22 +128,32 @@
     const risk = (F.risks || []).find(x => x[0] === F.seat.region), feeds = risk ? risk[6] : [];
     const near = x => x >= 1 ? "red" : x >= 0.6 ? "orange" : "";
     const order = '<div class="order"><div><span class="lbl">' + tt("lever", "levers") + "</span> " + F.seat.levers.map(l => badge(l[0])).join("") + "</div>" +
-      (feeds.length ? '<div><span class="lbl">' + tt("strain", "feeds") + "</span> " + feeds.map(([name, x]) => badge(name, near(x), pct(Math.min(1, x)) + " of its limit here")).join("") + "</div>" : "") +
+      (feeds.length ? '<div><span class="lbl">' + tt("what feeds strain", "contradictions") + '</span><ul class="feeds">' + feeds.map(([name, x]) => "<li>" + badge(name, near(x)) + '<span class="lim" style="--b:var(--' + (near(x) || "dim") + ')"><i style="width:' + Math.round(Math.min(1, x) * 100) + '%"></i></span><span class="fig">' + pct(Math.min(1, x)) + '</span> <span class="muted">of its limit</span></li>').join("") + "</ul></div>" : "") +
       (F.y > 0 ? '<div class="reading">' + rich(readSeat()) + "</div>" : "") + "</div>";
+    const modeChip = (i, label) => '<span class="chip" style="background:' + MODE_COL[i] + '">' + tt(MODE_TT[i], label) + "</span>";
     const mood = un > 0.45 ? ["unrest high everywhere", "red"] : un > 0.25 ? ["unrest rising", "orange"] : un > 0.08 ? ["unrest low", "green"] : ["no one organised yet", ""];
-    $("card").innerHTML = '<div data-mode="' + sr[0] + '"><h2>Choose who you play</h2>' +
-      '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + '</b><span class="chip" style="background:' + MODE_COL[sr[0]] + '">' + MODES[sr[0]] + '</span> <span class="muted">' + tt("seat", "seat") + " " + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
-      '<div class="muted small">' + rich("Tap any outlined realm on the map, or use the arrows. Colour is its mode of production.") + "</div>" +
-      '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + ')">' + hard.name + '</b> <span class="muted">' + hard.tag + "</span>" + (hard.text ? "<div>" + rich(hard.text) + "</div>" : "") + '<div class="badges">' + hard.figs + holds + "</div></div>" +
-      order +
+    // The card's order (item 490; Raven's card, 15 Dec: "Pinned seat, one ordered page"). The
+    // picked realm and its rating stay at the top while the rest scrolls: when you arrive, who
+    // rules there and what their rule feeds, the realm's story, then the settings, folded.
+    const keepOpen = $("card").querySelector("details.setup"), setupOpen = !!(keepOpen && keepOpen.open);
+    $("card").innerHTML = '<div data-mode="' + sr[0] + '">' +
+      '<div class="pinned"><h2>Choose who you play</h2>' +
+      '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + "</b>" + modeChip(sr[0], MODES[sr[0]]) + ' <span class="muted">' + tt("seat", "seat") + " " + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
+      '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + ')">' + hard.name + '</b> <span class="muted">' + hard.tag + "</span>" + (hard.text ? "<div>" + rich(hard.text) + "</div>" : "") + '<div class="badges">' + hard.figs + holds + "</div></div></div>" +
+      '<div class="muted small">' + rich("Tap any realm on the map, or use the arrows. Each realm's land is washed in the colour of its mode of production.") + "</div>" +
+      '<div class="band"><h3>When you arrive</h3><div class="muted small">' + rich("One world, run forward by the engine to the year you pick. Its realms, wars and overturnings come out of the simulation, and nothing is placed by hand. The badges say what most worlds look like by then.") + '</div><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span class="en">' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + '</small><span class="badges">' + eraBadges(y) + '</span><span class="why">' + esc(ERAS[y].why) + "</span></button>").join("") + "</div>" +
+      '<div class="badges world"><span class="lbl">this world, year ' + F.y + "</span> " + badge(nPol + " realms") + have + " " + badge(mood[0], mood[1]) + "</div></div>" +
+      '<div class="band"><h3>Who rules here</h3>' + order +
       '<div class="goal">' + rich("You rule as ") + rulerTT(F.seat.ruler) + rich(". Push your line up: every lever that does it feeds the contradictions that can overthrow you.") + "</div>" +
-      '<details class="playstyle"><summary>How a ' + esc(MODES[F.seat.mode] || "") + " seat plays</summary>" + rich(PLAYSTYLE[F.seat.mode] || "") + "</details>" +
-      '<div class="band"><h3>When you arrive</h3><div class="muted small">' + rich("Under each era, what most worlds start from.") + '</div><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span>' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + '</small><span class="badges">' + eraBadges(y) + "</span></button>").join("") + "</div>" +
-      '<div class="badges world">' + badge(nPol + " realms") + have + badge(mood[0], mood[1]) + "</div></div>" +
+      '<details class="playstyle"><summary>How a ' + esc(MODES[F.seat.mode] || "") + " seat plays</summary>" + rich(PLAYSTYLE[F.seat.mode] || "") + "</details></div>" +
       '<div class="band">' + realmStory(sr[1], idx) + "</div>" +
-      '<div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><button data-copylink="1" title="A link that opens this world, in this era, with this realm picked">Copy link</button><span class="muted copymsg"></span><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + '> pause on crises</label><button id="loadbtn">Load a game</button><button id="themebtn">Theme</button><button id="soundbtn">Sound</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
-      '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div>" +
-      (PL.db && plogOn ? '<div class="muted">' + esc("Play log on. Each year's figures and your choices go to the developer, with no name. Off in the menu.") + "</div>" : "") + "</div>";
+      '<details class="setup band"' + (setupOpen ? " open" : "") + "><summary>Settings <small>this world, theme, view, sound" + (PL.db ? ", play log" : "") + "</small></summary>" +
+      '<div class="grp"><h4>This world</h4><div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><button data-copylink="1" title="A link that opens this world, in this era, with this realm picked">Copy link</button><span class="muted copymsg"></span><button id="loadbtn">Load a game</button></div><div class="muted small">' + esc("The number makes the map and its whole history: the same number is the same world. Change it, or press New world for one at random.") + "</div></div>" +
+      '<div class="grp"><h4>Options</h4><div class="row"><button id="themebtn">Theme</button><button id="viewbtn">View</button><button id="soundbtn">Sound</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
+      '<div class="muted small">' + esc("Theme: " + Object.keys(PACKS).length + " colour packs for the screen and the map. View: globe or flat map, text size, a softer night, less motion. Sound: volume and what is heard.") + "</div>" +
+      '<div class="row"><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + (PL.db ? '<label class="muted"><input type="checkbox" id="plogon" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div>" +
+      '<div class="muted small">' + esc(PL.db ? "Play logs go to the developer only if this box is ticked: a line of figures for each year, your choices and the save code, with no name." : "This copy sends nothing to anyone: no play log, no tracking. Your games are kept on this device.") + "</div></div></details>" +
+      '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div></div>";
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); reseat(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
     $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
     // the story's lines open in place, as the legends do (item 424)
@@ -136,6 +168,8 @@
     $("aboutbtn").onclick = aboutCard;
     $("themebtn").onclick = themeCard;
     $("soundbtn").onclick = soundCard;
+    $("viewbtn").onclick = viewCard;
+    if ($("plogon")) $("plogon").onchange = e => { plogOn = e.target.checked; plogPick = true; save(); };
     if ($("resume")) $("resume").onclick = () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(rich(m), "warn"); };
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; making("Arriving in year " + era, () => { boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; }); };
   }
