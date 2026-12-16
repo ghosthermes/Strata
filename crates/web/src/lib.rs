@@ -1387,7 +1387,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             list(sim.regions.iter(), |r| {
                 let ex = r.exploited();
                 format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     r.mode.index(),
                     r.polity,
                     num(r.pop, 0),
@@ -1407,7 +1407,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     num(r.caste(), 2),
                     num(r.siege, 2),
                     // (the share of its hands out on strike or risen: the map's picket lines)
-                    num(r.struck, 2)
+                    num(r.struck, 2),
+                    // (what the region makes, in the engine's own measure: the page reads it as a share of the realm's, item 491)
+                    num(r.output, 1)
                 )
             })
         );

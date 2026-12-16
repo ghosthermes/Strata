@@ -14,6 +14,7 @@
   function figCard(key) {
     const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".figwin");
     if (!c.hidden && !up) return;                       // another card has the floor
+    if (LEDGERWIN[key]) { ledgerCard(key, up); return; }
     if (!up) { figRan = !!timer; pause(); }
     const [k, title] = FIGWIN[key], g = G[key], idx = realmIdx(), pop = idx.reduce((a, i) => a + F.r[i][2], 0) || 1, all = idx.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
     const worst = idx.map(i => [i, F.r[i][k]]).sort((a, b) => b[1] - a[1]), w0 = worst.length ? worst[0][0] : s.region, wn = esc(world.regions[w0].name);
@@ -41,6 +42,73 @@
       '<div><h3>Where it is worst</h3><div class="live">' + worst.slice(0, 5).map(([i, v]) => '<div><button class="linkish" data-goto="' + i + '">' + esc(world.regions[i].name) + "</button><b>" + pct(v) + "</b></div>").join("") + "</div></div>" +
       (sit.length ? '<div><h3>What is going on</h3><div class="sit">' + sit.map(x => "<div>" + x + "</div>").join("") + "</div></div>" : "") +
       '<div><h3>What you can do</h3><div class="row">' + can + "</div>" + (key === "hunger" ? decsHTML(s, "all", /land \+|tribute −|wages \+/, true) : decsHTML(s, "rule", /unrest −/)) + '<div class="muted">' + rich(key === "hunger" ? "Grain feeds people now and does nothing about why they were hungry. What your levers take and what the market cannot supply are the lasting causes." : "Listening cools tempers, troops silence them for a season. What makes the anger is above: answer that with levers, laws and what the causes ask.") + "</div></div>" +
+      '<div class="row"><button id="figclose" aria-pressed="true">Close</button></div></div>';
+  }
+  // ---------- the windows behind food, product and the treasury (item 491) ----------
+  // The outside review of 16 Dec kept this for after launch (C3): hunger and unrest open a window
+  // with the why, the other three figures of the top row gave a tooltip only. Thesis: one more
+  // window each. Counter: the Market and the Books already hold these figures in full, and a
+  // window that repeats a page is reading for no reward. Synthesis: each window is the short
+  // way in: the figure, the few rows that make it today, where it stands region by region,
+  // what bears on it now, and buttons to the page and the levers that move it.
+  const LEDGERWIN = { "food store": "Food in store", "total product": "Product", treasury: "Treasury" };
+  function ledgerCard(key, up) {
+    const c = $("card"), s = F.seat, idx = realmIdx(), n0 = x => Math.round(x).toLocaleString();
+    if (!up) { figRan = !!timer; pause(); }
+    const g = G[key], mk = s.market || [], gi = GRAIN(), gm = mk[gi], rname = i => esc(world.regions[i].name);
+    const rows = r => r.length ? '<div class="live">' + r.map(([nm, v, tone]) => "<div><span>" + nm + '</span><b class="' + (tone || "") + '">' + v + "</b></div>").join("") + "</div>" : "";
+    const go = i => '<button class="linkish" data-goto="' + i + '">' + rname(i) + "</button>";
+    const sit = [];
+    let head = "", makes = "", makesT = "", where = "", whereT = "", can = "";
+    if (s.pending && s.pending.answer < 0) sit.push("<b>A question waits for you:</b> " + esc(s.pending.title) + '. <button class="linkish" data-figdo="question">Open it</button>');
+    if (key === "food store" && gm) {
+      const [sup, dem, price, short, imp, , stock] = gm, net = sup + imp - dem;
+      head = stock.toFixed(1) + " months";
+      makesT = "What fills and empties it, a month";
+      makes = rows([["made", "+" + n0(sup), "good"], [imp >= 0 ? "brought in from abroad" : "sold abroad", (imp >= 0 ? "+" : "−") + n0(Math.abs(imp)), imp >= 0 ? "good" : "bad"], ["eaten", "−" + n0(dem), "bad"], ["left over", (net >= 0 ? "+" : "−") + n0(Math.abs(net)), net >= 0 ? "good" : "bad"]].filter(r => !/[+−]0$/.test(r[1]) || r[0] === "left over"));
+      const worst = idx.map(i => [i, F.r[i][15]]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      whereT = "Where people go hungry"; where = rows(worst.map(([i, v]) => [go(i), pct(v), v > 0.2 ? "bad" : ""]));
+      sit.push(rich("Grain sells at " + price.toFixed(2) + " against the average good at 1.00." + (short > 0.05 ? " " + pct(short) + " of the grain wanted is not to be had." : "")));
+      if (s.hand && s.hand[gi] && s.hand[gi][0]) sit.push(rich("Your hand on grain: " + HAND_NAMES[s.hand[gi][0] + 2].toLowerCase() + "."));
+      if (stock < 1) sit.push('<b style="color:var(--hunger, var(--instab-hunger))">' + esc("Under a month in store: one bad harvest is a famine.") + "</b>");
+      const w0 = worst.length ? worst[0][0] : s.region;
+      can = '<button data-figact="0,' + w0 + '"' + (s.funds < world.acts[0][1] ? " disabled" : "") + ' title="' + esc(world.acts[0][3]) + '">Send grain to ' + rname(w0) + " · " + world.acts[0][1] + '</button><button data-goto="' + w0 + '" data-gosub="buildings">Build farms in ' + rname(w0) + '</button><button data-sub-go="market">Market</button><button data-figopen="hunger">Hunger</button>';
+    } else if (key === "total product") {
+      const all = mk.reduce((a, m) => a + m[0], 0) || 1;
+      head = n0(all) + " a month";
+      makesT = "What is made, a month";
+      makes = rows(mk.map((m, k) => [k, m[0]]).sort((a, b) => b[1] - a[1]).filter(x => x[1] >= 0.5).slice(0, 8).map(([k, v]) => [(GOOD_GLYPH[k] || "") + " " + esc(world.goods ? world.goods[k] : "good " + k), n0(v) + ' <small class="muted">' + pct(v / all) + "</small>"]));
+      const by = idx.map(i => [i, F.r[i][19] || 0]).sort((a, b) => b[1] - a[1]), sumR = by.reduce((a, x) => a + x[1], 0) || 1;
+      if (by.length && by[0][1] > 0) { whereT = "Where it is made"; where = rows(by.slice(0, 6).map(([i, v]) => [go(i), pct(v / sumR) + ' <small class="muted">' + (v / sumR * all / Math.max(1, F.r[i][2]) * 1000).toFixed(0) + " a thousand people</small>"])); }
+      const out = idx.filter(i => F.r[i][18] > 0.004).sort((a, b) => F.r[b][18] - F.r[a][18]);
+      for (const i of out.slice(0, 3)) sit.push(go(i) + ": " + rich(pct(F.r[i][18]) + " of its hands are out on strike or risen."));
+      const sites = (F.build && F.build.sites) || []; if (sites.length) sit.push(rich(sites.length + (sites.length === 1 ? " building is" : " buildings are") + " going up.") + ' <button class="linkish" data-sub-go="build">Build</button>');
+      const shortG = mk.map((m, k) => [k, m[3]]).filter(x => x[1] > 0.25).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      if (shortG.length) sit.push(rich("Short on the market: " + shortG.map(([k, v]) => world.goods[k].toLowerCase() + " (" + pct(v) + ")").join(", ") + ".") + ' <button class="linkish" data-sub-go="market">Market</button>');
+      can = '<button data-sub-go="build">Build</button><button data-sub-go="market">Market</button>' + leverLinks(s);
+    } else {
+      const B = F.book, sum = (k, ix) => ix.reduce((a, i) => a + (B[k][i] || 0), 0), sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + n0(Math.abs(v));
+      head = n0(s.treasury);
+      if (B) {
+        const none = B[0].every(x => Math.abs(x) < 0.5), k = none ? 1 : 0;
+        makesT = none ? "The books, this year so far" : "The books, last year";
+        const lines = BOOK.map((h, i) => [h, B[k][i] || 0]).filter(r => Math.abs(r[1]) >= 0.5).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 7);
+        makes = rows(lines.map(([h, v]) => [esc(h), sg(v), v > 0 ? "good" : "bad"]).concat([["in all", sg(B[k].reduce((a, x) => a + x, 0)), B[k].reduce((a, x) => a + x, 0) >= 0 ? "good" : "bad"]]));
+        const sitesB = (F.build && F.build.sites) || [], toBuild = sitesB.reduce((a, [, gg, done, months]) => a + world.buildings[gg][3] * Math.max(0, months - done), 0);
+        const hand = s.hand && world.handK ? s.hand.reduce((a, [l], gg) => a + handYear(gg, l, s), 0) : 0, next = s.treasury + (B[0][0] || 0) + hand - toBuild;
+        whereT = "What is promised"; where = rows([["the realm's take, if next year is like the last", sg(B[0][0] || 0), "good"]].concat(Math.abs(hand) > 0.5 ? [["levies and subsidies on goods, a year", sg(hand), hand > 0 ? "good" : "bad"]] : [], toBuild > 0.5 ? [[esc(sitesB.length + (sitesB.length === 1 ? " building" : " buildings") + " on order, to finish"), sg(-toBuild), "bad"]] : [], [["a year from now, about", n0(next), next < 0 ? "bad" : ""]]));
+        if (next < 0) sit.push('<b style="color:var(--red)">' + esc("At this pace the treasury runs dry within the year. Sites stand idle and subsidies stop when it does.") + "</b>");
+      }
+      const cr = s.credit;
+      if (cr) { if (s.treasury < 0) sit.push(rich("Owed: " + n0(-s.treasury) + " of " + cr[1].toLocaleString() + " before a default.")); sit.push(rich(cr[2] > 0 ? "Credit is shut for " + cr[2] + (cr[2] === 1 ? " more year." : " more years.") : "The realm may still borrow " + n0(cr[0] + Math.min(0, s.treasury)) + ".")); }
+      if ((F.wars || []).some(w => w.mine)) sit.push(rich("At war: the war draws " + F.upkeep + " a year.") + ' <button class="linkish" data-sub-go="war">War</button>');
+      can = '<button data-sub-go="budget">Books</button><button data-sub-go="market">Levies and aid</button>' + leverLinks(s);
+    }
+    c.hidden = false; c.classList.remove("start");
+    c.innerHTML = '<div class="figwin ledgerwin" data-fig="' + esc(key) + '"><h2>' + LEDGERWIN[key] + " <b>" + head + "</b></h2><div>" + rich(g ? g[1] : "") + "</div>" +
+      (makes ? "<div><h3>" + makesT + "</h3>" + makes + "</div>" : "") + (where ? "<div><h3>" + whereT + "</h3>" + where + "</div>" : "") +
+      (sit.length ? '<div><h3>What is going on</h3><div class="sit">' + sit.map(x => "<div>" + x + "</div>").join("") + "</div></div>" : "") +
+      '<div><h3>What you can do</h3><div class="row">' + can + "</div></div>" +
       '<div class="row"><button id="figclose" aria-pressed="true">Close</button></div></div>';
   }
   // ---------- event windows: a trouble that is brewing, opened up ----------
@@ -137,6 +205,8 @@
       const did = lw && !lw.disabled ? X.propose(+lw.dataset.law) : rp && !rp.disabled ? X.propose_repeal(+rp.dataset.repeal) : e.target.id === "pushbill" && !e.target.disabled ? X.push_bill() : e.target.id === "dropbill" ? X.withdraw_bill() : null;
       if (did !== null) { if (did) { pull(); render(); lawCard(li); } return; }
     }
+    // from one figure's window to another's (food to hunger): the clock stays stopped
+    const fo = e.target.closest("[data-figopen]"); if (fo) { figCard(fo.dataset.figopen); return; }
     // a way on: the window closes and the page it points to opens
     const sg = e.target.closest("[data-sub-go]"), gt = e.target.closest("[data-goto]");
     if (sg || gt) {
