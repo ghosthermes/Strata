@@ -10,7 +10,7 @@ feature it names shipped by 0.145.0.
 | Title | STRATA |
 | Short description | Grand strategy on a Marxist engine. Rule a realm's ruling class and live with what it builds. |
 | Classification | Games |
-| Kind of project | HTML (upload `strata-web-<version>.zip`, tick "This file will be played in the browser") |
+| Kind of project | HTML (the "itch" workflow pushes the `html` upload; tick "This file will be played in the browser" on it once) |
 | Viewport | 1600 x 900, tick "Fullscreen button" and "Automatically start on page load" off |
 | Release status | In development (early access; 1.0 comes when its goals are met) |
 | Pricing | Donate / pay what you want: minimum $0, suggested $5 |
