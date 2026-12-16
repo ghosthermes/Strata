@@ -136,7 +136,12 @@
     const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
     const keep = e => lfilter === "all" || (lfilter === "sel" ? e[1] === sel : (realm.has(e[1]) || e[2] === 19 || e[2] === 15 || e[2] === 20 || e[2] === 21));
     const list = []; events.forEach((e, k) => { if (keep(e)) list.push(k); });
-    $("events").innerHTML = list.slice(-150).reverse().map(k => { const e = events[k]; return '<li class="' + KCLASS(e[2]) + '"' + legAttrs(k, e) + '><span class="y">Y ' + e[0] + "</span><span>" + rich(strip(e[3])) + (openEv.has(k) ? legFig(k) : "") + "</span></li>"; }).join("") || '<li><span></span><span class="muted">Nothing yet.</span></li>';
+    // A chronicle (item 355): the year stands once in the margin, at the first line written under
+    // it, with a rule above; a year in which one of your reigns began is headed with the order
+    // that took the seat.
+    const began = new Map(); if (F.seat) F.seat.reigns.forEach(r => began.set(r[1], r[0]));
+    let last = null;
+    $("events").innerHTML = list.slice(-150).reverse().map(k => { const e = events[k], first = e[0] !== last, rg = first && began.has(e[0]) && lfilter !== "sel" ? '<li class="reignhead" style="border-left-color:' + MODE_COL[began.get(e[0])] + '"><span class="y">Y ' + e[0] + '</span><span>' + esc(e[0] === F.seat.reigns[0][1] ? "You take the seat: " : "A new reign: ") + esc(LORDERS[began.get(e[0])] || "") + "</span></li>" : ""; last = e[0]; return rg + '<li class="' + KCLASS(e[2]) + (first && !rg ? " newyear" : "") + '"' + legAttrs(k, e) + '><span class="y">' + (first && !rg ? "Y " + e[0] : "") + "</span><span>" + rich(strip(e[3])) + (openEv.has(k) ? legFig(k) : "") + "</span></li>"; }).join("") || '<li><span></span><span class="muted">Nothing yet.</span></li>';
   }
   $("events").addEventListener("click", e => toggleLeg(e, renderLegends));
   $("events").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, renderLegends)) e.preventDefault(); });

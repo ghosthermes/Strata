@@ -35,12 +35,12 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
       walk(li);
       // every region or realm named in the line is marked as a name
       const marked = [...li.querySelectorAll('.ins')].map(x => x.textContent), text = li.textContent;
-      for (const n of names) if (text.includes(n)) { if (marked.some(m => m.includes(n))) named++; else plain++; }
+      for (const n of names) if (text.includes(n)) { if (marked.some(m => m.includes(n))) named++; else { plain++; if (bad.length < 6) bad.push(n + ' @ ' + text.slice(0, 90)); } }
     }
     return { lines, digits, loose, named, plain, bad };
   }, await p.evaluate(() => STRATA_BENCH.names()));
   ok(R.lines > 5 && R.digits > 0 && R.loose === 0, `every figure in the legends stands as a figure (${R.digits} digits in ${R.lines} lines${R.bad.length ? '; loose: ' + R.bad.join(' | ') : ''})`);
-  ok(R.named > 0 && R.plain === 0, `every region and realm named in the legends stands as a name (${R.named} names, ${R.plain} unmarked)`);
+  ok(R.named > 0 && R.plain === 0, `every region and realm named in the legends stands as a name (${R.named} names, ${R.plain} unmarked${R.plain ? ": " + R.bad.join(" / ") : ""})`);
   // the two inks differ from the prose's
   const ink = await p.$eval('#events', ev => { const li = ev.querySelector('li > span:last-child'), f = ev.querySelector('.fig'), n = ev.querySelector('.ins'), c = e => e ? getComputedStyle(e).color : null; return [c(li), c(f), c(n), f ? getComputedStyle(f).fontFamily : '']; });
   ok(ink[1] !== ink[0] && (!ink[2] || (ink[2] !== ink[0] && ink[2] !== ink[1])) && /Atkinson/.test(ink[3]), `figures and names each have their own ink, figures in the ledger face`);

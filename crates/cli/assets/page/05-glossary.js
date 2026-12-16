@@ -225,7 +225,7 @@
     const at = e.target.closest ? e.target : document.body, t = at.closest(".tt");
     // a tap anywhere on a figure of the top row lands on that figure: a window for hunger and unrest, the tooltip for the rest
     const fc = at.closest("#ticker .res[data-fig]");
-    if (fc && started && FIGWIN[fc.dataset.fig] && F.seat && !F.seat.over) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); closeFrom(0); figCard(fc.dataset.fig); return; }
+    if (fc && started && (FIGWIN[fc.dataset.fig] || LEDGERWIN[fc.dataset.fig]) && F.seat && !F.seat.over) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); closeFrom(0); figCard(fc.dataset.fig); return; }
     if (fc && !t) { const t2 = fc.querySelector(".tt"); if (t2) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); openTip(t2, true); lockTop(); return; } }
     if (t) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); openTip(t, true); lockTop(); return; }
     if (!at.closest(".tip")) { clearTimeout(closeTimer); closeFrom(0); }
