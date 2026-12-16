@@ -54,7 +54,10 @@
     lookBack(key, p.region, "you chose to " + p.options[k][0].replace(/\.$/, "").replace(/^./, c => c.toLowerCase()));
   }
   function dilemmaCard() {
-    const p = F.seat.pending; shownDil = F.y + p.title;
+    // (a question can lapse between the moment a button offering it was drawn and the press:
+    // found by the random-press soak of 16 Dec. Nothing to show then; the button goes.)
+    const p = F.seat && F.seat.pending; if (!p || !(p.answer < 0)) { waitLook(); return; }
+    shownDil = F.y + p.title;
     $("card").hidden = false;
     $("card").innerHTML = "<div>" + dilHTML(p, true) + '<div class="row"><button id="later">Decide later</button></div></div>';
     $("later").onclick = () => { $("card").hidden = true; showTab("realm"); };
