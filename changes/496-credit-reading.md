@@ -32,3 +32,7 @@
   when its treasury can and lets the houses fail otherwise. Every run is written into the
   chronicle. Measured on 32 worlds: carrying the bank moves hunger by 15% against letting the
   houses fail, suspending payment by 13%.
+- Item 496, slice 4: the fractions of capital. Capital keeps its creed, and its stance on a bank
+  law moves toward the money owners' as more of its realm's surplus goes as interest: for Free
+  banking and a Chartered bank, against a Central bank, by half a step at most, reached when
+  interest is 15 in 100 of the surplus. With no debt it reads the three laws by its creed alone.

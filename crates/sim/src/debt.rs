@@ -99,6 +99,19 @@ pub const FAIL_TOOLS: f64 = 1.0;
 /// Years the banks lend nothing, and the realm's own credit is shut, after payment is suspended.
 pub const SUSPEND_YEARS: i32 = 3;
 
+/// The fractions of capital (slice 4). Thesis (the creed table): capital is one class with one
+/// stance on each law. Counter: once the surplus is divided into profit of enterprise and
+/// interest (Capital III ch. 23), those who live on interest and those who pay it want
+/// different banks: the money owners want many houses or a chartered monopoly of their own,
+/// and fight a state bank that takes their oldest lever and half their interest. Synthesis:
+/// the class keeps its creed, and its stance on a bank law moves toward the money owners' by
+/// how much of the surplus is interest in its realm (`Sim::finance_weight`): `FINANCE_BANK`
+/// at most, by `FINANCE_SIDE` for Free banking, a Chartered bank and a Central bank.
+pub const FINANCE_BANK: f64 = 0.5;
+pub const FINANCE_SIDE: [f64; 3] = [1.0, 0.5, -1.0];
+/// The share of the surplus taken as interest at which finance speaks for the whole class.
+pub const FINANCE_FULL: f64 = 0.15;
+
 /// The bank law among these laws in force, if any.
 pub fn bank_of(enacted: &[usize]) -> Option<u8> {
     let all = crate::laws::laws();
@@ -255,6 +268,21 @@ impl crate::history::Sim {
             };
             self.event(year, Some(home), crate::society::EventKind::Crisis, text, vec![]);
         }
+    }
+
+    /// The share of realm `p`'s surplus under capital that goes as interest: interest over
+    /// interest and profit of enterprise, each region weighed by what it makes.
+    pub fn finance_share(&self, p: usize) -> f64 {
+        let (mut interest, mut profit) = (0.0, 0.0);
+        for r in self.regions.iter().filter(|r| r.polity == p && r.mode == crate::society::Mode::Capitalist) {
+            interest += r.interest * r.d * r.output;
+            profit += r.profit_share.max(0.0) * r.output;
+        }
+        if interest <= 0.0 { 0.0 } else { interest / (interest + profit) }
+    }
+    /// How far finance speaks for capital in realm `p`, 0 to 1 (`FINANCE_FULL`).
+    pub fn finance_weight(&self, p: usize) -> f64 {
+        (self.finance_share(p) / FINANCE_FULL).clamp(0.0, 1.0)
     }
 
     /// What a bank run in region `i` would write off, in its realm's treasury units: the share
@@ -563,5 +591,39 @@ mod tests {
         // a chartered bank with nothing in the treasury and its credit shut cannot be carried
         let (.., said) = run("bank_chartered");
         assert!(said.contains("The treasury took over") || said.contains("the houses failed"), "{said}");
+    }
+
+    /// Slice 4: where much of the surplus goes as interest, capital backs Free banking more and
+    /// a Central bank less than its creed alone would; with no debt it reads them by its creed.
+    #[test]
+    fn finance_takes_sides_on_the_banks_by_its_interest() {
+        use crate::society::{ClassKind, Mode};
+        let mut sim = Sim::new(generate(3, 24), 3);
+        for y in 1..=120 {
+            sim.step(y);
+        }
+        let i = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].counted).expect("a capitalist region by year 120");
+        let p = sim.regions[i].polity;
+        let set = |sim: &mut Sim, d: f64| {
+            for r in sim.regions.iter_mut().filter(|r| r.polity == p) {
+                r.d = d;
+                r.interest = 0.08;
+                r.profit_share = 0.2;
+            }
+        };
+        set(&mut sim, 0.0);
+        assert_eq!(sim.finance_weight(p), 0.0);
+        let creed: Vec<f64> = ["bank_free", "bank_chartered", "bank_central"].iter().map(|id| sim.stance_at(p, Mode::Capitalist, ClassKind::Capital, 0.5, law(id))).collect();
+        set(&mut sim, 0.5);
+        // 4 of output in interest beside 20 in profit of enterprise: a sixth of the surplus
+        assert!((sim.finance_share(p) - 0.04 / 0.24).abs() < 1e-9 && sim.finance_weight(p) == 1.0);
+        let now: Vec<f64> = ["bank_free", "bank_chartered", "bank_central"].iter().map(|id| sim.stance_at(p, Mode::Capitalist, ClassKind::Capital, 0.5, law(id))).collect();
+        assert!(now[0] > creed[0] || creed[0] >= 1.0, "free banking: {} against {}", now[0], creed[0]);
+        assert!(now[1] > creed[1], "a chartered bank: {} against {}", now[1], creed[1]);
+        assert!(now[2] < creed[2], "a central bank: {} against {}", now[2], creed[2]);
+        // and nobody else's stance moves with it
+        let w = sim.stance_at(p, Mode::Capitalist, ClassKind::Proletariat, 0.5, law("bank_central"));
+        set(&mut sim, 0.0);
+        assert_eq!(w, sim.stance_at(p, Mode::Capitalist, ClassKind::Proletariat, 0.5, law("bank_central")));
     }
 }

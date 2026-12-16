@@ -106,6 +106,13 @@ impl Sim {
                 s = (s + crate::triangles::LANDLORDS_TRADE * if t == 0 { -1.0 } else { 1.0 }).clamp(-1.0, 1.0);
             }
         }
+        // (item 496, slice 4: capital splits by what it lives on. The more of the surplus goes
+        // as interest, the more of the class reads a bank law as money owners do)
+        if kind == ClassKind::Capital && mode == Mode::Capitalist && !s.is_nan() {
+            if let Some(b) = laws()[l].bank {
+                s = (s + crate::debt::FINANCE_BANK * self.finance_weight(p) * crate::debt::FINANCE_SIDE[b as usize]).clamp(-1.0, 1.0);
+            }
+        }
         // (one creed per class becomes a mix: the skilled drift's share takes the stance of the
         // creed whoever pays its premium holds, item 476)
         match self.drift_of(p, mode, kind) {
