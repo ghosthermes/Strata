@@ -6,5 +6,5 @@
   comes back to the treasury. The interest is still capital's income where capital may own, and
   a default still ends with the creditors taking the realm's works. The treasury window says who
   the lender is and what a year of the debt costs. Every realm passes and repeals these as it
-  does any law. Measured on 32 worlds: Free banking moves tools by 19%, Chartered bank hunger by
-  14%, Central bank tools by 15%.
+  does any law. Measured on 32 worlds: Free banking moves tools by 13%, Chartered bank hunger by
+  12%, Central bank tools by 14%.

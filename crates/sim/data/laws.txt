@@ -754,7 +754,7 @@ stance = 0.6 -0.2 0.5
 creeds = levellers -0.3, ledger 0.9, covenant -0.4, order -0.5
 bank = free
 # (the houses bid for borrowers, so money that lay idle reaches the small masters' benches)
-effects = tools +0.22
+effects = tools +0.14, ruling.org -0.06
 text = Any house may lend and print its own notes. The realm may owe 18 months of its income at 8%, and a default shuts its credit for 5 years, not 10.
 done = Free banking was proclaimed at {region}. Every counting house prints its own notes.
 
