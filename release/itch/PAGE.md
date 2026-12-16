@@ -1,17 +1,18 @@
 # Strata on itch.io: the page, ready to paste
 
 Draft for the early access page (Raven's card, 10 Dec: "Early access, full 1.0 later"). Every line passed `docs/voice-scan.py` (see `scan.sh`). Every
-feature it names shipped by 0.145.0.
+feature it names shipped by 0.147.0.
 
 ## Settings
 
 | itch field | Value |
 | --- | --- |
 | Title | STRATA |
+| Project URL | blacklotusreforged.itch.io/strata |
 | Short description | Grand strategy on a Marxist engine. Rule a realm's ruling class and live with what it builds. |
 | Classification | Games |
 | Kind of project | HTML (the "itch" workflow pushes the `html` upload; tick "This file will be played in the browser" on it once) |
-| Viewport | 1600 x 900, tick "Fullscreen button" and "Automatically start on page load" off |
+| Viewport | 1280 x 720; tick "Fullscreen button"; leave "Automatically start on page load" off |
 | Release status | In development (early access; 1.0 comes when its goals are met) |
 | Pricing | Donate / pay what you want: minimum $0, suggested $5 |
 | Downloads | `strata-offline-<version>.html` (same game, one file, runs from disk) |
@@ -26,14 +27,14 @@ feature it names shipped by 0.145.0.
 
 **STRATA** is a grand strategy game about what sits under the map. You rule a realm as its ruling
 order: the lords, capital, a Directorate, or the workers' councils. The world is simulated class by
-class. Who makes what, who takes it, who goes hungry, who is organised, and who has worked out why.
+class, down to who makes what, who takes it, who goes hungry, who is organised, and who has worked
+out why.
 
-Push your line up, and every lever that does it feeds the contradictions that can overthrow you.
-Build mills and you hire the hands who will strike them. Leave a province hungry and its people
-take the road to your rival's towns. Send the poor to war and the veterans
-come home with their own demands.
+Every lever that pushes your line up also feeds the contradictions that can overthrow you. The mills
+you build hire the hands who will one day strike them. A hungry province sends its people down the
+road to your rival's towns, and the poor you send to war come home with demands of their own.
 
-### In this build
+### In this build (0.147.0)
 
 - A generated world of 60 regions on a map that loops at every edge. Rock, rain, cold and the
   seasons decide where farms, mines and fuel works pay.
@@ -43,39 +44,60 @@ come home with their own demands.
   A pit town and a clerks' town vote differently.
 - Laws, congresses, the press and the churches, each owned by someone who sets its line.
 - Migration, enclosure, and births and deaths counted by class.
-- War on fronts with occupation. You choose who is called up, who pays and the war plan
- . A lost war can turn into a revolution.
+- War on fronts with occupation. You choose who is called up, who pays and the war plan, and a lost
+  war can turn into a revolution.
 - Other realms play by the same rules you do.
-- Ten theme packs and OpenDyslexic one tap away. Everything on screen is drawn
-  by code: no textures and no generated images.
+- People counted as rows of small figures in the Isotype manner. Strikes, harvests and overturnings
+  open on woodcuts cut from the event's own numbers.
+- The same world as a globe, a flat map or a Mercator, ten theme packs, and OpenDyslexic one tap
+  away.
+- Seas, ranges, great rivers and lakes found from the ground itself, named in the tongue of the
+  nearest region and lettered on the map the way an atlas does.
+- Windows behind food in store, product and the treasury, showing what fills and drains each month
+  with the levers beside them.
+- A neighbour in arms has its own choices, to declare war or shut the border. Before a game, hover
+  another realm to weigh it against your pick.
+- Legends read as a chronicle, with each year set once in the margin.
+- Share a world by link. The seed travels in the address, so nothing touches a server.
+
+### Early access
+
+Strata is whole and plays from start to finish, and more comes before 1.0. Named people and their
+stories are planned for January. A save replays your choices on the engine, so a reign you start
+today keeps loading through updates, though the world may run differently after a big update.
 
 ### Play
 
-Free in the browser. Your game is kept in the browser after every month, and Save gives a code
-you can paste on another machine. The download is the same game as one HTML file that runs
-offline.
+Strata is free to play here in your browser. The download is the same game as one HTML file that
+runs offline. Pay what you want; $5 pays for the next update and a Steam release. Your game is kept
+after every month, and Save gives you a code to paste on another machine.
 
 Hover any underlined word for what it means. There is no tutorial.
 
 ### Privacy
 
-This copy of Strata sends nothing anywhere. It has no accounts, no analytics and no network calls;
-your games and settings stay in your browser on your machine.
-
-### Pay what you want
-
-Strata is in early access: whole and playable, with more coming before 1.0. The whole game is free
-to play. If it held you for an evening, $5 pays for the next free update (named people and their
-stories, planned for January) and for a Steam release.
+This copy of Strata sends nothing anywhere. It has no accounts, no analytics and no network calls,
+and your games and settings stay on your machine.
 
 ### How it was made
 
-Strata was designed and directed by one person. Its code and its in-game text were written by
-Claude, an AI model made by Anthropic, to that design and to a written style guide. The designer
-played the builds and sent them back with corrections.
+Strata was designed and directed by ghosthermes. Its code and its in-game text were written by
+Claude, an AI model made by Anthropic, to that design and a written style guide. The builds were
+played and sent back with corrections.
 
-No image, sound or text generator runs while you play, and the game contains no generated
-images. Every map, figure and woodcut is drawn by the game's code, and the sound is synthesised
-in your browser the same way.
+No image, sound or text generator runs while you play. Every map, figure and woodcut is drawn by the
+game's code, and the sound is synthesised in your browser the same way.
 
-Source code: https://github.com/ghosthermes/Strata (MIT).
+### Source and contact
+
+Source code, MIT: https://github.com/ghosthermes/Strata. Bugs and thoughts go in the comments below.
+
+## AI statement (itch's optional field)
+
+Code and in-game text were written by Claude (Anthropic) to my design and style guide. Maps,
+figures, woodcuts and sound are drawn and synthesised by the game's own code; no image or sound
+generator was used.
+
+## Cover and screenshots
+
+`/mnt/project-files/strata/promo/release/0.147.0/`, made by `node tools/promo/shots.js 7 160 30`.
