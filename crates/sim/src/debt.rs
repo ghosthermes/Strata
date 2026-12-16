@@ -61,19 +61,31 @@ pub struct Terms {
     pub shut: i32,
     /// The share of the interest that comes back to the treasury (the bank is the state's).
     pub home: f64,
+    /// The banks' reach (the credit triangle, slice 2): the share of capital's idle pool they
+    /// will advance to the works in a year, when the works' rate of profit stands well above
+    /// the rate of interest.
+    pub reach: f64,
 }
 
 /// The terms under bank law `bank` (`Law::bank`; None is custom). See the module's note.
 pub fn terms(bank: Option<u8>) -> Terms {
     match bank {
         // free banking: many houses, each with its own notes
-        Some(0) => Terms { months: 18.0, interest: 0.08, shut: 5, home: 0.0 },
+        Some(0) => Terms { months: 18.0, interest: 0.08, shut: 5, home: 0.0, reach: 1.0 },
         // a chartered bank: the monopoly of the note, paid for with cheap loans to the state
-        Some(1) => Terms { months: 18.0, interest: 0.04, shut: SHUT_YEARS, home: 0.0 },
+        Some(1) => Terms { months: 18.0, interest: 0.04, shut: SHUT_YEARS, home: 0.0, reach: 0.6 },
         // a central bank: the state's own lender
-        Some(2) => Terms { months: 24.0, interest: 0.03, shut: SHUT_YEARS, home: 0.5 },
-        _ => Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0 },
+        Some(2) => Terms { months: 24.0, interest: 0.03, shut: SHUT_YEARS, home: 0.5, reach: 0.6 },
+        _ => Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0, reach: 0.1 },
     }
+}
+
+/// The share of the works' debt paid back in a year: loans run about ten years.
+pub const REPAY: f64 = 0.1;
+/// (`STRATA_LEND=off`, native only: the banks lend the works nothing, as before slice 2)
+pub fn lend_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_LEND").map(|x| x != "off").unwrap_or(true))
 }
 
 /// The bank law among these laws in force, if any.
@@ -272,7 +284,7 @@ mod tests {
             assert_ne!(terms(l.bank), terms(None), "{id} lends on the custom's terms: it is a name only");
         }
         assert_eq!(bank_of(&[law("ten_hours")]), None);
-        assert_eq!(terms(None), Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0 });
+        assert_eq!(terms(None), Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0, reach: 0.1 });
         // the state's own bank lends furthest and cheapest; free money is the dearest
         assert!(terms(Some(2)).months > terms(Some(1)).months && terms(Some(2)).interest < terms(Some(1)).interest);
         assert!(terms(Some(0)).interest > INTEREST && terms(Some(0)).shut < SHUT_YEARS);
@@ -326,6 +338,8 @@ mod tests {
         // what is left after interest is exactly the floor
         assert!((credit_tension(0.05, 0.12, 0.12) - 1.0).abs() < 1e-12);
         assert_eq!(credit_tension(0.05, 0.02, 0.12), 1.5);
+        // under the floor already, a trifle owed is not a credit crisis
+        assert!(credit_tension(0.003, 0.05, 0.12) < 0.2);
         assert!(credit_tension(0.03, 0.2, 0.12) < credit_tension(0.06, 0.17, 0.12), "more interest out of the same surplus is more tension");
     }
 
@@ -362,5 +376,44 @@ mod tests {
             assert!(with > without, "{id}: interest on a debt of a year's output did not reach the pool ({with} against {without})");
             assert!(tension > calm, "{id}: a debt of a year's output raised no credit tension ({tension} against {calm})");
         }
+    }
+
+    /// Slice 2: the banks lend capital's idle pool to the works. A realm under Free banking
+    /// carries debt on its works when its capital holds a pool, none when the pool is empty,
+    /// and never more than the pool held.
+    #[test]
+    fn the_banks_lend_the_idle_pool_and_no_more() {
+        use crate::owners::CAPITAL;
+        use crate::society::Mode;
+        let run = |pool: Option<f64>| -> (f64, f64) {
+            let mut sim = Sim::new(generate(3, 24), 3);
+            for y in 1..=120 {
+                sim.step(y);
+            }
+            let i = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].counted && sim.may_own_at(i, CAPITAL)).expect("a capitalist region by year 120");
+            let p = sim.regions[i].polity;
+            sim.polities[p].purse.enacted.retain(|&l| crate::laws::laws()[l].bank.is_none());
+            sim.polities[p].purse.enacted.push(law("bank_free"));
+            for j in 0..sim.regions.len() {
+                if sim.regions[j].polity == p {
+                    sim.regions[j].d = 0.0;
+                }
+            }
+            if let Some(x) = pool {
+                sim.polities[p].purse.pools[CAPITAL] = x;
+            }
+            let before = sim.polities[p].purse.pools[CAPITAL];
+            sim.step(121);
+            let owed: f64 = sim.regions.iter().filter(|r| r.polity == p && r.mode == Mode::Capitalist).map(|r| r.d * r.output).sum();
+            let base = sim.regions[sim.polities[p].capital_region].output.max(1.0);
+            (owed, before * base / 1000.0)
+        };
+        let (owed, held) = run(None);
+        let (dry, _) = run(Some(0.0));
+        assert!(held > 0.0, "the realm's capital held no pool to lend");
+        // (a pool emptied on new year's day fills again as the year's profits are put by, so
+        // the dry realm lends a little: less than the one that began with its hoard)
+        assert!(owed > dry * 1.2, "with a pool to lend the works owe {owed}, with none {dry}");
+        assert!(owed <= held * 1.2 + 1e-6, "the works owe {owed}, more than the pool of {held} could lend");
     }
 }

@@ -374,6 +374,12 @@ pub fn invest_share(pi: f64, nu: f64) -> f64 {
     let will = ((pi / nu - R_LOW) / (R_HIGH - R_LOW)).clamp(0.0, 1.0 - OWNERS_EAT);
     will * pi.max(0.0)
 }
+/// How ready the works are to borrow: nothing while the rate of profit does not clear the rate
+/// of interest, everything the banks offer once it clears it by the same span that takes the
+/// owners from investing nothing to investing all (`R_LOW` to `R_HIGH`).
+pub fn borrow_will(pi: f64, nu: f64, interest: f64) -> f64 {
+    ((pi / nu - interest) / (R_HIGH - R_LOW)).clamp(0.0, 1.0)
+}
 /// The credit triangle's tension: the interest the works pay (a share of output) over the
 /// surplus that stands above the profit floor before interest is paid. `profit` is the profit
 /// share after interest, as the engine keeps it. 1 when what is left after interest is the
@@ -382,12 +388,12 @@ pub fn credit_tension(interest: f64, profit: f64, floor: f64) -> f64 {
     if interest <= 0.0 {
         return 0.0;
     }
-    let above = profit + interest - floor;
-    if above <= 0.0 {
-        1.5
-    } else {
-        clamp(interest / above)
-    }
+    // (works already under the floor before any interest is paid are the surplus layer's
+    // squeeze, not credit's: there the interest is read against a quarter of the floor, so a
+    // trifle owed in a slump does not read as a credit crisis; measured 16 Dec, a debt of 5 in
+    // 100 of output read at its limit in a quarter of all region-years without this)
+    let above = (profit + interest - floor).max(0.25 * floor);
+    clamp(interest / above)
 }
 /// The profit share below which capital cannot replace worn plant even ploughing back all the
 /// owners do not eat. Derived, not chosen.

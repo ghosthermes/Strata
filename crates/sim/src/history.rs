@@ -1207,6 +1207,21 @@ impl Sim {
         // who lends to the works, and at what rate (the credit triangle, slice 1)
         let bank = self.terms_of(pol);
         let mut interest_paid = 0.0;
+        // The credit triangle, slice 2: what the banks may lend here this year. Thesis (Keen):
+        // banks create what they lend, and debt leads investment. Counter: credit creates no
+        // value; a bank lends what some hoard already holds (Capital III ch. 27), and the
+        // engine's owners accumulate out of surplus. Synthesis: the banks advance capital's own
+        // idle pool to the works, each region its share by what it makes, so the loan is capped
+        // by surplus already made and lying idle. In output units, like `pooled`.
+        let hoard = if crate::owners::pools_on() && crate::debt::lend_on() && self.regions[i].mode == Mode::Capitalist {
+            let base = self.regions[self.polities[pol].capital_region].output.max(1.0);
+            let made: f64 = self.regions.iter().filter(|q| q.polity == pol && q.mode == Mode::Capitalist).map(|q| q.output).sum();
+            (self.polities[pol].purse.pools[crate::owners::CAPITAL].max(0.0) * base / 1000.0) * self.regions[i].output / made.max(1.0)
+        } else {
+            0.0
+        };
+        // (lent to the works less paid back by them this year: out of the pool, below)
+        let mut pool_out = 0.0;
         let r = &mut self.regions[i];
         let land = (r.capacity * r.fert / r.pop.max(1.0)).max(0.05).dpow(0.35);
         let salv = 1.0 + 0.3 * r.salvage;
@@ -1356,10 +1371,14 @@ impl Sim {
                 }
                 let rent = if marx { crate::triangles::ground_rent(r, y, margin, nation) } else { 0.0 };
                 let rent_share = rent / y.max(1.0);
+                let mut lent = 0.0;
                 for _ in 0..4 {
                     let dt = 0.25;
                     let pi = 1.0 - r.w / yf - rate * r.d - rent_share;
-                    let kappa = kappa_of(pi);
+                    // what the banks advance this quarter, a year's share of output
+                    let lend = if marx && hoard > 0.0 { bank.reach * crate::triangles::borrow_will(pi, nu, rate) * hoard / y.max(1.0) } else { 0.0 };
+                    lent += dt * lend;
+                    let kappa = kappa_of(pi) + lend;
                     let g = kappa / nu - delta;
                     let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union + skilled - 0.015 * cartel
                         - if dir { 0.02 } else { 0.0 };
@@ -1382,7 +1401,13 @@ impl Sim {
                     let glut = if dir { 0.0 } else { 0.05 * lvx(0, 0.0) * (0.62 - r.w).max(0.0) / 0.3 };
                     // buildings standing short of hands take on the unwaged
                     r.v += dt * r.v * (slow * (g - alpha - beta) - glut) + dt * crate::plant::HIRING * vacancy * (1.0 - r.v);
-                    r.d += dt * slow * (kappa - pi - r.d * g);
+                    if marx && crate::debt::lend_on() {
+                        // the works' debt grows by what is lent and falls as loans are paid
+                        // back and as output outgrows it
+                        r.d += dt * slow * (lend - crate::debt::REPAY * r.d - r.d * g);
+                    } else {
+                        r.d += dt * slow * (kappa - pi - r.d * g);
+                    }
                     r.w = r.w.clamp(0.3, 0.97);
                     r.v = r.v.clamp(0.45, 0.995);
                     r.d = r.d.clamp(if marx { 0.0 } else { -1.0 }, 12.0);
@@ -1390,6 +1415,9 @@ impl Sim {
                 let pi = 1.0 - r.w / yf - rate * r.d - rent_share;
                 if marx {
                     interest_paid = rate * r.d * y;
+                    if crate::debt::lend_on() {
+                        pool_out = (lent - crate::debt::REPAY * r.d) * y;
+                    }
                 }
                 r.rent = rent;
                 // goods made this year and left in the warehouses: surplus not realised
@@ -1405,6 +1433,10 @@ impl Sim {
                 } else {
                     kappa_of(pi).max(0.0)
                 };
+                // (the owners' own ploughing back, which feeds the pool, and with it what the
+                // banks lent, which does not: lent money is the pool's own, on its way back)
+                let own_kappa = kappa;
+                let kappa = kappa + lent;
                 if marx && crate::triangles::sales_on() {
                     r.held_was = held;
                 }
@@ -1601,7 +1633,7 @@ impl Sim {
                 if !dir && crate::owners::pools_on() {
                     // (co-operatives plough back into their own plant, and keep no pool: item 304)
                     let own = (1.0 - r.owned()[crate::owners::STATE] - r.owned()[crate::owners::WORKERS]).max(0.0);
-                    pooled = (crate::owners::CAPITAL, crate::owners::pool_share() * kappa * y * inv_mult * own);
+                    pooled = (crate::owners::CAPITAL, crate::owners::pool_share() * own_kappa * y * inv_mult * own);
                     invest -= pooled.1;
                 }
             }
@@ -1722,6 +1754,11 @@ impl Sim {
         }
         if pooled.1 > 0.0 {
             self.pool_income(self.regions[i].polity, pooled.0, pooled.1);
+        }
+        if pool_out != 0.0 {
+            let base = self.regions[self.polities[pol].capital_region].output.max(1.0);
+            let x = &mut self.polities[pol].purse.pools[crate::owners::CAPITAL];
+            *x = (*x - 1000.0 * pool_out / base).max(0.0);
         }
         if interest_paid > 0.0 && crate::owners::pools_on() {
             self.pool_income(self.regions[i].polity, crate::owners::CAPITAL, interest_paid);
