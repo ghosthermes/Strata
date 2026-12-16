@@ -40,4 +40,9 @@ this folder.
 1. The release candidate is merged and `docs/index.html` is rebuilt at its 0.x version.
 2. Run the "itch" workflow (Actions tab). It packages and pushes both channels; the uploads
    on the page are replaced in place.
+   **While Actions is out of minutes (to about 1 January 2027), upload by hand instead:**
+   `sh release/itch/package.sh` (or take the two files the release thread posts), then on
+   the page's Edit game screen, Uploads: on the `html` upload choose Replace and pick
+   `strata-web-<version>.zip`; on the `offline` upload choose Replace and pick
+   `strata-offline-<version>.html`. Replacing keeps "played in the browser" ticked. Save.
 3. Tag it in git (`v0.<minor>.0-ea`). `v1.0.0` waits until every 1.0 goal is met.
