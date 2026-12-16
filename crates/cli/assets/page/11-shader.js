@@ -224,6 +224,20 @@
   }
   // With a mouse, the map answers before you click: the region under the pointer, who holds
   // it, its people, hunger and unrest, and any work standing on that very spot.
+  // Before a game: the realm under the pointer set beside the one picked, so a neighbour can be
+  // weighed without giving up the pick (item 493, C2 of the outside review of 16 Dec). Only what
+  // the world's frame holds for every realm: its regions, people, tools, hunger and unrest.
+  function realmSums(p) {
+    const ix = F.r.map((x, k) => x[1] === p ? k : -1).filter(k => k >= 0), pop = ix.reduce((a, k) => a + F.r[k][2], 0) || 1, avg = c => ix.reduce((a, k) => a + F.r[k][c] * F.r[k][2], 0) / pop;
+    return { n: ix.length, pop, tools: avg(3), hunger: avg(15), unrest: avg(4) };
+  }
+  function pickBeside(p) {
+    const mine = F.seat ? F.seat.polity : -1; if (mine < 0 || p === mine || p == null || p < 0) return "";
+    const a = realmSums(p), b = realmSums(mine), n0 = x => Math.round(x).toLocaleString();
+    // (the better of each pair is marked: more land, people and tools; less hunger and unrest)
+    const row = (name, x, y, f, lessIsGood) => { const better = x === y ? 0 : (x > y) !== !!lessIsGood ? 1 : -1; return "<tr><th>" + name + '</th><td class="' + (better > 0 ? "good" : "") + '">' + f(x) + '</td><td class="' + (better < 0 ? "good" : "") + '">' + f(y) + "</td></tr>"; };
+    return '<table class="beside"><tr><th></th><th>this realm</th><th>your pick</th></tr>' + row("regions", a.n, b.n, n0) + row("people", a.pop, b.pop, n0) + row("tools a head", a.tools, b.tools, x => x.toFixed(2)) + row("hunger", a.hunger, b.hunger, pct, true) + row("unrest", a.unrest, b.unrest, pct, true) + "</table>";
+  }
   let tipCell = -2;
   function mapTip(ev) {
     const t = $("maptip"), i = ev && matchMedia("(hover: hover)").matches ? cellAt(ev) : -1, r = i < 0 ? -1 : world.region[i];
@@ -236,7 +250,7 @@
       const s = F.r[r], here = started ? (F.wk || []).filter(w => { const dx = (w[0] % W) - (i % W), dy = Math.floor(w[0] / W) - Math.floor(i / W); return Math.abs(dx) <= 1 && Math.abs(dy) <= 1; }) : [];
       t.innerHTML = "<b>" + esc(world.regions[r].name) + '</b><span><i style="background:' + MODE_COL[s[0]] + '"></i>' + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + "</span><span>" + Math.round(s[2]).toLocaleString() + " people · hunger " + pct(s[15]) + " · unrest " + pct(s[4]) + "</span>" +
         [...new Set(here.map(w => world.works[w[1]][0] + (w[2] ? "" : ", going up")))].map(n => '<span class="wk">' + esc(n) + "</span>").join("") +
-        (started && overlay === "trade" ? tradeLine(r) : "") + (started ? causeWords(r) + debateLine(r) + movesLine(r) : "") + (LOOP ? groundLine(i) : "");
+        (started && overlay === "trade" ? tradeLine(r) : "") + (started ? causeWords(r) + debateLine(r) + movesLine(r) : pickBeside(s[1])) + (LOOP ? groundLine(i) : "");
     }
     t.hidden = false;
     const b = map.parentNode.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top, w = t.offsetWidth, h = t.offsetHeight;
