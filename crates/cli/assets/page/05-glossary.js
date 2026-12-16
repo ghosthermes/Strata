@@ -122,14 +122,17 @@
     }
   }
   const TIP_LOCK_MS = 1600;
-  function closeFrom(level) { while (tips.length > level) tips.pop().remove(); }
+  // (a slot can be empty: a word pressed inside a tip that had already left the stack once put
+  // its tip a level too deep, and the next close threw on the gap. Found by the soak of 16 Dec.)
+  function closeFrom(level) { while (tips.length > level) { const d = tips.pop(); if (d) d.remove(); } }
   // the first tip from `level` on that has not locked closes, with every tip it opened
   function closeLoose(level) { const k = tips.findIndex((d, i) => i >= level && !d.classList.contains("locked")); if (k >= 0) closeFrom(k); }
   function openTip(el, lockNow, anchor) {
     const key = el.dataset.t, g = G[key]; if (!g) return;
-    const parent = el.closest(".tip"), level = parent ? +parent.dataset.level + 1 : 0;
-    if (tips[level] && tips[level].dataset.key === key) return;
-    closeFrom(level);
+    const parent = el.closest(".tip"), deep = parent ? +parent.dataset.level + 1 : 0;
+    if (tips[deep] && tips[deep].dataset.key === key) return;
+    closeFrom(deep);
+    const level = Math.min(deep, tips.length);   // never above a gap
     const fr = $("frame"), d = document.createElement("div");
     d.className = "tip"; d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
     d.innerHTML = '<div class="lockbar"></div><h4>' + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
