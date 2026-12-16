@@ -57,6 +57,11 @@ offline.
 
 Hover any underlined word for what it means. There is no tutorial.
 
+### Privacy
+
+This copy of Strata sends nothing anywhere. It has no accounts, no analytics and no network calls;
+your games and settings stay in your browser on your machine.
+
 ### Pay what you want
 
 Strata is in early access: whole and playable, with more coming before 1.0. The whole game is free

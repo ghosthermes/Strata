@@ -3,6 +3,62 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.146.0
+
+The first screen after an outside first-impressions review (items 478 to 490), the play map in the
+projection picked in View (428), and migration counted in figures (459). Page only: the engine
+and the pinned table are byte-identical.
+
+- Item 428 (view options), Raven's note of 12 Dec: the play map itself takes the projection picked
+  in the View window (the play map's own, a globe, a plain rectangle or a Mercator), not a preview
+  beside it. The plane's layers are drawn as before over a box large enough for the part of the
+  world the screen shows; a shader then finds each screen pixel's place on the plane by running the
+  generator's unfolding backwards (checked against the engine's own tile points), and keeps those
+  places until the view moves. Names, towns, carts and every other mark set upright are drawn
+  through the inverse of the projection's local bend, so they stand upright at their own size.
+  Taps, the tooltip, the drag, the wheel, the keys and the whole-map button follow the projection.
+  The choice is kept on this device; an old save's flat map keeps its own. Needs WebGL 2; without it
+  the window says so. Test: tools/page/view.js.
+
+- Item 459 (counted figures), lane 2's share: the region card's migration row counts who came and
+  who went in counted figures on one unit, each row ending in its exact number and the reasons most
+  of them had; the walkers on the roads are the same bare-headed figure, in the ink of why they left.
+
+Items 478 to 490, the first screen, after an outside first-impressions review of 0.145.0 (16 Dec
+2026; triage https://claude.ai/artifact/4Zq6HYG9f9kCPtmGuCSr7G). Page only: no engine change.
+
+- 478: the play log is a choice. Nothing is sent until the player answers one card before their
+  first game: what a log holds, two buttons of one weight. The answer is kept on the device and
+  can be changed in Settings on the start screen or in the menu. A copy with no store (a file,
+  itch.io) says it sends nothing. Players of earlier builds are asked once; until then their log
+  is off.
+- 479: before a game the top row is headed with the realm picked. Food is "Food in store" in
+  months, and says "thin" under one; product says "a month".
+- 480: the seat's rating shows its food store beside hunger, unrest and strain, and a realm with
+  under a month in store is no longer called a calm seat.
+- 481: tributary, capitalist, communal and collapsed have glossary entries (who takes the surplus,
+  what the ruling line counts, what the order turns into); the Directorate's entry says how it
+  forms and falls. The chips on the start card and the map's key open them.
+- 482: the seat's contradictions are a list, one row each, with a bar and the share of its limit.
+- 483: a change of order in a realm's story is named by its kind (Burghers' revolution, Peasant
+  rising, Workers' revolution, Directorate formed, General rising, Liberal charter, Cadre takeover,
+  Market restoration, Warlord's tribute, Commune founded, Collapse, Remade from above, Order
+  imposed by war, Front turned) in the colour of the order that came of it. "Overturned" is gone.
+- 484: each era card says in a sentence why it is milder or harder, its name is set in the
+  inscription face, and the band says every era is one world run forward by the engine.
+- 485: names on the map keep more room and are checked against the next copy of a looping map.
+- 486: the realm picked is washed heavier than the rest and is always named, in the selection ink.
+- 487: settings fold at the foot of the card in two groups, This world and Options, each with a
+  line on what it does. View joins the start screen.
+- 488: nothing on the first screen is under 12px at 1280 by 720.
+- 489 (Raven's card, 15 Dec: "Colour wash over terrain"): before a game the map is the ground
+  itself with each order's colour laid flat over its land. The dither chart stays for the
+  overlays in play.
+- 490 (Raven's card, 15 Dec: "Pinned seat, one ordered page"): the realm picked and its rating
+  stay pinned at the top of the start card; under them, when you arrive, who rules here, the
+  story so far, settings.
+- Test: tools/page/firstlook.js.
+
 ## 0.145.0
 
 The lanes' work for early access, folded into one release: the look (art slices 1, 2, 6 to 9 and
