@@ -606,6 +606,10 @@ impl Sim {
     pub fn land_here(&self, i: usize) -> Option<u8> {
         self.law_key_here(i, |l| l.land)
     }
+    /// Is limited liability the law in region `i` (item 497)?
+    pub fn limited_here(&self, i: usize) -> bool {
+        self.law_key_here(i, |l| if l.limited { Some(()) } else { None }).is_some()
+    }
     /// Are the ruled's own halls legal here (1), closed (-1), or left to custom (0)?
     pub fn halls_here(&self, i: usize) -> i8 {
         self.law_key_here(i, |l| if l.halls != 0 { Some(l.halls) } else { None }).unwrap_or(0)

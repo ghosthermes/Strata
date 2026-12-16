@@ -979,15 +979,15 @@ fn effect_words(var: &str, d: f64) -> String {
 /// (W6) What each answer to the front turning does, with the odds where the answer is a throw.
 /// What each answer to a bank run does in region `i`, in the engine's own figures (`debt.rs`).
 fn bank_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
-    use strata_sim::debt::{FAIL_HANDS, FAIL_TOOLS, SUSPEND_YEARS, WRITE_OFF};
+    use strata_sim::debt::{FAIL_HANDS, FAIL_TOOLS, SUSPEND_YEARS};
     let r = &sim.regions[i];
     let loss = sim.run_loss(i).max(1.0);
-    let w = WRITE_OFF * r.d;
+    let (w, ruin) = (sim.write_off(i) * r.d, sim.ruin(i));
     let shut = sim.terms_of(r.polity).shut;
     match d.round() as i32 {
-        2 => format!("the treasury pays the banks {loss:.0}; the works owe half as much; the banks go on lending"),
+        2 => format!("the treasury pays the banks {loss:.0} and the works owe that much less; the banks go on lending"),
         3 => format!("the works still owe all of it; no bank lends here for {SUSPEND_YEARS} years; the realm's own credit is shut {SUSPEND_YEARS} years"),
-        _ => format!("{loss:.0} of the works' debt is written off at the lenders' loss; {:.0} in 100 more hands out of work; tools −{:.0}%; no bank lends here for {shut} years", 100.0 * (FAIL_HANDS * w).min(0.12), 100.0 * (FAIL_TOOLS * w).min(0.12)),
+        _ => format!("{loss:.0} of the works' debt is written off at the lenders' loss; {:.0} in 100 more hands out of work; tools −{:.0}%; no bank lends here for {shut} years", 100.0 * ruin * (FAIL_HANDS * w).min(0.12), 100.0 * ruin * (FAIL_TOOLS * w).min(0.12)),
     }
 }
 

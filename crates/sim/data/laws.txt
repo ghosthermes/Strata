@@ -786,3 +786,21 @@ bank = central
 effects = tools +0.18, ruling.org -0.08
 text = The bank of issue is the state's own. The realm may owe 24 months of its income at 3%, and half the interest comes back to the treasury.
 done = The bank of issue at {region} was made the state's own. Half of what the realm pays in interest comes home.
+
+# Company law (item 497, the Capital expansion's second law group): who answers for a works'
+# debts. By custom every partner does, with all he has. Limited liability lets a works be owned
+# by shares, and what that does to borrowing and to a bank run is `debt::LIMITED_BORROW`,
+# `LIMITED_WRITE_OFF` and `LIMITED_RUIN`.
+[company_limited]
+mode = capitalist
+label = Limited liability
+kind = acceleration
+group = Company law
+tools = 5
+stance = 0.9 -0.3 0.4
+creeds = levellers -0.4, ledger 0.9, covenant -0.5, order 0.2
+company = limited
+# (shares let small savings be gathered into one works: plant that no partnership could raise)
+effects = tools +0.16
+text = A works may be owned by shares, and a shareholder can lose his stake and no more. The works borrow half as much again as the banks would otherwise place. In a bank run three quarters of the debt fails, not half, all at the lenders' loss, and a quarter fewer hands and tools go with it.
+done = Limited liability was made law at {region}. A man may now own a tenth of a mill and none of its debts.

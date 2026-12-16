@@ -94,7 +94,7 @@ pub const CALL_DEBT: f64 = 0.1;
 pub const WRITE_OFF: f64 = 0.5;
 /// Hands thrown out of work, and tools lost, for each point of output's worth of debt that
 /// fails with the houses (0.12 at most each).
-pub const FAIL_HANDS: f64 = 2.0;
+pub const FAIL_HANDS: f64 = 2.5;
 pub const FAIL_TOOLS: f64 = 1.0;
 /// Years the banks lend nothing, and the realm's own credit is shut, after payment is suspended.
 pub const SUSPEND_YEARS: i32 = 3;
@@ -111,6 +111,21 @@ pub const FINANCE_BANK: f64 = 0.5;
 pub const FINANCE_SIDE: [f64; 3] = [1.0, 0.5, -1.0];
 /// The share of the surplus taken as interest at which finance speaks for the whole class.
 pub const FINANCE_FULL: f64 = 0.15;
+
+/// Company law (item 497). Thesis (Victoria 3 has none; the design doc asks for "limited
+/// liability allowed or not; it moves risk from owners to creditors"): a law that makes
+/// investment easier. Counter: nothing is made easier for nothing. A partner who answers with
+/// all he has borrows carefully and, when he fails, takes his other works down with him; a
+/// shareholder who can lose only his stake borrows freely, and when the works fail the loss
+/// stops at the creditors' door (Capital III ch. 27: the joint-stock company is "private
+/// production without the control of private property", and a system of swindling by credit).
+/// Synthesis: under limited liability the works take up `LIMITED_BORROW` times what the banks
+/// offer; in a bank run `LIMITED_WRITE_OFF` of the debt fails, not `WRITE_OFF`, all of it at
+/// the lenders' loss; and the hands and tools lost with the houses are `LIMITED_RUIN` of what
+/// they would be, because the owners' other works are not seized to pay.
+pub const LIMITED_BORROW: f64 = 1.5;
+pub const LIMITED_WRITE_OFF: f64 = 0.75;
+pub const LIMITED_RUIN: f64 = 0.75;
 
 /// The bank law among these laws in force, if any.
 pub fn bank_of(enacted: &[usize]) -> Option<u8> {
@@ -290,7 +305,15 @@ impl crate::history::Sim {
     pub fn run_loss(&self, i: usize) -> f64 {
         let r = &self.regions[i];
         let base = self.regions[self.polities[r.polity].capital_region].output.max(1.0);
-        1000.0 * WRITE_OFF * r.d * r.output / base
+        1000.0 * self.write_off(i) * r.d * r.output / base
+    }
+    /// The share of the works' debt in region `i` that fails in a bank run, and how much of
+    /// the houses' ruin falls on hands and tools there: by company law.
+    pub fn write_off(&self, i: usize) -> f64 {
+        if self.limited_here(i) { LIMITED_WRITE_OFF } else { WRITE_OFF }
+    }
+    pub fn ruin(&self, i: usize) -> f64 {
+        if self.limited_here(i) { LIMITED_RUIN } else { 1.0 }
     }
 
     /// The credit triangle's limit (slice 3; Raven's approval, 16 Dec). When interest has stood
@@ -340,9 +363,10 @@ impl crate::history::Sim {
         let terms = self.terms_of(p);
         let loss = self.run_loss(i);
         let name = self.regions[i].name.clone();
+        let (share, ruin) = (self.write_off(i), self.ruin(i));
         let r = &mut self.regions[i];
         r.run = 0;
-        let w = WRITE_OFF * r.d;
+        let w = share * r.d;
         let text = match kind {
             2 => {
                 // the treasury pays the lenders what the works could not: a private loss made
@@ -371,8 +395,8 @@ impl crate::history::Sim {
                 // the houses fail: the lenders are never repaid what is written off, works that
                 // cannot roll their loans over close, and what is left changes hands cheap
                 r.d -= w;
-                r.v = (r.v - (FAIL_HANDS * w).min(0.12)).max(0.45);
-                r.tools *= 1.0 - (FAIL_TOOLS * w).min(0.12);
+                r.v = (r.v - ruin * (FAIL_HANDS * w).min(0.12)).max(0.45);
+                r.tools *= 1.0 - ruin * (FAIL_TOOLS * w).min(0.12);
                 r.book = (r.book * (1.0 - w.min(0.5))).max(0.3);
                 r.lend_shut = r.lend_shut.max(terms.shut);
                 format!("Year {year}: The banks of {name} called in their loans and the houses failed. {:.0} of what the works owed was written off, at the lenders' loss; {:.0}% of the hands are out of work, and no bank lends there for {} years.", loss.max(1.0), (1.0 - r.v) * 100.0, terms.shut)
@@ -566,7 +590,7 @@ mod tests {
             }
             let i = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].counted && sim.may_own_at(i, CAPITAL)).expect("a capitalist region by year 120");
             let p = sim.regions[i].polity;
-            sim.polities[p].purse.enacted.retain(|&l| crate::laws::laws()[l].bank.is_none());
+            sim.polities[p].purse.enacted.retain(|&l| crate::laws::laws()[l].bank.is_none() && !crate::laws::laws()[l].limited);
             if id != "custom" {
                 sim.polities[p].purse.enacted.push(law(id));
             }
@@ -625,5 +649,37 @@ mod tests {
         let w = sim.stance_at(p, Mode::Capitalist, ClassKind::Proletariat, 0.5, law("bank_central"));
         set(&mut sim, 0.0);
         assert_eq!(w, sim.stance_at(p, Mode::Capitalist, ClassKind::Proletariat, 0.5, law("bank_central")));
+    }
+
+    /// Item 497: under limited liability the works borrow more, more of the debt fails in a
+    /// run, and fewer hands go with it.
+    #[test]
+    fn limited_liability_moves_the_risk_to_the_creditors() {
+        use crate::owners::CAPITAL;
+        use crate::society::Mode;
+        let l = law("company_limited");
+        assert!(crate::laws::laws()[l].limited && crate::laws::laws()[l].group == "Company law");
+        let run = |limited: bool| {
+            let mut sim = Sim::new(generate(3, 24), 3);
+            for y in 1..=120 {
+                sim.step(y);
+            }
+            let i = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].counted && sim.may_own_at(i, CAPITAL)).expect("a capitalist region by year 120");
+            let p = sim.regions[i].polity;
+            sim.polities[p].purse.enacted.retain(|&k| crate::laws::laws()[k].bank.is_none() && k != l);
+            if limited {
+                sim.polities[p].purse.enacted.push(l);
+            }
+            assert_eq!(sim.limited_here(i), limited);
+            sim.regions[i].d = 0.1;
+            sim.regions[i].lend_shut = 0;
+            sim.regions[i].pressure.last_crisis = 121;
+            let v = sim.regions[i].v;
+            sim.credit_year(121);
+            (sim.regions[i].d, v - sim.regions[i].v)
+        };
+        let ((d0, out0), (d1, out1)) = (run(false), run(true));
+        assert!((d0 - 0.05).abs() < 1e-9 && (d1 - 0.025).abs() < 1e-9, "half fails by custom, three quarters under limited liability: {d0}, {d1}");
+        assert!(out1 > 0.0 && out1 < out0, "fewer hands go with the houses: {out1} against {out0}");
     }
 }
