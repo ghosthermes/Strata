@@ -29,6 +29,9 @@ const broken = t => /NaN|undefined|Infinity|null/.test(t);
   await p.evaluate(() => { const t = [...document.querySelectorAll('button, [role=tab]')].find(x => /legend/i.test(x.textContent)); if (t) t.click(); });
   await p.waitForTimeout(800);
   const first = await p.$('#events [data-ev]');
+  // (item 355) a chronicle: each year stands once in the margin, at the first line under it
+  const yrs = await p.$$eval('#events li .y', xs => xs.map(x => x.textContent.trim()).filter(Boolean));
+  check('each year is written once in the margin', yrs.length > 0 && new Set(yrs).size === yrs.length, yrs.slice(0, 12));
   check('legend lines open', !!first, null);
   const k = first && await first.getAttribute('data-ev');
   // (by its year: a word in the line may be a term, and a term opens its own entry instead)
