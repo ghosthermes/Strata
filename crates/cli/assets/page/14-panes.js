@@ -130,13 +130,14 @@
     let t = threads[key];
     if (!t && kind === "strain" && world.regions[+id]) t = { key, beats: [], title: +id === s.region ? "Strain in the capital" : "Strain in " + world.regions[+id].name, reg: +id, face: null };
     if (!t && kind === "cause") { const [ck, cr] = id.split("/").map(Number), x = (s.causes || []).find(x => x[1] === ck && x[2] === cr); if (x) t = { key, beats: [], title: x[3], reg: cr, face: x[17] }; }
+    if (!t && kind === "war" && F.pn[+id] && (s.borders || []).some(x => x[0] === +id)) t = { key, beats: [], title: "The " + F.pn[+id], reg: s.region, face: null };
     if (!t) return;
     if (!up) { figRan = !!timer; pause(); }
     const reg = t.reg, mine = reg >= 0 && !!(F.r[reg] && F.r[reg][14]), rn = reg >= 0 && world.regions[reg] ? world.regions[reg].name : "";
     // the place it is happening is the place selected, so the map shows it and its acts are known
     if (mine && kind !== "war" && sel !== reg) { sel = reg; X.frame_json(sel); F.sel = read().sel; drawMap(); }
     const chip = (txt, col) => '<span class="chip" style="background:var(--' + col + ')">' + txt + "</span>";
-    let clock = "", body = "", can = "", links = "", wmode = "", cut = "";
+    let clock = "", body = "", can = "", links = "", wmode = "", cut = "", wown = "";
     if (kind === "cause") {
       const [ck, cr] = id.split("/").map(Number), cs = (s.causes || []).filter(x => x[1] === ck && x[2] === cr).sort((a, b) => b[5] - a[5]);
       if (cs.length) {
@@ -165,7 +166,15 @@
       const wi = (F.wars || []).findIndex(w => w.mine && w.a.concat(w.b).includes(q));
       if (wi >= 0) body = warCard(F.wars[wi], wi, s);
       clock += qm("Strength in arms", "People, the arms they hold, the tools behind them and the armed men you keep. A realm that makes war strikes the neighbours it outmatches, so the answer to a threat is to stop being outmatched, or to find the war first.");
-      links = (ab && !at ? '<button data-sub-go="build" data-open-dk="bld' + ag + '">Build: ' + esc(ab) + "</button>" : "") + (arm ? "<button " + goLever(arm[0])[0] + ">" + esc(arm[0]) + "</button>" : "") + '<button data-sub-go="war">Open the War tab</button>';
+      // (item 274: the window had only ways out to other pages. A neighbour in arms now has two
+      // choices of its own, both the engine's own and both already on the War and Market pages:
+      // find the war first, and shut the border or open it again.)
+      const bd = (s.borders || []).find(x => x[0] === q);
+      if (!at && bd) {
+        const shut = bd[1] === 2;
+        wown = '<div class="borders"><div class="border"><span class="bn"><i style="background:' + MODE_COL[bd[3]] + '"></i>' + esc("Your border with the " + nm) + '</span><small class="muted">' + esc("yours " + STANCE_WORD[bd[5]] + " · theirs " + STANCE_WORD[bd[2]]) + '</small><span class="bs">' + [[3, "follow policy"], [2, "embargo"]].map(([n, l]) => '<button data-border="' + q + "," + n + '" aria-pressed="' + (shut === (n === 2)) + '">' + l + "</button>").join("") + "</span></div></div>";
+      }
+      links = (!at ? declareBtn(q) : "") + (ab && !at ? '<button data-sub-go="build" data-open-dk="bld' + ag + '">Build: ' + esc(ab) + "</button>" : "") + (arm ? "<button " + goLever(arm[0])[0] + ">" + esc(arm[0]) + "</button>" : "") + '<button data-sub-go="war">Open the War tab</button>';
     } else {
       const asked = s.pending && s.pending.answer < 0 && key.startsWith("dil:" + s.pending.title + "/");
       clock = asked ? chip("Asked", "red") + "<span>It is waiting for your answer.</span>" : chip("Gathering", "yellow") + "<span>Not yet asked. When it comes to a head the clock stops and it is put to you.</span>";
@@ -177,7 +186,7 @@
     c.hidden = false; c.classList.remove("start");
     c.innerHTML = '<div class="figwin evwin" data-ev="' + esc(key) + '"' + (wmode !== "" ? ' data-mode="' + wmode + '"' : "") + '><h3>' + kick + (rn && kind !== "war" ? " in " + esc(rn) : "") + " · year " + F.y + "</h3>" + cut + "<h2>" + esc(t.title) + "</h2>" +
       whoHTML(t.face, kind === "cause" ? "leads it." : kind === "war" ? "is behind it." : "stands in the middle of it.", true) +
-      (clock ? '<div class="clock">' + clock + "</div>" : "") + (kind === "strain" || kind === "war" ? body + story : story + body) +
+      (clock ? '<div class="clock">' + clock + "</div>" : "") + (kind === "strain" || kind === "war" ? body + wown + story : story + body) +
       (can || decs || links ? "<div><h3>" + (body && kind === "cause" ? "What else you can do" : "What you can do") + qm("What you can do here", "An act is aimed at this one region, paid at once, and rests some months there. A decision is carried out across your whole realm tomorrow and rests for years. On each, aqua eases a pressure and red feeds one: most do both.") + "</h3>" + (can || decs ? '<div class="decs">' + can + decs + "</div>" : "") + (links ? '<div class="row">' + links + "</div>" : "") + "</div>" : "") +
       '<div class="row"><button id="figclose" aria-pressed="true">Close</button></div></div>';
   }
@@ -205,6 +214,7 @@
       const did = lw && !lw.disabled ? X.propose(+lw.dataset.law) : rp && !rp.disabled ? X.propose_repeal(+rp.dataset.repeal) : e.target.id === "pushbill" && !e.target.disabled ? X.push_bill() : e.target.id === "dropbill" ? X.withdraw_bill() : null;
       if (did !== null) { if (did) { pull(); render(); lawCard(li); } return; }
     }
+    const brd = e.target.closest("[data-border]"); if (brd && fw.dataset.ev) { const [q, n] = brd.dataset.border.split(",").map(Number); X.set_border(q, n); pull(); render(); eventCard(fw.dataset.ev); return; }
     // from one figure's window to another's (food to hunger): the clock stays stopped
     const fo = e.target.closest("[data-figopen]"); if (fo) { figCard(fo.dataset.figopen); return; }
     // a way on: the window closes and the page it points to opens
@@ -458,3 +468,4 @@
     }
     const url = c.toDataURL(); splots.set(key, url); return url;
   }
+  if (BENCH) window.__strata.event = key => eventCard(key);
