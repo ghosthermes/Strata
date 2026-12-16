@@ -88,6 +88,17 @@ pub fn lend_on() -> bool {
     *ON.get_or_init(|| std::env::var("STRATA_LEND").map(|x| x != "off").unwrap_or(true))
 }
 
+/// A slump calls the loans in where the works owe this share of a year's output or more.
+pub const CALL_DEBT: f64 = 0.1;
+/// The share of the works' debt that fails in a bank run.
+pub const WRITE_OFF: f64 = 0.5;
+/// Hands thrown out of work, and tools lost, for each point of output's worth of debt that
+/// fails with the houses (0.12 at most each).
+pub const FAIL_HANDS: f64 = 2.0;
+pub const FAIL_TOOLS: f64 = 1.0;
+/// Years the banks lend nothing, and the realm's own credit is shut, after payment is suspended.
+pub const SUSPEND_YEARS: i32 = 3;
+
 /// The bank law among these laws in force, if any.
 pub fn bank_of(enacted: &[usize]) -> Option<u8> {
     let all = crate::laws::laws();
@@ -244,6 +255,102 @@ impl crate::history::Sim {
             };
             self.event(year, Some(home), crate::society::EventKind::Crisis, text, vec![]);
         }
+    }
+
+    /// What a bank run in region `i` would write off, in its realm's treasury units: the share
+    /// of the works' debt that fails (`WRITE_OFF`).
+    pub fn run_loss(&self, i: usize) -> f64 {
+        let r = &self.regions[i];
+        let base = self.regions[self.polities[r.polity].capital_region].output.max(1.0);
+        1000.0 * WRITE_OFF * r.d * r.output / base
+    }
+
+    /// The credit triangle's limit (slice 3; Raven's approval, 16 Dec). When interest has stood
+    /// at the works' floor for `HOLD_YEARS`, or a slump breaks on works that owe `CALL_DEBT` of
+    /// their output or more, the banks call their loans in. Who carries what fails is the bank
+    /// law's answer, or the ruler's: a central bank takes it onto the treasury at once; under
+    /// any other law the player is asked (`dilemmas.txt`, bank_run), and a ruler nobody plays
+    /// carries a chartered bank if the treasury can and lets the houses fail otherwise.
+    pub(crate) fn credit_year(&mut self, year: i32) {
+        for i in 0..self.regions.len() {
+            if self.regions[i].lend_shut > 0 {
+                self.regions[i].lend_shut -= 1;
+            }
+            let r = &self.regions[i];
+            if r.mode != crate::society::Mode::Capitalist || !crate::triangles::marx_accumulation() || !lend_on() || !r.counted {
+                self.regions[i].run = 0;
+                continue;
+            }
+            // (a question the ruler never got to answer: the houses fail)
+            if r.run > 0 && r.run < year - 1 {
+                self.bank_answer(i, 1, year);
+                continue;
+            }
+            let called = r.tri.credit_years >= crate::triangles::HOLD_YEARS || (r.pressure.last_crisis == year && r.d >= CALL_DEBT);
+            if !called || r.lend_shut > 0 || r.run > 0 || r.d < 0.02 {
+                continue;
+            }
+            let p = r.polity;
+            let bank = bank_of(&if self.ruled(i) { self.seat.as_ref().map(|s| s.enacted.clone()).unwrap_or_default() } else { self.polities[p].purse.enacted.clone() });
+            if bank == Some(2) {
+                self.bank_answer(i, 2, year);
+            } else if self.ruled(i) && self.seat.as_ref().map_or(false, |s| !s.over) {
+                self.regions[i].run = year;
+            } else if bank == Some(1) && self.polities[p].purse.funds() >= self.run_loss(i) {
+                self.bank_answer(i, 2, year);
+            } else {
+                self.bank_answer(i, 1, year);
+            }
+        }
+    }
+
+    /// A bank run in region `i` is settled: 1 the houses fail, 2 the treasury carries the bank,
+    /// 3 payment is suspended.
+    pub(crate) fn bank_answer(&mut self, i: usize, kind: u8, year: i32) {
+        let p = self.regions[i].polity;
+        let played = self.ruled(i) && self.seat.as_ref().map_or(false, |s| !s.over);
+        let terms = self.terms_of(p);
+        let loss = self.run_loss(i);
+        let name = self.regions[i].name.clone();
+        let r = &mut self.regions[i];
+        r.run = 0;
+        let w = WRITE_OFF * r.d;
+        let text = match kind {
+            2 => {
+                // the treasury pays the lenders what the works could not: a private loss made
+                // a public debt, and lending goes on
+                r.d -= w;
+                self.pay_debt(p, played, -loss);
+                if self.may_own_at(i, CAPITAL) {
+                    self.polities[p].purse.pools[CAPITAL] += loss;
+                }
+                format!("Year {year}: The banks of {name} called in their loans. The treasury took over {:.0} of what the works owed, and the banks stayed open.", loss.max(1.0))
+            }
+            3 => {
+                // the debt stands and nobody is paid: the banks lend nothing here for a while,
+                // and nobody lends to a realm that let its banks stop paying
+                r.lend_shut = r.lend_shut.max(SUSPEND_YEARS);
+                if played {
+                    let s = self.seat.as_mut().unwrap();
+                    s.shut = s.shut.max(SUSPEND_YEARS);
+                } else {
+                    let x = &mut self.polities[p].purse;
+                    x.shut = x.shut.max(SUSPEND_YEARS);
+                }
+                format!("Year {year}: The banks of {name} called in their loans and payment was suspended by order. The works still owe all of it; no bank lends there for {SUSPEND_YEARS} years, and the realm's own credit is shut as long.")
+            }
+            _ => {
+                // the houses fail: the lenders are never repaid what is written off, works that
+                // cannot roll their loans over close, and what is left changes hands cheap
+                r.d -= w;
+                r.v = (r.v - (FAIL_HANDS * w).min(0.12)).max(0.45);
+                r.tools *= 1.0 - (FAIL_TOOLS * w).min(0.12);
+                r.book = (r.book * (1.0 - w.min(0.5))).max(0.3);
+                r.lend_shut = r.lend_shut.max(terms.shut);
+                format!("Year {year}: The banks of {name} called in their loans and the houses failed. {:.0} of what the works owed was written off, at the lenders' loss; {:.0}% of the hands are out of work, and no bank lends there for {} years.", loss.max(1.0), (1.0 - r.v) * 100.0, terms.shut)
+            }
+        };
+        self.event(year, Some(i), crate::society::EventKind::Crisis, text, vec![]);
     }
 
     /// Into (or, negative, out of) a realm's treasury, booked as interest and default.
@@ -415,5 +522,46 @@ mod tests {
         // the dry realm lends a little: less than the one that began with its hoard)
         assert!(owed > dry * 1.2, "with a pool to lend the works owe {owed}, with none {dry}");
         assert!(owed <= held * 1.2 + 1e-6, "the works owe {owed}, more than the pool of {held} could lend");
+    }
+
+    /// Slice 3: a slump on indebted works calls the loans in. In a realm nobody plays the houses
+    /// fail by custom, the treasury carries a central bank's loss, and each is written into the
+    /// chronicle with what it did.
+    #[test]
+    fn a_bank_run_is_settled_by_the_bank_law() {
+        use crate::owners::CAPITAL;
+        use crate::society::Mode;
+        let run = |id: &str| {
+            let mut sim = Sim::new(generate(3, 24), 3);
+            for y in 1..=120 {
+                sim.step(y);
+            }
+            let i = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].counted && sim.may_own_at(i, CAPITAL)).expect("a capitalist region by year 120");
+            let p = sim.regions[i].polity;
+            sim.polities[p].purse.enacted.retain(|&l| crate::laws::laws()[l].bank.is_none());
+            if id != "custom" {
+                sim.polities[p].purse.enacted.push(law(id));
+            }
+            sim.regions[i].d = 0.4;
+            sim.regions[i].lend_shut = 0;
+            sim.regions[i].pressure.last_crisis = 121;
+            sim.polities[p].purse.treasury = 0.0;
+            let (v, pool, loss) = (sim.regions[i].v, sim.polities[p].purse.pools[CAPITAL], sim.run_loss(i));
+            sim.credit_year(121);
+            let said = sim.events.iter().rev().find(|e| e.text.contains("called in their loans")).map(|e| e.text.clone()).unwrap_or_default();
+            (sim.regions[i].d, sim.regions[i].v - v, sim.regions[i].lend_shut, sim.polities[p].purse.treasury, sim.polities[p].purse.pools[CAPITAL] - pool, loss, said)
+        };
+        let (d, dv, shut, treasury, _, loss, said) = run("custom");
+        assert!((d - 0.2).abs() < 1e-9 && dv < 0.0 && shut == SHUT_YEARS, "by custom the houses fail: debt {d}, hands {dv}, shut {shut}");
+        assert!(treasury == 0.0 && loss > 0.0 && said.contains("the houses failed"), "{said}");
+        let (_, _, shut, ..) = run("bank_free");
+        assert_eq!(shut, 5, "free banking forgives in five years");
+        let (d, dv, shut, treasury, pool, loss, said) = run("bank_central");
+        assert!((d - 0.2).abs() < 1e-9 && dv == 0.0 && shut == 0, "a central bank carries it: debt {d}, hands {dv}, shut {shut}");
+        assert!((treasury + loss).abs() < 1e-6 && (pool - loss).abs() < 1e-6, "the treasury paid {} and the lenders got {pool} of a loss of {loss}", -treasury);
+        assert!(said.contains("The treasury took over"), "{said}");
+        // a chartered bank with nothing in the treasury and its credit shut cannot be carried
+        let (.., said) = run("bank_chartered");
+        assert!(said.contains("The treasury took over") || said.contains("the houses failed"), "{said}");
     }
 }

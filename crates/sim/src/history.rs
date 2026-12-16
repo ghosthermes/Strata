@@ -235,6 +235,11 @@ pub struct Region {
     /// The rate of interest the works paid on their debt `d` this year: the bank law's
     /// (`debt::terms`; the credit triangle, slice 1). 0 outside capital.
     pub interest: f64,
+    /// The year a bank run broke here and waits on the ruler's answer (the credit triangle,
+    /// slice 3; `debt.rs`). 0: none.
+    pub run: i32,
+    /// Years the banks lend the works here nothing, after a run.
+    pub lend_shut: i32,
     /// Improvement rent (item 444): the land-work levels raised on the estates' ground since the
     /// last lease ran out, the levels counted at the last look, and the rent the lease ends have
     /// added so far, as a share of what the land yields (`triangles::ground_rent`).
@@ -746,6 +751,8 @@ impl Sim {
             ages: vec![],
             held_was: 0.0,
             interest: 0.0,
+            run: 0,
+            lend_shut: 0,
             improved: 0.0,
             land_was: -1.0,
             lease_rent: 0.0,
@@ -1055,6 +1062,7 @@ impl Sim {
         self.purse_day(closing);
         if closing {
             // interest and defaults, on the books just closed (item 303, `debt.rs`)
+            self.credit_year(year);
             self.debt_year(year);
         }
     }
@@ -1213,7 +1221,7 @@ impl Sim {
         // engine's owners accumulate out of surplus. Synthesis: the banks advance capital's own
         // idle pool to the works, each region its share by what it makes, so the loan is capped
         // by surplus already made and lying idle. In output units, like `pooled`.
-        let hoard = if crate::owners::pools_on() && crate::debt::lend_on() && self.regions[i].mode == Mode::Capitalist {
+        let hoard = if crate::owners::pools_on() && crate::debt::lend_on() && self.regions[i].mode == Mode::Capitalist && self.regions[i].lend_shut == 0 {
             let base = self.regions[self.polities[pol].capital_region].output.max(1.0);
             let made: f64 = self.regions.iter().filter(|q| q.polity == pol && q.mode == Mode::Capitalist).map(|q| q.output).sum();
             (self.polities[pol].purse.pools[crate::owners::CAPITAL].max(0.0) * base / 1000.0) * self.regions[i].output / made.max(1.0)

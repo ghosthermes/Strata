@@ -459,6 +459,8 @@ pub struct Triangles {
     /// (`credit_tension`); 1 is the limit, where interest leaves the works less than replaces
     /// worn plant. Not antagonistic: it acts through the surplus layer.
     pub credit: f64,
+    /// Years credit has stood at its limit, running.
+    pub credit_years: u32,
     /// Years each layer has stood at its limit, running.
     pub at_limit: [u32; 5],
     /// Would an antagonistic triangle break the order this year?
@@ -505,6 +507,7 @@ impl Triangles {
         } else {
             0.0
         };
+        t.credit_years = if t.credit >= 1.0 { before.credit_years + 1 } else { 0 };
         t.land_famines = before.land_famines * (-1.0f64 / 12.0).exp() + if of_land { 1.0 } else { 0.0 };
         t.tension[0] = clamp(((1.0 - r.fert) / 0.5).max(t.land_famines / 4.0));
         t.ruled_lead[0] = r.fert >= load.min(1.0);

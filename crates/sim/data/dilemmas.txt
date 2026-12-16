@@ -564,3 +564,21 @@ option = Hang the levellers | 30 | bound +0.15, ex.org -0.1, militia +0.1 | The 
 option = Give back the commons | 0 | enclosed -0.1, ruling.org -0.05 | The hedges at {region} stayed down: a tenth of the enclosed land went back to the commons.
 option = Buy out the tenants | 160 | tenants +0.1 | The treasury bought out the tenancies at {region}: the families keep a farm on the enclosed land.
 option = Let the hedges stand | 0 | ex.org +0.05 | The lords of {region} let the hedges stand and waited. The villages kept their captain.
+
+# The credit triangle, slice 3 (item 496): a bank run. Raised when the banks call their loans in
+# on works in one of the ruler's regions (`debt::credit_year`), never under a central bank,
+# which carries the loss by law. bank = 1 the houses fail, 2 the treasury carries the bank,
+# 3 payment is suspended (`Sim::bank_answer`). What each costs is the engine's own figure for
+# that region, shown on the card.
+[bank_run]
+major = yes
+mode = capitalist
+when = run > 0
+urgent = yes
+cooldown = 1
+voice = ruling aware
+title = The banks call in their loans
+text = The works of {region} cannot pay what they owe, and the banks have stopped rolling the loans over. Depositors stand at the doors.
+option = Carry the bank on the treasury | 0 | bank +2 | The treasury of {region}'s realm paid the banks what the works could not.
+option = Suspend payment by order | 0 | bank +3 | Payment was suspended at the banks of {region} by order of the state.
+option = Let the houses fail | 0 | bank +1 | The banks of {region} were left to fail.

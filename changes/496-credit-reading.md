@@ -19,3 +19,16 @@
   against 6 to 7. `STRATA_LEND=off` (native) switches lending out. The bank laws keep their
   enactment effects: a law stands too briefly inside the bite check's ten-year window for
   lending alone to show there (2 to 6%).
+- Item 496, slice 3: the limit and the bank run. When interest has stood at the works' floor for
+  two years, or a slump breaks on works that owe a tenth of a year's output or more, the banks
+  call their loans in. If the houses fail, half the works' debt is written off at the lenders'
+  loss, hands are thrown out of work and tools lost in proportion (12 in 100 at most each), the
+  plant changes hands cheaper, and no bank lends there for the bank law's years (10 by custom,
+  5 under Free banking). Under a Central bank the treasury pays the lenders at once and lending
+  goes on. Under any other law the ruler is asked on a card, "The banks call in their loans":
+  carry the bank on the treasury, suspend payment by order (the debt stands, no bank lends there
+  for 3 years and the realm's own credit is shut as long), or let the houses fail. Each answer
+  shows its cost in that region's own figures. A realm nobody plays carries a chartered bank
+  when its treasury can and lets the houses fail otherwise. Every run is written into the
+  chronicle. Measured on 32 worlds: carrying the bank moves hunger by 15% against letting the
+  houses fail, suspending payment by 13%.
