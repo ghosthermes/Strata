@@ -141,7 +141,7 @@
     const level = Math.min(deep, tips.length);   // never above a gap
     const fr = $("frame"), d = document.createElement("div");
     d.className = "tip"; d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
-    d.innerHTML = '<div class="lockbar"></div><h4>' + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + (tipHint(level) ? '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>" : "");
+    d.innerHTML = '<div class="lockbar"></div><h4>' + icon(key) + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + (tipHint(level) ? '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>" : "");
     fr.appendChild(d); tips[level] = d; drawTrend(d.querySelector(".tipchart"));
     if (lockNow) d.classList.add("locked");
     // Timer lock, as in Victoria 3 (Raven, 4 Dec 10:55 AM PT): the bar fills for TIP_LOCK_MS while
