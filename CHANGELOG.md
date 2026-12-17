@@ -3,6 +3,26 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.149.1
+
+Launch fixes before the page goes public on itch.io (code review, 17 Dec). Page and release kit
+only; the simulation and the pinned table are untouched.
+
+- The page starts in a browser that refuses storage (all cookies and site data blocked). The
+  sound settings read the device's storage at start outside a guard, and the refusal stopped the
+  whole page before the start card.
+- A save code that names a choice this build does not know (one made on a newer build) is refused
+  before the game on screen is touched, and a replay that fails part way puts the game you had
+  back. Before, the half-replayed world could be autosaved over your own game at the month's end.
+- When the device will not keep the month-end autosave (no room left), the game says so once and
+  points to the save code, where it kept quiet before.
+- "Copy this world's link" and the reign's text link to the public copy on GitHub Pages when the
+  game runs from a downloaded file or inside itch.io's frame. Before, the link was the file's path
+  on the player's own disk, or a frame address that changes with every upload.
+- `release/itch/package.sh` warns when the page asks the network for a stylesheet or font by
+  `href` (it does: the Google Fonts link), and its version check matches `VERSION = "x.y.z"`
+  exactly.
+
 ## 0.149.0
 
 Icons for resources and figures (513): thirteen pixel marks in the top row, the start card and

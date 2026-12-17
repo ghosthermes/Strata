@@ -11,9 +11,13 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 page="$root/docs/index.html"
 ver=$(grep -o 'VERSION *= *"[0-9.]*"' "$root/crates/cli/assets/page/01-core.js" | grep -o '[0-9][0-9.]*')
 [ -n "$ver" ] || { echo "no VERSION in page/01-core.js"; exit 1; }
-grep -q "$ver" "$page" || { echo "docs/index.html is not build $ver: rebuild and copy first"; exit 1; }
+grep -qF "VERSION = \"$ver\"" "$page" || { echo "docs/index.html is not build $ver: rebuild and copy first"; exit 1; }
 grep -q 'claude.use) return' "$page" || { echo "play log is not guarded"; exit 1; }
 if grep -qE 'fetch\(|src="https?:' "$page"; then echo "page reaches the network"; exit 1; fi
+# a stylesheet or font asked for by href reaches the network too: say so, so the page's privacy line stays true
+if grep -qE 'href="https?:|@import' "$page"; then
+  echo "warning: the page asks the network for:"; grep -oE 'href="https?:[^"]{0,60}|@import[^;]{0,60}' "$page" | sort -u
+fi
 out="$root/out/itch"; rm -rf "$out"; mkdir -p "$out/web"
 cp "$page" "$out/web/index.html"
 cp "$page" "$out/strata-offline-$ver.html"
