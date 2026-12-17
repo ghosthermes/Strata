@@ -349,7 +349,8 @@
   const sndSet = { retro: "cart", on: true, vol: 0.75, mus: 0.95, bass: true, pad: true, amb: true, hover: true, el: { bass: 1, pad: 1, amb: 1, ev: 1, ui: 1 } };
   // Item 437: a player who asks the system for less motion gets a quieter first hearing too: half
   // the volume and no hover ticks, until they set the sound themselves (then their settings stand).
-  if (!localStorage.getItem("strata-sound") && matchMedia("(prefers-reduced-motion: reduce)").matches) Object.assign(sndSet, { vol: 0.4, hover: false });
+  // (inside try: a browser that refuses storage throws on the mere read, and this line runs at start)
+  try { if (!localStorage.getItem("strata-sound") && matchMedia("(prefers-reduced-motion: reduce)").matches) Object.assign(sndSet, { vol: 0.4, hover: false }); } catch (e) {}
   try { Object.assign(sndSet, JSON.parse(localStorage.getItem("strata-sound") || "{}")); } catch (e) {}
   const sndSave = () => { try { localStorage.setItem("strata-sound", JSON.stringify(sndSet)); } catch (e) {} };
   const SND_MOP = ["lords", "capital", "council", "directorate", "lords"];

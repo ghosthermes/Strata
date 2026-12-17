@@ -3,6 +3,31 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.149.1
+
+Launch fixes before the page goes public on itch.io (code review, 17 Dec). Page and release kit
+only; the simulation and the pinned table are untouched.
+
+- The page starts in a browser that refuses storage (all cookies and site data blocked). The
+  sound settings read the device's storage at start outside a guard, and the refusal stopped the
+  whole page before the start card.
+- A save code that names a choice this build does not know (one made on a newer build) is refused
+  before the game on screen is touched, and a replay that fails part way puts the game you had
+  back. Before, the half-replayed world could be autosaved over your own game at the month's end.
+- When the device will not keep the month-end autosave (no room left), the game says so once and
+  points to the save code, where it kept quiet before.
+- "Copy this world's link" and the reign's text link to the public copy on GitHub Pages when the
+  game runs from a downloaded file or inside itch.io's frame. Before, the link was the file's path
+  on the player's own disk, or a frame address that changes with every upload.
+- The page carries its own type. Cinzel, Spectral, DotGothic16 and Atkinson Hyperlegible Mono
+  are embedded in the page (Latin and Latin Extended, plus the few DotGothic16 shapes the game
+  draws, about 260 KB), where before the page fetched them from Google Fonts at every start. The
+  page now makes no network call at all, so the store page's privacy line holds, and the offline
+  copy looks the same with no connection. The fonts are under the SIL Open Font License
+  (`crates/cli/assets/fonts/OFL.txt`).
+- `release/itch/package.sh` refuses a page that asks the network for anything by `href`,
+  `@import` or `url()`, and its version check matches `VERSION = "x.y.z"` exactly.
+
 ## 0.149.0
 
 Icons for resources and figures (513): thirteen pixel marks in the top row, the start card and

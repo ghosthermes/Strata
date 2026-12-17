@@ -47,17 +47,33 @@
     return d;
   }
   function saveCode() { return "STRATA." + b64.to(JSON.stringify({ f: SAVE_FORMAT, v: VERSION, e: ENGINE, g: bootGen, m: RAW.map_print() >>> 0, k: worldSum(), seed, seat: bootSeat, era, log: LOG, st: storyState() })); }
-  function autosave() { try { if (started) localStorage.setItem("strata-save", saveCode()); } catch (e) {} }
-  function loadCode(code) {
+  let autosaveWarned = false;
+  function autosave() {
+    if (!started) return;
+    try { localStorage.setItem("strata-save", saveCode()); autosaveWarned = false; }
+    catch (e) { if (!autosaveWarned && !broken) { autosaveWarned = true; try { toast(rich("This browser would not keep your game on this device. Open Save and copy the save code to keep it."), "bad"); } catch (_) {} } }
+  }
+  function loadCode(code, noBack) {
     let d;
     try { d = JSON.parse(b64.from(String(code).trim().replace(/^STRATA\./, ""))); } catch (e) { return "That is not a Strata save code."; }
     d = liftSave(d);
     if (typeof d === "string") return d;
+    // every op must be one this build knows, before the game on screen is touched: a code from a
+    // newer build can name an op this one lacks, and a half-replayed world would then be autosaved
+    const okOp = op => typeof op === "number" ? Number.isInteger(op) && op >= 0 && op <= 1e7
+      : Array.isArray(op) && Number.isInteger(op[0]) && op[0] > 0 && op[0] < OPS.length && op.slice(1).every(a => a === null || (typeof a === "number" && Number.isFinite(a)));
+    if (!d.log.every(okOp)) return "This save names a choice this build does not know. It was probably made on a newer build: open it on version " + (d.v || "a later one") + " or later.";
     if (timer) play();
+    let before = null; if (started) { try { before = saveCode(); } catch (e) {} }
     seed = d.seed; era = d.era | 0; sel = -1;
     const hasGen = d.g >= 1 && d.g <= RAW.gen();
     boot(d.seat, hasGen ? d.g : RAW.gen());
-    for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); }
+    try { for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); } }
+    catch (e) {
+      if (broken) throw e;   // the engine stopped: its own card says so, and the autosave is untouched
+      if (before && !noBack) { const back = loadCode(before, true); return "That save could not be replayed on this build, so the game you had is back" + (back ? ". " + back : "."); }
+      started = false; sel = -1; boot(-1); startCard(); render(); return "That save could not be replayed on this build.";
+    }
     LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel; histReset(); histTick(); fitRealm();
     try { storyRestore(d.st); } catch (e) {}
     started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); plogStart("loaded");
@@ -135,8 +151,13 @@
   // link (its number, era, map maker and seat, after the #, so it never reaches any server), and
   // a reign's story is copied as plain text for any chat or forum. A link opened starts on the
   // start card of that world with that seat picked; nothing is played for the friend.
-  function worldLink() {
-    const at = String(location.href).replace(/#.*$/, "");
+  // Where a shared link sends a friend. The downloaded file's own address is a path on this
+  // player's disk, and an itch.io frame's address changes with every upload, so from those the
+  // link names the public copy instead.
+  const SHARE_AT = "https://ghosthermes.github.io/Strata/";
+  function worldLink(local) {
+    const away = location.protocol === "file:" || /(^|\.)itch\.zone$/.test(location.hostname);
+    const at = !local && away ? SHARE_AT : String(location.href).replace(/#.*$/, "");
     return at + "#world=" + seed + "&era=" + era + "&gen=" + bootGen + (bootSeat >= 0 ? "&seat=" + bootSeat : sel >= 0 ? "&seat=" + sel : "");
   }
   // the world a link names, or null: { seed, era, gen, seat }
@@ -149,7 +170,7 @@
     return { seed: s, era: [0, 80, 160, 240].includes(e) ? e : 160, gen: +q.gen >= 1 ? +q.gen | 0 : 0, seat: q.seat !== undefined && +q.seat >= 0 ? +q.seat | 0 : -1 };
   }
   // keep the address bar on the world being played, so copying it from there works too
-  function markLink() { try { history.replaceState(null, "", worldLink()); } catch (e) {} }
+  function markLink() { try { history.replaceState(null, "", worldLink(true)); } catch (e) {} }
   // Text to the clipboard; ok(true) when it got there. A page from a file or in a frame may be
   // refused the clipboard; then the text is offered in a box, selected, to copy by hand.
   function copyText(text, ok) {
