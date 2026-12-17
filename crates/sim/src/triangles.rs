@@ -953,3 +953,88 @@ impl crate::history::Sim {
         Some(out)
     }
 }
+
+/// How far capital's profit here stands from the rate at which accumulation keeps pace (0)
+/// toward the rate at which worn plant can only just be replaced (1): the profit side of the
+/// surplus layer alone, which is what its rulers answer (item 512, slice 3).
+pub fn profit_squeeze(r: &Region) -> f64 {
+    let nu = capital_output_of(r);
+    clamp((profit_easy(nu) - r.profit_share) / (profit_easy(nu) - profit_floor(nu)))
+}
+
+#[cfg(test)]
+mod press_tests {
+    use super::*;
+    use crate::history::Sim;
+    use crate::rulers::{EASE_AT, PRESS_AT};
+    use crate::world::generate;
+
+    /// A world with a capitalist region nobody plays, and that region.
+    fn works() -> (Sim, usize, i32) {
+        for seed in 1..=12u64 {
+            let mut sim = Sim::new(generate(seed, 24), seed);
+            for y in 1..=260 {
+                sim.step(y);
+                if y >= 120 {
+                    if let Some(i) = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].pop > 50.0) {
+                        return (sim, i, y);
+                    }
+                }
+            }
+        }
+        panic!("no capitalist region in twelve worlds");
+    }
+
+    /// Rulers nobody plays answer profit at its floor as a player may: a setting up on the
+    /// pace and on wage pressure each year it stays there, a setting back each year it does
+    /// not, never past rest, and never past what their own laws allow.
+    #[test]
+    fn rulers_press_when_profit_is_at_its_floor_and_ease_when_it_recovers() {
+        let (mut sim, i, _) = works();
+        let p = sim.regions[i].polity;
+        sim.polities[p].purse.enacted.retain(|&l| crate::laws::laws()[l].binds.is_empty());
+        let nu = capital_output_of(&sim.regions[i]);
+        // profit under what replaces worn plant
+        sim.regions[i].profit_share = profit_floor(nu) * 0.5;
+        assert!(profit_squeeze(&sim.regions[i]) >= PRESS_AT);
+        let v0 = sim.regions[i].v;
+        sim.rulers_press_step();
+        assert!((sim.regions[i].pace - 1.1).abs() < 1e-9 && (sim.regions[i].squeeze - 0.25).abs() < 1e-9, "one setting up on each");
+        assert!(sim.regions[i].v < v0, "and the faster pace sheds hands");
+        for _ in 0..6 {
+            sim.rulers_press_step();
+        }
+        assert!((sim.regions[i].pace - 1.2).abs() < 1e-9 && (sim.regions[i].squeeze - 1.0).abs() < 1e-9, "to the levers' ends and no further");
+        // the Ten-hour day holds them as it holds the player
+        let ten = crate::laws::laws().iter().position(|l| l.id == "ten_hours").unwrap();
+        sim.polities[p].purse.enacted.push(ten);
+        sim.rulers_press_step();
+        assert!(sim.regions[i].pace <= 1.1 + 1e-9 && sim.regions[i].squeeze <= 0.5 + 1e-9, "the law's ceilings hold");
+        sim.polities[p].purse.enacted.retain(|&l| l != ten);
+        // profit recovered: back a setting a year, to rest
+        sim.regions[i].profit_share = profit_easy(nu);
+        assert!(profit_squeeze(&sim.regions[i]) < EASE_AT);
+        sim.rulers_press_step();
+        assert!((sim.regions[i].pace - 1.0).abs() < 1e-9 && (sim.regions[i].squeeze - 0.25).abs() < 1e-9);
+        for _ in 0..3 {
+            sim.rulers_press_step();
+        }
+        assert!((sim.regions[i].pace - 1.0).abs() < 1e-9 && sim.regions[i].squeeze.abs() < 1e-9, "at rest, and not under it");
+    }
+
+    /// The wage pressure the rulers set is read where the player's lever is: it pushes the
+    /// wage share down within the year.
+    #[test]
+    fn the_rulers_wage_pressure_cuts_the_wage() {
+        let (sim, i, y0) = works();
+        let (mut rest, mut pressed) = (sim.clone(), sim.clone());
+        pressed.regions[i].squeeze = 1.0;
+        let y = y0 + 1;
+        rest.step(y);
+        pressed.step(y);
+        if rest.regions[i].mode != Mode::Capitalist || pressed.regions[i].mode != Mode::Capitalist {
+            return;
+        }
+        assert!(pressed.regions[i].w < rest.regions[i].w, "{} against {}", pressed.regions[i].w, rest.regions[i].w);
+    }
+}

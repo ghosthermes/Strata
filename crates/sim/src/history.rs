@@ -259,6 +259,9 @@ pub struct Region {
     /// How hard the working day is driven under capital, against the usual (1): the Pace of
     /// work lever where the player rules, the rulers' own setting elsewhere (item 512).
     pub pace: f64,
+    /// Wage pressure as the rulers here have set it where nobody plays (item 512, slice 3):
+    /// the player's lever of that name, read by the same rules.
+    pub squeeze: f64,
     /// Who handed over this year's take (the treasury's inflow), as shares that sum to 1 or
     /// less (the rest is what the realm's own works drew): item 276, display only.
     pub take_by: Vec<(ClassKind, f64)>,
@@ -773,6 +776,7 @@ impl Sim {
             aristocracy: 0.0,
             hours: 1.0,
             pace: 1.0,
+            squeeze: 0.0,
             take_by: Vec::new(),
             prod: 1.0,
             prod_growth: crate::triangles::ALPHA0,
@@ -1138,6 +1142,7 @@ impl Sim {
         self.works_year(year);
         self.count_plant();
         self.rulers_year(year);
+        self.rulers_press();
         self.realm_laws_year(year);
         if crate::owners::pools_on() {
             self.pools_year();
@@ -1264,6 +1269,7 @@ impl Sim {
             r.set_pace(lvx(3, r.pace));
         } else {
             r.pace = 1.0;
+            r.squeeze = 0.0;
         }
         // player intensity: Directorate quotas, communal working hours
         let intensity = match r.mode {
@@ -1418,7 +1424,7 @@ impl Sim {
                     let g = kappa / nu - delta;
                     let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union + skilled - 0.015 * cartel
                         - if dir { 0.02 } else { 0.0 };
-                    let squeeze = if dir { 0.0 } else { 0.035 * lvx(0, 0.0) };
+                    let squeeze = if dir { 0.0 } else { 0.035 * lvx(0, r.squeeze) };
                     // A new hand on the seat. Thesis: a calm seat read at the top of the wage
                     // cycle is three years from a lean stretch whatever the player does, and that
                     // is no room to learn in. Counter: stop the cycle and the levers mean nothing;
@@ -1434,7 +1440,7 @@ impl Sim {
                     // Wages are also demand. Held below what the labour market would pay,
                     // they leave goods unsold and hands idle: the squeeze that fattens
                     // profit today is the overproduction crisis of tomorrow.
-                    let glut = if dir { 0.0 } else { 0.05 * lvx(0, 0.0) * (0.62 - r.w).max(0.0) / 0.3 };
+                    let glut = if dir { 0.0 } else { 0.05 * lvx(0, r.squeeze) * (0.62 - r.w).max(0.0) / 0.3 };
                     // buildings standing short of hands take on the unwaged
                     r.v += dt * r.v * (slow * (g - alpha - beta) - glut) + dt * crate::plant::HIRING * vacancy * (1.0 - r.v);
                     if marx && crate::debt::lend_on() {
@@ -1631,7 +1637,7 @@ impl Sim {
                     // themselves, booked as nobody's)
                     r.take_by = vec![(ClassKind::Capital, capital_owns), (ClassKind::Proletariat, coop)];
                     // and those squeezed notice who is squeezing
-                    let sq = lvx(0, 0.0);
+                    let sq = lvx(0, r.squeeze);
                     if sq > 0.0 {
                         if let Some(e) = r.exploited() {
                             r.classes[e].clarity += 0.024 * sq * (1.0 - r.classes[e].clarity);

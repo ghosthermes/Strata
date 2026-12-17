@@ -17,3 +17,12 @@
   ch. 14) with the engine's figure, whether that figure lifted or lowered the rate since last
   year, and a button to the lever, market or laws that move it. The frame carries the nine
   figures as `rate` (`Sim::profit_reading`). Page test `tools/page/rate.js`.
+- Item 512, slice 3: rulers nobody plays answer profit at its floor as a player may, a setting
+  up on the pace of work and on wage pressure each year it stays there and a setting back each
+  year it does not, held by their own laws' ceilings (`Sim::rulers_press_step`,
+  `Region::squeeze`). Built and tested, and switched off until the calibration pass
+  (`STRATA_PRESS=on`; `cargo run --release --example press`). Measured on eight worlds: the
+  rulers press in 19 capitalist region-years in 100 and that alone takes profit-squeeze crises
+  from 7.2 a century to 1.8, profit's share from 0.23 to 0.34 and tools a head from 29 to 79.
+  A law's floor on a lever (Free trade in labour) is not yet applied to them, for the same
+  reason (`STRATA_FLOORS=on`).

@@ -126,6 +126,29 @@ pub const WANT: f64 = 0.12;
 pub const TASTE: f64 = 0.10;
 
 /// (switches while the slice is tuned, native runs only: rulers order nothing, works cost nothing)
+/// The surplus layer's tension at which rulers nobody plays step the pace and the wage
+/// pressure up a setting, and the tension under which they step them back.
+pub const PRESS_AT: f64 = 1.0;
+pub const EASE_AT: f64 = 1.0;
+/// Do a law's floors on a lever hold rulers nobody plays, as its ceilings do? Off: measured on
+/// eight worlds, Free trade in labour's floor on wage pressure alone kept nine capitalist
+/// regions in ten under pressure and tripled tools a head. It waits for the calibration pass
+/// (`STRATA_FLOORS=on` to measure).
+pub fn floors_on() -> bool {
+    std::env::var("STRATA_FLOORS").map(|v| v == "on").unwrap_or(false)
+}
+/// Do rulers nobody plays use the pace of work and wage pressure each year? Built and tested,
+/// and OFF until the calibration pass that re-pins the unplayed world (`STRATA_PRESS=on` to
+/// measure, `cargo run --release --example press`). Measured on eight worlds, years 60 to 200:
+/// pressing in 19 capitalist region-years in 100, at a mean pace of 1.02 and wage pressure of
+/// 0.05, they dodge most profit-squeeze crises (7.2 a century down to 1.8), so profit's share
+/// goes from 0.23 to 0.34 and tools a head from 29 to 79. The answer works too well without a
+/// cost that comes due: that cost is the calibration pass's to find.
+pub fn press_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_PRESS").map(|v| v == "on").unwrap_or(false))
+}
+
 pub fn builds() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("STRATA_RULERS_IDLE").is_err())
@@ -295,6 +318,52 @@ impl Sim {
             hand[g] = 1;
         }
         hand
+    }
+
+    /// Once a year the rulers nobody plays answer a falling rate of profit as a player may
+    /// (item 512, slice 3; rule 291): where profit stands past `PRESS_AT` of the way to its floor they step
+    /// the pace of work and wage pressure up one setting, and where it has recovered to
+    /// `EASE_AT` they step both back toward rest. The laws in force bind them as they bind her.
+    pub(crate) fn rulers_press(&mut self) {
+        if press_on() {
+            self.rulers_press_step();
+        }
+    }
+    /// One year of it, whatever the switch says.
+    pub fn rulers_press_step(&mut self) {
+        let defs = crate::player::levers(Mode::Capitalist);
+        let (wage, pace) = (&defs[0], &defs[3]);
+        for i in 0..self.regions.len() {
+            let p = self.regions[i].polity;
+            if self.regions[i].mode != Mode::Capitalist || !self.polities[p].alive || self.played(p) {
+                continue;
+            }
+            let bound = |d: &crate::player::LeverDef| {
+                let (mut lo, mut hi) = (d.lo, d.hi);
+                for &l in &self.polities[p].purse.enacted {
+                    for b in crate::laws::laws()[l].binds.iter().filter(|b| b.lever == d.name) {
+                        if b.max {
+                            hi = hi.min(b.value).max(lo);
+                        } else if floors_on() {
+                            lo = lo.max(b.value).min(hi);
+                        }
+                    }
+                }
+                (lo, hi)
+            };
+            let ((w_lo, w_hi), (p_lo, p_hi)) = (bound(wage), bound(pace));
+            // (the profit side of the surplus layer: a wage their own pressure has pushed
+            // under the cost of living is no reason to press harder)
+            let t = crate::triangles::profit_squeeze(&self.regions[i]);
+            let step = if t >= PRESS_AT { 1.0 } else if t < EASE_AT { -1.0 } else { 0.0 };
+            let r = &mut self.regions[i];
+            // (easing stops at rest: the usual pace, no pressure on the wage)
+            let (w_step, p_step) = ((wage.hi - wage.lo) / 4.0, (pace.hi - pace.lo) / 4.0);
+            let w = if step > 0.0 { r.squeeze + w_step } else if step < 0.0 { (r.squeeze - w_step).max(wage.default) } else { r.squeeze };
+            let q = if step > 0.0 { r.pace + p_step } else if step < 0.0 { (r.pace - p_step).max(pace.default.min(r.pace)) } else { r.pace };
+            r.squeeze = w.clamp(w_lo, w_hi);
+            r.set_pace(q.clamp(p_lo, p_hi));
+        }
     }
 
     /// Once a year every ruler nobody plays looks at what the realm is short of and, with the
