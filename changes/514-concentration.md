@@ -19,3 +19,11 @@
   capitalist region-years in 100 (was 96) at a mean age of 33 years (was 60); crises 7.1 a
   century (7.2), tools a head 25.5 (28.9), capitalist region-years 41,287 (39,476).
   `STRATA_TRUST=off` is the old cartel. Tests `trust_tests` in `triangles.rs`.
+- Item 514, slice 3: the trusts, a law question under capital with two answers beside custom
+  (`trusts = break|compel` in `laws.txt`, `Sim::trusts_here`). Anti-trust act: concentration
+  is held to a quarter of the plant and falls toward it by three tenths of the excess a year,
+  which is below where a cartel can stand, so the cartels in being dissolve. Compulsory
+  cartels: concentration closes 15 in 100 of the way to complete each year, state capacity
+  rises, and Wage pressure cannot be ordered past its middle setting. Counted in each region
+  the law reaches. Bite on 32 worlds: Anti-trust act 13 in 100, Compulsory cartels 12. Test
+  `the_anti_trust_act_caps_concentration_and_compulsory_cartels_raise_it`.

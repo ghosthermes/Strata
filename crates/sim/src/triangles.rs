@@ -872,6 +872,16 @@ pub const HOLD_BACK: f64 = 0.2;
 /// The share of the petty owners a cartel at full strength has driven out.
 pub const PETTY_SQUEEZE: f64 = 0.3;
 
+/// Item 514, slice 3, the trusts law question. Under the Anti-trust act the concentration of
+/// capital is capped here, below where a cartel can stand (`CARTEL_END`), so the act ends the
+/// cartels it finds.
+pub const TRUST_CAP: f64 = 0.25;
+/// The share of the excess over the cap that the courts break up in a year.
+pub const TRUST_BREAK: f64 = 0.3;
+/// Under compulsory cartels the state gathers each trade into one body: this share of the gap
+/// to complete concentration closes each year.
+pub const TRUST_COMPEL: f64 = 0.15;
+
 /// Does the cartel follow concentration, with monopoly's three effects? `STRATA_TRUST=off` is
 /// the cartel as it was (founded by falling profit, never ended, a flat cut to wage growth).
 pub fn trust_on() -> bool {
@@ -916,10 +926,15 @@ impl crate::history::Sim {
             }
             let shares = self.shares_here(i);
             let free = self.terms_of(self.regions[i].polity) == crate::debt::terms(Some(0));
+            let trusts = self.trusts_here(i);
             let r = &mut self.regions[i];
-            let up = CONC_CREDIT * r.d.max(0.0) * (1.0 + shares);
+            let up = CONC_CREDIT * r.d.max(0.0) * (1.0 + shares) + if trusts == Some(1) { TRUST_COMPEL } else { 0.0 };
             let down = CONC_OWN * r.own_account() + if free { CONC_FREE } else { 0.0 };
             r.conc = (r.conc + up * (1.0 - r.conc) - down * r.conc).clamp(0.0, 1.0);
+            // the Anti-trust act: a house over the set size is broken up, a part of the excess a year
+            if trusts == Some(0) && r.conc > TRUST_CAP {
+                r.conc -= TRUST_BREAK * (r.conc - TRUST_CAP);
+            }
         }
     }
 }
@@ -1246,6 +1261,38 @@ mod trust_tests {
             }
         }
         panic!("no capitalist region in twelve worlds");
+    }
+
+    /// The Anti-trust act caps the figure and it falls toward the cap, ending the cartel;
+    /// compulsory cartels drive it up. Counted in the region the law reaches.
+    #[test]
+    fn the_anti_trust_act_caps_concentration_and_compulsory_cartels_raise_it() {
+        if !trust_on() {
+            return;
+        }
+        let (sim, i, y) = works();
+        let law = |id: &str| crate::laws::laws().iter().position(|l| l.id == id).unwrap();
+        let run = |id: Option<&str>| -> Option<(f64, bool)> {
+            let mut sim = sim.clone();
+            let p = sim.regions[i].polity;
+            sim.polities[p].purse.enacted.retain(|&l| crate::laws::laws()[l].trusts.is_none());
+            if let Some(id) = id {
+                sim.polities[p].purse.enacted.push(law(id));
+            }
+            sim.regions[i].conc = 0.7;
+            for k in 1..=10 {
+                sim.step(y + k);
+                if sim.regions[i].mode != Mode::Capitalist || sim.regions[i].polity != p {
+                    return None;
+                }
+            }
+            Some((sim.regions[i].conc, sim.regions[i].has(InstKind::Cartel)))
+        };
+        let (Some(custom), Some(act), Some(compel)) = (run(None), run(Some("trust_break")), run(Some("trust_compel"))) else { return };
+        assert!(act.0 < TRUST_CAP + 0.05 && act.0 < custom.0 - 0.03, "the act holds it near the cap: {} against {} by custom", act.0, custom.0);
+        assert!(!act.1, "and no cartel stands under it");
+        assert!(compel.0 > custom.0 + 0.2 && compel.0 > 0.55 && compel.1, "compelled, the trades are one body: {} against {}", compel.0, custom.0);
+        assert_eq!(sim.trusts_here(i).is_some(), sim.laws_here(i).iter().any(|&l| crate::laws::laws()[l].trusts.is_some()));
     }
 
     /// A cartel forms where a few houses hold half the plant, is as strong as capital is

@@ -601,6 +601,11 @@ impl Sim {
     pub fn faith_here(&self, i: usize) -> Option<u8> {
         self.law_key_here(i, |l| l.faith)
     }
+    /// The trusts law in force in region `i` (0 the Anti-trust act, 1 compulsory cartels; item
+    /// 514). None: custom.
+    pub fn trusts_here(&self, i: usize) -> Option<u8> {
+        self.law_key_here(i, |l| l.trusts)
+    }
     /// The land law in force in region `i` (0 landed estates, 1 land value tax, 2 land to the
     /// nation; item 443). None: custom, which under capital is the estates'.
     pub fn land_here(&self, i: usize) -> Option<u8> {
