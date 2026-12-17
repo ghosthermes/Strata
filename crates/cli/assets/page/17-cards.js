@@ -25,12 +25,13 @@
     const e = ERAS[y], [orders, hu, un, wars] = e.usual;
     return badge(e.hard[0], e.hard[1], "How hard a start this usually is, against the other eras") +
       orders.map(([m, x]) => '<span class="chip" style="background:' + MODE_COL[m] + '" title="' + esc("The share of the map this order holds at year " + y + " in most worlds") + '">' + MODES[m] + " " + Math.round(x * 100) + "%</span>").join(" ") + " " +
-      (hu === null ? badge("hunger to come", "orange", "Nothing has been lived yet: the first harvests are thin") : badge("hunger " + pct(hu), hu > 0.3 ? "orange" : "", "Hunger across the world, in most worlds")) +
-      (wars ? badge(wars + (wars === 1 ? " war" : " wars"), "", "Wars under way, in most worlds") : "");
+      (hu === null ? badge("hunger to come", "orange", "Nothing has been lived yet: the first harvests are thin") : badge(pct(hu), hu > 0.3 ? "orange" : "", "Hunger across the world, in most worlds", "hunger")) +
+      (wars ? badge(String(wars), "", (wars === 1 ? "1 war" : wars + " wars") + " under way, in most worlds", "war") : "");
   };
   // A badge: a short word on a tint of its colour, read before any sentence (Raven, same note:
   // "badging behind some text to make it more easy to approach in a prioritized manner").
-  const badge = (text, col, title) => '<span class="badge"' + (col ? ' style="--b:var(--' + col + ')"' : "") + (title ? ' title="' + esc(title) + '"' : "") + ">" + esc(text) + "</span>";
+  // (item 513: a badge can lead with its figure's mark in place of the word; the title then names it)
+  const badge = (text, col, title, ic) => '<span class="badge' + (ic ? " ib" : "") + '"' + (col ? ' style="--b:var(--' + col + ')"' : "") + (title ? ' title="' + esc(title) + '"' : "") + ">" + (ic ? icon(ic, title ? "" : ic) : "") + esc(text) + "</span>";
   // The realm's own story so far. Thesis: the chronicle already holds it, every line since the
   // Severance. Counter: a hundred and sixty years of lines is a wall, and "players hate
   // unrewarding reading". Synthesis: the few lines that made this realm what it is (how it came
@@ -125,13 +126,13 @@
       const food = realmTotals().food;
       const lvl = hu > 0.5 || un > 0.4 || st > 2.5 ? 2 : hu > 0.25 || un > 0.2 || st > 1.2 || war || food < 1 ? 1 : 0;
       const tone = (x, a, b) => x > b ? "red" : x > a ? "orange" : "green";
-      const figs = badge("hunger " + pct(hu), tone(hu, 0.25, 0.5), "Hunger across the realm") + badge("food " + food.toFixed(1) + " mo", food < 1 ? "red" : food < 3 ? "orange" : "green", "Months the realm could eat from the grain in store. Under one month, a bad harvest is hunger at once") + badge("unrest " + pct(un), tone(un, 0.2, 0.4), "Unrest across the realm") + badge("strain " + st.toFixed(2), tone(st, 1.2, 2.5), "The worst strain in the realm") +
-        (nc ? badge(nc + " cause" + (nc === 1 ? "" : "s") + " afoot", "orange") : "") + (war ? badge("at war", "red") : "");
+      const figs = badge(pct(hu), tone(hu, 0.25, 0.5), "Hunger across the realm", "hunger") + badge(food.toFixed(1) + " mo", food < 1 ? "red" : food < 3 ? "orange" : "green", "Food in store: months the realm could eat from the grain put by. Under one month, a bad harvest is hunger at once", "food store") + badge(pct(un), tone(un, 0.2, 0.4), "Unrest across the realm", "unrest") + badge(st.toFixed(2), tone(st, 1.2, 2.5), "Strain: the worst in the realm", "strain") +
+        (nc ? badge(nc + " afoot", "orange", nc + (nc === 1 ? " cause" : " causes") + " afoot: movements pressing a demand on you", "causes") : "") + (war ? badge("at war", "red", "This realm is at war", "war") : "");
       return { col: ["green", "orange", "red"][lvl], name: ["A calm seat", "A tense seat", "A seat on the edge"][lvl], tag: ["a good place to learn", "trouble is gathering", "a hard campaign"][lvl], text: "", figs };
     })();
     const people = idx.reduce((a, i) => a + F.r[i][2], 0), n = idx.length;
-    const holds = badge(n + (n === 1 ? " region" : " regions"), n > 2 ? "" : "orange", n > 2 ? "Room to lose a harvest in one and fight on a border" : "Every shortage and strike is felt at once, and a lost war can end you") + badge(Math.round(people).toLocaleString() + " people") +
-      (sr[3] > 8 ? badge("tools among the best", "green", "How much one worker makes with the tools at the seat, beside every other region of this world") : sr[3] < 2 ? badge("bare hands", "orange", "Next to no tools at the seat: the work is done by hand") : "");
+    const holds = badge(String(n), n > 2 ? "" : "orange", (n === 1 ? "1 region. " : n + " regions. ") + (n > 2 ? "Room to lose a harvest in one and fight on a border" : "Every shortage and strike is felt at once, and a lost war can end you"), "realm") + badge(Math.round(people).toLocaleString(), "", "People in the realm", "people count") +
+      (sr[3] > 8 ? badge("among the best", "green", "Tools: how much one worker makes with the tools at the seat, beside every other region of this world", "tools") : sr[3] < 2 ? badge("bare hands", "orange", "Tools: next to none at the seat, the work is done by hand", "tools") : "");
     // What kind of rule this is (item 423, the outside QA report of 5 Dec: "different modifiers or
     // genuinely different systems of agency?"). Thesis: say it in a paragraph per order. Counter:
     // players hate unrewarding reading (the BADGE RULE), and a paragraph can promise what the

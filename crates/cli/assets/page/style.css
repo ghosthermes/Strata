@@ -954,3 +954,21 @@ body.dysfont .card.start .eras button .en, body.dysfont .card.start .playstyle h
 .sw[data-m=rock] { background: #8b8780; }
 .sw[data-m=deposits] { background: linear-gradient(135deg, #2b2b2b 50%, #d3a03a 50%); }
 .sw[data-m=plates] { background: linear-gradient(90deg, #c8553d 50%, #6d93c9 50%); }
+
+/* ---------- icons for resources and figures (item 513; Raven, 16 Dec) ----------
+   One ink, the ink of the words around it; drawn on whole pixels and never smoothed. */
+svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.16em; fill: currentColor; flex: none; }
+/* the top row: the mark stands where the word stood, beside its figure, so a cell is one line
+   over its trend */
+.res.ico { grid-template-columns: auto auto auto; column-gap: 0.45em; align-items: center; }
+.res.ico .k.ik { grid-column: 1; font-size: 1em; line-height: 0; color: var(--chrome-lo); }
+.res.ico .k.ik .tt { text-decoration: none; cursor: help; display: block; border: 0; }
+.res.ico .k.ik svg.ic { width: 22px; height: 22px; vertical-align: 0; }
+.res.ico:hover .k.ik { color: var(--chrome); }
+.res.ico .v { grid-column: 2; } .res.ico .d { grid-column: 3; align-self: end; }
+.res.ico .tr, .res.ico.juicy > .bar { grid-column: 1 / -1; }
+.res.ico.juicy .k.ik { color: color-mix(in srgb, color-mix(in srgb, var(--col) var(--hot), var(--dim)) 80%, #fff); }
+/* a badge that leads with its mark */
+.badge.ib svg.ic { margin-right: 0.3em; }
+/* the mark again at the head of its tooltip, so the two are learnt together */
+.tip h4 svg.ic { margin-right: 0.4em; color: var(--chrome-lo); }
