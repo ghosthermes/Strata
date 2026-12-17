@@ -27,3 +27,13 @@
   rises, and Wage pressure cannot be ordered past its middle setting. Counted in each region
   the law reaches. Bite on 32 worlds: Anti-trust act 13 in 100, Compulsory cartels 12. Test
   `the_anti_trust_act_caps_concentration_and_compulsory_cartels_raise_it`.
+- Item 514, slice 4: the dilemma "A trust corners the market" (`dilemmas.txt`, trust_corner),
+  asked under capital where a few houses hold over six tenths of the plant and over a fifth of
+  the people go short. Buy the trust's stock for the treasury (90: concentration to six tenths
+  of what it was, bread cheaper, state capacity up), break it up by order (20: concentration
+  to four tenths and under where a cartel stands, more plant, the owners weakened) or let it
+  stand (it takes 15 in 100 more of the trade and bread is dearer). A ruler nobody plays
+  answers it in `concentration_year`, at most once in twelve years: the trust stands, and is
+  broken once four in ten go short. Bite on 32 worlds: buying 22 in 100, breaking 29. After
+  slices 3 and 4, on eight worlds: a cartel in 39 capitalist region-years in 100, mean age 26.
+  Test `a_trust_that_corners_the_market_is_answered`.

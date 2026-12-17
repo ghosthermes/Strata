@@ -265,6 +265,8 @@ pub struct Region {
     /// The concentration of capital here, 0 to 1: how much of the plant a few houses hold
     /// (item 514; `triangles.rs`, "concentration"). Zero outside capital.
     pub conc: f64,
+    /// The year a ruler nobody plays last answered a trust that had cornered a market here.
+    pub cornered: i32,
     /// Who handed over this year's take (the treasury's inflow), as shares that sum to 1 or
     /// less (the rest is what the realm's own works drew): item 276, display only.
     pub take_by: Vec<(ClassKind, f64)>,
@@ -783,6 +785,7 @@ impl Sim {
             pace: 1.0,
             squeeze: 0.0,
             conc: 0.0,
+            cornered: 0,
             take_by: Vec::new(),
             prod: 1.0,
             prod_growth: crate::triangles::ALPHA0,
@@ -1087,7 +1090,7 @@ impl Sim {
         if closing {
             // interest and defaults, on the books just closed (item 303, `debt.rs`)
             self.credit_year(year);
-        self.concentration_year();
+        self.concentration_year(year);
             self.debt_year(year);
         }
     }

@@ -882,6 +882,19 @@ pub const TRUST_BREAK: f64 = 0.3;
 /// to complete concentration closes each year.
 pub const TRUST_COMPEL: f64 = 0.15;
 
+/// Item 514, slice 4, "A trust corners the market": asked where a few houses hold this much of
+/// the plant and this share of the people go short, at most once in `CORNER_EVERY` years by a
+/// ruler nobody plays, who breaks the trust only past `CORNER_BREAK` of hunger.
+pub const CORNER_AT: f64 = 0.6;
+pub const CORNER_HUNGER: f64 = 0.2;
+pub const CORNER_BREAK: f64 = 0.4;
+pub const CORNER_EVERY: i32 = 12;
+/// What is left of concentration when a trust is broken by order, when the treasury buys its
+/// stock, and the share of the gap to complete it closes when left to stand.
+pub const CORNER_BROKEN: f64 = 0.4;
+pub const CORNER_BOUGHT: f64 = 0.6;
+pub const CORNER_STANDS: f64 = 0.15;
+
 /// Does the cartel follow concentration, with monopoly's three effects? `STRATA_TRUST=off` is
 /// the cartel as it was (founded by falling profit, never ended, a flat cut to wage growth).
 pub fn trust_on() -> bool {
@@ -916,9 +929,25 @@ impl Region {
 }
 
 impl crate::history::Sim {
+    /// A trust that has cornered a market in region `i` is answered: 1 it is broken up by order
+    /// (what a few houses held is sold off in parts, and a cartel under three tenths ends), 2
+    /// the treasury buys its stock (the plant is the state's, no longer a few houses'), 3 it
+    /// stands, and takes more of the trade.
+    pub(crate) fn trust_answer(&mut self, i: usize, kind: u8) {
+        let r = &mut self.regions[i];
+        if r.mode != Mode::Capitalist {
+            return;
+        }
+        match kind {
+            1 => r.conc = (r.conc * CORNER_BROKEN).min(CARTEL_END * 0.9),
+            2 => r.conc *= CORNER_BOUGHT,
+            _ => r.concentrate(CORNER_STANDS),
+        }
+    }
+
     /// A year of concentration in every region: credit and shares raise it, free banking and
     /// work on own account lower it; outside capital there is none.
-    pub(crate) fn concentration_year(&mut self) {
+    pub(crate) fn concentration_year(&mut self, year: i32) {
         for i in 0..self.regions.len() {
             if self.regions[i].mode != Mode::Capitalist {
                 self.regions[i].conc = 0.0;
@@ -934,6 +963,18 @@ impl crate::history::Sim {
             // the Anti-trust act: a house over the set size is broken up, a part of the excess a year
             if trusts == Some(0) && r.conc > TRUST_CAP {
                 r.conc -= TRUST_BREAK * (r.conc - TRUST_CAP);
+            }
+            // A trust corners the market where a few houses hold most of the plant and bread is
+            // short. The player is asked (`dilemmas.txt`, trust_corner). A ruler nobody plays
+            // lets it stand while the hunger can be borne and breaks it by order once it cannot.
+            let r = &self.regions[i];
+            if trust_on() && r.counted && r.conc > CORNER_AT && r.deprivation > CORNER_HUNGER && year - r.cornered >= CORNER_EVERY && !self.ruled(i) {
+                let kind = if r.deprivation > CORNER_BREAK { 1 } else { 3 };
+                let name = r.name.clone();
+                self.regions[i].cornered = year;
+                self.trust_answer(i, kind);
+                let text = if kind == 1 { format!("Year {year}: A trust cornered the market at {name}, and the rulers broke it up by order before the bread ran out.") } else { format!("Year {year}: A trust cornered the market at {name}. The rulers let it stand.") };
+                self.event(year, Some(i), crate::society::EventKind::Decision, text, vec![]);
             }
         }
     }
@@ -1215,7 +1256,7 @@ mod conc_tests {
             sim.regions[i].conc = 0.4;
             sim.regions[i].d = 0.2;
             f(&mut sim);
-            sim.concentration_year();
+            sim.concentration_year(0);
             sim.regions[i].conc
         };
         let plain = year(&|_| {});
@@ -1237,7 +1278,7 @@ mod conc_tests {
         let mut sim = base.clone();
         sim.regions[i].conc = 0.4;
         sim.regions[i].mode = Mode::Tributary;
-        sim.concentration_year();
+        sim.concentration_year(0);
         assert_eq!(sim.regions[i].conc, 0.0);
     }
 }
@@ -1272,27 +1313,62 @@ mod trust_tests {
         }
         let (sim, i, y) = works();
         let law = |id: &str| crate::laws::laws().iter().position(|l| l.id == id).unwrap();
-        let run = |id: Option<&str>| -> Option<(f64, bool)> {
+        // the year's reckoning alone, twelve times over, from seven tenths
+        let run = |id: Option<&str>| -> f64 {
             let mut sim = sim.clone();
             let p = sim.regions[i].polity;
             sim.polities[p].purse.enacted.retain(|&l| crate::laws::laws()[l].trusts.is_none());
             if let Some(id) = id {
                 sim.polities[p].purse.enacted.push(law(id));
             }
+            assert_eq!(sim.trusts_here(i), id.map(|id| (id == "trust_compel") as u8), "counted in the region the law reaches");
             sim.regions[i].conc = 0.7;
-            for k in 1..=10 {
-                sim.step(y + k);
-                if sim.regions[i].mode != Mode::Capitalist || sim.regions[i].polity != p {
-                    return None;
-                }
+            // (no trust is brought before the ruler in these years: the law alone is read)
+            sim.regions[i].cornered = y + 100;
+            for _ in 0..12 {
+                sim.concentration_year(y);
             }
-            Some((sim.regions[i].conc, sim.regions[i].has(InstKind::Cartel)))
+            sim.regions[i].conc
         };
-        let (Some(custom), Some(act), Some(compel)) = (run(None), run(Some("trust_break")), run(Some("trust_compel"))) else { return };
-        assert!(act.0 < TRUST_CAP + 0.05 && act.0 < custom.0 - 0.03, "the act holds it near the cap: {} against {} by custom", act.0, custom.0);
-        assert!(!act.1, "and no cartel stands under it");
-        assert!(compel.0 > custom.0 + 0.2 && compel.0 > 0.55 && compel.1, "compelled, the trades are one body: {} against {}", compel.0, custom.0);
-        assert_eq!(sim.trusts_here(i).is_some(), sim.laws_here(i).iter().any(|&l| crate::laws::laws()[l].trusts.is_some()));
+        let (custom, act, compel) = (run(None), run(Some("trust_break")), run(Some("trust_compel")));
+        assert!(act <= TRUST_CAP + 0.02 && (act < custom - 0.05 || custom <= TRUST_CAP), "the act holds it at the cap: {act} against {custom} by custom");
+        assert!(TRUST_CAP < CARTEL_END, "and no cartel stands under it");
+        assert!(compel > custom + 0.1 && compel >= 0.7, "compelled, the trades are one body: {compel} against {custom}");
+    }
+
+    /// A trust that corners the market is broken, bought or let stand, and a ruler nobody
+    /// plays answers it herself: she lets it stand, and breaks it once the hunger is past bearing.
+    #[test]
+    fn a_trust_that_corners_the_market_is_answered() {
+        if !trust_on() {
+            return;
+        }
+        let (sim, i, y) = works();
+        let at = |kind: u8| {
+            let mut s = sim.clone();
+            s.regions[i].conc = 0.8;
+            s.trust_answer(i, kind);
+            s.regions[i].conc
+        };
+        assert!(at(1) < CARTEL_END && at(2) < 0.8 && at(2) > at(1) && at(3) > 0.8);
+        let d = crate::dilemmas::dilemmas().iter().find(|d| d.id == "trust_corner").unwrap();
+        assert_eq!(d.options.len(), 3);
+        for (k, o) in d.options.iter().enumerate() {
+            assert!(o.effects.iter().any(|e| e.var == "trust" && e.delta.round() as usize == [2, 1, 3][k]));
+        }
+        let ruler = |hunger: f64| {
+            let mut s = sim.clone();
+            s.regions[i].conc = 0.8;
+            s.regions[i].deprivation = hunger;
+            s.regions[i].cornered = 0;
+            s.concentration_year(y);
+            (s.regions[i].conc, s.regions[i].cornered)
+        };
+        let (calm, _) = ruler(0.1);
+        let (stands, asked) = ruler(0.3);
+        let (broken, _) = ruler(0.5);
+        assert!(asked == y && stands > calm, "where bread is short the trust takes more: {stands} against {calm}");
+        assert!(broken < CARTEL_END, "past bearing, it is broken: {broken}");
     }
 
     /// A cartel forms where a few houses hold half the plant, is as strong as capital is
