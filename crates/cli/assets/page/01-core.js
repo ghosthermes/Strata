@@ -128,7 +128,7 @@ const TEXT = /*TEXT*/null;
   catch (e) { loading(null); $("card").hidden = false; $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const VERSION = "0.149.1", ENGINE = "/*ENGINE*/";
+  const VERSION = "0.150.0", ENGINE = "/*ENGINE*/";
   // (item 222) If the engine ever stops on a fault, say so and hold the clock, instead of
   // leaving a page that looks alive and does nothing. The game up to the last autosave stays.
   let broken = null;

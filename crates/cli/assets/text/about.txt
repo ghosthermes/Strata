@@ -20,6 +20,82 @@ text = Four seats to rule from: lords, capital, a Directorate, the councils. Eac
 voice = Engine
 text = Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.
 
+[new 0.150]
+voice = Engine
+text = New in 0.150: the same game at every speed, a card for how each of your wars ended, every explanation in one tip window, map views that say how to read them and letter the lands they form, chevrons where a figure rose or fell over the year, a front line that moves with the month, a loading plate, and Copy my play log.
+
+[new 0.149]
+voice = Engine
+text = New in 0.149: thirteen pixel icons for your resources and figures in the top row, each opening its tooltip. 0.149.1 keeps the page running in a browser that refuses storage and guards saves made on a newer build.
+
+[new 0.148]
+voice = Engine
+text = New in 0.148: a second round of fixes to the first screen, tooltips and map modes, and builds that go to itch.io in one step.
+
+[new 0.147]
+voice = Engine
+text = New in 0.147, Fortunian, the first public build: ledger windows behind food, product and treasury, named geography on the map, the legends as a chronicle, and more choices for a neighbour in arms.
+
+[new 0.146]
+voice = Engine
+text = New in 0.146: a clearer first screen, the play map in the projection picked in View, and migration counted in figures.
+
+[new 0.145]
+voice = Engine
+text = New in 0.145: the Pigment look and ten theme packs, counted figures and woodcuts on event cards, a world that travels in its link, and the war's dead counted.
+
+[new 0.144]
+voice = Engine
+text = New in 0.144: improvement rent. What capital builds on the estates' ground passes into their rent when the lease runs out, every nineteen years. 0.144.1 names a realm for its new seat at once and says so if the engine stops.
+
+[new 0.143]
+voice = Engine
+text = New in 0.143: a law group for the land. The estates' title, a land value tax that takes half of every rent, or the land to the nation.
+
+[new 0.142]
+voice = Engine
+text = New in 0.142: the look of a war. Graves on the line, battles that burst once where the lines meet, war colours from the theme pack.
+
+[new 0.141]
+voice = Engine
+text = New in 0.141: the war comes home. A losing army may turn its front, and you choose peace at any price or shooting the ringleaders, at odds shown.
+
+[new 0.140]
+voice = Engine
+text = New in 0.140: six months of crisis before every war. Both sides arm, allies are called, and either side may back down before a shot is fired.
+
+[new 0.139]
+voice = Engine
+text = New in 0.139: three levers of a war on the War page: who is called up, who pays, and the plan.
+
+[new 0.138]
+voice = Engine
+text = New in 0.138: each order raises its army from its own classes, and each class has its own will to fight.
+
+[new 0.137]
+voice = Engine
+text = New in 0.137: fronts between enemy realms that touch, moved by battles about once a month, and occupation at either end of a line.
+
+[new 0.136]
+voice = Engine
+text = New in 0.136: the works yard on the Build page, a tile for each building with its hands as counted figures, and forecasts for the trades.
+
+[new 0.135]
+voice = Engine
+text = New in 0.135: skill. A trade that asks more skill than the region's schools give is worked one method lower, and skill bargains for a wage.
+
+[new 0.134]
+voice = Engine
+text = New in 0.134: what is built shapes how its workers fight. Big works organise faster, dangerous work kills, and a trade others depend on holds the region to ransom.
+
+[new 0.133]
+voice = Engine
+text = New in 0.133: every building names the trade it hires, 24 trades in all, each with how many work together, what the work does to the body and the years it takes to learn.
+
+[new 0.132]
+voice = Engine
+text = New in 0.132: apparatuses have owners. Capital raises presses and the church raises temples of their own, and two new law groups decide who may own them.
+
 [new 0.2]
 voice = Engine
 text = New in 0.2: a reading of how close the break is and what feeds it, a forecast under every lever setting, and the treasury's book.
