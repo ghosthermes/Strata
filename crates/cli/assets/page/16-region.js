@@ -75,6 +75,8 @@
     h += '<div><h3>' + tt("class strips", "Classes") + '</h3>' +
       // counted figures (item 459): how many each class is here, those below subsistence last
       cfRows(d.strips.map(([k, share, , cells]) => cfClass(k, share * s[2], { hungry: share * s[2] * cells.filter(v => v < 1).length / Math.max(1, cells.length) }))) +
+      // (item 514: the concentration of capital, where there is capital to concentrate)
+      (s.length > 24 && s[24] >= 0.005 ? '<div class="readout" data-conc>' + rich("A few houses hold " + pct(s[24]) + " of the plant here.") + "</div>" : "") +
       '<small class="muted">' + rich("Under the figures, each class in 100 income percentiles:") + '</small><div id="classes" style="display:grid;gap:0.7em"></div><div class="keyrow">' + SUBS.map((n, k) => '<span><i class="sw" style="background:var(--lean-' + k + ')"></i>' + n + "</span>").join("") + '<span><i class="sw" style="background:var(--instab-hunger)"></i>below subsistence</span></div></div>';
     const tot = d.ds.reduce((a, x) => a + x[2], 0) || 1;
     h += "<div><h3>The capital, " + tt("district", "district by district") + "</h3><div style=\"display:grid;gap:0.5em\">" + d.ds.map(x => {

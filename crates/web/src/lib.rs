@@ -1404,7 +1404,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             list(sim.regions.iter(), |r| {
                 let ex = r.exploited();
                 format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     r.mode.index(),
                     r.polity,
                     num(r.pop, 0),
@@ -1432,7 +1432,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     num(r.d, 3),
                     num(r.interest * 1000.0, 0),
                     num(r.profit_share, 3),
-                    num(r.tri.credit, 2)
+                    num(r.tri.credit, 2),
+                    // (item 514: the concentration of capital here, 0 to 1; 0 outside capital)
+                    num(r.conc, 2)
                 )
             })
         );

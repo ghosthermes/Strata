@@ -1046,6 +1046,10 @@ fn work_sites(sites: &mut Vec<Site>, regions: &mut [Region], draw: &mut [[f64; N
             regions[i].plant[g] += add;
             regions[i].refused += 1.0 - add;
             regions[i].own_change(g, x.owner, before, before + add);
+            // (a building raised out of capital's pool is new capital entering: item 514)
+            if x.owner == crate::owners::CAPITAL {
+                regions[i].conc *= 1.0 - (crate::triangles::CONC_ENTRY * add).min(1.0);
+            }
         } else {
             k += 1;
         }

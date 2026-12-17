@@ -424,6 +424,8 @@ impl crate::history::Sim {
                 r.tools *= 1.0 - ruin * (FAIL_TOOLS * w).min(0.12);
                 r.book = (r.book * (1.0 - w.min(0.5))).max(0.3);
                 r.lend_shut = r.lend_shut.max(terms.shut);
+                // ("what is left changes hands cheap": to the houses that stand, item 514)
+                r.concentrate(crate::triangles::CONC_FAIL);
                 format!("Year {year}: The banks of {name} called in their loans and the houses failed. {:.0} of what the works owed was written off, at the lenders' loss; {:.0}% of the hands are out of work, and no bank lends there for {} years.", loss.max(1.0), (1.0 - r.v) * 100.0, terms.shut)
             }
         };

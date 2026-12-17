@@ -95,6 +95,9 @@
           if (hot !== undefined) sit.push(go(hot) + ": " + rich("interest takes " + pct(Math.min(1, F.r[hot][23])) + " of what the works clear above the cost of replacing worn plant."));
         }
       }
+      // (item 514, slice 1: how much of the plant a few houses hold, where capital is concentrated)
+      const trust = idx.filter(i => F.r[i].length > 24 && F.r[i][24] >= 0.5).sort((a, b) => F.r[b][24] - F.r[a][24])[0];
+      if (trust !== undefined) sit.push(go(trust) + ": " + rich("a few houses hold " + pct(F.r[trust][24]) + " of the plant."));
       const sites = (F.build && F.build.sites) || []; if (sites.length) sit.push(rich(sites.length + (sites.length === 1 ? " building is" : " buildings are") + " going up.") + ' <button class="linkish" data-sub-go="build">Build</button>');
       const shortG = mk.map((m, k) => [k, m[3]]).filter(x => x[1] > 0.25).sort((a, b) => b[1] - a[1]).slice(0, 3);
       if (shortG.length) sit.push(rich("Short on the market: " + shortG.map(([k, v]) => world.goods[k].toLowerCase() + " (" + pct(v) + ")").join(", ") + ".") + ' <button class="linkish" data-sub-go="market">Market</button>');

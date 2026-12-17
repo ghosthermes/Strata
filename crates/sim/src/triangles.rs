@@ -826,6 +826,66 @@ pub fn pace_over(r: &Region) -> f64 {
     (r.pace - 1.0).max(0.0)
 }
 
+// ---------- item 514: the concentration of capital (M7 Capital; Raven's approval of 16 Dec) ----------
+//
+// Thesis (Victoria 3): named companies that own buildings. Counter: a second roster beside
+// realms, leaders and movements, and Marx's point is not which firm wins but that the many become
+// few. Synthesis: one figure for each region under capital, 0 to 1, moved by what the engine
+// already counts. It rises where houses fail and are bought up (every crash, every bank run
+// that lets them fail) and with credit and shares, the levers of centralisation (Capital I
+// ch. 25: "one capitalist always kills many"; credit "a new and terrible weapon in the battle
+// of competition"). It falls as new capital enters (a building raised out of capital's pool,
+// free banking's many houses) and where trades are still worked on own account.
+// Slice 1 is the figure alone: nothing reads it yet but the page.
+
+/// How far a crash closes the gap to complete concentration; and a bank run that lets the
+/// houses fail.
+pub const CONC_CRISIS: f64 = 0.12;
+pub const CONC_FAIL: f64 = 0.2;
+/// A year's rise for each unit of the works' debt against output, doubled where every works
+/// may be owned by shares.
+pub const CONC_CREDIT: f64 = 0.1;
+/// A year's fall under free banking, and where every trade is still on own account.
+pub const CONC_FREE: f64 = 0.02;
+pub const CONC_OWN: f64 = 0.03;
+/// The share of concentration undone by one building level raised out of capital's pool.
+pub const CONC_ENTRY: f64 = 0.1;
+
+impl Region {
+    /// Close `share` of the gap to complete concentration (under capital only).
+    pub fn concentrate(&mut self, share: f64) {
+        if self.mode == Mode::Capitalist {
+            self.conc = (self.conc + share * (1.0 - self.conc)).clamp(0.0, 1.0);
+        }
+    }
+    /// The share of the trades here still worked on own account, 0.25 to 1 (`plant::OWN_ACCOUNT`).
+    pub fn own_account(&self) -> f64 {
+        if !self.counted {
+            return 1.0;
+        }
+        1.0 - crate::plant::OWN_ACCOUNT * self.built_over(None).clamp(0.0, 1.0)
+    }
+}
+
+impl crate::history::Sim {
+    /// A year of concentration in every region: credit and shares raise it, free banking and
+    /// work on own account lower it; outside capital there is none.
+    pub(crate) fn concentration_year(&mut self) {
+        for i in 0..self.regions.len() {
+            if self.regions[i].mode != Mode::Capitalist {
+                self.regions[i].conc = 0.0;
+                continue;
+            }
+            let shares = self.shares_here(i);
+            let free = self.terms_of(self.regions[i].polity) == crate::debt::terms(Some(0));
+            let r = &mut self.regions[i];
+            let up = CONC_CREDIT * r.d.max(0.0) * (1.0 + shares);
+            let down = CONC_OWN * r.own_account() + if free { CONC_FREE } else { 0.0 };
+            r.conc = (r.conc + up * (1.0 - r.conc) - down * r.conc).clamp(0.0, 1.0);
+        }
+    }
+}
+
 #[cfg(test)]
 mod pace_tests {
     use super::*;
@@ -1036,5 +1096,95 @@ mod press_tests {
             return;
         }
         assert!(pressed.regions[i].w < rest.regions[i].w, "{} against {}", pressed.regions[i].w, rest.regions[i].w);
+    }
+}
+
+#[cfg(test)]
+mod conc_tests {
+    use super::*;
+    use crate::history::Sim;
+    use crate::world::generate;
+
+    fn works() -> (Sim, usize, i32) {
+        for seed in 1..=12u64 {
+            let mut sim = Sim::new(generate(seed, 24), seed);
+            for y in 1..=260 {
+                sim.step(y);
+                if y >= 120 {
+                    if let Some(i) = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].counted && sim.regions[i].pop > 50.0) {
+                        return (sim, i, y);
+                    }
+                }
+            }
+        }
+        panic!("no capitalist region in twelve worlds");
+    }
+    fn law(id: &str) -> usize {
+        crate::laws::laws().iter().position(|l| l.id == id).unwrap()
+    }
+
+    /// Houses that fail are bought up: a crash and a bank run that lets them fail each raise
+    /// concentration, never past 1, and only under capital.
+    #[test]
+    fn crises_and_failed_houses_concentrate_capital() {
+        let (mut sim, i, y) = works();
+        sim.regions[i].conc = 0.3;
+        let mut crashed = sim.regions[i].clone();
+        crashed.crash(y);
+        assert!((crashed.conc - (0.3 + CONC_CRISIS * 0.7)).abs() < 1e-9);
+        sim.regions[i].d = 0.3;
+        sim.bank_answer(i, 1, y);
+        assert!((sim.regions[i].conc - (0.3 + CONC_FAIL * 0.7)).abs() < 1e-9, "the houses that stand buy what is left");
+        let mut carried = works().0;
+        carried.regions[i].conc = 0.3;
+        carried.regions[i].d = 0.3;
+        carried.bank_answer(i, 2, y);
+        assert!((carried.regions[i].conc - 0.3).abs() < 1e-9, "a bank carried by the treasury fails nobody");
+        let mut r = sim.regions[i].clone();
+        for _ in 0..200 {
+            r.concentrate(0.5);
+        }
+        assert!(r.conc <= 1.0);
+        r.mode = Mode::Tributary;
+        r.conc = 0.0;
+        r.concentrate(0.5);
+        assert_eq!(r.conc, 0.0);
+    }
+
+    /// Credit and shares raise it year by year; free banking and work on own account lower it.
+    #[test]
+    fn credit_and_shares_raise_it_and_entry_lowers_it() {
+        let (base, i, _) = works();
+        let p = base.regions[i].polity;
+        let year = |f: &dyn Fn(&mut Sim)| {
+            let mut sim = base.clone();
+            sim.polities[p].purse.enacted.retain(|&l| crate::laws::laws()[l].bank.is_none() && !crate::laws::laws()[l].limited && !crate::laws::laws()[l].chartered);
+            sim.regions[i].conc = 0.4;
+            sim.regions[i].d = 0.2;
+            f(&mut sim);
+            sim.concentration_year();
+            sim.regions[i].conc
+        };
+        let plain = year(&|_| {});
+        let indebted = year(&|s| s.regions[i].d = 0.6);
+        let shares = year(&|s| s.polities[p].purse.enacted.push(law("company_limited")));
+        let free = year(&|s| s.polities[p].purse.enacted.push(law("bank_free")));
+        let clear = year(&|s| s.regions[i].d = 0.0);
+        assert!(indebted > plain, "more debt, more concentration: {indebted} against {plain}");
+        assert!(shares > plain, "shares gather what many owned: {shares} against {plain}");
+        assert!(free < plain, "many houses of issue keep capital apart: {free} against {plain}");
+        assert!(clear < 0.4, "with no debt, work on own account wears it down: {clear}");
+        // where every trade is in buildings there is less own account to hold it back
+        let mut built = base.regions[i].clone();
+        let own = built.own_account();
+        assert!((0.25..=1.0).contains(&own));
+        built.counted = false;
+        assert_eq!(built.own_account(), 1.0);
+        // another order has none
+        let mut sim = base.clone();
+        sim.regions[i].conc = 0.4;
+        sim.regions[i].mode = Mode::Tributary;
+        sim.concentration_year();
+        assert_eq!(sim.regions[i].conc, 0.0);
     }
 }

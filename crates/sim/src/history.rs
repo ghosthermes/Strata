@@ -262,6 +262,9 @@ pub struct Region {
     /// Wage pressure as the rulers here have set it where nobody plays (item 512, slice 3):
     /// the player's lever of that name, read by the same rules.
     pub squeeze: f64,
+    /// The concentration of capital here, 0 to 1: how much of the plant a few houses hold
+    /// (item 514; `triangles.rs`, "concentration"). Zero outside capital.
+    pub conc: f64,
     /// Who handed over this year's take (the treasury's inflow), as shares that sum to 1 or
     /// less (the rest is what the realm's own works drew): item 276, display only.
     pub take_by: Vec<(ClassKind, f64)>,
@@ -300,6 +303,8 @@ impl Region {
         self.pressure.crisis_years += 1;
         self.pressure.last_crisis = year;
         let oh = self.pressure.overhang;
+        // (the houses that fail are bought up by those that stand: item 514)
+        self.concentrate(crate::triangles::CONC_CRISIS);
         self.v = (self.v - 0.08 - 0.10 * oh).max(0.45);
         self.d *= 0.6;
         self.w = (self.w - 0.04).max(0.3);
@@ -777,6 +782,7 @@ impl Sim {
             hours: 1.0,
             pace: 1.0,
             squeeze: 0.0,
+            conc: 0.0,
             take_by: Vec::new(),
             prod: 1.0,
             prod_growth: crate::triangles::ALPHA0,
@@ -1081,6 +1087,7 @@ impl Sim {
         if closing {
             // interest and defaults, on the books just closed (item 303, `debt.rs`)
             self.credit_year(year);
+        self.concentration_year();
             self.debt_year(year);
         }
     }
