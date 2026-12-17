@@ -51,7 +51,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(await p.locator('.figwin').count() === 0 && await p.locator('.lever[data-lever="Pace of work"]').count() === 1, 'the first row\'s button lands on the Pace of work lever');
   // a year on, with the pace raised, the first row says which way it pushed
   await p.locator('.lever[data-lever="Pace of work"] button[data-j="4"]').click(); await p.waitForTimeout(300);
-  await p.evaluate(() => { for (let m = 0; m < 26; m++) window.__strata.month(); });
+  // (thirteen months: one new year, with the lever still turning or just arrived)
+  await p.evaluate(() => { for (let m = 0; m < 13; m++) window.__strata.month(); });
   await p.waitForTimeout(400);
   const still = await p.evaluate(() => !!window.__strata.frame().rate);
   if (still) {
@@ -62,7 +63,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     await p.click('.figwin.ratewin [data-figopen="total product"]'); await p.waitForTimeout(300);
     ok(await p.locator('.figwin[data-fig="total product"] [data-figopen="rate of profit"]').count() === 1, 'the Product window leads back to it');
     await p.click('#figclose'); await p.waitForTimeout(300);
-  } else ok(true, 'the order here fell within two years; the arrows were not read');
+  } else ok(true, 'the order here fell within the year; the arrows were not read');
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   process.exit(failed ? 1 : 0);
