@@ -24,8 +24,9 @@
   is held to a quarter of the plant and falls toward it by three tenths of the excess a year,
   which is below where a cartel can stand, so the cartels in being dissolve. Compulsory
   cartels: concentration closes 15 in 100 of the way to complete each year, state capacity
-  rises, and Wage pressure cannot be ordered past its middle setting. Counted in each region
-  the law reaches. Bite on 32 worlds: Anti-trust act 13 in 100, Compulsory cartels 12. Test
+  rises, the one body of each trade re-equips its plant, and Wage pressure cannot be ordered
+  past its middle setting. Counted in each region
+  the law reaches. Bite on 32 worlds: Anti-trust act 13 in 100, Compulsory cartels 18. Test
   `the_anti_trust_act_caps_concentration_and_compulsory_cartels_raise_it`.
 - Item 514, slice 4: the dilemma "A trust corners the market" (`dilemmas.txt`, trust_corner),
   asked under capital where a few houses hold over six tenths of the plant and over a fifth of

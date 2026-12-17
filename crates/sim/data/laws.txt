@@ -844,8 +844,9 @@ tools = 5
 stance = 0.6 -0.6 -0.5
 creeds = levellers -0.8, ledger 0.3, covenant 0.3, order 0.9
 trusts = compel
-# (the state on every board: its reach grows, and the owners are organised by law)
-effects = capacity +0.2, ruling.org +0.1
+# (the state on every board: its reach grows, the owners are organised by law, and the one
+# body of each trade shuts its worst works and re-equips the rest)
+effects = capacity +0.2, ruling.org +0.1, tools +0.14
 bind = Wage pressure max 0.5
 text = The state gathers each trade into one body and sits on its board. Concentration closes fifteen parts in a hundred of the way to complete each year, and the cartel grows with it. Wages are set across the trade, so no works can press them past the middle setting.
 done = Compulsory cartels were made law at {region}. Each trade is one body, and the state sits on its board.
