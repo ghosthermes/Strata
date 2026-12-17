@@ -1,4 +1,5 @@
 @font-face { font-family: "OpenDyslexic"; src: url(data:font/woff2;base64,/*FONT*/) format("woff2"); font-weight: 400; font-display: swap; }
+/*WEBFONTS*/
 /* Layout: one 16:9 game frame (9:16 when the screen stands up), centred; nothing escapes it.
    Landscape: map left, tabbed realm/region/legends panel right. Portrait: map on top, panel below. */
 :root {

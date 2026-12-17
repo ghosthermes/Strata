@@ -14,9 +14,10 @@ ver=$(grep -o 'VERSION *= *"[0-9.]*"' "$root/crates/cli/assets/page/01-core.js" 
 grep -qF "VERSION = \"$ver\"" "$page" || { echo "docs/index.html is not build $ver: rebuild and copy first"; exit 1; }
 grep -q 'claude.use) return' "$page" || { echo "play log is not guarded"; exit 1; }
 if grep -qE 'fetch\(|src="https?:' "$page"; then echo "page reaches the network"; exit 1; fi
-# a stylesheet or font asked for by href reaches the network too: say so, so the page's privacy line stays true
-if grep -qE 'href="https?:|@import' "$page"; then
-  echo "warning: the page asks the network for:"; grep -oE 'href="https?:[^"]{0,60}|@import[^;]{0,60}' "$page" | sort -u
+# a stylesheet or font asked for by href, @import or url() reaches the network too, and the store page
+# promises no network calls: refuse to package a page that makes one
+if grep -qE 'href="https?:|@import|url\(["'"'"']?https?:' "$page"; then
+  echo "page asks the network for:"; grep -oE 'href="https?:[^"]{0,60}|@import[^;]{0,60}|url\(["'"'"']?https?:[^)]{0,60}' "$page" | sort -u; exit 1
 fi
 out="$root/out/itch"; rm -rf "$out"; mkdir -p "$out/web"
 cp "$page" "$out/web/index.html"

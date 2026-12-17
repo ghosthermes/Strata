@@ -19,9 +19,14 @@ only; the simulation and the pinned table are untouched.
 - "Copy this world's link" and the reign's text link to the public copy on GitHub Pages when the
   game runs from a downloaded file or inside itch.io's frame. Before, the link was the file's path
   on the player's own disk, or a frame address that changes with every upload.
-- `release/itch/package.sh` warns when the page asks the network for a stylesheet or font by
-  `href` (it does: the Google Fonts link), and its version check matches `VERSION = "x.y.z"`
-  exactly.
+- The page carries its own type. Cinzel, Spectral, DotGothic16 and Atkinson Hyperlegible Mono
+  are embedded in the page (Latin and Latin Extended, plus the few DotGothic16 shapes the game
+  draws, about 260 KB), where before the page fetched them from Google Fonts at every start. The
+  page now makes no network call at all, so the store page's privacy line holds, and the offline
+  copy looks the same with no connection. The fonts are under the SIL Open Font License
+  (`crates/cli/assets/fonts/OFL.txt`).
+- `release/itch/package.sh` refuses a page that asks the network for anything by `href`,
+  `@import` or `url()`, and its version check matches `VERSION = "x.y.z"` exactly.
 
 ## 0.149.0
 

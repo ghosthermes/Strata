@@ -91,4 +91,5 @@ The older commands still work and are useful for reading a world without playing
 ## Licence
 
 MIT. See [LICENSE](LICENSE). The bundled OpenDyslexic font is under the SIL Open Font License
-(`crates/cli/assets/OFL.txt`).
+(`crates/cli/assets/OFL.txt`), and so are the bundled Cinzel, Spectral, DotGothic16 and Atkinson
+Hyperlegible Mono fonts (`crates/cli/assets/fonts/OFL.txt`).
