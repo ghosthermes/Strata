@@ -1,4 +1,4 @@
-  // ---------- icons for resources and figures (item 510) ----------
+  // ---------- icons for resources and figures (item 513) ----------
   // Raven, 16 Dec 5:09 PM PT: "a major visual issue we are missing is icons to represent entire
   // resources or stats. much like vic3 or ck3", and "it would free up a lot of visual space, and a
   // tooltip mouseover could explain an ambiguous icon". Thesis: a word names a figure exactly.

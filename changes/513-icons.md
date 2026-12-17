@@ -1,4 +1,4 @@
-### 510 Icons for resources and figures
+### 513 Icons for resources and figures
 
 Raven, 16 Dec: "a major visual issue we are missing is icons to represent entire resources or stats. much like vic3 or ck3", "it would free up a lot of visual space, and a tooltip mouseover could explain an ambiguous icon".
 

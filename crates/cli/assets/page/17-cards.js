@@ -30,7 +30,7 @@
   };
   // A badge: a short word on a tint of its colour, read before any sentence (Raven, same note:
   // "badging behind some text to make it more easy to approach in a prioritized manner").
-  // (item 510: a badge can lead with its figure's mark in place of the word; the title then names it)
+  // (item 513: a badge can lead with its figure's mark in place of the word; the title then names it)
   const badge = (text, col, title, ic) => '<span class="badge' + (ic ? " ib" : "") + '"' + (col ? ' style="--b:var(--' + col + ')"' : "") + (title ? ' title="' + esc(title) + '"' : "") + ">" + (ic ? icon(ic, title ? "" : ic) : "") + esc(text) + "</span>";
   // The realm's own story so far. Thesis: the chronicle already holds it, every line since the
   // Severance. Counter: a hundred and sixty years of lines is a wall, and "players hate

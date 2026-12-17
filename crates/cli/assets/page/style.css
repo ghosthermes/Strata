@@ -955,7 +955,7 @@ body.dysfont .card.start .eras button .en, body.dysfont .card.start .playstyle h
 .sw[data-m=deposits] { background: linear-gradient(135deg, #2b2b2b 50%, #d3a03a 50%); }
 .sw[data-m=plates] { background: linear-gradient(90deg, #c8553d 50%, #6d93c9 50%); }
 
-/* ---------- icons for resources and figures (item 510; Raven, 16 Dec) ----------
+/* ---------- icons for resources and figures (item 513; Raven, 16 Dec) ----------
    One ink, the ink of the words around it; drawn on whole pixels and never smoothed. */
 svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.16em; fill: currentColor; flex: none; }
 /* the top row: the mark stands where the word stood, beside its figure, so a cell is one line
