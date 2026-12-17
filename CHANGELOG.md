@@ -3,6 +3,18 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.148.0
+
+The second round of first-impression fixes on the start screen, tooltips and map modes
+(499-509), and the release kit for itch.io: a butler upload workflow, store screenshots by one
+command, and CI that spends fewer minutes with the same four checks runnable locally (496-498).
+The simulation (crates/sim) and the pinned table are untouched.
+
+- The first screen, after a second outside first-impressions review (16 Dec). Tooltips: the line on how to work one shows on the first three and then no more, and never inside another tip; a tip opened from a word in another stands beside it, not over it; a tip opens in the window's thin line with a bone heading and turns gold only when it locks (Raven's card). The start card: it is set in two faces, the screen face for headings and era names and the book face for the rest (Raven's card); the seat's figures have a point between them and "tools among the best" reads as a figure; each lever says where it stands; the limit is said once over the contradictions, where "of its limit" broke over three lines; what scrolls under the pinned seat fades out, where a line was cut in half; Begin is the one filled button. The story so far: a realm that held out for the old order is said to have held out, and a realm that changed its order is named by the kind of change, where both were marked "Broke away"; a seat first founded under another realm's name says "Seat founded". The map: its modes open as a menu of our own in two columns, each mode with its swatch and a line on what it shows, in place of the browser's list (Raven's card); before a game, seen from far off, the realm picked has a heavier outline and the seat and border marks stand back (Raven's card: keep Pigment, clear the speckle). Test `tools/page/firstlook2.js`. (499-509)
+- Builds go to itch.io from GitHub: the "itch" workflow (Actions tab, run by hand) packages the released page and pushes it with butler as two uploads, the browser game and the one-file download, each stamped with the version. Nothing reaches itch on a merge. (496)
+- Store screenshots by one command: `node tools/promo/shots.js` shoots a seeded world at fixed moments (start card, first dilemma, map, treasury window, globe). The itch page copy names 0.147.0 features and its Play line matches pay what you want. (497)
+- CI spends less: the check workflow runs on pull requests only (not again on the merge to main), a new push cancels the run it replaces, and changes to notes, the release kit, promo tools or docs run nothing. `sh tools/gate.sh` runs the same four checks locally; while Actions is out of minutes, releases are uploaded to itch by hand (release/README.md). (498)
+
 ## 0.147.0
 
 Ledger windows behind food, product and treasury (491), named geography on the map (492), a
