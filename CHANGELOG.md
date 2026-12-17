@@ -55,7 +55,10 @@ The simulation (crates/sim) and the pinned table are untouched.
 - Store screenshots by one command: `node tools/promo/shots.js` shoots a seeded world at fixed moments (start card, first dilemma, map, treasury window, globe). The itch page copy names 0.147.0 features and its Play line matches pay what you want. (497)
 - CI spends less: the check workflow runs on pull requests only (not again on the merge to main), a new push cancels the run it replaces, and changes to notes, the release kit, promo tools or docs run nothing. `sh tools/gate.sh` runs the same four checks locally; while Actions is out of minutes, releases are uploaded to itch by hand (release/README.md). (498)
 
-## 0.147.0
+## 0.147.0 "Fortunian"
+
+The first public build, on itch.io from 16 Dec 2026 (named releases: docs/PROCESS.md).
+
 
 Ledger windows behind food, product and treasury (491), named geography on the map (492), a
 start-map comparison with your pick (493), the legends as a chronicle (355), choices for a
