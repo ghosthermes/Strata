@@ -108,7 +108,7 @@
     return '<div class="story"><h3>The story so far</h3><ol class="tl">' + pick.map(c => "<li" + legAttrs(c.ek, events[c.ek]) + ">" + badge("Y " + c.y) + badge(c.label, c.col) + " <span>" + rich(line(c.text)) + "</span>" + (openEv.has(c.ek) ? legFig(c.ek) : "") + "</li>").join("") + "</ol>" + (counts ? '<div class="badges">' + counts + "</div>" : "") + "</div>";
   }
   // the map-mode button says the mode in force, whoever set it (509); called from the map's draw
-  function modeSync() { const b = document.getElementById("modebtn"); if (!b || b.dataset.m === overlay) return; const o = document.querySelector('#overlay option[value="' + overlay + '"]'); if (!o) return; b.dataset.m = overlay; b.innerHTML = '<i class="sw" data-m="' + overlay + '"></i><b>' + esc(o.textContent) + '</b><span aria-hidden="true">▾</span>'; }
+  function modeSync() { const b = document.getElementById("modebtn"); if (!b || b.dataset.m === overlay) return; const o = document.querySelector('#overlay option[value="' + overlay + '"]'); if (!o) return; b.dataset.m = overlay; b.removeAttribute("title"); b.classList.add("tth"); b.dataset.t = viewKey(overlay); b.innerHTML = '<i class="sw" data-m="' + overlay + '"></i><b>' + esc(o.textContent) + '</b><span aria-hidden="true">▾</span>'; }
   function startCard() {
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region], idx = realmIdx();
     const counts = MODES.map((m, i) => F.r.filter(x => x[0] === i).length);
@@ -184,7 +184,7 @@
     $("soundbtn").onclick = soundCard;
     $("viewbtn").onclick = viewCard;
     if ($("plogon")) $("plogon").onchange = e => { plogOn = e.target.checked; plogPick = true; save(); };
-    if ($("resume")) $("resume").onclick = () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(rich(m), "warn"); };
+    if ($("resume")) $("resume").onclick = () => slowly("Loading your game", REPLAY_NOTE, () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(rich(m), "warn"); });
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; making("Arriving in year " + era, () => { boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; }); };
   }
   // Conquered to the last region: there is no realm left to be. The world goes on, and can be watched.
@@ -235,7 +235,9 @@
     $("clockstate").textContent = run ? "running" : "paused";
     document.querySelectorAll("#speed button").forEach(b => b.classList.toggle("on", +b.dataset.s <= speed));
   }
-  function pause() { if (timer) { clearTimeout(timer); timer = null; } clockLook(); }
+  // A pause shows the world as it stands that day (item 516): between beats only the date and the
+  // treasury are drawn, so a clock stopped mid-month used to hold figures up to a week old.
+  function pause() { const ran = !!timer; if (timer) { clearTimeout(timer); timer = null; } clockLook(); if (ran && started && staleDays > 0 && F && !broken) { lightPull(); render(); } }
   function play() { if (!started) return; if (blockingDil()) { pause(); dilemmaCard(); return; } if (timer) clearTimeout(timer); dayDue = 0; tickAt = performance.now(); timer = setTimeout(tick, FRAME); clockLook(); }
   function setSpeed(n) { speed = Math.max(1, Math.min(5, n)); if (timer) play(); else clockLook(); }
   $("play").onclick = () => timer ? pause() : play();
@@ -259,7 +261,7 @@
     const m = $("modemenu"), b = $("modebtn");
     m.hidden = !open; b.setAttribute("aria-expanded", open);
     if (!open) return;
-    m.innerHTML = [...$("overlay").querySelectorAll("optgroup")].map(g => '<div class="col"><h4>' + esc(g.label) + "</h4>" + [...g.children].filter(o => !o.disabled).map(o => '<button type="button" data-mode="' + o.value + '" aria-pressed="' + (o.value === overlay) + '">' + modeRow(o) + "<small>" + esc(o.dataset.note || "") + "</small></button>").join("") + "</div>").join("");
+    m.innerHTML = [...$("overlay").querySelectorAll("optgroup")].map(g => '<div class="col"><h4>' + esc(g.label) + "</h4>" + [...g.children].filter(o => !o.disabled).map(o => '<button type="button" class="tth" data-t="' + viewKey(o.value) + '" data-mode="' + o.value + '" aria-pressed="' + (o.value === overlay) + '">' + modeRow(o) + "<small>" + esc(o.dataset.note || "") + "</small></button>").join("") + "</div>").join("");
     const cur = m.querySelector('[aria-pressed="true"]'); if (cur) cur.focus({ preventScroll: true });
   }
   $("modebtn").onclick = () => modeMenu($("modemenu").hidden);
@@ -327,10 +329,13 @@
   {
     const lw = linkWorld();
     if (lw) { seed = lw.seed; era = lw.era; }
+    loading("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.");
+    await painted();
     boot(-1, lw && lw.gen >= 1 && lw.gen <= RAW.gen() ? lw.gen : undefined);
     if (lw && lw.seat >= 0 && F.r[lw.seat] && F.r[lw.seat][1] >= 0) { sel = lw.seat; reseat(sel); }
   }
   fit();
   startCard();
   render();
+  loading(null);
 })();

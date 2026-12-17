@@ -244,11 +244,12 @@
     // in a ground mode the tooltip is the tile card, over the sea as over the land
     const card = i >= 0 && groundMode();
     if (!F || (r < 0 && !card) || (r >= 0 && !F.r[r])) { t.hidden = true; tipCell = -2; return; }
-    if (i !== tipCell && card) { tipCell = i; t.innerHTML = tileCard(i, r); }
-    else if (i !== tipCell) {
-      tipCell = i;
+    const at = i + "|" + overlay;   // (the box is the view's: a new view over the same tile writes it again)
+    if (at !== tipCell && card) { tipCell = at; t.innerHTML = tileCard(i, r); }
+    else if (at !== tipCell) {
+      tipCell = at;
       const s = F.r[r], here = started ? (F.wk || []).filter(w => { const dx = (w[0] % W) - (i % W), dy = Math.floor(w[0] / W) - Math.floor(i / W); return Math.abs(dx) <= 1 && Math.abs(dy) <= 1; }) : [];
-      t.innerHTML = "<b>" + esc(world.regions[r].name) + '</b><span><i style="background:' + MODE_COL[s[0]] + '"></i>' + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + "</span><span>" + Math.round(s[2]).toLocaleString() + " people · hunger " + pct(s[15]) + " · unrest " + pct(s[4]) + "</span>" +
+      t.innerHTML = "<b>" + esc(world.regions[r].name) + '</b><span><i style="background:' + MODE_COL[s[0]] + '"></i>' + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + "</span>" + viewLine(r) + "<span>" + Math.round(s[2]).toLocaleString() + " people · hunger " + pct(s[15]) + " · unrest " + pct(s[4]) + "</span>" +
         [...new Set(here.map(w => world.works[w[1]][0] + (w[2] ? "" : ", going up")))].map(n => '<span class="wk">' + esc(n) + "</span>").join("") +
         (started && overlay === "trade" ? tradeLine(r) : "") + (started ? causeWords(r) + debateLine(r) + movesLine(r) : pickBeside(s[1])) + (LOOP ? groundLine(i) : "");
     }

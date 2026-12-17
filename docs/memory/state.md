@@ -18,8 +18,11 @@
 ## Updates (since 2026-12-17)
 - The backlog is cut into named Updates (docs/PROCESS.md, "Updates"); column I of the Backlog sheet says which. Fortunian = 0.147.0 shipped. Next: Wuliuan (credit, about 7 Jan), Drumian, Guzhangian, Paibian, Jiangshanian, Tremadocian, Floian (1.0 candidate), Dapingian = 1.0.0.
 - The old M7 expansions are ordinary backlog now, in Updates after 1.0.
-- Every Update gets a new itch cover (630x500) drawn by the game's code. Store banner is item 515. Next free item ID 516.
+- Every Update gets a new itch cover (630x500) drawn by the game's code. Store banner is item 515. Next free item ID 530.
 
 ## Open for Ghosthermes
 - Ruler window (item 122).
 - BLR itch studio profile, drafts in the Duet project files, awaiting a verdict.
+- Long-play fixes, items 516 to 524 (Raven's play of 2026-12-17): tooltips at speeds 4 and 5, news told the same at every speed, war result card, native titles into the tip window, map views that explain themselves and letter their own lands, loading plate, war fronts, About in order, Copy my play log. Page only. Test tools/page/longplay.js.
+- First itch player comment (remullian, 2026-12-17) logged as items 525 to 529: product inputs and outputs, map room, a visible legislature, trade policies, inflow and outflow reports.
+- No play log has reached the store since 2026-12-12: logging waits for the consent card's yes.

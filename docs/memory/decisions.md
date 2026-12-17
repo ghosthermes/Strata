@@ -5,6 +5,10 @@ Dates are Pacific time. Quotes are Ghosthermes' own words.
 - 2026-12-17 Every named Update gets a new itch cover image (630x500) drawn by the game's code: "for every Update, create a new itch.io icon for the game".
 - 2026-12-17 The backlog is cut into named Updates on a weekly-to-monthly cadence; "patches are not Updates". "the expansions as they were are no longer expansions, but just backlog ideas": M7 is no longer a separate track. Rule in docs/PROCESS.md, "Updates"; column I of the Backlog sheet.
 - 2026-12-17 The itch page is updated only for named releases ("true version releases, not patches"), about monthly. Named releases take geologic stages oldest first, Victoria style: 0.147.0 is "Fortunian", next is "Wuliuan". Rule and list in docs/PROCESS.md.
+- 2026-12-17 Play data from itch: an opt-in "Copy my play log" button only ("oh absolutely"). The itch build still sends nothing.
+- 2026-12-17 Map views letter the lands the view forms, in place of realm names: "it would be best if many map modes swapped
+  the country titles for blob titles of whatever map mode blobs form." The About list runs newest first.
+- 2026-12-17 A war that ends always stops the clock on a result card (item 517). A card over the game stops its clock.
 - 2026-12-17 Continuity: the repo carries its own memory, so any harness and model can work it.
 - 2026-12-16 Icons for whole resources and stats, like Vic3 and CK3, explained by tooltip (item 513).
 - 2026-12-16 Typefaces cut to two: pixel for heads, Spectral for the rest. Supersedes the four-face rule.

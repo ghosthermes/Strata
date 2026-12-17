@@ -1,7 +1,14 @@
   // what is in this build and what each version brought: text/about.txt, in its order
-  const WHATS_IN = Object.values(TEXT.about).map(e => e.text.join(" "));
+  // (Raven, 17 Dec 2026: "make the about update changelog in game chronological". The file had
+  // grown in the order its lines were written, 0.2 beside 0.131. What the build holds comes first,
+  // as written; then what each version brought, by version, newest first: item 521)
+  const verOf = e => ((e.text[0] || "").match(/^New in (\d+(?:\.\d+)*)/) || [, ""])[1].split(".").map(Number);
+  const verCmp = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (b[i] || 0) - (a[i] || 0); if (d) return d; } return 0; };
+  const isNew = e => /^New in \d/.test(e.text[0] || "");
+  const WHATS_IN = Object.values(TEXT.about).filter(e => !isNew(e)).map(e => e.text.join(" "))
+    .concat(Object.values(TEXT.about).filter(isNew).sort((a, b) => verCmp(verOf(a), verOf(b))).map(e => e.text.join(" ")));
   function aboutCard() {
-    if (timer) play();
+    pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     c.innerHTML = '<div><h2>Strata ' + VERSION + '</h2><div class="muted">Engine ' + ENGINE + '. Source and changes: github.com/ghosthermes/Strata. MIT licence.</div>' +
       '<div><h3>In this version</h3><ul class="plain">' + WHATS_IN.map(x => "<li>" + rich(x) + "</li>").join("") + "</ul></div>" +
@@ -10,7 +17,7 @@
     $("goon").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
   function themeCard() {
-    if (timer) play();
+    pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const sw = v => ["bg", "yellow", "blue", "red", "purple", "gray", "hunger", "growth"].map(k => '<i style="background:' + v[k] + '"></i>').join("");
     // two shelves (item 466): the press packs, printed matter; the terminal packs, screens
@@ -22,7 +29,7 @@
   }
   function menuCard() {
     if (!started) return;
-    if (timer) play();
+    pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich("Your game is kept on this device at the end of every month.") + '</div><div class="decs">' +
       '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
@@ -30,11 +37,13 @@
       '<button id="m-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
       '<button id="m-view"><span>View</span><small>the world as a globe or a flat map, a softer night, text size, layout and motion</small></button>' +
       '<button id="m-sound"><span>Sound</span><small>volume, the bassline, and what is heard</small></button>' +
+      '<button id="m-log"><span>Copy my play log</span><small>a code of this game to paste in a comment. Nothing is sent</small></button>' +
       '<button id="m-about"><span>About</span><small>this version, what is in it, and how it was made</small></button></div>' +
       '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + '<label class="muted"><input type="checkbox" id="m-lvup" ' + (lvupOn ? "checked" : "") + "> year's end card</label>" + (LOOP ? '<label class="muted">day and night <select id="m-day">' + [[0, "off"], [2, "a day in 2 min"], [4, "a day in 4 min"], [8, "a day in 8 min"]].map(([v, t]) => '<option value="' + v + '"' + (v === dayMin ? " selected" : "") + ">" + t + "</option>").join("") + "</select></label>" + '<label class="muted"><input type="checkbox" id="m-wx" ' + (wxOn ? "checked" : "") + "> weather on the map</label>" : "") + (PL.db ? '<label class="muted"><input type="checkbox" id="m-plog" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div></div>";
     $("m-resume").onclick = () => { c.hidden = true; };
     $("m-save").onclick = saveCard;
     $("m-about").onclick = aboutCard;
+    $("m-log").onclick = plogCopyCard;
     $("m-theme").onclick = themeCard;
     $("m-view").onclick = viewCard;
     $("m-sound").onclick = soundCard;
@@ -81,4 +90,4 @@
   setTimeout(drawLogo, 0);
   new MutationObserver(drawLogo).observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
   window.addEventListener("resize", () => requestAnimationFrame(drawLogo));
-  window.__strata = { frame: () => F, story: () => storyState(), fall: () => RAW.test_fall(), fault: () => { try { RAW.test_fault(); } catch (e) {} return broken; }, foreign: () => { const i = RAW.test_foreign(); pull(); render(); return i; }, declare: q => { const k = RAW.declare_war(q); pull(); render(); return k; }, enact: l => { const k = RAW.test_enact(l); pull(); render(); return k; }, puff: n => { if (!borderCells) borders(); const k = [...borderCells.keys()][n % borderCells.size], [a, b] = k.split(":"); spawn(borderCells.get(k), MODE_COL[F.r[a][0]], 5, 14); spawn(borderCells.get(b + ":" + a) || [], MODE_COL[F.r[b][0]], 5, 14); }, faceSheet: () => { const out = []; for (let cl = 0; cl < 9; cl++) for (const [nm, born] of [["Abia Unaen", 100], ["Teo Vash", 100], ["Liva Orrun", 100]]) for (const age of [22, 48, 74]) out.push(faceURL([nm + cl, cl, 0, 50, "x", born, -1, cl % world.regions.length], born + age)); return out; }, save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };
+  window.__strata = { frame: () => F, lands: () => viewBlobs(), peace: (wi, t) => { const r = X.make_peace(wi, t); pull(); render(); return r; }, events: n => events.slice(-(n || 40)), speed: () => speed, warEnd: () => { const w = warsMine()[0]; if (w) warEndCard({ w, won: [], lost: [], ev: null, by: null }); return !!w; }, story: () => storyState(), fall: () => RAW.test_fall(), fault: () => { try { RAW.test_fault(); } catch (e) {} return broken; }, foreign: () => { const i = RAW.test_foreign(); pull(); render(); return i; }, declare: q => { const k = RAW.declare_war(q); pull(); render(); return k; }, enact: l => { const k = RAW.test_enact(l); pull(); render(); return k; }, puff: n => { if (!borderCells) borders(); const k = [...borderCells.keys()][n % borderCells.size], [a, b] = k.split(":"); spawn(borderCells.get(k), MODE_COL[F.r[a][0]], 5, 14); spawn(borderCells.get(b + ":" + a) || [], MODE_COL[F.r[b][0]], 5, 14); }, faceSheet: () => { const out = []; for (let cl = 0; cl < 9; cl++) for (const [nm, born] of [["Abia Unaen", 100], ["Teo Vash", 100], ["Liva Orrun", 100]]) for (const age of [22, 48, 74]) out.push(faceURL([nm + cl, cl, 0, 50, "x", born, -1, cl % world.regions.length], born + age)); return out; }, save: saveCode, load: loadCode, state: () => { RAW.frame_json(-1); const f = read(); delete f.ev; delete f.figs; return JSON.stringify(f); } };

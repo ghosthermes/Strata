@@ -6,10 +6,11 @@
 </style>
 
 <div class="frame" id="frame">
+  <div id="loading" role="status" aria-live="polite"><div class="win"><b>STRATA</b><span id="loadwhat">Loading the engine</span><small id="loadnote">One file, no server: the whole simulation is in this page. A few seconds.</small></div></div>
   <div class="top">
-    <button class="brand" id="brand" title="Menu" aria-label="Strata: menu" style="background:none;border:0;padding:0;box-shadow:none;cursor:pointer"><canvas id="logo" aria-hidden="true"></canvas></button>
+    <button class="brand" id="brand" data-tiphead="Strata" title="Main menu, save and load, about" aria-label="Strata: menu" style="background:none;border:0;padding:0;box-shadow:none;cursor:pointer"><canvas id="logo" aria-hidden="true"></canvas></button>
     <span class="year" id="year">Y 0</span>
-    <div class="clock" id="clock" data-run="0" title="Space pauses and plays. Keys 1 to 5 set the speed.">
+    <div class="clock" id="clock" data-run="0" data-tiphead="The clock" title="Space pauses and plays. Keys 1 to 5 set the speed.">
       <button id="play" aria-pressed="false" aria-label="Play or pause">▶︎</button>
       <div class="pips" id="speed" role="group" aria-label="Speed"><button data-s="1" aria-label="Speed 1"></button><button data-s="2" aria-label="Speed 2"></button><button data-s="3" aria-label="Speed 3"></button><button data-s="4" aria-label="Speed 4"></button><button data-s="5" aria-label="Speed 5"></button></div>
       <span class="state" id="clockstate">paused</span>
@@ -77,7 +78,7 @@
       <ul class="events" id="events"></ul>
     </div>
   </div>
-  <div class="tick" id="tick" title="Open the legends">Choose your seat.</div>
+  <div class="tick" id="tick" data-tiphead="The chronicle" title="The newest line of your realm's history. Press it to open the legends.">Choose your seat.</div>
   <div class="card" id="card"></div>
   <div id="toasts" aria-live="polite"></div>
   <div id="lvup" class="win" hidden aria-live="polite"></div>
@@ -100,6 +101,7 @@
 /*PART 19-living.js*/
 /*PART 24-projection.js*/
 /*PART 21-hegemony.js*/
+/*PART 26-views.js*/
 /*PART 12-politics.js*/
 /*PART 13-war.js*/
 /*PART 14-panes.js*/

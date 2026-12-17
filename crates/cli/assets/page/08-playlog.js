@@ -44,7 +44,7 @@
   ];
   function plogAsk() {
     if (!PL.db || plogPick) return;
-    if (timer) play();
+    pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     c.innerHTML = '<div class="consent"><h2>Send play logs?</h2><div>' + rich("This copy of Strata can send its developer a log of each game you play. The logs show where the simulation breaks and where a game stalls. Nothing has been sent, and nothing will be unless you say yes here.") + "</div>" +
       '<div><h3>What a log holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" +
@@ -81,6 +81,42 @@
     PL.db.doc("playlogs/" + PL.uid + "/runs/" + PL.run.id).set(doc).catch(e => { if (e && (e.code === "invalid_argument" || e.code === "not_granted" || e.code === "revoked")) PL.db = null; });
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") plogFlush(true); });
+  // ---------- a play log by hand (item 524) ----------
+  // Raven, 17 Dec 2026: a free game "is a great way to get playtest data, if it is properly
+  // gathering via the browser itch io gameplay automatically". Thesis: gather it. Counter: the
+  // itch page promises no analytics and no network calls, and gathering needs a server, which the
+  // game is built never to have. Synthesis (her "oh absolutely" to it): the copy on itch still
+  // sends nothing; a player who wants to help presses one button, and the same log the claude.ai
+  // build would have filed is packed into a code on their own clipboard, to paste where they
+  // choose. `tools/playlog-read.js` unpacks a pasted code into the lines Claude reads.
+  const plogDoc = () => { let code = ""; try { code = saveCode(); } catch (e) {} return Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "" }); };
+  const b64u = bytes => { let t = ""; for (let i = 0; i < bytes.length; i += 0x8000) t += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  // STRATALOG1 is deflated, STRATALOG0 plain (a browser without CompressionStream)
+  async function plogCode() {
+    const raw = new TextEncoder().encode(JSON.stringify(plogDoc()));
+    try {
+      const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+      return "STRATALOG1." + b64u(z);
+    } catch (e) { return "STRATALOG0." + b64u(raw); }
+  }
+  async function plogCopyCard() {
+    if (!PL.run) return;
+    pause();
+    const c = $("card"); c.hidden = false; c.classList.remove("start");
+    const code = await plogCode();
+    c.innerHTML = '<div class="consent"><h2>Copy my play log</h2><div>' + rich("This packs a log of this game into a code and puts it on your clipboard. Nothing is sent from this page: the code goes only where you paste it. Pasted in a comment on the game's itch.io page, it shows the developer where a game stalls or breaks.") + "</div>" +
+      '<div><h3>What the code holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" +
+      '<div class="muted">' + rich("No name, no email and no account. " + PL.lines.length + " lines so far, " + code.length.toLocaleString() + " characters as a code.") + "</div>" +
+      '<textarea id="plogcode" readonly rows="4" style="width:100%" aria-label="Play log code">' + esc(code) + "</textarea>" +
+      '<div class="row"><button id="plogcopy" aria-pressed="true">Copy the code</button><button id="goon">Back to the game</button><span id="plogmsg" class="muted" role="status"></span></div></div>';
+    $("goon").onclick = () => { c.hidden = true; };
+    $("plogcopy").onclick = async () => {
+      const box = $("plogcode"); let ok = false;
+      try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { try { box.focus(); box.select(); ok = document.execCommand("copy"); } catch (e2) {} }
+      $("plogmsg").textContent = ok ? "Copied. Paste it in a comment on the itch.io page." : "This browser would not copy it. Select the code in the box and copy it by hand.";
+    };
+  }
+  window.__strata.plogCode = plogCode;
   // (which legend line a year's end card keeps: a conquest or a change of order over a war, a
   // war over a crisis, a crisis over a cause)
   const KIND_RANK = { 17: 1, 10: 2, 20: 3, 21: 3, 14: 4, 11: 5, 13: 5 };

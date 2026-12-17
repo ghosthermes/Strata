@@ -53,6 +53,8 @@
     try { localStorage.setItem("strata-save", saveCode()); autosaveWarned = false; }
     catch (e) { if (!autosaveWarned && !broken) { autosaveWarned = true; try { toast(rich("This browser would not keep your game on this device. Open Save and copy the save code to keep it."), "bad"); } catch (_) {} } }
   }
+  // (a save is its world's seed and every choice made, played again: a long game takes a while)
+  const REPLAY_NOTE = "A save is replayed from its first day, so a long game takes longer.";
   function loadCode(code, noBack) {
     let d;
     try { d = JSON.parse(b64.from(String(code).trim().replace(/^STRATA\./, ""))); } catch (e) { return "That is not a Strata save code."; }
@@ -63,7 +65,7 @@
     const okOp = op => typeof op === "number" ? Number.isInteger(op) && op >= 0 && op <= 1e7
       : Array.isArray(op) && Number.isInteger(op[0]) && op[0] > 0 && op[0] < OPS.length && op.slice(1).every(a => a === null || (typeof a === "number" && Number.isFinite(a)));
     if (!d.log.every(okOp)) return "This save names a choice this build does not know. It was probably made on a newer build: open it on version " + (d.v || "a later one") + " or later.";
-    if (timer) play();
+    pause();   // (a card over the game stops its clock: item 516)
     let before = null; if (started) { try { before = saveCode(); } catch (e) {} }
     seed = d.seed; era = d.era | 0; sel = -1;
     const hasGen = d.g >= 1 && d.g <= RAW.gen();
@@ -112,7 +114,7 @@
       '<button data-slotgo="load">Load</button>' + (started ? '<button data-slotgo="over">Save over</button>' : "") + '<button data-slotgo="del">Delete</button></div></div>';
   }
   function saveCard() {
-    if (timer) play();
+    pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const box = 'width:100%;box-sizing:border-box;background:#1d2021;color:#ebdbb2;border:1px solid #665c54;font-family:monospace;font-size:12px;line-height:1.3;padding:6px;word-break:break-all';
     let code = ""; if (started) { try { code = saveCode(); } catch (e) { code = ""; } }
@@ -127,7 +129,7 @@
     if ($("slotnew")) $("slotnew").onclick = () => { const m = slotSave($("slotname").value, -1); saveCard(); $("slotmsg").textContent = m || "Kept."; };
     c.querySelectorAll(".slot button").forEach(b => b.onclick = () => {
       const k = +b.closest(".slot").dataset.slot, go = b.dataset.slotgo, x = slotsRead()[k]; if (!x) return saveCard();
-      if (go === "load") { const was = started, m = loadCode(x.code); if (m) { if (!started && !was) { $("slotmsg").textContent = m; return; } saveCard(); $("slotmsg").textContent = m; } return; }
+      if (go === "load") { slowly("Loading " + x.name, REPLAY_NOTE, () => { const was = started, m = loadCode(x.code); if (m) { if (!started && !was) { $("slotmsg").textContent = m; return; } saveCard(); $("slotmsg").textContent = m; } }); return; }
       if (go === "over") { const m = slotSave(x.name, k); saveCard(); $("slotmsg").textContent = m || "Kept over " + x.name + "."; return; }
       // a delete asks once, on the button itself
       if (b.dataset.sure) { const s = slotsRead(); s.splice(k, 1); slotsWrite(s); saveCard(); $("slotmsg").textContent = "Deleted " + x.name + "."; return; }
@@ -140,7 +142,7 @@
       const done = y => { $("savemsg").textContent = y ? "Copied, " + t.value.length + " characters." : "This browser blocked the copy. The code is selected: copy it by hand."; };
       if (ok || !navigator.clipboard) done(ok); else navigator.clipboard.writeText(t.value).then(() => done(true), () => done(false));
     };
-    $("saveload").onclick = () => { const v = $("savecode").value.trim(); if (!v) { $("savemsg").textContent = "The box is empty. Paste a save code first."; return; } const was = started, m = loadCode(v); if (m) { if (!started && !was) { $("savemsg").textContent = m; return; } saveCard(); $("savemsg").textContent = m; } };
+    $("saveload").onclick = () => { const v = $("savecode").value.trim(); if (!v) { $("savemsg").textContent = "The box is empty. Paste a save code first."; return; } slowly("Loading the save", REPLAY_NOTE, () => { const was = started, m = loadCode(v); if (m) { if (!started && !was) { $("savemsg").textContent = m; return; } saveCard(); $("savemsg").textContent = m; } }); };
     $("goon").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
   // What this build is and how it was made. Reached from the start screen and from the menu.

@@ -108,10 +108,24 @@ const TEXT = /*TEXT*/null;
   // a new screen density (another monitor, the browser's zoom) gets textures drawn for it
   const onDensity = () => { const q = matchMedia("(resolution: " + (window.devicePixelRatio || 1) + "dppx)"); q.addEventListener("change", () => { paintTextures(); onDensity(); }, { once: true }); };
   onDensity();
+  // ---------- the loading banner (item 522) ----------
+  // Raven, 17 Dec 2026: "there should be a loading banner when the game is loading especially on
+  // startup". Thesis: the page is drawn once the world is made. Counter: reading the engine and
+  // running history to the year of arrival take seconds, and until then the window showed an empty
+  // frame that could be a broken page. Synthesis: a plate stands in the shell itself, so it is on
+  // screen before any script runs; it says which step is under way, and goes when the first screen
+  // is drawn. The same plate covers a save being replayed. It holds still (rule 388): the step's
+  // name changes, nothing spins.
+  const loading = (what, note) => { const l = $("loading"); if (!l) return; l.hidden = !what; if (what) { $("loadwhat").textContent = what; $("loadnote").textContent = note || ""; } };
+  // (the plate is painted before the work it announces begins)
+  // (a tab in the background is given no frames: the wait ends on its own there)
+  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 150); });
+  const slowly = (what, note, work) => { loading(what, note); painted().then(() => { try { work(); } finally { loading(null); } }); };
+  await painted();
   const bytes = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
   let instance;
   try { ({ instance } = await WebAssembly.instantiate(bytes, {})); }
-  catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
+  catch (e) { loading(null); $("card").hidden = false; $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
   const VERSION = "0.149.1", ENGINE = "/*ENGINE*/";

@@ -141,7 +141,7 @@
     const level = Math.min(deep, tips.length);   // never above a gap
     const fr = $("frame"), d = document.createElement("div");
     d.className = "tip"; d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
-    d.innerHTML = '<div class="lockbar"></div><h4>' + icon(key) + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + (tipHint(level) ? '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>" : "");
+    d.innerHTML = '<div class="lockbar"></div>' + (g[0] ? "<h4>" + icon(key) + esc(g[0]) + "</h4>" : "") + "<div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + (tipHint(level) ? '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>" : "");
     fr.appendChild(d); tips[level] = d; drawTrend(d.querySelector(".tipchart"));
     if (lockNow) d.classList.add("locked");
     // Timer lock, as in Victoria 3 (Raven, 4 Dec 10:55 AM PT): the bar fills for TIP_LOCK_MS while
@@ -174,7 +174,8 @@
   // A tap can be followed by make-believe mouse events. Those must not open or close anything:
   // a close set off by one of them used to shut the tip the tap had just opened.
   let lastTouch = 0;
-  document.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") lastTouch = Date.now(); }, true);
+  let lastDown = 0;   // (focus that follows a press is the press's own, or the page moving focus for it: only a keyboard's focus opens a tip)
+  document.addEventListener("pointerdown", e => { lastDown = Date.now(); if (e.pointerType !== "mouse") lastTouch = Date.now(); }, true);
   // A press is not lost to a redraw. The panes are rebuilt whenever the clock's beat brings new
   // figures; a button replaced between finger down and finger up never hears its click (Raven,
   // 1 Dec, with the clock running: she could not order farms, "oh yeah im able to order farms
@@ -192,10 +193,59 @@
     e.stopPropagation(); e.preventDefault();
     const g = G[b.dataset.t]; if (g) toast("<b>" + esc(g[0]) + ":</b> " + esc(String(g[1]).split(/(?<=\.) /)[0]), "bad");
   }, true);
+  // ---------- every explanation in the one window (item 518) ----------
+  // Raven, 17 Dec 2026, after a long play: tooltips "didn't always show up or were not helpful or
+  // were not in ux style". Two causes found. First, some fifty controls still carried the
+  // browser's own `title`: a grey system box, late, unlockable, with no figure rule. Thesis: move
+  // each by hand to the glossary. Counter: fifty sites, and the next one written with a `title`
+  // is wrong again. Synthesis: the page takes any `title` under the pointer into the tip window
+  // as it is met, headed by the control's own words, so there is one window and one way to lock it.
+  function ownTip(el) {
+    const text = el.getAttribute("title"); el.removeAttribute("title");
+    if (!text || el.closest("svg")) return null;
+    if (!el.getAttribute("aria-label") && !el.textContent.trim()) el.setAttribute("aria-label", text);
+    if (el.classList.contains("tt") || el.classList.contains("tth")) return el;
+    // (headed by what the control says of itself; a mark with no words takes the text's own first clause)
+    const said = (el.dataset.tiphead || (el.textContent || "").replace(/\s+/g, " ").trim()), cut = text.match(/^([^:.]{3,40}): (.+)$/s);
+    const head = said && said.length <= 48 ? said : cut ? cut[1] : "", body = !said && cut ? cut[2] : text;
+    const k = "own:" + head + "|" + body; G[k] = [head, body];
+    el.dataset.t = k; el.classList.add("tth");
+    return el;
+  }
+  // Second, a tip waits a quarter second before it opens, and with the clock at its two fast
+  // speeds the pane is drawn again inside that wait: the word the pointer was on is gone, and
+  // the tip opened on nothing, at the frame's corner, and shut at the next move. The wait now
+  // ends by finding the word that stands under the pointer.
+  let ptrXY = null, pend = null;
+  const underPtr = () => { const at = ptrXY && document.elementFromPoint(ptrXY[0], ptrXY[1]); return at && at.closest ? at : null; };
+  function tipTarget(at) {
+    const own = at.closest("[title]"); if (own && fr0.contains(own)) ownTip(own);
+    const cell = at.closest("#ticker .res[data-fig]"), t = at.closest(".tt, .tth") || (cell && cell.querySelector(".tt"));
+    return [t, cell];
+  }
   fr0.addEventListener("pointerover", e => {
     if (e.pointerType !== "mouse" || Date.now() - lastTouch < 700) return;
-    const cell = e.target.closest("#ticker .res[data-fig]"), t = e.target.closest(".tt, .tth") || (cell && cell.querySelector(".tt"));
-    if (t) { clearTimeout(tipTimer); clearTimeout(closeTimer); tipTimer = setTimeout(() => openTip(t, false, cell || undefined), t.closest(".tip") ? 120 : 260); return; }
+    ptrXY = [e.clientX, e.clientY];
+    const [t, cell] = tipTarget(e.target);
+    if (t) {
+      // (a redraw under a still pointer makes the browser say the pointer has come onto the new
+      // word: that is the same hover, and must not start the wait again. At the two fast speeds a
+      // redraw came inside every wait, so the wait never ended and no tip ever opened.)
+      const key = t.dataset.t, wait = t.closest(".tip") ? 120 : 260, now = performance.now();
+      const same = pend && pend.key === key && now - pend.at < pend.wait + 60 && Math.hypot(pend.x - e.clientX, pend.y - e.clientY) < 3;
+      const open = t.closest(".tip") ? null : tips.find(d => d && d.dataset.key === key && d._el);
+      clearTimeout(closeTimer);
+      if (open) { open._el = cell || t; return; }   // its tip is already up: it stands on the word as now drawn
+      if (same) return;
+      clearTimeout(tipTimer); pend = { key, at: now, wait, x: e.clientX, y: e.clientY };
+      tipTimer = setTimeout(() => {
+        pend = null;
+        if (t.isConnected) { openTip(t, false, cell || undefined); return; }
+        const at = underPtr(), [t2, cell2] = at ? tipTarget(at) : [null, null];
+        if (t2 && (t2.dataset.t === key || t2.textContent === t.textContent)) openTip(t2, false, cell2 || undefined);
+      }, wait);
+      return;
+    }
     const over = e.target.closest(".tip");
     clearTimeout(tipTimer); clearTimeout(closeTimer);
     const shut = () => {
@@ -208,7 +258,7 @@
   });
   // where the pointer is heading: its last few positions
   const trail = [];
-  document.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; trail.push([e.clientX, e.clientY, performance.now()]); if (trail.length > 6) trail.shift(); tipWatch(e.clientX, e.clientY); }, { passive: true });
+  document.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; ptrXY = [e.clientX, e.clientY]; trail.push([e.clientX, e.clientY, performance.now()]); if (trail.length > 6) trail.shift(); tipWatch(e.clientX, e.clientY); }, { passive: true });
   // the unlocked tips: one the pointer has left (not on its word, not in it, not heading into it) closes at once
   function tipWatch(x, y) {
     const inR = (r, m) => x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m;
@@ -250,6 +300,6 @@
   // a tap focuses the word and then clicks it: let the click open the tip, and focus only for keyboards
   // (a click on a word whose tip is already open locks it rather than reopening it)
   const lockTop = () => { const d = tips[tips.length - 1]; if (d) d.classList.add("locked"); };
-  fr0.addEventListener("focusin", e => { const t = e.target.closest(".tt, .tth"); if (t && Date.now() - lastTouch > 700) openTip(t, true); });
+  fr0.addEventListener("focusin", e => { const own = e.target.closest("[title]"); if (own) ownTip(own); const t = e.target.closest(".tt, .tth"); if (t && Date.now() - lastTouch > 700 && Date.now() - lastDown > 500) openTip(t, true); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeFrom(0); });
 

@@ -324,7 +324,16 @@
     world.regions.forEach(g => placed.push([g.cap[0] * cw - 1, g.cap[1] * chh, (g.cap[0] + 1) * cw + 1, (g.cap[1] + 1) * chh]));
     const order = [...by.entries()].sort((a, b) => (b[0] === mine) - (a[0] === mine) || b[1].n - a[1].n);
     letter("2px");
-    for (const [p, e] of order) {
+    // In a view that forms lands of its own (item 520) the lands are lettered, each in its colour,
+    // and the realms' names stand down: the view's question is the one the lettering answers.
+    const lands = viewBlobs();
+    if (lands) for (const b of lands) {
+      const bx = LOOP ? ((b.x % W) + W) % W : b.x, X = Math.round((bx + 0.5) * cw), Y0 = Math.round((b.y + 0.5) * chh), w = ctx.measureText(b.name).width + 16, at = y => [X - w / 2, y - 11, X + w / 2, y + 11];
+      const Y = [Y0 + 21, Y0 - 21, Y0 + 42].find(y => free(at(y))); if (Y == null) continue;
+      placed.push(at(Y));
+      upright(ctx, X, Y, () => { ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(b.name, 0, 0); ctx.fillStyle = b.col; ctx.fillText(b.name, 0, 0); });
+    }
+    else for (const [p, e] of order) {
       const name = String(F.pn[p] || "").replace(POL_WORD, "").toUpperCase(); if (!name) continue;
       let bx = e.lx, bY = e.ly;
       if (bx === undefined) {
@@ -624,6 +633,36 @@
       ctx.stroke();
     });
     if (!borderCells) borders();
+    // The front as a drawn thing (item 523; Raven, 17 Dec 2026: "war borders could look cooler").
+    // Thesis: the trench alone marks a front, in bone, on the side pushed back. Counter: over
+    // terrain and under the smoke it is a faint comb, and nothing says whose line faces whose.
+    // Synthesis, inside the look's rules (flat inks, no glow, nothing moving that the engine did
+    // not move): the ground either side of a front is scorched to a stipple that deepens with the
+    // war's age; each camp's line runs along its own side of the border in its own ink, on a dark
+    // casing as the atlas borders are; the trench and its teeth stay on the side pushed back.
+    const mineP = F.seat && !F.seat.over ? F.seat.polity : -1, inkOf = p => p === mineP ? C("fg") : pigmentOf(p);   // (your own line in bone: your land is already washed in your colour)
+    (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q]) => {
+      const scorch = Math.min(0.75, 0.35 + 0.13 * (w.age || 0)), dot = Math.max(1, Math.round(cw / 3));
+      const edges = [new Path2D(), new Path2D()];
+      [[p, q, 0], [q, p, 1]].forEach(([me, foe, k]) => F.r.forEach((rr, a) => { if (rr[1] !== me) return; F.r.forEach((ss, b) => { if (ss[1] !== foe) return;
+        (borderCells.get(a + ":" + b) || []).forEach(([cx, cy]) => {
+          // scorched ground: a checker of ash on the cell
+          ctx.globalAlpha = scorch; ctx.fillStyle = C("deep");
+          for (let j = 0; j < 4; j++) if ((cx + cy + j) % 2 === 0) ctx.fillRect(Math.round(cx * cw + (j % 2) * cw / 2), Math.round(cy * chh + (j >> 1) * chh / 2), dot, dot);
+          // this camp's line, a little inside its own side of each edge it shares with the enemy
+          const at = (dx, dy) => { const nx = cx + dx, ny = cy + dy; return nx >= 0 && ny >= 0 && nx < W && ny < H && world.region[ny * W + nx] === b; }, in_ = 0.3;
+          if (at(1, 0)) { edges[k].moveTo((cx + 1 - in_) * cw, cy * chh); edges[k].lineTo((cx + 1 - in_) * cw, (cy + 1) * chh); }
+          if (at(-1, 0)) { edges[k].moveTo((cx + in_) * cw, cy * chh); edges[k].lineTo((cx + in_) * cw, (cy + 1) * chh); }
+          if (at(0, 1)) { edges[k].moveTo(cx * cw, (cy + 1 - in_) * chh); edges[k].lineTo((cx + 1) * cw, (cy + 1 - in_) * chh); }
+          if (at(0, -1)) { edges[k].moveTo(cx * cw, (cy + in_) * chh); edges[k].lineTo((cx + 1) * cw, (cy + in_) * chh); }
+        }); }); }));
+      const lw = Math.max(2, cw / 3);
+      ctx.lineCap = "square";
+      ctx.globalAlpha = 0.75; ctx.strokeStyle = "#000"; ctx.lineWidth = lw + 3; ctx.stroke(edges[0]); ctx.stroke(edges[1]);
+      ctx.globalAlpha = 0.95; ctx.lineWidth = lw; ctx.strokeStyle = inkOf(p); ctx.stroke(edges[0]); ctx.strokeStyle = inkOf(q); ctx.stroke(edges[1]);
+      ctx.lineCap = "butt";
+    }));
+    ctx.lineWidth = Math.max(1, cw / 6);
     ctx.strokeStyle = C("fg"); ctx.globalAlpha = 0.95;
     (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q, x]) => {
       // the side pushed back digs in on its own border: its cells facing the other's
