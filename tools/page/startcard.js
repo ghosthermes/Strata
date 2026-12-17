@@ -16,7 +16,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 });
   const eras = await p.$$eval('#eras button', bs => bs.map(x => x.querySelectorAll('.badge, .chip').length));
   check('each era button carries badges (' + eras.join(', ') + ')', eras.length === 4 && eras.every(n => n >= 2), eras);
-  const order = await p.evaluate(() => { const o = document.querySelector('#card .order'); return o ? [o.querySelectorAll('.badge').length, __strata.frame().seat.levers.length] : null; });
+  const order = await p.evaluate(() => { const o = document.querySelector('#card .order'); return o ? [o.querySelectorAll('.badge, .lv').length, __strata.frame().seat.levers.length] : null; });   // (levers stand as .lv with their setting since item 503)
   check('the seat shows its levers and contradictions (' + (order && order[0]) + ' badges)', order && order[0] > order[1], order);
   const bands = await p.$$eval('#card .band', xs => xs.length);
   check('the card stands in bands (when, who, the story, settings)', bands === 4, bands);
