@@ -140,7 +140,8 @@
     closeFrom(deep);
     const level = Math.min(deep, tips.length);   // never above a gap
     const fr = $("frame"), d = document.createElement("div");
-    d.className = "tip"; d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
+    d.className = "tip" + (key.startsWith("own:") ? " own" : "");   // (a control's own note never covers its neighbours: item 518)
+    d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
     d.innerHTML = '<div class="lockbar"></div>' + (g[0] ? "<h4>" + icon(key) + esc(g[0]) + "</h4>" : "") + "<div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + (tipHint(level) ? '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>" : "");
     fr.appendChild(d); tips[level] = d; drawTrend(d.querySelector(".tipchart"));
     if (lockNow) d.classList.add("locked");
@@ -265,8 +266,9 @@
     for (let k = 0; k < tips.length; k++) {
       const d = tips[k];
       if (!d || d.classList.contains("locked") || !d._el) continue;
-      const on = (d._el.isConnected ? inR(d._el.getBoundingClientRect(), 3) : !!d._a && inR(d._a, 3)) || inR(d.getBoundingClientRect(), 3) || tips.slice(k + 1).some(t => inR(t.getBoundingClientRect(), 3));
-      if (!on && !toward(d)) { clearTimeout(d._lock); closeFrom(k); return; }
+      const own = d.classList.contains("own");
+      const on = (d._el.isConnected ? inR(d._el.getBoundingClientRect(), 3) : !!d._a && inR(d._a, 3)) || (!own && inR(d.getBoundingClientRect(), 3)) || tips.slice(k + 1).some(t => inR(t.getBoundingClientRect(), 3));
+      if (!on && (own || !toward(d))) { clearTimeout(d._lock); closeFrom(k); return; }
     }
   }
   function toward(d) {

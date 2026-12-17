@@ -18,7 +18,7 @@
 ## Updates (since 2026-12-17)
 - The backlog is cut into named Updates (docs/PROCESS.md, "Updates"); column I of the Backlog sheet says which. Fortunian = 0.147.0 shipped. Next: Wuliuan (credit, about 7 Jan), Drumian, Guzhangian, Paibian, Jiangshanian, Tremadocian, Floian (1.0 candidate), Dapingian = 1.0.0.
 - The old M7 expansions are ordinary backlog now, in Updates after 1.0.
-- Every Update gets a new itch cover (630x500) drawn by the game's code. Store banner is item 515. Next free item ID 530.
+- Every Update gets a new itch cover (630x500) drawn by the game's code. Store banner is item 515. Next free item ID 531.
 
 ## Open for Ghosthermes
 - Ruler window (item 122).

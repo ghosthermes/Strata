@@ -987,3 +987,7 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
 /* ---------- how a war ended (item 517): figures in rows, as a tip's live rows are ---------- */
 .warend .live > div { display: flex; justify-content: space-between; gap: 1em; line-height: 1.5; border-bottom: 1px dotted var(--line); } .warend .live b { font-weight: normal; white-space: nowrap; }
 .warend .live b.good { color: var(--green); } .warend .live b.bad { color: var(--red); } .warend .badge.good { --b: var(--green); } .warend .badge.bad { --b: var(--red); }
+.tip.own:not(.locked) { pointer-events: none; }   /* a control's own note lets a press through until it locks (518) */
+/* a phone-width window is told once that the game is drawn for a desk (item 530); desktop never sees it */
+#deskonly { display: none; }
+@media (max-width: 760px) { #deskonly:not([hidden]) { display: flex; position: fixed; left: 0; right: 0; top: 0; z-index: 41; gap: 0.8em; align-items: center; justify-content: space-between; padding: 0.6em 0.8em; background: var(--deep); border-bottom: 1px solid var(--yellow); color: var(--fg); font-size: 14px; line-height: 1.35; } #deskonly b { font-weight: 400; color: var(--yellow); } }

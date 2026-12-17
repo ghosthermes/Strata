@@ -135,6 +135,13 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   try { read = require('child_process').execFileSync('node', [path.resolve(__dirname, '../playlog-read.js'), code], { encoding: 'utf8' }); } catch (e) { read = 'reader failed: ' + e.message; }
   check('the play log is packed into a code', /^STRATALOG[01]\.[A-Za-z0-9_-]+$/.test(code), code.slice(0, 60));
   check('and the reader unpacks it', /^run \S+ \| v \d/.test(read) && /save code: \d+ characters/.test(read), read.slice(0, 300));
+  // a phone-width window is told the game is drawn for a desk (530); a desk never sees the note
+  const shown = () => p.$eval('#deskonly', e => getComputedStyle(e).display !== 'none');
+  const wide = await shown();
+  await p.setViewportSize({ width: 390, height: 780 }); await p.waitForTimeout(150);
+  const narrow = await shown();
+  await p.click('#deskonly button'); const closed = await shown();
+  check('a phone-width window says best on desktop, and a desk does not', !wide && narrow && !closed, { wide, narrow, closed });
   check('no script errors', errs.length === 0, errs);
   await b.close();
   process.exit(failed ? 1 : 0);
