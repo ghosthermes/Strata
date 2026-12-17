@@ -961,6 +961,24 @@ body.dysfont .card.start .eras button .en, body.dysfont .card.start .playstyle h
 .sw[data-m=rock] { background: #8b8780; }
 .sw[data-m=deposits] { background: linear-gradient(135deg, #2b2b2b 50%, #d3a03a 50%); }
 .sw[data-m=plates] { background: linear-gradient(90deg, #c8553d 50%, #6d93c9 50%); }
+
+/* ---------- icons for resources and figures (item 513; Raven, 16 Dec) ----------
+   One ink, the ink of the words around it; drawn on whole pixels and never smoothed. */
+svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.16em; fill: currentColor; flex: none; }
+/* the top row: the mark stands where the word stood, beside its figure, so a cell is one line
+   over its trend */
+.res.ico { grid-template-columns: auto auto auto; column-gap: 0.45em; align-items: center; }
+.res.ico .k.ik { grid-column: 1; font-size: 1em; line-height: 0; color: var(--chrome-lo); }
+.res.ico .k.ik .tt { text-decoration: none; cursor: help; display: block; border: 0; }
+.res.ico .k.ik svg.ic { width: 22px; height: 22px; vertical-align: 0; }
+.res.ico:hover .k.ik { color: var(--chrome); }
+.res.ico .v { grid-column: 2; } .res.ico .d { grid-column: 3; align-self: end; }
+.res.ico .tr, .res.ico.juicy > .bar { grid-column: 1 / -1; }
+.res.ico.juicy .k.ik { color: color-mix(in srgb, color-mix(in srgb, var(--col) var(--hot), var(--dim)) 80%, #fff); }
+/* a badge that leads with its mark */
+.badge.ib svg.ic { margin-right: 0.3em; }
+/* the mark again at the head of its tooltip, so the two are learnt together */
+.tip h4 svg.ic { margin-right: 0.4em; color: var(--chrome-lo); }
 /* Counted figures (item 459) and woodcuts (item 460). Owned by lane 3; read with style.css. */
 /* A block of rows: the name in the book face, the figures, the exact number in the ledger face
    at the row's end. The figures are drawn at a whole-pixel scale and never smoothed. */
@@ -1184,7 +1202,7 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const VERSION = "0.148.0", ENGINE = "df816df1";
+  const VERSION = "0.149.0", ENGINE = "df816df1";
   // (item 222) If the engine ever stops on a fault, say so and hold the clock, instead of
   // leaving a page that looks alive and does nothing. The game up to the last autosave stays.
   let broken = null;
@@ -1670,7 +1688,7 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
     const level = Math.min(deep, tips.length);   // never above a gap
     const fr = $("frame"), d = document.createElement("div");
     d.className = "tip"; d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
-    d.innerHTML = '<div class="lockbar"></div><h4>' + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + (tipHint(level) ? '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>" : "");
+    d.innerHTML = '<div class="lockbar"></div><h4>' + icon(key) + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + (tipHint(level) ? '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>" : "");
     fr.appendChild(d); tips[level] = d; drawTrend(d.querySelector(".tipchart"));
     if (lockNow) d.classList.add("locked");
     // Timer lock, as in Victoria 3 (Raven, 4 Dec 10:55 AM PT): the bar fills for TIP_LOCK_MS while
@@ -1782,6 +1800,40 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
   fr0.addEventListener("focusin", e => { const t = e.target.closest(".tt, .tth"); if (t && Date.now() - lastTouch > 700) openTip(t, true); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeFrom(0); });
 
+  // ---------- icons for resources and figures (item 513) ----------
+  // Raven, 16 Dec 5:09 PM PT: "a major visual issue we are missing is icons to represent entire
+  // resources or stats. much like vic3 or ck3", and "it would free up a lot of visual space, and a
+  // tooltip mouseover could explain an ambiguous icon". Thesis: a word names a figure exactly.
+  // Counter: the same eight words stand on every screen, and a word takes the room of the figure
+  // it names. Synthesis: one small pixel mark a figure, drawn for Strata on an 11 by 11 grid in
+  // the manner of the counted figures (22-figures.js), in one ink, with no hue of its own: where
+  // the figure has a colour of meaning the mark takes it. The mark stands in place of the word;
+  // the word is the heading of the tooltip the mark opens, and its label for a screen reader.
+  const ICONS = {
+    treasury: ["...XXXXX...", "..X.....X..", ".X..XXX..X.", "X..X...X..X", "X..X......X", "X...XXX...X", "X......X..X", "X..X...X..X", ".X..XXX..X.", "..X.....X..", "...XXXXX..."],   // a coin
+    line: ["...........", "........XXX", "........XXX", "........XXX", "....XXX.XXX", "....XXX.XXX", "....XXX.XXX", "XXX.XXX.XXX", "XXX.XXX.XXX", "XXX.XXX.XXX", "XXX.XXX.XXX"],       // the ruling line: bars rising
+    "food store": [".....X.....", "....XXX....", ".X..XXX..X.", ".XX..X..XX.", "..XX.X.XX..", ".X.XXXXX.X.", ".XX..X..XX.", "..XX.X.XX..", "...XXXXX...", ".....X.....", ".....X....."],   // an ear of grain
+    "total product": ["...........", "XXXXXXXXXXX", "X.........X", "X.XX...XX.X", "X..XX.XX..X", "X...XXX...X", "X..XX.XX..X", "X.XX...XX.X", "X.........X", "XXXXXXXXXXX", ".X.......X."],   // a crate
+    "people count": ["....XXX....", "....XXXX...", "....XXX....", "....XXX....", ".....X.....", "..XXXXXXX..", ".X.XXXXX.X.", ".X.XXXXX.X.", "...XXXXX...", "...XX.XX...", "..XXX.XXX.."],   // the counted figure, in its cap
+    tools: ["..XXXXXX...", ".XXXXXXXX..", ".XXXXXXXXX.", "..XXXXXX.X.", "....XX.....", "....XX.....", "....XX.....", "....XX.....", "....XX.....", "....XX.....", "....XX....."],      // a hammer
+    hunger: ["...........", "...........", "...........", "XXXXXXXXXXX", "X.........X", ".X.......X.", ".X.......X.", "..X.....X..", "...XXXXX...", "...........", "..XXXXXXX.."],     // an empty bowl
+    unrest: ["...X.X.X...", "..XXXXXXX..", "..XXXXXXXX.", "..XXXXXXXX.", "..XXXXXXXX.", "..XXXXXXX..", "...XXXXXX..", "....XXXX...", "....XXXX...", "....XXXX...", "....XXXX..."],     // a raised fist
+    strain: [".....X.....", "....XXX....", "....X.X....", "...XX.XX...", "...X.X.X...", "..XX.X.XX..", "..X..X..X..", ".XX.....XX.", ".X...X...X.", "XX.......XX", "XXXXXXXXXXX"],     // the contradiction triangle, the one alarm mark
+    realm: [".....X.....", "....X.X....", "...X...X...", "..X..X..X..", ".X..X.X..X.", "X..X...X..X", ".X..X.X..X.", "..X..X..X..", "...X...X...", "....X.X....", ".....X....."],      // land inside its border
+    war: ["X.........X", "XX.......XX", ".XX.....XX.", "..XX...XX..", "...XX.XX...", "....XXX....", "...XX.XX...", ".XXX...XXX.", "..X.....X..", ".X.X...X.X.", "X.........X"],        // crossed blades
+    causes: [".XXXXXXX...", ".XXXXXXXX..", ".XXXXXXX...", ".XXXXXXXX..", ".XXXXXXX...", ".X.........", ".X.........", ".X.........", ".X.........", ".X.........", "XXX........"],     // a banner
+    trade: [".....X.....", ".....XX....", ".....XXX...", ".....XXXX..", ".....XXXXX.", ".....X.....", ".....X.....", "XXXXXXXXXXX", ".XXXXXXXXX.", "..XXXXXXX..", "..........."],      // a sail
+  };
+  const ICON_D = {};
+  // a mark as inline SVG; `name` is what a screen reader says (left out where a word stands beside it)
+  function icon(key, name) {
+    const rows = ICONS[key]; if (!rows) return "";
+    let d = ICON_D[key];
+    if (!d) { d = ""; rows.forEach((r, y) => { for (let x = 0; x < r.length;) { if (r[x] !== "X") { x++; continue; } let e = x; while (e < r.length && r[e] === "X") e++; d += "M" + x + " " + y + "h" + (e - x) + "v1h-" + (e - x) + "z"; x = e; } }); ICON_D[key] = d; }
+    return '<svg class="ic" data-ic="' + key + '" viewBox="0 0 11 11" shape-rendering="crispEdges"' + (name ? ' role="img" aria-label="' + esc(name) + '"' : ' aria-hidden="true"') + '><path d="' + d + '"/></svg>';
+  }
+  // a mark that opens its figure's tooltip, where the word used to
+  const iconTT = (key, name, ic) => '<span class="tt ikon" data-t="' + key + '" tabindex="0">' + icon(ic || key, name) + "</span>";
   // ---------- frame sizing ----------
   function fit() {
     const fr = $("frame"), w = fr.clientWidth, portrait = fr.clientHeight > w;
@@ -8460,7 +8512,7 @@ void main() {
       // juice (Raven, 4 Dec 1:28 PM PT: "if any of these juiced bars are also shown as stats on the
       // main hud topline bar, juice that bar visually similarly")
       const jv = key === "hunger" ? now.hunger : key === "unrest" ? now.unrest : null, j = jv == null ? null : juiceOf("top:" + key, jv, S("instab-" + key), false);
-      return '<div class="res' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (key ? ' data-fig="' + key + '"' : "") + (j ? j.attrs : "") + ">" + (j ? j.canvas : "") + '<span class="k">' + (key ? tt(key, label) : esc(label)) + '</span><span class="v">' + val + "</span>" + dh + (sp ? '<span class="tr">' + sp + "</span>" : "") + (j ? '<div class="bar"><i style="width:' + Math.min(100, Math.max(0, jv * 100)) + "%;background-color:" + S("instab-" + key) + '"></i></div>' : "") + "</div>";
+      return '<div class="res' + (ICONS[key] ? " ico" : "") + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (key ? ' data-fig="' + key + '"' : "") + (j ? j.attrs : "") + ">" + (j ? j.canvas : "") + (ICONS[key] ? '<span class="k ik">' + iconTT(key, label) + "</span>" : '<span class="k">' + (key ? tt(key, label) : esc(label)) + "</span>") + '<span class="v">' + val + "</span>" + dh + (sp ? '<span class="tr">' + sp + "</span>" : "") + (j ? '<div class="bar"><i style="width:' + Math.min(100, Math.max(0, jv * 100)) + "%;background-color:" + S("instab-" + key) + '"></i></div>' : "") + "</div>";
     };
     const n0 = x => narrow && Math.abs(x) >= 10000 ? (x / 1000).toFixed(1) + "k" : Math.round(x).toLocaleString(), pc = x => Math.round(x * 100) + "%", pp = x => Math.round(x * 100) + " pt";
     const dn = x => narrow && Math.abs(x) >= 1000 ? (x / 1000).toFixed(1) + "k" : n0(x);
@@ -8477,7 +8529,7 @@ void main() {
       cell("hunger", "Hunger", pc(now.hunger), p ? now.hunger - p.hunger : null, false, pp, spark(trendOf(6), false, true, "Hunger")) +
       cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp, spark(trendOf(2), false, true, "Unrest")) +
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
-      (F.wars.some(w => w.mine) ? '<div class="res"><span class="k" style="color:var(--conflict)">' + tt("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : ""));
+      (F.wars.some(w => w.mine) ? '<div class="res ico"><span class="k ik" style="color:var(--conflict)">' + iconTT("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : ""));
   }
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {
@@ -9227,12 +9279,13 @@ void main() {
     const e = ERAS[y], [orders, hu, un, wars] = e.usual;
     return badge(e.hard[0], e.hard[1], "How hard a start this usually is, against the other eras") +
       orders.map(([m, x]) => '<span class="chip" style="background:' + MODE_COL[m] + '" title="' + esc("The share of the map this order holds at year " + y + " in most worlds") + '">' + MODES[m] + " " + Math.round(x * 100) + "%</span>").join(" ") + " " +
-      (hu === null ? badge("hunger to come", "orange", "Nothing has been lived yet: the first harvests are thin") : badge("hunger " + pct(hu), hu > 0.3 ? "orange" : "", "Hunger across the world, in most worlds")) +
-      (wars ? badge(wars + (wars === 1 ? " war" : " wars"), "", "Wars under way, in most worlds") : "");
+      (hu === null ? badge("hunger to come", "orange", "Nothing has been lived yet: the first harvests are thin") : badge(pct(hu), hu > 0.3 ? "orange" : "", "Hunger across the world, in most worlds", "hunger")) +
+      (wars ? badge(String(wars), "", (wars === 1 ? "1 war" : wars + " wars") + " under way, in most worlds", "war") : "");
   };
   // A badge: a short word on a tint of its colour, read before any sentence (Raven, same note:
   // "badging behind some text to make it more easy to approach in a prioritized manner").
-  const badge = (text, col, title) => '<span class="badge"' + (col ? ' style="--b:var(--' + col + ')"' : "") + (title ? ' title="' + esc(title) + '"' : "") + ">" + esc(text) + "</span>";
+  // (item 513: a badge can lead with its figure's mark in place of the word; the title then names it)
+  const badge = (text, col, title, ic) => '<span class="badge' + (ic ? " ib" : "") + '"' + (col ? ' style="--b:var(--' + col + ')"' : "") + (title ? ' title="' + esc(title) + '"' : "") + ">" + (ic ? icon(ic, title ? "" : ic) : "") + esc(text) + "</span>";
   // The realm's own story so far. Thesis: the chronicle already holds it, every line since the
   // Severance. Counter: a hundred and sixty years of lines is a wall, and "players hate
   // unrewarding reading". Synthesis: the few lines that made this realm what it is (how it came
@@ -9327,13 +9380,13 @@ void main() {
       const food = realmTotals().food;
       const lvl = hu > 0.5 || un > 0.4 || st > 2.5 ? 2 : hu > 0.25 || un > 0.2 || st > 1.2 || war || food < 1 ? 1 : 0;
       const tone = (x, a, b) => x > b ? "red" : x > a ? "orange" : "green";
-      const figs = badge("hunger " + pct(hu), tone(hu, 0.25, 0.5), "Hunger across the realm") + badge("food " + food.toFixed(1) + " mo", food < 1 ? "red" : food < 3 ? "orange" : "green", "Months the realm could eat from the grain in store. Under one month, a bad harvest is hunger at once") + badge("unrest " + pct(un), tone(un, 0.2, 0.4), "Unrest across the realm") + badge("strain " + st.toFixed(2), tone(st, 1.2, 2.5), "The worst strain in the realm") +
-        (nc ? badge(nc + " cause" + (nc === 1 ? "" : "s") + " afoot", "orange") : "") + (war ? badge("at war", "red") : "");
+      const figs = badge(pct(hu), tone(hu, 0.25, 0.5), "Hunger across the realm", "hunger") + badge(food.toFixed(1) + " mo", food < 1 ? "red" : food < 3 ? "orange" : "green", "Food in store: months the realm could eat from the grain put by. Under one month, a bad harvest is hunger at once", "food store") + badge(pct(un), tone(un, 0.2, 0.4), "Unrest across the realm", "unrest") + badge(st.toFixed(2), tone(st, 1.2, 2.5), "Strain: the worst in the realm", "strain") +
+        (nc ? badge(nc + " afoot", "orange", nc + (nc === 1 ? " cause" : " causes") + " afoot: movements pressing a demand on you", "causes") : "") + (war ? badge("at war", "red", "This realm is at war", "war") : "");
       return { col: ["green", "orange", "red"][lvl], name: ["A calm seat", "A tense seat", "A seat on the edge"][lvl], tag: ["a good place to learn", "trouble is gathering", "a hard campaign"][lvl], text: "", figs };
     })();
     const people = idx.reduce((a, i) => a + F.r[i][2], 0), n = idx.length;
-    const holds = badge(n + (n === 1 ? " region" : " regions"), n > 2 ? "" : "orange", n > 2 ? "Room to lose a harvest in one and fight on a border" : "Every shortage and strike is felt at once, and a lost war can end you") + badge(Math.round(people).toLocaleString() + " people") +
-      (sr[3] > 8 ? badge("tools among the best", "green", "How much one worker makes with the tools at the seat, beside every other region of this world") : sr[3] < 2 ? badge("bare hands", "orange", "Next to no tools at the seat: the work is done by hand") : "");
+    const holds = badge(String(n), n > 2 ? "" : "orange", (n === 1 ? "1 region. " : n + " regions. ") + (n > 2 ? "Room to lose a harvest in one and fight on a border" : "Every shortage and strike is felt at once, and a lost war can end you"), "realm") + badge(Math.round(people).toLocaleString(), "", "People in the realm", "people count") +
+      (sr[3] > 8 ? badge("among the best", "green", "Tools: how much one worker makes with the tools at the seat, beside every other region of this world", "tools") : sr[3] < 2 ? badge("bare hands", "orange", "Tools: next to none at the seat, the work is done by hand", "tools") : "");
     // What kind of rule this is (item 423, the outside QA report of 5 Dec: "different modifiers or
     // genuinely different systems of agency?"). Thesis: say it in a paragraph per order. Counter:
     // players hate unrewarding reading (the BADGE RULE), and a paragraph can promise what the
