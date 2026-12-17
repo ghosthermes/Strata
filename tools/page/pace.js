@@ -1,4 +1,4 @@
-// Page test: the Pace of work lever (item 498, M7 Capital). Thesis: a fourth lever under capital
+// Page test: the Pace of work lever (item 512, M7 Capital). Thesis: a fourth lever under capital
 // is one more row on the Classes page. Counter: a row that cannot be pressed, or that the
 // Ten-hour day does not hold, is a figure and not a lever. Synthesis: a capitalist seat must
 // show it with five named settings, a press must reach the engine as an order, and with the

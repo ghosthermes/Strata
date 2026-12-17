@@ -788,7 +788,7 @@ effects = tools +0.18, ruling.org -0.08
 text = The bank of issue is the state's own. The realm may owe 24 months of its income at 3%, and half the interest comes back to the treasury.
 done = The bank of issue at {region} was made the state's own. Half of what the realm pays in interest comes home.
 
-# Company law (item 497, the Capital expansion's second law group): who answers for a works'
+# Company law (item 511, the Capital expansion's second law group): who answers for a works'
 # debts. By custom every partner does, with all he has. Limited liability lets a works be owned
 # by shares, and what that does to borrowing and to a bank run is `debt::LIMITED_BORROW`,
 # `LIMITED_WRITE_OFF` and `LIMITED_RUIN`.

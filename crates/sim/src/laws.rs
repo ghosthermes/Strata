@@ -83,7 +83,7 @@ pub struct Law {
     /// `central` (2). None: custom, the financiers' houses as built in 0.56. The terms each
     /// sets are `debt::terms`.
     pub bank: Option<u8>,
-    /// Company law (item 497, Capital's second law group): `company = limited` lets a works be
+    /// Company law (item 511, Capital's second law group): `company = limited` lets a works be
     /// owned by shares whose holders risk their stake and no more. Unset: custom, every partner
     /// answers for the works' debts with all he has. What it changes is in `debt.rs`.
     pub limited: bool,

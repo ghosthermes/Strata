@@ -565,7 +565,7 @@ option = Give back the commons | 0 | enclosed -0.1, ruling.org -0.05 | The hedge
 option = Buy out the tenants | 160 | tenants +0.1 | The treasury bought out the tenancies at {region}: the families keep a farm on the enclosed land.
 option = Let the hedges stand | 0 | ex.org +0.05 | The lords of {region} let the hedges stand and waited. The villages kept their captain.
 
-# The credit triangle, slice 3 (item 496): a bank run. Raised when the banks call their loans in
+# The credit triangle, slice 3 (item 510): a bank run. Raised when the banks call their loans in
 # on works in one of the ruler's regions (`debt::credit_year`), never under a central bank,
 # which carries the loss by law. bank = 1 the houses fail, 2 the treasury carries the bank,
 # 3 payment is suspended (`Sim::bank_answer`). What each costs is the engine's own figure for

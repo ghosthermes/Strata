@@ -106,7 +106,7 @@ impl Sim {
                 s = (s + crate::triangles::LANDLORDS_TRADE * if t == 0 { -1.0 } else { 1.0 }).clamp(-1.0, 1.0);
             }
         }
-        // (item 496, slice 4: capital splits by what it lives on. The more of the surplus goes
+        // (item 510, slice 4: capital splits by what it lives on. The more of the surplus goes
         // as interest, the more of the class reads a bank law as money owners do)
         if kind == ClassKind::Capital && mode == Mode::Capitalist && !s.is_nan() {
             if let Some(b) = laws()[l].bank {

@@ -112,7 +112,7 @@ pub const FINANCE_SIDE: [f64; 3] = [1.0, 0.5, -1.0];
 /// The share of the surplus taken as interest at which finance speaks for the whole class.
 pub const FINANCE_FULL: f64 = 0.15;
 
-/// Company law (item 497). Thesis (Victoria 3 has none; the design doc asks for "limited
+/// Company law (item 511). Thesis (Victoria 3 has none; the design doc asks for "limited
 /// liability allowed or not; it moves risk from owners to creditors"): a law that makes
 /// investment easier. Counter: nothing is made easier for nothing. A partner who answers with
 /// all he has borrows carefully and, when he fails, takes his other works down with him; a
@@ -654,7 +654,7 @@ mod tests {
         assert_eq!(w, sim.stance_at(p, Mode::Capitalist, ClassKind::Proletariat, 0.5, law("bank_central")));
     }
 
-    /// Item 497: under limited liability the works borrow more, more of the debt fails in a
+    /// Item 511: under limited liability the works borrow more, more of the debt fails in a
     /// run, and fewer hands go with it.
     #[test]
     fn limited_liability_moves_the_risk_to_the_creditors() {

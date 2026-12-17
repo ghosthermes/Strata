@@ -66,7 +66,7 @@ pub fn vital(r: &Region, below: &[[f64; 2]]) -> Vec<[f64; 2]> {
     let ex = r.exploited();
     let hurt = crate::trades::DANGER_DEATH * crate::trades::tempers(r)[1];
     // (and the day driven past the usual kills at the work, more where the work is dangerous:
-    // item 498)
+    // item 512)
     let over = crate::triangles::pace_over(r);
     let hurt = hurt + crate::triangles::PACE_DEATH * over * (1.0 + crate::trades::DANGER_PACE * crate::trades::tempers(r)[1].max(0.0));
     r.classes

@@ -792,7 +792,7 @@ pub fn councils_day(r: &Region) -> f64 {
     method_lift(r).dpow(-day())
 }
 
-// ---------- item 498: the pace of work (M7 Capital, the countertendencies) ----------
+// ---------- item 512: the pace of work (M7 Capital, the countertendencies) ----------
 //
 // Thesis: the pace is one more multiplier on output. Counter: then it is free surplus, and the
 // only thing against it would be a mood (rule 289). Synthesis: its costs are material. More die

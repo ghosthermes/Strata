@@ -184,7 +184,7 @@ pub fn tempers(r: &Region) -> [f64; 4] {
 /// work together in the housed trades against the order's usual (item 475; the share housed
 /// alone with trades off).
 pub fn gathered(r: &Region) -> f64 {
-    // (hands driven past the usual pace count as gathered closer: item 498)
+    // (hands driven past the usual pace count as gathered closer: item 512)
     let driven = 1.0 + crate::triangles::PACE_GATHER * crate::triangles::pace_over(r);
     if !on() || !r.counted {
         return (r.housed_all() * driven).clamp(0.0, 1.0);
@@ -196,7 +196,7 @@ pub fn gathered(r: &Region) -> f64 {
     }
     (h * m[0] / base * driven).clamp(0.0, 1.0)
 }
-/// How much worse a dangerous trade makes a driven pace (item 498).
+/// How much worse a dangerous trade makes a driven pace (item 512).
 pub const DANGER_PACE: f64 = 4.0;
 
 // ---------- slice T3 (item 476): skill ----------

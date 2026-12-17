@@ -1,4 +1,4 @@
-- Item 497, company law: the Capital expansion's second law group (M7; not for the 29 Dec
+- Item 511, company law: the Capital expansion's second law group (M7; not for the 29 Dec
   build). Limited liability (capital, 5 tools a head): a works may be owned by shares whose
   holders risk their stake and no more. The works take up half as much again of what the banks
   offer. In a bank run three quarters of the works' debt fails, not half, all at the lenders'

@@ -576,7 +576,7 @@ impl Region {
             return 0.0;
         }
         let pop = self.pop.max(1.0);
-        // (a building driven harder wants fewer hands for the same output: item 498)
+        // (a building driven harder wants fewer hands for the same output: item 512)
         let want = if self.mode == Mode::Capitalist { crate::det::Det::dpow(self.pace.max(0.5), -crate::triangles::PACE_SHED) } else { 1.0 };
         (0..N).map(|g| (self.plant[g] * self.room_per(g) * want / pop - self.market.alloc[g]).max(0.0)).sum::<f64>().min(0.5)
     }

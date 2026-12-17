@@ -257,7 +257,7 @@ pub struct Region {
     /// `triangles::councils_day`). 1 in every other order.
     pub hours: f64,
     /// How hard the working day is driven under capital, against the usual (1): the Pace of
-    /// work lever where the player rules, the rulers' own setting elsewhere (item 498).
+    /// work lever where the player rules, the rulers' own setting elsewhere (item 512).
     pub pace: f64,
     /// Who handed over this year's take (the treasury's inflow), as shares that sum to 1 or
     /// less (the rest is what the realm's own works drew): item 276, display only.
@@ -349,10 +349,10 @@ impl Region {
     /// was formed in. So the line is the class's own real income over a generation, never below
     /// the bread line.
     pub fn necessary(&self) -> f64 {
-        // (and labour power spent faster costs more to bring back the next day: item 498)
+        // (and labour power spent faster costs more to bring back the next day: item 512)
         (crate::triangles::CUSTOM * self.custom * self.market.living_cost * crate::triangles::pace_wear(self)).max(1.1)
     }
-    /// Set how hard the day is driven here (item 498). The same output needs fewer hands, so
+    /// Set how hard the day is driven here (item 512). The same output needs fewer hands, so
     /// a share of the change is taken out of employment at once: the reserve army grows.
     pub fn set_pace(&mut self, pace: f64) {
         let pace = pace.clamp(0.5, 2.0);
@@ -1242,7 +1242,7 @@ impl Sim {
         } else {
             0.0
         };
-        // (item 497: owners who risk only their stake borrow more of what is offered)
+        // (item 511: owners who risk only their stake borrow more of what is offered)
         let hoard = hoard * (1.0 + (crate::debt::LIMITED_BORROW - 1.0) * self.shares_here(i));
         // (lent to the works less paid back by them this year: out of the pool, below)
         let mut pool_out = 0.0;
@@ -1287,7 +1287,7 @@ impl Sim {
         // stays where custom and the wage cycle set it. `yf` divides the wage share wherever
         // wages and profits are split below.)
         let yf = if r.mode == Mode::Capitalist && crate::triangles::law_on() { r.prod.max(1.0).dpow(crate::triangles::prod_yield()) } else { 1.0 };
-        // The first countertendency (Capital III ch. 14; item 498): the day driven harder. Each
+        // The first countertendency (Capital III ch. 14; item 512): the day driven harder. Each
         // hand turns out more in the same hours for the same wage, so the gain is surplus, as
         // above. What it sheds in hands is taken from `v` where the pace is set, below.
         let yf = if r.mode == Mode::Capitalist { yf * r.pace } else { yf };

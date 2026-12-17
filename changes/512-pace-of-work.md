@@ -1,4 +1,4 @@
-- Item 498, the countertendencies, slice 1: the Pace of work lever (M7 Capital; not for the
+- Item 512, the countertendencies, slice 1: the Pace of work lever (M7 Capital; not for the
   29 Dec build; Raven's approval of 16 Dec). A capitalist seat has a fourth lever, on the
   Classes page, with five settings: Slack, Eased, Usual, Driven, Speed-up (0.8 to 1.2 of the
   usual day's output a hand; it rests at Usual). A harder pace is more output for the same

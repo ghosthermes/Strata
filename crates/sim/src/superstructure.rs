@@ -606,11 +606,11 @@ impl Sim {
     pub fn land_here(&self, i: usize) -> Option<u8> {
         self.law_key_here(i, |l| l.land)
     }
-    /// Is limited liability the law in region `i` (item 497)?
+    /// Is limited liability the law in region `i` (item 511)?
     pub fn limited_here(&self, i: usize) -> bool {
         self.law_key_here(i, |l| if l.limited { Some(()) } else { None }).is_some()
     }
-    /// How far the works in region `i` are owned by shares (item 497): all of them under
+    /// How far the works in region `i` are owned by shares (item 511): all of them under
     /// Limited liability, `debt::CHARTER_SHARE` where only chartered companies have them,
     /// none by custom.
     pub fn shares_here(&self, i: usize) -> f64 {

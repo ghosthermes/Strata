@@ -1,4 +1,4 @@
-//! The credit triangle by bank law (item 496, slice 2): the works' debt, the tension, capital's
+//! The credit triangle by bank law (item 510, slice 2): the works' debt, the tension, capital's
 //! idle pool and crises, with every capitalist realm held under one bank law, over eight worlds.
 //! `cargo run --release --example credit` (`STRATA_LEND=off` to compare)
 use strata_sim::owners::CAPITAL;

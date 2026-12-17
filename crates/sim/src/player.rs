@@ -71,7 +71,7 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
             lv("Wage pressure", 0.0, 1.0, 0.0, 1.0, "Push wages down. Profits and investment rise; strikes and clarity follow, and a squeeze on demand."),
             lv("Reinvestment", 0.1, 0.9, 0.5, -1.0, "Share of profit put back into the works. Capital grows; the owners' coffers fill slower."),
             lv("Security", 0.0, 0.2, 0.08, 1.0, "Share of output spent on police and contractors. Repression rises; profits fall."),
-            // (M7 Capital, item 498: the first of Marx's countertendencies, Capital III ch. 14)
+            // (M7 Capital, item 512: the first of Marx's countertendencies, Capital III ch. 14)
             lv("Pace of work", 0.8, 1.2, 1.0, 1.0, "How hard the day is driven. Each hand turns out more for the same wage; more die at the work, labour worn faster costs more to keep, and fewer hands are wanted."),
         ],
         Mode::Directorate => vec![
