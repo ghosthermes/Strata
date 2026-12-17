@@ -917,3 +917,39 @@ mod pace_tests {
         assert!(driven.regions[i].vital[e][1] > usual.regions[i].vital[e][1], "and more of them die");
     }
 }
+
+// ---------- item 512, slice 2: the rate of profit and its six countertendencies, read ----------
+
+impl crate::history::Sim {
+    /// What the rate of profit window shows for realm `p`, over its capitalist regions weighed
+    /// by what each makes; None where it has none. [the rate of profit a year, the rate at
+    /// which worn plant can just be replaced, the rate at which accumulation keeps pace; then
+    /// one figure for each of Marx's countertendencies (Capital III ch. 14): the pace of work,
+    /// the workers' income against the cost of keeping them, the price of tools, the share of
+    /// wage workers without work, levels of plant held abroad, the share of the surplus that is
+    /// taken as interest].
+    pub fn profit_reading(&self, p: usize) -> Option<[f64; 9]> {
+        let mut out = [0.0; 9];
+        let mut sum = 0.0;
+        for r in self.regions.iter().filter(|r| r.polity == p && r.mode == Mode::Capitalist) {
+            let w = r.output.max(1e-9);
+            let nu = capital_output_of(r).max(0.1);
+            let wage = r.exploited().map(|e| r.classes[e].income / r.necessary().max(0.1)).unwrap_or(1.0);
+            let interest = r.interest * r.d;
+            let surplus = (r.profit_share.max(0.0) + interest).max(1e-9);
+            let figs = [r.profit_share / nu, profit_floor(nu) / nu, profit_easy(nu) / nu, r.pace, wage, r.market.price[crate::goods::TOOLS], 1.0 - r.v, 0.0, interest / surplus];
+            for (o, f) in out.iter_mut().zip(figs) {
+                *o += w * f;
+            }
+            sum += w;
+        }
+        if sum <= 0.0 {
+            return None;
+        }
+        for o in out.iter_mut() {
+            *o /= sum;
+        }
+        out[7] = self.holdings_of(p).iter().map(|h| h.1).sum();
+        Some(out)
+    }
+}

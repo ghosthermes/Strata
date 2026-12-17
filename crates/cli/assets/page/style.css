@@ -90,6 +90,8 @@ body { background: #0f1011; color: var(--fg); margin: 0; overflow: hidden; displ
 .figwin .live > div { display: flex; justify-content: space-between; gap: 1em; } .figwin .live b { font-weight: 400; } .figwin .live b.bad { color: var(--red); } .figwin .live b.good { color: var(--green); }
 .figwin .sit { display: grid; gap: 0.35em; } .figwin .sit > div { border-left: 3px solid var(--line2); padding-left: 0.6em; }
 .figwin .row { flex-wrap: wrap; }
+.figwin .rate6 { display: grid; gap: 0.3em; font-size: 0.9em; } .figwin .rate6 > div { display: grid; grid-template-columns: minmax(9em, 1.1fr) minmax(10em, 1.6fr) 6.5em auto; gap: 0.8em; align-items: center; border-left: 3px solid var(--line2); padding-left: 0.6em; }
+.figwin .rate6 b { font-weight: 400; } .figwin .rate6 i { font-style: normal; } .figwin .rate6 i.good, .figwin h2 b.good { color: var(--green); } .figwin .rate6 i.bad, .figwin h2 b.bad { color: var(--red); } .figwin .rate6 .row { margin: 0; justify-content: flex-end; }
 .res { display: grid; grid-template-columns: auto auto; column-gap: 0.4em; align-items: baseline; padding: 0.3em 0.8em; border-right: 1px solid var(--line); white-space: nowrap; flex: 1 0 auto; }
 .res .k { grid-column: 1 / -1; font-size: 0.66em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
 .res .v { font-size: 1.1em; font-weight: 600; font-variant-numeric: tabular-nums; }

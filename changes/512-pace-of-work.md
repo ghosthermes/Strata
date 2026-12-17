@@ -10,3 +10,10 @@
   highest it moves hunger by 22%, at its lowest output a head by 11%; the Ten-hour day still
   moves tools by 15%. Rulers nobody plays keep the usual pace until slice 3. Tests: three in
   `triangles.rs` (`pace_tests`), page test `tools/page/pace.js`.
+- Item 512, slice 2: the rate of profit window. Under capital a tap on the Capital figure in
+  the top row (or the Rate of profit button in the Product window) opens it: the realm's rate
+  of profit a year, the rate at which worn plant is just replaced, the rate at which
+  accumulation keeps pace, and one row for each of Marx's six countertendencies (Capital III,
+  ch. 14) with the engine's figure, whether that figure lifted or lowered the rate since last
+  year, and a button to the lever, market or laws that move it. The frame carries the nine
+  figures as `rate` (`Sim::profit_reading`). Page test `tools/page/rate.js`.

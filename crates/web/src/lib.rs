@@ -1772,6 +1772,12 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let (ln, ld) = line_name(mode);
             let open = sim.open_decisions(game.year + 1);
             let cl = sim.clout();
+            // (item 512: the rate of profit and Marx's six countertendencies for a seat under
+            // capital, `Sim::profit_reading`; rates and shares in 1000, the pace and the two
+            // prices in 100, holdings abroad in levels)
+            if let Some(f) = sim.profit_reading(sim.regions[s.region].polity) {
+                let _ = write!(o, "\"rate\":[{},{},{},{},{},{},{},{},{}],", num(f[0] * 1000.0, 0), num(f[1] * 1000.0, 0), num(f[2] * 1000.0, 0), num(f[3] * 100.0, 0), num(f[4] * 100.0, 0), num(f[5] * 100.0, 0), num(f[6] * 1000.0, 0), num(f[7], 1), num(f[8] * 1000.0, 0));
+            }
             let _ = write!(
                 o,
                 "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"funds\":{},\"credit\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{},\"capital\":{}}},",
