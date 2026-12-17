@@ -1414,7 +1414,9 @@ impl Sim {
                 };
                 // (under a Central bank the rate it sets is what money earns lent out: owners weigh
                 // the works' rate of profit less the rate's distance from its rest, `Terms::dear`)
-                let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi - bank.dear * nu, nu) } else { (-0.0065 + crate::det::e_minus_5() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
+                // (and a cartel keeps plant back to keep prices up: `triangles::HOLD_BACK`)
+                let held = 1.0 - crate::triangles::HOLD_BACK * crate::triangles::trust(r);
+                let kappa_of = |pi: f64| if marx { held * crate::triangles::invest_share(pi - bank.dear * nu, nu) } else { (-0.0065 + crate::det::e_minus_5() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
                 // ground rent comes off the surplus before capital sees its profit (Capital III
                 // ch. 37): what the owners plough back and what they owe is out of the rest
                 if marx {
@@ -1431,7 +1433,7 @@ impl Sim {
                     lent += dt * lend;
                     let kappa = kappa_of(pi) + lend;
                     let g = kappa / nu - delta;
-                    let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union + skilled - 0.015 * cartel
+                    let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union + skilled - if crate::triangles::trust_on() && !dir { 0.0 } else { 0.015 * cartel }
                         - if dir { 0.02 } else { 0.0 };
                     let squeeze = if dir { 0.0 } else { 0.035 * lvx(0, r.squeeze) };
                     // A new hand on the seat. Thesis: a calm seat read at the top of the wage
@@ -2149,6 +2151,16 @@ impl Sim {
                 if inst.dissolved.is_some() {
                     continue;
                 }
+                // (a cartel is as strong as capital here is concentrated, and ends when it is
+                // not: item 514, slice 2)
+                if inst.kind == InstKind::Cartel && mode == Mode::Capitalist && crate::triangles::trust_on() {
+                    inst.strength = (inst.strength + 0.3 * (r.conc - inst.strength)).clamp(0.0, 1.0);
+                    if r.conc < crate::triangles::CARTEL_END {
+                        inst.dissolved = Some(year);
+                        dissolved.push(k);
+                    }
+                    continue;
+                }
                 let decay = match inst.kind {
                     InstKind::Union => 0.18 * repression * if mode == Mode::Directorate { 1.5 } else { 0.5 },
                     InstKind::Sect => 0.05 * (0.3 - dep).max(0.0) * 10.0,
@@ -2213,9 +2225,12 @@ impl Sim {
             self.found(i, InstKind::Militia, year, vec![f], cause);
         }
         let r = &self.regions[i];
-        if p.profit_falls >= 3 && !r.has(InstKind::Cartel) && matches!(mode, Mode::Capitalist | Mode::Directorate) {
+        let trust = crate::triangles::trust_on() && mode == Mode::Capitalist;
+        let conc = r.conc;
+        let ripe = if trust { conc >= crate::triangles::CARTEL_AT } else { p.profit_falls >= 3 };
+        if ripe && !r.has(InstKind::Cartel) && matches!(mode, Mode::Capitalist | Mode::Directorate) {
             let f = self.figure(i, ClassKind::Capital, Sub::Vanguard, year);
-            let cause = format!("after {} years of falling profits", p.profit_falls);
+            let cause = if trust { format!("once a few houses held {:.0} in 100 of the plant", 100.0 * conc) } else { format!("after {} years of falling profits", p.profit_falls) };
             self.found(i, InstKind::Cartel, year, vec![f], cause);
             self.regions[i].pressure.profit_falls = 0;
         }

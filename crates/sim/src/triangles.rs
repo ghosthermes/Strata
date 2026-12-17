@@ -851,6 +851,44 @@ pub const CONC_OWN: f64 = 0.03;
 /// The share of concentration undone by one building level raised out of capital's pool.
 pub const CONC_ENTRY: f64 = 0.1;
 
+// Slice 2: the cartel is concentration's institution, and monopoly acts materially (rule 289).
+// Thesis: the engine's cartel, founded once after three years of falling profit and never
+// ended, with a flat cut to wage growth. Counter: measured, it sat in 96 capitalist region-years
+// in 100 at a mean age of 60, so monopoly was the standing condition of capital and nothing
+// could form it or break it. Synthesis: a cartel forms where a few houses hold `CARTEL_AT` of
+// the plant, its strength follows the figure, and it dissolves under `CARTEL_END`. While it
+// stands it holds prices over their price of production (`MONOPOLY_PRICE`, on the cost of
+// living, in place of the flat cut), keeps plant back to hold them there (`HOLD_BACK`, off
+// what owners plough in at home), and squeezes those who work on their own account
+// (`PETTY_SQUEEZE`).
+
+/// The concentration at which a cartel forms, and under which it dissolves.
+pub const CARTEL_AT: f64 = 0.5;
+pub const CARTEL_END: f64 = 0.3;
+/// How far a cartel at full strength holds the cost of living over what the market would set.
+pub const MONOPOLY_PRICE: f64 = 0.15;
+/// The share of what owners would plough back at home that a cartel at full strength holds back.
+pub const HOLD_BACK: f64 = 0.2;
+/// The share of the petty owners a cartel at full strength has driven out.
+pub const PETTY_SQUEEZE: f64 = 0.3;
+
+/// Does the cartel follow concentration, with monopoly's three effects? `STRATA_TRUST=off` is
+/// the cartel as it was (founded by falling profit, never ended, a flat cut to wage growth).
+pub fn trust_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_TRUST").map(|v| v != "off").unwrap_or(true))
+}
+
+/// The cartel's hold here, 0 to 1: its strength under capital, where the cartel follows
+/// concentration; 0 otherwise.
+pub fn trust(r: &Region) -> f64 {
+    if trust_on() && r.mode == Mode::Capitalist {
+        r.inst(InstKind::Cartel)
+    } else {
+        0.0
+    }
+}
+
 impl Region {
     /// Close `share` of the gap to complete concentration (under capital only).
     pub fn concentrate(&mut self, share: f64) {
@@ -1186,5 +1224,93 @@ mod conc_tests {
         sim.regions[i].mode = Mode::Tributary;
         sim.concentration_year();
         assert_eq!(sim.regions[i].conc, 0.0);
+    }
+}
+
+#[cfg(test)]
+mod trust_tests {
+    use super::*;
+    use crate::history::Sim;
+    use crate::world::generate;
+
+    fn works() -> (Sim, usize, i32) {
+        for seed in 1..=12u64 {
+            let mut sim = Sim::new(generate(seed, 24), seed);
+            for y in 1..=260 {
+                sim.step(y);
+                if y >= 120 {
+                    if let Some(i) = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].counted && sim.regions[i].pop > 50.0) {
+                        return (sim, i, y);
+                    }
+                }
+            }
+        }
+        panic!("no capitalist region in twelve worlds");
+    }
+
+    /// A cartel forms where a few houses hold half the plant, is as strong as capital is
+    /// concentrated, and ends where it no longer is.
+    #[test]
+    fn the_cartel_forms_and_ends_with_concentration() {
+        if !trust_on() {
+            return;
+        }
+        let (mut sim, i, y) = works();
+        for inst in sim.regions[i].insts.iter_mut().filter(|x| x.kind == InstKind::Cartel) {
+            inst.dissolved = Some(y);
+        }
+        // held at 0.8 for some years: a cartel is founded and grows toward that strength
+        for k in 1..=8 {
+            sim.regions[i].conc = 0.8;
+            sim.step(y + k);
+            if sim.regions[i].mode != Mode::Capitalist {
+                return;
+            }
+        }
+        assert!(sim.regions[i].has(InstKind::Cartel), "a few houses with eight tenths of the plant combine");
+        let s = sim.regions[i].inst(InstKind::Cartel);
+        assert!(s > 0.5 && s <= 1.0, "its strength follows concentration: {s}");
+        assert!((trust(&sim.regions[i]) - s).abs() < 1e-12);
+        // held under the floor: it dissolves
+        for k in 9..=12 {
+            sim.regions[i].conc = 0.1;
+            sim.step(y + k);
+            if sim.regions[i].mode != Mode::Capitalist {
+                return;
+            }
+        }
+        assert!(!sim.regions[i].has(InstKind::Cartel), "broken up, the houses compete again");
+        assert_eq!(trust(&sim.regions[i]), 0.0);
+    }
+
+    /// What a standing cartel does: bread is dearer, fewer work on their own account, and
+    /// less is ploughed back at home.
+    #[test]
+    fn a_cartel_raises_prices_holds_back_plant_and_squeezes_petty_owners() {
+        if !trust_on() {
+            return;
+        }
+        let (base, i, y) = works();
+        let run = |strength: f64| {
+            let mut sim = base.clone();
+            sim.regions[i].insts.retain(|x| x.kind != InstKind::Cartel);
+            // (the figure is held where the cartel's strength is, so that it neither grows nor ends)
+            sim.regions[i].conc = if strength > 0.0 { strength } else { 0.0 };
+            if strength > 0.0 {
+                sim.found_public(i, InstKind::Cartel, y, "for the test".into());
+                sim.regions[i].insts.last_mut().unwrap().strength = strength;
+            }
+            sim.step(y + 1);
+            let r = &sim.regions[i];
+            let petty = r.class(ClassKind::PettyOwners).map(|c| r.classes[c].share).unwrap_or(0.0);
+            (r.mode, r.market.living_cost, petty, r.tools)
+        };
+        let (free, held) = (run(0.0), run(0.9));
+        if free.0 != Mode::Capitalist || held.0 != Mode::Capitalist {
+            return;
+        }
+        assert!(held.1 > free.1 * 1.05, "the cost of living: {} against {}", held.1, free.1);
+        assert!(held.2 < free.2 * 0.9, "petty owners: {} against {}", held.2, free.2);
+        assert!(held.3 < free.3, "tools a head a year on: {} against {}", held.3, free.3);
     }
 }

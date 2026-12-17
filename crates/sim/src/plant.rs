@@ -611,7 +611,9 @@ impl Region {
         match mode {
             Mode::Capitalist => {
                 let over = self.built_over(None);
-                set(self, ClassKind::PettyOwners, base(ClassKind::PettyOwners, mode) * (1.0 - OWN_ACCOUNT * over));
+                // (and a cartel drives out those who work on their own account: item 514)
+                let squeeze = 1.0 - crate::triangles::PETTY_SQUEEZE * crate::triangles::trust(self);
+                set(self, ClassKind::PettyOwners, base(ClassKind::PettyOwners, mode) * (1.0 - OWN_ACCOUNT * over) * squeeze);
                 // Those who own split by what they live on (0.39, ownership slice 2).
                 // Thesis (Victoria 3): whoever holds a building's levels draws its dividends,
                 // so the estates' heirs are as many as the plant they hold.

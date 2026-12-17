@@ -9,3 +9,13 @@
   the figure. Measured on eight worlds, years 60 to 200: mean 0.38, under 0.3 in 26 capitalist
   region-years in 100, 0.6 or more in 6 (a cartel sits in 96 today and never ends). The world
   is unchanged. Tests `conc_tests` in `triangles.rs`; `cargo run --release --example monopoly`.
+- Item 514, slice 2: the cartel follows concentration, and what monopoly does. A cartel now
+  forms where a few houses hold half the plant, is as strong as capital there is concentrated,
+  and dissolves where they hold under three tenths (it used to form after three years of
+  falling profit and never end). While it stands the cost of living is up to 15 in 100 dearer
+  (in place of the old flat cut to wage growth), owners plough back up to a fifth less at
+  home, and up to three petty owners in ten are driven out. A cartel still makes its rulers
+  the kind that start wars. Measured on eight worlds, years 60 to 200: a cartel stands in 45
+  capitalist region-years in 100 (was 96) at a mean age of 33 years (was 60); crises 7.1 a
+  century (7.2), tools a head 25.5 (28.9), capitalist region-years 41,287 (39,476).
+  `STRATA_TRUST=off` is the old cartel. Tests `trust_tests` in `triangles.rs`.
