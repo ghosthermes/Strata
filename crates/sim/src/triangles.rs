@@ -791,3 +791,129 @@ pub fn councils_day(r: &Region) -> f64 {
     }
     method_lift(r).dpow(-day())
 }
+
+// ---------- item 498: the pace of work (M7 Capital, the countertendencies) ----------
+//
+// Thesis: the pace is one more multiplier on output. Counter: then it is free surplus, and the
+// only thing against it would be a mood (rule 289). Synthesis: its costs are material. More die
+// at the work (`births::vital`), labour power worn faster costs more to bring back
+// (`Region::necessary`), fewer hands are wanted for the same output (`v`), and hands driven
+// together organise faster (`trades::gathered`).
+
+/// The share of a change of pace that is taken out of employment: 1 would leave output where
+/// it was, 0 would shed nobody.
+pub const PACE_SHED: f64 = 0.5;
+/// How far the cost of keeping a worker rises with the pace (per unit of pace past the usual).
+pub const PACE_WEAR: f64 = 0.6;
+/// Deaths at the work, a year, per unit of pace past the usual, before the trades' danger.
+pub const PACE_DEATH: f64 = 0.012;
+/// How far a driven pace counts as hands gathered, for the organising rate.
+pub const PACE_GATHER: f64 = 0.5;
+
+/// What keeping a worker costs against the usual, at this region's pace of work.
+pub fn pace_wear(r: &Region) -> f64 {
+    if r.mode != crate::society::Mode::Capitalist {
+        return 1.0;
+    }
+    1.0 + PACE_WEAR * (r.pace - 1.0)
+}
+
+/// How far past the usual the day is driven here (0 at the usual pace or under it).
+pub fn pace_over(r: &Region) -> f64 {
+    if r.mode != crate::society::Mode::Capitalist {
+        return 0.0;
+    }
+    (r.pace - 1.0).max(0.0)
+}
+
+#[cfg(test)]
+mod pace_tests {
+    use super::*;
+    use crate::history::Sim;
+    use crate::world::generate;
+
+    /// A world with a capitalist region nobody plays, and that region.
+    fn works() -> (Sim, usize, i32) {
+        for seed in 1..=12u64 {
+            let mut sim = Sim::new(generate(seed, 24), seed);
+            for y in 1..=260 {
+                sim.step(y);
+                if y >= 120 {
+                    if let Some(i) = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].exploited().is_some() && sim.regions[i].pop > 50.0) {
+                        return (sim, i, y);
+                    }
+                }
+            }
+        }
+        panic!("no capitalist region in twelve worlds");
+    }
+
+    /// The lever is capital's fourth, rests at the usual pace, and the Ten-hour day caps it.
+    #[test]
+    fn the_pace_of_work_is_a_lever_the_ten_hour_day_binds() {
+        let defs = crate::player::levers(Mode::Capitalist);
+        assert_eq!(defs.len(), 4);
+        let d = &defs[3];
+        assert_eq!(d.name, "Pace of work");
+        assert!(d.lo < 1.0 && d.hi > 1.0 && (d.default - 1.0).abs() < 1e-12);
+        let law = crate::laws::laws().iter().find(|l| l.id == "ten_hours").unwrap();
+        let b = law.binds.iter().find(|b| b.lever == "Pace of work").expect("the Ten-hour day binds the pace");
+        assert!(b.max && b.value > 1.0 && b.value < d.hi);
+        for m in [Mode::Tributary, Mode::Communal, Mode::Directorate] {
+            assert!(crate::player::levers(m).iter().all(|d| d.name != "Pace of work"));
+        }
+    }
+
+    /// Its costs are material: at a driven pace more of the workers die at the work, a worker
+    /// costs more to keep, and hands count as gathered closer. Outside capital it is nothing.
+    #[test]
+    fn a_driven_pace_costs_bodies_and_subsistence() {
+        let (sim, i, _) = works();
+        let (mut usual, mut driven) = (sim.regions[i].clone(), sim.regions[i].clone());
+        usual.pace = 1.0;
+        driven.pace = 1.2;
+        assert!(driven.necessary() > usual.necessary() * 1.05 || usual.necessary() <= 1.1 + 1e-9, "labour worn faster costs more to keep");
+        assert!((pace_wear(&driven) - (1.0 + PACE_WEAR * 0.2)).abs() < 1e-12 && pace_wear(&usual) == 1.0);
+        let e = usual.exploited().unwrap();
+        let below = vec![[0.0; 2]; usual.classes.len()];
+        let (a, b) = (crate::births::vital(&usual, &below), crate::births::vital(&driven, &below));
+        assert!(b[e][1] > a[e][1] + 0.5 * PACE_DEATH * 0.2, "more die at the work: {} against {}", b[e][1], a[e][1]);
+        for k in (0..a.len()).filter(|&k| k != e) {
+            assert_eq!(a[k], b[k], "and only those who do the work");
+        }
+        assert!(crate::trades::gathered(&driven) >= crate::trades::gathered(&usual));
+        // an eased pace kills nobody extra and costs less to keep
+        let mut eased = usual.clone();
+        eased.pace = 0.8;
+        assert_eq!(crate::births::vital(&eased, &below)[e], a[e]);
+        assert!(pace_wear(&eased) < 1.0 && pace_over(&eased) == 0.0);
+        // under another order the figure is not read
+        let mut other = driven.clone();
+        other.mode = Mode::Tributary;
+        assert!(pace_wear(&other) == 1.0 && pace_over(&other) == 0.0);
+    }
+
+    /// The same output needs fewer hands: where the pace is raised the reserve army grows at
+    /// once, each hand turns out more, and more of the workers die.
+    #[test]
+    fn a_driven_pace_swells_the_reserve_army() {
+        let (sim, i, y) = works();
+        let y0 = y + 1;
+        let (mut usual, mut driven) = (sim.clone(), sim.clone());
+        driven.regions[i].set_pace(1.2);
+        assert!(driven.regions[i].v < sim.regions[i].v * 0.93, "the reserve army grows at once");
+        let v0 = sim.regions[i].v;
+        usual.step(y0);
+        driven.step(y0);
+        if driven.regions[i].mode != Mode::Capitalist || usual.regions[i].mode != Mode::Capitalist {
+            return;
+        }
+        // (the fatter profit is accumulated and takes hands back on: a year later the works are
+        // still short of where they stood, no longer by the whole of what they shed)
+        assert!(driven.regions[i].v < usual.regions[i].v && v0 > 0.0, "fewer are employed a year on: {} against {}", driven.regions[i].v, usual.regions[i].v);
+        let per = |s: &Sim| s.regions[i].output / (s.regions[i].pop * s.regions[i].v).max(1.0);
+        assert!(per(&driven) > per(&usual) * 1.1, "and each of them turns out more");
+        let e = sim.regions[i].exploited().unwrap();
+        assert!(driven.regions[i].vital[e][1] > usual.regions[i].vital[e][1], "and more of them die");
+    }
+}

@@ -256,6 +256,9 @@ pub struct Region {
     /// a better production method is partly taken as free time (item 228,
     /// `triangles::councils_day`). 1 in every other order.
     pub hours: f64,
+    /// How hard the working day is driven under capital, against the usual (1): the Pace of
+    /// work lever where the player rules, the rulers' own setting elsewhere (item 498).
+    pub pace: f64,
     /// Who handed over this year's take (the treasury's inflow), as shares that sum to 1 or
     /// less (the rest is what the realm's own works drew): item 276, display only.
     pub take_by: Vec<(ClassKind, f64)>,
@@ -346,7 +349,17 @@ impl Region {
     /// was formed in. So the line is the class's own real income over a generation, never below
     /// the bread line.
     pub fn necessary(&self) -> f64 {
-        (crate::triangles::CUSTOM * self.custom * self.market.living_cost).max(1.1)
+        // (and labour power spent faster costs more to bring back the next day: item 498)
+        (crate::triangles::CUSTOM * self.custom * self.market.living_cost * crate::triangles::pace_wear(self)).max(1.1)
+    }
+    /// Set how hard the day is driven here (item 498). The same output needs fewer hands, so
+    /// a share of the change is taken out of employment at once: the reserve army grows.
+    pub fn set_pace(&mut self, pace: f64) {
+        let pace = pace.clamp(0.5, 2.0);
+        if (pace - self.pace).abs() > 1e-12 {
+            self.v = (self.v * (self.pace / pace).dpow(crate::triangles::PACE_SHED)).clamp(0.05, 0.995);
+            self.pace = pace;
+        }
     }
     /// How far the cadre has hardened into a caste (0 to about 0.25): its unity past the point
     /// where it answers to itself rather than to the assemblies.
@@ -759,6 +772,7 @@ impl Sim {
             custom_ratio: 0.0,
             aristocracy: 0.0,
             hours: 1.0,
+            pace: 1.0,
             take_by: Vec::new(),
             prod: 1.0,
             prod_growth: crate::triangles::ALPHA0,
@@ -1243,6 +1257,14 @@ impl Sim {
             Mode::Directorate => (1.0, 0.96 * r.v),
             Mode::Collapsed => (0.6, 0.7),
         };
+        // the pace of work under capital: the player's lever, or what the rulers here have set.
+        // The same output needs fewer hands, so a share of a faster pace is taken out of
+        // employment at once (the fourth countertendency fed by the first).
+        if r.mode == Mode::Capitalist {
+            r.set_pace(lvx(3, r.pace));
+        } else {
+            r.pace = 1.0;
+        }
         // player intensity: Directorate quotas, communal working hours
         let intensity = match r.mode {
             Mode::Directorate => lvx(0, 1.0),
@@ -1265,6 +1287,10 @@ impl Sim {
         // stays where custom and the wage cycle set it. `yf` divides the wage share wherever
         // wages and profits are split below.)
         let yf = if r.mode == Mode::Capitalist && crate::triangles::law_on() { r.prod.max(1.0).dpow(crate::triangles::prod_yield()) } else { 1.0 };
+        // The first countertendency (Capital III ch. 14; item 498): the day driven harder. Each
+        // hand turns out more in the same hours for the same wage, so the gain is surplus, as
+        // above. What it sheds in hands is taken from `v` where the pace is set, below.
+        let yf = if r.mode == Mode::Capitalist { yf * r.pace } else { yf };
         let prod_pc = prod_pc * yf;
         let y = r.pop * prod_pc * labour * intensity * (1.0 - holiday);
         r.output = y;

@@ -96,7 +96,7 @@
     return '<div class="meter' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (j ? j.attrs : "") + '>' + (j ? j.canvas : "") + '<span>' + label + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background-color:" + col + '"></i></div></div>';
   }
   // where each lever lives: the page of the thing it moves
-  const LEVER_HOME = { "Tribute": "budget", "Take": "budget", "Retainers": "causes", "Security": "causes", "Relief": "classes", "Wage pressure": "classes", "Working hours": "classes", "Equality": "classes", "Reinvestment": "build", "Investment": "build", "Plan investment": "build", "Quotas": "classes" };
+  const LEVER_HOME = { "Tribute": "budget", "Take": "budget", "Retainers": "causes", "Security": "causes", "Relief": "classes", "Wage pressure": "classes", "Pace of work": "classes", "Working hours": "classes", "Equality": "classes", "Reinvestment": "build", "Investment": "build", "Plan investment": "build", "Quotas": "classes" };
   const leverHome = name => LEVER_HOME[name] || "budget", LEVER_PAGES = new Set(["budget", "build", "causes", "classes"]);
   const PAGE_NAME = { budget: "Books", build: "Build", causes: "Movements", classes: "Classes", market: "Market", war: "War", laws: "Laws" };
   // what a setting is forecast to do against leaving the lever as it is: good, bad, or a trade

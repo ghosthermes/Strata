@@ -6,6 +6,7 @@
     "Wage pressure": ["None", "Firm", "Hard", "Harsh", "Brutal"],
     "Reinvestment": ["Payout", "Low", "Even", "High", "All in"],
     "Security": ["None", "Light", "Usual", "Heavy", "Siege"],
+    "Pace of work": ["Slack", "Eased", "Usual", "Driven", "Speed-up"],
     "Quotas": ["Slack", "Eased", "Norm", "Storm", "Shock"],
     "Investment": ["Cadre", "Lean", "Even", "Heavy", "Plant"],
     "Plan investment": ["Now", "Low", "Even", "High", "Future"],
