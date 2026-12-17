@@ -193,10 +193,14 @@
   // and no incident twice running.)
   const REST = 5, REST_AFTER_END = 8, AGAIN = 20;
   let story = { quiet: -99, told: {} };
+  // the stops counted this year, so a war's end is never the third (item 517); one stop told twice in a breath counts once
+  let stopAt = 0;
+  function noteStop() { const t = performance.now(); if (t - stopAt < 50) return; stopAt = t; if (story.sy !== F.y) { story.sy = F.y; story.sn = 0; } story.sn++; }
   function mayStop(kind, id, must) {
     const key = kind + ":" + id, now = F.y;
     if (!must && (now < story.quiet || now - (story.told[key] === undefined ? -99 : story.told[key]) < AGAIN)) return false;
     story.told[key] = now; story.quiet = Math.max(story.quiet, now + REST);
+    noteStop();
     return true;
   }
   // a war that now includes you breaks a rest, but not when the last stop was also a war
@@ -254,8 +258,9 @@
     if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); plogNote("FELL"); fallCard(); return; }
     // (a reign's end has its own card; the wars it ended wait at the edge as a letter)
     const warLetter = end => toast('<span class="bh" style="color:var(--yellow)">Peace with the ' + esc(end.w.name) + "</span>" + esc("The war is over. Open this for how it ended."), "legend", "yellow", () => { pause(); warEndCard(end); });
-    if (F.seat && F.seat.reigns.length > before) { story.quiet = F.y + REST_AFTER_END; pause(); render(); plogNote("REIGN ENDED"); reignCard(); if (warEnd) { warEnd.by = "reign"; warLetter(warEnd); } return; }
-    if (warEnd && pauseOn) { pause(); render(); warEndCard(warEnd); return; }
+    if (F.seat && F.seat.reigns.length > before) { story.quiet = F.y + REST_AFTER_END; noteStop(); pause(); render(); plogNote("REIGN ENDED"); reignCard(); if (warEnd) { warEnd.by = "reign"; warLetter(warEnd); } return; }
+    // a war that ends breaks a rest, but is never the third stop of one year: then it comes as a letter that opens the card
+    if (warEnd && pauseOn && !(story.sy === F.y && story.sn >= 2) && mayStop("warend", warEnd.w.name, true)) { pause(); render(); warEndCard(warEnd); return; }
     if (warEnd) warLetter(warEnd);
     if (F.build && raisedWas >= 0 && F.build.raised[0] > raisedWas && F.build.raised[1] >= 0) toast("<b>" + esc(world.buildings[F.build.raised[2]][0]) + "</b> finished in " + esc(world.regions[F.build.raised[1]].name) + ": room for " + world.plantK[0] + " more hands.", "ok");
     if (F.seat && F.seat.aims && aimsWas >= 0) { const A = F.seat.aims, n = A.got.filter(g => g >= 0).length; if (n > aimsWas) toast('<span class="bh" style="color:var(--yellow)">An aim reached</span>' + esc(F.seat.line + " at " + Math.round(A.at[n - 1]).toLocaleString() + ". History will call this " + A.names[n - 1] + ". +" + A.worth.slice(aimsWas, n).reduce((a, b) => a + b, 0) + " to your legacy."), "legend", "yellow"); }
@@ -278,14 +283,14 @@
       // the first time a kind of cause rises in a region it stops the clock; after that, and inside a rest, it is a letter
       // (keyed by kind and region, not by the cause: a league that dissolves and forms again is the same trouble)
       const stopFor = risen.find(c => pauseOn && F.y >= (newsMute.rising || 0) && mayStop("rising", c[1] + "/" + c[2]));
-      if (stopFor) { pause(); subSel.realm = "causes"; showTab("realm"); render(); risingCard(stopFor); return; }
+      if (stopFor) { noteStop(); pause(); subSel.realm = "causes"; showTab("realm"); render(); risingCard(stopFor); return; }
     }
     if (pauseOn && timer) {
       // A crisis your order rode out is news, not a question: it comes as a letter. What stops the
       // clock is a province lost or overturned, or a war that now includes you, and then only
       // if the storyteller does not owe you quiet.
       const crisis = fresh.find(e => F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))) && (e[2] === 20 ? warStop() : mayStop("news" + e[2], e[1])));
-      if (crisis) { pause(); flash(crisis); render(); crisisCard(crisis); return; }
+      if (crisis) { noteStop(); pause(); flash(crisis); render(); crisisCard(crisis); return; }
     }
     // A question left open when the year turned was settled without you, by its last answer.
     // Say so plainly, and write it into the thread, so a passed question is never a silent one.
@@ -312,7 +317,7 @@
         // (the second breaks a rest: the realm ends at zero, and it is told once)
         const grave = dg[0].filter(d => d[0] === "losing" ? mayStop("losing", 0) : d[0] === "spent" && dg[1].spentLast && mayStop("spent", 0, true));
         for (const d of dg[0]) if (!grave.includes(d)) toast("<b>" + esc(d[2]) + ".</b> " + rich(d[3](dg[1])), "warn");
-        if (grave.length) { pause(); render(); dangerCard(grave, dg[1]); }
+        if (grave.length) { noteStop(); pause(); render(); dangerCard(grave, dg[1]); }
       }
     }
   }
