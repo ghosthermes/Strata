@@ -37,6 +37,50 @@
       default: return null;
     }
   }
+  // Which way each land is going (item 531; Raven, 17 Dec 2026: the map displays "don't really
+  // move or visually indicate gameplay or trends of systems"). Thesis: a view colours each region by
+  // where its figure stands. Counter: a figure at 20% and falling is another story than one at 20%
+  // and climbing, and the colour is the same. Synthesis: the page keeps each region's figures month
+  // by month; a view of a figure marks every region whose figure moved over the past year with
+  // chevrons at its seat, up in the alarm ink or down in the calm one, one to three by how far, and
+  // each land's lettering carries the change. A region that held steady carries no mark.
+  const VIEW_HIST = [], TREND_STEPS = { unrest: [0.01, 0.05, 0.1], hunger: [0.01, 0.05, 0.1], strain: [0.05, 0.2, 0.5] };
+  function viewHistReset() { VIEW_HIST.length = 0; viewLands = null; }
+  function viewHistTick() {
+    if (!F || !F.r) return;
+    const k = F.y * 12 + (F.mo || 0), row = { k, v: {} };
+    for (const m in VIEW_FIG) row.v[m] = F.r.map(s => s[VIEW_FIG[m][0]]);
+    if (VIEW_HIST.length && VIEW_HIST[VIEW_HIST.length - 1].k >= k) { if (VIEW_HIST[VIEW_HIST.length - 1].k === k) VIEW_HIST[VIEW_HIST.length - 1] = row; else { VIEW_HIST.length = 0; VIEW_HIST.push(row); } }
+    else VIEW_HIST.push(row);
+    if (VIEW_HIST.length > 14) VIEW_HIST.splice(0, VIEW_HIST.length - 14);
+  }
+  // a region's change in the view's figure over the past year (or since the game was opened, after three months), else null
+  function viewTrend(r, m) {
+    m = m || overlay; if (!VIEW_FIG[m] || !VIEW_HIST.length) return null;
+    const now = F.y * 12 + (F.mo || 0), old = VIEW_HIST.find(h => h.k >= now - 12);
+    if (!old || now - old.k < 3 || old.v[m][r] === undefined) return null;
+    return F.r[r][VIEW_FIG[m][0]] - old.v[m][r];
+  }
+  const trendSize = (m, d) => { const st = TREND_STEPS[m], a = Math.abs(d); return a >= st[2] ? 3 : a >= st[1] ? 2 : a >= st[0] ? 1 : 0; };
+  const trendSaid = (m, d) => m === "strain" ? Math.abs(d).toFixed(2) : String(Math.round(Math.abs(d) * 100));
+  // the chevrons at each region's seat, drawn by the atlas under its lettering
+  function viewTrendMarks(ctx, cw, chh, place) {
+    if (!started || !VIEW_FIG[overlay]) return 0;
+    let n = 0; const u = Math.max(6, Math.min(11, cw * 1.1));
+    world.regions.forEach((R, r) => {
+      const d = viewTrend(r); if (d === null) return; const k = trendSize(overlay, d); if (!k) return;
+      const up = d > 0, col = up ? C("red") : C("green");
+      place(R.cap[0], R.cap[1], () => {
+        for (let j = 0; j < k; j++) {
+          const y = (up ? -1 : 1) * (j * u * 0.8) + (up ? -u : u);
+          ctx.beginPath(); ctx.moveTo(-u, y + (up ? u * 0.7 : -u * 0.7)); ctx.lineTo(0, y); ctx.lineTo(u, y + (up ? u * 0.7 : -u * 0.7));
+          ctx.strokeStyle = "rgba(0,0,0,0.85)"; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+        }
+      });
+      n++;
+    });
+    return n;
+  }
   // the lands of the view: regions that touch and read alike, largest first, each lettered at the
   // seat of its largest region with its figure averaged by people. Null where the view keeps the realms' names.
   const LAND_VIEWS = new Set(["mode", "unrest", "hunger", "strain", "principal", "culture", "hegemony"]);
@@ -55,9 +99,10 @@
       let e = lands.get(root); if (!e) lands.set(root, e = { name: of[r][1], col: of[r][2], n: 0, pop: 0, sum: 0, at: r, most: -1 });
       e.n += size; e.pop += F.r[r][2];
       if (VIEW_FIG[overlay]) e.sum += F.r[r][VIEW_FIG[overlay][0]] * F.r[r][2];
+      const dr = viewTrend(r); if (dr !== null) { e.dsum = (e.dsum || 0) + dr * F.r[r][2]; e.dpop = (e.dpop || 0) + F.r[r][2]; }
       if (size > e.most) { e.most = size; e.at = r; }
     }
-    const list = [...lands.values()].sort((a, b) => b.n - a.n).map(e => ({ name: (e.name + (VIEW_FIG[overlay] ? " " + VIEW_FIG[overlay][1](e.sum / (e.pop || 1)) : "")).toUpperCase(), col: e.col, x: world.regions[e.at].cap[0], y: world.regions[e.at].cap[1] }));
+    const list = [...lands.values()].sort((a, b) => b.n - a.n).map(e => ({ name: (e.name + (VIEW_FIG[overlay] ? " " + VIEW_FIG[overlay][1](e.sum / (e.pop || 1)) : "")).toUpperCase(), col: e.col, x: world.regions[e.at].cap[0], y: world.regions[e.at].cap[1], trend: (() => { if (!e.dpop) return null; const d = e.dsum / e.dpop; return trendSize(overlay, d) ? { up: d > 0, said: (d > 0 ? "▲" : "▼") + trendSaid(overlay, d) } : null; })() }));
     viewLands = { f: F, m: overlay, list };
     return list;
   }
@@ -71,7 +116,9 @@
       return '<span class="vl">' + sw(S("conflict")) + "Strength in arms " + fig(Math.round(mine).toLocaleString()) + " · " + fig(rank) + " of " + fig(live.length) + " realms</span>";
     }
     const v = viewOf(r); if (!v) return "";
-    return '<span class="vl">' + sw(v[2]) + esc(viewName()) + (v[3] ? " " + fig(v[3]) : "") + " · " + esc(v[1]) + "</span>";
+    const d = viewTrend(r), k = d === null ? 0 : trendSize(overlay, d);
+    const moved = k ? ' <span class="fig" style="color:' + (d > 0 ? C("red") : C("green")) + '">' + (d > 0 ? "▲" : "▼") + esc(trendSaid(overlay, d)) + "</span> over the year" : d !== null ? " · steady over the year" : "";
+    return '<span class="vl">' + sw(v[2]) + esc(viewName()) + (v[3] ? " " + fig(v[3]) : "") + " · " + esc(v[1]) + moved + "</span>";
   }
   // the row of the tile card that the ground view in force is about, put first and lit
   const VIEW_ROW = { height: /^(Height|Depth)$/, warmth: /^Months$/, rain: /^Rain$/, water: /^Water$/, fertility: /^Fertility$/, rock: /^Rock$/, deposits: /^Deposits$/, plates: /^Plate$/, terrain: /^Ground$/ };
