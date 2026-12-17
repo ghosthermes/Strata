@@ -1,1 +1,0 @@
-- Store screenshots by one command: `node tools/promo/shots.js` shoots a seeded world at fixed moments (start card, first dilemma, map, treasury window, globe). The itch page copy names 0.147.0 features and its Play line matches pay what you want. (497)

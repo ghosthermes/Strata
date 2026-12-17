@@ -1,1 +1,0 @@
-- Builds go to itch.io from GitHub: the "itch" workflow (Actions tab, run by hand) packages the released page and pushes it with butler as two uploads, the browser game and the one-file download, each stamped with the version. Nothing reaches itch on a merge. (496)

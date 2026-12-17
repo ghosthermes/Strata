@@ -1,1 +1,0 @@
-- CI spends less: the check workflow runs on pull requests only (not again on the merge to main), a new push cancels the run it replaces, and changes to notes, the release kit, promo tools or docs run nothing. `sh tools/gate.sh` runs the same four checks locally; while Actions is out of minutes, releases are uploaded to itch by hand (release/README.md). (498)

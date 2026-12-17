@@ -891,6 +891,76 @@ details.setup h4 { margin: 0; font-family: var(--font-data); font-weight: 400; f
 body.choosing .ticker .res { flex: 0 0 auto; }
 /* upright, the card has under half the screen: the pick scrolls with the page there */
 @media (orientation: portrait) { .card.start .pinned { position: static; box-shadow: none; } }
+
+/* ---------- first impressions, second pass (items 499 to 506, the outside review of 16 Dec 2026, stills) ---------- */
+/* what scrolls under the pinned seat fades out below it, where a line used to be cut through the
+   middle; the same above the Begin row (501) */
+.card.start .pinned::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 2px); height: 1.1em; pointer-events: none; background: linear-gradient(var(--surface, var(--panel)), transparent); }
+.card.start .pinned { box-shadow: none; }
+.card.start .beginrow::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% + 1px); height: 1.1em; pointer-events: none; background: linear-gradient(transparent, var(--panel)); }
+@media (orientation: portrait) { .card.start .pinned::after { display: none; } }
+/* figures in a row are told apart by a point between them, not by a gap alone (502) */
+.card.start .badges > :is(.badge, .chip):not(:last-child) { margin-right: 0; }
+.card.start .badges > :is(.badge, .chip):not(:last-child)::after { content: "·"; margin: 0 0.35em; color: var(--chrome-lo); -webkit-text-fill-color: var(--chrome-lo); font-weight: 400; }
+/* the limit is said once over the list, where "of its limit" after every bar broke over three lines (502) */
+.card.start .feeds { grid-template-columns: minmax(0, 1fr) 7em auto; }
+/* each lever with the setting it stands at (503) */
+.card.start .order .lv { display: inline-block; margin: 0.12em 1em 0.12em 0; white-space: nowrap; }
+.card.start .order .lv .at { color: var(--dim); }
+/* the one button that starts a game is the one filled plate on the card (506) */
+.card.start #begin { background: var(--chrome); color: var(--bg); border-color: var(--chrome); font-size: 1.12em; padding: 0.4em 1.1em; }
+.card.start #begin::before { content: "▶ "; font-size: 0.8em; }
+.card.start #begin:hover { box-shadow: inset 0 0 0 2px var(--bg), inset 0 0 0 3px var(--chrome); }
+/* ---- the start card in two faces (507; Raven's card, 16 Dec: "Two: pixel heads, Spectral rest"). On this
+   card the era names leave the inscription face for the screen face, and its small print (years,
+   labels) leaves the ledger face for the book face; the ledger face stays where figures stand in
+   columns. In play the four roles are as they were. */
+.card.start .eras button .en, .card.start .playstyle h3 { font-family: var(--font-display); font-size: 1.15em; letter-spacing: 0; font-size-adjust: none; }
+.card.start .eras button small, .card.start .lbl, .card.start details.setup > summary small, .card.start details.setup h4, .card.start .badges.world .lbl { font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; letter-spacing: 0; }
+.card.start .eras button small { font-size: 0.9em; }
+body.dysfont .card.start .eras button .en, body.dysfont .card.start .playstyle h3 { font-family: var(--font-editorial); }
+/* ---- tooltips (508; Raven's card, 16 Dec: "Quiet line, gold when locked"): a tip opens in the window's own
+   thin line with its heading in bone; gold is kept for the bar that fills and the border of a tip
+   that has locked, so gold says one thing */
+.tip, .tip:not(.locked) { border: 1px solid var(--line2); }
+.tip.locked { border: 1px solid var(--yellow); }
+.tip h4 { color: var(--chrome); }
+/* ---- the map-mode menu (509; Raven's card, 16 Dec: "Styled menu with swatches") */
+.maptools { position: relative; }
+.maptools #overlay { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; min-width: 0; flex: none; opacity: 0; pointer-events: none; padding: 0; border: 0; }
+#modebtn { flex: none; display: inline-flex; align-items: center; gap: 0.45em; font-size: 1em; padding: 0.15em 0.6em; white-space: nowrap; }
+#modebtn b, .modemenu b { font-weight: 400; }
+.sw { display: inline-block; flex: none; width: 1.5em; height: 0.85em; margin: 0; border: 1px solid var(--ink); background: var(--chrome-lo); }
+.modemenu { position: absolute; left: 0.4em; bottom: calc(100% + 2px); z-index: 30; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 0.9em; width: min(44em, calc(100% - 0.8em)); padding: 0.6em 0.7em; background: var(--grain, none), var(--surface, var(--panel)); border: 2px solid var(--ink, var(--line2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bev-hi, #fff) 55%, transparent), var(--raise, 4px 4px 0 #000a); color: var(--fg); font-size: 1.15em; }
+.modemenu[hidden] { display: none; }
+.modemenu h4 { margin: 0 0 0.25em; font-family: var(--font-display); font-weight: 400; font-size: 1.1em; color: var(--chrome); }
+.modemenu button { display: grid; grid-template-columns: auto minmax(0, auto) minmax(0, 1fr); align-items: baseline; gap: 0 0.5em; width: 100%; text-align: left; padding: 0.12em 0.35em; margin: 0; min-height: 0; border: 1px solid transparent; background: none; box-shadow: none; font-size: 1em; }
+.modemenu button .sw { align-self: center; }
+.modemenu button small { font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; font-size: 0.86em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modemenu button:hover, .modemenu button:focus-visible { border-color: var(--line2); background: var(--well-deep, var(--deep)); box-shadow: none; }
+.modemenu button[aria-pressed=true] { border-color: var(--chrome-lo); background: var(--well-deep, var(--deep)); color: var(--fg-hi); }
+/* each mode's swatch, in the inks its chart is drawn in */
+.sw[data-m=realm] { background: var(--own); }
+.sw[data-m=mode] { background: linear-gradient(90deg, var(--yellow) 25%, var(--blue) 25% 50%, var(--red) 50% 75%, var(--purple) 75%); }
+.sw[data-m=polity] { background: var(--deep); border-color: var(--fg); }
+.sw[data-m=unrest] { background: var(--instab-unrest); }
+.sw[data-m=hunger] { background: var(--instab-hunger); }
+.sw[data-m=strain] { background: var(--instab-strain, var(--orange)); }
+.sw[data-m=strength] { background: var(--conflict); }
+.sw[data-m=causes] { background: linear-gradient(90deg, var(--yellow) 33%, var(--orange) 33% 66%, var(--red) 66%); }
+.sw[data-m=trade] { background: var(--aqua); }
+.sw[data-m=principal] { background: linear-gradient(90deg, var(--orange) 25%, var(--purple) 25% 50%, var(--aqua) 50% 75%, var(--green) 75%); }
+.sw[data-m=hegemony] { background: linear-gradient(135deg, var(--blue) 50%, var(--red) 50%); }
+.sw[data-m=culture] { background: linear-gradient(90deg, #83a598 33%, #d3869b 33% 66%, #b8bb26 66%); }
+.sw[data-m=terrain] { background: linear-gradient(135deg, #6f8f5a 50%, #a8926a 50%); }
+.sw[data-m=height] { background: linear-gradient(0deg, #3a3a3a, #e6e0d2); }
+.sw[data-m=warmth] { background: linear-gradient(90deg, #6d93c9, #e2c35a, #c8553d); }
+.sw[data-m=rain] { background: linear-gradient(90deg, #d8c9a0, #4f86b8); }
+.sw[data-m=water] { background: #4f86b8; }
+.sw[data-m=fertility] { background: linear-gradient(90deg, #8a6e4b, #7fae55); }
+.sw[data-m=rock] { background: #8b8780; }
+.sw[data-m=deposits] { background: linear-gradient(135deg, #2b2b2b 50%, #d3a03a 50%); }
+.sw[data-m=plates] { background: linear-gradient(90deg, #c8553d 50%, #6d93c9 50%); }
 /* Counted figures (item 459) and woodcuts (item 460). Owned by lane 3; read with style.css. */
 /* A block of rows: the name in the book face, the figures, the exact number in the ledger face
    at the row's end. The figures are drawn at a whole-pixel scale and never smoothed. */
@@ -940,33 +1010,35 @@ textarea.copybox { width: 100%; box-sizing: border-box; margin-top: 0.5em; backg
   <div class="mapw">
     <div class="mapbox"><div id="maphint">Tap a realm to play as it</div><canvas id="shade" aria-hidden="true"></canvas><canvas id="map"></canvas><canvas id="sparks" aria-hidden="true"></canvas><div id="maptip" hidden></div><div id="strata" hidden aria-label="The map's strata"></div><div id="mapzoom"><button type="button" data-z="1" title="Zoom in (scroll wheel)">+</button><button type="button" data-z="-1" title="Zoom out (scroll wheel)">−</button><button type="button" data-z="0" title="Whole map">⌂</button></div></div>
     <div class="maptools">
-      <select id="overlay" aria-label="Map overlay">
+      <select id="overlay" aria-label="Map overlay" tabindex="-1">
         <optgroup label="The realms">
-        <option value="realm">Your realm</option>
-        <option value="mode">Mode of production</option>
-        <option value="polity">Polities</option>
-        <option value="unrest">Unrest</option>
-        <option value="hunger">Hunger</option>
-        <option value="strain">Strain</option>
-        <option value="strength">Strength in arms</option>
-        <option value="causes">Causes</option>
-        <option value="trade">Trade</option>
-        <option value="principal">Principal contradiction</option>
-        <option value="hegemony">Hegemony</option>
-        <option value="culture">Cultures</option>
+        <option value="realm" data-note="the land you rule">Your realm</option>
+        <option value="mode" data-note="who takes the surplus">Mode of production</option>
+        <option value="polity" data-note="each realm inside its border">Polities</option>
+        <option value="unrest" data-note="where anger is organised">Unrest</option>
+        <option value="hunger" data-note="where people go short of grain">Hunger</option>
+        <option value="strain" data-note="how near to breaking">Strain</option>
+        <option value="strength" data-note="who is strong in arms">Strength in arms</option>
+        <option value="causes" data-note="petitions, strikes and risings">Causes</option>
+        <option value="trade" data-note="what is carried, and where to">Trade</option>
+        <option value="principal" data-note="which one leads here">Principal contradiction</option>
+        <option value="hegemony" data-note="what the ruled consent to">Hegemony</option>
+        <option value="culture" data-note="the peoples and their speech">Cultures</option>
         </optgroup>
         <optgroup label="The ground">
-        <option value="terrain">Terrain</option>
-        <option value="height" data-ground>Height</option>
-        <option value="warmth" data-ground>Warmth</option>
-        <option value="rain" data-ground>Rain</option>
-        <option value="water" data-ground>Water</option>
-        <option value="fertility" data-ground>Fertility</option>
-        <option value="rock" data-ground>Rock</option>
-        <option value="deposits" data-ground>Deposits</option>
-        <option value="plates" data-ground>Plates</option>
+        <option value="terrain" data-note="the land as it lies">Terrain</option>
+        <option value="height" data-ground data-note="metres above the sea">Height</option>
+        <option value="warmth" data-ground data-note="heat through the year">Warmth</option>
+        <option value="rain" data-ground data-note="rain through the year">Rain</option>
+        <option value="water" data-ground data-note="rivers, lakes and springs">Water</option>
+        <option value="fertility" data-ground data-note="what the soil gives">Fertility</option>
+        <option value="rock" data-ground data-note="the stone under the soil">Rock</option>
+        <option value="deposits" data-ground data-note="ore, coal and oil">Deposits</option>
+        <option value="plates" data-ground data-note="where the crust meets and parts">Plates</option>
         </optgroup>
       </select>
+      <button id="modebtn" type="button" aria-haspopup="true" aria-expanded="false" title="What the map shows"></button>
+      <div id="modemenu" class="modemenu" hidden></div>
       <button id="mapfold" aria-pressed="false" title="Fold the map away to read, or bring it back">Map ▴</button>
       <span id="key"></span>
     </div>
@@ -1112,7 +1184,7 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
   catch (e) { $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const VERSION = "0.147.0", ENGINE = "df816df1";
+  const VERSION = "0.148.0", ENGINE = "df816df1";
   // (item 222) If the engine ever stops on a fault, say so and hold the clock, instead of
   // leaving a page that looks alive and does nothing. The game up to the last autosave stays.
   let broken = null;
@@ -1584,6 +1656,12 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
   function closeFrom(level) { while (tips.length > level) { const d = tips.pop(); if (d) d.remove(); } }
   // the first tip from `level` on that has not locked closes, with every tip it opened
   function closeLoose(level) { const k = tips.findIndex((d, i) => i >= level && !d.classList.contains("locked")); if (k >= 0) closeFrom(k); }
+  // How a tip is worked is said on the first three a player opens, and never inside another tip
+  // (item 499, the outside review of 16 Dec: the same line under every box "bloats every box and
+  // reads like a tutorial band-aid"). The count is kept on the device.
+  const TIP_HINTS = 3; let tipsSeen = 0;
+  try { tipsSeen = +localStorage.getItem("strata-tips") || 0; } catch (e) {}
+  function tipHint(level) { if (level > 0 || tipsSeen >= TIP_HINTS) return false; tipsSeen++; try { localStorage.setItem("strata-tips", tipsSeen); } catch (e) {} return true; }
   function openTip(el, lockNow, anchor) {
     const key = el.dataset.t, g = G[key]; if (!g) return;
     const parent = el.closest(".tip"), deep = parent ? +parent.dataset.level + 1 : 0;
@@ -1592,7 +1670,7 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
     const level = Math.min(deep, tips.length);   // never above a gap
     const fr = $("frame"), d = document.createElement("div");
     d.className = "tip"; d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
-    d.innerHTML = '<div class="lockbar"></div><h4>' + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>";
+    d.innerHTML = '<div class="lockbar"></div><h4>' + esc(g[0]) + "</h4><div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + (tipHint(level) ? '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>" : "");
     fr.appendChild(d); tips[level] = d; drawTrend(d.querySelector(".tipchart"));
     if (lockNow) d.classList.add("locked");
     // Timer lock, as in Victoria 3 (Raven, 4 Dec 10:55 AM PT): the bar fills for TIP_LOCK_MS while
@@ -1608,6 +1686,14 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
     else if (h <= above) y = a.top - fb.top - h - 4;
     else if (below >= above) { d.style.maxHeight = Math.max(80, below) + "px"; y = a.bottom - fb.top + 4; }
     else { d.style.maxHeight = Math.max(80, above) + "px"; y = a.top - fb.top - Math.max(80, above) - 4; }
+    // A tip opened from a word inside another stands beside the one it came from, where there is
+    // room, and never over its text (item 500, same review: "Your realm pops right on top of
+    // Food in store"). Else it drops under the word as before.
+    if (parent) {
+      const pr = parent.getBoundingClientRect(), right = fb.right - pr.right - 8, left = pr.left - fb.left - 8;
+      const side = w <= right ? pr.right - fb.left + 4 : w <= left ? pr.left - fb.left - w - 4 : null;
+      if (side !== null) { x = side; d.style.maxHeight = ""; y = Math.min(Math.max(4, a.top - fb.top - 8), Math.max(4, fb.height - Math.min(h, fb.height - 8) - 4)); if (h > fb.height - 8) d.style.maxHeight = fb.height - 8 + "px"; }
+    }
     d.style.left = x + "px"; d.style.top = Math.max(4, y) + "px";
     // the longer text opens inside the tip, which then scrolls within whatever room is left under it
     const more = d.querySelector("details.more");
@@ -3054,7 +3140,11 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
       if (over) { ctx.fillStyle = C("deep"); upright(ctx, x * cw + cw / 2, my, () => ctx.fillRect(-fs / 2 - 1, -fs / 2 - 1, fs + 2, fs + 2)); }
       else if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
       ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
+      // (item 505: before a game, seen from far off, every region's seat at full ink is white
+      // speckle over the whole world; they stand back until the view is close)
+      if (!started && zoom < 1.3 && !seatHere) ctx.globalAlpha = 0.4;
       upright(ctx, x * cw + cw / 2, my, () => ctx.fillText(seatHere ? "♛" : "◆", 0, 1));
+      ctx.globalAlpha = 1;
     });
     if (started && !wire && SL[1]) workMarks(ctx);
     // each realm's strength in arms, at its seat or its fronts (the living map, 0.101.0)
@@ -3082,6 +3172,7 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
     // (the key is written only when it changes: a write each frame of a pan made the page
     // work out its styles again before the next frame's colours could be read)
     if (keyHTML !== lastKey) { lastKey = keyHTML; $("key").innerHTML = keyHTML; }
+    modeSync();
     if (BENCH) { const d = performance.now() - tdm; GB_STAT.draws++; GB_STAT.drawMs += d; GB_STAT.worstDraw = Math.max(GB_STAT.worstDraw, d); }
   }
   // ---------- atlas lettering (slice 4, memo section 3) ----------
@@ -3366,14 +3457,19 @@ const TEXT = {"glossary":{"rotor":{"voice":"Engine","title":"Rotors","text":["Th
       if (mn !== mo) pick.push([c.ray, mn ? 3.4 : -3.4]);
       // the corners a border turns on are small nodes of their own
       ctx.fillStyle = rayOf(n >= 0 ? n : o); ctx.globalAlpha = strong ? 0.95 : 0.4;
-      for (let k = 1; k + 1 < c.ray.length; k++) { const [x, y] = P(c.ray[k]); ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5); }
+      // (item 505: seen from far off before a game the corners crowd into white speckle, so the
+      // start map leaves them out until the view is close enough to tell them apart)
+      if (!(wash && zoom < 1.3)) for (let k = 1; k + 1 < c.ray.length; k++) { const [x, y] = P(c.ray[k]); ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5); }
       ctx.globalAlpha = 1;
     }
     // the seat you are looking at, traced once more just inside its own border
-    for (const [pts, off] of pick) { ray(pts, off, "#fbf1c7", 6, 0.16); ray(pts, off, "#fbf1c7", 1.5, 1); }
+    // (item 505: from far off the pick is a small shape among thirty, so its outline is drawn
+    // heavier there, with a wider glow)
+    const far = wash && zoom < 1.3;
+    for (const [pts, off] of pick) { ray(pts, off, "#fbf1c7", far ? 11 : 6, far ? 0.22 : 0.16); ray(pts, off, "#fbf1c7", far ? 2.6 : 1.5, 1); }
     // ---- junction nodes: where three or more meet
     for (const [x, y, k] of chartGeo.nodes) {
-      const [px, py] = P([x, y]), rad = k >= 4 ? 3.4 : k === 3 ? 2.7 : 2.1;
+      const [px, py] = P([x, y]), rad = (k >= 4 ? 3.4 : k === 3 ? 2.7 : 2.1) * (wash && zoom < 1.3 ? 0.7 : 1);
       ctx.fillStyle = C("deep"); ctx.strokeStyle = C("fg"); ctx.lineWidth = 1.1;
       ctx.beginPath(); ctx.moveTo(px, py - rad); ctx.lineTo(px + rad, py); ctx.lineTo(px, py + rad); ctx.lineTo(px - rad, py); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
@@ -9169,15 +9265,26 @@ void main() {
     const anyRealm = new RegExp("\\b" + REALM_WORDS + " "), mine = new Set(idx), seat = F.seat.region;
     // the first sentence, without its date, and not too long to take in at a glance
     const line = t => { let o = strip(t).replace(/^Years? [\d–-]+:\s*/, ""); const m = o.match(/^.*?[.!?](?=\s+[A-Z]|$)/); if (m) o = m[0]; if (o.length > 160) { o = o.slice(0, 160); o = o.slice(0, o.lastIndexOf(" ")) + "…"; } return o; };
+    // the held-out half of a change-of-order line, said as one sentence with the realm it left
+    const heldOut = t => { const m = strip(t).match(/The (.*?) became the (.*?)\. (?:.*? went over with the capital\. )?(.*?) held out for the old order as the (.*?)\.?$/); return m ? "When the " + m[1] + " became the " + m[2] + ", " + m[3].replace(/, ([^,]*)$/, " and $1") + " held out for the old order as the " + m[4] + "." : t; };
     const tally = { war: 0, won: 0, lost: 0, famine: 0, crushed: 0, rose: 0, strikes: 0, bad: 0 };
     const cand = [];
     for (let ek = 0; ek < events.length; ek++) {
       const e = events[ek], [y, r, k, text] = e, here = r >= 0 && mine.has(r), nm = named.test(text);
       if (!here && !nm) continue;
       let b = null;
-      if (k === 0 && (nm || r === seat)) b = ["Founded", "yellow", 9, true];
+      if (k === 0 && (nm || r === seat)) b = [nm ? "Founded" : "Seat founded", "yellow", 9, true];   // (504: under another realm's name, it is the seat's founding)
       else if (k === 11 && here) b = [...turnKind(text), r === seat ? 8 : 6, r === seat];
-      else if (k === 14 && nm) { const after = text.split(" became ")[1] || ""; b = named.test(after) ? ["Broke away", "yellow", 9, true] : ["Lost land", "red", 6]; if (!named.test(after)) tally.lost++; }
+      else if (k === 14 && nm) {
+        // (item 504) "The Combine A became the Directorate A. X held out for the old order as the
+        // Combine B." is one chronicle line about two realms: to A it is its change of order, by
+        // its kind, and to B the day it was founded by holding out. Neither "broke away".
+        const turned = /^(?:Years? [\d–-]+:\s*)?The .*? became the /.test(strip(text)) && !/ broke away from /.test(text), [first, rest] = text.split(/ became the (.*)/s), heldAs = (text.match(/held out for the old order as the (.*?)\.?$/) || [])[1] || "";
+        if (turned && named.test(heldAs)) b = ["Held out", "yellow", 9, true, heldOut(text)];
+        else if (turned && named.test((rest || "").split(".")[0])) b = [...turnKind(text), 9, true];
+        else if (turned && named.test(first)) { b = ["Lost land", "red", 6]; tally.lost++; }
+        else { const after = text.split(" became ")[1] || ""; b = named.test(after) ? ["Broke away", "yellow", 9, true] : ["Lost land", "red", 6]; if (!named.test(after)) tally.lost++; }
+      }
       else if (k === 13 && nm) { const won = text.search(named) === text.search(anyRealm); b = won ? ["Won land", "green", 6] : ["Lost land", "red", 6]; tally[won ? "won" : "lost"]++; }
       else if (k === 20 && nm) { if (/declared war/.test(text)) tally.war++; b = ["War", "orange", 4]; }
       else if (k === 21 && nm) b = ["Peace", "aqua", 3];
@@ -9186,7 +9293,7 @@ void main() {
       else if (k === 7 && here) { tally.famine++; b = ["Famine", "red", 5]; }
       else if (k === 22 && here) { const lost = +((text.match(/(\d+)% of/) || [])[1] || 0); if (lost >= 20) { tally.bad++; b = ["Bad harvest", "yellow", 2]; } }
       else if ((k === 2 || k === 3) && here) tally.strikes++;
-      if (b) cand.push({ y, text, ek, label: b[0], col: b[1], w: b[2] + 3 * y / Math.max(1, F.y), origin: !!b[3] });
+      if (b) cand.push({ y, text: b[4] || text, ek, label: b[0], col: b[1], w: b[2] + 3 * y / Math.max(1, F.y), origin: !!b[3] });
     }
     if (!cand.length) return '<div class="story"><h3>The story so far</h3><div class="muted">' + rich(F.y === 0 ? "None yet: the Severance has only just happened. What this realm becomes begins with you." : "A quiet past: nothing in the chronicle marks it out.") + "</div></div>";
     // the line its present form dates from: its founding, its breaking away, or the last time its seat changed order
@@ -9201,6 +9308,8 @@ void main() {
     const counts = [n("war", "war declared", "wars declared", "orange"), n("won", "region won", "regions won", "green"), n("lost", "region lost", "regions lost", "red"), n("rose", "rising won", "risings won", "orange"), n("crushed", "rising crushed", "risings crushed", "red"), n("famine", "famine", "famines", "red"), n("bad", "bad harvest", "bad harvests", "yellow"), n("strikes", "strike", "strikes", "")].join("");
     return '<div class="story"><h3>The story so far</h3><ol class="tl">' + pick.map(c => "<li" + legAttrs(c.ek, events[c.ek]) + ">" + badge("Y " + c.y) + badge(c.label, c.col) + " <span>" + rich(line(c.text)) + "</span>" + (openEv.has(c.ek) ? legFig(c.ek) : "") + "</li>").join("") + "</ol>" + (counts ? '<div class="badges">' + counts + "</div>" : "") + "</div>";
   }
+  // the map-mode button says the mode in force, whoever set it (509); called from the map's draw
+  function modeSync() { const b = document.getElementById("modebtn"); if (!b || b.dataset.m === overlay) return; const o = document.querySelector('#overlay option[value="' + overlay + '"]'); if (!o) return; b.dataset.m = overlay; b.innerHTML = '<i class="sw" data-m="' + overlay + '"></i><b>' + esc(o.textContent) + '</b><span aria-hidden="true">▾</span>'; }
   function startCard() {
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region], idx = realmIdx();
     const counts = MODES.map((m, i) => F.r.filter(x => x[0] === i).length);
@@ -9224,7 +9333,7 @@ void main() {
     })();
     const people = idx.reduce((a, i) => a + F.r[i][2], 0), n = idx.length;
     const holds = badge(n + (n === 1 ? " region" : " regions"), n > 2 ? "" : "orange", n > 2 ? "Room to lose a harvest in one and fight on a border" : "Every shortage and strike is felt at once, and a lost war can end you") + badge(Math.round(people).toLocaleString() + " people") +
-      (sr[3] > 8 ? badge("among the best tools", "green") : sr[3] < 2 ? badge("bare hands", "orange") : "");
+      (sr[3] > 8 ? badge("tools among the best", "green", "How much one worker makes with the tools at the seat, beside every other region of this world") : sr[3] < 2 ? badge("bare hands", "orange", "Next to no tools at the seat: the work is done by hand") : "");
     // What kind of rule this is (item 423, the outside QA report of 5 Dec: "different modifiers or
     // genuinely different systems of agency?"). Thesis: say it in a paragraph per order. Counter:
     // players hate unrewarding reading (the BADGE RULE), and a paragraph can promise what the
@@ -9233,8 +9342,8 @@ void main() {
     // the paragraph stays folded below.
     const risk = (F.risks || []).find(x => x[0] === F.seat.region), feeds = risk ? risk[6] : [];
     const near = x => x >= 1 ? "red" : x >= 0.6 ? "orange" : "";
-    const order = '<div class="order"><div><span class="lbl">' + tt("lever", "levers") + "</span> " + F.seat.levers.map(l => badge(l[0])).join("") + "</div>" +
-      (feeds.length ? '<div><span class="lbl">' + tt("what feeds strain", "contradictions") + '</span><ul class="feeds">' + feeds.map(([name, x]) => "<li>" + badge(name, near(x)) + '<span class="lim" style="--b:var(--' + (near(x) || "dim") + ')"><i style="width:' + Math.round(Math.min(1, x) * 100) + '%"></i></span><span class="fig">' + pct(Math.min(1, x)) + '</span> <span class="muted">of its limit</span></li>').join("") + "</ul></div>" : "") +
+    const order = '<div class="order"><div><span class="lbl">' + tt("lever", "levers") + "</span> " + F.seat.levers.map(l => { const [name, lo, hi, v, , def] = l, at = (STEPS[name] || ["Lowest", "Low", "Middle", "High", "Highest"])[stepOf(lo, hi, def, v)]; return '<span class="lv">' + esc(name) + ' <span class="at">' + esc(at) + "</span></span>"; }).join("") + "</div>" +
+      (feeds.length ? '<div><span class="lbl">' + tt("what feeds strain", "contradictions") + '</span><span class="muted small">how near each stands to its limit</span><ul class="feeds">' + feeds.map(([name, x]) => "<li>" + badge(name, near(x)) + '<span class="lim" style="--b:var(--' + (near(x) || "dim") + ')"><i style="width:' + Math.round(Math.min(1, x) * 100) + '%"></i></span><span class="fig">' + pct(Math.min(1, x)) + "</span></li>").join("") + "</ul></div>" : "") +
       (F.y > 0 ? '<div class="reading">' + rich(readSeat()) + "</div>" : "") + "</div>";
     const modeChip = (i, label) => '<span class="chip" style="background:' + MODE_COL[i] + '">' + tt(MODE_TT[i], label) + "</span>";
     const mood = un > 0.45 ? ["unrest high everywhere", "red"] : un > 0.25 ? ["unrest rising", "orange"] : un > 0.08 ? ["unrest low", "green"] : ["no one organised yet", ""];
@@ -9340,6 +9449,30 @@ void main() {
   $("speed").onclick = e => { const b = e.target.closest("[data-s]"); if (b) setSpeed(+b.dataset.s); };
   clockLook();
   $("overlay").onchange = () => { overlay = $("overlay").value; drawMap(); };
+  // ---------- the map-mode menu (item 509) ----------
+  // The outside review of 16 Dec: the browser's own list is "an unstyled floating list", every row
+  // the same. Raven's card, 16 Dec: "Styled menu with swatches". The list of modes stays where it
+  // was, in the select (now out of sight; every other part of the page still reads and sets it);
+  // the button names the mode in force with its swatch, and opens the modes in two columns, each
+  // with its swatch and a line on what it shows.
+  const modeRow = o => '<i class="sw" data-m="' + o.value + '"></i><b>' + esc(o.textContent) + "</b>";
+  function modeMenu(open) {
+    const m = $("modemenu"), b = $("modebtn");
+    m.hidden = !open; b.setAttribute("aria-expanded", open);
+    if (!open) return;
+    m.innerHTML = [...$("overlay").querySelectorAll("optgroup")].map(g => '<div class="col"><h4>' + esc(g.label) + "</h4>" + [...g.children].filter(o => !o.disabled).map(o => '<button type="button" data-mode="' + o.value + '" aria-pressed="' + (o.value === overlay) + '">' + modeRow(o) + "<small>" + esc(o.dataset.note || "") + "</small></button>").join("") + "</div>").join("");
+    const cur = m.querySelector('[aria-pressed="true"]'); if (cur) cur.focus({ preventScroll: true });
+  }
+  $("modebtn").onclick = () => modeMenu($("modemenu").hidden);
+  $("modemenu").onclick = e => { const b = e.target.closest("[data-mode]"); if (!b) return; $("overlay").value = b.dataset.mode; $("overlay").onchange(); modeMenu(false); $("modebtn").focus({ preventScroll: true }); };
+  document.addEventListener("pointerdown", e => { if (!$("modemenu").hidden && !e.target.closest("#modemenu, #modebtn")) modeMenu(false); }, true);
+  document.addEventListener("keydown", e => {
+    if ($("modemenu").hidden) return;
+    if (e.key === "Escape") { modeMenu(false); $("modebtn").focus({ preventScroll: true }); return; }
+    const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return;
+    const bs = [...$("modemenu").querySelectorAll("[data-mode]")], k = bs.indexOf(document.activeElement); e.preventDefault(); bs[(k + d + bs.length) % bs.length].focus({ preventScroll: true });
+  });
+  modeSync();
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
   document.querySelectorAll("#lf button").forEach(b => b.onclick = () => { lfilter = b.dataset.f; document.querySelectorAll("#lf button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderLegends(); });
   $("pane-realm").addEventListener("click", e => {
