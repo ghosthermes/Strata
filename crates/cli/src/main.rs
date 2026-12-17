@@ -66,6 +66,28 @@ fn game_source() -> String {
 }
 const FONT: &[u8] = include_bytes!("../assets/opendyslexic-latin-400-normal.woff2");
 
+/// The page's own faces, latin subsets, carried inside the one file so that it asks no other
+/// server for them (they came from Google Fonts until 17 Dec 2026): family, weight, style, file.
+/// Licences beside the files in `assets/fonts`.
+const FACES: &[(&str, u16, &str, &[u8])] = &[
+    ("Cinzel", 600, "normal", include_bytes!("../assets/fonts/cinzel-latin-600-normal.woff2")),
+    ("Cinzel", 700, "normal", include_bytes!("../assets/fonts/cinzel-latin-700-normal.woff2")),
+    ("Spectral", 400, "normal", include_bytes!("../assets/fonts/spectral-latin-400-normal.woff2")),
+    ("Spectral", 400, "italic", include_bytes!("../assets/fonts/spectral-latin-400-italic.woff2")),
+    ("Spectral", 600, "normal", include_bytes!("../assets/fonts/spectral-latin-600-normal.woff2")),
+    ("Spectral", 700, "normal", include_bytes!("../assets/fonts/spectral-latin-700-normal.woff2")),
+    ("DotGothic16", 400, "normal", include_bytes!("../assets/fonts/dotgothic16-latin-400-normal.woff2")),
+    ("Atkinson Hyperlegible Mono", 400, "normal", include_bytes!("../assets/fonts/atkinson-hyperlegible-mono-latin-400-normal.woff2")),
+    ("Atkinson Hyperlegible Mono", 600, "normal", include_bytes!("../assets/fonts/atkinson-hyperlegible-mono-latin-600-normal.woff2")),
+];
+
+fn faces() -> String {
+    FACES
+        .iter()
+        .map(|(family, weight, style, data)| format!("@font-face {{ font-family: \"{family}\"; src: url(data:font/woff2;base64,{}) format(\"woff2\"); font-weight: {weight}; font-style: {style}; font-display: swap; }}\n", base64(data)))
+        .collect()
+}
+
 fn base64(data: &[u8]) -> String {
     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut o = String::with_capacity(data.len() * 4 / 3 + 4);
@@ -112,7 +134,7 @@ fn main() {
         let bytes = fs::read(&wasm).expect("read the wasm (cargo build --release -p strata-web --target wasm32-unknown-unknown)");
         // the engine's own fingerprint goes into every save, so a save made on another engine says so
         let engine = format!("{:08x}", bytes.iter().fold(0x811c9dc5u32, |h, b| (h ^ *b as u32).wrapping_mul(0x01000193)));
-        let page = game_source().replace("/*FONT*/", &base64(FONT)).replace("/*ENGINE*/", &engine).replace("/*TEXT*/null", &text::json()).replace("/*WASM*/", &base64(&bytes));
+        let page = game_source().replace("/*FACES*/", &faces()).replace("/*FONT*/", &base64(FONT)).replace("/*ENGINE*/", &engine).replace("/*TEXT*/null", &text::json()).replace("/*WASM*/", &base64(&bytes));
         fs::create_dir_all(&out).expect("create output folder");
         fs::write(out.join("index.html"), &page).expect("write game");
         let head = "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n";
