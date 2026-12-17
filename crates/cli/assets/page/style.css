@@ -973,3 +973,21 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
 .badge.ib svg.ic { margin-right: 0.3em; }
 /* the mark again at the head of its tooltip, so the two are learnt together */
 .tip h4 svg.ic { margin-right: 0.4em; color: var(--chrome-lo); }
+
+/* ---------- the loading plate (item 522): in the shell, on screen before any script runs. A window (the surface rule), still. ---------- */
+#loading { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--bg); }
+#loading[hidden] { display: none; }
+#loading > .win { display: grid; gap: 0.5em; justify-items: center; text-align: center; max-width: 26em; padding: 1.4em 2em; background: var(--grain, none), var(--surface, var(--panel)); border: 1px solid var(--ink, var(--line2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bev-hi, var(--line2)) 55%, transparent), var(--raise, 4px 4px 0 #000a); }
+#loading b { font-family: var(--font-display); font-weight: 400; font-size: 2em; letter-spacing: 0.3em; margin-right: -0.3em; color: var(--chrome, var(--fg)); }
+#loading span { font-family: var(--font-display); color: var(--yellow); }
+#loading small { color: var(--dim); line-height: 1.4; }
+/* ---------- the view's reading in the pointer's box, and the tile card's row for the ground view in force (item 519) ---------- */
+#maptip .vl { color: var(--fg); }
+#maptip dl.tile dt.on, #maptip dl.tile dd.on { color: var(--yellow); }
+/* ---------- how a war ended (item 517): figures in rows, as a tip's live rows are ---------- */
+.warend .live > div { display: flex; justify-content: space-between; gap: 1em; line-height: 1.5; border-bottom: 1px dotted var(--line); } .warend .live b { font-weight: normal; white-space: nowrap; }
+.warend .live b.good { color: var(--green); } .warend .live b.bad { color: var(--red); } .warend .badge.good { --b: var(--green); } .warend .badge.bad { --b: var(--red); }
+.tip.own:not(.locked) { pointer-events: none; }   /* a control's own note lets a press through until it locks (518) */
+/* a phone-width window is told once that the game is drawn for a desk (item 530); desktop never sees it */
+#deskonly { display: none; }
+@media (max-width: 760px) { #deskonly:not([hidden]) { display: flex; position: fixed; left: 0; right: 0; top: 0; z-index: 41; gap: 0.8em; align-items: center; justify-content: space-between; padding: 0.6em 0.8em; background: var(--deep); border-bottom: 1px solid var(--yellow); color: var(--fg); font-size: 14px; line-height: 1.35; } #deskonly b { font-weight: 400; color: var(--yellow); } }

@@ -793,3 +793,66 @@ voice = Engine
 title = Apparatus
 text = Where ideology is made: the temple, the press, the courts, the party, the workers' hall, the festival, and the school. Each stands at a level in a region, staffed by intellectuals, and acts only on what people learn of their conditions and on the pull of the ruling creed, more strongly the more open the hour. Propaganda fails on the hungry: its pull falls with their want.
 text = Each runs in a line: Censored, Guided, Customary, Lenient or Open. Censored doubles the propaganda and lets no news through; Open lets everything through and preaches nothing.
+
+# The map's views of the realms (item 519): what each one draws, read from the view's button,
+# its row in the menu, and the map's key. The views of the ground have theirs above (ground-*).
+
+[view-realm]
+voice = Engine
+title = Your realm
+text = The land you rule in your own colour, every other region faintly in its order's. Towns, roads, works and carts are drawn here and in no other view.
+
+[view-mode]
+voice = Engine
+title = Mode of production
+text = Each region in the colour of the order it lives under: who takes the surplus there, and by what right. Neighbours under one order are lettered as one land.
+
+[view-polity]
+voice = Engine
+title = Polities
+text = Each realm in a colour of its own, inside its border. A realm can hold regions under more than one order.
+
+[view-unrest]
+voice = Engine
+title = Unrest
+text = Brighter where anger is organised. Under 10% a region is quiet, from 25% it is angry, from 50% it is near rising. The lettering names each stretch of land and its unrest, averaged by people.
+
+[view-hunger]
+voice = Engine
+title = Hunger
+text = Brighter where people go short of grain. Under 5% a region is fed, from 20% it is hungry, from 40% it starves. The lettering gives each stretch its hunger, averaged by people.
+
+[view-strain]
+voice = Engine
+title = Strain
+text = Brighter the nearer an order is to breaking. Strain runs from 0 to 3: under 1 is slack, from 2 the order is near breaking and a crisis can turn it over.
+
+[view-strength]
+voice = Engine
+title = Strength in arms
+text = Each realm brighter the more it can put in the field, measured against the strongest realm in the world. Hover a region for its realm's figure and rank.
+
+[view-causes]
+voice = Engine
+title = Causes
+text = Every organised demand where it stands: a petition, a strike or a rising. Lines join a cause to the one whose example it followed.
+
+[view-trade]
+voice = Engine
+title = Trade
+text = One good at a time: where it is made, where it is wanted, and the roads it is carried on. Pick the good from the key.
+
+[view-principal]
+voice = Engine
+title = Principal contradiction
+text = Each region in the colour of the rotor that turns hardest there: the contradiction leading its history now. Neighbours led by the same one are lettered as one land.
+
+[view-hegemony]
+voice = Engine
+title = Hegemony
+text = Each region stained in the colour of the order its ruled read the world toward, stronger as they withhold consent. Red marks an organic crisis: the old order cannot rule and the new cannot yet be born.
+
+[view-culture]
+voice = Engine
+title = Cultures
+text = The peoples and their speech, each in a colour of its own. A culture crosses borders, and a realm can hold several.

@@ -289,8 +289,9 @@
   // beat; a figure's tooltip draws the engine's years before that and these months after, and
   // redraws while it is open. Prose still holds still: only a graph being watched moves.
   const HIST = { rows: [] };
-  function histReset() { HIST.rows = []; }
+  function histReset() { HIST.rows = []; viewHistReset(); }
   function histTick() {
+    viewHistTick();
     if (!F || !F.seat || F.seat.over) return;
     const now = realmTotals(), rows = HIST.rows;
     now.k = F.y * 12 + F.mo; now.t = F.y + (F.mo + (F.d || 0) / DAYS) / 12;

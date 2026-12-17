@@ -408,7 +408,7 @@
   }, true);
   document.addEventListener("pointerover", e => { const b = e.target.closest("button"); if (b && sndSet.hover && SND.ctx && e.pointerType === "mouse" && !(e.relatedTarget && b.contains(e.relatedTarget))) sndPlay("hover"); });
   function soundCard() {
-    if (timer) play();
+    pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const ck = (id, on, t) => '<label class="muted"><input type="checkbox" id="' + id + '" ' + (on ? "checked" : "") + "> " + t + "</label>";
     const sl = (id, v, t, max) => '<label class="muted">' + t + ' <input type="range" id="' + id + '" min="0" max="' + (max || 100) + '" value="' + Math.round(v * 100) + '"></label>';

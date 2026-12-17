@@ -324,7 +324,22 @@
     world.regions.forEach(g => placed.push([g.cap[0] * cw - 1, g.cap[1] * chh, (g.cap[0] + 1) * cw + 1, (g.cap[1] + 1) * chh]));
     const order = [...by.entries()].sort((a, b) => (b[0] === mine) - (a[0] === mine) || b[1].n - a[1].n);
     letter("2px");
-    for (const [p, e] of order) {
+    // In a view that forms lands of its own (item 520) the lands are lettered, each in its colour,
+    // and the realms' names stand down: the view's question is the one the lettering answers.
+    const lands = viewBlobs();
+    if (lands) viewTrendMarks(ctx, cw, chh, (x, y, draw) => upright(ctx, Math.round(((LOOP ? ((x % W) + W) % W : x) + 0.5) * cw), Math.round((y + 0.5) * chh), draw));
+    if (lands) for (const b of lands) {
+      const tw = b.trend ? ctx.measureText(" " + b.trend.said).width : 0;
+      const bx = LOOP ? ((b.x % W) + W) % W : b.x, X = Math.round((bx + 0.5) * cw), Y0 = Math.round((b.y + 0.5) * chh), w = ctx.measureText(b.name).width + tw + 16, at = y => [X - w / 2, y - 11, X + w / 2, y + 11];
+      const Y = [Y0 + 21, Y0 - 21, Y0 + 42].find(y => free(at(y))); if (Y == null) continue;
+      placed.push(at(Y));
+      upright(ctx, X, Y, () => {
+        ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(b.name, -tw / 2, 0); ctx.fillStyle = b.col; ctx.fillText(b.name, -tw / 2, 0);
+        // the land's change over the year, in the alarm ink when it rose and the calm one when it fell (item 531)
+        if (b.trend) { const nw = ctx.measureText(b.name).width, al = ctx.textAlign; ctx.textAlign = "left"; const x0 = al === "center" ? nw / 2 - tw / 2 : nw - tw / 2; ctx.strokeText(" " + b.trend.said, x0, 0); ctx.fillStyle = b.trend.up ? C("red") : C("green"); ctx.fillText(" " + b.trend.said, x0, 0); ctx.textAlign = al; }
+      });
+    }
+    else for (const [p, e] of order) {
       const name = String(F.pn[p] || "").replace(POL_WORD, "").toUpperCase(); if (!name) continue;
       let bx = e.lx, bY = e.ly;
       if (bx === undefined) {
@@ -614,6 +629,58 @@
   const CELLS = new Map();
   const cellsOf = r => { let c = CELLS.get(r); if (!c) { c = regionCells(r); CELLS.set(r, c); } return c; };
   const pigmentOf = p => { const at = (F.pseat || [])[p]; return at >= 0 && F.r[at] ? MODE_COL[F.r[at][0]] : C("fg"); };
+  // The line that moves (item 532; Raven, 17 Dec 2026: the fronts "don't really move or visually
+  // indicate gameplay or trends of systems. its just fuzzy smoke"). Thesis: the front is drawn on
+  // the border, and smoke rises along it for as long as the war lasts. Counter: the engine moves
+  // the line every month and the map shows none of it; the smoke moves all the time and means
+  // nothing. Synthesis: the line stands where the engine has it. The ground the stronger side has
+  // crossed, up to FRONT_DEEP cells into the other's land at a full push, is hatched in the
+  // taker's ink with both camps' lines on its far edge, and steps with the month. Ground that
+  // changes hands flares once in the colour of whoever took it. Smoke is left to battles alone.
+  const FRONT_DEEP = 6;
+  let frontDepth = { key: "", of: new Map() }, frontWas = new Map();
+  // how far each cell of `back`'s land lies behind its border with `fore`, to FRONT_DEEP cells
+  function depthBehind(back, fore) {
+    const key = F.r.map(x => x[1]).join(",");
+    if (frontDepth.key !== key) frontDepth = { key, of: new Map() };
+    const k = back + ":" + fore; let d = frontDepth.of.get(k); if (d) return d;
+    d = new Map(); let ring = lineCells(back, fore);
+    ring.forEach(([x, y]) => d.set(y * W + x, 0));
+    for (let n = 1; n < FRONT_DEEP && ring.length; n++) {
+      const next = [];
+      ring.forEach(([x, y]) => [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([dx, dy]) => {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) return;
+        const i = ny * W + nx, r = world.region[i]; if (r < 0 || d.has(i) || !F.r[r] || F.r[r][1] !== back) return;
+        d.set(i, n); next.push([nx, ny]);
+      }));
+      ring = next;
+    }
+    frontDepth.of.set(k, d); return d;
+  }
+  // each line as it stands this month: [the side pushing, the side pushed, cells deep, the depth map]
+  function frontBands() {
+    const out = [];
+    (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q, x]) => {
+      const [fore, back] = x >= 0 ? [p, q] : [q, p], deep = Math.round(Math.abs(x) * FRONT_DEEP);
+      out.push([fore, back, deep, deep ? depthBehind(back, fore) : null, p, q]);
+    }));
+    return out;
+  }
+  // ground that changed hands since the line was last read flares once, in the taker's colour
+  function frontSteps() {
+    if (!F || !world || !F.wars) return;
+    const now = new Map();
+    frontBands().forEach(([fore, back, deep, d, p, q]) => {
+      const k = p + ":" + q, signed = fore === p ? deep : -deep; now.set(k, signed);
+      if (!frontWas.has(k) || frontWas.get(k) === signed) return;
+      const was = frontWas.get(k), lo = Math.min(was, signed), hi = Math.max(was, signed), taker = signed > was ? p : q;
+      const cells = [];
+      // (cells between the old line and the new, on whichever side of the border they lie)
+      [[q, p, 1], [p, q, -1]].forEach(([bk, fr, sign]) => { const dm = depthBehind(bk, fr); dm.forEach((n, i) => { const at = sign * (n + 1); if (sign > 0 ? at > lo && at <= hi : at >= lo && at < hi) cells.push([i % W, (i / W) | 0]); }); });
+      if (cells.length) bursts.push({ cells, col: taker === (F.seat && !F.seat.over ? F.seat.polity : -1) ? C("fg") : pigmentOf(taker), left: 10, pure: true });
+    });
+    frontWas = now;
+  }
   function warMarks(ctx) {
     const hb = F.held_by || [];
     ctx.save(); ctx.lineWidth = Math.max(1, cw / 6); ctx.globalAlpha = 0.85;
@@ -624,9 +691,66 @@
       ctx.stroke();
     });
     if (!borderCells) borders();
+    // The front as a drawn thing (item 523; Raven, 17 Dec 2026: "war borders could look cooler").
+    // Thesis: the trench alone marks a front, in bone, on the side pushed back. Counter: over
+    // terrain and under the smoke it is a faint comb, and nothing says whose line faces whose.
+    // Synthesis, inside the look's rules (flat inks, no glow, nothing moving that the engine did
+    // not move): the ground either side of a front is scorched to a stipple that deepens with the
+    // war's age; each camp's line runs along its own side of the border in its own ink, on a dark
+    // casing as the atlas borders are; the trench and its teeth stay on the side pushed back.
+    const mineP = F.seat && !F.seat.over ? F.seat.polity : -1, inkOf = p => p === mineP ? C("fg") : pigmentOf(p);   // (your own line in bone: your land is already washed in your colour)
+    // the ground crossed, and the line on its far edge (item 532)
+    const movedLine = new Set();
+    frontBands().forEach(([fore, back, deep, d, p, q]) => {
+      if (!deep) return;
+      movedLine.add(p + ":" + q);
+      const hatch = new Path2D(), eF = new Path2D(), eB = new Path2D(), in_ = 0.3;
+      d.forEach((n, i) => {
+        if (n >= deep) return;
+        const cx = i % W, cy = (i / W) | 0;
+        hatch.moveTo(cx * cw, (cy + 1) * chh); hatch.lineTo((cx + 1) * cw, cy * chh);
+        // an edge of the crossed ground that faces land the pushed side still holds
+        const held = (dx, dy) => { const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) return false; const j = ny * W + nx, r = world.region[j]; return r >= 0 && F.r[r] && F.r[r][1] === back && !(d.has(j) && d.get(j) < deep); };
+        if (held(1, 0)) { eF.moveTo((cx + 1 - in_) * cw, cy * chh); eF.lineTo((cx + 1 - in_) * cw, (cy + 1) * chh); eB.moveTo((cx + 1 + in_) * cw, cy * chh); eB.lineTo((cx + 1 + in_) * cw, (cy + 1) * chh); }
+        if (held(-1, 0)) { eF.moveTo((cx + in_) * cw, cy * chh); eF.lineTo((cx + in_) * cw, (cy + 1) * chh); eB.moveTo((cx - in_) * cw, cy * chh); eB.lineTo((cx - in_) * cw, (cy + 1) * chh); }
+        if (held(0, 1)) { eF.moveTo(cx * cw, (cy + 1 - in_) * chh); eF.lineTo((cx + 1) * cw, (cy + 1 - in_) * chh); eB.moveTo(cx * cw, (cy + 1 + in_) * chh); eB.lineTo((cx + 1) * cw, (cy + 1 + in_) * chh); }
+        if (held(0, -1)) { eF.moveTo(cx * cw, (cy + in_) * chh); eF.lineTo((cx + 1) * cw, (cy + in_) * chh); eB.moveTo(cx * cw, (cy - in_) * chh); eB.lineTo((cx + 1) * cw, (cy - in_) * chh); }
+      });
+      const lw = Math.max(2, cw / 3);
+      ctx.globalAlpha = 0.6; ctx.strokeStyle = "#000"; ctx.lineWidth = Math.max(2, cw / 4) + 2; ctx.stroke(hatch);
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = inkOf(fore); ctx.lineWidth = Math.max(1, cw / 4); ctx.stroke(hatch);
+      ctx.lineCap = "square";
+      ctx.globalAlpha = 0.75; ctx.strokeStyle = "#000"; ctx.lineWidth = lw + 3; ctx.stroke(eF); ctx.stroke(eB);
+      ctx.globalAlpha = 0.95; ctx.lineWidth = lw; ctx.strokeStyle = inkOf(fore); ctx.stroke(eF); ctx.strokeStyle = inkOf(back); ctx.stroke(eB);
+      ctx.lineCap = "butt";
+    });
+    (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q]) => {
+      const scorch = Math.min(0.75, 0.35 + 0.13 * (w.age || 0)), dot = Math.max(1, Math.round(cw / 3));
+      const edges = [new Path2D(), new Path2D()];
+      [[p, q, 0], [q, p, 1]].forEach(([me, foe, k]) => F.r.forEach((rr, a) => { if (rr[1] !== me) return; F.r.forEach((ss, b) => { if (ss[1] !== foe) return;
+        (borderCells.get(a + ":" + b) || []).forEach(([cx, cy]) => {
+          // scorched ground: a checker of ash on the cell
+          ctx.globalAlpha = scorch; ctx.fillStyle = C("deep");
+          for (let j = 0; j < 4; j++) if ((cx + cy + j) % 2 === 0) ctx.fillRect(Math.round(cx * cw + (j % 2) * cw / 2), Math.round(cy * chh + (j >> 1) * chh / 2), dot, dot);
+          // this camp's line, a little inside its own side of each edge it shares with the enemy
+          const at = (dx, dy) => { const nx = cx + dx, ny = cy + dy; return nx >= 0 && ny >= 0 && nx < W && ny < H && world.region[ny * W + nx] === b; }, in_ = 0.3;
+          if (at(1, 0)) { edges[k].moveTo((cx + 1 - in_) * cw, cy * chh); edges[k].lineTo((cx + 1 - in_) * cw, (cy + 1) * chh); }
+          if (at(-1, 0)) { edges[k].moveTo((cx + in_) * cw, cy * chh); edges[k].lineTo((cx + in_) * cw, (cy + 1) * chh); }
+          if (at(0, 1)) { edges[k].moveTo(cx * cw, (cy + 1 - in_) * chh); edges[k].lineTo((cx + 1) * cw, (cy + 1 - in_) * chh); }
+          if (at(0, -1)) { edges[k].moveTo(cx * cw, (cy + in_) * chh); edges[k].lineTo((cx + 1) * cw, (cy + in_) * chh); }
+        }); }); }));
+      if (movedLine.has(p + ":" + q)) return;   // (the line has left the border: only the scorch stays there)
+      const lw = Math.max(2, cw / 3);
+      ctx.lineCap = "square";
+      ctx.globalAlpha = 0.75; ctx.strokeStyle = "#000"; ctx.lineWidth = lw + 3; ctx.stroke(edges[0]); ctx.stroke(edges[1]);
+      ctx.globalAlpha = 0.95; ctx.lineWidth = lw; ctx.strokeStyle = inkOf(p); ctx.stroke(edges[0]); ctx.strokeStyle = inkOf(q); ctx.stroke(edges[1]);
+      ctx.lineCap = "butt";
+    }));
+    ctx.lineWidth = Math.max(1, cw / 6);
     ctx.strokeStyle = C("fg"); ctx.globalAlpha = 0.95;
     (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q, x]) => {
       // the side pushed back digs in on its own border: its cells facing the other's
+      if (movedLine.has(p + ":" + q)) return;
       const [back, fore] = x >= 0 ? [q, p] : [p, q], deep = 0.15 + 0.35 * Math.abs(x);
       ctx.beginPath();
       F.r.forEach((rr, a) => { if (rr[1] !== back) return; F.r.forEach((ss, b) => { if (ss[1] !== fore) return;
@@ -715,11 +839,12 @@
   // stands for gunfire or blood. The fallen are the pack's deepest ground.)
   const SMOKE = () => [C("gray"), C("faint"), C("line2")], MUD = () => [C("line"), C("line2")], FALLEN = () => [C("deep"), C("line")], CRACKLE = () => [C("fg"), C("dim"), C("faint")];
   const any = a => a[(Math.random() * a.length) | 0];
-  function spawn(cells, col, n, life) {
+  function spawn(cells, col, n, life, pure) {
     for (let k = 0; k < n && cells.length; k++) {
       const c = cells[(Math.random() * cells.length) | 0], u = Math.random();
       const s = { x: c[0] + Math.random(), y: c[1] + Math.random(), vx: (Math.random() - 0.5) * 0.05, vy: -Math.random() * 0.06, col, life, age: 0, kind: 0, size: 1, peak: 1 };
-      if (u < 0.36) { s.kind = 1; s.col = any(SMOKE()); s.life = life * 2; s.vy = -0.02 - Math.random() * 0.05; s.vx = 0.01 + Math.random() * 0.03; s.size = 1.3; s.peak = 0.55; }       // smoke drifts up and downwind
+      if (pure) { s.vx = 0; s.vy = 0; s.life = 10 + ((Math.random() * 10) | 0); s.size = 1.4; }   // ground changing hands: flat marks in the taker's colour, where they are
+      else if (u < 0.36) { s.kind = 1; s.col = any(SMOKE()); s.life = life * 2; s.vy = -0.02 - Math.random() * 0.05; s.vx = 0.01 + Math.random() * 0.03; s.size = 1.3; s.peak = 0.55; }       // smoke drifts up and downwind
       else if (u < 0.52) { s.kind = 2; s.col = any(MUD()); s.vy = (Math.random() - 0.7) * 0.05; s.peak = 0.8; }                                                                    // mud thrown up
       else if (u < 0.64) { s.kind = 3; s.col = any(FALLEN()); s.vx *= 0.3; s.vy = Math.random() * 0.01; s.life = life * 1.5; s.peak = 0.85; }                                         // blood stays where it fell
       else if (u < 0.82) { s.kind = 4; s.life = 4 + ((Math.random() * 5) | 0); s.vx *= 2.4; s.vy = (Math.random() - 0.5) * 0.12; s.size = 0.75; }                                   // weapons crackle
@@ -748,12 +873,11 @@
     if (!fighting && !sparks.length) return;
     // each front: the cells on one side of the border flare in that side's colour
     F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => {
-      const heat = 3 + Math.abs(w.score) * 4;
-      spawn(borderCells.get(ra + ":" + rb) || [], MODE_COL[F.r[ra][0]], still ? 0 : heat, 14);
-      spawn(borderCells.get(rb + ":" + ra) || [], MODE_COL[F.r[rb][0]], still ? 0 : heat, 14);
+      // (no standing smoke since item 532: a front that the engine has not moved holds still. Battles
+      // burst from `battleMarks`, ground that changes hands from `frontSteps`.)
     }));
     bursts = bursts.filter(b => b.left-- > 0);
-    bursts.forEach(b => spawn(b.cells, b.col, still ? 0 : 6, 18));
+    bursts.forEach(b => spawn(b.cells, b.col, still ? 0 : b.pure ? Math.min(40, 4 + b.cells.length / 3) : 6, 18, b.pure));
     const px = Math.max(2.5, cw * 0.7);
     sparks = sparks.filter(s => s.age++ < s.life);
     sparks.forEach(s => { s.x += s.vx; s.y += s.vy; });
@@ -773,5 +897,5 @@
   }
   requestAnimationFrame(sparkFrame);
   // conquests elsewhere in the world flare once, in the conqueror's colour
-  function burstFor(evs) { battleMarks(); warLog(); evs.forEach(e => { if (e[2] === 13 && e[1] >= 0 && e[0] === F.y) bursts.push({ cells: regionCells(e[1]), col: MODE_COL[F.r[e[1]][0]], left: 40 }); }); }
+  function burstFor(evs) { battleMarks(); frontSteps(); warLog(); evs.forEach(e => { if (e[2] === 13 && e[1] >= 0 && e[0] === F.y) bursts.push({ cells: regionCells(e[1]), col: MODE_COL[F.r[e[1]][0]], left: 40 }); }); }
 
