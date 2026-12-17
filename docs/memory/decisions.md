@@ -1,0 +1,34 @@
+# Decisions, newest first
+
+Dates are Pacific time. Quotes are Ghosthermes' own words.
+
+- 2026-12-17 Continuity: the repo carries its own memory, so any harness and model can work it.
+- 2026-12-16 Icons for whole resources and stats, like Vic3 and CK3, explained by tooltip (item 513).
+- 2026-12-16 Typefaces cut to two: pixel for heads, Spectral for the rest. Supersedes the four-face rule.
+- 2026-12-16 Tooltip border is a quiet line, gold when locked. Map-mode menu styled with swatches. Keep the Pigment palette, clear the speckle.
+- 2026-12-16 Itch updates monthly when GitHub minutes reset: "this actually might represent a good repeatable release schedule."
+- 2026-12-16 Pricing: free with a suggested $5 donation.
+- 2026-12-15 First impressions: start map is a colour wash over terrain. Start card is a pinned seat, one ordered page.
+  Play logging on the web build stays off until a first-launch consent card. The itch build sends nothing.
+- 2026-12-11 Threads manage and merge their own PRs on green. Only design and taste calls go to Ghosthermes.
+- 2026-12-10 Early access on itch 2026-12-29, full 1.0 later.
+- 2026-12-09 AI voice bans: new text passes the Never list and voice-scan.py --strict.
+- 2026-12-08 Art direction: Pigment default palette (Gruvbox kept as a pack), counted figures wherever people are counted,
+  woodcuts on event cards before 1.0, logo redrawn as a core sample.
+- 2026-12-08 War: fronts and occupation, three levers (call-up, who pays, war plan), six-month crisis before war,
+  a lost war can turn into revolution.
+- 2026-12-05 Player agency comes from superstructure. It sticks only when it fits the base, but can speed, slow or redirect it.
+- 2026-12-05 Pop migration (item 418) is in 1.0. Desktop only.
+- 2026-12-05 Long test runs happen on GitHub from a pushed branch. Short runs stay local.
+- 2026-12-05 Map: past a pole the land returns turned round (true tiling). 36 regions.
+- 2026-12-04 Roadmap order: fixes, M4 close, foundation slice, M8 The Ground, Engine II, rest of M3, M5, big playtest, M6.
+  Physical world is base game. Metabolic rift and fossil climate are M7 expansions.
+- 2026-12-04 Juice: particles and animation tied to engine determinism. Uninteresting things do not draw attention.
+- 2026-12-03 Carceral institutions come in late stages or expansions.
+- 2026-12-01 Ownership, landlords and rent copied from Vic3 (items 300 to 304). Movements move to the Vic3 system (305).
+- 2026-12-01 Not done until the M7 expansions are deeply cointegrated.
+- 2026-11-30 Training wheels are hidden, gradual damping, never announced.
+- 2026-11-29 Events are Vic/CK pop-ups raised by economic conditions. Risky choices roll against the realm's own figures, odds shown.
+  Wars show as colour-coded sparks. The player declares and negotiates but does not move units.
+  Controls are five buttons per lever, not sliders. No tutorial script, tooltips in place.
+- 2026-11-27 Rust. Never servers. Monetization first, product second. Argue against every conclusion before moving on.

@@ -1,0 +1,20 @@
+# Strata state, as of 2026-12-17
+
+## Release
+- itch.io early access opens 2026-12-29 on blacklotusreforged.itch.io. Free, with a suggested $5 donation.
+- Store page goes public 2026-12-18. Freeze 2026-12-21. Internal playtest 2026-12-22 and 23.
+- The December build is 0.15x, marked In development. The 1.0 goals are unchanged.
+- Cadence: the public itch build updates monthly when GitHub Actions minutes reset. The development build keeps moving.
+- The release must carry an honest AI disclosure on itch and Steam. Nothing in the game is AI art.
+
+## Work in flight
+- Main was 0.144.1 on 2026-12-12. Lane 1 list (war W1 to W6, items 443, 444, 272, 342, 222) merged.
+- First-impression fixes: PR 36 (items 478 to 490), PR 44 (items 499 to 509, two typefaces: pixel heads, Spectral for the rest).
+- Icons for resources and stats, item 513, PR 46 merged 2026-12-17. Next free item ID 514.
+- Credit triangle approved 2026-12-16. Engine work on capital may start on a branch, off main until after 2026-12-29.
+- Countertendencies approved 2026-12-16: one new lever (Pace of work) and a window tying Marx's six. Limited liability on PR 40.
+- Superstructural player agency: design drafted, approval cards D1 to D5 sent 2026-12-05.
+
+## Open for Ghosthermes
+- Ruler window (item 122).
+- BLR itch studio profile, drafts in the Duet project files, awaiting a verdict.
