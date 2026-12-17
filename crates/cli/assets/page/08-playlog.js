@@ -104,7 +104,7 @@
     pause();
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const code = await plogCode();
-    c.innerHTML = '<div class="consent"><h2>Copy my play log</h2><div>' + rich("This packs a log of this game into a code and puts it on your clipboard. Nothing is sent from this page: the code goes only where you paste it. Pasted in a comment on the game's itch.io page, it shows the developer where a game stalls or breaks.") + "</div>" +
+    c.innerHTML = '<div class="consent"><h2>Copy my play log</h2><div>' + rich("This packs a log of this game into a code and puts it on your clipboard. Nothing is sent from this page: the code goes only where you paste it. Pasted in a comment on the game's itch.io page, or mailed to blacklotusreforged@gmail.com, it shows the developer where a game stalls or breaks.") + "</div>" +
       '<div><h3>What the code holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" +
       '<div class="muted">' + rich("No name, no email and no account. " + PL.lines.length + " lines so far, " + code.length.toLocaleString() + " characters as a code.") + "</div>" +
       '<textarea id="plogcode" readonly rows="4" style="width:100%" aria-label="Play log code">' + esc(code) + "</textarea>" +
@@ -113,7 +113,7 @@
     $("plogcopy").onclick = async () => {
       const box = $("plogcode"); let ok = false;
       try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { try { box.focus(); box.select(); ok = document.execCommand("copy"); } catch (e2) {} }
-      $("plogmsg").textContent = ok ? "Copied. Paste it in a comment on the itch.io page." : "This browser would not copy it. Select the code in the box and copy it by hand.";
+      $("plogmsg").textContent = ok ? "Copied. Paste it in a comment on the itch.io page, or mail it to blacklotusreforged@gmail.com." : "This browser would not copy it. Select the code in the box and copy it by hand.";
     };
   }
   window.__strata.plogCode = plogCode;

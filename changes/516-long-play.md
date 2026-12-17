@@ -16,3 +16,5 @@ Raven, 17 Dec, after a long play: "the main problems i noticed were how tooltips
 ## 530 Best on desktop, said at phone width
 
 A site check found the game too small to play at phone width. Phones are not a target (standing rule: desktop only), so a window narrower than 760 px gets one closable line, "Best on desktop. Strata is drawn for a wide screen and a mouse." A desk never sees it. The same check found the frame grey for about 15 seconds with no word: the loading plate (522) is in the page's own markup, so it stands from the first paint, before the engine is read.
+
+The play-log card names two places for a code: a comment on the itch.io page, or the studio address (Raven, 17 Dec: "you can print my studio email").
