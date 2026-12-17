@@ -2,6 +2,7 @@
 
 Dates are Pacific time. Quotes are Ghosthermes' own words.
 
+- 2026-12-17 The itch page is updated only for named releases ("true version releases, not patches"), about monthly. Named releases take geologic stages oldest first, Victoria style: 0.147.0 is "Fortunian", next is "Wuliuan". Rule and list in docs/PROCESS.md.
 - 2026-12-17 Continuity: the repo carries its own memory, so any harness and model can work it.
 - 2026-12-16 Icons for whole resources and stats, like Vic3 and CK3, explained by tooltip (item 513).
 - 2026-12-16 Typefaces cut to two: pixel for heads, Spectral for the rest. Supersedes the four-face rule.
