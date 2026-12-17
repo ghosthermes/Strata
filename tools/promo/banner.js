@@ -1,4 +1,4 @@
-// Store banners (item 514): three concepts for the itch.io header, cut with the game's own
+// Store banners (item 515): three concepts for the itch.io header, cut with the game's own
 // woodcut carving (page/23-woodcut.js), the core-sample logo glyphs (page/03-menu.js) and the
 // Pigment pack's inks. Run after `cargo run --release --bin strata -- game`:
 //   node tools/promo/banner.js
