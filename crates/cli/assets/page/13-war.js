@@ -431,5 +431,74 @@
   }
 
   // (for the page tests: how many graves the map holds, and how many months each war's road has)
+  // ---------- how a war ended (item 517) ----------
+  // Raven, 17 Dec 2026, after a long play: "war conclusions go by in a flash, sometimes leaving
+  // me confused how it even concluded." Thesis: a peace is a line in the chronicle and a change on
+  // the map. Counter: at the fast speeds a year is under a second, the line is one of dozens, and
+  // only a side whose will gave out ever stopped the clock, and then only if no war had stopped it
+  // in five years. Synthesis: every war of the seat's that ends stops the clock on a card that
+  // leads with what was settled and the figures the war stood at when it ended (the front, each
+  // side's will, the months and the dead, and the land that changed hands), with the chronicle's
+  // own sentence under them. The figures are the last the page read while the war was on.
+  const warsMine = () => !F || !F.seat || F.seat.over ? [] : (F.wars || []).filter(w => w.mine && w.sup && w.dead).map(w => {
+    const them = w.mine > 0 ? w.b : w.a, us = w.mine > 0 ? w.a : w.b;
+    return { key: w.since + ":" + w.a[0] + ":" + w.b[0], since: w.since, a: w.a, b: w.b, foe: them[0], name: F.pn[them[0]], led: us[0] === F.seat.polity ? "" : F.pn[us[0]],
+      crisis: w.crisis > 0, score: w.score * w.mine, will: [w.sup[0][0], w.sup[1][0]], dead: w.dead.slice(0, 2), age: w.age, y: F.y };
+  });
+  // who signed: the player's own hand at the table is remembered until the war is seen to be over
+  let signedBy = null;
+  for (const k of ["make_peace", "propose_peace", "answer_offer"]) {
+    const f = X[k]; if (!f) continue;
+    X[k] = (...a) => { const r = f(...a); if (r && (k !== "answer_offer" || a[1])) { signedBy = k === "answer_offer" ? "took" : "put"; setTimeout(warEndNow, 0); } return r; };
+  }
+  // the wars told of that are no longer fought; `realmWas` is the realm's land when last told
+  function warEnds(warsWas, realmWas) {
+    if (!F.seat || F.seat.over) return null;
+    const on = new Set(warsMine().map(w => w.key)), w = (warsWas || []).find(x => !x.crisis && !on.has(x.key));
+    if (!w) return null;
+    const now = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
+    const won = [...now].filter(i => !realmWas.has(i)), lost = [...realmWas].filter(i => !now.has(i));
+    // the chronicle's line for it: the newest that names the other realm and tells of an end
+    const ev = events.slice(-600).reverse().find(e => e[0] >= w.y && (e[2] === 21 || (e[2] === 20 && /gave in\.|went home\.|being no more\./.test(e[3]))) && e[3].includes(w.name));
+    // (and what the chronicle said of either camp while it ended: a front that turned, a realm that is no more)
+    const me = F.pn[F.seat.polity], near = events.slice(-600).filter(e => e[0] >= w.y && e[2] === 20 && (e[3].includes(w.name) || e[3].includes(me))).map(e => e[3]).join(" ");
+    const by = signedBy || (/being no more\./.test(near) || !F.r.some(r => r[1] === w.foe) ? "gone" : /regiments of the .* turned|has turned: its soldiers/.test(near) ? (new RegExp("(regiments|front) of the " + me.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(near) ? "turned" : "theirs turned") : null);
+    signedBy = null;
+    return { w, won, lost, ev, by };
+  }
+  function warEndCard(end) {
+    const { w, won, lost, ev } = end, text = ev ? strip(ev[3]).replace(/^Year \d+: /, "") : "";
+    const gave = /gave in\./.test(text) ? (text.startsWith("The " + F.pn[F.seat.polity]) ? -1 : 1) : 0, both = /went home\./.test(text);
+    const names = ix => ix.map(i => world.regions[i].name).join(", ");
+    const out = won.length && !lost.length ? ["Won", "good"] : lost.length && !won.length ? ["Lost", "bad"] : gave > 0 ? ["Won", "good"] : gave < 0 ? ["Lost", "bad"] : ["No land changed hands", ""];
+    const how = both ? "Neither side could carry it further" : gave > 0 ? "Their will to fight gave out" : gave < 0 ? "Your will to fight gave out" : end.by === "took" ? "You took their offer" : end.by === "put" ? "They signed your terms" : end.by === "gone" ? "Their realm is no more" : end.by === "turned" ? "Your front turned on its officers" : end.by === "theirs turned" ? "Their front turned on its officers" : end.by === "reign" ? "A new hand on your seat ends its wars" : w.led ? "Signed by the " + w.led + ", who led your side" : "Signed at the table";
+    const months = Math.max(1, Math.round(w.age * 12)), n0 = x => Math.round(x).toLocaleString();
+    const row = (k, v, tone) => "<div><span>" + k + '</span><b class="' + (tone || "") + '">' + v + "</b></div>";
+    // what the peace carries beyond the fighting: the chronicle's sentences after its first
+    const terms = text.split(/(?<=\.) /).slice(1);
+    const h = '<div class="warend"><h3>Paused · year ' + (F.y + 1) + "</h3><h2>" + esc("Peace with the " + w.name) + "</h2>" +
+      '<div class="stats"><span class="badge ' + out[1] + '">' + esc(out[0]) + '</span><span class="badge">' + esc(how) + "</span></div>" +
+      '<div class="live">' +
+      (won.length ? row("Taken", '<span class="ins">' + esc(names(won)) + "</span>", "good") : "") + (lost.length ? row("Given up", '<span class="ins">' + esc(names(lost)) + "</span>", "bad") : "") +
+      row(tt("war", "The front") + " when it ended", signed(w.score * 100) + (w.score > 0.005 ? ", your way" : w.score < -0.005 ? ", their way" : ""), w.score > 0.005 ? "good" : w.score < -0.005 ? "bad" : "") +
+      row(tt("will to fight", "Will to fight") + ", yours", n0(w.will[0]), w.will[0] <= w.will[1] ? "bad" : "") + row("Will to fight, theirs", n0(w.will[1]), w.will[1] < w.will[0] ? "good" : "") +
+      row("Lasted", months + (months === 1 ? " month" : " months")) +
+      row(tt("dead at the front", "Dead") + ", yours", n0(w.dead[0]), w.dead[0] >= 1 ? "bad" : "") + row("Dead, theirs", n0(w.dead[1])) +
+      "</div>" + roadHTML(w) +
+      (terms.length ? '<div><h3>The terms</h3><ul class="plain">' + terms.map(t => "<li>" + rich(t) + "</li>").join("") + "</ul></div>" : "") +
+      (text ? '<details class="more"><summary>the chronicle</summary><div>' + rich(text.split(/(?<=\.) /)[0]) + "</div></details>" : "") +
+      runupHTML(["war:" + w.foe], -1) +
+      '<div class="row"><button id="tolev">Open the War page</button><button id="goon2" aria-pressed="true">Carry on</button></div></div>';
+    const c = $("card"); c.hidden = false; c.classList.remove("start"); c.innerHTML = h;
+    $("tolev").onclick = () => { c.hidden = true; subSel.realm = "war"; showTab("realm"); };
+    $("goon2").onclick = () => { c.hidden = true; play(); };
+    plogNote("WAR ENDED " + w.name + ": " + out[0] + ", " + how);
+  }
+  // a peace the player signed is shown as soon as it is signed, with the clock stopped
+  function warEndNow() {
+    if (!SEEN || !F || !F.seat) return;
+    const end = warEnds(SEEN.wars, SEEN.realm); if (!end) return;
+    SEEN = snapSeen(); pause(); subSel.realm = "war"; if (tab === "realm") render(); warEndCard(end);
+  }
   window.__strata.graves = () => graves.length;
   window.__strata.roads = () => [...ROADS.values()].map(r => r.length);

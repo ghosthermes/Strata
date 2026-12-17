@@ -1,0 +1,28 @@
+# Strata state, as of 2026-12-17
+
+## Release
+- itch.io early access opens 2026-12-29 on blacklotusreforged.itch.io. Free, with a suggested $5 donation.
+- Store page goes public 2026-12-18. Freeze 2026-12-21. Internal playtest 2026-12-22 and 23.
+- The December build is 0.15x, marked In development. The 1.0 goals are unchanged.
+- Cadence: the public itch build updates monthly when GitHub Actions minutes reset. The development build keeps moving.
+- The release must carry an honest AI disclosure on itch and Steam. Nothing in the game is AI art.
+
+## Work in flight
+- Main was 0.144.1 on 2026-12-12. Lane 1 list (war W1 to W6, items 443, 444, 272, 342, 222) merged.
+- First-impression fixes: PR 36 (items 478 to 490), PR 44 (items 499 to 509, two typefaces: pixel heads, Spectral for the rest).
+- Icons for resources and stats, item 513, PR 46 merged 2026-12-17. Next free item ID 514.
+- Credit triangle approved 2026-12-16. Engine work on capital may start on a branch, off main until after 2026-12-29.
+- Countertendencies approved 2026-12-16: one new lever (Pace of work) and a window tying Marx's six. Limited liability on PR 40.
+- Superstructural player agency: design drafted, approval cards D1 to D5 sent 2026-12-05.
+
+## Updates (since 2026-12-17)
+- The backlog is cut into named Updates (docs/PROCESS.md, "Updates"); column I of the Backlog sheet says which. Fortunian = 0.147.0 shipped. Next: Wuliuan (credit, about 7 Jan), Drumian, Guzhangian, Paibian, Jiangshanian, Tremadocian, Floian (1.0 candidate), Dapingian = 1.0.0.
+- The old M7 expansions are ordinary backlog now, in Updates after 1.0.
+- Every Update gets a new itch cover (630x500) drawn by the game's code. Store banner is item 515. Next free item ID 533.
+
+## Open for Ghosthermes
+- Ruler window (item 122).
+- BLR itch studio profile, drafts in the Duet project files, awaiting a verdict.
+- Long-play fixes, items 516 to 524 (Raven's play of 2026-12-17): tooltips at speeds 4 and 5, news told the same at every speed, war result card, native titles into the tip window, map views that explain themselves and letter their own lands, loading plate, war fronts, About in order, Copy my play log. Page only. Test tools/page/longplay.js.
+- First itch player comment (remullian, 2026-12-17) logged as items 525 to 529: product inputs and outputs, map room, a visible legislature, trade policies, inflow and outflow reports.
+- No play log has reached the store since 2026-12-12: logging waits for the consent card's yes.

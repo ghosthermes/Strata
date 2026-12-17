@@ -1,10 +1,24 @@
 name: check
+# Minutes (16 Dec 2026: December's runs spent the month's whole free allowance). Each run of
+# this file is about three runner hours, most of it the bite gate. So: a pull request runs it;
+# the merge to main does not run it again (the branch was green on main's history); a new push
+# to a pull request cancels the run it replaces; a change that touches only notes, the release
+# kit, promo tools or the docs runs nothing. A run can still be started by hand from Actions.
 on:
-  push:
-    branches: [main]
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'changes/**'
+      - 'release/**'
+      - 'tools/promo/**'
+      - 'docs/**'
+      - '.github/workflows/itch.yml'
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 # Four jobs side by side (three from 0.115.0; the page job from item 220). Thesis (to 0.114): one job, thirty minutes. Counter: the
 # suite outgrew it; from 5 December nearly every run was cut off at thirty minutes, the "does it
 # bite" gate alone taking about as long on four cores. Synthesis: the gate gets its own job and

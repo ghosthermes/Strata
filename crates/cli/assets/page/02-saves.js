@@ -47,17 +47,35 @@
     return d;
   }
   function saveCode() { return "STRATA." + b64.to(JSON.stringify({ f: SAVE_FORMAT, v: VERSION, e: ENGINE, g: bootGen, m: RAW.map_print() >>> 0, k: worldSum(), seed, seat: bootSeat, era, log: LOG, st: storyState() })); }
-  function autosave() { try { if (started) localStorage.setItem("strata-save", saveCode()); } catch (e) {} }
-  function loadCode(code) {
+  let autosaveWarned = false;
+  function autosave() {
+    if (!started) return;
+    try { localStorage.setItem("strata-save", saveCode()); autosaveWarned = false; }
+    catch (e) { if (!autosaveWarned && !broken) { autosaveWarned = true; try { toast(rich("This browser would not keep your game on this device. Open Save and copy the save code to keep it."), "bad"); } catch (_) {} } }
+  }
+  // (a save is its world's seed and every choice made, played again: a long game takes a while)
+  const REPLAY_NOTE = "A save is replayed from its first day, so a long game takes longer.";
+  function loadCode(code, noBack) {
     let d;
     try { d = JSON.parse(b64.from(String(code).trim().replace(/^STRATA\./, ""))); } catch (e) { return "That is not a Strata save code."; }
     d = liftSave(d);
     if (typeof d === "string") return d;
-    if (timer) play();
+    // every op must be one this build knows, before the game on screen is touched: a code from a
+    // newer build can name an op this one lacks, and a half-replayed world would then be autosaved
+    const okOp = op => typeof op === "number" ? Number.isInteger(op) && op >= 0 && op <= 1e7
+      : Array.isArray(op) && Number.isInteger(op[0]) && op[0] > 0 && op[0] < OPS.length && op.slice(1).every(a => a === null || (typeof a === "number" && Number.isFinite(a)));
+    if (!d.log.every(okOp)) return "This save names a choice this build does not know. It was probably made on a newer build: open it on version " + (d.v || "a later one") + " or later.";
+    pause();   // (a card over the game stops its clock: item 516)
+    let before = null; if (started) { try { before = saveCode(); } catch (e) {} }
     seed = d.seed; era = d.era | 0; sel = -1;
     const hasGen = d.g >= 1 && d.g <= RAW.gen();
     boot(d.seat, hasGen ? d.g : RAW.gen());
-    for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); }
+    try { for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); } }
+    catch (e) {
+      if (broken) throw e;   // the engine stopped: its own card says so, and the autosave is untouched
+      if (before && !noBack) { const back = loadCode(before, true); return "That save could not be replayed on this build, so the game you had is back" + (back ? ". " + back : "."); }
+      started = false; sel = -1; boot(-1); startCard(); render(); return "That save could not be replayed on this build.";
+    }
     LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel; histReset(); histTick(); fitRealm();
     try { storyRestore(d.st); } catch (e) {}
     started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); plogStart("loaded");
@@ -96,7 +114,7 @@
       '<button data-slotgo="load">Load</button>' + (started ? '<button data-slotgo="over">Save over</button>' : "") + '<button data-slotgo="del">Delete</button></div></div>';
   }
   function saveCard() {
-    if (timer) play();
+    pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const box = 'width:100%;box-sizing:border-box;background:#1d2021;color:#ebdbb2;border:1px solid #665c54;font-family:monospace;font-size:12px;line-height:1.3;padding:6px;word-break:break-all';
     let code = ""; if (started) { try { code = saveCode(); } catch (e) { code = ""; } }
@@ -111,7 +129,7 @@
     if ($("slotnew")) $("slotnew").onclick = () => { const m = slotSave($("slotname").value, -1); saveCard(); $("slotmsg").textContent = m || "Kept."; };
     c.querySelectorAll(".slot button").forEach(b => b.onclick = () => {
       const k = +b.closest(".slot").dataset.slot, go = b.dataset.slotgo, x = slotsRead()[k]; if (!x) return saveCard();
-      if (go === "load") { const was = started, m = loadCode(x.code); if (m) { if (!started && !was) { $("slotmsg").textContent = m; return; } saveCard(); $("slotmsg").textContent = m; } return; }
+      if (go === "load") { slowly("Loading " + x.name, REPLAY_NOTE, () => { const was = started, m = loadCode(x.code); if (m) { if (!started && !was) { $("slotmsg").textContent = m; return; } saveCard(); $("slotmsg").textContent = m; } }); return; }
       if (go === "over") { const m = slotSave(x.name, k); saveCard(); $("slotmsg").textContent = m || "Kept over " + x.name + "."; return; }
       // a delete asks once, on the button itself
       if (b.dataset.sure) { const s = slotsRead(); s.splice(k, 1); slotsWrite(s); saveCard(); $("slotmsg").textContent = "Deleted " + x.name + "."; return; }
@@ -124,7 +142,7 @@
       const done = y => { $("savemsg").textContent = y ? "Copied, " + t.value.length + " characters." : "This browser blocked the copy. The code is selected: copy it by hand."; };
       if (ok || !navigator.clipboard) done(ok); else navigator.clipboard.writeText(t.value).then(() => done(true), () => done(false));
     };
-    $("saveload").onclick = () => { const v = $("savecode").value.trim(); if (!v) { $("savemsg").textContent = "The box is empty. Paste a save code first."; return; } const was = started, m = loadCode(v); if (m) { if (!started && !was) { $("savemsg").textContent = m; return; } saveCard(); $("savemsg").textContent = m; } };
+    $("saveload").onclick = () => { const v = $("savecode").value.trim(); if (!v) { $("savemsg").textContent = "The box is empty. Paste a save code first."; return; } slowly("Loading the save", REPLAY_NOTE, () => { const was = started, m = loadCode(v); if (m) { if (!started && !was) { $("savemsg").textContent = m; return; } saveCard(); $("savemsg").textContent = m; } }); };
     $("goon").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
   // What this build is and how it was made. Reached from the start screen and from the menu.
@@ -135,8 +153,13 @@
   // link (its number, era, map maker and seat, after the #, so it never reaches any server), and
   // a reign's story is copied as plain text for any chat or forum. A link opened starts on the
   // start card of that world with that seat picked; nothing is played for the friend.
-  function worldLink() {
-    const at = String(location.href).replace(/#.*$/, "");
+  // Where a shared link sends a friend. The downloaded file's own address is a path on this
+  // player's disk, and an itch.io frame's address changes with every upload, so from those the
+  // link names the public copy instead.
+  const SHARE_AT = "https://ghosthermes.github.io/Strata/";
+  function worldLink(local) {
+    const away = location.protocol === "file:" || /(^|\.)itch\.zone$/.test(location.hostname);
+    const at = !local && away ? SHARE_AT : String(location.href).replace(/#.*$/, "");
     return at + "#world=" + seed + "&era=" + era + "&gen=" + bootGen + (bootSeat >= 0 ? "&seat=" + bootSeat : sel >= 0 ? "&seat=" + sel : "");
   }
   // the world a link names, or null: { seed, era, gen, seat }
@@ -149,7 +172,7 @@
     return { seed: s, era: [0, 80, 160, 240].includes(e) ? e : 160, gen: +q.gen >= 1 ? +q.gen | 0 : 0, seat: q.seat !== undefined && +q.seat >= 0 ? +q.seat | 0 : -1 };
   }
   // keep the address bar on the world being played, so copying it from there works too
-  function markLink() { try { history.replaceState(null, "", worldLink()); } catch (e) {} }
+  function markLink() { try { history.replaceState(null, "", worldLink(true)); } catch (e) {} }
   // Text to the clipboard; ok(true) when it got there. A page from a file or in a frame may be
   // refused the clipboard; then the text is offered in a box, selected, to copy by hand.
   function copyText(text, ok) {

@@ -30,6 +30,7 @@ const PAGE_PARTS: &[(&str, &str)] = &[
     ("03-menu.js", include_str!("../assets/page/03-menu.js")),
     ("04-data.js", include_str!("../assets/page/04-data.js")),
     ("05-glossary.js", include_str!("../assets/page/05-glossary.js")),
+    ("25-icons.js", include_str!("../assets/page/25-icons.js")),
     ("06-story.js", include_str!("../assets/page/06-story.js")),
     ("07-buildings.js", include_str!("../assets/page/07-buildings.js")),
     ("08-playlog.js", include_str!("../assets/page/08-playlog.js")),
@@ -40,6 +41,7 @@ const PAGE_PARTS: &[(&str, &str)] = &[
     ("19-living.js", include_str!("../assets/page/19-living.js")),
     ("24-projection.js", include_str!("../assets/page/24-projection.js")),
     ("21-hegemony.js", include_str!("../assets/page/21-hegemony.js")),
+    ("26-views.js", include_str!("../assets/page/26-views.js")),
     ("12-politics.js", include_str!("../assets/page/12-politics.js")),
     ("13-war.js", include_str!("../assets/page/13-war.js")),
     ("14-panes.js", include_str!("../assets/page/14-panes.js")),
@@ -65,27 +67,42 @@ fn game_source() -> String {
     page
 }
 const FONT: &[u8] = include_bytes!("../assets/opendyslexic-latin-400-normal.woff2");
-
-/// The page's own faces, latin subsets, carried inside the one file so that it asks no other
-/// server for them (they came from Google Fonts until 17 Dec 2026): family, weight, style, file.
-/// Licences beside the files in `assets/fonts`.
-const FACES: &[(&str, u16, &str, &[u8])] = &[
-    ("Cinzel", 600, "normal", include_bytes!("../assets/fonts/cinzel-latin-600-normal.woff2")),
-    ("Cinzel", 700, "normal", include_bytes!("../assets/fonts/cinzel-latin-700-normal.woff2")),
-    ("Spectral", 400, "normal", include_bytes!("../assets/fonts/spectral-latin-400-normal.woff2")),
-    ("Spectral", 400, "italic", include_bytes!("../assets/fonts/spectral-latin-400-italic.woff2")),
-    ("Spectral", 600, "normal", include_bytes!("../assets/fonts/spectral-latin-600-normal.woff2")),
-    ("Spectral", 700, "normal", include_bytes!("../assets/fonts/spectral-latin-700-normal.woff2")),
-    ("DotGothic16", 400, "normal", include_bytes!("../assets/fonts/dotgothic16-latin-400-normal.woff2")),
-    ("Atkinson Hyperlegible Mono", 400, "normal", include_bytes!("../assets/fonts/atkinson-hyperlegible-mono-latin-400-normal.woff2")),
-    ("Atkinson Hyperlegible Mono", 600, "normal", include_bytes!("../assets/fonts/atkinson-hyperlegible-mono-latin-600-normal.woff2")),
+/// The faces the game page sets its type in, embedded so the page asks no font server for anything.
+/// Each is a woff2 from Fontsource (SIL Open Font License, see assets/fonts/OFL.txt): family, weight,
+/// style, the characters it covers, and the file. The symbols file holds the few DotGothic16 shapes the
+/// page draws outside Latin (an arrow, squares, triangles, circles, a diamond, a sharp).
+const WEBFONTS: &[(&str, &str, &str, &str, &[u8])] = &[
+    ("Cinzel", "600", "normal", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD", include_bytes!("../assets/fonts/cinzel-latin-600-normal.woff2")),
+    ("Cinzel", "600", "normal", "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF", include_bytes!("../assets/fonts/cinzel-latin-ext-600-normal.woff2")),
+    ("Cinzel", "700", "normal", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD", include_bytes!("../assets/fonts/cinzel-latin-700-normal.woff2")),
+    ("Cinzel", "700", "normal", "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF", include_bytes!("../assets/fonts/cinzel-latin-ext-700-normal.woff2")),
+    ("Spectral", "400", "normal", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD", include_bytes!("../assets/fonts/spectral-latin-400-normal.woff2")),
+    ("Spectral", "400", "normal", "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF", include_bytes!("../assets/fonts/spectral-latin-ext-400-normal.woff2")),
+    ("Spectral", "600", "normal", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD", include_bytes!("../assets/fonts/spectral-latin-600-normal.woff2")),
+    ("Spectral", "600", "normal", "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF", include_bytes!("../assets/fonts/spectral-latin-ext-600-normal.woff2")),
+    ("Spectral", "700", "normal", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD", include_bytes!("../assets/fonts/spectral-latin-700-normal.woff2")),
+    ("Spectral", "700", "normal", "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF", include_bytes!("../assets/fonts/spectral-latin-ext-700-normal.woff2")),
+    ("Spectral", "400", "italic", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD", include_bytes!("../assets/fonts/spectral-latin-400-italic.woff2")),
+    ("Spectral", "400", "italic", "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF", include_bytes!("../assets/fonts/spectral-latin-ext-400-italic.woff2")),
+    ("DotGothic16", "400", "normal", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD", include_bytes!("../assets/fonts/dotgothic16-latin-400-normal.woff2")),
+    ("DotGothic16", "400", "normal", "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF", include_bytes!("../assets/fonts/dotgothic16-latin-ext-400-normal.woff2")),
+    ("DotGothic16", "400", "normal", "U+2192,U+25A0-25A1,U+25B2,U+25BC,U+25C6,U+25CB,U+25CF,U+266F", include_bytes!("../assets/fonts/dotgothic16-symbols-400-normal.woff2")),
+    ("Atkinson Hyperlegible Mono", "400", "normal", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD", include_bytes!("../assets/fonts/atkinson-hyperlegible-mono-latin-400-normal.woff2")),
+    ("Atkinson Hyperlegible Mono", "400", "normal", "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF", include_bytes!("../assets/fonts/atkinson-hyperlegible-mono-latin-ext-400-normal.woff2")),
+    ("Atkinson Hyperlegible Mono", "600", "normal", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD", include_bytes!("../assets/fonts/atkinson-hyperlegible-mono-latin-600-normal.woff2")),
+    ("Atkinson Hyperlegible Mono", "600", "normal", "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF", include_bytes!("../assets/fonts/atkinson-hyperlegible-mono-latin-ext-600-normal.woff2")),
 ];
 
-fn faces() -> String {
-    FACES
-        .iter()
-        .map(|(family, weight, style, data)| format!("@font-face {{ font-family: \"{family}\"; src: url(data:font/woff2;base64,{}) format(\"woff2\"); font-weight: {weight}; font-style: {style}; font-display: swap; }}\n", base64(data)))
-        .collect()
+/// The @font-face rules for WEBFONTS, set where the game's style sheet holds `/*WEBFONTS*/`.
+fn webfonts() -> String {
+    let mut css = String::new();
+    for (family, weight, style, range, data) in WEBFONTS {
+        css.push_str(&format!(
+            "@font-face {{ font-family: \"{family}\"; src: url(data:font/woff2;base64,{}) format(\"woff2\"); font-weight: {weight}; font-style: {style}; font-display: swap; unicode-range: {range}; }}\n",
+            base64(data)
+        ));
+    }
+    css
 }
 
 fn base64(data: &[u8]) -> String {
@@ -134,7 +151,7 @@ fn main() {
         let bytes = fs::read(&wasm).expect("read the wasm (cargo build --release -p strata-web --target wasm32-unknown-unknown)");
         // the engine's own fingerprint goes into every save, so a save made on another engine says so
         let engine = format!("{:08x}", bytes.iter().fold(0x811c9dc5u32, |h, b| (h ^ *b as u32).wrapping_mul(0x01000193)));
-        let page = game_source().replace("/*FACES*/", &faces()).replace("/*FONT*/", &base64(FONT)).replace("/*ENGINE*/", &engine).replace("/*TEXT*/null", &text::json()).replace("/*WASM*/", &base64(&bytes));
+        let page = game_source().replace("/*WEBFONTS*/\n", &webfonts()).replace("/*FONT*/", &base64(FONT)).replace("/*ENGINE*/", &engine).replace("/*TEXT*/null", &text::json()).replace("/*WASM*/", &base64(&bytes));
         fs::create_dir_all(&out).expect("create output folder");
         fs::write(out.join("index.html"), &page).expect("write game");
         let head = "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n";

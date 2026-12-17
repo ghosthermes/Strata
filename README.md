@@ -9,7 +9,7 @@ It sits between a colony sim and a map game in the manner of Victoria 3 and Crus
 tone is closer to a cyberpunk tabletop setting than to fantasy. There are no textures: everything
 on screen is drawn by code.
 
-Version 0.146.0. See [CHANGELOG.md](CHANGELOG.md) for what is in it and
+Version 0.150.0. See [CHANGELOG.md](CHANGELOG.md) for what is in it and
 [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) for how the simulation works today.
 [docs/PROCESS.md](docs/PROCESS.md) says how it is developed: milestones, gates and when an item counts as done.
 
@@ -91,4 +91,5 @@ The older commands still work and are useful for reading a world without playing
 ## Licence
 
 MIT. See [LICENSE](LICENSE). The bundled OpenDyslexic font is under the SIL Open Font License
-(`crates/cli/assets/OFL.txt`).
+(`crates/cli/assets/OFL.txt`), and so are the bundled Cinzel, Spectral, DotGothic16 and Atkinson
+Hyperlegible Mono fonts (`crates/cli/assets/fonts/OFL.txt`).

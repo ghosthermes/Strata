@@ -1,0 +1,77 @@
+name: itch
+# Push the released build to itch.io with butler (item 496). Runs only when someone presses
+# "Run workflow" on the Actions tab: nothing reaches itch on a push or a merge.
+#   - the page:  the repository variable ITCH_GAME, as "user/game" (from the page's URL,
+#                user.itch.io/game). Set it once under Settings, Secrets and variables, Actions.
+#   - the key:   the repository secret BUTLER_API_KEY (itch.io/user/settings/api-keys).
+# It packages docs/index.html, the last released build, with release/itch/package.sh (which
+# checks the version, the play-log guard and that the page asks for nothing over the network),
+# then pushes two channels, each stamped with VERSION from page/01-core.js:
+#   html     the browser embed (index.html at the root; itch tags the channel as HTML)
+#   offline  the one-file download, strata-offline-<version>.html
+# butler sends only what changed, and a channel keeps its upload on the page between pushes, so
+# the page's settings (the "played in the browser" tick, the embed size) stay as they were.
+on:
+  workflow_dispatch:
+    inputs:
+      channels:
+        description: Which uploads to push
+        type: choice
+        options: [both, html, offline]
+        default: both
+      dry_run:
+        description: Package and show what would change, but push nothing
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: itch
+  cancel-in-progress: false
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ITCH_GAME: ${{ vars.ITCH_GAME }}
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the page and the key are set
+        run: |
+          [ -n "$ITCH_GAME" ] || { echo "::error::Set the repository variable ITCH_GAME to user/game"; exit 1; }
+          case "$ITCH_GAME" in */*) ;; *) echo "::error::ITCH_GAME must look like user/game, not $ITCH_GAME"; exit 1;; esac
+          [ -n "$BUTLER_API_KEY" ] || { echo "::error::Add the repository secret BUTLER_API_KEY"; exit 1; }
+      - name: Package
+        id: pkg
+        run: |
+          sh release/itch/package.sh
+          ver=$(grep -o 'VERSION *= *"[0-9.]*"' crates/cli/assets/page/01-core.js | grep -o '[0-9][0-9.]*')
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"
+          mkdir -p out/itch/html out/itch/offline
+          unzip -q "out/itch/strata-web-$ver.zip" -d out/itch/html
+          cp "out/itch/strata-offline-$ver.html" out/itch/offline/
+          ls -lR out/itch/html out/itch/offline
+      - name: Fetch butler
+        run: |
+          curl -sSfL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          mkdir -p "$HOME/butler" && unzip -q butler.zip -d "$HOME/butler" && chmod +x "$HOME/butler/butler"
+          echo "$HOME/butler" >> "$GITHUB_PATH"
+          "$HOME/butler/butler" -V
+      - name: Push
+        env:
+          VER: ${{ steps.pkg.outputs.ver }}
+          WHICH: ${{ inputs.channels }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          push() {
+            if [ "$DRY" = "true" ]; then
+              butler status "$ITCH_GAME:$2" || true
+              echo "dry run: would push $1 to $ITCH_GAME:$2 as $VER"
+            else
+              butler push "$1" "$ITCH_GAME:$2" --userversion "$VER"
+            fi
+          }
+          if [ "$WHICH" = both ] || [ "$WHICH" = html ]; then push out/itch/html html; fi
+          if [ "$WHICH" = both ] || [ "$WHICH" = offline ]; then push out/itch/offline offline; fi
+          butler status "$ITCH_GAME" || true

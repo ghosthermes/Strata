@@ -3,6 +3,161 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.150.0
+
+Fixes from Raven's long play (516-524, 530) and a map that shows what the engine moved (531,
+532). Page only: the simulation and the pinned table are untouched. These reach itch.io with
+the Wuliuan Update.
+
+Raven, 17 Dec, after a long play: "the main problems i noticed were how tooltips didn't always show up or were not helpful or were not in ux style. or how the game mechanisms can fail to update on non 3-speed settings like 4 or 5 or 1 or 2. there should be a loading banner when the game is loading especially on startup. war borders could look cooler. war conclusions go by in a flash, sometimes leaving me confused how it even concluded." Later the same hour: "mapmode tooltips don't explain the map modes hovered over, dynamic with the map viewer mode", "it would be best if many map modes swapped the country titles for blob titles of whatever map mode blobs form", "make the about update changelog in game chronological", and, on gathering play data from itch, "oh absolutely" to an opt-in button.
+
+- **516 The same game at every speed.** Three faults, all in the page, none in the engine. (a) At speeds 4 and 5 no tooltip in a pane ever opened: the pane is drawn again inside a tip's quarter-second wait, the browser reports the pointer as newly arrived on the redrawn word, and the wait started over, for ever. The wait now survives a redraw and ends on the word under the pointer. Measured by hovering words in the Realm pane with the clock running: none opened at speed 4 or 5 before; after, every probe that still had its word under the pointer opened (5 of 5 at speed 4, 3 of 3 at speed 5). (b) News was told by comparing the world before and after each run of days, but the world is also read between beats (the front every fifth day of a war, speeds 1 to 3 only), and whatever such a read saw first, a letter from the other camp, a reign's end, was never told. What has been told is now kept apart from the frame, so every speed tells the same news. (c) A pause mid-month held figures up to a week old; a pause now reads the day's world. Also: the menu, About, Theme, View, Sound, Save and consent cards left the clock running under them; they stop it.
+- **517 How a war ended.** Every war of yours that ends stops the clock on a card: won, lost or no land changed hands; how it ended (whose will gave out, who signed, a front that turned, a realm that is no more, a new hand on the seat); the front, each side's will, the months, the dead, the land that changed hands, the war's road, the terms, and the run-up. Before, only a side whose will gave out stopped the clock, and only if no war had stopped it in five years; a signed peace was one line in the chronicle. With pauses off it comes as a letter that opens the card.
+- **518 Every explanation in the one window.** Some fifty controls still used the browser's own `title` box. Any `title` under the pointer is now taken into the game's tip window as it is met: same border, lockable, figures in the ledger face. Focus that follows a press no longer opens a tip (the map-view menu opened one over itself).
+- **519 The map's views explain themselves.** The view button, and each row of its menu, open a tip that says how to read that view (twelve new glossary entries, `view-*`). The pointer's box on the map leads with the view in force: the view's name, the region's figure and its band ("Hunger 32% · Hungry"), or a realm's strength in arms and its rank. In a ground view the tile card puts that view's row first, lit.
+- **520 Lands lettered by the view.** In Mode of production, Unrest, Hunger, Strain, Principal contradiction, Hegemony and Cultures, regions that touch and read alike are one land, lettered once in its colour with its figure averaged by people ("ANGRY 33%", "CAPITALIST", a culture's name). Realm names stay in Your realm, Polities, Strength, Causes, Trade and the ground views.
+- **521 The update list in order.** About lists what the build holds, then every version newest first (the file had 0.2 beside 0.131).
+- **522 A loading plate.** In the page's shell, so it is up before any script runs; names the step under way (the engine, then history run to the year of arrival); also covers a save being replayed. Still, no spinner (rule 388).
+- **523 War fronts.** Each camp's line runs along its own side of the border in its own ink (yours in bone) on a dark casing; the ground either side is scorched to a stipple that deepens with the war's age. The trench, its teeth, the graves and the arrows stay.
+- **524 Copy my play log.** Menu button. Packs the run's log (the same lines the claude.ai build files, with the save code) into a `STRATALOG1.` code on the player's clipboard. Nothing is sent; the itch copy still makes no network call. `node tools/playlog-read.js <code>` prints it.
+- New page part `26-views.js`. Test `tools/page/longplay.js` (21 checks). Page only: no engine change.
+
+**530 Best on desktop, said at phone width.**
+
+A site check found the game too small to play at phone width. Phones are not a target (standing rule: desktop only), so a window narrower than 760 px gets one closable line, "Best on desktop. Strata is drawn for a wide screen and a mouse." A desk never sees it. The same check found the frame grey for about 15 seconds with no word: the loading plate (522) is in the page's own markup, so it stands from the first paint, before the engine is read.
+
+The play-log card names two places for a code: a comment on the itch.io page, or the studio address (Raven, 17 Dec: "you can print my studio email").
+
+Raven, 17 Dec 2026, on the war fronts and the map views: they "still don't really move or visually
+indicate gameplay or trends of systems. its just fuzzy smoke."
+
+**531 Which way each land is going.**
+
+In the views of a figure (unrest, hunger, strain) the page keeps each region's figure month by
+month. A region whose figure moved over the past year carries one to three chevrons at its seat,
+up in the alarm ink or down in the calm one, by how far it moved. Each land's lettering carries
+its change ("STARVING 71% ▲38"), and so does the pointer's box. A region that held steady
+carries no mark.
+
+**532 The line that moves.**
+
+The smoke that rose along every front for the whole war is gone: it moved all the time and was
+tied to nothing. Smoke is left to the month and place of a battle. The line now stands where the
+engine has it: the ground the stronger side has crossed (up to six cells into the other's land at
+a full push) is hatched in the taker's ink, with both camps' lines on its far edge, and it steps
+with the month. Ground that changes hands flares once in the colour of whoever took it.
+
+Page only. Test: `tools/page/moves.js`.
+
+## 0.149.1
+
+Launch fixes before the page goes public on itch.io (code review, 17 Dec). Page and release kit
+only; the simulation and the pinned table are untouched.
+
+- The page starts in a browser that refuses storage (all cookies and site data blocked). The
+  sound settings read the device's storage at start outside a guard, and the refusal stopped the
+  whole page before the start card.
+- A save code that names a choice this build does not know (one made on a newer build) is refused
+  before the game on screen is touched, and a replay that fails part way puts the game you had
+  back. Before, the half-replayed world could be autosaved over your own game at the month's end.
+- When the device will not keep the month-end autosave (no room left), the game says so once and
+  points to the save code, where it kept quiet before.
+- "Copy this world's link" and the reign's text link to the public copy on GitHub Pages when the
+  game runs from a downloaded file or inside itch.io's frame. Before, the link was the file's path
+  on the player's own disk, or a frame address that changes with every upload.
+- The page carries its own type. Cinzel, Spectral, DotGothic16 and Atkinson Hyperlegible Mono
+  are embedded in the page (Latin and Latin Extended, plus the few DotGothic16 shapes the game
+  draws, about 260 KB), where before the page fetched them from Google Fonts at every start. The
+  page now makes no network call at all, so the store page's privacy line holds, and the offline
+  copy looks the same with no connection. The fonts are under the SIL Open Font License
+  (`crates/cli/assets/fonts/OFL.txt`).
+- `release/itch/package.sh` refuses a page that asks the network for anything by `href`,
+  `@import` or `url()`, and its version check matches `VERSION = "x.y.z"` exactly.
+
+## 0.149.0
+
+Icons for resources and figures (513): thirteen pixel marks in the top row, the start card and
+the era cards, each opening its figure's tooltip. Page only; the simulation and the pinned table
+are untouched.
+
+Raven, 16 Dec: "a major visual issue we are missing is icons to represent entire resources or stats. much like vic3 or ck3", "it would free up a lot of visual space, and a tooltip mouseover could explain an ambiguous icon".
+
+- Thirteen pixel marks drawn for Strata on an 11 by 11 grid, one ink each, in the manner of the counted figures: treasury (coin), the ruling line (rising bars), food in store (ear of grain), product (crate), people (the capped figure), tools (hammer), hunger (empty bowl), unrest (raised fist), strain (the triangle), regions (land in its border), war (crossed blades), causes (banner), trade (sail).
+- The top row shows each figure's mark in place of its word, beside the figure. The row is 60px high where it was 79.
+- Hovering or tabbing to a mark opens the figure's tooltip as the word did; the tooltip's heading shows the mark beside the name. A screen reader hears the name.
+- The seat's figures on the start card, and the hunger and war figures on the era cards, lead with marks; each says what it counts in its title.
+- A mark has no hue of its own. Where its figure is coloured by meaning (hunger, unrest) the mark takes that colour.
+- New page part `25-icons.js` (`ICONS`, `icon(key, name)`, `iconTT`). Test `tools/page/icons.js`.
+
+## 0.148.0
+
+The second round of first-impression fixes on the start screen, tooltips and map modes
+(499-509), and the release kit for itch.io: a butler upload workflow, store screenshots by one
+command, and CI that spends fewer minutes with the same four checks runnable locally (496-498).
+The simulation (crates/sim) and the pinned table are untouched.
+
+- The first screen, after a second outside first-impressions review (16 Dec). Tooltips: the line on how to work one shows on the first three and then no more, and never inside another tip; a tip opened from a word in another stands beside it, not over it; a tip opens in the window's thin line with a bone heading and turns gold only when it locks (Raven's card). The start card: it is set in two faces, the screen face for headings and era names and the book face for the rest (Raven's card); the seat's figures have a point between them and "tools among the best" reads as a figure; each lever says where it stands; the limit is said once over the contradictions, where "of its limit" broke over three lines; what scrolls under the pinned seat fades out, where a line was cut in half; Begin is the one filled button. The story so far: a realm that held out for the old order is said to have held out, and a realm that changed its order is named by the kind of change, where both were marked "Broke away"; a seat first founded under another realm's name says "Seat founded". The map: its modes open as a menu of our own in two columns, each mode with its swatch and a line on what it shows, in place of the browser's list (Raven's card); before a game, seen from far off, the realm picked has a heavier outline and the seat and border marks stand back (Raven's card: keep Pigment, clear the speckle). Test `tools/page/firstlook2.js`. (499-509)
+- Builds go to itch.io from GitHub: the "itch" workflow (Actions tab, run by hand) packages the released page and pushes it with butler as two uploads, the browser game and the one-file download, each stamped with the version. Nothing reaches itch on a merge. (496)
+- Store screenshots by one command: `node tools/promo/shots.js` shoots a seeded world at fixed moments (start card, first dilemma, map, treasury window, globe). The itch page copy names 0.147.0 features and its Play line matches pay what you want. (497)
+- CI spends less: the check workflow runs on pull requests only (not again on the merge to main), a new push cancels the run it replaces, and changes to notes, the release kit, promo tools or docs run nothing. `sh tools/gate.sh` runs the same four checks locally; while Actions is out of minutes, releases are uploaded to itch by hand (release/README.md). (498)
+
+## 0.147.0 "Fortunian"
+
+The first public build, on itch.io from 16 Dec 2026 (named releases: docs/PROCESS.md).
+
+
+Ledger windows behind food, product and treasury (491), named geography on the map (492), a
+start-map comparison with your pick (493), the legends as a chronicle (355), choices for a
+neighbour in arms (274), and a random-press soak test with the two crashes it found (494). The
+simulation (crates/sim) and the pinned table are untouched.
+
+- Item 274 (the window on a neighbour in arms offers little): the window now holds the two
+  choices the engine already has for a neighbour. Declare war opens the goal card (or the button
+  says what forbids it: a truce, a tie of subjection), and the border with that realm can be shut
+  or set back to follow policy in place, read back from the engine. A question that is gathering
+  is unchanged: it has no choice until it is asked. Test: tools/page/neighbour.js.
+- Item 355 (Legends read as a chronicle), the layout half: in Legends a year is written once in
+  the margin, at the first line under it, with a rule above; a year in which one of your reigns
+  began is headed with the order that took the seat. The Record's voice waits for the language
+  pass (M9); a reign copied out as text shipped with item 223. Test: tools/page/history.js.
+- Item 491, windows behind food, product and the treasury (C3 of the outside first-impressions
+  review of 16 Dec, kept then for after launch). Page only: the engine and the pinned table are
+  byte-identical; the frame carries one more figure per region (what it makes).
+  
+  - 491: a tap on Food in store, Product or Treasury in the top row opens a window, as Hunger and
+    Unrest do. Food: what fills and empties the store in a month, where people go hungry, the price
+    of grain and your hand on it, and buttons to send grain, build farms, the Market and the Hunger
+    window. Product: the eight goods by what is made of each, the regions by their share and what
+    they make a thousand people, strikes, sites going up and goods short, and buttons to Build,
+    the Market and each lever. Treasury: the largest lines of the books, what is promised for the
+    year ahead, debt, credit and a war's draw, and buttons to the Books, levies and aid, and each
+    lever. The clock stops while a window is open and runs again when it shuts. Test:
+    tools/page/ledger.js.
+- Item 492, named geography (C4 of the outside first-impressions review of 16 Dec: "ranges,
+  rivers and seas lettered on the map as an atlas does"). Every world of the looping generators
+  now carries up to six seas, six ranges, six great rivers and three lakes, found from the ground
+  as it stands (the points of salt water farthest from any shore, the highest land in runs that
+  touch, the longest stem to each river mouth, the largest lakes) and named in the tongue of the
+  nearest region, from dice of their own seeded by the world: the same world always carries the
+  same names, no two features share one, and none takes a region's. The map letters them in its
+  quiet ink only where nothing else stands: seas at every zoom, ranges and lakes a step in,
+  rivers a step further. View has "Names on the map" to put them away. No engine change: the
+  generator, the world's checksum and the pinned table are untouched (crates/web/src/geo.rs
+  reads the finished world). Tests: a unit test in geo.rs, tools/page/geo.js.
+- Item 493, a neighbour weighed against your pick (C2 of the outside first-impressions review of
+  16 Dec: "inspect a neighbour without losing your pick"). Before a game, the map's hover over
+  another realm sets it beside the realm picked: regions, people, tools a head, hunger and
+  unrest, the better of each pair marked. Over the picked realm, and once play begins, the hover
+  is as it was. Test: tools/page/beside.js.
+- Item 494, a random-press soak, and the two crashes it found. `tools/page/soak.js` presses
+  whatever stands on the screen with seeded dice (buttons, links, the top row, the map, the wheel,
+  Escape) between runs of months, and fails on any script error; sixteen worlds across the four
+  eras were run on 16 Dec. Fixed: pressing "Decide" (or a window's "Open it") for a question that
+  had lapsed since the button was drawn threw and left the card empty; it now does nothing and
+  the button goes. Fixed: a word pressed inside a tooltip that had already left the stack put its
+  tip a level too deep, and the next close threw, leaving tips stuck open; the stack no longer
+  takes a gap.
+
 ## 0.146.0
 
 The first screen after an outside first-impressions review (items 478 to 490), the play map in the

@@ -6,10 +6,12 @@
 </style>
 
 <div class="frame" id="frame">
+  <div id="loading" role="status" aria-live="polite"><div class="win"><b>STRATA</b><span id="loadwhat">Loading the engine</span><small id="loadnote">One file, no server: the whole simulation is in this page. A few seconds.</small></div></div>
+  <div id="deskonly" role="note"><span><b>Best on desktop.</b> Strata is drawn for a wide screen and a mouse.</span><button type="button" aria-label="Close this note" onclick="this.parentNode.hidden=true">Close</button></div>
   <div class="top">
-    <button class="brand" id="brand" title="Menu" aria-label="Strata: menu" style="background:none;border:0;padding:0;box-shadow:none;cursor:pointer"><canvas id="logo" aria-hidden="true"></canvas></button>
+    <button class="brand" id="brand" data-tiphead="Strata" title="Main menu, save and load, about" aria-label="Strata: menu" style="background:none;border:0;padding:0;box-shadow:none;cursor:pointer"><canvas id="logo" aria-hidden="true"></canvas></button>
     <span class="year" id="year">Y 0</span>
-    <div class="clock" id="clock" data-run="0" title="Space pauses and plays. Keys 1 to 5 set the speed.">
+    <div class="clock" id="clock" data-run="0" data-tiphead="The clock" title="Space pauses and plays. Keys 1 to 5 set the speed.">
       <button id="play" aria-pressed="false" aria-label="Play or pause">▶︎</button>
       <div class="pips" id="speed" role="group" aria-label="Speed"><button data-s="1" aria-label="Speed 1"></button><button data-s="2" aria-label="Speed 2"></button><button data-s="3" aria-label="Speed 3"></button><button data-s="4" aria-label="Speed 4"></button><button data-s="5" aria-label="Speed 5"></button></div>
       <span class="state" id="clockstate">paused</span>
@@ -26,33 +28,35 @@
   <div class="mapw">
     <div class="mapbox"><div id="maphint">Tap a realm to play as it</div><canvas id="shade" aria-hidden="true"></canvas><canvas id="map"></canvas><canvas id="sparks" aria-hidden="true"></canvas><div id="maptip" hidden></div><div id="strata" hidden aria-label="The map's strata"></div><div id="mapzoom"><button type="button" data-z="1" title="Zoom in (scroll wheel)">+</button><button type="button" data-z="-1" title="Zoom out (scroll wheel)">−</button><button type="button" data-z="0" title="Whole map">⌂</button></div></div>
     <div class="maptools">
-      <select id="overlay" aria-label="Map overlay">
+      <select id="overlay" aria-label="Map overlay" tabindex="-1">
         <optgroup label="The realms">
-        <option value="realm">Your realm</option>
-        <option value="mode">Mode of production</option>
-        <option value="polity">Polities</option>
-        <option value="unrest">Unrest</option>
-        <option value="hunger">Hunger</option>
-        <option value="strain">Strain</option>
-        <option value="strength">Strength in arms</option>
-        <option value="causes">Causes</option>
-        <option value="trade">Trade</option>
-        <option value="principal">Principal contradiction</option>
-        <option value="hegemony">Hegemony</option>
-        <option value="culture">Cultures</option>
+        <option value="realm" data-note="the land you rule">Your realm</option>
+        <option value="mode" data-note="who takes the surplus">Mode of production</option>
+        <option value="polity" data-note="each realm inside its border">Polities</option>
+        <option value="unrest" data-note="where anger is organised">Unrest</option>
+        <option value="hunger" data-note="where people go short of grain">Hunger</option>
+        <option value="strain" data-note="how near to breaking">Strain</option>
+        <option value="strength" data-note="who is strong in arms">Strength in arms</option>
+        <option value="causes" data-note="petitions, strikes and risings">Causes</option>
+        <option value="trade" data-note="what is carried, and where to">Trade</option>
+        <option value="principal" data-note="which one leads here">Principal contradiction</option>
+        <option value="hegemony" data-note="what the ruled consent to">Hegemony</option>
+        <option value="culture" data-note="the peoples and their speech">Cultures</option>
         </optgroup>
         <optgroup label="The ground">
-        <option value="terrain">Terrain</option>
-        <option value="height" data-ground>Height</option>
-        <option value="warmth" data-ground>Warmth</option>
-        <option value="rain" data-ground>Rain</option>
-        <option value="water" data-ground>Water</option>
-        <option value="fertility" data-ground>Fertility</option>
-        <option value="rock" data-ground>Rock</option>
-        <option value="deposits" data-ground>Deposits</option>
-        <option value="plates" data-ground>Plates</option>
+        <option value="terrain" data-note="the land as it lies">Terrain</option>
+        <option value="height" data-ground data-note="metres above the sea">Height</option>
+        <option value="warmth" data-ground data-note="heat through the year">Warmth</option>
+        <option value="rain" data-ground data-note="rain through the year">Rain</option>
+        <option value="water" data-ground data-note="rivers, lakes and springs">Water</option>
+        <option value="fertility" data-ground data-note="what the soil gives">Fertility</option>
+        <option value="rock" data-ground data-note="the stone under the soil">Rock</option>
+        <option value="deposits" data-ground data-note="ore, coal and oil">Deposits</option>
+        <option value="plates" data-ground data-note="where the crust meets and parts">Plates</option>
         </optgroup>
       </select>
+      <button id="modebtn" type="button" aria-haspopup="true" aria-expanded="false" title="What the map shows"></button>
+      <div id="modemenu" class="modemenu" hidden></div>
       <button id="mapfold" aria-pressed="false" title="Fold the map away to read, or bring it back">Map ▴</button>
       <span id="key"></span>
     </div>
@@ -75,7 +79,7 @@
       <ul class="events" id="events"></ul>
     </div>
   </div>
-  <div class="tick" id="tick" title="Open the legends">Choose your seat.</div>
+  <div class="tick" id="tick" data-tiphead="The chronicle" title="The newest line of your realm's history. Press it to open the legends.">Choose your seat.</div>
   <div class="card" id="card"></div>
   <div id="toasts" aria-live="polite"></div>
   <div id="lvup" class="win" hidden aria-live="polite"></div>
@@ -87,6 +91,7 @@
 /*PART 03-menu.js*/
 /*PART 04-data.js*/
 /*PART 05-glossary.js*/
+/*PART 25-icons.js*/
 /*PART 06-story.js*/
 /*PART 07-buildings.js*/
 /*PART 08-playlog.js*/
@@ -97,6 +102,7 @@
 /*PART 19-living.js*/
 /*PART 24-projection.js*/
 /*PART 21-hegemony.js*/
+/*PART 26-views.js*/
 /*PART 12-politics.js*/
 /*PART 13-war.js*/
 /*PART 14-panes.js*/

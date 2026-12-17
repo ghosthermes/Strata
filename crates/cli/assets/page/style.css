@@ -1,5 +1,5 @@
-/*FACES*/
 @font-face { font-family: "OpenDyslexic"; src: url(data:font/woff2;base64,/*FONT*/) format("woff2"); font-weight: 400; font-display: swap; }
+/*WEBFONTS*/
 /* Layout: one 16:9 game frame (9:16 when the screen stands up), centred; nothing escapes it.
    Landscape: map left, tabbed realm/region/legends panel right. Portrait: map on top, panel below. */
 :root {
@@ -887,3 +887,109 @@ details.setup h4 { margin: 0; font-family: var(--font-data); font-weight: 400; f
 body.choosing .ticker .res { flex: 0 0 auto; }
 /* upright, the card has under half the screen: the pick scrolls with the page there */
 @media (orientation: portrait) { .card.start .pinned { position: static; box-shadow: none; } }
+
+/* ---------- first impressions, second pass (items 499 to 506, the outside review of 16 Dec 2026, stills) ---------- */
+/* what scrolls under the pinned seat fades out below it, where a line used to be cut through the
+   middle; the same above the Begin row (501) */
+.card.start .pinned::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 2px); height: 1.1em; pointer-events: none; background: linear-gradient(var(--surface, var(--panel)), transparent); }
+.card.start .pinned { box-shadow: none; }
+.card.start .beginrow::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% + 1px); height: 1.1em; pointer-events: none; background: linear-gradient(transparent, var(--panel)); }
+@media (orientation: portrait) { .card.start .pinned::after { display: none; } }
+/* figures in a row are told apart by a point between them, not by a gap alone (502) */
+.card.start .badges > :is(.badge, .chip):not(:last-child) { margin-right: 0; }
+.card.start .badges > :is(.badge, .chip):not(:last-child)::after { content: "·"; margin: 0 0.35em; color: var(--chrome-lo); -webkit-text-fill-color: var(--chrome-lo); font-weight: 400; }
+/* the limit is said once over the list, where "of its limit" after every bar broke over three lines (502) */
+.card.start .feeds { grid-template-columns: minmax(0, 1fr) 7em auto; }
+/* each lever with the setting it stands at (503) */
+.card.start .order .lv { display: inline-block; margin: 0.12em 1em 0.12em 0; white-space: nowrap; }
+.card.start .order .lv .at { color: var(--dim); }
+/* the one button that starts a game is the one filled plate on the card (506) */
+.card.start #begin { background: var(--chrome); color: var(--bg); border-color: var(--chrome); font-size: 1.12em; padding: 0.4em 1.1em; }
+.card.start #begin::before { content: "▶ "; font-size: 0.8em; }
+.card.start #begin:hover { box-shadow: inset 0 0 0 2px var(--bg), inset 0 0 0 3px var(--chrome); }
+/* ---- the start card in two faces (507; Raven's card, 16 Dec: "Two: pixel heads, Spectral rest"). On this
+   card the era names leave the inscription face for the screen face, and its small print (years,
+   labels) leaves the ledger face for the book face; the ledger face stays where figures stand in
+   columns. In play the four roles are as they were. */
+.card.start .eras button .en, .card.start .playstyle h3 { font-family: var(--font-display); font-size: 1.15em; letter-spacing: 0; font-size-adjust: none; }
+.card.start .eras button small, .card.start .lbl, .card.start details.setup > summary small, .card.start details.setup h4, .card.start .badges.world .lbl { font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; letter-spacing: 0; }
+.card.start .eras button small { font-size: 0.9em; }
+body.dysfont .card.start .eras button .en, body.dysfont .card.start .playstyle h3 { font-family: var(--font-editorial); }
+/* ---- tooltips (508; Raven's card, 16 Dec: "Quiet line, gold when locked"): a tip opens in the window's own
+   thin line with its heading in bone; gold is kept for the bar that fills and the border of a tip
+   that has locked, so gold says one thing */
+.tip, .tip:not(.locked) { border: 1px solid var(--line2); }
+.tip.locked { border: 1px solid var(--yellow); }
+.tip h4 { color: var(--chrome); }
+/* ---- the map-mode menu (509; Raven's card, 16 Dec: "Styled menu with swatches") */
+.maptools { position: relative; }
+.maptools #overlay { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; min-width: 0; flex: none; opacity: 0; pointer-events: none; padding: 0; border: 0; }
+#modebtn { flex: none; display: inline-flex; align-items: center; gap: 0.45em; font-size: 1em; padding: 0.15em 0.6em; white-space: nowrap; }
+#modebtn b, .modemenu b { font-weight: 400; }
+.sw { display: inline-block; flex: none; width: 1.5em; height: 0.85em; margin: 0; border: 1px solid var(--ink); background: var(--chrome-lo); }
+.modemenu { position: absolute; left: 0.4em; bottom: calc(100% + 2px); z-index: 30; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 0.9em; width: min(44em, calc(100% - 0.8em)); padding: 0.6em 0.7em; background: var(--grain, none), var(--surface, var(--panel)); border: 2px solid var(--ink, var(--line2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bev-hi, #fff) 55%, transparent), var(--raise, 4px 4px 0 #000a); color: var(--fg); font-size: 1.15em; }
+.modemenu[hidden] { display: none; }
+.modemenu h4 { margin: 0 0 0.25em; font-family: var(--font-display); font-weight: 400; font-size: 1.1em; color: var(--chrome); }
+.modemenu button { display: grid; grid-template-columns: auto minmax(0, auto) minmax(0, 1fr); align-items: baseline; gap: 0 0.5em; width: 100%; text-align: left; padding: 0.12em 0.35em; margin: 0; min-height: 0; border: 1px solid transparent; background: none; box-shadow: none; font-size: 1em; }
+.modemenu button .sw { align-self: center; }
+.modemenu button small { font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; font-size: 0.86em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modemenu button:hover, .modemenu button:focus-visible { border-color: var(--line2); background: var(--well-deep, var(--deep)); box-shadow: none; }
+.modemenu button[aria-pressed=true] { border-color: var(--chrome-lo); background: var(--well-deep, var(--deep)); color: var(--fg-hi); }
+/* each mode's swatch, in the inks its chart is drawn in */
+.sw[data-m=realm] { background: var(--own); }
+.sw[data-m=mode] { background: linear-gradient(90deg, var(--yellow) 25%, var(--blue) 25% 50%, var(--red) 50% 75%, var(--purple) 75%); }
+.sw[data-m=polity] { background: var(--deep); border-color: var(--fg); }
+.sw[data-m=unrest] { background: var(--instab-unrest); }
+.sw[data-m=hunger] { background: var(--instab-hunger); }
+.sw[data-m=strain] { background: var(--instab-strain, var(--orange)); }
+.sw[data-m=strength] { background: var(--conflict); }
+.sw[data-m=causes] { background: linear-gradient(90deg, var(--yellow) 33%, var(--orange) 33% 66%, var(--red) 66%); }
+.sw[data-m=trade] { background: var(--aqua); }
+.sw[data-m=principal] { background: linear-gradient(90deg, var(--orange) 25%, var(--purple) 25% 50%, var(--aqua) 50% 75%, var(--green) 75%); }
+.sw[data-m=hegemony] { background: linear-gradient(135deg, var(--blue) 50%, var(--red) 50%); }
+.sw[data-m=culture] { background: linear-gradient(90deg, #83a598 33%, #d3869b 33% 66%, #b8bb26 66%); }
+.sw[data-m=terrain] { background: linear-gradient(135deg, #6f8f5a 50%, #a8926a 50%); }
+.sw[data-m=height] { background: linear-gradient(0deg, #3a3a3a, #e6e0d2); }
+.sw[data-m=warmth] { background: linear-gradient(90deg, #6d93c9, #e2c35a, #c8553d); }
+.sw[data-m=rain] { background: linear-gradient(90deg, #d8c9a0, #4f86b8); }
+.sw[data-m=water] { background: #4f86b8; }
+.sw[data-m=fertility] { background: linear-gradient(90deg, #8a6e4b, #7fae55); }
+.sw[data-m=rock] { background: #8b8780; }
+.sw[data-m=deposits] { background: linear-gradient(135deg, #2b2b2b 50%, #d3a03a 50%); }
+.sw[data-m=plates] { background: linear-gradient(90deg, #c8553d 50%, #6d93c9 50%); }
+
+/* ---------- icons for resources and figures (item 513; Raven, 16 Dec) ----------
+   One ink, the ink of the words around it; drawn on whole pixels and never smoothed. */
+svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.16em; fill: currentColor; flex: none; }
+/* the top row: the mark stands where the word stood, beside its figure, so a cell is one line
+   over its trend */
+.res.ico { grid-template-columns: auto auto auto; column-gap: 0.45em; align-items: center; }
+.res.ico .k.ik { grid-column: 1; font-size: 1em; line-height: 0; color: var(--chrome-lo); }
+.res.ico .k.ik .tt { text-decoration: none; cursor: help; display: block; border: 0; }
+.res.ico .k.ik svg.ic { width: 22px; height: 22px; vertical-align: 0; }
+.res.ico:hover .k.ik { color: var(--chrome); }
+.res.ico .v { grid-column: 2; } .res.ico .d { grid-column: 3; align-self: end; }
+.res.ico .tr, .res.ico.juicy > .bar { grid-column: 1 / -1; }
+.res.ico.juicy .k.ik { color: color-mix(in srgb, color-mix(in srgb, var(--col) var(--hot), var(--dim)) 80%, #fff); }
+/* a badge that leads with its mark */
+.badge.ib svg.ic { margin-right: 0.3em; }
+/* the mark again at the head of its tooltip, so the two are learnt together */
+.tip h4 svg.ic { margin-right: 0.4em; color: var(--chrome-lo); }
+
+/* ---------- the loading plate (item 522): in the shell, on screen before any script runs. A window (the surface rule), still. ---------- */
+#loading { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--bg); }
+#loading[hidden] { display: none; }
+#loading > .win { display: grid; gap: 0.5em; justify-items: center; text-align: center; max-width: 26em; padding: 1.4em 2em; background: var(--grain, none), var(--surface, var(--panel)); border: 1px solid var(--ink, var(--line2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bev-hi, var(--line2)) 55%, transparent), var(--raise, 4px 4px 0 #000a); }
+#loading b { font-family: var(--font-display); font-weight: 400; font-size: 2em; letter-spacing: 0.3em; margin-right: -0.3em; color: var(--chrome, var(--fg)); }
+#loading span { font-family: var(--font-display); color: var(--yellow); }
+#loading small { color: var(--dim); line-height: 1.4; }
+/* ---------- the view's reading in the pointer's box, and the tile card's row for the ground view in force (item 519) ---------- */
+#maptip .vl { color: var(--fg); }
+#maptip dl.tile dt.on, #maptip dl.tile dd.on { color: var(--yellow); }
+/* ---------- how a war ended (item 517): figures in rows, as a tip's live rows are ---------- */
+.warend .live > div { display: flex; justify-content: space-between; gap: 1em; line-height: 1.5; border-bottom: 1px dotted var(--line); } .warend .live b { font-weight: normal; white-space: nowrap; }
+.warend .live b.good { color: var(--green); } .warend .live b.bad { color: var(--red); } .warend .badge.good { --b: var(--green); } .warend .badge.bad { --b: var(--red); }
+.tip.own:not(.locked) { pointer-events: none; }   /* a control's own note lets a press through until it locks (518) */
+/* a phone-width window is told once that the game is drawn for a desk (item 530); desktop never sees it */
+#deskonly { display: none; }
+@media (max-width: 760px) { #deskonly:not([hidden]) { display: flex; position: fixed; left: 0; right: 0; top: 0; z-index: 41; gap: 0.8em; align-items: center; justify-content: space-between; padding: 0.6em 0.8em; background: var(--deep); border-bottom: 1px solid var(--yellow); color: var(--fg); font-size: 14px; line-height: 1.35; } #deskonly b { font-weight: 400; color: var(--yellow); } }

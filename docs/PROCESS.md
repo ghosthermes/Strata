@@ -97,6 +97,53 @@ not 1.0, unless it actually fulfills 1.0 goals completely"):
   (`"0.100.0"` is newer than `"0.99.0"`). Today only the save loader reads one
   (`page/02-saves.js`, `String(d.v).split(".").map(Number)`); it already does this.
 
+### Named releases
+
+Raven's standing rule, 17 December 2026 ("it would be very annoying to update the store page for
+every minor iteration. i reserve that for major updates. true version releases, not patches";
+"we adopt the victoria style of naming our versioned updates after some consistent diverse
+theme"; she chose geological stages):
+
+- The playable build on claude.ai takes every version, as now. The itch.io page is updated only
+  for a named release: about once a month, when a body of work is ready, never for a patch.
+- Each named release takes the next stage of the geologic time scale (the ICS chart), oldest
+  first, skipping the stages that have only a number. The name goes in the CHANGELOG heading
+  (`## 0.160.0 "Wuliuan"`), the devlog title, the itch upload and the store page.
+- The list so far, in order: **Fortunian** (0.147.0, the first public build, 16 Dec 2026),
+  then Wuliuan, Drumian, Guzhangian, Paibian, Jiangshanian (the Cambrian); Tremadocian, Floian,
+  Dapingian, Darriwilian, Sandbian, Katian, Hirnantian (the Ordovician); Rhuddanian, Aeronian,
+  Telychian, Sheinwoodian, Homerian, Gorstian, Ludfordian (the Silurian); Lochkovian, Pragian,
+  Emsian, Eifelian, Givetian, Frasnian, Famennian (the Devonian), and on up the chart.
+- 1.0.0 keeps its rule above: it is named like any other release, and only when the 1.0 goals
+  are met.
+
+### Updates
+
+Raven, 17 December 2026: "reorganize the remaining backlog including expansions, into
+weekly-to-monthly variable frequency version release Updates with a capital U. patches are not
+Updates." And: "the expansions as they were are no longer expansions, but just backlog ideas."
+
+- An Update is a named release (above) with a theme and an item list. It ships when its items
+  are done and every gate passes, one to four weeks after the last. Dates are targets.
+- Every open backlog item belongs to one Update: the Backlog sheet's column I. Shipped rows read
+  Shipped; standing rules read Standing rule and bind every Update.
+- The Updates replace the milestones as the order of work. M7 is no longer a separate expansion
+  track: its items are ordinary backlog, cut into Updates. Design gates already decided on them
+  still stand, and a big system still passes the cointegration checklist (337).
+- Versions inside an Update keep landing on the playable build. Patches are not Updates: a fix
+  ships at once as a patch on the playable build and reaches itch with the next Update.
+- Plan and order: the "Strata Updates" doc (linked from the hub). Before 1.0: Wuliuan, Drumian,
+  Guzhangian, Paibian, Jiangshanian, Tremadocian, Floian (the 1.0 candidate), Dapingian = 1.0.0.
+
+Shipping an Update:
+1. Fold `changes/*.md`, give the CHANGELOG heading its name (`## 0.160.0 "Wuliuan"`).
+2. Run every gate (`tools/gate.sh`).
+3. Draw a new itch cover from the game's own code, 630x500 (itch's minimum is 315x250), and new
+   store shots (`tools/promo/shots.js`). Raven, 17 December 2026: "for every Update, create a new
+   itch.io icon for the game". The cover saves under `promo/release/<version>/`.
+4. Push to itch (`.github/workflows/itch.yml`, or by hand while Actions minutes are out) and post
+   a devlog titled with the Update's name.
+
 ## When an item is done
 
 - It is built and has a test, or a browser check for page work.

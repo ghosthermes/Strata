@@ -1358,7 +1358,7 @@
   }
   viewApply();
   function viewCard() {
-    if (timer) play();
+    pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const opt = (id, v, t) => '<button data-vw="' + id + '" data-v="' + v + '" aria-pressed="' + (String(VIEW[id]) === String(v)) + '">' + t + "</button>";
     const projs = [["", "The play map's own"], ["globe", "Globe"], ["plain", "Plain rectangle"], ["mercator", "Mercator"]];

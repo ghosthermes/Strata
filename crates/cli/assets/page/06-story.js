@@ -193,10 +193,14 @@
   // and no incident twice running.)
   const REST = 5, REST_AFTER_END = 8, AGAIN = 20;
   let story = { quiet: -99, told: {} };
+  // the stops counted this year, so a war's end is never the third (item 517); one stop told twice in a breath counts once
+  let stopAt = 0;
+  function noteStop() { const t = performance.now(); if (t - stopAt < 50) return; stopAt = t; if (story.sy !== F.y) { story.sy = F.y; story.sn = 0; } story.sn++; }
   function mayStop(kind, id, must) {
     const key = kind + ":" + id, now = F.y;
     if (!must && (now < story.quiet || now - (story.told[key] === undefined ? -99 : story.told[key]) < AGAIN)) return false;
     story.told[key] = now; story.quiet = Math.max(story.quiet, now + REST);
+    noteStop();
     return true;
   }
   // a war that now includes you breaks a rest, but not when the last stop was also a war
@@ -207,13 +211,29 @@
   // clock is checked.
   let heldEv = [];
   const writeBeat = (key, text, o) => beat(key, text, o); // stepYear keeps a flag of its own called beat
+  // What the player has been told (item 516). Thesis: each run of days compared the world before
+  // it with the world after, and told what had changed. Counter: the world is also read between
+  // beats (the front every fifth day of a war, and now at every pause), and whatever such a read
+  // was first to see, a letter from the other camp, a reign's end, a war's end, was already "before"
+  // by the next beat and was never told. Which reads happen depends on the clock's speed, so the
+  // same game told different news at different speeds. Synthesis: what was told is kept here, apart
+  // from the frame, and only a beat that tells the news moves it on.
+  let SEEN = null, staleDays = 0;
+  const seenKey = () => F.y * 12 + F.mo;
+  const snapSeen = () => ({ w: world, t: seenKey(), reigns: F.seat ? F.seat.reigns.length : 0,
+    realm: new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)),
+    queued: F.seat ? F.seat.queued.slice() : [],
+    offers: new Set((F.wars || []).filter(w => w.mine && w.offer).map(w => (w.mine > 0 ? w.b : w.a)[0])),
+    aims: F.seat && F.seat.aims ? F.seat.aims.got.filter(g => g >= 0).length : -1, raised: F.build ? F.build.raised[0] : -1,
+    wars: warsMine(), seat: F.seat ? F.seat.polity : -1 });
+  // the world read between beats: the frame and the map move on, the news waits for its beat
+  function lightPull() { const keep = F; pull(); heldEv.push(...F.ev); if (!F.seat) F = keep; staleDays = 0; }
   function stepYear(n) {
-    const before = F.seat ? F.seat.reigns.length : 0;
-    const realmBefore = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
-    const was = F.seat ? F.seat.queued.slice() : [];
+    if (!SEEN || SEEN.w !== world || SEEN.t > seenKey() || SEEN.seat !== (F.seat ? F.seat.polity : -1)) SEEN = snapSeen();
+    const before = SEEN.reigns, realmBefore = SEEN.realm, offersWas = SEEN.offers, aimsWas = SEEN.aims, raisedWas = SEEN.raised, warsWas = SEEN.wars;
+    // (an order queued since the last beat is on the frame, not yet in what was told)
+    const was = F.seat ? [...new Set(SEEN.queued.concat(F.seat.queued))] : [];
     const open = F.seat && F.seat.pending && F.seat.pending.answer < 0 ? F.seat.pending : null;
-    const offersWas = new Set((F.wars || []).filter(w => w.mine && w.offer).map(w => (w.mine > 0 ? w.b : w.a)[0]));
-    const aimsWas = F.seat && F.seat.aims ? F.seat.aims.got.filter(g => g >= 0).length : -1, raisedWas = F.build ? F.build.raised[0] : -1;
     let beat = false, d = F.d;
     let left = Math.max(1, n || 1);
     const billOn = !!(F.seat && F.seat.bill), turning = !!(F.seat && F.seat.levers.some(l => l[11] > 0));
@@ -221,19 +241,27 @@
     // days a frame owed but a month's end cut short are carried to the next frame
     if (timer && left > 0) dayDue = Math.min(DAYS, dayDue + left);
     if (!beat) {
-      F.d = d;
-      // at war the front is worth watching: at the slower speeds the map is read again every fifth day
-      if (F.seat && speed <= 3 && F.wars.some(w => w.mine) && d % 5 === 0) { const keep = F; pull(); heldEv.push(...F.ev); if (!F.seat) F = keep; drawMap(); renderTicker(); }
+      F.d = d; staleDays++;
+      // at war the front is worth watching: below the top speed the map is read again every fifth day
+      // (the top speed runs most of a month in a frame, and reads the world each time)
+      if (F.seat && speed <= 4 && F.wars.some(w => w.mine) && d % 5 === 0) { lightPull(); drawMap(); renderTicker(); }
       else { const tv = $("ticker").querySelector(".res .v"); if (tv && F.seat) tv.textContent = Math.round(RAW.treasury()).toLocaleString(); }
       $("year").innerHTML = dateLabel();
       return;
     }
-    pull(); histTick(); const fresh = heldEv.concat(F.ev); heldEv = []; burstFor(fresh);
+    pull(); staleDays = 0; SEEN = snapSeen(); histTick(); const fresh = heldEv.concat(F.ev); heldEv = []; burstFor(fresh);
     legendBanners(fresh);
     feedThreads(fresh);
     for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");
+    // a war of yours that has ended is told on its own card, how it ended and where it stood (item 517)
+    const warEnd = warEnds(warsWas, realmBefore);
     if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); plogNote("FELL"); fallCard(); return; }
-    if (F.seat && F.seat.reigns.length > before) { story.quiet = F.y + REST_AFTER_END; pause(); render(); plogNote("REIGN ENDED"); reignCard(); return; }
+    // (a reign's end has its own card; the wars it ended wait at the edge as a letter)
+    const warLetter = end => toast('<span class="bh" style="color:var(--yellow)">Peace with the ' + esc(end.w.name) + "</span>" + esc("The war is over. Open this for how it ended."), "legend", "yellow", () => { pause(); warEndCard(end); });
+    if (F.seat && F.seat.reigns.length > before) { story.quiet = F.y + REST_AFTER_END; noteStop(); pause(); render(); plogNote("REIGN ENDED"); reignCard(); if (warEnd) { warEnd.by = "reign"; warLetter(warEnd); } return; }
+    // a war that ends breaks a rest, but is never the third stop of one year: then it comes as a letter that opens the card
+    if (warEnd && pauseOn && !(story.sy === F.y && story.sn >= 2) && mayStop("warend", warEnd.w.name, true)) { pause(); render(); warEndCard(warEnd); return; }
+    if (warEnd) warLetter(warEnd);
     if (F.build && raisedWas >= 0 && F.build.raised[0] > raisedWas && F.build.raised[1] >= 0) toast("<b>" + esc(world.buildings[F.build.raised[2]][0]) + "</b> finished in " + esc(world.regions[F.build.raised[1]].name) + ": room for " + world.plantK[0] + " more hands.", "ok");
     if (F.seat && F.seat.aims && aimsWas >= 0) { const A = F.seat.aims, n = A.got.filter(g => g >= 0).length; if (n > aimsWas) toast('<span class="bh" style="color:var(--yellow)">An aim reached</span>' + esc(F.seat.line + " at " + Math.round(A.at[n - 1]).toLocaleString() + ". History will call this " + A.names[n - 1] + ". +" + A.worth.slice(aimsWas, n).reduce((a, b) => a + b, 0) + " to your legacy."), "legend", "yellow"); }
     // A letter from the other camp is a question with a day on it: it is written into the war's
@@ -255,14 +283,14 @@
       // the first time a kind of cause rises in a region it stops the clock; after that, and inside a rest, it is a letter
       // (keyed by kind and region, not by the cause: a league that dissolves and forms again is the same trouble)
       const stopFor = risen.find(c => pauseOn && F.y >= (newsMute.rising || 0) && mayStop("rising", c[1] + "/" + c[2]));
-      if (stopFor) { pause(); subSel.realm = "causes"; showTab("realm"); render(); risingCard(stopFor); return; }
+      if (stopFor) { noteStop(); pause(); subSel.realm = "causes"; showTab("realm"); render(); risingCard(stopFor); return; }
     }
     if (pauseOn && timer) {
       // A crisis your order rode out is news, not a question: it comes as a letter. What stops the
       // clock is a province lost or overturned, or a war that now includes you, and then only
       // if the storyteller does not owe you quiet.
       const crisis = fresh.find(e => F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))) && (e[2] === 20 ? warStop() : mayStop("news" + e[2], e[1])));
-      if (crisis) { pause(); flash(crisis); render(); crisisCard(crisis); return; }
+      if (crisis) { noteStop(); pause(); flash(crisis); render(); crisisCard(crisis); return; }
     }
     // A question left open when the year turned was settled without you, by its last answer.
     // Say so plainly, and write it into the thread, so a passed question is never a silent one.
@@ -289,7 +317,7 @@
         // (the second breaks a rest: the realm ends at zero, and it is told once)
         const grave = dg[0].filter(d => d[0] === "losing" ? mayStop("losing", 0) : d[0] === "spent" && dg[1].spentLast && mayStop("spent", 0, true));
         for (const d of dg[0]) if (!grave.includes(d)) toast("<b>" + esc(d[2]) + ".</b> " + rich(d[3](dg[1])), "warn");
-        if (grave.length) { pause(); render(); dangerCard(grave, dg[1]); }
+        if (grave.length) { noteStop(); pause(); render(); dangerCard(grave, dg[1]); }
       }
     }
   }

@@ -150,7 +150,7 @@
       ["Fertility", land ? f0(t.fert) + " of 100" : "none"],
       ["Deposits", t.deposits.length ? t.deposits.join(", ") : "none"],
     ];
-    return "<b>" + esc(r >= 0 ? world.regions[r].name : land ? "No one's land" : "Open sea") + '</b><dl class="tile">' + rows.filter(Boolean).map(([a, b]) => "<dt>" + a + "</dt><dd>" + esc(b) + "</dd>").join("") + "</dl>";
+    return "<b>" + esc(r >= 0 ? world.regions[r].name : land ? "No one's land" : "Open sea") + '</b><dl class="tile">' + viewRows(rows.filter(Boolean)).map(([a, b, on]) => "<dt" + (on ? ' class="on"' : "") + ">" + a + "</dt><dd" + (on ? ' class="on"' : "") + ">" + esc(b) + "</dd>").join("") + "</dl>";
   }
   // one line of the ground for the realms' tooltip
   function groundLine(i) {
