@@ -367,12 +367,18 @@ impl crate::history::Sim {
                 continue;
             }
             let p = r.polity;
-            let bank = bank_of(&if self.ruled(i) { self.seat.as_ref().map(|s| s.enacted.clone()).unwrap_or_default() } else { self.polities[p].purse.enacted.clone() });
+            // (one source for the bank law and the treasury, the one `terms_of` reads: the
+            // player's books for every region of her realm, whatever order her seat is)
+            let mine = self.played(p);
+            let (bank, funds) = match self.seat.as_ref().filter(|_| mine) {
+                Some(s) => (bank_of(&s.enacted), s.funds()),
+                None => (bank_of(&self.polities[p].purse.enacted), self.polities[p].purse.funds()),
+            };
             if bank == Some(2) {
                 self.bank_answer(i, 2, year);
             } else if self.ruled(i) && self.seat.as_ref().map_or(false, |s| !s.over) {
                 self.regions[i].run = year;
-            } else if bank == Some(1) && self.polities[p].purse.funds() >= self.run_loss(i) {
+            } else if bank == Some(1) && funds >= self.run_loss(i) {
                 self.bank_answer(i, 2, year);
             } else {
                 self.bank_answer(i, 1, year);
@@ -384,7 +390,7 @@ impl crate::history::Sim {
     /// 3 payment is suspended.
     pub(crate) fn bank_answer(&mut self, i: usize, kind: u8, year: i32) {
         let p = self.regions[i].polity;
-        let played = self.ruled(i) && self.seat.as_ref().map_or(false, |s| !s.over);
+        let played = self.played(p);
         let terms = self.terms_of(p);
         let loss = self.run_loss(i);
         let name = self.regions[i].name.clone();

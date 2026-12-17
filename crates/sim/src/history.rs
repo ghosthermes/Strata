@@ -1090,7 +1090,7 @@ impl Sim {
         if closing {
             // interest and defaults, on the books just closed (item 303, `debt.rs`)
             self.credit_year(year);
-        self.concentration_year(year);
+            self.concentration_year(year);
             self.debt_year(year);
         }
     }

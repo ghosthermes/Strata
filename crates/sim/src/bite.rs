@@ -141,15 +141,6 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
     match opt {
         Opt::Lever(k, hi) => {
             if let Some(d) = levers(mode).get(*k) {
-                // (the discount rate is tried where it can be moved: with a Central bank in force)
-                if d.name == crate::player::DISCOUNT {
-                    let central = crate::laws::laws().iter().position(|l| l.bank == Some(2)).expect("a central bank law");
-                    let s = sim.seat.as_mut().unwrap();
-                    if !s.enacted.contains(&central) {
-                        s.enacted.retain(|&l| crate::laws::laws()[l].bank.is_none());
-                        s.enacted.push(central);
-                    }
-                }
                 sim.set_lever(*k, if *hi { d.hi } else { d.lo });
                 uses += (m == 0) as u32;
             }
@@ -597,6 +588,22 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         let now = sim.seat.as_ref().map(|s| s.method[0]).unwrap_or(0);
                         (*k).min(open) == now.min(open)
                     } => {}
+                    // The discount rate is tried where it can be moved, with a Central bank in
+                    // force, and against a copy that has the Central bank too and leaves the rate
+                    // at rest: the law's own effect is in both, so only the lever is measured.
+                    Opt::Lever(k, _) if due && levers(mode).get(*k).map_or(false, |d| d.name == crate::player::DISCOUNT) => {
+                        let central = |sim: &mut Sim| {
+                            let law = crate::laws::laws().iter().position(|l| l.bank == Some(2)).expect("a central bank law");
+                            let s = sim.seat.as_mut().unwrap();
+                            if !s.enacted.contains(&law) {
+                                s.enacted.retain(|&l| crate::laws::laws()[l].bank.is_none());
+                                s.enacted.push(law);
+                            }
+                        };
+                        let with = window(&sim, y, HELD, &realm, &central, Some(opt));
+                        let rest = window(&sim, y, HELD, &realm, &central, None).0;
+                        add(n, with, &rest, 0);
+                    }
                     held if due => {
                         let with = window(&sim, y, HELD, &realm, &nothing, Some(held));
                         add(n, with, quiet.as_ref().unwrap(), 0);

@@ -150,9 +150,10 @@
   let rateSeen = null;
   function rateNote() {
     if (!F || !F.rate) { rateSeen = null; return; }
-    if (!rateSeen || F.y < rateSeen.y) rateSeen = { y: F.y, now: F.rate.slice(), prev: null };
-    else if (F.y > rateSeen.y) rateSeen = { y: F.y, now: F.rate.slice(), prev: rateSeen.now };
-    else rateSeen.now = F.rate.slice();
+    // (last year's figures only from the year just before: after a load, a replay or a new game
+    // the kept figures are another year's or another game's, and the count starts afresh)
+    if (rateSeen && F.y === rateSeen.y) rateSeen.now = F.rate.slice();
+    else rateSeen = { y: F.y, now: F.rate.slice(), prev: rateSeen && F.y === rateSeen.y + 1 ? rateSeen.now : null };
   }
   { const ratePull = pull; pull = function () { ratePull(); rateNote(); }; }
   function rateCard(up) {

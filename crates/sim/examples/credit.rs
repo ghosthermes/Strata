@@ -8,7 +8,7 @@ fn main() {
     for id in ["custom", "bank_free", "bank_chartered", "bank_central"] {
         let l = laws().iter().position(|x| x.id == id);
         let mut tl: Vec<f64> = vec![];
-        let (mut n, mut d, mut dmax, mut ten, mut hot, mut tools, mut pi, mut pool, mut inn, mut realms, mut crises) = (0.0, 0.0, 0.0f64, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        let (mut n, mut d, mut dmax, mut ten, mut hot, mut pi, mut pool, mut inn, mut realms, mut crises) = (0.0, 0.0, 0.0f64, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
         for seed in 1..=8u64 {
             let mut sim = Sim::new(generate(seed, 24), seed);
             for y in 1..=200 {
@@ -29,7 +29,7 @@ fn main() {
                     dmax = dmax.max(r.d);
                     ten += r.tri.credit;
                     if r.tri.credit >= 1.0 { hot += 1.0; }
-                    tools += r.tools; tl.push(r.tools);
+                    tl.push(r.tools);
                     pi += r.profit_share;
                     if r.pressure.last_crisis == y { crises += 1.0; }
                 }
@@ -43,7 +43,6 @@ fn main() {
             }
         }
         tl.sort_by(|a, b| a.total_cmp(b));
-        let _ = tools;
         let tools = tl[tl.len() / 2] * n;
         println!(
             "{id:15} region-years {n:6} | debt mean {:.3} max {:.2} | tension mean {:.3}, at limit {:.1}% | median tools {:.2} profit {:.3} | crises a century {:.1} | pool {:.0} = {:.1} years of intake",
