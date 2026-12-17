@@ -141,6 +141,15 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
     match opt {
         Opt::Lever(k, hi) => {
             if let Some(d) = levers(mode).get(*k) {
+                // (the discount rate is tried where it can be moved: with a Central bank in force)
+                if d.name == crate::player::DISCOUNT {
+                    let central = crate::laws::laws().iter().position(|l| l.bank == Some(2)).expect("a central bank law");
+                    let s = sim.seat.as_mut().unwrap();
+                    if !s.enacted.contains(&central) {
+                        s.enacted.retain(|&l| crate::laws::laws()[l].bank.is_none());
+                        s.enacted.push(central);
+                    }
+                }
                 sim.set_lever(*k, if *hi { d.hi } else { d.lo });
                 uses += (m == 0) as u32;
             }

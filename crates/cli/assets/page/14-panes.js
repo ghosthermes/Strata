@@ -10,7 +10,7 @@
   // after a link to a lever: bring it into view and mark it for a moment
   function leverFocus(name) { if (!name) return; setTimeout(() => { const el = [...document.querySelectorAll("#pane-realm [data-lever]")].find(x => x.dataset.lever === name); if (!el) return; el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600); }, 30); }
   const goLever = name => ['data-sub-go="' + leverHome(name) + '" data-lever-go="' + esc(name) + '"', name];
-  const leverLinks = s => s.levers.map(l => '<button data-sub-go="' + leverHome(l[0]) + '" data-lever-go="' + esc(l[0]) + '">' + esc(l[0]) + "</button>").join("");
+  const leverLinks = s => s.levers.filter(l => leverOpen(l)).map(l => '<button data-sub-go="' + leverHome(l[0]) + '" data-lever-go="' + esc(l[0]) + '">' + esc(l[0]) + "</button>").join("");
   function figCard(key) {
     const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".figwin");
     if (!c.hidden && !up) return;                       // another card has the floor

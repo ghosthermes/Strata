@@ -36,3 +36,12 @@
   law moves toward the money owners' as more of its realm's surplus goes as interest: for Free
   banking and a Chartered bank, against a Central bank, by half a step at most, reached when
   interest is 15 in 100 of the surplus. With no debt it reads the three laws by its creed alone.
+- Item 510, the Discount rate (the credit design's decision 4; M7, not for the 29 Dec build).
+  With a Central bank in force a capitalist seat has a fifth lever, on the Books page: what the
+  bank charges for money, 1, 2, 3, 5 or 7 in 100 a year, resting at 3. The treasury and the
+  works borrow on it; the banks place more of the idle pool the cheaper it is (twice as much at
+  half the rate); and owners plough profit back only where the works clear more than money at
+  interest does, so each point over 3 is a point taken off the rate of profit they weigh.
+  Under any other bank law the lever is held and not shown. Measured on 32 worlds: at 7 in 100
+  it moves hunger by 30%, at 1 in 100 unrest by 16%; the Central bank law still moves tools by
+  17%. Test `discount_tests` in `debt.rs`; page check in `tools/page/pace.js`.

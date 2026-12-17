@@ -65,21 +65,29 @@ pub struct Terms {
     /// will advance to the works in a year, when the works' rate of profit stands well above
     /// the rate of interest.
     pub reach: f64,
+    /// How far a Central bank's rate stands over its rest (under it: negative). Owners plough
+    /// profit back only where the works pay more than money lent at interest does (Capital III
+    /// ch. 23: profit of enterprise is profit less interest), so their rate of profit is read
+    /// less this. Zero under every other bank law.
+    pub dear: f64,
 }
 
 /// The terms under bank law `bank` (`Law::bank`; None is custom). See the module's note.
 pub fn terms(bank: Option<u8>) -> Terms {
     match bank {
         // free banking: many houses, each with its own notes
-        Some(0) => Terms { months: 18.0, interest: 0.08, shut: 5, home: 0.0, reach: 1.0 },
+        Some(0) => Terms { months: 18.0, interest: 0.08, shut: 5, home: 0.0, reach: 1.0, dear: 0.0 },
         // a chartered bank: the monopoly of the note, paid for with cheap loans to the state
-        Some(1) => Terms { months: 18.0, interest: 0.04, shut: SHUT_YEARS, home: 0.0, reach: 0.6 },
+        Some(1) => Terms { months: 18.0, interest: 0.04, shut: SHUT_YEARS, home: 0.0, reach: 0.6, dear: 0.0 },
         // a central bank: the state's own lender
-        Some(2) => Terms { months: 24.0, interest: 0.03, shut: SHUT_YEARS, home: 0.5, reach: 0.6 },
-        _ => Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0, reach: 0.1 },
+        Some(2) => Terms { months: 24.0, interest: 0.03, shut: SHUT_YEARS, home: 0.5, reach: 0.6, dear: 0.0 },
+        _ => Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0, reach: 0.1, dear: 0.0 },
     }
 }
 
+/// How far the banks' lending follows the Central bank's rate: at 1 a rate cut by half doubles
+/// how much of the idle pool they place.
+pub const DISCOUNT_REACH: f64 = 1.0;
 /// The share of the works' debt paid back in a year: loans run about ten years.
 pub const REPAY: f64 = 0.1;
 /// (`STRATA_LEND=off`, native only: the banks lend the works nothing, as before slice 2)
@@ -158,7 +166,21 @@ impl crate::player::Seat {
     }
     /// The terms the treasury borrows on, by the bank law in force.
     pub fn terms(&self) -> Terms {
-        terms(bank_of(&self.enacted))
+        let bank = bank_of(&self.enacted);
+        let mut t = terms(bank);
+        // (a Central bank's rate is the Discount rate lever's, where the seat has one)
+        if bank == Some(2) {
+            if let Some(k) = crate::player::levers(self.mode()).iter().position(|d| d.name == crate::player::DISCOUNT) {
+                if let Some(&v) = self.levers.get(k) {
+                    // (and money the bank gives out cheaply the houses lend on further:
+                    // `DISCOUNT_REACH`)
+                    t.reach = (t.reach * crate::det::Det::dpow(t.interest / v.max(1e-6), DISCOUNT_REACH)).clamp(0.2, 1.5);
+                    t.dear = v - t.interest;
+                    t.interest = v;
+                }
+            }
+        }
+        t
     }
     /// What may be spent: the treasury and what it may borrow.
     pub fn funds(&self) -> f64 {
@@ -446,7 +468,7 @@ mod tests {
             assert_ne!(terms(l.bank), terms(None), "{id} lends on the custom's terms: it is a name only");
         }
         assert_eq!(bank_of(&[law("ten_hours")]), None);
-        assert_eq!(terms(None), Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0, reach: 0.1 });
+        assert_eq!(terms(None), Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0, reach: 0.1, dear: 0.0 });
         // the state's own bank lends furthest and cheapest; free money is the dearest
         assert!(terms(Some(2)).months > terms(Some(1)).months && terms(Some(2)).interest < terms(Some(1)).interest);
         assert!(terms(Some(0)).interest > INTEREST && terms(Some(0)).shut < SHUT_YEARS);
@@ -688,5 +710,58 @@ mod tests {
         let ((d0, out0), (d1, out1)) = (run(false), run(true));
         assert!((d0 - 0.05).abs() < 1e-9 && (d1 - 0.025).abs() < 1e-9, "half fails by custom, three quarters under limited liability: {d0}, {d1}");
         assert!(out1 > 0.0 && out1 < out0, "fewer hands go with the houses: {out1} against {out0}");
+    }
+}
+
+#[cfg(test)]
+mod discount_tests {
+    use super::*;
+    use crate::history::Sim;
+    use crate::player::{levers, DISCOUNT};
+    use crate::society::Mode;
+    use crate::world::generate;
+
+    /// A Central bank gives its seat the Discount rate: the rate the treasury and the works
+    /// borrow on is what the lever says. Without one the lever rests and cannot be ordered.
+    #[test]
+    fn a_central_bank_sets_the_discount_rate() {
+        let k = levers(Mode::Capitalist).iter().position(|d| d.name == DISCOUNT).expect("capital has the lever");
+        let def = levers(Mode::Capitalist)[k].clone();
+        assert!((def.default - terms(Some(2)).interest).abs() < 1e-12, "it rests at the Central bank's own rate");
+        let central = crate::laws::laws().iter().position(|l| l.bank == Some(2)).unwrap();
+        // a seat under capital
+        let mut sim = None;
+        'find: for seed in 1..=12u64 {
+            let mut s = Sim::new(generate(seed, 24), seed);
+            for y in 1..=260 {
+                s.step(y);
+                if y >= 120 {
+                    if let Some(i) = (0..s.regions.len()).find(|&i| s.regions[i].mode == Mode::Capitalist && s.regions[i].pop > 50.0) {
+                        s.take_seat(i, y);
+                        sim = Some(s);
+                        break 'find;
+                    }
+                }
+            }
+        }
+        let mut sim = sim.expect("a capitalist region in twelve worlds");
+        sim.seat.as_mut().unwrap().enacted.retain(|&l| crate::laws::laws()[l].bank.is_none());
+        // no Central bank: the lever is held at rest
+        let b = sim.lever_bounds(k).unwrap();
+        assert!((b.0 - def.default).abs() < 1e-12 && (b.1 - def.default).abs() < 1e-12);
+        sim.set_lever(k, def.lo);
+        assert!((sim.lever_state(k).unwrap().order - def.default).abs() < 1e-12, "an order without the bank is not taken");
+        assert!((sim.seat.as_ref().unwrap().terms().interest - terms(None).interest).abs() < 1e-12);
+        // with one: the whole range, and the terms follow what is in force
+        sim.seat.as_mut().unwrap().enacted.push(central);
+        let b = sim.lever_bounds(k).unwrap();
+        assert!((b.0 - def.lo).abs() < 1e-12 && (b.1 - def.hi).abs() < 1e-12);
+        sim.seat.as_mut().unwrap().levers[k] = def.hi;
+        let t = sim.seat.as_ref().unwrap().terms();
+        assert!((t.interest - def.hi).abs() < 1e-12 && t.home == terms(Some(2)).home && t.months == terms(Some(2)).months);
+        assert!(t.reach < terms(Some(2)).reach, "dear money is lent less far");
+        assert!((t.dear - (def.hi - def.default)).abs() < 1e-12, "and the works must clear that much more before owners plough back");
+        let p = sim.regions[sim.seat.as_ref().unwrap().region].polity;
+        assert!((sim.terms_of(p).interest - def.hi).abs() < 1e-12, "the works of her realm pay it too");
     }
 }

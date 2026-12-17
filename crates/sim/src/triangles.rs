@@ -852,7 +852,7 @@ mod pace_tests {
     #[test]
     fn the_pace_of_work_is_a_lever_the_ten_hour_day_binds() {
         let defs = crate::player::levers(Mode::Capitalist);
-        assert_eq!(defs.len(), 4);
+        assert_eq!(defs.len(), 5);
         let d = &defs[3];
         assert_eq!(d.name, "Pace of work");
         assert!(d.lo < 1.0 && d.hi > 1.0 && (d.default - 1.0).abs() < 1e-12);

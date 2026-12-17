@@ -1405,7 +1405,9 @@ impl Sim {
                 } else {
                     delta
                 };
-                let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + crate::det::e_minus_5() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
+                // (under a Central bank the rate it sets is what money earns lent out: owners weigh
+                // the works' rate of profit less the rate's distance from its rest, `Terms::dear`)
+                let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi - bank.dear * nu, nu) } else { (-0.0065 + crate::det::e_minus_5() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
                 // ground rent comes off the surplus before capital sees its profit (Capital III
                 // ch. 37): what the owners plough back and what they owe is out of the rest
                 if marx {

@@ -31,7 +31,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     seat = await p.evaluate(() => { const s = window.__strata.frame().seat; return s ? s.levers.map(l => l[0]) : null; });
     if (seat && seat.includes('Pace of work')) break;
   }
-  ok(seat && seat.length === 4 && seat[3] === 'Pace of work', `a seat under capital holds four levers, the fourth the pace of work (${seat})`);
+  ok(seat && seat.length >= 4 && seat[3] === 'Pace of work', `a seat under capital holds the pace of work as its fourth lever (${seat})`);
   const sub = await p.$('[data-sub="classes"]'); if (sub) await sub.click();
   await p.evaluate(() => { const g = document.querySelector('[data-sub-go="classes"]'); if (g && !document.querySelector('.lever[data-lever="Pace of work"]')) g.click(); });
   await p.waitForTimeout(500);
@@ -50,6 +50,13 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.waitForTimeout(300);
   const after = await p.evaluate(() => { const s = window.__strata.frame().seat; return s && s.levers[3] ? s.levers[3][6] : null; });
   ok(after === null || after > before, `what is in force follows the order (${before} to ${after})`);
+  // (item 510: the Discount rate is a Central bank's lever; without one it is held and not shown)
+  const disc = await p.evaluate(() => { const s = window.__strata.frame().seat; if (!s) return null; const l = s.levers.find(l => l[0] === 'Discount rate'); return l ? { held: l[8] - l[7] < 1e-9, central: s.credit[5] === 2 } : null; });
+  if (disc) {
+    ok(disc.held === !disc.central, `the Discount rate is ${disc.held ? 'held' : 'free'} ${disc.central ? 'with' : 'without'} a Central bank`);
+    const sb = await p.$('[data-sub="budget"]'); if (sb) await sb.click(); await p.waitForTimeout(400);
+    ok((await p.locator('.lever[data-lever="Discount rate"]').count() === 1) === disc.central, 'and it stands on the Books page only where it can be moved');
+  }
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   process.exit(failed ? 1 : 0);
