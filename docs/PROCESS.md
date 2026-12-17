@@ -117,6 +117,33 @@ theme"; she chose geological stages):
 - 1.0.0 keeps its rule above: it is named like any other release, and only when the 1.0 goals
   are met.
 
+### Updates
+
+Raven, 17 December 2026: "reorganize the remaining backlog including expansions, into
+weekly-to-monthly variable frequency version release Updates with a capital U. patches are not
+Updates." And: "the expansions as they were are no longer expansions, but just backlog ideas."
+
+- An Update is a named release (above) with a theme and an item list. It ships when its items
+  are done and every gate passes, one to four weeks after the last. Dates are targets.
+- Every open backlog item belongs to one Update: the Backlog sheet's column I. Shipped rows read
+  Shipped; standing rules read Standing rule and bind every Update.
+- The Updates replace the milestones as the order of work. M7 is no longer a separate expansion
+  track: its items are ordinary backlog, cut into Updates. Design gates already decided on them
+  still stand, and a big system still passes the cointegration checklist (337).
+- Versions inside an Update keep landing on the playable build. Patches are not Updates: a fix
+  ships at once as a patch on the playable build and reaches itch with the next Update.
+- Plan and order: the "Strata Updates" doc (linked from the hub). Before 1.0: Wuliuan, Drumian,
+  Guzhangian, Paibian, Jiangshanian, Tremadocian, Floian (the 1.0 candidate), Dapingian = 1.0.0.
+
+Shipping an Update:
+1. Fold `changes/*.md`, give the CHANGELOG heading its name (`## 0.160.0 "Wuliuan"`).
+2. Run every gate (`tools/gate.sh`).
+3. Draw a new itch cover from the game's own code, 630x500 (itch's minimum is 315x250), and new
+   store shots (`tools/promo/shots.js`). Raven, 17 December 2026: "for every Update, create a new
+   itch.io icon for the game". The cover saves under `promo/release/<version>/`.
+4. Push to itch (`.github/workflows/itch.yml`, or by hand while Actions minutes are out) and post
+   a devlog titled with the Update's name.
+
 ## When an item is done
 
 - It is built and has a test, or a browser check for page work.

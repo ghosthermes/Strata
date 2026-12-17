@@ -15,6 +15,11 @@
 - Countertendencies approved 2026-12-16: one new lever (Pace of work) and a window tying Marx's six. Limited liability on PR 40.
 - Superstructural player agency: design drafted, approval cards D1 to D5 sent 2026-12-05.
 
+## Updates (since 2026-12-17)
+- The backlog is cut into named Updates (docs/PROCESS.md, "Updates"); column I of the Backlog sheet says which. Fortunian = 0.147.0 shipped. Next: Wuliuan (credit, about 7 Jan), Drumian, Guzhangian, Paibian, Jiangshanian, Tremadocian, Floian (1.0 candidate), Dapingian = 1.0.0.
+- The old M7 expansions are ordinary backlog now, in Updates after 1.0.
+- Every Update gets a new itch cover (630x500) drawn by the game's code. Store banner is item 515. Next free item ID 516.
+
 ## Open for Ghosthermes
 - Ruler window (item 122).
 - BLR itch studio profile, drafts in the Duet project files, awaiting a verdict.
