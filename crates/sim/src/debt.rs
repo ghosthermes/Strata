@@ -126,6 +126,9 @@ pub const FINANCE_FULL: f64 = 0.15;
 pub const LIMITED_BORROW: f64 = 1.5;
 pub const LIMITED_WRITE_OFF: f64 = 0.75;
 pub const LIMITED_RUIN: f64 = 0.75;
+/// Chartered companies, the law's other answer: shares only where the state grants a charter,
+/// so this share of the works stands under limited liability and the rest under custom.
+pub const CHARTER_SHARE: f64 = 0.4;
 
 /// The bank law among these laws in force, if any.
 pub fn bank_of(enacted: &[usize]) -> Option<u8> {
@@ -310,10 +313,10 @@ impl crate::history::Sim {
     /// The share of the works' debt in region `i` that fails in a bank run, and how much of
     /// the houses' ruin falls on hands and tools there: by company law.
     pub fn write_off(&self, i: usize) -> f64 {
-        if self.limited_here(i) { LIMITED_WRITE_OFF } else { WRITE_OFF }
+        WRITE_OFF + (LIMITED_WRITE_OFF - WRITE_OFF) * self.shares_here(i)
     }
     pub fn ruin(&self, i: usize) -> f64 {
-        if self.limited_here(i) { LIMITED_RUIN } else { 1.0 }
+        1.0 + (LIMITED_RUIN - 1.0) * self.shares_here(i)
     }
 
     /// The credit triangle's limit (slice 3; Raven's approval, 16 Dec). When interest has stood
@@ -659,6 +662,10 @@ mod tests {
         use crate::society::Mode;
         let l = law("company_limited");
         assert!(crate::laws::laws()[l].limited && crate::laws::laws()[l].group == "Company law");
+        // the law's other answer: shares by the state's charter only, a part of the way
+        let c = &crate::laws::laws()[law("company_chartered")];
+        assert!(c.chartered && !c.limited && c.group == "Company law");
+        assert!(CHARTER_SHARE > 0.0 && CHARTER_SHARE < 1.0);
         let run = |limited: bool| {
             let mut sim = Sim::new(generate(3, 24), 3);
             for y in 1..=120 {

@@ -1243,7 +1243,7 @@ impl Sim {
             0.0
         };
         // (item 497: owners who risk only their stake borrow more of what is offered)
-        let hoard = hoard * if self.limited_here(i) { crate::debt::LIMITED_BORROW } else { 1.0 };
+        let hoard = hoard * (1.0 + (crate::debt::LIMITED_BORROW - 1.0) * self.shares_here(i));
         // (lent to the works less paid back by them this year: out of the pool, below)
         let mut pool_out = 0.0;
         let r = &mut self.regions[i];

@@ -805,3 +805,17 @@ company = limited
 effects = tools +0.16
 text = A works may be owned by shares, and a shareholder can lose his stake and no more. The works borrow half as much again as the banks would otherwise place. In a bank run three quarters of the debt fails, not half, all at the lenders' loss, and a quarter fewer hands and tools go with it.
 done = Limited liability was made law at {region}. A man may now own a tenth of a mill and none of its debts.
+
+[company_chartered]
+mode = capitalist
+label = Chartered companies
+kind = reform
+group = Company law
+stance = 0.5 -0.2 0.3
+creeds = levellers -0.5, ledger 0.3, covenant 0.2, order 0.5
+company = chartered
+# (a charter is a privilege the state sells and can take back: the great houses that hold one
+# are bound to the state that granted it)
+effects = capacity +0.18, ruling.org +0.12
+text = Shares only by the state's charter: a few great companies have them, and every other works stays a partnership. Four works in ten borrow and fail as under limited liability. The rest answer with all their owners have.
+done = Company charters were made the law at {region}. Shares are a privilege the state grants.

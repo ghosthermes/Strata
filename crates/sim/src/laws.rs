@@ -87,6 +87,8 @@ pub struct Law {
     /// owned by shares whose holders risk their stake and no more. Unset: custom, every partner
     /// answers for the works' debts with all he has. What it changes is in `debt.rs`.
     pub limited: bool,
+    /// `company = chartered`: shares only in the companies the state charters, a few great ones.
+    pub chartered: bool,
     /// May the ruled keep their own halls (slice 5): `halls = legal` (1) or `closed` (-1).
     pub halls: i8,
     /// The buildings the law forbids (item 275, slice 2, after Victoria 3's laws that outlaw a
@@ -234,7 +236,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, border: None, press: None, faith: None, land: None, bank: None, limited: false, halls: 0, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, border: None, press: None, faith: None, land: None, bank: None, limited: false, chartered: false, halls: 0, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -346,10 +348,11 @@ pub fn laws() -> &'static [Law] {
                     });
                 }
                 "company" => {
-                    d.limited = match v {
-                        "limited" => true,
-                        other => panic!("laws.txt: company takes limited, not `{other}`"),
-                    };
+                    match v {
+                        "limited" => d.limited = true,
+                        "chartered" => d.chartered = true,
+                        other => panic!("laws.txt: company takes limited or chartered, not `{other}`"),
+                    }
                 }
                 "halls" => {
                     d.halls = match v {
