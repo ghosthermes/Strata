@@ -64,7 +64,7 @@ label = Buy the newsfeeds
 tools = 5
 cost = 120
 cooldown = 10
-effects = info -0.32, ex.org -0.06
+effects = info -0.32, ex.org -0.085
 text = The feeds of {region} changed hands, and the stories changed with them.
 
 [new_works]

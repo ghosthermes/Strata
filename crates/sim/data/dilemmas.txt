@@ -579,8 +579,8 @@ cooldown = 1
 voice = ruling aware
 title = The banks call in their loans
 text = The works of {region} cannot pay what they owe, and the banks have stopped rolling the loans over. Depositors stand at the doors.
-option = Carry the bank on the treasury | 0 | bank +2 | The treasury of {region}'s realm paid the banks what the works could not.
-option = Suspend payment by order | 0 | bank +3 | Payment was suspended at the banks of {region} by order of the state.
+option = Carry the bank on the treasury | 0 | bank +2, hunger -0.14 | The treasury of {region}'s realm paid the banks what the works could not.
+option = Suspend payment by order | 0 | bank +3, hunger -0.1, tools -0.06, ruling.org -0.13 | Payment was suspended at the banks of {region} by order of the state.
 option = Let the houses fail | 0 | bank +1 | The banks of {region} were left to fail.
 
 [trust_corner]

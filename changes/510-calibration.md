@@ -15,3 +15,11 @@
 - The unplayed table is re-pinned on purpose (`tools/table-pinned.txt`): the credit Update
   moves it. It keeps the three figures the old copy already had outside their bands, and adds
   none.
+- After the reach was halved three options read 10 in 100 and failed by rounding, and the bank
+  run's two answers slipped to 8. Buy the newsfeeds (organisation -0.085) reads 16, Press
+  licensing (clarity -0.17) 12, Port (what a port teaches, 0.006 a level) 13. Carry the bank on
+  the treasury (bread cheaper while the works stay open) reads 13 and Suspend payment by order
+  (bread cheaper, plant not renewed, the rulers' standing down) 14, through effects of their
+  own: a harsher failure was tried and put late hunger outside its band on the unplayed table.
+- The unplayed table re-pinned again after these: two figures outside their bands, one fewer
+  than the old copy.

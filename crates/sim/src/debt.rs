@@ -541,7 +541,7 @@ mod tests {
     fn the_works_pay_interest_at_the_bank_laws_rate_into_the_pool() {
         use crate::owners::CAPITAL;
         use crate::society::Mode;
-        let run = |id: &str, debt: f64| -> (f64, f64, f64) {
+        let run = |id: &str, debt: f64| -> (f64, f64, f64, f64) {
             let mut sim = Sim::new(generate(3, 24), 3);
             for y in 1..=120 {
                 sim.step(y);
@@ -558,13 +558,14 @@ mod tests {
                 }
             }
             sim.step(121);
-            (sim.regions[i].interest, sim.polities[p].purse.pooled[CAPITAL], sim.regions[i].tri.credit)
+            // (the rate is read against the bank law in force when the year closed: a ruler
+            // nobody plays may carry a bank law of her own within the year)
+            (sim.regions[i].interest, sim.polities[p].purse.pooled[CAPITAL], sim.regions[i].tri.credit, sim.terms_of(p).interest)
         };
         for id in ["custom", "bank_free", "bank_chartered", "bank_central"] {
-            let t = terms(if id == "custom" { None } else { Some(crate::laws::laws()[law(id)].bank.unwrap()) });
-            let (rate, with, tension) = run(id, 1.0);
-            let (_, without, calm) = run(id, 0.0);
-            assert_eq!(rate, t.interest, "{id}");
+            let (rate, with, tension, due) = run(id, 1.0);
+            let (_, without, calm, _) = run(id, 0.0);
+            assert_eq!(rate, due, "{id}");
             assert!(with > without, "{id}: interest on a debt of a year's output did not reach the pool ({with} against {without})");
             assert!(tension > calm, "{id}: a debt of a year's output raised no credit tension ({tension} against {calm})");
         }
