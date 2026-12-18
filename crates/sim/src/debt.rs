@@ -76,12 +76,12 @@ pub struct Terms {
 pub fn terms(bank: Option<u8>) -> Terms {
     match bank {
         // free banking: many houses, each with its own notes
-        Some(0) => Terms { months: 18.0, interest: 0.08, shut: 5, home: 0.0, reach: 1.0, dear: 0.0 },
+        Some(0) => Terms { months: 18.0, interest: 0.08, shut: 5, home: 0.0, reach: 0.5, dear: 0.0 },
         // a chartered bank: the monopoly of the note, paid for with cheap loans to the state
-        Some(1) => Terms { months: 18.0, interest: 0.04, shut: SHUT_YEARS, home: 0.0, reach: 0.6, dear: 0.0 },
+        Some(1) => Terms { months: 18.0, interest: 0.04, shut: SHUT_YEARS, home: 0.0, reach: 0.3, dear: 0.0 },
         // a central bank: the state's own lender
-        Some(2) => Terms { months: 24.0, interest: 0.03, shut: SHUT_YEARS, home: 0.5, reach: 0.6, dear: 0.0 },
-        _ => Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0, reach: 0.1, dear: 0.0 },
+        Some(2) => Terms { months: 24.0, interest: 0.03, shut: SHUT_YEARS, home: 0.5, reach: 0.3, dear: 0.0 },
+        _ => Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0, reach: 0.05, dear: 0.0 },
     }
 }
 
@@ -476,7 +476,7 @@ mod tests {
             assert_ne!(terms(l.bank), terms(None), "{id} lends on the custom's terms: it is a name only");
         }
         assert_eq!(bank_of(&[law("ten_hours")]), None);
-        assert_eq!(terms(None), Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0, reach: 0.1, dear: 0.0 });
+        assert_eq!(terms(None), Terms { months: CREDIT_MONTHS, interest: INTEREST, shut: SHUT_YEARS, home: 0.0, reach: 0.05, dear: 0.0 });
         // the state's own bank lends furthest and cheapest; free money is the dearest
         assert!(terms(Some(2)).months > terms(Some(1)).months && terms(Some(2)).interest < terms(Some(1)).interest);
         assert!(terms(Some(0)).interest > INTEREST && terms(Some(0)).shut < SHUT_YEARS);
