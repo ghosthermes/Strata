@@ -485,7 +485,7 @@ impl Sim {
         }
         // and the answer to a trust that has cornered a market (`triangles.rs`, item 514)
         if let Some(e) = afar.iter().find(|e| e.var == "trust") {
-            self.trust_answer(i, e.delta.round() as u8);
+            self.trust_answer(i, e.delta.round() as u8, o.cost);
         }
         if d.special {
             // a rising: the last answer lets the province go, any other keeps it for some years

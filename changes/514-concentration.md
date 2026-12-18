@@ -38,3 +38,6 @@
   broken once four in ten go short. Bite on 32 worlds: buying 22 in 100, breaking 29. After
   slices 3 and 4, on eight worlds: a cartel in 39 capitalist region-years in 100, mean age 26.
   Test `a_trust_that_corners_the_market_is_answered`.
+- Item 514: what the treasury pays for a trust's stock (90) now goes to the owners. Where
+  capital may hold works it is money in capital's pool, which raises plant with it; a trust
+  broken by order is paid nothing.

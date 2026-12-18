@@ -933,11 +933,17 @@ impl crate::history::Sim {
     /// (what a few houses held is sold off in parts, and a cartel under three tenths ends), 2
     /// the treasury buys its stock (the plant is the state's, no longer a few houses'), 3 it
     /// stands, and takes more of the trade.
-    pub(crate) fn trust_answer(&mut self, i: usize, kind: u8) {
-        let r = &mut self.regions[i];
-        if r.mode != Mode::Capitalist {
+    pub(crate) fn trust_answer(&mut self, i: usize, kind: u8, paid: f64) {
+        if self.regions[i].mode != Mode::Capitalist {
             return;
         }
+        // (what the treasury pays for the stock goes to the owners: where capital may hold
+        // works it is money in their pool, looking for plant to raise)
+        if kind == 2 && paid > 0.0 && crate::owners::pools_on() && self.may_own_at(i, crate::owners::CAPITAL) {
+            let p = self.regions[i].polity;
+            self.polities[p].purse.pools[crate::owners::CAPITAL] += paid;
+        }
+        let r = &mut self.regions[i];
         match kind {
             1 => r.conc = (r.conc * CORNER_BROKEN).min(CARTEL_END * 0.9),
             2 => r.conc *= CORNER_BOUGHT,
@@ -972,7 +978,7 @@ impl crate::history::Sim {
                 let kind = if r.deprivation > CORNER_BREAK { 1 } else { 3 };
                 let name = r.name.clone();
                 self.regions[i].cornered = year;
-                self.trust_answer(i, kind);
+                self.trust_answer(i, kind, 0.0);
                 let text = if kind == 1 { format!("Year {year}: A trust cornered the market at {name}, and the rulers broke it up by order before the bread ran out.") } else { format!("Year {year}: A trust cornered the market at {name}. The rulers let it stand.") };
                 self.event(year, Some(i), crate::society::EventKind::Decision, text, vec![]);
             }
@@ -1347,9 +1353,18 @@ mod trust_tests {
         let at = |kind: u8| {
             let mut s = sim.clone();
             s.regions[i].conc = 0.8;
-            s.trust_answer(i, kind);
+            s.trust_answer(i, kind, 0.0);
             s.regions[i].conc
         };
+        // bought, the price is in the owners' pool where capital may hold works
+        if crate::owners::pools_on() && sim.may_own_at(i, crate::owners::CAPITAL) {
+            let (mut s, p) = (sim.clone(), sim.regions[i].polity);
+            let before = s.polities[p].purse.pools[crate::owners::CAPITAL];
+            s.trust_answer(i, 2, 90.0);
+            assert!((s.polities[p].purse.pools[crate::owners::CAPITAL] - before - 90.0).abs() < 1e-9);
+            s.trust_answer(i, 1, 90.0);
+            assert!((s.polities[p].purse.pools[crate::owners::CAPITAL] - before - 90.0).abs() < 1e-9, "a trust broken by order is paid nothing");
+        }
         assert!(at(1) < CARTEL_END && at(2) < 0.8 && at(2) > at(1) && at(3) > 0.8);
         let d = crate::dilemmas::dilemmas().iter().find(|d| d.id == "trust_corner").unwrap();
         assert_eq!(d.options.len(), 3);
