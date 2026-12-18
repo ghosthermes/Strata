@@ -460,17 +460,24 @@
     const won = [...now].filter(i => !realmWas.has(i)), lost = [...realmWas].filter(i => !now.has(i));
     // the chronicle's line for it: the newest that names the other realm and tells of an end
     const ev = events.slice(-600).reverse().find(e => e[0] >= w.y && (e[2] === 21 || (e[2] === 20 && /gave in\.|went home\.|being no more\./.test(e[3]))) && e[3].includes(w.name));
+    // (a side that gives in is told in a line of its own, before the peace that follows it: the
+    // card reads both, or a won war reads as a peace with nothing in it, item 534)
+    const fell = events.slice(-600).reverse().find(e => e[0] >= w.y && e[2] === 20 && /gave in\.|went home\./.test(e[3]) && e[3].includes(w.name));
     // (and what the chronicle said of either camp while it ended: a front that turned, a realm that is no more)
     const me = F.pn[F.seat.polity], near = events.slice(-600).filter(e => e[0] >= w.y && e[2] === 20 && (e[3].includes(w.name) || e[3].includes(me))).map(e => e[3]).join(" ");
     const by = signedBy || (/being no more\./.test(near) || !F.r.some(r => r[1] === w.foe) ? "gone" : /regiments of the .* turned|has turned: its soldiers/.test(near) ? (new RegExp("(regiments|front) of the " + me.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(near) ? "turned" : "theirs turned") : null);
     signedBy = null;
-    return { w, won, lost, ev, by };
+    return { w, won, lost, ev, by, fell };
   }
   function warEndCard(end) {
     const { w, won, lost, ev } = end, text = ev ? strip(ev[3]).replace(/^Year \d+: /, "") : "";
-    const gave = /gave in\./.test(text) ? (text.startsWith("The " + F.pn[F.seat.polity]) ? -1 : 1) : 0, both = /went home\./.test(text);
+    const me = F.pn[F.seat.polity], gaveIn = end.fell ? strip(end.fell[3]).replace(/^Year \d+: /, "") : text;
+    const gave = /gave in\./.test(gaveIn) ? (gaveIn.startsWith("The " + me) ? -1 : 1) : 0, both = /went home\./.test(gaveIn);
+    // (terms laid on one side say who won where no land moved: an order put in, a humbling, a subject, an opened land, reparations)
+    const laid = who => text.split(/(?<=\.) /).slice(1).some(t => t.startsWith("The " + who + " ") && /^The .*? (must live under|was humbled before|became a subject of|must open its land|pays the) /.test(t));
+    const theirs = laid(w.name), mine = laid(me);
     const names = ix => ix.map(i => world.regions[i].name).join(", ");
-    const out = won.length && !lost.length ? ["Won", "good"] : lost.length && !won.length ? ["Lost", "bad"] : gave > 0 ? ["Won", "good"] : gave < 0 ? ["Lost", "bad"] : ["No land changed hands", ""];
+    const out = won.length && !lost.length ? ["Won", "good"] : lost.length && !won.length ? ["Lost", "bad"] : gave > 0 ? ["Won", "good"] : gave < 0 ? ["Lost", "bad"] : theirs && !mine ? ["Won", "good"] : mine && !theirs ? ["Lost", "bad"] : ["No land changed hands", ""];
     const how = both ? "Neither side could carry it further" : gave > 0 ? "Their will to fight gave out" : gave < 0 ? "Your will to fight gave out" : end.by === "took" ? "You took their offer" : end.by === "put" ? "They signed your terms" : end.by === "gone" ? "Their realm is no more" : end.by === "turned" ? "Your front turned on its officers" : end.by === "theirs turned" ? "Their front turned on its officers" : end.by === "reign" ? "A new hand on your seat ends its wars" : w.led ? "Signed by the " + w.led + ", who led your side" : "Signed at the table";
     const months = Math.max(1, Math.round(w.age * 12)), n0 = x => Math.round(x).toLocaleString();
     const row = (k, v, tone) => "<div><span>" + k + '</span><b class="' + (tone || "") + '">' + v + "</b></div>";
