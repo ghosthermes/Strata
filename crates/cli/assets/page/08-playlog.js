@@ -8,7 +8,16 @@
   // unrest and regions, last year against this, then the choices made and the year's legend.
   // The save code rides along, so any moment can be replayed exactly. Each player writes only
   // their own runs; only the owner and editors read them. Off with one box in the menu.
-  const PL = { db: null, uid: null, run: null, lines: [], errs: [], logAt: 0, yearAt: 0, last: 0, timer: null };
+  // On itch.io (item 533, Raven's card of 17 Dec 2026: "On by default, opt-out card"). Thesis: a
+  // free game played in the browser is the widest playtest there is, and a log nobody is asked
+  // for seldom arrives. Counter: the game is built never to need a server, and a default the
+  // player never saw is not a choice. Synthesis: the copy played in the browser on itch.io sends
+  // the same log to one small receiver (tools/playlog-worker), on unless turned off; a card
+  // before the first game says so, lists what is sent, and its two buttons weigh the same.
+  // Nothing leaves before that card is answered. The downloaded file and every other copy send
+  // nothing. No id is kept on the device, so runs are not tied to a player.
+  const PLOG_URL = "https://strata-playlog.blr-guardbot.workers.dev/log";
+  const PL = { net: /(^|\.)itch\.(zone|io)$/.test(location.hostname), db: null, uid: null, run: null, lines: [], errs: [], logAt: 0, yearAt: 0, last: 0, timer: null };
   const plogErr = m => { if (PL.errs.length < 30) PL.errs.push((F ? "Y" + F.y + " " : "") + String(m).slice(0, 300)); };
   window.addEventListener("error", e => plogErr((e.message || "error") + " @" + (e.lineno || 0) + ":" + (e.colno || 0)));
   window.addEventListener("unhandledrejection", e => plogErr("rejection " + String(e.reason && e.reason.message || e.reason)));
@@ -19,16 +28,18 @@
       if (!db || !user) return;
       const can = await user.can("data.write").catch(() => null);
       if (can === false) return;
-      PL.uid = await user.id(); PL.db = db;
+      PL.uid = await user.id(); PL.db = db; PL.net = false; if (!plogPick) plogOn = false;
       if (!started && $("card").classList.contains("start")) startCard();
       else if (started && PL.run) plogAsk();
     } catch (e) {}
   })();
+  if (PL.net && !plogPick) plogOn = true;
+  const plogCan = () => !!(PL.db || PL.net);
   function plogStart(how) {
     PL.run = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), how, v: VERSION, engine: ENGINE, gen: bootGen, seed, era, seat: bootSeat,
       realm: F.seat ? F.pn[F.seat.polity] : "", order: F.seat ? MODES[F.r[F.seat.region][0]] : "", y0: F.y };
     PL.lines = []; PL.logAt = LOG.length; PL.yearAt = performance.now(); PL.last = 0;
-    if (PL.db && !plogPick) plogAsk(); else plogFlush(true);
+    if (plogCan() && !plogPick) plogAsk(); else plogFlush(true);
   }
   // The choice (item 478, the outside review of 16 Dec: "an explicit first-launch disclosure with a
   // clear opt-in or opt-out"). Thesis: the log was on, with one line under Begin and a box in the
@@ -43,9 +54,18 @@
     "Any error the page raised.",
   ];
   function plogAsk() {
-    if (!PL.db || plogPick) return;
+    if (!plogCan() || plogPick) return;
     pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
+    if (PL.net) {
+      c.innerHTML = '<div class="consent"><h2>Play logs are on</h2><div>' + rich("This copy of Strata sends its developer a log of each game you play. The logs show where the simulation breaks and where a game stalls. Nothing has been sent yet. Choose here before your first game. You can change it at any time in the menu.") + "</div>" +
+        '<div><h3>What a log holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" +
+        '<div class="muted">' + esc("No name, no email and no account are stored, and no number that follows you from one game to the next. The log goes to a receiver the developer runs at Cloudflare. The receiver sees your network address, as any website does, and does not store it. A log is sent at most once a minute while you play. The downloaded copy of the game sends nothing.") + "</div>" +
+        '<div class="row"><button id="plog-yes">Play with logs on</button><button id="plog-no">Turn logs off and play</button></div></div>';
+      const pick = on => { plogPick = true; plogOn = on; save(); c.hidden = true; if (on) plogFlush(true); };
+      $("plog-yes").onclick = () => pick(true); $("plog-no").onclick = () => pick(false);
+      return;
+    }
     c.innerHTML = '<div class="consent"><h2>Send play logs?</h2><div>' + rich("This copy of Strata can send its developer a log of each game you play. The logs show where the simulation breaks and where a game stalls. Nothing has been sent, and nothing will be unless you say yes here.") + "</div>" +
       '<div><h3>What a log holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" +
       '<div class="muted">' + esc("No name and no email are stored. Your games are filed under your account's id number so they read as one player's. A log is written at most once in twenty seconds while you play. You can change this answer at any time, in Options on the start screen or in the menu, and it takes effect at once.") + "</div>" +
@@ -70,15 +90,21 @@
   function plogNote(what) { if (!PL.run) return; const did = plogDid(); PL.lines.push("Y" + F.y + " " + what + (did ? " | did: " + did : "")); plogFlush(true); }
   // (at most one write in twenty seconds, and one when the page is put away)
   function plogFlush(now) {
-    if (!PL.db || !PL.run || !plogOn) return;
-    const wait = 20000 - (Date.now() - PL.last);
+    if (!plogCan() || !PL.run || !plogOn || !plogPick) return;
+    const wait = (PL.net ? 60000 : 20000) - (Date.now() - PL.last);
     if (!now && wait > 0) { if (!PL.timer) PL.timer = setTimeout(() => { PL.timer = null; plogFlush(true); }, wait); return; }
     clearTimeout(PL.timer); PL.timer = null; PL.last = Date.now();
     let code = ""; try { code = saveCode(); } catch (e) {}
     const doc = Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "" });
+    if (PL.net) { plogSend(doc); return; }
     // (and a note at the player's own path, so the runs can be found by listing `playlogs`)
     if (PL.noted !== PL.run.id) { PL.noted = PL.run.id; PL.db.doc("playlogs/" + PL.uid).set({ last: PL.run.id, upd: doc.upd }).catch(() => {}); }
     PL.db.doc("playlogs/" + PL.uid + "/runs/" + PL.run.id).set(doc).catch(e => { if (e && (e.code === "invalid_argument" || e.code === "not_granted" || e.code === "revoked")) PL.db = null; });
+  }
+  // (one plain POST: no cookie, no referrer, and a body small enough is let finish as the page closes)
+  function plogSend(doc) {
+    const body = JSON.stringify(doc);
+    try { fetch(PLOG_URL, { method: "POST", body, keepalive: body.length < 60000, credentials: "omit", referrerPolicy: "no-referrer" }).then(r => { if (r.status === 403 || r.status === 410) PL.net = false; }, () => {}); } catch (e) {}
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") plogFlush(true); });
   // ---------- a play log by hand (item 524) ----------
@@ -104,7 +130,7 @@
     pause();
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const code = await plogCode();
-    c.innerHTML = '<div class="consent"><h2>Copy my play log</h2><div>' + rich("This packs a log of this game into a code and puts it on your clipboard. Nothing is sent from this page: the code goes only where you paste it. Pasted in a comment on the game's itch.io page, or mailed to blacklotusreforged@gmail.com, it shows the developer where a game stalls or breaks.") + "</div>" +
+    c.innerHTML = '<div class="consent"><h2>Copy my play log</h2><div>' + rich("This packs a log of this game into a code and puts it on your clipboard. This button sends nothing: the code goes only where you paste it. Pasted in a comment on the game's itch.io page, or mailed to blacklotusreforged@gmail.com, it shows the developer where a game stalls or breaks.") + "</div>" +
       '<div><h3>What the code holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" +
       '<div class="muted">' + rich("No name, no email and no account. " + PL.lines.length + " lines so far, " + code.length.toLocaleString() + " characters as a code.") + "</div>" +
       '<textarea id="plogcode" readonly rows="4" style="width:100%" aria-label="Play log code">' + esc(code) + "</textarea>" +

@@ -1,0 +1,12 @@
+name = "strata-playlog"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+LOGS = "on"          # "off" closes the door: the game gets 410 and stops sending
+
+[[d1_databases]]
+binding = "DB"
+database_name = "strata-playlog"
+database_id = "PUT-THE-ID-FROM-d1-create-HERE"

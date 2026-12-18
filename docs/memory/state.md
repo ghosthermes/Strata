@@ -26,3 +26,4 @@
 - Long-play fixes, items 516 to 524 (Raven's play of 2026-12-17): tooltips at speeds 4 and 5, news told the same at every speed, war result card, native titles into the tip window, map views that explain themselves and letter their own lands, loading plate, war fronts, About in order, Copy my play log. Page only. Test tools/page/longplay.js.
 - First itch player comment (remullian, 2026-12-17) logged as items 525 to 529: product inputs and outputs, map room, a visible legislature, trade policies, inflow and outflow reports.
 - No play log has reached the store since 2026-12-12: logging waits for the consent card's yes.
+- Item 533, play logs from itch.io, on unless turned off: game side and receiver written (tools/playlog-worker). Waiting on: the receiver deployed to Cloudflare, then the store page Privacy text pasted from release/itch/PAGE.md when the build goes up. Next free item ID 534.
