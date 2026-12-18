@@ -83,7 +83,7 @@
     const f = (x, k) => k ? x.toFixed(k) : Math.round(x), p = x => Math.round(x * 100), now = performance.now();
     const did = plogDid(), rec = yearRecord ? yearRecord[1] : "";
     PL.lines.push("Y" + b.y + " sp" + speed + " " + Math.round((now - PL.yearAt) / 1000) + "s | line " + f(a.line) + ">" + f(b.line) + " tr " + f(a.treasury) + ">" + f(b.treasury) + " prod " + f(a.output) + ">" + f(b.output) +
-      " tools " + f(a.tools, 2) + ">" + f(b.tools, 2) + " hun " + p(a.hunger) + ">" + p(b.hunger) + " unr " + p(a.unrest) + ">" + p(b.unrest) + " reg " + b.regions + (did ? " | did: " + did : "") + (rec ? " | " + rec : ""));
+      " tools " + f(a.tools, 2) + ">" + f(b.tools, 2) + " hun " + p(a.hunger) + ">" + p(b.hunger) + " unr " + p(a.unrest) + ">" + p(b.unrest) + " reg " + (F && F.held || b.regions) + (did ? " | did: " + did : "") + (rec ? " | " + rec : ""));
     PL.yearAt = now;
     plogFlush(false);
   }

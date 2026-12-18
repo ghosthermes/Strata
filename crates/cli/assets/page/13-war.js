@@ -451,12 +451,14 @@
     const f = X[k]; if (!f) continue;
     X[k] = (...a) => { const r = f(...a); if (r && (k !== "answer_offer" || a[1])) { signedBy = k === "answer_offer" ? "took" : "put"; setTimeout(warEndNow, 0); } return r; };
   }
-  // the wars told of that are no longer fought; `realmWas` is the realm's land when last told
+  // the wars told of that are no longer fought; `realmWas` is the realm's land when last told.
+  // Land is counted by whose realm it lies in (item 538): a region taken from a realm of another
+  // order is not yet ruled as the player's own, and the card said nothing was taken.
   function warEnds(warsWas, realmWas) {
     if (!F.seat || F.seat.over) return null;
     const on = new Set(warsMine().map(w => w.key)), w = (warsWas || []).find(x => !x.crisis && !on.has(x.key));
     if (!w) return null;
-    const now = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
+    const now = landNow();
     const won = [...now].filter(i => !realmWas.has(i)), lost = [...realmWas].filter(i => !now.has(i));
     // the chronicle's line for it: the newest that names the other realm and tells of an end
     const ev = events.slice(-600).reverse().find(e => e[0] >= w.y && (e[2] === 21 || (e[2] === 20 && /gave in\.|went home\.|being no more\./.test(e[3]))) && e[3].includes(w.name));
@@ -504,7 +506,7 @@
   // a peace the player signed is shown as soon as it is signed, with the clock stopped
   function warEndNow() {
     if (!SEEN || !F || !F.seat) return;
-    const end = warEnds(SEEN.wars, SEEN.realm); if (!end) return;
+    const end = warEnds(SEEN.wars, SEEN.land); if (!end) return;
     SEEN = snapSeen(); pause(); subSel.realm = "war"; if (tab === "realm") render(); warEndCard(end);
   }
   window.__strata.graves = () => graves.length;

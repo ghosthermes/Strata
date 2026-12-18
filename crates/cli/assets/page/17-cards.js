@@ -175,7 +175,7 @@
     if (tl) { tl.onclick = e => toggleLeg(e, again); tl.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, again)) e.preventDefault(); }; }
     // (item 266: what is already brewing at the start is read before the first frame, so the
     // Overview opens whole instead of growing a block on the first day)
-    $("begin").onclick = () => { feedThreads([]); started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); plogStart("new"); };
+    $("begin").onclick = () => { feedThreads([]); started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); plogStart("new"); };
     $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
     $("loadbtn").onclick = saveCard;
@@ -232,7 +232,13 @@
   function clockLook() {
     const run = !!timer; $("clock").dataset.run = run ? "1" : "0";
     $("play").textContent = run ? "❚❚" : "▶︎"; $("play").setAttribute("aria-pressed", run);
-    $("clockstate").textContent = run ? "running" : "paused";
+    // (item 537: seven of the first nine games sent from itch.io never ran a day. The game opens
+    // stopped, as Victoria 3 and Crusader Kings 3 do, and those say so in the middle of the
+    // screen; here the only sign was the word "paused". Until the first day of a game is lived the
+    // clock says how to start it, in gold, and holds still.)
+    const first = started && !run && !LOG.some(op => typeof op === "number");
+    $("clock").dataset.first = first ? "1" : "0";
+    $("clockstate").textContent = run ? "running" : first ? "paused · press ▶ or Space to start" : "paused";
     document.querySelectorAll("#speed button").forEach(b => b.classList.toggle("on", +b.dataset.s <= speed));
   }
   // A pause shows the world as it stands that day (item 516): between beats only the date and the
