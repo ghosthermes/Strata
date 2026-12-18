@@ -41,3 +41,6 @@
 - Item 514: what the treasury pays for a trust's stock (90) now goes to the owners. Where
   capital may hold works it is money in capital's pool, which raises plant with it; a trust
   broken by order is paid nothing.
+- Item 514: two glossary entries, so the new lines explain themselves on hover: "a few houses"
+  (the concentration of capital: what raises and lowers it, and where a cartel forms and ends)
+  and "cartel" (what it does while it stands, and the two laws that end it or make it the law).
