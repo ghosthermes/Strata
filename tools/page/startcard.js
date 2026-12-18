@@ -16,6 +16,9 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 });
   const eras = await p.$$eval('#eras button', bs => bs.map(x => x.querySelectorAll('.badge, .chip').length));
   check('each era button carries badges (' + eras.join(', ') + ')', eras.length === 4 && eras.every(n => n >= 2), eras);
+  // (item 539: a first visit opens on the era marked a good first game)
+  const first = await p.evaluate(() => { const b = document.querySelector('#eras [aria-pressed="true"]'); return [b && b.dataset.era, __strata.frame().y]; });
+  check('a first visit opens on year 80', first[0] === '80' && first[1] === 80, first);
   const order = await p.evaluate(() => { const o = document.querySelector('#card .order'); return o ? [o.querySelectorAll('.badge, .lv').length, __strata.frame().seat.levers.length] : null; });   // (levers stand as .lv with their setting since item 503)
   check('the seat shows its levers and contradictions (' + (order && order[0]) + ' badges)', order && order[0] > order[1], order);
   const bands = await p.$$eval('#card .band', xs => xs.length);
@@ -28,6 +31,11 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('the first frame opens ' + want.join(', '), want.every(k => play.includes(k)), want.filter(k => !play.includes(k)));
   const cap = await p.evaluate(() => [...document.querySelectorAll('[data-t="capital"]')].map(x => x.textContent));
   check('"capital" opens the order only where the order is meant', cap.every(t => t === 'capital'), cap);
+  // and a player who has begun a game comes back to the era they began in
+  await p.reload(); await p.waitForSelector('#begin'); await (await p.$('#eras [data-era="160"]')).click(); await p.waitForTimeout(500); await p.waitForSelector('#begin', { timeout: 60000 });
+  await p.click('#begin'); await p.waitForTimeout(300); await p.reload(); await p.waitForSelector('#begin', { timeout: 60000 });
+  const back = await p.evaluate(() => __strata.frame().y);
+  check('a returning player opens on the era they last began in', back === 160, back);
   check('no page errors', errs.length === 0, errs);
   await b.close();
   process.exit(failed ? 1 : 0);
