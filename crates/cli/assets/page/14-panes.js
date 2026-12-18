@@ -10,11 +10,12 @@
   // after a link to a lever: bring it into view and mark it for a moment
   function leverFocus(name) { if (!name) return; setTimeout(() => { const el = [...document.querySelectorAll("#pane-realm [data-lever]")].find(x => x.dataset.lever === name); if (!el) return; el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600); }, 30); }
   const goLever = name => ['data-sub-go="' + leverHome(name) + '" data-lever-go="' + esc(name) + '"', name];
-  const leverLinks = s => s.levers.map(l => '<button data-sub-go="' + leverHome(l[0]) + '" data-lever-go="' + esc(l[0]) + '">' + esc(l[0]) + "</button>").join("");
+  const leverLinks = s => s.levers.filter(l => leverOpen(l)).map(l => '<button data-sub-go="' + leverHome(l[0]) + '" data-lever-go="' + esc(l[0]) + '">' + esc(l[0]) + "</button>").join("");
   function figCard(key) {
     const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".figwin");
     if (!c.hidden && !up) return;                       // another card has the floor
     if (LEDGERWIN[key]) { ledgerCard(key, up); return; }
+    if (key === RATEWIN) { rateCard(up); return; }
     if (!up) { figRan = !!timer; pause(); }
     const [k, title] = FIGWIN[key], g = G[key], idx = realmIdx(), pop = idx.reduce((a, i) => a + F.r[i][2], 0) || 1, all = idx.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
     const worst = idx.map(i => [i, F.r[i][k]]).sort((a, b) => b[1] - a[1]), w0 = worst.length ? worst[0][0] : s.region, wn = esc(world.regions[w0].name);
@@ -82,10 +83,25 @@
       if (by.length && by[0][1] > 0) { whereT = "Where it is made"; where = rows(by.slice(0, 6).map(([i, v]) => [go(i), pct(v / sumR) + ' <small class="muted">' + (v / sumR * all / Math.max(1, F.r[i][2]) * 1000).toFixed(0) + " a thousand people</small>"])); }
       const out = idx.filter(i => F.r[i][18] > 0.004).sort((a, b) => F.r[b][18] - F.r[a][18]);
       for (const i of out.slice(0, 3)) sit.push(go(i) + ": " + rich(pct(F.r[i][18]) + " of its hands are out on strike or risen."));
+      // The credit triangle, slice 1: what the works owe the banks and how the surplus divides
+      // between the owners of the works and the owners of money, weighed by what each region
+      // makes. Shown only where interest is a figure worth reading (BADGE RULE).
+      const cap = idx.filter(i => F.r[i].length > 23 && F.r[i][21] > 0), wsum = cap.reduce((a, i) => a + (F.r[i][19] || 0), 0);
+      if (wsum > 0) {
+        const wavg = f => cap.reduce((a, i) => a + f(F.r[i]) * (F.r[i][19] || 0), 0) / wsum, owed = wavg(r => r[20]), intr = wavg(r => r[20] * r[21] / 1000), prof = wavg(r => Math.max(0, r[22]));
+        if (intr >= 0.001) {
+          sit.push(rich("The works owe the banks " + (owed * 100).toFixed(0) + " in 100 of a year's product. Of the surplus, " + pct(prof / (prof + intr)) + " is profit of enterprise and " + pct(intr / (prof + intr)) + " is interest."));
+          const hot = cap.filter(i => F.r[i][23] >= 0.5).sort((a, b) => F.r[b][23] - F.r[a][23])[0];
+          if (hot !== undefined) sit.push(go(hot) + ": " + rich("interest takes " + pct(Math.min(1, F.r[hot][23])) + " of what the works clear above the cost of replacing worn plant."));
+        }
+      }
+      // (item 514, slice 1: how much of the plant a few houses hold, where capital is concentrated)
+      const trust = idx.filter(i => F.r[i].length > 24 && F.r[i][24] >= 0.5).sort((a, b) => F.r[b][24] - F.r[a][24])[0];
+      if (trust !== undefined) sit.push(go(trust) + ": " + rich("a few houses hold " + pct(F.r[trust][24]) + " of the plant."));
       const sites = (F.build && F.build.sites) || []; if (sites.length) sit.push(rich(sites.length + (sites.length === 1 ? " building is" : " buildings are") + " going up.") + ' <button class="linkish" data-sub-go="build">Build</button>');
       const shortG = mk.map((m, k) => [k, m[3]]).filter(x => x[1] > 0.25).sort((a, b) => b[1] - a[1]).slice(0, 3);
       if (shortG.length) sit.push(rich("Short on the market: " + shortG.map(([k, v]) => world.goods[k].toLowerCase() + " (" + pct(v) + ")").join(", ") + ".") + ' <button class="linkish" data-sub-go="market">Market</button>');
-      can = '<button data-sub-go="build">Build</button><button data-sub-go="market">Market</button>' + leverLinks(s);
+      can = (F.rate ? '<button data-figopen="' + RATEWIN + '">Rate of profit</button>' : "") + '<button data-sub-go="build">Build</button><button data-sub-go="market">Market</button>' + leverLinks(s);
     } else {
       const B = F.book, sum = (k, ix) => ix.reduce((a, i) => a + (B[k][i] || 0), 0), sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + n0(Math.abs(v));
       head = n0(s.treasury);
@@ -100,7 +116,9 @@
         if (next < 0) sit.push('<b style="color:var(--red)">' + esc("At this pace the treasury runs dry within the year. Sites stand idle and subsidies stop when it does.") + "</b>");
       }
       const cr = s.credit;
-      if (cr) { if (s.treasury < 0) sit.push(rich("Owed: " + n0(-s.treasury) + " of " + cr[1].toLocaleString() + " before a default.")); sit.push(rich(cr[2] > 0 ? "Credit is shut for " + cr[2] + (cr[2] === 1 ? " more year." : " more years.") : "The realm may still borrow " + n0(cr[0] + Math.min(0, s.treasury)) + ".")); }
+      // (item 495: who lends, and what a year of the debt costs, by the bank law in force)
+      const LENDER = ["the financiers' houses", "the note-printing houses", "the chartered bank", "the central bank"];
+      if (cr) { if (s.treasury < 0) sit.push(rich("Owed: " + n0(-s.treasury) + " of " + cr[1].toLocaleString() + " before a default" + (cr.length > 5 ? ", to " + LENDER[cr[5] + 1] + " at " + (cr[4] / 10) + " in 100 a year" + (cr[5] === 2 ? " after the half that comes home" : "") : "") + ".")); sit.push(rich(cr[2] > 0 ? "Credit is shut for " + cr[2] + (cr[2] === 1 ? " more year." : " more years.") : "The realm may still borrow " + n0(cr[0] + Math.min(0, s.treasury)) + ".")); }
       if ((F.wars || []).some(w => w.mine)) sit.push(rich("At war: the war draws " + F.upkeep + " a year.") + ' <button class="linkish" data-sub-go="war">War</button>');
       can = '<button data-sub-go="budget">Books</button><button data-sub-go="market">Levies and aid</button>' + leverLinks(s);
     }
@@ -110,6 +128,52 @@
       (sit.length ? '<div><h3>What is going on</h3><div class="sit">' + sit.map(x => "<div>" + x + "</div>").join("") + "</div></div>" : "") +
       '<div><h3>What you can do</h3><div class="row">' + can + "</div></div>" +
       '<div class="row"><button id="figclose" aria-pressed="true">Close</button></div></div>';
+  }
+  // ---------- the rate of profit and its countertendencies (item 512, slice 2) ----------
+  // Thesis: a profit figure on the top row. Counter: one more number explains nothing, and the
+  // six things capital does about a falling rate already sit on four pages with no word that
+  // they are one system. Synthesis: a window with the rate, the two rates it is read against,
+  // and one row for each of Marx's six (Capital III ch. 14): the engine's figure this year,
+  // which way that figure pushed the rate since last year, and a button to what moves it.
+  const RATEWIN = "rate of profit";
+  // each: name, the figure in words, +1 where a rise in the figure lifts the rate, where to go
+  const RATE6 = [
+    ["Intensity of labour", v => (STEPS["Pace of work"] || [])[Math.max(0, Math.min(4, Math.round((v - 80) / 10)))] + ", " + v + " in 100 of the usual pace", 1, s => leverGo(s, "Pace of work")],
+    ["Wages under the value of labour power", v => "wages at " + v + " in 100 of what keeping a worker costs", -1, s => leverGo(s, "Wage pressure")],
+    ["Cheaper constant capital", v => "tools at " + v + " in 100 of their usual price", -1, () => '<button data-sub-go="market">Market</button>'],
+    ["Relative overpopulation", v => (v / 10).toFixed(1) + " in 100 of the wage workers without work", 1, () => '<button data-sub-go="laws">Laws</button>'],
+    ["Trade and capital abroad", v => Math.round(v) > 0 ? Math.round(v) + (Math.round(v) === 1 ? " level" : " levels") + " of plant held abroad" : "no plant held abroad", 1, () => '<button data-sub-go="laws">Laws</button>'],
+    ["Capital that settles for interest", v => (v / 10).toFixed(1) + " in 100 of the surplus is interest", 1, () => '<button data-sub-go="laws">Laws</button>'],
+  ];
+  const leverGo = (s, name) => s.levers.some(l => l[0] === name) ? '<button data-sub-go="' + leverHome(name) + '" data-lever-go="' + esc(name) + '">' + esc(name) + "</button>" : "";
+  // last year's figures, kept by the page while it is open (a loaded game shows no arrows its first year)
+  let rateSeen = null;
+  function rateNote() {
+    if (!F || !F.rate) { rateSeen = null; return; }
+    // (last year's figures only from the year just before: after a load, a replay or a new game
+    // the kept figures are another year's or another game's, and the count starts afresh)
+    if (rateSeen && F.y === rateSeen.y) rateSeen.now = F.rate.slice();
+    else rateSeen = { y: F.y, now: F.rate.slice(), prev: rateSeen && F.y === rateSeen.y + 1 ? rateSeen.now : null };
+  }
+  { const ratePull = pull; pull = function () { ratePull(); rateNote(); }; }
+  function rateCard(up) {
+    const c = $("card"), s = F.seat, R = F.rate;
+    if (!R) return;
+    if (!up) { figRan = !!timer; pause(); }
+    rateNote();
+    const per = x => (x / 10).toFixed(1) + " in 100 a year", prev = rateSeen && rateSeen.prev;
+    const tone = R[0] < R[1] ? "bad" : R[0] >= R[2] ? "good" : "";
+    const six = RATE6.map(([name, word, sign, go], k) => {
+      const v = R[3 + k], d = prev ? (v - prev[3 + k]) * sign : 0;
+      const way = !prev || d === 0 ? '<i class="muted">–</i>' : d > 0 ? '<i class="good">▲ lifted it</i>' : '<i class="bad">▼ lowered it</i>';
+      return '<div data-rate6="' + k + '"><span>' + esc(name) + "</span><b>" + rich(word(v)) + "</b>" + way + '<span class="row">' + go(s) + "</span></div>";
+    }).join("");
+    c.hidden = false; c.classList.remove("start");
+    c.innerHTML = '<div class="figwin ledgerwin ratewin" data-fig="' + RATEWIN + '"><h2>Rate of profit <b class="' + tone + '">' + per(R[0]) + "</b></h2>" +
+      '<div class="live"><div><span>worn plant is just replaced at</span><b>' + per(R[1]) + "</b></div><div><span>accumulation keeps pace with hands at</span><b>" + per(R[2]) + "</b></div>" +
+      (prev ? "<div><span>a year ago</span><b>" + per(prev[0]) + "</b></div>" : "") + "</div>" +
+      '<div><h3>The six countertendencies</h3><div class="rate6">' + six + "</div></div>" +
+      '<div class="row"><button data-figopen="total product">Product</button><button id="figclose" aria-pressed="true">Close</button></div></div>';
   }
   // ---------- event windows: a trouble that is brewing, opened up ----------
   // Crusader Kings' event window with Victoria 3's journal behind it: who is behind it, how it

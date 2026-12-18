@@ -977,6 +977,20 @@ fn effect_words(var: &str, d: f64) -> String {
 }
 
 /// (W6) What each answer to the front turning does, with the odds where the answer is a throw.
+/// What each answer to a bank run does in region `i`, in the engine's own figures (`debt.rs`).
+fn bank_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
+    use strata_sim::debt::{FAIL_HANDS, FAIL_TOOLS, SUSPEND_YEARS};
+    let r = &sim.regions[i];
+    let loss = sim.run_loss(i).max(1.0);
+    let (w, ruin) = (sim.write_off(i) * r.d, sim.ruin(i));
+    let shut = sim.terms_of(r.polity).shut;
+    match d.round() as i32 {
+        2 => format!("the treasury pays the banks {loss:.0} and the works owe that much less; the banks go on lending"),
+        3 => format!("the works still owe all of it; no bank lends here for {SUSPEND_YEARS} years; the realm's own credit is shut {SUSPEND_YEARS} years"),
+        _ => format!("{loss:.0} of the works' debt is written off at the lenders' loss; {:.0} in 100 more hands out of work; tools −{:.0}%; no bank lends here for {shut} years", 100.0 * ruin * (FAIL_HANDS * w).min(0.12), 100.0 * ruin * (FAIL_TOOLS * w).min(0.12)),
+    }
+}
+
 fn turn_words(sim: &strata_sim::history::Sim, d: f64) -> String {
     let odds = sim.player_polity().map(|p| sim.turn_odds(p)).unwrap_or(0.5);
     match d.round() as i32 {
@@ -1390,7 +1404,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             list(sim.regions.iter(), |r| {
                 let ex = r.exploited();
                 format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     r.mode.index(),
                     r.polity,
                     num(r.pop, 0),
@@ -1412,7 +1426,15 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // (the share of its hands out on strike or risen: the map's picket lines)
                     num(r.struck, 2),
                     // (what the region makes, in the engine's own measure: the page reads it as a share of the realm's, item 491)
-                    num(r.output, 1)
+                    num(r.output, 1),
+                    // (the credit triangle, slice 1: the works' debt against a year's output, the
+                    // rate they pay on it in 1000, the profit share after interest, the tension)
+                    num(r.d, 3),
+                    num(r.interest * 1000.0, 0),
+                    num(r.profit_share, 3),
+                    num(r.tri.credit, 2),
+                    // (item 514: the concentration of capital here, 0 to 1; 0 outside capital)
+                    num(r.conc, 2)
                 )
             })
         );
@@ -1752,6 +1774,12 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let (ln, ld) = line_name(mode);
             let open = sim.open_decisions(game.year + 1);
             let cl = sim.clout();
+            // (item 512: the rate of profit and Marx's six countertendencies for a seat under
+            // capital, `Sim::profit_reading`; rates and shares in 1000, the pace and the two
+            // prices in 100, holdings abroad in levels)
+            if let Some(f) = sim.profit_reading(sim.regions[s.region].polity) {
+                let _ = write!(o, "\"rate\":[{},{},{},{},{},{},{},{},{}],", num(f[0] * 1000.0, 0), num(f[1] * 1000.0, 0), num(f[2] * 1000.0, 0), num(f[3] * 100.0, 0), num(f[4] * 100.0, 0), num(f[5] * 100.0, 0), num(f[6] * 1000.0, 0), num(f[7], 1), num(f[8] * 1000.0, 0));
+            }
             let _ = write!(
                 o,
                 "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"funds\":{},\"credit\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{},\"capital\":{}}},",
@@ -1762,9 +1790,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 esc(ln),
                 esc(ld),
                 num(s.treasury, 0),
-                // what may be spent, and the debt: [credit room, the most it may owe, years shut, defaults]
+                // what may be spent, and the debt: [credit room, the most it may owe, years shut, defaults,
+                // interest a year in 1000, the bank law in force (-1 custom, 0 free, 1 chartered, 2 central)]
                 num(s.funds(), 0),
-                format!("[{},{},{},{}]", num(s.credit(), 0), num(strata_sim::debt::CREDIT_MONTHS * s.rate.max(0.0), 0), s.shut, s.defaults),
+                format!("[{},{},{},{},{},{}]", num(s.credit(), 0), num(s.terms().months * s.rate.max(0.0), 0), s.shut, s.defaults, num(s.terms().interest * (1.0 - s.terms().home) * 1000.0, 0), strata_sim::debt::bank_of(&s.enacted).map_or(-1, |b| b as i32)),
                 num(s.estate, 0),
                 // each lever: name, lowest, highest, what is ordered, help, default; then what is in
                 // force, the floor and ceiling the laws allow and the laws that set them, days until
@@ -1829,7 +1858,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                                 "[{},{},{},{}]",
                                 esc(&o.label),
                                 num(o.cost, 0),
-                                list(o.effects.iter(), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else { effect_words(&e.var, e.delta) })),
+                                list(o.effects.iter(), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else if e.var == "bank" { bank_words(sim, p.region, e.delta) } else { effect_words(&e.var, e.delta) })),
                                 strata_sim::dilemmas::can_pay(o.cost, s.treasury)
                             ))
                         )

@@ -856,3 +856,13 @@ text = Each region stained in the colour of the order its ruled read the world t
 voice = Engine
 title = Cultures
 text = The peoples and their speech, each in a colour of its own. A culture crosses borders, and a realm can hold several.
+
+[a few houses]
+voice = Engine
+title = Concentration of capital
+text = How much of a region's plant a few houses hold. Crises and bank runs raise it, because failed works are bought up cheap by those left standing. Debt and shares raise it too. New works, Free banking and trades worked on own account lower it. At half the plant the houses form a cartel: bread is dearer, less is built at home and petty owners are driven out. Under three tenths the cartel ends.
+
+[cartel]
+voice = Engine
+title = Cartel
+text = The great houses of a region acting as one. It forms where a few houses hold half the plant and is as strong as capital there is concentrated. While it stands the cost of living is up to 15% dearer, owners plough back up to a fifth less at home, and its rulers are the kind that start wars. An Anti-trust act ends it; Compulsory cartels make it the law.

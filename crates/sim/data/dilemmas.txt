@@ -480,7 +480,7 @@ voice = ex aware
 title = The union wants a seat on the board
 text = You recognised the union at {region}. It has grown, it has kept its word in two disputes, and now it asks for a seat where the investment is decided.
 option = Give it a seat | 0 | union +0.15, ex.org +0.06, ruling.org -0.1, w +0.048 | The union of {region} was given a seat on the board.
-option = Offer a works council without powers | 30 | ex.org -0.05, info +0.096, w +0.02 | A works council without powers was set up at {region}.
+option = Offer a works council without powers | 30 | ex.org -0.075, info +0.096, w +0.02 | A works council without powers was set up at {region}.
 option = Refuse | 0 | w -0.032, info +0.064 | The union of {region} was refused a seat on the board.
 
 [blacklist_returns]
@@ -490,7 +490,7 @@ cooldown = 15
 voice = ex vanguard
 title = The blacklisted men are back
 text = The organisers you blacklisted at {region} could not find work anywhere, so they have had time. They are back at the gates with a paper of their own and a list of every foreman's name.
-option = Take them back on | 0 | ex.org +0.095, ruling.org -0.06, w +0.056 | The blacklisted organisers of {region} were taken back on.
+option = Take them back on | 0 | ex.org +0.13, ruling.org -0.06, w +0.07 | The blacklisted organisers of {region} were taken back on.
 option = Have the paper seized | 40 | ex.org -0.08, info +0.112, w -0.024 | The organisers' paper at {region} was seized.
 option = Ignore them | 0 | ex.org +0.04, info +0.08 | The blacklisted men of {region} were ignored.
 
@@ -564,3 +564,32 @@ option = Hang the levellers | 30 | bound +0.15, ex.org -0.1, militia +0.1 | The 
 option = Give back the commons | 0 | enclosed -0.1, ruling.org -0.05 | The hedges at {region} stayed down: a tenth of the enclosed land went back to the commons.
 option = Buy out the tenants | 160 | tenants +0.1 | The treasury bought out the tenancies at {region}: the families keep a farm on the enclosed land.
 option = Let the hedges stand | 0 | ex.org +0.05 | The lords of {region} let the hedges stand and waited. The villages kept their captain.
+
+# The credit triangle, slice 3 (item 510): a bank run. Raised when the banks call their loans in
+# on works in one of the ruler's regions (`debt::credit_year`), never under a central bank,
+# which carries the loss by law. bank = 1 the houses fail, 2 the treasury carries the bank,
+# 3 payment is suspended (`Sim::bank_answer`). What each costs is the engine's own figure for
+# that region, shown on the card.
+[bank_run]
+major = yes
+mode = capitalist
+when = run > 0
+urgent = yes
+cooldown = 1
+voice = ruling aware
+title = The banks call in their loans
+text = The works of {region} cannot pay what they owe, and the banks have stopped rolling the loans over. Depositors stand at the doors.
+option = Carry the bank on the treasury | 0 | bank +2, hunger -0.14 | The treasury of {region}'s realm paid the banks what the works could not.
+option = Suspend payment by order | 0 | bank +3, hunger -0.1, tools -0.06, ruling.org -0.13 | Payment was suspended at the banks of {region} by order of the state.
+option = Let the houses fail | 0 | bank +1 | The banks of {region} were left to fail.
+
+[trust_corner]
+mode = capitalist
+when = conc > 0.6, hunger > 0.2
+cooldown = 12
+voice = mid aware
+title = A trust corners the market
+text = A few houses hold most of the plant at {region}, and they have bought up the season's flour to sell it dear. Bread is short there.
+option = Buy the trust's stock for the treasury | 90 | trust +2, hunger -0.1, capacity +0.06, ruling.org -0.05 | The treasury bought the stock of the trust at {region}. Its mills are the state's.
+option = Break it up by order | 20 | trust +1, hunger -0.06, tools +0.1, ruling.org -0.12 | The trust at {region} was broken up by order and its works sold off in parts.
+option = Let it stand | 0 | trust +3, hunger +0.08, ruling.org +0.08 | The trust at {region} was let stand. It set the price of bread.

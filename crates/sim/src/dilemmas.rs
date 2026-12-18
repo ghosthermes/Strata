@@ -186,7 +186,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
 
 /// Effects of an answer that fall on the realm's war, bill or laws, not on a region.
 pub fn is_seat_effect(var: &str) -> bool {
-    matches!(var, "weary" | "bill" | "front" | "reserves" | "turn") || var.starts_with("enact:") || var.starts_with("repeal:")
+    matches!(var, "weary" | "bill" | "front" | "reserves" | "turn" | "bank" | "trust") || var.starts_with("enact:") || var.starts_with("repeal:")
 }
 
 /// How much of a blow still weighs on the realm a year later, and how much a single blow weighs.
@@ -255,6 +255,10 @@ impl Sim {
             "enclosing" => r.enclosing,
             "caste" => r.caste(),
             "siege" => r.siege,
+            // a bank run waits on the ruler here (the credit triangle, slice 3)
+            "run" => (r.run > 0) as u8 as f64,
+            // how much of the plant a few houses hold (item 514)
+            "conc" => r.conc,
             "strike" => if r.pressure.last_strike > 0 { (year - r.pressure.last_strike) as f64 } else { 999.0 },
             "treasury" => self.seat.as_ref().map(|s| s.treasury).unwrap_or(0.0),
             // what the other systems are doing: war, the law, scriptlets under way, past answers
@@ -291,6 +295,8 @@ impl Sim {
                 "turn" => {
                     self.answer_turn(e.delta.round() as u8, year);
                 }
+                // (carried out in `apply_choice`, which knows the region)
+                "bank" | "trust" => {}
                 "weary" => {
                     if let Some(s) = self.seat.as_mut() {
                         s.weary = (s.weary + e.delta).clamp(0.0, 20.0);
@@ -473,6 +479,14 @@ impl Sim {
         }
         self.chunk_apply(i, None, &here);
         self.seat_effects(&afar, year);
+        // the answer to a bank run falls on the region it broke in (`debt.rs`)
+        if let Some(e) = afar.iter().find(|e| e.var == "bank") {
+            self.bank_answer(i, e.delta.round() as u8, year);
+        }
+        // and the answer to a trust that has cornered a market (`triangles.rs`, item 514)
+        if let Some(e) = afar.iter().find(|e| e.var == "trust") {
+            self.trust_answer(i, e.delta.round() as u8, o.cost);
+        }
         if d.special {
             // a rising: the last answer lets the province go, any other keeps it for some years
             match self.seat.as_mut().and_then(|s| s.rising.take()) {

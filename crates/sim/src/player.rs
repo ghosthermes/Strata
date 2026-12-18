@@ -60,6 +60,9 @@ pub struct LeverState {
     pub drag: f64,
 }
 
+/// The lever only a Central bank gives (bank law 2).
+pub const DISCOUNT: &str = "Discount rate";
+
 pub fn levers(mode: Mode) -> Vec<LeverDef> {
     match mode {
         Mode::Tributary => vec![
@@ -71,6 +74,11 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
             lv("Wage pressure", 0.0, 1.0, 0.0, 1.0, "Push wages down. Profits and investment rise; strikes and clarity follow, and a squeeze on demand."),
             lv("Reinvestment", 0.1, 0.9, 0.5, -1.0, "Share of profit put back into the works. Capital grows; the owners' coffers fill slower."),
             lv("Security", 0.0, 0.2, 0.08, 1.0, "Share of output spent on police and contractors. Repression rises; profits fall."),
+            // (M7 Capital, item 512: the first of Marx's countertendencies, Capital III ch. 14)
+            lv("Pace of work", 0.8, 1.2, 1.0, 1.0, "How hard the day is driven. Each hand turns out more for the same wage; more die at the work, labour worn faster costs more to keep, and fewer hands are wanted."),
+            // (item 510, the credit design's decision 4: a Central bank sets what money costs;
+            // without one the lever is held at its rest, `lever_bounds`)
+            lv(DISCOUNT, 0.01, 0.07, 0.03, -1.0, "What the Central bank charges for money, a year. The works borrow on it and so does the treasury. Cheap money is more plant and more debt; dear money is less of both."),
         ],
         Mode::Directorate => vec![
             lv("Quotas", 0.75, 1.3, 1.0, 1.0, "How hard the shifts run. Output rises at once; exhaustion and anger build, and above the norm the plant wears out and the worn-out organise."),
@@ -625,6 +633,10 @@ impl Sim {
         let defs = levers(s.mode());
         let d = defs.get(k)?;
         let (mut lo, mut hi, mut law_lo, mut law_hi) = (d.lo, d.hi, None, None);
+        // (the discount rate is a Central bank's to set: under any other bank law it rests)
+        if d.name == DISCOUNT && crate::debt::bank_of(&s.enacted) != Some(2) {
+            return Some((d.default, d.default, None, None));
+        }
         for &l in &s.enacted {
             for b in &crate::laws::laws()[l].binds {
                 if b.lever != d.name {
@@ -672,6 +684,16 @@ impl Sim {
 
     /// One day of turning the levers: what is in force moves toward what was ordered.
     pub(crate) fn lever_day(&mut self) {
+        // (a seat taken before a lever was added holds the new lever at its rest)
+        if let Some(s) = self.seat.as_mut() {
+            let defs = levers(s.mode());
+            for d in defs.iter().skip(s.levers.len()) {
+                s.levers.push(d.default);
+            }
+            for d in defs.iter().skip(s.orders.len()) {
+                s.orders.push(d.default);
+            }
+        }
         let n = match &self.seat {
             Some(s) if !s.over => s.levers.len(),
             _ => return,
