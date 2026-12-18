@@ -28,3 +28,4 @@
 - No play log has reached the store since 2026-12-12: logging waits for the consent card's yes.
 - Item 533, play logs from itch.io, on unless turned off: game side and receiver written (tools/playlog-worker). Waiting on: the receiver deployed to Cloudflare, then the store page Privacy text pasted from release/itch/PAGE.md when the build goes up. Next free item ID 534.
 - Items 534 and 535, from the first itch play log (2026-12-18): a realm that gave in now ends on a card that says Won; the year's card and the log's yearly line span a whole year. Test tools/page/warend.js. Waits in changes/ for the release train. Next free item ID 536.
+- Item 536, a square mark and tab icon (2026-12-18): the logo's S as a core sample, drawn by `tools/promo/mark.js` into `release/brand/` and the icon line of game.html. The shape waits on Ghosthermes' taste. Waits in changes/ for the release train. Next free item ID 537.
