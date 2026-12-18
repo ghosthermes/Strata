@@ -20,6 +20,10 @@ text = Four seats to rule from: lords, capital, a Directorate, the councils. Eac
 voice = Engine
 text = Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.
 
+[new 0.151]
+voice = Engine
+text = New in 0.151: played on itch.io, the game sends the developer a play log unless you turn that off. A card says so before your first game. The downloaded file sends nothing.
+
 [new 0.150]
 voice = Engine
 text = New in 0.150: the same game at every speed, a card for how each of your wars ended, every explanation in one tip window, map views that say how to read them and letter the lands they form, chevrons where a figure rose or fell over the year, a front line that moves with the month, a loading plate, and Copy my play log.
