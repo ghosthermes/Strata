@@ -23,3 +23,5 @@
   own: a harsher failure was tried and put late hunger outside its band on the unplayed table.
 - The unplayed table re-pinned again after these: two figures outside their bands, one fewer
   than the old copy.
+- Concede reforms (wages +0.17, bread cheaper) reads 13 in 100; the gate read it at 8. The
+  unplayed table is unchanged by it.
