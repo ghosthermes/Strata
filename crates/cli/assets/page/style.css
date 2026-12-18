@@ -77,6 +77,7 @@ body { background: #0f1011; color: var(--fg); margin: 0; overflow: hidden; displ
 .clock[data-run="1"] #play { color: var(--green); border-color: var(--green); }
 .clock .state { font-size: 0.85em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--red); min-width: 4.6em; }
 .clock[data-run="1"] .state { color: var(--green); }
+.clock[data-first="1"] { border-color: var(--yellow); } .clock[data-first="1"] .state, .clock[data-first="1"] #play { color: var(--yellow); border-color: var(--yellow); } .clock[data-first="1"] .state { cursor: pointer; }
 .pips { display: flex; gap: 2px; align-items: flex-end; }
 .pips button { width: 0.85em; padding: 0; border-radius: 1px; border-color: var(--line2); background: var(--line); }
 .pips button:nth-child(1) { height: 0.7em; } .pips button:nth-child(2) { height: 0.95em; } .pips button:nth-child(3) { height: 1.2em; } .pips button:nth-child(4) { height: 1.45em; } .pips button:nth-child(5) { height: 1.7em; }

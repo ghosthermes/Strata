@@ -220,8 +220,12 @@
   // from the frame, and only a beat that tells the news moves it on.
   let SEEN = null, staleDays = 0;
   const seenKey = () => F.y * 12 + F.mo;
+  const landNow = () => new Set(F.seat ? F.r.map((r, i) => r[1] === F.seat.polity ? i : -1).filter(i => i >= 0) : []);
   const snapSeen = () => ({ w: world, t: seenKey(), reigns: F.seat ? F.seat.reigns.length : 0,
     realm: new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)),
+    // (all the land under the seat's realm, whatever order it lives under: a region just taken
+    // keeps its old order until it is remade, and is the realm's land all the same, item 538)
+    land: landNow(),
     queued: F.seat ? F.seat.queued.slice() : [],
     offers: new Set((F.wars || []).filter(w => w.mine && w.offer).map(w => (w.mine > 0 ? w.b : w.a)[0])),
     aims: F.seat && F.seat.aims ? F.seat.aims.got.filter(g => g >= 0).length : -1, raised: F.build ? F.build.raised[0] : -1,
@@ -230,7 +234,7 @@
   function lightPull() { const keep = F; pull(); heldEv.push(...F.ev); if (!F.seat) F = keep; staleDays = 0; }
   function stepYear(n) {
     if (!SEEN || SEEN.w !== world || SEEN.t > seenKey() || SEEN.seat !== (F.seat ? F.seat.polity : -1)) SEEN = snapSeen();
-    const before = SEEN.reigns, realmBefore = SEEN.realm, offersWas = SEEN.offers, aimsWas = SEEN.aims, raisedWas = SEEN.raised, warsWas = SEEN.wars;
+    const before = SEEN.reigns, realmBefore = SEEN.realm, landBefore = SEEN.land, offersWas = SEEN.offers, aimsWas = SEEN.aims, raisedWas = SEEN.raised, warsWas = SEEN.wars;
     // (an order queued since the last beat is on the frame, not yet in what was told)
     const was = F.seat ? [...new Set(SEEN.queued.concat(F.seat.queued))] : [];
     const open = F.seat && F.seat.pending && F.seat.pending.answer < 0 ? F.seat.pending : null;
@@ -254,7 +258,7 @@
     feedThreads(fresh);
     for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");
     // a war of yours that has ended is told on its own card, how it ended and where it stood (item 517)
-    const warEnd = warEnds(warsWas, realmBefore);
+    const warEnd = warEnds(warsWas, landBefore);
     if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); plogNote("FELL"); fallCard(); return; }
     // (a reign's end has its own card; the wars it ended wait at the edge as a letter)
     const warLetter = end => toast('<span class="bh" style="color:var(--yellow)">Peace with the ' + esc(end.w.name) + "</span>" + esc("The war is over. Open this for how it ended."), "legend", "yellow", () => { pause(); warEndCard(end); });
