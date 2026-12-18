@@ -1,0 +1,74 @@
+# The play log receiver
+
+The copy of Strata played in the browser on itch.io sends a play log unless the player turns it
+off (item 533). This folder is the whole receiving end: one Cloudflare Worker and one D1 table,
+both inside Cloudflare's free plan. The game's side is `crates/cli/assets/page/08-playlog.js`.
+
+## Deploy, once
+
+Run these from this folder, signed in to the Cloudflare account that owns `blr-guardbot.workers.dev`.
+
+```
+npx wrangler login
+npx wrangler d1 create strata-playlog
+```
+
+Copy the `database_id` it prints into `wrangler.toml`. Then:
+
+```
+npx wrangler d1 execute strata-playlog --remote --file schema.sql
+openssl rand -hex 24 | npx wrangler secret put READ_KEY
+npx wrangler deploy
+```
+
+Run the `openssl` line on its own first if you want to see the key; it is the only way to read
+the logs, so keep it out of the repository. `wrangler deploy` prints the address. The game expects
+
+```
+https://strata-playlog.blr-guardbot.workers.dev/log
+```
+
+If the address printed differs, change `PLOG_URL` in `08-playlog.js` and the default in
+`tools/playlog-read.js` to match, and the address in `tools/page/itchlog.js`.
+
+## Check it
+
+```
+curl -s -X POST https://strata-playlog.blr-guardbot.workers.dev/log \
+  -H 'origin: https://html-classic.itch.zone' \
+  --data '{"id":"deploytest1","lines":["hello"]}'
+STRATA_LOG_KEY=<the key> node ../playlog-read.js --remote
+STRATA_LOG_KEY=<the key> node ../playlog-read.js --remote deploytest1
+curl -s -X DELETE -H 'authorization: Bearer <the key>' https://strata-playlog.blr-guardbot.workers.dev/run/deploytest1
+```
+
+## Read the logs
+
+```
+STRATA_LOG_KEY=<the key> node tools/playlog-read.js --remote --since 2026-12-18
+STRATA_LOG_KEY=<the key> node tools/playlog-read.js --remote <run id>
+```
+
+For a Claude session to read them, its environment needs the host
+`strata-playlog.blr-guardbot.workers.dev` on its network allowlist and the key as the secret
+`STRATA_LOG_KEY`.
+
+## What it keeps
+
+The document the game sent, cut down to the fields `clean()` names, and the time it arrived. It
+does not read or store the caller's network address, user agent or referrer. A run is filed under
+a random id the game makes for that one game; nothing ties two games to one player.
+
+A player who asks for a log to be removed gives the run id or the game's seed and date; delete it
+with the `DELETE` line above.
+
+## Turn it off
+
+Set `LOGS = "off"` in `wrangler.toml` and deploy. The game gets a 410 and stops sending.
+
+## Test
+
+```
+node tools/playlog-worker/test.js
+node tools/page/itchlog.js      # the game's side, against a stand-in receiver
+```

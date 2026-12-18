@@ -5,7 +5,8 @@ name: itch
 #                user.itch.io/game). Set it once under Settings, Secrets and variables, Actions.
 #   - the key:   the repository secret BUTLER_API_KEY (itch.io/user/settings/api-keys).
 # It packages docs/index.html, the last released build, with release/itch/package.sh (which
-# checks the version, the play-log guard and that the page asks for nothing over the network),
+# checks the version, the play-log guard and that the page asks nothing of the network but the
+# play log's one POST from itch.io),
 # then pushes two channels, each stamped with VERSION from page/01-core.js:
 #   html     the browser embed (index.html at the root; itch tags the channel as HTML)
 #   offline  the one-file download, strata-offline-<version>.html

@@ -16,7 +16,7 @@ const OUT = path.join(ROOT, 'out/promo/shots');
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  const shot = async name => { await p.waitForTimeout(700); await p.screenshot({ path: path.join(OUT, name + '.png') }); console.log('shot ' + name); };
+  const shot = async name => { await p.mouse.move(800, 897); await p.addStyleTag({ content: '.tip{display:none!important}' }); await p.waitForTimeout(700); await p.screenshot({ path: path.join(OUT, name + '.png') }); console.log('shot ' + name); };
   const cardOpen = () => p.$eval('#card', c => !c.hidden);
   const answer = async () => {
     for (let i = 0; i < 6 && await cardOpen(); i++) {

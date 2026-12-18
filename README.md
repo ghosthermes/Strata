@@ -9,14 +9,15 @@ It sits between a colony sim and a map game in the manner of Victoria 3 and Crus
 tone is closer to a cyberpunk tabletop setting than to fantasy. There are no textures: everything
 on screen is drawn by code.
 
-Version 0.150.0. See [CHANGELOG.md](CHANGELOG.md) for what is in it and
+Version 0.151.0. See [CHANGELOG.md](CHANGELOG.md) for what is in it and
 [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) for how the simulation works today.
 [docs/PROCESS.md](docs/PROCESS.md) says how it is developed: milestones, gates and when an item counts as done.
 
 ## Play it
 
 The whole game is one HTML file with the engine inside it. It needs no install, no account and no
-network.
+network. Only the copy played in the browser on itch.io sends anything: a play log with no name
+in it, on unless turned off on the card shown before the first game.
 
 - **Offline:** download [`docs/index.html`](docs/index.html) (open it on GitHub, then use the
   "Download raw file" button), and open the saved file in any current browser. Double-click works.

@@ -76,8 +76,17 @@ Hover any underlined word for what it means. There is no tutorial.
 
 ### Privacy
 
-This copy of Strata sends nothing anywhere. It has no accounts, no analytics and no network calls,
-and your games and settings stay on your machine.
+Played here in the browser, Strata sends its developer a play log unless you turn that off. A card
+says so before your first game and holds the switch, and the same switch is in the menu. Nothing is
+sent until you answer the card.
+
+A log holds one line of figures for each year you play, the choices you made, the save code of the
+game, and any error the page raised. It holds no name, no email and no account, and no number that
+ties one of your games to the next. It goes to a receiver the developer runs at Cloudflare.
+The receiver sees your network address, as any website does, and does not store it. The game sets no
+cookies and uses no other analytics.
+
+The downloaded file sends nothing. Saves and settings are kept in your browser.
 
 ### How it was made
 

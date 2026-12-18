@@ -238,7 +238,7 @@
     if (started) renderTick();
   }
   // ---------- the ticker: what your realm has, and which way each is moving ----------
-  let tickPrev = null, tickNow = null;
+  let tickPrev = null, tickNow = null, yearOpen = null;
   // ---------- trends (item 425): which way a figure has gone over the last ten years ----------
   // (the outside QA report of 5 Dec: "trends would help me understand whether I'm observing
   // recovery, stagnation, or the beginning of another crisis"). The years are kept beside the
@@ -379,8 +379,11 @@
   function renderTicker() {
     if (!F || !F.seat) return;
     const now = realmTotals();
-    if (!tickNow || tickNow.reign !== now.reign || now.y < tickNow.y) { tickPrev = null; tickNow = now; }
-    else if (now.y !== tickNow.y) { tickPrev = tickNow; tickNow = now; plogYear(tickPrev, now); yearCard(tickPrev, now); }
+    // (the year's card and the play log set a year's opening against the next year's opening, a
+    // whole year apart: the last reading of the old year against the first of the new is one
+    // beat apart, and a figure that moves by the month showed no change, item 535)
+    if (!tickNow || tickNow.reign !== now.reign || now.y < tickNow.y) { tickPrev = null; tickNow = now; yearOpen = now; }
+    else if (now.y !== tickNow.y) { tickPrev = tickNow; tickNow = now; const a = yearOpen && now.y - yearOpen.y === 1 ? yearOpen : now; yearOpen = now; plogYear(a, now); yearCard(a, now); }
     else tickNow = now;
     const p = tickPrev, s = F.seat;
     // on a phone the ticker is two rows of five, so long figures are shortened to fit

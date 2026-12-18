@@ -1,0 +1,83 @@
+// The play log on itch.io (item 533): on unless turned off, a card before the first game, and
+// nothing sent before it is answered. The built page is served here under an itch.io address
+// and the receiver is stood in for, so no request leaves this machine.
+//   node tools/page/itchlog.js
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const FILE = path.resolve(__dirname, '../../out/game/strata.html');
+const ITCH = 'https://html-classic.itch.zone/html/1/index.html?turbo#world=6963&era=160';
+let fail = 0;
+const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) { fail = 1; if (got !== null) console.log('     ', JSON.stringify(got).slice(0, 400)); } };
+(async () => {
+  const html = fs.readFileSync(FILE, 'utf8');
+  const b = await chromium.launch();
+  const open = async () => {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }), sent = [], other = [], errs = [];
+    await ctx.route('**/*', route => {
+      const q = route.request(), u = q.url();
+      if (u.startsWith('https://html-classic.itch.zone/')) return route.fulfill({ contentType: 'text/html', body: html });
+      if (u === 'https://strata-playlog.blr-guardbot.workers.dev/log') { sent.push({ method: q.method(), body: q.postData(), headers: q.headers() }); return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://html-classic.itch.zone' }, body: '{"ok":true}' }); }
+      other.push(u); return route.abort();
+    });
+    const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
+    await p.goto(ITCH); await p.waitForSelector('#begin', { timeout: 60000 });
+    return { ctx, p, sent, other, errs };
+  };
+  const play = async p => { for (let i = 0; i < 3; i++) { await p.keyboard.press('Space'); await p.waitForTimeout(400); } };
+  // ---- the card, and a player who leaves the logs on
+  let s = await open();
+  check('on itch the play log box starts ticked', await s.p.$eval('#plogon', x => x.checked), null);
+  const note = await s.p.$eval('#card details.setup', x => x.textContent);
+  check('the start card says logs go while the box is ticked', /while this box is ticked/.test(note) && !/sends nothing to anyone/.test(note), note.slice(-200));
+  await s.p.click('#begin'); await s.p.waitForSelector('#plog-yes', { timeout: 5000 });
+  check('the card comes before the first game, and nothing has been sent', s.sent.length === 0, s.sent.length);
+  const card = await s.p.$eval('#card .consent', x => x.textContent);
+  check('the card says logs are on, what is sent and where', /Play logs are on/.test(card) && /Nothing has been sent yet/.test(card) && /save code/.test(card) && /Cloudflare/.test(card) && /No name, no email/.test(card), card.slice(0, 300));
+  const both = await s.p.$$eval('#card .consent .row button', xs => xs.map(x => [x.getBoundingClientRect().width | 0, x.getAttribute('aria-pressed')]));
+  check('its two buttons weigh the same', both.length === 2 && Math.abs(both[0][0] - both[1][0]) <= 2 && both[0][1] === both[1][1], both);
+  if (process.env.SHOT) await s.p.screenshot({ path: process.env.SHOT });
+  await s.p.click('#plog-yes'); await s.p.waitForTimeout(400);
+  check('left on, the log is sent', s.sent.length === 1 && s.sent[0].method === 'POST', s.sent.length);
+  const doc = JSON.parse(s.sent[0].body), keys = Object.keys(doc).sort().join(',');
+  check('the log holds the run and nothing about the player (' + keys + ')', keys === 'at,code,engine,era,errs,gen,how,id,lines,order,over,realm,seat,seed,upd,v,y,y0', keys);
+  const h = s.sent[0].headers;
+  check('it goes with no cookie and no referrer, as a plain POST', !h.cookie && !h.referer && /^text\/plain/.test(h['content-type'] || ''), h);
+  const { clean } = await import('../playlog-worker/worker.js');
+  check('the receiver takes it as sent', !!clean(doc) && Object.keys(doc).every(k => JSON.stringify(clean(doc)[k]) === JSON.stringify(doc[k])), clean(doc));
+  await play(s.p);
+  check('at most one log a minute', s.sent.length === 1, s.sent.length);
+  const kept = await s.p.evaluate(() => JSON.parse(localStorage.getItem('strata-game')));
+  check('the answer is kept on the device and no id beside it', kept.plogPick === true && kept.plog === true && (await s.p.evaluate(() => Object.keys(localStorage).join(','))).split(',').every(k => /^strata-(game|save|sound|view|theme)/.test(k)), await s.p.evaluate(() => Object.keys(localStorage)));
+  // the menu's switch stops it
+  await s.p.click('#menubtn'); await s.p.waitForSelector('#m-plog');
+  check('the menu holds the switch, ticked', await s.p.$eval('#m-plog', x => x.checked), null);
+  await s.p.click('#m-plog'); await s.p.click('#m-resume');
+  const n = s.sent.length;
+  await s.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await play(s.p);
+  check('switched off in the menu, nothing more is sent', s.sent.length === n, [n, s.sent.length]);
+  check('nothing else is asked of the network', s.other.length === 0, s.other);
+  check('no page errors', s.errs.length === 0, s.errs);
+  await s.ctx.close();
+  // ---- a player who turns them off on the card
+  s = await open();
+  await s.p.click('#begin'); await s.p.waitForSelector('#plog-no'); await s.p.click('#plog-no'); await play(s.p);
+  await s.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await s.p.waitForTimeout(300);
+  check('turned off on the card, nothing is ever sent', s.sent.length === 0, s.sent.length);
+  await s.p.reload(); await s.p.waitForSelector('#begin');
+  check('and the box stays unticked', !(await s.p.$eval('#plogon', x => x.checked)), null);
+  await s.p.click('#begin'); await s.p.waitForTimeout(500);
+  check('the card is shown once', !(await s.p.$('#plog-yes')), null);
+  check('no page errors after a no', s.errs.length === 0, s.errs);
+  await s.ctx.close();
+  // ---- the downloaded file
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }), out = [];
+  const f = await ctx.newPage(); f.on('request', q => { if (!q.url().startsWith('file:')) out.push(q.url()); });
+  await f.goto('file://' + FILE + '?turbo#world=6963&era=160'); await f.waitForSelector('#begin', { timeout: 60000 });
+  const none = await f.$eval('#card details.setup', x => x.textContent);
+  check('the downloaded file says it sends nothing and has no switch', /sends nothing/.test(none) && !(await f.$('#plogon')), none.slice(-160));
+  await f.click('#begin'); await f.waitForTimeout(500); await play(f);
+  check('and it shows no card and sends nothing', !(await f.$('#plog-yes')) && out.length === 0, out);
+  await b.close();
+  console.log(fail ? 'itchlog: FAILED' : 'itchlog: all pass');
+  process.exit(fail);
+})();
