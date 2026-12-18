@@ -40,7 +40,9 @@ function logo(g, x, y, q, o = {}) {
     x0 += G[0].length + 2;
   }
   g.fillStyle = o.cut || P.bg; const t = Math.max(1, q >> 2);
+  if (o.atop) g.globalCompositeOperation = "source-atop";   // the cut on the letters only, where nothing lies behind the word
   for (let b = 1; b < 5; b++) g.fillRect(x, y + b * 2 * q - t, logoW(q), t);
+  g.globalCompositeOperation = "source-over";
 }
 // carve a field the way the game cuts a woodcut: tone, gouge angle, pigment
 function carve(g, W, H, field, pig = P.red, ox = 0, oy = 0) {
@@ -57,28 +59,31 @@ function carve(g, W, H, field, pig = P.red, ox = 0, oy = 0) {
 function canvas(W, H) { const c = document.createElement("canvas"); c.width = W; c.height = H; c.style.cssText = "display:block;width:" + W * (1920 / W) + "px;height:" + H * (1920 / W) + "px;image-rendering:pixelated"; return c; }
 
 // ---- A. The core sample: the world above, the word cut through the strata below ----
-function core() {
-  const W = 480, H = 125, c = canvas(W, H), g = c.getContext("2d"), rnd = wcRand(7);
-  const sky = 30, surf = x => sky + Math.round(Math.sin(x / 37) * 1.5);
-  const crowd = Array.from({ length: 16 }, (_, k) => [150 + k * 14 + rnd() * 4, sky - 13 + (k % 2)]);
-  const chim = [[404, 4], [420, 0], [436, 6]];
+// (the store's other shapes, item 536, are the same picture on another sheet: W by H dots, the
+// ground line at sky, the word q dots to the cell with its top at ly)
+function core(W = 480, H = 125, sky = 30, q = 6, ly = 52) {
+  const c = canvas(W, H), g = c.getContext("2d"), rnd = wcRand(7);
+  const mx = (W >> 1) - 240, surf = x => sky + Math.round(Math.sin((x - mx) / 37) * 1.5);   // the scene keeps its places about the middle
+  const crowd = Array.from({ length: 16 }, (_, k) => [mx + 150 + k * 14 + rnd() * 4, sky - 13 + (k % 2)]);
+  const chim = [[404, 4], [420, 0], [436, 6]].map(([x, t]) => [mx + x, sky - 30 + t]);
+  const deep = Math.round((H - sky - 3) / 5);
   // five layers, each with its own grain, folded and broken by a fault at x 330
-  const layer = (x, y) => { const f = x > 330 ? 5 : 0; let d = y - sky - 3 - f - Math.sin(x / 61) * 3; return Math.max(0, Math.min(4, Math.floor(d / 18))); };
+  const layer = (x, y) => { const f = x > mx + 330 ? 5 : 0; let d = y - sky - 3 - f - Math.sin((x - mx) / 61) * 3; return Math.max(0, Math.min(4, Math.floor(d / deep))); };
   const field = (x, y) => {
     for (const [hx, hy] of crowd) { const f = wcPerson(x, y, hx, hy); if (f) return f; }
-    if (x > 112 && x < 126 && y > sky - 22 && y < sky - 12) return [0, 0, 1];                 // the banner the crowd carries
-    if (x === 112 && y >= sky - 24 && y < sky) return [0, 0, 0];
-    if (x > 392 && x < 462 && y > sky - 16 && y < sky) return (y > sky - 12 && y < sky - 8 && (x - 395) % 9 < 4) ? [0.9, 0, 0] : [0.08, 1.57, 0];   // the works
+    if (x > mx + 112 && x < mx + 126 && y > sky - 22 && y < sky - 12) return [0, 0, 1];                 // the banner the crowd carries
+    if (x === mx + 112 && y >= sky - 24 && y < sky) return [0, 0, 0];
+    if (x > mx + 392 && x < mx + 462 && y > sky - 16 && y < sky) return (y > sky - 12 && y < sky - 8 && (x - mx - 395) % 9 < 4) ? [0.9, 0, 0] : [0.08, 1.57, 0];   // the works
     for (const [cx, top] of chim) { if (x > cx && x < cx + 5 && y > top + 2 && y < sky - 15) return [0.05, 0, 0]; const dy = top + 2 - y, dx = x - cx - 2 - dy * 0.8; if (dy > 0 && dy < 14 && dx * dx < 4 + dy) return [0.7, 0.3, 0]; }
-    if (y < surf(x)) { const r = Math.hypot(x - 60, y - sky); return r < 10 ? [0.95, 0, 0] : [0.55 + 0.35 * (1 - y / sky) * (Math.floor(Math.atan2(y - sky, x - 60) * 12) % 2 ? 1 : 0.6), 0, 0]; }
+    if (y < surf(x)) { const r = Math.hypot(x - mx - 60, y - sky); return r < 10 ? [0.95, 0, 0] : [0.55 + 0.35 * (1 - y / sky) * (Math.floor(Math.atan2(y - sky, x - mx - 60) * 12) % 2 ? 1 : 0.6), 0, 0]; }
     if (y < surf(x) + 3) return [0.15, 0, 0];
-    if (Math.abs(x - 330 - (y - sky) * 0.15) < 0.8) return [0, 0, 0];                       // the fault
+    if (Math.abs(x - mx - 330 - (y - sky) * 0.15) < 0.8) return [0, 0, 0];                       // the fault
     const L = layer(x, y);
     return [[0.7, 0.52, 0.36, 0.22, 0.1][L], [0.15, 1.2, 2.5, 0.6, 2.0][L], 0];
   };
   carve(g, W, H, field);
   // the word, cut clean through the core
-  const q = 6, lw = logoW(q), lx = 240 - (lw >> 1), ly = 52;
+  const lw = logoW(q), lx = (W >> 1) - (lw >> 1);
   // an outline a pixel wide round every letter, so the word reads cut into the rock
   const t = document.createElement("canvas"); t.width = W; t.height = H; const tg = t.getContext("2d");
   logo(tg, lx, ly, q, { tri: P.red, cut: P.deep });
@@ -131,12 +136,40 @@ function march() {
   c._tag = ["Grand strategy on a Marxist engine.", "One figure is 2,000 people."];
   return c;
 }
-window.__banners = { core, press, march };
+// ---- The word alone on nothing (item 536): for a store to lay over its own pictures. The same
+// dark line round every letter as on the core banner keeps it readable on white and on black. ----
+function word() {
+  const q = 6, pad = 2, W = logoW(q) + pad * 2, H = 10 * q + pad * 2, c = canvas(W, H), g = c.getContext("2d");
+  const t = document.createElement("canvas"); t.width = W; t.height = H; const tg = t.getContext("2d");
+  logo(tg, pad, pad, q, { tri: P.red, cut: P.deep, atop: true });
+  const d = tg.getImageData(0, 0, W, H).data; g.fillStyle = P.deep;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (!d[(y * W + x) * 4 + 3] && (d[(y * W + x + 1) * 4 + 3] || d[(y * W + x - 1) * 4 + 3] || d[((y + 1) * W + x) * 4 + 3] || d[((y - 1) * W + x) * 4 + 3])) g.fillRect(x - 1, y - 1, 3, 3);
+  g.drawImage(t, 0, 0);
+  return c;
+}
+// a drawing as a PNG, every dot k pixels square
+function big(c, k) { const o = document.createElement("canvas"); o.width = c.width * k; o.height = c.height * k; const g = o.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, o.width, o.height); return o.toDataURL("image/png").split(",")[1]; }
+window.__banners = { core, press, march, word, big };
 `;
 
+// `node tools/promo/banner.js store` writes the store's other shapes instead (item 536), into
+// release/brand: the wide cover (21:9), the social card and the word alone on nothing.
+const STORE = [
+  ['strata-wide-2520x1080.png', () => __banners.big(__banners.core(504, 216, 58, 8, 102), 5)],
+  ['strata-social-1200x630.png', () => __banners.big(__banners.core(600, 315, 76, 10, 150), 2)],
+  ['strata-logo-1120x256.png', () => __banners.big(__banners.word(), 4)],
+];
 (async () => {
-  fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch();
+  if (process.argv[2] === 'store') {
+    const p = await b.newPage(), dir = path.join(ROOT, 'release/brand');
+    await p.setContent('<!DOCTYPE html><body></body>');
+    await p.evaluate(s => { const e = document.createElement('script'); e.textContent = s; document.head.appendChild(e); }, PAGE.replace('__WOOD__', WOOD));
+    fs.mkdirSync(dir, { recursive: true });
+    for (const [name, make] of STORE) { fs.writeFileSync(path.join(dir, name), Buffer.from(await p.evaluate(make), 'base64')); console.log('wrote release/brand/' + name); }
+    await b.close(); return;
+  }
+  fs.mkdirSync(OUT, { recursive: true });
   const p = await b.newPage({ viewport: { width: 1920, height: 500 } });
   await p.setContent('<!DOCTYPE html><html><head><link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;1,400&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#1a1513;position:relative}</style></head><body></body></html>');
   await p.evaluate(s => { const e = document.createElement('script'); e.textContent = s; document.head.appendChild(e); }, PAGE.replace('__WOOD__', WOOD));
