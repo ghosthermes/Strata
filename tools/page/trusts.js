@@ -41,6 +41,9 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(/The trusts/i.test(text), 'the Laws page names the question, The trusts');
   ok(/Anti-trust act/i.test(text), 'and its first answer, the Anti-trust act');
   ok(/Compulsory cartels/i.test(text), 'and its second, Compulsory cartels');
+  // (for the shot, the question is brought to the top of the pane)
+  await p.evaluate(() => { const all = [...document.querySelectorAll('#pane *, .pane *, body *')].filter(e => e.children.length === 0 && /^The trusts$/i.test(e.textContent.trim())); if (all[0]) all[0].scrollIntoView({ block: 'start' }); });
+  await p.waitForTimeout(300);
   if (shot) await p.screenshot({ path: shot + '-trusts.png' });
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
