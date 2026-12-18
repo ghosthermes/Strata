@@ -602,7 +602,7 @@ stance = 0.4 -0.3 -0.2
 creeds = levellers 0.1, ledger -0.8, covenant 0.7, order 0.5
 border = closed
 # (the posts are manned, and no trade or craft comes in with strangers)
-effects = ruling.org +0.12, tools -0.2
+effects = ruling.org +0.12, tools -0.25
 text = No one crosses, either way. Hands stay where they were born, and those fleeing a war are turned back at the posts to go hungry at home.
 done = The borders were closed at {region}. The posts turn everyone back.
 
@@ -678,7 +678,7 @@ group = Faith and the state
 stance = 0.6 -0.4 0.3
 creeds = levellers -0.2, ledger 0.3, covenant 0.9, order 0.3
 faith = established
-effects = ex.clarity -0.13, ruling.org +0.04
+effects = ex.clarity -0.17, ruling.org +0.04
 text = The church is the state's: only the state raises and keeps temples, and they preach in the state's line. The church's own temples are shut.
 done = The church was established by law at {region}.
 
