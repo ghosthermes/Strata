@@ -3,6 +3,17 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.151.0
+
+Play logs from itch.io (533), on unless the player turns them off. Page and release kit only; the simulation and the pinned table are untouched.
+
+- Played in the browser on itch.io, the game sends its developer a play log unless the player turns that off. A card before the first game says logs are on, lists what a log holds, and has two buttons of one weight: play with logs on, or turn them off and play. Nothing is sent before that card is answered. The same switch is in Settings on the start card and in the menu.
+- A log is what the claude.ai build already filed: one line of figures a year, the choices made, the save code and any page error. No name, no account, and no id kept on the device, so two games are not tied to one player. At most one log a minute.
+- The downloaded file and every other copy send nothing, as before. "Copy my play log" stays.
+- The receiver is one Cloudflare Worker with a D1 table, in `tools/playlog-worker`. `node tools/playlog-read.js --remote` reads the logs with the read key.
+- `release/itch/package.sh` now allows that one call out and no other. The store page's Privacy section is rewritten to match (`release/itch/PAGE.md`): paste it into the itch page when this build goes up.
+- Tests: `tools/page/itchlog.js`, `tools/playlog-worker/test.js`.
+
 ## 0.150.0
 
 Fixes from Raven's long play (516-524, 530) and a map that shows what the engine moved (531,
