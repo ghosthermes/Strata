@@ -16,7 +16,8 @@ Version 0.150.0. See [CHANGELOG.md](CHANGELOG.md) for what is in it and
 ## Play it
 
 The whole game is one HTML file with the engine inside it. It needs no install, no account and no
-network.
+network. Only the copy played in the browser on itch.io sends anything: a play log with no name
+in it, on unless turned off on the card shown before the first game.
 
 - **Offline:** download [`docs/index.html`](docs/index.html) (open it on GitHub, then use the
   "Download raw file" button), and open the saved file in any current browser. Double-click works.
