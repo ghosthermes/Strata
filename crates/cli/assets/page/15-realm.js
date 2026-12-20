@@ -158,7 +158,7 @@
     else if (og - cl > 0.2) c.push([og - cl, "The exploited are organised, " + og.toFixed(2) + ", beyond what they yet see, " + cl.toFixed(2) + ": a body that whoever names its enemy can lead."]);
     else if (cl > 0.5 && og > 0.5) c.push([Math.min(cl, og), "The exploited see clearly and are organised: the order now stands only as long as strain stays low."]);
     if (hu > 0.3 && un < hu / 3) c.push([hu - un, "Hunger reaches " + pct(hu) + " but unrest only " + pct(un) + ": want has not yet found its words."]);
-    else if (un > 0.2 && hu < un / 3) c.push([un - hu, "Unrest stands at " + pct(un) + " with hunger at " + pct(hu) + ": this anger is not about bread but about who rules."]);
+    else if (un > 0.2 && hu < un / 3) c.push([un - hu, "Unrest stands at " + pct(un) + " with hunger at " + pct(hu) + ": this anger is about who rules, not about bread."]);
     const R = strainAt();
     // a strain reading weighs less than a relation between two figures: the meter already shows it
     if (R && R.near >= 0.6) c.push([0.3 * Math.min(1, R.near) + (R.open ? 0.15 : 0), strainSaid(R).replace(/^./, x => x.toUpperCase()) + (R.top ? ", fed most by " + R.top : "") + "."]);

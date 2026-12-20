@@ -121,10 +121,10 @@
       box.innerHTML = trendHTML(key) + liveHTML(key); drawTrend(box.querySelector(".tipchart"));
     }
   }
-  const TIP_LOCK_MS = 1600;
+  const TIP_LOCK_MS = 1600; let tipSeq = 0;
   // (a slot can be empty: a word pressed inside a tip that had already left the stack once put
   // its tip a level too deep, and the next close threw on the gap. Found by the soak of 16 Dec.)
-  function closeFrom(level) { while (tips.length > level) { const d = tips.pop(); if (d) d.remove(); } }
+  function closeFrom(level) { while (tips.length > level) { const d = tips.pop(); if (d) { if (d._trigger && d._trigger.getAttribute("aria-describedby") === d.id) d._trigger.removeAttribute("aria-describedby"); d.remove(); } } }
   // the first tip from `level` on that has not locked closes, with every tip it opened
   function closeLoose(level) { const k = tips.findIndex((d, i) => i >= level && !d.classList.contains("locked")); if (k >= 0) closeFrom(k); }
   // How a tip is worked is said on the first three a player opens, and never inside another tip
@@ -141,6 +141,7 @@
     const level = Math.min(deep, tips.length);   // never above a gap
     const fr = $("frame"), d = document.createElement("div");
     d.className = "tip" + (key.startsWith("own:") ? " own" : "");   // (a control's own note never covers its neighbours: item 518)
+    d.id = "tip-" + (++tipSeq); d._trigger = el; el.setAttribute("aria-describedby", d.id);
     d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
     d.innerHTML = '<div class="lockbar"></div>' + (g[0] ? "<h4>" + icon(key) + esc(g[0]) + "</h4>" : "") + "<div>" + rich(g[1]) + "</div>" + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + (tipHint(level) ? '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>" : "");
     fr.appendChild(d); tips[level] = d; drawTrend(d.querySelector(".tipchart"));
