@@ -79,7 +79,7 @@
     LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel; histReset(); histTick(); fitRealm();
     try { storyRestore(d.st); } catch (e) {}
     started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); plogStart("loaded");
-    if (!hasGen) return "Loaded, but this build does not have the map maker this save was made with (generator " + d.g + "), so your choices were replayed on a new map. History will not be the one you played.";
+    if (!hasGen) return "Loaded, but this build does not have the map maker this save was made with (generator " + d.g + "), so your choices were replayed on a new map, and history came out differently from the one you played.";
     if (d.k && d.k === worldSum()) return "";
     const sameMap = d.m === undefined || d.m === (RAW.map_print() >>> 0);
     if (d.k) return (sameMap ? "Loaded, on the map you played. " : "Loaded, but the map came out differently. ") + "This save was made on an earlier build of the game (engine " + (d.e || "unknown") + ", this is " + ENGINE + "). Your choices were replayed under this build's rules, and history came out differently from the one you played.";
