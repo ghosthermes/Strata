@@ -57,6 +57,32 @@
     "lever:Equality": ["...........", "...........", ".XXXXXXXXX.", ".XXXXXXXXX.", "...........", "...........", "...........", ".XXXXXXXXX.", ".XXXXXXXXX.", "...........", "..........."],   // equal shares
     "lever:Take": ["...XXXX....", "..X....X...", ".X.....X...", "X......X...", "X......XXXX", "X.........X", "X.........X", "X.........X", ".X.......X.", "..X.....X..", "...XXXXX..."],   // a share cut out
     "lever:Pace of work": ["XXXXXXXXXXX", ".X.......X.", ".X.XXXXX.X.", "..X.XXX.X..", "...X.X.X...", "....X.X....", "...X...X...", "..X..X..X..", ".X..XXX..X.", ".X.XXXXX.X.", "XXXXXXXXXXX"],   // a sandglass
+    // third set (22 Dec): the questions the laws answer, and the buildings
+    "law:The working day": [".....X.....", ".X...X...X.", "..X.....X..", "....XXX....", "...XXXXX...", "XX.XXXXX.XX", "...XXXXX...", "...........", "XXXXXXXXXXX", "...........", "..XXXXXXX.."],   // the sun over the day's line
+    "law:Association": ["...........", "..XXXX.....", ".X....X....", "X..XXXXXX..", "X.X...X..X.", "X.X...X..X.", ".XX...X..X.", "..XXXXX..X.", "....X....X.", ".....XXXX..", "..........."],   // two links joined
+    "law:The vote": ["....XXXX...", "....X..X...", "....X..X...", "....X..X...", "XXX.X..X.XX", "X...XXXX..X", "X.........X", "X.........X", "X.........X", "X.........X", "XXXXXXXXXXX"],   // a slip into the box
+    "law:Schooling": ["........XX.", ".......XXXX", "......XXXX.", ".....XXXX..", "....XXXX...", "...XXXX....", "..XXXX.....", ".X.XX......", ".X.X.......", "XXX........", "XX........."],   // a pencil
+    "law:Who may own": ["XXXXXXXX...", "X.......X..", "X.XXXXX..X.", "X........X.", "X.XXXXX..X.", "X........X.", "X.XXX....X.", "X.....XXX..", "X....XXXXX.", "XXXXXXXXXX.", "......XXX.."],   // a deed under seal
+    "law:Trade policy": ["...........", "XX.........", "XX.........", "XXXXXXXXXXX", "XX.XX.XX.XX", "XXXXXXXXXXX", "XX.........", "XX.........", "XX.........", "XX.........", "XX........."],   // a customs bar
+    "law:Movement of people": ["...........", "......X....", ".......X...", "XXXXXXXXX..", ".......X...", "...X..X....", "..X........", ".XXXXXXXXX.", "..X........", "...X.......", "..........."],   // going and coming
+    "law:The press": ["XXXXXXXXX..", "X.......X..", "X.XXXXX.XX.", "X.......X.X", "X.XX.XX.X.X", "X.XX.XX.X.X", "X.......X.X", "X.XXXXX.X.X", "X.......X.X", "XXXXXXXXXXX", "..........."],   // a printed sheet
+    "law:Faith and the state": [".....X.....", "....XXX....", "..XXXXXXX..", "XXXXXXXXXXX", "...........", ".XX.XXX.XX.", ".XX.XXX.XX.", ".XX.XXX.XX.", ".XX.XXX.XX.", "...........", "XXXXXXXXXXX"],   // a temple
+    "law:The land": ["...........", ".X...X...X.", ".X...X...X.", "XXXXXXXXXXX", ".X...X...X.", ".X...X...X.", "XXXXXXXXXXX", ".X...X...X.", ".X...X...X.", "...........", "XXXXXXXXXXX"],   // fenced fields
+    "works:Farm": [".....X.....", "....XXX....", "...XXXXX...", "..XXXXXXX..", ".XXXXXXXXX.", ".X.......X.", ".X.XXXXX.X.", ".X.XX.XX.X.", ".X.X.X.X.X.", ".X.XX.XX.X.", ".XXXXXXXXX."],   // a barn
+    "works:Fuel works": [".....X.....", "....X.X....", "....XXX....", "...X.X.X...", "...XX.XX...", "..X.X.X.X..", "..XX.X.XX..", ".X..X.X..X.", ".XXX.X.XXX.", "X...X.X...X", "XXXXXXXXXXX"],   // a derrick
+    "works:Mine": ["..XXXXXXX..", ".XX.....XX.", "X....X....X", ".....X.....", ".....X.....", ".....X.....", ".....X.....", ".....X.....", ".....X.....", ".....X.....", ".....X....."],   // a pick
+    "works:Weaving mill": [".XXXXXXXXX.", ".XXXXXXXXX.", "...XXXXX...", "..X.X.X.X..", "..XX.X.XX..", "..X.X.X.X..", "..XX.X.XX..", "..X.X.X.X..", "...XXXXX...", ".XXXXXXXXX.", ".XXXXXXXXX."],   // a spool
+    "works:Forge": ["...........", "...........", "XXXXXXXXX..", ".XXXXXXXXXX", "..XXXXXXXX.", "....XXXX...", "....XXXX...", "....XXXX...", "...XXXXXX..", "..XXXXXXXX.", "..XXXXXXXX."],   // an anvil
+    "works:Arsenal": [".....X.....", "....XXX....", "...XXXXX...", "...XXXXX...", "...XXXXX...", "...........", "...XXXXX...", "...XXXXX...", "...XXXXX...", "...XXXXX...", "..XXXXXXX.."],   // a shell
+    "works:Atelier": ["...........", "...XXXXX...", "..X.....X..", ".X..X.X..X.", "X.........X", "X..X....XXX", "X......X...", "X..X...X...", ".X......XX.", "..X......X.", "...XXXXXX.."],   // a palette
+    "works:Archive": ["XXXXXXXXXXX", "X.........X", "X...XXX...X", "X.........X", "XXXXXXXXXXX", "X.........X", "X...XXX...X", "X.........X", "XXXXXXXXXXX", "X.........X", "X.........X"],   // drawers
+    "works:Granary": ["....XXX....", "..XXXXXXX..", ".XXXXXXXXX.", ".X.......X.", ".X.......X.", ".X.XXXXX.X.", ".X.......X.", ".X.XXXXX.X.", ".X.......X.", ".X.......X.", ".XXXXXXXXX."],   // a storehouse
+    "works:Road": ["....X.X....", "....X.X....", "...X...X...", "...X.X.X...", "...X...X...", "..X..X..X..", "..X.....X..", "..X..X..X..", ".X.......X.", ".X...X...X.", "X.........X"],   // a road running off
+    "works:Port": ["....XXX....", "....X.X....", "....XXX....", ".....X.....", "..XXXXXXX..", ".....X.....", ".....X.....", "X....X....X", "XX...X...XX", ".XX..X..XX.", "..XXXXXXX.."],   // an anchor
+    "works:Workshop quarter": ["...........", "XXXXXXXXXX.", "X........XX", "X.X.X.X.X.X", "XX.X.X.X.XX", ".XXXXXXXXXX", "........XX.", "........XX.", "........XX.", "........XX.", "..........."],   // a saw
+    "works:School": [".....X.....", "....XXX....", "...XXXXX...", "...XXXXX...", "..XXXXXXX..", "..XXXXXXX..", "..XXXXXXX..", ".XXXXXXXXX.", "XXXXXXXXXXX", ".....X.....", "....XXX...."],   // a bell
+    "works:Fort": ["XX.XX.XX.XX", "XX.XX.XX.XX", "XXXXXXXXXXX", ".XXXXXXXXX.", ".XXXXXXXXX.", ".XXX...XXX.", ".XXX...XXX.", ".XXXXXXXXX.", ".XXX...XXX.", ".XXX...XXX.", "XXXX...XXXX"],   // a keep
+    "works:Waterworks": [".....X.....", ".....X.....", "....XXX....", "....XXX....", "...XXXXX...", "..XXXXXXX..", ".XX.XXXXXX.", ".X.XXXXXXX.", ".X.XXXXXXX.", "..XXXXXXX..", "...XXXXX..."],   // a drop
   };
   ICONS["good:grain"] = ICONS["food store"]; ICONS["good:tools"] = ICONS.tools;
   const ICON_D = {};
@@ -74,6 +100,8 @@
   const goodIcon = (g, name) => { const nm = typeof g === "number" ? (world.goods || [])[g] : g; return nm ? icon("good:" + String(nm).toLowerCase(), name) : ""; };
   const classIcon = (c, name) => { const nm = typeof c === "number" ? CLASSES[c] : c; return nm ? icon("class:" + nm, name) : ""; };
   const leverIcon = (lev, name) => icon("lever:" + lev, name);
+  const lawIcon = (group, name) => icon("law:" + group, name);      // by the question a law answers (a law's group)
+  const worksIcon = (b, name) => icon("works:" + b, name);         // by a building's name
   // ---------- what a good is made from and what it goes into (item 525) ----------
   // The first comment on the itch page asked what each product takes and feeds. Thesis: a
   // recipe book, as Victoria 3's production methods have. Counter: Strata's economy has few
@@ -108,4 +136,4 @@
     return '<span class="chmarks" role="img" aria-label="' + esc(say) + '" title="' + esc(n + ": " + say) + '">' + c.from.map(x => icon("good:" + x)).join("") + (c.from.length ? '<i>▸</i>' : "") + icon("good:" + n) + (c.into.length ? '<i>▸</i>' : "") + c.into.map(x => icon("good:" + x)).join("") + "</span>";
   }
   // for the page test (tools/page/icons.js)
-  window.strataIcons = { icon, goodIcon, classIcon, leverIcon, chainHTML, chainMarks, chain: () => GOOD_CHAIN, marks: () => ICONS, goods: () => world.goods || [], classes: () => CLASSES, levers: () => Object.keys(STEPS) };
+  window.strataIcons = { icon, goodIcon, classIcon, leverIcon, lawIcon, worksIcon, chainHTML, chainMarks, chain: () => GOOD_CHAIN, marks: () => ICONS, goods: () => world.goods || [], classes: () => CLASSES, levers: () => Object.keys(STEPS) };

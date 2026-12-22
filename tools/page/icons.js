@@ -62,6 +62,10 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('no two of the ' + second.n + ' share a drawing', second.same.length === 0, second.same);
   check('every mark is drawn on the 11 by 11 grid', second.rows.length === 0, second.rows);
   check('a mark is found by index as by name, and a thing without one gives nothing', second.byIndex && second.none === '', second);
+  // ---- the third set: the laws' questions and the buildings
+  const third = await p.evaluate(() => { const I = window.strataIcons, F = window.__strata.frame(); const groups = [...new Set((F.seat.laws || []).map(l => l[10]).filter(Boolean))], works = ["Farm", "Fuel works", "Mine", "Weaving mill", "Forge", "Arsenal", "Atelier", "Archive", "Granary", "Road", "Port", "Workshop quarter", "School", "Fort", "Waterworks"]; return { groups: groups.length, nolaw: groups.filter(g => !I.lawIcon(g)), noworks: works.filter(w => !I.worksIcon(w)) }; });
+  check('every question the laws answer has a mark (' + third.groups + ')', third.groups >= 8 && third.nolaw.length === 0, third.nolaw);
+  check('every building has a mark', third.noworks.length === 0, third.noworks);
   // ---- item 525: what a good is made from and goes into
   const chain = await p.evaluate(() => { const I = window.strataIcons, C = I.chain(); return { missing: I.goods().filter(g => !C[g]), loose: Object.keys(C).filter(k => C[k].from.concat(C[k].into).some(x => !C[x])), unsaid: Object.keys(C).filter(k => !(C[k].from.length || C[k].of) || !C[k].to), marks: I.goods().map(g => (I.chainMarks(g).match(/<svg/g) || []).length), tools: I.chainHTML('good:tools'), other: I.chainHTML('treasury') }; });
   check('every good says what it is made from and what it goes into', !chain.missing.length && !chain.loose.length && !chain.unsaid.length, chain);
