@@ -368,16 +368,17 @@
     // badge rule decided the shape: the figures lead as small gauges and badges, and the paragraph
     // that used to stand here folds under "The reading", one press away.
     const fig = v => '<b class="fig">' + v + "</b>", bd = (txt, c) => '<span class="rbadge"' + (c ? ' style="--c:' + c + '"' : "") + ">" + txt + "</span>";
-    const when = grace > 0 ? bd(settling ? "new order settling" : "books just cleared") : chance >= 1 || (tri && near >= 1) ? bd("breaks when the year turns", C("red")) : chance > 0 ? bd(fig(Math.round(chance * 100)) + " in 100 a year", C("red")) : ahead ? bd("at its limit in about " + fig(2) + " years", C("orange")) : "";
+    const when = grace > 0 ? bd(settling ? "new order settling" : "slump just cleared") : chance >= 1 ? bd("breaks when the year turns", C("red")) : tri && near >= 1 ? bd("breaks at the year's turn if it holds", C("orange")) : chance > 0 ? bd("a crisis: " + fig(Math.round(chance * 100)) + " in 100 a year", C("red")) : ahead ? bd(rich(ahead) + ": at its limit in about " + fig(2) + " years", C("orange")) : "";
     const ends = lords ? ["", "the lords tighten their grip", "the lords give ground", "passes to capital", cap ? "the order gives way" : "leaves your realm"][lords[1]]
       : councils ? ["the councils hold", "cadre recalled, the councils hold", "passes to a Directorate", "passes to capital"][councils[3]]
       : !cap ? "may rise and leave your realm"
-      : fall < 0.08 ? "your order rides it out" : "falls " + fig(Math.max(1, Math.round(fall * 10))) + " in 10, to " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to];
+      : fall < 0.08 ? "your order most likely rides it out" : "falls about " + fig(Math.max(1, Math.round(fall * 10))) + " in 10, likeliest to " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to];
     const good = lords ? lords[1] === 2 : councils ? councils[3] < 2 : cap && fall < 0.08;
-    const feedRows = top.map(f => '<div class="rfeed"><span>' + rich(f[0]) + '</span><div class="bar"><i style="width:' + Math.min(100, f[1] * 100) + "%;background:" + (f[1] >= 0.8 ? C("red") : f[1] >= 0.5 ? C("orange") : C("green")) + '"></i></div>' + fig(pct(Math.min(1, f[1]))) + "</div>").join("");
+    const grave = lords ? lords[1] >= 3 : councils ? councils[3] >= 2 : cap && fall >= 0.5;
+    const feedRows = top.map(f => '<div class="rfeed"><span>' + rich(f[0]) + '</span><div class="bar"><i style="width:' + Math.min(100, f[1] * 100) + "%;background:" + (!tri ? col : f[1] >= 0.8 ? C("red") : f[1] >= 0.5 ? C("orange") : C("green")) + '"></i></div>' + fig(pct(Math.min(1, f[1]))) + "</div>").join("");
     return "<div>" + (bare ? "" : "<h3>" + tt("rupture risk", "Rupture risk") + "</h3>") + '<div class="risk" style="border-color:' + col + '"><div class="riskhead"><b style="color:' + col + '">' + word + '</b><div class="meter" style="flex:1"><div class="bar"><i style="width:' + Math.min(100, near * 100) + "%;background:" + col + '"></i></div></div>' + fig(pct(Math.min(1, near))) + "</div>" +
-      (feedRows ? '<div class="rfeeds">' + feedRows + "</div>" : "") +
-      '<div class="rbadges">' + when + bd("if it broke now: " + ends, good ? C("green") : C("orange")) + "</div>" +
+      (feedRows ? '<div class="rfeeds"><small>' + (tri ? "nearest their limits" : "what feeds it most") + "</small>" + feedRows + "</div>" : "") +
+      '<div class="rbadges">' + when + bd((!lords && !councils && !cap ? "if it breaks: " : "if it broke now: ") + ends, good ? C("green") : grave ? C("red") : C("orange")) + "</div>" +
       '<details class="rread" data-dk="risk:' + ri + '"><summary><span>The reading</span></summary><div>' + rich(t) + "</div></details>" +
       (bare ? "" : '<div class="row"><button data-ev="strain:' + ri + '">What can be done</button></div>') + "</div></div>";
   }

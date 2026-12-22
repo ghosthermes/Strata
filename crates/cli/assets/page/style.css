@@ -1168,3 +1168,4 @@ details.rread > div { margin-top: 0.3em; }
 .feeding .meter > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.4em; }
 .feeding .meter > span > b { margin-left: auto; display: inline-flex; align-items: baseline; gap: 0.3em; }
 .feeding .meter > span > .go { float: none; order: 3; flex-basis: 100%; text-align: right; }
+.rfeeds > small { color: var(--dim); font-size: 0.9em; opacity: 0.8; }
