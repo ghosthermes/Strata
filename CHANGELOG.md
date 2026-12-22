@@ -3,6 +3,42 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.152.0
+
+What the first games from itch.io showed (534, 535, 537, 538), a first visit on year 80 (539), the square mark and store shapes (536), and a voice and accessibility pass on the shell. The engine is untouched; three lines of law and dilemma text changed wording only.
+
+**A won war reads as won; a year's card spans the year (items 534, 535)**
+
+Both from the first play log sent from itch.io.
+
+- A realm that gave in and took terms with no land moving (your order put in, a humbling, reparations) ended on a card and a log line that said "No land changed hands, Signed at the table". The card read only the peace's own line and missed the line before it, where the other side gave in. It now reads both, and where neither side gave in it reads who the terms were laid on. The outcome itself was always right; only the card and the log were wrong.
+- The year's card and the play log's yearly line set the last reading of the old year against the first of the new, one beat apart. Figures that move at the year's turn looked right, but the product and the treasury, which move by the month, showed almost no change (19,025 to 19,025). Both now set a year's opening against the next year's opening. The first year after a save is loaded shows its figures without a change.
+- Test: `tools/page/warend.js`, on that player's game.
+
+**A square mark and a tab icon (item 536)**
+
+- Strata has a square mark: the S of the logo as a core sample. Five layers, lightest at the top, make the letter, and the contradiction triangle sits in its upper notch in vermilion. It is drawn on a 16 by 16 grid, so the 16-pixel tab icon is the drawing itself.
+- The game page carries the mark as its tab icon, inside the one file. It shows where the page is opened directly: the offline download and the GitHub Pages build. Inside the itch.io and claude.ai frames the host's own icon shows.
+- `release/brand/` holds the mark from 16 to 1024 pixels, `favicon.ico` and `favicon.svg`, for store pages and avatars.
+- Tool: `node tools/promo/mark.js` redraws everything; `--check` fails if a file or the page's icon line is out of step.
+- The store's other shapes are in `release/brand/` too, all in the core-sample banner's look: a wide cover (21:9, 2520 by 1080), a social card (1200 by 630) and the word alone on nothing (1120 by 256), with a dark line round each letter so it reads on white and on black. `node tools/promo/banner.js store` redraws them.
+
+**The clock says how to start; land taken reads as taken (items 537, 538)**
+
+Both from the first nine games strangers sent from itch.io (0.151.0, 18 Dec).
+
+- **537 The clock says how to start.** Seven of the nine never ran a day. Five of those never started the clock at all, and three of the five had pulled levers and given orders first. The game opens stopped and the only sign was the word "paused" in the top bar. Until the first day of a game is lived, the clock now reads "paused · press ▶ or Space to start" with a gold border, and the words start it when pressed. After the first day it reads "paused" as before.
+- **538 Land taken reads as taken.** A player's Directorate took Dokont from a Combine. The war's card said "No land changed hands": it counted only regions living under the player's own order, and a region just taken keeps its old order until it is remade. The card and the play log now count land by whose realm it lies in, so the card says Won and lists the region under Taken. The play log's yearly "reg" figure counts the same way.
+- Test: `tools/page/firstgames.js`, on that player's game.
+
+**A first visit opens on year 80 (item 539)**
+
+Raven's card, 18 Dec: "Year 80 for a first visit".
+
+- The start card opened on year 160, the era its own button marks as harder, where you inherit a crisis. Four of the first nine games sent from itch.io began there and three of those never ran a day. A first visit now opens on year 80, the era marked "a good first game".
+- A player who has begun a game comes back to the era they last began in. A link that names no era still means year 160, so old links open the world they named.
+- Test: two checks in `tools/page/startcard.js`.
+
 ## 0.151.0
 
 Play logs from itch.io (533), on unless the player turns them off. Page and release kit only; the simulation and the pinned table are untouched.
