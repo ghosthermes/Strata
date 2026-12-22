@@ -92,6 +92,12 @@ title = Organisation
 text = How well the exploited class can act together: unions, councils, secret societies. Clarity plus organisation is what ends reigns.
 text = It grows where people go short, and faster where they are gathered. With half of every trade housed in buildings, the usual pace, they organise at their order's old rate; with every trade under a roof, a quarter faster; with all of it done at home, a quarter slower. Whoever raised the buildings, you or an earlier ruler, gathered them. Unions, sects and councils add to it, and add less the fuller it already is.
 
+[class gap]
+voice = Engine
+title = The gap inside a class
+text = What the richest tenth of a class has to live on, over what its poorest tenth has. A gap of 4 means the top tenth lives on four times the bottom tenth's income.
+text = The class's mean hides it. At the same mean, a wider gap leaves more of the class under what is enough, and those are the ones who go hungry, riot or leave.
+
 [line]
 voice = Engine
 title = Your line

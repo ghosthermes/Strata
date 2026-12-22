@@ -347,6 +347,14 @@
     const names = [0, 1, 3].map(g => world.goods[g]), bad = short.map((x, j) => [x, names[j]]).filter(([x]) => x >= 0.05);
     return '<div class="strow"><span>goes short of</span><b style="color:var(--' + (bad.length ? (Math.max(...short) >= 0.3 ? "red" : "orange") : "green") + ')">' + (bad.length ? bad.map(([x, nm]) => esc(nm) + " " + pct(x)).join(", ") : "nothing") + '</b><span class="muted">' + esc("of its grain, fuel and cloth") + "</span></div>";
   }
+  // The gap inside a class (item 544): its richest tenth over its poorest, then the three figures
+  // the gap is read from, in subsistence units like "lives on".
+  function gapRow(t) {
+    if (!t || !(t[0] > 0)) return "";
+    const gap = t[2] / t[0], col = t[0] < 1 ? "red" : gap >= 6 ? "orange" : "fg";
+    return '<div class="strow gaprow" data-gap="' + gap.toFixed(1) + '"><span>' + tt("class gap", "gap") + '</span><b style="color:var(--' + col + ')">' + gap.toFixed(1) + "×</b><span>" +
+      [["poorest tenth", t[0]], ["middle", t[1]], ["richest tenth", t[2]]].map(([nm, x]) => '<span class="muted">' + nm + '</span> <b' + (x < 1 ? ' style="color:var(--red)"' : "") + ">" + x.toFixed(2) + "</b>").join(" · ") + "</span></div>";
+  }
   function classesHTML(s) {
     const cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]); if (!cs.length) return "";
     const all = cs.reduce((a, c) => a + c[1], 0) || 1, mean = cs.reduce((a, c) => a + c[1] * c[2], 0) / all;
@@ -364,6 +372,7 @@
         const mine = (s.causes || []).filter(x => x[12] === nm);
         return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + (r === 3 ? ");color:var(--fg)" : ")") + '">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + (n / all < 0.005 ? "under 1%" : pct(n / all)) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
           '<div class="strow"><span>lives on</span><b style="color:var(--' + sol[1] + ')">' + inc.toFixed(2) + '</b><span style="color:var(--' + sol[1] + ')">' + sol[0] + "</span></div>" +
+          gapRow(c[9]) +
           shortRow(short) +
           (pays > 0.005 ? '<div class="strow"><span>' + tt("take", "hands over") + "</span><b>" + pct(pays) + "</b><span>" + rich("of the realm's take") + "</span></div>" : "") +
           (k === 9 ? "<small>" + rich("They live by ground rent and spend it: none of it is ploughed back. The Books page shows what they drew.") + "</small>" : "") +

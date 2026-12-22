@@ -1596,8 +1596,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         if sim.seat.as_ref().map(|s| !s.over).unwrap_or(false) {
             // the classes of the realm, summed over its regions:
             // [kind, people, income, clarity, organisation, causes, [atomised, aware, reaction, vanguard]]
+            // then what it goes short of, its share of the take, and [poorest tenth, middle, richest tenth]
             let realm = sim.realm();
-            let mut agg: Vec<(u8, f64, f64, f64, f64, [f64; 4], [f64; 3])> = Vec::new();
+            let mut agg: Vec<(u8, f64, f64, f64, f64, [f64; 4], [f64; 3], [f64; 3])> = Vec::new();
             // who hands over the realm's take, class by class (item 276): each region's shares
             // weighed by what it turns out
             let (mut take_by, mut take_w) = ([0.0f64; 16], 0.0);
@@ -1615,7 +1616,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     let sub = c.sub_split();
                     let k = c.kind as u8;
                     if !agg.iter().any(|a| a.0 == k) {
-                        agg.push((k, 0.0, 0.0, 0.0, 0.0, [0.0; 4], [0.0; 3]));
+                        agg.push((k, 0.0, 0.0, 0.0, 0.0, [0.0; 4], [0.0; 3], [0.0; 3]));
                     }
                     let a = agg.iter_mut().find(|a| a.0 == k).unwrap();
                     a.1 += n;
@@ -1634,6 +1635,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         }
                     }
                     for (x, s) in a.6.iter_mut().zip(cs.iter()) {
+                        *x += n * s;
+                    }
+                    // the class's poorest tenth, middle and richest tenth (item 544)
+                    for (x, s) in a.7.iter_mut().zip(c.tenths().iter()) {
                         *x += n * s;
                     }
                 }
@@ -1675,7 +1680,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(agg.iter(), |a| {
                     let n = a.1.max(1e-9);
                     let causes = sim.causes.iter().filter(|c| c.class as u8 == a.0 && realm.contains(&c.region)).count();
-                    format!("[{},{},{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)), list(a.6.iter(), |x| num(x / n, 2)), num(take_by[(a.0 as usize).min(15)] / take_w.max(1e-9), 2))
+                    format!("[{},{},{},{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)), list(a.6.iter(), |x| num(x / n, 2)), num(take_by[(a.0 as usize).min(15)] / take_w.max(1e-9), 2), list(a.7.iter(), |x| num(x / n, 2)))
                 })
             );
             // rupture risk for each region of the realm: [region, near, chance, fall, to, grace, feeds, settling, switched, ahead, lords: [balance, ending, bound]]

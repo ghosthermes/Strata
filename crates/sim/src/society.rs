@@ -143,6 +143,25 @@ impl Strip {
     pub fn cell(&self, i: usize) -> f64 {
         self.shape[i] * self.income
     }
+    /// The class's poorest tenth, its middle and its richest tenth: what a head of each has to
+    /// live on, in subsistence units (item 544). A reading of the cells; it changes nothing.
+    pub fn tenths(&self) -> [f64; 3] {
+        let mut v = self.shape.clone();
+        v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        let n = v.len();
+        if n == 0 {
+            return [self.income; 3];
+        }
+        let t = (n / 10).max(1);
+        let low = v[..t].iter().sum::<f64>() / t as f64;
+        let high = v[n - t..].iter().sum::<f64>() / t as f64;
+        [low * self.income, v[n / 2] * self.income, high * self.income]
+    }
+    /// The gap inside the class: what its richest tenth has over what its poorest tenth has.
+    pub fn gap(&self) -> f64 {
+        let [low, _, high] = self.tenths();
+        high / low.max(1e-6)
+    }
     /// Share of the class's cells below a threshold income (the tail that revolts or starves).
     pub fn below(&self, threshold: f64) -> f64 {
         self.shape.iter().filter(|&&s| s * self.income < threshold).count() as f64 / CELLS as f64
