@@ -1011,7 +1011,7 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
 @media (orientation: landscape) {
   body.choosing .outliner { display: none; }
   /* (lengths in the frame's own unit, so a box with a smaller letter reads the same length) */
-  body:not(.choosing) .frame { --u: calc(var(--fs, 14px) * var(--uis, 1)); --toph: calc(var(--u) * 3.05); --railw: calc(var(--u) * 2.9); --panelw: clamp(calc(var(--u) * 27), calc(var(--fw, 1280px) * 0.37), calc(var(--u) * 42)); grid-template-columns: var(--railw) auto minmax(0, 1fr); grid-template-rows: var(--toph) minmax(0, 1fr) auto; grid-template-areas: "top top top" "rail side map" "tick tick tick"; }
+  body:not(.choosing) .frame { --u: calc(var(--fs, 14px) * var(--uis, 1)); --toph: calc(var(--u) * 3.3); --railw: calc(var(--u) * 2.9); --panelw: clamp(calc(var(--u) * 27), calc(var(--fw, 1280px) * 0.37), calc(var(--u) * 42)); grid-template-columns: var(--railw) auto minmax(0, 1fr); grid-template-rows: var(--toph) minmax(0, 1fr) auto; grid-template-areas: "top top top" "rail side map" "tick tick tick"; }
   /* the top bar: one row */
   body:not(.choosing) .top { flex-wrap: nowrap; height: var(--toph); box-sizing: border-box; padding: 0 0.5em; gap: 0 0.5em; overflow: hidden; }
   body:not(.choosing) .top > .ticker { order: 0; flex: 1 1 0; margin: 0; align-self: stretch; border: 0; border-left: 1px solid var(--ink); background: none; }
