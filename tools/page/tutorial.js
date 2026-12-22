@@ -61,13 +61,16 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.click('#tut-ok'); await p.waitForTimeout(1600);
   // a region chosen on the map
   const mapAt = async (fx, fy) => { const m = await p.evaluate(() => { const q = document.querySelector('#map').getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }); await p.mouse.click(m[0] + m[2] * fx, m[1] + m[3] * fy); };
-  await mapAt(0.5, 0.5);
+  // (a world's history moves with the engine's rules, and the middle of the map may be sea: press
+  // spots until one is land and its region's page is up)
+  const land = async skip => { for (const [fx, fy] of [[0.5, 0.5], [0.3, 0.3], [0.7, 0.4], [0.6, 0.7], [0.3, 0.6], [0.8, 0.5]].slice(skip)) { await mapAt(fx, fy); await p.waitForTimeout(250); if (await p.evaluate(() => !document.querySelector('#pane-region').closest('[hidden]') && document.querySelector('#pane-region').getClientRects().length > 0)) return true; } return false; };
+  check('a press on land opens its region', await land(0));
   t = await next('region');
   check('a region chosen on the map brings the region\'s box', t && t.step === 'region', [t, await state()]);
   await shot('5-region');
   // seen once, never again: the same uses bring nothing
   await p.click('#tut-ok'); await p.waitForTimeout(1600);
-  await mapAt(0.6, 0.3); await p.waitForTimeout(400);
+  await land(3); await p.waitForTimeout(400);
   check('a box is shown once', (await box()) === null, await box());
   // the map views, then every box off for good
   await p.click('#modebtn');
@@ -109,7 +112,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     await p.waitForTimeout(150);
   }
   check('the year\'s card brings its box', !!year && year.inside, year);
-  check('a decision\'s card brings its box, over the card', !!dec && dec.inside, [dec, await state()]);
+  check('the first card that stops the clock brings its box, over the card', !!dec && dec.inside, [dec, await state()]);
   check('no page errors', errs.length === 0, errs);
   await b.close();
   process.exit(failed ? 1 : 0);

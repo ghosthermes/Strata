@@ -30,7 +30,7 @@
     pages: () => [...document.querySelectorAll(".subtabs")].find(tutShown) || tutNamed("tabs"),
     lever: () => [...document.querySelectorAll("[data-lever]")].find(l => l.dataset.lever === TUT.lever && tutShown(l)) || null,
     mapmode: () => (tutShown($("modemenu")) ? $("modemenu") : tutNamed("mapmode")),
-    decision: () => { const c = $("card"); return !c.hidden && c.querySelector(".dil") ? c.firstElementChild : null; },
+    decision: () => { const c = $("card"); return !c.hidden && c.querySelector(".dil, .danger") ? c.firstElementChild : null; },
     build: () => tutNamed("map"),
   };
   const tutTarget = id => { const a = TUT_AT[id]; return typeof a === "function" ? a() : tutNamed(a); };
@@ -88,14 +88,14 @@
     TUT.queue.push(id); tutNext();
   }
   // What stands on the screen without a press: the stopped clock, the clock set running, a
-  // decision's card, the year's card, a decision left waiting, the alerts.
+  // decision's or a crisis's card, the year's card, a decision left waiting, the alerts.
   function tutScan() {
     if (!tutOn() || !started) { if (TUT.cur) tutClose(); return; }
     const c = $("card"), clock = $("clock");
     if (TUT.cur === "clock" && clock.dataset.run === "1") tutClose();
     if (clock.dataset.first === "1") tutor("clock");
     if (clock.dataset.run === "1") tutor("ticker");
-    if (!c.hidden && c.querySelector(".dil [data-opt]")) tutor("decision");
+    if (!c.hidden && !c.classList.contains("start") && c.querySelector(".dil [data-opt], .danger")) tutor("decision");
     if (!$("lvup").hidden) tutor("yearcard");
     if (!$("waiting").hidden) tutor("waiting");
     if (tutShown($("alerts")) && $("alerts").querySelector("[data-alert]")) tutor("alerts");
