@@ -852,6 +852,11 @@ voice = Engine
 title = Hegemony
 text = Each region stained in the colour of the order its ruled read the world toward, stronger as they withhold consent. Red marks an organic crisis: the old order cannot rule and the new cannot yet be born.
 
+[view-concentration]
+voice = Engine
+title = Concentration of capital
+text = Each region brighter as fewer houses hold more of its plant. Past a half the houses act as one, a cartel; under three tenths a cartel breaks up. An Anti-trust act holds the figure down; Compulsory cartels push it up.
+
 [view-culture]
 voice = Engine
 title = Cultures

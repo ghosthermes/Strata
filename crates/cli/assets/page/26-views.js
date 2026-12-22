@@ -14,8 +14,10 @@
     unrest: [[0.1, "Quiet"], [0.25, "Restless"], [0.5, "Angry"], [9, "Near rising"]],
     hunger: [[0.05, "Fed"], [0.2, "Short"], [0.4, "Hungry"], [9, "Starving"]],
     strain: [[1, "Slack"], [2, "Taut"], [99, "Near breaking"]],
+    // (the cartel forms where a few houses hold half the plant and ends under three tenths: triangles.rs)
+    concentration: [[0.1, "Many houses"], [0.3, "Gathering"], [0.5, "A few houses"], [9, "Cartel ground"]],
   };
-  const VIEW_FIG = { unrest: [4, pct], hunger: [15, pct], strain: [13, x => x.toFixed(2)] };
+  const VIEW_FIG = { unrest: [4, pct], hunger: [15, pct], strain: [13, x => x.toFixed(2)], concentration: [24, pct] };
   const bandOf = (m, v) => { const bs = VIEW_BANDS[m]; let k = 0; while (k < bs.length - 1 && v >= bs[k][0]) k++; return k; };
   const cap1v = s => String(s).replace(/^./, c => c.toUpperCase());
   const viewName = () => { const o = document.querySelector('#overlay option[value="' + overlay + '"]'); return o ? o.textContent : ""; };
@@ -23,7 +25,9 @@
   // one region in the view in force: [what groups it with its neighbours, the group's name, its colour, its figure as said]
   function viewOf(r) {
     const s = F.r[r]; if (!s) return null;
-    if (VIEW_FIG[overlay]) { const [c, f] = VIEW_FIG[overlay], k = bandOf(overlay, s[c]); return [k, VIEW_BANDS[overlay][k][1], S("instab-" + overlay), f(s[c])]; }
+    // (where no capital has gathered at all, under the other orders, the land goes unlettered)
+    if (overlay === "concentration" && !(s[24] >= 0.005)) return null;
+    if (VIEW_FIG[overlay]) { const [c, f] = VIEW_FIG[overlay], k = bandOf(overlay, s[c]); return [k, VIEW_BANDS[overlay][k][1], overlay === "concentration" ? C("yellow") : S("instab-" + overlay), f(s[c])]; }
     switch (overlay) {
       case "mode": return [s[0], cap1v(MODES[s[0]]), MODE_COL[s[0]], ""];
       case "principal": return [s[5], cap1v(world.rotors[s[5]]), ROT_COL[s[5]], ""];
@@ -44,7 +48,7 @@
   // by month; a view of a figure marks every region whose figure moved over the past year with
   // chevrons at its seat, up in the alarm ink or down in the calm one, one to three by how far, and
   // each land's lettering carries the change. A region that held steady carries no mark.
-  const VIEW_HIST = [], TREND_STEPS = { unrest: [0.01, 0.05, 0.1], hunger: [0.01, 0.05, 0.1], strain: [0.05, 0.2, 0.5] };
+  const VIEW_HIST = [], TREND_STEPS = { unrest: [0.01, 0.05, 0.1], hunger: [0.01, 0.05, 0.1], strain: [0.05, 0.2, 0.5], concentration: [0.01, 0.05, 0.1] };
   function viewHistReset() { VIEW_HIST.length = 0; viewLands = null; }
   function viewHistTick() {
     if (!F || !F.r) return;
@@ -83,7 +87,7 @@
   }
   // the lands of the view: regions that touch and read alike, largest first, each lettered at the
   // seat of its largest region with its figure averaged by people. Null where the view keeps the realms' names.
-  const LAND_VIEWS = new Set(["mode", "unrest", "hunger", "strain", "principal", "culture", "hegemony"]);
+  const LAND_VIEWS = new Set(["mode", "unrest", "hunger", "strain", "principal", "culture", "hegemony", "concentration"]);
   let viewLands = null;
   function viewBlobs() {
     if (!started || !F || !world || !LAND_VIEWS.has(overlay)) return null;

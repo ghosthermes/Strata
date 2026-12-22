@@ -943,6 +943,7 @@ body.dysfont .card.start .eras button .en, body.dysfont .card.start .playstyle h
 .sw[data-m=polity] { background: var(--deep); border-color: var(--fg); }
 .sw[data-m=unrest] { background: var(--instab-unrest); }
 .sw[data-m=hunger] { background: var(--instab-hunger); }
+.sw[data-m=concentration] { background: var(--yellow); }
 .sw[data-m=strain] { background: var(--instab-strain, var(--orange)); }
 .sw[data-m=strength] { background: var(--conflict); }
 .sw[data-m=causes] { background: linear-gradient(90deg, var(--yellow) 33%, var(--orange) 33% 66%, var(--red) 66%); }

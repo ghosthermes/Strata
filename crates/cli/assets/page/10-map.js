@@ -108,6 +108,7 @@
       case "unrest": return [S("instab-unrest"), Math.min(0.85, s[4] * 1.1)];
       case "hunger": return [S("instab-hunger"), Math.min(0.85, s[15] * 1.3)];
       case "strain": return [S("instab-strain"), Math.min(0.85, s[13] / 3)];
+      case "concentration": return [C("yellow"), Math.min(0.85, (s[24] || 0) * 1.5)];
       case "strength": { const top = Math.max(1e-6, ...(F.mil || [1])); return [S("conflict"), 0.08 + 0.75 * ((F.mil || [])[s[1]] || 0) / top]; }
       case "principal": return [ROT_COL[s[5]], 0.45];
       case "culture": return [POL_COL[(world.regions[reg].cul * 3 + 1) % POL_COL.length], 0.42];
@@ -132,6 +133,8 @@
     principal: () => [r => ROT_COL[F.r[r][5]], chartWeight(), r => MODE_COL[F.r[r][0]], false],
     culture: () => { const c = r => POL_COL[(world.regions[r].cul * 3 + 1) % POL_COL.length]; return [c, chartWeight(), c, false]; },
     hegemony: () => [r => hegStain(r)[0], r => hegStain(r)[1], r => MODE_COL[F.r[r][0]], false],
+    // (item 514: how much of the plant a few houses hold; the cartel forms at a half)
+    concentration: () => [() => C("yellow"), r => Math.min(1, 0.06 + 1.5 * (F.r[r][24] || 0)), r => MODE_COL[F.r[r][0]], false],
   };
   const chartOn = () => started && (overlay === "causes" || overlay === "trade" || !!CHARTS[overlay]);
   // The five strata (item 364, from the look concept Raven approved, 4 Dec: "the screen is a
@@ -275,12 +278,13 @@
     else if (overlay === "hunger") items = [[S("instab-hunger"), "brighter is hungrier"]];
     else if (overlay === "strain") items = [[S("instab-strain"), "brighter is nearer to breaking"]];
     else if (overlay === "hegemony") items = [[C("fg"), "stained in the colour of the order the ruled read toward, stronger as they withhold consent"], [C("red"), "organic crisis"]];
+    else if (overlay === "concentration") items = [[C("yellow"), "brighter where fewer houses hold more of the plant"]];
     else if (overlay === "strength") items = [[S("conflict"), "brighter realms are stronger in arms"]];
     else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
     else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
     else items = [];
     // (in a figure's chart the borders take each region's order's colour)
-    if (started && ["unrest", "hunger", "strain", "strength", "principal", "hegemony"].includes(overlay)) items.push([C("line2"), "borders in each order's colour"]);
+    if (started && ["unrest", "hunger", "strain", "strength", "principal", "hegemony", "concentration"].includes(overlay)) items.push([C("line2"), "borders in each order's colour"]);
     if (overlay === "trade") items = null;
     const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : !items ? tradeKey() : items.map(([c, l], i) => '<span><i style="background:' + c + '"></i>' + (overlay === "mode" ? tt(MODE_TT[i], l) : esc(l)) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (wire ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
     // (the key is written only when it changes: a write each frame of a pan made the page

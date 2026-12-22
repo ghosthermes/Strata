@@ -46,3 +46,5 @@
   and "cartel" (what it does while it stands, and the two laws that end it or make it the law).
 
 Laws page (21 Dec): a question the glossary knows (The banks, The trusts, Trade policy) explains itself on hover where it is asked.
+
+Map view (22 Dec): Concentration of capital joins the map's views. Each region is stained by how much of its plant a few houses hold; lands that touch and read alike are lettered Gathering, A few houses or Cartel ground with the figure, and chevrons mark where it moved over the year. Lands with no capital gathered go unlettered. Glossary entry view-concentration. Test tools/page/concview.js.
