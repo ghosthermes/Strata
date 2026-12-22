@@ -1081,3 +1081,13 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
 #tutor .row { display: flex; gap: 0.5em; flex-wrap: wrap; align-items: center; }
 #tutor #tut-off { background: none; box-shadow: none; border-color: transparent; color: var(--dim); }
 #tutor #tut-off:hover, #tutor #tut-off:focus-visible { color: var(--fg); border-color: var(--line2); }
+
+/* (item 559) the title menu: the start card's box, alone on the page's ground, over everything
+   but the loading plate. It joins the window role; nothing here is a new recipe. */
+.card.title { background: var(--bg); z-index: 39; }
+.card.start.title { pointer-events: auto; place-items: center; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding: 1em; }
+.card.start.title > div { grid-column: 1; grid-row: auto; border-width: 1px; width: min(26em, 100%); padding-top: 1.2em; }
+.card.start.title .decs { grid-template-columns: minmax(0, 1fr); }
+.card.start.title .decs button { font-size: 1em; }
+.card.start.title .decs button > span:first-child { font-family: var(--font-display); }
+.card.start.title #continue { border-color: var(--chrome); }
