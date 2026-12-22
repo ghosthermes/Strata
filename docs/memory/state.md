@@ -12,7 +12,7 @@
 - Icons for resources and stats, item 513, PR 46 merged 2026-12-17. Next free item ID 514.
 - Credit triangle approved 2026-12-16. Engine work on capital may start on a branch, off main until after 2026-12-29.
 - Countertendencies approved 2026-12-16: one new lever (Pace of work) and a window tying Marx's six. Limited liability on PR 40.
-- The Wuliuan Update's engine work is draft PR 40 (items 495, 510, 511, 512, 514): the banks, the credit triangle with the Discount rate, company law, the Pace of work and the rate of profit window, concentration with the trusts law question and the dilemma A trust corners the market. All four checks pass on it as of 2026-12-18, the whole bite gate included (calibration notes in changes/510-calibration.md). Owed before it merges: the pinned table re-pinned; the rulers' pressing (STRATA_PRESS) and law floors for rulers (STRATA_FLOORS) are built and off.
+- The Wuliuan Update's engine work is draft PR 40 (items 495, 510, 511, 512, 514): the banks, the credit triangle with the Discount rate, company law, the Pace of work and the rate of profit window, concentration with the trusts law question and the dilemma A trust corners the market. Lending's reach was halved and the pinned table re-pinned on purpose (2026-12-18); all four checks passed on that head, the whole bite gate included (notes in changes/510-calibration.md). Main merged in 2026-12-21. Owed before it merges: the rulers' pressing (STRATA_PRESS) and law floors for rulers (STRATA_FLOORS) are built and off.
 - Superstructural player agency: design drafted, approval cards D1 to D5 sent 2026-12-05.
 
 ## Updates (since 2026-12-17)
