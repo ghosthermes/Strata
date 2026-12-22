@@ -13,14 +13,14 @@
   // tools a head. Only a world of the Ground has a sphere to light; an old flat map keeps none.
   // (`dayMin`, kept with the other settings in 04-data.js: minutes of play a day, 0 for no
   // night, a setting for anyone who finds the dark side hard to read)
-  const NIGHT = { phase: null, placed: false, cv: null, img: null, pos: null, hs: null, land: null, lit: null, seats: null, built: 0, path: null, pathKey: "", dith: null };
+  const NIGHT = { phase: null, placed: false, cv: null, img: null, pos: null, hs: null, land: null, lit: null, seats: null, built: 0, path: null, pathKey: "", dith: null, lamp: null, lampImg: null, pools: 0 };
   const NIGHT_DITHER = 6;   // CSS pixels a tile below which the dark is dithered
   const nightOn = () => LOOP && dayMin > 0 && !!GR;
   // a new world: nothing kept from the last one; noon over the middle of the map, so the night
   // starts on the far side and comes round as the clock runs
   // (found when the night is first drawn, not when the world is read: the page is ready sooner)
   function nightReset() {
-    Object.assign(NIGHT, { phase: null, placed: false, cv: null, img: null, pos: null, hs: null, land: null, lit: null, seats: null, built: 0, path: null, pathKey: "", dith: null });
+    Object.assign(NIGHT, { phase: null, placed: false, cv: null, img: null, pos: null, hs: null, land: null, lit: null, seats: null, built: 0, path: null, pathKey: "", dith: null, lamp: null, lampImg: null, pools: 0 });
   }
   // where each tile lies on the sphere (from the engine, once), a hash a tile for where lights
   // fall, and each region's land
@@ -64,6 +64,46 @@
     // the seats on the dark side, each as bright as its region's tools a head
     NIGHT.seats = world.regions.map((g, r) => { const i = g.cap[1] * W + g.cap[0], d = (P[3 * i] * s[0] + P[3 * i + 1] * s[1] + P[3 * i + 2] * s[2]) / 127; return d < -0.04 ? [g.cap[0], g.cap[1], F && F.r[r] ? Math.min(1, 0.45 + F.r[r][3] / 25) : 0.6] : null; }).filter(Boolean);
     NIGHT.lit = lit; NIGHT.built++;
+    lampBuild(s);
+  }
+  // The lamps (item 681): what the light pass reads of the night, a pixel a tile. Green is how
+  // dark the tile is, blue the dusk, red the lamplight: a little at every lit tile, a pool round
+  // each town as wide as its houses are many (the seat's wider, by its tools a head), a fire at
+  // each mine and fuel works. Hunger thins a region's pools as it thins its lights. Only the
+  // night side has any.
+  function lampBuild(s) {
+    const P = NIGHT.pos, N = W * H;
+    if (!NIGHT.lamp) { NIGHT.lamp = document.createElement("canvas"); NIGHT.lamp.width = W; NIGHT.lamp.height = H; NIGHT.lampImg = NIGHT.lamp.getContext("2d").createImageData(W, H); }
+    const D = NIGHT.lampImg.data, g = NIGHT.lamp.getContext("2d"), dot = i => (P[3 * i] * s[0] + P[3 * i + 1] * s[1] + P[3 * i + 2] * s[2]) / 127;
+    for (let i = 0, o = 0; i < N; i++, o += 4) {
+      const d = dot(i);
+      D[o] = 0; D[o + 1] = 255 * gsmooth(0.1, -0.12, d); D[o + 2] = 255 * Math.max(0, 1 - Math.abs(d + 0.02) / 0.09); D[o + 3] = 255;
+    }
+    for (const i of NIGHT.lit) D[4 * i] = 70;
+    g.putImageData(NIGHT.lampImg, 0, 0);
+    NIGHT.pools = 0;
+    if (!started || !F || !GR) return;
+    livingNow();
+    g.save(); g.globalCompositeOperation = "lighter";
+    const pool = (i, rad, a) => {
+      const d = dot(i); if (d > -0.02 || a <= 0.02) return;
+      const x = i % W + 0.5, y = ((i / W) | 0) + 0.5, k = Math.min(1, (-0.02 - d) / 0.1) * a, gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, "rgba(255,0,0," + k.toFixed(3) + ")"); gr.addColorStop(0.35, "rgba(255,0,0," + (k * 0.45).toFixed(3) + ")"); gr.addColorStop(1, "rgba(255,0,0,0)");
+      g.fillStyle = gr; g.fillRect(x - rad, y - rad, 2 * rad, 2 * rad); NIGHT.pools++;
+    };
+    const fed = r => F.r[r] ? 1 - Math.min(0.9, 1.5 * Math.max(0, F.r[r][15])) : 0;
+    for (const [i, houses, mode, seat] of LIV.towns) {
+      const r = world.region[i]; if (mode === 4) continue;   // (ruins keep no lamps)
+      const tools = F.r[r] ? Math.min(1, 0.45 + F.r[r][3] / 25) : 0.6;
+      pool(i, (seat ? 2.2 : 1.3) + 0.35 * houses + (seat ? 1.5 * tools : 0), (seat ? 0.55 + 0.4 * tools : 0.35 + 0.07 * houses) * fed(r));
+    }
+    if (F.lv) { const marks = markSites(); world.regions.forEach((_, r) => { const l = F.lv[r]; if (!l || !F.r[r]) return; for (let k = 0; k < 2; k++) { const n = Math.min(marks[r][k].length, Math.ceil(l[1 + k] / MARK_PER)); for (let j = 0; j < n; j++) pool(marks[r][k][j], 1.4, 0.5); } }); }
+    g.restore();
+  }
+  function lampLayer() {
+    if (!nightOn()) return null;
+    if (!NIGHT.lamp || started && !NIGHT.placed) nightBuild();
+    return NIGHT.lamp;
   }
   // laid over the ground in each copy (groundDraw), one pixel a tile, scaled with the ground
   function nightLayer() {
@@ -99,7 +139,7 @@
   }, 400);
   // ?bench: the night's cost and where the sun stands, for tools/page/night.js
   if (BENCH) BENCH.nightTo = ph => { nightPos(); NIGHT.phase = ph; nightBuild(); drawMap(); };
-  if (BENCH) BENCH.night = () => ({ on: nightOn(), phase: NIGHT.phase, built: NIGHT.built, lit: NIGHT.lit ? NIGHT.lit.length : 0, seats: NIGHT.seats ? NIGHT.seats.length : 0, dayMin, dith: NIGHT.dith, mid: NIGHT.img ? NIGHT.img.data[4 * planeCell(mapBW / 2, mapBH / 2) + 3] : -1, midLat: NIGHT.pos ? Math.round(Math.asin(NIGHT.pos[3 * planeCell(mapBW / 2, mapBH / 2)] / 127) * 180 / Math.PI) : null });
+  if (BENCH) BENCH.night = () => ({ on: nightOn(), phase: NIGHT.phase, built: NIGHT.built, lit: NIGHT.lit ? NIGHT.lit.length : 0, pools: NIGHT.pools, seats: NIGHT.seats ? NIGHT.seats.length : 0, dayMin, dith: NIGHT.dith, mid: NIGHT.img ? NIGHT.img.data[4 * planeCell(mapBW / 2, mapBH / 2) + 3] : -1, midLat: NIGHT.pos ? Math.round(Math.asin(NIGHT.pos[3 * planeCell(mapBW / 2, mapBH / 2)] / 127) * 180 / Math.PI) : null });
 
   // ---------- the living map (M8 slice 4): weather (item 75) ----------
   // Raven, 4 Dec: "I want more dynamic weather events". Thesis (the ground prototype): clouds
@@ -1384,7 +1424,7 @@
   // (24-projection.js, Raven 12 Dec: a preview alone was "kinda useless"); the night can be
   // softer; and the interface takes a text size, a denser layout and a calm mode with less
   // motion. Kept on this device.
-  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1 };
+  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1 };
   try { Object.assign(VIEW, JSON.parse(localStorage.getItem("strata-view") || "{}")); } catch (e) {}
   function viewApply() {
     const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis);
@@ -1400,7 +1440,7 @@
     c.innerHTML = '<div><h2>View</h2>' +
       (LOOP && W ? '<h3>Projection</h3><div class="muted">' + rich("How the play map lays the round world flat. Its own projection keeps every tile the same size and has no edge; the globe shows the world as it is; the plain rectangle and the Mercator are the atlas's. Towns, names, clicks and the rest follow the one chosen. Kept on this device.") + '</div><div class="row" id="vw-proj">' + projs.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '">' + t + "</button>").join("") + "</div>" + (PJ && PJ.fail ? '<div class="muted small">' + esc("This browser cannot draw the other projections (it lacks WebGL 2).") + "</div>" : "") : "") +
       (world && world.geo ? '<h3>Names on the map</h3><div class="row">' + opt("geo", 1, "Realms, seas, ranges and rivers") + opt("geo", 0, "Realms only") + "</div>" : "") +
-      '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
+      '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="row"><span class="muted">Pointer light</span>' + opt("lamp", 1, "On") + opt("lamp", 0, "Off") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
       '<h3>Interface</h3><div class="row"><span class="muted">Text</span>' + opt("uis", 0.9, "Smaller") + opt("uis", 1, "As made") + opt("uis", 1.15, "Larger") + opt("uis", 1.3, "Largest") + "</div>" +
       '<div class="row"><span class="muted">Layout</span>' + opt("dense", 0, "Roomy") + opt("dense", 1, "Dense") + "</div>" +
       '<div class="row"><span class="muted">Motion</span>' + opt("calm", 0, "As made") + opt("calm", 1, "Calm") + "</div>" +

@@ -344,11 +344,12 @@
       // the weather, under the night (0.103.0)
       if (wx && SL[0]) g.drawImage(wx, 0, 0, W, H, 0, 0, W * s, H * s);
       // (a softer night, item 428: the dark at half strength, the lights as they are)
-      if (night && SL[0]) { g.globalAlpha = VIEW.soft ? 0.5 : 1; g.drawImage(night, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
+      // (where the ground is lit on the graphics card the dark is laid there, so a lamp can push it back: item 681)
+      if (night && SL[0] && !lit) { g.globalAlpha = VIEW.soft ? 0.5 : 1; g.drawImage(night, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     // the lit ground over the drawn one (item 455), or the drawn one alone
-    if (lit) { seaLay(cps, s, k, dpr); seaPaint(true); } if (SEA_GL.cv) SEA_GL.cv.style.display = lit ? "" : "none";
+    if (lit) seaPaint(); if (SEA_GL.cv) SEA_GL.cv.style.display = lit ? "" : "none";
     if (late && !gPending) gPending = requestAnimationFrame(() => { gPending = 0; groundDraw(); });
   }
   // the borders of every region, in tile units, kept until the realms change: a realm's border
@@ -441,19 +442,36 @@
   // with the wind, sun glints on their faces, the darker blue of deep water, foam that breaks on
   // the shallows, and on land the sun coming and going under drifting cloud. It moves only while
   // the clock runs; paused, it holds. Without WebGL the ground is drawn as before.
-  const SEA_GL = { gl: null, cv: null, mat: null, matKey: null, mc: null, prog: null, tx: [], t: 0, last: 0, raf: 0, ok: null };
+  const SEA_GL = { gl: null, cv: null, mat: null, matKey: null, sentMat: null, sentLamp: null, sentLampOf: null, prog: null, tx: [], t: 0, last: 0, raf: 0, ok: null };
   const SEA_VS = "attribute vec2 p; varying vec2 v; void main(){ v = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }";
+  // Light (items 680 to 682; Raven, 22 Dec: "the mouse pointer cause a dynamic light", "the
+  // day/night cycle causing very visually interesting cheap shader lighting"). Thesis: lay the
+  // night, the lamps and a lantern under the pointer in the same pass as the sea. Counter: a
+  // smooth glow is a modern render, and a light that wanders on its own draws the eye to nothing
+  // (rule 388). Synthesis: the pass reads a second texture a tile a pixel (lamps in red, the dark
+  // in green, dusk in blue: 19-living.js lampBuild), lights the land's slopes from the sun as it
+  // crosses, and steps every light through a few levels; the lantern moves only when the pointer
+  // does, the sun only while the clock runs.
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM; uniform vec2 uRes, uOff; uniform float uT, uCell, uDark; uniform vec3 uSwell, uGlint, uShade, uL;
+uniform sampler2D uM, uN, uS; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
 float hsh(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float vno(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(hsh(i), hsh(i + vec2(1.0, 0.0)), f.x), mix(hsh(i + vec2(0.0, 1.0)), hsh(i + vec2(1.0, 1.0)), f.x), f.y); }
+// where a plane point (in tiles) lies in the world's one texture: the plane is tiled with copies,
+// every second row turned half round and moved half a world along (18-ground.js copies)
+float odd = 0.0;
+vec2 tl(vec2 q){ float j = floor(q.y / uWH.y); odd = mod(j, 2.0); float k = (j + odd) * 0.5, lx = mod(q.x + k * uWH.x * 0.5, uWH.x), ly = q.y - j * uWH.y; return (odd > 0.5 ? uWH - vec2(lx, ly) : vec2(lx, ly)) / uWH; }
+vec4 over(vec4 t, vec4 u){ float a = t.a + u.a * (1.0 - t.a); return a > 0.001 ? vec4((t.rgb * t.a + u.rgb * u.a * (1.0 - t.a)) / a, a) : vec4(0.0); }
 void main(){
-  vec2 bp = floor(v * uRes), c = bp + 0.5; vec4 m = texture2D(uM, c / uRes);
-  vec2 w = (c - uOff) / uCell; float d = bay(bp), day = 1.0 - uDark; vec4 o = vec4(0.0);
-  if (m.r > 0.03 && m.b < 0.9) {
+  vec2 bp = floor(v * uRes), c = bp + 0.5, w = (c - uOff) / uCell, uv = tl(w); vec4 m = texture2D(uM, uv), nt = texture2D(uN, uv);
+  float d = bay(bp), dark = nt.g, day = uDay * (1.0 - dark); vec4 o = vec4(0.0);
+  // the lantern under the pointer: how near, in four steps, and the way to it
+  vec2 pv = uP - c; float pn = clamp(1.0 - length(pv) / uPR, 0.0, 1.0), pl = floor(pn * pn * (3.0 - 2.0 * pn) * 4.0 + d * 0.8) / 4.0;
+  float glow = floor(clamp(nt.r * 1.25, 0.0, 1.0) * 5.0 + d * 0.7) / 5.0, lift = 0.0, warm = 0.0;
+  bool water = m.r > 0.03;
+  if (water && m.b < 0.9) {
     float dep = clamp((m.r - 0.03) * 1.6, 0.0, 1.0);
     vec2 d1 = vec2(0.94, 0.34), d2 = vec2(-0.37, 0.93), d3 = vec2(0.71, -0.71);
     float a1 = dot(w, d1) * 1.9 - uT * 0.9, a2 = dot(w, d2) * 3.1 - uT * 1.3 + 1.7, a3 = dot(w, d3) * 5.3 - uT * 2.1 + 4.1;
@@ -468,12 +486,33 @@ void main(){
     if (sp2 * day + d * 0.25 > 0.62) o = vec4(uGlint, 0.6 * day);
     float sh = 1.0 - smoothstep(0.02, 0.07, dep), fm = sin(dep * 40.0 - uT * 1.6 + vno(w * 2.0) * 3.0);
     if (sh > 0.05 && fm + d * 0.6 > 1.15 - sh * 0.5) o = vec4(uGlint, (0.35 + 0.35 * sh) * (0.4 + 0.6 * day));
-  } else if (m.g > 0.0) {
+    // dusk lies warm on the swells that face it; the dark comes over all of it
+    if (nt.b > 0.02 && lv > 0.5) o = over(vec4(uDusk, 0.3 * nt.b), o);
+    o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.45 * pl)), o);
+    // on the dark water, the lamps of the shore and the lantern, caught on the wave faces
+    float face = sp2 + 0.45 * lv + d * 0.3;
+    if (dark > 0.3 && nt.r * 1.6 + face * 0.5 > 1.0 + 0.5 * (1.0 - nt.r)) o = vec4(uLamp, 0.7 * dark);
+    if (pl > 0.0 && face * (0.4 + pl) > 0.9) o = over(vec4(mix(uGlint, uLamp, dark), 0.5 * pl), o);
+  } else if (!water) {
     float cl = vno(w * 0.22 + vec2(uT * 0.045, uT * 0.018)) * 0.65 + vno(w * 0.6 + vec2(uT * 0.09, -uT * 0.03)) * 0.35;
     float s = smoothstep(0.5, 0.75, cl), b = smoothstep(0.32, 0.18, cl);
-    float k = (s > 0.5 ? -1.0 : 0.0) + (b > 0.5 ? 1.0 : 0.0);   // (no dither on land: a lone dot a few blocks apart reads as a grid)
-    o = k < 0.0 ? vec4(uShade, 0.16 * day) : k > 0.0 ? vec4(uGlint, 0.07 * day) : vec4(0.0);
-  }
+    // (no dither on land: a lone dot a few blocks apart reads as a grid)
+    float amt = ((s > 0.5 ? -0.16 : 0.0) + (b > 0.5 ? 0.07 : 0.0)) * day;
+    // the slope of the land (seaSlope, smoothed over its neighbours) and how it faces the sun: lit and shaded in two steps each
+    vec2 gd = (texture2D(uS, uv).rg - 0.5) * (odd > 0.5 ? -0.5 : 0.5);
+    vec3 n = normalize(vec3(-gd * 30.0, 1.0));
+    float hs = (dot(n, uL) - uL.z) * (1.0 + 1.5 * nt.b);
+    amt += (hs > 0.3 ? 0.2 : hs > 0.1 ? 0.1 : hs < -0.3 ? -0.3 : hs < -0.1 ? -0.15 : 0.0) * (0.3 + 0.7 * (1.0 - dark));
+    // the lantern lights the slopes that face the pointer
+    vec3 lp = normalize(vec3(pv / uPR, 0.5)); float ph = dot(n, lp) - lp.z;
+    amt += pl * (0.04 + 0.07 * (1.0 - dark) + (ph > 0.25 ? 0.16 : ph > 0.08 ? 0.08 : ph < -0.25 ? -0.14 : ph < -0.08 ? -0.07 : 0.0));
+    o = amt > 0.0 ? vec4(uGlint, amt) : vec4(uShade, -amt);
+    o = over(vec4(uDusk, 0.2 * nt.b), o);
+    // where a lamp or the lantern reaches, the dark gives way and the ground warms
+    lift = clamp(glow + 0.7 * pl, 0.0, 1.0); warm = lift * dark;
+    o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.9 * lift)), o);
+    o = over(vec4(uLamp, 0.34 * warm), o);
+  } else o = vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft);
   gl_FragColor = o;
 }`;
   function seaGL() {
@@ -489,9 +528,9 @@ void main(){
       gl.useProgram(pr);
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const at = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-      SEA_GL.tx = [1].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
-      gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1);
-      shc.after(cv); Object.assign(SEA_GL, { gl, cv, prog: pr, mc: document.createElement("canvas"), ok: true });
+      SEA_GL.tx = [1, 2, 3].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
+      gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uN"), 2); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3);
+      shc.after(cv); Object.assign(SEA_GL, { gl, cv, prog: pr, ok: true });
       return SEA_GL;
     } catch (e) { SEA_GL.ok = false; console.warn("sea shader off:", e.message); return null; }
   }
@@ -506,36 +545,48 @@ void main(){
     }
     x.putImageData(im, 0, 0); SEA_GL.mat = c; SEA_GL.matKey = GR; return c;
   }
-  // the material, laid with the same copies and turns as the ground
-  // (the light is reckoned once a block of P device pixels, so the canvases are P times smaller)
-  const seaP = () => Math.max(2, Math.round(2 * (window.devicePixelRatio || 1)));
-  function seaLay(copies, s, k, dpr) {
-    const S = SEA_GL; if (!S.ok) return;
-    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P);
-    const mc = S.mc; if (mc.width !== mw || mc.height !== mh) { mc.width = mw; mc.height = mh; }
-    const m = mc.getContext("2d"), mat = seaMat(); m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, mc.width, mc.height); m.imageSmoothingEnabled = true;
-    for (const [tx, ty, fl] of copies) {
-      const X = tx * dpr, Y = ty * dpr, ww = W * cw * dpr, hh = H * chh * dpr;
-      if (fl) m.setTransform(-k / P, 0, 0, -k / P, (X + ww) / P, (Y + hh) / P); else m.setTransform(k / P, 0, 0, k / P, X / P, Y / P);
-      m.drawImage(mat, 0, 0, W, H, 0, 0, W * s, H * s);
+  // the land's slope, a pixel a tile: how the height changes east (red) and south (green) about
+  // the middle grey, 4 steps a height unit, evened over the tile's neighbours so a range is
+  // shaded as one body and not tile by tile; the sea counts as flat at 0
+  function seaSlope() {
+    const N = W * H, hAt = (x, y) => { if (y < 0) { y = -y - 1; x = W - 1 - x; } else if (y >= H) { y = 2 * H - 1 - y; x = W / 2 - 1 - x; } const i = y * W + ((x % W) + W) % W; return GR.lake[i] ? 0 : Math.max(0, GR.h8[i]); };
+    const sx = new Float32Array(N), sy = new Float32Array(N), out = new Uint8Array(4 * N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; sx[i] = (hAt(x + 1, y) - hAt(x - 1, y)) / 2; sy[i] = (hAt(x, y + 1) - hAt(x, y - 1)) / 2; }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let ax = 0, ay = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; const j = yy * W + (x + dx + W) % W, wgt = dx || dy ? 1 : 2; ax += sx[j] * wgt; ay += sy[j] * wgt; n += wgt; }
+      const o = 4 * (y * W + x); out[o] = Math.max(1, Math.min(255, 128 + 4 * ax / n)); out[o + 1] = Math.max(1, Math.min(255, 128 + 4 * ay / n)); out[o + 3] = 255;
     }
-    m.setTransform(1, 0, 0, 1, 0, 0);
+    return out;
   }
-  // draw the lit ground from the textures; `fresh` uploads them again (the ground was redrawn)
-  function seaPaint(fresh) {
-    const S = SEA_GL; if (!S.ok || !S.gl) return;
+  // (the light is reckoned once a block of P device pixels, so its canvas is P times smaller; the
+  // pass finds each block's tile itself, so nothing is laid or sent again when the view moves)
+  const seaP = () => Math.max(2, Math.round(2 * (window.devicePixelRatio || 1)));
+  // draw the lit ground: the world's material is sent once a world, the lamps and the dark when
+  // the night is built again
+  function seaPaint() {
+    const S = SEA_GL; if (!S.ok || !S.gl || !GR) return;
     if (pjOn()) PJ.dirty |= 2;
     const gl = S.gl, cv = S.cv, dpr = window.devicePixelRatio || 1;
-    const P = seaP(); if (cv.width !== S.mc.width || cv.height !== S.mc.height) { cv.width = S.mc.width; cv.height = S.mc.height; fresh = true; }
+    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P); if (cv.width !== mw || cv.height !== mh) { cv.width = mw; cv.height = mh; }
     gl.viewport(0, 0, cv.width, cv.height);
-    if (fresh) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, S.mc); }
+    if (S.sentMat !== GR) { S.sentMat = GR; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
+    if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
+    const lamp = lampLayer(), lk = lamp ? NIGHT.built : -1;
+    if (S.sentLamp !== lk || S.sentLampOf !== lamp) {
+      S.sentLamp = lk; S.sentLampOf = lamp; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, S.tx[1]);
+      if (lamp) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lamp); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    }
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const u = n => gl.getUniformLocation(S.prog, n), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
-    gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uOff"), ox * dpr / P, oy * dpr / P); gl.uniform1f(u("uT"), S.t);
+    gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uWH"), W, H); gl.uniform2f(u("uOff"), ox * dpr / P, oy * dpr / P); gl.uniform1f(u("uT"), S.t);
     // (its colours from the pack: the swell is the pack's blue lifted toward its ink, the glint and foam its ink, the shade its deepest ground)
     const c3 = n => hex(C(n)).map(v => v / 255), mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), fgc = c3("fg");
     gl.uniform3fv(u("uSwell"), mx(c3("blue"), fgc, 0.25)); gl.uniform3fv(u("uGlint"), fgc); gl.uniform3fv(u("uShade"), c3("deep"));
-    gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDark"), sun ? 0.5 : 0);
+    gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDay"), sun ? 0.5 : 1); gl.uniform1f(u("uSoft"), VIEW.soft ? 0.5 : 1);
+    gl.uniform3fv(u("uLamp"), mx(c3("yellow"), c3("orange"), 0.4)); gl.uniform3fv(u("uDusk"), mx(c3("orange"), c3("red"), 0.25));
+    // the lantern: where the pointer stands over the map, in the pass's blocks (far off when it is not over it)
+    const lp = lanternAt(); gl.uniform2f(u("uP"), lp ? lp[0] * dpr / P : -1e5, lp ? lp[1] * dpr / P : -1e5); gl.uniform1f(u("uPR"), LANTERN.r * dpr / P);
     // the light comes from where the sun stands over the middle of the view: from the east in the
     // morning, high at noon, low from the west at evening, lower in the winter months; with day and
     // night off it leans a few degrees back and forth as the clock runs (Raven: "dynamic lighting
@@ -548,13 +599,35 @@ void main(){
     const ll = Math.hypot(...L); gl.uniform3f(u("uL"), L[0] / ll, L[1] / ll, L[2] / ll);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
+  // The lantern (item 680): the pointer's place over the map, in the box's CSS pixels. It is
+  // painted again only when the pointer moves, once a frame at most; paused and still, nothing is
+  // drawn. A setting turns it off (View), and so does calm motion.
+  const LANTERN = { xy: null, r: 150, raf: 0, n: 0 };
+  function lanternAt() {
+    if (!LANTERN.xy || !VIEW.lamp || VIEW.calm) return null;
+    if (!pjOn()) return LANTERN.xy;
+    const ll = pjScreenLL(LANTERN.xy[0], LANTERN.xy[1]); if (!ll || !PJ.ref) return null;
+    const t = pjTile(pjLL(ll[0], ll[1])), q = pjNear(t[0], t[1], PJ.ref[0], PJ.ref[1]);
+    return [ox + q[0] * cw, oy + q[1] * chh];
+  }
+  function lanternMove(xy) {
+    LANTERN.xy = xy;
+    if (LANTERN.raf || !SEA_GL.ok || !SEA_GL.cv || SEA_GL.cv.style.display === "none" || !VIEW.lamp || VIEW.calm) return;
+    LANTERN.raf = requestAnimationFrame(() => { LANTERN.raf = 0; LANTERN.n++; seaPaint(); });
+  }
+  map.addEventListener("pointermove", ev => { if (ev.pointerType !== "mouse") return; const r = map.getBoundingClientRect(); lanternMove([ev.clientX - r.left, ev.clientY - r.top]); }, { passive: true });
+  map.addEventListener("pointerleave", () => { if (LANTERN.xy) lanternMove(null); });
+  if (BENCH) BENCH.lantern = () => ({ at: lanternAt(), painted: LANTERN.n, on: !!VIEW.lamp });
+  if (BENCH) BENCH.lanternSet = v => { VIEW.lamp = v; };
   // the light moves only while the clock runs, about twenty times a second
   function seaTick(now) {
     SEA_GL.raf = 0;
     if (!SEA_GL.ok || !timer || document.hidden || !LOOP || GL !== "terrain") { SEA_GL.last = 0; return; }
     if (SEA_GL.last) SEA_GL.t += Math.min(0.1, (now - SEA_GL.last) / 1000);
-    SEA_GL.last = now; seaPaint(false);
+    SEA_GL.last = now; seaPaint();
     SEA_GL.raf = requestAnimationFrame(t => setTimeout(() => seaTick(performance.now()), 30));
   }
   setInterval(() => { if (SEA_GL.ok && timer && !SEA_GL.raf && LOOP && GL === "terrain") SEA_GL.raf = requestAnimationFrame(seaTick); }, 500);
   if (BENCH) BENCH.sea = () => ({ ok: SEA_GL.ok, t: SEA_GL.t });
+  // (what one painting of the light costs, in milliseconds, a pixel read back so each is finished)
+  if (BENCH) BENCH.seaMs = (n = 20) => { if (!SEA_GL.ok) return null; const px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { seaPaint(); SEA_GL.gl.readPixels(0, 0, 1, 1, SEA_GL.gl.RGBA, SEA_GL.gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
