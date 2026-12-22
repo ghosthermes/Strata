@@ -6,4 +6,7 @@
 module.exports = '&balance=' + [
   'custom_years_down:25',
   'closed_borders_tools:-0.2',
+  'repress_cost_base:0',
+  'repress_cost_strength:0',
+  'sites_per_region:0',
 ].join(',');

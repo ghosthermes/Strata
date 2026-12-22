@@ -255,9 +255,10 @@
   }
   function queueHTML() {
     const b = F.build; if (!b || !started) return "";
-    const [HANDS, SITES, QUEUE] = world.plantK, s = F.seat, full = b.sites.length >= QUEUE;
+    // (item 571: the builders work more sites at once the more regions the realm holds)
+    const [HANDS, , QUEUE] = world.plantK, SITES = b.at || world.plantK[1], s = F.seat, full = b.sites.length >= QUEUE;
     const hcol = v => v >= 0.95 ? "green" : v >= 0.5 ? "yellow" : "orange", mode = s && F.r[s.region] ? F.r[s.region][0] : 4;
-    let h = '<div style="min-width:0"><h3>' + tt("construction", "Construction") + qm("Construction", "Your realm's builders work " + SITES + " sites at a time, in the order shown. A site is paid for month by month and eats tools, ore and fuel; short of those it stands half idle. The queue holds " + QUEUE + " orders. ▲ builds an order first, ✕ strikes it. Works (granary, road, port, workshop quarter, school, fort) do not wait in this queue: each region raises up to two of its own at a time, and they are listed here under the sites while they rise.") + "</h3>";
+    let h = '<div style="min-width:0"><h3>' + tt("construction", "Construction") + qm("Construction", "Your realm's builders work " + SITES + " sites at a time, in the order shown, and more as the realm holds more regions. A site is paid for month by month and eats tools, ore and fuel; short of those it stands half idle. The queue holds " + QUEUE + " orders. ▲ builds an order first, ✕ strikes it. Works (granary, road, port, workshop quarter, school, fort) do not wait in this queue: each region raises up to two of its own at a time, and they are listed here under the sites while they rise.") + "</h3>";
     // works rising anywhere in the realm belong in this box too (0.36: they were begun from here and then nowhere to be seen)
     const rising = []; for (const [i, ws] of b.works || []) ws.forEach((w, k) => { if (w[1] >= 0) rising.push([i, k, w[1], w[2]]); });
     h += '<div class="lh2"><span>sites at work <b>' + Math.min(SITES, b.sites.length) + " of " + SITES + "</b></span><span>on order <b" + (full ? ' style="color:var(--red)"' : "") + ">" + b.sites.length + " of " + QUEUE + "</b></span><span>works rising <b>" + rising.length + "</b></span></div>";

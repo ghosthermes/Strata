@@ -1107,7 +1107,15 @@ impl Sim {
 
     /// What it costs the player to buy off a cause's leader.
     pub fn buy_cost(&self, c: &Cause) -> f64 {
-        (10.0 + 40.0 * c.strength).round()
+        let b = crate::balance::sheet();
+        (b.buyoff_cost_base + b.buyoff_cost_strength * c.strength).round()
+    }
+
+    /// What it costs the player to send soldiers against a cause: their pay for the day, owed
+    /// whether or not the crowd gives way (item 574).
+    pub fn repress_cost(&self, c: &Cause) -> f64 {
+        let b = crate::balance::sheet();
+        (b.repress_cost_base + b.repress_cost_strength * c.strength).round()
     }
 
     /// The player answers a cause: 0 concede (do what it asks, where that is one act),
@@ -1223,6 +1231,15 @@ impl Sim {
                 true
             }
             2 => {
+                // the soldiers are paid before they march; a treasury that cannot pay sends none
+                let cost = self.repress_cost(&self.causes[k]);
+                if cost > 0.0 {
+                    let Some(s) = self.seat.as_mut() else { return false };
+                    if s.funds() < cost {
+                        return false;
+                    }
+                    s.spend(crate::player::B_POLITICS, cost);
+                }
                 let odds = self.answer_odds(k, 2);
                 let ok = self.answer_roll(k, 2, now) < odds;
                 self.last_try = Some(Try { id, what, ok, odds });
