@@ -1147,3 +1147,14 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
   body.panelfull:not(.choosing) .side > .pane > div > :is(.laws, .strata) > * { break-inside: avoid; margin: 0 0 0.6em; }
   body.panelfull:not(.choosing) .side > .pane > div > h3:not(:first-child) { break-after: avoid; margin-top: 0.4em; }
 }
+
+/* ---------- what a good is made from and goes into (item 525) ---------- */
+.tip .chain { margin: 0.5em 0 0.2em; padding-top: 0.45em; border-top: 1px solid var(--line2); display: grid; gap: 0.25em; }
+.tip .chrow { display: grid; grid-template-columns: 5.6em 1fr; gap: 0.6em; align-items: baseline; }
+.tip .chk { font-family: var(--ledger); font-size: 0.78em; color: var(--dim); letter-spacing: 0.04em; }
+.tip .cg { white-space: nowrap; } .tip .cg svg.ic { margin-right: 0.25em; color: var(--chrome-lo); }
+.tip .chnote { color: var(--dim); font-size: 0.9em; }
+.chmarks { display: inline-flex; align-items: center; gap: 0.18em; color: var(--dim); white-space: nowrap; }
+.chmarks i { font-style: normal; font-size: 0.7em; opacity: 0.7; }
+/* a good's mark in the market's table and wherever a good is named */
+table.goods .gi svg.ic { vertical-align: -0.2em; }
