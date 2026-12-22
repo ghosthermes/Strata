@@ -22,6 +22,11 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
   const rows = await p.$$eval('#pane-realm .stratum .gaprow', xs => xs.map(x => ({ gap: +x.dataset.gap, text: x.innerText.replace(/\s+/g, ' ') })));
   ok(rows.length === cls.length, `every class on the page carries its gap (${rows.length} of ${cls.length})`);
   ok(rows.every(r => r.gap >= 1 && /poorest tenth/.test(r.text) && /richest tenth/.test(r.text)), `figures first: ${rows.map(r => r.gap + '×').join(', ')}`);
+  // slice 2: what parts or closes each class's incomes is named in badges under its gap
+  const by = cls.map(c => c[10] || []);
+  ok(by.every(Array.isArray), 'the frame gives each class what moves its gap');
+  const badges = await p.$$eval('#pane-realm .gapby .badge', xs => xs.map(x => x.innerText.trim()));
+  ok(badges.length === by.reduce((a, x) => a + x.length, 0), `each cause is a badge (${badges.join(', ') || 'none at work'})`);
   const word = p.locator('#pane-realm .gaprow .tt[data-t="class gap"]').first();
   ok(await word.count() === 1, 'the word is a glossary term');
   await word.scrollIntoViewIfNeeded();

@@ -1,0 +1,154 @@
+//! The gap inside a class (item 544): what its richest tenth has over what its poorest tenth has.
+//!
+//! Thesis (Victoria 3): pops carry a wealth level, and wealth sorts them into strata with their
+//! own weight in politics. Counter-case: Strata's classes are relations to production, and three
+//! income bands laid over them would let income decide politics. Synthesis: the class stays the
+//! unit and wealth works inside it. Each class keeps a hundred incomes round its mean
+//! (`society::Strip::shape`); chance alone used to move them. Here the class's conditions call
+//! for a gap, and each year its incomes stretch or close a little toward it: concentration
+//! parts big capital from small, skill parts the trades, debt and enclosure part the strong
+//! farm from the ruined one, and the laws that level do level. The poor end of a class is who
+//! starves, riots and leaves (`Strip::below`), so a wider gap bites with no further rule.
+//!
+//! The yearly chance step is untouched and no random number is drawn here, so the engine draws
+//! exactly what it drew before. `STRATA_GAP=off` gives the old chance-only drift.
+
+use crate::history::{role, Role, Sim};
+use crate::society::{ClassKind, Mode};
+
+/// How far a class's incomes move toward the gap its conditions call for, a year.
+pub const GAP_RATE: f64 = 0.15;
+/// The most a year may stretch or close the incomes (the power their spread is raised to).
+pub const GAP_STEP: f64 = 0.05;
+/// The gap chance alone holds a class at: rulers, the middle, the rest (measured on the old drift).
+pub const GAP_REST: [f64; 3] = [3.6, 2.7, 1.8];
+
+/// Capital: the plant in a few houses' hands, and shares that let a house grow past its owner.
+pub const BY_CONC: f64 = 1.2;
+pub const BY_SHARES: f64 = 0.2;
+pub const BY_ANTITRUST: f64 = -0.25;
+/// Labour: schooling parts the skilled trades from the rest; one wage scale closes them.
+pub const BY_SKILL: f64 = 0.8;
+pub const BY_UNION: f64 = -0.2;
+/// Those who work their own: debt and a cartel's prices ruin the weak, enclosure takes their
+/// ground; cooperatives and a charter of commons hold them level.
+pub const BY_DEBT: f64 = 0.35;
+pub const BY_CARTEL: f64 = 0.25;
+pub const BY_ENCLOSURE: f64 = 0.25;
+pub const BY_COOP: f64 = -0.3;
+pub const BY_COMMONS: f64 = -0.25;
+/// Rent: a tax on land's value falls on the great estates first; land to the nation ends them.
+pub const BY_LAND_TAX: f64 = -0.3;
+pub const BY_LAND_NATION: f64 = -0.6;
+/// Office: rule by experts and the cadre's own schools raise a few; rotation and levelled pay do
+/// not let them rise.
+pub const BY_EXPERTS: f64 = 0.3;
+pub const BY_CADRE_SCHOOLS: f64 = 0.2;
+pub const BY_ROTATION: f64 = -0.3;
+pub const BY_LEVELLED: f64 = -0.4;
+
+/// The causes, by the place the page names them from (`CAUSES`).
+pub const CAUSES: [&str; 14] = [
+    "concentration", "share companies", "the Anti-trust act", "the skilled trades", "union rights", "debt", "the cartel's prices", "enclosure",
+    "cooperatives", "the charter of commons", "the land tax", "land to the nation", "rule by experts and cadre schools", "rotation and levelled pay",
+];
+
+pub fn on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_GAP").map(|v| v != "off").unwrap_or(true))
+}
+
+/// One class's wanted gap in one region, with what moves it: (cause, its weight in the gap's
+/// logarithm; above nought widens).
+pub struct Wanted {
+    pub kind: ClassKind,
+    pub gap: f64,
+    pub by: Vec<(usize, f64)>,
+}
+
+impl Sim {
+    /// The gap each class's conditions call for in region `i`.
+    pub fn gap_wanted(&self, i: usize) -> Vec<Wanted> {
+        let r = &self.regions[i];
+        let all = crate::laws::laws();
+        let here = self.laws_here(i);
+        let law = |id: &str| here.iter().any(|&l| all[l].id == id);
+        let capital = r.mode == Mode::Capitalist;
+        r.classes
+            .iter()
+            .map(|c| {
+                let mut by: Vec<(usize, f64)> = Vec::new();
+                let mut add = |k: usize, x: f64| {
+                    if x.abs() > 1e-9 {
+                        by.push((k, x));
+                    }
+                };
+                match c.kind {
+                    ClassKind::Capital => {
+                        add(0, BY_CONC * r.conc);
+                        add(1, BY_SHARES * self.shares_here(i));
+                        if self.trusts_here(i) == Some(0) {
+                            add(2, BY_ANTITRUST);
+                        }
+                    }
+                    ClassKind::Proletariat => {
+                        add(3, BY_SKILL * (crate::trades::skill_stock(r) - crate::trades::SKILL0).max(0.0));
+                        if law("union_rights") {
+                            add(4, BY_UNION);
+                        }
+                    }
+                    ClassKind::PettyOwners | ClassKind::Peasants | ClassKind::Commoners => {
+                        if capital {
+                            add(5, BY_DEBT * r.d.clamp(0.0, 1.5));
+                            if r.conc >= crate::triangles::CARTEL_AT {
+                                add(6, BY_CARTEL);
+                            }
+                        }
+                        if law("enclosure_act") {
+                            add(7, BY_ENCLOSURE);
+                        }
+                        if law("cooperatives") {
+                            add(8, BY_COOP);
+                        }
+                        if law("commons_charter") {
+                            add(9, BY_COMMONS);
+                        }
+                    }
+                    ClassKind::Landlords => {
+                        if law("enclosure_act") {
+                            add(7, BY_ENCLOSURE);
+                        }
+                        match self.land_here(i) {
+                            Some(1) => add(10, BY_LAND_TAX),
+                            Some(2) => add(11, BY_LAND_NATION),
+                            _ => {}
+                        }
+                    }
+                    ClassKind::Cadre => {
+                        add(12, if law("experts") { BY_EXPERTS } else { 0.0 } + if law("cadre_schools") { BY_CADRE_SCHOOLS } else { 0.0 });
+                        add(13, if law("rotation") { BY_ROTATION } else { 0.0 } + if law("levelled_pay") { BY_LEVELLED } else { 0.0 });
+                    }
+                    _ => {}
+                }
+                let rest = match role(c.kind) {
+                    Role::Ruling => GAP_REST[0],
+                    Role::Middle => GAP_REST[1],
+                    _ => GAP_REST[2],
+                };
+                let gap = crate::det::exp(crate::det::ln(rest) + by.iter().map(|x| x.1).sum::<f64>()).clamp(1.2, 20.0);
+                Wanted { kind: c.kind, gap, by }
+            })
+            .collect()
+    }
+}
+
+/// A year's step of a class's incomes toward the gap its conditions call for: every income is
+/// raised to one power, a little over one to part them, a little under to close them. The mean
+/// is put back to one by the caller (`society::normalise`).
+pub fn stretch(shape: &mut [f64], now: f64, want: f64) {
+    let (a, b) = (crate::det::ln(now.max(1.05)), crate::det::ln(want.max(1.05)));
+    let k = (1.0 + GAP_RATE * (b / a - 1.0)).clamp(1.0 - GAP_STEP, 1.0 + GAP_STEP);
+    for s in shape.iter_mut() {
+        *s = crate::det::pow(s.max(1e-9), k);
+    }
+}

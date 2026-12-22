@@ -11,6 +11,7 @@ pub mod drives;
 pub mod enclosure;
 pub mod acts;
 pub mod causes;
+pub mod gap;
 pub mod goods;
 pub mod ground;
 pub mod works;

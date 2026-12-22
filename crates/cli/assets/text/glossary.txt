@@ -97,6 +97,7 @@ voice = Engine
 title = The gap inside a class
 text = What the richest tenth of a class has to live on, over what its poorest tenth has. A gap of 4 means the top tenth lives on four times the bottom tenth's income.
 text = The class's mean hides it. At the same mean, a wider gap leaves more of the class under what is enough, and those are the ones who go hungry, riot or leave.
+text = The economy moves it. Concentration parts big capital from small. Schooling parts the skilled trades from the rest. Debt, a cartel's prices and enclosure part the strong farm from the ruined one. Laws that level close it: the Anti-trust act, union rights, cooperatives, a charter of commons, the land tax, rotation of office, levelled pay. The badges under the gap name what is at work this year.
 
 [line]
 voice = Engine

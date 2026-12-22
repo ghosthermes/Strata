@@ -1259,6 +1259,8 @@ impl Sim {
         };
         // (item 511: owners who risk only their stake borrow more of what is offered)
         let hoard = hoard * (1.0 + (crate::debt::LIMITED_BORROW - 1.0) * self.shares_here(i));
+        // (item 544: the gap each class's conditions call for, read before the year moves them)
+        let gap_want = if crate::gap::on() { self.gap_wanted(i) } else { Vec::new() };
         // (lent to the works less paid back by them this year: out of the pool, below)
         let mut pool_out = 0.0;
         let r = &mut self.regions[i];
@@ -1796,6 +1798,12 @@ impl Sim {
                 *s = 0.98 * *s + 0.02 * mean;
             }
             normalise(&mut c.shape);
+            // (item 544: then the class's conditions part its incomes or close them, `gap.rs`)
+            if let Some(w) = gap_want.iter().find(|w| w.kind == c.kind) {
+                let now = c.gap();
+                crate::gap::stretch(&mut c.shape, now, w.gap);
+                normalise(&mut c.shape);
+            }
             if let Some(&inc) = incomes.get(&c.kind) {
                 c.income = inc.max(0.05);
             }
