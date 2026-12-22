@@ -866,3 +866,15 @@ text = How much of a region's plant a few houses hold. Crises and bank runs rais
 voice = Engine
 title = Cartel
 text = The great houses of a region acting as one. It forms where a few houses hold half the plant and is as strong as capital there is concentrated. While it stands the cost of living is up to 15% dearer, owners plough back up to a fifth less at home, and its rulers are the kind that start wars. An Anti-trust act ends it; Compulsory cartels make it the law.
+
+[discount rate]
+voice = Engine
+title = Discount rate
+text = What the Central bank charges for money, from 1 to 7 in a hundred a year, 3 at rest. The lever exists only under a Central bank. The works borrow at it and so does the treasury.
+text = Cheap money is lent further: more plant and more debt. Dear money is lent less far, and the works must clear that much more before owners plough back.
+
+[pace of work]
+voice = Engine
+title = Pace of work
+text = How hard the day is driven, from Slack to Speed-up. A harder pace gets more from each hand, and half of what it gains is taken as hands shed.
+text = It wears people. Keeping a worker costs more, more die at the work, and hands driven together organise faster. The Ten-hour day forbids the Speed-up.
