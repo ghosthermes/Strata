@@ -41,6 +41,14 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(names.length === 5 && /Slack/.test(names[0]) && /Usual/.test(names[2]) && /Speed-up/.test(names[4]), `five named settings (${names.join(', ')})`);
   const l0 = await p.evaluate(() => window.__strata.frame().seat.levers[3]);
   ok(Math.abs(l0[3] - 1) < 1e-6 && Math.abs(l0[5] - 1) < 1e-6 && l0[1] < 1 && l0[2] > 1, `it rests at the usual pace (${l0[1]} to ${l0[2]}, at ${l0[3]})`);
+  // the lever's name explains itself on hover, in the glossary's own words (text/glossary.txt)
+  const word = row.locator('.tt[data-t="pace of work"]').first();
+  if (await word.count()) {
+    await word.hover({ force: true }); await p.waitForTimeout(700);
+    const tip = await p.evaluate(() => [...document.querySelectorAll('.tip')].map(t => t.innerText).join(' | '));
+    ok(/How hard the day is driven/.test(tip), 'the Pace of work explains itself on hover');
+  } else ok(false, 'the Pace of work carries a hover');
+  await p.mouse.move(2, 2); await p.waitForTimeout(400);
   await row.locator('button[data-j="3"]').click(); await p.waitForTimeout(400);
   const l1 = await p.evaluate(() => window.__strata.frame().seat.levers[3]);
   ok(l1[3] > 1.05 && l1[3] < l1[2], `a press on Driven is an order (${l1[3]}), turning over ${Math.round(l1[11])} days`);
