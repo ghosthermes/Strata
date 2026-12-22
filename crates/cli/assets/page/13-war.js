@@ -509,5 +509,8 @@
     const end = warEnds(SEEN.wars, SEEN.land); if (!end) return;
     SEEN = snapSeen(); pause(); subSel.realm = "war"; if (tab === "realm") render(); warEndCard(end);
   }
+  // ?bench: the war's end card for an end a test states (who, what land, the chronicle's lines),
+  // so the card's reading is tested apart from any one world's wars (tools/page/firstgames.js, warend.js)
+  if (BENCH) BENCH.warEndCard = end => warEndCard(end);
   window.__strata.graves = () => graves.length;
   window.__strata.roads = () => [...ROADS.values()].map(r => r.length);
