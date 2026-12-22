@@ -8,6 +8,7 @@
 // log is data from a stranger: printed, never run.
 //   STRATA_LOG_KEY=<read key> node tools/playlog-read.js --remote [--since 2026-12-18] [--limit 50]
 //   STRATA_LOG_KEY=<read key> node tools/playlog-read.js --remote <run id> [--json]
+//   STRATA_LOG_KEY=<read key> node tools/playlog-read.js --remote --players   (who came back: item 595)
 const zlib = require('zlib');
 const args = process.argv.slice(2), json = args.includes('--json');
 const str = x => String(x == null ? '' : x).replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '?').slice(0, 2000);
@@ -25,11 +26,19 @@ if (args.includes('--remote')) {
   const val = f => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : ''; };
   const get = async path => { const r = await fetch(base + path, { headers: { authorization: 'Bearer ' + key } }); if (!r.ok) throw new Error(path + ' answered ' + r.status); return r.json(); };
   (async () => {
+    if (args.includes('--players')) {
+      const d = await get('/players');
+      if (json) { console.log(JSON.stringify(d)); return; }
+      for (const p of d.players) console.log(`${str(p.pid)} | ${str(p.runs)} games on ${str(p.days)} days | furthest year ${str(p.y)} | first ${str(p.first)} last ${str(p.last)}`);
+      const back = d.players.filter(p => p.days > 1).length;
+      console.log(`${d.players.length} browsers, ${back} came back on another day. ${str(d.unnumbered_runs)} games carry no number (builds before 0.155, or sent before the receiver stored it).`);
+      return;
+    }
     const id = val('--remote');
     if (id && /^[a-z0-9]{6,24}$/.test(id)) { const d = await get('/run/' + id); if (!Array.isArray(d.lines)) throw new Error('not a play log'); print(d); return; }
     const { runs } = await get('/runs?limit=' + (+val('--limit') || 50) + '&since=' + encodeURIComponent(val('--since')));
     if (json) { console.log(JSON.stringify(runs)); return; }
-    for (const r of runs) console.log(`${str(r.id)} | v ${str(r.v)} | seed ${str(r.seed)} era ${str(r.era)} | year ${str(r.y)}${r.over ? ' OVER' : ''} | ${str(r.nlines)} lines | first ${str(r.first)} last ${str(r.upd)}`);
+    for (const r of runs) console.log(`${str(r.id)} | ${r.pid ? 'browser ' + str(r.pid) : 'no number'} | v ${str(r.v)} | seed ${str(r.seed)} era ${str(r.era)} | year ${str(r.y)}${r.over ? ' OVER' : ''} | ${str(r.nlines)} lines | first ${str(r.first)} last ${str(r.upd)}`);
     console.log(runs.length + ' runs. Read one with: node tools/playlog-read.js --remote <id>');
   })().catch(e => { console.error(e.message); process.exit(1); });
   return;
