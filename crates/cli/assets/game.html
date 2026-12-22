@@ -13,11 +13,11 @@
     <button class="brand" id="brand" data-tiphead="Strata" title="Main menu, save and load, about" aria-label="Strata: menu" style="background:none;border:0;padding:0;box-shadow:none;cursor:pointer"><canvas id="logo" aria-hidden="true"></canvas></button>
     <span class="year" id="year">Y 0</span>
     <div class="clock" id="clock" data-run="0" data-tiphead="The clock" title="Space pauses and plays. Keys 1 to 5 set the speed.">
-      <button id="play" aria-pressed="false" aria-label="Play or pause">▶︎</button>
-      <div class="pips" id="speed" role="group" aria-label="Speed"><button data-s="1" aria-label="Speed 1"></button><button data-s="2" aria-label="Speed 2"></button><button data-s="3" aria-label="Speed 3"></button><button data-s="4" aria-label="Speed 4"></button><button data-s="5" aria-label="Speed 5"></button></div>
-      <span class="state" id="clockstate">paused</span>
+      <button id="play" aria-pressed="false" aria-label="Play or pause" aria-keyshortcuts="Space">▶︎</button>
+      <div class="pips" id="speed" role="group" aria-label="Speed" aria-keyshortcuts="1 2 3 4 5"><button data-s="1" aria-label="Speed 1"></button><button data-s="2" aria-label="Speed 2"></button><button data-s="3" aria-label="Speed 3"></button><button data-s="4" aria-label="Speed 4"></button><button data-s="5" aria-label="Speed 5"></button></div>
+      <span class="state" id="clockstate" role="button" tabindex="0" aria-live="polite">paused</span>
     </div>
-    <span id="who"></span><button id="waiting" hidden>1 decision waiting</button>
+    <span id="who"></span><button id="waiting" hidden aria-live="polite">1 decision waiting</button>
     <span class="sp"></span>
     <button id="menubtn" title="Menu: main menu, save and load, about">Menu</button>
     <button id="savebtn" title="Save and load">Save</button>
@@ -27,7 +27,7 @@
   </div>
   <div class="ticker" id="ticker" aria-label="Your realm's resources"></div>
   <div class="mapw">
-    <div class="mapbox"><div id="maphint">Tap a realm to play as it</div><canvas id="shade" aria-hidden="true"></canvas><canvas id="map"></canvas><canvas id="sparks" aria-hidden="true"></canvas><div id="maptip" hidden></div><div id="strata" hidden aria-label="The map's strata"></div><div id="mapzoom"><button type="button" data-z="1" title="Zoom in (scroll wheel)">+</button><button type="button" data-z="-1" title="Zoom out (scroll wheel)">−</button><button type="button" data-z="0" title="Whole map">⌂</button></div></div>
+    <div class="mapbox"><div id="maphint">Choose a realm to play as it</div><canvas id="shade" aria-hidden="true"></canvas><canvas id="map" role="img" aria-label="World map"></canvas><canvas id="sparks" aria-hidden="true"></canvas><div id="maptip" hidden></div><div id="strata" hidden aria-label="The map's strata"></div><div id="mapzoom" role="group" aria-label="Map zoom"><button type="button" data-z="1" title="Zoom in (scroll wheel)" aria-label="Zoom in">+</button><button type="button" data-z="-1" title="Zoom out (scroll wheel)" aria-label="Zoom out">−</button><button type="button" data-z="0" title="Whole map" aria-label="Whole map">⌂</button></div></div>
     <div class="maptools">
       <select id="overlay" aria-label="Map overlay" tabindex="-1">
         <optgroup label="The realms">
@@ -65,13 +65,13 @@
   <div class="side">
     <div class="alerts" id="alerts" hidden></div>
     <div class="tabs" role="tablist">
-      <button role="tab" aria-selected="true" data-tab="realm">Realm</button>
-      <button role="tab" aria-selected="false" data-tab="region">Region</button>
-      <button role="tab" aria-selected="false" data-tab="legends">Legends</button>
+      <button role="tab" id="tab-realm" aria-controls="pane-realm" aria-selected="true" data-tab="realm">Realm</button>
+      <button role="tab" id="tab-region" aria-controls="pane-region" aria-selected="false" data-tab="region">Region</button>
+      <button role="tab" id="tab-legends" aria-controls="pane-legends" aria-selected="false" data-tab="legends">Legends</button>
     </div>
-    <div class="pane" id="pane-realm"></div>
-    <div class="pane" id="pane-region" hidden></div>
-    <div class="pane" id="pane-legends" hidden>
+    <div class="pane" id="pane-realm" role="tabpanel" aria-labelledby="tab-realm"></div>
+    <div class="pane" id="pane-region" role="tabpanel" aria-labelledby="tab-region" hidden></div>
+    <div class="pane" id="pane-legends" role="tabpanel" aria-labelledby="tab-legends" hidden>
       <div class="filters" id="lf">
         <button data-f="realm" aria-pressed="true">Your realm</button>
         <button data-f="all" aria-pressed="false">Everywhere</button>
@@ -81,7 +81,7 @@
     </div>
   </div>
   <div class="tick" id="tick" data-tiphead="The chronicle" title="The newest line of your realm's history. Press it to open the legends.">Choose your seat.</div>
-  <div class="card" id="card"></div>
+  <div class="card" id="card" role="dialog"></div>
   <div id="toasts" aria-live="polite"></div>
   <div id="lvup" class="win" hidden aria-live="polite"></div>
 </div>

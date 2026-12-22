@@ -133,7 +133,7 @@ creeds = levellers 0.8, ledger 0.5, covenant 0.0, order -0.6
 effects = ruling.org -0.2, cadre.org -0.1, hunger -0.125, info +0.15, ex.org +0.05
 bind = Quotas max 1.15
 bind = Security max 0.255
-text = Frees prisoners, loosens the censors and eases the quotas. People breathe, and start to talk.
+text = Frees prisoners, loosens the censors and eases the quotas. People speak again, and start to organise.
 done = A thaw was announced at {region}. Prisoners came home.
 
 [self_management]

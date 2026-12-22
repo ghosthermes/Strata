@@ -27,9 +27,14 @@
   // (item 463, Raven 9 Dec: the bionic button barely did anything; hidden until the accessibility
   // pass after 1.0, and a saved choice of it set aside meanwhile, so nobody is left with it on)
   const BIONIC_SHOWN = false;
-  let era = 160, bionicOn = false, bionicPick = false, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true, lvupOn = true, plogOn = false, plogPick = false, dayMin = 4, wxOn = true;
-  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionicPick === true) { bionicPick = true; bionicOn = s.bionic === true && BIONIC_SHOWN; } if (s.dysfont === true) document.body.classList.add("dysfont"); if (s.fold) document.body.classList.add("mapfold"); if (s.lvup === false) lvupOn = false; if ([0, 2, 4, 8].includes(s.day)) dayMin = s.day; if (s.wx === false) wxOn = false; if (s.plogPick === true) { plogPick = true; plogOn = s.plog === true; } } catch (e) {}
-  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, bionicPick, dysfont: document.body.classList.contains("dysfont"), theme, lvup: lvupOn, plog: plogOn, plogPick, day: dayMin, wx: wxOn, fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
+  // (item 539, Raven's card of 18 Dec 2026: "Year 80 for a first visit". A first visit opened on
+  // year 160, the era its own button calls harder; four of the first nine games sent from itch.io
+  // began there and three of those never ran a day. It opens on the era marked "a good first
+  // game", and a player who has begun a game comes back to the era they last began in.)
+  let era = 80, bionicOn = false, bionicPick = false, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true, lvupOn = true, plogOn = false, plogPick = false, dayMin = 4, wxOn = true;
+  try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionicPick === true) { bionicPick = true; bionicOn = s.bionic === true && BIONIC_SHOWN; } if ([0, 80, 160, 240].includes(s.era)) era = s.era; if (s.dysfont === true) document.body.classList.add("dysfont"); if (s.fold) document.body.classList.add("mapfold"); if (s.lvup === false) lvupOn = false; if ([0, 2, 4, 8].includes(s.day)) dayMin = s.day; if (s.wx === false) wxOn = false; if (s.plogPick === true) { plogPick = true; plogOn = s.plog === true; } } catch (e) {}
+  let eraKept = era;   // (the era last begun in, not the one being looked at on the start card)
+  const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, bionicPick, dysfont: document.body.classList.contains("dysfont"), theme, lvup: lvupOn, plog: plogOn, plogPick, day: dayMin, wx: wxOn, era: eraKept, fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // Bionic reading fixes the eye on the words that carry the sentence. Little words are left

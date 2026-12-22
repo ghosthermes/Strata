@@ -154,7 +154,7 @@
       '<div class="pinned"><h2>Choose who you play</h2>' +
       '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + "</b>" + modeChip(sr[0], MODES[sr[0]]) + ' <span class="muted">' + tt("seat", "seat") + " " + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
       '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + ')">' + hard.name + '</b> <span class="muted">' + hard.tag + "</span>" + (hard.text ? "<div>" + rich(hard.text) + "</div>" : "") + '<div class="badges">' + hard.figs + holds + "</div></div></div>" +
-      '<div class="muted small">' + rich("Tap any realm on the map, or use the arrows. Each realm's land is washed in the colour of its mode of production.") + "</div>" +
+      '<div class="muted small">' + rich("Choose any realm on the map, or use the arrows. Each realm's land is washed in the colour of its mode of production.") + "</div>" +
       '<div class="band"><h3>When you arrive</h3><div class="muted small">' + rich("One world, run forward by the engine to the year you pick. Its realms, wars and overturnings come out of the simulation, and nothing is placed by hand. The badges say what most worlds look like by then.") + '</div><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span class="en">' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + '</small><span class="badges">' + eraBadges(y) + '</span><span class="why">' + esc(ERAS[y].why) + "</span></button>").join("") + "</div>" +
       '<div class="badges world"><span class="lbl">this world, year ' + F.y + "</span> " + badge(nPol + " realms") + have + " " + badge(mood[0], mood[1]) + "</div></div>" +
       '<div class="band"><h3>Who rules here</h3>' + order +
@@ -175,7 +175,7 @@
     if (tl) { tl.onclick = e => toggleLeg(e, again); tl.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, again)) e.preventDefault(); }; }
     // (item 266: what is already brewing at the start is read before the first frame, so the
     // Overview opens whole instead of growing a block on the first day)
-    $("begin").onclick = () => { feedThreads([]); started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); plogStart("new"); };
+    $("begin").onclick = () => { feedThreads([]); started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); eraKept = era; save(); plogStart("new"); };
     $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
     $("loadbtn").onclick = saveCard;
@@ -232,8 +232,14 @@
   function clockLook() {
     const run = !!timer; $("clock").dataset.run = run ? "1" : "0";
     $("play").textContent = run ? "❚❚" : "▶︎"; $("play").setAttribute("aria-pressed", run);
-    $("clockstate").textContent = run ? "running" : "paused";
-    document.querySelectorAll("#speed button").forEach(b => b.classList.toggle("on", +b.dataset.s <= speed));
+    // (item 537: seven of the first nine games sent from itch.io never ran a day. The game opens
+    // stopped, as Victoria 3 and Crusader Kings 3 do, and those say so in the middle of the
+    // screen; here the only sign was the word "paused". Until the first day of a game is lived the
+    // clock says how to start it, in gold, and holds still.)
+    const first = started && !run && !LOG.some(op => typeof op === "number");
+    $("clock").dataset.first = first ? "1" : "0";
+    $("clockstate").textContent = run ? "running" : first ? "paused · press ▶ or Space to start" : "paused";
+    document.querySelectorAll("#speed button").forEach(b => { b.classList.toggle("on", +b.dataset.s <= speed); if (+b.dataset.s === speed) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
   }
   // A pause shows the world as it stands that day (item 516): between beats only the date and the
   // treasury are drawn, so a clock stopped mid-month used to hold figures up to a week old.
@@ -242,6 +248,7 @@
   function setSpeed(n) { speed = Math.max(1, Math.min(5, n)); if (timer) play(); else clockLook(); }
   $("play").onclick = () => timer ? pause() : play();
   $("clockstate").onclick = () => timer ? pause() : play();
+  $("clockstate").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); timer ? pause() : play(); } };
   // (the "+1" button went in 0.37: with pause and five speeds it did nothing the clock does not. Raven: "vestigial".
   // The step itself stays for the replay check, which plays a game a month at a time.)
   window.__strata.month = () => { if (!started) return; pause(); if (blockingDil()) { dilemmaCard(); return; } stepYear(DAYS); };

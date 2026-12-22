@@ -6,6 +6,7 @@
   color-scheme: dark;
   --bg: #1d2021; --panel: #282828; --line: #3c3836; --line2: #504945; --deep: #141617;
   --fg: #ebdbb2; --dim: #a89984; --faint: #7c6f64;
+  --faint-text: color-mix(in srgb, var(--faint) 70%, var(--fg));
   --red: #fb4934; --green: #b8bb26; --yellow: #fabd2f; --blue: #83a598;
   --purple: #d3869b; --aqua: #8ec07c; --orange: #fe8019; --gray: #928374;
   /* Faces. Which face goes where is decided in one place: the "Type" block at the end of this
@@ -77,6 +78,7 @@ body { background: #0f1011; color: var(--fg); margin: 0; overflow: hidden; displ
 .clock[data-run="1"] #play { color: var(--green); border-color: var(--green); }
 .clock .state { font-size: 0.85em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--red); min-width: 4.6em; }
 .clock[data-run="1"] .state { color: var(--green); }
+.clock[data-first="1"] { border-color: var(--yellow); } .clock[data-first="1"] .state, .clock[data-first="1"] #play { color: var(--yellow); border-color: var(--yellow); } .clock[data-first="1"] .state { cursor: pointer; }
 .pips { display: flex; gap: 2px; align-items: flex-end; }
 .pips button { width: 0.85em; padding: 0; border-radius: 1px; border-color: var(--line2); background: var(--line); }
 .pips button:nth-child(1) { height: 0.7em; } .pips button:nth-child(2) { height: 0.95em; } .pips button:nth-child(3) { height: 1.2em; } .pips button:nth-child(4) { height: 1.45em; } .pips button:nth-child(5) { height: 1.7em; }
@@ -96,7 +98,7 @@ body { background: #0f1011; color: var(--fg); margin: 0; overflow: hidden; displ
 .res { display: grid; grid-template-columns: auto auto; column-gap: 0.4em; align-items: baseline; padding: 0.3em 0.8em; border-right: 1px solid var(--line); white-space: nowrap; flex: 1 0 auto; }
 .res .k { grid-column: 1 / -1; font-size: 0.66em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
 .res .v { font-size: 1.1em; font-weight: 600; font-variant-numeric: tabular-nums; }
-.res .d { font-size: 0.78em; font-variant-numeric: tabular-nums; color: var(--faint); }
+.res .d { font-size: 0.78em; font-variant-numeric: tabular-nums; color: var(--faint-text); }
 .res .d.good { color: var(--green); } .res .d.bad { color: var(--red); }
 /* trends (item 425): a still line of the last ten years beside a figure */
 .spark { display: inline-block; vertical-align: middle; margin-left: 0.3em; overflow: visible; }
@@ -237,7 +239,7 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .district .dg { font-size: 0.85em; letter-spacing: 1px; overflow-wrap: anywhere; line-height: 1.15; }
 .events { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1em; }
 .events li { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 0.5em; padding: 0.3em 0.4em; border-left: 3px solid transparent; font-size: 0.9em; }
-.events li .y { font-size: 0.8em; color: var(--faint); padding-top: 0.2em; }
+.events li .y { font-size: 0.8em; color: var(--faint-text); padding-top: 0.2em; }
 /* a history that opens (item 424): a line marked as opening, and the ledger it opens onto */
 [data-ev] { cursor: pointer; }
 [data-ev] > span:last-of-type::after { content: " \25B8"; color: var(--faint); }
@@ -247,7 +249,7 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .legfig { border-collapse: collapse; font-size: 0.85em; }
 .legfig th, .legfig td { padding: 0.05em 0.6em 0.05em 0; text-align: right; font-weight: normal; }
 .legfig tr > th:first-child { text-align: left; color: var(--dim); }
-.legfig tr:first-child th { color: var(--faint); font-size: 0.9em; }
+.legfig tr:first-child th { color: var(--faint-text); font-size: 0.9em; }
 .events li.newyear, .events li.reignhead { border-top: 1px solid var(--line); margin-top: 0.35em; padding-top: 0.5em; }
 .events li:first-child { border-top: 0; margin-top: 0; }
 .events li.reignhead > span:last-child { color: var(--fg); }
@@ -257,7 +259,7 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 .events li.k-epoch { border-left-color: var(--yellow); }
 .filters { display: flex; gap: 0.3em; flex-wrap: wrap; }
 .tick { grid-area: tick; border-top: 1px solid var(--line2); padding: 0.35em 0.8em; font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
-.tick .y { color: var(--faint); margin-right: 0.6em; }
+.tick .y { color: var(--faint-text); margin-right: 0.6em; }
 .card { position: absolute; inset: 0; background: rgba(15, 16, 17, 0.82); display: grid; place-items: center; padding: 1em; z-index: 5; }
 .card.start { background: transparent; pointer-events: none; place-items: stretch; padding: 0; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 .card.start > div { pointer-events: auto; grid-column: 2; max-width: none; border-width: 0 0 0 1px; align-content: start; }
@@ -308,7 +310,7 @@ table.goods tr.handrow td { padding: 0.3em 0 0.6em; white-space: normal; } tr.ha
 .pack .sw { display: flex; width: auto; height: 2.2em; margin: 0; border: 0; border-bottom: 1px solid var(--ink); box-shadow: none; vertical-align: baseline; } .pack .sw i { flex: 1; }
 .pack .pn { display: grid; padding: 0.4em 0.6em; } .pack .pn b { font-weight: 400; font-size: 1.4em; line-height: 1; }
 .tip h4 { margin: 0; font-weight: 400; font-size: 1.5em; color: var(--yellow); line-height: 1; }
-.tip .hint { font-size: 0.75em; color: var(--faint); }
+.tip .hint { font-size: 0.75em; color: var(--faint-text); }
 ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25em 0; }
 .tip details.more summary { cursor: pointer; font-size: 0.8em; color: var(--yellow); list-style: none; } .tip details.more summary::before { content: "▸ "; } .tip details.more[open] summary::before { content: "▾ "; } .tip details.more > div { margin-top: 0.3em; color: var(--dim); }
 .dil { border: 1px solid var(--orange); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.4em; }
@@ -477,7 +479,7 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .remind { margin-top: 0.6em; padding-top: 0.5em; border-top: 1px dashed var(--bg3); font-size: 0.85em; display: flex; flex-wrap: wrap; gap: 0.35em; align-items: center; }
   .remind button { padding: 0.15em 0.5em; min-height: 2em; }
 table.goods { width: 100%; border-collapse: collapse; font-size: 0.8em; }
-table.goods th { text-align: left; font-weight: 400; color: var(--faint); font-size: 0.85em; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 0.3em 0.2em; }
+table.goods th { text-align: left; font-weight: 400; color: var(--faint-text); font-size: 0.85em; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 0.3em 0.2em; }
 table.goods td { padding: 0.12em 0.3em; border-top: 1px dotted var(--line2); white-space: nowrap; }
 table.goods .gi { color: var(--yellow); width: 1.2em; text-shadow: 1px 1px 0 #000; }
 table.goods .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -513,7 +515,7 @@ body:has(#card:not([hidden])) #toasts { z-index: 1; opacity: 0.35; }
 }
 #maptip { position: absolute; z-index: 6; pointer-events: none; display: grid; gap: 0.05em; padding: 0.3em 0.55em; background: var(--deep); border: 1px solid var(--line2); box-shadow: 3px 3px 0 #0008; font-size: 0.8em; line-height: 1.35; white-space: nowrap; color: var(--dim); }
 #maptip dl.tile { display: grid; grid-template-columns: auto auto; gap: 0 0.8em; margin: 0.25em 0 0; } #maptip dl.tile dt { color: var(--dim); } #maptip dl.tile dd { margin: 0; color: var(--fg); } #maptip .gl { color: var(--dim); }
-#maptip table.beside { border-collapse: collapse; margin: 0.3em 0 0.1em; } #maptip table.beside th { font-weight: normal; text-align: left; color: var(--dim); padding: 0 0.8em 0 0; } #maptip table.beside td { text-align: right; padding: 0 0 0 0.9em; color: var(--fg); } #maptip table.beside td.good { color: var(--green); } #maptip table.beside tr:first-child th { text-align: right; padding: 0 0 0 0.9em; color: var(--faint); }
+#maptip table.beside { border-collapse: collapse; margin: 0.3em 0 0.1em; } #maptip table.beside th { font-weight: normal; text-align: left; color: var(--dim); padding: 0 0.8em 0 0; } #maptip table.beside td { text-align: right; padding: 0 0 0 0.9em; color: var(--fg); } #maptip table.beside td.good { color: var(--green); } #maptip table.beside tr:first-child th { text-align: right; padding: 0 0 0 0.9em; color: var(--faint-text); }
 #maptip[hidden] { display: none; } #maptip b { color: var(--fg); font-weight: normal; font-size: 1.1em; } #maptip i { display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em; } #maptip .wk { color: var(--yellow); }
 #mapfold { display: none; font-size: 1em; padding: 0.15em 0.5em; }
 @media (orientation: portrait) {
