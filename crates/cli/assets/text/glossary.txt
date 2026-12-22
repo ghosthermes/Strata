@@ -74,7 +74,7 @@ text = Motion: how hard the rotors are turning together this year. It usually fo
 voice = Engine
 title = Want
 text = The share of the exploited class living on less than counts as enough here. Bread is the floor, but enough is a social measure. Under capital it is what working people have been used to living on over a generation, at today's prices: below 85 parts in 100 of that a household is in want. Under the other orders it is about seven tenths of what the realm turns out for each head. So want comes from how the product is divided, and under capital from wages falling behind what people had come to count on.
-text = What rulers take comes off the table, and so does what is set aside for new plant, which is why a commune that builds too fast goes short while it builds. Numbers of people level off as tools grow, so more mouths are not what keeps a rich realm in want. What the stalls lack and what bread costs feed it too. Want is the main source of unrest. It does not count the starving: a famine is its own event, and comes when the grain itself runs out.
+text = What rulers take comes off the table, and so does what is set aside for new plant, which is why a commune that builds too fast goes short while it builds. Numbers of people level off as tools grow, so more mouths are not what keeps a rich realm in want. What the stalls lack and what bread costs feed it too. Want is the main source of unrest. It is not a count of the starving: a famine is its own event, and comes when the grain itself runs out.
 
 [unrest]
 voice = Engine
@@ -541,7 +541,7 @@ text = Reaching one is written into the chronicle and counts toward your legacy.
 voice = Engine
 title = Legacy
 text = What history makes of your rule, summed over every reign: the rulers' account less the toll on the ruled.
-text = The rulers' account: a point for every year ruled, 15, 30 and 60 for the three aims, 3 for each work finished, 4 for each law enacted, 8 for each region gained; under the councils not land but people: 1.6 for every thousand more fed than the reign was handed, and for every thousand put under the councils abroad by a war to change an order. The toll: every year adds twice the realm's want plus twice its unrest, and every blow adds 3 (two a year at most). A year with a quarter hungry and a quarter restless cancels itself out. A reign can leave a legacy below nothing.
+text = The rulers' account: a point for every year ruled, 15, 30 and 60 for the three aims, 3 for each work finished, 4 for each law enacted, 8 for each region gained; under the councils not land but people: 1.6 for every thousand more fed than the reign was handed, and for every thousand put under the councils abroad by a war to change an order. The toll: every year adds twice the realm's want plus twice its unrest, and every blow adds 3 (two a year at most). A year with a quarter in want and a quarter restless cancels itself out. A reign can leave a legacy below nothing.
 
 [toll]
 voice = Engine
@@ -667,7 +667,7 @@ text = The workers' standing organisation. It raises organisation and can win st
 [class strips]
 voice = Engine
 title = Class strips
-text = Each class drawn as 100 cells from its poorest to its richest member. Bar height is income, on a log scale; a cell in want's colour is below subsistence. The band beneath shows how the class leans.
+text = Each class drawn as 100 cells from its poorest to its richest member. Bar height is income, on a log scale; a cell in the colour of want is below subsistence. The band beneath shows how the class leans.
 
 [district]
 voice = Engine
