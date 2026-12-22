@@ -1186,3 +1186,10 @@ details.rread > div { margin-top: 0.3em; }
 #pane-realm .lh2:has(> span:nth-child(3)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35em; }
 #pane-realm .lh2:has(> span:nth-child(3)) > span { display: grid; padding: 0.25em 0.55em 0.3em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); }
 #pane-realm .lh2:has(> span:nth-child(3)) > span > b { font-size: 1.45em; line-height: 1.1; }
+/* a border in one row: who, how it stands, what you can do (Market) */
+@media (orientation: landscape) {
+  body:not(.choosing) .side .border:has(> .bs) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 0.5em; padding: 0.15em 0; border-top: 1px dotted var(--line2); }
+  body:not(.choosing) .side .border > .bs { grid-column: auto; flex-wrap: nowrap; }
+  body:not(.choosing) .side .border > .bs button { font-size: var(--ld-s, 0.75em); font-family: var(--font-data); min-height: 1.7em; padding: 0.05em 0.5em; white-space: nowrap; }
+}
+.stats.tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }

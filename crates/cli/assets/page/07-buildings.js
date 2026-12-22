@@ -405,7 +405,8 @@
       ? (fund >= 1 || mean >= 1 ? "Your capital has " + Math.round(fund).toLocaleString() + " waiting to go abroad, about " + Math.round(mean).toLocaleString() + " a year. " : "Your capital finds work at home: nothing is waiting to go abroad. ") + (raised ? "It has raised " + raised + " level" + (raised === 1 ? "" : "s") + " abroad" + (sites ? ", " + sites + " on order now." : ".") : sites ? sites + " level" + (sites === 1 ? " is" : "s are") + " on order abroad." : "It has built nothing abroad yet.")
       : "Your order does not let capital own: nothing of yours goes abroad.";
     return '<div class="borders"><div class="lh2"><span>' + tt("capital abroad", "Capital abroad") + qm("Capital abroad", ABROAD_HELP) + "</span></div>" +
-      '<small class="muted">' + rich(line) + "</small>" +
+      // (item 554) what waits, what goes each year and what stands abroad, as tiles; the sentence stays where there is nothing to count
+      (exports && (fund >= 1 || mean >= 1 || raised || sites) ? '<div class="stats tiles four">' + [["waiting to go", Math.round(fund).toLocaleString()], ["goes a year", Math.round(mean).toLocaleString()], ["levels abroad", raised || 0], ["on order", sites || 0]].map(([l, v]) => "<div><small>" + l + '</small><b class="fig">' + v + "</b></div>").join("") + "</div>" : '<small class="muted">' + rich(line) + "</small>") +
       shown.map(([q, mine, theirs, hm, ht, would, wronged, subj]) => {
         const words = [];
         if (mine || hm > 0.05) words.push((mine ? (subj ? "yours builds there: your subject" : "yours builds there") : "yours holds") + (hm > 0.05 ? (mine ? ", holds " : " ") + hm.toFixed(1) + " levels" + (mine ? "" : " there") : ""));
