@@ -401,7 +401,7 @@
     const b = e.target.closest("button, [data-tab], [data-sub], [data-sub-go]"); if (!b) return;
     if (!SND.ctx) { SND.boot(); sndApply(); }
     const id = b.id || "";
-    if (b.dataset.tab != null || b.dataset.sub != null || b.dataset.subGo != null) sndPlay("tab");
+    if (b.dataset.tab != null || b.dataset.rail != null || b.dataset.sub != null || b.dataset.subGo != null) sndPlay("tab");
     else if (/back|resume|goon/.test(id)) sndPlay("back");
     else if (id === "brand" || id === "menubtn") sndPlay("menu");
     else sndPlay("select");

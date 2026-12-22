@@ -42,3 +42,5 @@ Dates are Pacific time. Quotes are Ghosthermes' own words.
   Wars show as colour-coded sparks. The player declares and negotiates but does not move units.
   Controls are five buttons per lever, not sliders. No tutorial script, tooltips in place.
 - 2026-11-27 Rust. Never servers. Monetization first, product second. Argue against every conclusion before moving on.
+- 2026-12-22, the frame follows Victoria 3 in shape, position and flow (Ghosthermes): top bar of figures, left rail of pages, a page docked left that shuts, clock and alerts on the right edge, lens at the bottom centre. Layout only; Strata keeps its own art, marks and words. New pages join the rail (`RAIL` in page/16-region.js); nothing new takes a fixed share of the frame. Elements the tutorial points at keep their `data-tut` names when moved.
+

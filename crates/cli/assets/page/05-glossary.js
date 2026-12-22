@@ -167,6 +167,8 @@
       const side = w <= right ? pr.right - fb.left + 4 : w <= left ? pr.left - fb.left - w - 4 : null;
       if (side !== null) { x = side; d.style.maxHeight = ""; y = Math.min(Math.max(4, a.top - fb.top - 8), Math.max(4, fb.height - Math.min(h, fb.height - 8) - 4)); if (h > fb.height - 8) d.style.maxHeight = fb.height - 8 + "px"; }
     }
+    // (item 550) a mark in the rail is named beside it, never over the marks under it
+    if (!parent && el.closest("#rail")) { x = a.right - fb.left + 6; d.style.maxHeight = ""; y = Math.min(a.top - fb.top, fb.height - h - 4); }
     d.style.left = x + "px"; d.style.top = Math.max(4, y) + "px";
     // the longer text opens inside the tip, which then scrolls within whatever room is left under it
     const more = d.querySelector("details.more");

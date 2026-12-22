@@ -22,8 +22,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.waitForSelector('#begin', { timeout: 60000 });
   await p.click('[data-era="160"]'); await p.waitForTimeout(1500);
   await p.click('#begin'); await p.waitForTimeout(800);
-  await p.click('[data-tab="realm"]'); await p.waitForTimeout(250);
-  const sub = await p.$('#pane-realm [data-sub="build"]');
+  await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(250);
+  const sub = await p.$('[data-rail="realm:build"]');
   if (sub) { await sub.click(); await p.waitForTimeout(300); }
   const tiles = await p.$$('#pane-realm .ytile');
   ok(tiles.length === 8, `the yard has a tile for each of the eight buildings (${tiles.length})`);
@@ -67,7 +67,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     console.log('--   pane redrawn ' + await p.evaluate(() => window.__redraws) + ' times while the method forecast ran');
   } else console.log('--   no method lever under this order');
   if (process.argv[2]) { await p.keyboard.press('Escape'); await p.mouse.move(900, 20); await p.mouse.click(900, 20); await p.waitForTimeout(500); await p.$eval('#pane-realm .yard', x => x.scrollIntoView({ block: 'start' })); await p.screenshot({ path: process.argv[2] }); }
-  await p.click('[data-tab="region"]'); await p.waitForTimeout(250);
+  await p.evaluate(() => strataPanel.open('region')); await p.waitForTimeout(250);
   const rs = await p.$('#pane-region [data-sub="buildings"]');
   if (rs) { await rs.click(); await p.waitForTimeout(300); }
   const strip = await p.$$eval('#pane-region .wforce .wfg', xs => xs.map(x => x.textContent));

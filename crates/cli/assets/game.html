@@ -9,25 +9,28 @@
 <div class="frame" id="frame">
   <div id="loading" role="status" aria-live="polite"><div class="win"><b>STRATA</b><span id="loadwhat">Loading the engine</span><small id="loadnote">One file, no server: the whole simulation is in this page. A few seconds.</small></div></div>
   <div id="deskonly" role="note"><span><b>Best on desktop.</b> Strata is drawn for a wide screen and a mouse.</span><button type="button" aria-label="Close this note" onclick="this.parentNode.hidden=true">Close</button></div>
-  <div class="top">
+  <div class="top" id="top">
     <button class="brand" id="brand" data-tiphead="Strata" title="Main menu, save and load, about" aria-label="Strata: menu" style="background:none;border:0;padding:0;box-shadow:none;cursor:pointer"><canvas id="logo" aria-hidden="true"></canvas></button>
-    <span class="year" id="year">Y 0</span>
-    <div class="clock" id="clock" data-run="0" data-tiphead="The clock" title="Space pauses and plays. Keys 1 to 5 set the speed.">
+    <span id="who"></span>
+    <div class="ticker" id="ticker" data-tut="ticker" aria-label="Your realm's resources"></div>
+    <!-- (item 550) the date and the clock: in the top bar on a narrow screen and while a seat is chosen; in play on a wide screen they stand over the map's top right corner -->
+    <div class="timebox" id="timebox"><span class="year" id="year">Y 0</span>
+    <div class="clock" id="clock" data-tut="clock" data-run="0" data-tiphead="The clock" title="Space pauses and plays. Keys 1 to 5 set the speed.">
       <button id="play" aria-pressed="false" aria-label="Play or pause" aria-keyshortcuts="Space">▶︎</button>
       <div class="pips" id="speed" role="group" aria-label="Speed" aria-keyshortcuts="1 2 3 4 5"><button data-s="1" aria-label="Speed 1"></button><button data-s="2" aria-label="Speed 2"></button><button data-s="3" aria-label="Speed 3"></button><button data-s="4" aria-label="Speed 4"></button><button data-s="5" aria-label="Speed 5"></button></div>
       <span class="state" id="clockstate" role="button" tabindex="0" aria-live="polite">paused</span>
-    </div>
-    <span id="who"></span><button id="waiting" hidden aria-live="polite">1 decision waiting</button>
+    </div></div>
     <span class="sp"></span>
-    <button id="menubtn" title="Menu: main menu, save and load, about">Menu</button>
-    <button id="savebtn" title="Save and load">Save</button>
+    <button id="menubtn" data-tut="menu" title="Menu: main menu, save and load, about">Menu</button>
+    <button id="savebtn" data-tut="save" title="Save and load">Save</button>
     <!-- (item 463: hidden until the accessibility pass after 1.0; the code stays) -->
     <button id="bionic" aria-pressed="false" title="Bionic reading" hidden>Bionic</button>
     <button id="dys" aria-pressed="false" title="Dyslexia font">Dyslexic</button>
   </div>
-  <div class="ticker" id="ticker" aria-label="Your realm's resources"></div>
+  <!-- (items 550, 95, 368) the rail: one mark for each page, down the left edge; a page opens as a panel beside it -->
+  <nav class="rail" id="rail" data-tut="tabs" aria-label="Pages"></nav>
   <div class="mapw">
-    <div class="mapbox"><div id="maphint">Choose a realm to play as it</div><canvas id="shade" aria-hidden="true"></canvas><canvas id="map" role="img" aria-label="World map"></canvas><canvas id="sparks" aria-hidden="true"></canvas><div id="maptip" hidden></div><div id="strata" hidden aria-label="The map's strata"></div><div id="mapzoom" role="group" aria-label="Map zoom"><button type="button" data-z="1" title="Zoom in (scroll wheel)" aria-label="Zoom in">+</button><button type="button" data-z="-1" title="Zoom out (scroll wheel)" aria-label="Zoom out">−</button><button type="button" data-z="0" title="Whole map" aria-label="Whole map">⌂</button></div></div>
+    <div class="mapbox" data-tut="map"><div id="maphint">Choose a realm to play as it</div><canvas id="shade" aria-hidden="true"></canvas><canvas id="map" role="img" aria-label="World map"></canvas><canvas id="sparks" aria-hidden="true"></canvas><div id="maptip" hidden></div><div id="strata" hidden aria-label="The map's strata"></div><div id="mapzoom" data-tut="zoom" role="group" aria-label="Map zoom"><button type="button" data-z="1" title="Zoom in (scroll wheel)" aria-label="Zoom in">+</button><button type="button" data-z="-1" title="Zoom out (scroll wheel)" aria-label="Zoom out">−</button><button type="button" data-z="0" title="Whole map" aria-label="Whole map">⌂</button></div></div>
     <div class="maptools">
       <select id="overlay" aria-label="Map overlay" tabindex="-1">
         <optgroup label="The realms">
@@ -56,22 +59,24 @@
         <option value="plates" data-ground data-note="where the crust meets and parts">Plates</option>
         </optgroup>
       </select>
-      <button id="modebtn" type="button" aria-haspopup="true" aria-expanded="false" title="What the map shows"></button>
+      <button id="modebtn" data-tut="mapmode" type="button" aria-haspopup="true" aria-expanded="false" title="What the map shows"></button>
       <div id="modemenu" class="modemenu" hidden></div>
       <button id="mapfold" aria-pressed="false" title="Fold the map away to read, or bring it back">Map ▴</button>
       <span id="key"></span>
     </div>
+    <!-- (item 551) what wants an answer, down the right edge -->
+    <div class="outliner" id="outliner" data-tut="outliner"><button id="waiting" data-tut="waiting" hidden aria-live="polite">1 decision waiting</button><div class="alerts" id="alerts" data-tut="alerts" hidden></div></div>
   </div>
-  <div class="side">
-    <div class="alerts" id="alerts" hidden></div>
+  <div class="side" id="side" data-tut="panel">
+    <div class="panelhead" id="panelhead"><b id="paneltitle"></b><button type="button" id="panelclose" data-tut="panel-close" aria-label="Close this page" aria-keyshortcuts="Escape" title="Close this page. Esc does the same.">×</button></div>
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-realm" aria-controls="pane-realm" aria-selected="true" data-tab="realm">Realm</button>
       <button role="tab" id="tab-region" aria-controls="pane-region" aria-selected="false" data-tab="region">Region</button>
       <button role="tab" id="tab-legends" aria-controls="pane-legends" aria-selected="false" data-tab="legends">Legends</button>
     </div>
-    <div class="pane" id="pane-realm" role="tabpanel" aria-labelledby="tab-realm"></div>
-    <div class="pane" id="pane-region" role="tabpanel" aria-labelledby="tab-region" hidden></div>
-    <div class="pane" id="pane-legends" role="tabpanel" aria-labelledby="tab-legends" hidden>
+    <div class="pane" id="pane-realm" data-tut="pane-realm" role="tabpanel" aria-labelledby="tab-realm"></div>
+    <div class="pane" id="pane-region" data-tut="pane-region" role="tabpanel" aria-labelledby="tab-region" hidden></div>
+    <div class="pane" id="pane-legends" data-tut="pane-legends" role="tabpanel" aria-labelledby="tab-legends" hidden>
       <div class="filters" id="lf">
         <button data-f="realm" aria-pressed="true">Your realm</button>
         <button data-f="all" aria-pressed="false">Everywhere</button>
@@ -80,10 +85,10 @@
       <ul class="events" id="events"></ul>
     </div>
   </div>
-  <div class="tick" id="tick" data-tiphead="The chronicle" title="The newest line of your realm's history. Press it to open the legends.">Choose your seat.</div>
+  <div class="tick" id="tick" data-tut="chronicle" data-tiphead="The chronicle" title="The newest line of your realm's history. Press it to open the legends.">Choose your seat.</div>
   <div class="card" id="card" role="dialog"></div>
   <div id="toasts" aria-live="polite"></div>
-  <div id="lvup" class="win" hidden aria-live="polite"></div>
+  <div id="lvup" data-tut="yearcard" class="win" hidden aria-live="polite"></div>
 </div>
 
 <script>
