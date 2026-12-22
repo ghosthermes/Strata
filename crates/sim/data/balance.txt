@@ -56,6 +56,6 @@ buyoff_cut = 0.25
 repress_cut = 0.3
 
 # ---- Laws whose weight is tuned here (named in laws.txt as @name) ----
-# What Closed borders takes from tools. (was -0.2: under capital the law moved tools by 12% in
+# What Closed borders takes from tools. (was -0.2; -0.27 tipped the Weaving mill under its line: under capital the law moved tools by 12% in
 # the bite gate, and by 10% once habits of living fell faster, under its line of 10)
-closed_borders_tools = -0.27
+closed_borders_tools = -0.24
