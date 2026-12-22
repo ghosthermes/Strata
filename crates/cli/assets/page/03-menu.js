@@ -33,7 +33,7 @@
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich("Your game is kept on this device at the end of every month.") + '</div><div class="decs">' +
       '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
-      '<button id="m-main"><span>Main menu</span><small>start a new world. This game stays under Continue last game until a new one has run a month</small></button>' +
+      '<button id="m-main"><span>Main menu</span><small>continue, start a new world, or load a game. This game stays under Continue until a new one has run a month</small></button>' +
       '<button id="m-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
       '<button id="m-view"><span>View</span><small>the world as a globe or a flat map, a softer night, text size, layout and motion</small></button>' +
       '<button id="m-sound"><span>Sound</span><small>volume, the bassline, and what is heard</small></button>' +
@@ -52,7 +52,7 @@
     if ($("m-day")) $("m-day").onchange = e => { dayMin = +e.target.value; save(); if (nightOn()) nightBuild(); drawMap(); };
     if ($("m-wx")) $("m-wx").onchange = e => { wxOn = e.target.checked; save(); WX.key = ""; drawMap(); };
     $("m-lvup").onchange = e => { lvupOn = e.target.checked; save(); if (!lvupOn) { const l = $("lvup"); l.hidden = true; l._held = l._next = null; } };
-    $("m-main").onclick = () => { plogNote("LEFT FOR THE MAIN MENU"); PL.run = null; autosave(); started = false; sel = -1; making("Back to the start", () => { boot(-1); startCard(); render(); }); };
+    $("m-main").onclick = () => { plogNote("LEFT FOR THE MAIN MENU"); PL.run = null; autosave(); started = false; sel = -1; if (lastSave()) { blank = true; titleCard(); } else making("Back to the start", () => { boot(-1); startCard(); render(); }); };
   }
   $("brand").onclick = menuCard; $("menubtn").onclick = menuCard;
   // The logo (art slice 6, item 461; gate D, Raven's card 8 Dec: "redraw as a core sample"): the

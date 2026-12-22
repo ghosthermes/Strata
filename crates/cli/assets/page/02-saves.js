@@ -48,9 +48,37 @@
   }
   function saveCode() { return "STRATA." + b64.to(JSON.stringify({ f: SAVE_FORMAT, v: VERSION, e: ENGINE, g: bootGen, m: RAW.map_print() >>> 0, k: worldSum(), seed, seat: bootSeat, era, log: LOG, st: storyState() })); }
   let autosaveWarned = false;
+  // ---------- the game to continue (item 559) ----------
+  // Raven, 22 Dec 2026: "players trying to return to their last played saves will instead be
+  // greeted with a wastefully generated world when they boot their game." Thesis (Victoria 3's
+  // main menu): Continue comes first, and names the game it opens. Counter: a save here is a seed
+  // and a list of choices, so its realm and its date are known only once it has been replayed,
+  // which is the very wait the menu is there to spare. Synthesis: the month-end autosave leaves a
+  // line beside itself (realm, order, date, when kept), as each named save already carries; an
+  // autosave from before this has only its code, and its year is counted from the days in it.
+  // The newest of the autosave and the named saves is the game to continue.
+  const SAVE_META = "strata-save-meta";
+  function lastSave() {
+    let best = null;
+    try {
+      const code = localStorage.getItem("strata-save");
+      if (code) {
+        let m = null; try { m = JSON.parse(localStorage.getItem(SAVE_META) || "null"); } catch (e) {}
+        best = Object.assign({ at: 0 }, m && typeof m === "object" ? m : {}, { code, auto: true });
+      }
+    } catch (e) {}
+    for (const x of slotsRead()) if (!best || (best.at && x.at > best.at)) best = x;
+    if (!best) return null;
+    try {
+      const d = JSON.parse(b64.from(best.code.trim().replace(/^STRATA\./, "")));
+      best.seed = d.seed; best.era = d.era | 0;
+      if (!best.y) best = Object.assign({}, best, { y: (d.era | 0) + Math.floor(d.log.reduce((a, op) => a + (typeof op === "number" ? op : 0), 0) / (12 * DAYS)) + 1, rough: true });
+    } catch (e) {}
+    return best;
+  }
   function autosave() {
     if (!started) return;
-    try { localStorage.setItem("strata-save", saveCode()); autosaveWarned = false; }
+    try { localStorage.setItem("strata-save", saveCode()); autosaveWarned = false; try { const m = slotNow(""); delete m.code; localStorage.setItem(SAVE_META, JSON.stringify(m)); } catch (e) {} }
     catch (e) { if (!autosaveWarned && !broken) { autosaveWarned = true; try { toast(rich("This browser would not keep your game on this device. Open Save and copy the save code to keep it."), "bad"); } catch (_) {} } }
   }
   // (a save is its world's seed and every choice made, played again: a long game takes a while)
@@ -68,17 +96,18 @@
     pause();   // (a card over the game stops its clock: item 516)
     let before = null; if (started) { try { before = saveCode(); } catch (e) {} }
     seed = d.seed; era = d.era | 0; sel = -1;
+    const wasBlank = blank;   // (item 559) loaded from the title menu: the frame has not been sized yet
     const hasGen = d.g >= 1 && d.g <= RAW.gen();
     boot(d.seat, hasGen ? d.g : RAW.gen());
     try { for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); } }
     catch (e) {
       if (broken) throw e;   // the engine stopped: its own card says so, and the autosave is untouched
       if (before && !noBack) { const back = loadCode(before, true); return "That save could not be replayed on this build, so the game you had is back" + (back ? ". " + back : "."); }
-      started = false; sel = -1; boot(-1); startCard(); render(); return "That save could not be replayed on this build.";
+      started = false; sel = -1; boot(-1); if (wasBlank) fit(); startCard(); render(); return "That save could not be replayed on this build.";
     }
     LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel; histReset(); histTick(); fitRealm();
     try { storyRestore(d.st); } catch (e) {}
-    started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); plogStart("loaded");
+    started = true; $("card").hidden = true; $("card").classList.remove("start", "title"); overlay = "realm"; $("overlay").value = "realm"; if (wasBlank) fit(); render(); clockLook(); plogStart("loaded");
     if (!hasGen) return "Loaded, but this build does not have the map maker this save was made with (generator " + d.g + "), so your choices were replayed on a new map, and history came out differently from the one you played.";
     if (d.k && d.k === worldSum()) return "";
     const sameMap = d.m === undefined || d.m === (RAW.map_print() >>> 0);
