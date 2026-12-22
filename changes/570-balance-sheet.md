@@ -12,7 +12,7 @@ Raven, 22 Dec: "id like you to do a general rebalance for player experience, in 
 
 - **Habits of living fall in 12 years, not 25** (546). The three long games that sat at 90 to 100% hunger were under late capital, and the people were not starving: they earned more than fed regions did (4.1 against 3.5), but a fall in real wages left them under what they had grown used to, and at 25 years that reading stays pinned for about forty. Unplayed worlds: capital's regions pinned at the ceiling of hunger fell from 10% to 5% (years 160 to 240) and 15% to 8% (240 to 300), both back inside the table's band; changes of ruling order a century went from 26 and 25 to 23 and 24.
 - **An unanswered strike or rising leaves more behind** (542). Organisation gained from a strike that ends with nothing won 0.02 to 0.04; from a rising that burns out 0.03 to 0.06, and its push on the place's temper 0.06 to 0.09. Mean first reign, doing nothing against building and governing: capital 66 against 90 became 47 against 78; Directorate 120 against 143 became 117 against 162. (24 worlds; figures wander by about ten.)
-- **The clock's top three speeds are even steps** (540). A year took 3 minutes at speed 3, 18 seconds at 4 and under a second at 5; it now takes about 108, 14 and 2 seconds. Speeds 1 and 2 are as they were.
+- **Speed 5 is ten times speed 4, as 4 is ten times 3** (540). A year took 3 minutes at speed 3, 18 seconds at 4 and under a second at 5; speed 5 now takes about 2 seconds. Speed 3 stays where Raven set it on 30 Nov (half a second a day), and speeds 1, 2 and 4 are as they were.
 
 The table goes from three figures outside their bands to one (capital's early hunger, 0.02 against a floor of 0.05, outside before at 0.04).
 
