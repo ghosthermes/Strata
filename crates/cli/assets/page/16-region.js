@@ -486,7 +486,7 @@
   ];
   let panelOpen = true, railHave = null;
   const railKey = () => tab === "realm" ? "realm:" + subSel.realm : tab;
-  $("rail").innerHTML = RAIL.map(([k, name, ic, note], j) => '<button type="button" data-rail="' + k + '" data-tut="rail-' + k.replace("realm:", "") + '" data-tiphead="' + name + '" title="' + esc(note) + '" aria-label="' + name + '" aria-pressed="false"' + (k === "region" ? ' class="gap"' : "") + (j < 9 ? ' aria-keyshortcuts="F' + (j + 1) + '"' : "") + ">" + icon(ic) + "<i></i></button>").join("");
+  $("rail").innerHTML = RAIL.map(([k, name, ic, note], j) => '<button type="button" data-rail="' + k + '" data-tut="rail-' + k.replace("realm:", "") + '" data-tiphead="' + name + '" title="' + esc(note) + '" aria-label="' + name + '" aria-pressed="false"' + (k === "region" ? ' class="gap"' : "") + (j < 9 && j !== 4 ? ' aria-keyshortcuts="F' + (j + 1) + '"' : "") + ">" + icon(ic) + "<i></i></button>").join("");
   function railSync() {
     document.body.classList.toggle("panelshut", !panelOpen);
     const on = railKey(), def = RAIL.find(r => r[0] === on);
@@ -509,10 +509,11 @@
   $("panelclose").onclick = closePanel;
   // (the page's own hook for the tutorial and the page tests: open a page by name, or shut it)
   window.strataPanel = { open: openPanel, close: closePanel, isOpen: () => panelOpen, at: railKey };
-  // Esc shuts the page, once nothing lies over it (a card, a tooltip, the map's menu); F1 to F9 open the realm's pages
+  // Esc shuts the page, once nothing lies over it (a card, a tooltip, the map's menu); F1 to F9 open the realm's pages, F5 left out
   document.addEventListener("keydown", e => {
     if (!started || !$("card").hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (e.key === "Escape" && panelOpen && $("modemenu").hidden && !document.querySelector(".tip")) { closePanel(); return; }
-    const f = /^F([1-9])$/.exec(e.key); if (f && !e.ctrlKey && !e.altKey && !e.metaKey) { const b = $("rail").children[+f[1] - 1]; if (b && !b.hidden) { e.preventDefault(); b.click(); } }
+    // (F5 stays the browser's: it loads the page again)
+    const f = /^F([1-46-9])$/.exec(e.key); if (f && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { const b = $("rail").children[+f[1] - 1]; if (b && !b.hidden) { e.preventDefault(); b.click(); } }
   }, true);
 
