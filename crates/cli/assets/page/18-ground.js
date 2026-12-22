@@ -228,7 +228,7 @@
     const can = document.createElement("canvas"); can.width = nx * s; can.height = ny * s;
     const g = can.getContext("2d"), img = g.createImageData(nx * s, ny * s), D = img.data, pw = nx * s;
     // light from the screen's upper left whichever way the copy stands
-    const ML = GMODES[GL].light, lx = (fl ? 1 : -1) * ML, ly = (fl ? 1 : -1) * ML, sub = s >= 4 && GL === "terrain", fine = s >= 6, mm = new Float32Array(16);
+    const ML = GMODES[GL].light, lx = (fl ? 1 : -1) * ML, ly = (fl ? 1 : -1) * ML, sub = s >= 4 && GL === "terrain", fine = s >= 6, mm = new Float32Array(16); const pk = new Uint8Array(16), nb = [null, null, null, null, null];
     for (let cy = 0; cy < ny; cy++) for (let cx = 0; cx < nx; cx++) {
       const i = (y0 + cy) * W + x0 + cx, c = lcolour(i), land = GR.h8[i] > 0 && !GR.lake[i], b = GR.g21[i], rr = (ghash(i, 9) * 16) | 0;
       const sh = Math.max(0.55, Math.min(1.45, 1 + 5.5 * (lx * GR.gx[i] + ly * GR.gy[i])));
@@ -246,7 +246,17 @@
           else if (b === 10 || b === 11 || b === 14 || b === 6) m *= hs < 0.12 ? 1.12 : hs > 0.94 ? 0.86 : 1;                                                    // grass and scrub
         }
         mm[sy * 4 + sx] = m;
+        // (item 683) land does not change kind along a ruled line: a sub-square on the tile's edge
+        // takes the colour of the land next door about two times in five, so two kinds of ground
+        // meet in a ragged line and a plain of one kind is mottled, not a board of squares
+        let pick = 0;
+        if (sx === 0 || sx === 3 || sy === 0 || sy === 3) {
+          const hq = ghash(i * 16 + sx * 4 + sy, 11);
+          if (hq < 0.4) { const side = sy === 0 ? 1 : sy === 3 ? 3 : 0, flank = sx === 3 ? 2 : sx === 0 ? 4 : 0; pick = side && flank ? (hq < 0.2 ? side : flank) : side || flank; }
+        }
+        pk[sy * 4 + sx] = pick;
       }
+      if (marks) { nb[0] = c; for (let d = 0; d < 4; d++) { const j = gnb(i, d); nb[d + 1] = GR.h8[j] > 0 && !GR.lake[j] ? lcolour(j) : c; } }
       // light in three steps, dithered: the map stays a field of pixels at every zoom
       const up = sh > 1 ? 1.14 : 0.84, th = sh > 1 ? (sh - 1) * 2.2 : (1 - sh) * 2.2;
       for (let py = 0; py < s; py++) {
@@ -254,8 +264,9 @@
         let o = (Y * pw + cx * s) * 4;
         for (let px = 0; px < s; px++, o += 4) {
           let m = GBAYER[rowB + ((cx * s + px) & 3)] < th ? up : 1;
-          if (marks) m *= mm[sy4 + ((px * 4 / s) | 0)];
-          D[o] = c[0] * m; D[o + 1] = c[1] * m; D[o + 2] = c[2] * m; D[o + 3] = 255;
+          let q = c;
+          if (marks) { const k = sy4 + ((px * 4 / s) | 0); m *= mm[k]; q = nb[pk[k]]; }
+          D[o] = q[0] * m; D[o + 1] = q[1] * m; D[o + 2] = q[2] * m; D[o + 3] = 255;
         }
       }
     }
@@ -453,7 +464,7 @@
   // crosses, and steps every light through a few levels; the lantern moves only when the pointer
   // does, the sun only while the clock runs.
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM, uN, uS; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
+uniform sampler2D uM, uN, uS, uY; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
@@ -471,6 +482,8 @@ void main(){
   vec2 pv = uP - c; float pn = clamp(1.0 - length(pv) / uPR, 0.0, 1.0), pl = floor(pn * pn * (3.0 - 2.0 * pn) * 4.0 + d * 0.8) / 4.0;
   float glow = floor(clamp(nt.r * 1.25, 0.0, 1.0) * 5.0 + d * 0.7) / 5.0, lift = 0.0, warm = 0.0;
   bool water = m.r > 0.03;
+  // the season (seasonBuild): snow and sea ice in red, how far the leaves have turned or the grass dried in green, which of the two in blue, spring's green in alpha
+  vec4 se = texture2D(uY, uv); float snow = se.r > 0.04 ? se.r + (vno(w * 2.3) - 0.5) * 0.4 + (d - 0.5) * 0.22 : 0.0, foam = 0.0;
   if (water && m.b < 0.9) {
     float dep = clamp((m.r - 0.03) * 1.6, 0.0, 1.0);
     vec2 d1 = vec2(0.94, 0.34), d2 = vec2(-0.37, 0.93), d3 = vec2(0.71, -0.71);
@@ -485,10 +498,14 @@ void main(){
     o = f < 1.0 ? vec4(uShade, min(0.9, 1.0 - f + 0.2 * band)) : band > 0.5 ? vec4(mix(uSwell, uShade, 0.55), 0.12 + 0.1 * band) : vec4(uSwell, (f - 1.0) * 0.9 * (0.5 + 0.5 * day));
     if (sp2 * day + d * 0.25 > 0.62) o = vec4(uGlint, 0.6 * day);
     float sh = 1.0 - smoothstep(0.02, 0.07, dep), fm = sin(dep * 40.0 - uT * 1.6 + vno(w * 2.0) * 3.0);
-    if (sh > 0.05 && fm + d * 0.6 > 1.15 - sh * 0.5) o = vec4(uGlint, (0.35 + 0.35 * sh) * (0.4 + 0.6 * day));
+    if (sh > 0.05 && fm + d * 0.6 > 1.15 - sh * 0.5) { foam = 0.35 + 0.35 * sh; o = vec4(uGlint, foam * (0.4 + 0.6 * day)); }
+    // winter's ice on the water, ragged at its edge
+    if (snow > 0.5) { o = vec4(0.86, 0.9, 0.92, 0.78); foam = 0.0; }
     // dusk lies warm on the swells that face it; the dark comes over all of it
     if (nt.b > 0.02 && lv > 0.5) o = over(vec4(uDusk, 0.3 * nt.b), o);
     o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.45 * pl)), o);
+    // (the surf still shows white in the dark, dimmer: the night is laid over it and it is drawn again faint)
+    if (foam > 0.0) o = over(vec4(uGlint, foam * 0.45 * dark), o);
     // on the dark water, the lamps of the shore and the lantern, caught on the wave faces
     float face = sp2 + 0.45 * lv + d * 0.3;
     if (dark > 0.3 && nt.r * 1.6 + face * 0.5 > 1.0 + 0.5 * (1.0 - nt.r)) o = vec4(uLamp, 0.7 * dark);
@@ -498,15 +515,21 @@ void main(){
     float s = smoothstep(0.5, 0.75, cl), b = smoothstep(0.32, 0.18, cl);
     // (no dither on land: a lone dot a few blocks apart reads as a grid)
     float amt = ((s > 0.5 ? -0.16 : 0.0) + (b > 0.5 ? 0.07 : 0.0)) * day;
-    // the slope of the land (seaSlope, smoothed over its neighbours) and how it faces the sun: lit and shaded in two steps each
+    // the slope of the land (seaSlope, smoothed over its neighbours) and how it faces the sun
     vec2 gd = (texture2D(uS, uv).rg - 0.5) * (odd > 0.5 ? -0.5 : 0.5);
     vec3 n = normalize(vec3(-gd * 30.0, 1.0));
     float hs = (dot(n, uL) - uL.z) * (1.0 + 1.5 * nt.b);
-    amt += (hs > 0.3 ? 0.2 : hs > 0.1 ? 0.1 : hs < -0.3 ? -0.3 : hs < -0.1 ? -0.15 : 0.0) * (0.3 + 0.7 * (1.0 - dark));
+    amt += floor(clamp(hs * 0.7, -0.3, 0.2) * 12.0 + d) / 12.0 * (0.3 + 0.7 * (1.0 - dark));   // (in fine dithered steps: two hard steps drew ovals on gentle ground up close)
     // the lantern lights the slopes that face the pointer
-    vec3 lp = normalize(vec3(pv / uPR, 0.5)); float ph = dot(n, lp) - lp.z;
-    amt += pl * (0.04 + 0.07 * (1.0 - dark) + (ph > 0.25 ? 0.16 : ph > 0.08 ? 0.08 : ph < -0.25 ? -0.14 : ph < -0.08 ? -0.07 : 0.0));
-    o = amt > 0.0 ? vec4(uGlint, amt) : vec4(uShade, -amt);
+    // (by its share of the slope alone, so flat ground takes the lantern evenly, and smoothly: a
+    // stepped edge here drew ovals round the pointer on gentle ground)
+    float ph = dot(n.xy, pv / (length(pv) + 0.15 * uPR));
+    amt += pl * (0.04 + 0.07 * (1.0 - dark) + clamp(ph * 0.5, -0.14, 0.16));
+    // the season under the light: spring's green, straw or turned leaves, then the snow (a dusting, then cover)
+    o = vec4(0.42, 0.62, 0.3, 0.3 * se.a);
+    o = over(vec4(mix(vec3(0.77, 0.66, 0.36), vec3(0.74, 0.4, 0.17), se.b), 0.5 * se.g), o);
+    if (snow > 0.5) o = vec4(0.91, 0.93, 0.93, 0.86); else if (snow > 0.3 && d > 0.45) o = over(vec4(0.91, 0.93, 0.93, 0.6), o);
+    o = over(amt > 0.0 ? vec4(uGlint, amt) : vec4(uShade, -amt), o);
     o = over(vec4(uDusk, 0.2 * nt.b), o);
     // where a lamp or the lantern reaches, the dark gives way and the ground warms
     lift = clamp(glow + 0.7 * pl, 0.0, 1.0); warm = lift * dark;
@@ -528,8 +551,8 @@ void main(){
       gl.useProgram(pr);
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const at = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-      SEA_GL.tx = [1, 2, 3].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
-      gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uN"), 2); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3);
+      SEA_GL.tx = [1, 2, 3, 4].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
+      gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uN"), 2); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uY"), 4);
       shc.after(cv); Object.assign(SEA_GL, { gl, cv, prog: pr, ok: true });
       return SEA_GL;
     } catch (e) { SEA_GL.ok = false; console.warn("sea shader off:", e.message); return null; }
@@ -572,6 +595,8 @@ void main(){
     gl.viewport(0, 0, cv.width, cv.height);
     if (S.sentMat !== GR) { S.sentMat = GR; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
     if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
+    const ys = seasonLayer();
+    if (S.sentYear !== ys.built || S.sentYearOf !== GR) { S.sentYear = ys.built; S.sentYearOf = GR; gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, S.tx[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, ys.px); }
     const lamp = lampLayer(), lk = lamp ? NIGHT.built : -1;
     if (S.sentLamp !== lk || S.sentLampOf !== lamp) {
       S.sentLamp = lk; S.sentLampOf = lamp; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, S.tx[1]);
@@ -624,7 +649,7 @@ void main(){
     SEA_GL.raf = 0;
     if (!SEA_GL.ok || !timer || document.hidden || !LOOP || GL !== "terrain") { SEA_GL.last = 0; return; }
     if (SEA_GL.last) SEA_GL.t += Math.min(0.1, (now - SEA_GL.last) / 1000);
-    SEA_GL.last = now; seaPaint();
+    seasonTurn(SEA_GL.last ? now - SEA_GL.last : 0); SEA_GL.last = now; seaPaint();
     SEA_GL.raf = requestAnimationFrame(t => setTimeout(() => seaTick(performance.now()), 30));
   }
   setInterval(() => { if (SEA_GL.ok && timer && !SEA_GL.raf && LOOP && GL === "terrain") SEA_GL.raf = requestAnimationFrame(seaTick); }, 500);

@@ -20,8 +20,8 @@ thin. Shore lamps glint on the dark water. Ruins keep none.
 
 ## 682 Slopes lit by the sun
 
-The land takes the sun on its slopes: lit on the side that faces it, shaded behind, in two steps
-each. The shading turns through the day, long at dawn and dusk and almost gone at noon. Ranges
+The land takes the sun on its slopes: lit on the side that faces it, shaded behind, in fine
+dithered steps. The shading turns through the day, long at dawn and dusk and almost gone at noon. Ranges
 and valleys read as bodies at every zoom.
 
 The pass now finds each block's tile itself from three small textures (the ground's material, its

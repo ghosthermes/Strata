@@ -29,11 +29,12 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     // the light in a patch at the middle of the view, where the seat is (a view near a pole
     // holds copies of far parts of the world, by day while the seat is in the night)
     // (the dark is laid by the light pass over the ground where the browser has WebGL, item 681,
-    // so the two canvases are read as the page shows them, one over the other)
-    const c = document.getElementById('shade'), gl = document.getElementById('glground'), t = document.createElement('canvas'); t.width = 48; t.height = 48;
-    const g = t.getContext('2d'); g.drawImage(c, (c.width >> 1) - 24, (c.height >> 1) - 24, 48, 48, 0, 0, 48, 48);
-    if (gl && gl.style.display !== 'none' && gl.width > 1) { const k = gl.width / c.width; g.drawImage(gl, ((c.width >> 1) - 24) * k, ((c.height >> 1) - 24) * k, 48 * k, 48 * k, 0, 0, 48, 48); }
-    const d = g.getImageData(0, 0, 48, 48).data;
+    // so the two canvases are read as the page shows them, one over the other; and the patch is
+    // the middle third of the view, wider than the pool of lamplight the seat's town stands in)
+    const c = document.getElementById('shade'), gl = document.getElementById('glground'), t = document.createElement('canvas'); t.width = 96; t.height = 64;
+    const g = t.getContext('2d'); g.drawImage(c, c.width / 3, c.height / 3, c.width / 3, c.height / 3, 0, 0, 96, 64);
+    if (gl && gl.style.display !== 'none' && gl.width > 1) g.drawImage(gl, gl.width / 3, gl.height / 3, gl.width / 3, gl.height / 3, 0, 0, 96, 64);
+    const d = g.getImageData(0, 0, 96, 64).data;
     let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2];
     return s;
   }));

@@ -141,6 +141,55 @@
   if (BENCH) BENCH.nightTo = ph => { nightPos(); NIGHT.phase = ph; nightBuild(); drawMap(); };
   if (BENCH) BENCH.night = () => ({ on: nightOn(), phase: NIGHT.phase, built: NIGHT.built, lit: NIGHT.lit ? NIGHT.lit.length : 0, pools: NIGHT.pools, seats: NIGHT.seats ? NIGHT.seats.length : 0, dayMin, dith: NIGHT.dith, mid: NIGHT.img ? NIGHT.img.data[4 * planeCell(mapBW / 2, mapBH / 2) + 3] : -1, midLat: NIGHT.pos ? Math.round(Math.asin(NIGHT.pos[3 * planeCell(mapBW / 2, mapBH / 2)] / 127) * 180 / Math.PI) : null });
 
+  // ---------- the seasons on the ground (item 684) ----------
+  // Raven, 22 Dec, on the night's lamplight: "oh! seasons!", and "at top speed itll just look like
+  // climate change time lapse". Thesis: the land shows the month, snow down from the cold ends and
+  // the heights, green in spring, straw in a dry summer, leaves turning. Counter: at speed 5 a
+  // year is two seconds, and a map that whitens and greens twice a second is a strobe (rule 388).
+  // Synthesis: the picture is drawn from the engine's own climate (each tile's mean and how far
+  // its warmest and coldest months stand from it, a cosine between them as land.rs takes the
+  // year; south of the equator six months on), and the shown season follows the calendar no
+  // faster than the eye can: the year's turn is smoothed over a second and a half of play, so a
+  // slow clock shows every season in full and the fastest shows a soft breathing about the
+  // year's mean. No rule reads any of it.
+  const SEASON = { s: null, at: null, px: null, built: 0, of: null, leaf: null, turn: 0 };
+  const SEASON_LEAF = { 8: 1, 9: 0.5, 15: 0.45, 7: 0.15 }, SEASON_STRAW = { 10: 1, 11: 0.6, 14: 0.8, 6: 0.45 }, SEASON_FRESH = { 8: 1, 9: 0.7, 10: 1, 6: 0.6, 14: 0.7, 17: 0.6, 11: 0.4, 7: 0.3 };
+  let seasonDate = null;   // ?bench: a month (0 to 12) to show the seasons at, in place of the clock's
+  const seasonNow = () => { const m = seasonDate !== null ? seasonDate : F ? F.mo + (F.d || 0) / DAYS : 0, a = 2 * Math.PI * m / 12; return [Math.cos(a), Math.sin(a)]; };
+  // the shown season moves toward the calendar's, by the play time that passed
+  function seasonTurn(ms) {
+    const u = seasonNow(); if (!SEASON.s || seasonDate !== null) { SEASON.s = u; return; }
+    const k = 1 - Math.exp(-Math.min(500, ms) / 1500); SEASON.s[0] += (u[0] - SEASON.s[0]) * k; SEASON.s[1] += (u[1] - SEASON.s[1]) * k;
+  }
+  function seasonBuild() {
+    const N = W * H, P = nightPos(); glayers([4, 5, 10]); const tm = GR.lay[4], rain = GR.lay[5], amp = GR.lay[10], D = SEASON.px = SEASON.px && SEASON.of === GR ? SEASON.px : new Uint8Array(4 * N);
+    const s = SEASON.s, dir = m => { const a = 2 * Math.PI * m / 12; return s[0] * Math.cos(a) + s[1] * Math.sin(a); };
+    // how far the north stands toward its warmest month (mid July), its spring, its dry late summer and its autumn
+    const warm = dir(6.5), spring = dir(4), dry = dir(7.8), fall = dir(9.7), up = x => Math.max(0, x) ** 1.5;
+    for (let i = 0, o = 0; i < N; i++, o += 4) {
+      const north = P[3 * i] >= 0 ? 1 : -1, a = amp[i], t = tm[i] + a * warm * north, b = GR.g21[i], land = GR.h8[i] > 0, some = Math.min(1, a / 8);
+      let sn = 0, tint = 0, kind = 0, fresh = 0;
+      if (land && !GR.lake[i]) {
+        // snow where the month's mean is under a degree or two, thin where little falls
+        sn = Math.max(0, Math.min(1, (1.5 - t) / 5)) * Math.min(1, 0.35 + rain[i] / 400);
+        const lf = (SEASON_LEAF[b] || 0) * up(fall * north), st = (SEASON_STRAW[b] || 0) * up(dry * north);
+        if (lf >= st) { tint = lf * some; kind = 1; } else tint = st * some;
+        fresh = (SEASON_FRESH[b] || 0) * up(spring * north) * some;
+      } else sn = Math.max(0, Math.min(1, (-2.5 - t) / 5));
+      D[o] = 255 * sn; D[o + 1] = 255 * Math.min(1, tint); D[o + 2] = 255 * kind; D[o + 3] = 255 * Math.min(1, fresh);
+    }
+    SEASON.of = GR; SEASON.at = s.slice(); SEASON.built++; SEASON.turn = performance.now();
+  }
+  // built again when the shown season has moved a little (about four days of a slow year), a few times a second at most
+  function seasonLayer() {
+    if (!SEASON.s) SEASON.s = seasonNow();
+    if (!timer || seasonDate !== null) SEASON.s = seasonNow();   // (stopped, the map shows the date it stands on)
+    const moved = !SEASON.at || SEASON.of !== GR ? 9 : Math.hypot(SEASON.s[0] - SEASON.at[0], SEASON.s[1] - SEASON.at[1]);
+    if (moved > 0.03 && (moved > 1 || performance.now() - SEASON.turn > 200)) seasonBuild();
+    return SEASON;
+  }
+  if (BENCH) BENCH.seasonTo = m => { seasonDate = m; SEASON.at = null; drawMap(); };
+  if (BENCH) BENCH.season = () => { const D = SEASON.px; let snow = 0, tint = 0, fresh = 0; if (D) for (let o = 0; o < D.length; o += 4) { if (D[o] > 127) snow++; if (D[o + 1] > 60) tint++; if (D[o + 3] > 60) fresh++; } return { built: SEASON.built, s: SEASON.s, snow, tint, fresh }; };
   // ---------- the living map (M8 slice 4): weather (item 75) ----------
   // Raven, 4 Dec: "I want more dynamic weather events". Thesis (the ground prototype): clouds
   // drifting over the map, for atmosphere. Counter (her rule: motion follows change, and
@@ -340,7 +389,7 @@
     SIGN_PAL = { S: dim, D: line, r: pk("red"), C: line2, M: faint, P: fg, F: pk("red"), R: ROOF[2], W: WALL, T: ROOF[3], G: stone };
     WAY.sprites.clear();
   }
-  function livingReset() { nightReset(); wayReset(); wxReset(); tradeReset(); movesReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
+  function livingReset() { SEASON.s = null; SEASON.at = null; nightReset(); wayReset(); wxReset(); tradeReset(); movesReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
   const chord = (P, a, b) => Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]) / 127;
   // each region's places, best first: its seat, then the land a town would grow on
   function townSites() {
