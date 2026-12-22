@@ -4,6 +4,8 @@ CREATE TABLE IF NOT EXISTS runs (
   first  TEXT NOT NULL,      -- when the first log of the run arrived (UTC)
   upd    TEXT NOT NULL,      -- when the newest arrived
   v      TEXT, seed INTEGER, era INTEGER, y INTEGER, over INTEGER, nlines INTEGER,
-  doc    TEXT NOT NULL
+  doc    TEXT NOT NULL,
+  pid    TEXT NOT NULL DEFAULT ''   -- the browser's random number (item 595); '' from builds before it
 );
+CREATE INDEX IF NOT EXISTS runs_pid ON runs (pid);
 CREATE INDEX IF NOT EXISTS runs_upd ON runs (upd);
