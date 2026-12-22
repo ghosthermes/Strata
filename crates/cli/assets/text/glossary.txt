@@ -136,7 +136,7 @@ text = It can run into debt, as far as a year of its income: see debt.
 voice = Engine
 title = Debt
 text = Since 0.56 a treasury that runs dry borrows, as far as a year of its income, and pays six in a hundred a year on what it owes. The lenders are a class: where capital may own, the interest goes into capital's pool and builds for capital; elsewhere the lenders are abroad and the interest leaves the realm.
-text = A realm that owes more than a year of its income defaults. Its creditors take their due in kind: the realm's own buildings, at what the last crash wrote them down to, pass to capital (on the land, under the lords, to the estates) until the debt is met, and what nobody at home may take is repudiated. Then its credit is shut for ten years: it spends only what it has. Other realms borrow and default by the same rules.
+text = A realm that owes more than a year of its income defaults. Its creditors take their due in kind: the realm's own buildings, at what the last crash wrote them down to, pass to capital (on the land, under the lords, to the estates) until the debt is met, and what nobody at home may take is repudiated. Then its credit is shut for ten years: it spends only what it has. What falls due unpaid in those years is owed at interest like any debt, and is a second default only past the same limit. Other realms borrow and default by the same rules.
 
 [surplus]
 voice = Engine

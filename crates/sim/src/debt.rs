@@ -248,7 +248,12 @@ impl crate::history::Sim {
                 self.polities[p].purse.pools[CAPITAL] += out;
             }
             let owed = owed + out;
-            if owed <= terms.months * rate.max(0.0) && shut <= 0 {
+            // (item 541, from the first games strangers sent: a realm whose credit was shut
+            // defaulted again on any arrears at all, twice in four years, each time for its works.
+            // Shut credit stops new borrowing; what falls due unpaid is owed like any debt, and
+            // only past the same limit is it a second default. Victoria 3 does the same: a state
+            // in default stays there, it does not default afresh each year.)
+            if owed <= terms.months * rate.max(0.0) {
                 continue;
             }
             // default: the creditors take the realm's works at their written-down worth
@@ -517,6 +522,36 @@ mod tests {
             assert!(x.treasury.abs() < 1e-9, "{id}: a default leaves nothing owed");
             assert_eq!(x.credit(), 0.0, "{id}: credit is shut after a default");
         }
+    }
+
+    /// Arrears while credit is shut are owed like any debt: a second default only past the
+    /// same limit (item 541).
+    #[test]
+    fn arrears_under_shut_credit_are_not_a_second_default() {
+        let mut sim = Sim::new(generate(3, 24), 3);
+        for y in 1..=20 {
+            sim.step(y);
+        }
+        let p = (0..sim.polities.len()).find(|&p| sim.polities[p].alive).unwrap();
+        let t = terms(bank_of(&sim.polities[p].purse.enacted));
+        {
+            let x = &mut sim.polities[p].purse;
+            x.rate = 10.0;
+            x.shut = 6;
+            x.treasury = -5.0;
+        }
+        let defaults = sim.polities[p].purse.defaults;
+        sim.debt_year(21);
+        let x = &sim.polities[p].purse;
+        assert_eq!(x.defaults, defaults, "half a month's income in arrears is no default");
+        assert_eq!(x.shut, 5, "and the years its credit is shut go on counting down");
+        assert!(x.treasury < -5.0, "it pays interest on the arrears");
+        assert_eq!(x.credit(), 0.0, "and still cannot borrow");
+        sim.polities[p].purse.treasury = -(t.months * 10.0 + 1.0);
+        sim.debt_year(22);
+        let x = &sim.polities[p].purse;
+        assert_eq!(x.defaults, defaults + 1, "past the limit it defaults again");
+        assert_eq!(x.shut, t.shut);
     }
 
     /// The credit triangle's reading (slice 1): no debt, no tension; at the limit the works
