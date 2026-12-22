@@ -1141,18 +1141,53 @@
       const w = 0.8 + 2.6 * Math.sqrt(v), col = C("fg");
       for (const [lw, a] of [[w + 4, 0.13], [w, 0.95]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(X1, Y1); ctx.lineTo(X2, Y2); ctx.stroke(); }
       ctx.setLineDash([]);
-      // a head two thirds of the way along, so the direction reads (as the causes' rays do)
+      // (a still head two thirds of the way along stands only where no motion is wanted: the
+      // travelling marks of item 572 say the direction otherwise)
+      if (!still) continue;
       const L = Math.hypot(X2 - X1, Y2 - Y1) || 1, ux = (X2 - X1) / L, uy = (Y2 - Y1) / L, mx = X1 + (X2 - X1) * 0.66, my = Y1 + (Y2 - Y1) * 0.66, hs = 2.5 + 0.9 * w;
       ctx.globalAlpha = 1; ctx.fillStyle = C(GOOD_INK[g]); ctx.strokeStyle = C("deep"); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(mx + ux * hs, my + uy * hs); ctx.lineTo(mx - ux * hs * 0.7 - uy * hs * 0.7, my - uy * hs * 0.7 + ux * hs * 0.7); ctx.lineTo(mx - ux * hs * 0.7 + uy * hs * 0.7, my - uy * hs * 0.7 - ux * hs * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
     ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineCap = "butt";
   }
+  // The goods on the move (item 572; Raven, 17 Dec 2026: the map displays "don't really move or
+  // visually indicate gameplay or trends of systems"). Thesis: a ray with one head says where a
+  // good went. Counter: nothing on the chart moves, so a lane that carries the realm's bread reads
+  // like one that carries a cartload, and the eye has to find each head to learn the direction.
+  // Synthesis: along every ray drawn, marks in the good's ink travel from the seat that sold to
+  // the seat that bought, larger on a lane that carried more. They run on the caravans' clock, so
+  // they move while the game's clock runs and stand still when it is paused.
+  const FLOW_GAP = 24, FLOW_PACE = 16;
+  const tradeFlowOn = () => started && !!F && overlay === "trade" && chartOn() && !!SL[2];
+  function tradeFlow(ctx) {
+    if (!tradeFlowOn()) return;
+    const j = tradePull(); if (!j) return;
+    const g = TRADE.g, top = Math.max(1e-6, ...j.l.map(l => Math.abs(l[3][g])));
+    const at = r => { const [x, y] = world.regions[r].cap; return [x + 0.5, y + 0.5]; };
+    ctx.save(); ctx.fillStyle = C(GOOD_INK[g]); ctx.strokeStyle = C("deep"); ctx.lineWidth = 1;
+    for (const l of j.l) {
+      const [a, b, , q] = l; let [x1, y1] = at(a), [x2, y2] = at(b);
+      if (x2 - x1 > W / 2) x2 -= W; else if (x1 - x2 > W / 2) x2 += W;
+      if (Math.abs(y2 - y1) > 90 || Math.abs(x2 - x1) > 90) continue;
+      if (q[g] < 0) [x1, y1, x2, y2] = [x2, y2, x1, y1];
+      const v = Math.abs(q[g]) / top; if (v < 0.06) continue;
+      const X1 = x1 * cw, Y1 = y1 * chh, X2 = x2 * cw, Y2 = y2 * chh, L = Math.hypot(X2 - X1, Y2 - Y1); if (L < FLOW_GAP) continue;
+      const ux = (X2 - X1) / L, uy = (Y2 - Y1) / L, hs = 3.5 + 3 * Math.sqrt(v);
+      // (each lane's marks keep their own place in the step, so the chart does not pulse as one)
+      for (let d = (TRADE.t * FLOW_PACE + ghash(a * 31 + b, 7) * FLOW_GAP) % FLOW_GAP; d < L; d += FLOW_GAP) {
+        const mx = X1 + ux * d, my = Y1 + uy * d;
+        if (!seen(mx, my, 8)) continue;
+        ctx.beginPath(); ctx.moveTo(mx + ux * hs, my + uy * hs); ctx.lineTo(mx - ux * hs * 0.7 - uy * hs * 0.7, my - uy * hs * 0.7 + ux * hs * 0.7); ctx.lineTo(mx - ux * hs * 0.7 + uy * hs * 0.7, my - uy * hs * 0.7 - ux * hs * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke();
+        TRADE.flow++;
+      }
+    }
+    ctx.restore();
+  }
   // the chart's key: the good it shows, picked from the row, and what its colours say
   function tradeKey() {
     // (each good is its sign alone, but the one shown, which carries its name: the key is one line)
     const pick = (world.goods || []).map((n, g) => '<button type="button" class="badge" data-tradeg="' + g + '" aria-pressed="' + (g === TRADE.g) + '" aria-label="' + esc(n) + '" title="' + esc(n) + '" style="--b:var(--' + GOOD_INK[g] + ')">' + GOOD_GLYPH[g] + (g === TRADE.g ? " " + esc(n) : "") + "</button>").join("");
-    return '<span class="tgoods">' + pick + "</span> " + [["red", "short"], ["orange", "dear"], ["aqua", "cheap"]].map(([c, l]) => '<span><i style="background:var(--' + c + ')"></i>' + l + "</span>").join(" ") + " <span>rays: what went, wider is more, dashed by sea</span>";
+    return '<span class="tgoods">' + pick + "</span> " + [["red", "short"], ["orange", "dear"], ["aqua", "cheap"]].map(([c, l]) => '<span><i style="background:var(--' + c + ')"></i>' + l + "</span>").join(" ") + " <span>rays: wider is more, dashed by sea, marks run to the buyer</span>";
   }
   $("key").addEventListener("click", e => { const b = e.target.closest("[data-tradeg]"); if (!b) return; TRADE.g = +b.dataset.tradeg; drawMap(); });
   // a region's line in the map's tooltip, in the Trade chart
