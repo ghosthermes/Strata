@@ -57,6 +57,9 @@
     if (/remade .* after its own order/.test(text)) return ["Remade from above", col];
     if (/victors put their own order in|and imposed \w+ relations/.test(text)) return ["Order imposed by war", col];
     if (/front turned/.test(text)) return ["Front turned", "orange"];
+    // a province that takes up the order its capital already has, and stays (history.rs)
+    const own = text.match(/took up the order of the (Fiefs|Combine|Free Commune|Directorate)\b/);
+    if (own) return ["Joined in full", TURN_COL[["Fiefs", "Combine", "Free Commune", "Directorate"].indexOf(own[1])]];
     return ["Change of order", "purple"];
   }
   function realmStory(p, idx) {

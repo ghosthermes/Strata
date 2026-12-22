@@ -25,3 +25,5 @@
   than the old copy.
 - Concede reforms (wages +0.17, bread cheaper) reads 13 in 100; the gate read it at 8. The
   unplayed table is unchanged by it.
+
+Story badge (21 Dec, follows 483): a province that takes up its capital's order and stays reads Joined in full, in that order's colour, where it read a bare Change of order. The branch's world met the case in the start screen test; main's code has the same gap.
