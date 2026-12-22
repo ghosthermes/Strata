@@ -45,3 +45,5 @@
   Under any other bank law the lever is held and not shown. Measured on 32 worlds: at 7 in 100
   it moves hunger by 30%, at 1 in 100 unrest by 16%; the Central bank law still moves tools by
   17%. Test `discount_tests` in `debt.rs`; page check in `tools/page/pace.js`.
+
+Glossary (21 Dec): the banks and the bank run explain themselves on hover.

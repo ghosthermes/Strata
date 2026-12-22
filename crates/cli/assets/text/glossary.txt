@@ -878,3 +878,15 @@ voice = Engine
 title = Pace of work
 text = How hard the day is driven, from Slack to Speed-up. A harder pace gets more from each hand, and half of what it gains is taken as hands shed.
 text = It wears people. Keeping a worker costs more, more die at the work, and hands driven together organise faster. The Ten-hour day forbids the Speed-up.
+
+[bank law]
+voice = Engine
+title = The banks
+text = Who lends, and on what terms. By custom the realm may owe a year of its income at 6% and the works borrow little. Free banking: 18 months at 8%, a default shuts credit for 5 years, and the banks lend the works furthest.
+text = A Chartered bank: 18 months at 4%. A Central bank: 24 months at 3%, half the interest comes back to the treasury, and the realm sets the Discount rate.
+
+[bank run]
+voice = Engine
+title = Bank run
+text = A slump calls the loans in where the works owe a tenth of a year's output or more. Half the debt fails, and hands and tools go with the houses that held it.
+text = The realm answers: carry the bank on the treasury, suspend payment by order, or let the houses fail. Under Limited liability three quarters of the debt fails, all at the lenders' loss, and a quarter fewer hands and tools are lost.
