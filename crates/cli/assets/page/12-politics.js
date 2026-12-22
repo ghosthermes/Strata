@@ -357,7 +357,7 @@
   }
   function lawCard(i) {
     const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".figwin");
-    if (!s || s.over || !started || (!c.hidden && !up)) return;
+    if (!s || s.over || !started || (!c.hidden && !up && !c.classList.contains("float"))) return;
     const l = (s.laws || []).find(x => x[0] === i); if (!l) return;
     if (!up) { figRan = !!timer; pause(); }
     const [, label, kind, text, , fx, back, done, binds, decreed, group, rival, st] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform;

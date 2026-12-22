@@ -7,7 +7,7 @@
 </style>
 
 <div class="frame" id="frame">
-  <div id="loading" role="status" aria-live="polite"><div class="win"><b>STRATA</b><span id="loadwhat">Loading the engine</span><small id="loadnote">One file, no server: the whole simulation is in this page. A few seconds.</small></div></div>
+  <div id="loading" role="status" aria-live="polite"><div class="win"><b>STRATA</b><span id="loadwhat">Loading the engine</span><small id="loadnote">One file, no server: the whole simulation is in this page. A few seconds.</small></div><div class="loadtip" id="loadtip" hidden><h4 id="loadtiph"></h4><div id="loadtipb"></div><button type="button" id="loadtipnext">Another tip</button></div></div>
   <div id="deskonly" role="note"><span><b>Best on desktop.</b> Strata is drawn for a wide screen and a mouse.</span><button type="button" aria-label="Close this note" onclick="this.parentNode.hidden=true">Close</button></div>
   <div class="top" id="top">
     <button class="brand" id="brand" data-tiphead="Strata" title="Main menu, save and load, about" aria-label="Strata: menu" style="background:none;border:0;padding:0;box-shadow:none;cursor:pointer"><canvas id="logo" aria-hidden="true"></canvas></button>
@@ -65,10 +65,10 @@
       <span id="key"></span>
     </div>
     <!-- (item 551) what wants an answer, down the right edge -->
-    <div class="outliner" id="outliner" data-tut="outliner"><button id="waiting" data-tut="waiting" hidden aria-live="polite">1 decision waiting</button><div class="alerts" id="alerts" data-tut="alerts" hidden></div></div>
+    <div class="outliner" id="outliner" data-tut="outliner"><button id="waiting" data-tut="waiting" hidden aria-live="polite">1 decision waiting</button><button id="parked" data-tut="parked" hidden></button><div class="alerts" id="alerts" data-tut="alerts" hidden></div><div class="pins" id="pins" data-tut="pins" hidden></div></div>
   </div>
   <div class="side" id="side" data-tut="panel">
-    <div class="panelhead" id="panelhead"><b id="paneltitle"></b><button type="button" id="panelclose" data-tut="panel-close" aria-label="Close this page" aria-keyshortcuts="Escape" title="Close this page. Esc does the same.">×</button></div>
+    <div class="panelhead" id="panelhead"><b id="paneltitle"></b><nav class="paneltabs" id="paneltabs" aria-label="Pages of this screen"></nav><button type="button" id="panelwide" data-tut="panel-wide" aria-pressed="false" aria-label="Wide page" title="Wide page: this page over the whole map, or back beside it.">▢</button><button type="button" id="panelclose" data-tut="panel-close" aria-label="Close this page" aria-keyshortcuts="Escape" title="Close this page. Esc does the same.">×</button></div>
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-realm" aria-controls="pane-realm" aria-selected="true" data-tab="realm">Realm</button>
       <button role="tab" id="tab-region" aria-controls="pane-region" aria-selected="false" data-tab="region">Region</button>

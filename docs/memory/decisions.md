@@ -2,6 +2,8 @@
 
 Dates are Pacific time. Quotes are Ghosthermes' own words.
 
+- 2026-12-22 Strata must be runnable by Ghosthermes alone, with no AI assistant, from about 2027-01-01. The guide is docs/RUNNING-ALONE.md; work lands on main, not on branches; records for posterity go on the hub, decisions come to the project chat ("anything that needs me put it here for approvals and decisions or strata hub for posterity").
+- 2026-12-22 Promotion posts are run by hand in January ("i will save working on these manual promotion runs for january"). The kit is release/promo-kit/JANUARY.md. r/WebGames is one post per three months, so it goes last.
 - 2026-12-22 A basic automatic tutorial (item 547): a box the first time a part of the screen is used, with that part outlined. Every box can turn them off for good, kept on the device; settings turn them back on. This replaces "No tutorial script" of 2026-11-29. Boxes anchor on `data-tut` names, never on position.
 - 2026-12-22 Balance may be tuned for play "even if its following the materialist engine rules": "we can tweak the balance without adjusting the determinism of the engine, so rebalancing on each update isnt a nightmare." Figures tuned for play live on one sheet, `crates/sim/data/balance.txt`; a rule still changes only by an approved design. Item 570.
 - 2026-12-17 Every named Update gets a new itch cover image (630x500) drawn by the game's code: "for every Update, create a new itch.io icon for the game".
@@ -45,4 +47,4 @@ Dates are Pacific time. Quotes are Ghosthermes' own words.
   Controls are five buttons per lever, not sliders. No tutorial script, tooltips in place.
 - 2026-11-27 Rust. Never servers. Monetization first, product second. Argue against every conclusion before moving on.
 - 2026-12-22, the frame follows Victoria 3 in shape, position and flow (Ghosthermes): top bar of figures, left rail of pages, a page docked left that shuts, clock and alerts on the right edge, lens at the bottom centre. Layout only; Strata keeps its own art, marks and words. New pages join the rail (`RAIL` in page/16-region.js); nothing new takes a fixed share of the frame. Elements the tutorial points at keep their `data-tut` names when moved.
-
+- 2026-12-22, windows follow Victoria 3 too (Ghosthermes): the pages of politics take the whole screen, and any page can; an event's window stands over the map without dimming the game, says on its head whether it holds the clock, lapses or is news, and can be set aside to the right edge. Only a great question holds the clock. The tutorial never does.

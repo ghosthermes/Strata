@@ -13,7 +13,7 @@
   const leverLinks = s => s.levers.map(l => '<button data-sub-go="' + leverHome(l[0]) + '" data-lever-go="' + esc(l[0]) + '">' + esc(l[0]) + "</button>").join("");
   function figCard(key) {
     const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".figwin");
-    if (!c.hidden && !up) return;                       // another card has the floor
+    if (!c.hidden && !up && !c.classList.contains("float")) return;                       // another card has the floor
     if (LEDGERWIN[key]) { ledgerCard(key, up); return; }
     if (!up) { figRan = !!timer; pause(); }
     const [k, title] = FIGWIN[key], g = G[key], idx = realmIdx(), pop = idx.reduce((a, i) => a + F.r[i][2], 0) || 1, all = idx.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
@@ -125,7 +125,7 @@
   }
   function eventCard(key) {
     const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".figwin");
-    if (!s || s.over || !started || (!c.hidden && !up)) return;
+    if (!s || s.over || !started || (!c.hidden && !up && !c.classList.contains("float"))) return;
     const kind = key.slice(0, key.indexOf(":")), id = key.slice(kind.length + 1);
     let t = threads[key];
     if (!t && kind === "strain" && world.regions[+id]) t = { key, beats: [], title: +id === s.region ? "Strain in the capital" : "Strain in " + world.regions[+id].name, reg: +id, face: null };
