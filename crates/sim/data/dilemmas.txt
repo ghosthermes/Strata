@@ -68,6 +68,28 @@ option = Raise the tribute while it is easy | -60 | tribute +0.062 | The tribute
 option = Clear new fields with the surplus | 120 | capacity +0.1, tools +0.08 | New fields were cleared around {region}.
 option = Leave things as they are | 0 | info -0.016 | A quiet, fat year passed at {region}.
 
+[mill_right]
+mode = tributary
+when = hunger < 0.35, unrest < 0.4
+cooldown = 16
+voice = ruling reaction
+title = The lord's mill
+text = A lord near {region} has raised a mill on the stream. He asks that the villages be bound to grind there, one sack in sixteen kept as toll.
+option = Bind the villages to the mill | -50 | tribute +0.06, tools +0.05, info +0.06 | The villages around {region} were bound to grind at the lord's mill.
+option = Raise a mill free of toll | 110 | tools +0.1, capacity +0.07, info -0.03 | A mill free of toll was raised at {region} at the realm's cost.
+option = Leave the querns turning | 0 | | The villages around {region} went on grinding by hand.
+
+[market_charter]
+mode = tributary
+when = unrest < 0.35, org < 0.3
+cooldown = 16
+voice = mid aware
+title = The townsmen ask for a market
+text = Traders and craftsmen at {region} ask for a charter: a weekly market under their own wardens, free of the lords' stallage.
+option = Sell them the charter | -70 | tools +0.07, ruling.org -0.04 | The townsmen of {region} bought a market charter from the lords.
+option = Grant it freely | 0 | tools +0.1, capacity +0.05, ruling.org -0.06 | A market charter was granted freely at {region}.
+option = Keep the market in the lords' hands | 0 | tribute +0.03, ruling.org +0.03 | The market at {region} stayed in the lords' hands.
+
 [walkout]
 major = yes
 mode = capitalist
