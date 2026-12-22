@@ -42,7 +42,7 @@ text = Red: worse, or the order falls
 [mapmode]
 voice = Engine
 title = Map views
-text = Each view colours the same land by one figure, such as hunger, unrest or trade. Rest the pointer on the map in any view to read the figure.
+text = Each view colours the same land by one figure, such as want, unrest or trade. Rest the pointer on the map in any view to read the figure.
 
 [strata]
 voice = Engine

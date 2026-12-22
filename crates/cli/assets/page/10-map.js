@@ -272,7 +272,7 @@
     else if (overlay === "mode") items = MODES.map((m, i) => [MODE_COL[i], m]);
     else if (overlay === "principal") items = world.rotors.map((m, i) => [ROT_COL[i], m]);
     else if (overlay === "unrest") items = [[S("instab-unrest"), "brighter is angrier"]];
-    else if (overlay === "hunger") items = [[S("instab-hunger"), "brighter is hungrier"]];
+    else if (overlay === "hunger") items = [[S("instab-hunger"), "brighter is deeper in want"]];
     else if (overlay === "strain") items = [[S("instab-strain"), "brighter is nearer to breaking"]];
     else if (overlay === "hegemony") items = [[C("fg"), "stained in the colour of the order the ruled read toward, stronger as they withhold consent"], [C("red"), "organic crisis"]];
     else if (overlay === "strength") items = [[S("conflict"), "brighter realms are stronger in arms"]];

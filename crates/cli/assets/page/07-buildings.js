@@ -216,7 +216,7 @@
     if (org || clar) out.push(ex + ": " + [org ? "organisation " + sgn(org) : "", clar ? "clarity " + sgn(clar) : ""].filter(Boolean).join(", ") + " points");
     const T = ["gather", "danger", "skill", "hold"]; const tm = T.map((k, n) => [k, pts(a.temp[n], b.temp[n])]).filter(([, x]) => x);
     if (tm.length) out.push(tm.map(([k, x]) => k + " " + sgn(x)).join(", "));
-    if (un) out.push("unrest " + sgn(un) + " points"); if (hu) out.push("hunger " + sgn(hu) + " points");
+    if (un) out.push("unrest " + sgn(un) + " points"); if (hu) out.push("want " + sgn(hu) + " points");
     const da = a.drift ? a.drift[0] : 0, db = b.drift ? b.drift[0] : 0;
     if (Math.abs(db - da) >= 0.01 && (b.drift || a.drift)) out.push("skilled drift " + pct(da) + " to " + pct(db) + " toward " + creedName((b.drift || a.drift)[1]));
     if (!out.length) out.push("little changes here in " + d.years + " years");
@@ -415,8 +415,8 @@
   const HAND_NAMES = ["Hard levy", "Levy", "Left alone", "Subsidy", "Heavy subsidy"], HAND_BTN = ["Levy×2", "Levy", "Leave", "Aid", "Aid×2"];
   // what each good is for: [with more of it than the realm asks for, with less]
   const GOOD_FOR = [
-    ["hunger falls", "hunger rises"],
-    ["people are warm: hunger falls a little, and the works turn out more", "people are cold: hunger rises a little, and the works turn out less"],
+    ["want falls", "want rises"],
+    ["people are warm: want falls a little, and the works turn out more", "people are cold: want rises a little, and the works turn out less"],
     ["the works turn out more", "the works turn out less"],
     ["unrest cools", "unrest grows"],
     ["the works turn out more", "the works turn out less"],
