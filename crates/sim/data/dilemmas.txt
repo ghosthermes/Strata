@@ -593,3 +593,28 @@ text = A few houses hold most of the plant at {region}, and they have bought up 
 option = Buy the trust out for the treasury | 90 | trust +2, hunger -0.1, capacity +0.06, ruling.org -0.05 | The treasury bought out the trust at {region}.
 option = Break it up by order | 20 | trust +1, hunger -0.06, tools +0.1, ruling.org -0.12 | The trust at {region} was broken up by order and its works sold off in parts.
 option = Let it stand | 0 | trust +3, hunger +0.08, ruling.org +0.08 | The trust at {region} was left standing. It set the price of bread.
+
+# (item 544: a class split by its own gap asks a question. `split_labour` and `split_petty` are
+# how far the class is split, 0 to 0.5; `gapfix` 1 draws labour's incomes together, 2 parts
+# them, 3 and 4 the same for those who work their own)
+[craft_union]
+mode = capitalist
+when = split_labour > 0.05, org > 0.25
+cooldown = 15
+voice = mid aware
+title = The skilled trades want a union of their own
+text = The fitters and engine-men of {region} earn far above a labourer's wage. They ask leave to combine apart from the rest.
+option = Charter the craft unions | 0 | gapfix 2, union -0.3, info -0.08, w -0.08, tools +0.06 | The skilled trades of {region} combined apart from the labourers.
+option = One union for every grade | 15 | gapfix 1, union +0.15, w +0.06 | One union was recognised at {region}, for every trade and grade.
+option = Recognise neither | 0 | union +0.06, info +0.06 | No union was recognised at {region}. The trades met without leave.
+
+[strong_farms]
+mode = capitalist
+when = split_petty > 0.05
+cooldown = 15
+voice = mid aware
+title = The strong farms buy out the ruined
+text = The farms and shops of {region} that owe most are being sold up, and neighbours with money are the buyers.
+option = Stay the forced sales | 10 | gapfix 3, tools -0.06, ruling.org -0.08 | Forced sales were stayed at {region}.
+option = Lend to the small holders | 60 | gapfix 3, hunger -0.06, capacity +0.05 | The treasury lent to the small holders of {region}.
+option = Let the sales run | 0 | gapfix 4, tools +0.1, w -0.05, v -0.03 | The sales ran their course at {region}. The ruined went to the works for wages.

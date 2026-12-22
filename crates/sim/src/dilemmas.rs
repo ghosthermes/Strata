@@ -186,7 +186,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
 
 /// Effects of an answer that fall on the realm's war, bill or laws, not on a region.
 pub fn is_seat_effect(var: &str) -> bool {
-    matches!(var, "weary" | "bill" | "front" | "reserves" | "turn" | "bank" | "trust") || var.starts_with("enact:") || var.starts_with("repeal:")
+    matches!(var, "weary" | "bill" | "front" | "reserves" | "turn" | "bank" | "trust" | "gapfix") || var.starts_with("enact:") || var.starts_with("repeal:")
 }
 
 /// How much of a blow still weighs on the realm a year later, and how much a single blow weighs.
@@ -258,6 +258,9 @@ impl Sim {
             "run" => (r.run > 0) as u8 as f64,
             // how much of the plant a few houses hold (item 514)
             "conc" => r.conc,
+            // how far those who work, and those who work their own, are split by their own gap (item 544)
+            "split_labour" => ex.map(|e| crate::gap::split(r.classes[e].gap(), crate::history::role(r.classes[e].kind))).unwrap_or(0.0),
+            "split_petty" => r.classes.iter().find(|c| matches!(crate::history::role(c.kind), crate::history::Role::Middle)).map(|c| crate::gap::split(c.gap(), crate::history::Role::Middle)).unwrap_or(0.0),
             "strike" => if r.pressure.last_strike > 0 { (year - r.pressure.last_strike) as f64 } else { 999.0 },
             "treasury" => self.seat.as_ref().map(|s| s.treasury).unwrap_or(0.0),
             // what the other systems are doing: war, the law, scriptlets under way, past answers
@@ -295,7 +298,7 @@ impl Sim {
                     self.answer_turn(e.delta.round() as u8, year);
                 }
                 // (carried out in `apply_choice`, which knows the region)
-                "bank" | "trust" => {}
+                "bank" | "trust" | "gapfix" => {}
                 "weary" => {
                     if let Some(s) = self.seat.as_mut() {
                         s.weary = (s.weary + e.delta).clamp(0.0, 20.0);
@@ -485,6 +488,10 @@ impl Sim {
         // and the answer to a trust that has cornered a market (`triangles.rs`, item 514)
         if let Some(e) = afar.iter().find(|e| e.var == "trust") {
             self.trust_answer(i, e.delta.round() as u8, o.cost);
+        }
+        // and an answer that parts a class's incomes or draws them together (`gap.rs`, item 544)
+        if let Some(e) = afar.iter().find(|e| e.var == "gapfix") {
+            self.gap_answer(i, e.delta.round() as u8);
         }
         if d.special {
             // a rising: the last answer lets the province go, any other keeps it for some years

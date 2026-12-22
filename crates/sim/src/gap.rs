@@ -201,6 +201,27 @@ impl Sim {
     }
 }
 
+/// What an answer does to a class's incomes at one stroke: the power they are raised to.
+pub const ANSWER_CLOSE: f64 = 0.75;
+pub const ANSWER_PART: f64 = 1.2;
+
+impl Sim {
+    /// The answer to a class dividing (`dilemmas.txt`, craft_union and strong_farms): 1 draws
+    /// labour's incomes together, 2 parts them, 3 draws together those who work their own, 4
+    /// parts them.
+    pub(crate) fn gap_answer(&mut self, i: usize, kind: u8) {
+        let r = &mut self.regions[i];
+        let who = if kind <= 2 { r.exploited() } else { r.classes.iter().position(|c| matches!(role(c.kind), Role::Middle)) };
+        if let Some(c) = who {
+            let k = if kind % 2 == 1 { ANSWER_CLOSE } else { ANSWER_PART };
+            for s in r.classes[c].shape.iter_mut() {
+                *s = crate::det::pow(s.max(1e-9), k);
+            }
+            crate::society::normalise(&mut r.classes[c].shape);
+        }
+    }
+}
+
 /// A year's step of a class's incomes toward the gap its conditions call for: every income is
 /// raised to one power, a little over one to part them, a little under to close them. The mean
 /// is put back to one by the caller (`society::normalise`).
