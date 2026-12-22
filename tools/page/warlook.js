@@ -43,8 +43,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     ok(Math.max(...got.roads) >= 2, `the page keeps the war's road month by month (${got.roads.join(', ')})`);
     // a war that ended on the way stands as a card over the game (item 517): carry on past it
     await p.evaluate(() => { const c = document.querySelector('.warend'); if (c) [...c.querySelectorAll('button')].find(b => /Carry on/.test(b.textContent))?.click(); }); await p.waitForTimeout(200);
-    await p.click('[data-tab="realm"]'); await p.waitForTimeout(300);
-    const sub = await p.$('[data-sub="war"]'); if (sub) await sub.click(); await p.waitForTimeout(600);
+    await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(300);
+    const sub = await p.$('[data-rail="realm:war"]'); if (sub) await sub.click(); await p.waitForTimeout(600);
     ok(await p.locator('svg.road').count() >= 1, "the war window draws the war's road");
     const heads = await p.locator('.war h3').allTextContents();
     ok(heads.some(h => h.startsWith('The dead')), 'the war window counts the dead by class');

@@ -44,7 +44,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
       continue;
     }
     await p.click(`#card .row [data-sub-go="${sub}"]`); await p.waitForTimeout(300);
-    ok(await p.evaluate(() => document.querySelector('#card').hidden) && await p.locator(`[data-sub="${sub}"][aria-pressed="true"]`).count() === 1, `${title}: the button closes the window on the ${sub} page`);
+    ok(await p.evaluate(() => document.querySelector('#card').hidden) && await p.locator(`[data-rail="realm:${sub}"][aria-pressed="true"]`).count() === 1, `${title}: the button closes the window on the ${sub} page`);
   }
   // the clock: stopped while a window is open, running again after
   await p.keyboard.press('Space'); await p.waitForTimeout(300);

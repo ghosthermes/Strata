@@ -993,3 +993,68 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
 /* a phone-width window is told once that the game is drawn for a desk (item 530); desktop never sees it */
 #deskonly { display: none; }
 @media (max-width: 760px) { #deskonly:not([hidden]) { display: flex; position: fixed; left: 0; right: 0; top: 0; z-index: 41; gap: 0.8em; align-items: center; justify-content: space-between; padding: 0.6em 0.8em; background: var(--deep); border-bottom: 1px solid var(--yellow); color: var(--fg); font-size: 14px; line-height: 1.35; } #deskonly b { font-weight: 400; color: var(--yellow); } }
+
+/* ---------- Victoria 3's frame (items 550 to 552, 95, 368, 526) ----------
+   Raven, 22 Dec: "free up screen space", "adhere to Victoria 3's ui design a lot harder. at least
+   in shape, position, and flow." In play on a wide screen: one top bar (the realm and its figures),
+   a rail of marks down the left edge, a page that opens beside the rail and shuts again, the date
+   and clock over the map's top right corner with what wants an answer under them, the map's lens
+   at the bottom centre. The map has every part of the frame no open thing stands on. A narrow
+   screen, and the screen where a seat is chosen, keep the stacked frame. */
+.top { position: static; }
+.top > .ticker { font-size: calc(1em / 0.85); order: 9; flex: 0 0 calc(100% + 1.36em); margin: 0 -0.68em -0.38em; border-top: 1px solid var(--ink); border-bottom: 0; min-width: 0; }
+.timebox { display: contents; }
+.rail, .panelhead { display: none; }
+.outliner { display: flex; gap: 0.3em; min-width: 0; }
+.outliner > .alerts { flex: 1 1 auto; min-width: 0; }
+@media (orientation: portrait) { .mapw { grid-template-rows: minmax(0, 1fr) auto auto; } }
+@media (orientation: landscape) {
+  body.choosing .outliner { display: none; }
+  body:not(.choosing) .frame { --toph: 3.5em; --railw: 2.9em; grid-template-columns: var(--railw) auto minmax(0, 1fr); grid-template-rows: var(--toph) minmax(0, 1fr) auto; grid-template-areas: "top top top" "rail side map" "tick tick tick"; }
+  /* the top bar: one row */
+  body:not(.choosing) .top { flex-wrap: nowrap; height: var(--toph); box-sizing: border-box; padding: 0 0.5em; gap: 0 0.5em; overflow: hidden; }
+  body:not(.choosing) .top > .ticker { order: 0; flex: 1 1 0; margin: 0; align-self: stretch; border: 0; border-left: 1px solid var(--ink); background: none; }
+  body:not(.choosing) .top > .ticker .res { flex: 0 0 auto; padding: 0 0.55em; align-content: center; row-gap: 0; }
+  body:not(.choosing) .top > .ticker .res .v .u { display: none; }   /* the unit is in the figure's tooltip */
+  body:not(.choosing) .top > .ticker .res.ico .k.ik svg.ic { width: 1.25em; height: 1.25em; }
+  body:not(.choosing) .top .brand #logo { height: 1.75em; width: auto; }
+  body:not(.choosing) .top .sp { display: none; }
+  body:not(.choosing) .top > button { font-size: var(--ld-s); padding: 0.3em 0.6em; flex: none; }
+  body:not(.choosing) #who { flex: none; }
+  /* the date and the clock, over the map's top right corner */
+  body:not(.choosing) .timebox { display: flex; align-items: center; gap: 0.6em; position: absolute; right: 0.5em; top: calc(var(--toph) + 0.45em); z-index: 6; padding: 0.25em 0.3em 0.25em 0.6em; background: var(--grain), var(--panel); border: 2px solid var(--ink); box-shadow: var(--raise, 3px 3px 0 #0008); }
+  body:not(.choosing) .timebox .year { font-size: var(--px-m); min-width: 0; }
+  /* what wants an answer, under the clock */
+  body:not(.choosing) .outliner { position: absolute; right: 0.5em; top: 3.4em; z-index: 5; flex-direction: column; align-items: flex-end; gap: 0.3em; max-width: 17em; max-height: 60%; overflow: hidden; pointer-events: none; }
+  body:not(.choosing) .outliner > * { pointer-events: auto; }
+  body:not(.choosing) .outliner > .alerts { flex: none; flex-direction: column; align-items: flex-end; gap: 0.25em; padding: 0; background: none; border: 0; overflow: visible; }
+  body:not(.choosing) .outliner .alerts button { background: var(--grain), var(--panel); box-shadow: var(--raise, 2px 2px 0 #0008); padding: 0.25em 0.6em; max-width: 17em; overflow: hidden; text-overflow: ellipsis; }
+  body:not(.choosing) .outliner #waiting { max-width: 17em; box-shadow: var(--raise, 2px 2px 0 #0008); }
+  /* the rail */
+  body:not(.choosing) .rail { grid-area: rail; display: flex; flex-direction: column; align-items: stretch; gap: 1px; padding: 0.3em 0; min-height: 0; overflow: hidden; background: var(--grain), var(--panel); border-right: 2px solid var(--ink); z-index: 4; }
+  .rail button { position: relative; flex: 0 1 2.5em; min-height: 1.9em; margin: 0 0.2em; padding: 0; display: grid; place-items: center; background: none; border: 1px solid transparent; box-shadow: none; color: var(--dim); cursor: pointer; }
+  .rail button .ic { width: 1.45em; height: 1.45em; fill: currentColor; display: block; }
+  .rail button:hover { color: var(--fg-hi); border-color: var(--line2); }
+  .rail button[aria-pressed="true"] { color: var(--accent, var(--chrome)); background: var(--grain), var(--well, var(--deep)); border-color: var(--ink); box-shadow: inset 3px 0 0 var(--accent, var(--chrome)); }
+  .rail button.gap { margin-top: 0.7em; }
+  .rail button.gap::before { content: ""; position: absolute; left: 0.2em; right: 0.2em; top: -0.4em; border-top: 1px solid var(--line2); }
+  .rail button i { position: absolute; right: 0; top: 0; font: normal var(--ld-s)/1 var(--font-data); color: var(--chrome); pointer-events: none; }
+  .rail button i.hot { color: var(--red); }
+  .rail button i:empty { display: none; }
+  /* the page, docked beside the rail */
+  body:not(.choosing) .side { width: clamp(27em, 31vw + 6em, 41em); grid-template-rows: auto minmax(0, 1fr); border-left: 0; border-right: 2px solid var(--ink); box-shadow: none; }
+  body:not(.choosing) .side > .tabs { display: none; }
+  body:not(.choosing) .side > .panelhead { grid-row: 1; display: flex; align-items: center; justify-content: space-between; gap: 0.6em; padding: 0.1em 0.3em 0.1em 0.8em; border-bottom: 2px solid var(--ink); background: var(--grain), var(--panel); }
+  body:not(.choosing) .side > [id^="pane-"] { grid-row: 2; }
+  .panelhead b { font-family: var(--font-display); font-weight: 400; font-size: var(--px-m); line-height: 1.1; color: var(--accent, var(--chrome)); }
+  .panelhead button { flex: none; width: 1.7em; height: 1.7em; padding: 0; line-height: 1; font-size: var(--px-s); }
+  body:not(.choosing) #pane-realm > nav.subtabs { display: none; }
+  body.panelshut:not(.choosing) .side { display: none; }
+  body:not(.choosing) .mapw { border-right: 0; grid-template-rows: minmax(0, 1fr); }
+  /* the lens: what the map shows, at the bottom centre */
+  body:not(.choosing) .maptools { position: absolute; left: 50%; bottom: 0.45em; transform: translateX(-50%); z-index: 4; width: min(46em, calc(100% - 23em)); box-sizing: border-box; padding: 0.25em 0.5em; border: 2px solid var(--ink); box-shadow: var(--raise, 3px 3px 0 #0008); }
+  body:not(.choosing) #mapfold { display: none; }
+  body:not(.choosing) .modemenu { left: 0; width: min(44em, 100%); }
+  /* news comes in at the bottom right, clear of the page and the clock */
+  body:not(.choosing) #toasts { left: auto; right: 2.9em; top: auto; bottom: 2.6em; width: min(30%, 20em); align-content: end; }
+}

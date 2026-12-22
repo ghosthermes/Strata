@@ -64,7 +64,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check("a control's own note opens in the tip window", !!tip && tip[0] === 'The clock' && /Space pauses/.test(tip[1]) && tip[2] === false, tip);
   await p.mouse.move(700, 500); await p.waitForTimeout(500);
   // at the top speed the pane is drawn again inside a tip's wait: the tip must still open, by its word
-  await p.click('[data-tab="realm"]'); await p.waitForTimeout(200);
+  await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(200);
   await p.keyboard.press('5'); await p.click('#play');
   let opened = 0, placed = 0, tries = 0;
   for (let i = 0; i < 9 && tries < 4; i++) {

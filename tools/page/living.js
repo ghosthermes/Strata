@@ -145,7 +145,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const slack = h => 0.5 * h.regions / Math.max(1, tot(h)) + 0.005;
   ok(sAll === 0 || keys.every(k => Hv['s' + k].bases === Hv['n' + k].bases && Math.abs(Hv['s' + k].reapedShare - Hv['n' + k].reapedShare) <= slack(Hv['s' + k]) + slack(Hv['n' + k])), `south of the equator the same year comes six months on (${keys.map(k => Hv['s' + k].bases + '/' + Math.round(100 * Hv['s' + k].reapedShare)).join(' ')})`);
   // the Buildings page shows each building as the map draws it
-  await p.click('[data-tab="region"]'); await p.waitForTimeout(250);
+  await p.evaluate(() => strataPanel.open('region')); await p.waitForTimeout(250);
   const sub = await p.$('#pane-region [data-sub="buildings"]');
   if (sub) { await sub.click(); await p.waitForTimeout(250); }
   const icons = await p.$$eval('#pane-region img.bico', xs => xs.filter(x => x.offsetParent && x.naturalWidth > 0).length);

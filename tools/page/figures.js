@@ -23,7 +23,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.click('#begin'); await p.waitForTimeout(400);
   await p.click('#play'); await p.waitForTimeout(3000); await p.click('#play'); await p.waitForTimeout(300);
   for (let i = 0; i < 4 && !(await p.$eval('#card', c => c.hidden)); i++) { const go = await p.$('#card #goon'); if (go) await go.click().catch(() => {}); else await p.keyboard.press('Escape'); await p.waitForTimeout(200); }
-  await p.click('[data-tab="legends"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => strataPanel.open('legends')); await p.waitForTimeout(300);
   const everywhere = await p.$('#lf button[data-f="all"]');
   if (everywhere) { await everywhere.click(); await p.waitForTimeout(300); }
   const R = await p.$$eval('#events li > span:last-child', (lis, names) => {

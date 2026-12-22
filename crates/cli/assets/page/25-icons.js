@@ -21,6 +21,11 @@
     war: ["X.........X", "XX.......XX", ".XX.....XX.", "..XX...XX..", "...XX.XX...", "....XXX....", "...XX.XX...", ".XXX...XXX.", "..X.....X..", ".X.X...X.X.", "X.........X"],        // crossed blades
     causes: [".XXXXXXX...", ".XXXXXXXX..", ".XXXXXXX...", ".XXXXXXXX..", ".XXXXXXX...", ".X.........", ".X.........", ".X.........", ".X.........", ".X.........", "XXX........"],     // a banner
     trade: [".....X.....", ".....XX....", ".....XXX...", ".....XXXX..", ".....XXXXX.", ".....X.....", ".....X.....", "XXXXXXXXXXX", ".XXXXXXXXX.", "..XXXXXXX..", "..........."],      // a sail
+    // (item 550) the rail's own marks, for the pages no figure stands for
+    laws: ["..XXXXXXXX.", ".X.......XX", ".X.......X.", "..XXXXXXXX.", "..X......X.", "..X.XXXX.X.", "..X......X.", "..X.XXXX.X.", "..X......X.", ".XXXXXXXXX.", ".X.......X."],        // a scroll
+    hegemony: ["...........", "...XXXXX...", "..X.....X..", ".X..X.X..X.", ".X.......X.", ".X.......X.", "..X.....X..", "...XX.XX...", ".....XX....", "......XX...", "..........."],    // a word spoken
+    region: ["...XXXXX...", "..XX...XX..", "..X..X..X..", "..X.XXX.X..", "..X..X..X..", "..XX...XX..", "...XX.XX...", "....XXX....", ".....X.....", "...........", "..XXXXXXX.."],      // a place marked
+    legends: ["...........", ".XXXX.XXXX.", "X....X....X", "X.XX.X.XX.X", "X....X....X", "X.XX.X.XX.X", "X....X....X", "X.XX.X.XX.X", "X....X....X", ".XXXXXXXXX.", "..........."],     // an open book
   };
   const ICON_D = {};
   // a mark as inline SVG; `name` is what a screen reader says (left out where a word stands beside it)
