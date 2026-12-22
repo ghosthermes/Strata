@@ -2458,7 +2458,7 @@ impl Sim {
                 (Mode::Collapsed, 0.03, "the markets froze and the sprawl fell apart"),
             ],
             Mode::Directorate => vec![
-                (Mode::Directorate, (1.0 + repression) * (0.5 + 1.2 * ruling_org), "the Directorate tightened its grip"),
+                (Mode::Directorate, (1.0 + repression) * (0.5 + 1.2 * ruling_org), "its bureaus closed ranks"),
                 (Mode::Communal, vanguard * 4.0 * (1.0 - repression * 0.5) * mood, "a general rising overthrew the Directorate and founded councils"),
                 (Mode::Capitalist, (middle_org * 0.5 + 0.2 + (r.pressure.stagnant_years as f64 / 20.0).min(1.0) * (r.deprivation * 2.5).min(1.0)) * (1.2 - threat).max(0.15), "the Directorate gave way to a liberal charter"),
                 (Mode::Collapsed, 0.1, "the Directorate fell apart into warring bureaus"),
