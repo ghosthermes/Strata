@@ -1021,6 +1021,8 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
   body:not(.choosing) .top > .ticker .res { flex: 0 0 auto; padding: 0 0.42em; align-content: center; row-gap: 0; }
   /* a cell in the bar: its mark, the figure, and under the figure which way it went and its line */
   body:not(.choosing) .top > .ticker .res.ico { grid-template-columns: auto auto 1fr; column-gap: 0.35em; }
+  body:not(.choosing) .top > .ticker.tight .res { padding: 0 0.2em; }
+  body:not(.choosing) .top > .ticker.tight .res.ico { column-gap: 0.2em; }
   body:not(.choosing) .top > .ticker .res.ico .k.ik { grid-row: 1 / span 2; }
   body:not(.choosing) .top > .ticker .res.ico .v { grid-column: 2 / -1; grid-row: 1; }
   body:not(.choosing) .top > .ticker .res.ico .d { grid-column: 2; grid-row: 2; align-self: center; font-size: var(--ld-s); line-height: 1; }

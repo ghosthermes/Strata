@@ -27,3 +27,5 @@
   unplayed table is unchanged by it.
 
 Story badge (21 Dec, follows 483): a province that takes up its capital's order and stays reads Joined in full, in that order's colour, where it read a bare Change of order. The branch's world met the case in the start screen test; main's code has the same gap.
+
+- The one-row top bar holds a realm with long figures at 1280 wide: when its cells would run past the bar's end they sit closer (class tight on the ticker), so the last figure is not cut off. Found by tools/page/frame.js on this branch's world 6963. Rule that decided: an open page holds still, and every figure in the bar stays in sight (item 550's own check).
