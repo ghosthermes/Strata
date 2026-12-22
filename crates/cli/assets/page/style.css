@@ -1147,3 +1147,24 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
   body.panelfull:not(.choosing) .side > .pane > div > :is(.laws, .strata) > * { break-inside: avoid; margin: 0 0 0.6em; }
   body.panelfull:not(.choosing) .side > .pane > div > h3:not(:first-child) { break-after: avoid; margin-top: 0.4em; }
 }
+
+/* ---------- widgets in place of paragraphs (item 554) ----------
+   Raven, 22 Dec: "the avg window has all these little refined widgets everywhere". */
+.riskhead > .fig { font-size: 1.1em; }
+.rfeeds { display: grid; gap: 0.2em; font-family: var(--font-data); font-size: 0.92em; color: var(--dim); }
+.rfeed { display: grid; grid-template-columns: minmax(0, 1fr) 6em 3em; align-items: center; gap: 0.6em; }
+.rfeed > span { line-height: 1.25; }
+.rfeed .bar { height: 0.5em; background: var(--well-deep, #0b0c0d); border: 1px solid var(--ink, #000); }
+.rfeed .bar i { display: block; height: 100%; }
+.rfeed > .fig { text-align: right; }
+.rbadges { display: flex; flex-wrap: wrap; gap: 0.35em; }
+.rbadge { --c: var(--line2); font-family: var(--font-data); font-size: 0.9em; padding: 0.05em 0.5em; color: var(--fg); background: color-mix(in srgb, var(--c) 16%, var(--well, var(--deep))); border: 1px solid color-mix(in srgb, var(--c) 70%, var(--ink, #000)); }
+details.rread > summary { cursor: pointer; list-style: none; font-family: var(--font-data); font-size: 0.9em; color: var(--dim); }
+details.rread > summary::-webkit-details-marker { display: none; }
+details.rread > summary::before { content: "▸ "; } details.rread[open] > summary::before { content: "▾ "; }
+details.rread > div { margin-top: 0.3em; }
+/* a gauge: its name left, its figure right, its way in under the figure */
+.feeding .meters { grid-template-columns: repeat(auto-fill, minmax(11.5em, 1fr)); gap: 0.6em 1.1em; }
+.feeding .meter > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.4em; }
+.feeding .meter > span > b { margin-left: auto; display: inline-flex; align-items: baseline; gap: 0.3em; }
+.feeding .meter > span > .go { float: none; order: 3; flex-basis: 100%; text-align: right; }
