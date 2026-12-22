@@ -39,14 +39,14 @@ strike_regroup = 24
 rising_spent = 60
 # What a strike that ends with nothing won leaves behind: strength lost, organisation gained.
 strike_costs_strength = 0.2
-# (was 0.02: leaving petitions unanswered cost nothing that lasted; item 542)
-strike_leaves_org = 0.04
+# (0.04 tried for item 542 on 22 Dec: it and the two below thinned five options under the bite
+# gate, so all three stand as they were and 542 stays open)
+strike_leaves_org = 0.02
 # What a rising that burns out leaves behind: strength lost, organisation gained, and how far
 # it pushes the place's temper.
 rising_costs_strength = 0.5
-# (were 0.03 and 0.06; item 542)
-rising_leaves_org = 0.06
-rising_leaves_sway = 0.09
+rising_leaves_org = 0.03
+rising_leaves_sway = 0.06
 
 # ---- The ruler's answers to a cause (causes.rs, answer_cause) ----
 # Strength a bread league loses when grain is carted in.

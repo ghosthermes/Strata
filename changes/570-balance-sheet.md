@@ -1,4 +1,4 @@
-### A balance sheet, and the first rebalance for play (items 570, 540, 542, 546)
+### A balance sheet, and the first rebalance for play (items 570, 540, 546)
 
 Raven, 22 Dec: "id like you to do a general rebalance for player experience, in case anything is just making the game boring. (even if its following the materialist engine rules) we can tweak the balance without adjusting the determinism of the engine, so rebalancing on each update isnt a nightmare."
 
@@ -10,14 +10,14 @@ Raven, 22 Dec: "id like you to do a general rebalance for player experience, in 
 
 **What changed, and why.** Read from the eight longest games sent from itch.io (71 to 378 years) and bots over 250 years on 24 worlds.
 
-- **Habits of living fall in 12 years, not 25** (546). The three long games that sat at 90 to 100% hunger were under late capital, and the people were not starving: they earned more than fed regions did (4.1 against 3.5), but a fall in real wages left them under what they had grown used to, and at 25 years that reading stays pinned for about forty. Unplayed worlds: capital's regions pinned at the ceiling of hunger fell from 10% to 5% (years 160 to 240) and 15% to 8% (240 to 300), both back inside the table's band; changes of ruling order a century went from 26 and 25 to 23 and 24.
-- **An unanswered strike or rising leaves more behind** (542). Organisation gained from a strike that ends with nothing won 0.02 to 0.04; from a rising that burns out 0.03 to 0.06, and its push on the place's temper 0.06 to 0.09. Mean first reign, doing nothing against building and governing: capital 66 against 90 became 47 against 78; Directorate 120 against 143 became 117 against 162. (24 worlds; figures wander by about ten.)
+- **Habits of living fall in 12 years, not 25** (546). The three long games that sat at 90 to 100% hunger were under late capital, and the people were not starving: they earned more than fed regions did (4.1 against 3.5), but a fall in real wages left them under what they had grown used to, and at 25 years that reading stays pinned for about forty. Unplayed worlds: capital's regions pinned at the ceiling of hunger fell from 10% to 5% (years 160 to 240) and 15% to 6% (240 to 300), both back inside the table's band; changes of ruling order a century went from 26 and 25 to 24 and 19.
 - **Speed 5 is ten times speed 4, as 4 is ten times 3** (540). A year took 3 minutes at speed 3, 18 seconds at 4 and under a second at 5; speed 5 now takes about 2 seconds. Speed 3 stays where Raven set it on 30 Nov (half a second a day), and speeds 1, 2 and 4 are as they were.
 
 The table goes from three figures outside their bands to one (capital's early hunger, 0.02 against a floor of 0.05, outside before at 0.04).
 
 **Found and not changed** (each needs more than a figure, or a taste call):
 
+- 542: unanswered strikes and risings still cost nothing that lasts. Tried: organisation left by a spent strike 0.02 to 0.04, by a burned-out rising 0.03 to 0.06, and its push on temper 0.06 to 0.09. Doing nothing then cost a bot more (capital's mean first reign idle against building 66/90 became 47/78), but the bite gate lost five options: the extra organisation drowned Hall, Right to combine and two union answers (8 to 10% against 10), and the temper mark alone took the Mine to 7% against 8. All three figures stand as they were. The cost wants a place that does not raise everyone's organisation.
 - 571: the treasury has nothing to buy. A governing, building bot sat on five years' income in 53 to 74% of years; the largest realm played held 2,000 to 3,000 for 150 years. Costs are flat and income grows with the realm.
 - 572: the reading called hunger is people short of what they are used to, not people starving. At the ceiling it reads as famine while nobody dies of it.
 - 573: the lords' first twenty years ask 0.6 questions a decade (other orders 1.4 to 1.9), and 28 of 47 outside games began at year 0.
