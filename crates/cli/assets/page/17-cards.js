@@ -210,7 +210,11 @@
   // a second. Below it a day lasts 1.2 and 3 seconds, for watching closely. Above it the steps
   // are tenfold and more, for those who want hard simulation: a month in a second and a half,
   // then a year in under a second.
-  const SPEEDS = [90000, 36000, 15000, 1500, 60], FRAME = 40;
+  // (Item 540, from the first outside games: a year took three minutes at speed 3, eighteen
+  // seconds at 4 and under a second at 5, so the players who stayed sat at 5 and a whole game
+  // was over in six minutes. The top three are now even steps: a year in about 108, 14 and 2
+  // seconds. A balance figure, like the engine's sheet in crates/sim/data/balance.txt.)
+  const SPEEDS = [90000, 36000, 9000, 1200, 150], FRAME = 40;
   let dayDue = 0;
   // The clock runs on real time that has passed, and each tick books the next one only when its
   // own work is done. A slow phone then runs late instead of piling ticks up, and a tap on

@@ -2,6 +2,7 @@
 
 Dates are Pacific time. Quotes are Ghosthermes' own words.
 
+- 2026-12-22 Balance may be tuned for play "even if its following the materialist engine rules": "we can tweak the balance without adjusting the determinism of the engine, so rebalancing on each update isnt a nightmare." Figures tuned for play live on one sheet, `crates/sim/data/balance.txt`; a rule still changes only by an approved design. Item 570.
 - 2026-12-17 Every named Update gets a new itch cover image (630x500) drawn by the game's code: "for every Update, create a new itch.io icon for the game".
 - 2026-12-17 The backlog is cut into named Updates on a weekly-to-monthly cadence; "patches are not Updates". "the expansions as they were are no longer expansions, but just backlog ideas": M7 is no longer a separate track. Rule in docs/PROCESS.md, "Updates"; column I of the Backlog sheet.
 - 2026-12-17 The itch page is updated only for named releases ("true version releases, not patches"), about monthly. Named releases take geologic stages oldest first, Victoria style: 0.147.0 is "Fortunian", next is "Wuliuan". Rule and list in docs/PROCESS.md.

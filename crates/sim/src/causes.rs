@@ -305,7 +305,9 @@ pub struct Try {
 }
 
 /// How long a cause lies low after its rising has burned out, in months.
-pub const SPENT: i32 = 60;
+pub fn spent_months() -> i32 {
+    crate::balance::sheet().rising_spent as i32
+}
 /// How long a strike holds out unanswered, in months, and how long its people then need
 /// before they can come out again (item 298).
 ///
@@ -317,8 +319,12 @@ pub const SPENT: i32 = 60;
 /// Synthesis: as a rising is spent after a year, a strike is spent after a year. The strikers
 /// go back with nothing won, poorer (the cause's strength falls) and better organised (they
 /// learned to stand together), and their cause goes back to a petition and gathers again.
-pub const STRIKE_MONTHS: i32 = 12;
-pub const REGROUP: i32 = 24;
+pub fn strike_months() -> i32 {
+    crate::balance::sheet().strike_months as i32
+}
+pub fn regroup() -> i32 {
+    crate::balance::sheet().strike_regroup as i32
+}
 
 impl Sim {
     fn polity_stance(&self, p: usize, modes: &[Mode]) -> f64 {
@@ -807,15 +813,16 @@ impl Sim {
                 }
             }
             // a strike cannot hold out for ever either: after a year the fund is dry (item 298)
-            if self.causes[k].rung == 1 && self.causes[k].on_rung >= STRIKE_MONTHS {
+            if self.causes[k].rung == 1 && self.causes[k].on_rung >= strike_months() {
+                let b = crate::balance::sheet();
                 let c = &mut self.causes[k];
                 c.rung = 0;
                 c.on_rung = 0;
-                c.rest = REGROUP;
-                c.strength = (c.strength - 0.2).max(0.06);
+                c.rest = regroup();
+                c.strength = (c.strength - b.strike_costs_strength).max(0.06);
                 let (name, class) = (c.name.clone(), c.class);
                 if let Some(e) = self.regions[i].class(class) {
-                    self.regions[i].classes[e].org = (self.regions[i].classes[e].org + 0.02).min(0.99);
+                    self.regions[i].classes[e].org = (self.regions[i].classes[e].org + b.strike_leaves_org).min(0.99);
                 }
                 if mine {
                     let rn = self.regions[i].name.clone();
@@ -828,13 +835,14 @@ impl Sim {
                 let c = &mut self.causes[k];
                 c.rung = 0;
                 c.on_rung = 0;
-                c.rest = SPENT;
-                c.strength = (c.strength - 0.5).max(0.06);
+                let b = crate::balance::sheet();
+                c.rest = spent_months();
+                c.strength = (c.strength - b.rising_costs_strength).max(0.06);
                 let (name, class) = (c.name.clone(), c.class);
                 let r = &mut self.regions[i];
-                r.sway(0.06);
+                r.sway(b.rising_leaves_sway);
                 if let Some(e) = r.class(class) {
-                    r.classes[e].org = (r.classes[e].org + 0.03).min(0.99);
+                    r.classes[e].org = (r.classes[e].org + b.rising_leaves_org).min(0.99);
                 }
                 if mine {
                     let rn = self.regions[i].name.clone();
@@ -1119,7 +1127,7 @@ impl Sim {
                     if self.act(0, i, now) {
                         // carted grain answers the petition for now; the league stands down a step
                         let c = &mut self.causes[k];
-                        c.strength = (c.strength - 0.3).max(0.0);
+                        c.strength = (c.strength - crate::balance::sheet().bread_concession).max(0.0);
                         true
                     } else {
                         false
@@ -1205,7 +1213,7 @@ impl Sim {
                 c.headless = BOUGHT_HEADLESS;
                 c.rest = c.rest.max(BOUGHT_REST);
                 c.face = Face::Movement;
-                c.strength = (c.strength - 0.25).max(0.04);
+                c.strength = (c.strength - crate::balance::sheet().buyoff_cut).max(0.04);
                 if c.rung > 0 {
                     c.rung -= 1;
                     c.on_rung = 0;
@@ -1237,7 +1245,7 @@ impl Sim {
                 let c = &mut self.causes[k];
                 let f = c.leader.take();
                 c.headless = 10;
-                c.strength = (c.strength - 0.3).max(0.04);
+                c.strength = (c.strength - crate::balance::sheet().repress_cut).max(0.04);
                 c.rung = 0;
                 c.on_rung = 0;
                 let (name, class) = (c.name.clone(), c.class);

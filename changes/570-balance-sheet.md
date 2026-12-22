@@ -1,0 +1,26 @@
+### A balance sheet, and the first rebalance for play (items 570, 540, 542, 546)
+
+Raven, 22 Dec: "id like you to do a general rebalance for player experience, in case anything is just making the game boring. (even if its following the materialist engine rules) we can tweak the balance without adjusting the determinism of the engine, so rebalancing on each update isnt a nightmare."
+
+**The sheet (570).** `crates/sim/data/balance.txt` holds the figures tuned for how the game plays, one name and one number each; `crates/sim/src/balance.rs` reads it and the rules name their figure. Eighteen figures to start: how fast habits of living move, the dice and spacing of questions, what unanswered strikes and risings cost and leave behind, what the ruler's answers to a cause are worth. No rule changed: with the old figures the table of unplayed worlds is the same byte for byte, and three recorded games replay to the same wars.
+
+- Try a figure without a rebuild: `STRATA_BALANCE="custom_years_down=8" cargo run --release --example table`, or in the browser `#world=7&era=160&balance=custom_years_down:8`.
+- `FEEL=1 cargo run --release --example playtest all 24` adds a line per bot on what a game is like to sit through: questions a decade by how far into the game, and the share of decades that were dull, flat, or starved with nothing coming of it.
+- Page tests that replay a recorded game add `tools/page/recorded-balance.js` to their link, so a rebalance leaves their history alone. When a figure changes, its old value goes in that file.
+
+**What changed, and why.** Read from the eight longest games sent from itch.io (71 to 378 years) and bots over 250 years on 24 worlds.
+
+- **Habits of living fall in 12 years, not 25** (546). The three long games that sat at 90 to 100% hunger were under late capital, and the people were not starving: they earned more than fed regions did (4.1 against 3.5), but a fall in real wages left them under what they had grown used to, and at 25 years that reading stays pinned for about forty. Unplayed worlds: capital's regions pinned at the ceiling of hunger fell from 10% to 5% (years 160 to 240) and 15% to 8% (240 to 300), both back inside the table's band; changes of ruling order a century went from 26 and 25 to 23 and 24.
+- **An unanswered strike or rising leaves more behind** (542). Organisation gained from a strike that ends with nothing won 0.02 to 0.04; from a rising that burns out 0.03 to 0.06, and its push on the place's temper 0.06 to 0.09. Mean first reign, doing nothing against building and governing: capital 66 against 90 became 47 against 78; Directorate 120 against 143 became 117 against 162. (24 worlds; figures wander by about ten.)
+- **The clock's top three speeds are even steps** (540). A year took 3 minutes at speed 3, 18 seconds at 4 and under a second at 5; it now takes about 108, 14 and 2 seconds. Speeds 1 and 2 are as they were.
+
+The table goes from three figures outside their bands to one (capital's early hunger, 0.02 against a floor of 0.05, outside before at 0.04).
+
+**Found and not changed** (each needs more than a figure, or a taste call):
+
+- 571: the treasury has nothing to buy. A governing, building bot sat on five years' income in 53 to 74% of years; the largest realm played held 2,000 to 3,000 for 150 years. Costs are flat and income grows with the realm.
+- 572: the reading called hunger is people short of what they are used to, not people starving. At the ceiling it reads as famine while nobody dies of it.
+- 573: the lords' first twenty years ask 0.6 questions a decade (other orders 1.4 to 1.9), and 28 of 47 outside games began at year 0.
+- 574: one player answered causes 2,089 times in a 378-year game: answering is cheap enough to hold the lid on for ever. The three answer figures are on the sheet, unchanged, waiting on a replay of that game.
+
+Tests: `balance::tests` (the sheet gives every figure and no other; an override changes one figure and refuses a wrong name).

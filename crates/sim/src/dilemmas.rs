@@ -192,10 +192,8 @@ pub fn is_seat_effect(var: &str) -> bool {
 /// How much of a blow still weighs on the realm a year later, and how much a single blow weighs.
 pub const REEL_KEEP: f64 = 0.65;
 pub const REEL_BLOW: f64 = 0.4;
-/// How far a reeling realm is spared new questions, and how far a long calm invites them.
-pub const REEL_SPARES: f64 = 0.8;
-pub const CALM_FROM: i32 = 6;
-pub const CALM_ADDS: f64 = 0.08;
+// How far a reeling realm is spared new questions, and how far a long calm invites them: the
+// balance sheet's `reel_spares`, `calm_from` and `calm_adds`.
 
 impl Sim {
     /// The budget for trouble. Thesis: pace trouble like a storyteller, easing off after a
@@ -210,7 +208,8 @@ impl Sim {
         let Some(s) = self.seat.as_ref().filter(|_| self.budget_on) else { return 1.0 };
         // (a quarter on a new hand's first day, rising with her exposure: no day it jumps)
         let grace = crate::player::GRACE_BUDGET + (1.0 - crate::player::GRACE_BUDGET) * self.exposure();
-        grace * (1.0 - REEL_SPARES * s.reeling) * (1.0 + CALM_ADDS * (s.calm - CALM_FROM).clamp(0, 8) as f64)
+        let b = crate::balance::sheet();
+        grace * (1.0 - b.reel_spares * s.reeling) * (1.0 + b.calm_adds * (s.calm - b.calm_from as i32).clamp(0, 8) as f64)
     }
 
     /// When the year closes: what landed on the realm this year, and what it still carries.
@@ -545,7 +544,7 @@ impl Sim {
         let (di, i) = if let Some(&first) = urgent.first() {
             first
         } else {
-            if open.is_empty() || year - s.last_dilemma < 3 || !self.chunk_rng.chance(0.45 * self.budget()) {
+            if open.is_empty() || year - s.last_dilemma < crate::balance::sheet().question_gap as i32 || !self.chunk_rng.chance(crate::balance::sheet().question_chance * self.budget()) {
                 return;
             }
             open[(self.chunk_rng.f64() * open.len() as f64) as usize % open.len()]
