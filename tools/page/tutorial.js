@@ -19,7 +19,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     const t = document.querySelector('#tutor'), r = document.querySelector('#tutring'), f = document.querySelector('#frame').getBoundingClientRect();
     if (t.hidden) return null;
     const a = t.getBoundingClientRect(), q = r.getBoundingClientRect();
-    return { step: t.dataset.step, title: t.querySelector('.plate').textContent, words: t.innerText.length, inside: a.left >= f.left && a.top >= f.top && a.right <= f.right && a.bottom <= f.bottom, ring: [q.left, q.top, q.width, q.height].map(Math.round), at: [a.left, a.top].map(Math.round) };
+    return { step: t.dataset.step, title: t.querySelector('.th').textContent, words: t.innerText.length, inside: a.left >= f.left && a.top >= f.top && a.right <= f.right && a.bottom <= f.bottom, ring: [q.left, q.top, q.width, q.height].map(Math.round), at: [a.left, a.top].map(Math.round) };
   });
   const rectOf = s => p.evaluate(s => { const q = document.querySelector(s).getBoundingClientRect(); return [q.left - 3, q.top - 3, q.width + 6, q.height + 6].map(Math.round); }, s);
   const state = () => p.evaluate(() => window.__strata.tutor.state());
