@@ -312,7 +312,9 @@ pub fn marx_accumulation() -> bool {
     // for comparison only (the browser build has no environment, so it is always on there).
     *ON.get_or_init(|| std::env::var("STRATA_KEEN").is_err())
 }
-/// Years over which a class's habits of living are formed: a generation.
+/// Years over which the society around the producers is carried in their habits: a generation.
+/// (Their own custom of living moves by the balance sheet's `custom_years_up` and
+/// `custom_years_down`.)
 const GENERATION: f64 = 25.0;
 /// Share of its customary income below which a household is in want.
 pub const CUSTOM: f64 = 0.85;
@@ -329,7 +331,9 @@ pub fn custom_everywhere() -> bool {
 pub fn keep_custom(r: &mut Region) {
     let Some(e) = r.exploited() else { return };
     let real = r.classes[e].income / r.market.living_cost.max(0.05);
-    r.custom = if r.custom <= 0.0 { real } else { r.custom + (real - r.custom) / GENERATION };
+    let b = crate::balance::sheet();
+    let years = if real >= r.custom { b.custom_years_up } else { b.custom_years_down };
+    r.custom = if r.custom <= 0.0 { real } else { r.custom + (real - r.custom) / years };
     // the society around the producers, carried the same way: how far the realm's income a head
     // stands above theirs, as they have grown used to it
     let ratio = (r.output / r.pop.max(1.0)) / r.classes[e].income.max(0.05);

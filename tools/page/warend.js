@@ -7,7 +7,7 @@
 //   node tools/page/warend.js
 const path = require('path');
 const { chromium } = require('playwright');
-const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '#world=7060&era=160';
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '#world=7060&era=160' + require('./recorded-balance.js');
 const RUN = require('./warend-run.json');
 let failed = 0;
 const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ': ' + JSON.stringify(got))); if (!ok) failed++; };

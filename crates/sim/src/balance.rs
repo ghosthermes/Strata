@@ -1,0 +1,150 @@
+//! The balance sheet (item 570): the figures tuned for how the game plays, read from
+//! `data/balance.txt`.
+//!
+//! Thesis: a figure sits beside the rule it feeds, where its reasons are written. Counter
+//! (Ghosthermes, 2026-12-22: "we can tweak the balance without adjusting the determinism of the
+//! engine, so rebalancing on each update isnt a nightmare"): then every rebalance is a hunt
+//! through the rules, and a tuning change reads in the diff like a change of rule. Synthesis:
+//! the rule stays where it is and names its figure; the figure lives on one sheet. The sheet is
+//! compiled in, so a build has one balance and the same seed gives the same history.
+//!
+//! `STRATA_BALANCE="name=value,name=value"` overrides figures for one native run, to measure a
+//! change before it is written down. The browser build has no environment and reads the sheet
+//! alone.
+
+macro_rules! sheet {
+    ($($name:ident),* $(,)?) => {
+        /// Every figure on the sheet, by name.
+        #[derive(Clone, Debug)]
+        pub struct Sheet { $(pub $name: f64),* }
+        /// The names the engine reads: the sheet must give each of them, and nothing else.
+        pub const NAMES: &[&str] = &[$(stringify!($name)),*];
+        impl Sheet {
+            fn from(get: &dyn Fn(&str) -> f64) -> Sheet { Sheet { $($name: get(stringify!($name))),* } }
+            /// A figure by its name, for the data files: an effect written `tools @closed_borders_tools`
+            /// takes its number from the sheet (`scriptlets::effects`).
+            pub fn named(&self, name: &str) -> Option<f64> {
+                match name { $(stringify!($name) => Some(self.$name),)* _ => None }
+            }
+        }
+    };
+}
+
+sheet!(
+    custom_years_up,
+    custom_years_down,
+    question_chance,
+    question_gap,
+    reel_spares,
+    calm_from,
+    calm_adds,
+    strike_months,
+    strike_regroup,
+    rising_spent,
+    strike_costs_strength,
+    strike_leaves_org,
+    rising_costs_strength,
+    rising_leaves_org,
+    rising_leaves_sway,
+    bread_concession,
+    buyoff_cut,
+    repress_cut,
+    closed_borders_tools,
+);
+
+const SOURCE: &str = include_str!("../data/balance.txt");
+
+/// The `name = value` lines of a sheet's text.
+pub fn parse(text: &str) -> Result<Vec<(String, f64)>, String> {
+    let mut out: Vec<(String, f64)> = vec![];
+    for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        let (name, value) = line.split_once('=').ok_or_else(|| format!("balance: no '=' in `{line}`"))?;
+        let (name, value) = (name.trim(), value.trim());
+        let v: f64 = value.parse().map_err(|_| format!("balance: `{value}` is not a number, for {name}"))?;
+        if !v.is_finite() {
+            return Err(format!("balance: {name} is not finite"));
+        }
+        if !NAMES.contains(&name) {
+            return Err(format!("balance: nothing reads `{name}`"));
+        }
+        if out.iter().any(|(n, _)| n == name) {
+            return Err(format!("balance: `{name}` is given twice"));
+        }
+        out.push((name.to_string(), v));
+    }
+    Ok(out)
+}
+
+/// Figures to try in place of the sheet's, given by index into `NAMES` before the sheet is first
+/// read (`try_figure`).
+static TRIED: std::sync::Mutex<Vec<(usize, f64)>> = std::sync::Mutex::new(Vec::new());
+static SHEET: std::sync::OnceLock<Sheet> = std::sync::OnceLock::new();
+
+/// Try one figure for this run, by its place in `NAMES`. Only before the sheet is first read
+/// (before any world is made): a run has one balance from its first day to its last. This is
+/// how the browser build, which has no environment, is handed a figure to try, and how a
+/// recorded game is replayed under the sheet it was recorded on. False if it came too late or
+/// names nothing.
+pub fn try_figure(index: usize, value: f64) -> bool {
+    if SHEET.get().is_some() || index >= NAMES.len() || !value.is_finite() {
+        return false;
+    }
+    TRIED.lock().map(|mut t| t.push((index, value))).is_ok()
+}
+
+/// The sheet as written, before anything tried: (name, figure) in the order of `NAMES`.
+pub fn written() -> Vec<(&'static str, f64)> {
+    let given = parse(SOURCE).unwrap_or_default();
+    NAMES.iter().map(|n| (*n, given.iter().find(|(g, _)| g == n).map(|g| g.1).unwrap_or(f64::NAN))).collect()
+}
+
+fn build(over: Option<&str>) -> Result<Sheet, String> {
+    let mut given = parse(SOURCE)?;
+    if let Some(missing) = NAMES.iter().find(|n| !given.iter().any(|(g, _)| g == *n)) {
+        return Err(format!("balance: the sheet does not give `{missing}`"));
+    }
+    if let Some(over) = over {
+        for (name, v) in parse(&over.replace(',', "\n"))? {
+            given.iter_mut().find(|(g, _)| *g == name).unwrap().1 = v;
+        }
+    }
+    if let Ok(tried) = TRIED.lock() {
+        for &(k, v) in tried.iter() {
+            given.iter_mut().find(|(g, _)| g == NAMES[k]).unwrap().1 = v;
+        }
+    }
+    Ok(Sheet::from(&|name| given.iter().find(|(g, _)| g == name).unwrap().1))
+}
+
+/// The sheet in force for this run.
+pub fn sheet() -> &'static Sheet {
+    SHEET.get_or_init(|| build(std::env::var("STRATA_BALANCE").ok().as_deref()).unwrap_or_else(|e| panic!("{e}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_sheet_gives_every_figure_the_engine_reads_and_no_other() {
+        let s = build(None).expect("the sheet reads");
+        assert_eq!(parse(SOURCE).unwrap().len(), NAMES.len());
+        // figures that are spans of time or shares must be usable as such
+        for (name, v) in [("custom_years_up", s.custom_years_up), ("custom_years_down", s.custom_years_down), ("strike_months", s.strike_months)] {
+            assert!(v >= 1.0, "{name} must be at least 1, is {v}");
+        }
+        for (name, v) in [("question_chance", s.question_chance), ("reel_spares", s.reel_spares)] {
+            assert!((0.0..=1.0).contains(&v), "{name} must be a share, is {v}");
+        }
+    }
+
+    #[test]
+    fn an_override_changes_one_figure_and_a_wrong_name_is_refused() {
+        let base = build(None).unwrap();
+        let tried = build(Some("question_gap=2")).unwrap();
+        assert_eq!(tried.question_gap, 2.0);
+        assert_eq!(tried.question_chance, base.question_chance);
+        assert!(build(Some("question_gapp=2")).is_err());
+        assert!(build(Some("question_gap=soon")).is_err());
+    }
+}

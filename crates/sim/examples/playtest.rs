@@ -14,7 +14,17 @@ use strata_sim::world::generate;
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Bot { Idle, Squeeze, Reform, Warlord, Rescue, Opt0, Opt1, Steward, Conqueror, LateRescue, Builder, IdleBuilder, Levier, Sumptuary, Patron }
 
-struct Run { fell: bool, risings: u32, start_regions: i32, held: i32, first_reign: i32, reigns: usize, peak: f64, dilemmas: u32, laws: usize, regions_delta: i32, wars: u32, opt: [u32; 3], end_mode: Mode, ratio: f64, aims: [bool; 3], standing: f64, toll: f64, total: f64, gain: f64 }
+struct Run { fell: bool, risings: u32, start_regions: i32, held: i32, first_reign: i32, reigns: usize, peak: f64, dilemmas: u32, laws: usize, regions_delta: i32, wars: u32, opt: [u32; 3], end_mode: Mode, ratio: f64, aims: [bool; 3], standing: f64, toll: f64, total: f64, gain: f64, feel: Feel }
+
+/// `FEEL=1`: what a run was like to sit through, by the decade. A decade is dull when the realm
+/// was asked nothing, took no blow, fought no war, saw no strike or rising and changed no order;
+/// flat when the line ended it within a twentieth of where it began; and starved in peace when
+/// hunger stood at six in ten or over all ten years and no blow came of it (item 546).
+#[derive(Clone, Copy, Default)]
+struct Feel { decades: [f64; 3], asked: [f64; 3], dull: f64, flat: f64, starved: f64, n: f64, rich: f64, years: f64 }
+/// One decade as it is being lived.
+#[derive(Default)]
+struct Dec { asked: u32, busy: bool, blow: bool, hunger_min: f64, line0: Option<f64>, years: u32 }
 
 fn seat_for(sim: &Sim, mode: Mode) -> Option<usize> {
     (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == mode && sim.polities[sim.regions[i].polity].capital_region == i).max_by(|&a, &b| sim.regions[a].pop.partial_cmp(&sim.regions[b].pop).unwrap())
@@ -67,7 +77,8 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
     sim.take_seat(home, start + 1);
     let me0 = sim.player_polity().unwrap();
     let regions0 = sim.regions.iter().filter(|r| r.polity == me0).count() as i32;
-    let mut run = Run { fell: false, risings: 0, start_regions: regions0, held: 0, first_reign: 0, reigns: 1, peak: 0.0, dilemmas: 0, laws: 0, regions_delta: 0, wars: 0, opt: [0; 3], end_mode: mode, ratio: 0.0, aims: [false; 3], standing: 0.0, toll: 0.0, total: 0.0, gain: 0.0 };
+    let mut run = Run { fell: false, risings: 0, start_regions: regions0, held: 0, first_reign: 0, reigns: 1, peak: 0.0, dilemmas: 0, laws: 0, regions_delta: 0, wars: 0, opt: [0; 3], end_mode: mode, ratio: 0.0, aims: [false; 3], standing: 0.0, toll: 0.0, total: 0.0, gain: 0.0, feel: Feel::default() };
+    let mut dec = Dec { hunger_min: 1.0, ..Dec::default() };
     let mut reign_mode = mode;
     let mut traced = sim.events.len();
     for y in start + 1..=start + years {
@@ -149,6 +160,8 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
         if let Some(p) = sim.seat.as_ref().unwrap().pending.clone() {
             if p.answer.is_none() && p.year == y - 1 {
                 run.dilemmas += 1;
+                dec.asked += 1;
+                run.feel.asked[match y - start { ..=20 => 0, 21..=80 => 1, _ => 2 }] += 1.0;
                 let n = dilemmas()[p.dilemma].options.len();
                 let rising = dilemmas()[p.dilemma].special;
                 if rising { run.risings += 1; }
@@ -258,6 +271,32 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
             let s = sim.seat.as_ref().unwrap();
             eprintln!("TREAS {} {} {:.0} {:.1} {}", mode.name(), y - start, s.treasury, s.rate * 12.0, sim.realm().len());
         }
+        {
+            use strata_sim::society::EventKind as K;
+            let s = sim.seat.as_ref().unwrap();
+            let realm = sim.realm();
+            let pop: f64 = realm.iter().map(|&j| sim.regions[j].pop).sum::<f64>().max(1.0);
+            let hunger = realm.iter().map(|&j| sim.regions[j].deprivation * sim.regions[j].pop).sum::<f64>() / pop;
+            let blow = sim.events[ev0..].iter().any(|e| e.region.map(|j| realm.contains(&j)).unwrap_or(false) && matches!(e.kind, K::Revolt | K::Massacre | K::Famine | K::Crisis | K::Transition | K::Secession));
+            let out = sim.causes.iter().any(|c| c.rung >= 1 && realm.contains(&c.region));
+            let line = s.line.last().map(|p| p.1).unwrap_or(0.0);
+            dec.line0.get_or_insert(line);
+            dec.blow |= blow || s.reigns.len() > run.reigns || realm.len() != mine_before.len();
+            dec.busy |= out || sim.my_war().is_some();
+            dec.hunger_min = dec.hunger_min.min(hunger);
+            dec.years += 1;
+            run.feel.decades[match y - start { ..=20 => 0, 21..=80 => 1, _ => 2 }] += 0.1;
+            run.feel.years += 1.0;
+            if s.treasury > 5.0 * (s.rate * 12.0).max(20.0) { run.feel.rich += 1.0; }
+            if dec.years == 10 {
+                let f = &mut run.feel;
+                f.n += 1.0;
+                if dec.asked == 0 && !dec.busy && !dec.blow { f.dull += 1.0; }
+                if !dec.blow && dec.line0.map(|l0| l0 > 0.0 && (line / l0 - 1.0).abs() < 0.05).unwrap_or(false) { f.flat += 1.0; }
+                if dec.hunger_min >= 0.6 && !dec.blow { f.starved += 1.0; }
+                dec = Dec { hunger_min: 1.0, ..Dec::default() };
+            }
+        }
         let s = sim.seat.as_ref().unwrap();
         if s.reigns.len() > run.reigns { if run.first_reign == 0 { run.first_reign = y - start; } run.reigns = s.reigns.len(); }
         if run.reigns == 1 { run.peak = run.peak.max(s.line.last().map(|p| p.1).unwrap_or(0.0)); run.laws = s.enacted.len(); }
@@ -308,6 +347,12 @@ fn main() {
             let mut fr: Vec<i32> = runs.iter().map(|r| r.first_reign).collect(); fr.sort();
             println!("{:<12} {:<9} {:>3} | {:>4.0} {:>3} {:>4} ({:>2}-{:>3}) {:>8.0} {:>7.1} {:>6.1} {:>5.1} {:>+7.1} {:>5.1} {:>6.1} {:>+6.1} {:>7.1} {:>4}",
                 mode.name(), format!("{:?}", bot), runs.len(), fr.iter().sum::<i32>() as f64 / n, fr[fr.len() / 4], fr[fr.len() / 2], fr[0], fr[fr.len() - 1], avg(&|r| r.peak), avg(&|r| r.reigns as f64), avg(&|r| r.dilemmas as f64) / 10.0, avg(&|r| r.laws as f64), avg(&|r| r.regions_delta as f64), avg(&|r| r.wars as f64), avg(&|r| r.start_regions as f64), avg(&|r| r.held as f64), avg(&|r| r.risings as f64), runs.iter().filter(|r| r.fell).count());
+            if std::env::var("FEEL").is_ok() {
+                let sum = |f: &dyn Fn(&Feel) -> f64| runs.iter().map(|r| f(&r.feel)).sum::<f64>();
+                let per = |k: usize| sum(&|f| f.asked[k]) / sum(&|f| f.decades[k]).max(1e-9);
+                let dn = sum(&|f| f.n).max(1e-9);
+                println!("    FEEL asked a decade {:.2} {:.2} {:.2} (years 1-20, 21-80, 81 on) | decades dull {:>3.0}% flat {:>3.0}% starved in peace {:>3.0}% | years the treasury sat on five years' income {:>3.0}%", per(0), per(1), per(2), sum(&|f| f.dull) / dn * 100.0, sum(&|f| f.flat) / dn * 100.0, sum(&|f| f.starved) / dn * 100.0, sum(&|f| f.rich) / sum(&|f| f.years).max(1e-9) * 100.0);
+            }
             if std::env::var("AIMS").is_ok() {
                 // the first reign's line at its best over the line it was handed, the aims reached, and the ledger
                 let mut q: Vec<f64> = runs.iter().map(|r| r.ratio).collect(); q.sort_by(|a, b| a.partial_cmp(b).unwrap());

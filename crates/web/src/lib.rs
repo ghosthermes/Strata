@@ -137,6 +137,20 @@ pub extern "C" fn out_len() -> usize {
     OUT.with(|o| o.borrow().len())
 }
 
+/// The balance sheet as written (`strata_sim::balance`, item 570): `[[name, figure], ...]`.
+#[no_mangle]
+pub extern "C" fn balance_json() -> *const u8 {
+    let rows: Vec<String> = strata_sim::balance::written().iter().map(|(n, v)| format!("[\"{n}\",{v}]")).collect();
+    put(format!("[{}]", rows.join(",")))
+}
+
+/// Try one figure of the balance sheet for this page load, by its place in `balance_json`.
+/// Heard only before the first world is made. 1 if it was taken.
+#[no_mangle]
+pub extern "C" fn balance_try(index: u32, value: f64) -> u32 {
+    strata_sim::balance::try_figure(index as usize, value) as u32
+}
+
 /// Start a world. `seat` is a region index whose polity you will rule, or -1 for the
 /// most populous region's polity.
 #[no_mangle]

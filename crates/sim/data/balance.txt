@@ -1,0 +1,61 @@
+# The balance sheet: figures tuned for how the game plays, kept apart from the rules they feed.
+#
+# The engine's rules live in the code and change only by an approved design. What is here is
+# only how hard, how fast and how often: one name, one number. Changing a number changes the
+# worlds the engine makes, but never how it makes them: the same seed and the same choices
+# still give the same history, on every machine.
+#
+# To rebalance for an Update:
+#   1. FEEL=1 cargo run --release --example playtest all 24     (what a game is like to sit through)
+#      cargo run --release --example table                      (the unplayed world, against its bands)
+#   2. Try a figure without rebuilding: STRATA_BALANCE="custom_years_down=8,question_chance=0.5" <the same commands>
+#   3. Write the figure here, with the measurement in the change note, and run the gates.
+#
+# "was" is the figure before the last change, kept for one Update so a change can be read back.
+
+# ---- What people have grown used to (triangles::keep_custom) ----
+# Years over which the producers' habits of living rise to a better income.
+custom_years_up = 25
+# Years over which they fall to a worse one. (was 25: after a fall in real wages a region read
+# as nine in ten hungry for forty years while eating more than its fed neighbours; item 546)
+custom_years_down = 12
+
+# ---- Questions put to the ruler (dilemmas.rs) ----
+# The dice for a question in a year that has one open, before the trouble budget.
+question_chance = 0.45
+# Years kept between one question and the next.
+question_gap = 3
+# How far a reeling realm is spared new questions.
+reel_spares = 0.8
+# Years of calm after which claimants start to collect, and what each further year adds.
+calm_from = 6
+calm_adds = 0.08
+
+# ---- Causes left unanswered (causes.rs) ----
+# Months a strike holds out, and months its people need before they can come out again.
+strike_months = 12
+strike_regroup = 24
+# Months a cause lies low after its rising has burned out.
+rising_spent = 60
+# What a strike that ends with nothing won leaves behind: strength lost, organisation gained.
+strike_costs_strength = 0.2
+# (0.04 tried for item 542 on 22 Dec: it and the two below thinned five options under the bite
+# gate, so all three stand as they were and 542 stays open)
+strike_leaves_org = 0.02
+# What a rising that burns out leaves behind: strength lost, organisation gained, and how far
+# it pushes the place's temper.
+rising_costs_strength = 0.5
+rising_leaves_org = 0.03
+rising_leaves_sway = 0.06
+
+# ---- The ruler's answers to a cause (causes.rs, answer_cause) ----
+# Strength a bread league loses when grain is carted in.
+bread_concession = 0.3
+# Strength a cause loses when its leader is bought, and when it is broken up.
+buyoff_cut = 0.25
+repress_cut = 0.3
+
+# ---- Laws whose weight is tuned here (named in laws.txt as @name) ----
+# What Closed borders takes from tools. (was -0.2; -0.27 tipped the Weaving mill under its line: under capital the law moved tools by 12% in
+# the bite gate, and by 10% once habits of living fell faster, under its line of 10)
+closed_borders_tools = -0.24
