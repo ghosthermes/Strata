@@ -993,3 +993,13 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
 /* a phone-width window is told once that the game is drawn for a desk (item 530); desktop never sees it */
 #deskonly { display: none; }
 @media (max-width: 760px) { #deskonly:not([hidden]) { display: flex; position: fixed; left: 0; right: 0; top: 0; z-index: 41; gap: 0.8em; align-items: center; justify-content: space-between; padding: 0.6em 0.8em; background: var(--deep); border-bottom: 1px solid var(--yellow); color: var(--fg); font-size: 14px; line-height: 1.35; } #deskonly b { font-weight: 400; color: var(--yellow); } }
+/* ---------- the tutorial (item 547): one window beside the part of the screen it explains, and a line round that part. Both hold still. ---------- */
+#tutring { position: absolute; z-index: 30; pointer-events: none; border: 2px solid var(--yellow); box-shadow: 0 0 0 1px var(--deep), inset 0 0 0 1px var(--deep); }
+#tutor { --oa: var(--yellow); position: absolute; z-index: 31; width: min(90%, 21em); padding: 1.3em 1em 0.8em; font-size: 0.85em; display: grid; gap: 0.55em; }
+#tutor[hidden], #tutring[hidden] { display: none; }
+#tutor .plate { color: var(--yellow); }
+#tutor .badge b { font-weight: normal; color: var(--b, var(--yellow)); margin-right: 0.35em; }
+#tutor .badge { color: var(--fg); white-space: normal; }
+#tutor .row { display: flex; gap: 0.5em; flex-wrap: wrap; align-items: center; }
+#tutor #tut-off { background: none; box-shadow: none; border-color: transparent; color: var(--dim); }
+#tutor #tut-off:hover, #tutor #tut-off:focus-visible { color: var(--fg); border-color: var(--line2); }

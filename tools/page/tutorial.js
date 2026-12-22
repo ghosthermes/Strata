@@ -1,0 +1,115 @@
+// Page test, item 547: the tutorial. A box shows once, the first time a part of the screen is
+// used, beside that part and with a line round it; it never stops the clock; every box can turn
+// them all off, the choice outlives a reload as saves do, and the menu turns them back on from
+// the first box. A browser driven by a script gets no boxes unless it asks (this test asks).
+//   node tools/page/tutorial.js [dir for stills]
+const path = require('path');
+const { chromium } = require('playwright');
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '#world=4469&era=80';
+const SHOTS = process.argv[2];
+let failed = 0;
+const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ': ' + JSON.stringify(got))); if (!ok) failed++; };
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: SHOTS ? 2 : 1 });
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, n + '.png') }); };
+  const box = () => p.evaluate(() => {
+    const t = document.querySelector('#tutor'), r = document.querySelector('#tutring'), f = document.querySelector('#frame').getBoundingClientRect();
+    if (t.hidden) return null;
+    const a = t.getBoundingClientRect(), q = r.getBoundingClientRect();
+    return { step: t.dataset.step, title: t.querySelector('.plate').textContent, words: t.innerText.length, inside: a.left >= f.left && a.top >= f.top && a.right <= f.right && a.bottom <= f.bottom, ring: [q.left, q.top, q.width, q.height].map(Math.round), at: [a.left, a.top].map(Math.round) };
+  });
+  const rectOf = s => p.evaluate(s => { const q = document.querySelector(s).getBoundingClientRect(); return [q.left - 3, q.top - 3, q.width + 6, q.height + 6].map(Math.round); }, s);
+  const state = () => p.evaluate(() => window.__strata.tutor.state());
+  const begin = async () => { await p.goto('about:blank'); await p.goto(PAGE); await p.waitForSelector('#begin'); await p.waitForTimeout(300); await p.click('#begin'); await p.waitForTimeout(300); };
+  const next = async step => { await p.waitForFunction(s => { const t = document.querySelector('#tutor'); return !t.hidden && t.dataset.step === s; }, step, { timeout: 5000 }).catch(() => {}); return box(); };
+
+  await begin();
+  check('a scripted browser gets no box unasked', (await box()) === null, await box());
+  await p.evaluate(() => window.__strata.tutor.on());
+  let t = await next('clock');
+  check('a new game opens on the clock\'s box', t && t.step === 'clock' && t.title === 'The clock', t);
+  check('the line is drawn round the clock', t && JSON.stringify(t.ring) === JSON.stringify(await rectOf('[data-tut="clock"]')), t && t.ring);
+  check('the box stands inside the frame and is short', t && t.inside && t.words < 330, t);
+  check('the box did not take the keyboard', await p.evaluate(() => !document.querySelector('#tutor').contains(document.activeElement)));
+  await shot('1-clock');
+  // Space runs the clock with the box open; the clock's box goes, and the figures' box comes
+  await p.keyboard.press('Space');
+  t = await next('ticker');
+  check('running the clock closes its box and brings the figures\' box', t && t.step === 'ticker', t);
+  check('a box does not stop the clock', (await p.evaluate(() => document.querySelector('#clock').dataset.run)) === '1');
+  await shot('2-ticker');
+  await p.keyboard.press('Space');
+  const at0 = t.at; await p.waitForTimeout(700);
+  check('an open box holds still', JSON.stringify((await box()).at) === JSON.stringify(at0));
+  await p.click('#tut-ok'); await p.waitForTimeout(1600);
+  // a lever pressed for the first time
+  await p.evaluate(() => { const b = document.querySelector('#pane-realm [data-sub="budget"], #pane-realm .subtabs [data-sub]'); b.click(); });
+  t = await next('pages');
+  check('the first page opened brings the pages\' box', t && t.step === 'pages', t);
+  await shot('3-pages');
+  await p.click('#tut-ok'); await p.waitForTimeout(1600);
+  const lever = await p.evaluate(() => {
+    for (const s of document.querySelectorAll('.subtabs [data-sub]')) { s.click(); const b = document.querySelector('#pane-realm [data-lever] .steps button:not([disabled]):not([aria-pressed="true"])'); if (b && b.getClientRects().length) { b.click(); return b.closest('[data-lever]').dataset.lever; } }
+    return null;
+  });
+  t = await next('lever');
+  check('the first lever pressed brings the lever\'s box', t && t.step === 'lever', [lever, t, await state()]);
+  await shot('4-lever');
+  await p.click('#tut-ok'); await p.waitForTimeout(1600);
+  // a region chosen on the map
+  await p.mouse.click(430, 440); 
+  t = await next('region');
+  check('a region chosen on the map brings the region\'s box', t && t.step === 'region', [t, await state()]);
+  await shot('5-region');
+  // seen once, never again: the same uses bring nothing
+  await p.click('#tut-ok'); await p.waitForTimeout(1600);
+  await p.mouse.click(500, 300); await p.waitForTimeout(400);
+  check('a box is shown once', (await box()) === null, await box());
+  // the map views, then every box off for good
+  await p.click('#modebtn');
+  t = await next('mapmode');
+  check('the map views\' box', t && t.step === 'mapmode', t);
+  await shot('6-mapmode');
+  await p.click('#tut-off'); await p.waitForTimeout(300);
+  let st = await state();
+  check('Turn tutorials off closes the box and is kept', st.off === true && (await box()) === null && /"off":true/.test(await p.evaluate(() => localStorage.getItem('strata-tutor'))), st);
+  await p.keyboard.press('Escape');
+  await p.click('#strata [data-stratum]'); await p.waitForTimeout(400);
+  check('off: a first use brings nothing', (await box()) === null);
+  // a reload, a new game: still off
+  await begin(); await p.evaluate(() => window.__strata.tutor.on()); await p.waitForTimeout(600);
+  st = await state();
+  check('off outlives a reload and a new game', st.off === true && (await box()) === null, st);
+  // the menu turns them back on, from the first box
+  await p.click('#menubtn'); await p.waitForTimeout(200);
+  check('the menu has the switch, unticked', (await p.evaluate(() => { const c = document.querySelector('#tut-on'); return c && c.checked; })) === false);
+  await shot('7-menu');
+  await p.click('#tut-on'); await p.click('#m-resume');
+  t = await next('clock');
+  st = await state();
+  check('turned back on, the boxes begin again', st.off === false && t && t.step === 'clock', [st, t]);
+  // the start card's Settings has it too
+  await p.goto('about:blank'); await p.goto(PAGE); await p.waitForSelector('#begin'); await p.waitForTimeout(300);
+  check('the start card\'s Settings has the switch', await p.evaluate(() => { const c = document.querySelector('.setup #tut-on'); return !!c && c.checked; }));
+  // a decision's card
+  await p.click('#begin'); await p.waitForTimeout(300);
+  await p.evaluate(() => { window.__strata.tutor.on(); document.querySelector('#speed [data-s="5"]').click(); document.querySelector('#play').click(); });
+  let dec = null, year = null;
+  for (let k = 0; k < 400 && !(dec && year); k++) {
+    const s = await p.evaluate(() => { const t = document.querySelector('#tutor'), c = document.querySelector('#card'); return { step: t.hidden ? '' : t.dataset.step, card: !c.hidden, run: document.querySelector('#clock').dataset.run }; });
+    if (s.step === 'decision' && !dec) { dec = await box(); await shot('8-decision'); }
+    if (s.step === 'yearcard' && !year) { year = await box(); await shot('9-yearcard'); }
+    if (s.step) await p.click('#tut-ok').catch(() => {});
+    else if (s.card) await p.evaluate(() => { const c = document.querySelector('#card'); const o = c.querySelector('#later') || c.querySelector('button'); if (o) o.click(); c.hidden = true; });
+    else if (s.run !== '1') await p.click('#play').catch(() => {});
+    await p.waitForTimeout(150);
+  }
+  check('the year\'s card brings its box', !!year && year.inside, year);
+  check('a decision\'s card brings its box, over the card', !!dec && dec.inside, [dec, await state()]);
+  check('no page errors', errs.length === 0, errs);
+  await b.close();
+  process.exit(failed ? 1 : 0);
+})();

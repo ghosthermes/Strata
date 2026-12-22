@@ -1,0 +1,129 @@
+  // ---------- the tutorial (item 547) ----------
+  // Raven, 22 Dec 2026: "a basic automatic tutorial popup set, that highlights appropriate ui
+  // elements and reactively explains things when theyre used for the first time. all tutorial
+  // boxes have an option to permanently disable tutorials, even going forward to restart of the
+  // game (similar to how saves are stored) and the option to re enable them in the settings menu."
+  // Thesis: tips on every word teach the game where the player looks (her rule of 30 Nov:
+  // explainer text "first time only, in tooltips, or small"). Counter: a tip waits to be found,
+  // and of about thirty sittings sent from itch.io by 22 Dec twelve never started the clock.
+  // Synthesis: one small box, once, the first time a part of the screen is used, with a line
+  // drawn round that part. A box never stops the clock and never takes the keyboard. Every box
+  // can turn them all off for good; that is kept on the device as saves are, and the menu and the
+  // start card's Settings turn them back on, from the first box.
+  // A box finds its part of the screen by a `data-tut` name and by nothing else, so the layout
+  // can move: whatever carries the name is what gets the line round it.
+  // The words are text/tutorial.txt: a title, one short paragraph, then badges.
+  const TUT_KEY = "strata-tutor", TUT = { off: false, seen: [], cur: null, queue: [], timer: null, miss: 0, force: false, restAt: 0 };
+  try { const s = JSON.parse(localStorage.getItem(TUT_KEY) || "{}"); TUT.off = s.off === true; if (Array.isArray(s.seen)) TUT.seen = s.seen.filter(x => typeof x === "string").slice(0, 60); } catch (e) {}
+  const tutKeep = () => { try { localStorage.setItem(TUT_KEY, JSON.stringify({ off: TUT.off, seen: TUT.seen })); } catch (e) {} };
+  // (a browser driven by a script is a test or a promo shot: the boxes would sit over what it
+  // presses. They stay away there unless the script asks for them, as tools/page/tutorial.js does.)
+  const tutOn = () => !TUT.off && (TUT.force || !navigator.webdriver);
+  const tutShown = el => !!el && el.isConnected && !el.closest("[hidden]") && el.getClientRects().length > 0;
+  const tutNamed = name => [...document.querySelectorAll('[data-tut="' + name + '"]')].find(tutShown) || null;
+  // Where each box points. A name, or a function for a part drawn afresh every month.
+  const TUT_AT = {
+    clock: "clock", ticker: "ticker", waiting: "waiting", alerts: "alerts", yearcard: "yearcard", strata: "strata",
+    region: () => tutNamed("pane-region") || tutNamed("panel"),
+    legends: () => tutNamed("pane-legends") || tutNamed("panel"),
+    pages: () => [...document.querySelectorAll(".subtabs")].find(tutShown) || tutNamed("tabs"),
+    lever: () => [...document.querySelectorAll("[data-lever]")].find(l => l.dataset.lever === TUT.lever && tutShown(l)) || null,
+    mapmode: () => (tutShown($("modemenu")) ? $("modemenu") : tutNamed("mapmode")),
+    decision: () => { const c = $("card"); return !c.hidden && c.querySelector(".dil") ? c.firstElementChild : null; },
+    build: () => tutNamed("map"),
+  };
+  const tutTarget = id => { const a = TUT_AT[id]; return typeof a === "function" ? a() : tutNamed(a); };
+  // a card over the game covers everything but itself
+  const tutCovered = el => { const c = $("card"); return !c.hidden && !c.contains(el); };
+  const TUT_INK = { Green: "perf-up", Red: "perf-down", Yellow: "yellow", Orange: "orange" };
+  function tutBoxHTML(id) {
+    const t = TEXT.tutorial[id], badges = t.text.slice(1).map(line => {
+      const k = line.indexOf(": "), what = line.slice(0, k), does = line.slice(k + 2);
+      return '<span class="badge"' + (TUT_INK[what] ? ' style="--b:var(--' + TUT_INK[what] + ')"' : "") + "><b>" + esc(what) + "</b> " + esc(does) + "</span>";
+    }).join("");
+    return '<span class="plate">' + esc(t.title) + "</span><div>" + rich(t.text[0]) + "</div>" + (badges ? '<div class="badges">' + badges + "</div>" : "") +
+      '<div class="row"><button id="tut-ok" aria-pressed="true">Got it</button><button id="tut-off">Turn tutorials off</button></div>';
+  }
+  // Beside its part and inside the frame: under it, over it, to its right, to its left, and for
+  // a part too large for any of those (a pane, the map) in that part's lower corner.
+  function tutPlace() {
+    const el = tutTarget(TUT.cur), box = $("tutor"), ring = $("tutring");
+    if (!el || tutCovered(el)) { if (++TUT.miss > 2) tutClose(); return; }
+    TUT.miss = 0;
+    // (places are counted from inside the frame's own border)
+    const fr = $("frame"), f = fr.getBoundingClientRect(), r = el.getBoundingClientRect(), g = 10;
+    const x0 = r.left - f.left - fr.clientLeft, y0 = r.top - f.top - fr.clientTop, key = [x0, y0, r.width, r.height, f.width, f.height].map(Math.round).join(",");
+    if (key === TUT.at) return;   // (an open box holds still: it moves only when its part does)
+    TUT.at = key;
+    Object.assign(ring.style, { left: x0 - 3 + "px", top: y0 - 3 + "px", width: r.width + 6 + "px", height: r.height + 6 + "px" });
+    const w = box.offsetWidth, h = box.offsetHeight, top = 16, fits = (x, y) => x >= g && y >= top && x + w <= f.width - g && y + h <= f.height - g;
+    const mid = Math.max(g, Math.min(f.width - g - w, x0 + r.width / 2 - w / 2)), side = Math.max(top, Math.min(f.height - g - h, y0));
+    const tries = [[mid, y0 + r.height + g + 12], [mid, y0 - h - g], [x0 + r.width + g, side], [x0 - w - g, side]];
+    let [x, y] = tries.find(([x, y]) => fits(x, y)) || [x0 + r.width - w - g, y0 + r.height - h - g];
+    x = Math.max(g, Math.min(f.width - g - w, x)); y = Math.max(top, Math.min(f.height - g - h, y));
+    box.style.left = Math.round(x) + "px"; box.style.top = Math.round(y) + "px";
+  }
+  function tutShow(id) {
+    const el = tutTarget(id); if (!el || tutCovered(el)) return false;
+    TUT.cur = id; TUT.at = ""; TUT.miss = 0;
+    if (!TUT.seen.includes(id)) { TUT.seen.push(id); tutKeep(); }
+    const box = $("tutor"); box.innerHTML = tutBoxHTML(id); box.dataset.step = id; box.hidden = false; $("tutring").hidden = false;
+    tutPlace();
+    clearInterval(TUT.timer); TUT.timer = setInterval(tutPlace, 200);
+    return true;
+  }
+  function tutClose() {
+    clearInterval(TUT.timer); TUT.timer = null; TUT.cur = null; TUT.restAt = Date.now() + 1200;
+    $("tutor").hidden = true; $("tutring").hidden = true;
+    setTimeout(tutNext, 1250);
+  }
+  // (one box at a time, and a breath between two: the next waits for its part to be on screen)
+  function tutNext() {
+    if (TUT.cur || !tutOn() || !started || Date.now() < TUT.restAt) return;
+    for (let k = 0; k < TUT.queue.length; k++) { const id = TUT.queue[k]; if (tutShow(id)) { TUT.queue.splice(k, 1); return; } }
+  }
+  function tutor(id) {
+    if (!tutOn() || !started || !TEXT.tutorial[id] || TUT.seen.includes(id) || TUT.cur === id || TUT.queue.includes(id)) return;
+    TUT.queue.push(id); tutNext();
+  }
+  // What stands on the screen without a press: the stopped clock, the clock set running, a
+  // decision's card, the year's card, a decision left waiting, the alerts.
+  function tutScan() {
+    if (!tutOn() || !started) { if (TUT.cur) tutClose(); return; }
+    const c = $("card"), clock = $("clock");
+    if (TUT.cur === "clock" && clock.dataset.run === "1") tutClose();
+    if (clock.dataset.first === "1") tutor("clock");
+    if (clock.dataset.run === "1") tutor("ticker");
+    if (!c.hidden && c.querySelector(".dil [data-opt]")) tutor("decision");
+    if (!$("lvup").hidden) tutor("yearcard");
+    if (!$("waiting").hidden) tutor("waiting");
+    if (tutShown($("alerts")) && $("alerts").querySelector("[data-alert]")) tutor("alerts");
+    tutNext();
+  }
+  { const mo = new MutationObserver(tutScan);
+    for (const id of ["card", "lvup", "waiting", "alerts", "clock"]) mo.observe($(id), { attributes: true, attributeFilter: ["hidden", "data-run", "data-first"], childList: id === "card" || id === "alerts" }); }
+  // What the player has just used. The page answers the press first, then the box points at
+  // what the press brought up.
+  document.addEventListener("click", e => {
+    const t = e.target; if (!t.closest) return;
+    if (t.closest("#tut-ok")) { tutClose(); return; }
+    if (t.closest("#tut-off")) { TUT.off = true; TUT.queue = []; tutKeep(); tutClose(); toast(rich("Tutorials are off. The menu turns them back on.")); return; }
+    if (!tutOn() || !started || t.closest("#tutor")) return;
+    const lv = t.closest("[data-lever] .steps button"), is = sel => !!t.closest(sel);
+    const id = lv ? "lever" : is("#map") ? "region" : is(".subtabs [data-sub], #rail [data-rail]") ? "pages" : is("#modebtn") ? "mapmode" : is("#strata [data-stratum]") ? "strata"
+      : is('[data-tab="legends"], #tick, [data-rail="legends"]') ? "legends" : is("[data-build]:not([disabled]), [data-order]:not([disabled])") ? "build" : "";
+    if (!id) return;
+    if (lv) TUT.lever = lv.closest("[data-lever]").dataset.lever;
+    setTimeout(() => { if (id === "region" && !(tab === "region" && sel >= 0)) return; if (id === "legends" && tab !== "legends") return; tutor(id); }, 80);
+  }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && TUT.cur) tutClose(); });
+  window.addEventListener("resize", () => { if (TUT.cur) { TUT.at = ""; tutPlace(); } });
+  // The switch, on the menu and in the start card's Settings. Turned back on, the boxes begin
+  // again from the first.
+  const tutToggle = () => '<label class="muted"><input type="checkbox" id="tut-on" ' + (TUT.off ? "" : "checked") + "> tutorials</label>";
+  document.addEventListener("change", e => {
+    if (e.target.id !== "tut-on") return;
+    TUT.off = !e.target.checked; TUT.queue = []; if (!TUT.off) TUT.seen = [];
+    tutKeep(); if (TUT.off && TUT.cur) tutClose(); else tutScan();
+  });
+  window.__strata.tutor = { on: () => { TUT.force = true; tutScan(); }, state: () => ({ off: TUT.off, seen: TUT.seen.slice(), cur: TUT.cur, queue: TUT.queue.slice() }) };

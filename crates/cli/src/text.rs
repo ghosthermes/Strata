@@ -11,6 +11,7 @@ pub const FILES: &[(&str, &str)] = &[
     ("goods", include_str!("../assets/text/goods.txt")),
     ("seats", include_str!("../assets/text/seats.txt")),
     ("help", include_str!("../assets/text/help.txt")),
+    ("tutorial", include_str!("../assets/text/tutorial.txt")),
 ];
 
 /// The voices of the flavour guide. Every entry names one.
