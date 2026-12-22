@@ -11,7 +11,11 @@
 
   // ---------- engine ----------
   function hasSave() { try { return !!localStorage.getItem("strata-save"); } catch (e) { return false; } }
+  // (item 559) no world has been made for the start card yet, or the one in the engine is a game
+  // that was left: the title menu stands in for the start card until a world is made
+  let blank = true;
   function boot(seat, gen) {
+    blank = false;
     bootGen = gen || RAW.gen();
     const t0 = BENCH ? performance.now() : 0;
     X.new_game_gen(seed, seat, era, bootGen); LOG = []; bootSeat = seat;
