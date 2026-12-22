@@ -130,16 +130,37 @@ impl Sim {
                     }
                     _ => {}
                 }
-                let rest = match role(c.kind) {
-                    Role::Ruling => GAP_REST[0],
-                    Role::Middle => GAP_REST[1],
-                    _ => GAP_REST[2],
-                };
+                let rest = rest_of(role(c.kind));
                 let gap = crate::det::exp(crate::det::ln(rest) + by.iter().map(|x| x.1).sum::<f64>()).clamp(1.2, 20.0);
                 Wanted { kind: c.kind, gap, by }
             })
             .collect()
     }
+}
+
+/// The gap past which a class stops acting as one, as a multiple of the gap chance holds it at.
+pub const SPLIT_FROM: f64 = 1.25;
+/// The most of a year's gathering a class loses to its own division, reached at twice that gap.
+pub const SPLIT_MOST: f64 = 0.5;
+
+fn rest_of(role: Role) -> f64 {
+    match role {
+        Role::Ruling => GAP_REST[0],
+        Role::Middle => GAP_REST[1],
+        _ => GAP_REST[2],
+    }
+}
+
+/// How far a class is split by its own gap: nought up to `SPLIT_FROM` times its resting gap,
+/// then rising to `SPLIT_MOST` at twice that. The share of a year's gain in organisation the
+/// class loses (a labour aristocracy is a brake on the unions; big capital does not speak for
+/// small), and how far its ends lean apart on a law.
+pub fn split(gap: f64, role: Role) -> f64 {
+    let from = rest_of(role) * SPLIT_FROM;
+    if gap <= from {
+        return 0.0;
+    }
+    (crate::det::ln(gap / from) / std::f64::consts::LN_2).clamp(0.0, 1.0) * SPLIT_MOST
 }
 
 /// A year's step of a class's incomes toward the gap its conditions call for: every income is
@@ -150,5 +171,29 @@ pub fn stretch(shape: &mut [f64], now: f64, want: f64) {
     let k = (1.0 + GAP_RATE * (b / a - 1.0)).clamp(1.0 - GAP_STEP, 1.0 + GAP_STEP);
     for s in shape.iter_mut() {
         *s = crate::det::pow(s.max(1e-9), k);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_class_at_rest_is_whole_and_a_class_far_apart_is_split() {
+        assert_eq!(split(GAP_REST[2], Role::Exploited), 0.0);
+        assert_eq!(split(GAP_REST[0] * SPLIT_FROM, Role::Ruling), 0.0);
+        let half = split(GAP_REST[2] * SPLIT_FROM * 2.0, Role::Exploited);
+        assert!((half - SPLIT_MOST).abs() < 1e-6, "{half}");
+        assert!(split(40.0, Role::Middle) <= SPLIT_MOST + 1e-9);
+    }
+    #[test]
+    fn incomes_stretch_toward_the_gap_called_for() {
+        let mut shape: Vec<f64> = (0..100).map(|i| 0.5 + i as f64 / 99.0).collect();
+        let gap = |v: &[f64]| v[90..].iter().sum::<f64>() / v[..10].iter().sum::<f64>();
+        let was = gap(&shape);
+        stretch(&mut shape, was, was * 2.0);
+        assert!(gap(&shape) > was, "wider called for, wider got");
+        let wide = gap(&shape);
+        stretch(&mut shape, wide, 1.2);
+        assert!(gap(&shape) < wide, "closer called for, closer got");
     }
 }

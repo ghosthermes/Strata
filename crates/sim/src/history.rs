@@ -1968,6 +1968,8 @@ impl Sim {
             None
         };
         for (k, c) in r.classes.iter_mut().enumerate() {
+            // (item 544: a class whose ends stand far apart gathers more slowly, `gap.rs`)
+            let org_was = c.org;
             match role(c.kind) {
                 Role::Exploited | Role::Unwaged => {
                     let dep = c.below(enough);
@@ -1993,6 +1995,9 @@ impl Sim {
                     c.clarity += 0.01 * (0.5 - c.clarity);
                     c.org += 0.01 * (0.25 - c.org) + 0.01 * guild;
                 }
+            }
+            if c.org > org_was && crate::gap::on() {
+                c.org = org_was + (c.org - org_was) * (1.0 - crate::gap::split(c.gap(), role(c.kind)));
             }
             c.clarity = c.clarity.clamp(0.01, 0.99);
             c.org = c.org.clamp(0.01, 0.99);
