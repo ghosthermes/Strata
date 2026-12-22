@@ -72,6 +72,13 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   if (rs) { await rs.click(); await p.waitForTimeout(300); }
   const strip = await p.$$eval('#pane-region .wforce .wfg', xs => xs.map(x => x.textContent));
   ok(strip.length >= 1, `the region page shows its workforce as counted figures (${strip.join(' · ')})`);
+  // item 541: the orders on the books are set against the treasury, and what the treasury cannot
+  // carry is named as credit
+  const due = await p.evaluate(() => { const d = document.querySelector('#pane-realm .duebar'); if (!d) return null; const n = x => +x.replace(/[^0-9-]/g, ''); const b = [...d.querySelectorAll('b')].map(x => n(x.textContent)); return { b, t: Math.floor(window.__strata.frame().seat.treasury) }; });
+  if (due) {
+    ok(due.b[0] > 0 && due.b[1] === due.t, `orders on the books show what is still to pay against the treasury (${due.b[0]} against ${due.b[1]})`);
+    ok((due.b.length === 3) === (due.b[0] > Math.max(0, due.t)) && (due.b.length < 3 || due.b[2] === due.b[0] - Math.max(0, due.t)), `and what the treasury cannot carry is named as credit (${due.b[2] || 0})`);
+  } else ok(false, 'an order on the books shows what is still to pay');
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   process.exit(failed ? 1 : 0);

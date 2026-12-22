@@ -261,6 +261,10 @@
     // works rising anywhere in the realm belong in this box too (0.36: they were begun from here and then nowhere to be seen)
     const rising = []; for (const [i, ws] of b.works || []) ws.forEach((w, k) => { if (w[1] >= 0) rising.push([i, k, w[1], w[2]]); });
     h += '<div class="lh2"><span>sites at work <b>' + Math.min(SITES, b.sites.length) + " of " + SITES + "</b></span><span>on order <b" + (full ? ' style="color:var(--red)"' : "") + ">" + b.sites.length + " of " + QUEUE + "</b></span><span>works rising <b>" + rising.length + "</b></span></div>";
+    // what the orders on the books still cost, against the treasury (item 541: both of the first
+    // full games strangers sent defaulted, on orders placed over an empty treasury)
+    const due = Math.ceil(b.sites.reduce((x, [, g, done, months]) => x + Math.max(0, months - done) * world.buildings[g][3], 0) + rising.reduce((x, [, k, done]) => x + Math.max(0, world.works[k][1] - done) * world.works[k][2], 0));
+    if (s && due > 0) { const lent = Math.ceil(due - Math.max(0, s.treasury)); h += '<div class="lh2 duebar"><span>still to pay <b>' + due.toLocaleString() + "</b></span><span>treasury <b" + (s.treasury < 0 ? ' style="color:var(--red)"' : "") + ">" + Math.floor(s.treasury).toLocaleString() + "</b></span>" + (lent > 0 ? '<span class="oncredit" style="color:var(--red)">on credit <b style="color:var(--red)">' + lent.toLocaleString() + "</b></span>" : "") + "</div>"; }
     h += b.sites.length ? '<div class="works">' + b.sites.slice(0, 8).map(([i, g, done, months, pace, paid], k) => {
       const [name, , , cost] = world.buildings[g], on = k < SITES;
       // why a site at work is not moving, said on the site (Raven, 1 Dec: a strike read as if it had stopped her farms)
@@ -338,9 +342,14 @@
       });
       if (!rows[SHOP.pick]) SHOP.pick = 0;
       h += '<div class="shop"><div class="slist" role="group" aria-label="Works to raise">' + rows.map(r => '<button class="sline' + (r.poor || !r.can ? " dimmed" : "") + '" data-shop="' + r.k + '" aria-pressed="' + (r.k === SHOP.pick) + '"><span class="cur" aria-hidden="true">' + (r.k === SHOP.pick ? "▶" : "") + '</span><span class="spic">' + workImg(r.k, 2, 1) + "</span><b>" + esc(r.name) + '</b><small class="num">' + r.cost + "</small></button>").join("") + "</div>";
+      // (item 541, from the first games strangers sent: both defaulted. The ledger's "treasury"
+      // was what the realm may spend, its credit included, so an order placed on an empty treasury
+      // looked paid for. Now the treasury is the treasury, the room to borrow stands beside it, and
+      // an order the treasury cannot carry through says how much of it would be borrowed.)
+      const onCredit = (r, s) => { const all = r.cost * r.months, own = Math.max(0, s.treasury), owe = Math.ceil(all - own); return r.can && !r.poor && owe > 0 ? '<div class="lvnote oncredit" style="color:var(--red)">' + rich("On credit: " + owe.toLocaleString() + " of its " + all.toLocaleString() + " would be borrowed" + (F.seat.credit && F.seat.credit.length > 4 ? ", at " + (F.seat.credit[4] / 10) + " in 100 a year" : "") + ".") + "</div>" : ""; };
       const r = rows[SHOP.pick], ri = r.can ? r.can[0] : -1, short = Math.ceil(r.cost - s.funds);
       h += '<div class="sdetail"><div class="secpic">' + workImg(r.k, 4, 1) + '</div><div><b class="nm">' + esc(r.name) + " ×" + r.lvl + (r.rising ? ' <small>+' + r.rising + " rising</small>" : "") + "</b>" +
-        '<div class="ledger"><span>a month</span><b>' + r.cost + "</b><span>months</span><b>" + r.months + '</b><span>treasury</span><b' + (r.poor ? ' class="bad"' : "") + ">" + Math.floor(s.funds).toLocaleString() + "</b></div>" +
+        '<div class="ledger"><span>a month</span><b>' + r.cost + "</b><span>months</span><b>" + r.months + '</b><span>treasury</span><b' + (r.poor || s.treasury < 0 ? ' class="bad"' : "") + ">" + Math.floor(s.treasury).toLocaleString() + "</b>" + (s.funds > Math.max(0, s.treasury) + 0.5 ? "<span>may borrow</span><b>" + Math.floor(s.funds - Math.max(0, s.treasury)).toLocaleString() + "</b>" : "") + "</div>" + onCredit(r, s) +
         '<div class="sfx">' + rich(r.fx) + "</div>" +
         (r.can && !r.poor ? '<button class="raise" data-build="' + r.k + '" data-at="' + ri + '">Raise in ' + esc(world.regions[ri].name) + " · " + r.cost + " a month</button>" : '<button class="raise" disabled>' + esc(r.can ? "Short " + short + " in the treasury" : r.why) + "</button>") +
         '<small class="muted">' + esc(r.help) + "</small></div></div></div>" +

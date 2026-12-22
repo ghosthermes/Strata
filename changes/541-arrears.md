@@ -16,3 +16,9 @@ default afresh each year.
 
 The unplayed balance table is unchanged. Unit test
 `arrears_under_shut_credit_are_not_a_second_default`. The glossary's Debt entry says so.
+
+The page side (22 Dec). The Build page called what a realm may spend, its credit included, its
+"treasury", so an order placed over an empty treasury looked paid for. Now: the works ledger
+shows the treasury itself with the room to borrow beside it, and says how much of a work would
+be borrowed; the Construction box sets what the orders on the books still cost against the
+treasury and names the part that falls on credit. Test tools/page/works.js.
