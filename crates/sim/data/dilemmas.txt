@@ -581,7 +581,7 @@ title = The banks call in their loans
 text = The works of {region} cannot pay what they owe, and the banks have stopped rolling the loans over. Depositors stand at the doors.
 option = Carry the bank on the treasury | 0 | bank +2, hunger -0.14 | The treasury of {region}'s realm paid the banks what the works could not.
 option = Suspend payment by order | 0 | bank +3, hunger -0.1, tools -0.06, ruling.org -0.13 | Payment was suspended at the banks of {region} by order of the state.
-option = Let the houses fail | 0 | bank +1 | The banks of {region} were left to fail.
+option = Let the houses fail | 0 | bank +1 | The houses of {region} were left to fail.
 
 [trust_corner]
 mode = capitalist
@@ -590,6 +590,6 @@ cooldown = 12
 voice = mid aware
 title = A trust corners the market
 text = A few houses hold most of the plant at {region}, and they have bought up the season's flour to sell it dear. Bread is short there.
-option = Buy the trust's stock for the treasury | 90 | trust +2, hunger -0.1, capacity +0.06, ruling.org -0.05 | The treasury bought the stock of the trust at {region}. Its mills are the state's.
+option = Buy the trust out for the treasury | 90 | trust +2, hunger -0.1, capacity +0.06, ruling.org -0.05 | The treasury bought out the trust at {region}.
 option = Break it up by order | 20 | trust +1, hunger -0.06, tools +0.1, ruling.org -0.12 | The trust at {region} was broken up by order and its works sold off in parts.
-option = Let it stand | 0 | trust +3, hunger +0.08, ruling.org +0.08 | The trust at {region} was let stand. It set the price of bread.
+option = Let it stand | 0 | trust +3, hunger +0.08, ruling.org +0.08 | The trust at {region} was left standing. It set the price of bread.

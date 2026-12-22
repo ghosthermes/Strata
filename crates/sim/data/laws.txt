@@ -803,8 +803,8 @@ creeds = levellers -0.4, ledger 0.9, covenant -0.5, order 0.2
 company = limited
 # (shares let small savings be gathered into one works: plant that no partnership could raise)
 effects = tools +0.16
-text = A works may be owned by shares, and a shareholder can lose his stake and no more. The works borrow half as much again as the banks would otherwise place. In a bank run three quarters of the debt fails, not half, all at the lenders' loss, and a quarter fewer hands and tools go with it.
-done = Limited liability was made law at {region}. A man may now own a tenth of a mill and none of its debts.
+text = A works may be owned by shares, and a shareholder can lose his stake and no more. The works borrow half as much again as under partnership. In a bank run three quarters of the debt fails, not half, all at the lenders' loss, and a quarter fewer hands and tools go with it.
+done = Limited liability was made law at {region}. A shareholder answers for his stake and no more.
 
 [company_chartered]
 mode = capitalist
@@ -817,8 +817,8 @@ company = chartered
 # (a charter is a privilege the state sells and can take back: the great houses that hold one
 # are bound to the state that granted it)
 effects = capacity +0.18, ruling.org +0.12
-text = Shares only by the state's charter: a few great companies have them, and every other works stays a partnership. Four works in ten borrow and fail as under limited liability. The rest answer with all their owners have.
-done = Company charters were made the law at {region}. Shares are a privilege the state grants.
+text = Shares only by the state's charter. Four works in ten hold one, and borrow and fail as under Limited liability. The rest stay partnerships and answer with all their owners have.
+done = Chartered companies were made law at {region}. Shares are a privilege the state grants.
 
 [trust_break]
 mode = capitalist
@@ -832,7 +832,7 @@ trusts = break
 # (the monopoly price goes and bread is cheaper while the act stands; plant the trusts held back
 # is built; the owners' combination is the thing broken)
 effects = hunger -0.05, tools +0.16, ruling.org -0.1
-text = A house over a set size is broken up by the courts. The concentration of capital is held to a quarter of the plant and falls toward it by three parts in ten of the excess each year. No cartel stands below three parts in ten, so those in being dissolve.
+text = A house over a set size is broken up by the courts. The concentration of capital is held to a quarter of the plant and each year 30 in 100 of the excess is broken up. A cartel ends under 30 in 100 of the plant, so the act ends those standing.
 done = The Anti-trust act was made law at {region}. The courts may break up a house grown too large.
 
 [trust_compel]
@@ -848,5 +848,5 @@ trusts = compel
 # body of each trade shuts its worst works and re-equips the rest)
 effects = capacity +0.2, ruling.org +0.1, tools +0.14
 bind = Wage pressure max 0.5
-text = The state gathers each trade into one body and sits on its board. Concentration closes fifteen parts in a hundred of the way to complete each year, and the cartel grows with it. Wages are set across the trade, so Wage pressure cannot be ordered past Hard.
+text = The state gathers each trade into one body and sits on its board. Each year concentration closes 15 in 100 of the gap to complete, and the cartel grows with it. Wages are set across the trade, so Wage pressure cannot be ordered past Hard.
 done = Compulsory cartels were made law at {region}. Each trade is one body, and the state sits on its board.

@@ -30,7 +30,7 @@
   `the_anti_trust_act_caps_concentration_and_compulsory_cartels_raise_it`.
 - Item 514, slice 4: the dilemma "A trust corners the market" (`dilemmas.txt`, trust_corner),
   asked under capital where a few houses hold over six tenths of the plant and over a fifth of
-  the people go short. Buy the trust's stock for the treasury (90: concentration to six tenths
+  the people go short. Buy the trust out for the treasury (90: concentration to six tenths
   of what it was, bread cheaper, state capacity up), break it up by order (20: concentration
   to four tenths and under where a cartel stands, more plant, the owners weakened) or let it
   stand (it takes 15 in 100 more of the trade and bread is dearer). A ruler nobody plays
