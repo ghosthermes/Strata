@@ -44,6 +44,15 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   // a question the glossary knows explains itself where it is asked
   const hov = await p.evaluate(() => [...document.querySelectorAll('.lawqh .tt')].map(t => t.dataset.t));
   ok(hov.includes('a few houses') && hov.includes('bank law'), `The trusts and The banks carry their explanations (${hov.join(', ')})`);
+  // a law's own words carry the glossary too: Limited liability speaks of a bank run
+  const row = p.locator('.lawrow', { hasText: 'Limited liability' }).first();
+  if (await row.count()) {
+    await row.scrollIntoViewIfNeeded(); await row.click(); await p.waitForTimeout(500);
+    const terms = await p.evaluate(() => [...document.querySelectorAll('#card .lawwin .tt')].map(t => t.dataset.t));
+    ok(terms.includes('bank run'), `the Limited liability card explains a bank run on hover (${[...new Set(terms)].join(', ')})`);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    await p.evaluate(() => { const c = document.querySelector('#card'); if (c && !c.hidden) c.hidden = true; });
+  } else ok(false, 'the Laws page lists Limited liability');
   // (for the shot, the question is brought to the top of the pane)
   await p.evaluate(() => { const all = [...document.querySelectorAll('#pane *, .pane *, body *')].filter(e => e.children.length === 0 && /^The trusts$/i.test(e.textContent.trim())); if (all[0]) all[0].scrollIntoView({ block: 'start' }); });
   await p.waitForTimeout(300);
