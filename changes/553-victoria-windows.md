@@ -1,0 +1,12 @@
+### Victoria 3's frame, second round: whole-screen politics, event windows, pins, loading tips (items 553, 556, 557, 558)
+
+Raven, 22 Dec: "in vic3 some screens actually take over the whole screen interface, like the government panels", "popup windows that can be minimized, some ignored, some time out, but some critical ones won't let you continue time until you choose. we have a kernel of that but it needs to resemble the vic 3 shape and function and flow more", "loading screens have tips too". Shape, function and flow only: the art, palette, marks and words stay Strata's own.
+
+- **Politics takes the whole screen (557).** Movements, Classes, Laws and Hegemony open over the whole map, their parts side by side in columns, with the four as tabs across the head. The square in a page's head puts any page over the map, or back beside it; the choice holds while the game is open. The clock stays in sight on a wide page.
+- **An event's window stands over the map (558).** No more dimmed game behind it: the map, the rail and the page stay in reach. A strip across the window's head says which kind it is: **Holds the clock** (a great question; time waits for the answer), **N mo left** with a bar (a question that lapses with the year), or **News**. The bar beside the cross sets the window aside; it waits on the right edge under the clock, and a press there brings it back as it was. The rules are the ones the game already had; the window now says which applies.
+- **The outliner pins what is under way (553).** Under the alerts on the right edge: your wars and how each stands, the bill on the table and how far along it is, the sites under construction, the movements by how far each has climbed. A row opens its page. A group folds to its count.
+- **A tip on the loading plate (556).** While the world is made, the corner shows one entry from the glossary, and Another tip shows the next.
+- A page's head carries its mark beside its name.
+- For the tutorial: new `data-tut` names `parked`, `pins`, `panel-wide`. An event's card carries `#card.float`; a wide page sets `body.panelfull`.
+- Tests: `tools/page/windows.js` (new, 43 checks at 1280 and 1920 wide).
+- Open, logged: 554 the density pass inside each page (meters, small marks and counts in place of rows of words, page by page); 555 the panel remembered shut or open across visits; 559 a window set aside that lapses says so on the right edge when it goes; 560 the wide page's own layouts for Build and the Market.

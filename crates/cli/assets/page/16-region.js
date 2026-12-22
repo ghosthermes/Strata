@@ -490,12 +490,25 @@
     ["legends", "Legends", "legends", "The history of your realm and of the world."],
   ];
   let panelOpen = true, railHave = null;
+  // (item 557) Raven, 22 Dec: "in vic3 some screens actually take over the whole screen interface,
+  // like the government panels." The four pages of politics open over the whole map, their blocks
+  // side by side in columns, with the four as tabs across the head; any page can be put there or
+  // back beside the map by the square in its head. What the player chose for a page is kept while
+  // the game is open.
+  const POLITICS = ["causes", "classes", "laws", "hegemony"], wideSet = new Set(POLITICS.map(s => "realm:" + s));
   const railKey = () => tab === "realm" ? "realm:" + subSel.realm : tab;
   $("rail").innerHTML = RAIL.map(([k, name, ic, note], j) => '<button type="button" data-rail="' + k + '" data-tut="rail-' + k.replace("realm:", "") + '" data-tiphead="' + name + '" title="' + esc(note) + '" aria-label="' + name + '" aria-pressed="false"' + (k === "region" ? ' class="gap"' : "") + (j < 9 && j !== 4 ? ' aria-keyshortcuts="F' + (j + 1) + '"' : "") + ">" + icon(ic) + "<i></i></button>").join("");
   function railSync() {
     document.body.classList.toggle("panelshut", !panelOpen);
     const on = railKey(), def = RAIL.find(r => r[0] === on);
-    $("paneltitle").textContent = def ? def[1] : "";
+    const wide = panelOpen && wideSet.has(on), pol = on.startsWith("realm:") && POLITICS.includes(on.slice(6));
+    document.body.classList.toggle("panelfull", wide);
+    const tl = (def ? icon(wide && pol ? "causes" : def[2]) : "") + (wide && pol ? "Politics" : def ? def[1] : "");
+    if ($("paneltitle").dataset.h !== tl) { $("paneltitle").dataset.h = tl; $("paneltitle").innerHTML = tl; }
+    $("panelwide").setAttribute("aria-pressed", String(wide));
+    const th = wide && pol ? POLITICS.filter(s => !railHave || railHave.has(s)).map(s => { const r = RAIL.find(r => r[0] === "realm:" + s), bd = subBadge("realm", s); return '<button type="button" data-rail="' + r[0] + '" aria-pressed="' + (r[0] === on) + '">' + r[1] + (bd ? '<i class="' + (bd === "!" ? "hot" : "") + '">' + bd + "</i>" : "") + "</button>"; }).join("") : "";
+    if ($("paneltabs").dataset.h !== th) { $("paneltabs").dataset.h = th; $("paneltabs").innerHTML = th; }
+    renderPins();
     for (const b of $("rail").children) {
       const k = b.dataset.rail, sub = k.startsWith("realm:") ? k.slice(6) : null;
       const p = String(panelOpen && k === on); if (b.getAttribute("aria-pressed") !== p) b.setAttribute("aria-pressed", p);
@@ -512,6 +525,34 @@
     const [t, sub] = b.dataset.rail.split(":"); openPanel(t, sub);
   };
   $("panelclose").onclick = closePanel;
+  // the wide page's head keeps clear of the clock, however long the clock's word is
+  if (window.ResizeObserver) new ResizeObserver(() => { const w = $("timebox").offsetWidth; if (w) document.querySelector(".frame").style.setProperty("--timew", w + "px"); }).observe($("timebox"));
+  $("panelwide").onclick = () => { const k = railKey(); if (wideSet.has(k)) wideSet.delete(k); else wideSet.add(k); railSync(); };
+  $("paneltabs").onclick = e => { const b = e.target.closest("[data-rail]"); if (!b) return; const [t, sub] = b.dataset.rail.split(":"); openPanel(t, sub); };
+  // ---------- the outliner's pins (item 553) ----------
+  // Victoria 3's outliner keeps what is under way in sight on the right edge. Here: the wars you
+  // are in, the bill on the table, what is being built, and the movements afoot. A row opens its
+  // page. Each group folds; folded, it shows its count.
+  const pinFold = new Set();
+  function renderPins() {
+    const el = $("pins"), s = F && F.seat; if (!el) return;
+    if (!started || !s || s.over) { if (!el.hidden) el.hidden = true; return; }
+    const groups = [], row = (sub, ic, name, fig, col) => '<button type="button" data-alert="' + sub + '">' + icon(ic) + '<span class="ins">' + esc(name) + "</span>" + (fig ? "<b" + (col ? ' style="color:var(--' + col + ')"' : ' class="fig"') + ">" + esc(fig) + "</b>" : "") + "</button>";
+    const wars = (F.wars || []).filter(w => w.mine);
+    if (wars.length) groups.push(["war", "War", wars.length, wars.map(w => { const them = (w.mine > 0 ? w.b : w.a)[0], f = Math.round(w.score * w.mine * 100); return row("war", "war", F.pn[them], (f > 0 ? "+" : "") + f, f >= 0 ? "perf-up" : "perf-down"); })]);
+    if (s.bill) { const l = s.laws.find(x => x[0] === s.bill.law); if (l) groups.push(["laws", "Bill", 1, [row("laws", "laws", l[1], Math.round(Math.max(0, Math.min(1, s.bill.progress)) * 100) + "%")]]); }
+    const sites = (F.build && F.build.sites) || [];
+    if (sites.length) groups.push(["build", "Construction", sites.length, sites.slice(0, 4).map(x => row("build", "tools", world.buildings[x[1]][0] + ", " + world.regions[x[0]].name, x[2].toFixed(1) + "/" + x[3])).concat(sites.length > 4 ? ['<button type="button" data-alert="build"><span>' + (sites.length - 4) + " more</span></button>"] : [])]);
+    const cs = (s.causes || []).slice().sort((a, b) => b[5] - a[5]);
+    if (cs.length) groups.push(["causes", "Movements", cs.length, cs.slice(0, 4).map(c => row("causes", "causes", c[3], RUNGS[c[5]], RUNG_COL[c[5]])).concat(cs.length > 4 ? ['<button type="button" data-alert="causes"><span>' + (cs.length - 4) + " more</span></button>"] : [])]);
+    const h = groups.map(([id, name, n, rows]) => '<section><button type="button" class="ph" data-pinfold="' + id + '" aria-expanded="' + !pinFold.has(id) + '">' + (pinFold.has(id) ? "▸ " : "▾ ") + name + '<b class="fig">' + n + "</b></button>" + (pinFold.has(id) ? "" : rows.join("")) + "</section>").join("");
+    if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+    if (el.hidden !== !h) el.hidden = !h;
+  }
+  $("pins").onclick = e => {
+    const f = e.target.closest("[data-pinfold]"); if (f) { const id = f.dataset.pinfold; if (pinFold.has(id)) pinFold.delete(id); else pinFold.add(id); $("pins").dataset.h = ""; renderPins(); return; }
+    const b = e.target.closest("[data-alert]"); if (b) { subSel.realm = b.dataset.alert; showTab("realm"); }
+  };
   // (the page's own hook for the tutorial and the page tests: open a page by name, or shut it)
   window.strataPanel = { open: openPanel, close: closePanel, isOpen: () => panelOpen, at: railKey };
   // Esc shuts the page, once nothing lies over it (a card, a tooltip, the map's menu); F1 to F9 open the realm's pages, F5 left out

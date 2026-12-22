@@ -61,6 +61,8 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.click('#tut-ok'); await p.waitForTimeout(1600);
   // a region chosen on the map
   const mapAt = async (fx, fy) => { const m = await p.evaluate(() => { const q = document.querySelector('#map').getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }); await p.mouse.click(m[0] + m[2] * fx, m[1] + m[3] * fy); };
+  // (a page of politics lies over the whole map since item 557: shut it to reach the map)
+  await p.evaluate(() => { if (document.body.classList.contains('panelfull')) window.strataPanel.close(); }); await p.waitForTimeout(300);
   // (the middle of the map is land on main's world; where it is sea, as on a world the engine has
   // since moved, the next points are tried until a region is chosen)
   for (const [fx, fy] of [[0.5, 0.5], [0.4, 0.4], [0.6, 0.4], [0.4, 0.6], [0.6, 0.6], [0.3, 0.5], [0.7, 0.5], [0.5, 0.3], [0.5, 0.7]]) {
