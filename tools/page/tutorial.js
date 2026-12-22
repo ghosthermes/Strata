@@ -61,6 +61,8 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.click('#tut-ok'); await p.waitForTimeout(1600);
   // a region chosen on the map
   const mapAt = async (fx, fy) => { const m = await p.evaluate(() => { const q = document.querySelector('#map').getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }); await p.mouse.click(m[0] + m[2] * fx, m[1] + m[3] * fy); };
+  // (a page of politics lies over the whole map since item 557: shut it to reach the map)
+  await p.evaluate(() => { if (document.body.classList.contains('panelfull')) window.strataPanel.close(); }); await p.waitForTimeout(300);
   // (a world's history moves with the engine's rules, and the middle of the map may be sea: press
   // spots until one is land and its region's page is up)
   const land = async skip => { for (const [fx, fy] of [[0.5, 0.5], [0.3, 0.3], [0.7, 0.4], [0.6, 0.7], [0.3, 0.6], [0.8, 0.5]].slice(skip)) { await mapAt(fx, fy); await p.waitForTimeout(250); if (await p.evaluate(() => !document.querySelector('#pane-region').closest('[hidden]') && document.querySelector('#pane-region').getClientRects().length > 0)) return true; } return false; };
