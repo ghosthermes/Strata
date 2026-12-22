@@ -234,16 +234,19 @@
   // ---------- controls ----------
   // milliseconds a month: the slowest speed gives a year about fifteen seconds, a day about a
   // twentieth of a second. The clock is driven in frames; each frame runs the days that are due.
-  // Real time for a month at each speed. Speed 3 is the neutral, passive pace: a day lasts half
-  // a second. Below it a day lasts 1.2 and 3 seconds, for watching closely. Above it the steps
-  // are tenfold and more, for those who want hard simulation: a month in a second and a half,
-  // then a year in under a second.
-  // (Item 540, from the first outside games: a year took three minutes at speed 3, eighteen
-  // seconds at 4 and under a second at 5, so the players who stayed sat at 5 and a whole game
-  // was over in six minutes. Speed 3 stays where Raven set it on 30 Nov, half a second a day,
-  // and 4 and 5 are each ten times the one before: a year in 180, 18 and about 2 seconds. A
-  // balance figure, like the engine's sheet in crates/sim/data/balance.txt.)
-  const SPEEDS = [90000, 36000, 15000, 1500, 150], FRAME = 40;
+  // Real time for a month at each speed. Speed 2 is the passive pace Raven set on 30 Nov, a day
+  // in half a second, and speed 1 is for watching closely, a day in 1.2 seconds. Speed 3, where
+  // every game starts, lives a year in 72 seconds. Above it a year takes 18 and about 2 seconds.
+  // (Item 540, from the first outside games: the half-second day was speed 3 then, a year took
+  // three minutes there, eighteen seconds at 4 and under a second at 5, so the players who
+  // stayed sat at 5 and a whole game was over in six minutes. 4 and 5 were set ten times apart.
+  // Item 655, from playing the opening as a stranger on 22 Dec: at the half-second day a first
+  // year was three minutes with a line of news every fifteen to twenty seconds and its first
+  // alert at 2:50, and three of thirty sittings ran the clock and left before a year closed. The
+  // two watching speeds moved down a step, the three-seconds day went, and the starting speed
+  // took the empty place between them and speed 4. A balance figure, like the engine's sheet in
+  // crates/sim/data/balance.txt.)
+  const SPEEDS = [36000, 15000, 6000, 1500, 150], FRAME = 40;
   let dayDue = 0;
   // The clock runs on real time that has passed, and each tick books the next one only when its
   // own work is done. A slow phone then runs late instead of piling ticks up, and a tap on
