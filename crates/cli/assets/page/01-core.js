@@ -143,7 +143,7 @@ const TEXT = /*TEXT*/null;
   catch (e) { loading(null); $("card").hidden = false; $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const VERSION = "0.153.0", ENGINE = "/*ENGINE*/";
+  const VERSION = "0.154.0", ENGINE = "/*ENGINE*/";
   // (item 222) If the engine ever stops on a fault, say so and hold the clock, instead of
   // leaving a page that looks alive and does nothing. The game up to the last autosave stays.
   let broken = null;
@@ -155,6 +155,23 @@ const TEXT = /*TEXT*/null;
   };
   const guard = f => (...a) => { if (broken) throw new Error("engine stopped"); try { return f(...a); } catch (e) { if (e instanceof WebAssembly.RuntimeError) engineStopped(e); throw e; } };
   const RAW = Object.fromEntries(Object.entries(instance.exports).map(([k, f]) => [k, typeof f === "function" ? guard(f) : f]));
+  // (Item 570: the engine's balance sheet, crates/sim/data/balance.txt, can be tried from the
+  // address: "#world=7&era=160&balance=custom_years_down:25,question_gap:2". It is read once,
+  // before the first world is made, and holds for the page load; a save does not carry it. A
+  // page test that replays a recorded game names the figures the game was recorded on, so a
+  // rebalance does not unmake its history.)
+  const BALANCE_TRIED = {};
+  {
+    const m = /[#&]balance=([^&]*)/.exec(String(location.hash || ""));
+    if (m && RAW.balance_json && RAW.balance_try) {
+      RAW.balance_json();
+      const names = JSON.parse(new TextDecoder().decode(new Uint8Array(RAW.memory.buffer, RAW.out_ptr(), RAW.out_len()))).map(r => r[0]);
+      for (const kv of decodeURIComponent(m[1]).split(",")) {
+        const [k, v] = kv.split(":"), i = names.indexOf(k);
+        if (i >= 0 && v !== "" && isFinite(+v) && RAW.balance_try(i, +v)) BALANCE_TRIED[k] = +v;
+      }
+    }
+  }
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
