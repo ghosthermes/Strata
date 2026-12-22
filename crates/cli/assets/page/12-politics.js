@@ -48,6 +48,16 @@
       return '<span><b style="color:var(--' + col + ')">' + esc(cap1(CLASSES[c[0]])) + "</b> " + word + ' <i class="muted">clout ' + pct(c[1]) + (marg ? ", marginal: not counted" : "") + "</i></span>";
     }).join("") + "</div>";
   }
+  // Who is for a law and who against, on its row in the list (item 527; an itch player, 21 Dec
+  // 2026: "when passing laws you should be able to see how classes would react"). The card has
+  // said it since 0.50, one press deep. The row names only the classes that count and that lean:
+  // the marginal and the indifferent stay on the card.
+  function lawSides(st, s) {
+    const cl = s.clout || []; if (!st || !cl.length) return "";
+    const side = (want, col) => cl.map((c, j) => c[1] >= 0.05 && (want > 0 ? st[j] > 0.25 : st[j] < -0.25) ? '<b style="color:var(--' + col + ')">' + esc(CLASSES[c[0]]) + "</b>" : "").filter(x => x).join(", ");
+    const f = side(1, "green"), a = side(-1, "red");
+    return f || a ? '<small class="lawsides">' + (f ? "for: " + f : "") + (f && a ? " · " : "") + (a ? "against: " + a : "") + "</small>" : "";
+  }
   // Item 305 slice 2: the classes' movements over a law, to see it made or to keep it.
   function leaguesHTML(i, s) {
     const gs = (s.leagues || []).filter(g => g[0] === i); if (!gs.length) return "";
@@ -352,7 +362,7 @@
         const [i, label, kind, , , , back, done, binds, decreed] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform, tabled = s.bill && s.bill.law === i, bw = bindWords(s, binds), need = l[13] || 0;
         const state = need > 0 && !done && !tabled ? "needs " + need + " tools a head (you have " + (F.methods ? F.methods[3] : 0).toFixed(1) + ")" : tabled ? (s.bill.repeal ? "its repeal is on the table" : "on the table") : done ? (decreed ? "in force by decree" : "in force") : lawYears(back) ? "would pass in about " + lawYears(back) + (lawYears(back) === 1 ? " year" : " years") : "will not pass unless pushed";
         const lg = (s.leagues || []).filter(g => g[0] === i), lgw = lg.length ? (lg.some(g => g[1]) ? "a movement to keep it: " + lg.filter(g => g[1]).map(g => CLASSES[g[2]]).join(" and ") : "a movement for it: " + lg.map(g => CLASSES[g[2]]).join(" and ")) : "";
-        return '<button class="lawrow' + (done ? " on" : "") + (tabled ? " tabled" : "") + '" data-lawopen="' + i + '"><span>' + (done ? "● " : "○ ") + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + kn[0] + "</span><small>" + esc(state) + (lgw ? " · " + esc(lgw) : "") + (bw.length ? " · " + esc(bw.join("; ")) : "") + "</small></button>";
+        return '<button class="lawrow' + (done ? " on" : "") + (tabled ? " tabled" : "") + '" data-lawopen="' + i + '"><span>' + (done ? "● " : "○ ") + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + kn[0] + "</span><small>" + esc(state) + (lgw ? " · " + esc(lgw) : "") + (bw.length ? " · " + esc(bw.join("; ")) : "") + "</small>" + lawSides(l[12], s) + "</button>";
       }).join("") + "</div>";
     }).join("") + "</div></div>";
     return h;

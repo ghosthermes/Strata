@@ -44,6 +44,9 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   // a question the glossary knows explains itself where it is asked
   const hov = await p.evaluate(() => [...document.querySelectorAll('.lawqh .tt')].map(t => t.dataset.t));
   ok(hov.includes('a few houses') && hov.includes('bank law'), `The trusts and The banks carry their explanations (${hov.join(', ')})`);
+  // each law's row says which classes are for it and which against (item 527)
+  const sides = await p.$$eval('.lawrow .lawsides', xs => xs.map(x => x.textContent));
+  ok(sides.length > 3 && sides.every(t => /^(for: |against: )/.test(t)), `law rows name who is for and who against (${sides.length} rows, e.g. "${sides[0]}")`);
   // a law's own words carry the glossary too: Limited liability speaks of a bank run
   const row = p.locator('.lawrow', { hasText: 'Limited liability' }).first();
   if (await row.count()) {
