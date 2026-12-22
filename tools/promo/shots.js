@@ -44,7 +44,7 @@ const OUT = path.join(ROOT, 'out/promo/shots');
   if (await p.$eval('#play', x => x.getAttribute('aria-pressed') === 'true')) await p.click('#play');
   await answer();
   await shot('03-map');
-  await p.click('[data-tab="realm"]').catch(() => {}); await shot('04-realm');
+  await p.evaluate(() => strataPanel.open('realm')).catch(() => {}); await shot('04-realm');
   await p.click('#ticker .res[data-fig="treasury"] .v').catch(() => {}); await p.waitForTimeout(600); await shot('05-ledger');
   await p.keyboard.press('Escape'); await p.click('#figclose').catch(() => {});
   await p.click('#brand'); await p.waitForTimeout(300); await p.click('#m-view'); await p.waitForTimeout(500);
