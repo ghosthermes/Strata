@@ -3,6 +3,8 @@
 Everything needed to put a build on itch.io. Nothing here is game code; lane 4 ("Ship") owns
 this folder.
 
+- `../docs/RUNNING-ALONE.md`: every release job as short steps, for running Strata without an assistant.
+- `promo-kit/JANUARY.md`: the four January posts, their images and the posting order.
 - `itch/PAGE.md`: the store page, ready to paste, with the settings table and the AI disclosure.
 - `itch/scan.sh`: runs `docs/voice-scan.py` over the page copy. Run it after any edit.
 - `devlog/01-jonun-block.md`: the first dev post (item 449), one province's 180 years from world 7's chronicle, every quote checked.
