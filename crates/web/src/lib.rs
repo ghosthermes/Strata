@@ -1702,7 +1702,15 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(agg.iter(), |a| {
                     let n = a.1.max(1e-9);
                     let causes = sim.causes.iter().filter(|c| c.class as u8 == a.0 && realm.contains(&c.region)).count();
-                    format!("[{},{},{},{},{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)), list(a.6.iter(), |x| num(x / n, 2)), num(take_by[(a.0 as usize).min(15)] / take_w.max(1e-9), 2), list(a.7.iter(), |x| num(x / n, 2)), list(a.8.iter().enumerate().filter(|(_, x)| (**x / n).abs() >= 0.02), |(k, x)| format!("[{},{}]", k, num(x / n, 2))))
+                    // how far the class is split by its own gap, and the class its rich end reads laws as (item 544)
+                    let (split, up) = match realm.first() {
+                        Some(&i0) if strata_sim::gap::on() => {
+                            let kind = strata_sim::society::CLASS_KINDS[(a.0 as usize).min(9)];
+                            (sim.split_in(sim.regions[i0].polity, kind), strata_sim::gap::above(sim.regions[i0].mode, kind).map(|k| k as i32).unwrap_or(-1))
+                        }
+                        _ => (0.0, -1),
+                    };
+                    format!("[{},{},{},{},{},{},{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)), list(a.6.iter(), |x| num(x / n, 2)), num(take_by[(a.0 as usize).min(15)] / take_w.max(1e-9), 2), list(a.7.iter(), |x| num(x / n, 2)), list(a.8.iter().enumerate().filter(|(_, x)| (**x / n).abs() >= 0.02), |(k, x)| format!("[{},{}]", k, num(x / n, 2))), num(split, 2), up)
                 })
             );
             // rupture risk for each region of the realm: [region, near, chance, fall, to, grace, feeds, settling, switched, ahead, lords: [balance, ending, bound]]

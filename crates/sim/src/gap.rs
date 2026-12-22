@@ -163,6 +163,44 @@ pub fn split(gap: f64, role: Role) -> f64 {
     (crate::det::ln(gap / from) / std::f64::consts::LN_2).clamp(0.0, 1.0) * SPLIT_MOST
 }
 
+/// How far a wholly split class's stance on a law moves toward the stance of the class its rich
+/// end resembles (at `SPLIT_MOST` the class's reading is a quarter the other's).
+pub const LEAN_APART: f64 = 0.5;
+
+/// The class a class's rich end resembles under an order: the middle class for those who work
+/// (the rulers where the order has no middle), the rulers for the middle. None for the rulers
+/// and the unwaged.
+pub fn above(mode: Mode, kind: ClassKind) -> Option<ClassKind> {
+    match (mode, kind) {
+        (Mode::Tributary, ClassKind::Peasants) => Some(ClassKind::Traders),
+        (Mode::Tributary, ClassKind::Traders) => Some(ClassKind::Lords),
+        (Mode::Capitalist, ClassKind::Proletariat) => Some(ClassKind::PettyOwners),
+        (Mode::Capitalist, ClassKind::PettyOwners) => Some(ClassKind::Capital),
+        (Mode::Communal, ClassKind::Commoners) => Some(ClassKind::Cadre),
+        (Mode::Directorate, ClassKind::Proletariat) => Some(ClassKind::Cadre),
+        _ => None,
+    }
+}
+
+impl Sim {
+    /// How far class `kind` is split in realm `p` (`split`), weighed by its people in each region.
+    pub fn split_in(&self, p: usize, kind: ClassKind) -> f64 {
+        let (mut n, mut s) = (0.0, 0.0);
+        for r in self.regions.iter().filter(|r| r.polity == p) {
+            if let Some(c) = r.classes.iter().find(|c| c.kind == kind) {
+                let w = r.pop * c.share;
+                n += w;
+                s += w * split(c.gap(), role(kind));
+            }
+        }
+        if n > 0.0 {
+            s / n
+        } else {
+            0.0
+        }
+    }
+}
+
 /// A year's step of a class's incomes toward the gap its conditions call for: every income is
 /// raised to one power, a little over one to part them, a little under to close them. The mean
 /// is put back to one by the caller (`society::normalise`).

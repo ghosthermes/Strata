@@ -27,6 +27,10 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
   ok(by.every(Array.isArray), 'the frame gives each class what moves its gap');
   const badges = await p.$$eval('#pane-realm .gapby .badge', xs => xs.map(x => x.innerText.trim()));
   ok(badges.length === by.reduce((a, x) => a + x.length, 0), `each cause is a badge (${badges.join(', ') || 'none at work'})`);
+  // slice 3: a class far enough apart is shown as split, toward the class above it
+  ok(cls.every(c => typeof c[11] === 'number' && c[11] >= 0 && c[11] <= 0.5 && Number.isInteger(c[12])), `the frame gives each class its split (${cls.map(c => c[11]).join(', ')})`);
+  const splits = await p.$$eval('#pane-realm .gapsplit', xs => xs.map(x => x.innerText.replace(/\s+/g, ' ')));
+  ok(splits.length === cls.filter(c => c[11] >= 0.02 && c[12] >= 0).length, `a split class says so (${splits.length ? splits[0] : 'none split here'})`);
   const word = p.locator('#pane-realm .gaprow .tt[data-t="class gap"]').first();
   ok(await word.count() === 1, 'the word is a glossary term');
   await word.scrollIntoViewIfNeeded();

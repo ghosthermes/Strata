@@ -146,8 +146,8 @@ impl Strip {
     /// The class's poorest tenth, its middle and its richest tenth: what a head of each has to
     /// live on, in subsistence units (item 544). A reading of the cells; it changes nothing.
     pub fn tenths(&self) -> [f64; 3] {
-        let mut v = self.shape.clone();
-        v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        // (the cells stand in ascending order: `normalise` leaves them so every year)
+        let v = &self.shape;
         let n = v.len();
         if n == 0 {
             return [self.income; 3];

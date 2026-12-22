@@ -115,10 +115,24 @@ impl Sim {
         }
         // (one creed per class becomes a mix: the skilled drift's share takes the stance of the
         // creed whoever pays its premium holds, item 476)
-        match self.drift_of(p, mode, kind) {
+        let s = match self.drift_of(p, mode, kind) {
             Some((d, pc)) if !s.is_nan() => (1.0 - d) * s + d * stance_as(mode, pc, clarity, l, self.doctrine(p)),
             _ => s,
+        };
+        // (item 544: a class whose ends stand far apart leans apart. Its rich end reads the law
+        // as the class above it does, by how far the class is split, `gap.rs`)
+        if crate::gap::on() && !s.is_nan() {
+            if let Some(up) = crate::gap::above(mode, kind) {
+                let split = self.split_in(p, kind);
+                if split > 0.0 {
+                    let t = stance(mode, up, clarity, l, self.doctrine(p));
+                    if !t.is_nan() {
+                        return s + crate::gap::LEAN_APART * split * (t - s);
+                    }
+                }
+            }
         }
+        s
     }
 
     /// What realm `p`'s held creed now says of law `l` (NaN for a law no creed names).
