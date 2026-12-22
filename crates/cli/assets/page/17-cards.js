@@ -116,6 +116,7 @@
   // to continue, never sees this menu.
   function titleCard() {
     const c = $("card"), last = lastSave(), slots = slotsRead().length, led = ledgerRead();
+    titleAt = null;
     c.hidden = false; c.classList.add("start", "title");
     const when = last && last.at ? new Date(last.at) : null, stamp = when && !isNaN(when) ? when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
     const date = last ? (last.rough ? "about Y " + last.y : "Y " + last.y + " · " + String(last.d || 1).padStart(2, "0") + " " + (MONTH_NAMES[last.mo] || "")) : "";
@@ -125,6 +126,7 @@
       '<button id="newgame"><span>New game</span><small>a new world, its history run to the year you arrive</small></button>' +
       '<button id="loadgame"><span>Load game</span><small>' + (slots ? slots + (slots === 1 ? " game" : " games") + " kept by name, or a save code" : "paste a save code") + "</small></button>" +
       (led.length ? '<button id="reigns"><span>Your reigns</span><span class="badges">' + badge(led.length + (led.length === 1 ? " reign" : " reigns")) + badge("best legacy " + signed(Math.max(...led.map(x => x.legacy)))) + "</span><small>every reign played on this device, and the world each was in</small></button>" : "") +
+      '<button id="titleset"><span>Settings</span><small>theme, view, sound, tutorials</small></button>' +
       '<button id="titleabout"><span>About</span><small>version ' + VERSION + ", what is in it, and how it was made</small></button></div>" +
       '<div class="muted" id="titlemsg"></div></div>';
     if (last) $("continue").onclick = () => slowly("Loading your game", REPLAY_NOTE, () => {
@@ -135,7 +137,25 @@
     $("newgame").onclick = () => slowly("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", () => { const first = !world; boot(-1); if (first) fit(); startCard(); render(); });
     $("loadgame").onclick = saveCard;
     $("titleabout").onclick = aboutCard;
+    $("titleset").onclick = settingsCard;
     if (led.length) $("reigns").onclick = ledgerCard;
+  }
+  // ---------- settings, from the title menu (item 700) ----------
+  // Thesis: the title menu is where a player sets the game up before any world is made, as on
+  // Victoria 3's, so Theme, View and Sound belong there. Counter: three more rows push Continue
+  // off its place as the one thing the menu is for. Synthesis: one Settings row; its card opens
+  // the same three cards the in-game menu does, and their Back comes here, not to the title menu.
+  let titleAt = null;
+  function settingsCard() {
+    const c = $("card"); c.hidden = false; c.classList.add("start", "title");
+    titleAt = settingsCard;
+    c.innerHTML = '<div><h2>Settings</h2><div class="decs">' +
+      '<button id="set-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
+      '<button id="set-view"><span>View</span><small>the world as a globe or a flat map, a softer night, text size, layout and motion</small></button>' +
+      '<button id="set-sound"><span>Sound</span><small>volume, the bassline, and what is heard</small></button></div>' +
+      '<div class="row">' + tutToggle() + '</div><div class="row"><button id="set-back" aria-pressed="true">Back</button></div></div>';
+    $("set-theme").onclick = themeCard; $("set-view").onclick = viewCard; $("set-sound").onclick = soundCard;
+    $("set-back").onclick = titleCard;
   }
   // ---------- the ledger of reigns, opened from the title menu (item 268) ----------
   // Figures first: the count of reigns and worlds, the years ruled, the best legacy; then a row
@@ -163,7 +183,7 @@
     };
   }
   function startCard() {
-    if (blank) return titleCard();
+    if (blank) return titleAt ? titleAt() : titleCard();
     $("card").classList.remove("title");
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region], idx = realmIdx();
     const counts = MODES.map((m, i) => F.r.filter(x => x[0] === i).length);
