@@ -97,6 +97,8 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('the mode view letters the orders', orders.length > 1 && orders.every(n => /^(TRIBUTARY|CAPITALIST|COMMUNAL|DIRECTORATE|COLLAPSED)$/.test(n)), orders.slice(0, 5));
   await setView('realm'); await p.waitForTimeout(200);
   check('the home view keeps the realms\' names', await S(() => window.__strata.lands() === null), null);
+  // (a page of politics lies over the whole map since item 557: shut it to reach the map)
+  await p.evaluate(() => window.strataPanel.close()); await p.waitForTimeout(200);
   await setView('hunger'); await p.waitForTimeout(300);
   const box = await (await p.$('#map')).boundingBox();
   let line = '';

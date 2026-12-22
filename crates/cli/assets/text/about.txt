@@ -22,7 +22,7 @@ text = Buildings, levers, works, acts, laws, decisions and causes. Every one is 
 
 [new 0.153]
 voice = Engine
-text = New in 0.153: the screen takes Victoria 3's shape, with a rail of pages that open and shut and one top bar, and short boxes explain each part the first time you use it.
+text = New in 0.153: the screen has a rail of pages that open and shut and one top bar, and short boxes explain each part the first time you use it.
 
 [new 0.152]
 voice = Engine

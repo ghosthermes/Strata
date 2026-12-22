@@ -114,13 +114,62 @@
   const waitingDil = () => started && F && F.seat && F.seat.pending && F.seat.pending.answer < 0;
   let softDil = "";   // a great question the storyteller let wait at the edge instead of stopping the clock
   const blockingDil = () => waitingDil() && F.seat.pending.major && softDil !== F.y + F.seat.pending.title;
+  // ---------- an event's window, in Victoria 3's shape (item 558) ----------
+  // Raven, 22 Dec: "vic3 has popup windows that can be minimized, some ignored, some time out, but
+  // some critical ones won't let you continue time until you choose. we have a kernel of that but
+  // it needs to resemble the vic 3 shape and function and flow more." Thesis: every card stood in
+  // the middle over a dimmed game, and the cross was its only way out. Counter: the rules were
+  // already the four she names (a great question holds the clock, a small one lapses with the
+  // year, news can be shut, a kind of news can be muted), but nothing on the window said which,
+  // and a window set aside left no mark. Synthesis: an event's window stands over the map and the
+  // game under it stays in reach; a strip across its head says which of the kinds it is and how
+  // long is left; the bar beside the cross puts it away on the right edge, under the clock, and a
+  // press there brings it back as it was.
+  let parkedBox = null;
+  const isEvent = box => box.matches(".danger, .evwin") || !!box.querySelector(":scope > .dil, #goon2, #later");
+  function evDress(c, box) {
+    const ev = started && isEvent(box);
+    c.classList.toggle("float", ev);
+    parkedBox = null;
+    if (!ev) return;
+    const m = document.createElement("button"); m.className = "xmin"; m.textContent = "–"; m.title = "Set aside: it waits on the right edge, under the clock."; m.setAttribute("aria-label", "Set aside");
+    m.onclick = () => { parkedBox = box; c.hidden = true; };
+    const p = F.seat && F.seat.pending, dil = box.querySelector(".dil") && p && p.answer < 0, bar = document.createElement("div");
+    const left = 12 - F.mo, hold = dil ? blockingDil() : false;
+    bar.className = "evbar" + (hold ? " hold" : dil ? " timed" : "");
+    if (dil) box.dataset.q = F.y + "|" + p.title;
+    bar.innerHTML = hold ? "<b>Holds the clock</b>" : dil ? '<b><span class="fig">' + left + "</span> mo left</b><span><i style=\"width:" + Math.round(left / 12 * 100) + "%\"></i></span>" : "<b>News</b>";
+    const sp = document.createElement("span"); sp.className = "sp"; bar.append(sp, m, box.querySelector(":scope > .xclose"));
+    box.prepend(bar);
+  }
+  // The game can run under a window now. A question's strip keeps its count of months true, and a
+  // question that lapsed while its window stood open takes the window with it.
+  setInterval(() => {
+    const c = $("card"), box = c.firstElementChild; if (!started || !box || !c.classList.contains("float") || !box.querySelector(":scope > .dil")) return;
+    const p = F.seat && F.seat.pending;
+    if (!p || !(p.answer < 0) || (box.dataset.q && box.dataset.q !== F.y + "|" + p.title)) { c.hidden = true; return; }
+    const b = box.querySelector(".evbar.timed b"), left = 12 - F.mo, t = left + " mo left";
+    if (b && b.textContent !== t) { b.firstChild.textContent = left; box.querySelector(".evbar.timed i").style.width = Math.round(left / 12 * 100) + "%"; }
+  }, 500);
+  function parkLook() {
+    const c = $("card"), k = $("parked"); if (!k) return;
+    if (parkedBox && (!parkedBox.isConnected || !c.hidden)) parkedBox = null;
+    // (a question set aside already has its own button, the one that says how long is left)
+    const show = !!parkedBox && started && !(parkedBox.querySelector(".dil") && waitingDil());
+    if (show) { const h = parkedBox.querySelector("h2"); k.textContent = "▸ " + (h ? h.textContent : "Set aside"); }
+    if (k.hidden !== !show) k.hidden = !show;
+  }
+  $("parked").onclick = () => { const c = $("card"); if (parkedBox && parkedBox.isConnected) { c.hidden = false; c.classList.add("float"); } parkedBox = null; parkLook(); };
   function waitLook() { const w = $("waiting"); if (!w) return; w.hidden = !(waitingDil() && $("card").hidden); if (!w.hidden) { const left = 12 - F.mo; w.textContent = "Decide: " + F.seat.pending.title + (blockingDil() ? "" : " · " + left + " mo left"); w.classList.toggle("urgent", F.seat.pending.major || left <= 3); } }
   new MutationObserver(() => {
     const c = $("card"), box = c.firstElementChild;
     if (!c.hidden && box && !c.classList.contains("start") && !box.querySelector(".xclose")) {
       const x = document.createElement("button"); x.className = "xclose"; x.textContent = "×"; x.title = "Close"; x.setAttribute("aria-label", "Close");
       x.onclick = () => { if (started) c.hidden = true; else startCard(); }; box.prepend(x);
+      evDress(c, box);
     }
+    if (c.hidden) c.classList.remove("float");
+    parkLook();
     waitLook();
   }).observe($("card"), { childList: true, attributes: true, attributeFilter: ["hidden"] });
   document.addEventListener("click", e => {
