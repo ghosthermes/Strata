@@ -2,7 +2,7 @@
 
 Raven, 22 Dec: "id like you to do a general rebalance for player experience, in case anything is just making the game boring. (even if its following the materialist engine rules) we can tweak the balance without adjusting the determinism of the engine, so rebalancing on each update isnt a nightmare."
 
-**The sheet (570).** `crates/sim/data/balance.txt` holds the figures tuned for how the game plays, one name and one number each; `crates/sim/src/balance.rs` reads it and the rules name their figure. Eighteen figures to start: how fast habits of living move, the dice and spacing of questions, what unanswered strikes and risings cost and leave behind, what the ruler's answers to a cause are worth. No rule changed: with the old figures the table of unplayed worlds is the same byte for byte, and three recorded games replay to the same wars.
+**The sheet (570).** `crates/sim/data/balance.txt` holds the figures tuned for how the game plays, one name and one number each; `crates/sim/src/balance.rs` reads it and the rules name their figure. Nineteen figures to start: how fast habits of living move, the dice and spacing of questions, what unanswered strikes and risings cost and leave behind, what the ruler's answers to a cause are worth. No rule changed: with the old figures the table of unplayed worlds is the same byte for byte, and three recorded games replay to the same wars.
 
 - Try a figure without a rebuild: `STRATA_BALANCE="custom_years_down=8" cargo run --release --example table`, or in the browser `#world=7&era=160&balance=custom_years_down:8`.
 - `FEEL=1 cargo run --release --example playtest all 24` adds a line per bot on what a game is like to sit through: questions a decade by how far into the game, and the share of decades that were dull, flat, or starved with nothing coming of it.
@@ -10,8 +10,10 @@ Raven, 22 Dec: "id like you to do a general rebalance for player experience, in 
 
 **What changed, and why.** Read from the eight longest games sent from itch.io (71 to 378 years) and bots over 250 years on 24 worlds.
 
-- **Habits of living fall in 12 years, not 25** (546). The three long games that sat at 90 to 100% hunger were under late capital, and the people were not starving: they earned more than fed regions did (4.1 against 3.5), but a fall in real wages left them under what they had grown used to, and at 25 years that reading stays pinned for about forty. Unplayed worlds: capital's regions pinned at the ceiling of hunger fell from 10% to 5% (years 160 to 240) and 15% to 6% (240 to 300), both back inside the table's band; changes of ruling order a century went from 26 and 25 to 24 and 19.
+- **Habits of living fall in 12 years, not 25** (546). The three long games that sat at 90 to 100% hunger were under late capital, and the people were not starving: they earned more than fed regions did (4.1 against 3.5), but a fall in real wages left them under what they had grown used to, and at 25 years that reading stays pinned for about forty. Unplayed worlds: capital's regions pinned at the ceiling of hunger fell from 10% to 5% (years 160 to 240) and 15% to 5% (240 to 300), both back inside the table's band; changes of ruling order a century went from 26 and 25 to 24 and 19.
 - **Speed 5 is ten times speed 4, as 4 is ten times 3** (540). A year took 3 minutes at speed 3, 18 seconds at 4 and under a second at 5; speed 5 now takes about 2 seconds. Speed 3 stays where Raven set it on 30 Nov (half a second a day), and speeds 1, 2 and 4 are as they were.
+
+- **Closed borders costs more tools** (-0.2 to -0.27, now a figure on the sheet that `laws.txt` names as `@closed_borders_tools`: a data file can take any number from the sheet this way). Under capital the law moved tools by 12% in the bite gate before, and by 10% once habits fall faster, a hair under its line; it now moves 15% under capital and 24 to 28% under the other orders.
 
 The table goes from three figures outside their bands to one (capital's early hunger, 0.02 against a floor of 0.05, outside before at 0.04).
 

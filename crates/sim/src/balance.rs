@@ -21,6 +21,11 @@ macro_rules! sheet {
         pub const NAMES: &[&str] = &[$(stringify!($name)),*];
         impl Sheet {
             fn from(get: &dyn Fn(&str) -> f64) -> Sheet { Sheet { $($name: get(stringify!($name))),* } }
+            /// A figure by its name, for the data files: an effect written `tools @closed_borders_tools`
+            /// takes its number from the sheet (`scriptlets::effects`).
+            pub fn named(&self, name: &str) -> Option<f64> {
+                match name { $(stringify!($name) => Some(self.$name),)* _ => None }
+            }
         }
     };
 }
@@ -44,6 +49,7 @@ sheet!(
     bread_concession,
     buyoff_cut,
     repress_cut,
+    closed_borders_tools,
 );
 
 const SOURCE: &str = include_str!("../data/balance.txt");

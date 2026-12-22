@@ -5,4 +5,5 @@
 // changes, add its old value here; a figure never changed needs no entry.
 module.exports = '&balance=' + [
   'custom_years_down:25',
+  'closed_borders_tools:-0.2',
 ].join(',');
