@@ -29,6 +29,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.click('[data-z="0"]'); await p.waitForTimeout(1200);
   const far = await p.evaluate(() => window.STRATA_BENCH.geo().drawn);
   ok(far >= 2, `the whole map letters its seas (${far} names stand)`);
+  await p.evaluate(() => strataPanel.close()); await p.waitForTimeout(300);   // (item 550) the pointer below is on the map once the page is shut
   await p.click('[data-z="1"]').catch(() => {}); 
   for (let k = 0; k < 4; k++) { await p.mouse.move(450, 480); await p.mouse.wheel(0, -400); await p.waitForTimeout(250); }
   await p.waitForTimeout(800);
