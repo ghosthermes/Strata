@@ -717,7 +717,7 @@ button[aria-pressed=true], .decs button.queued { background: var(--grain), color
 .slot { border-width: 1px; padding: 0.35em 0.5em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.6em; }
 .slot > b { flex: 1 1 10em; } .slot > small { text-align: right; }
 .slot .row { flex-basis: 100%; margin: 0; }
-.slot button.warn { border-color: var(--red); color: var(--red); }
+.slot button.warn, #ledgerclear.warn { border-color: var(--red); color: var(--red); }
 #slotname { flex: 1; min-width: 12em; padding: 0.25em 0.4em; color: var(--fg); font-size: inherit; border-width: 1px; }
 /* a creed's own words (item 358): one quoted line, its name small after it */
 .cause .creedq { display: block; font-style: normal; margin: 0.1em 0 0.2em; }
@@ -1156,3 +1156,5 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
 .card.start.title .decs button { font-size: 1em; }
 .card.start.title .decs button > span:first-child { font-family: var(--font-display); }
 .card.start.title #continue { border-color: var(--chrome); }
+/* (item 268) the ledger of reigns: the save list's rows; a reign's marks take the row's first line */
+.slot[data-reign] > .badges { flex-basis: 100%; }
