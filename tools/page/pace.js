@@ -32,7 +32,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     if (seat && seat.includes('Pace of work')) break;
   }
   ok(seat && seat.length >= 4 && seat[3] === 'Pace of work', `a seat under capital holds the pace of work as its fourth lever (${seat})`);
-  const sub = await p.$('[data-sub="classes"]'); if (sub) await sub.click();
+  await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(250);
+  const sub = await p.$('[data-rail="realm:classes"]'); if (sub) await sub.click();
   await p.evaluate(() => { const g = document.querySelector('[data-sub-go="classes"]'); if (g && !document.querySelector('.lever[data-lever="Pace of work"]')) g.click(); });
   await p.waitForTimeout(500);
   const row = p.locator('.lever[data-lever="Pace of work"]').first();
@@ -62,7 +63,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const disc = await p.evaluate(() => { const s = window.__strata.frame().seat; if (!s) return null; const l = s.levers.find(l => l[0] === 'Discount rate'); return l ? { held: l[8] - l[7] < 1e-9, central: s.credit[5] === 2 } : null; });
   if (disc) {
     ok(disc.held === !disc.central, `the Discount rate is ${disc.held ? 'held' : 'free'} ${disc.central ? 'with' : 'without'} a Central bank`);
-    const sb = await p.$('[data-sub="budget"]'); if (sb) await sb.click(); await p.waitForTimeout(400);
+    const sb = await p.$('[data-rail="realm:budget"]'); if (sb) await sb.click(); await p.waitForTimeout(400);
     ok((await p.locator('.lever[data-lever="Discount rate"]').count() === 1) === disc.central, 'and it stands on the Books page only where it can be moved');
   }
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));

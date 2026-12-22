@@ -34,7 +34,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(seat && seat.includes('Pace of work'), 'a seat under capital');
   const conc = await p.evaluate(() => window.__strata.frame().r.map(r => r[24]));
   ok(conc.length > 0 && conc.every(c => typeof c === 'number' && c >= 0 && c <= 1), `every region carries its concentration, 0 to 1 (${conc.length} regions, highest ${Math.max(...conc)})`);
-  const sub = await p.$('[data-sub="laws"]'); if (sub) await sub.click();
+  await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(250);
+  const sub = await p.$('[data-rail="realm:laws"]'); if (sub) await sub.click();
   await p.evaluate(() => { const g = document.querySelector('[data-sub-go="laws"]'); if (g) g.click(); });
   await p.waitForTimeout(600);
   const text = await p.evaluate(() => document.body.innerText);
