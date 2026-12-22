@@ -1,0 +1,112 @@
+// Page test, items 553 and 556 to 558: Victoria 3's frame, second round. Raven, 22 Dec 2026: "some
+// screens actually take over the whole screen interface, like the government panels", "popup
+// windows that can be minimized, some ignored, some time out, but some critical ones won't let you
+// continue time until you choose", "loading screens have tips too". Run after
+// `cargo run --release --bin strata -- game`:
+//   node tools/page/windows.js
+// Checks, in play on a wide screen: the loading plate carries a tip and another on asking; the four
+// pages of politics open over the whole map with the four as tabs, and the square puts a page back
+// beside the map (and any other page over it); the outliner pins what is under way and a pin opens
+// its page; an event's window stands over the map below the clock with a strip that names its
+// kind, and its bar sets it aside and the right edge brings it back.
+const path = require('path');
+const { chromium } = require('playwright');
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?turbo#world=6963&era=160';
+let failed = 0;
+const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ': ' + JSON.stringify(got))); if (!ok) failed++; };
+(async () => {
+  const b = await chromium.launch();
+  const errs = [];
+  for (const [w, h] of [[1280, 720], [1920, 1080]]) {
+    const p = await b.newPage({ viewport: { width: w, height: h } });
+    p.on('pageerror', e => errs.push(e.message));
+    await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 });
+    const box = id => p.$eval(id, e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom }; });
+    // the loading plate's tip (filled while history ran; shown again here to read it)
+    const tip = () => p.evaluate(() => [document.getElementById('loadtiph').textContent, document.getElementById('loadtipb').textContent]);
+    const t0 = await tip();
+    check(w + ': the loading plate carried a tip', t0[0].length > 2 && t0[1].length >= 60 && !(await p.$eval('#loadtip', e => e.hidden)), t0);
+    await p.evaluate(() => { document.getElementById('loadtipnext').click(); });
+    const t1 = await tip();
+    check(w + ': it gives another on asking', t1[0] !== t0[0] && t1[1].length >= 60, t1);
+    check(w + ': the tip is out of sight once the world is made', !(await p.isVisible('#loadtip')), null);
+    await p.click('#begin'); await p.waitForTimeout(400);
+    const fr = await box('#frame'), map0 = await box('#map');
+    // politics over the whole map
+    for (const s of ['causes', 'classes', 'laws', 'hegemony']) {
+      await p.evaluate(s => strataPanel.open('realm', s), s); await p.waitForTimeout(250);
+      const side = await box('#side'), got = await p.evaluate(() => ({ full: document.body.classList.contains('panelfull'), title: document.getElementById('paneltitle').textContent, tabs: [...document.querySelectorAll('#paneltabs button')].map(x => [x.dataset.rail, x.getAttribute('aria-pressed'), x.offsetWidth > 0]), at: strataPanel.at() }));
+      check(w + ': ' + s + ' opens over the whole map, one of four tabs', got.full && side.r > fr.r - 4 && side.w > fr.w * 0.9 && got.title === 'Politics' && got.tabs.length === 4 && got.tabs.every(t => t[2]) && got.tabs.filter(t => t[1] === 'true').map(t => t[0]).join() === 'realm:' + s, [got, side]);
+    }
+    const clock = await box('#clock'), wide = await box('#panelwide'), shut = await box('#panelclose');
+    check(w + ': the clock stays in sight and clear of the page\'s buttons', await p.evaluate(() => { const c = document.getElementById('clock'), r = c.getBoundingClientRect(); return c.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }) && shut.r < (await box('#timebox')).x && wide.r <= shut.x + 1 && wide.w > 10, [clock, wide, shut]);
+    const over = await p.evaluate(() => { const s = document.getElementById('side'); return [...document.querySelectorAll('#pane-realm > :not([hidden])')].filter(x => x.offsetWidth && x.getBoundingClientRect().right > s.getBoundingClientRect().right + 1).length; });
+    check(w + ': nothing on the wide page runs off its edge', over === 0 && await p.evaluate(() => { const s = document.getElementById('pane-realm'); return s.scrollWidth <= s.clientWidth + 1; }), over);
+    await p.click('#paneltabs [data-rail="realm:laws"]'); await p.waitForTimeout(250);
+    check(w + ': a tab opens its page', await p.evaluate(() => strataPanel.at()) === 'realm:laws', null);
+    await p.click('#panelwide'); await p.waitForTimeout(250);
+    let side = await box('#side');
+    check(w + ': the square puts the page back beside the map', !(await p.evaluate(() => document.body.classList.contains('panelfull'))) && side.w < fr.w * 0.5 && await p.$eval('#panelwide', e => e.getAttribute('aria-pressed')) === 'false' && await p.$eval('#paneltitle', e => e.textContent) === 'Laws', side);
+    await p.click('#panelwide'); await p.waitForTimeout(200);
+    await p.evaluate(() => strataPanel.open('realm', 'build')); await p.waitForTimeout(250);
+    side = await box('#side');
+    check(w + ': Build opens beside the map as before', !(await p.evaluate(() => document.body.classList.contains('panelfull'))) && side.w < fr.w * 0.5 && !(await p.isVisible('#paneltabs')), side);
+    await p.click('#panelwide'); await p.waitForTimeout(250);
+    check(w + ': and the square puts it over the map too', await p.evaluate(() => document.body.classList.contains('panelfull')) && (await box('#side')).w > fr.w * 0.9, null);
+    await p.click('#panelwide'); await p.waitForTimeout(200);
+    await p.evaluate(() => strataPanel.open('realm', 'laws')); await p.waitForTimeout(200);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+    check(w + ': Esc shuts a wide page and the map is whole again', !(await p.isVisible('#side')) && !(await p.evaluate(() => document.body.classList.contains('panelfull'))), null);
+    // events: run until windows come
+    await p.keyboard.press('5'); await p.click('#play');
+    const seen = {}; let parked = false, pinsOk = null;
+    for (let k = 0; k < 260 && !(seen.hold && seen.news && parked && pinsOk); k++) {
+      await p.waitForTimeout(250);
+      if (!pinsOk && await p.isVisible('#pins button[data-alert]')) {
+        const pin = await p.$eval('#pins button[data-alert]', x => x.dataset.alert), ob = await box('#outliner'), ck = await box('#clock');
+        const cardUp = !(await p.$eval('#card', c => c.hidden));
+        if (!cardUp) {
+          await p.click('#pins button.ph'); await p.waitForTimeout(120);
+          const folded = await p.$eval('#pins section', x => x.querySelectorAll('button').length);
+          await p.click('#pins button.ph'); await p.waitForTimeout(120);
+          await p.click('#pins button[data-alert]'); await p.waitForTimeout(250);
+          pinsOk = [ob.y >= ck.b - 2 && ob.r > fr.r - 40, folded === 1, await p.evaluate(() => strataPanel.at()) === 'realm:' + pin];
+          await p.evaluate(() => strataPanel.close());
+        }
+      }
+      if (await p.$eval('#card', c => c.hidden)) { if (await p.$eval('#clock', c => c.dataset.run === '0')) await p.click('#play').catch(() => {}); continue; }
+      await p.waitForTimeout(150);
+      const st = await p.evaluate(() => { const c = document.getElementById('card'), bar = c.querySelector('.evbar'), bx = c.firstElementChild.getBoundingClientRect(), ck = document.getElementById('clock').getBoundingClientRect(); return { float: c.classList.contains('float'), kind: bar ? bar.className.replace('evbar', '').trim() || 'news' : null, text: bar ? bar.querySelector('b').textContent : null, min: !!c.querySelector('.evbar .xmin'), x: !!c.querySelector('.evbar .xclose'), top: bx.top, clockB: ck.bottom, dim: getComputedStyle(c).backgroundColor, h2: (c.querySelector('h2') || {}).textContent }; });
+      if (st.float && st.kind && !seen[st.kind]) {
+        seen[st.kind] = st;
+        check(w + ': an event\'s window (' + st.kind + ', "' + st.text + '") stands over the map below the clock, with its strip', st.min && st.x && st.top >= st.clockB - 2 && /rgba\(0, 0, 0, 0\)|transparent/.test(st.dim) && st.text.length > 2, st);
+      }
+      if (st.float && st.kind === 'hold' && !seen.held) {
+        seen.held = true;
+        const y0 = await p.$eval('#year', e => e.textContent);
+        await p.click('#play'); await p.waitForTimeout(900);
+        check(w + ': the clock will not run under a window that holds it', await p.$eval('#year', e => e.textContent) === y0 && await p.$eval('#clock', c => c.dataset.run) === '0', y0);
+      }
+      if (st.float && !parked) {
+        await p.click('#card .xmin'); await p.waitForTimeout(200);
+        const away = await p.evaluate(() => ({ hidden: document.getElementById('card').hidden, parked: !document.getElementById('parked').hidden && document.getElementById('parked').textContent, waiting: !document.getElementById('waiting').hidden && document.getElementById('waiting').textContent }));
+        check(w + ': its bar sets it aside, and the right edge holds it', away.hidden && !!(away.parked || away.waiting), away);
+        await p.click(away.parked ? '#parked' : '#waiting'); await p.waitForTimeout(250);
+        const back = await p.evaluate(() => { const c = document.getElementById('card'); return [!c.hidden, c.classList.contains('float'), (c.querySelector('h2') || {}).textContent, document.getElementById('parked').hidden]; });
+        check(w + ': a press there brings it back as it was', back[0] && back[1] && back[2] === st.h2 && back[3], back);
+        parked = true;
+      }
+      const o = await p.$('#card [data-opt]:not([disabled])');
+      if (o) await o.click(); else await p.keyboard.press('Escape');
+      await p.waitForTimeout(150);
+    }
+    check(w + ': a window that holds the clock and a piece of news were both seen', !!seen.hold && !!seen.news, Object.keys(seen));
+    check(w + ': the outliner pins what is under way; a group folds; a pin opens its page', !!pinsOk && pinsOk.every(Boolean), pinsOk);
+    const tut = await p.$$eval('[data-tut]', xs => xs.map(x => x.dataset.tut));
+    check(w + ': the tutorial\'s new names are there', ['parked', 'pins', 'panel-wide'].every(n => tut.includes(n)), tut);
+    await p.close();
+  }
+  check('no script errors', errs.length === 0, errs);
+  await b.close();
+  process.exit(failed ? 1 : 0);
+})();
