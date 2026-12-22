@@ -115,7 +115,11 @@ pub(crate) fn effects(s: &str) -> Vec<Effect> {
                 return None;
             }
             let (var, num) = e.rsplit_once(' ').unwrap_or_else(|| panic!("chunks.txt: bad effect `{e}`"));
-            Some(Effect { var: var.trim().to_string(), delta: num.trim().parse().unwrap_or_else(|_| panic!("chunks.txt: bad number in `{e}`")) })
+            Some(Effect { var: var.trim().to_string(), delta: match num.trim().strip_prefix('@') {
+                // (a figure kept on the balance sheet, `data/balance.txt`, named here)
+                Some(name) => crate::balance::sheet().named(name).unwrap_or_else(|| panic!("the balance sheet has no `{name}`, named in `{e}`")),
+                None => num.trim().parse().unwrap_or_else(|_| panic!("chunks.txt: bad number in `{e}`")),
+            } })
         })
         .collect()
 }
