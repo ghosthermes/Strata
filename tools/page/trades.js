@@ -22,7 +22,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.waitForSelector('#begin', { timeout: 60000 });
   await p.click('[data-era="160"]'); await p.waitForTimeout(1500);
   await p.click('#begin'); await p.waitForTimeout(800);
-  await p.click('[data-tab="region"]'); await p.waitForTimeout(250);
+  await p.evaluate(() => strataPanel.open('region')); await p.waitForTimeout(250);
   const sub = await p.$('#pane-region [data-sub="buildings"]');
   if (sub) { await sub.click(); await p.waitForTimeout(300); }
   const rows = await p.$$eval('#pane-region details.work summary small .tth', xs => xs.filter(x => x.offsetParent).map(x => x.textContent));

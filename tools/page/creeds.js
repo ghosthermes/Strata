@@ -31,8 +31,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const hov = await p.evaluate(rs => rs.map(r => STRATA_BENCH.causeWords(r)), regs);
   ok(regs.every((r, k) => { const mine = cz.filter(c => c[0] === r).sort((a, b) => b[4] - a[4]).slice(0, 2), n = (hov[k].match(/creedq/g) || []).length; return n === mine.length && mine.every(c => hov[k].includes(words[c[6]].replace(/&/g, '&amp;'))); }), `the map's hover names what each region's strongest movements say (${regs.length} regions)`);
   // the movement cards in the realm: each carries one line of its creed's words
-  await p.click('[data-tab="realm"]'); await p.waitForTimeout(200);
-  const sub = await p.$('#pane-realm [data-sub="causes"]');
+  await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(200);
+  const sub = await p.$('[data-rail="realm:causes"]');
   if (sub) {
     await sub.click(); await p.waitForTimeout(300);
     const cards = await p.$$eval('#pane-realm .cause', xs => xs.map(x => { const q = x.querySelector('.creedq'); return q ? q.textContent : ''; }));

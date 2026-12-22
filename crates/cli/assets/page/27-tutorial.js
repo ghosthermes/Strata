@@ -23,7 +23,8 @@
   const tutNamed = name => [...document.querySelectorAll('[data-tut="' + name + '"]')].find(tutShown) || null;
   // Where each box points. A name, or a function for a part drawn afresh every month.
   const TUT_AT = {
-    clock: "clock", ticker: "ticker", waiting: "waiting", alerts: "alerts", yearcard: "yearcard", strata: "strata",
+    clock: "clock", ticker: "ticker", waiting: "waiting", alerts: "alerts", yearcard: "yearcard",
+    strata: () => tutNamed("strata") || (tutShown($("strata")) ? $("strata") : null),
     region: () => tutNamed("pane-region") || tutNamed("panel"),
     legends: () => tutNamed("pane-legends") || tutNamed("panel"),
     pages: () => [...document.querySelectorAll(".subtabs")].find(tutShown) || tutNamed("tabs"),

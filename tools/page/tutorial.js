@@ -60,13 +60,14 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await shot('4-lever');
   await p.click('#tut-ok'); await p.waitForTimeout(1600);
   // a region chosen on the map
-  await p.mouse.click(430, 440); 
+  const mapAt = async (fx, fy) => { const m = await p.evaluate(() => { const q = document.querySelector('#map').getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }); await p.mouse.click(m[0] + m[2] * fx, m[1] + m[3] * fy); };
+  await mapAt(0.5, 0.5);
   t = await next('region');
   check('a region chosen on the map brings the region\'s box', t && t.step === 'region', [t, await state()]);
   await shot('5-region');
   // seen once, never again: the same uses bring nothing
   await p.click('#tut-ok'); await p.waitForTimeout(1600);
-  await p.mouse.click(500, 300); await p.waitForTimeout(400);
+  await mapAt(0.6, 0.3); await p.waitForTimeout(400);
   check('a box is shown once', (await box()) === null, await box());
   // the map views, then every box off for good
   await p.click('#modebtn');
