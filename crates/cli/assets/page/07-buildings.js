@@ -116,9 +116,13 @@
     const P = b.pools; if (!P) return "";
     const [pools, put, raised, sites] = P, has = pools.some((v, k) => k > 0 && v >= 0.5) || sites.length || raised;
     if (!has) return "";
-    const who = pools.map((v, k) => k > 0 && (v >= 0.5 || put[k] >= 0.5) ? OWNER_NAMES[k] + (k === 1 ? " holds " : " hold ") + Math.round(v) + " (put in " + Math.round(put[k]) + " last year)" : "").filter(Boolean).join("; ");
+    // (item 554) figures as tiles, the one verdict as a badge, in place of the sentence that held them
+    const tile = (label, v) => "<div><small>" + label + '</small><b class="fig">' + v + "</b></div>";
+    const tiles = pools.map((v, k) => k > 0 && (v >= 0.5 || put[k] >= 0.5) ? tile(esc(OWNER_NAMES[k]) + (k === 1 ? " holds" : " hold"), Math.round(v)) + tile("put in last year", Math.round(put[k])) : "").join("") + tile("levels raised", raised || 0);
+    const eaten = !sites.length && pools.some((v, k) => k > 0 && v >= 0.5 && v >= 4.9 * put[k]);
     return '<div><h3>' + tt("pools", "The owners' building") + qm("The owners' building", POOLS_HELP) + "</h3>" +
-      '<div class="readout">' + rich((who ? cap1(who) + ". " : "") + (raised ? "This realm's owners have raised " + raised + " level" + (raised === 1 ? "" : "s") + " of their own so far." : "They have raised nothing of their own yet.") + (sites.length ? "" : pools.some((v, k) => k > 0 && v >= 0.5 && v >= 4.9 * put[k]) ? " Their pool is full and nothing here is short enough to build for: what they put by now is eaten." : "")) + "</div>" +
+      '<div class="stats tiles">' + tiles + "</div>" +
+      (eaten ? '<div class="rbadges"><span class="rbadge" style="--c:var(--orange)" title="' + esc("Their pool is full and nothing here is short enough to build for: what they put by now is eaten.") + '">pool full: what they put by is eaten</span></div>' : "") +
       (sites.length ? '<div class="works">' + sites.map(([i, g, o, done, months]) => '<div class="work"><div class="wh wrap"><span><b>' + esc(world.buildings[g][0]) + "</b> in " + esc(world.regions[i].name) + "</span><small>" + done.toFixed(1) + " of " + months + " months · " + esc(OWNER_NAMES[o]) + "'s</small></div><div class=\"gbar\" style=\"width:100%\"><i style=\"width:" + Math.round(done / months * 100) + '%;background:var(--aqua)"></i></div></div>').join("") + "</div>" : "") + "</div>";
   }
   // A realm nobody plays keeps a statute book of its own (0.54): what is in force there, and

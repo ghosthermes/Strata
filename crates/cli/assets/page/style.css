@@ -1178,3 +1178,11 @@ details.rread > div { margin-top: 0.3em; }
 .card.start.title .decs button { font-size: 1em; }
 .card.start.title .decs button > span:first-child { font-family: var(--font-display); }
 .card.start.title #continue { border-color: var(--chrome); }
+/* figures as tiles (Build) */
+.stats.tiles { grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 0.35em; }
+.stats.tiles > div { padding: 0.25em 0.55em 0.3em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); }
+.stats.tiles small { font-family: var(--font-data); font-size: 0.74em; color: var(--dim); }
+.stats.tiles > div > b { font-size: 1.2em; }
+#pane-realm .lh2:has(> span:nth-child(3)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35em; }
+#pane-realm .lh2:has(> span:nth-child(3)) > span { display: grid; padding: 0.25em 0.55em 0.3em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); }
+#pane-realm .lh2:has(> span:nth-child(3)) > span > b { font-size: 1.45em; line-height: 1.1; }
