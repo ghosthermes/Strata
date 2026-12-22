@@ -357,7 +357,7 @@
   $("dys").setAttribute("aria-pressed", document.body.classList.contains("dysfont"));
   setBionic();
   document.addEventListener("keydown", e => {
-    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !$("card").hidden && !$("card").classList.contains("start") && e.key === " ") return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !$("card").hidden && !$("card").classList.contains("start") && !$("card").classList.contains("float") && e.key === " ") return;
     if (e.key === " ") { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); timer ? pause() : play(); }
     else if (e.key >= "1" && e.key <= "5") setSpeed(+e.key);
     else if (e.key === "+" || e.key === "=") setSpeed(speed + 1);

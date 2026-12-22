@@ -5,7 +5,7 @@
   // Each section holds the lever that moves it, and says what it does and what it does not.
   function councilsCard() {
     const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".councilwin");
-    if (!s || s.over || !started || s.mode !== 2 || (!c.hidden && !up)) return;
+    if (!s || s.over || !started || s.mode !== 2 || (!c.hidden && !up && !c.classList.contains("float"))) return;
     if (!up) { figRan = !!timer; pause(); }
     const realm = F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0), pop = realm.reduce((a, i) => a + F.r[i][2], 0) || 1;
     const avg = k => realm.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop, worst = k => Math.max(0, ...realm.map(i => F.r[i][k] || 0));
@@ -281,7 +281,7 @@
   function declareCard(q, bits) {
     const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".figwin");
     const n = (F.near || []).find(x => x[0] === q);
-    if (!s || s.over || !started || !n || (!c.hidden && !up)) return;
+    if (!s || s.over || !started || !n || (!c.hidden && !up && !c.classList.contains("float"))) return;
     if (!up) { figRan = !!timer; pause(); }
     const held = n[7] || 1, nm = F.pn[q], [WP, WH, WY] = F.dealw || [50, 25, 35], [WS, WA, TRIB, MOST] = F.subjk || [70, 90, 0.2, 2];
     if (bits == null) bits = held <= 1 ? 32 : 1;

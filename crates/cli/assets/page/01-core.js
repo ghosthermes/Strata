@@ -116,7 +116,22 @@ const TEXT = /*TEXT*/null;
   // screen before any script runs; it says which step is under way, and goes when the first screen
   // is drawn. The same plate covers a save being replayed. It holds still (rule 388): the step's
   // name changes, nothing spins.
-  const loading = (what, note) => { const l = $("loading"); if (!l) return; l.hidden = !what; if (what) { $("loadwhat").textContent = what; $("loadnote").textContent = note || ""; } };
+  const loading = (what, note) => { const l = $("loading"); if (!l) return; l.hidden = !what; if (what) { $("loadwhat").textContent = what; $("loadnote").textContent = note || ""; loadTip(); } };
+  // (item 556) Raven, 22 Dec: "loading screens have tips too", as Victoria 3's do. Thesis: a wait
+  // is dead time. Counter: a tip written for the wait is one more text to keep true. Synthesis:
+  // the plate shows one entry of the game's own glossary, the same words a tooltip gives, with a
+  // button for another. Until the glossary is read (the first plate) there is no tip.
+  let loadTipAt = -1;
+  function loadTip(next) {
+    const box = $("loadtip"); if (!box) return;
+    let keys = [];
+    try { keys = Object.keys(G).filter(k => !k.startsWith("own:") && !k.startsWith("view-") && G[k] && G[k][0] && G[k][1] && G[k][1].length >= 60 && G[k][1].length <= 420); } catch (e) {}
+    if (!keys.length) { box.hidden = true; return; }
+    if (next || loadTipAt < 0) loadTipAt = (loadTipAt < 0 ? Math.floor(Math.random() * keys.length) : loadTipAt + 1) % keys.length;
+    const g = G[keys[loadTipAt % keys.length]];
+    $("loadtiph").textContent = g[0]; $("loadtipb").innerHTML = rich(g[1]); for (const t of $("loadtipb").querySelectorAll(".tt")) t.replaceWith(t.textContent); box.hidden = false;
+  }
+  $("loadtipnext").onclick = () => loadTip(true);
   // (the plate is painted before the work it announces begins)
   // (a tab in the background is given no frames: the wait ends on its own there)
   const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 150); });
