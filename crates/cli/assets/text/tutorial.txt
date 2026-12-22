@@ -1,0 +1,83 @@
+# The tutorial's boxes (item 547), read as TEXT.tutorial.<key> by page/27-tutorial.js.
+# Each box is shown once, the first time its part of the screen is used. Keep them short:
+# `title` heads the box and the first `text` line is all its prose, two or three plain sentences.
+# Every later `text` line is a badge, written `what: what it does`.
+
+[clock]
+voice = Engine
+title = The clock
+text = The world holds still until you run the clock. You can pull levers and give orders first. They take hold as the days pass.
+text = ▶ or Space: run and stop
+text = 1 to 5: speed
+
+[ticker]
+voice = Engine
+title = Your realm in figures
+text = These figures are read again as the days pass. Rest the pointer on one to see what moves it.
+text = Hold still: the box locks
+text = Underlined word: more
+
+[region]
+voice = Engine
+title = A region
+text = You chose this region on the map. Its page shows who lives there, what stands there and what it sells. You can build in a region you rule.
+
+[pages]
+voice = Engine
+title = Pages
+text = A mark on a page's name says what waits there.
+text = !: wants an answer
+text = A number: causes waiting
+text = •: a bill is open
+
+[lever]
+voice = Engine
+title = A lever
+text = A lever has five settings. A new setting comes into force over days or months, and the classes it costs drag on it. The strip under the buttons forecasts each setting.
+text = Green: better for your line
+text = Yellow: a trade
+text = Orange: better line, shakier order
+text = Red: worse, or the order falls
+
+[mapmode]
+voice = Engine
+title = Map views
+text = Each view colours the same land by one figure, such as hunger, unrest or trade. Rest the pointer on the map in any view to read the figure.
+
+[strata]
+voice = Engine
+title = The strata
+text = The map is drawn in five layers, from the ground up to events. Each button peels one layer away or lays it back.
+
+[decision]
+voice = Engine
+title = A decision
+text = The clock stopped because something wants your answer. Every answer shows what it costs and what it changes. You can close the card and look around before you answer.
+
+[waiting]
+voice = Engine
+title = A decision waits
+text = This button opens the decision you left. Where it can wait, it counts the months left to answer.
+
+[alerts]
+voice = Engine
+title = What needs you
+text = Troubles in your realm today. Press one to go to its page.
+
+[yearcard]
+voice = Engine
+title = The year closes
+text = This card sets the figures at the year's start beside those at its end. Press it to close it.
+text = Green: went your way
+text = Red: went against you
+text = Menu: switch the card off
+
+[legends]
+voice = Record
+title = Legends
+text = This is the chronicle of the world, year by year. The three buttons narrow it to your realm, to everywhere or to the region you chose.
+
+[build]
+voice = Engine
+title = Building
+text = A building takes its cost from the treasury each month until it stands. Its site shows on the map while it rises.
