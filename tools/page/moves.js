@@ -1,4 +1,4 @@
-// Page test: the map shows what the engine moved (items 531, 532, 571 and 572; Raven, 17 Dec 2026: the fronts
+// Page test: the map shows what the engine moved (items 531, 532, 640 and 641; Raven, 17 Dec 2026: the fronts
 // and views "don't really move or visually indicate gameplay or trends of systems. its just fuzzy
 // smoke"). A front at rest raises no smoke; a line the engine has pushed stands inside the pushed
 // side's land, over crossed ground; a view of a figure says which way each land went over the year.
@@ -41,11 +41,11 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('every region has a year behind it to compare (' + n + ')', n >= 20, n);
   await p.selectOption('#overlay', 'realm'); await p.waitForTimeout(200);
   check('your realm keeps no trend marks', (await p.evaluate(() => window.__strata.lands())) === null);
-  // a line that moved in the last three months carries heads the way it went (571)
+  // a line that moved in the last three months carries heads the way it went (640)
   const pace = await p.evaluate(() => window.__strata.pace());
   check('every line has its pace read (' + pace.length + ')', pace.length >= 1 && pace.every(l => l.pace === null || Math.abs(l.pace) <= 2), pace.slice(0, 4));
   check('a line has a month behind it to compare', pace.some(l => l.pace !== null), pace.slice(0, 4));
-  // the trade chart's marks travel while the clock runs and stand still when it is stopped (572)
+  // the trade chart's marks travel while the clock runs and stand still when it is stopped (641)
   await p.evaluate(() => document.querySelectorAll('#card').forEach(c => c.hidden = true));
   await p.selectOption('#overlay', 'trade'); await p.waitForTimeout(600);
   const flow0 = await p.evaluate(() => [window.__strata.flow(), window.__strata.tradeT()]);

@@ -1142,7 +1142,7 @@
       for (const [lw, a] of [[w + 4, 0.13], [w, 0.95]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(X1, Y1); ctx.lineTo(X2, Y2); ctx.stroke(); }
       ctx.setLineDash([]);
       // (a still head two thirds of the way along stands only where no motion is wanted: the
-      // travelling marks of item 572 say the direction otherwise)
+      // travelling marks of item 641 say the direction otherwise)
       if (!still) continue;
       const L = Math.hypot(X2 - X1, Y2 - Y1) || 1, ux = (X2 - X1) / L, uy = (Y2 - Y1) / L, mx = X1 + (X2 - X1) * 0.66, my = Y1 + (Y2 - Y1) * 0.66, hs = 2.5 + 0.9 * w;
       ctx.globalAlpha = 1; ctx.fillStyle = C(GOOD_INK[g]); ctx.strokeStyle = C("deep"); ctx.lineWidth = 1;
@@ -1150,7 +1150,7 @@
     }
     ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineCap = "butt";
   }
-  // The goods on the move (item 572; Raven, 17 Dec 2026: the map displays "don't really move or
+  // The goods on the move (item 641; Raven, 17 Dec 2026: the map displays "don't really move or
   // visually indicate gameplay or trends of systems"). Thesis: a ray with one head says where a
   // good went. Counter: nothing on the chart moves, so a lane that carries the realm's bread reads
   // like one that carries a cartload, and the eye has to find each head to learn the direction.

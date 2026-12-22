@@ -680,7 +680,7 @@
       if (cells.length) bursts.push({ cells, col: taker === (F.seat && !F.seat.over ? F.seat.polity : -1) ? C("fg") : pigmentOf(taker), left: 10, pure: true });
     });
     frontWas = now;
-    // where each line stood, month by month, for its pace (item 571)
+    // where each line stood, month by month, for its pace (item 640)
     const mo = F.y * 12 + (F.mo || 0), live = new Set();
     (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q, x]) => {
       const k = p + ":" + q; live.add(k); let h = frontPast.get(k); if (!h) frontPast.set(k, h = []);
@@ -690,7 +690,7 @@
     }));
     for (const k of frontPast.keys()) if (!live.has(k)) frontPast.delete(k);
   }
-  // How fast a line is going (item 571). Thesis: one arrow at the middle of a moved line, longer the
+  // How fast a line is going (item 640). Thesis: one arrow at the middle of a moved line, longer the
   // further it stands from the border. Counter: the crossed ground already says where the line
   // stands; what the map does not say is whether it is still going, and which way. A line pushed
   // deep and now being rolled back carried an arrow pointing the wrong way. Synthesis: the arrows
