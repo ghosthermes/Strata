@@ -61,7 +61,12 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.click('#tut-ok'); await p.waitForTimeout(1600);
   // a region chosen on the map
   const mapAt = async (fx, fy) => { const m = await p.evaluate(() => { const q = document.querySelector('#map').getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }); await p.mouse.click(m[0] + m[2] * fx, m[1] + m[3] * fy); };
-  await mapAt(0.5, 0.5);
+  // (the middle of the map is land on main's world; where it is sea, as on a world the engine has
+  // since moved, the next points are tried until a region is chosen)
+  for (const [fx, fy] of [[0.5, 0.5], [0.4, 0.4], [0.6, 0.4], [0.4, 0.6], [0.6, 0.6], [0.3, 0.5], [0.7, 0.5], [0.5, 0.3], [0.5, 0.7]]) {
+    await mapAt(fx, fy); await p.waitForTimeout(300);
+    if (await p.evaluate(() => !!document.querySelector('#tut-ok') && document.querySelector('#tut-ok').getClientRects().length > 0)) break;
+  }
   t = await next('region');
   check('a region chosen on the map brings the region\'s box', t && t.step === 'region', [t, await state()]);
   await shot('5-region');

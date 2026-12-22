@@ -45,7 +45,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   // the lever's name explains itself on hover, in the glossary's own words (text/glossary.txt)
   const word = row.locator('.tt[data-t="pace of work"]').first();
   if (await word.count()) {
-    await word.hover({ force: true }); await p.waitForTimeout(700);
+    await word.hover({ force: true }); await p.waitForFunction(() => [...document.querySelectorAll('.tip')].some(t => /How hard the day is driven/.test(t.innerText)), null, { timeout: 4000 }).catch(() => {});
     const tip = await p.evaluate(() => [...document.querySelectorAll('.tip')].map(t => t.innerText).join(' | '));
     ok(/How hard the day is driven/.test(tip), 'the Pace of work explains itself on hover');
   } else ok(false, 'the Pace of work carries a hover');
