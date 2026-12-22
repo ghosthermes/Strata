@@ -4,10 +4,18 @@
   const { default: worker, clean } = await import('./worker.js');
   const rows = new Map();
   const DB = { prepare: sql => ({ bind: (...a) => ({
-    run: async () => { if (/^INSERT/.test(sql)) { const old = rows.get(a[0]); rows.set(a[0], { id: a[0], first: old ? old.first : a[1], upd: a[1], v: a[2], seed: a[3], era: a[4], y: a[5], over: a[6], nlines: a[7], doc: a[8] }); } else rows.delete(a[0]); },
+    run: async () => {
+      if (/^INSERT/.test(sql)) { const old = rows.get(a[0]); rows.set(a[0], { id: a[0], first: old ? old.first : a[1], upd: a[1], v: a[2], seed: a[3], era: a[4], y: a[5], over: a[6], nlines: a[7], doc: a[8], pid: a[9] }); }
+      else if (/WHERE pid/.test(sql)) { for (const [k, r] of rows) if (r.pid === a[0]) rows.delete(k); }
+      else rows.delete(a[0]);
+    },
     first: async () => rows.get(a[0]) || null,
-    all: async () => ({ results: [...rows.values()].filter(r => r.upd > a[0]).slice(0, a[1]).map(({ doc, ...r }) => r) }),
-  }) }) };
+    all: async () => ({ results: [...rows.values()].filter(r => r.upd > a[0] && (!a[2] || r.pid === a[2])).slice(0, a[1]).map(({ doc, ...r }) => r) }),
+  }),
+  // (the two unbound queries of /players, answered from the same rows)
+  all: async () => { const by = new Map(); for (const r of rows.values()) if (r.pid) { const p = by.get(r.pid) || { pid: r.pid, runs: 0, d: new Set(), first: r.first, last: r.upd, y: 0 }; p.runs++; p.d.add(r.first.slice(0, 10)); p.y = Math.max(p.y, r.y); by.set(r.pid, p); } return { results: [...by.values()].map(({ d, ...p }) => Object.assign(p, { days: d.size })) }; },
+  first: async () => ({ n: [...rows.values()].filter(r => !r.pid).length }),
+  }) };
   const env = { DB, READ_KEY: 'k'.repeat(24), LOGS: 'on' };
   const itch = 'https://html-classic.itch.zone', doc = { id: 'abc123xyz', v: '0.151.0', engine: 12, seed: 7, era: 160, y0: 160, y: 162, over: false, lines: ['Y161 sp3 40s | line 1>2'], errs: [], code: 'S1.x', ip: '1.2.3.4' };
   const call = (path, o = {}) => worker.fetch(new Request('https://w.example' + path, o), env);
@@ -31,6 +39,21 @@
   env.LOGS = 'off'; check('closed answers 410', (await post(doc)).status === 410, null); env.LOGS = 'on';
   await call('/run/abc123xyz', { method: 'DELETE', headers: auth });
   check('a run can be removed', rows.size === 0, rows.size);
+  // ---- the browser's number (item 595)
+  const pid = 'a1b2c3d4e5f60718';
+  await post(doc);   // a build from before the number
+  await post(Object.assign({}, doc, { id: 'newrun0001', pid }));
+  await post(Object.assign({}, doc, { id: 'newrun0002', pid }));
+  check('a log with no number is still kept, beside those with one', rows.size === 3 && rows.get('abc123xyz').pid === '' && rows.get('newrun0001').pid === pid, [...rows.values()].map(r => r.pid));
+  await post(Object.assign({}, doc, { id: 'newrun0003', pid: 'Raven <raven@example.com>' }));
+  check('a number that is not sixteen hex digits is dropped, the log kept', rows.get('newrun0003').pid === '' && !/raven/.test(rows.get('newrun0003').doc), rows.get('newrun0003'));
+  check('players need the key', (await call('/players')).status === 401 && (await call('/player/' + pid, { method: 'DELETE' })).status === 401, null);
+  const pl = await (await call('/players', { headers: auth })).json();
+  check('players are counted by number, the unnumbered apart', pl.players.length === 1 && pl.players[0].runs === 2 && pl.unnumbered_runs === 2, pl);
+  const mine = await (await call('/runs?pid=' + pid, { headers: auth })).json();
+  check('runs can be listed for one number', mine.runs.length === 2 && mine.runs.every(r => r.pid === pid), mine);
+  await call('/player/' + pid, { method: 'DELETE', headers: auth });
+  check('every run under a number can be removed', rows.size === 2 && [...rows.values()].every(r => r.pid === ''), [...rows.keys()]);
   check('clean drops a bad id', clean({ id: 'A B', lines: [] }) === null, null);
   process.exit(fail);
 })();
