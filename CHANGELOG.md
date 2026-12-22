@@ -3,6 +3,35 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.153.0
+
+Victoria 3's frame (550-552) and a tutorial that answers first use (547). Page only: the engine and the pinned table are untouched.
+
+**A tutorial that answers first use (item 547)**
+
+Raven, 22 Dec: "a basic automatic tutorial popup set, that highlights appropriate ui elements and reactively explains things when theyre used for the first time."
+
+- **Thirteen boxes, each shown once.** A new game opens with a box beside the stopped clock and a gold line round it. Running the clock closes that box and brings one on the realm's figures. The rest come the first time their part is used or first appears: a page, a lever, a region chosen on the map, the map views, the strata buttons, a building ordered, the legends, a decision's card, a decision left waiting, the alerts, the year's card.
+- **Short, and out of the way.** A title, two or three sentences, then badges. A box never stops the clock and never takes the keyboard; Space still runs the game with one open. One box at a time, and an open box holds still.
+- **Off for good from any box.** Every box has "Turn tutorials off". The choice is kept on the device, as saves are, through reloads and new games. A tick box in the menu and in the start card's Settings turns them back on, from the first box.
+- **Anchored by name.** A box finds its part of the screen by a `data-tut` name, so the layout can move without breaking it. The words are `text/tutorial.txt`.
+- Of about thirty sittings sent from itch.io by 22 Dec, twelve never started the clock. The clock's own cue (item 537) stays; the first box points at it.
+- Test: `tools/page/tutorial.js`. A browser driven by a script gets no boxes unless it asks, so the other page tests and the promo shots are unchanged.
+
+**Victoria 3's frame: a rail, a page that shuts, one top bar (items 550, 551, 552; closes 95, answers 368 and 526)**
+
+Raven, 22 Dec: "a ui real estate freer pass. theres a lot of clunkiness to our ui. we should try to adhere to Victoria 3's ui design a lot harder. at least in shape, position, and flow." The standing rule decided the rest: when in doubt, copy Victoria 3. Layout only: the art, palette, marks and words are Strata's own.
+
+- **One top bar (552).** The realm's figures moved up into the top bar, one row where there were two. Each figure keeps its mark, its change and its line; the unit is in its tooltip.
+- **A rail down the left edge (550).** The Realm, Region and Legends tabs and the realm's row of nine sub-tabs are now eleven marks in a rail: Realm, Build, Books, Market, Movements, Classes, Laws, Hegemony, War, then Region and Legends. Hover a mark for its name. F1 to F9 open the realm's pages (F5 is left to the browser).
+- **A page opens beside the rail and shuts again (550).** Its mark once more, the cross, or Esc shuts it, and the map takes the room: at 1280 by 720 the map had 55% of the frame's width; it now has 59% with a page open and 96% with it shut. A region chosen on the map opens the Region page.
+- **The clock and what wants an answer, on the right edge (551).** The date and the clock stand over the map's top right corner. Under them, one under another: the decision that waits, then the alerts.
+- **The lens at the bottom centre.** What the map shows, and its key, float over the bottom of the map. News comes in at the bottom right. The year's card stands on the map, clear of the page.
+- A narrow screen and the screen where a seat is chosen keep the stacked frame.
+- For the tutorial: every element it points at carries a `data-tut` name, and `strataPanel.open("realm", "build")`, `.close()`, `.isOpen()`, `.at()` open and shut pages by name.
+- Tests: `tools/page/frame.js` (new, 41 checks at 1280 and 1920 wide and on a narrow screen). The page tests that used the tab strip open their pages through the rail or `strataPanel`.
+- Open, logged: 553 an outliner with pins (wars, building sites, the bill on the table) as Victoria 3's has; 554 a density pass inside each page, now that a page is 37% of the frame; 555 the panel remembered shut or open across visits.
+
 ## 0.152.0
 
 What the first games from itch.io showed (534, 535, 537, 538), a first visit on year 80 (539), the square mark and store shapes (536), and a voice and accessibility pass on the shell. The engine is untouched; three lines of law and dilemma text changed wording only.
