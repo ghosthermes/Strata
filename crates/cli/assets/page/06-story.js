@@ -2,6 +2,7 @@
   function fit() {
     const fr = $("frame"), w = fr.clientWidth, portrait = fr.clientHeight > w;
     fr.style.setProperty("--fs", Math.max(11, Math.min(17, portrait ? w / 27 : w / 78)) + "px");
+    fr.style.setProperty("--fw", w + "px");   // (item 550) the docked page takes its width from the frame's
     sizeMap(); drawMap(); shDirty = true;
   }
   // The map box changes size whenever the bars around it do (a new ticker cell, a wrapped

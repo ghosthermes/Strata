@@ -236,6 +236,7 @@
       if (tab === "realm") renderRealm(); else if (tab === "region") renderRegion(); else renderLegends();
     });
     if (started) renderTick();
+    railSync();
   }
   // ---------- the ticker: what your realm has, and which way each is moving ----------
   let tickPrev = null, tickNow = null, yearOpen = null;
@@ -445,6 +446,7 @@
     const defs = SUBS_DEF[key], kids = [...p.children];
     kids.forEach(k => { const h = k.querySelector(":scope > h3"), t = h ? h.textContent.trim().toLowerCase() : ""; const d = defs.find(d => d[2] && d[2].test(t)); k.dataset.sub = d ? d[0] : "overview"; });
     const have = new Set(kids.map(k => k.dataset.sub));
+    if (key === "realm") railHave = have;
     if (!have.has(subSel[key])) subSel[key] = "overview";
     const bar = document.createElement("nav"); bar.className = "subtabs";
     bar.innerHTML = defs.filter(d => have.has(d[0])).map(d => { const b = subBadge(key, d[0]); return '<button data-sub="' + d[0] + '" aria-pressed="' + (d[0] === subSel[key]) + '">' + d[1] + (b ? '<i class="' + (b === "!" ? "hot" : "") + '">' + b + "</i>" : "") + "</button>"; }).join("");
@@ -458,9 +460,62 @@
   $("tick").addEventListener("click", e => { if (started && !e.target.closest(".tt")) showTab("legends"); });
   $("who").addEventListener("click", () => { if (!started) return; if (F.seat && F.seat.mode === 2 && !F.seat.over) { councilsCard(); return; } subSel.realm = "overview"; showTab("realm"); });
   function showTab(t) {
-    tab = t;
+    tab = t; panelOpen = true;
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
     ["realm", "region", "legends"].forEach(n => $("pane-" + n).hidden = n !== t);
-    holdOff = true; render();
+    holdOff = true; railSync(); render();
   }
+  // ---------- the rail and the docked panel (items 550, 95, 368, 526) ----------
+  // Raven, 22 Dec 4:22 AM PT: "a ui real estate freer pass. theres a lot of clunkiness to our ui.
+  // we should try to adhere to Victoria 3's ui design a lot harder. at least in shape, position,
+  // and flow." Thesis: two rows of tabs name every page in words. Counter: they stood over a
+  // panel that held 45% of the frame for good, and an itch player asked for more map (526).
+  // Synthesis, Victoria 3's frame: a rail of marks down the left edge, one a page; a page opens
+  // as a panel beside the rail and shuts again (its mark once more, the cross, or Esc), and the
+  // map takes the room. On a narrow screen the old stacked frame and its tabs stand.
+  const RAIL = [
+    ["realm:overview", "Realm", "realm", "The state of your realm, and what is brewing in it."],
+    ["realm:build", "Build", "tools", "Construction, buildings and works."],
+    ["realm:budget", "Books", "treasury", "Income, spending and debt."],
+    ["realm:market", "Market", "trade", "Goods, prices, levies and aid."],
+    ["realm:causes", "Movements", "causes", "Causes, petitions and risings."],
+    ["realm:classes", "Classes", "people count", "Who lives in your realm, and how each class leans."],
+    ["realm:laws", "Laws", "laws", "The laws in force, and the bill on the table."],
+    ["realm:hegemony", "Hegemony", "hegemony", "What the ruled consent to."],
+    ["realm:war", "War", "war", "Wars, borders and peace."],
+    ["region", "Region", "region", "The region chosen on the map."],
+    ["legends", "Legends", "legends", "The history of your realm and of the world."],
+  ];
+  let panelOpen = true, railHave = null;
+  const railKey = () => tab === "realm" ? "realm:" + subSel.realm : tab;
+  $("rail").innerHTML = RAIL.map(([k, name, ic, note], j) => '<button type="button" data-rail="' + k + '" data-tut="rail-' + k.replace("realm:", "") + '" data-tiphead="' + name + '" title="' + esc(note) + '" aria-label="' + name + '" aria-pressed="false"' + (k === "region" ? ' class="gap"' : "") + (j < 9 && j !== 4 ? ' aria-keyshortcuts="F' + (j + 1) + '"' : "") + ">" + icon(ic) + "<i></i></button>").join("");
+  function railSync() {
+    document.body.classList.toggle("panelshut", !panelOpen);
+    const on = railKey(), def = RAIL.find(r => r[0] === on);
+    $("paneltitle").textContent = def ? def[1] : "";
+    for (const b of $("rail").children) {
+      const k = b.dataset.rail, sub = k.startsWith("realm:") ? k.slice(6) : null;
+      const p = String(panelOpen && k === on); if (b.getAttribute("aria-pressed") !== p) b.setAttribute("aria-pressed", p);
+      const h = !!(sub && sub !== "overview" && railHave && !railHave.has(sub)); if (b.hidden !== h) b.hidden = h;
+      const bd = sub ? subBadge("realm", sub) : "", i = b.lastChild;
+      if (i.textContent !== bd) { i.textContent = bd; i.className = bd === "!" ? "hot" : ""; }
+    }
+  }
+  function openPanel(t, sub) { if (sub) subSel[t] = sub; showTab(t); const p = $("pane-" + t); if (p) p.scrollTop = 0; }
+  function closePanel() { panelOpen = false; railSync(); }
+  $("rail").onclick = e => {
+    const b = e.target.closest("[data-rail]"); if (!b || !started) return;
+    if (panelOpen && b.dataset.rail === railKey()) { closePanel(); return; }
+    const [t, sub] = b.dataset.rail.split(":"); openPanel(t, sub);
+  };
+  $("panelclose").onclick = closePanel;
+  // (the page's own hook for the tutorial and the page tests: open a page by name, or shut it)
+  window.strataPanel = { open: openPanel, close: closePanel, isOpen: () => panelOpen, at: railKey };
+  // Esc shuts the page, once nothing lies over it (a card, a tooltip, the map's menu); F1 to F9 open the realm's pages, F5 left out
+  document.addEventListener("keydown", e => {
+    if (!started || !$("card").hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (e.key === "Escape" && panelOpen && $("modemenu").hidden && !document.querySelector(".tip")) { closePanel(); return; }
+    // (F5 stays the browser's: it loads the page again)
+    const f = /^F([1-46-9])$/.exec(e.key); if (f && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { const b = $("rail").children[+f[1] - 1]; if (b && !b.hidden) { e.preventDefault(); b.click(); } }
+  }, true);
 

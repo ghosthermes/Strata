@@ -31,8 +31,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   if (war) {
     ok(war.mobil.length >= 7 && war.mobil[6] === 1 && war.mobil[4] === 0 && war.mobil[5] === 0, `the levers are in force and stand at Partial and Borrow (${war.mobil.slice(4).join(', ')})`);
     ok(war.plans.length >= 3 && war.plans.slice(0, 3).join() === '0,1,2', `her plans: ${war.plans.join(', ')}`);
-    await p.click('[data-tab="realm"]'); await p.waitForTimeout(300);
-    const sub = await p.$('[data-sub="war"]'); if (sub) await sub.click(); await p.waitForTimeout(500);
+    await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(300);
+    const sub = await p.$('[data-rail="realm:war"]'); if (sub) await sub.click(); await p.waitForTimeout(500);
     ok(await p.locator('[data-callup]').count() === 5 && await p.locator('[data-pays]').count() === 5, 'five call-up and five who-pays buttons');
     await p.click('[data-callup="1"]'); await p.waitForTimeout(300);
     await p.click('[data-pays="-2"]'); await p.waitForTimeout(300);

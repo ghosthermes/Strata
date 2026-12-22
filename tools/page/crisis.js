@@ -30,8 +30,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   });
   ok(!!first && first.crisis > 4 && first.crisis < 6, `a declaration opens a crisis (${first && first.crisis.toFixed(1)} months left)`);
   ok(!!first && first.battles === 0, 'nobody fights in it');
-  await p.click('[data-tab="realm"]'); await p.waitForTimeout(300);
-  const sub = await p.$('[data-sub="war"]'); if (sub) await sub.click(); await p.waitForTimeout(500);
+  await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(300);
+  const sub = await p.$('[data-rail="realm:war"]'); if (sub) await sub.click(); await p.waitForTimeout(500);
   ok(await p.locator('[data-back]').count() === 1, 'the War page offers to back down');
   if (process.argv[2]) { const bx = await p.$('[data-back]'); if (bx) await bx.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.screenshot({ path: process.argv[2] }); }
   await p.click('[data-back]'); await p.waitForTimeout(500);

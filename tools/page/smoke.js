@@ -30,14 +30,20 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     const y1 = await p.$eval('#year', e => e.textContent);
     check(shape + ': the clock runs', y1 !== y0, [y0, y1]);
     const opened = [];
+    // (item 550) on a wide screen every page opens from the rail; on a narrow one from the tabs
+    for (const key of await p.$$eval('#rail [data-rail]', xs => xs.map(x => x.dataset.rail))) {
+      const r = await p.$(`#rail [data-rail="${key}"]`);
+      if (!r || !(await r.isVisible())) continue;
+      await r.click({ timeout: 2000 }).then(() => opened.push(key), () => {}); await p.waitForTimeout(150);
+    }
     for (const tab of ['realm', 'region', 'legends']) {
-      const t = await p.$(`[data-tab="${tab}"]`);
-      if (!t || !(await t.isVisible())) continue;
-      await t.click().catch(() => {}); await p.waitForTimeout(250); opened.push(tab);
+      const t = await p.$(`.tabs [data-tab="${tab}"]`);
+      if (t && await t.isVisible()) { await t.click().catch(() => {}); opened.push(tab); } else await p.evaluate(t => strataPanel.open(t), tab);
+      await p.waitForTimeout(250);
       // the sub-tab bar is drawn again on every click, so each one is looked up afresh by name
-      const names = await p.$$eval(`#pane-${tab} [data-sub]`, xs => [...new Set(xs.map(x => x.dataset.sub))]);
+      const names = await p.$$eval(`#pane-${tab} nav.subtabs [data-sub]`, xs => xs.map(x => x.dataset.sub));
       for (const name of names) {
-        const s = await p.$(`#pane-${tab} [data-sub="${name}"]`);
+        const s = await p.$(`#pane-${tab} nav.subtabs [data-sub="${name}"]`);
         if (!s || !(await s.isVisible())) continue;
         await s.click({ timeout: 2000 }).then(() => opened.push(tab + '/' + name), () => {});
         await p.waitForTimeout(150);

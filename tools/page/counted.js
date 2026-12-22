@@ -29,8 +29,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(W.none, 'a scene with nothing behind it is not cut');
   // in play: the Classes page counts each class, and the numbers sum to the realm's people
   await p.click('#begin'); await p.waitForTimeout(500);
-  await p.click('[data-tab="realm"]'); await p.waitForTimeout(200);
-  await p.click('#pane-realm [data-sub="classes"]'); await p.waitForTimeout(400);
+  await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(200);
+  await p.click('[data-rail="realm:classes"]'); await p.waitForTimeout(400);
   const C = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#pane-realm > [data-sub="classes"]:not([hidden]) .cfrows .cfn')].map(x => +x.textContent.replace(/,/g, '')), unit: (document.querySelector('#pane-realm > [data-sub="classes"]:not([hidden]) .cfunit') || {}).textContent || '', people: +document.querySelector('#ticker .res[data-fig="people count"] .v').childNodes[0].textContent.replace(/,/g, '') }));
   const sum = C.rows.reduce((a, x) => a + x, 0);
   ok(C.rows.length >= 2 && /^One figure is [\d,]+ people\./.test(C.unit), `the Classes page counts ${C.rows.length} classes (${C.unit})`);
