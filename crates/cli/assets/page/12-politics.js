@@ -348,7 +348,7 @@
     if (s.bill) h += billHTML(s);
     h += '<div class="laws">' + lawGroups(s).map(([g, ls]) => {
       const on = ls.find(l => l[7]);
-      return '<div class="lawq"><div class="lawqh"><b>' + esc(g) + "</b><span>" + (on ? 'in force: <span class="lawn">' + esc(on[1]) + "</span>" : "custom rules: no law") + "</span></div>" + ls.map(l => {
+      return '<div class="lawq"><div class="lawqh"><b>' + (keyOf(g) ? tt(keyOf(g), g) : esc(g)) + "</b><span>" + (on ? 'in force: <span class="lawn">' + esc(on[1]) + "</span>" : "custom rules: no law") + "</span></div>" + ls.map(l => {
         const [i, label, kind, , , , back, done, binds, decreed] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform, tabled = s.bill && s.bill.law === i, bw = bindWords(s, binds), need = l[13] || 0;
         const state = need > 0 && !done && !tabled ? "needs " + need + " tools a head (you have " + (F.methods ? F.methods[3] : 0).toFixed(1) + ")" : tabled ? (s.bill.repeal ? "its repeal is on the table" : "on the table") : done ? (decreed ? "in force by decree" : "in force") : lawYears(back) ? "would pass in about " + lawYears(back) + (lawYears(back) === 1 ? " year" : " years") : "will not pass unless pushed";
         const lg = (s.leagues || []).filter(g => g[0] === i), lgw = lg.length ? (lg.some(g => g[1]) ? "a movement to keep it: " + lg.filter(g => g[1]).map(g => CLASSES[g[2]]).join(" and ") : "a movement for it: " + lg.map(g => CLASSES[g[2]]).join(" and ")) : "";

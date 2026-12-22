@@ -44,3 +44,5 @@
 - Item 514: two glossary entries, so the new lines explain themselves on hover: "a few houses"
   (the concentration of capital: what raises and lowers it, and where a cartel forms and ends)
   and "cartel" (what it does while it stands, and the two laws that end it or make it the law).
+
+Laws page (21 Dec): a question the glossary knows (The banks, The trusts, Trade policy) explains itself on hover where it is asked.
