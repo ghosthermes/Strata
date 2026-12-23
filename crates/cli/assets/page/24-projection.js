@@ -319,6 +319,20 @@ uniform sampler2D tSky, tSkyB, tSkyL, tSkyN; uniform int uSky; uniform vec2 uSky
 float vn1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 127.1) * 43758.5453), fract(sin((i + 1.0) * 127.1) * 43758.5453), f); }
 const float BAY[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 out vec4 o;
+// (item 748, the aether) one set of the crown's fibres: n of them round the rim, reaching as far
+// as reach globe radii at most, thick sky pixels wide where they swell
+vec3 fibre(float an, float air, float rq, float n, float reach, float thick, float hs, float hd) {
+  float ph = 1.6 * sin(an * 2.0 + uTm * 0.11) + 0.9 * sin(an * 5.0 - uTm * 0.08);
+  float wa = an + 0.8 * sin(air * 7.0 + ph) * air + 0.9 * air * air * sin(ph * 0.7 + 1.0) / max(0.3, reach);
+  float x = wa / 6.2831853 * n, i = floor(x + 0.5), f = abs(x - i), h = fract(sin(mod(i, n) * 127.1 + n) * 43758.5453);
+  float u = air / ((0.25 + 0.75 * h) * reach);
+  if (u >= 1.0 || air < 0.05) return vec3(0.0);
+  float sw = sin(3.14159 * u), wd = 0.3 + thick * sw * sw;
+  if (f * 6.2831853 * rq / n > wd) return vec3(0.0);
+  float pulse = step(fract(u * 1.5 - uTm * 0.22 + h * 5.0), 0.16);
+  vec3 c = u < 0.25 ? mix(uHalo * 1.1, uHalo2, u / 0.25) : u < 0.65 ? mix(uHalo2, uAe1, (u - 0.25) / 0.4) : mix(uAe1, uAe1 * 0.2, (u - 0.65) / 0.35);
+  return c * (0.35 + 0.65 * hs) * (0.55 + 0.45 * pulse + 0.15 * hd);
+}
 ivec2 skt(vec2 q) { ivec2 t = ivec2(q); t.x = t.x - (t.x / ${SKY.w}) * ${SKY.w}; if (t.x < 0) t.x += ${SKY.w}; t.y = clamp(t.y, 0, ${SKY.h - 1}); return t; }
 vec4 over(vec4 a, vec4 b) { return vec4(mix(a.rgb, b.rgb, b.a), 1.0); }
 void main() {
@@ -352,15 +366,21 @@ void main() {
       float hl = floor(exp(-air * 20.0 / ((side * lick + 0.08) * uCor.x)) * 5.0 * (0.55 + 0.45 * side) + hd) / 5.0;
       vec3 hot = uHalo, warm = uHalo2;
       if (uCor.w > 0.0) {
-        // the aether: the fire turns through the pack's cold inks round the rim, and long
-        // streamers stand out from it in stepped bands, slowly changing places
-        float tw = vn1(an * 3.0 - uTm * 0.07), tw2 = vn1(an * 5.0 + 9.0 + uTm * 0.05);
-        warm = mix(uHalo2, mix(uAe1, uAe2, tw2), smoothstep(0.3, 0.7, tw)); hot = mix(uHalo, uAe1, 0.5 * smoothstep(0.4, 0.8, tw2));
-        float ray = pow(vn1(an * 7.0 + uTm * 0.06) * vn1(an * 17.0 - uTm * 0.09 + 2.0) * 1.9, 2.0) * exp(-air * 1.7);
-        float rb = floor(min(1.0, ray) * 4.0 + hd) / 4.0;
-        if (mod(hp.x + hp.y, 2.0) < 1.0 || rb > 0.5) sk += warm * rb * 0.5;
-        float veil = floor(exp(-abs(air - 0.22 - 0.1 * tw) * 26.0) * 2.0 + hd * 0.9) / 2.0;
-        if (mod(hp.x - hp.y, 3.0) < 1.0) sk += mix(uAe1, uAe2, tw) * veil * 0.4;
+        // The aether (Raven: not "mere light beams but ... dynamic corona radiata", "like the
+        // colors of an event horizon, mixed with art nouveau"). A crown of fine fibres stands
+        // out from the rim in whiplash curves: each swells and tapers, neighbours bend together
+        // like locks of hair and sway slowly, short ones cross long ones, and pulses run out
+        // along them. The colours are a black hole's ring: white gold at the rim, through amber
+        // and deep red into the dark, one side hotter than the other, with a thin bright ring
+        // standing just off the globe and a band of dark between.
+        vec2 gq = (hp + 0.5) * uSkyPx - uGlobe.xy; float rq = length(gq) / uSkyPx, aq = max(0.0, length(gq) / uGlobe.z - 1.0), anq = atan(gq.y, gq.x);
+        float hs = 0.4 + 0.6 * (0.5 + 0.5 * dot(dn, vec2(-0.98, 0.17)));
+        warm = mix(uHalo2, uAe1, 0.55); 
+        if (aq < 0.034) sk *= 0.3 + 0.7 * smoothstep(0.0, 0.034, aq) * 0.4;
+        if (abs(aq - 0.042) < 0.0045 + 0.004 * hs) sk = max(sk, mix(uHalo2, uHalo * 1.15, hs));
+        sk = max(sk, fibre(anq, aq, rq, 34.0, 0.95, 1.5, hs, hd));
+        sk = max(sk, fibre(anq + 0.05, aq, rq, 78.0, 0.42, 0.7, hs, hd));
+        sk = max(sk, fibre(-anq + 0.6, aq, rq, 21.0, 0.7, 1.0, hs, hd) * 0.8);
       }
       sk += mix(warm, hot, hl) * hl * 0.7 * uCor.y;
       vec2 mq = floor(hp - dn * (uTm * 2.2 + 30.0 * vn1(an * 40.0)));
@@ -623,7 +643,7 @@ void main() {
       // where the sun stands on the screen, for the halo's bright side (upper left when the night is off)
       let sx = -0.6, sy = -0.8;
       if (nightOn() && NIGHT.phase !== null) { const sn = sunDir(), ls = Math.asin(Math.max(-1, Math.min(1, sn[0]))), dl = Math.atan2(sn[2], sn[1]) - PJ.lon0, c = Math.cos(ls), X = c * Math.sin(dl), Y = Math.cos(PJ.lat0) * Math.sin(ls) - Math.sin(PJ.lat0) * c * Math.cos(dl), n = Math.hypot(X, Y); if (n > 0.05) { sx = X / n; sy = -Y / n; } }
-      gl.uniform2f(u("uSun"), sx, sy); gl.uniform3fv(u("uHalo"), c3("yellow").map((v, k) => v * 0.7 + c3("fg")[k] * 0.3)); gl.uniform3fv(u("uHalo2"), c3("orange")); gl.uniform3fv(u("uAe1"), c3("aqua")); gl.uniform3fv(u("uAe2"), c3("purple"));
+      gl.uniform2f(u("uSun"), sx, sy); gl.uniform3fv(u("uHalo"), c3("yellow").map((v, k) => v * 0.7 + c3("fg")[k] * 0.3)); gl.uniform3fv(u("uHalo2"), c3("orange")); gl.uniform3fv(u("uAe1"), c3("red").map(v => v * 0.85)); gl.uniform3fv(u("uAe2"), c3("purple"));
       gl.uniform4fv(u("uCor"), CORONA[VIEW.corona === undefined ? 2 : VIEW.corona] || CORONA[2]);
       SKY.tm = skyQuiet() ? 0 : 0.25 + Math.floor(performance.now() / 250) * 0.25 % 4000; gl.uniform1f(u("uTm"), SKY.tm);
       gl.uniform2fv(u("uSkyO[0]"), O.flat());
@@ -688,7 +708,7 @@ void main() {
   // a second. None while the page is calm, hidden or set to no effects, or asks for less motion.
   // the corona's settings (View): off, faint, as made, blazing; each is how far it
   // reaches, how bright, how many motes, and whether the aether's cold inks and streamers are on
-  const CORONA = [[0, 0, 0, 0], [0.55, 0.6, 0.4, 0], [1, 1, 1, 0], [2.4, 1.25, 2.4, 0]];   // (a fifth, the aether, is being drawn: uCor.w waits for it)
+  const CORONA = [[0, 0, 0, 0], [0.55, 0.6, 0.4, 0], [1, 1, 1, 0], [2.4, 1.25, 2.4, 0], [1.5, 1.15, 2.2, 1]];
   function skyQuiet() { return !PJ || PJ.mode !== 0 || VIEW.sky === false || VIEW.calm || SKY.still || document.hidden || (typeof JU !== "undefined" && JU.lvl === 0) || matchMedia("(prefers-reduced-motion: reduce)").matches; }
   function skyFall() {
     // it starts outside the globe's disc, somewhere in the box
