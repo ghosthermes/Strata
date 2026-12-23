@@ -765,24 +765,23 @@
     vlords: "Lords' voice", vcapital: "Capital's voice", vcouncil: "Council's voice", vcouncil2: "Council's second voice", vdirect: "Directorate's voice",
     lute: "Lute", engine: "Works running", hymn: "Hymn", drill: "Drill snare", timp: "War drum", spark: "Bell on top", wardrum: "War drums", horn: "Horn", tick: "Tick" };
   const VOICE_NAME = { saw: "soft saw", pulse: "pulse", reed: "reed pipe", pluck: "plucked string", choir: "voices", radio: "voice on a wire", bell: "bell", brass: "brass", sq: "square", strings: "strings", flute: "flute", oboe: "oboe", harp: "harp", pizz: "plucked strings", clav: "harpsichord", glock: "glockenspiel", horn: "far horn", round: "triangle bass", upright: "string bass", sub: "soft hum", cstr: "strings", pan: "pan pipe", trumpet: "trumpet", celesta: "celesta", fmlead: "FM lead", fmreed: "FM reed", fmorgan: "FM organ", fmbrass: "FM brass", fmpluck: "FM pluck", fmbell: "FM bell", tstr: "sampled strings", tlead: "square lead", tpluck: "sampled pluck", softlead: "soft lead", epiano: "electric piano", oplorg: "FM organ", oplreed: "FM reed", oplbuzz: "FM buzz", oplpluck: "FM pluck", cs: "slow brass", glide: "gliding lead", comb: "steel comb", tflute: "tape flute", organ: "pipe organ", tubular: "tube bell", squeeze: "accordion", clar: "clarinet", tbass: "sampled bass", slap: "slap bass", oplbass: "FM bass", cello: "cello", moog: "filtered bass", tine: "low comb", pedal: "organ pedal", tuba: "tuba", p50: "square pulse", blip: "blip", fmbass: "FM bass", wave: "wave channel" };
-  var stkForce = {}, stkSong = null;
+  // (Item 804. Ghosthermes, 22 Dec: "the soundtrack menu war want unrest plenty hard years options should be
+  // removed, and ensured they're implented to be dynamically called in game". The card no longer sets a
+  // condition by hand: the realm's own figures bring each one in, see realm() and song(). The bench keeps its switches.)
+  var stkSong = null;
   function soundtrackCard(back) {
     pause();
     const M = SND.Music, c = $("card"); c.hidden = false; c.classList.remove("start", "title"); c.classList.add("stk");
     const btn = (attr, on, t, small) => "<button " + attr + ' aria-pressed="' + !!on + '"><span>' + esc(t) + "</span>" + (small ? "<small>" + esc(small) + "</small>" : "") + "</button>";
-    c.innerHTML = '<div><h2>Soundtrack</h2><div class="muted">' + rich("Every note is made as it plays. Pick a song, then change what plays it and what the realm is going through.") + "</div>" +
+    c.innerHTML = '<div><h2>Soundtrack</h2><div class="muted">' + rich("Every note is made as it plays. Pick a song and what plays it. War, want, unrest and plenty change the music by themselves as the realm meets them.") + "</div>" +
       '<div class="stkgrid"><div><div class="decs stksongs">' + SONG_ORDER.map(k => btn('data-song="' + k + '"', stkSong === k, M.PIECES[k].name, M.PIECES[k].what)).join("") + "</div></div>" +
       '<div><div class="row" id="stksets">' + Object.entries(M.SETS).map(([k, r]) => btn('data-set="' + k + '"', k === M.set, r.name)).join("") + "</div>" +
-      '<div class="row" id="stkconds">' + [["war", "War"], ["hunger", "Want"], ["unrest", "Unrest"], ["plenty", "Plenty"]].map(([k, t]) => btn('data-cond="' + k + '"', stkForce[k], t)).join("") + btn('id="stkmood"', SND.S.mode === "minor", "Hard years") + "</div>" +
       '<div class="fig" id="stknow"></div><div class="muted" id="stkwhere"></div><ul id="stklayers"></ul></div></div>' +
       '<div class="row"><button id="stkstop">Stop</button><button id="stkback" aria-pressed="true">Back</button></div></div>';
     const press = (sel, hit) => { for (const b of c.querySelectorAll(sel)) b.setAttribute("aria-pressed", hit(b)); };
-    const start = k => { if (!sndSet.on) return; if (!SND.ctx) SND.boot(); sndApply(); stkSong = k; M.force(Object.assign({ war: false, hunger: false, unrest: false, plenty: false }, stkForce)); if (k === "menu") M.profile(ear); M.play(k); press("[data-song]", b => b.dataset.song === k); };
+    const start = k => { if (!sndSet.on) return; if (!SND.ctx) SND.boot(); sndApply(); stkSong = k; if (k === "menu") M.profile(ear); M.play(k); press("[data-song]", b => b.dataset.song === k); };
     for (const b of c.querySelectorAll("[data-song]")) b.onclick = () => start(b.dataset.song);
     for (const b of c.querySelectorAll("[data-set]")) b.onclick = () => { sndSet.lock = kitLocked(); sndSet.kit = kitPick = b.dataset.set; sndSave(); M.use(sndSet.kit); press("[data-set]", x => x === b); };
-    for (const b of c.querySelectorAll("[data-cond]")) b.onclick = () => { stkForce[b.dataset.cond] = !stkForce[b.dataset.cond]; b.setAttribute("aria-pressed", !!stkForce[b.dataset.cond]); if (stkSong) M.force(Object.assign({ war: false, hunger: false, unrest: false, plenty: false }, stkForce)); };
-    const moodWas = SND.S.mode;
-    $("stkmood").onclick = () => { SND.S.mode = SND.S.mode === "minor" ? "major" : "minor"; $("stkmood").setAttribute("aria-pressed", SND.S.mode === "minor"); };
     let shown = null;
     M.hooks.bar = b => setTimeout(() => {
       if (!$("stklayers") || M.playing == null) return;
@@ -792,13 +791,13 @@
       for (const li of $("stklayers").children) { const on = b.parts.includes(li.dataset.p); li.classList.toggle("on", on); li.lastChild.textContent = on ? VOICE_NAME[b.voices[li.dataset.p]] || "" : ""; }
     }, Math.max(0, (b.t - SND.ctx.currentTime) * 1000));
     if (!sndSet.on) $("stknow").textContent = "Sound is off. Turn it on with the Sound button or the M key.";
-    const leave = () => { M.hooks.bar = null; M.force(null); SND.S.mode = moodWas; stkSong = null; c.classList.remove("stk"); if (SND.ctx) { if (started) sndFigures(); sndApply(); } };
+    const leave = () => { M.hooks.bar = null; stkSong = null; c.classList.remove("stk"); if (SND.ctx) { if (started) sndFigures(); sndApply(); } };
     $("stkstop").onclick = () => { M.stop(); stkSong = null; press("[data-song]", () => false); $("stknow").textContent = ""; $("stkwhere").textContent = ""; };
     $("stkback").onclick = () => { leave(); if (typeof back === "function") back(); else if (started) c.hidden = true; else startCard(); };
   }
   // a Soundtrack row on the title menu, under whatever rows it has
   const stkTitle = titleCard; titleCard = function () {
     const r = stkTitle.apply(this, arguments), d = $("card").querySelector(".decs");
-    if (d && !$("titlesound")) { const b = document.createElement("button"); b.id = "titlesound"; b.innerHTML = "<span>Soundtrack</span><small>nine songs, fifteen sets of instruments, and the realm's conditions on switches</small>"; b.onclick = () => soundtrackCard(titleCard); const a = $("titleabout"); if (a) a.before(b); else d.append(b); }
+    if (d && !$("titlesound")) { const b = document.createElement("button"); b.id = "titlesound"; b.innerHTML = "<span>Soundtrack</span><small>nine songs and fifteen sets of instruments</small>"; b.onclick = () => soundtrackCard(titleCard); const a = $("titleabout"); if (a) a.before(b); else d.append(b); }
     return r;
   };
