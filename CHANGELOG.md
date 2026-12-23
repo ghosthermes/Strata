@@ -3,6 +3,50 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.155.0
+
+Victoria 3's frame, second round (553, 556-558), a title menu that continues a kept game (559), the tutorial's boxes restyled and covering crises (547), and a returning-player number in the itch play log (595). Page only: the engine and the pinned table are untouched.
+
+**Victoria 3's frame, second round: whole-screen politics, event windows, pins, loading tips (items 553, 556, 557, 558)**
+
+Raven, 22 Dec: "in vic3 some screens actually take over the whole screen interface, like the government panels", "popup windows that can be minimized, some ignored, some time out, but some critical ones won't let you continue time until you choose. we have a kernel of that but it needs to resemble the vic 3 shape and function and flow more", "loading screens have tips too". Shape, function and flow only: the art, palette, marks and words stay Strata's own.
+
+- **Politics takes the whole screen (557).** Movements, Classes, Laws and Hegemony open over the whole map, their parts side by side in columns, with the four as tabs across the head. The square in a page's head puts any page over the map, or back beside it; the choice holds while the game is open. The clock stays in sight on a wide page.
+- **An event's window stands over the map (558).** No more dimmed game behind it: the map, the rail and the page stay in reach. A strip across the window's head says which kind it is: **Holds the clock** (a great question; time waits for the answer), **N mo left** with a bar (a question that lapses with the year), or **News**. The bar beside the cross sets the window aside; it waits on the right edge under the clock, and a press there brings it back as it was. The rules are the ones the game already had; the window now says which applies.
+- **The outliner pins what is under way (553).** Under the alerts on the right edge: your wars and how each stands, the bill on the table and how far along it is, the sites under construction, the movements by how far each has climbed. A row opens its page. A group folds to its count.
+- **A tip on the loading plate (556).** While the world is made, the corner shows one entry from the glossary, and Another tip shows the next.
+- A page's head carries its mark beside its name.
+- For the tutorial: new `data-tut` names `parked`, `pins`, `panel-wide`. An event's card carries `#card.float`; a wide page sets `body.panelfull`.
+- Tests: `tools/page/windows.js` (new, 43 checks at 1280 and 1920 wide).
+- Open, logged: 554 the density pass inside each page (meters, small marks and counts in place of rows of words, page by page); 555 the panel remembered shut or open across visits; 559 a window set aside that lapses says so on the right edge when it goes; 560 the wide page's own layouts for Build and the Market.
+
+**A returning player continues their game (item 559)**
+
+Raven, 22 Dec: "players trying to return to their last played saves will instead be greeted with a wastefully generated world when they boot their game." Until now the page made a new world and ran its history before it showed anything, and Continue last game sat at the foot of the start card; pressing it made the saved world a second time.
+
+- **A title menu, Continue first.** With a game kept on the device the page opens on a menu, as Victoria 3's does: Continue, New game, Load game, About. No world is made to show it: on the test machine the menu is up in a third of a second, where the start card took five and a half.
+- **Continue names its game.** The realm in its order's colour, the date, and when it was kept. The month-end autosave now leaves that line beside itself (`strata-save-meta`); an autosave from before this build shows its year counted from the days in it. Continue takes the newest of the autosave and the named saves.
+- **Main menu makes no world either.** From a game, Main menu goes to the same title menu; a world is made only on New game.
+- **A first visit is as it was.** With nothing to continue the page opens straight on the start card. A link to some other world opens that world; the start card there still carries Continue last game.
+- Page only, no engine change. Test `tools/page/continue.js`.
+
+**The tutorial's card box covers crises too (item 547)**
+
+- The box for a card that stops the clock showed only on a dilemma. Since the rebalance of 0.154.0 a new player often meets a crisis card first and got no box. It now shows on the first dilemma or crisis card, headed "The clock stopped".
+- `tools/page/tutorial.js` pressed the middle of the map to choose a region; in the rebalanced test world that spot is sea. It now presses spots until one is land.
+- **A box is a small pale slip now.** Raven, 22 Dec: "a bit too big, and don't look distinct from the rest of the ui in color/texture ... implicitly tutorial color. lighter i'd imagine? softer." A box is about a third narrower with smaller type. It is no longer a window: no grain, no corner metal, no plate. It takes one pale tone mixed from the pack's own paper, round corners and a soft shadow, and the line round the part it explains is the same tone, dashed. Nothing else on the page uses that tone or a round corner.
+
+**Who comes back (item 595)**
+
+- A play log from itch.io now carries a random number kept in the player's browser, the same for each of their games, so return visits can be counted. It is made in the browser, holds nothing about the player, and is deleted when logs are turned off. Resting the mouse on "send play logs" in the menu shows it, for a player who wants their logs removed.
+- The card before the first game names the number. A player who said yes to the earlier card, which promised no such number, is shown the card once more before a number is made or sent. A player who said no is not asked again.
+- Nothing older breaks. The number is kept outside saves and settings, so every save loads as before. The receiver takes logs with or without it, so builds 0.151 to 0.154 keep reporting, and their games are counted apart as carrying no number.
+- Receiver: a `pid` column (`tools/playlog-worker/migrate-2.sql`), `GET /players`, `DELETE /player/<number>`. `node tools/playlog-read.js --remote --players` prints who came back. The receiver must be migrated and redeployed to store the number; until then the old one drops it and keeps the log.
+- The store page's Privacy section changes again (`release/itch/PAGE.md`): paste it into the itch page when this build goes up.
+- Tests: `tools/page/itchlog.js`, `tools/playlog-worker/test.js`.
+
+For the release thread: an about.txt line, for example "New in 0.155: on itch.io a play log carries a random number kept in your browser, so the developer can count who comes back. The card names it, and asks once more if you agreed before it existed. Turning logs off deletes it."
+
 ## 0.154.0
 
 The first rebalance for play, through a balance sheet of tunable figures (570, 540, 546). The engine's rules are unchanged in kind; the figures they read moved, so saves from 0.153 load but play on differently. All four checks passed on PR 68.

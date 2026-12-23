@@ -73,7 +73,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('in two named columns (' + cols.join(', ') + ')', cols.length === 2, cols);
   await p.click('#modemenu [data-mode="hunger"]');
   const after = await p.evaluate(() => [document.querySelector('#overlay').value, document.querySelector('#modemenu').hidden, document.querySelector('#modebtn').textContent, document.querySelector('#key').textContent]);
-  check('picking a mode sets the map, shuts the menu and renames the button', after[0] === 'hunger' && after[1] && /Hunger/.test(after[2]) && /hungrier/.test(after[3]), after);
+  check('picking a mode sets the map, shuts the menu and renames the button', after[0] === 'hunger' && after[1] && /Want/.test(after[2]) && /in want/.test(after[3]), after);
   await p.click('#modebtn'); await p.keyboard.press('Escape');
   check('Escape shuts the menu', await p.$eval('#modemenu', x => x.hidden), null);
   await p.selectOption('#overlay', 'mode');

@@ -25,7 +25,7 @@
     const e = ERAS[y], [orders, hu, un, wars] = e.usual;
     return badge(e.hard[0], e.hard[1], "How hard a start this usually is, against the other eras") +
       orders.map(([m, x]) => '<span class="chip" style="background:' + MODE_COL[m] + '" title="' + esc("The share of the map this order holds at year " + y + " in most worlds") + '">' + MODES[m] + " " + Math.round(x * 100) + "%</span>").join(" ") + " " +
-      (hu === null ? badge("hunger to come", "orange", "Nothing has been lived yet: the first harvests are thin") : badge(pct(hu), hu > 0.3 ? "orange" : "", "Hunger across the world, in most worlds", "hunger")) +
+      (hu === null ? badge("want to come", "orange", "Nothing has been lived yet: the first harvests are thin") : badge(pct(hu), hu > 0.3 ? "orange" : "", "Want across the world, in most worlds", "hunger")) +
       (wars ? badge(String(wars), "", (wars === 1 ? "1 war" : wars + " wars") + " under way, in most worlds", "war") : "");
   };
   // A badge: a short word on a tint of its colour, read before any sentence (Raven, same note:
@@ -154,7 +154,7 @@
       const food = realmTotals().food;
       const lvl = hu > 0.5 || un > 0.4 || st > 2.5 ? 2 : hu > 0.25 || un > 0.2 || st > 1.2 || war || food < 1 ? 1 : 0;
       const tone = (x, a, b) => x > b ? "red" : x > a ? "orange" : "green";
-      const figs = badge(pct(hu), tone(hu, 0.25, 0.5), "Hunger across the realm", "hunger") + badge(food.toFixed(1) + " mo", food < 1 ? "red" : food < 3 ? "orange" : "green", "Food in store: months the realm could eat from the grain put by. Under one month, a bad harvest is hunger at once", "food store") + badge(pct(un), tone(un, 0.2, 0.4), "Unrest across the realm", "unrest") + badge(st.toFixed(2), tone(st, 1.2, 2.5), "Strain: the worst in the realm", "strain") +
+      const figs = badge(pct(hu), tone(hu, 0.25, 0.5), "Want across the realm", "hunger") + badge(food.toFixed(1) + " mo", food < 1 ? "red" : food < 3 ? "orange" : "green", "Food in store: months the realm could eat from the grain put by. Under one month, a bad harvest is hunger at once", "food store") + badge(pct(un), tone(un, 0.2, 0.4), "Unrest across the realm", "unrest") + badge(st.toFixed(2), tone(st, 1.2, 2.5), "Strain: the worst in the realm", "strain") +
         (nc ? badge(nc + " afoot", "orange", nc + (nc === 1 ? " cause" : " causes") + " afoot: movements pressing a demand on you", "causes") : "") + (war ? badge("at war", "red", "This realm is at war", "war") : "");
       return { col: ["green", "orange", "red"][lvl], name: ["A calm seat", "A tense seat", "A seat on the edge"][lvl], tag: ["a good place to learn", "trouble is gathering", "a hard campaign"][lvl], text: "", figs };
     })();
@@ -194,7 +194,7 @@
       '<div class="grp"><h4>Options</h4><div class="row"><button id="themebtn">Theme</button><button id="viewbtn">View</button><button id="soundbtn">Sound</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
       '<div class="muted small">' + esc("Theme: " + Object.keys(PACKS).length + " colour packs for the screen and the map. View: globe or flat map, text size, a softer night, less motion. Sound: volume and what is heard.") + "</div>" +
       '<div class="row"><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + tutToggle() + (plogCan() ? '<label class="muted"><input type="checkbox" id="plogon" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div>" +
-      '<div class="muted small">' + esc(PL.net ? "Play logs go to the developer while this box is ticked: a line of figures for each year, your choices and the save code, with no name. Untick it and nothing is sent." : PL.db ? "Play logs go to the developer only if this box is ticked: a line of figures for each year, your choices and the save code, with no name." : "This copy sends nothing to anyone: no play log, no tracking. Your games are kept on this device.") + "</div></div></details>" +
+      '<div class="muted small">' + esc(PL.net ? "Play logs go to the developer while this box is ticked: a line of figures for each year, your choices and the save code, with a random number for this browser and no name. Untick it and nothing is sent." : PL.db ? "Play logs go to the developer only if this box is ticked: a line of figures for each year, your choices and the save code, with no name." : "This copy sends nothing to anyone: no play log, no tracking. Your games are kept on this device.") + "</div></div></details>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div></div>";
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); reseat(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
     $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
@@ -211,7 +211,7 @@
     $("themebtn").onclick = themeCard;
     $("soundbtn").onclick = soundCard;
     $("viewbtn").onclick = viewCard;
-    if ($("plogon")) $("plogon").onchange = e => { plogOn = e.target.checked; plogPick = true; save(); };
+    if ($("plogon")) $("plogon").onchange = e => { if (PL.net) plogSet(e.target.checked); else { plogOn = e.target.checked; plogPick = true; save(); } };
     if ($("resume")) $("resume").onclick = () => slowly("Loading your game", REPLAY_NOTE, () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(rich(m), "warn"); });
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; making("Arriving in year " + era, () => { boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; }); };
   }

@@ -33,7 +33,31 @@
       else if (started && PL.run) plogAsk();
     } catch (e) {}
   })();
+  // A number for the browser (item 595, Raven, 22 Dec 2026: count return visits, with "pseudonymous
+  // identifiers that don't invalidate old versions either"). Thesis: without one, nobody can tell
+  // whether a player ever comes back. Counter: the card of item 533 promised "no number that
+  // follows you from one game to the next", and players said yes to that. Synthesis: a random
+  // number, made in this browser and kept in it, rides with each log. It is made only after the
+  // player has answered a card that names it, so a yes given to the older card is asked once
+  // more (PLOG_V) and a no is left alone. Turning logs off deletes it. It lives outside the
+  // save and the settings, so no save changes, and the receiver takes logs without one, so
+  // builds already out keep reporting as they did.
+  const PLOG_V = 2;
+  if (PL.net && plogPick && plogOn && plogV < PLOG_V) plogPick = false;
   if (PL.net && !plogPick) plogOn = true;
+  const plogPid = make => {
+    try {
+      let id = localStorage.getItem("strata-pid");
+      if (!/^[a-f0-9]{16}$/.test(id || "")) { if (!make) return ""; id = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("strata-pid", id); }
+      return id;
+    } catch (e) { return ""; }
+  };
+  // (every switch and both card buttons come through here)
+  function plogSet(on) {
+    plogPick = true; plogOn = on; plogV = PLOG_V;
+    if (!on) { try { localStorage.removeItem("strata-pid"); } catch (e) {} }
+    save(); if (on) plogFlush(true);
+  }
   const plogCan = () => !!(PL.db || PL.net);
   function plogStart(how) {
     PL.run = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), how, v: VERSION, engine: ENGINE, gen: bootGen, seed, era, seat: bootSeat,
@@ -48,7 +72,7 @@
   // first game runs; it lists what a log holds, and its two buttons weigh the same. The answer is
   // kept on this device and can be changed in Options or the menu.
   const PLOG_HOLDS = [
-    "One line for each year played: the speed, the seconds it took, and your line, treasury, product, tools, hunger, unrest and regions.",
+    "One line for each year played: the speed, the seconds it took, and your line, treasury, product, tools, want, unrest and regions.",
     "The choices you made that year, and the chronicle's line for it.",
     "The save code of the game, so a moment can be played again exactly.",
     "Any error the page raised.",
@@ -58,11 +82,11 @@
     pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     if (PL.net) {
-      c.innerHTML = '<div class="consent"><h2>Play logs are on</h2><div>' + rich("This copy of Strata sends its developer a log of each game you play. The logs show where the simulation breaks and where a game stalls. Nothing has been sent yet. Choose here before your first game. You can change it at any time in the menu.") + "</div>" +
-        '<div><h3>What a log holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" +
-        '<div class="muted">' + esc("No name, no email and no account are stored, and no number that follows you from one game to the next. The log goes to a receiver the developer runs at Cloudflare. The receiver sees your network address, as any website does, and does not store it. A log is sent at most once a minute while you play. The downloaded copy of the game sends nothing.") + "</div>" +
+      c.innerHTML = '<div class="consent"><h2>Play logs are on</h2><div>' + rich((plogV && plogV < PLOG_V ? "You have seen this card before. One thing has changed: a log now carries a random number kept in this browser. " : "") + "This copy of Strata sends its developer a log of each game you play. The logs show where the simulation breaks and where a game stalls. Nothing has been sent yet. Choose here before your first game. You can change it at any time in the menu.") + "</div>" +
+        '<div><h3>What a log holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "<li>" + esc("A random number kept in this browser, the same for each of your games.") + "</li></ul></div>" +
+        '<div class="muted">' + esc("No name, no email and no account are stored. The number lets the developer see that two games came from one browser, and so count who comes back. It is made here at random and says nothing else about you. Turn logs off and it is deleted from this browser. Logs already sent keep it until you ask for them to be removed. The log goes to a receiver the developer runs at Cloudflare. The receiver sees your network address, as any website does, and does not store it. A log is sent at most once a minute while you play. The downloaded copy of the game sends nothing.") + "</div>" +
         '<div class="row"><button id="plog-yes">Play with logs on</button><button id="plog-no">Turn logs off and play</button></div></div>';
-      const pick = on => { plogPick = true; plogOn = on; save(); c.hidden = true; if (on) plogFlush(true); };
+      const pick = on => { c.hidden = true; plogSet(on); };
       $("plog-yes").onclick = () => pick(true); $("plog-no").onclick = () => pick(false);
       return;
     }
@@ -96,7 +120,7 @@
     clearTimeout(PL.timer); PL.timer = null; PL.last = Date.now();
     let code = ""; try { code = saveCode(); } catch (e) {}
     const doc = Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "" });
-    if (PL.net) { plogSend(doc); return; }
+    if (PL.net) { const pid = plogV >= PLOG_V ? plogPid(true) : ""; if (pid) doc.pid = pid; plogSend(doc); return; }
     // (and a note at the player's own path, so the runs can be found by listing `playlogs`)
     if (PL.noted !== PL.run.id) { PL.noted = PL.run.id; PL.db.doc("playlogs/" + PL.uid).set({ last: PL.run.id, upd: doc.upd }).catch(() => {}); }
     PL.db.doc("playlogs/" + PL.uid + "/runs/" + PL.run.id).set(doc).catch(e => { if (e && (e.code === "invalid_argument" || e.code === "not_granted" || e.code === "revoked")) PL.db = null; });
@@ -170,7 +194,7 @@
       row("treasury", a.treasury, b.treasury, true, n0, n0, R) +
       row("product", a.output, b.output, true, n0, n0, R) +
       row("tools a head", a.tools, b.tools, true, x => x.toFixed(2), x => x.toFixed(2), x => Math.round(x * 100) / 100) +
-      row("hunger", a.hunger, b.hunger, false, pc, x => Math.round(x * 100) + " pt", P) +
+      row("want", a.hunger, b.hunger, false, pc, x => Math.round(x * 100) + " pt", P) +
       row("unrest", a.unrest, b.unrest, false, pc, x => Math.round(x * 100) + " pt", P) +
       (a.regions !== b.regions ? row("regions", a.regions, b.regions, true, n0, n0, R) : "") +
       (rec ? '<p class="rec">¶ ' + esc(rec[1]) + "</p>" : "");
