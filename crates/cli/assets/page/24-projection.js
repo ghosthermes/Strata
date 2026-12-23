@@ -643,7 +643,7 @@ void main() {
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
     const src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); });
+    src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); if (BENCH) { PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; } });
     PJ.dirty = 0;
     gl.useProgram(G.pB); const u = G.uB, c3 = n => hex(C(n)).map(v => v / 255);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.T[5]);
@@ -895,7 +895,7 @@ void main() {
     sizeMap(); reView();
     return true;
   }
-  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, rest: PJ.rest || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef } : { on: false };
+  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef } : { on: false };
   if (BENCH) BENCH.sky = () => { skyBuild(); const c = document.createElement("canvas"); c.width = SKY.w; c.height = SKY.h; const o = new Uint8ClampedArray(SKY.w * SKY.h * 4), [f, bd, ll, nn] = SKY.px; for (let i = 0; i < o.length; i++) o[i] = (i & 3) === 3 ? 255 : Math.max(Math.min(255, f[i] + bd[i]), ll[i], nn[i]); c.getContext("2d").putImageData(new ImageData(o, SKY.w, SKY.h), 0, 0); return c.toDataURL(); };
   if (BENCH) BENCH.projSet = n => { VIEW.proj = n; return pjSet(n); };
   // a tile's centre on the screen (CSS pixels in the box), or null

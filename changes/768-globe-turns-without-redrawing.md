@@ -21,3 +21,17 @@ Not measured here: frames a second. This container has no graphics card and spen
 the projection's own pass, which a real card does at once. The verdict is Ghosthermes's.
 
 Test: `node tools/page/view.js`.
+
+## Two more loads found on the way
+
+Counting what is sent to the card layer by layer (`STRATA_BENCH.proj().sent`) showed two things
+that never stopped on a projected map:
+
+- The effects layer (sparks, caravans) was painted and sent about twenty times a second even
+  when it was empty and the game paused. It is now left alone when nothing on it has changed,
+  with or without caravans, and waits through a turn (`sparkFrame`).
+- The pointer's light repainted the light pass, and sent it, on every move of the mouse during a
+  drag. On a projected map being turned it now waits for the rest (`lanternMove`).
+
+Over ten steps of a drag the four layers were sent 0, 11, 0 and 33 times; now 0, 2, 0 and 1.
+Standing still, the effects layer went from about seventeen sends a second to none.
