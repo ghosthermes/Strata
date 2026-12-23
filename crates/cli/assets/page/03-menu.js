@@ -33,13 +33,13 @@
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich("Your game is kept on this device at the end of every month.") + '</div><div class="decs">' +
       '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
-      '<button id="m-main"><span>Main menu</span><small>start a new world. This game stays under Continue last game until a new one has run a month</small></button>' +
+      '<button id="m-main"><span>Main menu</span><small>continue, start a new world, or load a game. This game stays under Continue until a new one has run a month</small></button>' +
       '<button id="m-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
       '<button id="m-view"><span>View</span><small>the world as a globe or a flat map, a softer night, text size, layout and motion</small></button>' +
       '<button id="m-sound"><span>Sound</span><small>volume, the bassline, and what is heard</small></button>' +
       '<button id="m-log"><span>Copy my play log</span><small>a code of this game to paste in a comment</small></button>' +
       '<button id="m-about"><span>About</span><small>this version, what is in it, and how it was made</small></button></div>' +
-      '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + '<label class="muted"><input type="checkbox" id="m-lvup" ' + (lvupOn ? "checked" : "") + "> year's end card</label>" + tutToggle() + (LOOP ? '<label class="muted">day and night <select id="m-day">' + [[0, "off"], [2, "a day in 2 min"], [4, "a day in 4 min"], [8, "a day in 8 min"]].map(([v, t]) => '<option value="' + v + '"' + (v === dayMin ? " selected" : "") + ">" + t + "</option>").join("") + "</select></label>" + '<label class="muted"><input type="checkbox" id="m-wx" ' + (wxOn ? "checked" : "") + "> weather on the map</label>" : "") + (plogCan() ? '<label class="muted"><input type="checkbox" id="m-plog" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div></div>";
+      '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + '<label class="muted"><input type="checkbox" id="m-lvup" ' + (lvupOn ? "checked" : "") + "> year's end card</label>" + tutToggle() + (LOOP ? '<label class="muted">day and night <select id="m-day">' + [[0, "off"], [2, "a day in 2 min"], [4, "a day in 4 min"], [8, "a day in 8 min"]].map(([v, t]) => '<option value="' + v + '"' + (v === dayMin ? " selected" : "") + ">" + t + "</option>").join("") + "</select></label>" + '<label class="muted"><input type="checkbox" id="m-wx" ' + (wxOn ? "checked" : "") + "> weather on the map</label>" : "") + (plogCan() ? '<label class="muted"' + (PL.net && plogOn && plogPid() ? ' title="This browser\'s play log number: ' + plogPid() + '. To have your logs removed, note it before you turn logs off and quote it in a comment on the itch.io page."' : "") + '><input type="checkbox" id="m-plog" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div></div>";
     $("m-resume").onclick = () => { c.hidden = true; };
     $("m-save").onclick = saveCard;
     $("m-about").onclick = aboutCard;
@@ -48,11 +48,11 @@
     $("m-view").onclick = viewCard;
     $("m-sound").onclick = soundCard;
     $("m-pause").onchange = e => { pauseOn = e.target.checked; };
-    if ($("m-plog")) $("m-plog").onchange = e => { plogOn = e.target.checked; plogPick = true; save(); if (plogOn) plogFlush(true); };
+    if ($("m-plog")) $("m-plog").onchange = e => { if (PL.net) plogSet(e.target.checked); else { plogOn = e.target.checked; plogPick = true; save(); if (plogOn) plogFlush(true); } };
     if ($("m-day")) $("m-day").onchange = e => { dayMin = +e.target.value; save(); if (nightOn()) nightBuild(); drawMap(); };
     if ($("m-wx")) $("m-wx").onchange = e => { wxOn = e.target.checked; save(); WX.key = ""; drawMap(); };
     $("m-lvup").onchange = e => { lvupOn = e.target.checked; save(); if (!lvupOn) { const l = $("lvup"); l.hidden = true; l._held = l._next = null; } };
-    $("m-main").onclick = () => { plogNote("LEFT FOR THE MAIN MENU"); PL.run = null; autosave(); started = false; sel = -1; making("Back to the start", () => { boot(-1); startCard(); render(); }); };
+    $("m-main").onclick = () => { plogNote("LEFT FOR THE MAIN MENU"); PL.run = null; autosave(); started = false; sel = -1; if (lastSave()) { blank = true; titleCard(); } else making("Back to the start", () => { boot(-1); startCard(); render(); }); };
   }
   $("brand").onclick = menuCard; $("menubtn").onclick = menuCard;
   // The logo (art slice 6, item 461; gate D, Raven's card 8 Dec: "redraw as a core sample"): the
