@@ -105,13 +105,12 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
         check(w + ': a press there brings it back as it was', back[0] && back[1] && back[2] === st.h2 && back[3], back);
         parked = true;
       }
-      const o = await p.$('#card [data-opt]:not([disabled])');
-      if (o) await o.click(); else await p.keyboard.press('Escape');
+      if (!(await p.evaluate(() => { const o = document.querySelector('#card [data-opt]:not([disabled])'); if (o) o.click(); return !!o; }))) await p.keyboard.press('Escape');
       await p.waitForTimeout(150);
     }
     // (which news the years bring is the world's luck; the Realm page can always open one event's window)
     if (!seen.news) {
-      for (let k = 0; k < 6 && !(await p.$eval('#card', c => c.hidden)); k++) { const o = await p.$('#card [data-opt]:not([disabled])'); if (o) await o.click(); else await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
+      for (let k = 0; k < 6 && !(await p.$eval('#card', c => c.hidden)); k++) { if (!(await p.evaluate(() => { const o = document.querySelector('#card [data-opt]:not([disabled])'); if (o) o.click(); return !!o; }))) await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
       await p.evaluate(() => { strataPanel.open('realm', 'overview'); }); await p.waitForTimeout(250);
       await p.evaluate(() => { const b = document.querySelector('#pane-realm [data-ev]'); if (b) b.click(); }); await p.waitForTimeout(300);
       const st = await p.evaluate(() => { const c = document.getElementById('card'), bar = c.querySelector('.evbar'); return { up: !c.hidden, float: c.classList.contains('float'), text: bar ? bar.querySelector('b').textContent : null, min: !!c.querySelector('.evbar .xmin') }; });
