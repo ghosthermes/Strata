@@ -344,7 +344,7 @@ void main() {
     const inks = "deep fg yellow aqua purple blue red orange line2".split(" ").map(n => hex(C(n)));
     const key = seed + "|" + inks.join();
     if (SKY.key === key && SKY.px) return false;
-    SKY.key = key; SKY.n++;
+    SKY.key = key; SKY.n++; const t0 = performance.now();
     const w = SKY.w, h = SKY.h, [deep, fg, yel, aqu, pur, blu, red, ora, ln] = inks;
     let a = (seed * 9973 + 77) | 0;
     const R = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -368,8 +368,8 @@ void main() {
       const th = (BAY[(x & 3) + (y & 3) * 4] + 0.5) / 16;
       // the river of stars: a band that wanders across the sky, with dark rifts in it
       const yb = h * 0.5 + Math.sin(x / w * TAU + ph) * h * 0.2 + Math.sin(x / w * TAU * 2 + ph * 1.7) * h * 0.05;
-      const d = (y - yb) / bw, rift = fbm(x * 1.6, y * 1.6 + 300, 90);
-      const dens = Math.exp(-d * d) * Math.min(1, Math.max(0, (fbm(x, y, 50) - 0.3) * 2.4)) * (rift < 0.42 ? 0.15 : 1);
+      const d = (y - yb) / bw, e = d * d < 3.6 ? Math.exp(-d * d) : 0;
+      const dens = e ? e * Math.min(1, Math.max(0, (fbm(x, y, 50) - 0.3) * 2.4)) * (fbm(x * 1.6, y * 1.6 + 300, 90) < 0.42 ? 0.15 : 1) : 0;
       if (dens > 0.03) {
         const r = hs(x, y, 3);
         if (r < dens * 0.2) put(x, y, fg, 0.2 + 0.45 * hs(x, y, 4) * hs(x, y, 5));
@@ -379,7 +379,8 @@ void main() {
       for (const q of clouds) {
         const dx = wrapD(x - q.x) / q.rx, dy = (y - q.y) / q.ry, g = dx * dx + dy * dy;
         if (g > 3) continue;
-        const n = fbm(x + q.k * 31, y, q.k), rd = 1 - Math.abs(2 * fbm(x * 2 + q.k * 17, y * 2, q.k + 40) - 1), I = Math.exp(-g * 1.5) * Math.min(1, Math.max(0, (n - 0.3) * 2.6)) * (0.25 + 0.95 * rd * rd * rd);
+        const n = fbm(x + q.k * 31, y, q.k), eg = Math.exp(-g * 1.5) * Math.min(1, Math.max(0, (n - 0.3) * 2.6)); if (eg * 1.2 <= bi) continue;
+        const rd = 1 - Math.abs(2 * fbm(x * 2 + q.k * 17, y * 2, q.k + 40) - 1), I = eg * (0.25 + 0.95 * rd * rd * rd);
         if (I > bi) { bi = I; bc = q; }
       }
       if (bc && bi > 0.04) {
@@ -395,16 +396,14 @@ void main() {
         if (md(x - hd * y, 4) && on(0.16)) v = 0.26 + 0.3 * bi;
         if (md(2 * x + hd * y, 5) && on(0.4)) v = 0.36 + 0.36 * bi;
         if (md(y, 3) && on(0.6)) v = 0.48 + 0.4 * bi;
-        const ct = fbm(x * 1.3 + bc.k * 9, y * 1.3, bc.k + 70) * 15; // and a few lines that run with the cloud's own grain
+        const ct = bi > 0.24 ? fbm(x * 1.3 + bc.k * 9, y * 1.3, bc.k + 70) * 15 : 0; // and a few lines that run with the cloud's own grain
         if (bi > 0.24 && ct - Math.floor(ct) < 0.07 + 0.1 * bi && ((x + y) & 7) !== 0) v = Math.max(v, 0.3 + 0.42 * bi);
         if (v > 0) put(x, y, c, v);
         L = LF;
       }
       // the dark itself is worked: faint hatching that comes and goes across the ground
-      { const f = vn(x, y, 128, 300), f2 = vn(x + 500, y, 64, 310);
-        if (f > 0.52 && ((x + 2 * y) % 7) === 0 && (f - 0.52) * 9 > th) put(x, y, ln, 0.3);
-        if (f2 > 0.6 && ((3 * x - y + 4096) % 9) === 0 && (f2 - 0.6) * 9 > th) put(x, y, ln, 0.36);
-      }
+      if (((x + 2 * y) % 7) === 0) { const f = vn(x, y, 128, 300); if (f > 0.52 && (f - 0.52) * 9 > th) put(x, y, ln, 0.3); }
+      if (((3 * x - y + 4096) % 9) === 0) { const f2 = vn(x + 500, y, 64, 310); if (f2 > 0.6 && (f2 - 0.6) * 9 > th) put(x, y, ln, 0.36); }
     }
     // a dotted great circle with its ticks, as on a star chart
     const ph2 = R() * TAU;
@@ -485,6 +484,7 @@ void main() {
       }
       return px; };
     SKY.px = [sheet(LF, true), sheet(LB), sheet(LL), sheet(LN)];
+    SKY.ms = performance.now() - t0;
     return true;
   }
   function pjGL() {
@@ -590,7 +590,7 @@ void main() {
     if (now >= SKY.next) { SKY.next = 0; skyFall(); }
   }
   if (BENCH) BENCH.skyFall = () => skyFall();
-  if (BENCH) BENCH.skyState = () => ({ n: SKY.n, falls: SKY.falls || 0, falling: !!SKY.met, quiet: skyQuiet(), frames: PJ && PJ.frames || 0 });
+  if (BENCH) BENCH.skyState = () => ({ n: SKY.n, ms: SKY.ms || 0, falls: SKY.falls || 0, falling: !!SKY.met, quiet: skyQuiet(), frames: PJ && PJ.frames || 0 });
   if (BENCH) BENCH.skyStill = v => { SKY.still = !!v; };
   if (BENCH) BENCH.skyCalm = v => { VIEW.calm = v ? 1 : 0; };
   function pjFrame() {
