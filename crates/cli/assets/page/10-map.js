@@ -481,6 +481,9 @@
     return c;
   }
   function workMarks(ctx) {
+    // (with the living map's towns drawn, these stand among them on ground of their own and are
+    // drawn in the towns' own pass, back to front: 19-living.js builtPlan, item 732)
+    if (LOOP && GR && cw >= TOWN_NEAR) return;
     const px = Math.max(1, Math.round(Math.min(cw, chh) / 6.4)), sun = LOOP && nightOn() && NIGHT.phase !== null ? sunDir() : null;
     for (const [cell, kind, built, reg, done] of F.wk || []) {
       const x = cell % W, y = Math.floor(cell / W); if (!WORK_SIGN[kind]) continue;
