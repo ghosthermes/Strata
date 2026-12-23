@@ -21,6 +21,7 @@
     { pv: [[1.5, PJ_HT], [2.5, PJ_HT], [2, 0]], tv: [3, 2, 0] },
   ];
   let PJ_TAB = null;
+  const SKY = { w: 1024, h: 768, key: "", px: null, n: 0 };
   // the area tables, as the generator builds them (the same sums in the same order)
   function pjTables() {
     if (PJ_TAB) return PJ_TAB;
@@ -303,12 +304,20 @@ void main() {
   const PJ_FS2 = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D tShade, tSea, tMap, tSpark, tUV; uniform int uSeaOn; uniform float uDim; uniform vec3 uBg, uRim;
+uniform sampler2D tSky; uniform int uSky; uniform vec2 uSkyO; uniform float uSkyPx, uH;
 out vec4 o;
 vec4 over(vec4 a, vec4 b) { return vec4(mix(a.rgb, b.rgb, b.a), 1.0); }
 void main() {
   vec4 e = floor(texelFetch(tUV, ivec2(gl_FragCoord.xy), 0) * 255.0 + 0.5);
   float u = e.r * 256.0 + e.g, v = e.b * 256.0 + e.a;
-  if (u > 65534.5) { o = vec4(v > 65534.5 ? uRim : uBg, 1.0); return; }
+  if (u > 65534.5) {
+    if (v > 65534.5 || uSky == 0) { o = vec4(v > 65534.5 ? uRim : uBg, 1.0); return; }
+    // the sky: fat pixels, turning with the globe and meeting itself round its width
+    ivec2 t = ivec2(floor(vec2(gl_FragCoord.x, uH - gl_FragCoord.y) / uSkyPx + uSkyO));
+    t.x = t.x - (t.x / ${SKY.w}) * ${SKY.w}; if (t.x < 0) t.x += ${SKY.w};
+    t.y = clamp(t.y, 0, ${SKY.h - 1});
+    o = vec4(texelFetch(tSky, t, 0).rgb, 1.0); return;
+  }
   vec2 uv = vec2(u, v) / 65534.0;
   vec4 g = texture(tShade, uv);
   if (uSeaOn == 1) g = over(g, texture(tSea, uv));
@@ -316,6 +325,132 @@ void main() {
   g = over(g, texture(tMap, uv)); g = over(g, texture(tSpark, uv));
   o = g;
 }`;
+  // The sky behind the globe (item 745). An engraved plate of the heavens in the theme's own
+  // inks, drawn once for a world and kept: a ground with grain, a river of small stars, clouds
+  // of stipple with hatching in their thick parts, a spiral cloud, a comet, a shower of
+  // meteors, a ringed wanderer, and dotted figures between the bright stars. It turns with the
+  // globe, slowly, and nothing in it is brighter than the lit land.
+  function skyBuild() {
+    const inks = "deep fg yellow aqua purple blue red orange line2".split(" ").map(n => hex(C(n)));
+    const key = seed + "|" + inks.join();
+    if (SKY.key === key && SKY.px) return false;
+    SKY.key = key; SKY.n++;
+    const w = SKY.w, h = SKY.h, [deep, fg, yel, aqu, pur, blu, red, ora, ln] = inks;
+    let a = (seed * 9973 + 77) | 0;
+    const R = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const hs = (x, y, k) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(k + seed, 1274126177); n = Math.imul(n ^ (n >>> 13), 1103515245); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+    // noise that meets itself round the sky's width
+    const vn = (x, y, s, k) => { const P = w / s, fx = x / s, fy = y / s, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), x0 = ((ix % P) + P) % P, x1 = (x0 + 1) % P;
+      const p = hs(x0, iy, k), q = hs(x1, iy, k), r = hs(x0, iy + 1, k), t = hs(x1, iy + 1, k); return p + (q - p) * sx + (r - p) * sy + (p - q - r + t) * sx * sy; };
+    const fbm = (x, y, k) => vn(x, y, 128, k) * 0.5 + vn(x, y, 64, k + 1) * 0.27 + vn(x, y, 32, k + 2) * 0.15 + vn(x, y, 16, k + 3) * 0.08;
+    const L = new Float32Array(w * h * 3);
+    const put = (x, y, c, v) => { x = Math.round(x); y = Math.round(y); if (y < 0 || y >= h) return; x = ((x % w) + w) % w; const i = (y * w + x) * 3; for (let k = 0; k < 3; k++) { const q = c[k] * v; if (q > L[i + k]) L[i + k] = q; } };
+    const wrapD = d => d - w * Math.round(d / w);
+    const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const TAU = Math.PI * 2;
+    // the clouds: where each lies, how wide, and its ink
+    const hues = [pur, aqu, red, blu, ora, pur, aqu];
+    const clouds = hues.map((c, k) => ({ x: R() * w, y: h * (0.14 + 0.72 * R()), rx: 60 + R() * 110, ry: 36 + R() * 70, c, k: 10 + k * 7, hd: R() < 0.5 ? 1 : -1 }));
+    const ph = R() * TAU, bw = h * 0.085;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const th = (BAY[(x & 3) + (y & 3) * 4] + 0.5) / 16;
+      // the river of stars: a band that wanders across the sky, with dark rifts in it
+      const yb = h * 0.5 + Math.sin(x / w * TAU + ph) * h * 0.2 + Math.sin(x / w * TAU * 2 + ph * 1.7) * h * 0.05;
+      const d = (y - yb) / bw, rift = fbm(x * 1.6, y * 1.6 + 300, 90);
+      const dens = Math.exp(-d * d) * Math.min(1, Math.max(0, (fbm(x, y, 50) - 0.3) * 2.4)) * (rift < 0.42 ? 0.15 : 1);
+      if (dens > 0.03) {
+        const r = hs(x, y, 3);
+        if (r < dens * 0.2) put(x, y, fg, 0.2 + 0.45 * hs(x, y, 4) * hs(x, y, 5));
+        else if (dens * 1.6 > th + 0.55) put(x, y, blu, 0.17);
+      }
+      let bi = 0, bc = null;
+      for (const q of clouds) {
+        const dx = wrapD(x - q.x) / q.rx, dy = (y - q.y) / q.ry, g = dx * dx + dy * dy;
+        if (g > 3) continue;
+        const n = fbm(x + q.k * 31, y, q.k), rd = 1 - Math.abs(2 * fbm(x * 2 + q.k * 17, y * 2, q.k + 40) - 1), I = Math.exp(-g * 1.5) * Math.min(1, Math.max(0, (n - 0.3) * 2.6)) * (0.25 + 0.95 * rd * rd * rd);
+        if (I > bi) { bi = I; bc = q; }
+      }
+      if (bc && bi > 0.04) {
+        // ink or no ink, as an engraver has it: stipple that thickens with the light, then
+        // hatching in the thick of a cloud, one way, then crossed
+        let v = 0.07 * Math.min(1, bi * 3);
+        if (bi * 1.5 > th) v = 0.24 + 0.3 * bi;
+        if (bi > 0.3 && ((x + bc.hd * y) & 3) === 0) v = 0.4 + 0.4 * bi;
+        if (bi > 0.52 && ((x - bc.hd * y) & 3) === 0) v = 0.5 + 0.4 * bi;
+        put(x, y, bc.c, v);
+      }
+    }
+    // a dotted great circle with its ticks, as on a star chart
+    const ph2 = R() * TAU;
+    for (let x = 0; x < w; x++) {
+      const y = h * 0.5 + Math.sin(x / w * TAU + ph2) * h * 0.33;
+      if (x % 5 === 0) put(x, y, ln, 0.5);
+      if (x % 64 === 0) for (let k = -3; k <= 3; k++) put(x, y + k, ln, 0.55);
+    }
+    // the stars: a great many faint, some with arms, a few with the long engraved rays
+    const tintOf = r => r < 0.6 ? fg : r < 0.75 ? yel : r < 0.87 ? aqu : r < 0.95 ? ora : red;
+    for (let k = 0; k < 2600; k++) { const b = R(); put(R() * w, R() * h, tintOf(R()), 0.16 + 0.6 * b * b * b); }
+    const bright = [];
+    for (let k = 0; k < 110; k++) {
+      const x = Math.floor(R() * w), y = Math.floor(R() * h), c = tintOf(R()), v = 0.7 + R() * 0.25;
+      put(x, y, c, v); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(x + dx, y + dy, c, v * 0.42);
+      bright.push([x, y]);
+    }
+    for (let k = 0; k < 16; k++) {
+      const x = Math.floor(R() * w), y = Math.floor(h * (0.06 + 0.88 * R())), c = tintOf(R()), n = 4 + Math.floor(R() * 5);
+      put(x, y, fg, 1);
+      for (let j = 1; j <= n; j++) { const v = 0.8 * (1 - j / (n + 1)); put(x + j, y, c, v); put(x - j, y, c, v); put(x, y + j, c, v); put(x, y - j, c, v); }
+      for (let j = 1; j <= (n >> 1); j++) { const v = 0.45 * (1 - j / (n / 2 + 1)); put(x + j, y + j, c, v); put(x - j, y - j, c, v); put(x + j, y - j, c, v); put(x - j, y + j, c, v); }
+      bright.push([x, y]); bright.push([x, y]);
+    }
+    // dotted figures from bright star to bright star
+    const line = (x0, y0, x1, y1, c, v, gap) => { const dx = wrapD(x1 - x0), dy = y1 - y0, n = Math.max(Math.abs(dx), Math.abs(dy)) | 0; for (let j = 3; j < n - 2; j++) if (!gap || j % gap === 0) put(x0 + dx * j / n, y0 + dy * j / n, c, v); };
+    for (let f = 0; f < 11; f++) {
+      let cur = bright[Math.floor(R() * bright.length)]; const seen = [cur];
+      for (let s = 0; s < 3 + Math.floor(R() * 3); s++) {
+        let best = null, bd = 1e9;
+        for (const q of bright) { if (seen.includes(q)) continue; const dd = Math.hypot(wrapD(q[0] - cur[0]), q[1] - cur[1]); if (dd > 18 && dd < bd && dd < 90) { bd = dd; best = q; } }
+        if (!best) break; line(cur[0], cur[1], best[0], best[1], ln, 0.62, 3); seen.push(best); cur = best;
+      }
+    }
+    // a spiral cloud, stippled, seen aslant
+    { const cx = R() * w, cy = h * (0.2 + 0.6 * R()), rot = R() * TAU, sq = 0.45 + R() * 0.25, c = yel;
+      for (let arm = 0; arm < 2; arm++) for (let j = 0; j < 520; j++) {
+        const t = R() * 3.4 * Math.PI, r = 2 + t * 4.2 + (R() - 0.5) * (2 + t), an = t + arm * Math.PI, ex = Math.cos(an) * r, ey = Math.sin(an) * r * sq;
+        put(cx + ex * Math.cos(rot) - ey * Math.sin(rot), cy + ex * Math.sin(rot) + ey * Math.cos(rot), R() < 0.3 ? fg : c, 0.25 + 0.45 * Math.exp(-t / 5) * R());
+      }
+      for (let j = 0; j < 40; j++) { const an = R() * TAU, r = R() * 4; put(cx + Math.cos(an) * r, cy + Math.sin(an) * r * sq, fg, 0.5); }
+      put(cx, cy, fg, 0.75);
+    }
+    // the comet: a bright head, a fan of drawn lines for the tail, the long ones curving
+    const comet = (cx, cy, an, len, c) => {
+      for (let k = -6; k <= 6; k++) {
+        let x = cx, y = cy, dir = an + k * 0.045; const ll = len * (1 - Math.abs(k) / 9) * (0.7 + R() * 0.3);
+        for (let j = 0; j < ll; j++) { x += Math.cos(dir); y += Math.sin(dir); dir += 0.0016 + k * 0.00025; if (j > 2 && ((j + k * 3) % (k % 2 ? 5 : 7)) !== 0) put(x, y, k % 3 ? c : fg, 0.75 * Math.pow(1 - j / ll, 1.4) + 0.08); }
+      }
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const dd = Math.abs(dx) + Math.abs(dy); if (dd <= 2) put(cx + dx, cy + dy, fg, dd === 0 ? 1 : dd === 1 ? 0.85 : 0.5); }
+    };
+    comet(R() * w, h * (0.18 + 0.2 * R()), 0.5 + R() * 0.5, 150 + R() * 60, aqu);
+    comet(R() * w, h * (0.68 + 0.18 * R()), Math.PI + 0.4 + R() * 0.4, 60 + R() * 30, ora);
+    // meteors falling out of one point of the sky
+    for (let s = 0; s < 2; s++) { const rx = R() * w, ry = h * (0.15 + 0.7 * R());
+      for (let k = 0; k < 20; k++) { const an = R() * TAU, r0 = 14 + R() * 80, ll = 5 + R() * 16 + r0 * 0.12;
+        for (let j = 0; j < ll; j++) put(rx + Math.cos(an) * (r0 + j), ry + Math.sin(an) * (r0 + j) * 0.8, j > ll - 2 ? fg : yel, 0.15 + 0.6 * Math.pow(j / ll, 2)); } }
+    // a ringed wanderer, lit from one side, its dark limb hatched
+    { const cx = Math.floor(R() * w), cy = Math.floor(h * (0.2 + 0.6 * R())), r = 6, c = ora;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (dx * dx + dy * dy > r * r + 2) continue; const lit = (-dx - dy * 0.6) / r; put(cx + dx, cy + dy, c, lit > 0.25 ? 0.55 : lit > -0.3 ? (((dx + dy) & 1) ? 0.45 : 0.3) : (((dx - dy) & 3) === 0 ? 0.3 : 0.12)); if (dy === -2 || dy === 2) put(cx + dx, cy + dy, c, 0.22); }
+      for (let t = 0; t < 400; t++) { const an = t / 400 * TAU, ex = Math.cos(an) * 14, ey = Math.sin(an) * 3.6, x = ex * 0.94 - ey * 0.34, y = ex * 0.34 + ey * 0.94; if (Math.sin(an) < 0 && Math.abs(ex) < r - 1) continue; put(cx + x, cy + y, yel, 0.5); put(cx + x * 0.84, cy + y * 0.84, yel, 0.28); }
+    }
+    // onto the ground: the pack's deep, darkened, with a paper's grain
+    const px = new Uint8Array(w * h * 4);
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+      const g = 0.62 + 0.1 * vn(x, y, 64, 200) + (hs(x, y, 9) - 0.5) * 0.12 + ((x + y * 3) % 7 === 0 ? 0.03 : 0);
+      for (let k = 0; k < 3; k++) px[i * 4 + k] = Math.min(255, deep[k] * g + L[i * 3 + k] * 0.85);
+      px[i * 4 + 3] = 255;
+    }
+    SKY.px = px;
+    return true;
+  }
   function pjGL() {
     if (PJ.gl) return PJ.gl;
     const cv = document.createElement("canvas"); cv.id = "proj"; cv.setAttribute("aria-hidden", "true");
@@ -328,7 +463,7 @@ void main() {
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const tex = (unit, filter) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     // units: 0..3 the layers, 4 the area tables, 5 the kept places
-    const T = [0, 1, 2, 3, 4, 5].map(k => tex(k, gl.NEAREST));
+    const T = [0, 1, 2, 3, 4, 5, 6].map(k => tex(k, gl.NEAREST));
     const tb = pjTables(), D = new Float32Array((PJ_NT + 1) * (PJ_NA + 1));
     for (let i = 0; i < PJ_NA * (PJ_NT + 1); i++) D[i] = tb.c[i];
     for (let i = 0; i <= PJ_NA; i++) D[PJ_NA * (PJ_NT + 1) + i] = tb.m[i];
@@ -340,7 +475,7 @@ void main() {
     gl.uniformMatrix3fv(uA("uMinv[0]"), false, PJ_MINV.flatMap(M => M.flat())); gl.uniform2fv(uA("uPV[0]"), PJ_FACES.flatMap(F2 => F2.pv.flat()));
     gl.uniform1f(uA("uHT"), PJ_HT);
     gl.useProgram(pB); const uB = n => gl.getUniformLocation(pB, n);
-    ["tShade", "tSea", "tMap", "tSpark"].forEach((n, k) => gl.uniform1i(uB(n), k)); gl.uniform1i(uB("tUV"), 5);
+    ["tShade", "tSea", "tMap", "tSpark"].forEach((n, k) => gl.uniform1i(uB(n), k)); gl.uniform1i(uB("tUV"), 5); gl.uniform1i(uB("tSky"), 6);
     const fb = gl.createFramebuffer();
     map.parentNode.insertBefore(cv, $("sparks").nextSibling);
     PJ.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -376,6 +511,14 @@ void main() {
     gl.uniform1i(u("uSeaOn"), sea ? 1 : 0);
     gl.uniform1f(u("uDim"), document.body.classList.contains("choosing") && !document.body.classList.contains("plate") || document.body.classList.contains("wire") ? 1 : 0);
     gl.uniform3fv(u("uBg"), c3("deep")); gl.uniform3fv(u("uRim"), c3("line2"));
+    const sky = PJ.mode === 0 && VIEW.sky !== false;
+    if (sky) {
+      if (skyBuild() || G.skyN !== SKY.n) { G.skyN = SKY.n; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, G.T[6]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SKY.w, SKY.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, SKY.px); }
+      const sp = 2 * dpr;
+      gl.uniform1f(u("uSkyPx"), sp); gl.uniform1f(u("uH"), h);
+      gl.uniform2f(u("uSkyO"), Math.round(PJ.lon0 / (2 * Math.PI) * SKY.w - w / sp / 2 + SKY.w / 2), Math.round((SKY.h - h / sp) / 2 - PJ.lat0 * 60));
+    }
+    gl.uniform1i(u("uSky"), sky ? 1 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     PJ.frames = (PJ.frames || 0) + 1;
     if (BENCH) { gl.finish(); const dt = performance.now() - tp0; PJ.ms = (PJ.ms || 0) + dt; PJ.up = (PJ.up || 0) + (dirty0 & 4 ? 1 : 0); }
@@ -412,6 +555,7 @@ void main() {
     return true;
   }
   if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef } : { on: false };
+  if (BENCH) BENCH.sky = () => { skyBuild(); const c = document.createElement("canvas"); c.width = SKY.w; c.height = SKY.h; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(SKY.px.buffer), SKY.w, SKY.h), 0, 0); return c.toDataURL(); };
   if (BENCH) BENCH.projSet = n => { VIEW.proj = n; return pjSet(n); };
   // a tile's centre on the screen (CSS pixels in the box), or null
   if (BENCH) BENCH.projAt = i => { if (!pjOn()) return null; const p = pjToSphere((i % W + 0.5) / W * 2, (((i / W) | 0) + 0.5) / H * PJ_HT); return pjLLScreen(Math.atan2(p[2], p[1]), Math.asin(p[0])); };
