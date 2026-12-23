@@ -68,7 +68,7 @@
     const o = [(m + 1) % 3, (m + 2) % 3], e = [1 / 3 + (bc[o[0]] - 1 / 3) / t, 1 / 3 + (bc[o[1]] - 1 / 3) / t], near = e[0] >= e[1] ? 0 : 1;
     const al = Math.max(0, Math.min(1, 2 * e[1 - near])), al2 = pjInv(tb.m, 0, PJ_NA, al), R = pjRows(al2);
     // (the run of two wedges blended has no table of its own to read backward: it rises all the way, so it is halved to)
-    let lo = 0, hi = 1; const want = t * t; for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (pjRun(tb, R, mid) < want) lo = mid; else hi = mid; }
+    let lo = 0, hi = 1; const want = t * t; for (let i = 0; i < 34; i++) { const mid = (lo + hi) / 2; if (pjRun(tb, R, mid) < want) lo = mid; else hi = mid; }
     const t2 = (lo + hi) / 2, ef = 1 - al2 / 2, en = al2 / 2, out = [0, 0, 0];
     out[m] = 1 / 3 - t2 / 3; out[o[near]] = 1 / 3 + (ef - 1 / 3) * t2; out[o[1 - near]] = 1 / 3 + (en - 1 / 3) * t2;
     return out;

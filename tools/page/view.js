@@ -39,6 +39,9 @@ await open();await p.click('[data-proj=""]');await p.waitForTimeout(300);await p
 const back=await p.evaluate(()=>({on:STRATA_BENCH.proj().on,cls:document.body.classList.contains('proj'),v:STRATA_BENCH.view()}));
 ok(!back.on&&!back.cls&&back.v.zoom>=1,'the play map\'s own projection comes back (zoom '+back.v.zoom.toFixed(2)+')');
 ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('strata-view')).proj==='') ,'the choice is kept on this device');
+// item 860 (Raven, 23 Dec: "the ocean wave texture seems to tile with the authagraph instead of the globe meridians"): on a
+// projected map the swell is counted across the sphere, from a texture of every tile's place on it laid out once
+{const ms=await p.evaluate(()=>STRATA_BENCH.sphMs());ok(ms>0&&ms<3000,'the sea on a projected map is counted across the sphere (its texture laid out once, in '+Math.round(ms)+' ms)')}
 // item 849 (Raven, 23 Dec, with a picture of leaning towers: "isometric graphics seem to be getting skewed instead of being signpost
 // 2ds in globe mode"): the ground was laid on the sphere in strips a little out of step, which sliced a building into a lean
 {const t=await p.evaluate(()=>STRATA_BENCH.tear());ok(t<0.05,'the plane lies on the sphere whole: two points a hundredth of a tile apart land no farther than '+t.toFixed(3)+' of a tile from one another')}
