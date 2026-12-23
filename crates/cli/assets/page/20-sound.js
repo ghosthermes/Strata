@@ -409,7 +409,10 @@
     else if (id === "brand" || id === "menubtn") sndPlay("menu");
     else sndPlay("select");
   }, true);
-  document.addEventListener("pointerover", e => { const b = e.target.closest("button"); if (b && sndSet.hover && SND.ctx && e.pointerType === "mouse" && !(e.relatedTarget && b.contains(e.relatedTarget))) sndPlay("hover"); });
+  // (item 810) What ticks under the pointer is one list, HOVER_SEL. The page's stylesheet (hover.css)
+  // gives everything on it a visible answer, and tools/page/hover.js fails on any that has none.
+  const HOVER_SEL = "button:not(:disabled)"; window.strataHover = HOVER_SEL;
+  document.addEventListener("pointerover", e => { const b = e.target.closest(HOVER_SEL); if (b && sndSet.hover && SND.ctx && e.pointerType === "mouse" && !(e.relatedTarget && b.contains(e.relatedTarget))) sndPlay("hover"); });
   function soundCard() {
     pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
