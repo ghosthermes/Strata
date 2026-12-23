@@ -70,7 +70,8 @@ async function play(b, era, seed) {
     ok(r.years >= YEARS * 0.8 || r.gone, `era ${era}: the clock ran ${r.years} of ${YEARS} years${r.gone ? ' (the realm fell)' : ''}`);
     ok(!r.idle, `era ${era}: the clock never sat still for 20 s with no card up`);
     ok(r.errs.length === 0, `era ${era}: no script errors ${r.errs.length ? JSON.stringify(r.errs.slice(0, 3)) : ''}`);
-    const per = {}; for (const [y] of r.stops) per[y] = (per[y] || 0) + 1;
+    // an ending (a reign's end, the realm gone) cannot be put off, so it is not one of a year's two stops (item 760)
+    const per = {}; for (const [y, k] of r.stops) if (!/reign has ended|realm is gone/i.test(k)) per[y] = (per[y] || 0) + 1;
     const crowded = Object.keys(per).filter(y => per[y] > 2);
     ok(crowded.length === 0, `era ${era}: no year stops the clock more than twice ${crowded.length ? crowded.join(',') : ''}`);
   }
