@@ -355,8 +355,8 @@
   }
   const billWords = b => {
     const c = billCourse(b), n = x => Math.abs(x * 100).toFixed(0), mv = x => (x >= 0 ? "moving " : "sliding back ") + n(x) + " a year";
-    const pace = c.left && n(c.now) !== n(c.rest) ? mv(c.now) + " for " + c.left + (c.left === 1 ? " more month" : " more months") + ", then " + (c.rest >= 0 ? "" : "back ") + n(c.rest) : mv(c.now);
-    return pace + (c.end > 0 ? ", " + lawWhen(c.months) + " to pass" : c.end < 0 ? ", defeated in " + lawWhen(c.months) + " unless pushed" : ", will not pass unless pushed");
+    const pace = c.left && n(c.now) !== n(c.rest) ? mv(c.now) + " for " + c.left + (c.left === 1 ? " more month" : " more months") + ", then " + (c.rest >= 0 ? "" : "back ") + n(c.rest) + " a year" : mv(c.now);
+    return pace + (c.end > 0 ? ", " + lawWhen(c.months) + " to pass" : c.end < 0 ? ", defeated in " + lawWhen(c.months) + " unless pushed" : c.rest > 0.001 ? ", too slow to pass unless pushed" : ", will not pass unless pushed");
   };
   function billHTML(s) {
     const l = s.laws.find(x => x[0] === s.bill.law), pr = s.bill.progress, rep = !!s.bill.repeal;
