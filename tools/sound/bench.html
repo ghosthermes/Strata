@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strata soundtrack bench</title>
+<meta name="claude:search" content="A listening bench for the Strata game's soundtrack. Press a button to hear the title theme or the piece of each order of production, played live by synthesizers in the browser, and switch war, want, unrest and plenty on and off to hear the arrangement change. A dark retro panel layout with a lit list of the parts that are playing. Also called a music test page or jukebox.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* layout: the layers that are sounding, large, on the left; what to play on the right; one column on a narrow screen */
+:root{color-scheme:dark;--bg:#1d2021;--panel:#282828;--line:#504945;--ink:#ebdbb2;--dim:#a89984;--gold:#fabd2f;--aqua:#8ec07c;--orange:#fe8019;--blue:#83a598;
+  --head:"DotGothic16",ui-monospace,monospace;--body:"Spectral","Iowan Old Style",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--body)}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,16px);display:grid;gap:18px}
+header{display:grid;gap:4px}
+h1{font:400 clamp(28px,4vw,40px)/1.05 var(--head);margin:0;color:var(--gold);text-shadow:2px 2px 0 #000;text-wrap:balance}
+header p{margin:0;color:var(--dim);max-width:65ch}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;align-items:start}
+@media(max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:18px}
+.win{background:linear-gradient(180deg,#32302f,var(--panel) 3em);border:2px solid #0b0c0d;box-shadow:inset 0 0 0 1px #7c6f64,inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--line),5px 5px 0 #0008;padding:16px 18px 18px;display:grid;gap:12px}
+h2{font:400 21px/1.1 var(--head);margin:0;text-shadow:2px 2px 0 #000}
+.note{color:var(--dim);font-size:15.5px;margin:0;max-width:62ch}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:400 15px/1 var(--head);color:var(--ink);background:#3c3836;border:2px solid #0b0c0d;box-shadow:inset 0 0 0 1px #7c6f64;padding:9px 12px;cursor:pointer}
+button:hover{background:#504945}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true]{background:#5a4a16;box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}
+button.big{font-size:18px;padding:12px 16px}
+label{color:var(--dim);font-size:15px;display:inline-flex;gap:8px;align-items:center}
+select,input[type=range]{accent-color:var(--gold)}
+select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px solid var(--line);padding:5px 6px}
+.fig{font-family:var(--head);color:var(--gold)}.nm{color:var(--aqua)}
+/* the layers */
+#now{font:400 24px/1.1 var(--head);color:var(--gold);min-height:1.1em}
+#where{color:var(--dim);font-size:15px;min-height:1.5em}
+#beats{display:flex;gap:4px;height:10px}
+#beats i{flex:1;background:#3c3836}#beats i.on{background:var(--gold)}
+#layers{display:grid;gap:3px;margin:0;padding:0;list-style:none}
+#layers li{display:grid;grid-template-columns:14px minmax(0,9.5em) minmax(0,1fr);gap:10px;align-items:center;padding:5px 8px;background:#1d2021;border-left:4px solid #3c3836;color:#7c6f64;font-size:15px}
+#layers li b{font:400 15px var(--head)}
+#layers li i{width:10px;height:10px;background:#3c3836;display:block}
+#layers li.on{color:var(--ink);border-left-color:var(--c,var(--gold))}
+#layers li.on i{background:var(--c,var(--gold));box-shadow:0 0 8px var(--c,var(--gold))}
+#layers li.cond{--c:var(--orange)}#layers li.own{--c:var(--aqua)}
+#lean{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px 14px;font-size:14.5px;color:var(--dim)}
+#lean div{display:grid;gap:2px}#lean span{height:6px;background:#3c3836;display:block}#lean span u{display:block;height:100%;background:var(--aqua)}
+@media(prefers-reduced-motion:reduce){#layers li.on i{box-shadow:none}}
+</style></head>
+<body><div class="wrap">
+<header>
+  <h1>Strata soundtrack bench</h1>
+  <p>Every note here is made by oscillators as it plays, with the game's own sound engine. Nothing is recorded. Press a piece to start, then change the instrument set under it while it plays.</p>
+</header>
+<div class="grid">
+  <div class="col">
+    <section class="win" aria-live="off">
+      <h2>What is sounding</h2>
+      <div id="now">Nothing yet</div>
+      <div id="where">Press a piece on the right.</div>
+      <div id="beats" aria-hidden="true"></div>
+      <ul id="layers"></ul>
+      <p class="note">Gold layers belong to the piece. Orange ones are brought in by the realm's condition. Aqua ones are the player's own colours on the title theme.</p>
+    </section>
+    <section class="win">
+      <h2>Instruments and mix</h2>
+      <div class="row" id="sets"></div>
+      <p class="note" id="setnote"></p>
+      <div class="row">
+        <label for="bass">bass <select id="bass"><option value="">the set's own</option><option value="round">Triangle</option><option value="upright">Plucked string</option><option value="sub">Soft hum</option><option value="chub">First pass (the one that felt out of place)</option></select></label>
+        <button id="pass" aria-pressed="false">Hand the tune to the second instrument</button>
+      </div>
+      <div class="row">
+        <label for="vol">volume <input type="range" id="vol" min="0" max="100" value="75"></label>
+        <label for="tune">soundtrack <input type="range" id="tune" min="0" max="150" value="100"></label>
+      </div>
+      <div class="row">
+        <label for="retro">age <select id="retro"><option value="clean">Clean</option><option value="ps1">32-bit era</option><option value="cart" selected>16-bit era</option><option value="chip">8-bit era</option></select></label>
+        <button id="sting">Play a sting over it</button>
+        <button id="stop">Stop</button>
+      </div>
+      <p class="note">The age is the game's own setting; the 16-bit era is the default new players hear. A sting dips the tune for a breath so news is heard over it.</p>
+    </section>
+  </div>
+  <div class="col">
+    <section class="win">
+      <h2>Title theme</h2>
+      <p class="note">One tune in A minor, laid down a layer at a time. In the bridge each order's voice takes a phrase in turn: plucked string, pulse, a hall singing, a voice on a wire. The theme leans toward how a player's past years went. Pick a kind of player and listen to the same theme. A player's colours show only once the tune comes in.</p>
+      <div class="row"><button class="big" id="menu">Play the title theme</button></div>
+      <div class="row" id="players"></div>
+      <div id="lean"></div>
+      <div class="row" id="jumps"></div>
+    </section>
+    <section class="win">
+      <h2>The four orders</h2>
+      <p class="note">Each order of production has its own piece, played in the key the realm's figures set. Press another order while one plays to hear the break a change of order makes.</p>
+      <div class="row" id="orders"></div>
+      <div class="row">
+        <button id="mood" aria-pressed="false">Minor mood (hard years)</button>
+        <label for="key">key <input type="range" id="key" min="51" max="62" value="57"> <span class="fig" id="keyname">A3</span></label>
+      </div>
+      <div class="row" id="conds"></div>
+      <p class="note">War swaps the drums and calls in a horn. Want takes the drums and the running line away, slows the pace and hollows the chords. Unrest knocks the running line off the beat and adds a tick. Plenty adds a bell on top.</p>
+    </section>
+  </div>
+</div>
+</div>
+<script>
+/*ENGINE*/
+</script>
+<script>
+/*MUSIC*/
+</script>
+<script>
+(function () {
+  const S = StrataSound, M = S.Music, $ = (id) => document.getElementById(id);
+  const LABEL = { pad: ['Pad', 'slow chords'], drone: ['Drone', 'one held root'], bass: ['Bass', 'the round low line'], arp: ['Running line', 'the chord, a note at a time'], lead: ['Tune', 'the melody'], high: ['Tune, an octave up', 'pulse voice'], perc: ['Soft drums', ''], drum: ['Drums', ''], harm: ['Second voice', 'the hall answers in harmony'],
+    vlords: ["Lords' voice", 'plucked string'], vcapital: ["Capital's voice", 'pulse'], vcouncil: ["Council's voice", 'a hall singing'], vcouncil2: ["Council's second voice", ''], vdirect: ["Directorate's voice", 'a voice on a wire'],
+    lute: ['Lute', 'years under lords'], engine: ['Works running', 'years under capital'], hymn: ['Hymn', 'years under council'], drill: ['Drill snare', 'years under the directorate'], timp: ['War drum', 'years at war'], spark: ['Bell on top', 'years of plenty'],
+    wardrum: ['War drums', 'at war'], horn: ['Horn', 'at war'], tick: ['Tick', 'unrest'] };
+  const OWN = ['lute', 'engine', 'hymn', 'drill', 'timp'], COND = ['wardrum', 'horn', 'tick'];
+  const PLAYERS = [
+    ['No history', null],
+    ['Lord of a long peace', { n: 120, o: { lords: 0.9, capital: 0.1, council: 0, directorate: 0 }, war: 0.03, want: 0.1, unrest: 0.05, plenty: 0.25, key: 1 }],
+    ['Capital in boom years', { n: 120, o: { lords: 0.1, capital: 0.85, council: 0.05, directorate: 0 }, war: 0.1, want: 0.02, unrest: 0.1, plenty: 0.6, key: 2 }],
+    ['Council at peace', { n: 120, o: { lords: 0.05, capital: 0.15, council: 0.8, directorate: 0 }, war: 0.02, want: 0.05, unrest: 0.02, plenty: 0.45, key: 1 }],
+    ['Directorate at war', { n: 120, o: { lords: 0, capital: 0.1, council: 0.1, directorate: 0.8 }, war: 0.5, want: 0.15, unrest: 0.2, plenty: 0.05, key: -1 }],
+    ['Hungry, restless realms', { n: 120, o: { lords: 0.4, capital: 0.4, council: 0.1, directorate: 0.1 }, war: 0.2, want: 0.5, unrest: 0.45, plenty: 0, key: -2 }],
+    ['Ten years in, under capital', { n: 10, o: { lords: 0, capital: 1, council: 0, directorate: 0 }, war: 0.2, want: 0, unrest: 0, plenty: 0.5, key: 1 }]
+  ];
+  let player = 0, force = {};
+  function on() { if (!S.ctx) { S.boot(); S.setRetro($('retro').value); } else S.boot(); S.setVolume({ vol: $('vol').value / 100, mus: 0.95, muted: false }); M.level($('tune').value / 100); }
+  function press(group, el) { for (const b of group.querySelectorAll('button')) b.setAttribute('aria-pressed', b === el); }
+  function showLean() {
+    const w = M.lean(PLAYERS[player][1]), rows = [['lords', "Lords' colour"], ['capital', "Capital's colour"], ['council', "Council's colour"], ['directorate', "Directorate's colour"], ['war', 'War drum'], ['plenty', 'Bell on top'], ['want', 'Thinned line']];
+    $('lean').innerHTML = rows.map(([k, t]) => '<div>' + t + '<span><u style="width:' + Math.round((w[k] || 0) * 100) + '%"></u></span></div>').join('') +
+      '<div>Pace <b class="fig">' + Math.round(76 * w.tempo) + '</b></div><div>Key <b class="fig">' + S.nm(57 + w.key).replace(/\d/, '') + ' minor</b></div>';
+  }
+  PLAYERS.forEach(([name], i) => { const b = document.createElement('button'); b.textContent = name; b.setAttribute('aria-pressed', i === 0); b.onclick = () => { player = i; press($('players'), b); M.profile(PLAYERS[i][1]); showLean(); }; $('players').append(b); });
+  [['Opening', 0], ['Tune', 2], ['Second time', 3], ['Bridge', 4], ['All together', 5]].forEach(([t, n]) => { const b = document.createElement('button'); b.textContent = 'Go to: ' + t; b.onclick = () => { if (M.playing !== 'menu') $('menu').click(); M.jump(n); }; $('jumps').append(b); });
+  $('menu').onclick = () => { on(); M.profile(PLAYERS[player][1]); M.play('menu'); press($('orders'), null); $('menu').setAttribute('aria-pressed', true); };
+  for (const k of ['lords', 'capital', 'council', 'directorate']) { const b = document.createElement('button'); b.className = 'big'; b.textContent = S.MOP[k].name; b.onclick = () => { on(); S.setMop(k); M.play('order'); press($('orders'), b); $('menu').setAttribute('aria-pressed', false); }; $('orders').append(b); }
+  [['war', 'War'], ['hunger', 'Want'], ['unrest', 'Unrest'], ['plenty', 'Plenty']].forEach(([k, t]) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', false); b.onclick = () => { force[k] = !force[k]; b.setAttribute('aria-pressed', !!force[k]); M.force(Object.assign({ war: false, hunger: false, unrest: false, plenty: false }, force)); }; $('conds').append(b); });
+  M.force({ war: false, hunger: false, unrest: false, plenty: false });
+  $('mood').onclick = () => { const minor = S.S.mode !== 'minor'; S.S.mode = minor ? 'minor' : 'major'; $('mood').setAttribute('aria-pressed', minor); };
+  $('key').oninput = (e) => { S.S.tonic = +e.target.value; $('keyname').textContent = S.nm(S.S.tonic); };
+  $('vol').oninput = $('tune').oninput = () => { if (S.ctx) on(); };
+  $('retro').onchange = (e) => S.setRetro(e.target.value);
+  $('sting').onclick = () => { on(); S.play('law'); };
+  $('stop').onclick = () => { M.stop(); press($('orders'), null); $('menu').setAttribute('aria-pressed', false); $('now').textContent = 'Stopped'; $('where').textContent = ''; for (const li of $('layers').children) li.classList.remove('on'); };
+  const SETNOTE = { cart: 'The first pass, kept as it was apart from the bass: pulse and triangle voices, dry and close.', hall: 'The same notes on softer instruments in a larger room: harp, flute, oboe, strings, harpsichord, plucked strings, a far horn, a glockenspiel.', haze: 'The Hall set slowed and lowered like a worn tape: the top shut, the pitch drifting, a long echo, most of it left in the room.' };
+  for (const k in M.SETS) { const b = document.createElement('button'); b.className = 'big'; b.textContent = M.SETS[k].name; b.setAttribute('aria-pressed', k === 'cart'); b.onclick = () => { M.set(k); press($('sets'), b); $('setnote').textContent = SETNOTE[k]; }; $('sets').append(b); }
+  $('setnote').textContent = SETNOTE.cart;
+  $('bass').onchange = (e) => M.bass(e.target.value || null);
+  $('pass').onclick = () => { const on = $('pass').getAttribute('aria-pressed') !== 'true'; $('pass').setAttribute('aria-pressed', on); M.pass(on ? 1 : 0); };
+  const INSTR = { saw: 'soft saw', pulse: 'pulse', reed: 'reed pipe', pluck: 'plucked string', choir: 'voices', radio: 'voice on a wire', bell: 'bell', brass: 'brass', sq: 'square', strings: 'strings', flute: 'flute', oboe: 'oboe', harp: 'harp', pizz: 'plucked strings', clav: 'harpsichord', glock: 'glockenspiel', horn: 'far horn', round: 'triangle bass', upright: 'string bass', sub: 'soft hum', chub: 'first-pass bass' };
+  let shown = null;
+  M.hooks.bar = (b) => {
+    const wait = Math.max(0, (b.t - S.ctx.currentTime) * 1000);
+    setTimeout(() => {
+      if (M.playing == null) return;
+      $('now').textContent = b.name + (b.id === 'menu' ? '' : ', ' + b.mode + ' mood') + ' · ' + b.set;
+      $('where').textContent = b.turn ? 'The order has changed: the old tune breaks.' : 'Time round ' + (b.round + 1) + ', section ' + b.sec + ', bar ' + (b.bar + 1) + ' of ' + b.bars + '. Key of ' + S.nm(b.tonic) + '.';
+      if (shown !== b.id) { shown = b.id; $('layers').innerHTML = b.all.map((n) => '<li data-p="' + n + '" class="' + (OWN.includes(n) || (b.id === 'menu' && n === 'spark') ? 'own' : COND.includes(n) || n === 'spark' ? 'cond' : '') + '"><i></i><b>' + (LABEL[n] || [n])[0] + '</b><span>' + (LABEL[n] || ['', ''])[1] + '</span></li>').join(''); }
+      for (const li of $('layers').children) { const on = b.parts.includes(li.dataset.p); li.classList.toggle('on', on); if (on && b.voices[li.dataset.p]) li.lastChild.textContent = INSTR[b.voices[li.dataset.p]] || b.voices[li.dataset.p]; }
+      $('beats').innerHTML = Array.from({ length: b.bars }, (_, i) => '<i class="' + (i <= b.bar ? 'on' : '') + '"></i>').join('');
+    }, wait);
+  };
+  showLean();
+  // a first frame that shows the layers before anything plays
+  $('layers').innerHTML = Object.keys(M.PIECES.menu.parts).map((n) => '<li class="' + (OWN.includes(n) || n === 'spark' ? 'own' : '') + '"><i></i><b>' + (LABEL[n] || [n])[0] + '</b><span>' + (LABEL[n] || ['', ''])[1] + '</span></li>').join('');
+})();
+</script>
+</body></html>

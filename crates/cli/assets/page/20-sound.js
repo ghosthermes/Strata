@@ -339,6 +339,8 @@
     get playing() { return !!musT; },
     get layers() { return { ...lay }; },
     get ctx() { return A; },
+    // (items 701-705) the soundtrack in 29-music.js plays into the same buses, so one set of levels rules both
+    get nodes() { return A ? { mus: musG, bass: bassIn, pad: padIn, wet, echo: echoIn } : null; },
     tap(which) { if (!A) return null; const an = A.createAnalyser(); an.fftSize = 2048; (which === 'music' ? musG : master).connect(an); return an; },
     reset() { S.tonic = CFG.base; S.prev = null; retune(); }
   };
@@ -346,7 +348,7 @@
   })(typeof window !== 'undefined' ? window : globalThis);
   const SND = window.StrataSound;
   // the defaults are Raven's own settings (6 Dec 2026: "these should be the default sound settings for new players")
-  const sndSet = { retro: "cart", on: true, vol: 0.75, mus: 0.95, bass: true, pad: true, amb: true, hover: true, el: { bass: 1, pad: 1, amb: 1, ev: 1, ui: 1 } };
+  const sndSet = { retro: "cart", on: true, vol: 0.75, mus: 0.95, tune: true, bass: true, pad: true, amb: true, hover: true, el: { tune: 1, bass: 1, pad: 1, amb: 1, ev: 1, ui: 1 } };
   // Item 437: a player who asks the system for less motion gets a quieter first hearing too: half
   // the volume and no hover ticks, until they set the sound themselves (then their settings stand).
   // (inside try: a browser that refuses storage throws on the mere read, and this line runs at start)
@@ -362,7 +364,8 @@
   function sndApply() {
     SND.setVolume({ vol: sndSet.vol, mus: sndSet.mus, muted: !sndSet.on, el: Object.assign({ bass: 1, pad: 1, amb: 1, ev: 1, ui: 1 }, sndSet.el) }); SND.setRetro(sndSet.retro);
     if (!SND.ctx) return;
-    SND.music(sndSet.on && sndSet.bass && started); SND.pad(sndSet.on && sndSet.pad && started); SND.ambience(sndSet.on && sndSet.amb && started);
+    const tune = musApply();   // (29-music.js) the soundtrack, when it plays, carries the bass and the pad itself
+    SND.music(sndSet.on && sndSet.bass && started && !tune); SND.pad(sndSet.on && sndSet.pad && started && !tune); SND.ambience(sndSet.on && sndSet.amb && started);
   }
   function sndPlay(id) { if (sndSet.on && SND.ctx) SND.play(id); }
   // the realm's figures as the sound reads them: 0 to 100, 50 is middling
@@ -390,13 +393,13 @@
   let sndWas = false;
   const sndPull = pull; pull = function () { const n = events.length; sndPull(); if (started !== sndWas) { sndWas = started; if (SND.ctx) sndApply(); } sndHear(events.slice(n)); };
   const sndYearCard = yearCard; yearCard = function (a, b) {
-    if (started && F.seat && sndYear !== F.y) { sndYear = F.y; SND.closeYear(); if (lvupOn && !F.seat.over) sndPlay("yearend"); }
+    if (started && F.seat && sndYear !== F.y) { sndYear = F.y; SND.closeYear(); earYear(); if (lvupOn && !F.seat.over) sndPlay("yearend"); }
     return sndYearCard(a, b);
   };
   const sndDilemma = dilemmaCard; dilemmaCard = function () { sndPlay("warning"); return sndDilemma.apply(this, arguments); };
   const sndEventCard = eventCard; eventCard = function (key) { sndPlay("menu"); return sndEventCard(key); };
   // the interface: a press selects, a tab turns, a back button closes; hover ticks only if asked
-  document.addEventListener("pointerdown", () => { if (sndSet.on && !SND.ctx) { SND.boot(); sndApply(); } }, true);
+  document.addEventListener("pointerdown", () => { if (sndSet.on && !(SND.ctx && SND.ctx.state === "running")) { SND.boot(); sndApply(); } }, true);
   document.addEventListener("click", e => {
     const b = e.target.closest("button, [data-tab], [data-sub], [data-sub-go]"); if (!b) return;
     if (!SND.ctx) { SND.boot(); sndApply(); }
@@ -412,18 +415,19 @@
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const ck = (id, on, t) => '<label class="muted"><input type="checkbox" id="' + id + '" ' + (on ? "checked" : "") + "> " + t + "</label>";
     const sl = (id, v, t, max) => '<label class="muted">' + t + ' <input type="range" id="' + id + '" min="0" max="' + (max || 100) + '" value="' + Math.round(v * 100) + '"></label>';
-    c.innerHTML = '<div><h2>Sound</h2><div class="muted">' + rich("Every sound is made as it plays. Its key follows your realm: a better year raises it, a worse one lowers it, and want turns it minor. Each order has its own voice. Nothing is told by sound alone. Kept on this device.") + "</div>" +
+    c.innerHTML = '<div><h2>Sound</h2><div class="muted">' + rich("Every sound is made as it plays. Its key follows your realm: a better year raises it, a worse one lowers it, and want turns it minor. Each order has its own voice and its own tune. The theme at the title menu takes after the years played on this device. Nothing is told by sound alone. Kept on this device.") + "</div>" +
       '<div class="row">' + ck("snd-on", sndSet.on, "sound") + sl("snd-vol", sndSet.vol, "volume") + "</div>" +
       '<div class="row">' + sl("snd-mus", sndSet.mus, "all music") + "</div>" +
       // each element on its own, with its own level (item 454)
-      '<div class="sndels">' + [["bass", "bassline", "bass"], ["pad", "slow pad", "pad"], ["amb", "ambience", "amb"], ["hover", "hover ticks", "ui"]].map(([on, t, k]) => ck("snd-" + on, sndSet[on], t) + sl("snd-el-" + k, (sndSet.el || {})[k] ?? 1, "level", 150)).join("") + "<span></span>" + sl("snd-el-ev", (sndSet.el || {}).ev ?? 1, "events and news", 150) + "</div>" +
+      '<div class="sndels">' + [["tune", "soundtrack", "tune"], ["bass", "bassline", "bass"], ["pad", "slow pad", "pad"], ["amb", "ambience", "amb"], ["hover", "hover ticks", "ui"]].map(([on, t, k]) => ck("snd-" + on, sndSet[on], t) + sl("snd-el-" + k, (sndSet.el || {})[k] ?? 1, "level", 150)).join("") + "<span></span>" + sl("snd-el-ev", (sndSet.el || {}).ev ?? 1, "events and news", 150) + "</div>" +
       '<div class="row">' +
+      '<label class="muted">instruments <select id="snd-kit">' + Object.entries(SND.Music.SETS).map(([k, r]) => '<option value="' + k + '"' + (k === (sndSet.kit || "cart") ? " selected" : "") + ">" + esc(r.name) + "</option>").join("") + "</select></label>" +
       '<label class="muted">age <select id="snd-retro">' + Object.entries(SND.RETRO).map(([k, r]) => '<option value="' + k + '"' + (k === sndSet.retro ? " selected" : "") + ">" + esc(r.name) + "</option>").join("") + "</select></label></div>" +
       '<div class="row"><button id="snd-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
     const bind = (id, k, f) => { $(id).onchange = $(id).oninput = e => { sndSet[k] = f(e.target); sndSave(); if (!SND.ctx) SND.boot(); sndApply(); sndMark(); }; };
     bind("snd-on", "on", t => t.checked); bind("snd-vol", "vol", t => t.value / 100); bind("snd-mus", "mus", t => t.value / 100);
-    bind("snd-bass", "bass", t => t.checked); bind("snd-pad", "pad", t => t.checked); bind("snd-amb", "amb", t => t.checked); bind("snd-hover", "hover", t => t.checked); bind("snd-retro", "retro", t => t.value);
-    for (const k of ["bass", "pad", "amb", "ui", "ev"]) $("snd-el-" + k).onchange = $("snd-el-" + k).oninput = e => { sndSet.el = Object.assign({}, sndSet.el, { [k]: e.target.value / 100 }); sndSave(); if (!SND.ctx) SND.boot(); sndApply(); };
+    bind("snd-tune", "tune", t => t.checked); bind("snd-bass", "bass", t => t.checked); bind("snd-pad", "pad", t => t.checked); bind("snd-amb", "amb", t => t.checked); bind("snd-hover", "hover", t => t.checked); bind("snd-retro", "retro", t => t.value); bind("snd-kit", "kit", t => t.value);
+    for (const k of ["tune", "bass", "pad", "amb", "ui", "ev"]) $("snd-el-" + k).onchange = $("snd-el-" + k).oninput = e => { sndSet.el = Object.assign({}, sndSet.el, { [k]: e.target.value / 100 }); sndSave(); if (!SND.ctx) SND.boot(); sndApply(); };
     $("snd-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
   // Item 437: the sound is always one press away. Thesis: the Sound card holds every setting.

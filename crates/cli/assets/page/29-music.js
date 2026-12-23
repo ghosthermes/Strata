@@ -1,0 +1,461 @@
+  // ---------- the soundtrack (items 701-705) ----------
+  // Raven, 22 Dec 2026: "a thread should work on soundtrack styles for everything. as well as main
+  // menu music. made as live synths like everything else is, i believe. it lends a very retro sheen
+  // appeal", and "the way a player tends to play should affect their main menu theme over time subtly."
+  // Thesis: each order of production gets a piece of its own and the title menu a theme, all played
+  // by oscillators as the game runs, no recordings. Counter: a tune that loops for hours wears out,
+  // a tune in its own key fights the stings, and music that ignores the realm is wallpaper. Synthesis:
+  // every piece is data (scale degrees, chord roots, drum rows) read in the engine's own key, so tune
+  // and sting agree; the form adds and drops parts as it goes round; the realm's figures change the
+  // arrangement (war, want, unrest, plenty), never the loudness; a change of order breaks the tune
+  // and starts the new order's. The title theme is one tune passed between the four orders' voices,
+  // and what a player's past years were like decides which voices and colours lean in.
+  // Raven on the first pass, the same day: "inspired by the runescape soundtrack and the runescape
+  // ost vaporwave edits from years later. so just reverb and haze basically", "preserve what you
+  // have now", the bass "feels a little out of place", and "different instrumentation might be
+  // worth exploring for variety across the board of the dynamics". So the notes stay and the
+  // instruments are a set that can be changed: Cartridge is the first pass, Hall plays the same
+  // parts on softer instruments in a larger room, Haze slows and lowers Hall, shuts its top and
+  // lets it drift like a worn tape. The bass is new in all three. And a tune changes hands: every
+  // other time round, and when the realm is in want.
+  // strata-music: begin
+  (function (root) {
+  'use strict';
+  const SND = root.StrataSound, hz = SND.hz;
+  // seven-note scales, each holding the engine's five-note scale of the same mood
+  const SC = { ion: [0, 2, 4, 5, 7, 9, 11], mix: [0, 2, 4, 5, 7, 9, 10], lyd: [0, 2, 4, 6, 7, 9, 11], aeo: [0, 2, 3, 5, 7, 8, 10], dor: [0, 2, 3, 5, 7, 9, 10], phr: [0, 1, 3, 5, 7, 8, 10] };
+  const TONES = [0, 2, 4, 7, 9, 11, 14];   // a chord's tones above its root, in scale steps: what an arp token indexes
+  // An instrument set: which instrument answers each name a piece writes, the bass, how much of
+  // the engine's own room each voice is sent to, the drums' level, the pace and the pitch.
+  const HALL = { saw: 'strings', pulse: 'flute', reed: 'oboe', pluck: 'harp', radio: 'clav', bell: 'glock', brass: 'horn', sq: 'pizz' };
+  const SETS = {
+    cart: { name: 'Cartridge', map: {}, bass: 'round', send: 1, drums: 1, tempo: 1, shift: 0 },
+    hall: { name: 'Hall', map: HALL, bass: 'upright', send: 0.6, drums: 0.75, tempo: 1, shift: 0 },
+    haze: { name: 'Haze', map: HALL, bass: 'sub', send: 0.5, drums: 0.6, tempo: 0.86, shift: -2, gain: 0.5 }   // (its room and echo add up: measured, half brings it level with the others)
+  };
+  // A piece: bpm and div (steps to a beat), spb (steps to a bar), the scale for each mood, sections
+  // (chord roots by bar; [a, b] is two chords to the bar), parts, and a form (which parts play each
+  // time round). A tune is written "degree:steps" with r for a rest; a bass line the same, counted
+  // from the chord's root; an arp is a row of chord-tone numbers; a drum row is one mark a step
+  // (X loud, x, o soft). when/not name a condition of the realm. alt is the instrument that takes
+  // a tune every other time round the form; sw the one that takes it under a condition.
+  // unrest: a low tick that will not settle, the root and the step above it
+  const tick = (spb) => ({ k: 'mel', v: 'radio', oct: 0, g: 0.3, when: 'unrest', send: 0.05, all: Array.from({ length: spb / 2 }, (_, i) => (i % 3 === 1 ? 1 : 0) + ':1 r:1').join(' ') });
+  const ORDER_FORM = [
+    { s: 'A', p: ['pad', 'bass'] }, { s: 'A', p: ['pad', 'bass', 'arp'] }, { s: 'A', p: ['pad', 'bass', 'arp', 'lead', 'drum'] },
+    { s: 'B', p: '*' }, { s: 'A', p: '*' }, { s: 'B', p: '*' }, { s: 'A', p: ['pad', 'bass', 'arp', 'drum'] }
+  ];
+  const PIECES = {
+    // The title theme, in A minor. Strata: it is laid down a layer at a time. The bridge hands one
+    // phrase to each order's voice in turn. Parts marked with an order or a condition are the
+    // player's own colours: silent with no history, leaning in as the years on this device add up.
+    menu: {
+      name: 'Title theme', bpm: 76, div: 4, spb: 16, scale: { major: 'aeo', minor: 'aeo' }, loop: 1,
+      sec: {
+        I: [0, 0, 5, 5],
+        A: [0, 5, [2, 6], 0, 5, 6, 0, 4],
+        B: [5, 6, 0, 0, 5, 6, 3, 4]
+      },
+      parts: {
+        pad: { k: 'pad' },
+        drone: { k: 'bass', pat: '0:16' },
+        bass: { k: 'bass', pat: '0:6 0:2 4:4 7:4' },
+        arp: { k: 'arp', v: 'bell', oct: 0, g: 0.8, len: 2, pat: '0 2 3 4 3 2 1 2', send: 0.5, thin: 'want' },
+        lead: { k: 'mel', v: 'saw', oct: 1, send: 0.35, echo: 0.2, A: ['0:8 4:4 7:4', '9:6 7:2 5:8', '4:4 2:4 3:4 1:4', '0:12 r:4', '2:4 4:4 7:8', '8:6 7:2 6:8', '4:4 6:4 7:4 9:4', '8:12 r:4'] },
+        high: { k: 'mel', v: 'pulse', oct: 2, g: 0.5, send: 0.4, echo: 0.3, of: 'lead' },
+        perc: { k: 'drum', g: 0.6, kit: { kick: 'x.......x.....o.', hat: '..o...o...o...o.' } },
+        // the bridge: one phrase, four orders
+        vlords: { k: 'mel', v: 'pluck', oct: 1, lean: 'lords', send: 0.4, B: ['7:2 5:2 7:2 9:2 7:4 5:4', '8:2 6:2 8:2 10:2 8:8', 'r:16', 'r:16', 'r:16', 'r:16', 'r:16', 'r:16'] },
+        vcapital: { k: 'mel', v: 'pulse', oct: 1, lean: 'capital', send: 0.3, echo: 0.2, B: ['r:16', 'r:16', '9:2 7:2 9:2 11:2 9:4 7:4', '11:4 9:4 7:8', 'r:16', 'r:16', 'r:16', 'r:16'] },
+        vcouncil: { k: 'mel', v: 'choir', oct: 1, lean: 'council', send: 0.5, B: ['r:16', 'r:16', 'r:16', 'r:16', '9:8 7:8', '10:8 8:8', 'r:16', 'r:16'] },
+        vcouncil2: { k: 'mel', v: 'choir', oct: 1, g: 0.8, lean: 'council', send: 0.5, B: ['r:16', 'r:16', 'r:16', 'r:16', '7:8 5:8', '8:8 6:8', 'r:16', 'r:16'] },
+        vdirect: { k: 'mel', v: 'radio', oct: 1, lean: 'directorate', send: 0.3, B: ['r:16', 'r:16', 'r:16', 'r:16', 'r:16', 'r:16', '7:3 7:1 7:4 5:4 3:4', '4:3 4:1 4:4 8:8'] },
+        // the player's colours
+        lute: { k: 'arp', v: 'pluck', oct: 0, g: 0.9, len: 4, pat: '0 2 3 2', send: 0.3, when: 'lords' },
+        engine: { k: 'arp', v: 'sq', oct: 1, g: 0.5, len: 1, pat: '0 1 2 3 2 1 2 3 0 1 2 3 4 3 2 1', send: 0.2, when: 'capital' },
+        hymn: { k: 'mel', v: 'choir', oct: 0, g: 0.9, send: 0.5, when: 'council', A: ['4:8 2:8', '2:8 2:8', '2:8 1:8', '-3:12 r:4', '0:8 4:8', '6:8 3:8', '2:8 4:8', '6:12 r:4'] },
+        drill: { k: 'drum', g: 0.55, when: 'directorate', kit: { snare: '....o..o....o.oo', click: 'o.o.o.o.o.o.o.o.' } },
+        timp: { k: 'drum', g: 0.8, when: 'war', kit: { tom: 'X.............xx' } },
+        spark: { k: 'mel', v: 'bell', oct: 2, g: 0.45, send: 0.6, when: 'plenty', of: 'lead' }
+      },
+      form: [
+        { s: 'I', p: ['pad', 'drone'] }, { s: 'I', p: ['pad', 'drone', 'arp', 'lute'] },
+        { s: 'A', p: ['pad', 'bass', 'arp', 'lead', 'lute', 'hymn', 'spark'] },
+        { s: 'A', p: ['pad', 'bass', 'arp', 'high', 'perc', 'engine', 'drill', 'timp'] },
+        { s: 'B', p: ['pad', 'bass', 'arp', 'vlords', 'vcapital', 'vcouncil', 'vcouncil2', 'vdirect', 'timp'] },
+        { s: 'A', p: '*', not: ['drone', 'vlords', 'vcapital', 'vcouncil', 'vcouncil2', 'vdirect'] }
+      ]
+    },
+    // The lords' order: six to the bar, a reed over a lute and a drum skin, a hollow fifth held
+    // under it. The harmony barely moves: the root, the step below, the root.
+    lords: {
+      name: "Lords' order", bpm: 66, div: 6, spb: 12, scale: { major: 'mix', minor: 'dor' }, loop: 1,
+      sec: { A: [0, 6, 0, 0], B: [0, 6, 0, [6, 0]] },
+      parts: {
+        pad: { k: 'pad', type: 'fifth' },
+        bass: { k: 'bass', pat: '0:8 4:4' },
+        arp: { k: 'arp', v: 'pluck', oct: 0, len: 2, pat: '0 2 3 2 3 2', send: 0.3, not: 'hunger' },
+        lead: { k: 'mel', v: 'reed', alt: 'pulse', sw: { hunger: 'pluck' }, oct: 1, send: 0.4, A: ['0:4 1:2 2:4 4:2', '3:4 2:2 1:6', '2:4 1:2 0:4 -1:2', '0:12'], B: ['4:4 4:2 7:4 4:2', '3:4 2:2 3:6', '4:4 2:2 2:2 1:2 0:2', '1:4 -1:2 0:6'] },
+        drum: { k: 'drum', not: ['war', 'hunger'], kit: { frame: 'x.....o.....', knock: '....o.....o.' } },
+        wardrum: { k: 'drum', when: 'war', kit: { frame: 'X..o..X..oxx' } },
+        horn: { k: 'mel', v: 'brass', oct: -1, g: 0.9, when: 'war', send: 0.4, A: ['0:12', '-1:12', '0:12', '0:6 4:6'], B: ['4:12', '-1:12', '0:12', '-1:6 0:6'] },
+        spark: { k: 'mel', v: 'bell', oct: 2, g: 0.4, send: 0.6, when: 'plenty', of: 'lead' },
+        tick: tick(12)
+      },
+      form: ORDER_FORM
+    },
+    // Capital: a line that keeps climbing. The same figure is carried up the chords bar after bar,
+    // sixteenths run under it like a works, and the bass drives in eighths.
+    capital: {
+      name: 'Capital', bpm: 112, div: 4, spb: 16, scale: { major: 'ion', minor: 'aeo' }, loop: 1,
+      sec: { A: [0, 5, 3, 4], B: [3, 4, 5, 0] },
+      parts: {
+        pad: { k: 'pad' },
+        bass: { k: 'bass', pat: '0:2 0:2 7:2 0:2 0:2 0:2 7:2 4:2' },
+        arp: { k: 'arp', v: 'sq', oct: 0, g: 0.8, len: 1, pat: '0 1 2 3 2 1 2 3 0 1 2 3 4 3 2 1', send: 0.15, not: 'hunger' },
+        lead: { k: 'mel', v: 'pulse', alt: 'saw', sw: { hunger: 'reed' }, oct: 1, send: 0.25, echo: 0.25, A: ['0:2 2:2 4:2 2:2 4:2 7:2 4:4', '5:2 7:2 9:2 7:2 9:2 12:2 9:4', '10:2 9:2 7:2 5:2 7:2 9:2 10:4', '11:2 10:2 8:2 6:2 8:6 r:2'], B: ['7:6 5:2 3:4 5:4', '8:6 6:2 4:4 6:4', '9:6 7:2 5:4 7:2 9:2', '11:4 9:4 7:8'] },
+        drum: { k: 'drum', not: ['war', 'hunger'], kit: { kick: 'x.......x.x.....', snare: '....x.......x...', hat: 'o.o.o.o.o.o.o.o.', clank: '..........o.....' } },
+        wardrum: { k: 'drum', when: 'war', kit: { kick: 'X..x..x.X..x..x.', snare: '....x.......x.xx' } },
+        horn: { k: 'mel', v: 'brass', oct: 0, g: 0.9, when: 'war', send: 0.3, A: ['0:3 0:1 r:12', '5:3 5:1 r:12', '3:3 3:1 r:12', '4:3 4:1 4:4 r:8'], B: ['3:3 3:1 r:12', '4:3 4:1 r:12', '5:3 5:1 r:12', '0:8 r:8'] },
+        spark: { k: 'mel', v: 'bell', oct: 2, g: 0.35, send: 0.6, when: 'plenty', of: 'lead' },
+        tick: tick(16)
+      },
+      form: ORDER_FORM
+    },
+    // Council: a call by one voice, an answer by the hall in thirds. Claps on the off beats, a bass
+    // that walks. The bright fourth of the major mood and the raised sixth of the minor are its own.
+    council: {
+      name: 'Council', bpm: 90, div: 4, spb: 16, scale: { major: 'lyd', minor: 'dor' }, loop: 1,
+      sec: { A: [0, 1, 6, 0], B: [2, 1, 4, 0] },
+      parts: {
+        pad: { k: 'pad' },
+        bass: { k: 'bass', pat: '0:4 2:4 4:4 2:4' },
+        arp: { k: 'arp', v: 'pluck', oct: 0, g: 0.8, len: 2, pat: '0 2 1 2 3 2 1 2', send: 0.3, not: 'hunger' },
+        lead: { k: 'mel', v: 'choir', alt: 'reed', sw: { hunger: 'pluck' }, oct: 1, send: 0.5, A: ['4:4 2:2 4:2 7:6 r:2', '5:4 3:2 5:2 8:6 r:2', '8:4 6:2 8:2 10:4 8:2 6:2', '7:4 4:2 2:2 0:8'], B: ['6:4 4:4 2:4 4:4', '5:4 3:4 1:4 3:4', '4:4 6:4 8:4 6:2 8:2', '7:12 r:4'] },
+        harm: { k: 'mel', v: 'choir', oct: 1, g: 0.8, with: 'lead', send: 0.5, A: ['r:16', '3:4 1:2 3:2 5:6 r:2', 'r:16', '4:4 2:2 0:2 -3:8'], B: ['4:4 2:4 -1:4 2:4', '3:4 1:4 -2:4 1:4', '1:4 4:4 6:4 4:2 6:2', '4:12 r:4'] },
+        drum: { k: 'drum', not: ['war', 'hunger'], kit: { kick: 'x.........x.....', clap: '....x.......x...', hat: '..o...o...o...o.' } },
+        wardrum: { k: 'drum', when: 'war', kit: { kick: 'X...x...X...x...', snare: '......x.......xx' } },
+        horn: { k: 'mel', v: 'brass', oct: -1, g: 0.9, when: 'war', send: 0.4, A: ['0:16', '1:16', '-1:16', '0:16'], B: ['2:16', '1:16', '4:16', '0:16'] },
+        spark: { k: 'mel', v: 'bell', oct: 2, g: 0.35, send: 0.6, when: 'plenty', of: 'lead' },
+        tick: tick(16)
+      },
+      form: ORDER_FORM
+    },
+    // Directorate: a march on a narrow band. Dotted steps on one note, a snare that never loosens,
+    // relay clicks for a hi-hat. The lowered second of its minor mood is the order's shadow.
+    directorate: {
+      name: 'Directorate', bpm: 100, div: 4, spb: 16, scale: { major: 'mix', minor: 'phr' }, loop: 1,
+      sec: { A: [0, 0, 1, 0], B: [3, 3, 6, [1, 0]] },
+      parts: {
+        pad: { k: 'pad', type: 'fifth' },
+        bass: { k: 'bass', pat: '0:4 0:4 0:4 0:2 4:2' },
+        arp: { k: 'arp', v: 'radio', oct: 0, g: 0.7, len: 2, pat: '0 0 2 0 0 0 2 0', gate: 0.45, send: 0.1, not: 'hunger' },
+        lead: { k: 'mel', v: 'radio', alt: 'pulse', sw: { hunger: 'reed' }, oct: 1, send: 0.2, echo: 0.3, A: ['0:3 0:1 0:4 4:3 4:1 4:4', '2:3 2:1 4:4 2:4 0:4', '1:3 1:1 1:4 5:3 5:1 5:4', '4:4 2:4 0:8'], B: ['7:6 5:2 3:4 5:4', '7:6 5:2 3:8', '6:6 8:2 10:4 8:4', '8:4 5:4 7:8'] },
+        drum: { k: 'drum', not: ['war', 'hunger'], kit: { kick: 'x...x...x...x...', snare: '....x..o....x.oo', click: 'o.o.o.o.o.o.o.o.' } },
+        wardrum: { k: 'drum', when: 'war', kit: { kick: 'X.x.x...X.x.x...', snare: '..x...x...x.xxxx', click: 'o.o.o.o.o.o.o.o.' } },
+        horn: { k: 'mel', v: 'brass', oct: -1, g: 0.9, when: 'war', send: 0.3, A: ['0:8 0:8', '0:8 0:8', '1:8 1:8', '0:16'], B: ['3:16', '3:16', '-1:16', '1:8 0:8'] },
+        spark: { k: 'mel', v: 'bell', oct: 2, g: 0.35, send: 0.6, when: 'plenty', of: 'lead' },
+        tick: tick(16)
+      },
+      form: ORDER_FORM
+    }
+  };
+
+  // --- reading a piece ---
+  function tune(str, spb) {
+    const ev = []; let s = 0;
+    for (const tok of str.trim().split(/\s+/)) { const [d, l] = tok.split(':'), len = +l; if (!(len > 0)) throw new Error('bad note "' + tok + '"'); if (d !== 'r') { if (isNaN(+d)) throw new Error('bad note "' + tok + '"'); ev.push([s, +d, len]); } s += len; }
+    if (s !== spb) throw new Error('a bar of ' + s + ' steps, not ' + spb + ': "' + str + '"');
+    return ev;
+  }
+  function row(str, len, spb) {
+    const toks = str.trim().split(/\s+/); if (toks.length * len !== spb) throw new Error('an arp of ' + toks.length * len + ' steps, not ' + spb);
+    return toks.map((x, i) => x === 'r' ? null : [i * len, +x, len]).filter(Boolean);
+  }
+  const VEL = { X: 1.25, x: 1, o: 0.55 };
+  function read(piece) {
+    if (piece.read) return piece.read;
+    const out = {};
+    for (const [name, p] of Object.entries(piece.parts)) {
+      const src = p.of ? piece.parts[p.of] : p, r = out[name] = {};
+      if (p.k === 'mel') for (const s in piece.sec) { const bars = src.all ? piece.sec[s].map(() => src.all) : src[s]; if (!bars) continue; if (bars.length !== piece.sec[s].length) throw new Error(name + ' has ' + bars.length + ' bars in ' + s + ', the section has ' + piece.sec[s].length); r[s] = bars.map((b) => tune(b, piece.spb)); }
+      else if (p.k === 'bass') r.pat = tune(p.pat, piece.spb);
+      else if (p.k === 'arp') r.pat = row(p.pat, p.len, piece.spb);
+      else if (p.k === 'drum') { r.kit = {}; for (const d in p.kit) { if (p.kit[d].length !== piece.spb) throw new Error(name + '.' + d + ' is ' + p.kit[d].length + ' steps, not ' + piece.spb); if (!DRUM[d]) throw new Error('no drum ' + d); r.kit[d] = [...p.kit[d]].map((c) => VEL[c] || 0); } }
+      for (const v of [p.v, p.alt, ...Object.values(p.sw || {})]) if (v && !VOICE[v]) throw new Error('no voice ' + v);
+    }
+    for (const f of piece.form) { if (!piece.sec[f.s]) throw new Error('no section ' + f.s); if (f.p !== '*') for (const n of f.p) if (!piece.parts[n]) throw new Error('no part ' + n); }
+    return (piece.read = out);
+  }
+  // every piece reads cleanly and no note sits a step off its chord on a strong beat: for the tests
+  function check() {
+    const bad = [];
+    for (const k in SETS) { for (const v of Object.values(SETS[k].map)) if (!VOICE[v]) bad.push(k + ': no voice ' + v); if (!BASS[SETS[k].bass]) bad.push(k + ': no bass'); }
+    for (const id in PIECES) {
+      const pc = PIECES[id]; delete pc.read;
+      try {
+        const r = read(pc);
+        for (const [name, p] of Object.entries(pc.parts)) if (p.k === 'mel' && !p.all) for (const s in r[name]) r[name][s].forEach((bar, b) => {
+          for (const [st, d, len] of bar) { if (len < pc.spb / 4) continue; const rt = chordAt(pc.sec[s][b], st, pc.spb), rel = (((d - rt) % 7) + 7) % 7; if (rel === 1 || rel === 3 || rel === 5) bad.push(id + '.' + name + ' ' + s + (b + 1) + ': ' + d + ' held over chord ' + rt); }
+        });
+      } catch (e) { bad.push(id + ': ' + e.message); }
+    }
+    return bad;
+  }
+  const chordAt = (c, step, spb) => Array.isArray(c) ? c[step < spb / 2 ? 0 : 1] : c;
+  const note = (deg, oct, ctx) => { const sc = ctx.scale, o = Math.floor(deg / 7), i = ((deg % 7) + 7) % 7; return ctx.tonic + 12 * ((oct || 0) + o) + sc[i]; };
+
+  // --- the instruments ---
+  let A = null, N = null, tuneG = null, fadeG = null, duckG = null, drumG = null, bassG = null, padG = null, noiseBuf = null, PW25 = null, PW12 = null, SET = SETS.cart;
+  const path = {};
+  function pulseWave(duty) { const n = 32, re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) re[k] = 2 * Math.sin(k * Math.PI * duty) / (k * Math.PI); return A.createPeriodicWave(re, im); }
+  function ensure() {
+    A = SND.ctx; if (!A) return false;
+    if (tuneG && tuneG.context === A) return true;
+    N = SND.nodes;
+    duckG = A.createGain(); duckG.connect(N.mus);
+    fadeG = A.createGain(); fadeG.connect(duckG);
+    tuneG = A.createGain(); tuneG.gain.value = st.level * TRIM;
+    drumG = A.createGain(); drumG.connect(tuneG);
+    bassG = A.createGain(); bassG.gain.value = st.el.bass; bassG.connect(tuneG);
+    // the pad of the Hall and Haze sets: a soft top, then the set's own room (Cartridge keeps the engine's chorus pad)
+    padG = A.createGain(); padG.gain.value = st.el.pad * 0.8; const pf = lp(1000, 0.5); pf.connect(padG).connect(tuneG); padG.in = pf;
+    // a larger, darker room than the engine's, for Hall and Haze
+    const room = A.createConvolver(), len = Math.floor(A.sampleRate * 4.2), ir = A.createBuffer(2, len, A.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < len; i++) { l = l * 0.82 + (Math.random() * 2 - 1) * 0.18; d[i] = l * Math.pow(1 - i / len, 2.6) * 1.6; } }
+    room.buffer = ir; room.connect(fadeG);
+    // Cartridge: straight through
+    path.cart = A.createGain(); tuneG.connect(path.cart).connect(fadeG);
+    // Hall: straight through, and a share to the room
+    path.hall = A.createGain(); tuneG.connect(path.hall).connect(fadeG); const hs = A.createGain(); hs.gain.value = 0.3; path.hall.connect(hs).connect(room);
+    // Haze: the top shut, a slow drift in pitch (a short delay whose length sways), a long echo, most of it in the room
+    path.haze = A.createGain(); const zl = lp(2300, 0.6), wow = A.createDelay(0.1), wl = A.createOscillator(), wg = A.createGain(), wl2 = A.createOscillator(), wg2 = A.createGain();
+    wow.delayTime.value = 0.03; wl.frequency.value = 0.37; wg.gain.value = 0.0022; wl.connect(wg).connect(wow.delayTime); wl.start(); wl2.frequency.value = 3.1; wg2.gain.value = 0.00012; wl2.connect(wg2).connect(wow.delayTime); wl2.start();
+    const zd = A.createGain(); zd.gain.value = 0.8; tuneG.connect(path.haze).connect(zl).connect(wow).connect(zd).connect(fadeG);
+    const zs = A.createGain(); zs.gain.value = 0.75; wow.connect(zs).connect(room);
+    const ze = A.createDelay(1), zf = A.createGain(), zel = lp(1600), zo = A.createGain(); ze.delayTime.value = 0.43; zf.gain.value = 0.38; zo.gain.value = 0.3; wow.connect(ze).connect(zel).connect(zf).connect(ze); zel.connect(zo).connect(fadeG);
+    applySet();
+    noiseBuf = A.createBuffer(1, A.sampleRate, A.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    PW25 = pulseWave(0.25); PW12 = pulseWave(0.125);
+    return true;
+  }
+  function applySet() { if (!tuneG) return; const t = A.currentTime; for (const k in path) path[k].gain.setTargetAtTime(SETS[k] === SET ? SET.gain || 1 : 0, t, 0.08); drumG.gain.setTargetAtTime(0.9 * SET.drums, t, 0.05); }
+  function osc(wave, f, t, end, det) { const o = A.createOscillator(); if (typeof wave === 'string') o.type = wave; else o.setPeriodicWave(wave); o.frequency.value = f; if (det) o.detune.value = det; o.start(t); o.stop(end); return o; }
+  function lp(f, q) { const b = A.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = f; b.Q.value = q || 0.7; return b; }
+  // attack, fall to a held level, release: the shape of every sustained voice
+  function shape(t, dur, peak, a, hold, r) { const g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setTargetAtTime(peak * hold, t + a, 0.08); g.gain.setTargetAtTime(0.0001, t + Math.max(dur, a), r / 3); return g; }
+  function ring(t, len, peak) { const g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + len); return g; }
+  function send(g, p) { g.connect(tuneG); if (p.send) { const s = A.createGain(); s.gain.value = p.send * SET.send; g.connect(s).connect(N.wet); } if (p.echo) { const e = A.createGain(); e.gain.value = p.echo; g.connect(e).connect(N.echo); } }
+  function vib(o, t, dur, cents) { if (dur < 0.45) return; const l = osc('sine', 5.4, t, t + dur + 0.3), lg = A.createGain(); lg.gain.setValueAtTime(0, t + 0.22); lg.gain.linearRampToValueAtTime(cents, t + 0.5); for (const x of o) l.connect(lg).connect(x.detune); }
+  const VOICE = {
+    // a soft doubled saw, slow to speak: the title theme's singer
+    saw(t, m, dur, v, p) { const end = t + dur + 0.5, f = lp(1500), g = shape(t, dur, 0.04 * v, 0.04, 0.8, 0.25), o = [osc('sawtooth', hz(m), t, end, -7), osc('sawtooth', hz(m), t, end, 7)]; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(1900, t + 0.12); for (const x of o) x.connect(f); vib(o, t, dur, 9); f.connect(g); send(g, p); },
+    // a quarter-wide pulse: the cartridge lead
+    pulse(t, m, dur, v, p) { const end = t + dur + 0.3, o = osc(PW25, hz(m), t, end), f = lp(3600), g = shape(t, dur, 0.05 * v, 0.006, 0.65, 0.1); vib([o], t, dur, 8); o.connect(f).connect(g); send(g, p); },
+    // an eighth-wide pulse, slower to speak: a reed pipe
+    reed(t, m, dur, v, p) { const end = t + dur + 0.4, o = osc(PW12, hz(m), t, end), f = lp(2300), g = shape(t, dur, 0.055 * v, 0.03, 0.8, 0.15); vib([o], t, dur, 6); o.connect(f).connect(g); send(g, p); },
+    // a plucked string: triangle, a filter that shuts as it rings
+    pluck(t, m, dur, v, p) { const len = Math.max(0.5, dur * 1.6), o = osc('triangle', hz(m), t, t + len + 0.05), o2 = osc('square', hz(m), t, t + len + 0.05), g2 = A.createGain(), f = lp(3000), g = ring(t, len, 0.1 * v); g2.gain.value = 0.12; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(600, t + 0.3); o.connect(f); o2.connect(g2).connect(f); f.connect(g); send(g, p); },
+    // three voices a few cents apart and one an octave under: a hall singing
+    choir(t, m, dur, v, p) { const end = t + dur + 0.7, f = lp(1700), g = shape(t, dur, 0.034 * v, 0.09, 0.9, 0.4); for (const d of [-11, 0, 11]) osc('triangle', hz(m), t, end, d).connect(f); const sub = A.createGain(); sub.gain.value = 0.3; osc('sine', hz(m - 12), t, end).connect(sub).connect(f); f.connect(g); send(g, p); },
+    // a square through a narrow band: a voice on a wire
+    radio(t, m, dur, v, p) { const end = t + dur + 0.15, o = osc('square', hz(m), t, end), f = A.createBiquadFilter(), g = shape(t, dur * (p.gate || 0.85), 0.075 * v, 0.004, 1, 0.05); f.type = 'bandpass'; f.frequency.value = Math.max(hz(m) * 2, 900); f.Q.value = 0.9; o.connect(f).connect(g); send(g, p); },
+    // two sines, one bending the other: the glassy bell of a disc-era title screen
+    bell(t, m, dur, v, p) { const len = Math.max(0.9, dur * 1.5), c = osc('sine', hz(m), t, t + len + 0.05), mo = osc('sine', hz(m) * 2, t, t + len + 0.05), mg = A.createGain(), g = ring(t, len, 0.05 * v); mg.gain.setValueAtTime(hz(m) * 2.2, t); mg.gain.exponentialRampToValueAtTime(hz(m) * 0.05, t + 0.35); mo.connect(mg).connect(c.frequency); c.connect(g); send(g, p); },
+    // saws behind a filter that opens: a horn call
+    brass(t, m, dur, v, p) { const end = t + dur + 0.4, f = lp(350, 1), g = shape(t, dur, 0.05 * v, 0.05, 0.85, 0.18); f.frequency.setValueAtTime(350, t); f.frequency.linearRampToValueAtTime(1500, t + 0.09); f.frequency.setTargetAtTime(900, t + 0.09, 0.3); for (const d of [-5, 5]) osc('sawtooth', hz(m), t, end, d).connect(f); f.connect(g); send(g, p); },
+    // Hall's instruments. Bowed strings: three saws behind a low filter, slow to speak
+    strings(t, m, dur, v, p) { const end = t + dur + 0.8, f = lp(1300), g = shape(t, dur, 0.03 * v, 0.13, 0.9, 0.45); for (const d of [-9, 0, 8]) osc('sawtooth', hz(m), t, end, d).connect(f); f.connect(g); send(g, p); },
+    // a flute: a sine with a little triangle and a breath of noise at the start
+    flute(t, m, dur, v, p) { const end = t + dur + 0.4, o = osc('sine', hz(m), t, end), o2 = osc('triangle', hz(m), t, end), g2 = A.createGain(), g = shape(t, dur, 0.085 * v, 0.05, 0.85, 0.16); g2.gain.value = 0.3; vib([o, o2], t, dur, 9); o.connect(g); o2.connect(g2).connect(g);
+      const n = A.createBufferSource(), nf = A.createBiquadFilter(), ng = ring(t, 0.12, 0.012 * v); n.buffer = noiseBuf; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = Math.min(hz(m) * 2, 5000); nf.Q.value = 2; n.connect(nf).connect(ng).connect(g); n.start(t, Math.random() * 0.5); n.stop(t + 0.2); send(g, p); },
+    // an oboe: the reed, darker and slower
+    oboe(t, m, dur, v, p) { const end = t + dur + 0.4, o = osc(PW12, hz(m), t, end), f = lp(1700, 1.2), g = shape(t, dur, 0.05 * v, 0.045, 0.85, 0.18); vib([o], t, dur, 7); o.connect(f).connect(g); send(g, p); },
+    // a harp: the plucked string left to ring
+    harp(t, m, dur, v, p) { const len = Math.max(1, dur * 2.2), o = osc('triangle', hz(m), t, t + len + 0.05), o2 = osc('sine', hz(m) * 2, t, t + len + 0.05), g2 = A.createGain(), f = lp(2600), g = ring(t, len, 0.1 * v); g2.gain.value = 0.2; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(500, t + 0.5); o.connect(f); o2.connect(g2).connect(f); f.connect(g); send(g, p); },
+    // plucked strings, short
+    pizz(t, m, dur, v, p) { const f = lp(1500), g = ring(t, 0.24, 0.075 * v); f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(320, t + 0.14); for (const d of [-6, 6]) osc('sawtooth', hz(m), t, t + 0.3, d).connect(f); f.connect(g); send(g, p); },
+    // a harpsichord: two pulses an octave apart, a quick bright pluck
+    clav(t, m, dur, v, p) { const len = Math.max(0.45, dur * (p.gate ? 0.8 : 1.3)), f = lp(3800), g = ring(t, len, 0.055 * v), o2 = osc(PW12, hz(m) * 2, t, t + len + 0.05), g2 = A.createGain(); g2.gain.value = 0.4; f.frequency.setValueAtTime(3800, t); f.frequency.exponentialRampToValueAtTime(1300, t + 0.25); osc(PW25, hz(m), t, t + len + 0.05).connect(f); o2.connect(g2).connect(f); f.connect(g); send(g, p); },
+    // a glockenspiel: a sine and its twelfth
+    glock(t, m, dur, v, p) { const len = Math.max(1.1, dur * 1.5), g = ring(t, len, 0.05 * v), o2 = osc('sine', hz(m) * 3, t, t + len + 0.05), g2 = ring(t, len * 0.4, 0.25); osc('sine', hz(m), t, t + len + 0.05).connect(g); o2.connect(g2).connect(g); send(g, p); },
+    // a horn heard from far off
+    horn(t, m, dur, v, p) { const end = t + dur + 0.5, f = lp(450, 0.8), g = shape(t, dur, 0.07 * v, 0.09, 0.9, 0.25), s = A.createGain(); s.gain.value = 0.25; f.frequency.setValueAtTime(450, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.setTargetAtTime(750, t + 0.14, 0.4); for (const d of [-4, 4]) osc('triangle', hz(m), t, end, d).connect(f); osc('sawtooth', hz(m), t, end).connect(s).connect(f); f.connect(g); send(g, p); },
+    // a short plain square: the works running
+    sq(t, m, dur, v, p) { const o = osc('square', hz(m), t, t + 0.25), f = lp(2000), g = ring(t, 0.16, 0.03 * v); o.connect(f).connect(g); send(g, p); }
+  };
+  function hit(t, len, peak, type, f0, f1, q) { const s = A.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = A.createBiquadFilter(); f.type = type; f.Q.value = q || 0.8; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + len); const g = ring(t, len, peak); s.connect(f).connect(g).connect(drumG); s.start(t, Math.random() * 0.5); s.stop(t + len + 0.05); return g; }
+  function thud(t, len, peak, f0, f1) { const o = A.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); const g = ring(t, len, peak); o.connect(g).connect(drumG); o.start(t); o.stop(t + len + 0.05); return g; }
+  const DRUM = {
+    kick(t, v) { thud(t, 0.2, 0.32 * v, 120, 45); },
+    snare(t, v) { hit(t, 0.13, 0.13 * v, 'bandpass', 1900, 1500, 0.8); thud(t, 0.07, 0.08 * v, 210, 170); },
+    hat(t, v) { hit(t, 0.035, 0.06 * v, 'highpass', 4500); },
+    click(t, v) { hit(t, 0.014, 0.07 * v, 'highpass', 4200); },
+    clap(t, v) { for (const d of [0, 0.012, 0.026]) hit(t + d, 0.05, 0.07 * v, 'bandpass', 1400, 1200, 1.6); },
+    knock(t, v) { hit(t, 0.04, 0.12 * v, 'bandpass', 900, 620, 6); },
+    frame(t, v) { thud(t, 0.32, 0.26 * v, 95, 58); hit(t, 0.06, 0.05 * v, 'lowpass', 500, 200); },
+    tom(t, v) { const g = thud(t, 0.4, 0.26 * v, 130, 72), s = A.createGain(); s.gain.value = 0.3; g.connect(s).connect(N.wet); },
+    clank(t, v) { [1, 2.76, 5.4].forEach((r, i) => { const o = osc('sine', 620 * r, t, t + 0.3), g = ring(t, 0.22 / (1 + i), 0.035 * v / (1 + i)); o.connect(g).connect(drumG); }); }
+  };
+  // The bass, one for each set. (chub is the first pass's bass, the engine's own, kept for the bench:
+  // Raven, 22 Dec: it "feels a little out of place".) Each stays above the lowest A, where a small
+  // speaker still carries it.
+  const BASS = {
+    chub(t, m, len, v) { const d = Math.min(len * 0.9, 0.5), g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.26 * v, t + 0.008); g.gain.setTargetAtTime(0.0001, t + d, 0.03);
+      [['sine', 1], ['triangle', 0.45]].forEach(([w, a]) => { const o = A.createOscillator(); o.type = w; o.frequency.setValueAtTime(hz(m + 2.5), t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.025); const og = A.createGain(); og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + d + 0.25); }); g.connect(N.bass); },
+    // Cartridge: a plain triangle held for its length, the bass of the cartridge era
+    round(t, m, len, v) { const d = len * 0.92, f = lp(900), g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.17 * v, t + 0.006); g.gain.setTargetAtTime(0.11 * v, t + 0.006, 0.12); g.gain.setTargetAtTime(0.0001, t + d, 0.025); osc('triangle', hz(m), t, t + d + 0.2).connect(f).connect(g).connect(bassG); },
+    // Hall: a plucked string bass, round, dying away
+    upright(t, m, len, v) { const d = Math.max(0.4, len * 1.15), f = lp(700, 0.8), g = ring(t, d, 0.2 * v), a = A.createGain(), b = A.createGain(); a.gain.value = 0.5; b.gain.value = 0.07; f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(240, t + 0.25); osc('sine', hz(m), t, t + d + 0.05).connect(f); osc('triangle', hz(m), t, t + d + 0.05).connect(a).connect(f); osc('sawtooth', hz(m), t, t + d + 0.05).connect(b).connect(f); f.connect(g).connect(bassG); },
+    // Haze: a soft low hum that swells into each note
+    sub(t, m, len, v) { const d = len * 0.95, f = lp(420), g = A.createGain(), a = A.createGain(); a.gain.value = 0.3; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.17 * v, t + 0.04); g.gain.setTargetAtTime(0.0001, t + d, 0.09); osc('sine', hz(m), t, t + d + 0.6).connect(f); osc('triangle', hz(m), t, t + d + 0.6).connect(a).connect(f); f.connect(g).connect(bassG); }
+  };
+  function bassNote(t, m, len, v) { while (m < 33) m += 12; BASS[st.bass || SET.bass](t, m, len, v); }
+  function padChord(t, ctx, rootDeg, len, type) {
+    const a = Math.min(1.4, len * 0.4);
+    for (const d of type === 'fifth' ? [0, 4, 7] : [0, 2, 4]) {
+      const m = note(rootDeg + d, -1, ctx), g = A.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.02, t + a); g.gain.setValueAtTime(0.02, t + len); g.gain.linearRampToValueAtTime(0.0001, t + len + 1.6);
+      for (const det of [-5, 4, -15, 13]) { const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = det; o.connect(g); o.start(t); o.stop(t + len + 1.7); }
+      g.connect(SET === SETS.cart ? N.pad : padG.in);
+    }
+  }
+
+  // --- the player ---
+  const TRIM = 0.7;   // the tune sits under the stings: measured at the master, a full section is about twice the old bass and pad
+  const st = { want: null, id: null, piece: null, sec: 0, bar: 0, step: 0, next: 0, sd: 0.2, timer: null, ctx: null, w: {}, on: [], turn: 0, level: 1, mute: {}, prof: null, wait: 0, force: null, pass: 0, bass: null, el: { bass: 1, pad: 1 }, voices: {} };
+  const hooks = { bar: null };
+  const PLAIN = { n: 0, o: { lords: 0, capital: 0, council: 0, directorate: 0 }, war: 0, want: 0, unrest: 0, plenty: 0, key: 0 };
+  // The player's colours on the title theme. The record is what share of the years played on this
+  // device were spent under each order, at war, in want, in unrest, in plenty. It counts for
+  // nothing at first and for its whole weight after sixty years of play.
+  function lean(prof) {
+    const p = prof || PLAIN, sure = Math.min(1, (p.n || 0) / 60), c = (x) => Math.max(0, Math.min(1, x)), w = { voice: {} };
+    for (const k in PLAIN.o) { const s = (p.o && p.o[k]) || 0; w[k] = c((s - 0.25) / 0.5) * sure; w.voice[k] = 1 + (s - 0.25) * 0.8 * sure; }
+    w.war = c((p.war || 0) * 2.5) * sure; w.plenty = c((p.plenty || 0) * 2) * sure; w.want = c((p.want || 0) * 2.5) * sure; w.unrest = c((p.unrest || 0) * 2.5) * sure;
+    w.tempo = 1 + 0.07 * Math.max(w.war, w.unrest) - 0.07 * w.want;
+    w.key = Math.max(-2, Math.min(2, Math.round((p.key || 0) * sure)));
+    return w;
+  }
+  function realm() {
+    const v = SND.S.v, f = st.force || {}, on = (k, x) => (k in f ? f[k] : x) ? 1 : 0;
+    const w = { war: on('war', v.war > 55), hunger: on('hunger', v.hunger > 60), unrest: on('unrest', v.stability < 35), plenty: on('plenty', v.prosperity > 70 && v.hunger < 30), voice: {} };
+    w.tempo = w.hunger ? 0.9 : 1; w.key = 0; return w;
+  }
+  const holds = (w, c) => !c || [].concat(c).some((k) => (w[k] || 0) >= 0.1);
+  function barStart(t) {
+    let id = st.id === 'order' ? SND.S.mop : st.id;
+    if (!PIECES[id]) id = 'capital';
+    if (st.piece && st.piece !== PIECES[id] && st.id === 'order') { st.turn = 2; st.sec = 2; st.bar = 0; }   // the order changed: break, then the new order's tune at full
+    const pc = st.piece = PIECES[id], rd = read(pc), menu = id === 'menu';
+    const w = st.w = menu ? lean(st.prof) : realm();
+    const mode = menu ? 'minor' : SND.S.mode, tonic = (menu ? 57 + w.key : SND.S.tonic) + SET.shift;
+    st.ctx = { tonic, mode, scale: SC[pc.scale[mode]] };
+    st.sd = 60 / (pc.bpm * w.tempo * SET.tempo) / pc.div;
+    const f = pc.form[st.sec], names = (f.p === '*' ? Object.keys(pc.parts) : f.p).filter((n) => !(f.not || []).includes(n));
+    st.on = st.turn ? [] : names.filter((n) => { const p = pc.parts[n]; if (st.mute[n] || (p.k === 'bass' && st.mute.bass)) return false; if (p.with && !names.includes(p.with)) return false; return holds(w, p.when) && !(p.not && holds(w, p.not)); });
+    // who plays what this bar: a tune changes hands every other time round, and under a condition
+    st.voices = {};
+    for (const n of st.on) { const p = pc.parts[n]; if (!p.v) { if (p.k === 'bass') st.voices[n] = st.bass || SET.bass; continue; } let vn = p.v; const sw = p.sw && Object.keys(p.sw).find((k) => (w[k] || 0) >= 0.5); if (sw) vn = p.sw[sw]; else if (p.alt && st.pass % 2) vn = p.alt; st.voices[n] = SET.map[vn] || vn; }
+    if (hooks.bar) hooks.bar({ set: SET.name, voices: Object.assign({}, st.voices), id, name: pc.name, sec: f.s, round: st.sec, bar: st.bar, bars: pc.sec[f.s].length, parts: st.on.slice(), all: Object.keys(pc.parts), w, tonic, mode, turn: st.turn, t });
+    return rd;
+  }
+  let rd = null;
+  function playStep(t) {
+    const pc = st.piece, ctx = st.ctx, f = pc.form[st.sec], w = st.w, sd = st.sd, s = st.step;
+    if (st.turn) {   // two bars: the old tune gone, a roll that swells, a line that climbs into the new order
+      const k = (2 - st.turn) * pc.spb + s, n = pc.spb * 2;
+      if (k === 0) { DRUM.kick(t, 1.2); DRUM.tom(t, 1); }
+      if (k >= pc.spb / 2) DRUM.snare(t, 0.25 + 0.9 * k / n);
+      if (st.turn === 1 && s % 2 === 0) VOICE[SET.map.brass || 'brass'](t, note(Math.round(s / 2 * 8 / pc.spb * 2) - 4, 0, ctx), sd * 2, 0.9, { send: 0.4 });
+      return;
+    }
+    const chord = chordAt(pc.sec[f.s][st.bar], s, pc.spb);
+    for (const n of st.on) {
+      const p = pc.parts[n], r = rd[n]; let g = p.g || 1;
+      if (p.when) g *= Math.min(1, [].concat(p.when).reduce((a, k) => Math.max(a, w[k] || 0), 0));
+      if (p.lean) g *= w.voice[p.lean] || 1;
+      if (p.k === 'mel') { const bar = r[f.s] && r[f.s][st.bar]; if (bar) for (const [at, d, len] of bar) if (at === s) VOICE[st.voices[n]](t, note(d, p.oct, ctx), len * sd, g, p); }
+      else if (p.k === 'bass') { for (const [at, d, len] of r.pat) if (at === s) bassNote(t, note(chordAt(pc.sec[f.s][st.bar], at, pc.spb) + d, -2, ctx), len * sd, g); }
+      else if (p.k === 'arp') r.pat.forEach(([at, i, len], k) => {
+        if (p.thin && (w[p.thin] || 0) > 0.5 && k % 2) return;                       // want thins the line
+        const late = w.unrest && k % 2 ? 1 : 0;                                      // unrest pushes it off the beat
+        if ((at + late) % pc.spb === s && (at + late < pc.spb)) VOICE[st.voices[n]](t, note(chord + TONES[i], p.oct, ctx), len * sd, g, p);
+      });
+      else if (p.k === 'pad') { if (!st.mute.pad && (s === 0 || (s === pc.spb / 2 && Array.isArray(pc.sec[f.s][st.bar])))) padChord(t, ctx, chord, (Array.isArray(pc.sec[f.s][st.bar]) ? pc.spb / 2 : pc.spb) * sd, w.hunger ? 'fifth' : p.type); }
+      else if (p.k === 'drum') for (const d in r.kit) { const v = r.kit[d][s]; if (v) DRUM[d](t, v * g); }
+    }
+  }
+  function run() {
+    if (!A || A.state !== 'running') return;
+    if (st.want !== st.id) {   // another piece is asked for: the old one fades, then the new one begins
+      if (st.id && !st.wait) { st.wait = A.currentTime + 0.9; fadeG.gain.setTargetAtTime(0, A.currentTime, 0.25); return; }
+      if (st.wait && A.currentTime < st.wait) return;
+      st.wait = 0; st.id = st.want; st.pass = 0; st.piece = null; st.sec = 0; st.bar = 0; st.step = 0; st.turn = 0; st.next = A.currentTime + 0.12;
+      fadeG.gain.cancelScheduledValues(A.currentTime); fadeG.gain.setTargetAtTime(1, A.currentTime, 0.05);
+      if (!st.id) { clearInterval(st.timer); st.timer = null; return; }
+    }
+    if (st.next < A.currentTime - 0.5) st.next = A.currentTime + 0.05;   // (the tab slept: pick up from now)
+    while (st.next < A.currentTime + 0.25) {
+      if (st.step === 0) rd = barStart(st.next);
+      playStep(st.next);
+      st.next += st.sd; st.step++;
+      if (st.step >= st.piece.spb) {
+        st.step = 0;
+        if (st.turn) { st.turn--; continue; }
+        if (++st.bar >= st.piece.sec[st.piece.form[st.sec].s].length) { st.bar = 0; if (++st.sec >= st.piece.form.length) { st.sec = st.piece.loop || 0; st.pass++; } }
+      }
+    }
+  }
+  const Music = {
+    PIECES, SC, SETS, VOICE, DRUM, BASS, hooks, check, lean, PLAIN,
+    // the instrument set: cart, hall or haze
+    set(k) { if (SETS[k] && SETS[k] !== SET) { SET = SETS[k]; applySet(); } return SET.name; },
+    levels(e) { Object.assign(st.el, e); if (bassG) { bassG.gain.setTargetAtTime(st.el.bass, A.currentTime, 0.05); padG.gain.setTargetAtTime(st.el.pad * 0.8, A.currentTime, 0.05); } },
+    bass(k) { st.bass = BASS[k] ? k : null; },                // (the bench tries one bass under another set)
+    pass(n) { st.pass = n; },
+    // 'menu', 'order' (the piece of the realm's own order, followed as it changes), one order by name, or null
+    play(id) { st.want = id || null; if (!ensure()) return false; if (st.want && !st.timer) st.timer = setInterval(run, 40); return true; },
+    stop() { st.want = null; },
+    get playing() { return st.id; },
+    get state() { return st; },
+    level(x) { st.level = x; if (tuneG) tuneG.gain.setTargetAtTime(x * TRIM, A.currentTime, 0.05); },
+    mute(m) { st.mute = Object.assign({}, m); },
+    profile(p) { st.prof = p || null; },
+    force(f) { st.force = f || null; },                       // (the bench sets conditions by hand)
+    jump(sec) { if (st.piece) { st.sec = Math.min(sec, st.piece.form.length - 1); st.bar = 0; st.step = 0; } },
+    turn() { if (st.piece) { st.turn = 2; st.sec = 2; st.bar = 0; st.step = 0; } },
+    // a sting is heard over the tune, not through it
+    duck(sec) { if (!duckG) return; const t = A.currentTime; duckG.gain.cancelScheduledValues(t); duckG.gain.setTargetAtTime(0.55, t, 0.04); duckG.gain.setTargetAtTime(1, t + (sec || 1.5), 0.4); }
+  };
+  const play0 = SND.play;
+  SND.play = function (id, ctx) { const r = play0(id, ctx); if (r && SND.INSTR[id].family !== 'ui' && st.id) Music.duck(id === 'yearend' ? 2.2 : 1.5); return r; };
+  SND.Music = Music;
+  })(typeof window !== 'undefined' ? window : globalThis);
+  // strata-music: end
+
+  // ---------- the soundtrack in the game ----------
+  // The title menu, the start card and a fallen realm hear the title theme; a game in play hears its
+  // order's piece. sndApply (20-sound.js) asks here first: when the soundtrack is on it carries the
+  // bass and the pad itself, on the same buses, so the card's bassline and pad boxes still rule them.
+  // The ear: what the title theme knows of how this device's games have gone. Kept on this device
+  // only, under strata-ear; no play log carries it. A year's end moves each share a little.
+  var ear = null;
+  try { ear = JSON.parse(localStorage.getItem("strata-ear") || "null"); } catch (e) {}
+  function earYear() {
+    const S = SND.S, v = S.v, M = SND.Music; if (!M) return;
+    const e = ear && ear.o ? ear : JSON.parse(JSON.stringify(M.PLAIN)), a = 1 / Math.min(e.n + 1, 80), to = (x, y) => x + ((y ? 1 : 0) - x) * a;
+    for (const k in e.o) e.o[k] = to(e.o[k], k === S.mop);
+    e.war = to(e.war, v.war > 55); e.want = to(e.want, v.hunger > 60); e.unrest = to(e.unrest, v.stability < 35); e.plenty = to(e.plenty, v.prosperity > 70 && v.hunger < 30);
+    e.key += ((S.tonic - SND.CFG.base) - e.key) * a; e.n++;
+    ear = e; try { localStorage.setItem("strata-ear", JSON.stringify(e)); } catch (x) {}
+  }
+  function musApply() {
+    const M = SND.Music; if (!M || !SND.ctx) return false;
+    M.level((sndSet.el || {}).tune ?? 1); M.mute({ bass: !sndSet.bass, pad: !sndSet.pad }); M.set(sndSet.kit || "cart"); M.levels({ bass: (sndSet.el || {}).bass ?? 1, pad: (sndSet.el || {}).pad ?? 1 });
+    if (!sndSet.on || sndSet.tune === false) { M.stop(); return false; }
+    if (started && F && F.seat && !F.seat.over) M.play("order"); else { M.profile(ear); M.play("menu"); }
+    return true;
+  }
+  // The theme starts with the page where the browser lets it; elsewhere the first press starts it.
+  try { if (sndSet.on && sndSet.tune !== false && !SND.ctx) { SND.boot(); sndApply(); } } catch (e) {}
