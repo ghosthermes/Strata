@@ -1182,6 +1182,98 @@ pub extern "C" fn trade_json() -> *const u8 {
     })
 }
 
+/// The world market as a board (items 710 to 714, Victoria 3's world market read over Strata's
+/// own). Thesis (Victoria 3 since 1.9): every good has one world price, a realm's own price is
+/// read against it, and who makes the most of a good is ranked. Counter: Strata has no world
+/// market to buy from: goods cross one border at a time, by the week, and a price is a region's.
+/// Synthesis: nothing here moves the world. The world's price of a good is every live region's
+/// price weighed by what it asks for; a realm's price likewise over its own regions; and what
+/// crossed between the player's realm and each other is summed from the lanes the market kept
+/// (`Sim::carried`). Flows are a month's, as the Market page shows them.
+/// {"me": realm, "w": [[price, made, asked] a good], "pol": [[realm, [made], [price], [hands at the trade], [asked]]],
+/// "x": [[realm, [net into the player's realm, a good]]]}. "null" before a game.
+#[no_mangle]
+pub extern "C" fn world_market_json() -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        let sim = &game.sim;
+        use strata_sim::goods::N;
+        let k = strata_sim::goods::TICKS as f64;
+        let np = sim.polities.len();
+        let live = |r: &&strata_sim::history::Region| r.mode != strata_sim::society::Mode::Collapsed && r.market.price[0] > 0.0;
+        // per realm: made, asked, price times asked, hands at the trade
+        let mut made = vec![[0.0f64; N]; np];
+        let mut asked = vec![[0.0f64; N]; np];
+        let mut pv = vec![[0.0f64; N]; np];
+        let mut hands = vec![[0.0f64; N]; np];
+        let mut any = vec![false; np];
+        for r in sim.regions.iter().filter(live) {
+            let (p, m) = (r.polity, &r.market);
+            if p >= np {
+                continue;
+            }
+            any[p] = true;
+            for g in 0..N {
+                made[p][g] += m.supply[g] * k;
+                asked[p][g] += m.demand[g] * k;
+                pv[p][g] += m.price[g] * m.demand[g] * k;
+                hands[p][g] += m.alloc[g] * r.pop;
+            }
+        }
+        let me = sim.player_polity();
+        let mut o = String::with_capacity(8192);
+        let _ = write!(o, "{{\"me\":{},", me.map(|p| p as i64).unwrap_or(-1));
+        let _ = write!(
+            o,
+            "\"w\":{},",
+            list(0..N, |g| {
+                let (s, d, v) = (0..np).fold((0.0, 0.0, 0.0), |a, p| (a.0 + made[p][g], a.1 + asked[p][g], a.2 + pv[p][g]));
+                format!("[{},{},{}]", num(v / f64::max(d, 1e-6), 3), num(s, 1), num(d, 1))
+            })
+        );
+        let _ = write!(
+            o,
+            "\"pol\":{},",
+            list((0..np).filter(|p| any[*p]), |p| {
+                format!(
+                    "[{},{},{},{},{}]",
+                    p,
+                    list(made[p].iter(), |x| num(*x, 1)),
+                    list(0..N, |g| num(pv[p][g] / f64::max(asked[p][g], 1e-6), 3)),
+                    list(hands[p].iter(), |x| num(*x, 0)),
+                    list(asked[p].iter(), |x| num(*x, 1))
+                )
+            })
+        );
+        // what crossed between the player's realm and each other at the last market
+        let mut x: Vec<(usize, [f64; N])> = Vec::new();
+        if let Some(me) = me {
+            for l in sim.carried.iter() {
+                let (pa, pb) = (sim.regions[l.0].polity, sim.regions[l.1].polity);
+                if pa == pb || (pa != me && pb != me) {
+                    continue;
+                }
+                // (a lane's figure is what went from its first region to its second)
+                let (q, sign) = if pb == me { (pa, 1.0) } else { (pb, -1.0) };
+                let row = match x.iter().position(|e| e.0 == q) {
+                    Some(i) => i,
+                    None => {
+                        x.push((q, [0.0; N]));
+                        x.len() - 1
+                    }
+                };
+                for g in 0..N {
+                    x[row].1[g] += sign * l.3[g] * k;
+                }
+            }
+        }
+        x.sort_by_key(|e| e.0);
+        let _ = write!(o, "\"x\":{}}}", list(x.iter(), |(q, v)| format!("[{},{}]", q, list(v.iter(), |y| num(*y, 1)))));
+        put(o)
+    })
+}
+
 /// Who moved between regions in the last year (item 418, release 3), for the walkers on the
 /// living map, the region's tooltip and its card: each flow as [from, to, people, why (0 hunger,
 /// 1 work, 2 land, 3 wages, 4 war), the class most of them were (its number)], the classes of
