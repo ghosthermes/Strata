@@ -254,6 +254,13 @@ impl Sim {
             "enclosing" => r.enclosing,
             "caste" => r.caste(),
             "siege" => r.siege,
+            // (item 784) how far the working people of the best-living council realm on this realm's
+            // border out-live its own: 0.2 is a fifth better; 0 with no commune beside it, or none
+            // that lives better. The same comparison that alarms an owning realm no one plays.
+            "lead" => {
+                let mine = self.living_of(r.polity);
+                if mine <= 0.0 { 0.0 } else { self.neighbours_of(r.polity).into_iter().filter(|&q| self.polity_mode(q) == Mode::Communal).map(|q| self.living_of(q) / mine - 1.0).fold(0.0, f64::max) }
+            }
             // a bank run waits on the ruler here (the credit triangle, slice 3)
             "run" => (r.run > 0) as u8 as f64,
             // how much of the plant a few houses hold (item 514)
