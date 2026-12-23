@@ -464,6 +464,11 @@
   const livUnit = () => Math.max(1, Math.round(Math.min(cw, chh) / 3.2));
   // where a town's houses stand round its middle, in units, and how far the town reaches up
   const TOWN_UP = 3;
+  // how far the town standing on a tile reaches from its middle as it was last drawn, in units:
+  // up and to each side (what stands over or beside a town keeps clear of it)
+  const townUp = i => Math.max(TOWN_UP, ((LIV.reach && LIV.reach.get(i)) || [0, 0, 0])[2]);
+  const townSide = i => Math.max(TOWN_UP, ...((LIV.reach && LIV.reach.get(i)) || [0, 0]).slice(0, 2));
+  const townDown = i => Math.max(4, ((LIV.reach && LIV.reach.get(i)) || [0, 0, 0, 0])[3]);
   // the towns, under the borders: a few houses, as many as the town's people, under each
   // order's roofs; the seat's town only once its houses can be told apart (before that the
   // seat's own mark stands there), with the order's mark among them: the lords' keep, capital's
@@ -475,43 +480,95 @@
   // is drawn over what stands in front of it. A town's works grow up, not out: each kind is one
   // block, a wall course taller for each more mark of it (three at most). Zoomed out a town shows
   // only its biggest works (or one house), and its houses come in as the zoom rises.
-  const LATTICE = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [0, 2], [-2, 0], [0, -2], [2, 1], [1, 2]];
+  //
+  // Blocks and lanes (item 732; Raven, 22 Dec: "you see how the buildings kinda clump together and
+  // z fight? make them play nicer isometrically"). The lattice's cells were smaller than the
+  // pictures standing on them (a house is a cell and a third wide, a works two and two thirds), so
+  // neighbours shared ground and each drew over part of the next; two towns close together, and a
+  // mine beside a town, were drawn whole one after the other whatever stood in front. Now every
+  // picture has ground of its own, as wide and as deep as it is drawn: a town is rows of buildings
+  // along the pictures' own near edge, a lane between neighbours in a row and a lane between rows.
+  // A row fills from its middle outward, right then left, and the rows fill in turn, so a town
+  // that gains a house keeps every building where it stood. And everything built (every town's
+  // pictures and the mines and fuel works on the land) is drawn in one pass from the back of the
+  // screen to the front, by where the middle of its ground lies.
+  const TOWN_ROWS = [0, 1, -1, 0, 1, -1, 0, 2, -2, 1, -1, 2, -2, 0, 1, -1, 2, -2];   // the row each picture in turn joins
+  const TOWN_LANE = 1.4, TOWN_ROW = 4;   // in units: the lane between two neighbours in a row, and from one row's near edge to the next
+  // a picture's ground from its near left corner: along the near edge (across w, down w / 2) and
+  // back (across d, up d / 2)
+  const picGround = pc => [pc.fw, pc.width - pc.fw - 2];
+  function townPlan(list, u) {
+    const lane = Math.round(TOWN_LANE * u), step = Math.round(TOWN_ROW * u), rows = new Map(), out = [];
+    list.forEach((it, j) => {
+      const r = TOWN_ROWS[j % TOWN_ROWS.length], [w, d] = it.g;
+      let R = rows.get(r); let a;
+      if (!R) { rows.set(r, R = { lo: -(w >> 1), hi: -(w >> 1) + w, n: 0 }); a = R.lo; }
+      else if (R.n % 2) { a = R.hi + lane; R.hi = a + w; } else { a = R.lo - lane - w; R.lo = a; }
+      R.n++;
+      // the near left corner on the screen, and the middle of the ground (what the order goes by)
+      const lx = a - r * step, ly = Math.round(a / 2 + r * step / 2);
+      out.push([it, lx, ly, lx + (w + d) / 2, ly + (w - d) / 4, r, a]);
+    });
+    return out;
+  }
+  // everything built is queued here and drawn in one pass, back to front (livingWorks ends it)
+  const builtPut = (key, cx, cy, pad, draw, what) => LIV.queue.push([key, LIV.queue.length, cx, cy, pad, draw, what]);
+  function builtDraw(ctx) {
+    const q = LIV.queue || []; LIV.queue = [];
+    q.sort((A, B) => A[0] - B[0] || A[1] - B[1]);
+    if (BENCH) LIV.passed = q.map(x => [x[0], x[6] || ""]);
+    for (const [, , cx, cy, pad, draw] of q) upright(ctx, cx, cy, draw, pad);
+  }
   function livingTowns(ctx) {
+    LIV.queue = []; LIV.pics = []; LIV.plan = []; LIV.reach = new Map();
     if (cw < TOWN_NEAR || !GR) return;
     livingNow();
     const u = livUnit(), near = cw >= HOUSES_NEAR, works = cw >= BUILD_NEAR && !!F.lv, shops = works ? shopsNow() : null, p = Math.max(1, Math.round(u / 2));
-    const sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, S = 1.5 * u;
-    LIV.pics = [];
+    const sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, fwd = FLIP ? -1 : 1;
     LIV.towns.forEach(([i, houses, mode, seat], n) => {
       if (seat && !near) return;
       const x = i % W, y = (i / W) | 0, night = livingDark(sun, i) < -0.04, k = night ? 0.42 : 1;
-      // this town's works, one block a kind, the most marks first
+      if (!BENCH && !seen(x * cw + cw / 2, y * chh + chh / 2, 16 * u)) return;
+      // this town's works, one block a kind, in the kinds' own order (so a works that grows keeps its place)
       const kinds = new Map(); if (shops) for (const g of shops[n]) kinds.set(g, (kinds.get(g) || 0) + 1);
-      const blocks = [...kinds.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-      // what stands, in the order it takes the lattice's cells (the seat's mark in the middle)
+      const blocks = [...kinds.entries()].sort((a, b) => a[0] - b[0]);
+      // what stands, in the order it takes its ground: the seat's mark in the middle, the works
+      // round it, then the houses, so a town that gains a house only adds one at its edge
       const pics = [];
       if (seat && mode < 4) pics.push(["sign"]);
-      if (near) { for (let h = 0; h < Math.min(6, houses); h++) pics.push(["house"]); for (const [g, c] of blocks) pics.push(["works", g, c]); }
-      else if (blocks.length) pics.push(["works", blocks[0][0], blocks[0][1]]);
+      if (near) { for (const [g, c] of blocks) pics.push(["works", g, c]); for (let h = 0; h < Math.min(6, houses); h++) pics.push(["house"]); }
+      else if (blocks.length) { const top = blocks.slice().sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]; pics.push(["works", top[0], top[1]]); }
       else pics.push(["house"]);
-      // a house and a works take turns for the near cells, so the town mixes
-      if (near && blocks.length) { const hs = pics.filter(q => q[0] === "house"), ws = pics.filter(q => q[0] === "works"), out = pics.filter(q => q[0] === "sign"); while (hs.length || ws.length) { if (hs.length) out.push(hs.shift()); if (ws.length) out.push(ws.shift()); } pics.splice(0, pics.length, ...out); }
-      const o = (ghash(i, 4) * 4) | 0;
-      const placed = pics.slice(0, LATTICE.length).map((q, j) => { const [a, b] = LATTICE[j === 0 ? 0 : 1 + (j - 1 + o) % (LATTICE.length - 1)]; return [q, Math.round((a - b) * S), Math.round((a + b) * S / 2)]; });
-      placed.sort((A, B) => A[2] - B[2] || A[1] - B[1]);   // back to front, then left to right
+      const list = pics.map(q => { const pc = q[0] === "sign" ? signPic(mode, u, k, night) : q[0] === "house" ? housePic(mode, u, night) : shopPic(q[1], p, mode, night, q[2]); return { q, pc, g: picGround(pc) }; });
       const cx = x * cw + cw / 2, cy = y * chh + chh / 2;
-      const one = (c2, [kind, g, c], hx, hy) => {
-        if (kind === "sign") { seatSign(c2, mode, u, k, night, hx, hy - u); return; }
-        if (mode === 4 && kind === "house") { c2.fillStyle = rgbs(SPAL.G, k * 0.6); c2.fillRect(hx - u, hy, Math.round(1.4 * u), u); return; }   // ruins
-        const pc = kind === "house" ? housePic(mode, u, night) : shopPic(g, p, mode, night, c);
-        c2.drawImage(pc, hx - Math.round(pc.fw / 2) - pc.ax, hy + u - pc.ay);
-      };
-      // each picture kept with where its foot stands, so a cart passing behind it can be covered
-      for (const [q, hx, hy] of placed) LIV.pics.push([cx, cy, hx, hy + u, 3 * u, 5 * u, (c2) => one(c2, q, hx, hy)]);
-      upright(ctx, cx, cy, () => {
-        LIV.drawn[0]++; if (seat) LIV.drawn[2]++;
-        for (const [q, hx, hy] of placed) { if (q[0] === "works") LIV.drawn[3]++; one(ctx, q, hx, hy); }
-      }, 10 * u);
+      let first = true; const plan = townPlan(list, u);
+      // the trodden ground of each row, under everything: the row's own length and depth and half
+      // a lane round it, so the lanes between rows and between neighbours read as lanes
+      if (near && plan.length > 1) {
+        const rows = new Map(), e = Math.round(TOWN_LANE * u / 2);
+        for (const [it, , , , , r, a] of plan) { const R = rows.get(r) || [a, a, 0]; R[0] = Math.min(R[0], a); R[1] = Math.max(R[1], a + it.g[0]); R[2] = Math.max(R[2], it.g[1]); rows.set(r, R); }
+        const step = Math.round(TOWN_ROW * u), at = (a, b) => [a - b, Math.round((a + b) / 2) + u];
+        builtPut(-1e9, cx, cy, 14 * u, () => {
+          ctx.fillStyle = night ? "rgba(20,18,16,0.4)" : "rgba(58,46,34,0.42)";
+          for (const [r, [lo, hi, d]] of rows) {
+            const b0 = r * step + e, b1 = r * step - d - e; ctx.beginPath();
+            [[lo - e, b0], [hi + e, b0], [hi + e, b1], [lo - e, b1]].forEach(([a, b], n) => { const [X, Y] = at(a, b); n ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+            ctx.closePath(); ctx.fill();
+          }
+        });
+      }
+      for (const [it, lx, ly, mx, my, r, a] of plan) {
+        if (near) { const R = LIV.reach.get(i) || [0, 0, 0, 0], pc0 = it.pc; R[0] = Math.max(R[0], -lx / u); R[1] = Math.max(R[1], (lx + pc0.width) / u); R[2] = Math.max(R[2], (pc0.ay - ly - u) / u); R[3] = Math.max(R[3], (ly + u + pc0.height - pc0.ay) / u); LIV.reach.set(i, R); }
+        const { q, pc } = it, ruin = mode === 4 && q[0] === "house", head = first; first = false;
+        const one = c2 => {
+          if (ruin) { c2.fillStyle = rgbs(SPAL.G, k * 0.6); c2.fillRect(lx, ly + u - Math.round(u / 2), Math.round(1.4 * u), Math.round(u / 2)); return; }
+          c2.drawImage(pc, lx - pc.ax, ly + u - pc.ay);
+        };
+        // each picture kept with where its ground lies, so a cart passing behind it can be covered
+        LIV.pics.push([cx, cy, mx, my + u, pc.width / 2, pc.height, one]);
+        if (BENCH) LIV.plan.push([n, q[0], r, a, it.g[0], it.g[1], Math.round(cx + fwd * mx), Math.round(cy + fwd * (my + u))]);
+        builtPut(fwd * cy + my + u, cx, cy, 14 * u, () => { if (head) { LIV.drawn[0]++; if (seat) LIV.drawn[2]++; } if (q[0] === "works") LIV.drawn[3]++; one(ctx); }, "town");
+      }
     });
   }
   // A cart is drawn on the layer over the map, so on its own it would show over a building it is
@@ -520,11 +577,15 @@
   function townsOver(ctx, cars) {
     if (!LIV.pics || !LIV.pics.length || !cars.length) return;
     const fwd = FLIP ? -1 : 1;
+    const hit = [];
     for (const [cx, cy, hx, foot, hw, ht, draw] of LIV.pics) {
       const fx = FLIP ? cx - hx : cx + hx, fy = FLIP ? cy - foot : cy + foot;
       if (!cars.some(([sx, sy, w, h]) => (fy - sy) * fwd > 0 && Math.abs(fx - sx) < hw + w / 2 && Math.abs(fy - sy) < ht + h)) continue;
-      upright(ctx, cx, cy, () => draw(ctx), 10 * hw);
+      hit.push([fy * fwd, cx, cy, hw, draw]);
     }
+    // (back to front, as the buildings themselves were drawn)
+    hit.sort((A, B) => A[0] - B[0]);
+    for (const [, cx, cy, hw, draw] of hit) upright(ctx, cx, cy, () => draw(ctx), 20 * hw);
   }
   // a town's works of one kind as one block, a wall course taller for each mark more (three at most)
   function shopPic(kind, p, mode, night, count) {
@@ -548,10 +609,10 @@
     ["....PFF.", "....PFF.", "....P...", "....P...", "RRRRRRRR", "WWWNWWWW", "WWWWWWWW"], // the councils' hall under its flag
     ["TTT", "GGG", "GGG", "GNG", "GGG", "GGG", "GGG", "GGG"],                             // the Directorate's tower
   ];
-  function seatSign(ctx, mode, u, k, night, dx = 0, dy = 0) {
+  function signPic(mode, u, k, night) {
     const p = Math.max(1, Math.round(u / 2)), key = "sign|" + mode + "|" + p + "|" + night; let c = WAY.sprites.get(key);
     if (!c) { const rows = SIGN[mode], wall = rows[rows.length - 1][0]; c = isoPic(rows, ch => ch === "N" ? (night ? LIT : SIGN_PAL[wall].map(v => Math.round(v * k))) : SIGN_PAL[ch].map(v => Math.round(v * k)), p, 2); WAY.sprites.set(key, c); }
-    ctx.drawImage(c, dx - Math.round(c.fw / 2) - c.ax, dy + u - c.ay);
+    return c;
   }
   // the banners, over the works: a pole in the land's ivory and a flag in the realm's own
   // order's colour, your own with a gilt finial (a pale flag would read as a white one), and
@@ -562,8 +623,9 @@
     const mine = F.seat && !F.seat.over ? F.seat.polity : -1, pips = cw >= PIPS_NEAR, b = Math.max(1.5, cw / 4);
     // the pole stands left of the tile as the copy is seen, and left of a town drawn there, so
     // the seat's mark and its town stay clear
-    const q = Math.max(2, Math.round(b * 0.6)), st = q + 3, pw = Math.max(1, Math.round(b / 2)), off = Math.max(cw / 2, (TOWN_UP + 0.6) * livUnit()) + pw + 2 + Math.max(3 * b, pips ? 5 * st : 0);
+    const q = Math.max(2, Math.round(b * 0.6)), st = q + 3, pw = Math.max(1, Math.round(b / 2));
     for (const [i, m, p] of LIV.armies) {
+      const off = Math.max(cw / 2, (townSide(i) + 0.6) * livUnit()) + pw + 2 + Math.max(3 * b, pips ? 5 * st : 0);
       const x = i % W, y = (i / W) | 0, col = MODE_COL[polMode(p)] || C("fg");
       upright(ctx, Math.round((x + 0.5) * cw + (FLIP ? off : -off)), Math.round(y * chh + chh / 2), () => {
         LIV.drawn[1]++;
@@ -584,6 +646,11 @@
   }
   // ?bench: what the living map holds, for tools/page/living.js
   if (BENCH) BENCH.worksPx = () => LIV.worksPx || null;
+  // ?bench: every town picture as it stands: [town, kind, row, place along the row, width, depth, screen x, screen y]
+  if (BENCH) BENCH.townRows = (sizes, u) => townPlan(sizes.map(g => ({ g })), u).map(x => [x[1], x[2], x[5], x[6]]);
+  if (BENCH) BENCH.builtPass = () => { drawMap(); return (LIV.passed || []).slice(); };
+  if (BENCH) BENCH.townStep = () => [TOWN_LANE, TOWN_ROW, livUnit()];
+  if (BENCH) BENCH.townPlan = () => { drawMap(); return (LIV.plan || []).slice(); };
   if (BENCH) BENCH.living = () => {
     if (!GR || !F) return null;
     livingNow();
@@ -932,21 +999,25 @@
   }
   // the mines and fuel works, and the shops beside the towns, drawn with the towns
   function livingWorks(ctx) {
-    if (cw < BUILD_NEAR || !GR || !F.lv) return;
+    if (cw < BUILD_NEAR || !GR || !F.lv) { builtDraw(ctx); return; }
     // (item 743: a mine or a fuel works out on the land is drawn a step smaller than a town's
     // blocks. At the towns' own unit one works stood as large as the town beside it, since a town
     // at the middle zooms is a single block; the movers were scaled down for the same reason.)
     const u = livUnit(), pt = Math.max(1, Math.round(u / 2)), p = Math.max(1, pt - 1), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites();
     LIV.worksPx = [pt, p];
+    const fwd = FLIP ? -1 : 1;
     const put = (i, kind, mode, dx, dy) => {
-      const night = livingDark(sun, i) < -0.04, c = sprite(kind, p, mode, night);
-      upright(ctx, (i % W + 0.5) * cw, (((i / W) | 0) + 0.5) * chh, () => { LIV.drawn[3]++; ctx.drawImage(c, Math.round(dx * u - c.width / 2), Math.round(dy * u - c.height)); }, 10 * u);
+      const night = livingDark(sun, i) < -0.04, c = sprite(kind, p, mode, night), cx = (i % W + 0.5) * cw, cy = (((i / W) | 0) + 0.5) * chh;
+      const one = c2 => c2.drawImage(c, Math.round(dx * u - c.width / 2), Math.round(dy * u - c.height));
+      LIV.pics.push([cx, cy, dx * u, dy * u - (c.height >> 2), c.width / 2, c.height, one]);
+      builtPut(fwd * cy + dy * u - (c.height >> 2), cx, cy, 10 * u, () => { LIV.drawn[3]++; one(ctx); }, "land");
     };
     world.regions.forEach((g, r) => {
       const l = F.lv[r]; if (!l || !F.r[r]) return; const mode = F.r[r][0];
       for (let k = 0; k < 2; k++) { const n = Math.min(marks[r][k].length, Math.ceil(l[1 + k] / MARK_PER)); for (let j = 0; j < n; j++) put(marks[r][k][j], 1 + k, mode, 0, 0.5); }
     });
-    // (a town's own works stand on its lattice, drawn with its houses: livingTowns)
+    builtDraw(ctx);
+    // (a town's own works stand in its rows, queued with its houses: livingTowns)
   }
   // ?bench: the ground's share of the living map, for tools/page/living.js
   if (BENCH) BENCH.ways = () => { if (!GR || !F || !F.lv) return null; wayPaths(); fieldPaths(); const m = markSites(), s = shopsNow(); return { fields: WAY.fieldCount, grades: WAY.counts, links: WAY.links.length, trees: WAY.trees.map(t => t.filter(Boolean).length), marks: m.map(x => x.map(y => y.length)), shops: s.reduce((a, x) => a + x.length, 0), lv: F.lv, gr: wayGrades(), roadsBuilt: (F.wk || []).filter(w => w[1] === 1 && w[2]).map(w => w[3]), tools: F.r.map(r => r[3]) }; };
@@ -1405,7 +1476,7 @@
       const flag = risen.has(r), col = C(flag ? "red" : "orange");
       upright(ctx, Math.round((i % W + 0.5) * cw), Math.round((((i / W) | 0) + 0.5) * chh), () => {
         PICKETS.drawn++;
-        const x0 = -Math.round(n * u * 0.9), y0 = Math.round((TOWN_UP + 1.5) * u);
+        const x0 = -Math.round(n * u * 0.9), y0 = Math.round((townDown(i) + 0.5) * u);
         for (let f = 0; f < n; f++) {
           const fx = x0 + Math.round(f * 1.8 * u), up = (f + step) % 2 ? 0 : -Math.max(1, Math.round(u / 2));
           ctx.fillStyle = INKS; ctx.fillRect(fx - 1, y0 - 1, u + 2, 2 * u + 2);
@@ -1448,7 +1519,7 @@
         DEBATES.drawn++;
         // the house: an arc of benches over the town, the bill's friends on the left as a
         // chamber is drawn, the floor between them
-        const cy = -Math.round((TOWN_UP + 2) * u), rx = 3.4 * u, ry = 2 * u;
+        const cy = -Math.round((townUp(i) + 2) * u), rx = 3.4 * u, ry = 2 * u;
         for (let f = 0; f < DEBATE_BENCHES; f++) {
           const a = Math.PI * (1 - f / (DEBATE_BENCHES - 1)), fx = Math.round(Math.cos(a) * rx - u / 2), forIt = f < ayes;
           const up = side !== 0 && (side > 0) === forIt && (f + step) % 2 ? -Math.max(1, Math.round(u / 2)) : 0, fy = Math.round(cy - Math.sin(a) * ry) + up;
@@ -1523,7 +1594,7 @@
       const [x, y] = world.regions[r].cap;
       upright(ctx, Math.round((x + 0.5) * cw), Math.round((y + 0.5) * chh), () => {
         FLOAT.drawn++;
-        const ox = Math.round(Math.max(cw / 2, (TOWN_UP + 0.6) * u) + 4), oy = Math.round(-line * (px + 2) - 6 - 14 * ease);
+        const ox = Math.round(Math.max(cw / 2, (townSide(y * W + x) + 0.6) * u) + 4), oy = Math.round(-line * (px + 2) - 6 - 14 * ease);
         ctx.font = font; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
         // rising it is full and bright; settled it is a mark, still and a little dimmer
         ctx.globalAlpha = k < 1 ? 1 : 0.85;
