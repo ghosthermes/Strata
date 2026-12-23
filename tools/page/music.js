@@ -43,12 +43,13 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await card(); await p.waitForTimeout(1200);
   const st = await p.evaluate(() => ({ id: StrataSound.Music.playing, piece: StrataSound.Music.state.song, mop: StrataSound.S.mop, set: StrataSound.Music.set, ear: JSON.parse(localStorage.getItem('strata-ear') || 'null'), layers: StrataSound.layers }));
   ok(st.id === 'order' && st.piece === st.mop, 'in play the first song is the piece of the realm\'s own order (' + st.piece + ')');
-  ok(st.set === 'haze', 'a new player hears the Haze set');
+  ok(st.set === 'band', "a new player hears the Workers' band set");
   const turn = await p.evaluate(() => { const M = StrataSound.Music, s = M.state; M.force({ war: true }); s.turns = 1; s.fresh = true; return new Promise(r => { const t0 = Date.now(); const id = setInterval(() => { if (s.song === 'war' || Date.now() - t0 > 8000) { clearInterval(id); M.force(null); r(s.song); } }, 50); }); });
   ok(turn === 'war', 'at war, the war song takes its turn after the order\'s piece');
   ok(st.ear && st.ear.n >= 1 && Math.abs(Object.values(st.ear.o).reduce((a, x) => a + x, 0) - 1) < 1e-6, 'a year\'s end is written to the ear on this device (' + (st.ear ? st.ear.n : 0) + ' years)');
   await p.click('#menubtn'); await p.waitForTimeout(100); await p.click('#m-sound');
   ok(!!(await p.$('#snd-tune')) && !!(await p.$('#snd-el-tune')), 'the Sound card holds a soundtrack box and its level');
+  ok((await p.$$('#snd-kit option')).length === 15 && (await p.$eval('#snd-kit', e => e.value)) === 'band', "in a game, the menu's Sound card lists all fifteen sets, the band chosen");
   await p.click('#snd-stk'); await p.waitForTimeout(100);
   ok((await p.$$('#card [data-song]')).length === 9 && (await p.$$('#card [data-set]')).length === 15, 'the Sound card opens the soundtrack playground: nine songs, fifteen sets');
   await p.click('#card [data-song="lament"]'); await p.click('#card [data-set="hall"]'); await p.waitForTimeout(2200);
