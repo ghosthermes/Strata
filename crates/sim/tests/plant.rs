@@ -84,7 +84,12 @@ fn a_seat_that_orders_nothing_is_as_well_off_as_before() {
         if !r.owned_abroad().is_empty() {
             continue;
         }
-        if r.mode == Mode::Capitalist && r.prod > 1.0 {
+        // (and a province where the ruler before the seat, or its owners, had raised levels past
+        // the usual pace is better off for them too: found on Wuliuan's world, where the seat's
+        // realm held a small province with four levels of fuel works ordered before year 120.
+        // There the usual pace must still keep its own levels, as under the general law)
+        let ordered_before = (0..N).any(|g| r.plant[g] > r.usual_was[g] + 1e-9);
+        if (r.mode == Mode::Capitalist && r.prod > 1.0) || ordered_before {
             assert!(usual_holds(r), "the usual pace keeps its levels: {:?}", (0..N).map(|g| r.housed(g) * r.prod).collect::<Vec<_>>());
         } else {
             assert!((r.plant_mean() - 1.0).abs() < 0.03 + 0.75 * r.struck + 0.02 * r.mobilised, "the usual pace houses half: {}", r.plant_mean());
