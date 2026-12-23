@@ -35,5 +35,23 @@ await open();await p.click('[data-proj=""]');await p.waitForTimeout(300);await p
 const back=await p.evaluate(()=>({on:STRATA_BENCH.proj().on,cls:document.body.classList.contains('proj'),v:STRATA_BENCH.view()}));
 ok(!back.on&&!back.cls&&back.v.zoom>=1,'the play map\'s own projection comes back (zoom '+back.v.zoom.toFixed(2)+')');
 ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('strata-view')).proj==='') ,'the choice is kept on this device');
+// the map's own list of views carries the choice too (Raven, 22 Dec: the options could not be found)
+await p.click('#modebtn');await p.waitForSelector('#modemenu [data-shape=globe]');await p.click('#modemenu [data-shape=globe]');await p.waitForTimeout(1200);
+let M=await p.evaluate(()=>({P:STRATA_BENCH.proj(),open:!document.getElementById('modemenu').hidden,on:document.querySelector('#modemenu [data-shape=globe]').getAttribute('aria-pressed')}));
+ok(M.P.on&&M.P.mode===0&&M.open&&M.on==='true','the list of map views turns the world into a globe and marks it');
+await p.click('#modemenu [data-shape=""]');await p.waitForTimeout(600);await p.keyboard.press('Escape');
+ok(!(await p.evaluate(()=>STRATA_BENCH.proj().on)),'and back to the play map\'s own');
+// before any world is made (the title menu's Settings, item 700): the row is there, and the
+// choice made there is the shape the game opens in
+await p.click('#play');await p.waitForFunction(()=>!!localStorage.getItem('strata-save'),null,{timeout:60000});await p.waitForTimeout(600);
+await p.goto('about:blank');await p.goto('file://'+path.resolve(__dirname,'../../out/game/strata.html')+'?bench');await p.waitForSelector('#continue',{timeout:60000});
+await p.click('#titleset');await p.waitForSelector('#set-view');await p.click('#set-view');await p.waitForTimeout(300);
+const row=await p.$$eval('#vw-proj [data-proj]',xs=>xs.map(x=>x.dataset.proj+(x.disabled?'!':'')));
+ok(row.join()===',globe,plain,mercator','with no world made, View still offers the four projections ('+row.join()+')');
+await p.click('[data-proj=globe]');await p.waitForTimeout(300);
+ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('strata-view')).proj==='globe'&&document.querySelector('[data-proj=globe]').getAttribute('aria-pressed')==='true'&&!!document.getElementById('set-view')===false),'the choice is marked and kept with no world to draw');
+await p.click('#vw-back');await p.waitForSelector('#set-back');await p.click('#set-back');await p.waitForSelector('#continue');await p.click('#continue');
+await p.waitForFunction(()=>{const P=STRATA_BENCH.proj();return P.on&&P.mode===0&&P.frames>0},null,{timeout:120000}).then(()=>ok(true,'the continued game opens as a globe'),()=>ok(false,'the continued game opens as a globe'));
+await p.evaluate(()=>STRATA_BENCH.projSet(''));
 ok(!errs.length,'no page errors '+errs.join(';'));
 await b.close();process.exit(bad?1:0)})();

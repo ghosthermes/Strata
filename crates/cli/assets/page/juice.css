@@ -1,0 +1,3 @@
+/* Juice (items 690 to 696): one canvas over the frame for the sparks of 28-juice.js. It takes no
+   clicks and no focus, and is painted only while a spark is alive. */
+#juice { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; image-rendering: pixelated; }

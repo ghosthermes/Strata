@@ -57,16 +57,30 @@
   // line beside itself (realm, order, date, when kept), as each named save already carries; an
   // autosave from before this has only its code, and its year is counted from the days in it.
   // The newest of the autosave and the named saves is the game to continue.
-  const SAVE_META = "strata-save-meta";
+  // (item 723) Two builds can share a device's saves, and neither may write over a game the
+  // other is playing. This build keeps its running game under SAVE_KEY and nowhere else. The
+  // older build beside it keeps its own under OLD_KEY, and reads the current build's only when
+  // it has none of its own. The one other write to OLD_KEY: when this build finds it cannot
+  // replay the kept game as it was, it sets that game aside there before anything else (park).
+  const OLD_KEY = "strata-save-old", SAVE_KEY = OLD ? OLD_KEY : "strata-save", SAVE_META = SAVE_KEY + "-meta";
+  const keptAt = key => { try { const code = localStorage.getItem(key); if (!code) return null; let m = null; try { m = JSON.parse(localStorage.getItem(key + "-meta") || "null"); } catch (e) {} return Object.assign({ at: 0 }, m && typeof m === "object" ? m : {}, { code, auto: true }); } catch (e) { return null; } };
+  // The older build is a second file beside this one (723). Ask for it before leaving, so a file
+  // that is not there leaves the player where they stand, with the other choices. A page opened
+  // from disk cannot ask, and goes.
+  function toOlder(btn) {
+    const go = () => { location.href = OLDER.at; }, stay = () => { const sm = btn.querySelector("small"); if (sm) sm.textContent = "Version " + OLDER.v + " could not be opened from here. The game is still kept."; btn.disabled = true; };
+    if (!/^https?:$/.test(location.protocol)) return go();
+    try { const x = new XMLHttpRequest(); x.open("HEAD", OLDER.at); x.onload = () => (x.status >= 200 && x.status < 300 ? go() : stay()); x.onerror = stay; x.send(); } catch (e) { stay(); }
+  }
+  function park(kept) {
+    if (OLD || !kept || !kept.auto || !kept.code) return;
+    const there = keptAt(OLD_KEY);
+    if (there && !(kept.at && kept.at > there.at)) return;   // (the older build has played on since: its game stands)
+    try { localStorage.setItem(OLD_KEY, kept.code); const m = Object.assign({}, kept); delete m.code; delete m.auto; delete m.seed; delete m.era; delete m.rough; localStorage.setItem(OLD_KEY + "-meta", JSON.stringify(m)); } catch (e) {}
+  }
   function lastSave() {
     let best = null;
-    try {
-      const code = localStorage.getItem("strata-save");
-      if (code) {
-        let m = null; try { m = JSON.parse(localStorage.getItem(SAVE_META) || "null"); } catch (e) {}
-        best = Object.assign({ at: 0 }, m && typeof m === "object" ? m : {}, { code, auto: true });
-      }
-    } catch (e) {}
+    best = keptAt(SAVE_KEY) || (OLD ? keptAt("strata-save") : null);
     for (const x of slotsRead()) if (!best || (best.at && x.at > best.at)) best = x;
     if (!best) return null;
     try {
@@ -78,7 +92,7 @@
   }
   function autosave() {
     if (!started || driftUp()) return;
-    try { localStorage.setItem("strata-save", saveCode()); autosaveWarned = false; try { const m = slotNow(""); delete m.code; localStorage.setItem(SAVE_META, JSON.stringify(m)); } catch (e) {} try { ledgerKeep(); } catch (e) {} }
+    try { localStorage.setItem(SAVE_KEY, saveCode()); autosaveWarned = false; try { const m = slotNow(""); delete m.code; localStorage.setItem(SAVE_META, JSON.stringify(m)); } catch (e) {} try { ledgerKeep(); } catch (e) {} }
     catch (e) { if (!autosaveWarned && !broken) { autosaveWarned = true; try { toast(rich("This browser would not keep your game on this device. Open Save and copy the save code to keep it."), "bad"); } catch (_) {} } }
   }
   // ---------- the ledger of reigns (item 268) ----------
@@ -173,7 +187,7 @@
   // not written over until the player chooses to play on.
   const driftUp = () => !$("card").hidden && !!$("card").querySelector(".drift");
   function driftCard(d, kept, why) {
-    pause();
+    pause(); park(kept);
     const c = $("card"); c.hidden = false; c.classList.remove("start", "title");
     const s = F.seat, sr = s ? F.r[s.region] : null;
     const row = (label, realm, mode, date, v) => '<div class="badges"><span class="lbl">' + label + "</span> " + (realm ? badge(realm, MODE_INK[mode] || "gray") : "") + (date ? badge(date) : "") + (v ? badge("v" + v) : "") + "</div>";
@@ -184,11 +198,12 @@
       (k ? row("kept", k.realm, k.mode, day(k.y, k.mo, k.d), k.v || ver) : ver ? row("kept", "", 0, "", ver) : "") +
       row("replayed", sr ? F.pn[sr[1]] : "", sr ? sr[0] : 4, day(F.y + 1, F.mo, (F.d || 0) + 1), VERSION) +
       '<div class="muted">' + rich("A save is a world's number and your choices, replayed from the first day. " + cause) + "</div>" +
-      '<div class="decs"><button id="drift-on"><span>Play on from here</span><small>the game as it replayed. It takes the kept game\'s place at the next month\'s end</small></button>' +
+      '<div class="decs">' + (OLDER && !OLD && why === "rules" ? '<button id="drift-old" aria-pressed="true"><span>Open it in version ' + esc(OLDER.v) + "</span><small>the game as you left it, under the rules it was played on</small></button>" : "") + '<button id="drift-on"><span>Play on from here</span><small>the game as it replayed. It takes the kept game\'s place at the next month\'s end</small></button>' +
       '<button id="drift-new"><span>New game</span><small>a new world. The kept game stays under Continue until a new one has run a month</small></button>' +
       '<button id="drift-copy"><span>Copy the save code</span><small>' + (ver ? "it replays as you left it on version " + esc(ver) : "to keep it as it is") + '</small></button></div><div class="muted" id="driftmsg"></div></div>';
     $("drift-on").onclick = () => { c.hidden = true; };
     $("drift-new").onclick = () => { started = false; PL.run = null; sel = -1; seed = 1 + Math.floor(Math.random() * 9999); slowlyOn("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", null, () => { boot(-1); startCard(); render(); }); };
+    if ($("drift-old")) $("drift-old").onclick = () => toOlder($("drift-old"));
     $("drift-copy").onclick = () => copyText("STRATA." + b64.to(JSON.stringify(d)), y => { $("driftmsg").textContent = y ? "Copied." : "This browser blocked the copy. The code is in the box: copy it by hand."; });
   }
   // ---------- save slots (item 113) ----------

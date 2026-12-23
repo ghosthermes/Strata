@@ -938,6 +938,9 @@ body.dysfont .card.start .eras button .en, body.dysfont .card.start .playstyle h
 .modemenu h4 { margin: 0 0 0.25em; font-family: var(--font-display); font-weight: 400; font-size: 1.1em; color: var(--chrome); }
 .modemenu button { display: grid; grid-template-columns: auto minmax(0, auto) minmax(0, 1fr); align-items: baseline; gap: 0 0.5em; width: 100%; text-align: left; padding: 0.12em 0.35em; margin: 0; min-height: 0; border: 1px solid transparent; background: none; box-shadow: none; font-size: 1em; }
 .modemenu button .sw { align-self: center; }
+.modemenu .shape { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3em 0.5em; margin-bottom: 0.45em; padding-bottom: 0.4em; border-bottom: 1px solid var(--line); }
+.modemenu .shape h4 { margin: 0 0.4em 0 0; }
+.modemenu .shape button { display: inline-block; width: auto; }
 .modemenu button small { font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; font-size: 0.86em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .modemenu button:hover, .modemenu button:focus-visible { border-color: var(--line2); background: var(--well-deep, var(--deep)); box-shadow: none; }
 .modemenu button[aria-pressed=true] { border-color: var(--chrome-lo); background: var(--well-deep, var(--deep)); color: var(--fg-hi); }

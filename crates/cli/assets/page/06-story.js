@@ -10,7 +10,7 @@
   if (window.ResizeObserver) new ResizeObserver(() => { if (W) { sizeMap(); drawMap(); shDirty = true; } }).observe($("map").parentElement);
 
   // ---------- engine ----------
-  function hasSave() { try { return !!localStorage.getItem("strata-save"); } catch (e) { return false; } }
+  function hasSave() { return !!(keptAt(SAVE_KEY) || (OLD && keptAt("strata-save"))); }
   // (item 559) no world has been made for the start card yet, or the one in the engine is a game
   // that was left: the title menu stands in for the start card until a world is made
   let blank = true;
