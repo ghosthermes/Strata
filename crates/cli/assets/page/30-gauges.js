@@ -85,7 +85,7 @@
         const push = (Math.sin(pump * 6.283) * a * 26 + (lv - lvl) * ih * 30) * dt;
         for (let i = 0; i < 5; i++) vs[inlet + dir * i] += push * (1 - i / 5);
         let moving = 0;
-        for (let s = 0; s < 2; s++) { const h2 = dt / 2;
+        const sub = Math.max(2, Math.ceil(dt / 0.012)); for (let s = 0; s < sub; s++) { const h2 = dt / sub;   // (short steps, so a slow frame cannot shake the surface apart)
           for (let i = 0; i < n; i++) { const l = hs[i ? i - 1 : 0], r = hs[i < n - 1 ? i + 1 : n - 1]; vs[i] += (150 * (l + r - 2 * hs[i]) - 5 * hs[i]) * h2; vs[i] *= 1 - 1.1 * h2; }
           for (let i = 0; i < n; i++) { hs[i] = Math.max(-3.5, Math.min(3.5, hs[i] + vs[i] * h2 * 6)); moving = Math.max(moving, Math.abs(hs[i]), Math.abs(vs[i])); } }
         if (!a && moving < 0.04) { hs.fill(0); vs.fill(0); }                                   // (at rest is at rest)
