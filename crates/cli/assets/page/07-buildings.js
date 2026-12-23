@@ -314,7 +314,8 @@
     if (x) {
       const { g, name, months, cost, help, rs, lvl, hands, housed, q, m, bar, worthy, ni, nb } = x;
       const unit = figUnit(hands, 30), short = m ? m[3] : 0;
-      h += '<div class="section"><div class="secpic">' + worksImg(g, mode, lvl, 4, 1) + '</div><div class="secbody">' +
+      // (the works' plate under its picture: a standing works, so the gauges may light its firebox)
+      h += '<div class="section"><div class="secpic">' + worksImg(g, mode, lvl, 4, 1) + (typeof worksPlate === "function" && worksPlate(world.buildings[g][0]) ? '<span class="secplate" data-yard="' + g + '">' + worksPlate(world.buildings[g][0]) + "</span>" : "") + '</div><div class="secbody">' +
         '<div class="wh wrap"><span>' + nb + " ×" + lvl + (q ? ' <small style="color:var(--yellow)">+' + q + " on order</small>" : "") + "</span> <small>" + esc(world.goods[g]) + (rs[0][1][12] ? " · " + tradeTip(rs[0][1][12], rs[0][0]) : "") + (bar ? ' · <span class="bad">' + tt(bar.toLowerCase(), "barred by law") + "</span>" : "") + "</small></div>" +
         '<div class="srow"><span>hands</span><span>' + (hands >= 1 ? figsImg(hands, hands * housed, unit, 1) : "") + '</span><small>' + rich(Math.round(hands).toLocaleString() + " hands, ") + '<span style="color:var(--' + hcol(housed) + ')">' + pct(housed) + " housed</span>" + (hands >= 1 ? '<span class="muted">' + esc(" · each figure " + unit.toLocaleString() + ", the dim ones at home") + "</span>" : "") + "</small></div>" +
         (m ? '<div class="srow"><span>goods</span><span>' + marksImg(g, short, 2) + "</span><small>" + (short > 0.005 ? '<span class="bad">short ' + pct(short) + "</span>" : "met") + "</small></div>" +

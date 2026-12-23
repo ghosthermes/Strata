@@ -1332,3 +1332,6 @@ svg.ic { filter: var(--mark-drop); }
    demanded... clash with their dotted underline". The book face, and a plain thin rule in place of the dots. */
 .rbadge.wants .linkish, .rbadge.wants .tt { font-family: var(--font-editorial); font-style: italic; font-size: 1.12em; letter-spacing: 0; text-transform: none; text-decoration: none; border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent); color: var(--fg-hi, var(--fg)); }
 .rbadge.wants .linkish:hover { border-bottom-color: currentColor; color: var(--chrome); }
+/* the treasury glass on the Budget page: a slot for the gauges (30-gauges.js); nothing shows while it is empty */
+.jglass:empty { display: none; } .jglass { margin: 0.4em 0; }
+.secpic .secplate { display: block; margin-top: 0.4em; text-align: center; } .secpic .secplate svg.pl { width: 38px; height: 38px; }
