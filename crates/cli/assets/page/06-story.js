@@ -333,7 +333,10 @@
       // that would lapse within DIL_MIN_S seconds of real time at this speed is put in front of
       // the player with the clock stopped; it does not hold the clock, and setting it aside or
       // pressing play lets it run out.
-      if (timer && !yearFull() && (12 - F.mo) * SPEEDS[speed - 1] / 1000 < DIL_MIN_S) { noteStop(); pause(); render(); dilemmaCard(); return; }
+      // (PR 100's pacing check: at speed 5 every year is shorter than DIL_MIN_S, so every lesser
+      // question stopped the clock and a run went past four stops a decade. A lesser question
+      // stops it only when the storyteller owes no rest; in a rest it waits at the edge and may lapse.)
+      if (timer && (12 - F.mo) * SPEEDS[speed - 1] / 1000 < DIL_MIN_S && mayStop("dilemma", F.seat.pending.title)) { pause(); render(); dilemmaCard(); return; }
       shownDil = F.y + F.seat.pending.title; toast("<b>A question for you:</b> " + esc(F.seat.pending.title) + '. <span class="muted">It waits on the right edge, under the clock, any month this year.</span>', "warn");
     }
     if (F.y >= 400) pause();
