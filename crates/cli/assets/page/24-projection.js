@@ -315,7 +315,7 @@ void main() {
   const PJ_FS2 = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D tShade, tSea, tMap, tSpark, tUV; uniform int uSeaOn; uniform float uDim; uniform vec3 uBg, uRim;
-uniform sampler2D tSky, tSkyB, tSkyL, tSkyN; uniform int uSky; uniform vec2 uSkyO[6]; uniform float uSkyPx, uH; uniform vec4 uMet; uniform float uMetT; uniform vec3 uInk; uniform vec3 uGlobe; uniform float uLb, uLs; uniform vec3 uHalo, uHalo2, uAe1, uAe2; uniform vec2 uSun; uniform float uTm; uniform vec4 uCor;
+uniform sampler2D tSky, tSkyB, tSkyL, tSkyN; uniform int uSky; uniform vec2 uSkyO[6]; uniform float uSkyPx, uH; uniform vec4 uMet; uniform float uMetT; uniform vec3 uInk; uniform vec3 uGlobe; uniform float uLb, uLs; uniform vec3 uHalo, uHalo2, uAe1, uAe2; uniform vec2 uSun; uniform float uTm; uniform vec4 uCor; uniform vec3 uEj;
 float vn1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 127.1) * 43758.5453), fract(sin((i + 1.0) * 127.1) * 43758.5453), f); }
 const float BAY[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 out vec4 o;
@@ -326,8 +326,11 @@ vec3 fibre(float an, float air, float rq, float n, float reach, float thick, flo
   float wa = an + 0.8 * sin(air * 7.0 + ph) * air + 0.9 * air * air * sin(ph * 0.7 + 1.0) / max(0.3, reach);
   float x = wa / 6.2831853 * n, i = floor(x + 0.5), f = abs(x - i), h = fract(sin(mod(i, n) * 127.1 + n) * 43758.5453);
   float u = air / ((0.25 + 0.75 * h) * reach);
-  if (u >= 1.0 || air < 0.05) return vec3(0.0);
-  float sw = sin(3.14159 * u), wd = 0.3 + thick * sw * sw;
+  // (Raven: "some strands thicker at the base especially") two strands in five rise from the
+  // ring itself as a thick root and thin as they go
+  float root = step(0.6, fract(h * 7.31));
+  if (u >= 1.0 || air < 0.05 - 0.035 * root) return vec3(0.0);
+  float sw = sin(3.14159 * u), wd = 0.3 + thick * sw * sw + root * (1.4 + 2.2 * thick) * pow(1.0 - u, 3.0);
   if (f * 6.2831853 * rq / n > wd) return vec3(0.0);
   float pulse = step(fract(u * 1.5 - uTm * 0.22 + h * 5.0), 0.16);
   vec3 c = u < 0.25 ? mix(uHalo * 1.1, uHalo2, u / 0.25) : u < 0.65 ? mix(uHalo2, uAe1, (u - 0.25) / 0.4) : mix(uAe1, uAe1 * 0.2, (u - 0.65) / 0.35);
@@ -381,6 +384,19 @@ void main() {
         sk = max(sk, fibre(anq, aq, rq, 34.0, 0.95, 1.5, hs, hd));
         sk = max(sk, fibre(anq + 0.05, aq, rq, 78.0, 0.42, 0.7, hs, hd));
         sk = max(sk, fibre(-anq + 0.6, aq, rq, 21.0, 0.7, 1.0, hs, hd) * 0.8);
+        if (uEj.z > 0.0) {
+          // (Raven: "some occasional ejecta") now and then a clump is thrown off the ring: it
+          // arcs out, swells, and breaks into motes that thin away, a few fainter knots behind it
+          float Rg = uGlobe.z / uSkyPx; vec2 hc = hp + 0.5 - uGlobe.xy / uSkyPx;
+          for (int k = 0; k < 6; k++) {
+            float pp = uEj.z - float(k) * 0.035; if (pp <= 0.0) continue;
+            float ea = uEj.x + uEj.y * (0.8 * pp * pp + 0.1 * pp), er = 1.045 + 0.85 * (1.0 - (1.0 - pp) * (1.0 - pp));
+            vec2 ec = Rg * er * vec2(cos(ea), sin(ea)); float ed = length(hc - ec), eR = (3.5 + 20.0 * pp) * (1.0 - 0.14 * float(k));
+            float keep = pow(1.0 - pp, 1.3) * (1.0 - 0.14 * float(k)) * (1.0 - 0.7 * ed / eR);
+            if (ed < eR && fract(sin(dot(hp + float(k) * 7.0, vec2(41.3, 289.1))) * 43758.5453) < keep + (ed < 3.0 * (1.0 - pp) * (1.0 - 0.14 * float(k)) ? 1.0 : 0.0))
+              sk = max(sk, (pp < 0.3 ? mix(uHalo * 1.15, uHalo2, pp / 0.3) : mix(uHalo2, uAe1, min(1.0, (pp - 0.3) / 0.5))) * (1.0 - 0.6 * pp * pp));
+          }
+        }
       }
       sk += mix(warm, hot, hl) * hl * 0.7 * uCor.y;
       vec2 mq = floor(hp - dn * (uTm * 2.2 + 30.0 * vn1(an * 40.0)));
@@ -645,6 +661,7 @@ void main() {
       if (nightOn() && NIGHT.phase !== null) { const sn = sunDir(), ls = Math.asin(Math.max(-1, Math.min(1, sn[0]))), dl = Math.atan2(sn[2], sn[1]) - PJ.lon0, c = Math.cos(ls), X = c * Math.sin(dl), Y = Math.cos(PJ.lat0) * Math.sin(ls) - Math.sin(PJ.lat0) * c * Math.cos(dl), n = Math.hypot(X, Y); if (n > 0.05) { sx = X / n; sy = -Y / n; } }
       gl.uniform2f(u("uSun"), sx, sy); gl.uniform3fv(u("uHalo"), c3("yellow").map((v, k) => v * 0.7 + c3("fg")[k] * 0.3)); gl.uniform3fv(u("uHalo2"), c3("orange")); gl.uniform3fv(u("uAe1"), c3("red").map(v => v * 0.85)); gl.uniform3fv(u("uAe2"), c3("purple"));
       gl.uniform4fv(u("uCor"), CORONA[VIEW.corona === undefined ? 2 : VIEW.corona] || CORONA[2]);
+      const ej = SKY.ej; gl.uniform3f(u("uEj"), ej ? ej.an : 0, ej ? ej.turn : 0, ej ? Math.min(0.999, Math.max(0.001, ej.p)) : 0);
       SKY.tm = skyQuiet() ? 0 : 0.25 + Math.floor(performance.now() / 250) * 0.25 % 4000; gl.uniform1f(u("uTm"), SKY.tm);
       gl.uniform2fv(u("uSkyO[0]"), O.flat());
     }
@@ -706,7 +723,7 @@ void main() {
   // an old save's flat map, which has no sphere under it)
   // The sky's one live touch: now and then a star falls, outside the globe, and is gone in under
   // a second. None while the page is calm, hidden or set to no effects, or asks for less motion.
-  // the corona's settings (View): off, faint, as made, blazing; each is how far it
+  // the corona's settings (View): off, faint, as made, blazing, aether; each is how far it
   // reaches, how bright, how many motes, and whether the aether's cold inks and streamers are on
   const CORONA = [[0, 0, 0, 0], [0.55, 0.6, 0.4, 0], [1, 1, 1, 0], [2.4, 1.25, 2.4, 0], [1.5, 1.15, 2.2, 1]];
   function skyQuiet() { return !PJ || PJ.mode !== 0 || VIEW.sky === false || VIEW.calm || SKY.still || document.hidden || (typeof JU !== "undefined" && JU.lvl === 0) || matchMedia("(prefers-reduced-motion: reduce)").matches; }
@@ -720,19 +737,26 @@ void main() {
     }
     return false;
   }
+  function skyEject() { SKY.ej = { an: Math.random() * 2 * Math.PI, turn: Math.random() < 0.5 ? -1 : 1, t0: performance.now(), ms: 4200, p: 0 }; SKY.ejects = (SKY.ejects || 0) + 1; }
   function skyLive() {
     const now = performance.now();
     if (SKY.met) { PJ.dirty |= 16; if (now - SKY.met.t0 > SKY.met.ms) SKY.met = null; return; }
-    if (skyQuiet()) { SKY.next = 0; return; }
+    if (skyQuiet()) { SKY.next = 0; if (SKY.ej) { SKY.ej = null; PJ.dirty |= 16; } SKY.ejNext = 0; return; }
     // the corona's slow drift: four paintings a second, no more
+    // the aether's ejecta: every half minute or so, one, stepped eight times a second while it flies
+    if (VIEW.corona === 4) {
+      if (SKY.ej) { const p = SKY.ej.hold !== undefined ? SKY.ej.hold : Math.floor((now - SKY.ej.t0) / 125) * 125 / SKY.ej.ms; if (p >= 1) SKY.ej = null; else if (p !== SKY.ej.p) { SKY.ej.p = p; } PJ.dirty |= 16; }
+      else { if (!SKY.ejNext) SKY.ejNext = now + 14000 + Math.random() * 30000; if (now >= SKY.ejNext) { SKY.ejNext = 0; skyEject(); } }
+    } else { SKY.ej = null; SKY.ejNext = 0; }
     const tk = VIEW.corona === 0 ? 0 : Math.floor(now / 250); if (tk !== SKY.tick) { SKY.tick = tk; PJ.dirty |= 16; }
     if (!SKY.next) SKY.next = now + 9000 + Math.random() * 30000;
     if (now >= SKY.next) { SKY.next = 0; skyFall(); }
   }
   if (BENCH) BENCH.hatch = o => { Object.assign(HATCH, o); drawMap(); if (PJ) PJ.dirty = 15; };
   if (BENCH) BENCH.corona = v => { if (v !== undefined) { VIEW.corona = v; if (PJ) PJ.dirty |= 16; } return VIEW.corona; };
+  if (BENCH) BENCH.skyEject = (an, hold) => { skyEject(); if (an !== undefined) SKY.ej.an = an; if (hold !== undefined) SKY.ej.hold = hold; return SKY.ejects; };
   if (BENCH) BENCH.skyFall = () => skyFall();
-  if (BENCH) BENCH.skyState = () => ({ n: SKY.n, ms: SKY.ms || 0, tm: skyQuiet() ? 0 : SKY.tm || 0, falls: SKY.falls || 0, falling: !!SKY.met, quiet: skyQuiet(), frames: PJ && PJ.frames || 0 });
+  if (BENCH) BENCH.skyState = () => ({ n: SKY.n, ms: SKY.ms || 0, ejects: SKY.ejects || 0, ejecting: !!SKY.ej, tm: skyQuiet() ? 0 : SKY.tm || 0, falls: SKY.falls || 0, falling: !!SKY.met, quiet: skyQuiet(), frames: PJ && PJ.frames || 0 });
   if (BENCH) BENCH.skyStill = v => { SKY.still = !!v; };
   if (BENCH) BENCH.skyCalm = v => { VIEW.calm = v ? 1 : 0; };
   function pjFrame() {

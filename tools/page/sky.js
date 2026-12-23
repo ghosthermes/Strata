@@ -57,6 +57,18 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.evaluate(() => STRATA_BENCH.corona(2)); await p.waitForTimeout(500); const l2 = await lit();
   await p.evaluate(() => STRATA_BENCH.corona(3)); await p.waitForTimeout(500); const l4 = await lit();
   ok(l2 > l0 * 1.002 && l4 > l2 * 1.01, `the corona grows with its setting (off ${l0}, as made ${l2}, blazing ${l4})`);
+  // the aether (item 750): a fifth setting, and now and then a clump thrown off the ring
+  await p.evaluate(() => STRATA_BENCH.corona(4)); await p.waitForTimeout(500); const l5 = await lit();
+  ok(l5 > l2, 'the aether stands out further than the corona as made (' + l2 + ' -> ' + l5 + ')');
+  await p.evaluate(() => { STRATA_BENCH.skyStill(false); STRATA_BENCH.skyEject(-0.5, 0.3); }); await p.waitForTimeout(500);
+  const e1 = await p.evaluate(() => STRATA_BENCH.skyState()), l6 = await lit();
+  ok(e1.ejecting && l6 !== l5, 'a burst leaves the ring and is painted');
+  await p.evaluate(() => STRATA_BENCH.skyEject(-0.5)); await p.waitForTimeout(5200);
+  ok(!(await p.evaluate(() => STRATA_BENCH.skyState())).ejecting, 'the burst is over within five seconds');
+  await p.evaluate(() => { STRATA_BENCH.skyEject(-0.5, 0.3); STRATA_BENCH.skyCalm(true); }); await p.waitForTimeout(500);
+  ok(!(await p.evaluate(() => STRATA_BENCH.skyState())).ejecting, 'calm motion throws nothing off the ring');
+  await p.evaluate(() => { STRATA_BENCH.skyCalm(false); STRATA_BENCH.corona(3); STRATA_BENCH.skyEject(-0.5, 0.3); }); await p.waitForTimeout(500);
+  ok(!(await p.evaluate(() => STRATA_BENCH.skyState())).ejecting, 'only the aether throws a burst');
   await p.evaluate(() => { STRATA_BENCH.corona(2); STRATA_BENCH.skyStill(false); });
   // a new theme draws the plate again, in its inks
   const th = await p.evaluate(() => { const t = strataIcons.themes(); return Array.isArray(t) ? t : Object.keys(t); });
