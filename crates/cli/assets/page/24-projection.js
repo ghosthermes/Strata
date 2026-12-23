@@ -304,7 +304,8 @@ void main() {
   const PJ_FS2 = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D tShade, tSea, tMap, tSpark, tUV; uniform int uSeaOn; uniform float uDim; uniform vec3 uBg, uRim;
-uniform sampler2D tSky, tSkyB, tSkyL, tSkyN; uniform int uSky; uniform vec2 uSkyO[6]; uniform float uSkyPx, uH; uniform vec4 uMet; uniform float uMetT; uniform vec3 uInk; uniform vec3 uGlobe; uniform float uLb, uLs;
+uniform sampler2D tSky, tSkyB, tSkyL, tSkyN; uniform int uSky; uniform vec2 uSkyO[6]; uniform float uSkyPx, uH; uniform vec4 uMet; uniform float uMetT; uniform vec3 uInk; uniform vec3 uGlobe; uniform float uLb, uLs; uniform vec3 uHalo, uHalo2; uniform vec2 uSun; uniform float uTm;
+float vn1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 127.1) * 43758.5453), fract(sin((i + 1.0) * 127.1) * 43758.5453), f); }
 const float BAY[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 out vec4 o;
 ivec2 skt(vec2 q) { ivec2 t = ivec2(q); t.x = t.x - (t.x / ${SKY.w}) * ${SKY.w}; if (t.x < 0) t.x += ${SKY.w}; t.y = clamp(t.y, 0, ${SKY.h - 1}); return t; }
@@ -315,7 +316,11 @@ void main() {
   if (u > 65534.5) {
     if (v > 65534.5 || uSky == 0) { o = vec4(v > 65534.5 ? uRim : uBg, 1.0); return; }
     // the sky: fat pixels, turning with the globe and meeting itself round its width
-    vec2 sp0 = floor(vec2(gl_FragCoord.x, uH - gl_FragCoord.y) / uSkyPx);
+    // (item 748: "a simple pixel shader for atmospheric lensing ... a little corona of aether?
+    // stylistic not realistic") close to the rim the sky is read from a little nearer the globe,
+    // so the stars behind the air stand pushed outward, and over it lies a halo in stepped bands
+    vec2 fq = vec2(gl_FragCoord.x, uH - gl_FragCoord.y), gd = fq - uGlobe.xy; float gr = length(gd) / uGlobe.z, air = max(0.0, gr - 1.0);
+    vec2 sp0 = floor((fq - gd / max(1.0, length(gd)) * 14.0 * uSkyPx * exp(-air * 16.0)) / uSkyPx);
     // four sheets at four depths; the clouds' three inks are laid a little out of register, and
     // the register drifts as the globe turns
     vec3 sk = texelFetch(tSky, skt(sp0 + uSkyO[0]), 0).rgb;
@@ -326,6 +331,17 @@ void main() {
       vec2 sp = sp0 - uMet.xy, dr = normalize(uMet.zw);
       float al = dot(sp, dr), ac = abs(sp.x * dr.y - sp.y * dr.x), hd = uMetT * length(uMet.zw), tl = 26.0;
       if (ac < 0.71 && al <= hd && al > hd - tl) sk = max(sk, uInk * (0.2 + 0.75 * pow(1.0 - (hd - al) / tl, 2.0)) * (1.0 - smoothstep(0.7, 1.0, uMetT)));
+    }
+    { // (Raven, of the halo: "like pollenated fire") a warm corona in stepped bands, licking
+      // out unevenly round the rim, and breaking into golden motes that drift away from it
+      vec2 hp = floor(fq / uSkyPx), dn = gd / max(1.0, length(gd)); float hd = (BAY[int(mod(hp.x, 4.0)) + 4 * int(mod(hp.y, 4.0))] + 0.5) / 16.0;
+      float side = 0.45 + 0.55 * max(0.0, dot(dn, uSun)), an = atan(dn.y, dn.x);
+      float lick = 0.35 + 1.5 * vn1(an * 9.0 + uTm * 0.21) * vn1(an * 23.0 - uTm * 0.33 + 4.0);
+      float hl = floor(exp(-air * 20.0 / (side * lick + 0.08)) * 5.0 * (0.55 + 0.45 * side) + hd) / 5.0;
+      sk += mix(uHalo2, uHalo, hl) * hl * 0.7;
+      vec2 mq = floor(hp - dn * (uTm * 2.2 + 30.0 * vn1(an * 40.0)));
+      float mh = fract(sin(dot(mq, vec2(12.9898, 78.233))) * 43758.5453);
+      if (air > 0.006 && mh > 1.0 - 0.1 * exp(-air * 6.0) * side * (0.5 + lick * 0.5)) sk = max(sk, mix(uHalo2, uHalo, mh > 0.995 ? 1.0 : 0.3) * (0.35 + 0.6 * exp(-air * 5.0)));
     }
     o = vec4(sk, 1.0); return;
   }
@@ -342,6 +358,9 @@ void main() {
     if (mod(hb.x - hb.y, 4.0) < 1.0 && (t - 0.4) * 4.0 > dd) k = 1.0;
     if (mod(hb.y, 3.0) < 1.0 && (t - 0.7) * 4.0 > dd) k = 1.0;
     g.rgb = mix(g.rgb, uBg, (0.22 * t + 0.34 * k) * uLs);
+    // (item 748) the air seen edge on: a thin lit line inside the rim, on the sun's side
+    float lit = max(0.0, dot((fc - uGlobe.xy) / max(1.0, length(fc - uGlobe.xy)), uSun));
+    if (rr > 0.972 && lit * 1.3 > dd + 0.2) g.rgb = mix(g.rgb, uHalo, 0.34 * lit);
   }
   g = over(g, texture(tMap, uv)); g = over(g, texture(tSpark, uv));
   o = g;
@@ -568,6 +587,11 @@ void main() {
       const ph = PJ.lon0 * 3, pv = PJ.lat0 * 5;
       const O = [at(1, 0, 0), at(2, Math.sin(ph) * 5, Math.cos(pv) * 3), at(2, Math.sin(ph + 2.1) * 5, Math.cos(pv + 2.1) * 3), at(2, Math.sin(ph + 4.2) * 5, Math.cos(pv + 4.2) * 3), at(2, Math.sin(ph * 0.7 + 1) * 9, Math.sin(pv * 0.8) * 6), at(3, 0, 0)];
       gl.uniform1f(u("uSkyPx"), sp); gl.uniform1f(u("uH"), h); gl.uniform3f(u("uGlobe"), w / 2, h / 2, PJ.S * dpr); gl.uniform1f(u("uLb"), HATCH.lb * dpr); gl.uniform1f(u("uLs"), HATCH.ls);
+      // where the sun stands on the screen, for the halo's bright side (upper left when the night is off)
+      let sx = -0.6, sy = -0.8;
+      if (nightOn() && NIGHT.phase !== null) { const sn = sunDir(), ls = Math.asin(Math.max(-1, Math.min(1, sn[0]))), dl = Math.atan2(sn[2], sn[1]) - PJ.lon0, c = Math.cos(ls), X = c * Math.sin(dl), Y = Math.cos(PJ.lat0) * Math.sin(ls) - Math.sin(PJ.lat0) * c * Math.cos(dl), n = Math.hypot(X, Y); if (n > 0.05) { sx = X / n; sy = -Y / n; } }
+      gl.uniform2f(u("uSun"), sx, sy); gl.uniform3fv(u("uHalo"), c3("yellow").map((v, k) => v * 0.7 + c3("fg")[k] * 0.3)); gl.uniform3fv(u("uHalo2"), c3("orange"));
+      gl.uniform1f(u("uTm"), skyQuiet() ? 0 : Math.floor(performance.now() / 250) * 0.25 % 4000);
       gl.uniform2fv(u("uSkyO[0]"), O.flat());
     }
     gl.uniform1i(u("uSky"), sky ? 1 : 0);
@@ -597,6 +621,8 @@ void main() {
     const now = performance.now();
     if (SKY.met) { PJ.dirty |= 16; if (now - SKY.met.t0 > SKY.met.ms) SKY.met = null; return; }
     if (skyQuiet()) { SKY.next = 0; return; }
+    // the corona's slow drift: four paintings a second, no more
+    const tk = Math.floor(now / 250); if (tk !== SKY.tick) { SKY.tick = tk; PJ.dirty |= 16; }
     if (!SKY.next) SKY.next = now + 9000 + Math.random() * 30000;
     if (now >= SKY.next) { SKY.next = 0; skyFall(); }
   }
