@@ -1115,6 +1115,9 @@ pub extern "C" fn ground_layer(k: u32) -> *const u8 {
             // where each tile lies on the sphere, three signed bytes (x 127) a tile: the first
             // axis is the pole, as latitude is measured. For the page's day and night (item 397)
             9 => b64(&(0..n).flat_map(|i| strata_sim::ground::tile_point(ww, wh, i % ww, i / ww).map(|c| (c * 127.0).round().clamp(-127.0, 127.0) as i8 as u8)).collect::<Vec<u8>>()),
+            // how far each tile's warmest and coldest months stand from its mean, in degrees: the
+            // year is a cosine between them (land.rs season_months). For the page's seasons (item 684)
+            10 => byte(&|i| (((gr.twarm[i] - gr.tcold[i]) / 2.0) as f64).round().clamp(0.0, 255.0) as u8),
             _ => String::new(),
         })
     })
