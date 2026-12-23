@@ -1207,6 +1207,8 @@ details.rread > div { margin-top: 0.3em; }
   body:not(.choosing) .side .border > .bs button { font-size: var(--ld-s, 0.75em); font-family: var(--font-data); min-height: 1.7em; padding: 0.05em 0.5em; white-space: nowrap; }
 }
 .stats.tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* (item 721) a save that came back changed: the kept game and the replayed one, a row of badges each */
+.card .drift .lbl { display: inline-block; min-width: 4.6em; color: var(--dim); }
 /* the region's nine figures as tiles (Region) */
 #pane-region .stats { gap: 0.35em; }
 #pane-region .stats > div { padding: 0.25em 0.55em 0.3em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); }
