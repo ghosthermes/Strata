@@ -301,23 +301,57 @@ fn window(from: &Sim, year: i32, span: i32, at: &[usize], first: &dyn Fn(&mut Si
     (out, uses)
 }
 
-/// Every option of one mode, measured as forks along one idle game in each world.
-fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode, Opt)]) -> Vec<Row> {
-    let mine: Vec<&(String, Mode, Opt)> = opts.iter().filter(|o| o.1 == mode).collect();
-    // per option: summed outcomes with and without, uses, forks
-    let mut sums: Vec<([f64; N], [f64; N], u32, u32)> = vec![([0.0; N], [0.0; N], 0, 0); mine.len()];
+/// What one fork read for one option: its place in the mode's list, every outcome with the
+/// option and without it, and how often it was used.
+struct Fork {
+    n: usize,
+    with: [f64; N],
+    without: [f64; N],
+    uses: u32,
+}
+
+/// The copy an option is compared with, where several options of one fork share it (item 650).
+/// Thesis: each option plays its own copy that leaves the world alone. Counter, at 0.154:
+/// every act, work, building and apparatus at the seat played the same ten quiet years again,
+/// each line the same temple town, each war lever the same war, each answer to a dilemma the
+/// same letting-pass. Synthesis: a copy is played once in a fork and kept under what makes it
+/// what it is. The engine tells one history from one world, so every figure is the same to
+/// the last bit (`WHY=1` on the example, compared with the table from before).
+#[derive(Clone, Copy, PartialEq)]
+enum Quiet {
+    /// Ten years left alone, read in one place.
+    Site(usize),
+    /// The seat with its temple, left to speak as it did.
+    Line,
+    /// The war both copies are in (a people's war or her own), its levers left where they rest.
+    War(bool),
+    /// A dilemma let pass, the seat given this much (the bits of the sum).
+    Dilemma(usize, u64),
+    /// A decision not taken, the seat given this much.
+    Decision(u64),
+}
+
+fn kept(quiets: &mut Vec<(Quiet, [f64; N])>, key: Quiet, play: impl FnOnce() -> [f64; N]) -> [f64; N] {
+    if let Some(q) = quiets.iter().find(|q| q.0 == key) {
+        return q.1;
+    }
+    let q = play();
+    quiets.push((key, q));
+    q
+}
+
+/// Every option of one mode, measured as forks along one idle game in one world. The forks come
+/// back in the order they were made, so adding them up world by world gives the sums the gate
+/// has always judged, whichever world was played first.
+fn measure_world(base: &Sim, home: usize, start: i32, mode: Mode, mine: &[&(String, Mode, Opt)]) -> Vec<Fork> {
+    let mut forks: Vec<Fork> = vec![];
     let mut add = |n: usize, with: ([f64; N], u32), without: &[f64; N], used: u32| {
-        for j in 0..N {
-            sums[n].0[j] += with.0[j];
-            sums[n].1[j] += without[j];
-        }
-        sums[n].2 += with.1 + used;
-        sums[n].3 += 1;
+        forks.push(Fork { n, with: with.0, without: *without, uses: with.1 + used });
     };
     let nothing = |_: &mut Sim| {};
-    for (base, home) in bases {
+    {
         let mut sim = base.clone();
-        sim.take_seat(*home, start + 1);
+        sim.take_seat(home, start + 1);
         // (what the realm's last rulers carried, kept aside for the congress, which amends it)
         let inherited: Vec<usize> = sim.seat.as_ref().map(|s| s.enacted.clone()).unwrap_or_default();
         if let Some(s) = sim.seat.as_mut() {
@@ -350,6 +384,7 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                 None => vec![],
             };
             let mut quiet_abroad: Option<[f64; N]> = None;
+            let mut quiets: Vec<(Quiet, [f64; N])> = vec![];
             for (n, (_, _, opt)) in mine.iter().enumerate() {
                 match opt {
                     Opt::Dilemma(d, k) if dilemmas()[*d].special => {
@@ -368,8 +403,8 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                             s.answer(a);
                         };
                         let with = window(&sim, y, ONCE, &[j], &|s: &mut Sim| take(s, *k), None);
-                        let without = window(&sim, y, ONCE, &[j], &|s: &mut Sim| take(s, last), None);
-                        add(n, with, &without.0, 1);
+                        let without = kept(&mut quiets, Quiet::Dilemma(*d, grant.to_bits()), || window(&sim, y, ONCE, &[j], &|s: &mut Sim| take(s, last), None).0);
+                        add(n, with, &without, 1);
                     }
                     Opt::Dilemma(d, k) => {
                         // Measured whenever the idle game raises it, against letting it pass (its last
@@ -391,8 +426,8 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                             s.answer(a);
                         };
                         let with = window(&sim, y, ONCE, &[at], &|s: &mut Sim| take(s, *k), None);
-                        let without = window(&sim, y, ONCE, &[at], &|s: &mut Sim| take(s, last), None);
-                        add(n, with, &without.0, 1);
+                        let without = kept(&mut quiets, Quiet::Dilemma(*d, grant.to_bits()), || window(&sim, y, ONCE, &[at], &|s: &mut Sim| take(s, last), None).0);
+                        add(n, with, &without, 1);
                     }
                     Opt::Decision(d) if due && !sim.decision_open_here(*d) => {}
                     Opt::Decision(d) if due => {
@@ -403,8 +438,8 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                             }
                         };
                         let with = window(&sim, y, ONCE, &realm, &|s: &mut Sim| { pay(s); s.decide(*d, y); }, None);
-                        let without = window(&sim, y, ONCE, &realm, &|s: &mut Sim| pay(s), None);
-                        add(n, with, &without.0, 1);
+                        let without = kept(&mut quiets, Quiet::Decision(cost.to_bits()), || window(&sim, y, ONCE, &realm, &|s: &mut Sim| pay(s), None).0);
+                        add(n, with, &without, 1);
                     }
                     Opt::Drive(k) if due => {
                         // (begun once, as a decision is, and measured over its years at the seat;
@@ -542,8 +577,8 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                             }
                         };
                         let with = window(&base, y, ONCE, &realm, &set, None);
-                        let without = window(&base, y, ONCE, &realm, &nothing, None);
-                        add(n, (with.0, 1), &without.0, 1);
+                        let without = kept(&mut quiets, Quiet::War(defend), || window(&base, y, ONCE, &realm, &nothing, None).0);
+                        add(n, (with.0, 1), &without, 1);
                     }
                     Opt::Line(_) if due => {
                         let home = sim.seat.as_ref().map(|s| s.region).unwrap_or(realm[0]);
@@ -551,7 +586,7 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                         if base.regions[home].app.iter().all(|&l| l == 0) {
                             base.regions[home].app[crate::superstructure::TEMPLE] = 1;
                         }
-                        let q = window(&base, y, HELD, &[home], &nothing, None).0;
+                        let q = kept(&mut quiets, Quiet::Line, || window(&base, y, HELD, &[home], &nothing, None).0);
                         let with = window(&base, y, HELD, &[home], &nothing, Some(opt));
                         add(n, with, &q, 0);
                     }
@@ -571,7 +606,7 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
                             _ => Some(home),
                         };
                         let Some(site) = site else { continue };
-                        let q = window(&sim, y, HELD, &[site], &nothing, None).0;
+                        let q = kept(&mut quiets, Quiet::Site(site), || window(&sim, y, HELD, &[site], &nothing, None).0);
                         let with = window(&sim, y, HELD, &[site], &nothing, Some(opt));
                         add(n, with, &q, 0);
                     }
@@ -617,7 +652,7 @@ fn measure(bases: &[(Sim, usize)], start: i32, mode: Mode, opts: &[(String, Mode
             sim.step(y);
         }
     }
-    mine.iter().zip(sums).map(|((name, m, _), (with, without, uses, forks))| row(name.clone(), *m, with, without, uses, forks)).collect()
+    forks
 }
 
 fn row(name: String, mode: Mode, with: [f64; N], without: [f64; N], uses: u32, forks: u32) -> Row {
@@ -805,27 +840,66 @@ fn report_from(pick: &dyn Fn(&str) -> bool, from: u64) -> Vec<Row> {
     let opts: Vec<(String, Mode, Opt)> = options().into_iter().filter(|o| pick(&o.0)).collect();
     // (`BITE_FROM=n`, native only: sixteen other worlds, from seed n, alone)
     let from: u64 = std::env::var("BITE_FROM").ok().and_then(|x| x.parse().ok()).unwrap_or(from);
-    let one = |mode: Mode| -> Vec<Row> {
-        let start = start_of(mode);
-        // each world's history up to the start is made once and shared by every option tried from it
-        let bases: Vec<(Sim, usize)> = WORLDS.map(|w| w + from - 1)
-            .iter()
-            .filter_map(|&seed| {
-                let mut sim = Sim::new(generate(seed, 24), seed);
-                for y in 1..=start {
-                    sim.step(y);
-                }
-                seat_for(&sim, mode).map(|h| (sim, h))
+    // One piece of work is one world under one order: its history up to the start, then every
+    // option of that order forked along its idle game. (To 0.98 one thread did it all; from
+    // 0.99.0 each order had a thread of its own, and the check waited on the slowest order
+    // with the other cores idle. Item 650: the pieces are handed to as many threads as the
+    // machine has cores, each taking the next when it is free.) The pieces share nothing, and
+    // their forks are added up in the old order, order by order and world by world, so the
+    // report is the same whatever runs first and however many cores there are.
+    let modes = [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate];
+    let seeds = WORLDS.map(|w| w + from - 1);
+    let mine: Vec<Vec<&(String, Mode, Opt)>> = modes.iter().map(|&m| opts.iter().filter(|o| o.1 == m).collect()).collect();
+    let pieces: Vec<(usize, u64)> = (0..modes.len()).flat_map(|m| seeds.iter().map(move |&seed| (m, seed))).collect();
+    let one = |&(m, seed): &(usize, u64)| -> Option<Vec<Fork>> {
+        // (an order none of whose options is picked has nothing to play: the second set of
+        // worlds, or one part of the gate)
+        if mine[m].is_empty() {
+            return None;
+        }
+        let (mode, start) = (modes[m], start_of(modes[m]));
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=start {
+            sim.step(y);
+        }
+        seat_for(&sim, mode).map(|home| measure_world(&sim, home, start, mode, &mine[m]))
+    };
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(pieces.len());
+    let mut done: Vec<(usize, Option<Vec<Fork>>)> = std::thread::scope(|sc| {
+        let hs: Vec<_> = (0..cores)
+            .map(|_| {
+                sc.spawn(|| {
+                    let mut mine = vec![];
+                    loop {
+                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some(piece) = pieces.get(i) else { break mine };
+                        mine.push((i, one(piece)));
+                    }
+                })
             })
             .collect();
-        if bases.is_empty() { vec![] } else { measure(&bases, start, mode, &opts) }
-    };
-    // Each order is measured on its own thread (0.99.0: generator 3's worlds are half again as
-    // many regions, and the check ran an hour on one). The orders share nothing, and the rows
-    // come back in the same order, so the report is the same whatever runs first.
-    let modes = [Mode::Tributary, Mode::Capitalist, Mode::Communal, Mode::Directorate];
-    std::thread::scope(|sc| {
-        let hs: Vec<_> = modes.iter().map(|&m| sc.spawn(move || one(m))).collect();
         hs.into_iter().flat_map(|h| h.join().expect("a bite thread")).collect()
-    })
+    });
+    done.sort_by_key(|d| d.0);
+    let mut rows = vec![];
+    for (m, &mode) in modes.iter().enumerate() {
+        // per option: summed outcomes with and without, uses, forks
+        let mut sums: Vec<([f64; N], [f64; N], u32, u32)> = vec![([0.0; N], [0.0; N], 0, 0); mine[m].len()];
+        let worlds: Vec<&Vec<Fork>> = done.iter().filter(|d| pieces[d.0].0 == m).filter_map(|d| d.1.as_ref()).collect();
+        // (an order no world seats has no rows, as it had none before)
+        if worlds.is_empty() {
+            continue;
+        }
+        for f in worlds.into_iter().flatten() {
+            for j in 0..N {
+                sums[f.n].0[j] += f.with[j];
+                sums[f.n].1[j] += f.without[j];
+            }
+            sums[f.n].2 += f.uses;
+            sums[f.n].3 += 1;
+        }
+        rows.extend(mine[m].iter().zip(sums).map(|((name, _, _), (with, without, uses, forks))| row(name.clone(), mode, with, without, uses, forks)));
+    }
+    rows
 }
