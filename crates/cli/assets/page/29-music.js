@@ -23,6 +23,11 @@
   // soundtrack. this dynamic system is really beautiful and should be included as a playground in
   // the main menu." Nine songs: the title theme, one for each order, and one each for war, want,
   // unrest and plenty. The playground is soundtrackCard, below.
+  // Raven, later the same evening: "add another 3 instrument set options. various retro styles.
+  // I'm feeling final fantasy... perhaps others?", "pokemon?". Three more sets, each a kind of old
+  // machine and no one game's sound: Crystal is the 16-bit cartridge orchestra (harp, pan pipe,
+  // trumpet, strings, an echo on everything), Arcade is two-operator FM, Handheld is two pulses, a
+  // coarse wave for the bass and noise for drums, with no pad at all.
   // strata-music: begin
   (function (root) {
   'use strict';
@@ -36,7 +41,10 @@
   const SETS = {
     cart: { name: 'Cartridge', map: {}, bass: 'round', send: 1, drums: 1, tempo: 1, shift: 0 },
     hall: { name: 'Hall', map: HALL, bass: 'upright', send: 0.6, drums: 0.75, tempo: 1, shift: 0 },
-    haze: { name: 'Haze', map: HALL, bass: 'sub', send: 0.5, drums: 0.6, tempo: 0.86, shift: -2, gain: 0.5 }   // (its room and echo add up: measured, half brings it level with the others)
+    haze: { name: 'Haze', map: HALL, bass: 'sub', send: 0.5, drums: 0.6, tempo: 0.86, shift: -2, gain: 0.5 },   // (its room and echo add up: measured, half brings it level with the others)
+    crystal: { name: 'Crystal', map: { saw: 'cstr', pulse: 'pan', reed: 'oboe', pluck: 'harp', radio: 'trumpet', bell: 'celesta', brass: 'trumpet', sq: 'harp' }, bass: 'upright', send: 0.5, drums: 0.8, tempo: 1, shift: 0, room: 0.14, echo: { t: 0.27, fb: 0.38, mix: 0.3 } },
+    arcade: { name: 'Arcade', map: { saw: 'fmlead', pulse: 'fmlead', reed: 'fmreed', pluck: 'fmpluck', choir: 'fmorgan', radio: 'fmbrass', bell: 'fmbell', brass: 'fmbrass', sq: 'fmpluck' }, bass: 'fmbass', send: 0.5, drums: 1, tempo: 1, shift: 0, room: 0.06 },
+    handheld: { name: 'Handheld', map: { saw: 'p50', choir: 'p50', radio: 'pulse', bell: 'blip', brass: 'p50', pluck: 'blip', sq: 'blip' }, bass: 'wave', send: 0, drums: 0.8, tempo: 1, shift: 0, pad: 0, noise: 1, gain: 1.3, echo: { t: 0.17, fb: 0.2, mix: 0.3 } }
   };
   // A piece: bpm and div (steps to a beat), spb (steps to a bar), the scale for each mood, sections
   // (chord roots by bar; [a, b] is two chords to the bar), parts, and a form (which parts play each
@@ -267,7 +275,7 @@
   const note = (deg, oct, ctx) => { const sc = ctx.scale, o = Math.floor(deg / 7), i = ((deg % 7) + 7) % 7; return ctx.tonic + 12 * ((oct || 0) + o) + sc[i]; };
 
   // --- the instruments ---
-  let A = null, N = null, tuneG = null, fadeG = null, duckG = null, drumG = null, bassG = null, padG = null, noiseBuf = null, PW25 = null, PW12 = null, SET = SETS.haze;   // (Raven, 22 Dec, on the bench: "the runescape haze version is perfect imo")
+  let A = null, N = null, tuneG = null, fadeG = null, duckG = null, drumG = null, bassG = null, padG = null, noiseBuf = null, PW25 = null, PW12 = null, PW50 = null, WAVE = null, SET = SETS.haze;   // (Raven, 22 Dec, on the bench: "the runescape haze version is perfect imo")
   const path = {};
   function pulseWave(duty) { const n = 32, re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) re[k] = 2 * Math.sin(k * Math.PI * duty) / (k * Math.PI); return A.createPeriodicWave(re, im); }
   function ensure() {
@@ -295,6 +303,15 @@
     const zd = A.createGain(); zd.gain.value = 0.8; tuneG.connect(path.haze).connect(zl).connect(wow).connect(zd).connect(fadeG);
     const zs = A.createGain(); zs.gain.value = 0.75; wow.connect(zs).connect(room);
     const ze = A.createDelay(1), zf = A.createGain(), zel = lp(1600), zo = A.createGain(); ze.delayTime.value = 0.43; zf.gain.value = 0.38; zo.gain.value = 0.3; wow.connect(ze).connect(zel).connect(zf).connect(ze); zel.connect(zo).connect(fadeG);
+    // the later sets: straight through, a share to the room, and each set's own echo
+    for (const k in SETS) {
+      if (path[k]) continue; const q = SETS[k]; path[k] = A.createGain(); tuneG.connect(path[k]).connect(fadeG);
+      if (q.room) { const r = A.createGain(); r.gain.value = q.room; path[k].connect(r).connect(room); }
+      if (q.echo) { const d = A.createDelay(1), fb = A.createGain(), l = lp(2600), o = A.createGain(); d.delayTime.value = q.echo.t; fb.gain.value = q.echo.fb; o.gain.value = q.echo.mix; path[k].connect(d).connect(l).connect(fb).connect(d); l.connect(o).connect(fadeG); }
+    }
+    PW50 = pulseWave(0.5); const wr = new Float32Array(17), wi = new Float32Array(17), stair = Array.from({ length: 32 }, (_, n) => Math.round((n < 16 ? n : 31 - n)) / 7.5 - 1);
+    for (let h = 1; h < 17; h++) for (let n = 0; n < 32; n++) { wr[h] += stair[n] * Math.cos(2 * Math.PI * h * n / 32) / 16; wi[h] += stair[n] * Math.sin(2 * Math.PI * h * n / 32) / 16; }
+    WAVE = A.createPeriodicWave(wr, wi);
     applySet();
     noiseBuf = A.createBuffer(1, A.sampleRate, A.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     PW25 = pulseWave(0.25); PW12 = pulseWave(0.125);
@@ -342,9 +359,39 @@
     glock(t, m, dur, v, p) { const len = Math.max(1.1, dur * 1.5), g = ring(t, len, 0.05 * v), o2 = osc('sine', hz(m) * 3, t, t + len + 0.05), g2 = ring(t, len * 0.4, 0.25); osc('sine', hz(m), t, t + len + 0.05).connect(g); o2.connect(g2).connect(g); send(g, p); },
     // a horn heard from far off
     horn(t, m, dur, v, p) { const end = t + dur + 0.5, f = lp(450, 0.8), g = shape(t, dur, 0.07 * v, 0.09, 0.9, 0.25), s = A.createGain(); s.gain.value = 0.25; f.frequency.setValueAtTime(450, t); f.frequency.linearRampToValueAtTime(1100, t + 0.14); f.frequency.setTargetAtTime(750, t + 0.14, 0.4); for (const d of [-4, 4]) osc('triangle', hz(m), t, end, d).connect(f); osc('sawtooth', hz(m), t, end).connect(s).connect(f); f.connect(g); send(g, p); },
+    // Crystal's instruments. Strings that speak sooner and brighter than Hall's
+    cstr(t, m, dur, v, p) { const end = t + dur + 0.6, f = lp(1900), g = shape(t, dur, 0.03 * v, 0.07, 0.85, 0.3); for (const d of [-8, 0, 7]) osc('sawtooth', hz(m), t, end, d).connect(f); f.connect(g); send(g, p); },
+    // a pan pipe: a sine with a puff of air on every note
+    pan(t, m, dur, v, p) { const end = t + dur + 0.3, o = osc('sine', hz(m), t, end), o2 = osc('triangle', hz(m) * 2, t, end), g2 = A.createGain(), g = shape(t, dur, 0.085 * v, 0.02, 0.8, 0.12); g2.gain.value = 0.12; vib([o], t, dur, 10); o.connect(g); o2.connect(g2).connect(g);
+      const n = A.createBufferSource(), nf = A.createBiquadFilter(), ng = ring(t, 0.09, 0.03 * v); n.buffer = noiseBuf; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = Math.min(hz(m) * 3, 5500); nf.Q.value = 1.2; n.connect(nf).connect(ng).connect(g); n.start(t, Math.random() * 0.5); n.stop(t + 0.15); send(g, p); },
+    // a trumpet: one saw, quick to speak, a filter that opens
+    trumpet(t, m, dur, v, p) { const end = t + dur + 0.3, o = osc('sawtooth', hz(m), t, end), f = lp(700, 1.5), g = shape(t, dur, 0.05 * v, 0.025, 0.85, 0.12); f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(2400, t + 0.06); f.frequency.setTargetAtTime(1700, t + 0.06, 0.2); vib([o], t, dur, 8); o.connect(f).connect(g); send(g, p); },
+    // a celesta: a sine and a high partial that dies at once
+    celesta(t, m, dur, v, p) { const len = Math.max(0.8, dur * 1.3), g = ring(t, len, 0.055 * v), o2 = osc('sine', hz(m) * 4, t, t + 0.3), g2 = ring(t, 0.18, 0.3); osc('sine', hz(m), t, t + len + 0.05).connect(g); o2.connect(g2).connect(g); send(g, p); },
+    // Arcade's instruments: one sine bending another (see fm)
+    fmlead(t, m, dur, v, p) { fm(t, m, dur, 0.05 * v, p, { ratio: 1, idx: 2.2, hold: 0.7, a: 0.008, r: 0.1, vib: 9 }); },
+    fmreed(t, m, dur, v, p) { fm(t, m, dur, 0.045 * v, p, { ratio: 3, idx: 1.3, hold: 0.8, a: 0.03, r: 0.12, vib: 6 }); },
+    fmorgan(t, m, dur, v, p) { fm(t, m, dur, 0.04 * v, p, { ratio: 2, idx: 0.9, hold: 1, a: 0.02, r: 0.15 }); },
+    fmbrass(t, m, dur, v, p) { fm(t, m, dur, 0.05 * v, p, { ratio: 1, idx: 3.2, hold: 0.75, a: 0.05, r: 0.14, swell: 1 }); },
+    fmpluck(t, m, dur, v, p) { fm(t, m, Math.max(0.3, dur), 0.06 * v, p, { ratio: 2, idx: 3, fall: 0.12, ring: 1 }); },
+    fmbell(t, m, dur, v, p) { fm(t, m, Math.max(1, dur * 1.4), 0.045 * v, p, { ratio: 3.5, idx: 2.4, fall: 0.5, ring: 1 }); },
+    // Handheld's instruments. A half-wide pulse with a late wobble
+    p50(t, m, dur, v, p) { const end = t + dur + 0.2, o = osc(PW50, hz(m), t, end), g = shape(t, dur * 0.92, 0.035 * v, 0.004, 0.7, 0.04); vib([o], t, dur, 12); o.connect(g); send(g, p); },
+    // an eighth-wide pulse that dies fast
+    blip(t, m, dur, v, p) { const o = osc(PW12, hz(m), t, t + 0.3), g = ring(t, Math.min(0.22, Math.max(0.1, dur)), 0.04 * v); o.connect(g); send(g, p); },
     // a short plain square: the works running
     sq(t, m, dur, v, p) { const o = osc('square', hz(m), t, t + 0.25), f = lp(2000), g = ring(t, 0.16, 0.03 * v); o.connect(f).connect(g); send(g, p); }
   };
+  // two-operator FM: the modulator at ratio times the note bends the carrier by idx; fall is how fast the bend dies
+  function fm(t, m, dur, peak, p, o) {
+    const f = hz(m), len = o.ring ? dur : dur + (o.r || 0.1) * 3, c = osc('sine', f, t, t + len + 0.05), mo = osc('sine', f * o.ratio, t, t + len + 0.05), mg = A.createGain();
+    const g = o.ring ? ring(t, dur, peak) : shape(t, dur, peak, o.a, o.hold, o.r);
+    if (o.fall) { mg.gain.setValueAtTime(f * o.idx, t); mg.gain.exponentialRampToValueAtTime(f * 0.05, t + o.fall); }
+    else if (o.swell) { mg.gain.setValueAtTime(f * 0.3, t); mg.gain.linearRampToValueAtTime(f * o.idx, t + 0.09); mg.gain.setTargetAtTime(f * o.idx * 0.6, t + 0.09, 0.25); }
+    else { mg.gain.setValueAtTime(f * o.idx, t); mg.gain.setTargetAtTime(f * o.idx * 0.6, t, 0.2); }
+    if (o.vib) vib([c, mo], t, dur, o.vib);
+    mo.connect(mg).connect(c.frequency); c.connect(g); send(g, p);
+  }
   function hit(t, len, peak, type, f0, f1, q) { const s = A.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = A.createBiquadFilter(); f.type = type; f.Q.value = q || 0.8; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + len); const g = ring(t, len, peak); s.connect(f).connect(g).connect(drumG); s.start(t, Math.random() * 0.5); s.stop(t + len + 0.05); return g; }
   function thud(t, len, peak, f0, f1) { const o = A.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); const g = ring(t, len, peak); o.connect(g).connect(drumG); o.start(t); o.stop(t + len + 0.05); return g; }
   const DRUM = {
@@ -369,10 +416,18 @@
     // Hall: a plucked string bass, round, dying away
     upright(t, m, len, v) { const d = Math.max(0.4, len * 1.15), f = lp(700, 0.8), g = ring(t, d, 0.2 * v), a = A.createGain(), b = A.createGain(); a.gain.value = 0.5; b.gain.value = 0.07; f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(240, t + 0.25); osc('sine', hz(m), t, t + d + 0.05).connect(f); osc('triangle', hz(m), t, t + d + 0.05).connect(a).connect(f); osc('sawtooth', hz(m), t, t + d + 0.05).connect(b).connect(f); f.connect(g).connect(bassG); },
     // Haze: a soft low hum that swells into each note
-    sub(t, m, len, v) { const d = len * 0.95, f = lp(420), g = A.createGain(), a = A.createGain(); a.gain.value = 0.3; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.17 * v, t + 0.04); g.gain.setTargetAtTime(0.0001, t + d, 0.09); osc('sine', hz(m), t, t + d + 0.6).connect(f); osc('triangle', hz(m), t, t + d + 0.6).connect(a).connect(f); f.connect(g).connect(bassG); }
+    sub(t, m, len, v) { const d = len * 0.95, f = lp(420), g = A.createGain(), a = A.createGain(); a.gain.value = 0.3; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.17 * v, t + 0.04); g.gain.setTargetAtTime(0.0001, t + d, 0.09); osc('sine', hz(m), t, t + d + 0.6).connect(f); osc('triangle', hz(m), t, t + d + 0.6).connect(a).connect(f); f.connect(g).connect(bassG); },
+    // Arcade: an FM bass, a hard start that rounds off at once
+    fmbass(t, m, len, v) { const d = Math.min(len * 0.9, 0.45), f = hz(m), c = osc('sine', f, t, t + d + 0.2), mo = osc('sine', f, t, t + d + 0.2), mg = A.createGain(), g = A.createGain(); mg.gain.setValueAtTime(f * 3.5, t); mg.gain.exponentialRampToValueAtTime(f * 0.3, t + 0.09); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.19 * v, t + 0.005); g.gain.setTargetAtTime(0.0001, t + d, 0.03); mo.connect(mg).connect(c.frequency); c.connect(g).connect(bassG); },
+    // Handheld: the wave channel, a triangle in coarse steps
+    wave(t, m, len, v) { const d = len * 0.9, g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13 * v, t + 0.004); g.gain.setValueAtTime(0.13 * v, t + d); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.02); osc(WAVE, hz(m), t, t + d + 0.1).connect(g).connect(bassG); }
   };
+  // Handheld has no drum but noise: every hit is a burst, low for a kick, high for a hat
+  const NOISE = { kick: [0.09, 0.22, 'lowpass', 500, 90], frame: [0.12, 0.2, 'lowpass', 400, 100], tom: [0.14, 0.2, 'lowpass', 600, 150], snare: [0.09, 0.14, 'highpass', 1500], clap: [0.08, 0.12, 'highpass', 1800], knock: [0.04, 0.1, 'highpass', 2500], hat: [0.025, 0.07, 'highpass', 6000], click: [0.014, 0.07, 'highpass', 6000], clank: [0.05, 0.07, 'highpass', 4000] };
+  function drum(d, t, v) { if (SET.noise) { const n = NOISE[d]; hit(t, n[0], n[1] * v, n[2], n[3], n[4]); } else DRUM[d](t, v); }
   function bassNote(t, m, len, v) { while (m < 33) m += 12; BASS[st.bass || SET.bass](t, m, len, v); }
   function padChord(t, ctx, rootDeg, len, type) {
+    if (SET.pad === 0) return;   // (a machine with no voices to spare for a pad)
     const a = Math.min(1.4, len * 0.4);
     for (const d of type === 'fifth' ? [0, 4, 7] : [0, 2, 4]) {
       const m = note(rootDeg + d, -1, ctx), g = A.createGain();
@@ -437,8 +492,8 @@
     const pc = st.piece, ctx = st.ctx, f = pc.form[st.sec], w = st.w, sd = st.sd, s = st.step;
     if (st.turn) {   // two bars: the old tune gone, a roll that swells, a line that climbs into the new order
       const k = (2 - st.turn) * pc.spb + s, n = pc.spb * 2;
-      if (k === 0) { DRUM.kick(t, 1.2); DRUM.tom(t, 1); }
-      if (k >= pc.spb / 2) DRUM.snare(t, 0.25 + 0.9 * k / n);
+      if (k === 0) { drum('kick', t, 1.2); drum('tom', t, 1); }
+      if (k >= pc.spb / 2) drum('snare', t, 0.25 + 0.9 * k / n);
       if (st.turn === 1 && s % 2 === 0) VOICE[SET.map.brass || 'brass'](t, note(Math.round(s / 2 * 8 / pc.spb * 2) - 4, 0, ctx), sd * 2, 0.9, { send: 0.4 });
       return;
     }
@@ -455,7 +510,7 @@
         if ((at + late) % pc.spb === s && (at + late < pc.spb)) VOICE[st.voices[n]](t, note(chord + TONES[i], p.oct, ctx), len * sd, g, p);
       });
       else if (p.k === 'pad') { if (!st.mute.pad && (s === 0 || (s === pc.spb / 2 && Array.isArray(pc.sec[f.s][st.bar])))) padChord(t, ctx, chord, (Array.isArray(pc.sec[f.s][st.bar]) ? pc.spb / 2 : pc.spb) * sd, w.hunger ? 'fifth' : p.type); }
-      else if (p.k === 'drum') for (const d in r.kit) { const v = r.kit[d][s]; if (v) DRUM[d](t, v * g); }
+      else if (p.k === 'drum') for (const d in r.kit) { const v = r.kit[d][s]; if (v) drum(d, t, v * g); }
     }
   }
   function run() {
@@ -540,7 +595,7 @@
   const PART_NAME = { pad: "Pad", drone: "Drone", bass: "Bass", arp: "Running line", lead: "Tune", high: "Tune, an octave up", perc: "Soft drums", drum: "Drums", harm: "Second voice", low: "Low strings", bell: "Bell",
     vlords: "Lords' voice", vcapital: "Capital's voice", vcouncil: "Council's voice", vcouncil2: "Council's second voice", vdirect: "Directorate's voice",
     lute: "Lute", engine: "Works running", hymn: "Hymn", drill: "Drill snare", timp: "War drum", spark: "Bell on top", wardrum: "War drums", horn: "Horn", tick: "Tick" };
-  const VOICE_NAME = { saw: "soft saw", pulse: "pulse", reed: "reed pipe", pluck: "plucked string", choir: "voices", radio: "voice on a wire", bell: "bell", brass: "brass", sq: "square", strings: "strings", flute: "flute", oboe: "oboe", harp: "harp", pizz: "plucked strings", clav: "harpsichord", glock: "glockenspiel", horn: "far horn", round: "triangle bass", upright: "string bass", sub: "soft hum" };
+  const VOICE_NAME = { saw: "soft saw", pulse: "pulse", reed: "reed pipe", pluck: "plucked string", choir: "voices", radio: "voice on a wire", bell: "bell", brass: "brass", sq: "square", strings: "strings", flute: "flute", oboe: "oboe", harp: "harp", pizz: "plucked strings", clav: "harpsichord", glock: "glockenspiel", horn: "far horn", round: "triangle bass", upright: "string bass", sub: "soft hum", cstr: "strings", pan: "pan pipe", trumpet: "trumpet", celesta: "celesta", fmlead: "FM lead", fmreed: "FM reed", fmorgan: "FM organ", fmbrass: "FM brass", fmpluck: "FM pluck", fmbell: "FM bell", p50: "square pulse", blip: "blip", fmbass: "FM bass", wave: "wave channel" };
   var stkForce = {}, stkSong = null;
   function soundtrackCard(back) {
     pause();
@@ -575,6 +630,6 @@
   // a Soundtrack row on the title menu, under whatever rows it has
   const stkTitle = titleCard; titleCard = function () {
     const r = stkTitle.apply(this, arguments), d = $("card").querySelector(".decs");
-    if (d && !$("titlesound")) { const b = document.createElement("button"); b.id = "titlesound"; b.innerHTML = "<span>Soundtrack</span><small>nine songs, three sets of instruments, and the realm's conditions on switches</small>"; b.onclick = () => soundtrackCard(titleCard); const a = $("titleabout"); if (a) a.before(b); else d.append(b); }
+    if (d && !$("titlesound")) { const b = document.createElement("button"); b.id = "titlesound"; b.innerHTML = "<span>Soundtrack</span><small>nine songs, six sets of instruments, and the realm's conditions on switches</small>"; b.onclick = () => soundtrackCard(titleCard); const a = $("titleabout"); if (a) a.before(b); else d.append(b); }
     return r;
   };
