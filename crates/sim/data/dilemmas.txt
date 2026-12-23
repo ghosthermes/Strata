@@ -11,6 +11,8 @@
 # the table), law:<id> (1 while that law is in force), chunk:<id> (1 while that scriptlet is
 # under way in the region), after:<dilemma>/<n> (years since you gave that dilemma its nth
 # answer, counting from 0; 999 if you never did), reeling, calm.
+# lead (how far the working people of a council realm on the border out-live this realm's own:
+# 0.2 is a fifth better, 0 with none beside it).
 # urgent = yes: about something already under way. It is asked as soon as its tests hold,
 # without the three years between questions and without the dice.
 # Effects beyond the region: weary (years), front (the war's score, your way), bill (progress
@@ -571,7 +573,7 @@ title = Arrivals at the gates
 text = Families from beyond the border are camped outside {region}, more every week. Some fled a war, some heard there was work. They are asking to be let in for good.
 option = House them | 150 | hunger -0.2, v +0.04 | The granaries of {region} were opened to the newcomers camped at its gates.
 option = Set them to work | 0 | v +0.14, w -0.15 | The newcomers at {region} were taken on at whatever the works would pay.
-option = Turn them back | 20 | turn +0.8, v +0.09, militia +0.2 | The newcomers at {region} were marched back to the border.
+option = Turn them back | 20 | sendback +0.8, v +0.09, militia +0.2 | The newcomers at {region} were marched back to the border.
 option = Let them find their own way | 0 | | The newcomers at {region} were left to find work and bread as they could.
 
 [hedges]
@@ -607,11 +609,11 @@ option = Let the houses fail | 0 | bank +1 | The houses of {region} were left to
 
 [trust_corner]
 mode = capitalist
-when = conc > 0.6, hunger > 0.2
+when = cartel > 0, hunger > 0.2
 cooldown = 12
 voice = mid aware
 title = A trust corners the market
-text = A few houses hold most of the plant at {region}, and they have bought up the season's flour to sell it dear. Bread is short there.
+text = The great houses of {region} sell as one. They have bought up the season's flour to sell it dear, and bread is short there.
 option = Buy the trust out for the treasury | 90 | trust +2, hunger -0.1, capacity +0.06, ruling.org -0.05 | The treasury bought out the trust at {region}.
 option = Break it up by order | 20 | trust +1, hunger -0.06, tools +0.1, ruling.org -0.12 | The trust at {region} was broken up by order and its works sold off in parts.
 option = Let it stand | 0 | trust +3, hunger +0.08, ruling.org +0.08 | The trust at {region} was left standing. It set the price of bread.
@@ -640,3 +642,70 @@ text = The farms and shops of {region} that owe most are being sold up, and neig
 option = Stay the forced sales | 10 | gapfix 3, tools -0.06, ruling.org -0.08 | Forced sales were stayed at {region}.
 option = Lend to the small holders | 60 | gapfix 3, hunger -0.06, capacity +0.05 | The treasury lent to the small holders of {region}.
 option = Let the sales run | 0 | gapfix 4, tools +0.1, w -0.05, v -0.03 | The sales ran their course at {region}. The ruined went to the works for wages.
+
+# Items 783 and 784 (Ghosthermes, 22 Dec: "flavor and flair for my communist fans, across the
+# board for council gameplay and interacting with councils", mined from the expansion designs).
+# Thesis: the designs name the troubles each tendency was an answer to: the scissors between
+# town and village, emulation at the bench, the concession, the example a commune sets next
+# door. Counter: tendencies and congresses wait on her design gate, and a question that only
+# decorates fails the bite gate. Synthesis: each is a question over figures the engine already
+# keeps (want, tools, the cadre, the people's organisation), and the two for a commune's
+# neighbours are raised by the comparison that alarms every unplayed owning realm (`lead`):
+# the engine leaves the player's arms and border to her, so here she is asked.
+[scissors]
+mode = communal
+when = hunger > 0.1, clarity > 0.3
+cooldown = 12
+voice = ex aware
+title = The scissors open
+text = The farm assemblies around {region} have set what a plough costs them against what their grain fetches, and the gap has opened like scissors. They ask what the town sends back for the grain it takes.
+option = Send the town's next tools to the villages | 40 | tools -0.05, hunger -0.14, ex.org +0.06 | The works at {region} went short so the villages could have their tools.
+option = Pay more for grain | 80 | hunger -0.2, cadre.org -0.06 | The councils at {region} paid the villages more for their grain.
+option = Hold the plan's prices | 0 | tools +0.05, hunger +0.06, info +0.05 | The plan's prices held at {region}, and the villages went on counting.
+
+[emulation]
+mode = communal
+when = org > 0.35, hunger < 0.3
+cooldown = 10
+voice = ex vanguard
+title = A brigade asks for the banner
+text = A brigade at {region} has beaten its norm and asks for the banner. The planning office wants its record made the norm for every bench.
+option = Give the banner and leave the norm | 20 | tools +0.06, ex.org +0.08 | A brigade at {region} took the banner, and the norm stood.
+option = Make the record the norm | 0 | tools +0.12, hunger +0.06, cadre.org +0.05 | The brigade's record at {region} became every bench's norm.
+option = Say nothing of it | 0 | ex.org -0.03 | The brigade's record at {region} went unremarked.
+
+[concession]
+mode = communal
+when = hunger > 0.15, siege < 0.5
+cooldown = 14
+voice = ruling aware
+title = A trading house asks for a quay
+text = A trading house of the owning realms offers tools and a yearly rent for a quay of its own at {region}: its rules inside the fence, the councils' outside.
+option = Lease the quay | -120 | tools +0.1, hunger -0.08, cadre.org +0.06, ex.org -0.05 | The councils at {region} leased a quay to a trading house of the owning realms.
+option = Buy the tools outright | 150 | tools +0.12, hunger -0.03 | The councils at {region} bought the trading house's tools and kept the quay.
+option = Send the house away | 0 | info +0.03, hunger +0.02 | The trading house was sent away from {region}.
+
+[example_sheet]
+mode = tributary capitalist directorate
+when = lead > 0.05, clarity > 0.25
+cooldown = 10
+voice = ex aware
+title = A sheet from over the border
+text = A sheet is passing from hand to hand at {region}: what working people live on under the councils next door, set beside what they live on here.
+option = Put more on the table here | 100 | hunger -0.1, ex.org -0.04 | The commune's figures at {region} were answered with bread.
+option = Seize the sheets at the border posts | 30 | info -0.2, ex.org +0.06, militia +0.1 | The sheets from the commune were seized at the border posts of {region}.
+option = Let it be read | 0 | info +0.08, ex.org +0.03 | The commune's figures were read openly at {region}.
+
+[example_arms]
+major = yes
+mode = tributary capitalist directorate
+when = lead > 0.15
+cooldown = 14
+voice = ruling reaction
+omen = The commune's figures have reached the rulers of {region} as well as the ruled.
+title = The rulers ask for arms against the example
+text = The rulers of {region} have read the commune's figures too. They ask the realm to arm the border before the example is followed.
+option = Arm the border | 80 | militia +0.2, ruling.org +0.06 | The border at {region} was armed against the commune.
+option = Answer the example with bread | 120 | hunger -0.2, ex.org -0.05, ruling.org -0.05 | The rulers of {region} were refused their arms, and the money went on bread.
+option = Do neither | 0 | ruling.org -0.04, info +0.04 | Nothing was done at {region} about the commune next door.
+

@@ -231,7 +231,7 @@ impl Sim {
         for f in fx.iter().filter(|f| f.var == "settle") {
             self.send_settlers(i, f.delta);
         }
-        for f in fx.iter().filter(|f| f.var == "turn") {
+        for f in fx.iter().filter(|f| f.var == "sendback") {
             self.turn_back(i, f.delta);
         }
         for f in fx.iter().filter(|f| f.var == "enclosed" || f.var == "tenants") {
@@ -273,7 +273,7 @@ impl Sim {
                 }
                 // a school in every district is built by the law that orders it (`Sim::schools_by_law`)
                 // settlers sent to the realm's open land (`Sim::send_settlers`, done above)
-                "settle" | "turn" | "enclosed" | "tenants" => {}
+                "settle" | "sendback" | "enclosed" | "tenants" => {}
                 "school" => {}
                 // a trade taught year on year (`Sim::standing_laws`): nothing happens the day it passes
                 "bench" => {}

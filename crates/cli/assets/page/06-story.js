@@ -153,6 +153,8 @@
         const r = F.r[a.reg], nm = world.regions[a.reg].name;
         const txt = AFTER + " years after " + a.what + ": " + (r && r[14]
           ? "unrest in " + nm + " went from " + pct(a.unrest) + " to " + pct(r[4]) + ", want from " + pct(a.hunger) + " to " + pct(r[15]) + ". " + (r[4] - a.unrest >= 0.05 ? "It has not settled." : r[4] - a.unrest <= -0.05 ? "It has calmed." : "Little has changed.")
+          // (841) a province of the realm under another order is still the realm's, and can still rise against it
+          : r && r[1] === s.polity ? nm + " is still in your realm, under another order. Your laws do not run there."
           : nm + " is no longer yours.");
         beat(a.key, txt, {});
         toast('<span class="bh" style="color:var(--aqua)">Looking back · ' + esc(nm) + "</span>" + esc(txt), "legend", "aqua");
