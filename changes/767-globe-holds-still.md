@@ -19,7 +19,13 @@ second): change from frame to frame beyond the turn itself fell from 2.4 to 1.2 
 the largest jump in a frame's overall brightness from 2.5 to 0.6. Clips: turn-before.mp4,
 turn-after.mp4 (a slow turn, then a fast one).
 
-Not changed: the globe still reads the plane by the nearest pixel. A smooth read was tried and
-measured no steadier, and it softens the pixels.
+- Toward the globe's rim, where a screen pixel covers several of the flat map's, the ground and
+  the light are read from a smaller averaged copy (mipmaps on layers 0 and 1, `PJ_FS2`). At the
+  middle the nearest pixel is still read, so the pixels stay sharp. Lines, marks and names are
+  untouched.
+
+With the sky drawn and the smaller globe (main 36fabe7 against this), same world and drag: the
+worst tenth of frames changed by 13.0 grey levels before and 5.1 after; the mean 2.8 and 2.0.
+Clips: turn-sky-before.mp4, turn-sky-after.mp4. Measured on the software renderer.
 
 Test: `node tools/page/view.js`.

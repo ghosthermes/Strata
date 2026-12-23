@@ -370,8 +370,15 @@ void main() {
     o = vec4(sk, 1.0); return;
   }
   vec2 uv = vec2(u, v) / 65534.0;
-  vec4 g = texture(tShade, uv);
-  if (uSeaOn == 1) g = over(g, texture(tSea, uv));
+  // (item 767: where the projection squeezes the plane, toward the globe's rim, each screen pixel
+  // covers several of the plane's, and reading only the nearest made the grain jump as the world
+  // turned. There the ground and the light are read from a smaller, averaged copy. Where a pixel
+  // covers about one, at the middle, the nearest is still read and the pixels stay sharp. A jump
+  // of many pixels is the seam between two copies of the plane, not a squeeze.)
+  vec2 sz = vec2(textureSize(tShade, 0)); float sq = max(length(dFdx(uv) * sz), length(dFdy(uv) * sz));
+  float lod = sq < 1.35 || sq > 8.0 ? 0.0 : log2(sq);
+  vec4 g = textureLod(tShade, uv, lod);
+  if (uSeaOn == 1) g = over(g, textureLod(tSea, uv, lod));
   if (uDim > 0.0) { float l = dot(g.rgb, vec3(0.299, 0.587, 0.114)); g.rgb = mix(vec3(l), g.rgb, 0.2) * 0.25; g.rgb = (g.rgb - 0.5) * 1.15 + 0.5; }
   if (uSky == 1) {
     // (item 747) the globe's edge falls into shade, and the shade is hatched in layers: it
@@ -554,6 +561,8 @@ void main() {
     const tex = (unit, filter) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     // units: 0..3 the layers, 4 the area tables, 5 the kept places
     const T = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => tex(k, gl.NEAREST));
+    // (the ground and the light keep smaller copies of themselves for the squeezed parts: item 767)
+    for (let k = 0; k < 2; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, T[k]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
     const tb = pjTables(), D = new Float32Array((PJ_NT + 1) * (PJ_NA + 1));
     for (let i = 0; i < PJ_NA * (PJ_NT + 1); i++) D[i] = tb.c[i];
     for (let i = 0; i <= PJ_NA; i++) D[PJ_NA * (PJ_NT + 1) + i] = tb.m[i];
@@ -594,7 +603,7 @@ void main() {
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
     const src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); });
+    src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); });
     PJ.dirty = 0;
     gl.useProgram(G.pB); const u = G.uB, c3 = n => hex(C(n)).map(v => v / 255);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.T[5]);
