@@ -442,7 +442,7 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .reading { font-style: italic; border-left: 2px solid var(--line2); padding-left: 0.5em; margin-top: 0.35em; }
   .playstyle summary { cursor: pointer; color: var(--accent, var(--yellow)); font-weight: 600; letter-spacing: 0.06em; }
   .playstyle[open] summary { margin-bottom: 0.25em; }
-  body.choosing #shade, body.wire #shade, body.choosing #glground, body.wire #glground { filter: brightness(0.25) saturate(0.2) contrast(1.15); }
+  body.choosing:not(.plate) #shade, body.wire #shade, body.choosing:not(.plate) #glground, body.wire #glground { filter: brightness(0.25) saturate(0.2) contrast(1.15); }
   #maphint { display: none; position: absolute; left: 50%; top: 0.5em; transform: translateX(-50%); z-index: 2; pointer-events: none; font-size: 0.8em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--yellow); background: #000c; border: 1px solid var(--yellow); padding: 0.15em 0.7em; white-space: nowrap; }
   body.choosing #maphint { display: block; animation: hintpulse 2.4s ease-in-out infinite; }
   @keyframes hintpulse { 50% { opacity: 0.55; } }
@@ -842,7 +842,8 @@ body.proj #shade, body.proj #glground, body.proj #map, body.proj #sparks { opaci
 
 /* ---------- first impressions (items 478 to 490, the outside review of 16 Dec 2026) ---------- */
 /* the start map is the ground under a wash of each order's colour (489): the land keeps most of its light */
-body.choosing #shade, body.choosing #glground { filter: brightness(0.8) saturate(0.55); }
+body.choosing:not(.plate) #shade, body.choosing:not(.plate) #glground { filter: brightness(0.8) saturate(0.55); }
+/* (the plate, item 686, is drawn in its own tones, so the filter above leaves it alone) */
 /* the start card: the picked realm stays pinned while the page scrolls under it (490) */
 .card.start > div { padding-top: 0; }
 .card.start .pinned { position: sticky; top: 0; z-index: 3; display: grid; gap: 0.5em; padding: 1em 1.4em 0.6em; margin: 0 -1.4em; background: var(--grain, none), var(--surface, var(--panel)); border-bottom: 2px solid var(--ink, var(--line2)); box-shadow: 0 4px 0 #0005; }
