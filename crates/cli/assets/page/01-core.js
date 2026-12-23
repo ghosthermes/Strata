@@ -136,10 +136,15 @@ const TEXT = /*TEXT*/null;
   // (a tab in the background is given no frames: the wait ends on its own there)
   const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 150); });
   const slowly = (what, note, work) => { loading(what, note); painted().then(() => { try { work(); } finally { loading(null); } }); };
+  // (item 720) the same, with the engine first set to the balance figures the work needs: those
+  // a save was made on (sheet), or the sheet as written for a new world (null)
+  const slowlyOn = (what, note, sheet, work) => { try { if (typeof pause === "function") pause(); } catch (_) {} loading(what, note); painted().then(() => engineOn(sheet)).catch(() => {}).then(() => { try { work(); } finally { loading(null); } }); };
   await painted();
   const bytes = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
-  let instance;
-  try { ({ instance } = await WebAssembly.instantiate(bytes, {})); }
+  // (item 720) the engine is compiled once and can be started afresh: its balance sheet is read
+  // once in an engine's life, so a save made on other figures gets an engine of its own
+  let wasmModule, EXP;
+  try { wasmModule = await WebAssembly.compile(bytes); EXP = (await WebAssembly.instantiate(wasmModule, {})).exports; }
   catch (e) { loading(null); $("card").hidden = false; $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
@@ -154,36 +159,98 @@ const TEXT = /*TEXT*/null;
     c.innerHTML = '<div><h2>The engine stopped</h2><div>The simulation hit a fault it cannot go on from. Your game is kept as it was at its last autosave, at the start of a month: reload the page to go back to it.</div><small>Engine ' + VERSION + ', fault: ' + broken.replace(/[<>&]/g, "") + '</small></div>';
   };
   const guard = f => (...a) => { if (broken) throw new Error("engine stopped"); try { return f(...a); } catch (e) { if (e instanceof WebAssembly.RuntimeError) engineStopped(e); throw e; } };
-  const RAW = Object.fromEntries(Object.entries(instance.exports).map(([k, f]) => [k, typeof f === "function" ? guard(f) : f]));
+  const RAW = Object.fromEntries(Object.entries(EXP).map(([k, f]) => [k, typeof f === "function" ? guard((...a) => EXP[k](...a)) : f]));
+  Object.defineProperty(RAW, "memory", { get: () => EXP.memory, enumerable: true });
   // (Item 570: the engine's balance sheet, crates/sim/data/balance.txt, can be tried from the
   // address: "#world=7&era=160&balance=custom_years_down:25,question_gap:2". It is read once,
-  // before the first world is made, and holds for the page load; a save does not carry it. A
-  // page test that replays a recorded game names the figures the game was recorded on, so a
-  // rebalance does not unmake its history.)
-  const BALANCE_TRIED = {};
+  // before the first world is made. A page test that replays a recorded game names the figures
+  // the game was recorded on, so a rebalance does not unmake its history.)
+  //
+  // ---------- a save keeps the figures it was played on (item 720) ----------
+  // Found 22 Dec 2026, the day Continue shipped: every save made on 0.151 came back in 0.155 as
+  // another realm, because the first rebalance (0.154) moved two figures and a save is replayed.
+  // Thesis: keep the whole world in the save, so no rule can bend it. Counter: the engine cannot
+  // write its world out, and that is engine work; meanwhile every rebalance would do this again.
+  // Synthesis: a rebalance moves figures on the sheet and nothing else, so a save carries the
+  // sheet it was played on (bal) and is replayed on an engine started with those figures. A save
+  // from before this carries none: it gets the sheet of its engine from SHEETS, and any build
+  // older than the sheet gets the figures the rules had before the sheet existed. A change to
+  // the rules themselves is not cured by this: the checksum catches it and a card says so (721).
+  const BALANCE_TRIED = {}, WRITTEN = {};
+  let BAL_NAMES = [];
+  try {
+    RAW.balance_json();
+    for (const [k, v] of JSON.parse(new TextDecoder().decode(new Uint8Array(RAW.memory.buffer, RAW.out_ptr(), RAW.out_len())))) { BAL_NAMES.push(k); WRITTEN[k] = v; }
+  } catch (e) { BAL_NAMES = []; }
   {
     const m = /[#&]balance=([^&]*)/.exec(String(location.hash || ""));
-    if (m && RAW.balance_json && RAW.balance_try) {
-      RAW.balance_json();
-      const names = JSON.parse(new TextDecoder().decode(new Uint8Array(RAW.memory.buffer, RAW.out_ptr(), RAW.out_len()))).map(r => r[0]);
-      for (const kv of decodeURIComponent(m[1]).split(",")) {
-        const [k, v] = kv.split(":"), i = names.indexOf(k);
-        if (i >= 0 && v !== "" && isFinite(+v) && RAW.balance_try(i, +v)) BALANCE_TRIED[k] = +v;
-      }
+    if (m) for (const kv of decodeURIComponent(m[1]).split(",")) {
+      const [k, v] = kv.split(":");
+      if (BAL_NAMES.includes(k) && v !== "" && isFinite(+v)) BALANCE_TRIED[k] = +v;
     }
   }
+  // The sheet of each engine that shipped before saves carried their own. When a figure on the
+  // sheet changes, the sheet as it stood goes here under the engine it shipped in, once.
+  const SHEET_154 = { custom_years_up: 25, custom_years_down: 12, question_chance: 0.45, question_gap: 3, reel_spares: 0.8, calm_from: 6, calm_adds: 0.08, strike_months: 12, strike_regroup: 24, rising_spent: 60, strike_costs_strength: 0.2, strike_leaves_org: 0.02, rising_costs_strength: 0.5, rising_leaves_org: 0.03, rising_leaves_sway: 0.06, bread_concession: 0.3, buyoff_cut: 0.25, repress_cut: 0.3, closed_borders_tools: -0.24 };
+  const SHEETS = { "51271aaf": SHEET_154 };
+  // before the sheet (every build up to 0.153): the two figures the first rebalance moved
+  const SHEET_BEFORE = Object.assign({}, SHEET_154, { custom_years_down: 25, closed_borders_tools: -0.2 });
+  // A figure that joins the sheet later was a fixed number in the rules until then, and a save
+  // from before it joined, with a sheet of its own or without, has no value for it. JOINED holds
+  // that fixed number for every figure not on the first sheet: a buy-off's price, soldiers sent
+  // for no pay, two sites at once whatever a realm holds (571, 574). A figure new to the sheet
+  // goes here once, at what the rules held; tools/page/sheets.js fails until it does (724).
+  const JOINED = { buyoff_cost_base: 10, buyoff_cost_strength: 40, repress_cost_base: 0, repress_cost_strength: 0, sites_base: 2, sites_per_region: 0 };
+  // the figures this engine runs on that differ from the sheet as written, and what was asked
+  // of it: {} is the sheet as written
+  const triesFor = sheet => { const t = {}; if (sheet) for (const k of BAL_NAMES) if (typeof sheet[k] === "number" && isFinite(sheet[k]) && sheet[k] !== WRITTEN[k]) t[k] = sheet[k]; return Object.assign(t, BALANCE_TRIED); };
+  const triesKey = t => Object.keys(t).sort().map(k => k + ":" + t[k]).join(",");
+  const ENG = { tries: {}, fresh: true };
+  const tryAll = t => { for (const k of Object.keys(t)) RAW.balance_try(BAL_NAMES.indexOf(k), t[k]); ENG.tries = t; };
+  if (BAL_NAMES.length && RAW.balance_try) tryAll(triesFor(null));
+  // the sheet the running engine plays on, whole: what a save carries
+  const sheetNow = () => Object.assign({}, WRITTEN, ENG.tries);
+  // an engine on this sheet (null: as written): the one running if it already is, or a new one
+  async function engineOn(sheet) {
+    if (!BAL_NAMES.length || !RAW.balance_try) return false;
+    const t = triesFor(sheet);
+    if (triesKey(t) === triesKey(ENG.tries)) return false;
+    EXP = (await WebAssembly.instantiate(wasmModule, {})).exports;
+    ENG.fresh = true; tryAll(t);
+    return true;
+  }
+  // the sheet a parsed save was played on
+  // (item 720) The seat a save is replayed from. A game begun on the seat its world offered has
+  // no seat of its own (-1), and the engine's choice of that seat is a rule that can change, as
+  // item 658 changed it. So every save now carries the seat that was offered (`sa`). A save from
+  // before that gets the seat as it was offered before 658 (the engine's seat -2), unless the
+  // build that made it already offered by 658's rule.
+  const SEAT_658 = new Set(["89a3078f"]);
+  const seatOf = d => d.seat >= 0 ? d.seat : d.sa >= 0 ? d.sa | 0 : d.e === ENGINE || SEAT_658.has(d.e) ? -1 : -2;
+  const sheetOf = d => d && d.bal && typeof d.bal === "object" ? Object.assign({}, JOINED, d.bal) : !d || d.e === ENGINE ? null : Object.assign({}, JOINED, SHEETS[d.e] || SHEET_BEFORE);
+  // ---------- an older build beside this one (item 723) ----------
+  // Thesis: keep every old engine inside the page, so any save opens under its own rules.
+  // Counter: an engine is two megabytes, and the page is one file. Synthesis: where the game is
+  // served as a folder (the itch.io upload), the last build before a change of rules rides
+  // beside this page as a second file. Both read the same device's saves. OLDER is where it is
+  // and which version, set when the upload is packed (null: there is none, as in the offline
+  // file); OLD says this page is itself that older build, opened from its folder.
+  const OLDER = (() => { const set = /*OLDER*/null; if (set) return set; const m = /[?&]older=([\w.\/-]+):([\d.]+)/.exec(location.search); return m ? { at: m[1], v: m[2] } : null; })();
+  const OLD = /\/legacy\/[^\/]*$/.test(location.pathname);
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
   const worldSum = () => (RAW.checksum() >>> 0).toString(16).padStart(8, "0");
   const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_hand", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause", "propose_repeal", "order_building", "cancel_site", "hurry_site", "answer_offer", "propose_peace", "throw_off", "declare_for", "set_bloc", "promise_law", "sell_building", "buy_building", "set_method", "remake", "stop_remake", "raise_apparatus", "set_line", "set_intel_target", "call_congress", "start_drive", "set_call", "set_pays", "set_war_plan", "back_down"];
-  let LOG = [], bootSeat = -1, bootGen = 1, fallen = false;
+  let LOG = [], seatAt = -1, bootSeat = -1, bootGen = 1, fallen = false;
   // The clock's smallest tick is a day. RAN: the days of the month reached just after something
   // other than the front and the treasury has moved (building sites weekly, causes on the 9th,
   // markets on the 16th, the books on the 30th), when the world is worth reading again.
   const DAYS = 30, RAN = new Set([0, 1, 8, 9, 15, 16, 22]);
   const X = {};
+  Object.defineProperty(X, "memory", { get: () => EXP.memory, enumerable: true });
   for (const k of Object.keys(RAW)) {
+    if (k === "memory") continue;
     const i = OPS.indexOf(k), f = RAW[k];
     X[k] = i < 0 ? f : (...a) => { const r = f(...a); if (i === 0) { if (typeof LOG[LOG.length - 1] === "number") LOG[LOG.length - 1]++; else LOG.push(1); if (r === 0) autosave(); } else LOG.push([i, ...a]); return r; };
   }

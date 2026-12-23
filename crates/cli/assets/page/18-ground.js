@@ -17,6 +17,7 @@
   const GBAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
   const ghash = (a, b) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  const HATCH = { a: 0.6, d: 1, lb: 1, ls: 0.65 };   // (item 747, while its strength is being chosen)
   let GR = null;   // the decoded ground and what is kept from it
   // the neighbour of tile i in direction d, across the seams (as the generator joins them)
   function gnb(i, d) {
@@ -223,12 +224,51 @@
     if (m.size > CHUNKS_MAX) m.delete(m.keys().next().value);
     return c;
   }
+  // Item 689 (Raven, 22 Dec: "increase the fine detail on the zoomed in views ... maybe little
+  // misc diverse nature elements, that would mainly only be visible on the zoomed in max"). At
+  // the two closest steps each land tile carries a few small things of its kind of ground: trees
+  // in the woods (broad crowns or firs by the forest), bushes, grass tufts and the odd flower on
+  // the grassland, stones and scree on the heights, a thorn or a stone in the desert, reeds and
+  // standing water in the marsh. Which, how many and where come from the tile's number, so they
+  // never move; they are drawn into the ground's kept squares, so a frame costs nothing more.
+  // Their colours are the tile's own, darker and lighter, so they follow the pack.
+  const NATURE = {
+    broad: [".LL.", "LLLD", "LLDD", ".TT."], fir: [".L.", ".LD", "LLD", "LDD", ".T."], bush: [".L.", "LLD"], tuft: ["L.L", ".L."],
+    flower: ["F"], stone: [".S.", "SSD"], scree: ["S.", ".D"], thorn: ["D.D", ".D.", ".D."], reed: ["F.", "D.", "D."], pool: ["WWW"],
+  };
+  function gnature(D, pw, s, fl, x0, y0, nx, ny) {
+    const u = s >= 32 ? 2 : 1, sh = (c, f) => c.map(v => Math.max(0, Math.min(255, Math.round(v * f))));
+    for (let cy = 0; cy < ny; cy++) for (let cx = 0; cx < nx; cx++) {
+      const i = (y0 + cy) * W + x0 + cx; if (!(GR.h8[i] > 0) || GR.lake[i]) continue;
+      const b = GR.g21[i], c = gcolour(i), high = b === 19 || (GR.h8[i] > 48 && b !== 5);
+      // what grows here, the likeliest first, and how many
+      let kinds, n;
+      if (high) { kinds = ["stone", "scree", "scree", "stone"]; n = 3; }
+      else if (b === 15 || b === 16 || b === 18) { kinds = ["fir", "fir", "fir", "bush"]; n = 5; }
+      else if (b === 7 || b === 8 || b === 9) { kinds = ["broad", "broad", "bush", "broad"]; n = 5; }
+      else if (b === 17) { kinds = ["reed", "reed", "pool", "tuft"]; n = 5; }
+      else if (b === 13 || b === 12 || b === 20) { kinds = ["stone", "thorn", "scree", "scree"]; n = 2; }
+      else if (b === 10 || b === 11 || b === 14 || b === 6) { kinds = ["tuft", "tuft", "flower", "bush"]; n = 4; }
+      else if (b === 2 || b === 5) continue;
+      else { kinds = ["tuft", "stone", "scree", "tuft"]; n = 2; }
+      n = Math.round(n * (0.4 + 1.2 * ghash(i, 21)));
+      const ink = { L: sh(c, 1.28), D: sh(c, 0.62), T: sh(c, 0.45), S: sh(c, 1.35), W: sh([c[0] * 0.6, c[1] * 0.85, c[2] * 1.1], 0.9), F: ghash(i, 23) < 0.5 ? sh([c[0] * 1.5 + 40, c[1] * 1.4 + 30, c[2] * 0.8], 1) : sh([c[0] + 70, c[1] + 60, c[2] + 55], 1) };
+      for (let k = 0; k < n; k++) {
+        const pic = NATURE[kinds[(ghash(i * 8 + k, 25) * 4) | 0]], h = pic.length, w = pic[0].length;
+        const px = cx * s + Math.round(ghash(i * 8 + k, 27) * (s - w * u)), py = cy * s + Math.round(ghash(i * 8 + k, 29) * (s - h * u));
+        // (a turned copy of the world is drawn upside down, so its marks are made upside down to stand upright)
+        for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) { const ch = pic[fl ? h - 1 - r : r][fl ? w - 1 - q : q]; if (ch === ".") continue; const c3 = ink[ch]; for (let a = 0; a < u; a++) for (let e = 0; e < u; e++) { const o = ((py + r * u + a) * pw + px + q * u + e) * 4; D[o] = c3[0]; D[o + 1] = c3[1]; D[o + 2] = c3[2]; } }
+      }
+    }
+  }
   function gbuild(s, fl, ci, cj) {
     const n = Math.ceil(CH / s), x0 = ci * n, y0 = cj * n, nx = Math.min(n, W - x0), ny = Math.min(n, H - y0);
     const can = document.createElement("canvas"); can.width = nx * s; can.height = ny * s;
     const g = can.getContext("2d"), img = g.createImageData(nx * s, ny * s), D = img.data, pw = nx * s;
     // light from the screen's upper left whichever way the copy stands
     const ML = GMODES[GL].light, lx = (fl ? 1 : -1) * ML, ly = (fl ? 1 : -1) * ML, sub = s >= 4 && GL === "terrain", fine = s >= 6, mm = new Float32Array(16); const pk = new Uint8Array(16), nb = [null, null, null, null, null];
+    // (item 689: close in, a tile's sixteen sub-squares are each split in four again, so the marks stay fine as the tile grows)
+    const close = s >= 16 && GL === "terrain", m8 = new Float32Array(64), p8 = new Uint8Array(64), wood = b => b === 7 || b === 8 || b === 9 || b === 15 || b === 16 || b === 18;
     for (let cy = 0; cy < ny; cy++) for (let cx = 0; cx < nx; cx++) {
       const i = (y0 + cy) * W + x0 + cx, c = lcolour(i), land = GR.h8[i] > 0 && !GR.lake[i], b = GR.g21[i], rr = (ghash(i, 9) * 16) | 0;
       const sh = Math.max(0.55, Math.min(1.45, 1 + 5.5 * (lx * GR.gx[i] + ly * GR.gy[i])));
@@ -256,20 +296,33 @@
         }
         pk[sy * 4 + sx] = pick;
       }
+      if (marks && close) for (let fy = 0; fy < 8; fy++) for (let fx = 0; fx < 8; fx++) {
+        const h = ghash(i * 64 + fy * 8 + fx, 13), par = (fy >> 1) * 4 + (fx >> 1), rim = fx === 0 || fx === 7 || fy === 0 || fy === 7;
+        let m = mm[par] * (1 + (h - 0.5) * 0.09), pick = pk[par];
+        if (wood(b)) m *= h < 0.16 ? 0.8 : h > 0.9 ? 1.1 : 1;                                   // leaf shadow and lit leaves
+        else if (b === 10 || b === 11 || b === 14 || b === 6) m *= h < 0.07 ? 1.1 : h > 0.95 ? 0.9 : 1;   // blades
+        // the ragged edge, finer: a neighbour's patch is bitten into, and single grains cross over
+        const h2 = ghash(i * 64 + fy * 8 + fx, 17);
+        if (pick && h2 < (rim ? 0.25 : 0.5)) pick = 0;
+        else if (!pick && rim && h2 < 0.16) pick = fy === 0 ? 1 : fy === 7 ? 3 : fx === 7 ? 2 : 4;
+        m8[fy * 8 + fx] = m; p8[fy * 8 + fx] = pick;
+      }
       if (marks) { nb[0] = c; for (let d = 0; d < 4; d++) { const j = gnb(i, d); nb[d + 1] = GR.h8[j] > 0 && !GR.lake[j] ? lcolour(j) : c; } }
       // light in three steps, dithered: the map stays a field of pixels at every zoom
       const up = sh > 1 ? 1.14 : 0.84, th = sh > 1 ? (sh - 1) * 2.2 : (1 - sh) * 2.2;
       for (let py = 0; py < s; py++) {
-        const Y = cy * s + py, rowB = (Y & 3) * 4, sy4 = ((py * 4 / s) | 0) * 4;
+        const Y = cy * s + py, rowB = (Y & 3) * 4, sy4 = ((py * 4 / s) | 0) * 4, sy8 = ((py * 8 / s) | 0) * 8;
         let o = (Y * pw + cx * s) * 4;
         for (let px = 0; px < s; px++, o += 4) {
           let m = GBAYER[rowB + ((cx * s + px) & 3)] < th ? up : 1;
           let q = c;
-          if (marks) { const k = sy4 + ((px * 4 / s) | 0); m *= mm[k]; q = nb[pk[k]]; }
+          if (marks && close) { const k = sy8 + ((px * 8 / s) | 0); m *= m8[k]; q = nb[p8[k]]; }
+          else if (marks) { const k = sy4 + ((px * 4 / s) | 0); m *= mm[k]; q = nb[pk[k]]; }
           D[o] = q[0] * m; D[o + 1] = q[1] * m; D[o + 2] = q[2] * m; D[o + 3] = 255;
         }
       }
     }
+    if (s >= 24 && GL === "terrain") gnature(D, pw, s, fl, x0, y0, nx, ny);
     g.putImageData(img, 0, 0);
     // rivers and the coast, as lines
     if (s >= 2) {
@@ -466,7 +519,7 @@
   // crosses, and steps every light through a few levels; the lantern moves only when the pointer
   // does, the sun only while the clock runs.
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM, uN, uS, uY, uW; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
+uniform sampler2D uM, uN, uS, uY, uW; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR, uHa, uHd; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
@@ -477,15 +530,26 @@ float vno(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f);
 float odd = 0.0;
 vec2 tl(vec2 q){ float j = floor(q.y / uWH.y); odd = mod(j, 2.0); float k = (j + odd) * 0.5, lx = mod(q.x + k * uWH.x * 0.5, uWH.x), ly = q.y - j * uWH.y; return (odd > 0.5 ? uWH - vec2(lx, ly) : vec2(lx, ly)) / uWH; }
 vec4 over(vec4 t, vec4 u){ float a = t.a + u.a * (1.0 - t.a); return a > 0.001 ? vec4((t.rgb * t.a + u.rgb * u.a * (1.0 - t.a)) / a, a) : vec4(0.0); }
+// (item 747) tone by layered hatching, as an engraver lays it: a first set of lines, a second
+// across it, a third level, each fading in through the dither as the tone t deepens
+float lay(vec2 b, float t, float d){
+  float k = 0.0;
+  if (uHd > 0.5) { t -= 0.1; if (mod(b.x - 2.0 * b.y, 7.0) < 3.0) return 0.0; }
+  if (mod(b.x + b.y, 5.0) < 1.0 && (t - 0.12) * 4.0 > d) k = 1.0;
+  if (mod(b.x - b.y, 5.0) < 1.0 && (t - 0.42) * 4.0 > d) k = 1.0;
+  if (mod(b.y, 4.0) < 1.0 && (t - 0.72) * 4.0 > d) k = 1.0;
+  return k;
+}
 void main(){
   vec2 bp = floor(v * uRes), c = bp + 0.5, w = (c - uOff) / uCell, uv = tl(w); vec4 m = texture2D(uM, uv), nt = texture2D(uN, uv);
-  float d = bay(bp), dark = nt.g, day = uDay * (1.0 - dark); vec4 o = vec4(0.0);
+  // (the dither and the hatching are counted from the land, not the screen, so they ride with the map when the view moves and do not crawl over it)
+  vec2 ba = bp - floor(uOff); float d = bay(ba), dark = nt.g, day = uDay * (1.0 - dark); vec4 o = vec4(0.0);
   // the lantern under the pointer: how near, in four steps, and the way to it
   vec2 pv = uP - c; float pn = clamp(1.0 - length(pv) / uPR, 0.0, 1.0), pl = floor(pn * pn * (3.0 - 2.0 * pn) * 4.0 + d * 0.8) / 4.0;
   float glow = floor(clamp(nt.r * 1.25, 0.0, 1.0) * 5.0 + d * 0.7) / 5.0, lift = 0.0, warm = 0.0;
   bool water = m.r > 0.03;
   // the season (seasonBuild): snow and sea ice in red, how far the leaves have turned or the grass dried in green, which of the two in blue, spring's green in alpha
-  vec4 se = texture2D(uY, uv); float snow = se.r > 0.04 ? se.r + (vno(w * 2.3) - 0.5) * 0.4 + (d - 0.5) * 0.22 : 0.0, foam = 0.0;
+  vec4 se = texture2D(uY, uv); float snow = se.r > 0.04 && se.r < 0.97 ? se.r + (vno(w * 2.3) - 0.5) * 0.4 + (vno(w * 0.6 + 3.7) - 0.5) * 0.5 + (d - 0.5) * 0.22 : se.r, foam = 0.0;
   // The weather (item 685): the engine's systems, their thickness a tile from wxBuild, drawn as
   // cloud in three steps (a shaded skirt, a body, a lit top) with a grain that drifts, rain
   // slanting under the thick of it, dust blown in streaks and a blizzard's driven snow. All of it
@@ -508,6 +572,9 @@ void main(){
     float a1 = dot(w, d1) * 1.9 - uT * 0.9, a2 = dot(w, d2) * 3.1 - uT * 1.3 + 1.7, a3 = dot(w, d3) * 5.3 - uT * 2.1 + 4.1;
     vec2 gr = d1 * cos(a1) * 0.9 + d2 * cos(a2) * 0.55 + d3 * cos(a3) * 0.3;
     gr += (vec2(vno(w * 0.8 + uT * 0.07), vno(w * 0.8 - uT * 0.05 + 9.0)) - 0.5) * 1.2;
+    // (item 689: close in, the swell alone left the water in large soft shapes; a finer chop rides on it there)
+    float near = smoothstep(6.0, 14.0, uCell);
+    if (near > 0.0) { vec2 d4 = vec2(0.5, 0.87), d5 = vec2(-0.87, 0.5); gr += (d4 * cos(dot(w, d4) * 13.0 - uT * 2.7 + 2.0) * 0.5 + d5 * cos(dot(w, d5) * 21.0 - uT * 3.3) * 0.35) * near; }
     vec3 n = normalize(vec3(-gr * (0.18 + 0.22 * dep), 1.0)), L = uL;
     float band = floor(dep * 3.0 + d * 0.9) / 3.0;   // deep water in three stepped bands, dithered at their edges
     float lit = (dot(n, L) - 0.7) * 6.0, sp2 = pow(max(0.0, dot(reflect(-L, n), vec3(0.0, 0.0, 1.0))), 40.0);
@@ -521,12 +588,20 @@ void main(){
     // fainter, broken by the dither; they are the map's, so they hold still while the swell moves)
     float cd = texture2D(uS, uv).b * 255.0 / 24.0, cl = min(min(abs(cd - 1.1), abs(cd - 2.1) * 1.3), abs(cd - 3.5) * 1.8);
     if (cd > 0.3 && cl < 0.55 / uCell + 0.05 && d > 0.15 && foam == 0.0) o = over(vec4(uGlint, (0.44 - 0.09 * cd) * (0.35 + 0.65 * day)), o);
+    // (item 747: the deep is hatched darker, layer on layer, the lines the map's own so they hold still)
+    float zf = smoothstep(2.0, 4.0, uCell);
+    if (foam == 0.0 && zf > 0.0 && lay(ba, dep * 1.15 - 0.2, d) > 0.5) o = over(vec4(uShade, 0.3 * uHa * zf), o);
+    // (item 749) floes drifted off the edge of the pack, thinning to open water within two tiles
+    float ie = (texture2D(uS, uv).a * 255.0 - 128.0) / 24.0;
+    if (ie > -2.6 && vno(w * 1.3) * 0.55 + vno(w * 3.7 + 5.0) * 0.45 + d * 0.1 < 0.5 + 0.17 * ie) { o = vec4(mix(vec3(0.74, 0.8, 0.85), vec3(0.88, 0.91, 0.93), step(0.5, vno(w * 5.0) + d * 0.3)), 0.88); foam = 0.0; }
     // winter's ice on the water, ragged at its edge
     if (snow > 0.5) { o = vec4(0.86, 0.9, 0.92, 0.78); foam = 0.0; }
     // dusk lies warm on the swells that face it; the dark comes over all of it
-    if (nt.b > 0.02 && lv > 0.5) o = over(vec4(uDusk, 0.3 * nt.b), o);
+    // (item 749: far out, where a tile is a pixel or two, the warm band read as a brown stain across the sea; it fades there)
+    if (nt.b > 0.02 && lv > 0.5) o = over(vec4(uDusk, 0.3 * nt.b * (0.2 + 0.8 * smoothstep(2.5, 7.0, uCell))), o);
     o = over(wl, o);
     o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.45 * pl)), o);
+    if (dark > 0.05 && zf > 0.0 && lay(ba + 2.0, dark * (1.0 - 0.6 * pl), d) > 0.5) o = over(vec4(0.012, 0.02, 0.06, 0.34 * uHa * zf * uSoft), o);
     // (the surf still shows white in the dark, dimmer: the night is laid over it and it is drawn again faint)
     if (foam > 0.0) o = over(vec4(uGlint, foam * 0.45 * dark), o);
     // on the dark water, the lamps of the shore and the lantern, caught on the wave faces
@@ -544,7 +619,7 @@ void main(){
     float hs = (dot(n, uL) - uL.z) * (1.0 + 1.5 * nt.b);
     amt += floor(clamp(hs * 0.7, -0.3, 0.2) * 12.0 + d) / 12.0 * (0.3 + 0.7 * (1.0 - dark));   // (in fine dithered steps: two hard steps drew ovals on gentle ground up close)
     // (item 687: the faces turned from the sun hatched, as on the plate)
-    float hat = hs < -0.22 && mod(bp.x + bp.y, 3.0) < 1.0 ? min(0.3, (-hs - 0.16) * 1.8) * (1.0 - dark) : 0.0;
+    float hat = hs < -0.22 && mod(ba.x + ba.y, 3.0) < 1.0 ? min(0.3, (-hs - 0.16) * 1.8) * (1.0 - dark) * smoothstep(2.0, 4.0, uCell) : 0.0;
     // the lantern lights the slopes that face the pointer
     // (by its share of the slope alone, so flat ground takes the lantern evenly, and smoothly: a
     // stepped edge here drew ovals round the pointer on gentle ground)
@@ -553,16 +628,42 @@ void main(){
     // the season under the light: spring's green, straw or turned leaves, then the snow (a dusting, then cover)
     o = vec4(0.42, 0.62, 0.3, 0.3 * se.a);
     o = over(vec4(mix(vec3(0.77, 0.66, 0.36), vec3(0.74, 0.4, 0.17), se.b), 0.5 * se.g), o);
-    if (snow > 0.5) o = vec4(0.91, 0.93, 0.93, 0.86); else if (snow > 0.3 && d > 0.45) o = over(vec4(0.91, 0.93, 0.93, 0.6), o);
+    // (item 749: the snow lay by a hard line of height and showed as white strips. It now lies
+    // deeper on the faces turned from the sun and thinner on those toward it, and gives out in
+    // three ragged steps: cover, patches, a dusting)
+    float sn = snow > 0.0 ? snow - clamp(hs, -0.3, 0.3) * 0.7 : 0.0;
+    if (sn > 0.56) o = vec4(0.91, 0.93, 0.93, 0.86); else if (sn > 0.4 && d > 0.3) o = over(vec4(0.91, 0.93, 0.93, 0.66), o); else if (sn > 0.24 && d > 0.62) o = over(vec4(0.91, 0.93, 0.93, 0.5), o);
+    if (m.b > 0.5) {
+      // (item 749) the ice sheet was one flat pale tone: now drifted in long bands, lighter on
+      // their crests and blue in their hollows, with a few crevasses
+      float bn = vno(w * vec2(0.22, 0.55) + 4.0) * 0.7 + vno(w * vec2(0.6, 1.4)) * 0.3;
+      if (bn + d * 0.22 > 0.68) o = over(vec4(0.97, 0.98, 0.99, 0.5), o); else if (bn + d * 0.22 < 0.42) o = over(vec4(0.5, 0.63, 0.76, 0.26), o);
+      if (uCell > 2.0 && d > 0.2 && abs(vno(w * 0.75 + 9.0) - 0.5) < 0.014) o = over(vec4(0.3, 0.45, 0.62, 0.5 * smoothstep(2.0, 4.0, uCell)), o);
+    }
     o = over(amt > 0.0 ? vec4(uGlint, amt) : vec4(uShade, -amt), o);
     if (hat > 0.0) o = over(vec4(uShade, hat), o);
-    o = over(vec4(uDusk, 0.2 * nt.b), o);
+    o = over(vec4(uDusk, 0.2 * nt.b * (0.3 + 0.7 * smoothstep(2.5, 7.0, uCell))), o);
     // where a lamp or the lantern reaches, the dark gives way and the ground warms
     lift = clamp(glow + 0.7 * pl, 0.0, 1.0); warm = lift * dark;
     o = over(wl, o);
     o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.9 * lift)), o);
+    // (item 747: the night is hatched over the land too, and thins to nothing where a lamp reaches)
+    float zn = smoothstep(2.0, 4.0, uCell);
+    if (dark > 0.05 && zn > 0.0 && lay(ba + 2.0, dark * (1.0 - lift), d) > 0.5) o = over(vec4(0.012, 0.02, 0.06, 0.34 * uHa * zn * uSoft), o);
     o = over(vec4(uLamp, 0.34 * warm), o);
-  } else o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft), wl);
+  } else {
+    // (item 749) the sea ice was one flat grey sheet with a hard rim, a lens on the far map.
+    // Now its edge breaks into floes with dark leads of open water between, and the pack
+    // behind it is drifted in bands, with pressure ridges and the odd lead far in.
+    float ie = (texture2D(uS, uv).a * 255.0 - 128.0) / 24.0, flo = vno(w * 1.3) * 0.55 + vno(w * 3.7 + 5.0) * 0.45;
+    float bn = vno(w * vec2(0.3, 0.7) + 2.0) * 0.75 + flo * 0.25;
+    o = vec4(0.0);
+    if (bn + d * 0.22 > 0.64) o = vec4(0.93, 0.95, 0.96, 0.5); else if (bn + d * 0.22 < 0.4) o = vec4(0.5, 0.6, 0.7, 0.3);
+    if (uCell > 2.0 && d > 0.2 && abs(vno(w * 0.9 + 11.0) - 0.5) < 0.016) o = over(vec4(0.36, 0.46, 0.58, 0.55 * smoothstep(2.0, 4.0, uCell)), o);
+    if (flo + d * 0.1 > 0.5 + 0.17 * ie || (flo > 0.74 && vno(w * 0.4 + 3.0) > 0.6)) o = vec4(mix(uShade, vec3(0.05, 0.15, 0.24), 0.6), 0.9);
+    o = over(wl, o);
+    o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft), o);
+  }
   gl_FragColor = o;
 }`;
   function seaGL() {
@@ -601,11 +702,13 @@ void main(){
   function seaSlope() {
     const N = W * H, hAt = (x, y) => { if (y < 0) { y = -y - 1; x = W - 1 - x; } else if (y >= H) { y = 2 * H - 1 - y; x = W / 2 - 1 - x; } const i = y * W + ((x % W) + W) % W; return GR.lake[i] ? 0 : Math.max(0, GR.h8[i]); };
     const sx = new Float32Array(N), sy = new Float32Array(N), out = new Uint8Array(4 * N), sea = coastDist()[0];
+    // (item 749) how far each water tile stands inside the sea ice, or off its edge, for the floes at its rim
+    const icy = i => GR.g21[i] === 2 && (GR.h8[i] <= 0 || GR.lake[i] > 0), iceIn = plateDist(i => !icy(i)), iceOut = plateDist(icy);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; sx[i] = (hAt(x + 1, y) - hAt(x - 1, y)) / 2; sy[i] = (hAt(x, y + 1) - hAt(x, y - 1)) / 2; }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       let ax = 0, ay = 0, n = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; const j = yy * W + (x + dx + W) % W, wgt = dx || dy ? 1 : 2; ax += sx[j] * wgt; ay += sy[j] * wgt; n += wgt; }
-      const o = 4 * (y * W + x); out[o] = Math.max(1, Math.min(255, 128 + 4 * ax / n)); out[o + 1] = Math.max(1, Math.min(255, 128 + 4 * ay / n)); out[o + 2] = Math.min(255, Math.round(24 * sea[y * W + x])); out[o + 3] = 255;
+      const o = 4 * (y * W + x); out[o] = Math.max(1, Math.min(255, 128 + 4 * ax / n)); out[o + 1] = Math.max(1, Math.min(255, 128 + 4 * ay / n)); out[o + 2] = Math.min(255, Math.round(24 * sea[y * W + x])); { const i = y * W + x; out[o + 3] = Math.max(0, Math.min(255, Math.round(128 + 24 * (icy(i) ? iceIn[i] - 0.5 : 0.5 - iceOut[i])))); }
     }
     return out;
   }
@@ -641,7 +744,7 @@ void main(){
     // (its colours from the pack: the swell is the pack's blue lifted toward its ink, the glint and foam its ink, the shade its deepest ground)
     const c3 = n => hex(C(n)).map(v => v / 255), mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), fgc = c3("fg");
     gl.uniform3fv(u("uSwell"), mx(c3("blue"), fgc, 0.25)); gl.uniform3fv(u("uGlint"), fgc); gl.uniform3fv(u("uShade"), c3("deep"));
-    gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDay"), sun ? 0.5 : 1); gl.uniform1f(u("uSoft"), VIEW.soft ? 0.5 : 1);
+    gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDay"), sun ? 0.5 : 1); gl.uniform1f(u("uSoft"), VIEW.soft ? 0.5 : 1); gl.uniform1f(u("uHa"), HATCH.a); gl.uniform1f(u("uHd"), HATCH.d);
     gl.uniform3fv(u("uLamp"), mx(c3("yellow"), c3("orange"), 0.4)); gl.uniform3fv(u("uDusk"), mx(c3("orange"), c3("red"), 0.25));
     // the lantern: where the pointer stands over the map, in the pass's blocks (far off when it is not over it)
     const lp = lanternAt(); gl.uniform2f(u("uP"), lp ? lp[0] * dpr / P : -1e5, lp ? lp[1] * dpr / P : -1e5); gl.uniform1f(u("uPR"), LANTERN.r * dpr / P);
@@ -667,9 +770,9 @@ void main(){
   // changes (the coast's distance, each realm's edge) is found once a world and kept as two
   // textures; one pass draws the sheet from them, and only when the view, the pick or the hover
   // changes. No ground squares are made, no night, no light pass, nothing moves.
-  const PLATE = { prog: null, ok: null, key: "", of: null, tx: [], hover: -1, raf: 0, n: 0, ms: 0, boil: 0, still: false };
+  const PLATE = { prog: null, ok: null, key: "", of: null, tx: [], hover: -1, raf: 0, n: 0, ms: 0, boil: 0, still: false, moved: 0, boiled: 0, view: "" };
   const PLATE_FS = `precision highp float;
-uniform sampler2D uM, uS, uB, uR, uQ; uniform vec2 uRes, uOff, uWH; uniform float uCell, uPick, uHover, uBoil; uniform vec3 uMode[5], uInk, uDeep, uSeaA, uSeaB, uLine;
+uniform sampler2D uM, uS, uB, uR, uQ, uG; uniform vec2 uRes, uOff, uWH; uniform float uCell, uPick, uHover, uBoil; uniform vec3 uMode[5], uInk, uDeep, uSeaA, uSeaB, uLine;
 varying vec2 v;
 float hsh(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
@@ -690,7 +793,8 @@ void main(){
   vec2 w = w0 + (vec2(vno(w0 * 0.31), vno(w0 * 0.31 + 7.3)) - 0.5) * 0.9 + (vec2(vno(w0 * 1.3 + 2.1 + uBoil * 13.7), vno(w0 * 1.3 + 9.4 - uBoil * 7.9)) - 0.5) * 0.22;
   vec2 q = w - 0.5, f = fract(q), i0 = floor(q) + 0.5;
   vec4 own = texture2D(uR, tl(floor(w) + 0.5)), ob = texture2D(uB, tl(floor(w) + 0.5));
-  float px = 1.0 / uCell, d = bay(c);
+  // (the dither, hatching, stipple and grain are counted from the land, not the screen, so they ride with the map when the view moves)
+  vec2 ca = floor(c) - floor(uOff); float px = 1.0 / uCell, d = bay(ca);
   // the four tiles about this point, each weighed by how near it is: the coast's distance, the
   // height, the slope, the land's colour, and how much of the four is this point's own realm and region
   float sd = 0.0, ht = 0.0, ice = 0.0, vp = 0.0, vr = 0.0, ed = 0.0, lw = 0.0; vec2 sl = vec2(0.0); vec3 base = vec3(0.0);
@@ -714,9 +818,9 @@ void main(){
     float sh = floor(clamp(hs * 1.3, -0.4, 0.22) * 6.0 + d) / 6.0;
     col = sh > 0.0 ? mix(col, uInk, sh * 0.45) : mix(col, uDeep, -sh);
     // the shaded faces hatched, as an engraver cuts a hill
-    if (hs < -0.13 && mod(floor(c.x) + floor(c.y) + floor(hsh(vec2(uBoil, 1.0)) * 3.0), 3.0) < 1.0) col = mix(col, uDeep, min(0.55, (-hs - 0.08) * 2.6));
+    if (hs < -0.13 && mod(ca.x + ca.y + floor(hsh(vec2(floor(uBoil / 4.0), 1.0)) * 3.0), 3.0) < 1.0) col = mix(col, uDeep, min(0.55, (-hs - 0.08) * 2.6) * smoothstep(1.3, 2.6, uCell));
     // the paint itself: strokes laid one way, lighter and darker, the land's own colour showing through
-    float lb = brush(w0, 0.5); col *= 0.86 + 0.28 * floor(lb * 4.0 + d) / 4.0;
+    float lb = brush(w0, 0.5) + (brush(w0 * 5.0, 0.5) - 0.5) * 0.4 * smoothstep(5.0, 12.0, uCell); col *= 0.86 + 0.28 * floor(lb * 4.0 + d) / 4.0;
     col = mix(col, vec3(0.9, 0.92, 0.93), 0.75 * smoothstep(0.4, 0.6, ice));
     if (owned) {
       float mo = floor((floor(ob.a * 255.0 + 0.5) - 128.0) / 8.0); vec3 pc = mo < 0.5 ? uMode[0] : mo < 1.5 ? uMode[1] : mo < 2.5 ? uMode[2] : mo < 3.5 ? uMode[3] : uMode[4];
@@ -734,13 +838,15 @@ void main(){
       float ang = hsh(vec2(cul, 3.0)) * 3.14 + (hsh(vec2(own.r * 255.0, 5.0)) - 0.5) * 0.35, kind = mod(cul, 3.0);
       vec2 bq = w0 * (1.0 + 1.6 * unr) * (kind > 0.5 && kind < 1.5 ? vec2(2.6, 1.0) : vec2(1.0));
       float bs = brush(bq, ang); if (kind > 1.5) bs = 0.5 * bs + 0.5 * brush(bq, ang + 1.3);
+      // (close in, the bristles show: a finer stroke rides on the broad one)
+      bs += (brush(bq * 5.0, ang) - 0.5) * 0.45 * smoothstep(5.0, 12.0, uCell);
       float dry = floor(bs * 4.0 + d * 0.9) / 4.0;
       pc = clamp(pc + (vno(w0 * 0.21 + own.r * 91.0) - 0.5) * vec3(0.16, 0.03, -0.14), 0.0, 1.0);
       col = mix(col, pc, clamp(0.24 - 0.2 * hun + 0.12 * rich + (0.3 + 0.3 * hun) * dry + 0.36 * band * band + 0.08 * hi, 0.0, 0.92));
-      if (rich > 0.45 && mod(floor(c.x), 3.0) < 1.0 && mod(floor(c.y), 3.0) < 1.0) col = mix(col, uDeep, 0.5 * (rich - 0.45));
-      if (unr > 0.25 && hsh(floor(vec2(c.x + c.y, c.x - c.y) / vec2(1.0, 5.0)) + floor(hsh(vec2(uBoil, 2.0)) * 2.0)) < (unr - 0.25) * 0.5) col = mix(col, uDeep, 0.45);
+      if (rich > 0.45 && mod(ca.x, 3.0) < 1.0 && mod(ca.y, 3.0) < 1.0) col = mix(col, uDeep, 0.5 * (rich - 0.45) * smoothstep(1.3, 2.6, uCell));
+      if (unr > 0.25 && hsh(floor(vec2(ca.x + ca.y, ca.x - ca.y) / vec2(1.0, 5.0))) < (unr - 0.25) * 0.5) col = mix(col, uDeep, 0.45 * smoothstep(1.3, 2.6, uCell));
       // the lines between one realm's regions, dotted
-      if (uCell > 2.4 && vp > 0.999 && abs(vr - 0.5) < min(0.3, 0.7 * px) && mod(floor(c.x) + floor(c.y), 5.0) < 2.0) col = mix(col, uDeep, 0.5 * smoothstep(2.4, 3.4, uCell));
+      if (uCell > 2.4 && vp > 0.999 && abs(vr - 0.5) < min(0.3, 0.7 * px) && mod(ca.x + ca.y, 5.0) < 2.0) col = mix(col, uDeep, 0.5 * smoothstep(2.4, 3.4, uCell));
       col = mix(col, mix(pc, uDeep, 0.62), (1.0 - smoothstep(0.6 * px, 1.4 * px, e)) * 0.9);
       // the realm picked, and the one under the pointer: lifted, a bright line just inside the edge
       if (hi > 0.0) {
@@ -754,7 +860,7 @@ void main(){
   } else {
     // the sea: deeper further out, with lines standing off the coast at widening gaps, each fainter
     // (laid in long strokes, banded, the dither between the bands)
-    float sb = brush(w0, 0.12), dp = smoothstep(0.0, 7.0, sd) + (sb - 0.5) * 0.55;
+    float sb = brush(w0, 0.12) + (brush(w0 * 5.0, 0.12) - 0.5) * 0.4 * smoothstep(5.0, 12.0, uCell), dp = smoothstep(0.0, 7.0, sd) + (sb - 0.5) * 0.55;
     col = mix(uSeaA, uSeaB, clamp(floor(dp * 5.0 + d) / 5.0, 0.0, 1.0));
     col += (vno(w0 * 0.17 + 40.0) - 0.5) * vec3(-0.03, 0.02, 0.05);
     float g = 0.0;
@@ -762,7 +868,7 @@ void main(){
     g = max(g, 0.42 * (1.0 - smoothstep(0.45 * px, 0.95 * px, abs(sd - 1.5))));
     g = max(g, 0.28 * (1.0 - smoothstep(0.45 * px, 0.95 * px, abs(sd - 2.8))));
     g = max(g, 0.16 * (1.0 - smoothstep(0.45 * px, 0.95 * px, abs(sd - 4.6))));
-    col = mix(col, uLine, g * smoothstep(1.6, 3.2, uCell) * step(0.3, vno(w0 * 1.1 + 3.0)));
+    col = mix(col, uLine, min(1.0, g * 1.3) * smoothstep(1.2, 2.4, uCell) * step(0.22, vno(w0 * 1.1 + 3.0)));
     // the pack ice: pale, drifted in soft bands, a line at its edge
     if (ice > 0.35) {
       float ib = hsh(floor(w * 0.5)) * 0.5 + hsh(floor(w * 1.7 + 3.0)) * 0.5;
@@ -771,9 +877,16 @@ void main(){
       col = mix(col, uLine, 0.8 * (1.0 - smoothstep(0.0, 1.2 * px, abs(ice - 0.5) * 1.0)));
     }
   }
-  // the sheet itself: a faint grid every thirty tiles, a little grain, darker toward its edges
-  vec2 gq = abs(fract(w / 30.0 + 0.5) - 0.5) * 30.0; if (min(gq.x, gq.y) < 0.5 * px) col = mix(col, uInk, 0.07);
-  col *= 0.96 + 0.08 * hsh(floor(c) + uBoil * 3.0);
+  // the sheet itself: the world's own meridians and parallels every fifteen degrees, a little
+  // grain, darker toward its edges. (Raven, 22 Dec: the flat map's ruled lines "don't become globe
+  // meridians on the globe". They were a square grid on the unfolded sheet; now each point reads
+  // where it stands on the sphere, so the lines bend on the flat map as its unfolding bends them
+  // and run true on the globe.)
+  vec3 gs = texture2D(uG, tl(w)).rgb * 2.0 - 1.0; gs /= max(0.001, length(gs));
+  float gla = asin(clamp(gs.x, -1.0, 1.0)), glo = atan(gs.z, gs.y), gst = 0.2617994;
+  float gq = min(abs(fract(gla / gst + 0.5) - 0.5) * gst, abs(fract(glo / gst + 0.5) - 0.5) * gst * cos(gla));
+  if (gq < 0.55 * px * 6.2832 / uWH.x && abs(gla) < 1.4) col = mix(col, uInk, 0.08);
+  col *= 0.96 + 0.06 * hsh(ca) + 0.02 * hsh(ca + uBoil * 3.0);
   col = floor(col * 28.0 + d) / 28.0;
   // (the paint stops short of the sheet's edge, raggedly)
   vec2 ev = min(c, uRes - c) / (0.16 * min(uRes.x, uRes.y)); float vg = clamp(min(ev.x, ev.y) + (brush(c * 0.05, 0.3) - 0.5) * 0.5, 0.0, 1.0);
@@ -790,8 +903,9 @@ void main(){
       gl.bindAttribLocation(pr, gl.getAttribLocation(SEA_GL.prog, "p"), "p"); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       // (two textures of its own, on the units the light leaves free: the land's colours and the realms)
-      PLATE.tx = [0, 6, 7].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val); return t; });
-      gl.useProgram(pr); gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uB"), 0); gl.uniform1i(gl.getUniformLocation(pr, "uR"), 6); gl.uniform1i(gl.getUniformLocation(pr, "uQ"), 7);
+      PLATE.tx = [0, 6, 7, 8].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val); return t; });
+      gl.useProgram(pr); gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uB"), 0); gl.uniform1i(gl.getUniformLocation(pr, "uR"), 6); gl.uniform1i(gl.getUniformLocation(pr, "uQ"), 7); gl.uniform1i(gl.getUniformLocation(pr, "uG"), 8);
+      gl.activeTexture(gl.TEXTURE8); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.useProgram(SEA_GL.prog); PLATE.prog = pr; PLATE.ok = true;
     } catch (e) { PLATE.ok = false; console.warn("plate off:", e.message); }
     return PLATE.ok;
@@ -834,6 +948,10 @@ void main(){
     GL = save;
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, R);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, B);
+    // where each tile stands on the sphere, for the sheet's meridians and parallels
+    if (PLATE.sphere !== GR) { PLATE.sphere = GR; const S = new Uint8Array(4 * N);
+      for (let i = 0; i < N; i++) { const sp = pjToSphere((i % W + 0.5) / W * 2, (((i / W) | 0) + 0.5) / H * PJ_HT); for (let k = 0; k < 3; k++) S[4 * i + k] = Math.round((sp[k] * 0.5 + 0.5) * 255); S[4 * i + 3] = 255; }
+      gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, S); }
     // each realm's character, a pixel a realm: hunger (red), unrest (green), tools a head against
     // the richest realm's (blue), all weighed by people; the culture most of its people live in (alpha)
     const Q = new Uint8Array(4 * 256), sum = [];
@@ -851,6 +969,7 @@ void main(){
     const was = [ox, oy, cw, shc.width, shc.height, F.seat ? F.seat.polity : -1, PLATE.hover, PLATE.boil, theme, F.r.map(x => x[1] + "." + x[0]).join(",")].join("|");
     if (PLATE.was === was && PLATE.wasOf === GR) return;
     PLATE.was = was; PLATE.wasOf = GR;
+    const vk = ox + "|" + oy + "|" + cw; if (vk !== PLATE.view) { PLATE.view = vk; PLATE.moved = performance.now(); }
     if (pjOn()) PJ.dirty |= 2;
     // (set in blocks of two screen pixels, the game's coarse grain, which is also a quarter of the work)
     const PB = Math.max(1, Math.round(2 * dpr)), pw = Math.ceil(shc.width / PB), ph = Math.ceil(shc.height / PB);
@@ -888,13 +1007,20 @@ void main(){
   }
   // The boil (Raven, 22 Dec, on the grain and hatching: "if it kinda subtly moves is one of my
   // favorite artistic choices"). Her word sets this sheet apart from the rule that an open page
-  // holds still: under three times a second the fine waver of the lines, the hatching's set and
-  // the grain are drawn afresh, as a hand-drawn film's lines boil. Nothing else moves, calm
-  // motion (View) and the system's reduced motion stop it, and so does a hidden page.
+  // holds still: the fine waver of the lines and a little of the grain are drawn afresh, as a
+  // hand-drawn film's lines boil. Nothing else moves, calm motion (View) and the system's
+  // reduced motion stop it, and so does a hidden page.
+  // Her verdict the same evening: "the animation speed on the cross hatch ambience should be
+  // slowed. it gets a little distracting when moving the camera, or while zoomed out." So it
+  // boils once in PLATE_BOIL_MS and not thrice a second; the hatching shifts only every fourth
+  // boil; it waits PLATE_REST_MS after the view last moved, so nothing boils under a moving
+  // camera; and seen from further off than PLATE_BOIL_NEAR it does not boil at all.
+  const PLATE_BOIL_MS = 1300, PLATE_REST_MS = 1500, PLATE_BOIL_NEAR = 3;   // (the last: CSS pixels a tile)
   setInterval(() => {
     if (started || PLATE.still || !document.body.classList.contains("plate") || VIEW.calm || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    PLATE.boil++; plateSoon();
-  }, 380);
+    const now = performance.now(); if (cw < PLATE_BOIL_NEAR || now - PLATE.moved < PLATE_REST_MS || now - PLATE.boiled < PLATE_BOIL_MS) return;
+    PLATE.boiled = now; PLATE.boil++; plateSoon();
+  }, 250);
   if (BENCH) BENCH.plateStill = v => { PLATE.still = !!v; };
   if (BENCH) BENCH.plateChar = () => (PLATE.char || []).map((e, p) => e ? [p, e.h / (e.n || 1), e.u / (e.n || 1), e.t / (e.n || 1)] : null).filter(Boolean);
   if (BENCH) BENCH.plate = () => ({ on: document.body.classList.contains("plate"), painted: PLATE.n, ms: PLATE.ms, hover: PLATE.hover });

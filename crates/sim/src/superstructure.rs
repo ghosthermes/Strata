@@ -601,10 +601,25 @@ impl Sim {
     pub fn faith_here(&self, i: usize) -> Option<u8> {
         self.law_key_here(i, |l| l.faith)
     }
+    /// The trusts law in force in region `i` (0 the Anti-trust act, 1 compulsory cartels; item
+    /// 514). None: custom.
+    pub fn trusts_here(&self, i: usize) -> Option<u8> {
+        self.law_key_here(i, |l| l.trusts)
+    }
     /// The land law in force in region `i` (0 landed estates, 1 land value tax, 2 land to the
     /// nation; item 443). None: custom, which under capital is the estates'.
     pub fn land_here(&self, i: usize) -> Option<u8> {
         self.law_key_here(i, |l| l.land)
+    }
+    /// Is limited liability the law in region `i` (item 511)?
+    pub fn limited_here(&self, i: usize) -> bool {
+        self.law_key_here(i, |l| if l.limited { Some(()) } else { None }).is_some()
+    }
+    /// How far the works in region `i` are owned by shares (item 511): all of them under
+    /// Limited liability, `debt::CHARTER_SHARE` where only chartered companies have them,
+    /// none by custom.
+    pub fn shares_here(&self, i: usize) -> f64 {
+        self.law_key_here(i, |l| if l.limited { Some(1.0) } else if l.chartered { Some(crate::debt::CHARTER_SHARE) } else { None }).unwrap_or(0.0)
     }
     /// Are the ruled's own halls legal here (1), closed (-1), or left to custom (0)?
     pub fn halls_here(&self, i: usize) -> i8 {

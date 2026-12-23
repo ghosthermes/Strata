@@ -10,11 +10,12 @@
   // after a link to a lever: bring it into view and mark it for a moment
   function leverFocus(name) { if (!name) return; setTimeout(() => { const el = [...document.querySelectorAll("#pane-realm [data-lever]")].find(x => x.dataset.lever === name); if (!el) return; el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600); }, 30); }
   const goLever = name => ['data-sub-go="' + leverHome(name) + '" data-lever-go="' + esc(name) + '"', name];
-  const leverLinks = s => s.levers.map(l => '<button data-sub-go="' + leverHome(l[0]) + '" data-lever-go="' + esc(l[0]) + '">' + esc(l[0]) + "</button>").join("");
+  const leverLinks = s => s.levers.filter(l => leverOpen(l)).map(l => '<button data-sub-go="' + leverHome(l[0]) + '" data-lever-go="' + esc(l[0]) + '">' + esc(l[0]) + "</button>").join("");
   function figCard(key) {
     const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".figwin");
     if (!c.hidden && !up && !c.classList.contains("float")) return;                       // another card has the floor
     if (LEDGERWIN[key]) { ledgerCard(key, up); return; }
+    if (key === RATEWIN) { rateCard(up); return; }
     if (!up) { figRan = !!timer; pause(); }
     const [k, title] = FIGWIN[key], g = G[key], idx = realmIdx(), pop = idx.reduce((a, i) => a + F.r[i][2], 0) || 1, all = idx.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
     const worst = idx.map(i => [i, F.r[i][k]]).sort((a, b) => b[1] - a[1]), w0 = worst.length ? worst[0][0] : s.region, wn = esc(world.regions[w0].name);
@@ -82,10 +83,25 @@
       if (by.length && by[0][1] > 0) { whereT = "Where it is made"; where = rows(by.slice(0, 6).map(([i, v]) => [go(i), pct(v / sumR) + ' <small class="muted">' + (v / sumR * all / Math.max(1, F.r[i][2]) * 1000).toFixed(0) + " a thousand people</small>"])); }
       const out = idx.filter(i => F.r[i][18] > 0.004).sort((a, b) => F.r[b][18] - F.r[a][18]);
       for (const i of out.slice(0, 3)) sit.push(go(i) + ": " + rich(pct(F.r[i][18]) + " of its hands are out on strike or risen."));
+      // The credit triangle, slice 1: what the works owe the banks and how the surplus divides
+      // between the owners of the works and the owners of money, weighed by what each region
+      // makes. Shown only where interest is a figure worth reading (BADGE RULE).
+      const cap = idx.filter(i => F.r[i].length > 23 && F.r[i][21] > 0), wsum = cap.reduce((a, i) => a + (F.r[i][19] || 0), 0);
+      if (wsum > 0) {
+        const wavg = f => cap.reduce((a, i) => a + f(F.r[i]) * (F.r[i][19] || 0), 0) / wsum, owed = wavg(r => r[20]), intr = wavg(r => r[20] * r[21] / 1000), prof = wavg(r => Math.max(0, r[22]));
+        if (intr >= 0.001) {
+          sit.push(rich("The works owe the banks " + (owed * 100).toFixed(0) + " in 100 of a year's product. Of the surplus, " + pct(prof / (prof + intr)) + " is profit of enterprise and " + pct(intr / (prof + intr)) + " is interest."));
+          const hot = cap.filter(i => F.r[i][23] >= 0.5).sort((a, b) => F.r[b][23] - F.r[a][23])[0];
+          if (hot !== undefined) sit.push(go(hot) + ": " + rich("interest takes " + pct(Math.min(1, F.r[hot][23])) + " of what the works clear above the cost of replacing worn plant."));
+        }
+      }
+      // (item 514, slice 1: how much of the plant a few houses hold, where capital is concentrated)
+      const trust = idx.filter(i => F.r[i].length > 24 && F.r[i][24] >= 0.5).sort((a, b) => F.r[b][24] - F.r[a][24])[0];
+      if (trust !== undefined) sit.push(go(trust) + ": " + rich("a few houses hold " + pct(F.r[trust][24]) + " of the plant."));
       const sites = (F.build && F.build.sites) || []; if (sites.length) sit.push(rich(sites.length + (sites.length === 1 ? " building is" : " buildings are") + " going up.") + ' <button class="linkish" data-sub-go="build">Build</button>');
       const shortG = mk.map((m, k) => [k, m[3]]).filter(x => x[1] > 0.25).sort((a, b) => b[1] - a[1]).slice(0, 3);
       if (shortG.length) sit.push(rich("Short on the market: " + shortG.map(([k, v]) => world.goods[k].toLowerCase() + " (" + pct(v) + ")").join(", ") + ".") + ' <button class="linkish" data-sub-go="market">Market</button>');
-      can = '<button data-sub-go="build">Build</button><button data-sub-go="market">Market</button>' + leverLinks(s);
+      can = (F.rate ? '<button data-figopen="' + RATEWIN + '">Rate of profit</button>' : "") + '<button data-sub-go="build">Build</button><button data-sub-go="market">Market</button>' + leverLinks(s);
     } else {
       const B = F.book, sum = (k, ix) => ix.reduce((a, i) => a + (B[k][i] || 0), 0), sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + n0(Math.abs(v));
       head = n0(s.treasury);
@@ -100,7 +116,9 @@
         if (next < 0) sit.push('<b style="color:var(--red)">' + esc("At this pace the treasury runs dry within the year. Sites stand idle and subsidies stop when it does.") + "</b>");
       }
       const cr = s.credit;
-      if (cr) { if (s.treasury < 0) sit.push(rich("Owed: " + n0(-s.treasury) + " of " + cr[1].toLocaleString() + " before a default.")); sit.push(rich(cr[2] > 0 ? "Credit is shut for " + cr[2] + (cr[2] === 1 ? " more year." : " more years.") : "The realm may still borrow " + n0(cr[0] + Math.min(0, s.treasury)) + ".")); }
+      // (item 495: who lends, and what a year of the debt costs, by the bank law in force)
+      const LENDER = ["the financiers' houses", "the note-printing houses", "the chartered bank", "the central bank"];
+      if (cr) { if (s.treasury < 0) sit.push(rich("Owed: " + n0(-s.treasury) + " of " + cr[1].toLocaleString() + " before a default" + (cr.length > 5 ? ", to " + LENDER[cr[5] + 1] + " at " + (cr[4] / 10) + " in 100 a year" + (cr[5] === 2 ? " after the half that comes home" : "") : "") + ".")); sit.push(rich(cr[2] > 0 ? "Credit is shut for " + cr[2] + (cr[2] === 1 ? " more year." : " more years.") : "The realm may still borrow " + n0(cr[0] + Math.min(0, s.treasury)) + ".")); }
       if ((F.wars || []).some(w => w.mine)) sit.push(rich("At war: the war draws " + F.upkeep + " a year.") + ' <button class="linkish" data-sub-go="war">War</button>');
       can = '<button data-sub-go="budget">Books</button><button data-sub-go="market">Levies and aid</button>' + leverLinks(s);
     }
@@ -110,6 +128,52 @@
       (sit.length ? '<div><h3>What is going on</h3><div class="sit">' + sit.map(x => "<div>" + x + "</div>").join("") + "</div></div>" : "") +
       '<div><h3>What you can do</h3><div class="row">' + can + "</div></div>" +
       '<div class="row"><button id="figclose" aria-pressed="true">Close</button></div></div>';
+  }
+  // ---------- the rate of profit and its countertendencies (item 512, slice 2) ----------
+  // Thesis: a profit figure on the top row. Counter: one more number explains nothing, and the
+  // six things capital does about a falling rate already sit on four pages with no word that
+  // they are one system. Synthesis: a window with the rate, the two rates it is read against,
+  // and one row for each of Marx's six (Capital III ch. 14): the engine's figure this year,
+  // which way that figure pushed the rate since last year, and a button to what moves it.
+  const RATEWIN = "rate of profit";
+  // each: name, the figure in words, +1 where a rise in the figure lifts the rate, where to go
+  const RATE6 = [
+    ["Intensity of labour", v => (STEPS["Pace of work"] || [])[Math.max(0, Math.min(4, Math.round((v - 80) / 10)))] + ", " + v + " in 100 of the usual pace", 1, s => leverGo(s, "Pace of work")],
+    ["Wages under the value of labour power", v => "wages at " + v + " in 100 of what keeping a worker costs", -1, s => leverGo(s, "Wage pressure")],
+    ["Cheaper constant capital", v => "tools at " + v + " in 100 of their usual price", -1, () => '<button data-sub-go="market">Market</button>'],
+    ["Relative overpopulation", v => (v / 10).toFixed(1) + " in 100 of the wage workers without work", 1, () => '<button data-sub-go="laws">Laws</button>'],
+    ["Trade and capital abroad", v => Math.round(v) > 0 ? Math.round(v) + (Math.round(v) === 1 ? " level" : " levels") + " of plant held abroad" : "no plant held abroad", 1, () => '<button data-sub-go="laws">Laws</button>'],
+    ["Capital that settles for interest", v => (v / 10).toFixed(1) + " in 100 of the surplus is interest", 1, () => '<button data-sub-go="laws">Laws</button>'],
+  ];
+  const leverGo = (s, name) => s.levers.some(l => l[0] === name) ? '<button data-sub-go="' + leverHome(name) + '" data-lever-go="' + esc(name) + '">' + esc(name) + "</button>" : "";
+  // last year's figures, kept by the page while it is open (a loaded game shows no arrows its first year)
+  let rateSeen = null;
+  function rateNote() {
+    if (!F || !F.rate) { rateSeen = null; return; }
+    // (last year's figures only from the year just before: after a load, a replay or a new game
+    // the kept figures are another year's or another game's, and the count starts afresh)
+    if (rateSeen && F.y === rateSeen.y) rateSeen.now = F.rate.slice();
+    else rateSeen = { y: F.y, now: F.rate.slice(), prev: rateSeen && F.y === rateSeen.y + 1 ? rateSeen.now : null };
+  }
+  { const ratePull = pull; pull = function () { ratePull(); rateNote(); }; }
+  function rateCard(up) {
+    const c = $("card"), s = F.seat, R = F.rate;
+    if (!R) return;
+    if (!up) { figRan = !!timer; pause(); }
+    rateNote();
+    const per = x => (x / 10).toFixed(1) + " in 100 a year", prev = rateSeen && rateSeen.prev;
+    const tone = R[0] < R[1] ? "bad" : R[0] >= R[2] ? "good" : "";
+    const six = RATE6.map(([name, word, sign, go], k) => {
+      const v = R[3 + k], d = prev ? (v - prev[3 + k]) * sign : 0;
+      const way = !prev || d === 0 ? '<i class="muted">–</i>' : d > 0 ? '<i class="good">▲ lifted it</i>' : '<i class="bad">▼ lowered it</i>';
+      return '<div data-rate6="' + k + '"><span>' + esc(name) + "</span><b>" + rich(word(v)) + "</b>" + way + '<span class="row">' + go(s) + "</span></div>";
+    }).join("");
+    c.hidden = false; c.classList.remove("start");
+    c.innerHTML = '<div class="figwin ledgerwin ratewin" data-fig="' + RATEWIN + '"><h2>Rate of profit <b class="' + tone + '">' + per(R[0]) + "</b></h2>" +
+      '<div class="live"><div><span>worn plant is just replaced at</span><b>' + per(R[1]) + "</b></div><div><span>accumulation keeps pace with hands at</span><b>" + per(R[2]) + "</b></div>" +
+      (prev ? "<div><span>a year ago</span><b>" + per(prev[0]) + "</b></div>" : "") + "</div>" +
+      '<div><h3>The six countertendencies</h3><div class="rate6">' + six + "</div></div>" +
+      '<div class="row"><button data-figopen="total product">Product</button><button id="figclose" aria-pressed="true">Close</button></div></div>';
   }
   // ---------- event windows: a trouble that is brewing, opened up ----------
   // Crusader Kings' event window with Victoria 3's journal behind it: who is behind it, how it
@@ -170,9 +234,10 @@
       // choices of its own, both the engine's own and both already on the War and Market pages:
       // find the war first, and shut the border or open it again.)
       const bd = (s.borders || []).find(x => x[0] === q);
+      wown = besideCommune(q);   // (item 782: a commune next door, or a sister commune)
       if (!at && bd) {
         const shut = bd[1] === 2;
-        wown = '<div class="borders"><div class="border"><span class="bn"><i style="background:' + MODE_COL[bd[3]] + '"></i>' + esc("Your border with the " + nm) + '</span><small class="muted">' + esc("yours " + STANCE_WORD[bd[5]] + " · theirs " + STANCE_WORD[bd[2]]) + '</small><span class="bs">' + [[3, "follow policy"], [2, "embargo"]].map(([n, l]) => '<button data-border="' + q + "," + n + '" aria-pressed="' + (shut === (n === 2)) + '">' + l + "</button>").join("") + "</span></div></div>";
+        wown += '<div class="borders"><div class="border"><span class="bn"><i style="background:' + MODE_COL[bd[3]] + '"></i>' + esc("Your border with the " + nm) + '</span><small class="muted">' + esc("yours " + STANCE_WORD[bd[5]] + " · theirs " + STANCE_WORD[bd[2]]) + '</small><span class="bs">' + [[3, "follow policy"], [2, "embargo"]].map(([n, l]) => '<button data-border="' + q + "," + n + '" aria-pressed="' + (shut === (n === 2)) + '">' + l + "</button>").join("") + "</span></div></div>";
       }
       links = (!at ? declareBtn(q) : "") + (ab && !at ? '<button data-sub-go="build" data-open-dk="bld' + ag + '">Build: ' + esc(ab) + "</button>" : "") + (arm ? "<button " + goLever(arm[0])[0] + ">" + esc(arm[0]) + "</button>" : "") + '<button data-sub-go="war">Open the War tab</button>';
     } else {
@@ -283,6 +348,19 @@
     const names = [0, 1, 3].map(g => world.goods[g]), bad = short.map((x, j) => [x, names[j]]).filter(([x]) => x >= 0.05);
     return '<div class="strow"><span>goes short of</span><b style="color:var(--' + (bad.length ? (Math.max(...short) >= 0.3 ? "red" : "orange") : "green") + ')">' + (bad.length ? bad.map(([x, nm]) => esc(nm) + " " + pct(x)).join(", ") : "nothing") + '</b><span class="muted">' + esc("of its grain, fuel and cloth") + "</span></div>";
   }
+  // The gap inside a class (item 544): its richest tenth over its poorest, then the three figures
+  // the gap is read from, in subsistence units like "lives on".
+  // (what parts a class's incomes or closes them, in the order of the engine's `gap::CAUSES`)
+  const GAP_CAUSES = ["concentration", "share companies", "the Anti-trust act", "the skilled trades", "union rights", "debt", "the cartel's prices", "enclosure", "cooperatives", "the charter of commons", "the land tax", "land to the nation", "rule by experts", "rotation and levelled pay"];
+  function gapRow(t, by, split, up) {
+    if (!t || !(t[0] > 0)) return "";
+    const gap = t[2] / t[0], col = t[0] < 1 ? "red" : gap >= 6 ? "orange" : "fg";
+    return '<div class="strow gaprow" data-gap="' + gap.toFixed(1) + '"><span>' + tt("class gap", "gap") + '</span><b style="color:var(--' + col + ')">' + gap.toFixed(1) + "×</b><span>" +
+      [["poorest tenth", t[0]], ["middle", t[1]], ["richest tenth", t[2]]].map(([nm, x]) => '<span class="muted">' + nm + '</span> <b' + (x < 1 ? ' style="color:var(--red)"' : "") + ">" + x.toFixed(2) + "</b>").join(" · ") + "</span></div>" +
+      ((by || []).length ? '<div class="strow gapby"><span></span><span>' + by.slice().sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([k, x]) => '<span class="badge" data-gapby="' + k + '" style="border-color:var(--' + (x > 0 ? "orange" : "green") + ')" title="' + esc(x > 0 ? "pulls the class's incomes apart" : "draws the class's incomes together") + '">' + (x > 0 ? "▲ " : "▼ ") + esc(GAP_CAUSES[k] || "") + "</span>").join(" ") + "</span></div>" : "") +
+      // (far enough apart, the class no longer acts as one: `gap::split` in the engine)
+      (split >= 0.02 && up >= 0 ? '<div class="strow gapsplit" data-split="' + split.toFixed(2) + '"><span>' + tt("class gap", "split") + '</span><b style="color:var(--orange)">' + pct(split / 0.5) + "</b><span>" + rich("its stance on a law leans toward that of the " + CLASSES[up] + ", and the class gathers " + pct(split) + " more slowly") + "</span></div>" : "");
+  }
   function classesHTML(s) {
     const cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]); if (!cs.length) return "";
     const all = cs.reduce((a, c) => a + c[1], 0) || 1, mean = cs.reduce((a, c) => a + c[1] * c[2], 0) / all;
@@ -300,6 +378,7 @@
         const mine = (s.causes || []).filter(x => x[12] === nm);
         return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + (r === 3 ? ");color:var(--fg)" : ")") + '">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + (n / all < 0.005 ? "under 1%" : pct(n / all)) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
           '<div class="strow"><span>lives on</span><b style="color:var(--' + sol[1] + ')">' + inc.toFixed(2) + '</b><span style="color:var(--' + sol[1] + ')">' + sol[0] + "</span></div>" +
+          gapRow(c[9], c[10], c[11], c[12]) +
           shortRow(short) +
           (pays > 0.005 ? '<div class="strow"><span>' + tt("take", "hands over") + "</span><b>" + pct(pays) + "</b><span>" + rich("of the realm's take") + "</span></div>" : "") +
           (k === 9 ? "<small>" + rich("They live by ground rent and spend it: none of it is ploughed back. The Books page shows what they drew.") + "</small>" : "") +
@@ -397,9 +476,12 @@
     const key = [seed, s.region, s.mode, s.levers.map(l => l[3]).join(",")].join("|");
     if (fore.key === key && fore.data && (F.y === fore.y || (timer && F.y - fore.y < 3 && F.y >= fore.y))) return fore.data;
     if (foreJob && foreJob.key === key && (foreJob.y === F.y || timer)) return foreJob.data;   // (a running clock does not restart a job in flight)
-    const todo = [];
+    // (playtest fault 676: with the clock running each lever's "as now" was rolled on a different day,
+    // so two strips on one page read line 1807 and line 1748. Nothing is changed in that run, so it is
+    // rolled once, for the first lever, and every strip shows that one figure)
+    const todo = [], curs = [];
     // one roll of one setting at a time: a short piece of work, then the page gets a turn
-    s.levers.forEach((l, k) => { const [, lo, hi, v, , def] = l, cur = stepOf(lo, hi, def, v); stepVals(lo, hi, def).forEach((x, j) => { for (let r = 0; r < FORE_ROLLS; r++) todo.push([k, j, j === cur ? v : x, r]); }); });
+    s.levers.forEach((l, k) => { const [, lo, hi, v, , def] = l, cur = stepOf(lo, hi, def, v); curs[k] = cur; stepVals(lo, hi, def).forEach((x, j) => { if (j === cur && k > 0) return; for (let r = 0; r < FORE_ROLLS; r++) todo.push([k, j, j === cur ? v : x, r]); }); });
     const job = foreJob = { key, y: F.y, data: s.levers.map(() => [null, null, null, null, null]), todo, acc: {} };
     const work = () => {
       if (foreJob !== job) return;
@@ -409,7 +491,7 @@
         RAW.forecast(next[0], next[2], FORE_YEARS, 1, next[3]);
         const one = read(), id = next[0] + ":" + next[1], a = job.acc[id] || (job.acc[id] = { line: 0, unrest: 0, fell: 0, held: 0 });
         if (one.fell) a.fell++; else { a.line += one.line; a.unrest += one.unrest; a.held++; }
-        if (next[3] === FORE_ROLLS - 1) { const n = Math.max(1, a.held); job.data[next[0]][next[1]] = { line: a.line / n, unrest: a.unrest / n, fell: a.fell, rolls: FORE_ROLLS }; }
+        if (next[3] === FORE_ROLLS - 1) { const n = Math.max(1, a.held); job.data[next[0]][next[1]] = { line: a.line / n, unrest: a.unrest / n, fell: a.fell, rolls: FORE_ROLLS }; if (next[0] === 0 && next[1] === curs[0]) curs.forEach((c, k) => { if (k > 0) job.data[k][c] = job.data[0][curs[0]]; }); }
       } catch (e) { foreJob = null; return; }
       setTimeout(work, 8);
     };
@@ -441,6 +523,8 @@
     const take = B[0][0] || 0, year = take + hand, hoard = world.hoard || 300;
     const none = B[0].every(x => Math.abs(x) < 0.5);
     let h = '<div class="book"><h3>' + tt("budget", "The books") + '</h3><div class="readout">' + esc("The treasury holds " + Math.round(s.treasury) + ". " + (none ? "No full year is in the books yet: the realm's take is entered when the year turns." : "Last year " + Math.round(sum(0, BOOK_IN)) + " came in and " + Math.round(-sum(0, BOOK_OUT)) + " went out.")) + "</div>";
+    // (a slot the juice thread fills with the treasury's glass when Effects is on; empty, it takes no room)
+    h += '<div class="jglass" data-glass="treasury" data-v="' + Math.round(s.treasury) + '" data-cap="' + hoard + '"></div>';
     h += '<table class="goods"><tr><th></th><th>last year</th><th>this year so far</th></tr>' + part("Coming in", BOOK_IN) + part("Going out", BOOK_OUT) + '<tr class="tot"><td>in all</td>' + f(all(0)) + f(all(1)) + "</tr></table>";
     h += '<div class="muted" style="margin-top:0.6em">' + rich("What is promised.") + '</div><table class="goods">' +
       "<tr><td>" + rich("the realm's take, if next year is like the last") + "</td>" + f(take) + "</tr>" +
@@ -448,7 +532,7 @@
       (hand - lev < -0.5 ? "<tr><td>" + rich("subsidies, over a year at today's prices") + "</td>" + f(hand - lev) + "</tr>" : "") +
       (toBuild > 0.5 ? "<tr><td>" + esc(sites.length + (sites.length === 1 ? " building" : " buildings") + " on order, to finish") + "</td>" + f(-toBuild) + "</tr>" : "") +
       '<tr class="tot"><td>a year from now, about</td><td>' + Math.round(s.treasury + year - toBuild) + "</td></tr></table>";
-    h += '<div class="muted" style="margin-top:0.4em">' + rich((s.treasury + year - toBuild < 0 ? "<b>At this pace the treasury runs dry within the year.</b> Sites stand idle and subsidies stop when it does. " : "") + (s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat. " : "") + "Levies and subsidies are set good by good on the Market page; buildings are ordered from a region's Buildings page.") + "</div>";
+    h += '<div class="muted" style="margin-top:0.4em">' + (s.treasury + year - toBuild < 0 ? '<b style="color:var(--red)">' + esc("At this pace the treasury runs dry within the year.") + "</b> " + esc("Sites stand idle and subsidies stop when it does.") + " " : "") + rich((s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat. " : "") + "Levies and subsidies are set good by good on the Market page; buildings are ordered from a region's Buildings page.") + "</div>";
     return h + "</div>" + ownersDrewHTML(s);
   }
   // What the owners of the realm's buildings drew last year (under capital): profit that was

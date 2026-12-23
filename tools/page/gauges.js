@@ -1,0 +1,117 @@
+// Page test: living gauges (items 735 to 739). Thesis: bars that behave like what they measure
+// make the page worth watching. Counter: a gauge that moves while the game is paused breaks the
+// rule that an open page holds still; one that cannot be taken away, that takes clicks, or that
+// touches the engine is worse than the bar it covers. Synthesis, each checked here: every
+// placement appears where its bar is and nowhere else; each can be switched off alone; a paused
+// game paints the same picture twice; Effects Off and the system's reduced-motion setting give
+// the page's own bars back; a game with gauges and the same game without end in the same world.
+//
+// Run after `cargo run --release --bin strata -- game`:  node tools/page/gauges.js
+const path = require('path');
+const { chromium } = require('playwright');
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?bench';
+
+let failed = 0;
+const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if (!good) failed++; };
+
+async function open(b, hash, opts) {
+  const p = await (await b.newContext(Object.assign({ viewport: { width: 1600, height: 900 } }, opts || {}))).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(PAGE + (hash || ''));
+  await p.waitForSelector('#begin', { timeout: 60000 });
+  if (!hash) { await p.click('[data-era="160"]'); await p.waitForTimeout(1500); }
+  await p.click('#begin'); await p.waitForTimeout(800);
+  return { p, errs };
+}
+const keys = p => p.evaluate(() => window.__strata.gauges().live.map(l => l.key));
+const pics = p => p.evaluate(() => window.__strata.gauges().live.map(l => l.key).concat([...document.querySelectorAll('canvas.jug')].map(c => c.toDataURL())));
+
+(async () => {
+  const b = await chromium.launch();
+  const { p, errs } = await open(b);
+  const hash = await p.evaluate(() => location.hash);
+  await p.evaluate(() => { for (let m = 0; m < 3; m++) window.__strata.month(); const c = document.getElementById('card'); if (c && !c.hidden) { const g = c.querySelector('#goon2, #goon, [data-opt]'); if (g) g.click(); } });
+  await p.waitForTimeout(400);
+  let k = await keys(p);
+  ok(k.includes('want') && k.includes('unrest'), 'the top bar carries two gauges, want and unrest (' + k.join(', ') + ')');
+  ok(await p.evaluate(() => [...document.querySelectorAll('canvas.jug')].every(c => getComputedStyle(c).pointerEvents === 'none' && c.getAttribute('aria-hidden') === 'true')), 'no gauge takes a click and each is hidden from readers');
+  ok(await p.evaluate(() => { const bar = document.querySelector('#ticker .res[data-fig="unrest"] > .bar'), c = bar.querySelector('canvas.jug'); return c && c.getBoundingClientRect().height <= bar.getBoundingClientRect().height + 0.5; }), "unrest's fire stays inside its bar's own height");
+  ok(await p.evaluate(() => !document.querySelector('#ticker .res:not([data-fig="hunger"]):not([data-fig="unrest"]) canvas.jug')), 'the plain cells of the top bar carry none');
+
+  await p.evaluate(() => strataPanel.open('realm', 'market')); await p.waitForTimeout(400);
+  k = await keys(p);
+  const goods = await p.evaluate(() => document.querySelectorAll('#pane-realm table.goods td > .gbar').length);
+  ok(goods > 0 && k.filter(x => x.startsWith('mk')).length === goods, `the market: one liquid for each good's supply bar (${goods})`);
+  await p.evaluate(() => window.__strata.gaugesSet('market', false)); await p.waitForTimeout(200);
+  k = await keys(p);
+  ok(!k.some(x => x.startsWith('mk')) && k.includes('want') && await p.evaluate(() => !document.querySelector('#pane-realm table.goods .jug-hide, #pane-realm table.goods canvas.jug')), 'one placement switched off is gone alone, and its bars are the page\'s own again');
+  await p.evaluate(() => window.__strata.gaugesSet('market', true));
+
+  await p.evaluate(() => strataPanel.open('realm', 'overview')); await p.waitForTimeout(400);
+  k = await keys(p);
+  ok(k.includes('tri') && await p.evaluate(() => { const c = document.querySelector('#pane-realm .risk > .riskhead > canvas.jug-mark'); return c && c.width === 46 && c.height === 40; }), 'the risk of rupture carries the triangle, and only there');
+
+  // a paused game is a still page: after things have come to rest, two pictures a half second apart are the same
+  ok(await p.evaluate(() => document.getElementById('clock').dataset.run === '0'), 'the clock is stopped');
+  await p.waitForTimeout(3500);
+  const a1 = await pics(p); await p.waitForTimeout(600); const a2 = await pics(p), moved = a1.filter((x, i) => x !== a2[i]).length;
+  ok(a1.length > 2 && a1.length === a2.length && moved === 0, 'with the clock stopped every gauge in view has come to rest' + (moved ? ` (${moved} of ${a1.length / 2} still moving: ${a1.slice(0, a1.length / 2).join(', ')})` : ''));
+  const f1 = await p.evaluate(() => window.__strata.gauges().frames);
+
+  // a lever on its way
+  let turned = false;
+  for (const sub of ['classes', 'budget', 'build', 'causes']) { await p.evaluate(s => strataPanel.open('realm', s), sub); await p.waitForTimeout(300);
+    const bs = p.locator('.lever .steps button:not([disabled]):not([aria-pressed="true"]):visible'); if (await bs.count()) { await bs.last().click(); await p.waitForTimeout(500); turned = true; break; } }
+  k = await keys(p);
+  if (!turned) console.log('--   no lever with room to turn in this world');
+  else ok(k.some(x => x.startsWith('lv:')), 'a lever on its way carries the liquid on the stretch it has still to travel (' + k.filter(x => x.startsWith('lv:')).join(', ') + ')');
+
+  // the wipe: once, and not twice on top of itself
+  await p.evaluate(() => strataPanel.open('realm', 'build')); await p.waitForTimeout(400);
+  const w = await p.evaluate(() => { const S = window.__strata, n = S.gauges().wipes, a = S.gaugeWipe('.ytile', 0.5), b = S.gaugeWipe('.ytile', 0.5); return { a, b, n: S.gauges().wipes - n }; });
+  ok(w.a === true && w.b === false && w.n === 1, 'a wipe crosses a Build tile once, and a second asked for while it runs is refused');
+  await p.waitForTimeout(1300);
+  ok(await p.evaluate(() => !document.querySelector('.jug-shine, .jug-wipe')), 'and when it has crossed it leaves nothing behind');
+
+  // the treasury's glass, in the slot the layout thread keeps on Books (a stand-in here if the page has none yet)
+  await p.evaluate(() => { strataPanel.open('realm', 'budget'); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const add = () => { const pane = document.querySelector('#pane-realm'); if (!pane || pane.querySelector('.jglass')) return; const h = [...pane.querySelectorAll('h3')].find(x => x.offsetParent); if (!h) return;
+    const d = document.createElement('div'); d.className = 'jglass'; d.dataset.glass = 'treasury'; d.dataset.v = String(Math.round(window.__strata.frame().seat.treasury)); d.dataset.cap = '300'; h.after(d); }; add(); window.__glassT = setInterval(add, 50); });
+  await p.waitForTimeout(500);
+  const gl = await p.evaluate(() => { const s = document.querySelector('#pane-realm .jglass'), c = s && s.querySelector('canvas.jug'), r = c && c.getBoundingClientRect(); return c ? { h: Math.round(r.height), w: Math.round(r.width), pw: Math.round(s.getBoundingClientRect().width), ch: c.height } : null; });
+  ok(gl && gl.h === 92 && gl.ch === 46 && gl.w <= gl.pw && gl.w > gl.pw - 3, 'the treasury glass fills its slot on Books: 46 cells of 2 px, no wider than the column' + (gl ? ` (${gl.w} by ${gl.h})` : ''));
+  await p.evaluate(() => window.__strata.gaugesSet('glass', false)); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => { const s = document.querySelector('#pane-realm .jglass'); return s && !s.firstChild && !s.classList.contains('jug-on'); }), 'taken out alone, it leaves the slot empty');
+  await p.evaluate(() => { window.__strata.gaugesSet('glass', true); clearInterval(window.__glassT); });
+  ok(!(await keys(p)).some(k => k.startsWith('fire')), 'no fire burns in a works that is not standing');
+  // the fire, in the plate of the works picked on Build
+  await p.evaluate(() => strataPanel.open('realm', 'build')); await p.waitForTimeout(300);
+  const forge = await p.evaluate(() => { const t = [...document.querySelectorAll('.ytile[data-yard]')].find(x => x.querySelector('b') && x.querySelector('b').textContent === 'Forge'); if (t) t.click(); return !!t; });
+  if (forge) { await p.waitForTimeout(500);
+    const fr = await p.evaluate(() => { const s = document.querySelector('.secplate svg.pl[data-fire]'), c = s && s.parentNode.querySelector('canvas.jug'); if (!c) return null; const a = s.getBoundingClientRect(), b = c.getBoundingClientRect(); return b.left >= a.left - 0.5 && b.right <= a.right + 0.5 && b.top >= a.top - 0.5 && b.bottom <= a.bottom + 0.5 && b.width > 4; });
+    ok(fr === true, "a standing Forge picked on Build burns inside its picture's firebox"); }
+
+  // Effects Off gives the page's own bars back
+  await p.evaluate(() => { window.__strata.juiceSet(0); }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !document.querySelector('canvas.jug, .jug-hide, .jug-on, .jug-quiet') && !window.__strata.gauges().running), 'Effects Off: every gauge is gone, no class is left behind and no frame is asked for');
+  await p.evaluate(() => { window.__strata.juiceSet(2); window.__strata.gaugesSet('want', true); }); await p.waitForTimeout(300);
+  ok((await keys(p)).includes('want'), 'and back on, they return');
+
+  // the engine is untouched: thirty months with gauges, the same thirty with effects off
+  const play = pg => pg.evaluate(() => { const S = window.__strata; for (let m = 0; m < 30; m++) { S.month(); const c = document.getElementById('card'); if (c && !c.hidden) { const g = c.querySelector('#goon2, #goon, [data-opt]'); if (g) g.click(); } } return S.state(); });
+  const A = await open(b, hash), B = await open(b, hash);
+  await B.p.evaluate(() => window.__strata.juiceSet(0));
+  await A.p.evaluate(() => strataPanel.open('realm', 'market'));
+  const sa = await play(A.p), sb = await play(B.p);
+  ok(sa === sb && sa.length > 1000, `thirty months with gauges and without end in the same world (${sa.length} characters of state)`);
+  ok((await A.p.evaluate(() => window.__strata.gauges().frames)) > 0 && (await B.p.evaluate(() => window.__strata.gauges().live.length)) === 0, 'and the one drew gauges while the other drew none');
+
+  // reduced motion: the page's own bars
+  const R = await open(b, hash, { reducedMotion: 'reduce' });
+  await R.p.evaluate(() => { for (let m = 0; m < 3; m++) window.__strata.month(); strataPanel.open('realm', 'market'); }); await R.p.waitForTimeout(400);
+  ok(await R.p.evaluate(() => !document.querySelector('canvas.jug, .jug-hide') && window.__strata.gaugeWipe('#rail', 1) === false), 'reduced motion: no gauge and no wipe, the bars as the page draws them');
+
+  for (const e of [errs, A.errs, B.errs, R.errs]) ok(e.length === 0, 'no page errors' + (e.length ? ': ' + e[0] : ''));
+  await b.close();
+  process.exit(failed ? 1 : 0);
+})();

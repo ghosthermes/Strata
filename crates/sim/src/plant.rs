@@ -584,7 +584,9 @@ impl Region {
             return 0.0;
         }
         let pop = self.pop.max(1.0);
-        (0..N).map(|g| (self.plant[g] * self.room_per(g) / pop - self.market.alloc[g]).max(0.0)).sum::<f64>().min(0.5)
+        // (a building driven harder wants fewer hands for the same output: item 512)
+        let want = if self.mode == Mode::Capitalist { crate::det::Det::dpow(self.pace.max(0.5), -crate::triangles::PACE_SHED) } else { 1.0 };
+        (0..N).map(|g| (self.plant[g] * self.room_per(g) * want / pop - self.market.alloc[g]).max(0.0)).sum::<f64>().min(0.5)
     }
 
     /// Under capital and the Directorate: the share of the people who live by a wage or wait
@@ -617,7 +619,9 @@ impl Region {
         match mode {
             Mode::Capitalist => {
                 let over = self.built_over(None);
-                set(self, ClassKind::PettyOwners, base(ClassKind::PettyOwners, mode) * (1.0 - OWN_ACCOUNT * over));
+                // (and a cartel drives out those who work on their own account: item 514)
+                let squeeze = 1.0 - crate::triangles::PETTY_SQUEEZE * crate::triangles::trust(self);
+                set(self, ClassKind::PettyOwners, base(ClassKind::PettyOwners, mode) * (1.0 - OWN_ACCOUNT * over) * squeeze);
                 // Those who own split by what they live on (0.39, ownership slice 2).
                 // Thesis (Victoria 3): whoever holds a building's levels draws its dividends,
                 // so the estates' heirs are as many as the plant they hold.
@@ -1058,6 +1062,10 @@ fn work_sites(sites: &mut Vec<Site>, at_once: usize, regions: &mut [Region], dra
             regions[i].plant[g] += add;
             regions[i].refused += 1.0 - add;
             regions[i].own_change(g, x.owner, before, before + add);
+            // (a building raised out of capital's pool is new capital entering: item 514)
+            if x.owner == crate::owners::CAPITAL {
+                regions[i].conc *= 1.0 - (crate::triangles::CONC_ENTRY * add).min(1.0);
+            }
         } else {
             k += 1;
         }

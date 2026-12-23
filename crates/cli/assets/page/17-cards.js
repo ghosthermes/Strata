@@ -57,6 +57,9 @@
     if (/remade .* after its own order/.test(text)) return ["Remade from above", col];
     if (/victors put their own order in|and imposed \w+ relations/.test(text)) return ["Order imposed by war", col];
     if (/front turned/.test(text)) return ["Front turned", "orange"];
+    // a province that takes up the order its capital already has, and stays (history.rs)
+    const own = text.match(/took up the order of the (Fiefs|Combine|Free Commune|Directorate)\b/);
+    if (own) return ["Joined in full", TURN_COL[["Fiefs", "Combine", "Free Commune", "Directorate"].indexOf(own[1])]];
     return ["Change of order", "purple"];
   }
   function realmStory(p, idx) {
@@ -118,6 +121,8 @@
     const c = $("card"), last = lastSave(), slots = slotsRead().length, led = ledgerRead();
     titleAt = null;
     c.hidden = false; c.classList.add("start", "title");
+    // (item 723) a game this build set aside because it could not replay it, where the build that can rides beside this one
+    const older = OLDER && !OLD ? keptAt(OLD_KEY) : null;
     const when = last && last.at ? new Date(last.at) : null, stamp = when && !isNaN(when) ? when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
     const date = last ? (last.rough ? "about Y " + last.y : "Y " + last.y + " · " + String(last.d || 1).padStart(2, "0") + " " + (MONTH_NAMES[last.mo] || "")) : "";
     c.innerHTML = '<div><h2>Strata</h2>' +
@@ -125,20 +130,23 @@
       (last ? '<button id="continue" aria-pressed="true"><span>Continue</span><span class="badges">' + (last.realm ? badge(last.realm, MODE_INK[last.mode] || "gray") : "") + badge(date) + (last.v && last.v !== VERSION ? badge("v" + last.v, "orange", "Made on an earlier build: it loads, and history is replayed under this one's rules") : "") + "</span><small>" + esc((last.auto ? "kept at the month's end" : "saved as " + last.name) + (stamp ? ", " + stamp : "")) + "</small></button>" : "") +
       '<button id="newgame"><span>New game</span><small>a new world, its history run to the year you arrive</small></button>' +
       '<button id="loadgame"><span>Load game</span><small>' + (slots ? slots + (slots === 1 ? " game" : " games") + " kept by name, or a save code" : "paste a save code") + "</small></button>" +
+      (older ? '<button id="oldgame"><span>An older game</span><span class="badges">' + (older.realm ? badge(older.realm, MODE_INK[older.mode] || "gray") : "") + (older.y ? badge("Y " + older.y) : "") + "</span><small>opens in version " + esc(OLDER.v) + ", under the rules it was played on</small></button>" : "") +
+      (OLD ? '<button id="tonew"><span>Back to the current version</span><small>this is version ' + VERSION + ", kept for games begun under its rules</small></button>" : "") +
       (led.length ? '<button id="reigns"><span>Your reigns</span><span class="badges">' + badge(led.length + (led.length === 1 ? " reign" : " reigns")) + badge("best legacy " + signed(Math.max(...led.map(x => x.legacy)))) + "</span><small>every reign played on this device, and the world each was in</small></button>" : "") +
       '<button id="titleset"><span>Settings</span><small>theme, view, sound, tutorials</small></button>' +
       '<button id="titleabout"><span>About</span><small>version ' + VERSION + ", what is in it, and how it was made</small></button></div>" +
       '<div class="muted" id="titlemsg"></div></div>';
-    if (last) $("continue").onclick = () => slowly("Loading your game", REPLAY_NOTE, () => {
-      const m = loadCode(last.code);
+    if (last) $("continue").onclick = () => loadSlowly("Loading your game", last.code, last, m => {
       if (!blank) { if (m) toast(rich(m), "warn"); }
       else { titleCard(); $("titlemsg").textContent = m || "That save could not be loaded."; }
     });
-    $("newgame").onclick = () => slowly("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", () => { const first = !world; boot(-1); if (first) fit(); startCard(); render(); });
+    $("newgame").onclick = () => slowlyOn("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", null, () => { const first = !world; boot(-1); if (first) fit(); startCard(); render(); });
     $("loadgame").onclick = saveCard;
     $("titleabout").onclick = aboutCard;
+    if (older) $("oldgame").onclick = () => toOlder($("oldgame"));
+    if (OLD) $("tonew").onclick = () => { location.href = "../index.html"; };
     $("titleset").onclick = settingsCard;
-    if (led.length) $("reigns").onclick = ledgerCard;
+    if (led.length) $("reigns").onclick = reignsCard;
   }
   // ---------- settings, from the title menu (item 700) ----------
   // Thesis: the title menu is where a player sets the game up before any world is made, as on
@@ -160,7 +168,9 @@
   // ---------- the ledger of reigns, opened from the title menu (item 268) ----------
   // Figures first: the count of reigns and worlds, the years ruled, the best legacy; then a row
   // a reign, newest first. A row opens its world's start card with the same seat picked.
-  function ledgerCard() {
+  // (named apart from the ledger windows' ledgerCard in 14-panes.js: the page is one scope, and with one name the
+  // food, product and treasury windows opened this card instead. Found by tools/page/rate.js, 22 Dec)
+  function reignsCard() {
     const c = $("card"), L = ledgerRead(); c.hidden = false; c.classList.remove("start");
     const who = ["The lords", "Capital", "The councils", "The Directorate", "No one"];
     const worlds = new Set(L.map(x => x.seed + "." + x.era + "." + x.gen)).size, years = L.reduce((a, x) => a + Math.max(0, x.to - x.from), 0), best = L.length ? Math.max(...L.map(x => x.legacy)) : 0;
@@ -265,7 +275,7 @@
     $("soundbtn").onclick = soundCard;
     $("viewbtn").onclick = viewCard;
     if ($("plogon")) $("plogon").onchange = e => { if (PL.net) plogSet(e.target.checked); else { plogOn = e.target.checked; plogPick = true; save(); } };
-    if ($("resume")) $("resume").onclick = () => slowly("Loading your game", REPLAY_NOTE, () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(rich(m), "warn"); });
+    if ($("resume")) $("resume").onclick = () => { const last = lastSave(); if (last) loadSlowly("Loading your game", last.code, last, m => { if (m) toast(rich(m), "warn"); }); };
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; making("Arriving in year " + era, () => { boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; }); };
   }
   // Conquered to the last region: there is no realm left to be. The world goes on, and can be watched.
@@ -357,11 +367,15 @@
     const m = $("modemenu"), b = $("modebtn");
     m.hidden = !open; b.setAttribute("aria-expanded", open);
     if (!open) return;
-    m.innerHTML = [...$("overlay").querySelectorAll("optgroup")].map(g => '<div class="col"><h4>' + esc(g.label) + "</h4>" + [...g.children].filter(o => !o.disabled).map(o => '<button type="button" class="tth" data-t="' + viewKey(o.value) + '" data-mode="' + o.value + '" aria-pressed="' + (o.value === overlay) + '">' + modeRow(o) + "<small>" + esc(o.dataset.note || "") + "</small></button>").join("") + "</div>").join("");
-    const cur = m.querySelector('[aria-pressed="true"]'); if (cur) cur.focus({ preventScroll: true });
+    m.innerHTML =
+      // (the shape of the map sits with the map's views too, not only in the View card: Raven,
+      // 22 Dec, could not find it)
+      (LOOP && W && !(PJ && PJ.fail) ? '<div class="shape"><h4>Projection</h4>' + PROJS.map(([k, t]) => '<button type="button" data-shape="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '">' + t + "</button>").join("") + "</div>" : "") +
+      [...$("overlay").querySelectorAll("optgroup")].map(g => '<div class="col"><h4>' + esc(g.label) + "</h4>" + [...g.children].filter(o => !o.disabled).map(o => '<button type="button" class="tth" data-t="' + viewKey(o.value) + '" data-mode="' + o.value + '" aria-pressed="' + (o.value === overlay) + '">' + modeRow(o) + "<small>" + esc(o.dataset.note || "") + "</small></button>").join("") + "</div>").join("");
+    const cur = m.querySelector('[data-mode][aria-pressed="true"]'); if (cur) cur.focus({ preventScroll: true });
   }
   $("modebtn").onclick = () => modeMenu($("modemenu").hidden);
-  $("modemenu").onclick = e => { const b = e.target.closest("[data-mode]"); if (!b) return; $("overlay").value = b.dataset.mode; $("overlay").onchange(); modeMenu(false); $("modebtn").focus({ preventScroll: true }); };
+  $("modemenu").onclick = e => { const sh = e.target.closest("[data-shape]"); if (sh) { projPick(sh.dataset.shape); modeMenu(true); return; } const b = e.target.closest("[data-mode]"); if (!b) return; $("overlay").value = b.dataset.mode; $("overlay").onchange(); modeMenu(false); $("modebtn").focus({ preventScroll: true }); };
   document.addEventListener("pointerdown", e => { if (!$("modemenu").hidden && !e.target.closest("#modemenu, #modebtn")) modeMenu(false); }, true);
   document.addEventListener("keydown", e => {
     if ($("modemenu").hidden) return;
@@ -429,7 +443,7 @@
     // (item 559) a game to continue, and no link to some other world: the title menu, and no
     // world made until the player asks for one. The address of a page left open names the game
     // that was being played, so a link to the saved world is the player's own.
-    if (last && (!lw || (lw.seed === last.seed && lw.era === last.era))) titleCard();
+    if ((last || OLD || (OLDER && keptAt(OLD_KEY))) && (!lw || !last || (lw.seed === last.seed && lw.era === last.era))) titleCard();
     else {
       loading("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.");
       await painted();

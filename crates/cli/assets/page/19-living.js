@@ -464,6 +464,11 @@
   const livUnit = () => Math.max(1, Math.round(Math.min(cw, chh) / 3.2));
   // where a town's houses stand round its middle, in units, and how far the town reaches up
   const TOWN_UP = 3;
+  // how far the town standing on a tile reaches from its middle as it was last drawn, in units:
+  // up and to each side (what stands over or beside a town keeps clear of it)
+  const townUp = i => Math.max(TOWN_UP, ((LIV.reach && LIV.reach.get(i)) || [0, 0, 0])[2]);
+  const townSide = i => Math.max(TOWN_UP, ...((LIV.reach && LIV.reach.get(i)) || [0, 0]).slice(0, 2));
+  const townDown = i => Math.max(4, ((LIV.reach && LIV.reach.get(i)) || [0, 0, 0, 0])[3]);
   // the towns, under the borders: a few houses, as many as the town's people, under each
   // order's roofs; the seat's town only once its houses can be told apart (before that the
   // seat's own mark stands there), with the order's mark among them: the lords' keep, capital's
@@ -475,44 +480,173 @@
   // is drawn over what stands in front of it. A town's works grow up, not out: each kind is one
   // block, a wall course taller for each more mark of it (three at most). Zoomed out a town shows
   // only its biggest works (or one house), and its houses come in as the zoom rises.
-  const LATTICE = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [0, 2], [-2, 0], [0, -2], [2, 1], [1, 2]];
-  function livingTowns(ctx) {
-    if (cw < TOWN_NEAR || !GR) return;
+  //
+  // Blocks and lanes (item 732; Raven, 22 Dec: "you see how the buildings kinda clump together and
+  // z fight? make them play nicer isometrically"). The lattice's cells were smaller than the
+  // pictures standing on them (a house is a cell and a third wide, a works two and two thirds), so
+  // neighbours shared ground and each drew over part of the next; two towns close together, and a
+  // mine beside a town, were drawn whole one after the other whatever stood in front. Now every
+  // picture has ground of its own, as wide and as deep as it is drawn: a town is rows of buildings
+  // along the pictures' own near edge, a lane between neighbours in a row and a lane between rows.
+  // A row fills from its middle outward, right then left, and the rows fill in turn, so a town
+  // that gains a house keeps every building where it stood. And everything built (every town's
+  // pictures and the mines and fuel works on the land) is drawn in one pass from the back of the
+  // screen to the front, by where the middle of its ground lies.
+  //
+  // Whose ground (the same item, Raven on the first pictures: "its a lot better spaced out like
+  // that, but if you look close, two buildings are still fighting"). Rows kept a town's own
+  // buildings apart, but two towns of neighbouring regions can stand a tile or two apart, and a
+  // mine can stand beside a town, and each was laid out as if alone. So all of it is laid out
+  // together on one sheet, in the pixels each picture is drawn with (so it holds at every size):
+  // the works on the land first, then the seats' towns, then the rest. A picture whose ground is
+  // taken, or closer than half a lane to ground that is, leaves that place empty and takes the
+  // next of its town's; one with nowhere left is not drawn. The sheet is made once for a frame of
+  // the engine at a zoom, whatever part of the map is in view, so nothing moves under a drag.
+  // (The sheet is the flat map's. On the globe a town far from the middle is drawn closer to its
+  // neighbour than the sheet has it.)
+  const TOWN_ROWS = [0, 1, -1, 0, 1, -1, 0, 2, -2, 1, -1, 2, -2, 0, 1, -1, 2, -2];   // the row each picture in turn joins
+  const TOWN_LANE = 1.4, TOWN_ROW = 4;   // in units: the lane between two neighbours in a row, and from one row's near edge to the next
+  const TOWN_TRIES = 10;                 // places a picture tries before it is left out
+  // a picture's ground as it is drawn, from its near left corner: along the near edge (across w,
+  // down w / 2) and back (across d, up d / 2)
+  const picGround = pc => [pc.fw, pc.width - pc.fw - 2];
+  // the sheet: ground taken, as [a0, a1, b0, b1] along the two ground axes (a point x, y on the
+  // screen lies at a = y + x / 2, b = y - x / 2), kept by squares so a look-up reads its neighbours only
+  function sheetNew() { return { m: new Map(), n: 0 }; }
+  const SHEET_SQ = 64;
+  function sheetEach(R, f) { for (let qa = Math.floor(R[0] / SHEET_SQ) - 1; qa <= Math.floor(R[1] / SHEET_SQ) + 1; qa++) for (let qb = Math.floor(R[2] / SHEET_SQ) - 1; qb <= Math.floor(R[3] / SHEET_SQ) + 1; qb++) if (f(qa + ":" + qb)) return true; return false; }
+  const sheetFree = (S, R, gap) => !sheetEach(R, k => (S.m.get(k) || []).some(o => R[0] < o[1] + gap && o[0] < R[1] + gap && R[2] < o[3] + gap && o[2] < R[3] + gap));
+  function sheetTake(S, R) { S.n++; sheetEach(R, k => { let l = S.m.get(k); if (!l) S.m.set(k, l = []); l.push(R); return false; }); }
+  // the ground of a picture whose near left corner stands at x, y on the sheet
+  const groundAt = (x, y, [w, d]) => [y + x / 2, y + x / 2 + w, y - x / 2 - d, y - x / 2];
+  // a town's pictures in their rows: each [item, x, y, row, place along the row] from the town's
+  // middle, in pixels (lane and row: the lane between neighbours and the step from row to row;
+  // up: how far below the town's middle its middle row's near edge lies). A row fills from its middle outward, right then left, and the rows fill in
+  // turn (TOWN_ROWS), so a picture added last moves none before it. `free` says whether ground
+  // may be taken: a place that may not stays empty, and the picture tries the next.
+  function townPlan(list, lane, row, up, free) {
+    const rows = new Map(), out = []; let j = 0;
+    for (const it of list) {
+      const [w] = it.g;
+      for (let t = 0; t < TOWN_TRIES; t++, j++) {
+        const r = TOWN_ROWS[j % TOWN_ROWS.length];
+        let R = rows.get(r), a;
+        if (!R) { rows.set(r, R = { lo: -(w >> 1), hi: -(w >> 1) + w, n: 0 }); a = R.lo; }
+        else if (R.n % 2) { a = R.hi + lane; R.hi = a + w; } else { a = R.lo - lane - w; R.lo = a; }
+        R.n++;
+        const x = a - r * row, y = Math.round(a / 2 + r * row / 2) + up;
+        if (!free || free(x, y, it.g)) { out.push([it, x, y, r, a]); j++; break; }
+      }
+    }
+    return out;
+  }
+  // everything built, laid out on the sheet: for each town its pictures, and the works on the land
+  function builtPlan(near, works) {
     livingNow();
-    const u = livUnit(), near = cw >= HOUSES_NEAR, works = cw >= BUILD_NEAR && !!F.lv, shops = works ? shopsNow() : null, p = Math.max(1, Math.round(u / 2));
-    const sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, S = 1.5 * u;
-    LIV.pics = [];
-    LIV.towns.forEach(([i, houses, mode, seat], n) => {
-      if (seat && !near) return;
-      const x = i % W, y = (i / W) | 0, night = livingDark(sun, i) < -0.04, k = night ? 0.42 : 1;
-      // this town's works, one block a kind, the most marks first
-      const kinds = new Map(); if (shops) for (const g of shops[n]) kinds.set(g, (kinds.get(g) || 0) + 1);
-      const blocks = [...kinds.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-      // what stands, in the order it takes the lattice's cells (the seat's mark in the middle)
-      const pics = [];
-      if (seat && mode < 4) pics.push(["sign"]);
-      if (near) { for (let h = 0; h < Math.min(6, houses); h++) pics.push(["house"]); for (const [g, c] of blocks) pics.push(["works", g, c]); }
-      else if (blocks.length) pics.push(["works", blocks[0][0], blocks[0][1]]);
-      else pics.push(["house"]);
-      // a house and a works take turns for the near cells, so the town mixes
-      if (near && blocks.length) { const hs = pics.filter(q => q[0] === "house"), ws = pics.filter(q => q[0] === "works"), out = pics.filter(q => q[0] === "sign"); while (hs.length || ws.length) { if (hs.length) out.push(hs.shift()); if (ws.length) out.push(ws.shift()); } pics.splice(0, pics.length, ...out); }
-      const o = (ghash(i, 4) * 4) | 0;
-      const placed = pics.slice(0, LATTICE.length).map((q, j) => { const [a, b] = LATTICE[j === 0 ? 0 : 1 + (j - 1 + o) % (LATTICE.length - 1)]; return [q, Math.round((a - b) * S), Math.round((a + b) * S / 2)]; });
-      placed.sort((A, B) => A[2] - B[2] || A[1] - B[1]);   // back to front, then left to right
-      const cx = x * cw + cw / 2, cy = y * chh + chh / 2;
-      const one = (c2, [kind, g, c], hx, hy) => {
-        if (kind === "sign") { seatSign(c2, mode, u, k, night, hx, hy - u); return; }
-        if (mode === 4 && kind === "house") { c2.fillStyle = rgbs(SPAL.G, k * 0.6); c2.fillRect(hx - u, hy, Math.round(1.4 * u), u); return; }   // ruins
-        const pc = kind === "house" ? housePic(mode, u, night) : shopPic(g, p, mode, night, c);
-        c2.drawImage(pc, hx - Math.round(pc.fw / 2) - pc.ax, hy + u - pc.ay);
-      };
-      // each picture kept with where its foot stands, so a cart passing behind it can be covered
-      for (const [q, hx, hy] of placed) LIV.pics.push([cx, cy, hx, hy + u, 3 * u, 5 * u, (c2) => one(c2, q, hx, hy)]);
-      upright(ctx, cx, cy, () => {
-        LIV.drawn[0]++; if (seat) LIV.drawn[2]++;
-        for (const [q, hx, hy] of placed) { if (q[0] === "works") LIV.drawn[3]++; one(ctx, q, hx, hy); }
-      }, 10 * u);
+    const shops = works ? shopsNow() : null, fwd = FLIP ? -1 : 1;
+    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), pl = Math.max(1, p - 1), lane = Math.max(2, Math.round(TOWN_LANE * u)), row = Math.round(TOWN_ROW * u), gap = Math.max(1, lane >> 1);
+    const key = [near, works, FLIP, u, cw, chh, WAY.shopKey, works ? F.lv.map(l => l ? l[1] + "." + l[2] : "").join(",") : ""].join("|");
+    if (LIV.lay && LIV.lay.F === F && LIV.lay.key === key) return LIV.lay;
+    const S = sheetNew(), at = i => [fwd * (i % W + 0.5) * cw, fwd * (((i / W) | 0) + 0.5) * chh];
+    let passed = 0;   // places left empty because the ground was another's
+    const take = (X, Y) => (x, y, g) => { const R = groundAt(X + x, Y + y, g); if (!sheetFree(S, R, gap)) { passed++; return false; } sheetTake(S, R); return true; };
+    // first the realms' works going up or standing (10-map.js workMarks: the signs of what was
+    // ordered built, each at its own cell), since those say where a thing is; then the works on
+    // the land, each at its tile; one whose ground is another's stands a little along
+    // (a picture's size is the same by day and by night, so the day's is measured)
+    const land = [], signs = [], spx = Math.max(1, Math.round(Math.min(cw, chh) / 6.4));
+    (F.wk || []).forEach((w, n) => {
+      if (!WORK_SIGN[w[1]]) return;
+      const c = workSprite(w[1], 5, false, spx, false), g = picGround(c), [X, Y] = at(w[0]), free = take(X, Y);
+      for (const [da, db] of [[0, 0], [g[0] + lane, 0], [-g[0] - lane, 0], [0, g[1] + lane], [0, -g[1] - lane], [g[0] + lane, g[1] + lane], [-g[0] - lane, -g[1] - lane]]) { const lx = da - db - Math.round(c.fw / 2), ly = Math.round((da + db) / 2) + Math.round(2.5 * spx); if (free(lx, ly, g)) { signs.push([n, lx, ly]); break; } }
     });
+    if (works) { const marks = markSites(), c = sprite(1, pl, 0, false), g = picGround(c), SHIFT = [[0, 0], [g[0] + lane, 0], [-g[0] - lane, 0], [0, g[1] + lane], [0, -g[1] - lane]]; world.regions.forEach((_, r) => {
+      const l = F.lv[r]; if (!l || !F.r[r]) return;
+      for (let k = 0; k < 2; k++) { const n = Math.min(marks[r][k].length, Math.ceil(l[1 + k] / MARK_PER)); for (let j = 0; j < n; j++) {
+        const i = marks[r][k][j], [X, Y] = at(i), free = take(X, Y);
+        // (drawn with the middle of its picture over the tile's: its near left corner stands left of and below that)
+        for (const [da, db] of SHIFT) { const dx = da - db, dy = Math.round((da + db) / 2), lx = dx - Math.round(c.width / 2) + c.ax, ly = dy + Math.round(0.5 * u) - c.height + c.ay; if (free(lx, ly, g)) { land.push([i, 1 + k, F.r[r][0], lx, ly, !!(da || db)]); break; } }
+      } }
+    }); }
+    // the towns: the seats' first, then the rest in their own order
+    const towns = LIV.towns.map(() => null), order = LIV.towns.map((t, n) => n).sort((a, b) => LIV.towns[b][3] - LIV.towns[a][3] || a - b);
+    for (const n of order) {
+      const [i, houses, mode, seat] = LIV.towns[n]; if (seat && !near) continue;
+      // this town's works, one block a kind, in the kinds' own order (so a works that grows keeps its place)
+      const kinds = new Map(); if (shops) for (const k of shops[n]) kinds.set(k, (kinds.get(k) || 0) + 1);
+      const blocks = [...kinds.entries()].sort((a, b) => a[0] - b[0]);
+      // what stands, in the order it takes its ground: the seat's mark in the middle, the works
+      // round it, then the houses, so a town that gains a house only adds one at its edge
+      const pics = [];
+      const hg = picGround(housePic(mode, u, false)), wg = (k, c) => picGround(shopPic(k, p, mode, false, c));
+      if (seat && mode < 4) pics.push({ q: ["sign"], g: picGround(signPic(mode, u, 1, false)) });
+      if (near) { for (const [k, c] of blocks) pics.push({ q: ["works", k, c], g: wg(k, c) }); for (let h = 0; h < Math.min(6, houses); h++) pics.push({ q: ["house"], g: hg }); }
+      else if (blocks.length) { const top = blocks.slice().sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]; pics.push({ q: ["works", top[0], top[1]], g: wg(top[0], top[1]) }); }
+      else pics.push({ q: ["house"], g: hg });
+      const [X, Y] = at(i); towns[n] = townPlan(pics, lane, row, u, take(X, Y));
+    }
+    return (LIV.lay = { F, key, towns, land, signs, spx, taken: S.n, passed });
+  }
+  // everything built is queued here and drawn in one pass, back to front (livingWorks ends it)
+  const builtPut = (key, cx, cy, pad, draw, what) => LIV.queue.push([key, LIV.queue.length, cx, cy, pad, draw, what]);
+  function builtDraw(ctx) {
+    const q = LIV.queue || []; LIV.queue = [];
+    q.sort((A, B) => A[0] - B[0] || A[1] - B[1]);
+    if (BENCH) LIV.passed = q.map(x => [x[0], x[6] || ""]);
+    for (const [, , cx, cy, pad, draw] of q) upright(ctx, cx, cy, draw, pad);
+  }
+  function livingTowns(ctx) {
+    LIV.queue = []; LIV.pics = []; LIV.plan = []; LIV.reach = new Map();
+    if (cw < TOWN_NEAR || !GR) return;
+    const u = livUnit(), near = cw >= HOUSES_NEAR, works = cw >= BUILD_NEAR && !!F.lv, p = Math.max(1, Math.round(u / 2));
+    const lay = builtPlan(near, works), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, fwd = FLIP ? -1 : 1;
+    LIV.towns.forEach(([i, houses, mode, seat], n) => {
+      const plan = lay.towns[n]; if (!plan) return;
+      const x = i % W, y = (i / W) | 0, cx = x * cw + cw / 2, cy = y * chh + chh / 2;
+      if (!BENCH && !seen(cx, cy, 24 * u)) return;
+      const night = livingDark(sun, i) < -0.04, k = night ? 0.42 : 1;
+      const set = plan.map(([it, xu, yu, r, a]) => { const q = it.q, pc = q[0] === "sign" ? signPic(mode, u, k, night) : q[0] === "house" ? housePic(mode, u, night) : shopPic(q[1], p, mode, night, q[2]); return [q, pc, xu, yu, r, a]; });
+      // the trodden ground of each row, under everything: the row's own length and depth and half
+      // a lane round it, so the lanes between rows and between neighbours read as lanes
+      if (near && set.length > 1) {
+        const rows = new Map(), e = Math.round(TOWN_LANE * u / 2), step = Math.round(TOWN_ROW * u);
+        for (const [, pc, lx, , r] of set) { const g = picGround(pc), a0 = lx + r * step, R = rows.get(r) || [a0, a0, 0]; R[0] = Math.min(R[0], a0); R[1] = Math.max(R[1], a0 + g[0]); R[2] = Math.max(R[2], g[1]); rows.set(r, R); }
+        const at = (a, b) => [Math.round(a - b), Math.round((a + b) / 2) + u];
+        builtPut(-1e9, cx, cy, 24 * u, () => {
+          ctx.fillStyle = night ? "rgba(20,18,16,0.4)" : "rgba(58,46,34,0.42)";
+          for (const [r, [lo, hi, d]] of rows) {
+            const b0 = r * step + e, b1 = r * step - d - e; ctx.beginPath();
+            [[lo - e, b0], [hi + e, b0], [hi + e, b1], [lo - e, b1]].forEach(([a, b], m) => { const [X, Y] = at(a, b); m ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+            ctx.closePath(); ctx.fill();
+          }
+        });
+      }
+      let first = true;
+      for (const [q, pc, lx, ly, r, a] of set) {
+        const g = picGround(pc), mx = lx + (g[0] + g[1]) / 2, my = ly + (g[0] - g[1]) / 4;
+        if (near) { const R = LIV.reach.get(i) || [0, 0, 0, 0]; R[0] = Math.max(R[0], -lx / u); R[1] = Math.max(R[1], (lx + pc.width) / u); R[2] = Math.max(R[2], (pc.ay - ly) / u); R[3] = Math.max(R[3], (ly + pc.height - pc.ay) / u); LIV.reach.set(i, R); }
+        const ruin = mode === 4 && q[0] === "house", head = first; first = false;
+        const one = c2 => {
+          if (ruin) { c2.fillStyle = rgbs(SPAL.G, k * 0.6); c2.fillRect(lx, ly - Math.round(u / 2), Math.round(1.4 * u), Math.round(u / 2)); return; }
+          c2.drawImage(pc, lx - pc.ax, ly - pc.ay);
+        };
+        // each picture kept with where its ground lies, so a cart passing behind it can be covered
+        LIV.pics.push([cx, cy, mx, my, pc.width / 2, pc.height, one]);
+        // (?bench: the ground as drawn: its near left corner on the screen, its width and depth)
+        if (BENCH) LIV.plan.push([n, q[0], r, a, g[0], g[1], fwd * cx + lx, fwd * cy + ly, i]);
+        builtPut(fwd * cy + my, cx, cy, 24 * u, () => { if (head) { LIV.drawn[0]++; if (seat) LIV.drawn[2]++; } if (q[0] === "works") LIV.drawn[3]++; one(ctx); }, "town");
+      }
+    });
+    // the realms' works going up or standing, in the same pass (a work going up rises out of its
+    // scaffold, a row of its sign for every fifth of its months done: item 63)
+    for (const [n, lx, ly] of lay.signs) {
+      const [cell, kind, built, reg, done] = F.wk[n], cx = (cell % W + 0.5) * cw, cy = (((cell / W) | 0) + 0.5) * chh; if (!BENCH && !seen(cx, cy, 24 * u)) continue;
+      const mine = !!(F.r[reg] && F.r[reg][14]), k = built ? 5 : Math.min(4, Math.floor((done || 0) * 5)), pic = workSprite(kind, k, mine, lay.spx, !!sun && livingDark(sun, cell) < -0.04), g = picGround(pic), my = ly + (g[0] - g[1]) / 4;
+      const one = c2 => { c2.globalAlpha = built ? (mine ? 1 : 0.75) : 0.8; c2.drawImage(pic, lx - pic.ax, ly - pic.ay); c2.globalAlpha = 1; };
+      LIV.pics.push([cx, cy, lx + (g[0] + g[1]) / 2, my, pic.width / 2, pic.height, one]);
+      if (BENCH) LIV.plan.push([-2, "sign", 0, 0, g[0], g[1], fwd * cx + lx, fwd * cy + ly, cell]);
+      builtPut(fwd * cy + my, cx, cy, 24 * u, () => one(ctx), "sign");
+    }
   }
   // A cart is drawn on the layer over the map, so on its own it would show over a building it is
   // behind (art slice 8's gap). After the carts, each town picture whose foot stands in front of
@@ -520,11 +654,15 @@
   function townsOver(ctx, cars) {
     if (!LIV.pics || !LIV.pics.length || !cars.length) return;
     const fwd = FLIP ? -1 : 1;
+    const hit = [];
     for (const [cx, cy, hx, foot, hw, ht, draw] of LIV.pics) {
       const fx = FLIP ? cx - hx : cx + hx, fy = FLIP ? cy - foot : cy + foot;
       if (!cars.some(([sx, sy, w, h]) => (fy - sy) * fwd > 0 && Math.abs(fx - sx) < hw + w / 2 && Math.abs(fy - sy) < ht + h)) continue;
-      upright(ctx, cx, cy, () => draw(ctx), 10 * hw);
+      hit.push([fy * fwd, cx, cy, hw, draw]);
     }
+    // (back to front, as the buildings themselves were drawn)
+    hit.sort((A, B) => A[0] - B[0]);
+    for (const [, cx, cy, hw, draw] of hit) upright(ctx, cx, cy, () => draw(ctx), 20 * hw);
   }
   // a town's works of one kind as one block, a wall course taller for each mark more (three at most)
   function shopPic(kind, p, mode, night, count) {
@@ -548,10 +686,10 @@
     ["....PFF.", "....PFF.", "....P...", "....P...", "RRRRRRRR", "WWWNWWWW", "WWWWWWWW"], // the councils' hall under its flag
     ["TTT", "GGG", "GGG", "GNG", "GGG", "GGG", "GGG", "GGG"],                             // the Directorate's tower
   ];
-  function seatSign(ctx, mode, u, k, night, dx = 0, dy = 0) {
+  function signPic(mode, u, k, night) {
     const p = Math.max(1, Math.round(u / 2)), key = "sign|" + mode + "|" + p + "|" + night; let c = WAY.sprites.get(key);
     if (!c) { const rows = SIGN[mode], wall = rows[rows.length - 1][0]; c = isoPic(rows, ch => ch === "N" ? (night ? LIT : SIGN_PAL[wall].map(v => Math.round(v * k))) : SIGN_PAL[ch].map(v => Math.round(v * k)), p, 2); WAY.sprites.set(key, c); }
-    ctx.drawImage(c, dx - Math.round(c.fw / 2) - c.ax, dy + u - c.ay);
+    return c;
   }
   // the banners, over the works: a pole in the land's ivory and a flag in the realm's own
   // order's colour, your own with a gilt finial (a pale flag would read as a white one), and
@@ -562,8 +700,9 @@
     const mine = F.seat && !F.seat.over ? F.seat.polity : -1, pips = cw >= PIPS_NEAR, b = Math.max(1.5, cw / 4);
     // the pole stands left of the tile as the copy is seen, and left of a town drawn there, so
     // the seat's mark and its town stay clear
-    const q = Math.max(2, Math.round(b * 0.6)), st = q + 3, pw = Math.max(1, Math.round(b / 2)), off = Math.max(cw / 2, (TOWN_UP + 0.6) * livUnit()) + pw + 2 + Math.max(3 * b, pips ? 5 * st : 0);
+    const q = Math.max(2, Math.round(b * 0.6)), st = q + 3, pw = Math.max(1, Math.round(b / 2));
     for (const [i, m, p] of LIV.armies) {
+      const off = Math.max(cw / 2, (townSide(i) + 0.6) * livUnit()) + pw + 2 + Math.max(3 * b, pips ? 5 * st : 0);
       const x = i % W, y = (i / W) | 0, col = MODE_COL[polMode(p)] || C("fg");
       upright(ctx, Math.round((x + 0.5) * cw + (FLIP ? off : -off)), Math.round(y * chh + chh / 2), () => {
         LIV.drawn[1]++;
@@ -584,6 +723,12 @@
   }
   // ?bench: what the living map holds, for tools/page/living.js
   if (BENCH) BENCH.worksPx = () => LIV.worksPx || null;
+  // ?bench: every town picture as it stands: [town, kind, row, place along the row, width, depth, screen x, screen y]
+  if (BENCH) BENCH.townRows = sizes => townPlan(sizes.map(g => ({ g })), 10, 28, 7).map(x => x.slice(1));
+  if (BENCH) BENCH.builtLeft = () => { const l = LIV.lay; if (!l) return null; let got = 0; LIV.towns.forEach((t, n) => { if (!l.towns[n]) return; got += l.towns[n].length; }); return { taken: l.taken, towns: got, land: l.land.length, moved: l.land.filter(x => x[5]).length, passed: l.passed }; };
+  if (BENCH) BENCH.builtPass = () => { drawMap(); return (LIV.passed || []).slice(); };
+  if (BENCH) BENCH.townStep = () => [TOWN_LANE, TOWN_ROW, livUnit()];
+  if (BENCH) BENCH.townPlan = () => { drawMap(); return (LIV.plan || []).slice(); };
   if (BENCH) BENCH.living = () => {
     if (!GR || !F) return null;
     livingNow();
@@ -932,21 +1077,25 @@
   }
   // the mines and fuel works, and the shops beside the towns, drawn with the towns
   function livingWorks(ctx) {
-    if (cw < BUILD_NEAR || !GR || !F.lv) return;
+    if (cw < BUILD_NEAR || !GR || !F.lv) { builtDraw(ctx); return; }
     // (item 743: a mine or a fuel works out on the land is drawn a step smaller than a town's
     // blocks. At the towns' own unit one works stood as large as the town beside it, since a town
     // at the middle zooms is a single block; the movers were scaled down for the same reason.)
     const u = livUnit(), pt = Math.max(1, Math.round(u / 2)), p = Math.max(1, pt - 1), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites();
     LIV.worksPx = [pt, p];
-    const put = (i, kind, mode, dx, dy) => {
-      const night = livingDark(sun, i) < -0.04, c = sprite(kind, p, mode, night);
-      upright(ctx, (i % W + 0.5) * cw, (((i / W) | 0) + 0.5) * chh, () => { LIV.drawn[3]++; ctx.drawImage(c, Math.round(dx * u - c.width / 2), Math.round(dy * u - c.height)); }, 10 * u);
-    };
-    world.regions.forEach((g, r) => {
-      const l = F.lv[r]; if (!l || !F.r[r]) return; const mode = F.r[r][0];
-      for (let k = 0; k < 2; k++) { const n = Math.min(marks[r][k].length, Math.ceil(l[1 + k] / MARK_PER)); for (let j = 0; j < n; j++) put(marks[r][k][j], 1 + k, mode, 0, 0.5); }
-    });
-    // (a town's own works stand on its lattice, drawn with its houses: livingTowns)
+    const fwd = FLIP ? -1 : 1, lay = builtPlan(cw >= HOUSES_NEAR, true);
+    // (each stands with the middle of its picture over its tile's middle, half a unit down, or a
+    // little along where that ground was another's: builtPlan)
+    for (const [i, kind, mode, lx, ly] of lay.land) {
+      const cx = (i % W + 0.5) * cw, cy = (((i / W) | 0) + 0.5) * chh; if (!BENCH && !seen(cx, cy, 16 * u)) continue;
+      const night = livingDark(sun, i) < -0.04, c = sprite(kind, p, mode, night), g = picGround(c);
+      const one = c2 => c2.drawImage(c, lx - c.ax, ly - c.ay), my = ly + (g[0] - g[1]) / 4;
+      LIV.pics.push([cx, cy, lx + (g[0] + g[1]) / 2, my, c.width / 2, c.height, one]);
+      if (BENCH) LIV.plan.push([-1, "land", 0, 0, g[0], g[1], fwd * cx + lx, fwd * cy + ly, i]);
+      builtPut(fwd * cy + my, cx, cy, 16 * u, () => { LIV.drawn[3]++; one(ctx); }, "land");
+    }
+    builtDraw(ctx);
+    // (a town's own works stand in its rows, queued with its houses: livingTowns)
   }
   // ?bench: the ground's share of the living map, for tools/page/living.js
   if (BENCH) BENCH.ways = () => { if (!GR || !F || !F.lv) return null; wayPaths(); fieldPaths(); const m = markSites(), s = shopsNow(); return { fields: WAY.fieldCount, grades: WAY.counts, links: WAY.links.length, trees: WAY.trees.map(t => t.filter(Boolean).length), marks: m.map(x => x.map(y => y.length)), shops: s.reduce((a, x) => a + x.length, 0), lv: F.lv, gr: wayGrades(), roadsBuilt: (F.wk || []).filter(w => w[1] === 1 && w[2]).map(w => w[3]), tools: F.r.map(r => r[3]) }; };
@@ -1405,7 +1554,7 @@
       const flag = risen.has(r), col = C(flag ? "red" : "orange");
       upright(ctx, Math.round((i % W + 0.5) * cw), Math.round((((i / W) | 0) + 0.5) * chh), () => {
         PICKETS.drawn++;
-        const x0 = -Math.round(n * u * 0.9), y0 = Math.round((TOWN_UP + 1.5) * u);
+        const x0 = -Math.round(n * u * 0.9), y0 = Math.round((townDown(i) + 0.5) * u);
         for (let f = 0; f < n; f++) {
           const fx = x0 + Math.round(f * 1.8 * u), up = (f + step) % 2 ? 0 : -Math.max(1, Math.round(u / 2));
           ctx.fillStyle = INKS; ctx.fillRect(fx - 1, y0 - 1, u + 2, 2 * u + 2);
@@ -1448,7 +1597,7 @@
         DEBATES.drawn++;
         // the house: an arc of benches over the town, the bill's friends on the left as a
         // chamber is drawn, the floor between them
-        const cy = -Math.round((TOWN_UP + 2) * u), rx = 3.4 * u, ry = 2 * u;
+        const cy = -Math.round((townUp(i) + 2) * u), rx = 3.4 * u, ry = 2 * u;
         for (let f = 0; f < DEBATE_BENCHES; f++) {
           const a = Math.PI * (1 - f / (DEBATE_BENCHES - 1)), fx = Math.round(Math.cos(a) * rx - u / 2), forIt = f < ayes;
           const up = side !== 0 && (side > 0) === forIt && (f + step) % 2 ? -Math.max(1, Math.round(u / 2)) : 0, fy = Math.round(cy - Math.sin(a) * ry) + up;
@@ -1523,7 +1672,7 @@
       const [x, y] = world.regions[r].cap;
       upright(ctx, Math.round((x + 0.5) * cw), Math.round((y + 0.5) * chh), () => {
         FLOAT.drawn++;
-        const ox = Math.round(Math.max(cw / 2, (TOWN_UP + 0.6) * u) + 4), oy = Math.round(-line * (px + 2) - 6 - 14 * ease);
+        const ox = Math.round(Math.max(cw / 2, (townSide(y * W + x) + 0.6) * u) + 4), oy = Math.round(-line * (px + 2) - 6 - 14 * ease);
         ctx.font = font; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
         // rising it is full and bright; settled it is a mark, still and a little dimmer
         ctx.globalAlpha = k < 1 ? 1 : 0.85;
@@ -1560,7 +1709,7 @@
   // (24-projection.js, Raven 12 Dec: a preview alone was "kinda useless"); the night can be
   // softer; and the interface takes a text size, a denser layout and a calm mode with less
   // motion. Kept on this device.
-  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1 };
+  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1, corona: 2 };
   try { Object.assign(VIEW, JSON.parse(localStorage.getItem("strata-view") || "{}")); } catch (e) {}
   function viewApply() {
     const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis);
@@ -1568,13 +1717,23 @@
     try { localStorage.setItem("strata-view", JSON.stringify(VIEW)); } catch (e) {}
   }
   viewApply();
+  const PROJS = [["", "The play map's own"], ["globe", "Globe"], ["plain", "Plain rectangle"], ["mercator", "Mercator"]];
+  function projPick(k) { VIEW.proj = k; viewApply(); pjSet(VIEW.proj); }
   function viewCard() {
     pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const opt = (id, v, t) => '<button data-vw="' + id + '" data-v="' + v + '" aria-pressed="' + (String(VIEW[id]) === String(v)) + '">' + t + "</button>";
-    const projs = [["", "The play map's own"], ["globe", "Globe"], ["plain", "Plain rectangle"], ["mercator", "Mercator"]];
+    // (Raven, 22 Dec: "there's no map projection/globe options in view even tho they're
+    // advertised". The row was left out wherever no world of the Ground stood, and the title
+    // menu's Settings (item 700) opens this card before any world is made. It is always here now:
+    // picked with no world, the choice waits on the device and pjFrame takes it up when a world is
+    // laid out. Only an old save's flat map, which has no sphere under it, greys the row.)
+    const flat = !blank && !!W && !LOOP, noGL = !!(PJ && PJ.fail);
     c.innerHTML = '<div><h2>View</h2>' +
-      (LOOP && W ? '<h3>Projection</h3><div class="muted">' + rich("How the play map lays the round world flat. Its own projection keeps every tile the same size and has no edge; the globe shows the world as it is; the plain rectangle and the Mercator are the atlas's. Towns, names, clicks and the rest follow the one chosen. Kept on this device.") + '</div><div class="row" id="vw-proj">' + projs.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '">' + t + "</button>").join("") + "</div>" + (PJ && PJ.fail ? '<div class="muted small">' + esc("This browser cannot draw the other projections (it lacks WebGL 2).") + "</div>" : "") : "") +
+      '<h3>Projection</h3><div class="row" id="vw-proj">' + PROJS.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '"' + (flat || noGL ? " disabled" : "") + ">" + t + "</button>").join("") + "</div>" +
+      '<div class="muted small">' + esc(noGL ? "This browser cannot draw the other projections (it lacks WebGL 2)." : flat ? "This save is from before the world was round. Its map stays flat." : !LOOP || !W ? "The map takes this shape when a game opens. Kept on this device." : "Towns, names and clicks follow the shape chosen. Also in the map's list of views. Kept on this device.") + "</div>" +
+      '<details class="rread"><summary>What each one does</summary><div class="muted">' + esc("The play map's own keeps every tile the same size and has no edge. The globe shows the world round. The plain rectangle and the Mercator are an atlas's: one grid, poles stretched wide.") + "</div></details>" +
+      '<div class="row"><span class="muted">' + esc("Globe's corona") + "</span>" + opt("corona", 0, "Off") + opt("corona", 1, "Faint") + opt("corona", 2, "As made") + opt("corona", 3, "Blazing") + "</div>" +
       (world && world.geo ? '<h3>Names on the map</h3><div class="row">' + opt("geo", 1, "Realms, seas, ranges and rivers") + opt("geo", 0, "Realms only") + "</div>" : "") +
       '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="row"><span class="muted">Pointer light</span>' + opt("lamp", 1, "On") + opt("lamp", 0, "Off") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
       '<h3>Interface</h3><div class="row"><span class="muted">Text</span>' + opt("uis", 0.9, "Smaller") + opt("uis", 1, "As made") + opt("uis", 1.15, "Larger") + opt("uis", 1.3, "Largest") + "</div>" +
@@ -1582,7 +1741,7 @@
       '<div class="row"><span class="muted">Motion</span>' + opt("calm", 0, "As made") + opt("calm", 1, "Calm") + "</div>" +
       '<div class="row"><button id="vw-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
     c.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => { const k = b.dataset.vw; VIEW[k] = +b.dataset.v; viewApply(); fit(); render(); drawMap(); viewCard(); });
-    c.querySelectorAll("[data-proj]").forEach(b => b.onclick = () => { VIEW.proj = b.dataset.proj; viewApply(); pjSet(VIEW.proj); viewCard(); });
+    c.querySelectorAll("[data-proj]").forEach(b => b.onclick = () => { projPick(b.dataset.proj); viewCard(); });
     $("vw-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
   if (BENCH) BENCH.view428 = () => ({ ...VIEW });

@@ -93,6 +93,8 @@ body { background: #0f1011; color: var(--fg); margin: 0; overflow: hidden; displ
 .figwin .live > div { display: flex; justify-content: space-between; gap: 1em; } .figwin .live b { font-weight: 400; } .figwin .live b.bad { color: var(--red); } .figwin .live b.good { color: var(--green); }
 .figwin .sit { display: grid; gap: 0.35em; } .figwin .sit > div { border-left: 3px solid var(--line2); padding-left: 0.6em; }
 .figwin .row { flex-wrap: wrap; }
+.figwin .rate6 { display: grid; gap: 0.3em; font-size: 0.9em; } .figwin .rate6 > div { display: grid; grid-template-columns: minmax(9em, 1.1fr) minmax(10em, 1.6fr) 6.5em auto; gap: 0.8em; align-items: center; border-left: 3px solid var(--line2); padding-left: 0.6em; }
+.figwin .rate6 b { font-weight: 400; } .figwin .rate6 i { font-style: normal; } .figwin .rate6 i.good, .figwin h2 b.good { color: var(--green); } .figwin .rate6 i.bad, .figwin h2 b.bad { color: var(--red); } .figwin .rate6 .row { margin: 0; justify-content: flex-end; }
 .res { display: grid; grid-template-columns: auto auto; column-gap: 0.4em; align-items: baseline; padding: 0.3em 0.8em; border-right: 1px solid var(--line); white-space: nowrap; flex: 1 0 auto; }
 .res .k { grid-column: 1 / -1; font-size: 0.66em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
 .res .v { font-size: 1.1em; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -485,6 +487,22 @@ table.goods th:nth-child(n+3) { text-align: right; }
 table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); } table.goods .dim { color: var(--dim); }
 .gbar { height: 0.6em; min-width: 3em; background: #0b0c0d; border: 1px solid #000; clip-path: polygon(0.35em 0, 100% 0, calc(100% - 0.35em) 100%, 0 100%); }
 .gbar i { display: block; height: 100%; background-image: linear-gradient(#fff5 0 30%, #0000 30% 70%, #0005 70%); }
+/* ---------- World market (items 710 to 714): the board on the Market page ---------- */
+.wmk { margin-top: 0.9em; padding-top: 0.6em; border-top: 1px dashed var(--bg3); display: grid; gap: 0.3em; }
+.wmk > h3 { margin: 0; }
+.wmk .lh2 { margin-top: 0.35em; }
+.wmrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15em 0.5em; font-family: var(--font-data); font-size: 0.86em; padding: 0.12em 0; border-top: 1px dotted var(--line2); }
+.wmrow .gi { color: var(--yellow); width: 1.2em; text-shadow: 1px 1px 0 #000; }
+.wmrow > span:nth-child(2) { min-width: 6.5em; flex: 1 1 6.5em; }
+.wmrow .wmp { flex: 0 1 auto; white-space: nowrap; }
+.wmrow button { margin-left: auto; font-size: 0.9em; padding: 0.1em 0.5em; min-height: 1.8em; }
+.wmrow.acted { opacity: 0.85; }
+.wmstand .wmrow > span:nth-child(2) { flex: 0 0 5.2em; min-width: 0; }
+.wmstand .rbadge { flex: 0 0 5.4em; text-align: center; }
+.wmstand .gbar { flex: 1 1 3em; min-width: 3em; }
+.wmstand .fig { flex: 0 0 2.6em; text-align: right; }
+.wmstand small { flex: 0 1 12em; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.goods td.wmw { opacity: 0.95; }
 /* slim outer tabs, inner tabs, banners */
 .tabs button, .tabs button[aria-selected=true] { padding: 0.15em 0.4em; }
 .tabs button[aria-selected=true]::before { content: "▸ "; }
@@ -838,6 +856,8 @@ canvas.globe { display: block; margin: 0.5em auto; max-width: 100%; image-render
    one shader lays them onto the globe, the plain rectangle or the Mercator ---- */
 #proj { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; image-rendering: pixelated; }
 body.proj #proj { display: block; }
+#projsign { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+body.proj #projsign { display: block; }
 body.proj #shade, body.proj #glground, body.proj #map, body.proj #sparks { opacity: 0; }
 
 /* ---------- first impressions (items 478 to 490, the outside review of 16 Dec 2026) ---------- */
@@ -936,6 +956,9 @@ body.dysfont .card.start .eras button .en, body.dysfont .card.start .playstyle h
 .modemenu h4 { margin: 0 0 0.25em; font-family: var(--font-display); font-weight: 400; font-size: 1.1em; color: var(--chrome); }
 .modemenu button { display: grid; grid-template-columns: auto minmax(0, auto) minmax(0, 1fr); align-items: baseline; gap: 0 0.5em; width: 100%; text-align: left; padding: 0.12em 0.35em; margin: 0; min-height: 0; border: 1px solid transparent; background: none; box-shadow: none; font-size: 1em; }
 .modemenu button .sw { align-self: center; }
+.modemenu .shape { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3em 0.5em; margin-bottom: 0.45em; padding-bottom: 0.4em; border-bottom: 1px solid var(--line); }
+.modemenu .shape h4 { margin: 0 0.4em 0 0; }
+.modemenu .shape button { display: inline-block; width: auto; }
 .modemenu button small { font-family: var(--font-editorial); font-size-adjust: ex-height 0.5; font-size: 0.86em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .modemenu button:hover, .modemenu button:focus-visible { border-color: var(--line2); background: var(--well-deep, var(--deep)); box-shadow: none; }
 .modemenu button[aria-pressed=true] { border-color: var(--chrome-lo); background: var(--well-deep, var(--deep)); color: var(--fg-hi); }
@@ -945,6 +968,7 @@ body.dysfont .card.start .eras button .en, body.dysfont .card.start .playstyle h
 .sw[data-m=polity] { background: var(--deep); border-color: var(--fg); }
 .sw[data-m=unrest] { background: var(--instab-unrest); }
 .sw[data-m=hunger] { background: var(--instab-hunger); }
+.sw[data-m=concentration] { background: var(--yellow); }
 .sw[data-m=strain] { background: var(--instab-strain, var(--orange)); }
 .sw[data-m=strength] { background: var(--conflict); }
 .sw[data-m=causes] { background: linear-gradient(90deg, var(--yellow) 33%, var(--orange) 33% 66%, var(--red) 66%); }
@@ -1022,6 +1046,8 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
   body:not(.choosing) .top > .ticker .res { flex: 0 0 auto; padding: 0 0.42em; align-content: center; row-gap: 0; }
   /* a cell in the bar: its mark, the figure, and under the figure which way it went and its line */
   body:not(.choosing) .top > .ticker .res.ico { grid-template-columns: auto auto 1fr; column-gap: 0.35em; }
+  body:not(.choosing) .top > .ticker.tight .res { padding: 0 0.2em; }
+  body:not(.choosing) .top > .ticker.tight .res.ico { column-gap: 0.2em; }
   body:not(.choosing) .top > .ticker .res.ico .k.ik { grid-row: 1 / span 2; }
   body:not(.choosing) .top > .ticker .res.ico .v { grid-column: 2 / -1; grid-row: 1; }
   body:not(.choosing) .top > .ticker .res.ico .d { grid-column: 2; grid-row: 2; align-self: center; font-size: var(--ld-s); line-height: 1; }
@@ -1204,6 +1230,8 @@ details.rread > div { margin-top: 0.3em; }
   body:not(.choosing) .side .border > .bs button { font-size: var(--ld-s, 0.75em); font-family: var(--font-data); min-height: 1.7em; padding: 0.05em 0.5em; white-space: nowrap; }
 }
 .stats.tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* (item 721) a save that came back changed: the kept game and the replayed one, a row of badges each */
+.card .drift .lbl { display: inline-block; min-width: 4.6em; color: var(--dim); }
 /* the region's nine figures as tiles (Region) */
 #pane-region .stats { gap: 0.35em; }
 #pane-region .stats > div { padding: 0.25em 0.55em 0.3em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); }
@@ -1276,3 +1304,47 @@ svg.ic { filter: var(--mark-drop); }
 #stklayers li.on { color: var(--fg); border-left-color: var(--yellow); } #stklayers li.on i { background: var(--yellow); }
 @media (max-width: 720px) { .stkgrid { grid-template-columns: minmax(0, 1fr); } }
 
+/* the redrawn building plates where a building is named in a row (item 725's plates, placed under 562):
+   whole multiples of their 19 unit box, and no ground or border from the row */
+.pins svg.pl { width: 19px; height: 19px; }
+.works .work .wh svg.pl { width: 38px; height: 38px; margin-right: 0.3em; }
+/* the War page in peace (item 554): wars elsewhere as rows, each with its standing on a badge */
+.warsfar > div { display: flex; justify-content: space-between; align-items: baseline; gap: 0.2em 0.6em; flex-wrap: wrap; padding: 0.2em 0; border-bottom: 1px dotted var(--line); }
+.warsfar > div:last-child { border-bottom: 0; }
+.side .law .rbadge, .warsfar .rbadge { white-space: nowrap; }
+/* Movements (item 554): what a cause wants on a badge; its grievance as a bar with the easing line marked */
+.rbadge.wants { white-space: normal; } .rbadge.wants > small { color: var(--dim); font-size: 0.85em; margin-right: 0.2em; } .rbadge.wants .linkish { font: inherit; }
+.meter2.griev .gbar { position: relative; } .meter2.griev .gbar > u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--fg-hi, #fff); box-shadow: 0 0 0 1px var(--ink, #000); }
+/* ---------- a war's two sides, facing (item 563) ----------
+   Your camp left, theirs right, where the war stands between them. Wells and bars from the roles; no new recipe. */
+.versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.5em; align-items: start; margin: 0.35em 0 0.5em; }
+.vside { display: grid; gap: 0.22em; padding: 0.4em 0.55em 0.45em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); box-shadow: var(--sunk); min-width: 0; }
+.vside.me { border-left: 3px solid var(--perf-up, var(--green)); } .vside.them { border-right: 3px solid var(--perf-down, var(--red)); text-align: right; }
+.vside > small { font-family: var(--font-data); font-size: 0.72em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.vside > .nm { font-size: 1.05em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vwill { display: grid; grid-template-columns: auto minmax(2em, 1fr) auto auto; gap: 0.4em; align-items: center; font-family: var(--font-data); font-size: 0.82em; }
+.vside.them .vwill { direction: rtl; } .vside.them .vwill > * { direction: ltr; } .vside.them .vwill .billbar { transform: scaleX(-1); }
+.vwill > span, .vrow > span { color: var(--dim); } .vwill > b.fig { font-size: 1.25em; }
+.vrow { display: flex; justify-content: space-between; gap: 0.6em; font-family: var(--font-data); font-size: 0.8em; border-top: 1px dotted var(--line); padding-top: 0.15em; }
+.vside.them .vrow { flex-direction: row-reverse; }
+.vmid { display: grid; justify-items: center; gap: 0.25em; padding-top: 0.5em; width: 5.2em; }
+.vmid svg.ic { width: 1.7em; height: 1.7em; color: var(--chrome); } .vmid > b.fig { font-size: 1.45em; } .vmid .billbar { width: 100%; }
+.frontc { padding: 0.3em 0.5em 0.4em; margin: 0.25em 0; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); box-shadow: var(--sunk); }
+.frontrow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.5em; align-items: baseline; margin-bottom: 0.25em; }
+.frontrow > .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9em; } .frontrow > .nm:last-child { text-align: right; }
+/* the war pin under the clock: both camps' will, yours from the left and theirs from the right */
+.pins .pinwill { display: flex; justify-content: space-between; height: 3px; margin: -1px 0.5em 3px; background: var(--well-deep, #0b0c0d); }
+.pins .pinwill > i { background: var(--perf-up, var(--green)); } .pins .pinwill > u { background: var(--perf-down, var(--red)); }
+/* the name of a law a movement wants (item 563): Ghosthermes, 22 Dec: "the fonts on laws being
+   demanded... clash with their dotted underline". The book face, and a plain thin rule in place of the dots. */
+.rbadge.wants .linkish, .rbadge.wants .tt { font-family: var(--font-editorial); font-style: italic; font-size: 1.12em; letter-spacing: 0; text-transform: none; text-decoration: none; border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent); color: var(--fg-hi, var(--fg)); }
+.rbadge.wants .linkish:hover { border-bottom-color: currentColor; color: var(--chrome); }
+/* the treasury glass on the Budget page: a slot for the gauges (30-gauges.js); nothing shows while it is empty */
+.jglass:empty { display: none; } .jglass { margin: 0.4em 0; }
+.secpic .secplate { display: block; margin-top: 0.4em; text-align: center; } .secpic .secplate svg.pl { width: 38px; height: 38px; }
+
+/* the councils' tendency and a commune next door (items 780, 782) */
+.tendency { display: grid; gap: 0.45em; } .tendency .tend { display: grid; gap: 0.2em; }
+.tendency .tpart { font-size: 0.78em; } .tendency .tpart .fig { font-weight: 600; }
+.beside { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0.3em 0.35em; align-items: baseline; margin-top: 0.3em; } .beside small { flex: 1 1 100%; }
+#lvup .rec.turn { color: var(--fg); }

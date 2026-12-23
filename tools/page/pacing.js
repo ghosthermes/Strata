@@ -8,6 +8,8 @@
 //
 // Run after `cargo run --release --bin strata -- game`:  node tools/page/pacing.js
 // PACE_YEARS=n plays longer; PACE_OUT=file writes the counts as JSON.
+// Each run is a fixed world (pacing-budget.json `runs`, item 760), so a pull request cannot fail
+// by the luck of the draw; PACE_RANDOM=1 plays a random world in each era instead.
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?bench';
@@ -19,12 +21,12 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
 const yearOf = s => +(String(s).match(/\d+/) || [NaN])[0];
 const hidden = p => p.$eval('#card', c => c.hidden);
 
-async function play(b, era) {
+async function play(b, era, seed) {
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(PAGE);
+  await p.goto(PAGE + (seed ? '#world=' + seed + '&era=' + era : ''));
   await p.waitForSelector('#begin', { timeout: 60000 });
-  const e = await p.$(`[data-era="${era}"]`); if (e) { await e.click(); await p.waitForTimeout(1200); }
+  const e = seed ? null : await p.$(`[data-era="${era}"]`); if (e) { await e.click(); await p.waitForTimeout(1200); }
   await p.click('#begin'); await p.waitForTimeout(500);
   await p.click('#speed [data-s="5"]');  // Raven plays at speed 5: a month in 60 ms
   const start = yearOf(await p.$eval('#year', x => x.textContent));
@@ -52,21 +54,24 @@ async function play(b, era) {
     if (Date.now() - last > 20000) { idle = true; break; }
   }
   await p.close();
-  return { era, start, end: year, years: year - start, stops, idle, gone, errs };
+  return { era, seed, start, end: year, years: year - start, stops, idle, gone, errs };
 }
 
 (async () => {
   const b = await chromium.launch();
   const runs = [];
-  for (const era of BUDGET.eras) {
-    const r = await play(b, era); runs.push(r);
+  const RUNS = process.env.PACE_RANDOM || !BUDGET.runs ? BUDGET.eras.map(e => [e, 0]) : BUDGET.runs;
+  for (const [eraN, seed] of RUNS) {
+    const era = seed ? eraN + ' world ' + seed : eraN;
+    const r = await play(b, eraN, seed); runs.push(r);
     r.per_decade = r.years ? +(r.stops.length / (r.years / 10)).toFixed(2) : 0;
     const kinds = {}; for (const [, k] of r.stops) kinds[k] = (kinds[k] || 0) + 1;
     console.log(`era ${era}: years ${r.start} to ${r.end}, ${r.stops.length} stops, ${r.per_decade} a decade ${JSON.stringify(kinds)}`);
     ok(r.years >= YEARS * 0.8 || r.gone, `era ${era}: the clock ran ${r.years} of ${YEARS} years${r.gone ? ' (the realm fell)' : ''}`);
     ok(!r.idle, `era ${era}: the clock never sat still for 20 s with no card up`);
     ok(r.errs.length === 0, `era ${era}: no script errors ${r.errs.length ? JSON.stringify(r.errs.slice(0, 3)) : ''}`);
-    const per = {}; for (const [y] of r.stops) per[y] = (per[y] || 0) + 1;
+    // an ending (a reign's end, the realm gone) cannot be put off, so it is not one of a year's two stops (item 760)
+    const per = {}; for (const [y, k] of r.stops) if (!/reign has ended|realm is gone/i.test(k)) per[y] = (per[y] || 0) + 1;
     const crowded = Object.keys(per).filter(y => per[y] > 2);
     ok(crowded.length === 0, `era ${era}: no year stops the clock more than twice ${crowded.length ? crowded.join(',') : ''}`);
   }

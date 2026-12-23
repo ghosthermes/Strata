@@ -6,6 +6,8 @@
     "Wage pressure": ["None", "Firm", "Hard", "Harsh", "Brutal"],
     "Reinvestment": ["Payout", "Low", "Even", "High", "All in"],
     "Security": ["None", "Light", "Usual", "Heavy", "Siege"],
+    "Pace of work": ["Slack", "Eased", "Usual", "Driven", "Speed-up"],
+    "Discount rate": ["1 in 100", "2 in 100", "3 in 100", "5 in 100", "7 in 100"],
     "Quotas": ["Slack", "Eased", "Norm", "Storm", "Shock"],
     "Investment": ["Cadre", "Lean", "Even", "Heavy", "Plant"],
     "Plan investment": ["Now", "Low", "Even", "High", "Future"],
@@ -45,6 +47,16 @@
       const x = st[j], marg = c[1] < 0.05, word = x > 0.25 ? "for" : x < -0.25 ? "against" : "indifferent", col = marg ? "dim" : x > 0.25 ? "green" : x < -0.25 ? "red" : "dim";
       return '<span><b style="color:var(--' + col + ')">' + esc(cap1(CLASSES[c[0]])) + "</b> " + word + ' <i class="muted">clout ' + pct(c[1]) + (marg ? ", marginal: not counted" : "") + "</i></span>";
     }).join("") + "</div>";
+  }
+  // Who is for a law and who against, on its row in the list (item 527; an itch player, 21 Dec
+  // 2026: "when passing laws you should be able to see how classes would react"). The card has
+  // said it since 0.50, one press deep. The row names only the classes that count and that lean:
+  // the marginal and the indifferent stay on the card.
+  function lawSides(st, s) {
+    const cl = s.clout || []; if (!st || !cl.length) return "";
+    const side = (want, col) => cl.map((c, j) => c[1] >= 0.05 && (want > 0 ? st[j] > 0.25 : st[j] < -0.25) ? '<b style="color:var(--' + col + ')">' + esc(CLASSES[c[0]]) + "</b>" : "").filter(x => x).join(", ");
+    const f = side(1, "green"), a = side(-1, "red");
+    return f || a ? '<small class="lawsides">' + (f ? "for: " + f : "") + (f && a ? " · " : "") + (a ? "against: " + a : "") + "</small>" : "";
   }
   // Item 305 slice 2: the classes' movements over a law, to see it made or to keep it.
   function leaguesHTML(i, s) {
@@ -232,7 +244,9 @@
       // its people counted (item 459): one figure a fixed number of the realm's people, in the
       // tone of the class it rose from, the exact number and its share of the realm after them
       (() => { const n = support * realmPeople(), k = CLASSES.indexOf(x[12]), c = cfClass(k >= 0 ? k : 5, n); return '<div class="cfline" title="' + esc(cfNum(n) + " of your realm's people stand with it. " + cfUnitWords(unit || cfUnit(n))) + '"><span class="muted">' + tt("movement support", "support") + "</span>" + cfRow(n, unit || cfUnit(n, 18), c) + '<b class="cfn">' + cfNum(n) + '</b><span class="muted">' + (support * 100 < 1 ? "<1" : Math.round(support * 100)) + "%</span></div>"; })() +
-      "<small>" + rich("Grew out of " + x[9] + ". ") + "<b>It wants:</b> " + (wantsLaw && lawName ? '<button class="linkish" data-lawopen="' + law + '">' + esc(lawName) + "</button> made law." : rich(x[10] + ".")) + "</small>" +
+      // (item 554: what it wants is a badge, and the law it wants opens from the badge)
+      '<div class="rbadges"><span class="rbadge wants" style="--c:var(--' + RUNG_COL[rung] + ')"><small>wants</small> ' + (wantsLaw && lawName ? '<button class="linkish" data-lawopen="' + law + '">' + esc(lawName) + "</button> made law" : rich(x[10])) + "</span></div>" +
+      "<small>" + rich("Grew out of " + x[9] + ".") + "</small>" +
       '<div class="chapters">' + cs.map(c => '<button class="chapter" data-ev="cause:' + c[1] + "/" + c[2] + '"><span class="chip" style="background:var(--' + RUNG_COL[c[5]] + ')">' + RUNGS[c[5]] + "</span><span>" + esc(world.regions[c[2]].name) + "</span><small>" + (c[4] ? esc(c[4]) + (c[13] === 1 ? ", a zealot" : c[13] === 2 ? ", an adventurer" : "") : "no leader for now") + (c[23] === 1 ? " · coming out" : c[23] === 2 ? " · sitting out" : "") + "</small><b>" + Math.round(c[6] * 100) + "%</b></button>").join("") + "</div>" +
       '<div class="decs answers">' + (kind === 4 ? btn(["Make peace", "on the War page", [["only peace answers it: every chapter goes home when the war ends", 1]], true], 'data-sub-go="war"') : btn(con, 'data-cause="' + x[0] + ',0"')) + promiseBtn(law, lawName, s, btn) + btn(pens, 'data-move="' + kind + ',1"') + btn(repB, 'data-move="' + kind + ',2"') +
       '<small class="muted" style="grid-column:1/-1">One answer for the whole movement. A chapter opens its own window' + qm("Answering a movement", "What a movement wants is asked of the whole realm, so conceding answers every chapter at once. Pensions and soldiers go chapter by chapter: each has its own leader, its own crowd and its own odds, reckoned from that region's figures. To deal with one chapter alone, open it. A chapter you break or buy while the rest of its movement is out is pulled back out once it has half the strength a lone cause would need.") + "</small></div></div>";
@@ -308,12 +322,14 @@
         (ck >= 0 ? creedLine(ck) : "") +
         "<small>" + rich((leader ? "led by " + leader : "no leader for now") + ", of the " + cls) + ' · <button class="linkish" data-goto="' + reg + '">' + esc(world.regions[reg].name) + "</button></small>" +
         '<div class="meter2"><span>strength</span><div class="gbar" style="width:100%"><i style="width:' + Math.round(str * 100) + "%;background:var(--" + RUNG_COL[rung] + ')"></i></div><span>' + Math.round(str * 100) + "%</span></div>" +
-        "<small>" + rich("Grew out of " + why + ". ") + '<span style="color:var(--' + (live ? "orange" : "green") + ')">' + (live ? "The grievance is still sharp (" + Math.round(g * 100) + "%, it eases below " + Math.round(line * 70) + "%)." : "The grievance has eased (" + Math.round(g * 100) + "%). It is losing people.") + "</span></small>" +
+        // (item 554: the grievance as a bar with the line it eases below marked on it, and the reading as a badge)
+        '<div class="meter2 griev" title="' + esc(live ? "The grievance is still sharp. It eases below " + Math.round(line * 70) + "%." : "The grievance has eased. It is losing people.") + '"><span>grievance</span><div class="gbar" style="width:100%"><i style="width:' + Math.round(Math.min(1, g) * 100) + "%;background:var(--" + (live ? "orange" : "green") + ')"></i><u style="left:' + Math.round(Math.min(1, line * 0.7) * 100) + '%"></u></div><span>' + Math.round(g * 100) + "%</span></div>" +
+        '<div class="rbadges"><span class="rbadge" style="--c:var(--' + (live ? "orange" : "green") + ')">' + (live ? "still sharp: eases below " + Math.round(line * 70) + "%" : "eased: it is losing people") + '</span><span class="rbadge wants" style="--c:var(--' + RUNG_COL[rung] + ')"><small>wants</small> ' + esc(wantsLaw && lawName ? "the " + lawName + " made law" : want) + "</span></div>" +
+        "<small>" + rich("Grew out of " + why + ".") + "</small>" +
         (from >= 0 ? "<small>" + rich("It followed the example of " + world.regions[from].name + ".") + "</small>" : "") +
         (zealot ? '<small style="color:var(--purple)">' + rich("Its leader holds to " + (ck >= 0 ? creedName(ck) : creed) + ". No post or pension will move that, and if you give the cause what it asks it will take up the next grievance here.") + "</small>" : "") +
         (adv ? '<small style="color:var(--aqua)">' + rich("Its leader is out for himself. He will take this to a rising whatever it began as, and move on to the next angry district when it is spent. He can be bought.") + "</small>" : "") +
         (backer ? '<small style="color:var(--red)">' + rich("Paid for from abroad by the " + backer + ". It grows faster for it.") + "</small>" : "") +
-        "<small><b>It wants:</b> " + esc(wantsLaw && lawName ? "the " + lawName + " made law" : want) + ".</small>" +
         (wantsLaw ? "<small>" + rich(tabled ? "Its bill is on the table. While it stands the cause climbs no further, and lends the bill its weight. If the bill falls or is withdrawn it climbs again." : "This one grew out of what you built, and it wants a law, not a favour. Put its bill on the table and it waits and pushes the bill along. On strike, it empties your buildings here.") + "</small>" : "") +
         causeAnswers([id, kind, reg, leader, cls, face, law, buy, buyOdds, repOdds, rung, repCost], s) + "</div>";
     }
@@ -348,11 +364,11 @@
     if (s.bill) h += billHTML(s);
     h += '<div class="laws">' + lawGroups(s).map(([g, ls]) => {
       const on = ls.find(l => l[7]);
-      return '<div class="lawq"><div class="lawqh"><b>' + esc(g) + "</b><span>" + (on ? 'in force: <span class="lawn">' + esc(on[1]) + "</span>" : "custom rules: no law") + "</span></div>" + ls.map(l => {
+      return '<div class="lawq"><div class="lawqh"><b>' + (keyOf(g) ? tt(keyOf(g), g) : esc(g)) + "</b><span>" + (on ? 'in force: <span class="lawn">' + esc(on[1]) + "</span>" : "custom rules: no law") + "</span></div>" + ls.map(l => {
         const [i, label, kind, , , , back, done, binds, decreed] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform, tabled = s.bill && s.bill.law === i, bw = bindWords(s, binds), need = l[13] || 0;
         const state = need > 0 && !done && !tabled ? "needs " + need + " tools a head (you have " + (F.methods ? F.methods[3] : 0).toFixed(1) + ")" : tabled ? (s.bill.repeal ? "its repeal is on the table" : "on the table") : done ? (decreed ? "in force by decree" : "in force") : lawYears(back) ? "would pass in about " + lawYears(back) + (lawYears(back) === 1 ? " year" : " years") : "will not pass unless pushed";
         const lg = (s.leagues || []).filter(g => g[0] === i), lgw = lg.length ? (lg.some(g => g[1]) ? "a movement to keep it: " + lg.filter(g => g[1]).map(g => CLASSES[g[2]]).join(" and ") : "a movement for it: " + lg.map(g => CLASSES[g[2]]).join(" and ")) : "";
-        return '<button class="lawrow' + (done ? " on" : "") + (tabled ? " tabled" : "") + '" data-lawopen="' + i + '"><span>' + (done ? "● " : "○ ") + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + kn[0] + "</span><small>" + esc(state) + (lgw ? " · " + esc(lgw) : "") + (bw.length ? " · " + esc(bw.join("; ")) : "") + "</small></button>";
+        return '<button class="lawrow' + (done ? " on" : "") + (tabled ? " tabled" : "") + '" data-lawopen="' + i + '"><span>' + (done ? "● " : "○ ") + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + ')">' + kn[0] + "</span><small>" + esc(state) + (lgw ? " · " + esc(lgw) : "") + (bw.length ? " · " + esc(bw.join("; ")) : "") + "</small>" + lawSides(l[12], s) + "</button>";
       }).join("") + "</div>";
     }).join("") + "</div></div>";
     return h;

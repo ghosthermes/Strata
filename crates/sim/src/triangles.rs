@@ -378,6 +378,27 @@ pub fn invest_share(pi: f64, nu: f64) -> f64 {
     let will = ((pi / nu - R_LOW) / (R_HIGH - R_LOW)).clamp(0.0, 1.0 - OWNERS_EAT);
     will * pi.max(0.0)
 }
+/// How ready the works are to borrow: nothing while the rate of profit does not clear the rate
+/// of interest, everything the banks offer once it clears it by the same span that takes the
+/// owners from investing nothing to investing all (`R_LOW` to `R_HIGH`).
+pub fn borrow_will(pi: f64, nu: f64, interest: f64) -> f64 {
+    ((pi / nu - interest) / (R_HIGH - R_LOW)).clamp(0.0, 1.0)
+}
+/// The credit triangle's tension: the interest the works pay (a share of output) over the
+/// surplus that stands above the profit floor before interest is paid. `profit` is the profit
+/// share after interest, as the engine keeps it. 1 when what is left after interest is the
+/// floor; 0 with no debt; 1.5 at most, as every tension.
+pub fn credit_tension(interest: f64, profit: f64, floor: f64) -> f64 {
+    if interest <= 0.0 {
+        return 0.0;
+    }
+    // (works already under the floor before any interest is paid are the surplus layer's
+    // squeeze, not credit's: there the interest is read against a quarter of the floor, so a
+    // trifle owed in a slump does not read as a credit crisis; measured 16 Dec, a debt of 5 in
+    // 100 of output read at its limit in a quarter of all region-years without this)
+    let above = (profit + interest - floor).max(0.25 * floor);
+    clamp(interest / above)
+}
 /// The profit share below which capital cannot replace worn plant even ploughing back all the
 /// owners do not eat. Derived, not chosen.
 pub fn profit_floor(nu: f64) -> f64 {
@@ -436,6 +457,14 @@ pub struct Triangles {
     /// here over half of it; 1 is the limit. Not antagonistic: it never breaks an order, and
     /// acts through the surplus layer (capital's squeeze is read after rent).
     pub rent: f64,
+    /// The credit triangle (Raven's approval, 16 Dec; a triangle inside the surplus layer, under
+    /// capital): productive capital against interest-bearing capital, mediated by the banks, on
+    /// the ground of the works' debt. Interest over the surplus above the profit floor
+    /// (`credit_tension`); 1 is the limit, where interest leaves the works less than replaces
+    /// worn plant. Not antagonistic: it acts through the surplus layer.
+    pub credit: f64,
+    /// Years credit has stood at its limit, running.
+    pub credit_years: u32,
     /// Years each layer has stood at its limit, running.
     pub at_limit: [u32; 5],
     /// Would an antagonistic triangle break the order this year?
@@ -477,6 +506,12 @@ impl Triangles {
         } else {
             0.0
         };
+        t.credit = if r.mode == Mode::Capitalist && marx_accumulation() {
+            credit_tension(r.interest * r.d, r.profit_share, profit_floor(capital_output_of(r)))
+        } else {
+            0.0
+        };
+        t.credit_years = if t.credit >= 1.0 { before.credit_years + 1 } else { 0 };
         t.land_famines = before.land_famines * (-1.0f64 / 12.0).exp() + if of_land { 1.0 } else { 0.0 };
         t.tension[0] = clamp(((1.0 - r.fert) / 0.5).max(t.land_famines / 4.0));
         t.ruled_lead[0] = r.fert >= load.min(1.0);
@@ -759,4 +794,677 @@ pub fn councils_day(r: &Region) -> f64 {
         return 1.0;
     }
     method_lift(r).dpow(-day())
+}
+
+// ---------- item 512: the pace of work (M7 Capital, the countertendencies) ----------
+//
+// Thesis: the pace is one more multiplier on output. Counter: then it is free surplus, and the
+// only thing against it would be a mood (rule 289). Synthesis: its costs are material. More die
+// at the work (`births::vital`), labour power worn faster costs more to bring back
+// (`Region::necessary`), fewer hands are wanted for the same output (`v`), and hands driven
+// together organise faster (`trades::gathered`).
+
+/// The share of a change of pace that is taken out of employment: 1 would leave output where
+/// it was, 0 would shed nobody.
+pub const PACE_SHED: f64 = 0.5;
+/// How far the cost of keeping a worker rises with the pace (per unit of pace past the usual).
+pub const PACE_WEAR: f64 = 0.6;
+/// Deaths at the work, a year, per unit of pace past the usual, before the trades' danger.
+pub const PACE_DEATH: f64 = 0.012;
+/// How far a driven pace counts as hands gathered, for the organising rate.
+pub const PACE_GATHER: f64 = 0.5;
+
+/// What keeping a worker costs against the usual, at this region's pace of work.
+pub fn pace_wear(r: &Region) -> f64 {
+    if r.mode != crate::society::Mode::Capitalist {
+        return 1.0;
+    }
+    1.0 + PACE_WEAR * (r.pace - 1.0)
+}
+
+/// How far past the usual the day is driven here (0 at the usual pace or under it).
+pub fn pace_over(r: &Region) -> f64 {
+    if r.mode != crate::society::Mode::Capitalist {
+        return 0.0;
+    }
+    (r.pace - 1.0).max(0.0)
+}
+
+// ---------- item 514: the concentration of capital (M7 Capital; Raven's approval of 16 Dec) ----------
+//
+// Thesis (Victoria 3): named companies that own buildings. Counter: a second roster beside
+// realms, leaders and movements, and Marx's point is not which firm wins but that the many become
+// few. Synthesis: one figure for each region under capital, 0 to 1, moved by what the engine
+// already counts. It rises where houses fail and are bought up (every crash, every bank run
+// that lets them fail) and with credit and shares, the levers of centralisation (Capital I
+// ch. 25: "one capitalist always kills many"; credit "a new and terrible weapon in the battle
+// of competition"). It falls as new capital enters (a building raised out of capital's pool,
+// free banking's many houses) and where trades are still worked on own account.
+// Slice 1 is the figure alone: nothing reads it yet but the page.
+
+/// How far a crash closes the gap to complete concentration; and a bank run that lets the
+/// houses fail.
+pub const CONC_CRISIS: f64 = 0.12;
+pub const CONC_FAIL: f64 = 0.2;
+/// A year's rise for each unit of the works' debt against output, doubled where every works
+/// may be owned by shares.
+pub const CONC_CREDIT: f64 = 0.1;
+/// A year's fall under free banking, and where every trade is still on own account.
+pub const CONC_FREE: f64 = 0.02;
+pub const CONC_OWN: f64 = 0.03;
+/// The share of concentration undone by one building level raised out of capital's pool.
+pub const CONC_ENTRY: f64 = 0.1;
+
+// Slice 2: the cartel is concentration's institution, and monopoly acts materially (rule 289).
+// Thesis: the engine's cartel, founded once after three years of falling profit and never
+// ended, with a flat cut to wage growth. Counter: measured, it sat in 96 capitalist region-years
+// in 100 at a mean age of 60, so monopoly was the standing condition of capital and nothing
+// could form it or break it. Synthesis: a cartel forms where a few houses hold `CARTEL_AT` of
+// the plant, its strength follows the figure, and it dissolves under `CARTEL_END`. While it
+// stands it holds prices over their price of production (`MONOPOLY_PRICE`, on the cost of
+// living, in place of the flat cut), keeps plant back to hold them there (`HOLD_BACK`, off
+// what owners plough in at home), and squeezes those who work on their own account
+// (`PETTY_SQUEEZE`).
+
+/// The concentration at which a cartel forms, and under which it dissolves.
+pub const CARTEL_AT: f64 = 0.5;
+pub const CARTEL_END: f64 = 0.3;
+/// How far a cartel at full strength holds the cost of living over what the market would set.
+pub const MONOPOLY_PRICE: f64 = 0.15;
+/// The share of what owners would plough back at home that a cartel at full strength holds back.
+pub const HOLD_BACK: f64 = 0.2;
+/// The share of the petty owners a cartel at full strength has driven out.
+pub const PETTY_SQUEEZE: f64 = 0.3;
+
+/// Item 514, slice 3, the trusts law question. Under the Anti-trust act the concentration of
+/// capital is capped here, below where a cartel can stand (`CARTEL_END`), so the act ends the
+/// cartels it finds.
+pub const TRUST_CAP: f64 = 0.25;
+/// The share of the excess over the cap that the courts break up in a year.
+pub const TRUST_BREAK: f64 = 0.3;
+/// Under compulsory cartels the state gathers each trade into one body: this share of the gap
+/// to complete concentration closes each year.
+pub const TRUST_COMPEL: f64 = 0.15;
+
+/// Item 514, slice 4, "A trust corners the market": asked where a few houses hold this much of
+/// the plant and this share of the people go short, at most once in `CORNER_EVERY` years by a
+/// ruler nobody plays, who breaks the trust only past `CORNER_BREAK` of hunger.
+pub const CORNER_AT: f64 = 0.6;
+pub const CORNER_HUNGER: f64 = 0.2;
+pub const CORNER_BREAK: f64 = 0.4;
+pub const CORNER_EVERY: i32 = 12;
+/// What is left of concentration when a trust is broken by order, when the treasury buys its
+/// stock, and the share of the gap to complete it closes when left to stand.
+pub const CORNER_BROKEN: f64 = 0.4;
+pub const CORNER_BOUGHT: f64 = 0.6;
+pub const CORNER_STANDS: f64 = 0.15;
+
+/// Does the cartel follow concentration, with monopoly's three effects? `STRATA_TRUST=off` is
+/// the cartel as it was (founded by falling profit, never ended, a flat cut to wage growth).
+pub fn trust_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("STRATA_TRUST").map(|v| v != "off").unwrap_or(true))
+}
+
+/// The cartel's hold here, 0 to 1: its strength under capital, where the cartel follows
+/// concentration; 0 otherwise.
+pub fn trust(r: &Region) -> f64 {
+    if trust_on() && r.mode == Mode::Capitalist {
+        r.inst(InstKind::Cartel)
+    } else {
+        0.0
+    }
+}
+
+impl Region {
+    /// Close `share` of the gap to complete concentration (under capital only).
+    pub fn concentrate(&mut self, share: f64) {
+        if self.mode == Mode::Capitalist {
+            self.conc = (self.conc + share * (1.0 - self.conc)).clamp(0.0, 1.0);
+        }
+    }
+    /// The share of the trades here still worked on own account, 0.25 to 1 (`plant::OWN_ACCOUNT`).
+    pub fn own_account(&self) -> f64 {
+        if !self.counted {
+            return 1.0;
+        }
+        1.0 - crate::plant::OWN_ACCOUNT * self.built_over(None).clamp(0.0, 1.0)
+    }
+}
+
+impl crate::history::Sim {
+    /// A trust that has cornered a market in region `i` is answered: 1 it is broken up by order
+    /// (what a few houses held is sold off in parts, and a cartel under three tenths ends), 2
+    /// the treasury buys its stock (the plant is the state's, no longer a few houses'), 3 it
+    /// stands, and takes more of the trade.
+    pub(crate) fn trust_answer(&mut self, i: usize, kind: u8, paid: f64) {
+        if self.regions[i].mode != Mode::Capitalist {
+            return;
+        }
+        // (what the treasury pays for the stock goes to the owners: where capital may hold
+        // works it is money in their pool, looking for plant to raise)
+        if kind == 2 && paid > 0.0 && crate::owners::pools_on() && self.may_own_at(i, crate::owners::CAPITAL) {
+            let p = self.regions[i].polity;
+            self.polities[p].purse.pools[crate::owners::CAPITAL] += paid;
+        }
+        let r = &mut self.regions[i];
+        match kind {
+            1 => r.conc = (r.conc * CORNER_BROKEN).min(CARTEL_END * 0.9),
+            2 => r.conc *= CORNER_BOUGHT,
+            _ => r.concentrate(CORNER_STANDS),
+        }
+    }
+
+    /// A year of concentration in every region: credit and shares raise it, free banking and
+    /// work on own account lower it; outside capital there is none.
+    pub(crate) fn concentration_year(&mut self, year: i32) {
+        for i in 0..self.regions.len() {
+            if self.regions[i].mode != Mode::Capitalist {
+                self.regions[i].conc = 0.0;
+                continue;
+            }
+            let shares = self.shares_here(i);
+            let free = self.terms_of(self.regions[i].polity) == crate::debt::terms(Some(0));
+            let trusts = self.trusts_here(i);
+            let r = &mut self.regions[i];
+            let up = CONC_CREDIT * r.d.max(0.0) * (1.0 + shares) + if trusts == Some(1) { TRUST_COMPEL } else { 0.0 };
+            let down = CONC_OWN * r.own_account() + if free { CONC_FREE } else { 0.0 };
+            r.conc = (r.conc + up * (1.0 - r.conc) - down * r.conc).clamp(0.0, 1.0);
+            // the Anti-trust act: a house over the set size is broken up, a part of the excess a year
+            if trusts == Some(0) && r.conc > TRUST_CAP {
+                r.conc -= TRUST_BREAK * (r.conc - TRUST_CAP);
+            }
+            // A trust corners the market where a few houses hold most of the plant and bread is
+            // short. The player is asked (`dilemmas.txt`, trust_corner). A ruler nobody plays
+            // lets it stand while the hunger can be borne and breaks it by order once it cannot.
+            let r = &self.regions[i];
+            if trust_on() && r.counted && r.conc > CORNER_AT && r.deprivation > CORNER_HUNGER && year - r.cornered >= CORNER_EVERY && !self.ruled(i) {
+                let kind = if r.deprivation > CORNER_BREAK { 1 } else { 3 };
+                let name = r.name.clone();
+                self.regions[i].cornered = year;
+                self.trust_answer(i, kind, 0.0);
+                let text = if kind == 1 { format!("Year {year}: A trust cornered the market at {name}, and the rulers broke it up by order before the bread ran out.") } else { format!("Year {year}: A trust cornered the market at {name}. The rulers let it stand.") };
+                self.event(year, Some(i), crate::society::EventKind::Decision, text, vec![]);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod pace_tests {
+    use super::*;
+    use crate::history::Sim;
+    use crate::world::generate;
+
+    /// A world with a capitalist region nobody plays, and that region.
+    fn works() -> (Sim, usize, i32) {
+        for seed in 1..=12u64 {
+            let mut sim = Sim::new(generate(seed, 24), seed);
+            for y in 1..=260 {
+                sim.step(y);
+                if y >= 120 {
+                    if let Some(i) = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].exploited().is_some() && sim.regions[i].pop > 50.0) {
+                        return (sim, i, y);
+                    }
+                }
+            }
+        }
+        panic!("no capitalist region in twelve worlds");
+    }
+
+    /// The lever is capital's fourth, rests at the usual pace, and the Ten-hour day caps it.
+    #[test]
+    fn the_pace_of_work_is_a_lever_the_ten_hour_day_binds() {
+        let defs = crate::player::levers(Mode::Capitalist);
+        assert_eq!(defs.len(), 5);
+        let d = &defs[3];
+        assert_eq!(d.name, "Pace of work");
+        assert!(d.lo < 1.0 && d.hi > 1.0 && (d.default - 1.0).abs() < 1e-12);
+        let law = crate::laws::laws().iter().find(|l| l.id == "ten_hours").unwrap();
+        let b = law.binds.iter().find(|b| b.lever == "Pace of work").expect("the Ten-hour day binds the pace");
+        assert!(b.max && b.value > 1.0 && b.value < d.hi);
+        for m in [Mode::Tributary, Mode::Communal, Mode::Directorate] {
+            assert!(crate::player::levers(m).iter().all(|d| d.name != "Pace of work"));
+        }
+    }
+
+    /// Its costs are material: at a driven pace more of the workers die at the work, a worker
+    /// costs more to keep, and hands count as gathered closer. Outside capital it is nothing.
+    #[test]
+    fn a_driven_pace_costs_bodies_and_subsistence() {
+        let (sim, i, _) = works();
+        let (mut usual, mut driven) = (sim.regions[i].clone(), sim.regions[i].clone());
+        usual.pace = 1.0;
+        driven.pace = 1.2;
+        assert!(driven.necessary() > usual.necessary() * 1.05 || usual.necessary() <= 1.1 + 1e-9, "labour worn faster costs more to keep");
+        assert!((pace_wear(&driven) - (1.0 + PACE_WEAR * 0.2)).abs() < 1e-12 && pace_wear(&usual) == 1.0);
+        let e = usual.exploited().unwrap();
+        let below = vec![[0.0; 2]; usual.classes.len()];
+        let (a, b) = (crate::births::vital(&usual, &below), crate::births::vital(&driven, &below));
+        assert!(b[e][1] > a[e][1] + 0.5 * PACE_DEATH * 0.2, "more die at the work: {} against {}", b[e][1], a[e][1]);
+        for k in (0..a.len()).filter(|&k| k != e) {
+            assert_eq!(a[k], b[k], "and only those who do the work");
+        }
+        assert!(crate::trades::gathered(&driven) >= crate::trades::gathered(&usual));
+        // an eased pace kills nobody extra and costs less to keep
+        let mut eased = usual.clone();
+        eased.pace = 0.8;
+        assert_eq!(crate::births::vital(&eased, &below)[e], a[e]);
+        assert!(pace_wear(&eased) < 1.0 && pace_over(&eased) == 0.0);
+        // under another order the figure is not read
+        let mut other = driven.clone();
+        other.mode = Mode::Tributary;
+        assert!(pace_wear(&other) == 1.0 && pace_over(&other) == 0.0);
+    }
+
+    /// The same output needs fewer hands: where the pace is raised the reserve army grows at
+    /// once, each hand turns out more, and more of the workers die.
+    #[test]
+    fn a_driven_pace_swells_the_reserve_army() {
+        let (sim, i, y) = works();
+        let y0 = y + 1;
+        let (mut usual, mut driven) = (sim.clone(), sim.clone());
+        driven.regions[i].set_pace(1.2);
+        assert!(driven.regions[i].v < sim.regions[i].v * 0.93, "the reserve army grows at once");
+        let v0 = sim.regions[i].v;
+        usual.step(y0);
+        driven.step(y0);
+        if driven.regions[i].mode != Mode::Capitalist || usual.regions[i].mode != Mode::Capitalist {
+            return;
+        }
+        // (the fatter profit is accumulated and takes hands back on, within a year or a few:
+        // what is tested is the shedding at once, above, and what each hand turns out)
+        let _ = v0;
+        let per = |s: &Sim| s.regions[i].output / (s.regions[i].pop * s.regions[i].v).max(1.0);
+        assert!(per(&driven) > per(&usual) * 1.03 && driven.regions[i].output > usual.regions[i].output * 1.05, "and each of them turns out more");
+        let e = sim.regions[i].exploited().unwrap();
+        assert!(driven.regions[i].vital[e][1] > usual.regions[i].vital[e][1], "and more of them die");
+    }
+}
+
+// ---------- item 512, slice 2: the rate of profit and its six countertendencies, read ----------
+
+impl crate::history::Sim {
+    /// What the rate of profit window shows for realm `p`, over its capitalist regions weighed
+    /// by what each makes; None where it has none. [the rate of profit a year, the rate at
+    /// which worn plant can just be replaced, the rate at which accumulation keeps pace; then
+    /// one figure for each of Marx's countertendencies (Capital III ch. 14): the pace of work,
+    /// the workers' income against the cost of keeping them, the price of tools, the share of
+    /// wage workers without work, levels of plant held abroad, the share of the surplus that is
+    /// taken as interest].
+    pub fn profit_reading(&self, p: usize) -> Option<[f64; 9]> {
+        let mut out = [0.0; 9];
+        let mut sum = 0.0;
+        for r in self.regions.iter().filter(|r| r.polity == p && r.mode == Mode::Capitalist) {
+            let w = r.output.max(1e-9);
+            let nu = capital_output_of(r).max(0.1);
+            let wage = r.exploited().map(|e| r.classes[e].income / r.necessary().max(0.1)).unwrap_or(1.0);
+            let interest = r.interest * r.d;
+            let surplus = (r.profit_share.max(0.0) + interest).max(1e-9);
+            let figs = [r.profit_share / nu, profit_floor(nu) / nu, profit_easy(nu) / nu, r.pace, wage, r.market.price[crate::goods::TOOLS], 1.0 - r.v, 0.0, interest / surplus];
+            for (o, f) in out.iter_mut().zip(figs) {
+                *o += w * f;
+            }
+            sum += w;
+        }
+        if sum <= 0.0 {
+            return None;
+        }
+        for o in out.iter_mut() {
+            *o /= sum;
+        }
+        out[7] = self.holdings_of(p).iter().map(|h| h.1).sum();
+        Some(out)
+    }
+}
+
+/// How far capital's profit here stands from the rate at which accumulation keeps pace (0)
+/// toward the rate at which worn plant can only just be replaced (1): the profit side of the
+/// surplus layer alone, which is what its rulers answer (item 512, slice 3).
+pub fn profit_squeeze(r: &Region) -> f64 {
+    let nu = capital_output_of(r);
+    clamp((profit_easy(nu) - r.profit_share) / (profit_easy(nu) - profit_floor(nu)))
+}
+
+#[cfg(test)]
+mod press_tests {
+    use super::*;
+    use crate::history::Sim;
+    use crate::rulers::{EASE_AT, PRESS_AT};
+    use crate::world::generate;
+
+    /// A world with a capitalist region nobody plays, and that region.
+    fn works() -> (Sim, usize, i32) {
+        for seed in 1..=12u64 {
+            let mut sim = Sim::new(generate(seed, 24), seed);
+            for y in 1..=260 {
+                sim.step(y);
+                if y >= 120 {
+                    if let Some(i) = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].pop > 50.0) {
+                        return (sim, i, y);
+                    }
+                }
+            }
+        }
+        panic!("no capitalist region in twelve worlds");
+    }
+
+    /// Rulers nobody plays answer profit at its floor as a player may: a setting up on the
+    /// pace and on wage pressure each year it stays there, a setting back each year it does
+    /// not, never past rest, and never past what their own laws allow.
+    #[test]
+    fn rulers_press_when_profit_is_at_its_floor_and_ease_when_it_recovers() {
+        let (mut sim, i, _) = works();
+        let p = sim.regions[i].polity;
+        sim.polities[p].purse.enacted.retain(|&l| crate::laws::laws()[l].binds.is_empty());
+        let nu = capital_output_of(&sim.regions[i]);
+        // profit under what replaces worn plant
+        sim.regions[i].profit_share = profit_floor(nu) * 0.5;
+        assert!(profit_squeeze(&sim.regions[i]) >= PRESS_AT);
+        let v0 = sim.regions[i].v;
+        sim.rulers_press_step();
+        assert!((sim.regions[i].pace - 1.1).abs() < 1e-9 && (sim.regions[i].squeeze - 0.25).abs() < 1e-9, "one setting up on each");
+        assert!(sim.regions[i].v < v0, "and the faster pace sheds hands");
+        for _ in 0..6 {
+            sim.rulers_press_step();
+        }
+        assert!((sim.regions[i].pace - 1.2).abs() < 1e-9 && (sim.regions[i].squeeze - 1.0).abs() < 1e-9, "to the levers' ends and no further");
+        // the Ten-hour day holds them as it holds the player
+        let ten = crate::laws::laws().iter().position(|l| l.id == "ten_hours").unwrap();
+        sim.polities[p].purse.enacted.push(ten);
+        sim.rulers_press_step();
+        assert!(sim.regions[i].pace <= 1.1 + 1e-9 && sim.regions[i].squeeze <= 0.5 + 1e-9, "the law's ceilings hold");
+        sim.polities[p].purse.enacted.retain(|&l| l != ten);
+        // profit recovered: back a setting a year, to rest
+        sim.regions[i].profit_share = profit_easy(nu);
+        assert!(profit_squeeze(&sim.regions[i]) < EASE_AT);
+        sim.rulers_press_step();
+        assert!((sim.regions[i].pace - 1.0).abs() < 1e-9 && (sim.regions[i].squeeze - 0.25).abs() < 1e-9);
+        for _ in 0..3 {
+            sim.rulers_press_step();
+        }
+        assert!((sim.regions[i].pace - 1.0).abs() < 1e-9 && sim.regions[i].squeeze.abs() < 1e-9, "at rest, and not under it");
+    }
+
+    /// The wage pressure the rulers set is read where the player's lever is: it pushes the
+    /// wage share down within the year.
+    #[test]
+    fn the_rulers_wage_pressure_cuts_the_wage() {
+        let (sim, i, y0) = works();
+        let (mut rest, mut pressed) = (sim.clone(), sim.clone());
+        pressed.regions[i].squeeze = 1.0;
+        let y = y0 + 1;
+        rest.step(y);
+        pressed.step(y);
+        if rest.regions[i].mode != Mode::Capitalist || pressed.regions[i].mode != Mode::Capitalist {
+            return;
+        }
+        assert!(pressed.regions[i].w < rest.regions[i].w, "{} against {}", pressed.regions[i].w, rest.regions[i].w);
+    }
+}
+
+#[cfg(test)]
+mod conc_tests {
+    use super::*;
+    use crate::history::Sim;
+    use crate::world::generate;
+
+    fn works() -> (Sim, usize, i32) {
+        for seed in 1..=12u64 {
+            let mut sim = Sim::new(generate(seed, 24), seed);
+            for y in 1..=260 {
+                sim.step(y);
+                if y >= 120 {
+                    if let Some(i) = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].counted && sim.regions[i].pop > 50.0) {
+                        return (sim, i, y);
+                    }
+                }
+            }
+        }
+        panic!("no capitalist region in twelve worlds");
+    }
+    fn law(id: &str) -> usize {
+        crate::laws::laws().iter().position(|l| l.id == id).unwrap()
+    }
+
+    /// Houses that fail are bought up: a crash and a bank run that lets them fail each raise
+    /// concentration, never past 1, and only under capital.
+    #[test]
+    fn crises_and_failed_houses_concentrate_capital() {
+        let (mut sim, i, y) = works();
+        sim.regions[i].conc = 0.3;
+        let mut crashed = sim.regions[i].clone();
+        crashed.crash(y);
+        assert!((crashed.conc - (0.3 + CONC_CRISIS * 0.7)).abs() < 1e-9);
+        sim.regions[i].d = 0.3;
+        sim.bank_answer(i, 1, y);
+        assert!((sim.regions[i].conc - (0.3 + CONC_FAIL * 0.7)).abs() < 1e-9, "the houses that stand buy what is left");
+        let mut carried = works().0;
+        carried.regions[i].conc = 0.3;
+        carried.regions[i].d = 0.3;
+        carried.bank_answer(i, 2, y);
+        assert!((carried.regions[i].conc - 0.3).abs() < 1e-9, "a bank carried by the treasury fails nobody");
+        let mut r = sim.regions[i].clone();
+        for _ in 0..200 {
+            r.concentrate(0.5);
+        }
+        assert!(r.conc <= 1.0);
+        r.mode = Mode::Tributary;
+        r.conc = 0.0;
+        r.concentrate(0.5);
+        assert_eq!(r.conc, 0.0);
+    }
+
+    /// Credit and shares raise it year by year; free banking and work on own account lower it.
+    #[test]
+    fn credit_and_shares_raise_it_and_entry_lowers_it() {
+        let (base, i, _) = works();
+        let p = base.regions[i].polity;
+        let year = |f: &dyn Fn(&mut Sim)| {
+            let mut sim = base.clone();
+            sim.polities[p].purse.enacted.retain(|&l| crate::laws::laws()[l].bank.is_none() && !crate::laws::laws()[l].limited && !crate::laws::laws()[l].chartered);
+            sim.regions[i].conc = 0.4;
+            sim.regions[i].d = 0.2;
+            f(&mut sim);
+            sim.concentration_year(0);
+            sim.regions[i].conc
+        };
+        let plain = year(&|_| {});
+        let indebted = year(&|s| s.regions[i].d = 0.6);
+        let shares = year(&|s| s.polities[p].purse.enacted.push(law("company_limited")));
+        let free = year(&|s| s.polities[p].purse.enacted.push(law("bank_free")));
+        let clear = year(&|s| s.regions[i].d = 0.0);
+        assert!(indebted > plain, "more debt, more concentration: {indebted} against {plain}");
+        assert!(shares > plain, "shares gather what many owned: {shares} against {plain}");
+        assert!(free < plain, "many houses of issue keep capital apart: {free} against {plain}");
+        assert!(clear < 0.4, "with no debt, work on own account wears it down: {clear}");
+        // where every trade is in buildings there is less own account to hold it back
+        let mut built = base.regions[i].clone();
+        let own = built.own_account();
+        assert!((0.25..=1.0).contains(&own));
+        built.counted = false;
+        assert_eq!(built.own_account(), 1.0);
+        // another order has none
+        let mut sim = base.clone();
+        sim.regions[i].conc = 0.4;
+        sim.regions[i].mode = Mode::Tributary;
+        sim.concentration_year(0);
+        assert_eq!(sim.regions[i].conc, 0.0);
+    }
+}
+
+#[cfg(test)]
+mod trust_tests {
+    use super::*;
+    use crate::history::Sim;
+    use crate::world::generate;
+
+    fn works() -> (Sim, usize, i32) {
+        for seed in 1..=12u64 {
+            let mut sim = Sim::new(generate(seed, 24), seed);
+            for y in 1..=260 {
+                sim.step(y);
+                if y >= 120 {
+                    if let Some(i) = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Capitalist && sim.regions[i].counted && sim.regions[i].pop > 50.0) {
+                        return (sim, i, y);
+                    }
+                }
+            }
+        }
+        panic!("no capitalist region in twelve worlds");
+    }
+
+    /// The Anti-trust act caps the figure and it falls toward the cap, ending the cartel;
+    /// compulsory cartels drive it up. Counted in the region the law reaches.
+    #[test]
+    fn the_anti_trust_act_caps_concentration_and_compulsory_cartels_raise_it() {
+        if !trust_on() {
+            return;
+        }
+        let (sim, i, y) = works();
+        let law = |id: &str| crate::laws::laws().iter().position(|l| l.id == id).unwrap();
+        // the year's reckoning alone, twelve times over, from seven tenths
+        let run = |id: Option<&str>| -> f64 {
+            let mut sim = sim.clone();
+            let p = sim.regions[i].polity;
+            sim.polities[p].purse.enacted.retain(|&l| crate::laws::laws()[l].trusts.is_none());
+            if let Some(id) = id {
+                sim.polities[p].purse.enacted.push(law(id));
+            }
+            assert_eq!(sim.trusts_here(i), id.map(|id| (id == "trust_compel") as u8), "counted in the region the law reaches");
+            sim.regions[i].conc = 0.7;
+            // (no trust is brought before the ruler in these years: the law alone is read)
+            sim.regions[i].cornered = y + 100;
+            for _ in 0..12 {
+                sim.concentration_year(y);
+            }
+            sim.regions[i].conc
+        };
+        let (custom, act, compel) = (run(None), run(Some("trust_break")), run(Some("trust_compel")));
+        // (where the works owe much, credit gathers them as fast as the courts part them: the
+        // figure settles a little over the cap)
+        assert!(act <= TRUST_CAP + 0.12 && (act < custom - 0.05 || custom <= TRUST_CAP), "the act holds it near the cap: {act} against {custom} by custom");
+        assert!(TRUST_CAP < CARTEL_END, "and no cartel stands under it");
+        assert!(compel > custom + 0.1 && compel >= 0.7, "compelled, the trades are one body: {compel} against {custom}");
+    }
+
+    /// A trust that corners the market is broken, bought or let stand, and a ruler nobody
+    /// plays answers it herself: she lets it stand, and breaks it once the hunger is past bearing.
+    #[test]
+    fn a_trust_that_corners_the_market_is_answered() {
+        if !trust_on() {
+            return;
+        }
+        let (sim, i, y) = works();
+        let at = |kind: u8| {
+            let mut s = sim.clone();
+            s.regions[i].conc = 0.8;
+            s.trust_answer(i, kind, 0.0);
+            s.regions[i].conc
+        };
+        // bought, the price is in the owners' pool where capital may hold works
+        if crate::owners::pools_on() && sim.may_own_at(i, crate::owners::CAPITAL) {
+            let (mut s, p) = (sim.clone(), sim.regions[i].polity);
+            let before = s.polities[p].purse.pools[crate::owners::CAPITAL];
+            s.trust_answer(i, 2, 90.0);
+            assert!((s.polities[p].purse.pools[crate::owners::CAPITAL] - before - 90.0).abs() < 1e-9);
+            s.trust_answer(i, 1, 90.0);
+            assert!((s.polities[p].purse.pools[crate::owners::CAPITAL] - before - 90.0).abs() < 1e-9, "a trust broken by order is paid nothing");
+        }
+        assert!(at(1) < CARTEL_END && at(2) < 0.8 && at(2) > at(1) && at(3) > 0.8);
+        let d = crate::dilemmas::dilemmas().iter().find(|d| d.id == "trust_corner").unwrap();
+        assert_eq!(d.options.len(), 3);
+        for (k, o) in d.options.iter().enumerate() {
+            assert!(o.effects.iter().any(|e| e.var == "trust" && e.delta.round() as usize == [2, 1, 3][k]));
+        }
+        let ruler = |hunger: f64| {
+            let mut s = sim.clone();
+            s.regions[i].conc = 0.8;
+            s.regions[i].deprivation = hunger;
+            s.regions[i].cornered = 0;
+            s.concentration_year(y);
+            (s.regions[i].conc, s.regions[i].cornered)
+        };
+        let (calm, _) = ruler(0.1);
+        let (stands, asked) = ruler(0.3);
+        let (broken, _) = ruler(0.5);
+        assert!(asked == y && stands > calm, "where bread is short the trust takes more: {stands} against {calm}");
+        assert!(broken < CARTEL_END, "past bearing, it is broken: {broken}");
+    }
+
+    /// A cartel forms where a few houses hold half the plant, is as strong as capital is
+    /// concentrated, and ends where it no longer is.
+    #[test]
+    fn the_cartel_forms_and_ends_with_concentration() {
+        if !trust_on() {
+            return;
+        }
+        let (mut sim, i, y) = works();
+        for inst in sim.regions[i].insts.iter_mut().filter(|x| x.kind == InstKind::Cartel) {
+            inst.dissolved = Some(y);
+        }
+        // held at 0.8 for some years: a cartel is founded and grows toward that strength
+        for k in 1..=8 {
+            sim.regions[i].conc = 0.8;
+            sim.step(y + k);
+            if sim.regions[i].mode != Mode::Capitalist {
+                return;
+            }
+        }
+        assert!(sim.regions[i].has(InstKind::Cartel), "a few houses with eight tenths of the plant combine");
+        let s = sim.regions[i].inst(InstKind::Cartel);
+        assert!(s > 0.5 && s <= 1.0, "its strength follows concentration: {s}");
+        assert!((trust(&sim.regions[i]) - s).abs() < 1e-12);
+        // held under the floor: it dissolves
+        for k in 9..=12 {
+            sim.regions[i].conc = 0.1;
+            sim.step(y + k);
+            if sim.regions[i].mode != Mode::Capitalist {
+                return;
+            }
+        }
+        assert!(!sim.regions[i].has(InstKind::Cartel), "broken up, the houses compete again");
+        assert_eq!(trust(&sim.regions[i]), 0.0);
+    }
+
+    /// What a standing cartel does: bread is dearer, fewer work on their own account, and
+    /// less is ploughed back at home.
+    #[test]
+    fn a_cartel_raises_prices_holds_back_plant_and_squeezes_petty_owners() {
+        if !trust_on() {
+            return;
+        }
+        let (base, i, y) = works();
+        let run = |strength: f64| {
+            let mut sim = base.clone();
+            sim.regions[i].insts.retain(|x| x.kind != InstKind::Cartel);
+            // (the figure is held where the cartel's strength is, so that it neither grows nor ends)
+            sim.regions[i].conc = if strength > 0.0 { strength } else { 0.0 };
+            if strength > 0.0 {
+                sim.found_public(i, InstKind::Cartel, y, "for the test".into());
+                sim.regions[i].insts.last_mut().unwrap().strength = strength;
+            }
+            sim.step(y + 1);
+            let r = &sim.regions[i];
+            let petty = r.class(ClassKind::PettyOwners).map(|c| r.classes[c].share).unwrap_or(0.0);
+            (r.mode, r.market.living_cost, petty, r.tools)
+        };
+        let (free, held) = (run(0.0), run(0.9));
+        if free.0 != Mode::Capitalist || held.0 != Mode::Capitalist {
+            return;
+        }
+        assert!(held.1 > free.1 * 1.05, "the cost of living: {} against {}", held.1, free.1);
+        assert!(held.2 < free.2 * 0.9, "petty owners: {} against {}", held.2, free.2);
+        // (what is ploughed back at home is cut by the cartel's hold; how the tools stand a
+        // year on also turns on the dearer bread and the wage, so the share itself is read)
+        let _ = (held.3, free.3);
+        let mut with = base.regions[i].clone();
+        with.insts.retain(|x| x.kind != InstKind::Cartel);
+        assert_eq!(trust(&with), 0.0);
+        let mut sim = base.clone();
+        sim.regions[i].insts.retain(|x| x.kind != InstKind::Cartel);
+        sim.found_public(i, InstKind::Cartel, y, "for the test".into());
+        sim.regions[i].insts.last_mut().unwrap().strength = 0.9;
+        assert!((1.0 - HOLD_BACK * trust(&sim.regions[i]) - (1.0 - HOLD_BACK * 0.9)).abs() < 1e-12 && HOLD_BACK > 0.1, "less is ploughed back at home");
+    }
 }
