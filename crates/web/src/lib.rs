@@ -264,7 +264,11 @@ fn seat_game(mut sim: Sim, seat: i32, start: i32, map: u32, past: Past) {
                 k.chance <= 0.0 && k.near < 0.6
             }
         };
-        let both_calm = |i: &usize| realm_calm(i) && meter_calm(i);
+        // (Item 720. A save that chose no seat is replayed from the seat its world offered then.
+        // Seat -2 asks for the seat as it was offered before item 658, so those games come back
+        // as they were. The page records the seat offered in every save made since.)
+        let as_before_658 = seat == -2;
+        let both_calm = |i: &usize| !as_before_658 && realm_calm(i) && meter_calm(i);
         let calm = |i: &usize| sim.regions[*i].unrest < 0.3 && sim.regions[*i].deprivation < 0.4 && sim.regions[*i].tension < 2.0;
         let by_pop = |a: &usize, b: &usize| sim.regions[*a].pop.partial_cmp(&sim.regions[*b].pop).unwrap();
         (0..sim.regions.len()).filter(both_calm).max_by(by_pop).or_else(|| (0..sim.regions.len()).filter(realm_calm).max_by(by_pop)).or_else(|| (0..sim.regions.len()).filter(calm).max_by(by_pop)).unwrap_or_else(|| (0..sim.regions.len()).max_by(by_pop).unwrap())

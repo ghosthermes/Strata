@@ -132,12 +132,11 @@
       '<button id="titleset"><span>Settings</span><small>theme, view, sound, tutorials</small></button>' +
       '<button id="titleabout"><span>About</span><small>version ' + VERSION + ", what is in it, and how it was made</small></button></div>" +
       '<div class="muted" id="titlemsg"></div></div>';
-    if (last) $("continue").onclick = () => slowly("Loading your game", REPLAY_NOTE, () => {
-      const m = loadCode(last.code);
+    if (last) $("continue").onclick = () => loadSlowly("Loading your game", last.code, last, m => {
       if (!blank) { if (m) toast(rich(m), "warn"); }
       else { titleCard(); $("titlemsg").textContent = m || "That save could not be loaded."; }
     });
-    $("newgame").onclick = () => slowly("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", () => { const first = !world; boot(-1); if (first) fit(); startCard(); render(); });
+    $("newgame").onclick = () => slowlyOn("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", null, () => { const first = !world; boot(-1); if (first) fit(); startCard(); render(); });
     $("loadgame").onclick = saveCard;
     $("titleabout").onclick = aboutCard;
     $("titleset").onclick = settingsCard;
@@ -268,7 +267,7 @@
     $("soundbtn").onclick = soundCard;
     $("viewbtn").onclick = viewCard;
     if ($("plogon")) $("plogon").onchange = e => { if (PL.net) plogSet(e.target.checked); else { plogOn = e.target.checked; plogPick = true; save(); } };
-    if ($("resume")) $("resume").onclick = () => slowly("Loading your game", REPLAY_NOTE, () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(rich(m), "warn"); });
+    if ($("resume")) $("resume").onclick = () => { const last = lastSave(); if (last) loadSlowly("Loading your game", last.code, last, m => { if (m) toast(rich(m), "warn"); }); };
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; making("Arriving in year " + era, () => { boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; }); };
   }
   // Conquered to the last region: there is no realm left to be. The world goes on, and can be watched.
