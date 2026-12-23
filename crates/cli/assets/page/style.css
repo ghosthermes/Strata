@@ -854,6 +854,8 @@ canvas.globe { display: block; margin: 0.5em auto; max-width: 100%; image-render
    one shader lays them onto the globe, the plain rectangle or the Mercator ---- */
 #proj { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; image-rendering: pixelated; }
 body.proj #proj { display: block; }
+#projsign { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+body.proj #projsign { display: block; }
 body.proj #shade, body.proj #glground, body.proj #map, body.proj #sparks { opacity: 0; }
 
 /* ---------- first impressions (items 478 to 490, the outside review of 16 Dec 2026) ---------- */
