@@ -48,6 +48,11 @@
   function reView() {
     const bw = mapBW, bh = mapBH; if (!W || bw < 8) return;
     view(bw, bh); lastSpark = 0; tipCell = -2;
+    // (item 768: a projected map turning inside its kept box draws nothing; the layers are drawn
+    // again a moment after the turning rests, which sets the marks upright for the new angle)
+    // (the rest is counted in frames, so a slow machine, which gains most, is not drawing again mid-turn)
+    if (pjOn() && PJ.kept) { PJ.rest = PJ_REST; return; }
+    if (PJ) PJ.rest = 0;
     mapSoon();
   }
   // zoom by a factor, keeping the spot under (px, py) in the box where it was
