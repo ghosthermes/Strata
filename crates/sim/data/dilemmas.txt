@@ -626,7 +626,7 @@ cooldown = 15
 voice = mid aware
 title = The skilled trades want a union of their own
 text = The fitters and engine-men of {region} earn far above a labourer's wage. They ask leave to combine apart from the rest.
-option = Charter the craft unions | 0 | gapfix 2, union -0.3, info -0.08, w -0.08, tools +0.06 | The skilled trades of {region} combined apart from the labourers.
+option = Charter the craft unions | 0 | gapfix 2, union -0.3, info -0.08, w -0.08, tools +0.09 | The skilled trades of {region} combined apart from the labourers.
 option = One union for every grade | 15 | gapfix 1, union +0.15, w +0.06 | One union was recognised at {region}, for every trade and grade.
 option = Recognise neither | 0 | union +0.06, info +0.06 | No union was recognised at {region}. The trades met without leave.
 
