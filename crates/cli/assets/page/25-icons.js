@@ -156,7 +156,7 @@
     "Fuel works": [{X: "wood", A: "fire", B: "coal"}, "leaf", [".......A.......", "......AAA......", ".......A.......", "......XXX......", "......X.X......", ".....XXXXX.....", ".....X.X.X.....", "....XXXXXXX....", "....X..X..X....", "...XXXXXXXXX...", "...X...X...X...", "..XXXXXXXXXXX..", "..X....X....X..", ".BBBBBBBBBBBBB.", "..............."]],
     "Mine": [{X: "stone", A: "wood", B: "metal"}, "leaf", ["...............", ".......X.......", "......XXX......", ".....XXXXX.....", "....XXXXXXX..X.", "...XXXXXXXXXXXX", "..XXXXXXXXXXXXX", ".XXXXAAAAAXXXXX", ".XXXXAWWWAXXXXX", "XXXXXAWWWAXXXXX", "XXXXXAWWWAXXXXX", "XXXXXAWWWAXXXXX", "......BBB......", ".....BBBBB.....", "......W.W......"]],
     "Weaving mill": [{X: "bone", A: "brick", B: "gold"}, "plum", ["............X..", "............X..", "...X...X....X..", "..XX..XX..XXX..", ".XXX.XXX.XXXX..", "XXXXXXXXXXXXXX.", "AAAAAAAAAAAAAA.", "ABBABBABBABBAA.", "ABBABBABBABBAA.", "AAAAAAAAAAAAAA.", "ABBABBAWWABBAA.", "ABBABBAWWABBAA.", "AAAAAAAWWAAAAA.", "...............", "..............."]],
-    "Forge": [{X: "metal", A: "fire", B: "wood"}, "plum", ["...............", "..A.......A....", "....A...A......", "......A........", "XXXXXXXXXXX....", ".XXXXXXXXXXXXX.", "..XXXXXXXXXXX..", "....XXXXXXX....", ".....XXXXX.....", ".....XXXXX.....", "....XXXXXXX....", "...XXXXXXXXX...", "..BBBBBBBBBBB..", "..BBBBBBBBBBB..", "..............."]],
+    "Forge": [{X: "metal", A: "fire", B: "brick"}, "plum", ["...............", "..A.......A....", "....A...A......", "......A........", "XXXXXXXXXXX....", ".XXXXXXXXXXXXX.", "..XXXXXXXXXXX..", "....XXXXXXX....", ".....XXXXX.....", ".....XXXXX.....", "....XXXXXXX....", "...XXXXXXXXX...", "..BBBWWWWWBBB..", "..BBBWWWWWBBB..", "..............."]],
     "Arsenal": [{X: "metal", A: "wood", B: "coal"}, "plum", ["...............", "...............", "...........XXX.", ".........XXXXXX", ".......XXXXXXX.", ".....XXXXXXXX..", "...XXXXXXXXX...", "..XXXXXXXXA....", ".XXXXXAAAAAA...", ".XXXXAAWAWAA...", "..XXAAWAAAWAA..", "....AAAAWAAAABB", "....AAWAAAWABBB", ".....AAWAWAABBB", "......AAAAA.BB."]],
     "Atelier": [{X: "gold", A: "plum", B: "bone"}, "plum", ["...............", "....XXXXXXX....", ".....XXXXX.....", "......XXX......", ".....XXXXX.....", "...XXXXXXXXX...", "..XXXXXXXXXXX..", "..AAAAAAAAAAA..", "..XXAXXAXXAXX..", "..AAAAAAAAAAA..", "..XXXXXXXXXXX..", "...XXXXXXXXX...", "....XXXXXXX....", ".....XXXXX.....", "....XXXXXXX...."]],
     "Archive": [{X: "wood", A: "wood2", B: "bone"}, "plum", ["...............", ".XXXXXXXXXXXXX.", ".XAAAAAAAAAAAX.", ".XABBBAAABBBAX.", ".XAAAWAAAAWAAX.", ".XXXXXXXXXXXXX.", ".XAAAAAAAAAAAX.", ".XABBBAAABBBAX.", ".XAAAWAAAAWAAX.", ".XXXXXXXXXXXXX.", ".XAAAAAAAAAAAX.", ".XABBBAAABBBAX.", ".XAAAWAAAAWAAX.", ".XXXXXXXXXXXXX.", ".XX.........XX."]],
@@ -280,8 +280,14 @@
     const [S, h] = PLATE_SVG[key];
     return '<svg class="pl" data-pl="' + esc(key) + '" data-kind="' + plateKind(key) + '" viewBox="0 0 ' + S + " " + S + '" shape-rendering="crispEdges"' + (name ? ' role="img" aria-label="' + esc(name) + '"' : ' aria-hidden="true"') + ">" + h + "</svg>";
   }
-  const worksPlate = (b, name) => plate(b, name);
+  // Where a works that burns fuel has its fire mouth, in the plate's own 19 by 19 cells [x, y,
+  // w, h]: the dark opening its drawing already leaves (the forge's hearth under the anvil, the
+  // mill's boiler door, the workshops' door). The firebox effect (page/28-juice.js, items 735 to
+  // 739) lays its lit cavity there; the plate itself stays a still drawing and says only where.
+  const PLATE_FIRE = { Forge: [7, 14, 5, 2], "Weaving mill": [9, 12, 2, 3], "Workshop quarter": [8, 13, 2, 3] };
+  const plateFire = b => PLATE_FIRE[b] ? PLATE_FIRE[b].slice() : null;
+  const worksPlate = (b, name) => { const f = PLATE_FIRE[b], h = plate(b, name); return f && h ? h.replace("<svg ", '<svg data-fire="' + f.join(" ") + '" ') : h; };
   const goodPlate = (g, name) => { const nm = typeof g === "number" ? (world.goods || [])[g] : g; return nm ? plate("good:" + String(nm).toLowerCase(), name) : ""; };
   const classPlate = (c, name) => { const nm = typeof c === "number" ? CLASSES[c] : c; return nm ? plate("class:" + nm, name) : ""; };
   // for the page test (tools/page/icons.js)
-  window.strataIcons = { icon, goodIcon, classIcon, leverIcon, lawIcon, worksIcon, plate, worksPlate, goodPlate, classPlate, plates: () => PLATES, theme: n => applyTheme(n), themes: () => Object.keys(PACKS), chainHTML, chainMarks, chain: () => GOOD_CHAIN, marks: () => ICONS, goods: () => world.goods || [], classes: () => CLASSES, levers: () => Object.keys(STEPS) };
+  window.strataIcons = { icon, goodIcon, classIcon, leverIcon, lawIcon, worksIcon, plate, worksPlate, fire: plateFire, goodPlate, classPlate, plates: () => PLATES, theme: n => applyTheme(n), themes: () => Object.keys(PACKS), chainHTML, chainMarks, chain: () => GOOD_CHAIN, marks: () => ICONS, goods: () => world.goods || [], classes: () => CLASSES, levers: () => Object.keys(STEPS) };

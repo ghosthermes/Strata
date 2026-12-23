@@ -386,7 +386,7 @@
     // whole year apart: the last reading of the old year against the first of the new is one
     // beat apart, and a figure that moves by the month showed no change, item 535)
     if (!tickNow || tickNow.reign !== now.reign || now.y < tickNow.y) { tickPrev = null; tickNow = now; yearOpen = now; }
-    else if (now.y !== tickNow.y) { tickPrev = tickNow; tickNow = now; const a = yearOpen && now.y - yearOpen.y === 1 ? yearOpen : now; yearOpen = now; plogYear(a, now); yearCard(a, now); }
+    else if (now.y !== tickNow.y) { tickPrev = tickNow; tickNow = now; const a = yearOpen && now.y - yearOpen.y === 1 ? yearOpen : now; yearOpen = now; plogYear(a, now); wmYear(); yearCard(a, now); }
     else tickNow = now;
     const p = tickPrev, s = F.seat;
     // on a phone the ticker is two rows of five, so long figures are shortened to fit
@@ -538,7 +538,7 @@
     if (!started || !s || s.over) { if (!el.hidden) el.hidden = true; return; }
     const groups = [], row = (sub, ic, name, fig, col, mark) => '<button type="button" data-alert="' + sub + '">' + (mark || icon(ic)) + '<span class="ins">' + esc(name) + "</span>" + (fig ? "<b" + (col ? ' style="color:var(--' + col + ')"' : ' class="fig"') + ">" + esc(fig) + "</b>" : "") + "</button>";
     const wars = (F.wars || []).filter(w => w.mine);
-    if (wars.length) groups.push(["war", "War", wars.length, wars.map(w => { const them = (w.mine > 0 ? w.b : w.a)[0], f = Math.round(w.score * w.mine * 100); return row("war", "war", F.pn[them], (f > 0 ? "+" : "") + f, f >= 0 ? "perf-up" : "perf-down"); })]);
+    if (wars.length) groups.push(["war", "War", wars.length, wars.map(w => { const them = (w.mine > 0 ? w.b : w.a)[0], f = Math.round(w.score * w.mine * 100); const wl = w.sup ? [w.sup[0][0], w.sup[1][0]] : null; return row("war", "war", F.pn[them], (f > 0 ? "+" : "") + f, f >= 0 ? "perf-up" : "perf-down") + (wl ? '<span class="pinwill" title="' + esc("Will to fight: yours " + wl[0] + ", theirs " + wl[1]) + '"><i style="width:' + wl[0] / 2 + '%"></i><u style="width:' + wl[1] / 2 + '%"></u></span>' : ""); })]);
     if (s.bill) { const l = s.laws.find(x => x[0] === s.bill.law); if (l) groups.push(["laws", "Bill", 1, [row("laws", "laws", l[1], Math.round(Math.max(0, Math.min(1, s.bill.progress)) * 100) + "%")]]); }
     const sites = (F.build && F.build.sites) || [];
     if (sites.length) groups.push(["build", "Construction", sites.length, sites.slice(0, 4).map(x => row("build", "tools", world.buildings[x[1]][0] + ", " + world.regions[x[0]].name, x[2].toFixed(1) + "/" + x[3], "", typeof worksPlate === "function" ? worksPlate(world.buildings[x[1]][0]) : "")).concat(sites.length > 4 ? ['<button type="button" data-alert="build"><span>' + (sites.length - 4) + " more</span></button>"] : [])]);
