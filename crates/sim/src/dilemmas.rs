@@ -39,6 +39,16 @@ pub struct Dilemma {
     pub voice: (Role, Sub),
     /// What the realm hears while the question is still gathering. Empty: it comes unannounced.
     pub omen: String,
+    /// The text when the question returns, written for the answer it was last given under
+    /// this reign: (that answer, the text). Item 822. With none for that answer, `text`.
+    pub again: Vec<(usize, String)>,
+}
+
+impl Dilemma {
+    /// The text to ask with, given how the question was last answered under this reign.
+    pub fn text_after(&self, last: Option<usize>) -> &str {
+        last.and_then(|k| self.again.iter().find(|a| a.0 == k)).map(|a| a.1.as_str()).unwrap_or(&self.text)
+    }
 }
 
 /// Can an answer that costs `cost` be given from a treasury of `treasury`? A free answer, or
@@ -102,7 +112,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, major: false, special: false, urgent: false, voice: (Role::Exploited, Sub::Aware), omen: String::new(), title: String::new(), text: String::new(), options: vec![] });
+                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, major: false, special: false, urgent: false, voice: (Role::Exploited, Sub::Aware), omen: String::new(), again: vec![], title: String::new(), text: String::new(), options: vec![] });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("dilemmas.txt: bad line");
@@ -145,6 +155,10 @@ pub fn dilemmas() -> &'static [Dilemma] {
                 "omen" => d.omen = v.into(),
                 "title" => d.title = v.into(),
                 "text" => d.text = v.into(),
+                "again" => {
+                    let (k, t) = v.split_once('|').expect("dilemmas.txt: again needs answer | text");
+                    d.again.push((k.trim().parse().expect("dilemmas.txt: again answer number"), t.trim().into()));
+                }
                 "option" => {
                     let p: Vec<&str> = v.split('|').map(|s| s.trim()).collect();
                     assert!(p.len() == 4, "dilemmas.txt: option needs label | cost | effects | text");

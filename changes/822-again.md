@@ -1,0 +1,12 @@
+### Questions with memory, first batch (item 822)
+
+Approved by Ghosthermes on 23 Dec (the reign arc design). Data and a text hook. Not for Wuliuan.
+
+Before: a question that came back was asked in the same words. "A union drive at the works" was asked 21 years after the union was recognised and seated on the board, as if nothing had been answered.
+
+- **A returning question is asked in words written for its last answer.** A question may carry an `again` text for each of its answers (`dilemmas.txt`); when it returns under the same reign, the card uses the text for the answer it was last given. Recognise the union, and the next drive is about the shops the first agreement left out. Blacklist the organisers, and the names are new.
+- **The 14 questions asked most often have them**, 40 texts in all: A fat year, The lord's mill, The townsmen ask for a market, The works are out, A union drive at the works, The plan was missed, Pamphlets in the hostels, The delegates want better flats, Shortages at the commons, The assemblies want the plan, The lists have reached your desk, The congress asks you to the floor, The union wants a seat on the board, The banks call in their loans. Chosen by count over 24 bot worlds for each order (`cargo run --release --example questions 24`).
+- **Nothing an answer does has changed.** Only the text differs, so the bite gate and the pinned table read as before. `crates/sim/tests/again.rs` holds each text to its answer.
+- Every text passed `docs/voice-scan.py --strict` and a second read against the flavour guide's Never list; two lines were rewritten on that read for reaching after wit.
+- Known limit: the memory is the realm's, not the region's. A walkout in a second province is told as "out again".
+- Next batches: new chained questions for each order, until a 50-year reign meets no repeat.

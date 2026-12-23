@@ -2073,7 +2073,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                             p.voice.map(|f| fig_json(&sim.figures[f])).unwrap_or_else(|| "null".into()),
                             s.stand_years,
                             esc(&d.title),
-                            esc(&d.text.replace("{region}", rn).replace("{aim}", s.rising.as_ref().map(|u| u.how.as_str()).unwrap_or("the province has risen")).replace("{next}", s.last_act.as_ref().map(|u| strata_sim::player::ruler_name(u.to)).unwrap_or("others"))),
+                            esc(&d.text_after(s.standing.get(&p.dilemma).map(|a| a.0)).replace("{region}", rn).replace("{aim}", s.rising.as_ref().map(|u| u.how.as_str()).unwrap_or("the province has risen")).replace("{next}", s.last_act.as_ref().map(|u| strata_sim::player::ruler_name(u.to)).unwrap_or("others"))),
                             p.region,
                             p.answer.map(|a| a as i64).unwrap_or(-1),
                             list(d.options.iter(), |o| format!(
