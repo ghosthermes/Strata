@@ -886,6 +886,9 @@ details.setup h4 { margin: 0; font-family: var(--font-data); font-weight: 400; f
 .card.start .goal { margin-top: 0.5em; }
 /* before a game the row holds five cells, kept to the left of the card */
 body.choosing .ticker .res { flex: 0 0 auto; }
+/* (item 658. Raven, 22 Dec: "there shouldn't be a clock speed widget when picking your polity!" No time runs
+   while a seat is chosen. The date stays: it is the day the reign would begin.) */
+body.choosing .clock { display: none; }
 /* upright, the card has under half the screen: the pick scrolls with the page there */
 @media (orientation: portrait) { .card.start .pinned { position: static; box-shadow: none; } }
 

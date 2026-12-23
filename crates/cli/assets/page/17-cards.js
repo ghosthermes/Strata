@@ -139,7 +139,11 @@
     if (blank) return titleCard();
     $("card").classList.remove("title");
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region], idx = realmIdx();
-    const counts = MODES.map((m, i) => F.r.filter(x => x[0] === i).length);
+    // (item 658: the line reads "46 realms" and then counted regions by order, 60 of them. It
+    // counts realms now: each realm once, under the order most of its people live by.)
+    const polMode = {};
+    for (const x of F.r) { const m = polMode[x[1]] || (polMode[x[1]] = MODES.map(() => 0)); m[x[0]] += x[2]; }
+    const counts = MODES.map((m, i) => Object.values(polMode).filter(w => w.indexOf(Math.max(...w)) === i).length);
     const have = MODES.map((m, i) => counts[i] ? '<span class="chip" style="background:' + MODE_COL[i] + '">' + tt(MODE_TT[i], counts[i] + " " + m) + "</span>" : "").join(" ");
     overlay = "mode"; $("overlay").value = "mode"; drawMap();
     $("card").hidden = false; $("card").classList.add("start");
@@ -152,7 +156,9 @@
       // at the Severance nothing has been lived yet, so every reading is an empty zero: say what the first years are instead
       if (F.y === 0) return { col: "orange", name: "An untried seat", tag: "lean years ahead", text: "Nothing has been lived here yet. The harvests after the Severance are thin: expect about half the people hungry for years, a famine in a bad year, and anger in the villages by the time the quiet years end.", figs: "" };
       const food = realmTotals().food;
-      const lvl = hu > 0.5 || un > 0.4 || st > 2.5 ? 2 : hu > 0.25 || un > 0.2 || st > 1.2 || war || food < 1 ? 1 : 0;
+      // (item 658: never calmer than the rupture meter the realm's page opens on)
+      const rc = (F.risks || []).find(x => x[0] === F.seat.region);
+      const lvl = Math.max(rc ? riskLevel(rc) : 0, hu > 0.5 || un > 0.4 || st > 2.5 ? 2 : hu > 0.25 || un > 0.2 || st > 1.2 || war || food < 1 ? 1 : 0);
       const tone = (x, a, b) => x > b ? "red" : x > a ? "orange" : "green";
       const figs = badge(pct(hu), tone(hu, 0.25, 0.5), "Want across the realm", "hunger") + badge(food.toFixed(1) + " mo", food < 1 ? "red" : food < 3 ? "orange" : "green", "Food in store: months the realm could eat from the grain put by. Under one month, a bad harvest is hunger at once", "food store") + badge(pct(un), tone(un, 0.2, 0.4), "Unrest across the realm", "unrest") + badge(st.toFixed(2), tone(st, 1.2, 2.5), "Strain: the worst in the realm", "strain") +
         (nc ? badge(nc + " afoot", "orange", nc + (nc === 1 ? " cause" : " causes") + " afoot: movements pressing a demand on you", "causes") : "") + (war ? badge("at war", "red", "This realm is at war", "war") : "");
@@ -234,16 +240,19 @@
   // ---------- controls ----------
   // milliseconds a month: the slowest speed gives a year about fifteen seconds, a day about a
   // twentieth of a second. The clock is driven in frames; each frame runs the days that are due.
-  // Real time for a month at each speed. Speed 3 is the neutral, passive pace: a day lasts half
-  // a second. Below it a day lasts 1.2 and 3 seconds, for watching closely. Above it the steps
-  // are tenfold and more, for those who want hard simulation: a month in a second and a half,
-  // then a year in under a second.
-  // (Item 540, from the first outside games: a year took three minutes at speed 3, eighteen
-  // seconds at 4 and under a second at 5, so the players who stayed sat at 5 and a whole game
-  // was over in six minutes. Speed 3 stays where Raven set it on 30 Nov, half a second a day,
-  // and 4 and 5 are each ten times the one before: a year in 180, 18 and about 2 seconds. A
-  // balance figure, like the engine's sheet in crates/sim/data/balance.txt.)
-  const SPEEDS = [90000, 36000, 15000, 1500, 150], FRAME = 40;
+  // Real time for a month at each speed. Speed 2 is the passive pace Raven set on 30 Nov, a day
+  // in half a second, and speed 1 is for watching closely, a day in 1.2 seconds. Speed 3, where
+  // every game starts, lives a year in 72 seconds. Above it a year takes 18 and about 2 seconds.
+  // (Item 540, from the first outside games: the half-second day was speed 3 then, a year took
+  // three minutes there, eighteen seconds at 4 and under a second at 5, so the players who
+  // stayed sat at 5 and a whole game was over in six minutes. 4 and 5 were set ten times apart.
+  // Item 655, from playing the opening as a stranger on 22 Dec: at the half-second day a first
+  // year was three minutes with a line of news every fifteen to twenty seconds and its first
+  // alert at 2:50, and three of thirty sittings ran the clock and left before a year closed. The
+  // two watching speeds moved down a step, the three-seconds day went, and the starting speed
+  // took the empty place between them and speed 4. A balance figure, like the engine's sheet in
+  // crates/sim/data/balance.txt.)
+  const SPEEDS = [36000, 15000, 6000, 1500, 150], FRAME = 40;
   let dayDue = 0;
   // The clock runs on real time that has passed, and each tick books the next one only when its
   // own work is done. A slow phone then runs late instead of piling ticks up, and a tap on
@@ -359,6 +368,7 @@
   document.addEventListener("keydown", e => {
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !$("card").hidden && !$("card").classList.contains("start") && !$("card").classList.contains("float") && e.key === " ") return;
     if (e.key === " ") { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); timer ? pause() : play(); }
+    else if (!started) return;   // (item 658: no clock stands on the screen while a seat is chosen, so its keys do nothing there)
     else if (e.key >= "1" && e.key <= "5") setSpeed(+e.key);
     else if (e.key === "+" || e.key === "=") setSpeed(speed + 1);
     else if (e.key === "-") setSpeed(speed - 1);
