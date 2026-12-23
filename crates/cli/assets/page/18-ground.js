@@ -17,6 +17,7 @@
   const GBAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
   const ghash = (a, b) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  const HATCH = { a: 0.6, d: 1, lb: 1, ls: 0.65 };   // (item 747, while its strength is being chosen)
   let GR = null;   // the decoded ground and what is kept from it
   // the neighbour of tile i in direction d, across the seams (as the generator joins them)
   function gnb(i, d) {
@@ -518,7 +519,7 @@
   // crosses, and steps every light through a few levels; the lantern moves only when the pointer
   // does, the sun only while the clock runs.
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM, uN, uS, uY, uW; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
+uniform sampler2D uM, uN, uS, uY, uW; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR, uHa, uHd; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
@@ -529,6 +530,16 @@ float vno(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f);
 float odd = 0.0;
 vec2 tl(vec2 q){ float j = floor(q.y / uWH.y); odd = mod(j, 2.0); float k = (j + odd) * 0.5, lx = mod(q.x + k * uWH.x * 0.5, uWH.x), ly = q.y - j * uWH.y; return (odd > 0.5 ? uWH - vec2(lx, ly) : vec2(lx, ly)) / uWH; }
 vec4 over(vec4 t, vec4 u){ float a = t.a + u.a * (1.0 - t.a); return a > 0.001 ? vec4((t.rgb * t.a + u.rgb * u.a * (1.0 - t.a)) / a, a) : vec4(0.0); }
+// (item 747) tone by layered hatching, as an engraver lays it: a first set of lines, a second
+// across it, a third level, each fading in through the dither as the tone t deepens
+float lay(vec2 b, float t, float d){
+  float k = 0.0;
+  if (uHd > 0.5) { t -= 0.1; if (mod(b.x - 2.0 * b.y, 7.0) < 3.0) return 0.0; }
+  if (mod(b.x + b.y, 5.0) < 1.0 && (t - 0.12) * 4.0 > d) k = 1.0;
+  if (mod(b.x - b.y, 5.0) < 1.0 && (t - 0.42) * 4.0 > d) k = 1.0;
+  if (mod(b.y, 4.0) < 1.0 && (t - 0.72) * 4.0 > d) k = 1.0;
+  return k;
+}
 void main(){
   vec2 bp = floor(v * uRes), c = bp + 0.5, w = (c - uOff) / uCell, uv = tl(w); vec4 m = texture2D(uM, uv), nt = texture2D(uN, uv);
   // (the dither and the hatching are counted from the land, not the screen, so they ride with the map when the view moves and do not crawl over it)
@@ -577,12 +588,16 @@ void main(){
     // fainter, broken by the dither; they are the map's, so they hold still while the swell moves)
     float cd = texture2D(uS, uv).b * 255.0 / 24.0, cl = min(min(abs(cd - 1.1), abs(cd - 2.1) * 1.3), abs(cd - 3.5) * 1.8);
     if (cd > 0.3 && cl < 0.55 / uCell + 0.05 && d > 0.15 && foam == 0.0) o = over(vec4(uGlint, (0.44 - 0.09 * cd) * (0.35 + 0.65 * day)), o);
+    // (item 747: the deep is hatched darker, layer on layer, the lines the map's own so they hold still)
+    float zf = smoothstep(2.0, 4.0, uCell);
+    if (foam == 0.0 && zf > 0.0 && lay(ba, dep * 1.15 - 0.2, d) > 0.5) o = over(vec4(uShade, 0.3 * uHa * zf), o);
     // winter's ice on the water, ragged at its edge
     if (snow > 0.5) { o = vec4(0.86, 0.9, 0.92, 0.78); foam = 0.0; }
     // dusk lies warm on the swells that face it; the dark comes over all of it
     if (nt.b > 0.02 && lv > 0.5) o = over(vec4(uDusk, 0.3 * nt.b), o);
     o = over(wl, o);
     o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.45 * pl)), o);
+    if (dark > 0.05 && zf > 0.0 && lay(ba + 2.0, dark * (1.0 - 0.6 * pl), d) > 0.5) o = over(vec4(0.012, 0.02, 0.06, 0.34 * uHa * zf * uSoft), o);
     // (the surf still shows white in the dark, dimmer: the night is laid over it and it is drawn again faint)
     if (foam > 0.0) o = over(vec4(uGlint, foam * 0.45 * dark), o);
     // on the dark water, the lamps of the shore and the lantern, caught on the wave faces
@@ -617,6 +632,9 @@ void main(){
     lift = clamp(glow + 0.7 * pl, 0.0, 1.0); warm = lift * dark;
     o = over(wl, o);
     o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.9 * lift)), o);
+    // (item 747: the night is hatched over the land too, and thins to nothing where a lamp reaches)
+    float zn = smoothstep(2.0, 4.0, uCell);
+    if (dark > 0.05 && zn > 0.0 && lay(ba + 2.0, dark * (1.0 - lift), d) > 0.5) o = over(vec4(0.012, 0.02, 0.06, 0.34 * uHa * zn * uSoft), o);
     o = over(vec4(uLamp, 0.34 * warm), o);
   } else o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft), wl);
   gl_FragColor = o;
@@ -697,7 +715,7 @@ void main(){
     // (its colours from the pack: the swell is the pack's blue lifted toward its ink, the glint and foam its ink, the shade its deepest ground)
     const c3 = n => hex(C(n)).map(v => v / 255), mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), fgc = c3("fg");
     gl.uniform3fv(u("uSwell"), mx(c3("blue"), fgc, 0.25)); gl.uniform3fv(u("uGlint"), fgc); gl.uniform3fv(u("uShade"), c3("deep"));
-    gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDay"), sun ? 0.5 : 1); gl.uniform1f(u("uSoft"), VIEW.soft ? 0.5 : 1);
+    gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDay"), sun ? 0.5 : 1); gl.uniform1f(u("uSoft"), VIEW.soft ? 0.5 : 1); gl.uniform1f(u("uHa"), HATCH.a); gl.uniform1f(u("uHd"), HATCH.d);
     gl.uniform3fv(u("uLamp"), mx(c3("yellow"), c3("orange"), 0.4)); gl.uniform3fv(u("uDusk"), mx(c3("orange"), c3("red"), 0.25));
     // the lantern: where the pointer stands over the map, in the pass's blocks (far off when it is not over it)
     const lp = lanternAt(); gl.uniform2f(u("uP"), lp ? lp[0] * dpr / P : -1e5, lp ? lp[1] * dpr / P : -1e5); gl.uniform1f(u("uPR"), LANTERN.r * dpr / P);
@@ -725,7 +743,7 @@ void main(){
   // changes. No ground squares are made, no night, no light pass, nothing moves.
   const PLATE = { prog: null, ok: null, key: "", of: null, tx: [], hover: -1, raf: 0, n: 0, ms: 0, boil: 0, still: false, moved: 0, boiled: 0, view: "" };
   const PLATE_FS = `precision highp float;
-uniform sampler2D uM, uS, uB, uR, uQ; uniform vec2 uRes, uOff, uWH; uniform float uCell, uPick, uHover, uBoil; uniform vec3 uMode[5], uInk, uDeep, uSeaA, uSeaB, uLine;
+uniform sampler2D uM, uS, uB, uR, uQ, uG; uniform vec2 uRes, uOff, uWH; uniform float uCell, uPick, uHover, uBoil; uniform vec3 uMode[5], uInk, uDeep, uSeaA, uSeaB, uLine;
 varying vec2 v;
 float hsh(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
@@ -830,8 +848,15 @@ void main(){
       col = mix(col, uLine, 0.8 * (1.0 - smoothstep(0.0, 1.2 * px, abs(ice - 0.5) * 1.0)));
     }
   }
-  // the sheet itself: a faint grid every thirty tiles, a little grain, darker toward its edges
-  vec2 gq = abs(fract(w / 30.0 + 0.5) - 0.5) * 30.0; if (min(gq.x, gq.y) < 0.5 * px) col = mix(col, uInk, 0.07);
+  // the sheet itself: the world's own meridians and parallels every fifteen degrees, a little
+  // grain, darker toward its edges. (Raven, 22 Dec: the flat map's ruled lines "don't become globe
+  // meridians on the globe". They were a square grid on the unfolded sheet; now each point reads
+  // where it stands on the sphere, so the lines bend on the flat map as its unfolding bends them
+  // and run true on the globe.)
+  vec3 gs = texture2D(uG, tl(w)).rgb * 2.0 - 1.0; gs /= max(0.001, length(gs));
+  float gla = asin(clamp(gs.x, -1.0, 1.0)), glo = atan(gs.z, gs.y), gst = 0.2617994;
+  float gq = min(abs(fract(gla / gst + 0.5) - 0.5) * gst, abs(fract(glo / gst + 0.5) - 0.5) * gst * cos(gla));
+  if (gq < 0.55 * px * 6.2832 / uWH.x && abs(gla) < 1.4) col = mix(col, uInk, 0.08);
   col *= 0.96 + 0.06 * hsh(ca) + 0.02 * hsh(ca + uBoil * 3.0);
   col = floor(col * 28.0 + d) / 28.0;
   // (the paint stops short of the sheet's edge, raggedly)
@@ -849,8 +874,9 @@ void main(){
       gl.bindAttribLocation(pr, gl.getAttribLocation(SEA_GL.prog, "p"), "p"); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       // (two textures of its own, on the units the light leaves free: the land's colours and the realms)
-      PLATE.tx = [0, 6, 7].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val); return t; });
-      gl.useProgram(pr); gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uB"), 0); gl.uniform1i(gl.getUniformLocation(pr, "uR"), 6); gl.uniform1i(gl.getUniformLocation(pr, "uQ"), 7);
+      PLATE.tx = [0, 6, 7, 8].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val); return t; });
+      gl.useProgram(pr); gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uB"), 0); gl.uniform1i(gl.getUniformLocation(pr, "uR"), 6); gl.uniform1i(gl.getUniformLocation(pr, "uQ"), 7); gl.uniform1i(gl.getUniformLocation(pr, "uG"), 8);
+      gl.activeTexture(gl.TEXTURE8); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.useProgram(SEA_GL.prog); PLATE.prog = pr; PLATE.ok = true;
     } catch (e) { PLATE.ok = false; console.warn("plate off:", e.message); }
     return PLATE.ok;
@@ -893,6 +919,10 @@ void main(){
     GL = save;
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, R);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, B);
+    // where each tile stands on the sphere, for the sheet's meridians and parallels
+    if (PLATE.sphere !== GR) { PLATE.sphere = GR; const S = new Uint8Array(4 * N);
+      for (let i = 0; i < N; i++) { const sp = pjToSphere((i % W + 0.5) / W * 2, (((i / W) | 0) + 0.5) / H * PJ_HT); for (let k = 0; k < 3; k++) S[4 * i + k] = Math.round((sp[k] * 0.5 + 0.5) * 255); S[4 * i + 3] = 255; }
+      gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, S); }
     // each realm's character, a pixel a realm: hunger (red), unrest (green), tools a head against
     // the richest realm's (blue), all weighed by people; the culture most of its people live in (alpha)
     const Q = new Uint8Array(4 * 256), sum = [];
