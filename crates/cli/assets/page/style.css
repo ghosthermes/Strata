@@ -1214,3 +1214,36 @@ details.rread > div { margin-top: 0.3em; }
   body:not(.choosing) .top > .ticker .res[data-fig="people count"] .v { display: flex; align-items: center; gap: 0.4em; white-space: nowrap; }
 }
 @media (orientation: landscape) and (max-width: 1500px) { body:not(.choosing) .top > .ticker .res[data-fig="people count"] .cfticker { display: none; } }
+/* a building's tile says how it stands among the others: levels, its good's price, its chain, its room */
+.ytile { position: relative; gap: 0.2em; padding: 0.3em 0.3em 0.35em; }
+.ytile .yhead { align-self: stretch; display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-data); font-size: 0.8em; line-height: 1; }
+.ytile .ylv { color: var(--fg); padding: 0.1em 0.35em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); } .ytile .ylv i { font-style: normal; color: var(--yellow); margin-left: 0.25em; }
+.ytile .yprice { color: var(--fig-ink, var(--yellow)); font-weight: 700; } .ytile .yprice.good { color: var(--green); } .ytile .yprice.bad { color: var(--red); }
+.ytile .chmarks { display: inline-flex; align-items: center; gap: 0.15em; color: var(--dim); min-height: 0.9em; }
+.ytile .chmarks .ic { width: 0.85em; height: 0.85em; fill: currentColor; } .ytile .chmarks i { font-style: normal; font-size: 0.7em; }
+.ytile .yroom { align-self: stretch; height: 0.32em; margin-top: 0.1em; background: var(--well-deep, #0b0c0d); border: 1px solid var(--ink, #000); }
+.ytile .yroom i { display: block; height: 100%; background: var(--aqua); }
+.ytile .ypic { min-height: 64px; }
+/* ---------- depth on controls and marks (item 562) ----------
+   Raven, 22 Dec, beside Victoria 3's panels: "aesthetically incorporate the depth and salience of
+   the vic3 icons/buttons". No new recipe: this deepens the CONTROL role (a raised plate that sinks
+   when chosen) with the pack's own ink and bevel, and seats a mark in a WELL. No glow: glow means heat. */
+:root { --plate-light: linear-gradient(180deg, color-mix(in srgb, var(--bev-hi) 26%, transparent), transparent 46%, color-mix(in srgb, var(--ink, #000) 34%, transparent)); --plate-drop: 0 2px 0 var(--ink, #000), 0 3px 0 color-mix(in srgb, var(--ink, #000) 45%, transparent); --mark-drop: drop-shadow(1px 1px 0 color-mix(in srgb, var(--ink, #000) 90%, transparent)); }
+.side button:not(.linkish, .ph, .tth.qm, .qm, [data-pinfold]), .card button:not(.linkish), .top > button, .evbar button { background-image: var(--plate-light), var(--dith); box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--bev-hi) 80%, transparent), inset -1px -1px 0 color-mix(in srgb, var(--ink, #000) 70%, transparent), var(--plate-drop); }
+.side button:not(.linkish, .qm):active:not(:disabled), .card button:not(.linkish):active:not(:disabled), .top > button:active { transform: translateY(1px); box-shadow: var(--sunk); }
+.side button[aria-pressed="true"]:not(.linkish, .qm), .card button[aria-pressed="true"]:not(.linkish) { background-image: linear-gradient(180deg, color-mix(in srgb, var(--ink, #000) 40%, transparent), transparent 60%), var(--dith); box-shadow: var(--sunk), inset 0 0 0 1px color-mix(in srgb, var(--sel) 60%, transparent); transform: translateY(1px); }
+/* marks stand off their ground */
+svg.ic { filter: var(--mark-drop); }
+/* a building's tile: a plate, with its picture seated in a lit well */
+.ytile .ypic { align-self: stretch; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--bev-hi) 22%, transparent), transparent 70%), var(--well-deep, #0b0c0d); border: 1px solid var(--ink, #000); box-shadow: var(--sunk); padding: 0.25em 0 0.15em; }
+.ytile:hover:not(:disabled) { transform: translateY(-1px); }
+.side .ytile[aria-pressed="true"] { transform: none; box-shadow: inset 0 0 0 1px var(--chrome), inset 0 0 0 2px var(--ink, #000), var(--plate-drop); background-image: var(--plate-light), var(--dith); }
+/* a figure's tile is sunk, the opposite of a control */
+.stats.tiles > div, #pane-realm .lh2:has(> span:nth-child(3)) > span, #pane-region .stats > div { box-shadow: var(--sunk); }
+@media (orientation: landscape) {
+  /* the rail's marks: each on its own plate, the open page's plate sunk and lit at the edge */
+  body:not(.choosing) .rail button { background: var(--plate-light), var(--grain, none), color-mix(in srgb, var(--panel) 85%, var(--line)); border: 1px solid var(--ink, #000); box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--bev-hi) 70%, transparent), inset -1px -1px 0 color-mix(in srgb, var(--ink, #000) 70%, transparent), var(--plate-drop); color: var(--fg); margin-bottom: 0.28em; }
+  body:not(.choosing) .rail button:hover { color: var(--fg-hi); border-color: var(--ink, #000); transform: translateY(-1px); }
+  body:not(.choosing) .rail button[aria-pressed="true"] { transform: translateY(1px); background: var(--grain, none), var(--well-deep, var(--deep)); box-shadow: var(--sunk), inset 3px 0 0 var(--accent, var(--chrome)); color: var(--accent, var(--chrome)); }
+  body:not(.choosing) .paneltabs button, body:not(.choosing) .pins button { background-image: none; box-shadow: none; transform: none; }
+}
