@@ -621,7 +621,7 @@ option = Let it stand | 0 | trust +3, hunger +0.08, ruling.org +0.08 | The trust
 # them, 3 and 4 the same for those who work their own)
 [craft_union]
 mode = capitalist
-when = split_labour > 0.05, org > 0.25
+when = gap_labour > 1.9, org > 0.25
 cooldown = 15
 voice = mid aware
 title = The skilled trades want a union of their own
@@ -632,7 +632,7 @@ option = Recognise neither | 0 | union +0.06, info +0.06 | No union was recognis
 
 [strong_farms]
 mode = capitalist
-when = split_petty > 0.05
+when = gap_petty > 3.2
 cooldown = 15
 voice = mid aware
 title = The strong farms buy out the ruined

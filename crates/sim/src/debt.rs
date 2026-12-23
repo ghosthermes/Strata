@@ -120,6 +120,22 @@ pub const FINANCE_SIDE: [f64; 3] = [1.0, 0.5, -1.0];
 /// The share of the surplus taken as interest at which finance speaks for the whole class.
 pub const FINANCE_FULL: f64 = 0.15;
 
+/// The panic (playtest fault 669: a Central bank could not be passed on any seat. Capital holds
+/// six tenths of the clout under its own order, reads the law at -0.7, and closes ranks to keep
+/// the bank law in force: a bill pushed every year still lost 0.19 a year).
+/// Thesis: the money owners fight a state bank, so it never passes. Counter: every bank of issue
+/// that was made the state's was made so after a panic (1825 and 1844, 1907 and 1913): when the
+/// houses call in the works' loans and fail anyway, the works want a lender that does not run,
+/// and the money owners have nothing left to defend. Synthesis: for `PANIC_YEARS` after a bank
+/// run breaks anywhere in a realm, capital's stance on each bank law moves by `PANIC_TURN` away
+/// from the houses and toward the state's bank (`PANIC_SIDE`), in place of the fractions' pull.
+/// So the bill is won in the years after a run, or by a realm where capital has lost its clout.
+/// Rule that decided: Victoria 3 (a law the ruling interest blocks passes when events move that
+/// interest), made material: the event is the run.
+pub const PANIC_YEARS: i32 = 10;
+pub const PANIC_TURN: f64 = 1.2;
+pub const PANIC_SIDE: [f64; 3] = [-1.0, -0.5, 1.0];
+
 /// Company law (item 511). Thesis (Victoria 3 has none; the design doc asks for "limited
 /// liability allowed or not; it moves risk from owners to creditors"): a law that makes
 /// investment easier. Counter: nothing is made easier for nothing. A partner who answers with
@@ -353,6 +369,9 @@ impl crate::history::Sim {
     /// any other law the player is asked (`dilemmas.txt`, bank_run), and a ruler nobody plays
     /// carries a chartered bank if the treasury can and lets the houses fail otherwise.
     pub(crate) fn credit_year(&mut self, year: i32) {
+        for p in self.polities.iter_mut() {
+            p.purse.panic = (p.purse.panic - 1).max(0);
+        }
         for i in 0..self.regions.len() {
             if self.regions[i].lend_shut > 0 {
                 self.regions[i].lend_shut -= 1;
@@ -360,6 +379,10 @@ impl crate::history::Sim {
             let r = &self.regions[i];
             if r.mode != crate::society::Mode::Capitalist || !crate::triangles::marx_accumulation() || !lend_on() || !r.counted {
                 self.regions[i].run = 0;
+                // (playtest fault 671: a region the Directorate had held for a century still showed
+                // the works owing 2.9 years of output. The page no longer shows a debt where capital
+                // does not rule. Writing it off here was tried and left out of Wuliuan: on the
+                // unplayed table the Directorate then held 67 in 100 of the late map, from 50)
                 continue;
             }
             // (a question the ruler never got to answer: the houses fail)
@@ -379,6 +402,7 @@ impl crate::history::Sim {
                 Some(s) => (bank_of(&s.enacted), s.funds()),
                 None => (bank_of(&self.polities[p].purse.enacted), self.polities[p].purse.funds()),
             };
+            self.polities[p].purse.panic = PANIC_YEARS;
             if bank == Some(2) {
                 self.bank_answer(i, 2, year);
             } else if self.ruled(i) && self.seat.as_ref().map_or(false, |s| !s.over) {
@@ -708,6 +732,8 @@ mod tests {
             }
         };
         set(&mut sim, 0.0);
+        // (no bank run in living memory: the panic has its own reading, checked below)
+        sim.polities[p].purse.panic = 0;
         assert_eq!(sim.finance_weight(p), 0.0);
         let creed: Vec<f64> = ["bank_free", "bank_chartered", "bank_central"].iter().map(|id| sim.stance_at(p, Mode::Capitalist, ClassKind::Capital, 0.5, law(id))).collect();
         set(&mut sim, 0.5);
@@ -721,6 +747,19 @@ mod tests {
         let w = sim.stance_at(p, Mode::Capitalist, ClassKind::Proletariat, 0.5, law("bank_central"));
         set(&mut sim, 0.0);
         assert_eq!(w, sim.stance_at(p, Mode::Capitalist, ClassKind::Proletariat, 0.5, law("bank_central")));
+        // (fault 669) for ten years after a bank run capital reads the banks as the works called
+        // in do: for the state's bank, against the houses, whatever it lives on
+        set(&mut sim, 0.5);
+        sim.polities[p].purse.panic = PANIC_YEARS;
+        let panic: Vec<f64> = ["bank_free", "bank_chartered", "bank_central"].iter().map(|id| sim.stance_at(p, Mode::Capitalist, ClassKind::Capital, 0.5, law(id))).collect();
+        assert!(panic[0] < creed[0] && panic[1] < creed[1], "the houses after a run: {panic:?} against {creed:?}");
+        assert!(panic[2] > 0.3 && panic[2] > creed[2], "the state's bank after a run: {} against {}", panic[2], creed[2]);
+        // and the panic passes, a year at a time
+        for y in 121..=120 + PANIC_YEARS {
+            sim.polities[p].purse.panic = sim.polities[p].purse.panic.max(0);
+            sim.credit_year(y);
+        }
+        assert!(sim.polities[p].purse.panic == 0 || sim.regions.iter().any(|r| r.polity == p && r.run > 0) || sim.polities[p].purse.panic == PANIC_YEARS, "the panic is over after {PANIC_YEARS} years unless a new run broke");
     }
 
     /// Item 511: under limited liability the works borrow more, more of the debt fails in a

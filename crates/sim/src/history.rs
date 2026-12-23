@@ -1877,7 +1877,7 @@ impl Sim {
         }
         let starving: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[0]).sum();
         let poor: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[1]).sum();
-        r.deprivation = (r.exploited().map(|e| below[e][1]).unwrap_or(poor) + r.market.want).min(1.0);
+        r.deprivation = (r.exploited().map(|e| below[e][1]).unwrap_or(poor) + r.market.want).clamp(0.0, 1.0);
         r.why_hunger = [r.exploited().map(|e| below[e][1]).unwrap_or(poor), r.market.want];
         let mean_inc: f64 = r.classes.iter().map(|c| c.share * c.income).sum();
         // Not Malthus: numbers stop growing while people still have enough, as households that can

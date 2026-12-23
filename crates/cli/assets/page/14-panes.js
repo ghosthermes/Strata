@@ -468,9 +468,12 @@
     const key = [seed, s.region, s.mode, s.levers.map(l => l[3]).join(",")].join("|");
     if (fore.key === key && fore.data && (F.y === fore.y || (timer && F.y - fore.y < 3 && F.y >= fore.y))) return fore.data;
     if (foreJob && foreJob.key === key && (foreJob.y === F.y || timer)) return foreJob.data;   // (a running clock does not restart a job in flight)
-    const todo = [];
+    // (playtest fault 676: with the clock running each lever's "as now" was rolled on a different day,
+    // so two strips on one page read line 1807 and line 1748. Nothing is changed in that run, so it is
+    // rolled once, for the first lever, and every strip shows that one figure)
+    const todo = [], curs = [];
     // one roll of one setting at a time: a short piece of work, then the page gets a turn
-    s.levers.forEach((l, k) => { const [, lo, hi, v, , def] = l, cur = stepOf(lo, hi, def, v); stepVals(lo, hi, def).forEach((x, j) => { for (let r = 0; r < FORE_ROLLS; r++) todo.push([k, j, j === cur ? v : x, r]); }); });
+    s.levers.forEach((l, k) => { const [, lo, hi, v, , def] = l, cur = stepOf(lo, hi, def, v); curs[k] = cur; stepVals(lo, hi, def).forEach((x, j) => { if (j === cur && k > 0) return; for (let r = 0; r < FORE_ROLLS; r++) todo.push([k, j, j === cur ? v : x, r]); }); });
     const job = foreJob = { key, y: F.y, data: s.levers.map(() => [null, null, null, null, null]), todo, acc: {} };
     const work = () => {
       if (foreJob !== job) return;
@@ -480,7 +483,7 @@
         RAW.forecast(next[0], next[2], FORE_YEARS, 1, next[3]);
         const one = read(), id = next[0] + ":" + next[1], a = job.acc[id] || (job.acc[id] = { line: 0, unrest: 0, fell: 0, held: 0 });
         if (one.fell) a.fell++; else { a.line += one.line; a.unrest += one.unrest; a.held++; }
-        if (next[3] === FORE_ROLLS - 1) { const n = Math.max(1, a.held); job.data[next[0]][next[1]] = { line: a.line / n, unrest: a.unrest / n, fell: a.fell, rolls: FORE_ROLLS }; }
+        if (next[3] === FORE_ROLLS - 1) { const n = Math.max(1, a.held); job.data[next[0]][next[1]] = { line: a.line / n, unrest: a.unrest / n, fell: a.fell, rolls: FORE_ROLLS }; if (next[0] === 0 && next[1] === curs[0]) curs.forEach((c, k) => { if (k > 0) job.data[k][c] = job.data[0][curs[0]]; }); }
       } catch (e) { foreJob = null; return; }
       setTimeout(work, 8);
     };
@@ -519,7 +522,7 @@
       (hand - lev < -0.5 ? "<tr><td>" + rich("subsidies, over a year at today's prices") + "</td>" + f(hand - lev) + "</tr>" : "") +
       (toBuild > 0.5 ? "<tr><td>" + esc(sites.length + (sites.length === 1 ? " building" : " buildings") + " on order, to finish") + "</td>" + f(-toBuild) + "</tr>" : "") +
       '<tr class="tot"><td>a year from now, about</td><td>' + Math.round(s.treasury + year - toBuild) + "</td></tr></table>";
-    h += '<div class="muted" style="margin-top:0.4em">' + rich((s.treasury + year - toBuild < 0 ? "<b>At this pace the treasury runs dry within the year.</b> Sites stand idle and subsidies stop when it does. " : "") + (s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat. " : "") + "Levies and subsidies are set good by good on the Market page; buildings are ordered from a region's Buildings page.") + "</div>";
+    h += '<div class="muted" style="margin-top:0.4em">' + (s.treasury + year - toBuild < 0 ? '<b style="color:var(--red)">' + esc("At this pace the treasury runs dry within the year.") + "</b> " + esc("Sites stand idle and subsidies stop when it does.") + " " : "") + rich((s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat. " : "") + "Levies and subsidies are set good by good on the Market page; buildings are ordered from a region's Buildings page.") + "</div>";
     return h + "</div>" + ownersDrewHTML(s);
   }
   // What the owners of the realm's buildings drew last year (under capital): profit that was

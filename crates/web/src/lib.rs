@@ -1005,6 +1005,32 @@ fn bank_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
     }
 }
 
+/// What an answer to a trust's corner does to concentration here (item 514; playtest fault 666:
+/// the card printed the engine's code, "trust +200").
+fn trust_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
+    use strata_sim::triangles::{CARTEL_END, CORNER_BOUGHT, CORNER_BROKEN, CORNER_STANDS};
+    let c = sim.regions[i].conc;
+    let pc = |x: f64| (100.0 * x).round();
+    match d.round() as i32 {
+        1 => format!("concentration {:.0}% to {:.0}%: the cartel ends", pc(c), pc((c * CORNER_BROKEN).min(CARTEL_END * 0.9))),
+        2 => format!("concentration {:.0}% to {:.0}%; what the treasury pays goes to the owners", pc(c), pc(c * CORNER_BOUGHT)),
+        _ => format!("concentration {:.0}% to {:.0}%", pc(c), pc((c + CORNER_STANDS * (1.0 - c)).min(1.0))),
+    }
+}
+
+/// What an answer does to the gap inside a class (item 544): 1 and 3 close it, 2 and 4 part it;
+/// 1 and 2 act on the labouring class, 3 and 4 on the middle one.
+fn gap_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
+    use strata_sim::gap::{ANSWER_CLOSE, ANSWER_PART};
+    let r = &sim.regions[i];
+    let kind = d.round() as i32;
+    let who = if kind <= 2 { r.exploited() } else { r.classes.iter().position(|c| matches!(strata_sim::history::role(c.kind), strata_sim::history::Role::Middle)) };
+    let Some(c) = who else { return "no such class here".to_string() };
+    let g = r.classes[c].gap();
+    let k = if kind % 2 == 1 { ANSWER_CLOSE } else { ANSWER_PART };
+    format!("the gap among the {} ×{:.1} to ×{:.1}", r.classes[c].kind.name(), g, g.max(1.0).powf(k))
+}
+
 fn turn_words(sim: &strata_sim::history::Sim, d: f64) -> String {
     let odds = sim.player_polity().map(|p| sim.turn_odds(p)).unwrap_or(0.5);
     match d.round() as i32 {
@@ -1443,7 +1469,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     num(r.output, 1),
                     // (the credit triangle, slice 1: the works' debt against a year's output, the
                     // rate they pay on it in 1000, the profit share after interest, the tension)
-                    num(r.d, 3),
+                    num(if r.mode == strata_sim::society::Mode::Capitalist { r.d } else { 0.0 }, 3),
                     num(r.interest * 1000.0, 0),
                     num(r.profit_share, 3),
                     num(r.tri.credit, 2),
@@ -1894,8 +1920,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                             list(d.options.iter(), |o| format!(
                                 "[{},{},{},{}]",
                                 esc(&o.label),
-                                num(o.cost, 0),
-                                list(o.effects.iter(), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else if e.var == "bank" { bank_words(sim, p.region, e.delta) } else { effect_words(&e.var, e.delta) })),
+                                // (carrying the bank costs what the run comes to: fault 667, the card said "free")
+                                num(if o.effects.iter().any(|e| e.var == "bank" && e.delta.round() as i32 == 2) { sim.run_loss(p.region).max(1.0).round() } else { o.cost }, 0),
+                                list(o.effects.iter(), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else if e.var == "bank" { bank_words(sim, p.region, e.delta) } else if e.var == "trust" { trust_words(sim, p.region, e.delta) } else if e.var == "gapfix" { gap_words(sim, p.region, e.delta) } else { effect_words(&e.var, e.delta) })),
                                 strata_sim::dilemmas::can_pay(o.cost, s.treasury)
                             ))
                         )

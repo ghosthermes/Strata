@@ -76,6 +76,9 @@ pub struct Purse {
     /// Years its credit stays shut after a default, and how often it defaulted (`debt.rs`).
     pub shut: i32,
     pub defaults: u32,
+    /// Years left of the panic a bank run leaves behind (`debt::PANIC_YEARS`): while it lasts,
+    /// capital reads the bank laws as the works that were called in do.
+    pub panic: i32,
     /// The laws in force in this realm while nobody plays it, and the bill on its table
     /// (item 305 slice 4: other realms pass laws by the player's rules, `laws::realm_laws_year`).
     pub enacted: Vec<usize>,

@@ -259,6 +259,11 @@ impl Sim {
             // how much of the plant a few houses hold (item 514)
             "conc" => r.conc,
             // how far those who work, and those who work their own, are split by their own gap (item 544)
+            // (and the gap itself, richest tenth over poorest: the two questions are asked by it. Asked by
+            // the split they held in 1 and 7 capitalist region-years in 100, and a playtest of 330
+            // capitalist years never met either; by the gap, in about 10 and 14)
+            "gap_labour" => ex.map(|e| r.classes[e].gap()).unwrap_or(0.0),
+            "gap_petty" => r.classes.iter().find(|c| matches!(crate::history::role(c.kind), crate::history::Role::Middle)).map(|c| c.gap()).unwrap_or(0.0),
             "split_labour" => ex.map(|e| crate::gap::split(r.classes[e].gap(), crate::history::role(r.classes[e].kind))).unwrap_or(0.0),
             "split_petty" => r.classes.iter().find(|c| matches!(crate::history::role(c.kind), crate::history::Role::Middle)).map(|c| crate::gap::split(c.gap(), crate::history::Role::Middle)).unwrap_or(0.0),
             "strike" => if r.pressure.last_strike > 0 { (year - r.pressure.last_strike) as f64 } else { 999.0 },
@@ -574,7 +579,11 @@ impl Sim {
         s.dilemma_used.insert(di, year);
         // the same question within twenty years gets the same answer, without asking,
         // as long as the treasury can still pay for it
-        if let Some(&(k, y)) = s.standing.get(&di) {
+        // (never a bank run: what the treasury pays there is the size of the run, not a stated
+        // cost, so an answer given once would pay any later sum unasked. Playtest fault 667:
+        // "Carry the bank on the treasury" paid 455 three years on with no card)
+        let asks_always = dilemmas()[di].options.iter().any(|o| o.effects.iter().any(|e| e.var == "bank"));
+        if let Some(&(k, y)) = s.standing.get(&di).filter(|_| !asks_always) {
             if year - y < s.stand_years && can_pay(dilemmas()[di].options[k].cost, s.treasury) {
                 self.apply_choice(di, k, i, year, true, None);
                 return;

@@ -110,7 +110,12 @@ impl Sim {
         // as interest, the more of the class reads a bank law as money owners do)
         if kind == ClassKind::Capital && mode == Mode::Capitalist && !s.is_nan() {
             if let Some(b) = laws()[l].bank {
-                s = (s + crate::debt::FINANCE_BANK * self.finance_weight(p) * crate::debt::FINANCE_SIDE[b as usize]).clamp(-1.0, 1.0);
+                // (and for some years after a bank run it reads them as the works called in do: `debt::PANIC_TURN`)
+                s = if self.polities[p].purse.panic > 0 {
+                    (s + crate::debt::PANIC_TURN * crate::debt::PANIC_SIDE[b as usize]).clamp(-1.0, 1.0)
+                } else {
+                    (s + crate::debt::FINANCE_BANK * self.finance_weight(p) * crate::debt::FINANCE_SIDE[b as usize]).clamp(-1.0, 1.0)
+                };
             }
         }
         // (one creed per class becomes a mix: the skilled drift's share takes the stance of the
