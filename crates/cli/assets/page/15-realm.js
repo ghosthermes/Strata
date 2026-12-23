@@ -238,12 +238,14 @@
     let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as ") + rulerTT(s.ruler) + rich(" over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
     // the line, its graph and the aims open from the line in the top row (item 452): "the overview real estate is too valuable to be given to just a line graph score card"
     h += "</div>";
-    if (s.pending) h += dilHTML(s.pending, false);
-    h += riskHTML(s);
-    h += provincesHTML(s);
-    h += brewingHTML();
-    meterJuice = true; meterTop = null;
-    h += '<div class="feeding"><h3>The contradictions you are feeding' + qm("The contradictions you are feeding", "Worst of your realm. When strain is high and clarity meets organisation, expect a crisis. Every lever that raises your line also feeds these. When they break, your reign ends and you go on as whoever takes power. Hover or tap a name for what makes it and where it is worst.") + '</h3><div class="meters">' +
+    // (the page comes as its parts, each written only when asked: `paneParts`, item 850)
+    const head = h, parts = [() => head];
+    parts.push(() => s.pending ? dilHTML(s.pending, false) : "");
+    parts.push(() => riskHTML(s));
+    parts.push(() => provincesHTML(s));
+    parts.push(() => brewingHTML());
+    parts.push(() => { meterJuice = true; meterTop = null;
+    let h = '<div class="feeding"><h3>The contradictions you are feeding' + qm("The contradictions you are feeding", "Worst of your realm. When strain is high and clarity meets organisation, expect a crisis. Every lever that raises your line also feeds these. When they break, your reign ends and you go on as whoever takes power. Hover or tap a name for what makes it and where it is worst.") + '</h3><div class="meters">' +
       meter(tt("hunger", "want"), avg(15), S("instab-hunger"), pct(avg(15)) + spark(trendOf(6), false, true, "Want"), ['data-figopen="hunger"', "what makes it"]) +
       meter(tt("unrest", "unrest"), avg(4), S("instab-unrest"), pct(avg(4)) + spark(trendOf(2), false, true, "Unrest"), ['data-figopen="unrest"', "what makes it"]) +
       meter(tt("strain", "strain"), Math.min(1, strain / 4), S("instab-strain"), strain.toFixed(2) + spark(trendOf(5, "max"), false, false, "The worst strain"), goLever(s.levers[0][0])) +
@@ -256,22 +258,22 @@
       (F.calm >= 6 && !(F.reeling > 0) ? '<div class="muted">' + rich(F.calm + " years of " + "long calm" + ". Claimants gather, and more is asked of you.") + "</div>" : "") + "</div>";
     // the box takes the colour of whatever is worst, in the theme's own hue for it
     meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + '">');
+    return h; });
     // Each lever sits on the page of the thing it moves (Victoria 3 keeps wages with the
     // buildings and taxes with the budget). Thesis: one Levers tab is easy to find. Counter-case
     // (the player's): a control apart from what it moves is a form to fill in. So: no tab.
     const FC = LEVER_PAGES.has(subSel.realm) ? forecasts(s) : null;
     const lv = home => { const ks = s.levers.map((l, k) => k).filter(k => leverHome(s.levers[k][0]) === home && leverOpen(s.levers[k])); return ks.length ? '<div class="levs">' + ks.map(k => leverHTML(s, k, FC)).join("") + "</div>" : ""; };
     const withLevers = (html, home) => { const l = lv(home); return l && html ? html.replace("</h3>", () => "</h3>" + l) : html; };
-    h += withLevers(budgetHTML(s), "budget");
-    h += withLevers(queueHTML(), "build");
-    h += marketHTML(s.market, "Market of your realm", null, s, "Prices are against the average good at 1.00. Labour moves toward what is short. Stock is how many months of demand is in store. The last column is the state's hand on that good: press it for five settings, from a hard levy to a heavy subsidy. A subsidy pays for more hands than demand asks, so the realm has plenty of the good and gets what it is for. A levy takes a share of what is made and sells it for the treasury, so the realm goes short and gets the opposite.");
-    h += withLevers(causesHTML(s), "causes");
-    h += withLevers(classesHTML(s), "classes");
-    h += lawsHTML(s);
-    h += hegemonyHTML(s.region);
-    h += warHTML(s);
-    h += "<div><h3>Your reigns</h3>" + s.reigns.slice().reverse().map(reignSum).join("") + "</div>";
-    p.innerHTML = h;
-    subtabs(p, "realm");
+    parts.push(() => withLevers(budgetHTML(s), "budget"));
+    parts.push(() => withLevers(queueHTML(), "build"));
+    parts.push(() => marketHTML(s.market, "Market of your realm", null, s, "Prices are against the average good at 1.00. Labour moves toward what is short. Stock is how many months of demand is in store. The last column is the state's hand on that good: press it for five settings, from a hard levy to a heavy subsidy. A subsidy pays for more hands than demand asks, so the realm has plenty of the good and gets what it is for. A levy takes a share of what is made and sells it for the treasury, so the realm goes short and gets the opposite."));
+    parts.push(() => withLevers(causesHTML(s), "causes"));
+    parts.push(() => withLevers(classesHTML(s), "classes"));
+    parts.push(() => lawsHTML(s));
+    parts.push(() => hegemonyHTML(s.region));
+    parts.push(() => warHTML(s));
+    parts.push(() => "<div><h3>Your reigns</h3>" + s.reigns.slice().reverse().map(reignSum).join("") + "</div>");
+    paneParts(p, "realm", parts);
   }
 

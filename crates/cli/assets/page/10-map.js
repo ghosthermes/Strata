@@ -48,6 +48,16 @@
     // (a projected map's new box is shown when its ground is whole; at once, coarse squares and all, when the box before it
     // no longer covers the screen, as after a zoom outward; and never before the start sheet is painted for it: items 844, 846)
     if (PJ && !gPlate && (!gLate || !pjCovered())) pjReady(); }); };
+  // Thesis: the sun, the weather and the waves each move on their own clock, and each asks for
+  // the map when it has moved. Counter: at speeds 4 and 5 the page already draws the map at every
+  // beat, five times a second, and the three clocks beside it brought that to ten: half the
+  // drawings showed a sun a hair further on and nothing else. Synthesis (item 851): while the
+  // beats are coming that fast, what the clocks moved is shown by the next beat's drawing, at
+  // most a fifth of a second on; at speeds 1 to 3, where beats are days apart, they ask as before.
+  let beatDrew = 0;
+  const mapWithBeat = () => { if (timer && speed >= 4 && performance.now() - beatDrew < 450) { MAPN.rode++; return; } mapSoon(); };
+  const MAPN = { drawn: 0, rode: 0 };
+  if (BENCH) BENCH.mapDraws = () => ({ drawn: MAPN.drawn, rode: MAPN.rode, laid: LIV.laid || 0, kept: LIV.kept || 0 });
   function reView() {
     const bw = mapBW, bh = mapBH; if (!W || bw < 8) return;
     view(bw, bh); lastSpark = 0; tipCell = -2;
@@ -178,6 +188,7 @@
   $("strata").addEventListener("click", e => { const b = e.target.closest("[data-stratum]"); if (!b) return; const k = +b.dataset.stratum; SL[k] = SL[k] ? 0 : 1; strataLook(); drawMap(); });
   let lastKey = "";
   function drawMap() {
+    MAPN.drawn++;
     spPal();
     if (!F) return;
     if (pjOn()) { PJ.dirty |= 4; pjStamp(2); PJ.signs = new Map(); }   // (the names are handed over afresh: item 766)
