@@ -61,6 +61,14 @@ await p.evaluate(()=>STRATA_BENCH.projSet('globe'));await p.waitForTimeout(1200)
  ok(Math.abs(z.lon0-a.lon0)>0.02&&whole,'globe: through a turn the plane sits on whole pixels and a tile keeps its width');
  ok(z.boxes-a.boxes<=6,'globe: twenty steps of a turn move the plane\'s box '+(z.boxes-a.boxes)+' times, not twenty');
  ok(z.frames>a.frames,'globe: and the world is still painted as it turns ('+(z.frames-a.frames)+' frames)')}
+// item 843: a turn north or south inside the kept box draws and sends no layer; they are drawn once when it rests
+{await p.waitForTimeout(2500);const a=await p.evaluate(()=>STRATA_BENCH.proj());
+ await p.mouse.move(box.x+box.width/2,box.y+box.height/2-30);await p.mouse.down();
+ for(let k=1;k<=12;k++)await p.mouse.move(box.x+box.width/2,box.y+box.height/2-30+k*4);
+ const d=await p.evaluate(()=>STRATA_BENCH.proj());await p.mouse.up();
+ ok(Math.abs(d.lat0-a.lat0)>0.01&&d.kept&&d.boxes===a.boxes,'globe: a turn north or south keeps the plane\'s box ('+(d.boxes-a.boxes)+' moves)');
+ ok(d.ups-a.ups<=1,'globe: and sends the card no layer while it turns ('+(d.ups-a.ups)+' sent)');
+ await p.waitForFunction(u=>STRATA_BENCH.proj().ups>u&&!STRATA_BENCH.proj().rest,d.ups,{timeout:30000}).then(()=>ok(true,'globe: the layers are drawn again once the turn rests'),()=>ok(false,'globe: the layers are drawn again once the turn rests'))}
 await p.evaluate(()=>STRATA_BENCH.projSet(''));await p.waitForTimeout(600);
 // the map's own list of views carries the choice too (Raven, 22 Dec: the options could not be found)
 await p.click('#modebtn');await p.waitForSelector('#modemenu [data-shape=globe]');await p.click('#modemenu [data-shape=globe]');await p.waitForTimeout(1200);
