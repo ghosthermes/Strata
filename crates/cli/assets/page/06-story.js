@@ -149,7 +149,7 @@
       for (const a of afterDue.filter(a => F.y >= a.y)) {
         const r = F.r[a.reg], nm = world.regions[a.reg].name;
         const txt = AFTER + " years after " + a.what + ": " + (r && r[14]
-          ? "unrest in " + nm + " went from " + pct(a.unrest) + " to " + pct(r[4]) + ", hunger from " + pct(a.hunger) + " to " + pct(r[15]) + ". " + (r[4] - a.unrest >= 0.05 ? "It has not settled." : r[4] - a.unrest <= -0.05 ? "It has calmed." : "Little has changed.")
+          ? "unrest in " + nm + " went from " + pct(a.unrest) + " to " + pct(r[4]) + ", want from " + pct(a.hunger) + " to " + pct(r[15]) + ". " + (r[4] - a.unrest >= 0.05 ? "It has not settled." : r[4] - a.unrest <= -0.05 ? "It has calmed." : "Little has changed.")
           : nm + " is no longer yours.");
         beat(a.key, txt, {});
         toast('<span class="bh" style="color:var(--aqua)">Looking back · ' + esc(nm) + "</span>" + esc(txt), "legend", "aqua");
