@@ -17,5 +17,4 @@ Ghosthermes, the same evening: "you could add settings options for the corona, a
 with 3 more versions. one subtler, one more extreme, and one ridiculously aetherial and extreme."
 The View page has a row for it, beside the projections: Off, Faint, As made (the one above, and
 the default), and Blazing, which reaches more than twice as far and throws more motes. The choice
-is kept on the device with the other View settings. The fourth, the aether, is still being drawn
-and is not offered yet.
+is kept on the device with the other View settings. A fifth, the Aether, came after (item 750).
