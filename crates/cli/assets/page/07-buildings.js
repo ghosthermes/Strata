@@ -220,7 +220,7 @@
     if (org || clar) out.push(ex + ": " + [org ? "organisation " + sgn(org) : "", clar ? "clarity " + sgn(clar) : ""].filter(Boolean).join(", ") + " points");
     const T = ["gather", "danger", "skill", "hold"]; const tm = T.map((k, n) => [k, pts(a.temp[n], b.temp[n])]).filter(([, x]) => x);
     if (tm.length) out.push(tm.map(([k, x]) => k + " " + sgn(x)).join(", "));
-    if (un) out.push("unrest " + sgn(un) + " points"); if (hu) out.push("hunger " + sgn(hu) + " points");
+    if (un) out.push("unrest " + sgn(un) + " points"); if (hu) out.push("want " + sgn(hu) + " points");
     const da = a.drift ? a.drift[0] : 0, db = b.drift ? b.drift[0] : 0;
     if (Math.abs(db - da) >= 0.01 && (b.drift || a.drift)) out.push("skilled drift " + pct(da) + " to " + pct(db) + " toward " + creedName((b.drift || a.drift)[1]));
     if (!out.length) out.push("little changes here in " + d.years + " years");
@@ -259,9 +259,10 @@
   }
   function queueHTML() {
     const b = F.build; if (!b || !started) return "";
-    const [HANDS, SITES, QUEUE] = world.plantK, s = F.seat, full = b.sites.length >= QUEUE;
+    // (item 571: the builders work more sites at once the more regions the realm holds)
+    const [HANDS, , QUEUE] = world.plantK, SITES = b.at || world.plantK[1], s = F.seat, full = b.sites.length >= QUEUE;
     const hcol = v => v >= 0.95 ? "green" : v >= 0.5 ? "yellow" : "orange", mode = s && F.r[s.region] ? F.r[s.region][0] : 4;
-    let h = '<div style="min-width:0"><h3>' + tt("construction", "Construction") + qm("Construction", "Your realm's builders work " + SITES + " sites at a time, in the order shown. A site is paid for month by month and eats tools, ore and fuel; short of those it stands half idle. The queue holds " + QUEUE + " orders. ▲ builds an order first, ✕ strikes it. Works (granary, road, port, workshop quarter, school, fort) do not wait in this queue: each region raises up to two of its own at a time, and they are listed here under the sites while they rise.") + "</h3>";
+    let h = '<div style="min-width:0"><h3>' + tt("construction", "Construction") + qm("Construction", "Your realm's builders work " + SITES + " sites at a time, in the order shown, and more as the realm holds more regions. A site is paid for month by month and eats tools, ore and fuel; short of those it stands half idle. The queue holds " + QUEUE + " orders. ▲ builds an order first, ✕ strikes it. Works (granary, road, port, workshop quarter, school, fort) do not wait in this queue: each region raises up to two of its own at a time, and they are listed here under the sites while they rise.") + "</h3>";
     // works rising anywhere in the realm belong in this box too (0.36: they were begun from here and then nowhere to be seen)
     const rising = []; for (const [i, ws] of b.works || []) ws.forEach((w, k) => { if (w[1] >= 0) rising.push([i, k, w[1], w[2]]); });
     h += '<div class="lh2"><span>sites at work <b>' + Math.min(SITES, b.sites.length) + " of " + SITES + "</b></span><span>on order <b" + (full ? ' style="color:var(--red)"' : "") + ">" + b.sites.length + " of " + QUEUE + "</b></span><span>works rising <b>" + rising.length + "</b></span></div>";
@@ -419,8 +420,8 @@
   const HAND_NAMES = ["Hard levy", "Levy", "Left alone", "Subsidy", "Heavy subsidy"], HAND_BTN = ["Levy×2", "Levy", "Leave", "Aid", "Aid×2"];
   // what each good is for: [with more of it than the realm asks for, with less]
   const GOOD_FOR = [
-    ["hunger falls", "hunger rises"],
-    ["people are warm: hunger falls a little, and the works turn out more", "people are cold: hunger rises a little, and the works turn out less"],
+    ["want falls", "want rises"],
+    ["people are warm: want falls a little, and the works turn out more", "people are cold: want rises a little, and the works turn out less"],
     ["the works turn out more", "the works turn out less"],
     ["unrest cools", "unrest grows"],
     ["the works turn out more", "the works turn out less"],

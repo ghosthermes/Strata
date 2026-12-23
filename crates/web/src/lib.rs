@@ -1095,6 +1095,9 @@ pub extern "C" fn ground_layer(k: u32) -> *const u8 {
             // where each tile lies on the sphere, three signed bytes (x 127) a tile: the first
             // axis is the pole, as latitude is measured. For the page's day and night (item 397)
             9 => b64(&(0..n).flat_map(|i| strata_sim::ground::tile_point(ww, wh, i % ww, i / ww).map(|c| (c * 127.0).round().clamp(-127.0, 127.0) as i8 as u8)).collect::<Vec<u8>>()),
+            // how far each tile's warmest and coldest months stand from its mean, in degrees: the
+            // year is a cosine between them (land.rs season_months). For the page's seasons (item 684)
+            10 => byte(&|i| (((gr.twarm[i] - gr.tcold[i]) / 2.0) as f64).round().clamp(0.0, 255.0) as u8),
             _ => String::new(),
         })
     })
@@ -1688,7 +1691,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             // the realm's buildings and its construction queue
             let _ = write!(
                 o,
-                "\"build\":{{\"sites\":{},\"raised\":[{},{},{}],\"realm\":{},\"works\":{},\"pools\":{}}},",
+                "\"build\":{{\"at\":{},\"sites\":{},\"raised\":[{},{},{}],\"realm\":{},\"works\":{},\"pools\":{}}},",
+                // (sites her builders work at once: it grows with the regions she holds, item 571)
+                strata_sim::plant::sites_for(sim.realm().len()),
                 // (each order also says why it may not be moving: the pace its region's tools and ore allow, and whether the treasury can meet this week's bill)
                 list(s.sites.iter(), |x| {
                     let d = &strata_sim::plant::DEFS[x.good];
@@ -1937,7 +1942,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q), sim.stance_toward(me, q, &modes)))
                 },
                 list(sim.causes.iter().enumerate().filter(|(_, c)| sim.ruled(c.region)), |(k, c)| format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     c.id,
                     c.kind.index(),
                     c.region,
@@ -1967,7 +1972,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // the rung its movement stands on, and where this chapter is on the ladder:
                     // 0 with its movement, 1 behind it and about to come out, 2 sitting out
                     sim.body_rung(k),
-                    if sim.follows(k) { 1 } else if sim.wide_at(c.kind, c.region) && c.rung < sim.body_rung(k) && !sim.stands(k) { 2 } else { 0 }
+                    if sim.follows(k) { 1 } else if sim.wide_at(c.kind, c.region) && c.rung < sim.body_rung(k) && !sim.stands(k) { 2 } else { 0 },
+                    // what sending soldiers against it costs (item 574)
+                    num(sim.repress_cost(c), 0)
                 )),
                 {
                     // causes across the border, which the player may back

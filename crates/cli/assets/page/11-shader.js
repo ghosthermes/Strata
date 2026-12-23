@@ -236,7 +236,7 @@
     const a = realmSums(p), b = realmSums(mine), n0 = x => Math.round(x).toLocaleString();
     // (the better of each pair is marked: more land, people and tools; less hunger and unrest)
     const row = (name, x, y, f, lessIsGood) => { const better = x === y ? 0 : (x > y) !== !!lessIsGood ? 1 : -1; return "<tr><th>" + name + '</th><td class="' + (better > 0 ? "good" : "") + '">' + f(x) + '</td><td class="' + (better < 0 ? "good" : "") + '">' + f(y) + "</td></tr>"; };
-    return '<table class="beside"><tr><th></th><th>this realm</th><th>your pick</th></tr>' + row("regions", a.n, b.n, n0) + row("people", a.pop, b.pop, n0) + row("tools a head", a.tools, b.tools, x => x.toFixed(2)) + row("hunger", a.hunger, b.hunger, pct, true) + row("unrest", a.unrest, b.unrest, pct, true) + "</table>";
+    return '<table class="beside"><tr><th></th><th>this realm</th><th>your pick</th></tr>' + row("regions", a.n, b.n, n0) + row("people", a.pop, b.pop, n0) + row("tools a head", a.tools, b.tools, x => x.toFixed(2)) + row("want", a.hunger, b.hunger, pct, true) + row("unrest", a.unrest, b.unrest, pct, true) + "</table>";
   }
   let tipCell = -2;
   function mapTip(ev) {
@@ -249,7 +249,7 @@
     else if (at !== tipCell) {
       tipCell = at;
       const s = F.r[r], here = started ? (F.wk || []).filter(w => { const dx = (w[0] % W) - (i % W), dy = Math.floor(w[0] / W) - Math.floor(i / W); return Math.abs(dx) <= 1 && Math.abs(dy) <= 1; }) : [];
-      t.innerHTML = "<b>" + esc(world.regions[r].name) + '</b><span><i style="background:' + MODE_COL[s[0]] + '"></i>' + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + "</span>" + viewLine(r) + "<span>" + Math.round(s[2]).toLocaleString() + " people · hunger " + pct(s[15]) + " · unrest " + pct(s[4]) + "</span>" +
+      t.innerHTML = "<b>" + esc(world.regions[r].name) + '</b><span><i style="background:' + MODE_COL[s[0]] + '"></i>' + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + "</span>" + viewLine(r) + "<span>" + Math.round(s[2]).toLocaleString() + " people · want " + pct(s[15]) + " · unrest " + pct(s[4]) + "</span>" +
         [...new Set(here.map(w => world.works[w[1]][0] + (w[2] ? "" : ", going up")))].map(n => '<span class="wk">' + esc(n) + "</span>").join("") +
         (started && overlay === "trade" ? tradeLine(r) : "") + (started ? causeWords(r) + debateLine(r) + movesLine(r) : pickBeside(s[1])) + (LOOP ? groundLine(i) : "");
     }
