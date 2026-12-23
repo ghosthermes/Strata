@@ -468,23 +468,25 @@
   // plate behind it. Bone when it is yours, ash when it is another realm's.
   const workSprites = new Map();
   // k: courses of the sign standing (5 when finished); the rest is scaffold, every other dot
-  function workSprite(kind, k, mine, px) {
-    const key = kind + "|" + k + "|" + mine + "|" + px + "|" + theme;
+  function workSprite(kind, k, mine, px, night) {
+    const key = kind + "|" + k + "|" + mine + "|" + px + "|" + theme + "|" + !!night;
     let c = workSprites.get(key); if (c) return c;
     if (workSprites.size > 240) workSprites.clear();
-    const sg = WORK_SIGN[kind], ink = hex(C(mine ? "fg" : "dim")), sc = hex(C("faint"));
-    const rows = sg.map((r, j) => [...r].map((ch, i) => ch !== "#" ? "." : j >= 5 - k ? "W" : (i + j) % 2 === 0 ? "S" : ".").join(""));
-    c = isoPic(rows, ch => ch === "W" ? ink : sc, px, 2);
+    // (item 744: on the night side a work stands dark as the houses do, with one lamp burning in it once it is finished)
+    const sg = WORK_SIGN[kind], dimk = night ? 0.42 : 1, ink = hex(C(mine ? "fg" : "dim")).map(v => Math.round(v * dimk)), sc = hex(C("faint")).map(v => Math.round(v * dimk)), lit = hex(C("yellow"));
+    let lamp = null; if (night && k === 5) { let bd = 99; sg.forEach((r, j) => [...r].forEach((ch, i) => { const d = Math.abs(j - 3) + Math.abs(i - 2); if (ch === "#" && d < bd) { bd = d; lamp = [j, i]; } })); }
+    const rows = sg.map((r, j) => [...r].map((ch, i) => ch !== "#" ? "." : lamp && lamp[0] === j && lamp[1] === i ? "L" : j >= 5 - k ? "W" : (i + j) % 2 === 0 ? "S" : ".").join(""));
+    c = isoPic(rows, ch => ch === "L" ? lit : ch === "W" ? ink : sc, px, 2);
     workSprites.set(key, c);
     return c;
   }
   function workMarks(ctx) {
-    const px = Math.max(1, Math.round(Math.min(cw, chh) / 6.4));
+    const px = Math.max(1, Math.round(Math.min(cw, chh) / 6.4)), sun = LOOP && nightOn() && NIGHT.phase !== null ? sunDir() : null;
     for (const [cell, kind, built, reg, done] of F.wk || []) {
       const x = cell % W, y = Math.floor(cell / W); if (!WORK_SIGN[kind]) continue;
       // a work going up rises out of its scaffold, a row of its sign for every fifth of its
       // months done (item 63: what is drawn is how far the builders have got)
-      const mine = !!(F.r[reg] && F.r[reg][14]), k = built ? 5 : Math.min(4, Math.floor((done || 0) * 5)), pic = workSprite(kind, k, mine, px);
+      const mine = !!(F.r[reg] && F.r[reg][14]), k = built ? 5 : Math.min(4, Math.floor((done || 0) * 5)), pic = workSprite(kind, k, mine, px, !!sun && livingDark(sun, cell) < -0.04);
       upright(ctx, Math.round(x * cw + cw / 2), Math.round(y * chh + chh / 2), () => {
         ctx.globalAlpha = built ? (mine ? 1 : 0.75) : 0.8;
         ctx.drawImage(pic, -Math.round(pic.fw / 2) - pic.ax, Math.round(2.5 * px) - pic.ay);

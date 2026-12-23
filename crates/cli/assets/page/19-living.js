@@ -583,6 +583,7 @@
     }
   }
   // ?bench: what the living map holds, for tools/page/living.js
+  if (BENCH) BENCH.worksPx = () => LIV.worksPx || null;
   if (BENCH) BENCH.living = () => {
     if (!GR || !F) return null;
     livingNow();
@@ -868,11 +869,14 @@
     ["..CCCC..", ".CCCCCC.", ".WWWWWW.", ".WNWWNW.", ".WWDDWW."],   // atelier: a glass dome
     ["...D....", "..DDD...", "...D....", "GGGGGGG.", "GNGNGNG."],   // archive: a mast over a store
   ];
+  const WORKS_LAMP = { 1: [[4, 0], [0, 0]], 2: [[4, 1], [0, 3]] };
   // one picture at p pixels a dot, kept: a dark edge round it so it reads on any ground
   // (on a page's dark panel the coal and iron would vanish: a picture for the page lifts them)
   function sprite(kind, p, mode, night, lift) {
     const key = kind + "|" + p + "|" + mode + "|" + night + "|" + !!lift; let c = WAY.sprites.get(key); if (c) return c;
-    const S8 = SPRITE[kind], k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], pal = lift ? Object.assign({}, SPAL, SPAL_LIFT) : SPAL;
+    // (item 744: by night a fuel works and a mine show a lamp at the shed door and one on the stack or the headframe; by day those dots are as drawn)
+    const lamps = night ? WORKS_LAMP[kind] : null, S8 = lamps ? SPRITE[kind].map((row, r) => [...row].map((ch, q) => lamps.some(l => l[0] === r && l[1] === q) ? "N" : ch).join("")) : SPRITE[kind];
+    const k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], pal = lift ? Object.assign({}, SPAL, SPAL_LIFT) : SPAL;
     const kk = c3 => c3.map(v => Math.round(v * k));
     c = isoPic(S8, ch => ch === "N" ? (night ? LIT : kk(pal.D)) : ch === "O" ? FIRE : kk(ch === "R" ? roof : pal[ch]), p, 3);
     WAY.sprites.set(key, c); return c;
@@ -929,7 +933,11 @@
   // the mines and fuel works, and the shops beside the towns, drawn with the towns
   function livingWorks(ctx) {
     if (cw < BUILD_NEAR || !GR || !F.lv) return;
-    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites();
+    // (item 743: a mine or a fuel works out on the land is drawn a step smaller than a town's
+    // blocks. At the towns' own unit one works stood as large as the town beside it, since a town
+    // at the middle zooms is a single block; the movers were scaled down for the same reason.)
+    const u = livUnit(), pt = Math.max(1, Math.round(u / 2)), p = Math.max(1, pt - 1), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites();
+    LIV.worksPx = [pt, p];
     const put = (i, kind, mode, dx, dy) => {
       const night = livingDark(sun, i) < -0.04, c = sprite(kind, p, mode, night);
       upright(ctx, (i % W + 0.5) * cw, (((i / W) | 0) + 0.5) * chh, () => { LIV.drawn[3]++; ctx.drawImage(c, Math.round(dx * u - c.width / 2), Math.round(dy * u - c.height)); }, 10 * u);
