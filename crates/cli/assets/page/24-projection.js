@@ -52,13 +52,24 @@
     return (lo + (y1 > y0 ? (y - y0) / (y1 - y0) : 0)) / n;
   }
   function pjAt(t, off, n, x) { const f = Math.max(0, Math.min(n, x * n)), i = Math.min(n - 1, Math.floor(f)); return t[off + i] + (t[off + i + 1] - t[off + i]) * (f - i); }
+  // Item 849 (Raven, 23 Dec, with a picture of leaning towers on the globe: "isometric graphics seem to be getting skewed
+  // instead of being signpost 2ds in globe mode"). The tables hold 128 wedges a sector, each with its own run from the
+  // face's middle outward, and a point was read from the one wedge it fell in. Neighbouring wedges differ a little, so
+  // at a close zoom the ground lay in strips a few pixels out of step: borders ran in stairs, and a building drawn
+  // across several strips was sliced into a lean. A point is now read from the two wedges nearest it, each by its
+  // share (pjRows), here and in the shader, so the ground is whole. The generator's own sums are untouched: the
+  // difference is a small part of a tile.
+  function pjRows(al2) { const fr = al2 * PJ_NA - 0.5, i0 = Math.max(0, Math.min(PJ_NA - 1, Math.floor(fr))), i1 = Math.min(PJ_NA - 1, i0 + 1); return [i0 * (PJ_NT + 1), i1 * (PJ_NT + 1), Math.max(0, Math.min(1, fr - i0))]; }
+  function pjRun(tb, R, t2) { const a = pjAt(tb.c, R[0], PJ_NT, t2); return R[2] > 0 ? a + (pjAt(tb.c, R[1], PJ_NT, t2) - a) * R[2] : a; }
   // flat barycentric to their equal-area place (the generator's warp), and back
   function pjWarp(bc) {
     const tb = pjTables(), m = bc[0] <= bc[1] && bc[0] <= bc[2] ? 0 : bc[1] <= bc[2] ? 1 : 2, t = 1 - 3 * bc[m];
     if (t < 1e-9) return bc;
     const o = [(m + 1) % 3, (m + 2) % 3], e = [1 / 3 + (bc[o[0]] - 1 / 3) / t, 1 / 3 + (bc[o[1]] - 1 / 3) / t], near = e[0] >= e[1] ? 0 : 1;
-    const al = Math.max(0, Math.min(1, 2 * e[1 - near])), al2 = pjInv(tb.m, 0, PJ_NA, al), row = Math.min(PJ_NA - 1, Math.floor(al2 * PJ_NA)) * (PJ_NT + 1);
-    const t2 = pjInv(tb.c, row, PJ_NT, t * t), ef = 1 - al2 / 2, en = al2 / 2, out = [0, 0, 0];
+    const al = Math.max(0, Math.min(1, 2 * e[1 - near])), al2 = pjInv(tb.m, 0, PJ_NA, al), R = pjRows(al2);
+    // (the run of two wedges blended has no table of its own to read backward: it rises all the way, so it is halved to)
+    let lo = 0, hi = 1; const want = t * t; for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (pjRun(tb, R, mid) < want) lo = mid; else hi = mid; }
+    const t2 = (lo + hi) / 2, ef = 1 - al2 / 2, en = al2 / 2, out = [0, 0, 0];
     out[m] = 1 / 3 - t2 / 3; out[o[near]] = 1 / 3 + (ef - 1 / 3) * t2; out[o[1 - near]] = 1 / 3 + (en - 1 / 3) * t2;
     return out;
   }
@@ -66,8 +77,8 @@
     const tb = pjTables(), m = bw[0] <= bw[1] && bw[0] <= bw[2] ? 0 : bw[1] <= bw[2] ? 1 : 2, t2 = 1 - 3 * bw[m];
     if (t2 < 1e-9) return bw;
     const o = [(m + 1) % 3, (m + 2) % 3], e = [1 / 3 + (bw[o[0]] - 1 / 3) / t2, 1 / 3 + (bw[o[1]] - 1 / 3) / t2], near = e[0] >= e[1] ? 0 : 1;
-    const al2 = Math.max(0, Math.min(1, 2 * e[1 - near])), row = Math.min(PJ_NA - 1, Math.floor(al2 * PJ_NA)) * (PJ_NT + 1);
-    const al = pjAt(tb.m, 0, PJ_NA, al2), t = Math.sqrt(Math.max(0, pjAt(tb.c, row, PJ_NT, t2))), out = [0, 0, 0], E = [0, 0];
+    const al2 = Math.max(0, Math.min(1, 2 * e[1 - near]));
+    const al = pjAt(tb.m, 0, PJ_NA, al2), t = Math.sqrt(Math.max(0, pjRun(tb, pjRows(al2), t2))), out = [0, 0, 0], E = [0, 0];
     E[near] = 1 - al / 2; E[1 - near] = al / 2;
     out[m] = (1 - t) / 3; out[o[0]] = 1 / 3 + (E[0] - 1 / 3) * t; out[o[1]] = 1 / 3 + (E[1] - 1 / 3) * t;
     return out;
@@ -322,8 +333,9 @@ vec3 unwarp(vec3 w) {
   float e0 = 1.0 / 3.0 + (w[o0] - 1.0 / 3.0) / t2, e1 = 1.0 / 3.0 + (w[o1] - 1.0 / 3.0) / t2;
   int near = e0 >= e1 ? 0 : 1;
   float al2 = clamp(2.0 * (near == 0 ? e1 : e0), 0.0, 1.0);
-  int row = min(NA - 1, int(floor(al2 * float(NA))));
-  float al = tab(NA, NA, al2), t = sqrt(max(0.0, tab(row, NT, t2)));
+  // (read from the two wedges nearest, each by its share, so neighbouring wedges meet: item 849)
+  float fr = al2 * float(NA) - 0.5; int r0 = clamp(int(floor(fr)), 0, NA - 1), r1 = min(NA - 1, r0 + 1);
+  float al = tab(NA, NA, al2), t = sqrt(max(0.0, mix(tab(r0, NT, t2), tab(r1, NT, t2), clamp(fr - float(r0), 0.0, 1.0))));
   float E0 = near == 0 ? 1.0 - al / 2.0 : al / 2.0, E1 = 1.0 - E0;
   vec3 r; r[m] = (1.0 - t) / 3.0; r[o0] = 1.0 / 3.0 + (E0 - 1.0 / 3.0) * t; r[o1] = 1.0 / 3.0 + (E1 - 1.0 / 3.0) * t;
   return r;
@@ -810,6 +822,10 @@ void main() {
     // (a paint is owed while a name slides or fades, and until the view has rested and the names are settled again)
     if (easing || moving) PJ.dirty |= 16;
   }
+  // (?bench: the farthest two plane points a hundredth of a tile apart land from one another on the sphere, in tiles: near a
+  // hundredth where the ground is whole, a quarter of a tile where wedges did not meet: item 849)
+  if (BENCH) BENCH.tear = (n = 6000) => { let s = 7, worst = 0; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, ta = pjTileAngle(), v = (x, y) => { const l = pjPlaneLL(x, y); return pjLL(l[0], l[1]); };
+    for (let i = 0; i < n; i++) { const x = rnd() * W, y = 1 + rnd() * (H - 2), a = rnd() * 6.283, p = v(x, y), q = v(x + 0.01 * Math.cos(a), y + 0.01 * Math.sin(a)); worst = Math.max(worst, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) / ta); } return worst; };
   if (BENCH) BENCH.signStat = () => Object.assign({}, PJ && PJ.signStat || { moves: 0, flips: 0 });
   if (BENCH) BENCH.signStick = v => { PJ_STICK = !!v; };
   // (each name shown: its words, where its middle stands in the box, its width and how far it has faded)
@@ -1016,8 +1032,9 @@ void main() {
     const X = (bx - ox) / cw, Y = (by - oy) / chh, e = 0.35;
     const at = (a, b) => { const ll = pjPlaneLL(a, b); return pjLLScreen(ll[0], ll[1]); };
     const s0 = at(X, Y); if (!s0 || s0[0] < -200 || s0[1] < -200 || s0[0] > PJ.sw + 200 || s0[1] > PJ.sh + 200) return false;
-    const sx = at(X + e, Y), sy = at(X, Y + e); if (!sx || !sy) return false;
-    const k = e * cw, a = (sx[0] - s0[0]) / k, b = (sx[1] - s0[1]) / k, c = (sy[0] - s0[0]) / k, d = (sy[1] - s0[1]) / k, det = a * d - b * c;
+    // (read on both sides of the mark, so one standing on a crease between two sectors is righted by the mean of them)
+    const sx = at(X + e, Y), sy = at(X, Y + e), tx0 = at(X - e, Y), ty0 = at(X, Y - e); if (!sx || !sy || !tx0 || !ty0) return false;
+    const k = 2 * e * cw, a = (sx[0] - tx0[0]) / k, b = (sx[1] - tx0[1]) / k, c = (sy[0] - ty0[0]) / k, d = (sy[1] - ty0[1]) / k, det = a * d - b * c;
     // (where the projection squeezes the plane hard, at the globe's rim, a mark is left out: drawn
     // through so strong an inverse it would smear across the plane)
     const T = a * a + b * b + c * c + d * d, smin = Math.sqrt(Math.max(0, (T - Math.sqrt(Math.max(0, T * T - 4 * det * det))) / 2));

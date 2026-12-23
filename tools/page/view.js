@@ -39,6 +39,9 @@ await open();await p.click('[data-proj=""]');await p.waitForTimeout(300);await p
 const back=await p.evaluate(()=>({on:STRATA_BENCH.proj().on,cls:document.body.classList.contains('proj'),v:STRATA_BENCH.view()}));
 ok(!back.on&&!back.cls&&back.v.zoom>=1,'the play map\'s own projection comes back (zoom '+back.v.zoom.toFixed(2)+')');
 ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('strata-view')).proj==='') ,'the choice is kept on this device');
+// item 849 (Raven, 23 Dec, with a picture of leaning towers: "isometric graphics seem to be getting skewed instead of being signpost
+// 2ds in globe mode"): the ground was laid on the sphere in strips a little out of step, which sliced a building into a lean
+{const t=await p.evaluate(()=>STRATA_BENCH.tear());ok(t<0.05,'the plane lies on the sphere whole: two points a hundredth of a tile apart land no farther than '+t.toFixed(3)+' of a tile from one another')}
 // item 766: on a projected map the names are flat signposts over it, none lettered on the bent plane
 for(const mode of ['globe','plain','mercator']){
   await p.evaluate(m=>STRATA_BENCH.projSet(m),mode);await p.waitForTimeout(1200);
