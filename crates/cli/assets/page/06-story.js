@@ -17,6 +17,7 @@
   function boot(seat, gen) {
     blank = false;
     bootGen = gen || RAW.gen();
+    ENG.fresh = false;   // (item 720) this engine holds a game now
     const t0 = BENCH ? performance.now() : 0;
     X.new_game_gen(seed, seat, era, bootGen); LOG = []; bootSeat = seat;
     const t1 = BENCH ? performance.now() : 0;
@@ -51,7 +52,8 @@
   function making(what, then) {
     $("card").hidden = false; $("card").classList.add("start");
     $("card").innerHTML = '<div class="making"><h2>' + esc(what) + "</h2><div class=\"muted\">" + rich("History is being run from the Severance to the year you arrive. This takes a few seconds.") + "</div></div>";
-    requestAnimationFrame(() => setTimeout(then, 0));
+    // (item 720) a new world is made on the sheet as written, whatever the last game loaded ran on
+    requestAnimationFrame(() => setTimeout(() => engineOn(null).catch(() => {}).then(then), 0));
   }
   function pull() {
     X.frame_json(sel);

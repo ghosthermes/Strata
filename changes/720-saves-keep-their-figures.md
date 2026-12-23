@@ -1,0 +1,10 @@
+### Saves keep the figures they were played on (items 720, 721)
+
+Found 22 Dec, the day Continue shipped: a save made on 0.151 or 0.152 came back in 0.155.0 as another realm, with only a passing line to say so. A save is a world's number and the player's choices, replayed, and the first rebalance (0.154) moved two figures on the balance sheet, so the same choices led elsewhere. Every rebalance would have done it again.
+
+- **A save carries its balance sheet (720).** Every save made from now on holds the whole sheet it was played on, and is replayed on an engine started with those figures. A rebalance no longer changes a game already begun: that game keeps its figures to its end, and a new world is made on the sheet as written.
+- **Saves already out there come back as they were.** A save from before this carries no sheet, so it gets the sheet of the build that made it: for every build before 0.154, the two figures as they stood before the first rebalance. Eleven saves made on 0.145, 0.147, 0.151, 0.152 and 0.154 were loaded through Continue: all eleven come back to the day, realm and order that were saved, where five of five from 0.151 and 0.152 had come back changed in 0.155.0.
+- **A replay that is another game says so on a card (721).** Where the checksum still differs (a change to the rules themselves, a map maker this build lacks), the clock stops on a card: the game as it was kept beside the game as it replayed, as badges, and three ways on. Play on from here; New game; Copy the save code, with the version that replays it as it was left. The kept game is not written over while the card stands.
+- When a figure on the sheet changes: add the sheet as it stood to `SHEETS` in `page/01-core.js` under the engine it shipped in. Saves made from this build on need no entry.
+- What this does not cure: a change to the rules themselves (as Wuliuan's credit will be). That needs the engine to write its world out, or old engines kept; proposed as items 722 to 724.
+- Page only, no engine change; the engine's fingerprint is the same as 0.155.0's. Tests `tools/page/savefigures.js`, `tools/page/save.js`; old saves in `tools/page/old-saves/`.
