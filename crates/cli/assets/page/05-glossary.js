@@ -227,8 +227,24 @@
     const cell = at.closest("#ticker .res[data-fig]"), t = at.closest(".tt, .tth") || (cell && cell.querySelector(".tt"));
     return [t, cell];
   }
+  // (item 656: a card that shuts uncovers whatever lies under a pointer that has not moved, and
+  // the browser reports that as the pointer coming onto it. A stranger who pressed Begin, or an
+  // answer on the play-log card, and then read the screen had a tip open and lock over the map
+  // without ever pointing at anything. Until the pointer moves from where a card shut, nothing
+  // under it counts as pointed at.)
+  // (the first move after that is told to the page as a fresh arrival, since the browser will
+  // not say again that the pointer is over a word it never left)
+  let shutXY = null;
+  document.addEventListener("pointermove", e => {
+    if (!shutXY || e.pointerType !== "mouse" || Math.hypot(shutXY[0] - e.clientX, shutXY[1] - e.clientY) < 3) return;
+    shutXY = null;
+    const at = document.elementFromPoint(e.clientX, e.clientY);
+    if (at && fr0.contains(at)) at.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", clientX: e.clientX, clientY: e.clientY }));
+  }, { passive: true });
+  new MutationObserver(() => { if ($("card").hidden) shutXY = ptrXY; }).observe($("card"), { attributes: true, attributeFilter: ["hidden"] });
   fr0.addEventListener("pointerover", e => {
     if (e.pointerType !== "mouse" || Date.now() - lastTouch < 700) return;
+    if (shutXY) { if (Math.hypot(shutXY[0] - e.clientX, shutXY[1] - e.clientY) < 3) return; shutXY = null; }
     ptrXY = [e.clientX, e.clientY];
     const [t, cell] = tipTarget(e.target);
     if (t) {

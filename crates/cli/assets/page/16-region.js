@@ -269,10 +269,14 @@
     if (vals.length < 3) return "";
     const a = vals[0], b = vals[vals.length - 1], lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
     const moved = share ? Math.abs(b - a) >= 0.01 : Math.abs(b - a) >= 0.02 * Math.max(Math.abs(a), 1e-9);
-    const up = b > a, col = !moved ? "var(--faint)" : (goodUp ? up : !up) ? "var(--perf-up)" : "var(--perf-down)";
-    const W = 34, H = 11, pts = vals.map((v, i) => (i * W / (vals.length - 1)).toFixed(1) + "," + (H - 1.5 - (v - lo) / span * (H - 3)).toFixed(1)).join(" ");
-    const said = (name ? name + ": " : "") + (!moved ? "flat" : up ? "rising" : "falling") + " over the last " + (vals.length - 1) + " years";
-    return '<svg class="spark" data-trend="' + (!moved ? 0 : up ? 1 : -1) + '" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(said) + '"><title>' + esc(said) + '</title><polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+    const years = vals.length - 1, up = b > a, col = !moved ? "var(--faint)" : (goodUp ? up : !up) ? "var(--perf-up)" : "var(--perf-down)";
+    // (item 740, Ghosthermes: "the line trends on the topline bar are also too busy". The line
+    // is read for its way, so it is drawn through five readings at most, over a faint fill, and
+    // ends on a dot at this year; its badge is the .tr well in the stylesheet.)
+    if (vals.length > 5) { const n = vals.length, k = [0, 1, 2, 3, 4].map(i => { const f = i * (n - 1) / 4, j = Math.floor(f), t = f - j; return j + 1 < n ? vals[j] * (1 - t) + vals[j + 1] * t : vals[j]; }); vals = k; }
+    const W = 34, H = 11, xy = vals.map((v, i) => [i * W / (vals.length - 1), H - 2 - (v - lo) / span * (H - 4)]), pts0 = xy.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" "), end = xy[xy.length - 1];
+    const said = (name ? name + ": " : "") + (!moved ? "flat" : up ? "rising" : "falling") + " over the last " + years + " years";
+    return '<svg class="spark" data-trend="' + (!moved ? 0 : up ? 1 : -1) + '" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(said) + '"><title>' + esc(said) + '</title><polygon points="0,' + H + " " + pts0 + " " + W + "," + H + '" fill="' + col + '" opacity="0.16"/><polyline points="' + pts0 + '" fill="none" stroke="' + col + '" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="' + (end[0] - 2).toFixed(1) + '" y="' + (end[1] - 1).toFixed(1) + '" width="2" height="2" fill="' + col + '"/></svg>';
   }
   function realmTotals() {
     const s = F.seat, realm = F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0);

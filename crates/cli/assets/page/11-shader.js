@@ -243,6 +243,7 @@
     const t = $("maptip"), i = ev && matchMedia("(hover: hover)").matches ? cellAt(ev) : -1, r = i < 0 ? -1 : world.region[i];
     // in a ground mode the tooltip is the tile card, over the sea as over the land
     const card = i >= 0 && groundMode();
+    if (!started && F) plateHover(r >= 0 && F.r[r] ? F.r[r][1] : -1);
     if (!F || (r < 0 && !card) || (r >= 0 && !F.r[r])) { t.hidden = true; tipCell = -2; return; }
     const at = i + "|" + overlay;   // (the box is the view's: a new view over the same tile writes it again)
     if (at !== tipCell && card) { tipCell = at; t.innerHTML = tileCard(i, r); }

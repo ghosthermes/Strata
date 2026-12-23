@@ -444,7 +444,7 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .reading { font-style: italic; border-left: 2px solid var(--line2); padding-left: 0.5em; margin-top: 0.35em; }
   .playstyle summary { cursor: pointer; color: var(--accent, var(--yellow)); font-weight: 600; letter-spacing: 0.06em; }
   .playstyle[open] summary { margin-bottom: 0.25em; }
-  body.choosing #shade, body.wire #shade, body.choosing #glground, body.wire #glground { filter: brightness(0.25) saturate(0.2) contrast(1.15); }
+  body.choosing:not(.plate) #shade, body.wire #shade, body.choosing:not(.plate) #glground, body.wire #glground { filter: brightness(0.25) saturate(0.2) contrast(1.15); }
   #maphint { display: none; position: absolute; left: 50%; top: 0.5em; transform: translateX(-50%); z-index: 2; pointer-events: none; font-size: 0.8em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--yellow); background: #000c; border: 1px solid var(--yellow); padding: 0.15em 0.7em; white-space: nowrap; }
   body.choosing #maphint { display: block; animation: hintpulse 2.4s ease-in-out infinite; }
   @keyframes hintpulse { 50% { opacity: 0.55; } }
@@ -719,7 +719,7 @@ button[aria-pressed=true], .decs button.queued { background: var(--grain), color
 .slot { border-width: 1px; padding: 0.35em 0.5em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.6em; }
 .slot > b { flex: 1 1 10em; } .slot > small { text-align: right; }
 .slot .row { flex-basis: 100%; margin: 0; }
-.slot button.warn { border-color: var(--red); color: var(--red); }
+.slot button.warn, #ledgerclear.warn { border-color: var(--red); color: var(--red); }
 #slotname { flex: 1; min-width: 12em; padding: 0.25em 0.4em; color: var(--fg); font-size: inherit; border-width: 1px; }
 /* a creed's own words (item 358): one quoted line, its name small after it */
 .cause .creedq { display: block; font-style: normal; margin: 0.1em 0 0.2em; }
@@ -844,7 +844,8 @@ body.proj #shade, body.proj #glground, body.proj #map, body.proj #sparks { opaci
 
 /* ---------- first impressions (items 478 to 490, the outside review of 16 Dec 2026) ---------- */
 /* the start map is the ground under a wash of each order's colour (489): the land keeps most of its light */
-body.choosing #shade, body.choosing #glground { filter: brightness(0.8) saturate(0.55); }
+body.choosing:not(.plate) #shade, body.choosing:not(.plate) #glground { filter: brightness(0.8) saturate(0.55); }
+/* (the plate, item 686, is drawn in its own tones, so the filter above leaves it alone) */
 /* the start card: the picked realm stays pinned while the page scrolls under it (490) */
 .card.start > div { padding-top: 0; }
 .card.start .pinned { position: sticky; top: 0; z-index: 3; display: grid; gap: 0.5em; padding: 1em 1.4em 0.6em; margin: 0 -1.4em; background: var(--grain, none), var(--surface, var(--panel)); border-bottom: 2px solid var(--ink, var(--line2)); box-shadow: 0 4px 0 #0005; }
@@ -887,6 +888,9 @@ details.setup h4 { margin: 0; font-family: var(--font-data); font-weight: 400; f
 .card.start .goal { margin-top: 0.5em; }
 /* before a game the row holds five cells, kept to the left of the card */
 body.choosing .ticker .res { flex: 0 0 auto; }
+/* (item 658. Raven, 22 Dec: "there shouldn't be a clock speed widget when picking your polity!" No time runs
+   while a seat is chosen. The date stays: it is the day the reign would begin.) */
+body.choosing .clock { display: none; }
 /* upright, the card has under half the screen: the pick scrolls with the page there */
 @media (orientation: portrait) { .card.start .pinned { position: static; box-shadow: none; } }
 
@@ -1205,3 +1209,75 @@ details.rread > div { margin-top: 0.3em; }
   body:not(.choosing) .side .border > .bs button { font-size: var(--ld-s, 0.75em); font-family: var(--font-data); min-height: 1.7em; padding: 0.05em 0.5em; white-space: nowrap; }
 }
 .stats.tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* the region's nine figures as tiles (Region) */
+#pane-region .stats { gap: 0.35em; }
+#pane-region .stats > div { padding: 0.25em 0.55em 0.3em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); }
+/* what a good is made from and goes into, as a small row of marks beside its name (item 525, Market) */
+.goods .chmarks { display: inline-flex; align-items: center; gap: 0.15em; margin-left: 0.6em; vertical-align: middle; color: var(--dim); opacity: 0.85; }
+.goods .chmarks .ic { width: 0.8em; height: 0.8em; fill: currentColor; }
+.goods .chmarks i { font-style: normal; font-size: 0.7em; }
+/* (item 674, the Wuliuan playtest) the top bar in a hungry year: the change under a hot figure
+   stands over its effect, and the people's counted figures sit beside the count, not under it */
+@media (orientation: landscape) {
+  body:not(.choosing) .top > .ticker .res.juicy > :is(.d, .tr) { position: relative; z-index: 3; text-shadow: 0 1px 0 #000, 1px 0 0 #000, 0 0 4px var(--deep); }
+  body:not(.choosing) .top > .ticker .res[data-fig="people count"] .v { display: flex; align-items: center; gap: 0.4em; white-space: nowrap; }
+}
+@media (orientation: landscape) and (max-width: 1500px) { body:not(.choosing) .top > .ticker .res[data-fig="people count"] .cfticker { display: none; } }
+/* a building's tile says how it stands among the others: levels, its good's price, its chain, its room */
+.ytile { position: relative; gap: 0.2em; padding: 0.3em 0.3em 0.35em; }
+.ytile .yhead { align-self: stretch; display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-data); font-size: 0.8em; line-height: 1; }
+.ytile .ylv { color: var(--fg); padding: 0.1em 0.35em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); } .ytile .ylv i { font-style: normal; color: var(--yellow); margin-left: 0.25em; }
+.ytile .yprice { color: var(--fig-ink, var(--yellow)); font-weight: 700; } .ytile .yprice.good { color: var(--green); } .ytile .yprice.bad { color: var(--red); }
+.ytile .chmarks { display: inline-flex; align-items: center; gap: 0.15em; color: var(--dim); min-height: 0.9em; }
+.ytile .chmarks .ic { width: 0.85em; height: 0.85em; fill: currentColor; } .ytile .chmarks i { font-style: normal; font-size: 0.7em; }
+.ytile .yroom { align-self: stretch; height: 0.32em; margin-top: 0.1em; background: var(--well-deep, #0b0c0d); border: 1px solid var(--ink, #000); }
+.ytile .yroom i { display: block; height: 100%; background: var(--aqua); }
+.ytile .ypic { min-height: 64px; }
+/* ---------- depth on controls and marks (item 562) ----------
+   Raven, 22 Dec, beside Victoria 3's panels: "aesthetically incorporate the depth and salience of
+   the vic3 icons/buttons". No new recipe: this deepens the CONTROL role (a raised plate that sinks
+   when chosen) with the pack's own ink and bevel, and seats a mark in a WELL. No glow: glow means heat. */
+:root { --plate-light: linear-gradient(180deg, color-mix(in srgb, var(--bev-hi) 26%, transparent), transparent 46%, color-mix(in srgb, var(--ink, #000) 34%, transparent)); --plate-drop: 0 2px 0 var(--ink, #000), 0 3px 0 color-mix(in srgb, var(--ink, #000) 45%, transparent); --mark-drop: drop-shadow(1px 1px 0 color-mix(in srgb, var(--ink, #000) 90%, transparent)); }
+.side button:not(.linkish, .ph, .tth.qm, .qm, [data-pinfold]), .card button:not(.linkish), .top > button, .evbar button { background-image: var(--plate-light), var(--dith); box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--bev-hi) 80%, transparent), inset -1px -1px 0 color-mix(in srgb, var(--ink, #000) 70%, transparent), var(--plate-drop); }
+.side button:not(.linkish, .qm):active:not(:disabled), .card button:not(.linkish):active:not(:disabled), .top > button:active { transform: translateY(1px); box-shadow: var(--sunk); }
+.side button[aria-pressed="true"]:not(.linkish, .qm), .card button[aria-pressed="true"]:not(.linkish) { background-image: linear-gradient(180deg, color-mix(in srgb, var(--ink, #000) 40%, transparent), transparent 60%), var(--dith); box-shadow: var(--sunk), inset 0 0 0 1px color-mix(in srgb, var(--sel) 60%, transparent); transform: translateY(1px); }
+/* marks stand off their ground */
+svg.ic { filter: var(--mark-drop); }
+/* a building's tile: a plate, with its picture seated in a lit well */
+.ytile .ypic { align-self: stretch; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--bev-hi) 22%, transparent), transparent 70%), var(--well-deep, #0b0c0d); border: 1px solid var(--ink, #000); box-shadow: var(--sunk); padding: 0.25em 0 0.15em; }
+.ytile:hover:not(:disabled) { transform: translateY(-1px); }
+.side .ytile[aria-pressed="true"] { transform: none; box-shadow: inset 0 0 0 1px var(--chrome), inset 0 0 0 2px var(--ink, #000), var(--plate-drop); background-image: var(--plate-light), var(--dith); }
+/* a figure's tile is sunk, the opposite of a control */
+.stats.tiles > div, #pane-realm .lh2:has(> span:nth-child(3)) > span, #pane-region .stats > div { box-shadow: var(--sunk); }
+@media (orientation: landscape) {
+  /* the rail's marks: each on its own plate, the open page's plate sunk and lit at the edge */
+  body:not(.choosing) .rail button { background: var(--plate-light), var(--grain, none), color-mix(in srgb, var(--panel) 85%, var(--line)); border: 1px solid var(--ink, #000); box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--bev-hi) 70%, transparent), inset -1px -1px 0 color-mix(in srgb, var(--ink, #000) 70%, transparent), var(--plate-drop); color: var(--fg); margin-bottom: 0.28em; }
+  body:not(.choosing) .rail button:hover { color: var(--fg-hi); border-color: var(--ink, #000); transform: translateY(-1px); }
+  body:not(.choosing) .rail button[aria-pressed="true"] { transform: translateY(1px); background: var(--grain, none), var(--well-deep, var(--deep)); box-shadow: var(--sunk), inset 3px 0 0 var(--accent, var(--chrome)); color: var(--accent, var(--chrome)); }
+  body:not(.choosing) .paneltabs button, body:not(.choosing) .pins button { background-image: none; box-shadow: none; transform: none; }
+}
+/* ---------- the top bar's lines and its row of people, each on a quiet badge (item 740) ----------
+   Ghosthermes, 22 Dec: "the line trends on the topline bar are also too busy, they could use a
+   background badge or something to give them some pop without adding to clutter", and the people
+   beside them may be retouched too. The badge is a WELL: the line no longer lies on the cell's sparks. */
+@media (orientation: landscape) {
+  body:not(.choosing) .top > .ticker .res .tr { background: var(--well-deep, #0b0c0d); border: 1px solid var(--ink, #000); box-shadow: var(--sunk); padding: 1px 2px; line-height: 0; text-shadow: none; }
+  body:not(.choosing) .top > .ticker .res .tr .spark { display: block; }
+  body:not(.choosing) .top > .ticker .cfticker { background: var(--well-deep, #0b0c0d); border: 1px solid var(--ink, #000); box-shadow: var(--sunk); padding: 2px 4px 1px; gap: 3px; align-self: center; }
+}
+/* (item 268) the ledger of reigns: the save list's rows; a reign's marks take the row's first line */
+.slot[data-reign] > .badges { flex-basis: 100%; }
+/* The soundtrack playground (item 707): songs on the left, what plays them on the right, the
+   parts that are sounding lit as they play. Its boxes are the card's own; only the list is new. */
+.card.stk > div { width: min(52em, 100%); max-width: 52em; }
+.stkgrid { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 0.8em 1.2em; margin: 0.6em 0; align-items: start; }
+.stkgrid .decs { grid-template-columns: minmax(0, 1fr); gap: 0.25em; }
+.stkgrid .decs button { padding: 0.15em 0.6em; line-height: 1.15; }
+#stknow { min-height: 1.4em; margin-top: 0.4em; } #stkwhere { min-height: 1.4em; }
+#stklayers { list-style: none; margin: 0.4em 0 0; padding: 0; display: grid; gap: 2px; }
+#stklayers li { display: grid; grid-template-columns: 0.6em minmax(0, 1fr) minmax(0, 1fr); gap: 0.6em; align-items: center; padding: 0.15em 0.5em; color: var(--faint-text); border-left: 3px solid var(--line2); background: color-mix(in srgb, var(--panel) 70%, var(--bg)); }
+#stklayers li i { width: 0.55em; height: 0.55em; background: var(--line2); }
+#stklayers li b { font-weight: 400; }
+#stklayers li.on { color: var(--fg); border-left-color: var(--yellow); } #stklayers li.on i { background: var(--yellow); }
+@media (max-width: 720px) { .stkgrid { grid-template-columns: minmax(0, 1fr); } }
+

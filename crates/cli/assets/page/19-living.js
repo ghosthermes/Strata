@@ -13,14 +13,14 @@
   // tools a head. Only a world of the Ground has a sphere to light; an old flat map keeps none.
   // (`dayMin`, kept with the other settings in 04-data.js: minutes of play a day, 0 for no
   // night, a setting for anyone who finds the dark side hard to read)
-  const NIGHT = { phase: null, placed: false, cv: null, img: null, pos: null, hs: null, land: null, lit: null, seats: null, built: 0, path: null, pathKey: "", dith: null };
+  const NIGHT = { phase: null, placed: false, cv: null, img: null, pos: null, hs: null, land: null, lit: null, seats: null, built: 0, path: null, pathKey: "", dith: null, lamp: null, lampImg: null, pools: 0 };
   const NIGHT_DITHER = 6;   // CSS pixels a tile below which the dark is dithered
   const nightOn = () => LOOP && dayMin > 0 && !!GR;
   // a new world: nothing kept from the last one; noon over the middle of the map, so the night
   // starts on the far side and comes round as the clock runs
   // (found when the night is first drawn, not when the world is read: the page is ready sooner)
   function nightReset() {
-    Object.assign(NIGHT, { phase: null, placed: false, cv: null, img: null, pos: null, hs: null, land: null, lit: null, seats: null, built: 0, path: null, pathKey: "", dith: null });
+    Object.assign(NIGHT, { phase: null, placed: false, cv: null, img: null, pos: null, hs: null, land: null, lit: null, seats: null, built: 0, path: null, pathKey: "", dith: null, lamp: null, lampImg: null, pools: 0 });
   }
   // where each tile lies on the sphere (from the engine, once), a hash a tile for where lights
   // fall, and each region's land
@@ -64,6 +64,46 @@
     // the seats on the dark side, each as bright as its region's tools a head
     NIGHT.seats = world.regions.map((g, r) => { const i = g.cap[1] * W + g.cap[0], d = (P[3 * i] * s[0] + P[3 * i + 1] * s[1] + P[3 * i + 2] * s[2]) / 127; return d < -0.04 ? [g.cap[0], g.cap[1], F && F.r[r] ? Math.min(1, 0.45 + F.r[r][3] / 25) : 0.6] : null; }).filter(Boolean);
     NIGHT.lit = lit; NIGHT.built++;
+    lampBuild(s);
+  }
+  // The lamps (item 681): what the light pass reads of the night, a pixel a tile. Green is how
+  // dark the tile is, blue the dusk, red the lamplight: a little at every lit tile, a pool round
+  // each town as wide as its houses are many (the seat's wider, by its tools a head), a fire at
+  // each mine and fuel works. Hunger thins a region's pools as it thins its lights. Only the
+  // night side has any.
+  function lampBuild(s) {
+    const P = NIGHT.pos, N = W * H;
+    if (!NIGHT.lamp) { NIGHT.lamp = document.createElement("canvas"); NIGHT.lamp.width = W; NIGHT.lamp.height = H; NIGHT.lampImg = NIGHT.lamp.getContext("2d").createImageData(W, H); }
+    const D = NIGHT.lampImg.data, g = NIGHT.lamp.getContext("2d"), dot = i => (P[3 * i] * s[0] + P[3 * i + 1] * s[1] + P[3 * i + 2] * s[2]) / 127;
+    for (let i = 0, o = 0; i < N; i++, o += 4) {
+      const d = dot(i);
+      D[o] = 0; D[o + 1] = 255 * gsmooth(0.1, -0.12, d); D[o + 2] = 255 * Math.max(0, 1 - Math.abs(d + 0.02) / 0.09); D[o + 3] = 255;
+    }
+    for (const i of NIGHT.lit) D[4 * i] = 70;
+    g.putImageData(NIGHT.lampImg, 0, 0);
+    NIGHT.pools = 0;
+    if (!started || !F || !GR) return;
+    livingNow();
+    g.save(); g.globalCompositeOperation = "lighter";
+    const pool = (i, rad, a) => {
+      const d = dot(i); if (d > -0.02 || a <= 0.02) return;
+      const x = i % W + 0.5, y = ((i / W) | 0) + 0.5, k = Math.min(1, (-0.02 - d) / 0.1) * a, gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, "rgba(255,0,0," + k.toFixed(3) + ")"); gr.addColorStop(0.35, "rgba(255,0,0," + (k * 0.45).toFixed(3) + ")"); gr.addColorStop(1, "rgba(255,0,0,0)");
+      g.fillStyle = gr; g.fillRect(x - rad, y - rad, 2 * rad, 2 * rad); NIGHT.pools++;
+    };
+    const fed = r => F.r[r] ? 1 - Math.min(0.9, 1.5 * Math.max(0, F.r[r][15])) : 0;
+    for (const [i, houses, mode, seat] of LIV.towns) {
+      const r = world.region[i]; if (mode === 4) continue;   // (ruins keep no lamps)
+      const tools = F.r[r] ? Math.min(1, 0.45 + F.r[r][3] / 25) : 0.6;
+      pool(i, (seat ? 2.2 : 1.3) + 0.35 * houses + (seat ? 1.5 * tools : 0), (seat ? 0.55 + 0.4 * tools : 0.35 + 0.07 * houses) * fed(r));
+    }
+    if (F.lv) { const marks = markSites(); world.regions.forEach((_, r) => { const l = F.lv[r]; if (!l || !F.r[r]) return; for (let k = 0; k < 2; k++) { const n = Math.min(marks[r][k].length, Math.ceil(l[1 + k] / MARK_PER)); for (let j = 0; j < n; j++) pool(marks[r][k][j], 1.4, 0.5); } }); }
+    g.restore();
+  }
+  function lampLayer() {
+    if (!nightOn()) return null;
+    if (!NIGHT.lamp || started && !NIGHT.placed) nightBuild();
+    return NIGHT.lamp;
   }
   // laid over the ground in each copy (groundDraw), one pixel a tile, scaled with the ground
   function nightLayer() {
@@ -99,8 +139,57 @@
   }, 400);
   // ?bench: the night's cost and where the sun stands, for tools/page/night.js
   if (BENCH) BENCH.nightTo = ph => { nightPos(); NIGHT.phase = ph; nightBuild(); drawMap(); };
-  if (BENCH) BENCH.night = () => ({ on: nightOn(), phase: NIGHT.phase, built: NIGHT.built, lit: NIGHT.lit ? NIGHT.lit.length : 0, seats: NIGHT.seats ? NIGHT.seats.length : 0, dayMin, dith: NIGHT.dith, mid: NIGHT.img ? NIGHT.img.data[4 * planeCell(mapBW / 2, mapBH / 2) + 3] : -1, midLat: NIGHT.pos ? Math.round(Math.asin(NIGHT.pos[3 * planeCell(mapBW / 2, mapBH / 2)] / 127) * 180 / Math.PI) : null });
+  if (BENCH) BENCH.night = () => ({ on: nightOn(), phase: NIGHT.phase, built: NIGHT.built, lit: NIGHT.lit ? NIGHT.lit.length : 0, pools: NIGHT.pools, seats: NIGHT.seats ? NIGHT.seats.length : 0, dayMin, dith: NIGHT.dith, mid: NIGHT.img ? NIGHT.img.data[4 * planeCell(mapBW / 2, mapBH / 2) + 3] : -1, midLat: NIGHT.pos ? Math.round(Math.asin(NIGHT.pos[3 * planeCell(mapBW / 2, mapBH / 2)] / 127) * 180 / Math.PI) : null });
 
+  // ---------- the seasons on the ground (item 684) ----------
+  // Raven, 22 Dec, on the night's lamplight: "oh! seasons!", and "at top speed itll just look like
+  // climate change time lapse". Thesis: the land shows the month, snow down from the cold ends and
+  // the heights, green in spring, straw in a dry summer, leaves turning. Counter: at speed 5 a
+  // year is two seconds, and a map that whitens and greens twice a second is a strobe (rule 388).
+  // Synthesis: the picture is drawn from the engine's own climate (each tile's mean and how far
+  // its warmest and coldest months stand from it, a cosine between them as land.rs takes the
+  // year; south of the equator six months on), and the shown season follows the calendar no
+  // faster than the eye can: the year's turn is smoothed over a second and a half of play, so a
+  // slow clock shows every season in full and the fastest shows a soft breathing about the
+  // year's mean. No rule reads any of it.
+  const SEASON = { s: null, at: null, px: null, built: 0, of: null, leaf: null, turn: 0 };
+  const SEASON_LEAF = { 8: 1, 9: 0.5, 15: 0.45, 7: 0.15 }, SEASON_STRAW = { 10: 1, 11: 0.6, 14: 0.8, 6: 0.45 }, SEASON_FRESH = { 8: 1, 9: 0.7, 10: 1, 6: 0.6, 14: 0.7, 17: 0.6, 11: 0.4, 7: 0.3 };
+  let seasonDate = null;   // ?bench: a month (0 to 12) to show the seasons at, in place of the clock's
+  const seasonNow = () => { const m = seasonDate !== null ? seasonDate : F ? F.mo + (F.d || 0) / DAYS : 0, a = 2 * Math.PI * m / 12; return [Math.cos(a), Math.sin(a)]; };
+  // the shown season moves toward the calendar's, by the play time that passed
+  function seasonTurn(ms) {
+    const u = seasonNow(); if (!SEASON.s || seasonDate !== null) { SEASON.s = u; return; }
+    const k = 1 - Math.exp(-Math.min(500, ms) / 1500); SEASON.s[0] += (u[0] - SEASON.s[0]) * k; SEASON.s[1] += (u[1] - SEASON.s[1]) * k;
+  }
+  function seasonBuild() {
+    const N = W * H, P = nightPos(); glayers([4, 5, 10]); const tm = GR.lay[4], rain = GR.lay[5], amp = GR.lay[10], D = SEASON.px = SEASON.px && SEASON.of === GR ? SEASON.px : new Uint8Array(4 * N);
+    const s = SEASON.s, dir = m => { const a = 2 * Math.PI * m / 12; return s[0] * Math.cos(a) + s[1] * Math.sin(a); };
+    // how far the north stands toward its warmest month (mid July), its spring, its dry late summer and its autumn
+    const warm = dir(6.5), spring = dir(4), dry = dir(7.8), fall = dir(9.7), up = x => Math.max(0, x) ** 1.5;
+    for (let i = 0, o = 0; i < N; i++, o += 4) {
+      const north = P[3 * i] >= 0 ? 1 : -1, a = amp[i], t = tm[i] + a * warm * north, b = GR.g21[i], land = GR.h8[i] > 0, some = Math.min(1, a / 8);
+      let sn = 0, tint = 0, kind = 0, fresh = 0;
+      if (land && !GR.lake[i]) {
+        // snow where the month's mean is under a degree or two, thin where little falls
+        sn = Math.max(0, Math.min(1, (1.5 - t) / 5)) * Math.min(1, 0.35 + rain[i] / 400);
+        const lf = (SEASON_LEAF[b] || 0) * up(fall * north), st = (SEASON_STRAW[b] || 0) * up(dry * north);
+        if (lf >= st) { tint = lf * some; kind = 1; } else tint = st * some;
+        fresh = (SEASON_FRESH[b] || 0) * up(spring * north) * some;
+      } else sn = Math.max(0, Math.min(1, (-2.5 - t) / 5));
+      D[o] = 255 * sn; D[o + 1] = 255 * Math.min(1, tint); D[o + 2] = 255 * kind; D[o + 3] = 255 * Math.min(1, fresh);
+    }
+    SEASON.of = GR; SEASON.at = s.slice(); SEASON.built++; SEASON.turn = performance.now();
+  }
+  // built again when the shown season has moved a little (about four days of a slow year), a few times a second at most
+  function seasonLayer() {
+    if (!SEASON.s) SEASON.s = seasonNow();
+    if (!timer || seasonDate !== null) SEASON.s = seasonNow();   // (stopped, the map shows the date it stands on)
+    const moved = !SEASON.at || SEASON.of !== GR ? 9 : Math.hypot(SEASON.s[0] - SEASON.at[0], SEASON.s[1] - SEASON.at[1]);
+    if (moved > 0.03 && (moved > 1 || performance.now() - SEASON.turn > 200)) seasonBuild();
+    return SEASON;
+  }
+  if (BENCH) BENCH.seasonTo = m => { seasonDate = m; SEASON.at = null; drawMap(); };
+  if (BENCH) BENCH.season = () => { const D = SEASON.px; let snow = 0, tint = 0, fresh = 0; if (D) for (let o = 0; o < D.length; o += 4) { if (D[o] > 127) snow++; if (D[o + 1] > 60) tint++; if (D[o + 3] > 60) fresh++; } return { built: SEASON.built, s: SEASON.s, snow, tint, fresh }; };
   // ---------- the living map (M8 slice 4): weather (item 75) ----------
   // Raven, 4 Dec: "I want more dynamic weather events". Thesis (the ground prototype): clouds
   // drifting over the map, for atmosphere. Counter (her rule: motion follows change, and
@@ -122,7 +211,7 @@
   const WX_FAST = 4;   // the speed from which moving systems are not drawn
   const WXG = 24;      // cells a side of the grid the sphere's tiles are sorted into
   const wxOnNow = () => LOOP && wxOn && !!GR;
-  function wxReset() { Object.assign(WX, { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" }); }
+  function wxReset() { WX.sky = null; WX.skyOn = false; WX.nsky = 0; Object.assign(WX, { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" }); }
   // the engine's week, read again only when it has moved on
   function wxPull() {
     const at = X.weather_at();
@@ -169,6 +258,12 @@
     const D = WX.img.data, dith = cw < NIGHT_DITHER, T = wxDay();
     for (let k = 0; k < WX.np; k++) D[4 * WX.painted[k] + 3] = 0;
     WX.np = 0;
+    // (item 685) where the ground is lit on the graphics card the moving systems are not painted
+    // a flat tile each: their thickness is handed to the light pass (cloud in red, dust in green,
+    // blizzard in blue), which draws them as lit cloud with rain, blown dust and driven snow
+    const sky = WX.skyOn = GL === "terrain" && SL[0] && !!seaGL();
+    if (sky && !WX.sky) { WX.sky = new Uint8Array(4 * W * H); WX.skyAt = new Int32Array(W * H); WX.nsky = 0; }
+    if (WX.sky) { for (let k = 0; k < WX.nsky; k++) { const o = 4 * WX.skyAt[k]; WX.sky[o] = WX.sky[o + 1] = WX.sky[o + 2] = WX.sky[o + 3] = 0; } WX.nsky = 0; }
     // far off, a dither of tiles; near, each tile its own even shade (as the night)
     const put = (i, col, a) => {
       if (dith) a = a > GBAYER[(((i / W) | 0) & 3) * 4 + ((i % W) & 3)] * 255 ? Math.max(a, 150) : 0;
@@ -206,26 +301,29 @@
         else if (kind === 1) { const along = ny / R, across = ex / R - 0.25 * along * along; dens = Math.exp(-((across / 0.14) ** 2)) * (1 - Math.abs(along)) * (0.5 + 0.8 * wxNoise(ex / 120, ny / 120, age * 0.5, seed)); }
         else dens = (1 - d) * 1.5 * wxNoise(ex / 90, ny / 90, age * 0.6, seed);
         dens *= str;
-        if (dens > 0.12) put(i, col, Math.min(1, (dens - 0.12) / 0.5) * 190 + 30);
+        if (sky) { if (dens > 0.04) { const o = 4 * i, v = Math.min(255, dens * 190); if (!WX.sky[o + 3]) { WX.sky[o + 3] = 255; WX.skyAt[WX.nsky++] = i; } const c = o + (kind === 3 ? 1 : kind === 4 ? 2 : 0); if (v > WX.sky[c]) WX.sky[c] = v; } }
+        else if (dens > 0.12) put(i, col, Math.min(1, (dens - 0.12) / 0.5) * 190 + 30);
       });
     }
-    WX.moving = WX.np - before;
+    WX.moving = WX.np - before + (sky ? WX.nsky : 0);
     WX.cv.getContext("2d").putImageData(WX.img, 0, 0);
-    WX.built++; WX.key = WX.at + "|" + dith + "|" + (speed < WX_FAST);
+    WX.built++; WX.key = WX.at + "|" + dith + "|" + (speed < WX_FAST) + "|" + sky;
   }
   // laid over the ground in each copy (groundDraw), one pixel a tile, under the night
   function weatherLayer() {
     if (!wxOnNow() || !F) return null;
     const pulled = wxPull();
     if (!WX.j) return null;
-    if (pulled || WX.key !== WX.at + "|" + (cw < NIGHT_DITHER) + "|" + (speed < WX_FAST)) wxBuild();
+    if (pulled || WX.key !== WX.at + "|" + (cw < NIGHT_DITHER) + "|" + (speed < WX_FAST) + "|" + (GL === "terrain" && SL[0] && !!seaGL())) wxBuild();
     return WX.np ? WX.cv : null;
   }
+  // the moving systems' thickness for the light pass, or null where they are painted flat or hidden
+  const skyLayer = () => wxOnNow() && F && WX.j && WX.skyOn && WX.sky ? WX.sky : null;
   // while the clock runs, the weather moves on a few times a second; paused, nothing is drawn
   setInterval(() => {
     if (!timer || !wxOnNow() || !F || document.hidden) return;
     wxPull(); if (!WX.j) return;
-    if (speed >= WX_FAST && WX.key === WX.at + "|" + (cw < NIGHT_DITHER) + "|false") return;
+    if (speed >= WX_FAST && WX.key.startsWith(WX.at + "|" + (cw < NIGHT_DITHER) + "|false")) return;
     wxBuild(); mapSoon();
   }, 150);
   // what the weather has cost a region's harvest in its year, and what it does to its roads and
@@ -300,7 +398,7 @@
     SIGN_PAL = { S: dim, D: line, r: pk("red"), C: line2, M: faint, P: fg, F: pk("red"), R: ROOF[2], W: WALL, T: ROOF[3], G: stone };
     WAY.sprites.clear();
   }
-  function livingReset() { nightReset(); wayReset(); wxReset(); tradeReset(); movesReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
+  function livingReset() { SEASON.s = null; SEASON.at = null; nightReset(); wayReset(); wxReset(); tradeReset(); movesReset(); Object.assign(LIV, { sites: null, F: null, towns: null, armies: null }); }
   const chord = (P, a, b) => Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]) / 127;
   // each region's places, best first: its seat, then the land a town would grow on
   function townSites() {
@@ -485,6 +583,7 @@
     }
   }
   // ?bench: what the living map holds, for tools/page/living.js
+  if (BENCH) BENCH.worksPx = () => LIV.worksPx || null;
   if (BENCH) BENCH.living = () => {
     if (!GR || !F) return null;
     livingNow();
@@ -770,11 +869,14 @@
     ["..CCCC..", ".CCCCCC.", ".WWWWWW.", ".WNWWNW.", ".WWDDWW."],   // atelier: a glass dome
     ["...D....", "..DDD...", "...D....", "GGGGGGG.", "GNGNGNG."],   // archive: a mast over a store
   ];
+  const WORKS_LAMP = { 1: [[4, 0], [0, 0]], 2: [[4, 1], [0, 3]] };
   // one picture at p pixels a dot, kept: a dark edge round it so it reads on any ground
   // (on a page's dark panel the coal and iron would vanish: a picture for the page lifts them)
   function sprite(kind, p, mode, night, lift) {
     const key = kind + "|" + p + "|" + mode + "|" + night + "|" + !!lift; let c = WAY.sprites.get(key); if (c) return c;
-    const S8 = SPRITE[kind], k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], pal = lift ? Object.assign({}, SPAL, SPAL_LIFT) : SPAL;
+    // (item 744: by night a fuel works and a mine show a lamp at the shed door and one on the stack or the headframe; by day those dots are as drawn)
+    const lamps = night ? WORKS_LAMP[kind] : null, S8 = lamps ? SPRITE[kind].map((row, r) => [...row].map((ch, q) => lamps.some(l => l[0] === r && l[1] === q) ? "N" : ch).join("")) : SPRITE[kind];
+    const k = night ? 0.42 : 1, roof = ROOF[mode] || ROOF[4], pal = lift ? Object.assign({}, SPAL, SPAL_LIFT) : SPAL;
     const kk = c3 => c3.map(v => Math.round(v * k));
     c = isoPic(S8, ch => ch === "N" ? (night ? LIT : kk(pal.D)) : ch === "O" ? FIRE : kk(ch === "R" ? roof : pal[ch]), p, 3);
     WAY.sprites.set(key, c); return c;
@@ -831,7 +933,11 @@
   // the mines and fuel works, and the shops beside the towns, drawn with the towns
   function livingWorks(ctx) {
     if (cw < BUILD_NEAR || !GR || !F.lv) return;
-    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites();
+    // (item 743: a mine or a fuel works out on the land is drawn a step smaller than a town's
+    // blocks. At the towns' own unit one works stood as large as the town beside it, since a town
+    // at the middle zooms is a single block; the movers were scaled down for the same reason.)
+    const u = livUnit(), pt = Math.max(1, Math.round(u / 2)), p = Math.max(1, pt - 1), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites();
+    LIV.worksPx = [pt, p];
     const put = (i, kind, mode, dx, dy) => {
       const night = livingDark(sun, i) < -0.04, c = sprite(kind, p, mode, night);
       upright(ctx, (i % W + 0.5) * cw, (((i / W) | 0) + 0.5) * chh, () => { LIV.drawn[3]++; ctx.drawImage(c, Math.round(dx * u - c.width / 2), Math.round(dy * u - c.height)); }, 10 * u);
@@ -932,7 +1038,7 @@
       // phase is its own (a caravan added does not move the others)
       for (let k = 0; k < n; k++) {
         let c = 0, pick = goods[0]; for (const x of goods) { c += x[1]; if (c >= (k + 0.5) / n * worth) { pick = x; break; } }
-        cars.push([way, pick[0], pick[2], ghash(a * 977 + b * 13 + k, 61), kind, pace, li]);
+        cars.push([way, pick[0], pick[2], ghash(a * 977 + b * 13 + k, 61), kind, pace, li, Math.max(1, Math.round(worth / n / (sea ? SHIP_LOAD : CAR_LOAD)))]);   // (the last: the loads this one stands for, its file's length)
       }
     });
     TRADE.carsKey = key; return (TRADE.cars = cars);
@@ -958,27 +1064,79 @@
   }
   // whether the caravans are on the map now: on the living map's ground, as near as its roads
   const tradeCarsOn = () => LOOP && started && !!GR && !!F && GL === "terrain" && !chartOn() && !!SL[2] && cw >= ROADS_NEAR;
+  // How large a mover stands (item 730; Raven, 22 Dec 2026, of the people and vehicles on the
+  // map: "they are too large in scale for their representation on the map, even if we're not
+  // shooting for 1:1, it doesnt have verisimilitude yet. and i'd like it to"). Thesis: a cart is
+  // drawn the way the buildings are, at the buildings' own unit, so it reads at any zoom. Counter:
+  // a cart then stands as large as a works and a walker as tall as a town, and a busy road looks
+  // like a quiet one with bigger toys on it. Synthesis: what a mover is drawn as follows the zoom,
+  // and it is always smaller than the buildings. Far out there is no single cart or person: a
+  // caravan is a few grains moving along the road. Nearer, it is a file of small wagons, a wagon
+  // for every CAR_LOAD it carries, so a busy road is a long file and not a large cart. Only at the
+  // closest zoom is each drawn as a thing, at half the buildings' unit. People are counted the
+  // same way: grains, then a knot of small figures, then the counted figure. Each keeps to the
+  // road's line, casts a small shadow, carries a lamp by night, and a ship leaves a wake.
+  const MOVER_MID = 10, MOVER_NEAR = 18;   // CSS pixels a tile at which movers become convoys, then single things
+  const moverTier = () => cw < MOVER_MID ? 0 : cw < MOVER_NEAR ? 1 : 2;
+  const FILE_MOST = 5;                     // wagons in one file at most
+  // where a way stands `d` tiles along it: [x, y, the way it runs there]
+  function wayAt(way, d) {
+    d = Math.max(0, Math.min(way.len, d));
+    const A = way.at; let lo = 0, hi = A.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (A[m] <= d) lo = m; else hi = m; }
+    const f = A[hi] > A[lo] ? (d - A[lo]) / (A[hi] - A[lo]) : 0;
+    return [way.xs[lo] + (way.xs[hi] - way.xs[lo]) * f, way.ys[lo] + (way.ys[hi] - way.ys[lo]) * f, way.xs[hi] - way.xs[lo], way.ys[hi] - way.ys[lo]];
+  }
+  const wetAt = (x, y) => { const i = Math.min(H - 1, Math.max(0, y | 0)) * W + ((((x | 0) % W) + W) % W); return !!GR && GR.h8[i] <= 0 && !GR.lake[i]; };
   // drawn on the sparks' canvas, which is drawn again a frame at a time: the map beneath is not
   function tradeCaravans(ctx) {
     if (!tradeCarsOn()) return;
     const cars = tradeCars(); if (!cars.length) return;
-    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, drawnCars = [];
-    for (const [way, g, fwd, ph, kind, pace] of cars) {
+    const tier = moverTier(), u = livUnit(), p = Math.max(1, Math.round(u / 4)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, drawnCars = [];
+    const g1 = Math.max(2, Math.round(cw / 4)), q = Math.max(1, Math.round(cw / 7)), lamp = "rgb(" + LIT.join(",") + ")";
+    for (const [way, g, fwd, ph, kind, pace, , file] of cars) {
       let s = (TRADE.t * pace / way.len + ph) % 1; if (fwd) s = 1 - s;   // (each way runs from the second seat to the first)
-      const d = s * way.len, A = way.at; let lo = 0, hi = A.length - 1;
-      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (A[m] <= d) lo = m; else hi = m; }
-      const f = A[hi] > A[lo] ? (d - A[lo]) / (A[hi] - A[lo]) : 0;
-      let x = way.xs[lo] + (way.xs[hi] - way.xs[lo]) * f; const y = way.ys[lo] + (way.ys[hi] - way.ys[lo]) * f;
-      x = ((x % W) + W) % W;
+      const d = s * way.len, dir = fwd ? -1 : 1;
+      const [x0, y, wdx, wdy] = wayAt(way, d), x = ((x0 % W) + W) % W;
       const sx = x * cw, sy = y * chh; if (!seen(sx, sy, 24)) continue;
-      // facing the way it goes, as the copy is seen
+      const i = Math.min(H - 1, y | 0) * W + (x | 0), night = livingDark(sun, i) < -0.04, col = C(GOOD_INK[g]);
+      TRADE.drawn++; if (BENCH) TRADE.at.push(Math.round(sx) + "," + Math.round(sy));
+      if (tier < 2) {
+        // a file behind the leader, each a grain (far) or a small wagon (nearer), on the road's own line
+        const n = kind === 2 ? 1 : Math.max(1, Math.min(FILE_MOST, file || 1)), gap = (tier ? 3 * q + 1 : g1 + 1) / cw;
+        for (let k = 0; k < n; k++) {
+          const [fx0, fy] = wayAt(way, d - dir * k * gap), fx = Math.round((((fx0 % W) + W) % W) * cw), py = Math.round(fy * chh);
+          if (!tier) {
+            ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(fx - (g1 >> 1), py - (g1 >> 1) + 1, g1, g1);
+            ctx.fillStyle = night && !k ? lamp : kind === 2 ? C("fg") : col; ctx.fillRect(fx - (g1 >> 1), py - (g1 >> 1), g1, g1);
+          } else if (kind === 2) {
+            // a small hull under one sail in its load's ink, and the wake behind it
+            const L = Math.hypot(wdx * cw, wdy * chh) || 1, bx = -dir * wdx * cw / L, by = -dir * wdy * chh / L;
+            ctx.fillStyle = "rgba(255,255,255,0.35)"; for (let w = 1; w <= 3; w++) ctx.fillRect(Math.round(fx + bx * w * 2 * q), Math.round(py + by * w * 2 * q), q, q);
+            ctx.fillStyle = INKS; ctx.fillRect(fx - 2 * q, py, 4 * q, q);
+            ctx.fillStyle = night ? rgbs(hex(col), 0.5) : col; ctx.fillRect(fx - q, py - 2 * q, 2 * q, 2 * q);
+          } else {
+            ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(fx - q, py + 1, 2 * q + 1, q);                     // its shadow on the road
+            ctx.fillStyle = INKS; ctx.fillRect(fx - q, py, 2 * q, 1);                                           // the bed
+            ctx.fillStyle = night ? rgbs(hex(col), 0.5) : kind === 1 && !k ? "rgb(" + SPAL.K.join(",") + ")" : col; ctx.fillRect(fx - q, py - q, 2 * q, q);   // the load (a train's engine leads)
+            if (night && !k) { ctx.fillStyle = lamp; ctx.fillRect(fx, py - q, 1, 1); }
+          }
+        }
+        continue;
+      }
+      // the closest zoom: the vehicle itself, at half the buildings' unit
       // turned to its lane: side on along a way that runs across the screen, end on along one that
       // runs up or down it (four headings: each pair is one picture and its mirror)
-      const ddx = (way.xs[hi] - way.xs[lo]) * (fwd ? -1 : 1), ddy = (way.ys[hi] - way.ys[lo]) * (fwd ? -1 : 1), end = Math.abs(ddy) > Math.abs(ddx) * 1.2;
+      const ddx = wdx * dir, ddy = wdy * dir, end = Math.abs(ddy) > Math.abs(ddx) * 1.2;
       const east = end ? ddy >= 0 : ddx >= 0, turn = east === FLIP;
-      const i = Math.min(H - 1, y | 0) * W + (x | 0), night = livingDark(sun, i) < -0.04, c = carSprite(kind, p, C(GOOD_INK[g]), night, end);
+      const c = carSprite(kind, p, col, night, end);
       drawnCars.push([Math.round(sx), Math.round(sy), c.width, c.height]);
-      upright(ctx, Math.round(sx), Math.round(sy), () => { if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.ay + p); TRADE.drawn++; if (BENCH) TRADE.at.push(Math.round(sx) + "," + Math.round(sy)); }, 24);
+      upright(ctx, Math.round(sx), Math.round(sy), () => {
+        if (kind === 2) { const L = Math.hypot(ddx * cw, ddy * chh) || 1; ctx.fillStyle = "rgba(255,255,255,0.3)"; for (let w = 1; w <= 4; w++) ctx.fillRect(Math.round(-ddx * cw / L * (c.width / 2 + w * 2 * p)) * (FLIP ? -1 : 1), Math.round(-ddy * chh / L * (c.width / 2 + w * 2 * p)) * (FLIP ? -1 : 1), p, p); }
+        else { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-Math.round(c.width / 2) + p, p, c.width - p, p); }
+        if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.ay + p);
+        if (night) { ctx.fillStyle = lamp; ctx.fillRect(Math.round(c.width / 2) - p, -p, p, p); }
+      }, 24);
     }
     townsOver(ctx, drawnCars);
   }
@@ -1032,7 +1190,7 @@
       if (!way) { way = TRADE.land.get(to * 1000 + from); back = false; }
       if (!way || Math.abs(way.ys[0] - way.ys[way.ys.length - 1]) > 90) { way = seatLine(from, to); back = false; }
       const k = Math.min(WALK_MAX, Math.ceil(n / WALK_LOAD)), ink = why === 4 ? "war" : F.r[from] && F.r[from][14] ? "own" : "mode" + (F.r[from] ? F.r[from][0] : 4);
-      for (let q = 0; q < k; q++) out.push([way, back, ghash(from * 977 + to * 13 + q * 7 + why, 67), ink]);
+      for (let q = 0; q < k; q++) out.push([way, back, ghash(from * 977 + to * 13 + q * 7 + why, 67), ink, Math.max(2, Math.min(6, Math.round(n / k / 8)))]);   // (the last: how many figures stand for it when drawn as a knot)
     }
     MOVES.wkey = MOVES.key; return (MOVES.walkers = out);
   }
@@ -1057,18 +1215,36 @@
   function livingWalkers(ctx) {
     if (!walkersOn()) return;
     const ws = moveWalkers(); if (!ws.length) return;
-    const u = livUnit(), p = Math.max(1, Math.round(u / 2)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, step = Math.floor(TRADE.t * 3) % 2;
-    for (const [way, back, ph, ink] of ws) {
+    const tier = moverTier(), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, step = Math.floor(TRADE.t * 3) % 2;
+    const g1 = Math.max(1, Math.round(cw / 5)), q = Math.max(1, Math.round(cw / 9)), p = cw >= 30 ? 3 : 2;   // (the figure's unit at the closest zoom: `walkSprite` draws at six tenths of it)
+    for (const [way, back, ph, ink, knot] of ws) {
       let s = (TRADE.t * WALK_PACE / way.len + ph) % 1; if (back) s = 1 - s;
-      const d = s * way.len, A = way.at; let lo = 0, hi = A.length - 1;
-      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (A[m] <= d) lo = m; else hi = m; }
-      const f = A[hi] > A[lo] ? (d - A[lo]) / (A[hi] - A[lo]) : 0;
-      let x = way.xs[lo] + (way.xs[hi] - way.xs[lo]) * f; const y = way.ys[lo] + (way.ys[hi] - way.ys[lo]) * f;
-      x = ((x % W) + W) % W;
+      const [x0, y, wdx] = wayAt(way, s * way.len), x = ((x0 % W) + W) % W;
       const sx = x * cw, sy = y * chh; if (!seen(sx, sy, 24)) continue;
-      const east = (way.xs[hi] - way.xs[lo]) * (back ? -1 : 1) >= 0, turn = east === FLIP;
-      const i = Math.min(H - 1, y | 0) * W + (x | 0), night = livingDark(sun, i) < -0.04, c = walkSprite(step, p, walkInk(ink), night);
-      upright(ctx, Math.round(sx), Math.round(sy), () => { if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.height + p); MOVES.drawn++; }, 24);
+      const i = Math.min(H - 1, y | 0) * W + (x | 0), night = livingDark(sun, i) < -0.04, col = walkInk(ink), X0 = Math.round(sx), Y0 = Math.round(sy);
+      MOVES.drawn++;
+      // over open water they are a boat's load, not people standing on the sea
+      if (wetAt(x, y)) {
+        const b = tier ? q : g1;
+        ctx.fillStyle = INKS; ctx.fillRect(X0 - 2 * b, Y0, 4 * b, b);
+        ctx.fillStyle = night ? rgbs(hex(col), 0.5) : col; ctx.fillRect(X0 - b, Y0 - b, 2 * b, b);
+        continue;
+      }
+      if (tier < 2) {
+        // a knot of people: grains far out, small figures nearer, a figure for so many heads
+        const n = tier ? knot || 3 : Math.min(3, knot || 2), w = tier ? q : g1, h = tier ? 2 * q : g1;
+        for (let k = 0; k < n; k++) {
+          const ox = Math.round((ghash(k * 31 + 5, (ph * 1000) | 0) - 0.5) * (tier ? 5 * q : 3 * g1)), oy = Math.round((ghash(k * 17 + 3, (ph * 977) | 0) - 0.5) * (tier ? 3 * q : 2 * g1));
+          // (each figure of a knot keeps its own step, a pixel's bob on the caravans' clock, so a crowd walks and does not slide)
+          const bob = tier && (Math.floor(TRADE.t * 3 + k * 0.37 + ph * 7) & 1) ? 1 : 0;
+          ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(X0 + ox, Y0 + oy - h + 1, w + 1, h);
+          ctx.fillStyle = night ? rgbs(hex(col), 0.5) : col; ctx.fillRect(X0 + ox, Y0 + oy - h - bob, w, h);
+        }
+        continue;
+      }
+      const east = wdx * (back ? -1 : 1) >= 0, turn = east === FLIP;
+      const c = walkSprite(step, p, col, night);
+      upright(ctx, X0, Y0, () => { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-Math.round(c.width / 2) + 1, 0, c.width - 1, 1); if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.height + 1); }, 24);
     }
   }
   // who came and went last year, by reason: [came, went, came by reason, went by reason]
@@ -1384,7 +1560,7 @@
   // (24-projection.js, Raven 12 Dec: a preview alone was "kinda useless"); the night can be
   // softer; and the interface takes a text size, a denser layout and a calm mode with less
   // motion. Kept on this device.
-  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1 };
+  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1 };
   try { Object.assign(VIEW, JSON.parse(localStorage.getItem("strata-view") || "{}")); } catch (e) {}
   function viewApply() {
     const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis);
@@ -1400,7 +1576,7 @@
     c.innerHTML = '<div><h2>View</h2>' +
       (LOOP && W ? '<h3>Projection</h3><div class="muted">' + rich("How the play map lays the round world flat. Its own projection keeps every tile the same size and has no edge; the globe shows the world as it is; the plain rectangle and the Mercator are the atlas's. Towns, names, clicks and the rest follow the one chosen. Kept on this device.") + '</div><div class="row" id="vw-proj">' + projs.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '">' + t + "</button>").join("") + "</div>" + (PJ && PJ.fail ? '<div class="muted small">' + esc("This browser cannot draw the other projections (it lacks WebGL 2).") + "</div>" : "") : "") +
       (world && world.geo ? '<h3>Names on the map</h3><div class="row">' + opt("geo", 1, "Realms, seas, ranges and rivers") + opt("geo", 0, "Realms only") + "</div>" : "") +
-      '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
+      '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="row"><span class="muted">Pointer light</span>' + opt("lamp", 1, "On") + opt("lamp", 0, "Off") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
       '<h3>Interface</h3><div class="row"><span class="muted">Text</span>' + opt("uis", 0.9, "Smaller") + opt("uis", 1, "As made") + opt("uis", 1.15, "Larger") + opt("uis", 1.3, "Largest") + "</div>" +
       '<div class="row"><span class="muted">Layout</span>' + opt("dense", 0, "Roomy") + opt("dense", 1, "Dense") + "</div>" +
       '<div class="row"><span class="muted">Motion</span>' + opt("calm", 0, "As made") + opt("calm", 1, "Calm") + "</div>" +

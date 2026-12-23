@@ -369,18 +369,20 @@
     // behind a name. Seas at every zoom, ranges and lakes a step in, rivers a step further.
     const GEO = world.geo; geoDrawn = 0;
     if (GEO && VIEW.geo !== 0) {   // (it can be put away in View)
-      const put = (x, y, words, size, space, ink, alpha) => {
-        ctx.font = size + "px " + C("font-display"); letter(space);
+      // (on the plate before a game, item 686, water is lettered as an atlas letters it: in the book face's italic, in the sea's own ink)
+      const plate = document.body.classList.contains("plate"), wet = plate ? "#" + hex(C("blue")).map((v, i) => Math.round(v * 0.45 + hex(C("fg"))[i] * 0.55).toString(16).padStart(2, "0")).join("") : C("fg");
+      const put = (x, y, words, size, space, ink, alpha, water) => {
+        ctx.font = water && plate ? "italic " + (size + 2) + "px " + C("font-editorial") : size + "px " + C("font-display"); letter(space);
         const X = Math.round((x + 0.5) * cw), Y = Math.round((y + 0.5) * chh), w = ctx.measureText(words).width + 14, hh = size * 0.5 + 4, box = [X - w / 2, Y - hh, X + w / 2, Y + hh];
         if (!free(box)) return; placed.push(box); geoDrawn++;
         upright(ctx, X, Y, () => { ctx.globalAlpha = alpha; ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.lineWidth = 3; ctx.strokeText(words, 0, 0); ctx.fillStyle = ink; ctx.fillText(words, 0, 0); ctx.globalAlpha = 1; });
       };
-      GEO.seas.forEach(([x, y, nm, reach], k) => put(x, y, (nm + (k < 2 && reach >= 14 ? " Ocean" : " Sea")).toUpperCase(), 13, "5px", C("fg"), 0.6));
+      GEO.seas.forEach(([x, y, nm, reach], k) => put(x, y, (nm + (k < 2 && reach >= 14 ? " Ocean" : " Sea")).toUpperCase(), 13, "5px", wet, plate ? 0.85 : 0.6, true));
       if (zoom >= 1.3) {
         GEO.ranges.forEach(([x, y, nm]) => put(x, y, (nm + " Range").toUpperCase(), 11, "3px", C("fg"), 0.8));
-        GEO.lakes.forEach(([x, y, nm]) => put(x, y + 1.6, "Lake " + nm, 12, "1px", C("fg"), 0.8));
+        GEO.lakes.forEach(([x, y, nm]) => put(x, y + 1.6, "Lake " + nm, 12, "1px", wet, 0.8, true));
       }
-      if (zoom >= 1.7) GEO.rivers.forEach(([x, y, nm]) => put(x, y - 1.4, nm + " River", 12, "1px", C("fg"), 0.8));
+      if (zoom >= 1.7) GEO.rivers.forEach(([x, y, nm]) => put(x, y - 1.4, nm + " River", 12, "1px", wet, 0.8, true));
       ctx.font = "16px " + C("font-display");
     }
     if (zoom >= 2.2) {
@@ -470,23 +472,25 @@
   // plate behind it. Bone when it is yours, ash when it is another realm's.
   const workSprites = new Map();
   // k: courses of the sign standing (5 when finished); the rest is scaffold, every other dot
-  function workSprite(kind, k, mine, px) {
-    const key = kind + "|" + k + "|" + mine + "|" + px + "|" + theme;
+  function workSprite(kind, k, mine, px, night) {
+    const key = kind + "|" + k + "|" + mine + "|" + px + "|" + theme + "|" + !!night;
     let c = workSprites.get(key); if (c) return c;
     if (workSprites.size > 240) workSprites.clear();
-    const sg = WORK_SIGN[kind], ink = hex(C(mine ? "fg" : "dim")), sc = hex(C("faint"));
-    const rows = sg.map((r, j) => [...r].map((ch, i) => ch !== "#" ? "." : j >= 5 - k ? "W" : (i + j) % 2 === 0 ? "S" : ".").join(""));
-    c = isoPic(rows, ch => ch === "W" ? ink : sc, px, 2);
+    // (item 744: on the night side a work stands dark as the houses do, with one lamp burning in it once it is finished)
+    const sg = WORK_SIGN[kind], dimk = night ? 0.42 : 1, ink = hex(C(mine ? "fg" : "dim")).map(v => Math.round(v * dimk)), sc = hex(C("faint")).map(v => Math.round(v * dimk)), lit = hex(C("yellow"));
+    let lamp = null; if (night && k === 5) { let bd = 99; sg.forEach((r, j) => [...r].forEach((ch, i) => { const d = Math.abs(j - 3) + Math.abs(i - 2); if (ch === "#" && d < bd) { bd = d; lamp = [j, i]; } })); }
+    const rows = sg.map((r, j) => [...r].map((ch, i) => ch !== "#" ? "." : lamp && lamp[0] === j && lamp[1] === i ? "L" : j >= 5 - k ? "W" : (i + j) % 2 === 0 ? "S" : ".").join(""));
+    c = isoPic(rows, ch => ch === "L" ? lit : ch === "W" ? ink : sc, px, 2);
     workSprites.set(key, c);
     return c;
   }
   function workMarks(ctx) {
-    const px = Math.max(1, Math.round(Math.min(cw, chh) / 6.4));
+    const px = Math.max(1, Math.round(Math.min(cw, chh) / 6.4)), sun = LOOP && nightOn() && NIGHT.phase !== null ? sunDir() : null;
     for (const [cell, kind, built, reg, done] of F.wk || []) {
       const x = cell % W, y = Math.floor(cell / W); if (!WORK_SIGN[kind]) continue;
       // a work going up rises out of its scaffold, a row of its sign for every fifth of its
       // months done (item 63: what is drawn is how far the builders have got)
-      const mine = !!(F.r[reg] && F.r[reg][14]), k = built ? 5 : Math.min(4, Math.floor((done || 0) * 5)), pic = workSprite(kind, k, mine, px);
+      const mine = !!(F.r[reg] && F.r[reg][14]), k = built ? 5 : Math.min(4, Math.floor((done || 0) * 5)), pic = workSprite(kind, k, mine, px, !!sun && livingDark(sun, cell) < -0.04);
       upright(ctx, Math.round(x * cw + cw / 2), Math.round(y * chh + chh / 2), () => {
         ctx.globalAlpha = built ? (mine ? 1 : 0.75) : 0.8;
         ctx.drawImage(pic, -Math.round(pic.fw / 2) - pic.ax, Math.round(2.5 * px) - pic.ay);
@@ -557,6 +561,8 @@
       chartSplot = { cv, key, w: nx * B, h: ny * B };
     }
     const sm = ctx.imageSmoothingEnabled;
+    // (where the plate is drawn, item 686, the wash, the realms' edges and the pick are in it)
+    if (wash && document.body.classList.contains("plate")) { plateRivers(ctx); return; }
     if (wash) {
       // one pixel a tile; the realm picked is laid on heavier than the rest (item 486)
       const pol = F.seat ? F.seat.polity : -1, k = cols.join("") + pol + F.r.map(x => x[1]).join(",");

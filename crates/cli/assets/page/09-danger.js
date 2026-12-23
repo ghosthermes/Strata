@@ -148,6 +148,9 @@
   // The game can run under a window now. A question's strip keeps its count of months true, and a
   // question that lapsed while its window stood open takes the window with it.
   setInterval(() => {
+    // (item 673, the Wuliuan playtest) a small question that comes with only a note in the corner
+    // changes nothing on the card, so nothing woke the button that holds it on the right edge
+    if (started) waitLook();
     const c = $("card"), box = c.firstElementChild; if (!started || !box || !c.classList.contains("float") || !box.querySelector(":scope > .dil")) return;
     const p = F.seat && F.seat.pending;
     if (!p || !(p.answer < 0) || (box.dataset.q && box.dataset.q !== F.y + "|" + p.title)) { c.hidden = true; return; }
