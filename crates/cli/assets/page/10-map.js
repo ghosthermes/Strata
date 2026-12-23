@@ -680,7 +680,31 @@
       if (cells.length) bursts.push({ cells, col: taker === (F.seat && !F.seat.over ? F.seat.polity : -1) ? C("fg") : pigmentOf(taker), left: 10, pure: true });
     });
     frontWas = now;
+    // where each line stood, month by month, for its pace (item 640)
+    const mo = F.y * 12 + (F.mo || 0), live = new Set();
+    (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q, x]) => {
+      const k = p + ":" + q; live.add(k); let h = frontPast.get(k); if (!h) frontPast.set(k, h = []);
+      if (h.length && h[h.length - 1][0] > mo) h.length = 0;   // (a game loaded from an earlier day)
+      if (h.length && h[h.length - 1][0] === mo) h[h.length - 1][1] = x; else h.push([mo, x]);
+      if (h.length > PACE_MONTHS + 1) h.splice(0, h.length - PACE_MONTHS - 1);
+    }));
+    for (const k of frontPast.keys()) if (!live.has(k)) frontPast.delete(k);
   }
+  // How fast a line is going (item 640). Thesis: one arrow at the middle of a moved line, longer the
+  // further it stands from the border. Counter: the crossed ground already says where the line
+  // stands; what the map does not say is whether it is still going, and which way. A line pushed
+  // deep and now being rolled back carried an arrow pointing the wrong way. Synthesis: the arrows
+  // read the line's change over the last PACE_MONTHS months. Heads stand along the line pointing
+  // the way it has been moving, one to three deep by how fast, in the ink of the side advancing.
+  // A line that has not moved carries none.
+  const PACE_MONTHS = 3, PACE_STEPS = [0.03, 0.08, 0.16];
+  const frontPast = new Map();
+  // a line's change over the last months: positive when the first realm of the pair is advancing; null with no month behind it
+  function frontPace(p, q) {
+    const h = frontPast.get(p + ":" + q); if (!h || h.length < 2) return null;
+    return h[h.length - 1][1] - h[0][1];
+  }
+  const paceSize = d => { const a = Math.abs(d); return a >= PACE_STEPS[2] ? 3 : a >= PACE_STEPS[1] ? 2 : a >= PACE_STEPS[0] ? 1 : 0; };
   function warMarks(ctx) {
     const hb = F.held_by || [];
     ctx.save(); ctx.lineWidth = Math.max(1, cw / 6); ctx.globalAlpha = 0.85;
@@ -815,19 +839,29 @@
     ctx.restore();
   }
   function pushArrows(ctx) {
-    ctx.save(); ctx.strokeStyle = C("fg"); ctx.fillStyle = C("fg"); ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(1, cw / 5);
-    (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q, x]) => {
-      if (Math.abs(x) < 0.1) return;
-      const [back, fore] = x >= 0 ? [q, p] : [p, q], cells = lineCells(back, fore);
-      const sb = (F.pseat || [])[back], sf = (F.pseat || [])[fore];
-      if (!cells.length || !(sb >= 0) || !(sf >= 0) || !world.regions[sb] || !world.regions[sf]) return;
-      // (from the middle of the line, the way from the pusher's seat to the pushed one's)
-      const [cx, cy] = cells[cells.length >> 1], [fx, fy] = world.regions[sf].cap, [bx, by] = world.regions[sb].cap;
-      const d = Math.hypot(bx - fx, by - fy) || 1, ux = (bx - fx) / d, uy = (by - fy) / d, len = 1 + 2 * Math.abs(x);
-      const x0 = (cx + 0.5) * cw, y0 = (cy + 0.5) * chh, x1 = x0 + ux * len * cw, y1 = y0 + uy * len * chh, hd = Math.max(2, cw * 0.6);
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x1 + ux * hd, y1 + uy * hd); ctx.lineTo(x1 - uy * hd * 0.7, y1 + ux * hd * 0.7); ctx.lineTo(x1 + uy * hd * 0.7, y1 - ux * hd * 0.7); ctx.closePath(); ctx.fill();
-    }));
+    const mineP = F.seat && !F.seat.over ? F.seat.polity : -1;
+    ctx.save(); ctx.lineJoin = "miter"; ctx.lineCap = "butt";
+    frontBands().forEach(([fore, back, deep, d, p, q]) => {
+      const pace = frontPace(p, q), k = pace === null ? 0 : paceSize(pace); if (!k) return;
+      const [adv, ret] = pace > 0 ? [p, q] : [q, p];
+      const sa = (F.pseat || [])[adv], sr = (F.pseat || [])[ret];
+      if (!(sa >= 0) || !(sr >= 0) || !world.regions[sa] || !world.regions[sr]) return;
+      // (the heads stand on the line as it is drawn: the far edge of the crossed ground, or the border)
+      let cells = deep ? [...d.entries()].filter(e => e[1] === deep - 1).map(e => [e[0] % W, (e[0] / W) | 0]) : lineCells(back, fore);
+      cells = cells.filter(([cx, cy]) => (cx * 7 + cy * 13) % 5 === 0);
+      if (!cells.length) return;
+      const [ax, ay] = world.regions[sa].cap, [rx, ry] = world.regions[sr].cap, dd = Math.hypot(rx - ax, (ry - ay)) || 1, ux = (rx - ax) / dd, uy = (ry - ay) / dd;
+      const u = Math.max(4, cw * 0.9), ink = adv === mineP ? C("fg") : pigmentOf(adv);
+      cells.forEach(([cx, cy]) => {
+        const x0 = (cx + 0.5) * cw, y0 = (cy + 0.5) * chh;
+        for (let n = 0; n < k; n++) {
+          const tx = x0 + ux * (n * u * 0.8 + u * 0.6), ty = y0 + uy * (n * u * 0.8 + u * 0.6);
+          ctx.beginPath(); ctx.moveTo(tx - ux * u * 0.7 - uy * u * 0.7, ty - uy * u * 0.7 + ux * u * 0.7); ctx.lineTo(tx, ty); ctx.lineTo(tx - ux * u * 0.7 + uy * u * 0.7, ty - uy * u * 0.7 - ux * u * 0.7);
+          ctx.globalAlpha = 0.85; ctx.strokeStyle = "#000"; ctx.lineWidth = Math.max(3, cw / 3) + 2; ctx.stroke();
+          ctx.globalAlpha = 1; ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.5, cw / 4); ctx.stroke();
+        }
+      });
+    });
     ctx.restore();
   }
   function regionCells(r) { const out = []; for (let i = 0; i < W * H; i++) if (world.region[i] === r) out.push([i % W, (i / W) | 0]); return out; }
@@ -859,17 +893,17 @@
     const dpr = window.devicePixelRatio || 1, bw = mapBW, bh = mapBH;
     if (!borderCells) borders();
     if (!SL[4]) { sparks = []; bursts = []; }
-    const fighting = SL[4] && (F.wars.length || bursts.length), cars = tradeCarsOn() || picketsOn() || debatesOn() || floatsOn() || walkersOn();
+    const fighting = SL[4] && (F.wars.length || bursts.length), cars = tradeFlowOn() || tradeCarsOn() || picketsOn() || debatesOn() || floatsOn() || walkersOn();
     // the caravans alone, paused and with the view where it was, are left as they were drawn: an
     // open page holds still, and its canvas need not be painted again
-    const hold = !fighting && !sparks.length && cars ? [TRADE.t, vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, MOVES.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), FLOAT.key, Math.min(FLOAT_RISE, TRADE.t - FLOAT.t0) >= FLOAT_RISE, SL.join("")].join("|") : "";
+    const hold = !fighting && !sparks.length && cars ? [TRADE.t, TRADE.g, SL[2], vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, MOVES.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), FLOAT.key, Math.min(FLOAT_RISE, TRADE.t - FLOAT.t0) >= FLOAT_RISE, SL.join("")].join("|") : "";
     if (hold && hold === sparkStill) return;
     sparkStill = hold;
     if (pjOn()) PJ.dirty |= 8;
     if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
     // the caravans (item 91), the walkers (item 418), the picket lines and the debates at the seats (item 63), under the fronts' smoke
-    TRADE.drawn = 0; TRADE.at = []; PICKETS.drawn = 0; DEBATES.drawn = 0; FLOAT.drawn = 0; MOVES.drawn = 0; if (cars) forCopies(sctx, bw, bh, () => { tradeCaravans(sctx); livingWalkers(sctx); livingPickets(sctx); livingDebates(sctx); livingFloats(sctx); });
+    TRADE.drawn = 0; TRADE.flow = 0; TRADE.at = []; PICKETS.drawn = 0; DEBATES.drawn = 0; FLOAT.drawn = 0; MOVES.drawn = 0; if (cars) forCopies(sctx, bw, bh, () => { tradeFlow(sctx); tradeCaravans(sctx); livingWalkers(sctx); livingPickets(sctx); livingDebates(sctx); livingFloats(sctx); });
     if (!fighting && !sparks.length) return;
     // each front: the cells on one side of the border flare in that side's colour
     F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => {

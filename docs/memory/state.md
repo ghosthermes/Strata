@@ -23,6 +23,7 @@
 - Ruler window (item 122).
 - BLR itch studio profile, drafts in the Duet project files, awaiting a verdict.
 - Long-play fixes, items 516 to 524 (Raven's play of 2026-12-17): tooltips at speeds 4 and 5, news told the same at every speed, war result card, native titles into the tip window, map views that explain themselves and letter their own lands, loading plate, war fronts, About in order, Copy my play log. Page only. Test tools/page/longplay.js.
+- Items 640 and 641 (2026-12-22, finishing the direction of 531 and 532): arrowheads on a front read its change over three months, and marks travel along the trade view's rays from seller to buyer. Test tools/page/moves.js. Waits in changes/ for the release train.
 - First itch player comment (remullian, 2026-12-17) logged as items 525 to 529: product inputs and outputs, map room, a visible legislature, trade policies, inflow and outflow reports.
 - No play log has reached the store since 2026-12-12: logging waits for the consent card's yes.
 - Item 533, play logs from itch.io, on unless turned off: game side and receiver written (`tools/playlog-worker`). The `strata-playlog` Cloudflare Worker and D1 database are deployed and receiving logs (verified 2026-12-20, 696 KB D1 database). Remaining check: confirm the store page Privacy text from `release/itch/PAGE.md` is live on itch.io.
