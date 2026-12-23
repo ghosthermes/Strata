@@ -591,7 +591,7 @@ void main() {
       let sx = -0.6, sy = -0.8;
       if (nightOn() && NIGHT.phase !== null) { const sn = sunDir(), ls = Math.asin(Math.max(-1, Math.min(1, sn[0]))), dl = Math.atan2(sn[2], sn[1]) - PJ.lon0, c = Math.cos(ls), X = c * Math.sin(dl), Y = Math.cos(PJ.lat0) * Math.sin(ls) - Math.sin(PJ.lat0) * c * Math.cos(dl), n = Math.hypot(X, Y); if (n > 0.05) { sx = X / n; sy = -Y / n; } }
       gl.uniform2f(u("uSun"), sx, sy); gl.uniform3fv(u("uHalo"), c3("yellow").map((v, k) => v * 0.7 + c3("fg")[k] * 0.3)); gl.uniform3fv(u("uHalo2"), c3("orange"));
-      gl.uniform1f(u("uTm"), skyQuiet() ? 0 : Math.floor(performance.now() / 250) * 0.25 % 4000);
+      SKY.tm = skyQuiet() ? 0 : 0.25 + Math.floor(performance.now() / 250) * 0.25 % 4000; gl.uniform1f(u("uTm"), SKY.tm);
       gl.uniform2fv(u("uSkyO[0]"), O.flat());
     }
     gl.uniform1i(u("uSky"), sky ? 1 : 0);
@@ -628,7 +628,7 @@ void main() {
   }
   if (BENCH) BENCH.hatch = o => { Object.assign(HATCH, o); drawMap(); if (PJ) PJ.dirty = 15; };
   if (BENCH) BENCH.skyFall = () => skyFall();
-  if (BENCH) BENCH.skyState = () => ({ n: SKY.n, ms: SKY.ms || 0, falls: SKY.falls || 0, falling: !!SKY.met, quiet: skyQuiet(), frames: PJ && PJ.frames || 0 });
+  if (BENCH) BENCH.skyState = () => ({ n: SKY.n, ms: SKY.ms || 0, tm: skyQuiet() ? 0 : SKY.tm || 0, falls: SKY.falls || 0, falling: !!SKY.met, quiet: skyQuiet(), frames: PJ && PJ.frames || 0 });
   if (BENCH) BENCH.skyStill = v => { SKY.still = !!v; };
   if (BENCH) BENCH.skyCalm = v => { VIEW.calm = v ? 1 : 0; };
   function pjFrame() {

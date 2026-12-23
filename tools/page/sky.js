@@ -45,7 +45,12 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(fell && d.falling && !e.falling, 'a star falls and is gone inside two and a half seconds');
   await p.evaluate(() => STRATA_BENCH.skyCalm(true)); await p.waitForTimeout(200);
   ok((await sky()).quiet, 'calm motion lets no star fall');
-  await p.evaluate(() => STRATA_BENCH.skyCalm(false));
+  // (item 748) the corona drifts in slow steps, and calm motion holds it: its clock reads nought
+  const tm = await p.evaluate(() => STRATA_BENCH.skyState().tm);
+  ok(tm === 0, `calm motion holds the corona still (its clock reads ${tm})`);
+  await p.evaluate(() => STRATA_BENCH.skyCalm(false)); await p.waitForTimeout(700);
+  const tm2 = await p.evaluate(() => STRATA_BENCH.skyState().tm);
+  ok(tm2 > 0 && Math.abs(tm2 * 4 - Math.round(tm2 * 4)) < 1e-6, `out of calm it moves in quarter-second steps (${tm2})`);
   // a new theme draws the plate again, in its inks
   const th = await p.evaluate(() => { const t = strataIcons.themes(); return Array.isArray(t) ? t : Object.keys(t); });
   await p.evaluate(n => strataIcons.theme(n), th.find(n => n !== 'Pigment') || th[1]); await p.waitForTimeout(700);
