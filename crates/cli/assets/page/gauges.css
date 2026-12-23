@@ -10,3 +10,5 @@ canvas.jug.jug-mark { position: static; width: 46px; height: 40px; flex: none; m
 .jug-quiet > canvas.pfx { display: none; }
 .jug-wipe { position: relative; overflow: hidden; }
 .jug-shine { position: absolute; top: -20%; bottom: -20%; left: 0; pointer-events: none; opacity: 0; transform: translateX(-140%) skewX(-20deg); background: linear-gradient(90deg, transparent, #fff6dc 45%, #fff6dc 55%, transparent); mix-blend-mode: screen; z-index: 3; }
+canvas.jug.jug-block { position: static; display: block; max-width: 100%; }
+.jglass.jug-on { position: static; }

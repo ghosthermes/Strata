@@ -73,6 +73,18 @@ const pics = p => p.evaluate(() => window.__strata.gauges().live.map(l => l.key)
   await p.waitForTimeout(1300);
   ok(await p.evaluate(() => !document.querySelector('.jug-shine, .jug-wipe')), 'and when it has crossed it leaves nothing behind');
 
+  // the treasury's glass, in the slot the layout thread keeps on Books (a stand-in here if the page has none yet)
+  await p.evaluate(() => { strataPanel.open('realm', 'budget'); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const add = () => { const pane = document.querySelector('#pane-realm'); if (!pane || pane.querySelector('.jglass')) return; const h = [...pane.querySelectorAll('h3')].find(x => x.offsetParent); if (!h) return;
+    const d = document.createElement('div'); d.className = 'jglass'; d.dataset.glass = 'treasury'; d.dataset.v = String(Math.round(window.__strata.frame().seat.treasury)); d.dataset.cap = '300'; h.after(d); }; add(); window.__glassT = setInterval(add, 50); });
+  await p.waitForTimeout(500);
+  const gl = await p.evaluate(() => { const s = document.querySelector('#pane-realm .jglass'), c = s && s.querySelector('canvas.jug'), r = c && c.getBoundingClientRect(); return c ? { h: Math.round(r.height), w: Math.round(r.width), pw: Math.round(s.getBoundingClientRect().width), ch: c.height } : null; });
+  ok(gl && gl.h === 92 && gl.ch === 46 && gl.w <= gl.pw && gl.w > gl.pw - 3, 'the treasury glass fills its slot on Books: 46 cells of 2 px, no wider than the column' + (gl ? ` (${gl.w} by ${gl.h})` : ''));
+  await p.evaluate(() => window.__strata.gaugesSet('glass', false)); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => { const s = document.querySelector('#pane-realm .jglass'); return s && !s.firstChild && !s.classList.contains('jug-on'); }), 'taken out alone, it leaves the slot empty');
+  await p.evaluate(() => { window.__strata.gaugesSet('glass', true); clearInterval(window.__glassT); });
+  ok(!(await keys(p)).some(k => k.startsWith('fire')), 'no fire burns in a works that is not standing');
+
   // Effects Off gives the page's own bars back
   await p.evaluate(() => { window.__strata.juiceSet(0); }); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !document.querySelector('canvas.jug, .jug-hide, .jug-on, .jug-quiet') && !window.__strata.gauges().running), 'Effects Off: every gauge is gone, no class is left behind and no frame is asked for');
