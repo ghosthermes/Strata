@@ -1568,13 +1568,22 @@
     try { localStorage.setItem("strata-view", JSON.stringify(VIEW)); } catch (e) {}
   }
   viewApply();
+  const PROJS = [["", "The play map's own"], ["globe", "Globe"], ["plain", "Plain rectangle"], ["mercator", "Mercator"]];
+  function projPick(k) { VIEW.proj = k; viewApply(); pjSet(VIEW.proj); }
   function viewCard() {
     pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const opt = (id, v, t) => '<button data-vw="' + id + '" data-v="' + v + '" aria-pressed="' + (String(VIEW[id]) === String(v)) + '">' + t + "</button>";
-    const projs = [["", "The play map's own"], ["globe", "Globe"], ["plain", "Plain rectangle"], ["mercator", "Mercator"]];
+    // (Raven, 22 Dec: "there's no map projection/globe options in view even tho they're
+    // advertised". The row was left out wherever no world of the Ground stood, and the title
+    // menu's Settings (item 700) opens this card before any world is made. It is always here now:
+    // picked with no world, the choice waits on the device and pjFrame takes it up when a world is
+    // laid out. Only an old save's flat map, which has no sphere under it, greys the row.)
+    const flat = !blank && !!W && !LOOP, noGL = !!(PJ && PJ.fail);
     c.innerHTML = '<div><h2>View</h2>' +
-      (LOOP && W ? '<h3>Projection</h3><div class="muted">' + rich("How the play map lays the round world flat. Its own projection keeps every tile the same size and has no edge; the globe shows the world as it is; the plain rectangle and the Mercator are the atlas's. Towns, names, clicks and the rest follow the one chosen. Kept on this device.") + '</div><div class="row" id="vw-proj">' + projs.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '">' + t + "</button>").join("") + "</div>" + (PJ && PJ.fail ? '<div class="muted small">' + esc("This browser cannot draw the other projections (it lacks WebGL 2).") + "</div>" : "") : "") +
+      '<h3>Projection</h3><div class="row" id="vw-proj">' + PROJS.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '"' + (flat || noGL ? " disabled" : "") + ">" + t + "</button>").join("") + "</div>" +
+      '<div class="muted small">' + esc(noGL ? "This browser cannot draw the other projections (it lacks WebGL 2)." : flat ? "This save is from before the world was round. Its map stays flat." : !LOOP || !W ? "The map takes this shape when a game opens. Kept on this device." : "Towns, names and clicks follow the shape chosen. Also in the map's list of views. Kept on this device.") + "</div>" +
+      '<details class="rread"><summary>What each one does</summary><div class="muted">' + esc("The play map's own keeps every tile the same size and has no edge. The globe shows the world round. The plain rectangle and the Mercator are an atlas's: one grid, poles stretched wide.") + "</div></details>" +
       (world && world.geo ? '<h3>Names on the map</h3><div class="row">' + opt("geo", 1, "Realms, seas, ranges and rivers") + opt("geo", 0, "Realms only") + "</div>" : "") +
       '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="row"><span class="muted">Pointer light</span>' + opt("lamp", 1, "On") + opt("lamp", 0, "Off") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
       '<h3>Interface</h3><div class="row"><span class="muted">Text</span>' + opt("uis", 0.9, "Smaller") + opt("uis", 1, "As made") + opt("uis", 1.15, "Larger") + opt("uis", 1.3, "Largest") + "</div>" +
@@ -1582,7 +1591,7 @@
       '<div class="row"><span class="muted">Motion</span>' + opt("calm", 0, "As made") + opt("calm", 1, "Calm") + "</div>" +
       '<div class="row"><button id="vw-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
     c.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => { const k = b.dataset.vw; VIEW[k] = +b.dataset.v; viewApply(); fit(); render(); drawMap(); viewCard(); });
-    c.querySelectorAll("[data-proj]").forEach(b => b.onclick = () => { VIEW.proj = b.dataset.proj; viewApply(); pjSet(VIEW.proj); viewCard(); });
+    c.querySelectorAll("[data-proj]").forEach(b => b.onclick = () => { projPick(b.dataset.proj); viewCard(); });
     $("vw-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
   if (BENCH) BENCH.view428 = () => ({ ...VIEW });
