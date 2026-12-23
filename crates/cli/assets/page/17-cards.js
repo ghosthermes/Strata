@@ -109,7 +109,35 @@
   }
   // the map-mode button says the mode in force, whoever set it (509); called from the map's draw
   function modeSync() { const b = document.getElementById("modebtn"); if (!b || b.dataset.m === overlay) return; const o = document.querySelector('#overlay option[value="' + overlay + '"]'); if (!o) return; b.dataset.m = overlay; b.removeAttribute("title"); b.classList.add("tth"); b.dataset.t = viewKey(overlay); b.innerHTML = '<i class="sw" data-m="' + overlay + '"></i><b>' + esc(o.textContent) + '</b><span aria-hidden="true">▾</span>'; }
+  // ---------- the title menu (item 559) ----------
+  // What a returning player meets: Continue first, as on Victoria 3's main menu, then New game
+  // and Load game. No world is made to show it. Continue replays the save and nothing else; New
+  // game makes the world the start card needs, as a first visit does. A first visit, with nothing
+  // to continue, never sees this menu.
+  function titleCard() {
+    const c = $("card"), last = lastSave(), slots = slotsRead().length;
+    c.hidden = false; c.classList.add("start", "title");
+    const when = last && last.at ? new Date(last.at) : null, stamp = when && !isNaN(when) ? when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
+    const date = last ? (last.rough ? "about Y " + last.y : "Y " + last.y + " · " + String(last.d || 1).padStart(2, "0") + " " + (MONTH_NAMES[last.mo] || "")) : "";
+    c.innerHTML = '<div><h2>Strata</h2>' +
+      '<div class="decs">' +
+      (last ? '<button id="continue" aria-pressed="true"><span>Continue</span><span class="badges">' + (last.realm ? badge(last.realm, MODE_INK[last.mode] || "gray") : "") + badge(date) + (last.v && last.v !== VERSION ? badge("v" + last.v, "orange", "Made on an earlier build: it loads, and history is replayed under this one's rules") : "") + "</span><small>" + esc((last.auto ? "kept at the month's end" : "saved as " + last.name) + (stamp ? ", " + stamp : "")) + "</small></button>" : "") +
+      '<button id="newgame"><span>New game</span><small>a new world, its history run to the year you arrive</small></button>' +
+      '<button id="loadgame"><span>Load game</span><small>' + (slots ? slots + (slots === 1 ? " game" : " games") + " kept by name, or a save code" : "paste a save code") + "</small></button>" +
+      '<button id="titleabout"><span>About</span><small>version ' + VERSION + ", what is in it, and how it was made</small></button></div>" +
+      '<div class="muted" id="titlemsg"></div></div>';
+    if (last) $("continue").onclick = () => slowly("Loading your game", REPLAY_NOTE, () => {
+      const m = loadCode(last.code);
+      if (!blank) { if (m) toast(rich(m), "warn"); }
+      else { titleCard(); $("titlemsg").textContent = m || "That save could not be loaded."; }
+    });
+    $("newgame").onclick = () => slowly("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", () => { const first = !world; boot(-1); if (first) fit(); startCard(); render(); });
+    $("loadgame").onclick = saveCard;
+    $("titleabout").onclick = aboutCard;
+  }
   function startCard() {
+    if (blank) return titleCard();
+    $("card").classList.remove("title");
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region], idx = realmIdx();
     const counts = MODES.map((m, i) => F.r.filter(x => x[0] === i).length);
     const have = MODES.map((m, i) => counts[i] ? '<span class="chip" style="background:' + MODE_COL[i] + '">' + tt(MODE_TT[i], counts[i] + " " + m) + "</span>" : "").join(" ");
@@ -166,7 +194,7 @@
       '<div class="grp"><h4>Options</h4><div class="row"><button id="themebtn">Theme</button><button id="viewbtn">View</button><button id="soundbtn">Sound</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
       '<div class="muted small">' + esc("Theme: " + Object.keys(PACKS).length + " colour packs for the screen and the map. View: globe or flat map, text size, a softer night, less motion. Sound: volume and what is heard.") + "</div>" +
       '<div class="row"><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + tutToggle() + (plogCan() ? '<label class="muted"><input type="checkbox" id="plogon" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div>" +
-      '<div class="muted small">' + esc(PL.net ? "Play logs go to the developer while this box is ticked: a line of figures for each year, your choices and the save code, with no name. Untick it and nothing is sent." : PL.db ? "Play logs go to the developer only if this box is ticked: a line of figures for each year, your choices and the save code, with no name." : "This copy sends nothing to anyone: no play log, no tracking. Your games are kept on this device.") + "</div></div></details>" +
+      '<div class="muted small">' + esc(PL.net ? "Play logs go to the developer while this box is ticked: a line of figures for each year, your choices and the save code, with a random number for this browser and no name. Untick it and nothing is sent." : PL.db ? "Play logs go to the developer only if this box is ticked: a line of figures for each year, your choices and the save code, with no name." : "This copy sends nothing to anyone: no play log, no tracking. Your games are kept on this device.") + "</div></div></details>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div></div>";
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); reseat(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
     $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
@@ -183,7 +211,7 @@
     $("themebtn").onclick = themeCard;
     $("soundbtn").onclick = soundCard;
     $("viewbtn").onclick = viewCard;
-    if ($("plogon")) $("plogon").onchange = e => { plogOn = e.target.checked; plogPick = true; save(); };
+    if ($("plogon")) $("plogon").onchange = e => { if (PL.net) plogSet(e.target.checked); else { plogOn = e.target.checked; plogPick = true; save(); } };
     if ($("resume")) $("resume").onclick = () => slowly("Loading your game", REPLAY_NOTE, () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(rich(m), "warn"); });
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; making("Arriving in year " + era, () => { boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; }); };
   }
@@ -339,15 +367,21 @@
 
   // a world named in the link (item 223): its number, era and map maker, with its seat picked
   {
-    const lw = linkWorld();
+    const lw = linkWorld(), last = lastSave();
     if (lw) { seed = lw.seed; era = lw.era; }
-    loading("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.");
-    await painted();
-    boot(-1, lw && lw.gen >= 1 && lw.gen <= RAW.gen() ? lw.gen : undefined);
-    if (lw && lw.seat >= 0 && F.r[lw.seat] && F.r[lw.seat][1] >= 0) { sel = lw.seat; reseat(sel); }
+    // (item 559) a game to continue, and no link to some other world: the title menu, and no
+    // world made until the player asks for one. The address of a page left open names the game
+    // that was being played, so a link to the saved world is the player's own.
+    if (last && (!lw || (lw.seed === last.seed && lw.era === last.era))) titleCard();
+    else {
+      loading("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.");
+      await painted();
+      boot(-1, lw && lw.gen >= 1 && lw.gen <= RAW.gen() ? lw.gen : undefined);
+      if (lw && lw.seat >= 0 && F.r[lw.seat] && F.r[lw.seat][1] >= 0) { sel = lw.seat; reseat(sel); }
+      fit();
+      startCard();
+      render();
+    }
   }
-  fit();
-  startCard();
-  render();
   loading(null);
 })();
