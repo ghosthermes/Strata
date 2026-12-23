@@ -1028,7 +1028,7 @@ fn gap_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
     let Some(c) = who else { return "no such class here".to_string() };
     let g = r.classes[c].gap();
     let k = if kind % 2 == 1 { ANSWER_CLOSE } else { ANSWER_PART };
-    format!("the gap among the {} ×{:.1} to ×{:.1}", r.classes[c].kind.name(), g, g.max(1.0).powf(k))
+    format!("the gap among the {} of {} ×{:.1} to ×{:.1}", r.classes[c].kind.name(), r.name, g, g.max(1.0).powf(k))
 }
 
 fn turn_words(sim: &strata_sim::history::Sim, d: f64) -> String {

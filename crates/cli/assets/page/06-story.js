@@ -324,7 +324,8 @@
         // nearly spent in a realm of one region, stops the clock,
         // because a region is about to go and peace is still on offer.
         // (the second breaks a rest: the realm ends at zero, and it is told once)
-        const grave = dg[0].filter(d => d[0] === "losing" ? mayStop("losing", 0) : d[0] === "spent" && dg[1].spentLast && mayStop("spent", 0, true));
+        // (and a debt near its limit: a default takes the realm's works, and orders can still be struck. Playtest 668)
+        const grave = dg[0].filter(d => d[0] === "losing" ? mayStop("losing", 0) : d[0] === "debt" ? mayStop("debt", 0, true) : d[0] === "spent" && dg[1].spentLast && mayStop("spent", 0, true));
         for (const d of dg[0]) if (!grave.includes(d)) toast("<b>" + esc(d[2]) + ".</b> " + rich(d[3](dg[1])), "warn");
         if (grave.length) { noteStop(); pause(); render(); dangerCard(grave, dg[1]); }
       }
