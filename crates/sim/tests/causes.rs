@@ -305,3 +305,42 @@ fn repression_can_fail_and_the_odds_are_the_realms_own() {
     assert!(worked > 0 && worked < tries, "repression should both work and fail: {worked} of {tries}");
     assert!((rate - mean).abs() < 0.3, "it worked {rate:.2} of the time against odds of {mean:.2}");
 }
+
+/// Repression is paid for whether or not it works, costs more against a stronger cause, and is
+/// refused when the treasury cannot cover it (item 574: it was free, and one player pressed it
+/// 1,538 times in a single year).
+#[test]
+fn repression_is_paid_for_either_way_and_refused_without_the_money() {
+    let mut tried = 0;
+    for seed in 1..=40u64 {
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=60 {
+            sim.step(y);
+        }
+        let Some(c) = sim.causes.iter().find(|c| c.rung < 2 && c.strength > 0.15).cloned() else { continue };
+        sim.take_seat(c.region, 61);
+        if !sim.ruled(c.region) {
+            continue;
+        }
+        let Some(c) = sim.causes.iter().find(|x| x.id == c.id && x.rung < 2).cloned() else { continue };
+        let cost = sim.repress_cost(&c);
+        assert!(cost >= 6.0, "seed {seed}: repression costs {cost}");
+        let mut stronger = c.clone();
+        stronger.strength = (c.strength + 0.3).min(1.0);
+        assert!(sim.repress_cost(&stronger) >= cost);
+        // a treasury that cannot cover it is refused, and nothing is tried
+        let mut broke = sim.clone();
+        broke.seat.as_mut().unwrap().treasury = cost - 1.0;
+        broke.last_try = None;
+        assert!(!broke.answer_cause(c.id, 2, 61, 61 * 12), "seed {seed}: repression on credit");
+        assert!(broke.last_try.is_none());
+        assert_eq!(broke.seat.as_ref().unwrap().treasury, cost - 1.0);
+        // one that can pays the whole price, whatever the roll says
+        sim.seat.as_mut().unwrap().treasury = 500.0;
+        assert!(sim.answer_cause(c.id, 2, 61, 61 * 12));
+        let left = sim.seat.as_ref().unwrap().treasury;
+        assert!((500.0 - left - cost).abs() < 1e-6, "seed {seed}: paid {} for a repression priced {cost}", 500.0 - left);
+        tried += 1;
+    }
+    assert!(tried >= 15, "too few causes to judge by: {tried}");
+}
