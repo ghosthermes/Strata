@@ -804,3 +804,98 @@ option = Arm the border | 80 | militia +0.2, ruling.org +0.06 | The border at {r
 option = Answer the example with bread | 120 | hunger -0.2, ex.org -0.05, ruling.org -0.05 | The rulers of {region} were refused their arms, and the money went on bread.
 option = Do neither | 0 | ruling.org -0.04, info +0.04 | Nothing was done at {region} about the commune next door.
 
+
+# ---------- Chains, second set (item 822): answers that had nothing come of them ----------
+# Each follows an answer to one of the questions asked most often, so a long reign meets what it
+# did before it meets the same question again.
+
+[fields_claimed]
+mode = tributary
+when = after:fat_year/1 > 2, after:fat_year/1 < 14
+cooldown = 15
+voice = ex aware
+title = Who holds the new fields
+text = The fields cleared around {region} in the fat year have come into bearing. The villagers who cut the scrub call them theirs. A lord has had them entered on his roll as demesne.
+again = 0 | More cleared land around {region} has come into bearing. The last was left to those who cleared it, and a lord asks what a lord's leave to clear is worth.
+again = 1 | More cleared land around {region} has come into bearing. The last was divided by lot, and both sides have come early to argue the lots.
+again = 2 | More cleared land around {region} has come into bearing. The last stayed on the lord's roll, and the villagers who cut this scrub have put up their own boundary stones before the stewards could.
+option = Leave them to those who cleared them | 0 | tools +0.07, tribute -0.04, ruling.org -0.06 | The new fields at {region} were left to the villagers who cleared them.
+option = Divide them by lot | 20 | ex.org -0.06, ruling.org -0.03 | The new fields at {region} were divided by lot between hall and village.
+option = Let the roll stand | 0 | tribute +0.05, ex.org +0.06, info +0.096 | The new fields at {region} stayed on the lord's roll as demesne.
+
+[mill_broken]
+mode = tributary
+when = after:mill_right/0 > 2, after:mill_right/0 < 14, org > 0.15
+cooldown = 15
+voice = ex vanguard
+title = The millstones are cracked
+text = The villages around {region} were bound to the lord's mill. This morning the miller found both stones cracked through, and every house in the valley has a quern again.
+option = Fine the villages and take the querns | 20 | militia +0.1, tribute +0.048, info +0.112, ex.org +0.03 | The villages around {region} were fined for the broken mill, and their querns taken.
+option = Cut new stones and say nothing | 40 | tools +0.04, ex.org +0.05 | New stones were cut for the mill at {region}, and nothing was said.
+option = Let the querns turn | 0 | tribute -0.05, ruling.org -0.06, info -0.064 | The mill at {region} stood broken, and the villages ground by hand.
+
+[raise_spreads]
+mode = capitalist
+when = after:walkout/0 > 1, after:walkout/0 < 12, org > 0.3
+cooldown = 15
+voice = ex aware
+title = The next works want the same raise
+text = You conceded a raise to end the walkout at {region}. The shifts at the works down the line have sent a delegation with the same figure written on a card.
+option = Extend the raise | 0 | w +0.14, ex.org +0.05, ruling.org -0.16, info -0.064 | The raise conceded at {region} was extended to the works down the line.
+option = Hold the line with the other owners | 30 | ruling.org +0.09, ex.org +0.06, w -0.032, info +0.096 | The owners of {region} agreed among themselves to concede nothing more.
+option = Tie any raise to output | 0 | tools +0.04, w +0.04, ex.org +0.03 | Raises at {region} were tied to output.
+
+[strike_fund]
+mode = capitalist
+when = after:walkout/2 > 1, after:walkout/2 < 12, org > 0.3
+cooldown = 15
+voice = ex vanguard
+title = The strike fund has a treasurer
+text = You waited the walkout at {region} out. The shifts have paid a penny a week into a fund since, and it now has a treasurer, a ledger and a room above a shop.
+option = Have the books seized | 40 | ex.org -0.11, info +0.112, w -0.024 | The strike fund's books at {region} were seized.
+option = Set up a company benefit scheme | 60 | ex.org -0.07, w +0.04, ruling.org +0.03 | A company benefit scheme was set up at {region} against the strike fund.
+option = Leave the fund alone | 0 | ex.org +0.07, union +0.05 | The strike fund at {region} was left alone.
+
+[quota_known]
+mode = directorate
+when = after:shortfall/1 > 1, after:shortfall/1 < 10
+cooldown = 15
+voice = ruling aware
+title = The other plants have heard
+text = The quota at {region} was lowered quietly, and word of it has travelled. Three plant directors have written to ask that theirs be looked at in the same spirit.
+option = Lower theirs as well | 0 | tools -0.04, hunger -0.12, ruling.org -0.09 | The quotas of three more plants at {region} were lowered.
+option = Put every quota back where it was | 20 | tools +0.05, hunger +0.064, ex.org +0.085, info +0.08 | Every quota at {region} was put back where it had stood.
+option = Deny that any quota was lowered | 0 | info +0.112, ruling.org +0.03 | It was denied that any quota at {region} had been lowered.
+
+[campaign_tires]
+mode = directorate
+when = after:samizdat/1 > 2, after:samizdat/1 < 12
+cooldown = 15
+voice = ex atomised
+title = The meetings have gone quiet
+text = The campaign answered the pamphlets at {region} with posters and meetings. The halls are still full, because attendance is taken. Nobody speaks, and the speakers have begun to read faster.
+option = Tie attendance to the ration card | 20 | ex.org -0.08, hunger +0.064, info -0.064 | Attendance at the meetings in {region} was tied to the ration card.
+option = Take questions from the floor | 0 | info +0.112, ex.org +0.09, hunger -0.048 | The meetings at {region} were opened to questions from the floor.
+option = End the campaign | 0 | ruling.org -0.05, info +0.048 | The campaign at {region} was ended without notice.
+
+[lottery_contested]
+mode = communal
+when = after:delegates_flats/1 > 1, after:delegates_flats/1 < 12
+cooldown = 15
+voice = ex aware
+title = The lottery is called unfair
+text = The flats by the river at {region} went by lottery. A foundry hand with six children drew nothing and a clerk living alone drew three rooms. The assembly wants the draw looked at.
+option = Allot by need, the assembly to judge | 0 | cadre.org -0.08, hunger -0.08, info +0.064 | The flats at {region} were allotted again by need, the assembly judging.
+option = Build more from the plan reserve | 90 | pop +0.004, hunger -0.2, tools -0.02 | More flats were built at {region} from the plan reserve.
+option = Let the draw stand | 0 | cadre.org +0.04, hunger +0.04 | The draw for the flats at {region} was let stand.
+
+[shift_stays]
+mode = communal
+when = after:shortages/0 > 1, after:shortages/0 < 10
+cooldown = 15
+voice = ex vanguard
+title = The extra shift is still on the board
+text = A shift was added at {region} for one season, to cover the shortages. The season is over. The shift is still posted, and the planning office says the figures need it.
+option = Strike the shift | 0 | tools -0.04, hunger -0.064, cadre.org -0.05 | The extra shift at {region} was struck from the board.
+option = Put it to the assemblies | 0 | cadre.org -0.08, info +0.064, hunger -0.032 | The extra shift at {region} was put to the assemblies.
+option = Keep it posted | 0 | tools +0.05, hunger +0.064, cadre.org +0.04 | The extra shift at {region} stayed on the board.

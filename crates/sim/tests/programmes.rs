@@ -35,6 +35,7 @@ fn every_order_offers_a_line_a_settlement_and_a_hold() {
         let p = programmes(mode);
         assert!(matches!(p[0].aims, [Aim::Line(0), Aim::Line(1), Aim::Line(2)]), "{mode:?}: the first programme is the line");
         assert_eq!([p[0].ease, p[1].ease, p[2].ease], [Ease::Works, Ease::Bills, Ease::Crisis]);
+        assert!(p[1].aims.iter().all(|a| matches!(a, Aim::Laws(_) | Aim::Quiet(_) | Aim::People(_))), "{mode:?}: the second programme settles");
         for x in p {
             assert!(levers(mode).iter().any(|l| l.name == x.bind.0), "{mode:?}: {} binds no lever of this order", x.name);
         }
@@ -122,25 +123,36 @@ fn bills_move_faster_under_a_programme_that_eases_them() {
     assert!(eased >= plain * 1.15, "bills moved {eased:.2} against {plain:.2}");
 }
 
-/// Fewer crises land: 15% or more fewer over sixty years across the worlds.
+/// Fewer crises land: 15% or more fewer a year, counted over the reign that holds the programme
+/// (the order that follows a fall has taken none).
 #[test]
 fn crises_pass_by_under_a_programme_that_eases_them() {
-    let (mut plain, mut eased) = (0u32, 0u32);
+    let (mut plain, mut eased, mut py, mut ey) = (0u32, 0u32, 0i32, 0i32);
     for seed in 1..=40u64 {
         let Some(sim) = seated(seed) else { continue };
         let run = |mut s: Sim| {
             let pol = s.player_polity();
+            let mut last = 30;
             for y in 31..91 {
                 s.step(y);
+                if s.seat.as_ref().map(|x| x.over || x.reigns.len() > 1).unwrap_or(true) {
+                    break;
+                }
+                last = y;
             }
-            s.events.iter().filter(|e| e.year >= 31 && e.kind == EventKind::Crisis && e.region.map(|i| Some(s.regions[i].polity) == pol).unwrap_or(false)).count() as u32
+            let n = s.events.iter().filter(|e| e.year >= 31 && e.year <= last && e.kind == EventKind::Crisis && e.region.map(|i| Some(s.regions[i].polity) == pol).unwrap_or(false)).count() as u32;
+            (n, last - 30)
         };
-        plain += run(sim.clone());
-        eased += run(with(&sim, Ease::Crisis));
+        let (a, b) = (run(sim.clone()), run(with(&sim, Ease::Crisis)));
+        plain += a.0;
+        py += a.1;
+        eased += b.0;
+        ey += b.1;
     }
-    println!("crises in the realm over sixty years: {plain} plain, {eased} eased");
+    println!("crises in the realm under the first reign: {plain} in {py} years plain, {eased} in {ey} years eased");
     assert!(plain >= 20, "too few crises to read: {plain}");
-    assert!(eased as f64 <= plain as f64 * 0.85, "crises {eased} against {plain}");
+    let (p, e) = (plain as f64 / py.max(1) as f64, eased as f64 / ey.max(1) as f64);
+    assert!(e <= p * 0.85, "crises a year {e:.3} against {p:.3}");
 }
 
 #[test]
@@ -159,7 +171,8 @@ fn a_reign_that_takes_none_plays_as_it_did_and_a_line_aim_waits_out_unrest() {
     // the settlement counts laws and quiet years, whatever the line does
     r.programme = Some(1);
     assert!(!r.aim_met(0, 100_000.0));
-    r.laws = 2;
-    r.quiet = 10;
-    assert!(r.aim_met(0, 0.0) && r.aim_met(1, 0.0) && !r.aim_met(2, 0.0));
+    r.laws = 99;
+    r.quiet = 99;
+    r.end[1] = 2000.0;
+    assert!(r.aim_met(0, 0.0) && r.aim_met(1, 0.0) && r.aim_met(2, 0.0));
 }

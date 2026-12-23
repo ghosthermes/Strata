@@ -230,7 +230,7 @@
   // ---------- programmes (821) ----------
   // Three tiles: the aims as figures first, what is eased in green, what is held in red, one
   // line of the ruling class's own words under them.
-  const REIGN_EASE = [["Works cost 20% less", "The treasury pays four fifths of the price of works and of building."], ["Bills move 25% faster", "A bill that is moving forward moves a quarter faster."], ["1 crisis in 4 passes by", "One in four of the crises that would land on the realm does not."]];
+  const REIGN_EASE = [["Works cost 20% less", "The treasury pays four fifths of the price of works and of building."], ["Bills move 25% faster", "A bill that is moving forward moves a quarter faster."], ["2 crises in 5 pass by", "Two in five of the crises that would land on the realm do not."]];
   function reignProgHTML(s) {
     const G = s.prog; if (!G) return "";
     const open = !!G[1], took = G[0];

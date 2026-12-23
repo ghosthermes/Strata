@@ -29,7 +29,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('the agenda offers the programme', !!row && /Take a programme/.test(await row.innerText()), row && await row.innerText());
   await row.click(); await p.waitForTimeout(300);
   const tiles = await p.$$eval('#card .prog', xs => xs.map(x => ({ t: x.innerText, off: x.disabled, on: x.classList.contains('on') })));
-  check('its card shows three tiles with their aims, easing and bind', tiles.length === 3 && tiles.every(t => !t.off && !t.on && /cannot (pass|go under) Usual/.test(t.t)) && /Works cost 20% less/.test(tiles[0].t) && /Bills move 25% faster/.test(tiles[1].t) && /1 crisis in 4 passes by/.test(tiles[2].t), tiles);
+  check('its card shows three tiles with their aims, easing and bind', tiles.length === 3 && tiles.every(t => !t.off && !t.on && /cannot (pass|go under) Usual/.test(t.t)) && /Works cost 20% less/.test(tiles[0].t) && /Bills move 25% faster/.test(tiles[1].t) && /2 crises in 5 pass by/.test(tiles[2].t), tiles);
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
   await p.click('#card .prog[data-prog="1"]'); await p.waitForTimeout(300);
   s = await seat();

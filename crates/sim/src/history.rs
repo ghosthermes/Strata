@@ -2812,7 +2812,10 @@ impl Sim {
         }
         // a programme that eases crises: a share of what would land on the player's realm
         // passes it by (item 821). No dice are thrown anywhere else.
+        // (It is spent all the same: the years an order has to rebuild are counted from it, or
+        // the crisis that passed by this year would only land the next.)
         if self.ruled(i) && self.eased(crate::programme::Ease::Crisis) && !self.rng.chance(crate::balance::sheet().prog_crisis) {
+            self.regions[i].pressure.last_crisis = year;
             return;
         }
         let mut plain: Option<String> = None;

@@ -75,6 +75,10 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
     let mut sim = base.clone();
     let home = seat_for(&sim, mode)?;
     sim.take_seat(home, start + 1);
+    // `PROG=1` takes the order's second programme for the first reign (item 821); unset, none is taken
+    if let Some(k) = std::env::var("PROG").ok().and_then(|x| x.parse::<usize>().ok()) {
+        sim.choose_programme(k, start + 1);
+    }
     let me0 = sim.player_polity().unwrap();
     let regions0 = sim.regions.iter().filter(|r| r.polity == me0).count() as i32;
     let mut run = Run { fell: false, risings: 0, start_regions: regions0, held: 0, first_reign: 0, reigns: 1, peak: 0.0, dilemmas: 0, laws: 0, regions_delta: 0, wars: 0, opt: [0; 3], end_mode: mode, ratio: 0.0, aims: [false; 3], standing: 0.0, toll: 0.0, total: 0.0, gain: 0.0, feel: Feel::default() };
@@ -310,6 +314,11 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
         let (r, now) = (&s.reigns[0], start + years);
         run.ratio = r.first_line.filter(|f| *f > 0.0).map(|f| r.peak / f).unwrap_or(0.0);
         run.aims = [r.aims[0].is_some(), r.aims[1].is_some(), r.aims[2].is_some()];
+        // `PROGSTAT=1`: what the first reign counted toward each kind of aim (item 821), a line a run
+        if std::env::var("PROGSTAT").is_ok() {
+            let st = r.start.unwrap_or(r.end);
+            println!("PROGSTAT {} {:?} years {} quiet {} laws {} land {} unbroken {} fed {:.0} people {:.2}", mode.name(), bot, r.years(now), r.quiet, r.laws, (r.end[0] - st[0]).max(0.0), r.unbroken.max(r.run), r.fed_more(), r.end[1] / st[1].max(1.0));
+        }
         run.standing = r.standing(now);
         run.toll = r.toll;
         run.total = s.reigns.iter().map(|r| r.legacy(now)).sum();

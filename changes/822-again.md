@@ -10,3 +10,10 @@ Before: a question that came back was asked in the same words. "A union drive at
 - Every text passed `docs/voice-scan.py --strict` and a second read against the flavour guide's Never list; two lines were rewritten on that read for reaching after wit.
 - Known limit: the memory is the realm's, not the region's. A walkout in a second province is told as "out again".
 - Next batches: new chained questions for each order, until a 50-year reign meets no repeat.
+
+### Questions with memory, second batch (item 822)
+
+- **Eight new questions, two for each order, each following an answer that had nothing come of it.** The lords: Who holds the new fields (after clearing fields in a fat year), The millstones are cracked (after binding the villages to the mill). Capital: The next works want the same raise (after conceding one), The strike fund has a treasurer (after waiting a walkout out). The Directorate: The other plants have heard (after lowering a quota quietly), The meetings have gone quiet (after answering pamphlets with a campaign). The councils: The lottery is called unfair (after sharing flats by lottery), The extra shift is still on the board (after adding a shift for a season).
+- **Every answer bites by 15% or more** against leaving the question alone (`ONLY="<title>" cargo run --release --example bite`): from 15% (build more flats from the plan reserve, on hunger) to 56% (fine the villages for the broken mill). Five answers first read 7 to 14% and were given a real margin.
+- Who holds the new fields carries its own `again` texts. Text through the voice scan and a second read; one line rewritten.
+- 66 questions now, 16 of them chained. A 50-year reign can still meet a repeat: more batches are owed.

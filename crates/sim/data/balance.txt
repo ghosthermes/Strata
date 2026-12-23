@@ -180,7 +180,8 @@ prog_works = 0.8
 # A bill that is moving forward moves this many times as fast under a programme that eases bills.
 prog_bills = 1.25
 # This share of the crises that would land on the realm do land, under a programme that eases them.
-prog_crisis = 0.75
+# (0.75 at first: over 40 worlds that was 12% fewer crises a year, under the second gate.)
+prog_crisis = 0.6
 # A quiet year closes with want under the first and unrest under the second, across the realm.
 prog_quiet_want = 0.15
 prog_quiet_unrest = 0.25
