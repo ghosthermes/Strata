@@ -1310,3 +1310,27 @@ svg.ic { filter: var(--mark-drop); }
 /* Movements (item 554): what a cause wants on a badge; its grievance as a bar with the easing line marked */
 .rbadge.wants { white-space: normal; } .rbadge.wants > small { color: var(--dim); font-size: 0.85em; margin-right: 0.2em; } .rbadge.wants .linkish { font: inherit; }
 .meter2.griev .gbar { position: relative; } .meter2.griev .gbar > u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--fg-hi, #fff); box-shadow: 0 0 0 1px var(--ink, #000); }
+/* ---------- a war's two sides, facing (item 563) ----------
+   Your camp left, theirs right, where the war stands between them. Wells and bars from the roles; no new recipe. */
+.versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.5em; align-items: start; margin: 0.35em 0 0.5em; }
+.vside { display: grid; gap: 0.22em; padding: 0.4em 0.55em 0.45em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); box-shadow: var(--sunk); min-width: 0; }
+.vside.me { border-left: 3px solid var(--perf-up, var(--green)); } .vside.them { border-right: 3px solid var(--perf-down, var(--red)); text-align: right; }
+.vside > small { font-family: var(--font-data); font-size: 0.72em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.vside > .nm { font-size: 1.05em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vwill { display: grid; grid-template-columns: auto minmax(2em, 1fr) auto auto; gap: 0.4em; align-items: center; font-family: var(--font-data); font-size: 0.82em; }
+.vside.them .vwill { direction: rtl; } .vside.them .vwill > * { direction: ltr; } .vside.them .vwill .billbar { transform: scaleX(-1); }
+.vwill > span, .vrow > span { color: var(--dim); } .vwill > b.fig { font-size: 1.25em; }
+.vrow { display: flex; justify-content: space-between; gap: 0.6em; font-family: var(--font-data); font-size: 0.8em; border-top: 1px dotted var(--line); padding-top: 0.15em; }
+.vside.them .vrow { flex-direction: row-reverse; }
+.vmid { display: grid; justify-items: center; gap: 0.25em; padding-top: 0.5em; width: 5.2em; }
+.vmid svg.ic { width: 1.7em; height: 1.7em; color: var(--chrome); } .vmid > b.fig { font-size: 1.45em; } .vmid .billbar { width: 100%; }
+.frontc { padding: 0.3em 0.5em 0.4em; margin: 0.25em 0; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); box-shadow: var(--sunk); }
+.frontrow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.5em; align-items: baseline; margin-bottom: 0.25em; }
+.frontrow > .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9em; } .frontrow > .nm:last-child { text-align: right; }
+/* the war pin under the clock: both camps' will, yours from the left and theirs from the right */
+.pins .pinwill { display: flex; justify-content: space-between; height: 3px; margin: -1px 0.5em 3px; background: var(--well-deep, #0b0c0d); }
+.pins .pinwill > i { background: var(--perf-up, var(--green)); } .pins .pinwill > u { background: var(--perf-down, var(--red)); }
+/* the name of a law a movement wants (item 563): Ghosthermes, 22 Dec: "the fonts on laws being
+   demanded... clash with their dotted underline". The book face, and a plain thin rule in place of the dots. */
+.rbadge.wants .linkish, .rbadge.wants .tt { font-family: var(--font-editorial); font-style: italic; font-size: 1.12em; letter-spacing: 0; text-transform: none; text-decoration: none; border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent); color: var(--fg-hi, var(--fg)); }
+.rbadge.wants .linkish:hover { border-bottom-color: currentColor; color: var(--chrome); }
