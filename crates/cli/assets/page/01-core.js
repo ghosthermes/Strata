@@ -191,12 +191,16 @@ const TEXT = /*TEXT*/null;
   }
   // The sheet of each engine that shipped before saves carried their own. When a figure on the
   // sheet changes, the sheet as it stood goes here under the engine it shipped in, once.
-  const SHEET_154 = { custom_years_up: 25, custom_years_down: 12, question_chance: 0.45, question_gap: 3, reel_spares: 0.8, calm_from: 6, calm_adds: 0.08, strike_months: 12, strike_regroup: 24, rising_spent: 60, strike_costs_strength: 0.2, strike_leaves_org: 0.02, rising_costs_strength: 0.5, rising_leaves_org: 0.03, rising_leaves_sway: 0.06, bread_concession: 0.3, buyoff_cut: 0.25, repress_cut: 0.3, closed_borders_tools: -0.24,
-    // (figures that joined the sheet after 0.155.0, at what the rules then held fixed: a buy-off's price, soldiers sent for no pay, two sites at once whatever a realm holds)
-    buyoff_cost_base: 10, buyoff_cost_strength: 40, repress_cost_base: 0, repress_cost_strength: 0, sites_base: 2, sites_per_region: 0 };
+  const SHEET_154 = { custom_years_up: 25, custom_years_down: 12, question_chance: 0.45, question_gap: 3, reel_spares: 0.8, calm_from: 6, calm_adds: 0.08, strike_months: 12, strike_regroup: 24, rising_spent: 60, strike_costs_strength: 0.2, strike_leaves_org: 0.02, rising_costs_strength: 0.5, rising_leaves_org: 0.03, rising_leaves_sway: 0.06, bread_concession: 0.3, buyoff_cut: 0.25, repress_cut: 0.3, closed_borders_tools: -0.24 };
   const SHEETS = { "51271aaf": SHEET_154 };
   // before the sheet (every build up to 0.153): the two figures the first rebalance moved
   const SHEET_BEFORE = Object.assign({}, SHEET_154, { custom_years_down: 25, closed_borders_tools: -0.2 });
+  // A figure that joins the sheet later was a fixed number in the rules until then, and a save
+  // from before it joined, with a sheet of its own or without, has no value for it. JOINED holds
+  // that fixed number for every figure not on the first sheet: a buy-off's price, soldiers sent
+  // for no pay, two sites at once whatever a realm holds (571, 574). A figure new to the sheet
+  // goes here once, at what the rules held; tools/page/sheets.js fails until it does (724).
+  const JOINED = { buyoff_cost_base: 10, buyoff_cost_strength: 40, repress_cost_base: 0, repress_cost_strength: 0, sites_base: 2, sites_per_region: 0 };
   // the figures this engine runs on that differ from the sheet as written, and what was asked
   // of it: {} is the sheet as written
   const triesFor = sheet => { const t = {}; if (sheet) for (const k of BAL_NAMES) if (typeof sheet[k] === "number" && isFinite(sheet[k]) && sheet[k] !== WRITTEN[k]) t[k] = sheet[k]; return Object.assign(t, BALANCE_TRIED); };
@@ -216,7 +220,16 @@ const TEXT = /*TEXT*/null;
     return true;
   }
   // the sheet a parsed save was played on
-  const sheetOf = d => d && d.bal && typeof d.bal === "object" ? d.bal : !d || d.e === ENGINE ? null : SHEETS[d.e] || SHEET_BEFORE;
+  const sheetOf = d => d && d.bal && typeof d.bal === "object" ? Object.assign({}, JOINED, d.bal) : !d || d.e === ENGINE ? null : Object.assign({}, JOINED, SHEETS[d.e] || SHEET_BEFORE);
+  // ---------- an older build beside this one (item 723) ----------
+  // Thesis: keep every old engine inside the page, so any save opens under its own rules.
+  // Counter: an engine is two megabytes, and the page is one file. Synthesis: where the game is
+  // served as a folder (the itch.io upload), the last build before a change of rules rides
+  // beside this page as a second file. Both read the same device's saves. OLDER is where it is
+  // and which version, set when the upload is packed (null: there is none, as in the offline
+  // file); OLD says this page is itself that older build, opened from its folder.
+  const OLDER = (() => { const set = /*OLDER*/null; if (set) return set; const m = /[?&]older=([\w.\/-]+):([\d.]+)/.exec(location.search); return m ? { at: m[1], v: m[2] } : null; })();
+  const OLD = /\/legacy\/[^\/]*$/.test(location.pathname);
   // A save is a seed and a list of what you did, replayed on load. That only gives back the same
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.

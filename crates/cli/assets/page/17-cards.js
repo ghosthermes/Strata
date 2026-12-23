@@ -117,6 +117,8 @@
   function titleCard() {
     const c = $("card"), last = lastSave(), slots = slotsRead().length;
     c.hidden = false; c.classList.add("start", "title");
+    // (item 723) a game this build set aside because it could not replay it, where the build that can rides beside this one
+    const older = OLDER && !OLD ? keptAt(OLD_KEY) : null;
     const when = last && last.at ? new Date(last.at) : null, stamp = when && !isNaN(when) ? when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
     const date = last ? (last.rough ? "about Y " + last.y : "Y " + last.y + " · " + String(last.d || 1).padStart(2, "0") + " " + (MONTH_NAMES[last.mo] || "")) : "";
     c.innerHTML = '<div><h2>Strata</h2>' +
@@ -124,6 +126,8 @@
       (last ? '<button id="continue" aria-pressed="true"><span>Continue</span><span class="badges">' + (last.realm ? badge(last.realm, MODE_INK[last.mode] || "gray") : "") + badge(date) + (last.v && last.v !== VERSION ? badge("v" + last.v, "orange", "Made on an earlier build: it loads, and history is replayed under this one's rules") : "") + "</span><small>" + esc((last.auto ? "kept at the month's end" : "saved as " + last.name) + (stamp ? ", " + stamp : "")) + "</small></button>" : "") +
       '<button id="newgame"><span>New game</span><small>a new world, its history run to the year you arrive</small></button>' +
       '<button id="loadgame"><span>Load game</span><small>' + (slots ? slots + (slots === 1 ? " game" : " games") + " kept by name, or a save code" : "paste a save code") + "</small></button>" +
+      (older ? '<button id="oldgame"><span>An older game</span><span class="badges">' + (older.realm ? badge(older.realm, MODE_INK[older.mode] || "gray") : "") + (older.y ? badge("Y " + older.y) : "") + "</span><small>opens in version " + esc(OLDER.v) + ", under the rules it was played on</small></button>" : "") +
+      (OLD ? '<button id="tonew"><span>Back to the current version</span><small>this is version ' + VERSION + ", kept for games begun under its rules</small></button>" : "") +
       '<button id="titleabout"><span>About</span><small>version ' + VERSION + ", what is in it, and how it was made</small></button></div>" +
       '<div class="muted" id="titlemsg"></div></div>';
     if (last) $("continue").onclick = () => loadSlowly("Loading your game", last.code, last, m => {
@@ -133,6 +137,8 @@
     $("newgame").onclick = () => slowlyOn("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", null, () => { const first = !world; boot(-1); if (first) fit(); startCard(); render(); });
     $("loadgame").onclick = saveCard;
     $("titleabout").onclick = aboutCard;
+    if (older) $("oldgame").onclick = () => toOlder($("oldgame"));
+    if (OLD) $("tonew").onclick = () => { location.href = "../index.html"; };
   }
   function startCard() {
     if (blank) return titleCard();
@@ -371,7 +377,7 @@
     // (item 559) a game to continue, and no link to some other world: the title menu, and no
     // world made until the player asks for one. The address of a page left open names the game
     // that was being played, so a link to the saved world is the player's own.
-    if (last && (!lw || (lw.seed === last.seed && lw.era === last.era))) titleCard();
+    if ((last || OLD || (OLDER && keptAt(OLD_KEY))) && (!lw || !last || (lw.seed === last.seed && lw.era === last.era))) titleCard();
     else {
       loading("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.");
       await painted();
