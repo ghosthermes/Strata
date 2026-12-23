@@ -22,13 +22,15 @@
   //           the line, tendrils and bolts to its three corners past it. One charge that eases.
   //   wipe    once, on a completion: a year closing, a works' level raised. Never over a figure.
   //   fire    inside the icons thread's works pictures, where they draw a mouth (item 726).
+  //   glass   the one place a liquid has a surface: the treasury on Budget, in a slot 92 px tall
+  //           that the layout thread keeps for it.
   // They run on the game's clock: a paused game is a still page. They read the page and the
   // frame and write nothing back. Effects Off or the system's reduced-motion setting removes
   // every one and the page's own bars show as before; Soft halves them.
   // Each placement is one row of GA_PLACES. Remove the row and that placement is gone; nothing
   // else knows of it. The bars belong to the layout thread: nothing of theirs is edited, a canvas
   // is laid over the bar and the bar's own fill hidden under it only while the gauge is on.
-  const GA = { st: new Map(), raf: 0, last: 0, acc: 0, off: new Set(), n: { frames: 0, wipes: 0 }, seen: {}, want: null, lv: new Map(), lvW: null };
+  const GA = { tre: null, st: new Map(), raf: 0, last: 0, acc: 0, off: new Set(), n: { frames: 0, wipes: 0 }, seen: {}, want: null, lv: new Map(), lvW: null };
   const GA_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
   const gaHash = (x, y) => { let n = (x * 374761393 + y * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   function gaNoise(x, y) {
@@ -64,6 +66,53 @@
             else { const sx = x - off * (round ? 0.5 : 1), f = gaNoise(sx * 0.07, y * 0.6) * 0.7 + gaNoise(sx * 0.19 + 5, y * 0.9) * 0.3 + (GA_BAYER[(y & 3) * 4 + (x & 3)] - 0.5) * 0.18; c = y === H - 1 && H > 3 ? T[0] : f > 0.56 ? T[2] : T[1]; }
             D[p] = c[0]; D[p + 1] = c[1]; D[p + 2] = c[2]; D[p + 3] = 255; } }
         g.putImageData(img, 0, 0);
+      } };
+  }
+  // The tall glass: where a page has given it room (the layout thread's .jglass slot on Budget),
+  // the liquid has a real surface. A row of heights joined by springs, so a stroke of the pump
+  // travels along it, reflects off the far fitting and dies away, and a change of level arrives
+  // as a swell from the inlet, not a jump. Inside, the lighter tone is carried in streaks that
+  // run fastest mid-stream and drag along the glass. Two-pixel cells.
+  function gaGlass() {
+    let W = 0, H = 0, pad = 7, top = 6, ih = 0, n = 0, hs = null, vs = null, img = null, lvl = null, off = 0, tt = 0, pump = 0, T = null, glass = null, hue = ""; const bub = [];
+    return { smooth: 1,
+      size(w, h) { if (w === W && h === H) return; W = w; H = h; ih = H - top * 2; n = W - pad * 2; hs = new Float32Array(n); vs = new Float32Array(n); img = null; bub.length = 0; },
+      step(lv, rt, k, dt, c) {
+        if (c !== hue) { hue = c; T = gaRamp(c); glass = gaMix(gaRgb(c), [18, 14, 13], 0.9); }
+        if (lvl == null) lvl = lv;
+        const d = lv - lvl, a = Math.abs(rt) * k, inlet = rt >= 0 ? 0 : n - 1, dir = rt >= 0 ? 1 : -1; lvl += d * Math.min(1, dt * 2.5); if (Math.abs(lv - lvl) < 0.0005) lvl = lv;
+        tt += dt * (a > 0 ? 1 : 0); off += rt * k * dt * 34; pump += a * dt * (0.5 + 1.1 * a);
+        const push = (Math.sin(pump * 6.283) * a * 26 + (lv - lvl) * ih * 30) * dt;
+        for (let i = 0; i < 5; i++) vs[inlet + dir * i] += push * (1 - i / 5);
+        let moving = 0;
+        for (let s = 0; s < 2; s++) { const h2 = dt / 2;
+          for (let i = 0; i < n; i++) { const l = hs[i ? i - 1 : 0], r = hs[i < n - 1 ? i + 1 : n - 1]; vs[i] += (150 * (l + r - 2 * hs[i]) - 5 * hs[i]) * h2; vs[i] *= 1 - 1.1 * h2; }
+          for (let i = 0; i < n; i++) { hs[i] = Math.max(-3.5, Math.min(3.5, hs[i] + vs[i] * h2 * 6)); moving = Math.max(moving, Math.abs(hs[i]), Math.abs(vs[i])); } }
+        if (!a && moving < 0.04) { hs.fill(0); vs.fill(0); }                                   // (at rest is at rest)
+        if (lvl > 0.2 && bub.length < 10 && Math.random() < a * a * dt * 5) bub.push({ x: inlet + dir * 3, y: top + ih - 2 - Math.random() * lvl * ih * 0.5, r: Math.random() });
+        for (let i = bub.length; i--;) { const b = bub[i]; if (!a) continue; b.x += dir * (10 + 26 * a) * dt; b.y -= (5 + 4 * b.r) * dt; const xi = Math.round(b.x);
+          if (xi < 1 || xi > n - 2) { bub.splice(i, 1); continue; }
+          if (b.y <= top + ih - lvl * ih - hs[xi] + 1) { vs[xi] -= 1.5; bub.splice(i, 1); } }
+      },
+      draw(g, lv, rt, k) {
+        if (!T || n < 8) return; if (!img) img = g.createImageData(n, ih);
+        const D = img.data, L = lvl == null ? lv : lvl, a = Math.abs(rt) * k, bands = 0.16 * a;
+        for (let i = 0; i < n; i++) { const surf = L <= 0.004 ? ih + 1 : ih - L * ih - hs[i];
+          for (let y = 0; y < ih; y++) { const p = (y * n + i) * 4, u = y / (ih - 1); let c;
+            if (y < surf) c = glass;
+            else { const dep = y - surf, pr = 1 - (2 * u - 1) * (2 * u - 1), sx = i - off * (0.3 + 0.7 * pr);
+              const f = gaNoise(sx * 0.028, y * 0.17 + 3) * 0.62 + gaNoise(sx * 0.075 + 9, y * 0.36 + tt * 0.07 * a) * 0.38 + bands * Math.sin(sx * 0.11), b = GA_BAYER[(y & 3) * 4 + (i & 3)], val = f + (b - 0.5) * 0.2;
+              c = dep < 1 ? T[3] : dep < 2.2 ? T[2] : val > 0.57 ? T[2] : u > 0.8 && b > 1.9 - u * 1.6 ? T[0] : T[1]; }
+            let r = c[0], gg = c[1], bl = c[2];
+            if (y === 1) { r += (255 - r) * 0.1; gg += (255 - gg) * 0.1; bl += (255 - bl) * 0.1; }
+            if (y >= ih - 2) { r *= 0.72; gg *= 0.72; bl *= 0.72; }
+            D[p] = r; D[p + 1] = gg; D[p + 2] = bl; D[p + 3] = 255; } }
+        for (const b of bub) { const x = Math.round(b.x), y = Math.round(b.y - top); if (x > 0 && x < n - 1 && y > 1 && y < ih - 1) { const p = (y * n + x) * 4; D[p] = T[3][0]; D[p + 1] = T[3][1]; D[p + 2] = T[3][2]; } }
+        g.clearRect(0, 0, W, H); g.putImageData(img, pad, top);
+        const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+        box(pad - 1, top - 1, n + 2, 1, "#0b0807"); box(pad - 1, top + ih, n + 2, 1, "#0b0807");
+        for (const x of [0, W - pad]) { box(x, top - 4, pad, ih + 8, "#5a4f47"); box(x + 1, top - 4, 1, ih + 8, "#8a8078"); box(x + pad - 1, top - 4, 1, ih + 8, "#2a2320"); box(x + 2, top - 5, 3, ih + 10, "#8a8078"); box(x + 2, top - 5, 1, ih + 10, "#b8ac9c"); }
+        for (let q = 1; q < 4; q++) box(pad + Math.round(n * q / 4), top + ih + 1, 1, q === 2 ? 4 : 2, "#4a3f38");
       } };
   }
   // a bar that burns, inside its own height: the fire stands on the filled part, taller with the figure
@@ -182,10 +231,18 @@
     { id: "plasma", make: gaTri, find() { const head = document.querySelector("#pane-realm .risk > .riskhead"); if (!head || !head.offsetParent) return [];
         const bar = head.querySelector(".meter .bar i"), r = (F.risks || []).find(x => F.seat && x[0] === F.seat.region), near = gaPct(bar);
         return [{ key: "tri", el: head, mark: 1, lv: r && isFinite(r[1]) ? Math.max(near, Math.min(1.5, r[1])) : near, rt: 0, hue: C("purple") }]; } },
+    // the treasury's glass on Budget, in the slot the layout thread keeps for it (.jglass, with the
+    // treasury in data-v and the hoard line in data-cap): as full as the treasury against that line,
+    // pumped by what came in less what went out this month
+    { id: "glass", make: gaGlass, find() { const slot = document.querySelector('#pane-realm .jglass[data-glass="treasury"]'); if (!slot || !slot.parentNode.offsetParent) return [];
+        const v = parseFloat(slot.dataset.v), cap = parseFloat(slot.dataset.cap), cs = getComputedStyle(slot.parentNode), w = slot.parentNode.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0); if (!isFinite(v) || !(cap > 0) || w < 80) return [];
+        return [{ key: "glass", el: slot, block: [Math.floor(w / 2), 46, 2], lv: Math.max(0, Math.min(1, v / cap)), rt: GA.tre ? gaSgn(GA.tre[1] - GA.tre[0], Math.max(5, cap * 0.02)) : 0, hue: juGold() }]; } },
+    // (only a works that stands: the tile names its good in data-yard. A site still being built has
+    // no fire to show, so a picture outside such a tile stays dark.)
     // a works with a mouth in its picture (the icons thread's data-fire, item 726): its fire burns as it makes
     { id: "fire", make: gaFire, find() { const mk = F.seat && F.seat.market; if (!mk) return [];
         return [...document.querySelectorAll("svg.pl[data-fire]")].map((svg, n) => { const r = svg.getBoundingClientRect(); if (r.width < 38 || !svg.offsetParent) return null;
-          const f = svg.dataset.fire.split(/\s+/).map(Number), u = r.width / 19, host = svg.parentNode, hr = host.getBoundingClientRect(), tile = svg.closest("[data-yard]"), g = tile ? +tile.dataset.yard : -1, m = mk[g];
+          const f = svg.dataset.fire.split(/\s+/).map(Number), u = r.width / 19, host = svg.parentNode, hr = host.getBoundingClientRect(), tile = svg.closest("[data-yard]"); if (!tile) return null; const g = +tile.dataset.yard, m = mk[g];
           const fuel = mk[1] ? Math.min(1, (mk[1][0] + Math.max(0, mk[1][4])) / Math.max(1, mk[1][1])) : 1, top = m ? (GA.seen["o" + g] = Math.max(GA.seen["o" + g] || 1, m[0])) : 1;
           return { key: "fire" + n + ":" + g, el: host, px: [r.left - hr.left + f[0] * u, r.top - hr.top + f[1] * u, f[2] * u, f[3] * u], scale: Math.max(1, Math.round(u / 2)), lv: (m ? Math.min(1, 0.25 + 0.75 * m[0] / top) : 0.5) * fuel, rt: 0, hue: C("orange") }; }).filter(Boolean); } },
   ];
@@ -201,14 +258,16 @@
     const run = !!timer, live = new Set();
     // want's flow: this month's figure against last month's
     if (tickNow) { const key = F.y * 12 + F.mo; if (!GA.want || GA.want[3] !== world) GA.want = [tickNow.hunger, tickNow.hunger, key, world]; else if (GA.want[2] !== key) GA.want = [GA.want[1], tickNow.hunger, key, world]; }
+    if (F.seat) { const key = F.y * 12 + F.mo, t = F.seat.treasury; if (!GA.tre || GA.tre[3] !== world) GA.tre = [t, t, key, world]; else if (GA.tre[2] !== key) GA.tre = [GA.tre[1], t, key, world]; }
     for (const pl of GA_PLACES) { if (GA.off.has(pl.id)) continue; let found; try { found = pl.find(); } catch (e) { found = []; }
       for (const f of found) { live.add(f.key);
         let st = GA.st.get(f.key); if (!st) { const cv = document.createElement("canvas"); cv.className = "jug"; cv.setAttribute("aria-hidden", "true"); st = { cv, g: cv.getContext("2d"), m: pl.make(), marked: [], id: pl.id }; GA.st.set(f.key, st); }
         const cv = st.cv, m = st.m;
         if (cv.parentNode !== f.el) { for (const e of st.marked) e.classList.remove("jug-on", "jug-hide", "jug-quiet"); st.marked = [f.el]; f.el.classList.add("jug-on"); if (f.hide) { f.hide.classList.add("jug-hide"); st.marked.push(f.hide); } if (f.quiet) { f.quiet.classList.add("jug-quiet"); st.marked.push(f.quiet); }
-          if (f.mark) { cv.classList.add("jug-mark"); f.el.insertBefore(cv, f.el.firstChild); } else f.el.appendChild(cv); }
+          if (f.mark) { cv.classList.add("jug-mark"); f.el.insertBefore(cv, f.el.firstChild); } else { if (f.block) cv.classList.add("jug-block"); f.el.appendChild(cv); } }
         let w, h;
         if (f.mark) { w = m.w; h = m.h; }
+        else if (f.block) { w = f.block[0]; h = f.block[1]; cv.style.width = w * f.block[2] + "px"; cv.style.height = h * f.block[2] + "px"; }
         else if (f.px) { const sc = f.scale || 1; w = Math.max(2, Math.round(f.px[2] / sc)); h = Math.max(2, Math.round(f.px[3] / sc)); cv.style.cssText = "left:" + f.px[0].toFixed(1) + "px;top:" + f.px[1].toFixed(1) + "px;width:" + f.px[2].toFixed(1) + "px;height:" + f.px[3].toFixed(1) + "px;right:auto;bottom:auto"; }
         else { const cw = f.el.clientWidth, ch = f.el.clientHeight; w = Math.max(2, Math.round(cw * (f.box ? f.box[1] : 1))); h = Math.max(2, Math.round(ch)); cv.style.left = f.box ? (f.box[0] * 100).toFixed(2) + "%" : "0"; cv.style.width = f.box ? (f.box[1] * 100).toFixed(2) + "%" : "100%"; }
         if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
