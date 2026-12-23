@@ -217,7 +217,7 @@
       if (x && mine) {
         body = riskHTML(s, reg);
         can = actBtns(reg, F.r[reg][15] > 0.2 ? [0, 2, 1] : [2, 1]);
-      } else clock = chip("Quiet", "green") + "<span>" + esc(mine ? "The pressure has eased." : rn + " is no longer yours.") + "</span>";
+      } else clock = chip("Quiet", "green") + "<span>" + esc(mine ? "The pressure has eased." : (F.r[reg][1] === s.polity ? rn + " is still in your realm, under another order. Your laws do not run there." : rn + " is no longer yours.")) + "</span>";
       links = leverLinks(s) + (mine ? '<button data-goto="' + reg + '">Open ' + esc(rn) + "</button>" : "");
     } else if (kind === "war") {
       const q = +id; if (polMode(q) >= 0) wmode = polMode(q);   // the neighbour's own order (slice 5)

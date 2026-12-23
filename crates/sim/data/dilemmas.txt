@@ -573,7 +573,7 @@ title = Arrivals at the gates
 text = Families from beyond the border are camped outside {region}, more every week. Some fled a war, some heard there was work. They are asking to be let in for good.
 option = House them | 150 | hunger -0.2, v +0.04 | The granaries of {region} were opened to the newcomers camped at its gates.
 option = Set them to work | 0 | v +0.14, w -0.15 | The newcomers at {region} were taken on at whatever the works would pay.
-option = Turn them back | 20 | turn +0.8, v +0.09, militia +0.2 | The newcomers at {region} were marched back to the border.
+option = Turn them back | 20 | sendback +0.8, v +0.09, militia +0.2 | The newcomers at {region} were marched back to the border.
 option = Let them find their own way | 0 | | The newcomers at {region} were left to find work and bread as they could.
 
 [hedges]
@@ -609,11 +609,11 @@ option = Let the houses fail | 0 | bank +1 | The houses of {region} were left to
 
 [trust_corner]
 mode = capitalist
-when = conc > 0.6, hunger > 0.2
+when = cartel > 0, hunger > 0.2
 cooldown = 12
 voice = mid aware
 title = A trust corners the market
-text = A few houses hold most of the plant at {region}, and they have bought up the season's flour to sell it dear. Bread is short there.
+text = The great houses of {region} sell as one. They have bought up the season's flour to sell it dear, and bread is short there.
 option = Buy the trust out for the treasury | 90 | trust +2, hunger -0.1, capacity +0.06, ruling.org -0.05 | The treasury bought out the trust at {region}.
 option = Break it up by order | 20 | trust +1, hunger -0.06, tools +0.1, ruling.org -0.12 | The trust at {region} was broken up by order and its works sold off in parts.
 option = Let it stand | 0 | trust +3, hunger +0.08, ruling.org +0.08 | The trust at {region} was left standing. It set the price of bread.

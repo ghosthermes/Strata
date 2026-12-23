@@ -1348,6 +1348,17 @@ svg.ic { filter: var(--mark-drop); }
 .tendency .tpart { font-size: 0.78em; } .tendency .tpart .fig { font-weight: 600; }
 .beside { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0.3em 0.35em; align-items: baseline; margin-top: 0.3em; } .beside small { flex: 1 1 100%; }
 #lvup .rec.turn { color: var(--fg); }
+
+/* the provinces box on the Realm overview (item 545): one row a province, figures right */
+.provs { margin-top: 0.8em; }
+.provlist { display: grid; gap: 0.2em; margin: 0.4em 0; }
+.provs { min-width: 0; flex: none; }
+.provrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 3.6em; gap: 0.35em; align-items: center; min-width: 0; }
+.provrow > .rbadge { padding: 0.05em 0.3em; }
+.provname { display: flex; gap: 0.35em; align-items: center; min-width: 0; }
+.provname > .linkish { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.provrow > .rbadge { text-align: center; white-space: nowrap; }
+.provrow > b.fig { text-align: right; }
 /* Laws, Classes and Books (item 554): a law's standing on a badge in its row; a class's lean and clout as badges */
 .lawrow small > .rbadge { font-size: 0.95em; padding: 0 0.4em; white-space: nowrap; vertical-align: baseline; }
 .class .rbadges, .cls .rbadges { margin: 0.25em 0 0.1em; }
