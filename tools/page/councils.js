@@ -4,24 +4,27 @@
 // does between a commune and an owning realm. Counter: a name with nothing counted behind it is
 // decoration, and a line that says more than the engine does is a lie. Synthesis: check each
 // tendency against the parts shown under it, that a law passed moves it, that the cuts follow
-// their figures, and that the alarm on a neighbour's row is the frame's own figure.
+// their figures, and that a neighbour's row sets the frame's two living figures side by side.
 //
-// Run after `cargo run --release --bin strata -- game`:  node tools/page/councils.js [shot.png]
+// Run after `cargo run --release --bin strata -- game`:  node tools/page/councils.js [window.png [neighbour.png]]
 const path = require('path');
 const { chromium } = require('playwright');
 const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?bench';
 let failed = 0;
 const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if (!good) failed++; };
 // take the first seat of an order on the start card
-async function seat(b, order, era) {
+async function seat(b, order, era, name, world) {
   const p = await (await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: process.argv[2] ? 2 : 1 })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 });
   if (era) { await p.click('[data-era="' + era + '"]'); await p.waitForTimeout(1500); }
+  // (a page makes a world of its own: to sit elsewhere in the same one, type its number)
+  if (world) { await p.evaluate(w => { document.getElementById('seed').value = w; document.getElementById('reseed').click(); }, world); await p.waitForTimeout(2500); await p.waitForSelector('#begin', { timeout: 60000 }); await p.waitForTimeout(1500); }
+  const made = await p.evaluate(() => +document.getElementById('seed').value);
   let found = false;
-  for (let i = 0; i < 90 && !found; i++) { found = await p.evaluate(o => document.querySelector('#card .who .chip').textContent.trim() === o, order); if (!found) { await p.click('#nextpol'); await p.waitForTimeout(40); } }
+  for (let i = 0; i < 90 && !found; i++) { found = await p.evaluate(([o, n]) => n ? document.querySelector('#card .who b').textContent.trim() === n : document.querySelector('#card .who .chip').textContent.trim() === o, [order, name || '']); if (!found) { await p.click('#nextpol'); await p.waitForTimeout(40); } }
   if (found) { await p.click('#begin'); await p.waitForTimeout(600); await p.evaluate(() => { for (let m = 0; m < 13; m++) window.__strata.month(); }); }
-  return { p, errs, found };
+  return { p, errs, found, world: made };
 }
 (async () => {
   const b = await chromium.launch();
@@ -66,23 +69,29 @@ async function seat(b, order, era) {
   ok(S.every(([m, h]) => m === 2 ? /data-beside="sister"/.test(h) : h === ''), 'a council neighbour is a sister commune (' + S.filter(x => x[0] === 2).length + ' here); an owning one gets no such line');
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await p.context().close();
-  // ---- an owning seat beside a commune ----
+  // ---- an owning seat beside a commune: sit in an owning realm on a commune's border ----
   let done = false;
   for (const era of [null, '160', '240']) {
-    const o = await seat(b, 'capitalist', era);
-    const N = o.found ? await o.p.evaluate(() => { const F = window.__strata.frame(); return { t: STRATA_BENCH.tendency(), near: F.near.filter(n => n[1] === 2).map(n => [n[0], n[8], STRATA_BENCH.besideCommune(n[0])]), k: F.alarmk }; }) : null;
+    const c = await seat(b, 'communal', era);
+    const who = c.found ? await c.p.evaluate(() => { const F = window.__strata.frame(), n = F.near.find(n => n[1] === 0 || n[1] === 1 || n[1] === 3); return n ? F.pn[n[0]] : ''; }) : '';
+    await c.p.context().close();
+    if (!who) continue;
+    const o = await seat(b, '', era, who, c.world);
+    const N = o.found ? await o.p.evaluate(() => { const F = window.__strata.frame(); return { t: STRATA_BENCH.tendency(), living: F.living, near: F.near.filter(n => n[1] === 2).map(n => [n[0], n[6], STRATA_BENCH.besideCommune(n[0])]), others: F.near.filter(n => n[1] !== 2).map(n => STRATA_BENCH.besideCommune(n[0])) }; }) : null;
     if (N && N.near.length) {
       ok(N.t === null, 'an owning realm has no tendency');
-      for (const [q, a, h] of N.near) ok(a >= 0.05 ? h.includes('data-beside="alarmed"') && h.includes('>' + Math.round(a * 100) + '%<') && h.includes('−' + Math.round(N.k[3] * a * 100) + '%') : h.includes('data-beside="calm"'), 'beside commune ' + q + ': the row says ' + (a >= 0.05 ? 'alarm ' + Math.round(a * 100) + '% and the trade it shuts' : 'the rulers are not alarmed'));
+      for (const [q, theirs, h] of N.near) ok(h.includes('data-beside="example"') && h.includes('>' + theirs.toFixed(2) + '<') && h.includes('>' + N.living.toFixed(2) + '<') && (theirs > N.living) === /never alarmed/.test(h), 'beside commune ' + q + ': the row sets its living (' + theirs.toFixed(2) + ') against yours (' + N.living.toFixed(2) + ')' + (theirs > N.living ? ', and says a realm you rule is never alarmed' : ''));
+      ok(N.others.every(h => h === ''), 'an owning neighbour gets no such row');
       await o.p.evaluate(q => window.__strata.event('war:' + q), N.near[0][0]); await o.p.waitForTimeout(300);
       ok(await o.p.locator('#card .evwin .beside').count() === 1, 'the window on that neighbour carries the same line');
+      if (process.argv[3]) await o.p.locator('#card').screenshot({ path: process.argv[3] });
       ok(o.errs.length === 0, 'no page errors' + (o.errs.length ? ': ' + o.errs.join(' | ') : ''));
       done = true;
     }
     await o.p.context().close();
     if (done) break;
   }
-  if (!done) console.log('--   no capital seat borders a commune in these worlds');
+  if (!done) console.log('--   no owning realm borders a commune in these worlds');
   await b.close();
   console.log(failed ? failed + ' failed' : 'all pass');
   process.exit(failed ? 1 : 0);

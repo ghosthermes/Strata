@@ -10,11 +10,12 @@
   //
   // Names are descriptive, never a person's (her ruling of 3 Dec, item 359).
   const TEND = [
-    { k: "vanguard", name: "Vanguard Doctrine", col: "red", gist: "Answers want and the ring together: plant first, under those who know the plan." },
+    { k: "vanguard", name: "Vanguard Doctrine", col: "red", gist: "Answers want and the ring: plant first, under the planners. The cadre grows." },
     { k: "massline", name: "Mass Line", col: "green", gist: "Answers the caste: delegates turned over, the books open, pay kept level." },
     { k: "market", name: "Socialist Market", col: "blue", gist: "Answers want: borders open to the owning realms, pay by work done." },
-    { k: "selfrel", name: "Self-Reliance", col: "yellow", gist: "Answers the ring: borders shut, the realm in arms, nothing owed abroad." },
+    { k: "selfrel", name: "Self-Reliance", col: "yellow", gist: "Answers the ring: borders shut to the owning realms, the people called up." },
   ];
+  const OWNING = new Set([0, 1, 3]);   // lords, capital, a Directorate: a collapsed realm owns nothing
   // A part is [label, share 0..1, how it reads, a law?]. A part the realm cannot have (no owning
   // realm on any border) is left out, and the tendency is the mean of the parts it has.
   function tendencyOf(s) {
@@ -22,7 +23,7 @@
     const law = name => { const l = (s.laws || []).find(l => l[1] === name); return l ? [name, l[7] ? 1 : 0, l[7] ? "in force" : "not in force", true] : null; };
     const lever = (name, label, flip) => { const l = (s.levers || []).find(l => l[0] === name); if (!l || !(l[2] > l[1])) return null; const v = Math.max(0, Math.min(1, (l[3] - l[1]) / (l[2] - l[1]))); return [label, flip ? 1 - v : v, pct(v) + " of its range"]; };
     const realm = F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0), worst = k => Math.max(0, ...realm.map(i => F.r[i][k] || 0));
-    const own = (s.borders || []).filter(b => b[3] !== 2), share = n => own.length ? [n, own.length] : null;
+    const own = (s.borders || []).filter(b => OWNING.has(b[3])), share = n => own.length ? [n, own.length] : null;
     const open = share(own.filter(b => b[5] === 0).length), shut = share(own.filter(b => b[5] === 2).length);
     const R = (F.risks || []).find(x => x[0] === s.region), cw = R && R[11], sum = cw ? cw[0] + cw[1] + cw[2] : 0;
     const caste = Math.min(1, worst(16) / 0.24), ring = Math.min(1, worst(17)), up = F.mobil ? Math.min(1, F.mobil[2] || 0) : 0;
@@ -36,7 +37,7 @@
     const by = rows.slice().sort((a, b) => b.v - a.v), lead = by[0].v >= 0.4 && by[0].v - by[1].v >= 0.05 ? by[0] : null;
     return { rows, lead, second: by[1], gap: by[0].v - by[1].v };
   }
-  const TEND_HELP = "Read from what the realm does: laws in force, where the levers stand, the borders, the ring. Each of the four is the mean of its parts, shown under it. One leads at 40 in 100 or more, and 5 clear of the next. It moves nothing by itself: change the laws and levers and it follows.";
+  const TEND_HELP = "Read from the realm's laws, levers, borders, ring, caste, call-up and the market's weight. Each of the four is the mean of its parts, shown under it. One leads at 40 in 100 or more, and 5 clear of the next. It moves nothing by itself: change the laws and levers and it follows.";
   function tendencyHTML(s) {
     const T = tendencyOf(s); if (!T) return "";
     const part = p => '<span class="rbadge tpart" style="--c:var(--' + (p[1] >= 0.5 ? "green" : "dim") + ')" title="' + esc(p[0] + ": " + p[2]) + '">' + (p[3] ? (p[1] ? "✓ " : "✗ ") + esc(p[0]) : esc(p[0]) + ' <b class="fig">' + pct(p[1]) + "</b>") + "</span>";
@@ -54,21 +55,19 @@
     const now = T.lead ? T.lead.name : "", was = tendSeen && tendSeen[0] === s.polity ? tendSeen[1] : null;
     tendSeen = [s.polity, now];
     if (was == null || was === now) return "";
-    return now ? "The councils' tendency is now " + now + (was ? ", where it was " + was : "") + ": " + pct(T.lead.v) + ", " + Math.round(T.gap * 100) + " clear of " + T.second.name + "." : "No tendency leads the councils now. It was " + was + ".";
+    return now ? "The councils' tendency is now " + now + (was ? ", where it was " + was : "") + ": " + pct(T.lead.v) + ", " + Math.round(T.gap * 100) + " clear of " + T.second.name + "." : "No tendency leads the councils now, where " + was + " did.";
   }
   // ---- beside a commune (item 782) ----
-  // What the engine already does between a commune and its neighbours, said on the neighbour's
-  // own row: an owning realm (the player's included, since item 291) arms and embargoes as far
-  // as its rulers are alarmed; between two communes there is no ring and no blockade.
+  // What the engine already holds between a commune and its neighbours, said on the neighbour's
+  // own row. Between two council realms there is no ring and no blockade. An owning realm the
+  // player rules is never alarmed (the engine leaves her arms and her border to her), so beside
+  // a commune her row carries the comparison that alarms every other owning realm, and says so.
   function besideCommune(q) {
-    const s = F.seat, n = (F.near || []).find(n => n[0] === q); if (!s || s.over || !n) return "";
-    const k = F.alarmk || [0.5, 0.05, 2, 0.7, 0.5], them = n[1] === 2, me = s.mode === 2;
-    if (me && them) return '<div class="beside" data-beside="sister"><span class="rbadge" style="--c:var(--red)">sister commune</span> <small class="muted">' + rich("No ring between council realms: it adds nothing to your " + "encirclement, and this border stays open under a blockade.") + "</small></div>";
-    if (me || !them) return "";
-    const a = n[8] || 0, lead = F.living > 0 ? n[6] / F.living : 0;
-    if (a < 0.05) return '<div class="beside" data-beside="calm"><span class="rbadge" style="--c:var(--green)">your rulers are not alarmed</span> <small class="muted">' + rich("Its working people live on " + n[6].toFixed(2) + " a head, yours on " + F.living.toFixed(2) + ". Alarm starts when theirs live better than yours.") + "</small></div>";
-    const arms = k[1] * a * 100, trade = k[3] * a * 100, f1 = x => x >= 10 ? String(Math.round(x)) : x.toFixed(1);
-    return '<div class="beside" data-beside="alarmed"><span class="rbadge" style="--c:var(--' + (a >= 0.5 ? "red" : "yellow") + ')">' + tt("alarm", "your rulers alarmed") + ' <b class="fig">' + pct(a) + '</b></span><span class="rbadge">arms <b class="fig">' + f1(arms) + '</b> in 100 of output</span><span class="rbadge">trade here <b class="fig">−' + Math.round(trade) + '%</b></span> <small class="muted">' +
-      rich("Its working people live on " + n[6].toFixed(2) + " a head, yours on " + F.living.toFixed(2) + (lead > 1 ? ": " + Math.round((lead - 1) * 100) + " in 100 better" : "") + ". The arms come off your rulers' table. Your people living as well as theirs ends the alarm.") + "</small></div>";
+    const s = F.seat, n = (F.near || []).find(n => n[0] === q); if (!s || s.over || !n || n[1] !== 2) return "";
+    if (s.mode === 2) return '<div class="beside" data-beside="sister"><span class="rbadge" style="--c:var(--red)">sister commune</span> <small class="muted">' + rich("A council realm adds nothing to your ring, and a blockade does not shut this border.") + "</small></div>";
+    if (!OWNING.has(s.mode) || !(F.living > 0)) return "";
+    const lead = n[6] / F.living - 1, full = (F.alarmk || [0.5])[0], would = Math.max(0, Math.min(1, lead / full));
+    return '<div class="beside" data-beside="example"><span class="rbadge" style="--c:var(--red)">a commune\'s example</span><span class="rbadge">theirs <b class="fig">' + n[6].toFixed(2) + '</b> a head</span><span class="rbadge">yours <b class="fig">' + F.living.toFixed(2) + '</b></span> <small class="muted">' +
+      rich(lead > 0 ? "Its working people live " + Math.round(lead * 100) + " in 100 better than yours. An owning realm no one plays would be alarmed " + pct(would) + " by that, and would arm and embargo. A realm you rule is never alarmed: your arms and this border are yours to set." : "Its working people live no better than yours, so no owning realm is alarmed by it on that account.") + "</small></div>";
   }
   if (BENCH) Object.assign(BENCH, { tendency: () => { const T = tendencyOf(F.seat); return T && { lead: T.lead ? T.lead.k : "", gap: T.gap, rows: T.rows.map(t => ({ k: t.k, v: t.v, parts: t.parts.map(p => [p[0], p[1]]) })) }; }, tendencyTurn, besideCommune });

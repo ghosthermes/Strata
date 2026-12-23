@@ -1855,11 +1855,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // what its working people have to live on a head)
                     let commune = sim.polity_mode(m) == strata_sim::society::Mode::Communal;
                     // (and the regions it holds, for the goals a war on it can name)
-                    // (and last, item 782: how far the player's own rulers are alarmed by it, where it
-                    // is a commune and the player's realm is not. The engine arms and embargoes by
-                    // that figure for every owning realm, hers included.)
-                    let fear = |q: usize| if !commune && sim.polity_mode(q) == strata_sim::society::Mode::Communal { sim.alarm_toward(m, q) } else { 0.0 };
-                    list(sim.neighbours_of(m).iter(), |&q| format!("[{},{},{},{},{},{},{},{},{}]", q, sim.polity_mode(q).index(), num(sim.military(q) / mine, 2), sim.at_war(m, q), sim.truce_until(q), num(if commune { sim.alarm_toward(q, m) } else { 0.0 }, 2), num(sim.living_of(q), 2), sim.regions.iter().filter(|r| r.polity == q).count(), num(fear(q), 2)))
+                    list(sim.neighbours_of(m).iter(), |&q| format!("[{},{},{},{},{},{},{},{}]", q, sim.polity_mode(q).index(), num(sim.military(q) / mine, 2), sim.at_war(m, q), sim.truce_until(q), num(if commune { sim.alarm_toward(q, m) } else { 0.0 }, 2), num(sim.living_of(q), 2), sim.regions.iter().filter(|r| r.polity == q).count()))
                 }
             }
         );

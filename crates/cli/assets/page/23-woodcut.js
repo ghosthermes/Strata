@@ -322,12 +322,12 @@
   function wcHall(reg, key) {
     const R = (F.risks || []).find(x => x[0] === reg), cw = R && R[11]; if (!cw || !(cw[0] + cw[1] > 0)) return "";
     const table = Math.max(1, Math.min(10, Math.round(20 * cw[1] / (cw[0] + cw[1])))), bench = 20 - table, up = cw[3] <= 1;
-    return woodcut("hall", { bench, table, up, pigment: wcInk("red", "orange", "yellow"), say: "Of twenty heads, " + bench + " on the benches for the assemblies' weight (" + cw[0].toFixed(2) + ") and " + table + " at the table for the caste's (" + cw[1].toFixed(2) + "). " + (up ? "Hands up: the assemblies would carry a crisis here." : "No hand is up: the assemblies would not carry a crisis here.") },
+    return woodcut("hall", { bench, table, up, pigment: wcInk("red", "orange", "yellow"), say: "Of twenty heads, " + bench + " on the benches for the assemblies' weight (" + cw[0].toFixed(2) + ") and " + table + " at the table for the caste's (" + cw[1].toFixed(2) + "). " + (up ? "Hands up: the assemblies would carry a crisis here." : "No hand is up: a crisis here would go against the assemblies.") },
       key, "The hall in " + world.regions[reg].name + ": the assemblies on their benches before the cadre's table");
   }
   // the ring: the owning realms on the border and how far the ring has closed
   function wcRing(reg, key) {
-    const r = F.r[reg], own = (F.near || []).filter(n => n[1] !== 2).length; if (!r || !own || !(r[17] > 0)) return "";
+    const r = F.r[reg], own = (F.near || []).filter(n => n[1] === 0 || n[1] === 1 || n[1] === 3).length; if (!r || !own || !(r[17] > 0)) return "";
     const camps = Math.min(6, own), set = Math.max(1, Math.min(10, Math.round(r[17] * 10)));
     return woodcut("ring", { camps, set, pigment: wcInk("red", "orange", "yellow"), say: (own === 1 ? "One camp, for the one owning realm on the border" : "A camp for each of the " + own + " owning realms on the border") + (own > 6 ? ", six at the most" : "") + ". The ring stands at " + pct(r[17]) + ": " + set + " of ten lengths of stakes are set." },
       key, "The commune of " + world.regions[reg].name + " ringed: its hall under the banner, camps on the hills, stakes across the fields");
