@@ -690,7 +690,7 @@ group = Faith and the state
 stance = 0.2 0.1 0.5
 creeds = levellers 0.4, ledger 0.7, covenant -0.1, order 0.0
 faith = tolerated
-effects = ex.clarity -0.03
+effects = ex.clarity -0.03, ex.org -0.09
 text = The church may raise temples of its own beside the state's, kept by a tithe on the faithful, and preaches its own creed in them.
 done = Toleration was made law at {region}. The church collects its own tithe.
 

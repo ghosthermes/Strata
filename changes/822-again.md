@@ -17,3 +17,7 @@ Before: a question that came back was asked in the same words. "A union drive at
 - **Every answer bites by 15% or more** against leaving the question alone (`ONLY="<title>" cargo run --release --example bite`): from 15% (build more flats from the plan reserve, on hunger) to 56% (fine the villages for the broken mill). Five answers first read 7 to 14% and were given a real margin.
 - Who holds the new fields carries its own `again` texts. Text through the voice scan and a second read; one line rewritten.
 - 66 questions now, 16 of them chained. A 50-year reign can still meet a repeat: more batches are owed.
+
+### A thin law given a real margin (found by the bite gate on this work)
+
+- **Toleration** (capital's law on faith and the state) read 8% in the bite gate once the new questions shifted the worlds it is measured in; 10% is the line. What it mostly moves is consent (37%), which the gate counts only for a congress. It now also draws the faithful out of the unions (`ex.org -0.09`): a tolerated church keeps congregations of its own. It reads 13% on organisation. Rule that decided: every option must bite, and thin ones get a real margin (item 575). The unplayed table is unchanged.
