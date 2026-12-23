@@ -50,7 +50,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.click('#menubtn'); await p.waitForTimeout(100); await p.click('#m-sound');
   ok(!!(await p.$('#snd-tune')) && !!(await p.$('#snd-el-tune')), 'the Sound card holds a soundtrack box and its level');
   await p.click('#snd-stk'); await p.waitForTimeout(100);
-  ok((await p.$$('#card [data-song]')).length === 9 && (await p.$$('#card [data-set]')).length === 3, 'the Sound card opens the soundtrack playground: nine songs, three sets');
+  ok((await p.$$('#card [data-song]')).length === 9 && (await p.$$('#card [data-set]')).length === 6, 'the Sound card opens the soundtrack playground: nine songs, six sets');
   await p.click('#card [data-song="lament"]'); await p.click('#card [data-set="hall"]'); await p.waitForTimeout(2200);
   ok(await p.evaluate(() => StrataSound.Music.playing === 'lament' && StrataSound.Music.set === 'hall' && document.querySelectorAll('#stklayers li.on').length >= 2), 'a song picked there plays, on the set picked, and its sounding parts are lit');
   await p.click('#stkback'); await p.waitForTimeout(1500);
