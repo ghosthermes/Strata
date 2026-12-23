@@ -2948,6 +2948,18 @@ impl Sim {
                 return;
             }
         }
+        // (820) The order of the seat itself: the fall waits a year on the ruler's last act.
+        if capital == i && self.player_polity() == Some(pol) && self.seat.as_ref().map(|s| s.region == i && !s.over).unwrap_or(false) {
+            if year < self.regions[i].pressure.quelled_until {
+                // an order that was fought for and held is not put in question again so soon
+                let text = format!("Year {}: {} in {}, and the order, lately fought for, held.", year, label, self.regions[i].name);
+                self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                return;
+            }
+            if self.raise_last_act(i, new_mode, label.clone(), how.to_string(), year) {
+                return;
+            }
+        }
         self.transition(i, new_mode, &label, how, year);
     }
 

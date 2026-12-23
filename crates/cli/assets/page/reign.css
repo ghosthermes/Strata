@@ -26,3 +26,6 @@ details.account > summary { cursor: pointer; color: var(--dim); font-family: var
 .accession { margin: 0.6em 0; padding: 0.4em 0.8em 0.5em; border-left: 0.5em solid var(--o); background: var(--grain), color-mix(in srgb, var(--o) 14%, var(--panel)); }
 .accession h3 { color: var(--o); margin: 0 0 0.2em; }
 .agenda button.ph small { font-family: var(--font-data); color: var(--dim); margin-left: 0.4em; }
+/* (820) the last act: the one question that decides how an order ends */
+.dil.last > h3 { color: var(--red); letter-spacing: 0.08em; }
+.dil.last .opts button:first-child { border-left: 3px solid var(--red); }

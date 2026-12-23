@@ -193,7 +193,7 @@ pub fn is_seat_effect(var: &str) -> bool {
 /// `turn` once meant both the front turning and newcomers turned back, so turning migrants
 /// back in a war ended the war on the enemy's terms. The second is `sendback` now, and the
 /// test below holds every name to one reader.
-pub const SEAT_EFFECTS: [&str; 8] = ["weary", "bill", "front", "reserves", "turn", "bank", "trust", "gapfix"];
+pub const SEAT_EFFECTS: [&str; 9] = ["weary", "bill", "front", "reserves", "turn", "bank", "trust", "gapfix", "last"];
 
 /// How much of a blow still weighs on the realm a year later, and how much a single blow weighs.
 pub const REEL_KEEP: f64 = 0.65;
@@ -320,7 +320,7 @@ impl Sim {
                     self.answer_turn(e.delta.round() as u8, year);
                 }
                 // (carried out in `apply_choice`, which knows the region)
-                "bank" | "trust" | "gapfix" => {}
+                "bank" | "trust" | "gapfix" | "last" => {}
                 "weary" => {
                     if let Some(s) = self.seat.as_mut() {
                         s.weary = (s.weary + e.delta).clamp(0.0, 20.0);
@@ -515,6 +515,11 @@ impl Sim {
         if let Some(e) = afar.iter().find(|e| e.var == "gapfix") {
             self.gap_answer(i, e.delta.round() as u8);
         }
+        // (820) the last act of an order: fight, bargain or step aside (`last_answer`)
+        if let Some(e) = afar.iter().find(|e| e.var == "last") {
+            self.last_answer(i, e.delta.round() as u8, year);
+            return;
+        }
         if d.special {
             // a rising: the last answer lets the province go, any other keeps it for some years
             match self.seat.as_mut().and_then(|s| s.rising.take()) {
@@ -554,6 +559,124 @@ impl Sim {
         if let Some(s) = self.seat.as_mut() {
             s.pending = Some(Pending { dilemma: di, region: i, year, answer: None, voice });
         }
+    }
+
+    /// (820) The dilemma an order's fall raises at the seat, one for each order.
+    pub fn last_dilemma(mode: Mode) -> Option<usize> {
+        let id = match mode {
+            Mode::Tributary => "last_lords",
+            Mode::Capitalist => "last_capital",
+            Mode::Communal => "last_councils",
+            Mode::Directorate => "last_directorate",
+            Mode::Collapsed => return None,
+        };
+        dilemmas().iter().position(|d| d.id == id)
+    }
+
+    /// The odds that an order fought for at the seat holds: rulers who pull together and the
+    /// force they keep, against the anger in the capital's streets. The page shows the figure.
+    pub fn last_odds(&self, i: usize) -> f64 {
+        let b = crate::balance::sheet();
+        let c = &self.regions[i];
+        let org = c.ruling().map(|k| c.classes[k].org).unwrap_or(0.3);
+        (b.last_fight_base + b.last_fight_org * org + b.last_fight_repression * c.repression() - b.last_fight_unrest * c.unrest).clamp(0.05, 0.75)
+    }
+
+    /// What a bargained handover leaves the next order in its treasury, as things stand, after
+    /// an answer that costs `cost` is paid.
+    pub fn last_purse(&self, cost: f64) -> f64 {
+        let b = crate::balance::sheet();
+        let left = self.seat.as_ref().map(|s| (s.treasury - cost).max(0.0)).unwrap_or(0.0);
+        100.0 + (left * b.last_bargain_share).min(b.last_bargain_cap)
+    }
+
+    /// (820) The order of the player's seat is about to fall to `to`. Thesis: the theory grounds
+    /// causes, never endings, so the dice end a reign as they end any order. Counter: forty years
+    /// of play then end between two letters, and the ruler, who is "the zeitgeist of her polity,
+    /// and its leadership de-personified", has nothing to say at the one moment a ruling class
+    /// always says something. Synthesis: the dice still say that the order breaks and what
+    /// stands ready to follow it. The ruling class answers within the year: fight (a throw
+    /// against its own figures, shown), bargain the handover, or step aside. A question already
+    /// waiting gives way, settled as if left alone. Returns false where nothing was raised and
+    /// the fall goes ahead at once.
+    pub(crate) fn raise_last_act(&mut self, i: usize, to: Mode, label: String, how: String, year: i32) -> bool {
+        let Some(di) = Sim::last_dilemma(self.regions[i].mode) else { return false };
+        match self.seat.as_ref().and_then(|s| s.pending.as_ref()).map(|p| dilemmas()[p.dilemma].special) {
+            // a rising or a last act already waits: this break is not held
+            Some(true) => return false,
+            Some(false) => self.answer_now(year),
+            None => {}
+        }
+        let voice = self.voice(i, Role::Ruling, Sub::Reaction, year);
+        let Some(s) = self.seat.as_mut() else { return false };
+        s.last_act = Some(Rising { region: i, to, label, how });
+        s.dilemma_used.insert(di, year);
+        s.last_dilemma = year;
+        s.pending = Some(Pending { dilemma: di, region: i, year, answer: None, voice });
+        true
+    }
+
+    /// For the tests and the page's own tests: the order of the seat is put in question now, as
+    /// a crisis that breaks it would, with `to` standing ready to follow. Not a move in the game.
+    pub fn test_last_act(&mut self, to: Mode, year: i32) -> bool {
+        let Some(i) = self.seat.as_ref().filter(|s| !s.over).map(|s| s.region) else { return false };
+        if self.regions[i].mode == to {
+            return false;
+        }
+        self.raise_last_act(i, to, "A crisis of the order".into(), "the order was overturned".into(), year)
+    }
+
+    /// The answer to a last act: 1 fight for the order, 2 bargain the handover, 3 step aside.
+    fn last_answer(&mut self, i: usize, k: u8, year: i32) {
+        let Some(up) = self.seat.as_mut().and_then(|s| s.last_act.take()) else { return };
+        let b = crate::balance::sheet();
+        let name = self.regions[i].name.clone();
+        let old = crate::player::ruler_name(self.regions[i].mode);
+        // (the order may have changed under the question: conquered, or remade from outside)
+        if self.regions[i].mode == up.to {
+            return;
+        }
+        match k {
+            1 => {
+                let odds = self.last_odds(i);
+                if self.chunk_rng.chance(odds) {
+                    let r = &mut self.regions[i];
+                    if let Some(e) = r.exploited() {
+                        r.classes[e].org *= b.last_hold_org;
+                    }
+                    r.unrest = (r.unrest + b.last_hold_unrest).min(1.0);
+                    r.pressure.last_crisis = year;
+                    r.pressure.quelled_until = year + b.last_hold_years as i32;
+                    let text = format!("Year {}: {} in {}. The order of {} was fought for in the streets, and held. The dead were buried at night.", year, up.label, name, old);
+                    self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                    return;
+                }
+                let text = format!("Year {}: The order of {} was fought for in the streets of {}, and lost.", year, old, name);
+                self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                self.regions[i].tools *= b.last_fall_tools;
+                if let Some(s) = self.seat.as_mut() {
+                    s.handover = Some((b.last_fall_treasury, 1.0));
+                }
+            }
+            2 => {
+                let purse = self.last_purse(0.0);
+                self.regions[i].unrest *= b.last_bargain_unrest;
+                if let Some(s) = self.seat.as_mut() {
+                    s.handover = Some((purse, b.last_bargain_reeling));
+                }
+                let text = format!("Year {}: The handover at {} was bargained: {} gave up the seat on terms, and the treasury was not emptied on the way out.", year, name, old);
+                self.event(year, Some(i), EventKind::Decision, text, vec![]);
+            }
+            _ => {
+                self.regions[i].unrest *= b.last_aside_unrest;
+                if let Some(s) = self.seat.as_mut() {
+                    s.handover = Some((100.0, b.last_aside_reeling));
+                }
+                let text = format!("Year {}: At {} {} stepped aside without a shot.", year, name, old);
+                self.event(year, Some(i), EventKind::Decision, text, vec![]);
+            }
+        }
+        self.transition(up.region, up.to, &up.label, &up.how, year);
     }
 
     /// Perhaps raise a dilemma from the state of the realm (end of year).

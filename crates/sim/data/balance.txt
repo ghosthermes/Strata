@@ -75,3 +75,32 @@ sites_per_region = 0.34
 # What Closed borders takes from tools. (was -0.2; -0.27 tipped the Weaving mill under its line: under capital the law moved tools by 12% in
 # the bite gate, and by 10% once habits of living fell faster, under its line of 10)
 closed_borders_tools = -0.24
+
+# ---- The last act (dilemmas.rs, item 820) ----
+# The order of the seat would fall, and the fall waits a year on the ruler's answer.
+# Fighting for the order is a throw against the capital's own figures: this much, more for rulers
+# who pull together and for the force they keep, less for the anger in the streets. Never under
+# 5 in 100 or over 75.
+last_fight_base = 0.10
+last_fight_org = 0.45
+last_fight_repression = 0.35
+last_fight_unrest = 0.35
+# Where the order holds: what is left of the organisation of the ruled, the anger added, and the
+# years before the order can be put in question again.
+last_hold_org = 0.7
+last_hold_unrest = 0.10
+last_hold_years = 6
+# Where the fight is lost the order falls harder: what is left of the tools, and the treasury
+# the next order starts with (an order that follows a handover starts with 100).
+last_fall_tools = 0.90
+last_fall_treasury = 40
+# A bargained handover: the share of the old treasury the next order inherits on top of its 100,
+# the most that share can come to, how hard the blow of the overturning lands (1 is the full
+# blow), and what is left of the anger.
+last_bargain_share = 0.5
+last_bargain_cap = 300
+last_bargain_reeling = 0.4
+last_bargain_unrest = 0.85
+# Stepping aside: what is left of the anger, and how hard the blow lands.
+last_aside_unrest = 0.7
+last_aside_reeling = 0.7

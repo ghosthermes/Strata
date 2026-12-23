@@ -416,6 +416,10 @@ pub struct Seat {
     pub method: [u8; crate::goods::N],
     /// A province in revolt, waiting on your answer (see the `rising` dilemma).
     pub rising: Option<crate::dilemmas::Rising>,
+    /// The order of the seat itself about to fall, waiting on your answer (the `last_*` dilemmas, item 820).
+    pub last_act: Option<crate::dilemmas::Rising>,
+    /// What the next reign inherits after a last act: (treasury, how hard the blow lands).
+    pub handover: Option<(f64, f64)>,
     /// The treasury's book for the year so far, by heading (see `BOOK`). Gains are positive.
     pub book: [f64; BOOK.len()],
     /// The book of the last full year.
@@ -538,6 +542,8 @@ impl Sim {
             // (a new seat finds the methods its predecessors worked by)
             method: [crate::plant::method_habit(mode, false); crate::goods::N],
             rising: None,
+            last_act: None,
+            handover: None,
             book: [0.0; BOOK.len()],
             booked: [0.0; BOOK.len()],
             reeling: 0.0,
@@ -927,6 +933,7 @@ impl Sim {
         s.over = true;
         s.pending = None;
         s.rising = None;
+        s.last_act = None;
         s.queued.clear();
         s.bill = None;
         let from = s.reigns.first().map(|r| r.from).unwrap_or(year);
@@ -1024,10 +1031,13 @@ impl Sim {
                 seat.levers = levers(mode).iter().map(|l| l.default).collect();
                 seat.orders = seat.levers.clone();
                 seat.line.clear();
-                seat.treasury = 100.0;
+                // (820) a last act decides what the next order is handed
+                let (purse, blow) = seat.handover.take().unwrap_or((100.0, 1.0));
+                seat.treasury = purse;
                 seat.estate = 0.0;
                 seat.pending = None;
                 seat.rising = None;
+                seat.last_act = None;
                 seat.standing.clear();
                 seat.linger.clear();
                 seat.bill = None;
@@ -1035,7 +1045,7 @@ impl Sim {
                 seat.decreed.clear();
                 seat.inherited.clear();
                 // an order overturned is the heaviest blow there is
-                seat.reeling = 1.0;
+                seat.reeling = blow;
                 seat.calm = 0;
             } else {
                 seat.over = true;

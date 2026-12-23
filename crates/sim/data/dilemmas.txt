@@ -248,6 +248,59 @@ option = Send the soldiers | 90 | ex.org -0.15, militia +0.1, info +0.096, tribu
 option = Grant them a charter | 160 | ex.org +0.04, ruling.org -0.05, tribute -0.1 | A charter of rights was granted to {region}, and the province stayed in the realm.
 option = Let them go | 0 | | {region} was let go.
 
+# ---------- The last act (item 820) ----------
+# Raised by `Sim::raise_last_act` when the order of the seat itself would fall: the fall waits a
+# year on one of these, one for each order. `last 1` fights for the order (a throw, its odds
+# shown), `last 2` bargains the handover, `last 3` steps aside. {next} is who stands ready to rule.
+
+[last_lords]
+major = yes
+special = yes
+mode = tributary
+cooldown = 0
+voice = ruling reaction
+title = The lords at bay
+text = The crisis in {region} did not pass. The villages have stopped paying, the halls are barred from inside, and the seat is passing to {next}. The stewards want one word from you before the year is out.
+option = Call out the retainers | 120 | last +1 | The retainers were called out at {region}.
+option = Treat with them | 60 | last +2 | Terms were made at {region}.
+option = Open the gates | 0 | last +3 | The gates of {region} were opened.
+
+[last_capital]
+major = yes
+special = yes
+mode = capitalist
+cooldown = 0
+voice = ruling reaction
+title = The owners at bay
+text = The crisis in {region} did not pass. The works are held from inside, the pools have stopped lending, and the seat is passing to {next}. The board wants one word from you before the year is out.
+option = Send in the guards | 120 | last +1 | The guards were sent in at {region}.
+option = Negotiate the handover | 60 | last +2 | The handover at {region} was negotiated.
+option = Resign | 0 | last +3 | The board of {region} resigned.
+
+[last_councils]
+major = yes
+special = yes
+mode = communal
+cooldown = 0
+voice = ruling reaction
+title = The councils at bay
+text = The crisis in {region} did not pass. The assemblies no longer meet as one, the depots are picked over, and the seat is passing to {next}. The delegates want one word from you before the year is out.
+option = Arm the assemblies | 120 | last +1 | The assemblies of {region} were armed.
+option = Negotiate the handover | 60 | last +2 | The handover at {region} was negotiated.
+option = Dissolve the councils | 0 | last +3 | The councils of {region} dissolved themselves.
+
+[last_directorate]
+major = yes
+special = yes
+mode = directorate
+cooldown = 0
+voice = ruling reaction
+title = The Directorate at bay
+text = The crisis in {region} did not pass. The bureaus answer to no one, the lists are being burned, and the seat is passing to {next}. The directors want one word from you before the year is out.
+option = Order the troops out | 120 | last +1 | The troops were ordered out at {region}.
+option = Negotiate the handover | 60 | last +2 | The handover at {region} was negotiated.
+option = Stand down | 0 | last +3 | The Directorate of {region} stood down.
+
 # ---------- War answers back (storm 3a) ----------
 
 [war_weary]

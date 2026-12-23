@@ -735,6 +735,11 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
         if def.id == "front_turns" {
             continue;
         }
+        // (820: a last act is asked only when the seat's order is falling, and its answers are a
+        // throw, a handover or a peaceful end; measured in `tests/last_act.rs`)
+        if def.id.starts_with("last_") {
+            continue;
+        }
         let Some(&mode) = def.modes.iter().find(|m| **m != Mode::Collapsed) else { continue };
         // a rising needs a realm with provinces, so it is tried from the seats that have them
         let seats = if def.special { vec![Mode::Capitalist, Mode::Directorate] } else { vec![mode] };
