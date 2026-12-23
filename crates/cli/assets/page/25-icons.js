@@ -190,30 +190,58 @@
   const PLATE_SVG = {};
   const runs = (cells, o) => { let d = ""; cells.sort((a, b) => a[1] - b[1] || a[0] - b[0]); for (let i = 0; i < cells.length;) { let j = i; while (j + 1 < cells.length && cells[j + 1][1] === cells[i][1] && cells[j + 1][0] === cells[j][0] + 1) j++; const w = j - i + 1; d += "M" + (cells[i][0] + o) + " " + (cells[i][1] + o) + "h" + w + "v1h-" + w + "z"; i = j + 1; } return d; };
   // a plate as inline SVG; "" where none is drawn, so a caller can fall back to the one-ink mark
+  // Second pass (Raven, 22 Dec 6:15 PM PT: "do another pass to stylize and differentiate the
+  // icons"). Three things tell one plate from another before its drawing is read. Its outline
+  // says its kind: a building stands in a square frame, a good on a tablet with cut corners, a
+  // class on a hung banner with a forked foot. Its ground is its own colour (PLATE_TINT), so
+  // no two neighbours of a kind share one. And the style is the press's: shade is laid in
+  // dither as the map's views are, the sky breaks into the floor through a dithered row, a
+  // thing throws a shadow on its floor, and the corner nearest the light carries one glint.
+  const TINT = { leaf: "var(--growth)", plum: "var(--purple)", sea: "var(--blue)", ember: "var(--orange)", gold: "var(--yellow)", rust: "var(--red)", slate: "var(--gray)", bone: "var(--dim)" };
+  const PLATE_TINT = { "Fuel works": "gold", Mine: "slate", Forge: "ember", Arsenal: "rust", Archive: "bone", Granary: "leaf", Road: "slate", "Workshop quarter": "ember", Fort: "rust",
+    "good:fuel": "ember", "good:ore": "slate", "good:tools": "bone", "good:arms": "rust", "good:luxuries": "plum",
+    "class:lords": "rust", "class:capital": "gold", "class:petty owners": "ember", "class:proletariat": "rust", "class:unwaged": "bone", "class:commoners": "ember", "class:cadre": "slate", "class:landlords": "leaf" };
+  const plateKind = key => key.indexOf("good:") === 0 ? "good" : key.indexOf("class:") === 0 ? "class" : "works";
   function plate(key, name) {
     const P = PLATES[key]; if (!P) return "";
     if (!PLATE_SVG[key]) {
-      const [mat, ground, rows] = P, n = rows.length, o = 2, S = n + 2 * o, at = (x, y) => y >= 0 && y < n && x >= 0 && x < n && rows[y][x] !== "." ? rows[y][x] : "";
-      const groups = {}, edge = [], put = (k, x, y) => (groups[k] = groups[k] || []).push([x, y]);
+      const [mat, ground, rows] = P, n = rows.length, o = 2, S = n + 2 * o, c0 = (S - 1) / 2, kind = plateKind(key);
+      const at = (x, y) => y >= 0 && y < n && x >= 0 && x < n && rows[y][x] !== "." ? rows[y][x] : "";
+      // the plate's outline, by kind
+      const inside = (x, y) => x >= 0 && y >= 0 && x < S && y < S && (kind === "good" ? Math.min(x, S - 1 - x) + Math.min(y, S - 1 - y) >= 3 : kind === "class" ? !(y >= S - 3 && Math.abs(x - c0) <= (y - (S - 4)) * 1.5 - 0.5) : true);
+      const layers = {}, lay = (k, x, y) => (layers[k] = layers[k] || []).push([x, y]);
+      // the ground: its lit part, a dithered seam, its floor; then the frame's light and dark
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        if (!inside(x, y)) continue;
+        const rim = !inside(x, y - 1) || !inside(x - 1, y) ? "g4" : !inside(x, y + 1) || !inside(x + 1, y) ? "g5" : "";
+        let g;
+        if (kind === "works") { const sky = Math.round(S * 0.5), fl = S - 5; g = y < sky ? "g1" : y === sky ? ((x + y) % 2 ? "g1" : "g0") : y >= fl ? (y === fl && (x + y) % 2 ? "g0" : "g2") : "g0"; }
+        else if (kind === "good") { const d = Math.hypot(x - c0, y - c0 + 1); g = d < 5.2 ? "g1" : d < 6.8 && (x + y) % 2 ? "g1" : y >= S - 5 ? "g2" : "g0"; }
+        else g = y <= 1 ? "g2" : Math.abs(x - c0) <= 3 ? "g1" : Math.abs(x - c0) === 4 && y % 2 ? "g1" : "g0";
+        lay(g, x, y); if (rim) lay(rim, x, y);
+      }
+      // the drawing: light, body, dithered shade, shade; its dark edge; the shadow it throws
+      const edge = [], cast = []; let low = -1;
       for (let y = -1; y <= n; y++) for (let x = -1; x <= n; x++) {
         const c = at(x, y);
-        if (!c) { if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1) || at(x + 1, y + 1)) edge.push([x, y]); continue; }
-        if (c === "W") { put("W", x, y); continue; }
+        if (!c) { if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1) || at(x + 1, y + 1)) edge.push([x + o, y + o]); continue; }
+        low = Math.max(low, y);
+        if (c === "W") { lay("W", x + o, y + o); continue; }
         const open = (dx, dy) => { const q = at(x + dx, y + dy); return !q || q === "W"; };
-        put(c + (open(0, -1) ? 0 : open(0, 1) ? 2 : open(-1, 0) ? 0 : open(1, 0) ? 2 : 1), x, y);
+        const t = open(0, -1) ? 0 : open(0, 1) ? 2 : open(-1, 0) ? 0 : open(1, 0) ? 2 : (open(1, 1) || open(0, 2) || open(2, 0)) && (x + y) % 2 ? 2 : (open(-1, -1) && (x + y) % 2 === 0) ? 0 : 1;
+        lay(c + t, x + o, y + o);
       }
-      const G = "var(--" + (ground === "leaf" ? "growth" : ground === "plum" ? "purple" : "blue") + ")", fill = (c, d) => d ? '<path style="fill:' + c + '" d="' + d + '"/>' : "";
-      let h = fill("color-mix(in srgb, " + G + " 30%, var(--panel))", "M0 0h" + S + "v" + S + "h-" + S + "z")
-        + fill("color-mix(in srgb, " + G + " 44%, var(--panel))", "M1 1h" + (S - 2) + "v" + Math.round(S * 0.42) + "h-" + (S - 2) + "z")                       // the sky's half, lighter
-        + fill("color-mix(in srgb, " + G + " 20%, var(--deep))", "M1 " + (S - 4) + "h" + (S - 2) + "v3h-" + (S - 2) + "z")                                      // the ground it stands on
-        + fill("color-mix(in srgb, #000 62%, transparent)", runs(edge, o));                                                                                    // the dark edge, heavier below right
-      Object.keys(groups).sort().forEach(k => { h += fill(k === "W" ? "color-mix(in srgb, var(--deep) 70%, #000)" : TONE[+k[1]](MATTER[mat[k[0]]] || "var(--fg)"), runs(groups[k], o)); });
-      h += fill("color-mix(in srgb, var(--fg) 34%, transparent)", "M0 0h" + S + "v1h-" + (S - 1) + "v" + (S - 1) + "h-1z")                                      // the frame, lit above and left
-        + fill("color-mix(in srgb, #000 55%, transparent)", "M" + (S - 1) + " 1h1v" + (S - 1) + "h-" + S + "v-1h" + (S - 1) + "z");
+      if (kind !== "class" && low >= 0) for (let x = 0; x < n; x++) if ((at(x, low) || at(x, low - 1)) && !at(x + 1, low + 1) && inside(x + o + 1, low + o + 1)) cast.push([x + o + 1, low + o + 1]);
+      let glint = null; for (let y = 0; y < n && !glint; y++) for (let x = 0; x < n && !glint; x++) if (at(x, y) && at(x, y) !== "W" && at(x + 1, y) && at(x, y + 1)) glint = [x + o, y + o];
+      const G = TINT[PLATE_TINT[key] || ground] || TINT.sea, fill = (c, cells) => cells && cells.length ? '<path style="fill:' + c + '" d="' + runs(cells, 0) + '"/>' : "";
+      let h = fill("color-mix(in srgb, " + G + " 34%, var(--panel))", layers.g0) + fill("color-mix(in srgb, " + G + " 52%, var(--panel))", layers.g1) + fill("color-mix(in srgb, " + G + " 24%, var(--deep))", layers.g2)
+        + fill("color-mix(in srgb, #000 45%, transparent)", cast) + fill("color-mix(in srgb, #000 66%, transparent)", edge.filter(([x, y]) => inside(x, y)));
+      Object.keys(layers).sort().forEach(k => { if (k[0] !== "g") h += fill(k === "W" ? "color-mix(in srgb, var(--deep) 70%, #000)" : TONE[+k[1]](MATTER[mat[k[0]]] || "var(--fg)"), layers[k]); });
+      h += fill("color-mix(in srgb, #fff 62%, transparent)", glint ? [glint] : null) + fill("color-mix(in srgb, var(--fg) 40%, transparent)", layers.g4) + fill("color-mix(in srgb, #000 58%, transparent)", layers.g5);
       PLATE_SVG[key] = [S, h];
     }
     const [S, h] = PLATE_SVG[key];
-    return '<svg class="pl" data-pl="' + esc(key) + '" viewBox="0 0 ' + S + " " + S + '" shape-rendering="crispEdges"' + (name ? ' role="img" aria-label="' + esc(name) + '"' : ' aria-hidden="true"') + ">" + h + "</svg>";
+    return '<svg class="pl" data-pl="' + esc(key) + '" data-kind="' + plateKind(key) + '" viewBox="0 0 ' + S + " " + S + '" shape-rendering="crispEdges"' + (name ? ' role="img" aria-label="' + esc(name) + '"' : ' aria-hidden="true"') + ">" + h + "</svg>";
   }
   const worksPlate = (b, name) => plate(b, name);
   const goodPlate = (g, name) => { const nm = typeof g === "number" ? (world.goods || [])[g] : g; return nm ? plate("good:" + String(nm).toLowerCase(), name) : ""; };
