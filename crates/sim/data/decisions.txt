@@ -100,7 +100,7 @@ label = Plough the virgin lands
 tools = 5
 cost = 200
 cooldown = 12
-effects = capacity +0.4, tools -0.05
+effects = capacity @virgin_lands_capacity, tools -0.05
 text = Brigades and tractor columns were sent out to plough the virgin lands beyond {region}.
 
 [purge]
@@ -140,7 +140,7 @@ mode = communal
 label = Build new commons
 cost = 200
 cooldown = 10
-effects = capacity +0.1, tools +0.07, hunger -0.096
+effects = capacity +0.1, tools @new_commons_tools, hunger -0.096
 text = Volunteer brigades in {region} built housing, kitchens and clinics held in common.
 
 # Item 25, last slice (0.67): one decision the forces of production open where there was none.

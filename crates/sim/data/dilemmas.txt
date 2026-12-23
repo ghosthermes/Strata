@@ -123,8 +123,8 @@ voice = ruling reaction
 omen = Warehouses at {region} are filling faster than they empty. The owners have started to ask what becomes of the stock.
 title = Warehouses full, buyers gone
 text = The yards at {region} are stacked with goods nobody can afford. The wage bill is what is left to cut.
-option = Cut wages to restore profit | -50 | w -0.14, hunger +0.15, ex.org +0.06, info +0.064 | Wages were cut at {region} to clear the glut.
-option = Write off the stock | 60 | tools -0.07, hunger -0.06, w +0.032 | The owners at {region} wrote off a season of stock.
+option = Cut wages to restore profit | -50 | w -0.14, hunger @glut_wage_cut_bread, ex.org +0.06, info +0.064 | Wages were cut at {region} to clear the glut.
+option = Write off the stock | 60 | tools @glut_write_off_tools, hunger -0.06, w +0.032 | The owners at {region} wrote off a season of stock.
 option = Lay off a shift | 0 | pop -0.005, w -0.024, info +0.032 | A shift was laid off at {region}.
 
 [boom]
@@ -146,7 +146,7 @@ voice = ruling aware
 title = The plan was missed
 text = The plants at {region} fell short of quota. The bureau wants a name.
 option = Purge the plant managers | 20 | ruling.org +0.1, hunger +0.048, info +0.032 | Plant managers at {region} were purged for the missed plan.
-option = Lower the quota quietly | 0 | hunger -0.208, tools -0.08 | The quota at {region} was quietly lowered.
+option = Lower the quota quietly | 0 | hunger -0.208, tools @lower_quota_tools | The quota at {region} was quietly lowered.
 option = Falsify the report | 0 | ruling.org -0.03, info +0.064 | The report from {region} said the plan was met.
 
 [samizdat]
@@ -178,8 +178,8 @@ cooldown = 8
 voice = ex aware
 title = Shortages at the commons
 text = The commons at {region} are running short before the season is out.
-option = Add a shift for the season | 0 | tools +0.08, hunger +0.064 | The councils at {region} added a shift to cover the shortages.
-option = Draw on the plan reserve | 80 | pop +0.004, hunger -0.16 | The councils at {region} drew on the plan reserve.
+option = Add a shift for the season | 0 | tools @extra_shift_tools, hunger +0.064 | The councils at {region} added a shift to cover the shortages.
+option = Draw on the plan reserve | 80 | pop +0.004, hunger @plan_reserve_bread | The councils at {region} drew on the plan reserve.
 option = Ration evenly | 0 | pop -0.004, hunger +0.024 | The commons at {region} were rationed evenly.
 
 [open_plan]
@@ -477,7 +477,7 @@ cooldown = 20
 voice = ruling reaction
 title = The lists have reached your desk
 text = The bureaus at {region} have drawn up their lists. Some of the names are engineers the plan cannot spare. Some are people who know too much about the bureaus.
-option = Strike the engineers off | 0 | tools +0.05, ruling.org -0.08, hunger -0.048 | The engineers of {region} were struck off the lists.
+option = Strike the engineers off | 0 | tools @engineers_struck_tools, ruling.org -0.08, hunger -0.048 | The engineers of {region} were struck off the lists.
 option = Add names of your own | 20 | ruling.org +0.1, ex.org -0.1, info +0.096, hunger +0.048 | Names were added to the lists at {region} from above.
 option = Sign them as they are | 0 | tools -0.03, info +0.048 | The lists at {region} were signed as they stood.
 
@@ -501,7 +501,7 @@ cooldown = 15
 voice = ex aware
 title = The union wants a seat on the board
 text = You recognised the union at {region}. It has grown, it has kept its word in two disputes, and now it asks for a seat where the investment is decided.
-option = Give it a seat | 0 | union +0.15, ex.org +0.06, ruling.org -0.1, w +0.048 | The union of {region} was given a seat on the board.
+option = Give it a seat | 0 | union +0.15, ex.org @board_seat_org, ruling.org -0.1, w +0.048 | The union of {region} was given a seat on the board.
 option = Offer a works council without powers | 30 | ex.org -0.075, info +0.096, w +0.02 | A works council without powers was set up at {region}.
 option = Refuse | 0 | w -0.032, info +0.064 | The union of {region} was refused a seat on the board.
 

@@ -75,3 +75,47 @@ sites_per_region = 0.34
 # What Closed borders takes from tools. (was -0.2; -0.27 tipped the Weaving mill under its line: under capital the law moved tools by 12% in
 # the bite gate, and by 10% once habits of living fell faster, under its line of 10)
 closed_borders_tools = -0.24
+
+# ---- Thin options given real margins (item 575) ----
+# Each is the one effect its option is measured by in the bite gate. All read 11 to 14% against a
+# line of 10, and traded places under it whenever the world shifted. (old value in brackets)
+# corvee, laws.txt (0.1)
+corvee_capacity = 0.17
+# corvee, laws.txt (0.05)
+corvee_tools = 0.07
+# combination_act, laws.txt (-0.25)
+combination_org = -0.33
+# emergency, laws.txt (-0.25)
+emergency_org = -0.33
+# short_week, laws.txt (-0.12)
+short_week_tools = -0.22
+# staple, laws.txt (-0.15)
+staple_tools = -0.24
+# kings_peace, laws.txt (-0.16)
+kings_peace_unity = -0.28
+# one_man, laws.txt (0.15)
+one_man_tools = 0.25
+# border_papers, laws.txt (-0.14)
+papers_tools = -0.22
+# press_state, laws.txt (-0.06)
+state_press_clarity = -0.13
+# faith_established, laws.txt (-0.17)
+established_church_clarity = -0.22
+# shortages, dilemmas.txt (-0.16)
+plan_reserve_bread = -0.28
+# shortages, dilemmas.txt (0.08)
+extra_shift_tools = 0.11
+# glut, dilemmas.txt (0.15)
+glut_wage_cut_bread = 0.24
+# glut, dilemmas.txt (-0.07)
+glut_write_off_tools = -0.1
+# purge_lists, dilemmas.txt (0.05)
+engineers_struck_tools = 0.08
+# shortfall, dilemmas.txt (-0.08)
+lower_quota_tools = -0.11
+# union_board, dilemmas.txt (0.06)
+board_seat_org = 0.09
+# virgin_lands, decisions.txt (0.4)
+virgin_lands_capacity = 0.5
+# commons, decisions.txt (0.07)
+new_commons_tools = 0.1

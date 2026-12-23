@@ -56,6 +56,7 @@ sheet!(
     repress_cost_strength,
     sites_base,
     sites_per_region,
+    corvee_capacity, corvee_tools, combination_org, emergency_org, short_week_tools, staple_tools, kings_peace_unity, one_man_tools, papers_tools, state_press_clarity, established_church_clarity, plan_reserve_bread, extra_shift_tools, glut_wage_cut_bread, glut_write_off_tools, engineers_struck_tools, lower_quota_tools, board_seat_org, virgin_lands_capacity, new_commons_tools,
 );
 
 const SOURCE: &str = include_str!("../data/balance.txt");
