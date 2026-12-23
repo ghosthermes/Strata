@@ -1,0 +1,17 @@
+/* ---------- the reign in view (items 812, 814, 817 and 818; page part 32-reign.js) ---------- */
+/* the agenda stands over the pins and takes their shape; its rows carry a thin bar where a figure has a limit */
+.agenda button { position: relative; grid-template-columns: minmax(0, 1fr) auto; }
+.agenda button.ph b { color: var(--dim); }
+.agenda .agbar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line); }
+.agenda .agbar u { display: block; height: 100%; }
+/* a question asked before says so, above its text, in the run-up's hand */
+.dil .asked { margin: 0.2em 0 0.5em; padding: 0.3em 0.6em; border-left: 3px solid var(--chrome-lo, var(--dim)); background: var(--well, var(--deep)); font-size: 0.86em; color: var(--dim); }
+.dil .asked b:first-child { font-family: var(--font-data); font-weight: 400; text-transform: uppercase; letter-spacing: 0.06em; margin-right: 0.5em; color: var(--chrome, var(--fg)); }
+.dil .asked b:last-child { color: var(--fg-hi, var(--fg)); }
+#lvup .rec.also { color: var(--dim); }
+@media (orientation: landscape) {
+  /* (818) over a page that fills the map, a waiting decision and the alerts stay in reach; the rest of the outliner gives way */
+  body.panelfull.outneeds:not(.choosing) .outliner { z-index: 5; top: calc(var(--toph) + var(--u) * 3.6); }
+  body.panelfull:not(.choosing) .outliner > :is(.pins, #parked) { display: none; }
+  body.panelfull.outneeds:not(.choosing) .side > .pane { padding-right: 18.5em; }
+}

@@ -1,0 +1,87 @@
+// Page test, items 812, 814, 817 and 818: the reign in view (page part 32-reign.js).
+// Run after `cargo run --release --bin strata -- game`:  node tools/page/reign.js
+// Checks: a game begun shows the agenda over the pins, with the reign's year and, once a year has
+// turned, its next aim as a figure against its mark and the contradiction nearest its limit; a
+// row opens the page behind it; a letter that repeats is counted and not sent (a movement's
+// second strike in eight years, a place on the world market that is not the first, a league), and
+// a first strike, a first place and a rising are sent; what was counted is one line of the year's
+// card, once; a question answered before says so, with the year and the answer, and marks that
+// answer among its options, and a question never asked says nothing; a bill withdrawn by the
+// player sends no letter of loss; over a page that fills the map a waiting decision can be pressed.
+const path = require('path');
+const { chromium } = require('playwright');
+const FILE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
+let failed = 0;
+const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ': ' + JSON.stringify(got))); if (!ok) failed++; };
+(async () => {
+  const b = await chromium.launch();
+  const p = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(FILE + '?turbo#world=7&era=80'); await p.waitForSelector('#begin', { timeout: 90000 });
+  check('before a game there is no agenda in view', await p.evaluate(() => { const a = document.getElementById('agenda'); return !a || a.hidden || !a.getClientRects().length; }), null);
+  await p.click('#begin'); await p.waitForTimeout(400);
+  for (let i = 0; i < 3 && !(await p.$eval('#card', x => x.hidden)); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
+  const R = () => p.evaluate(() => window.__strata.reign());
+  const T = (f, ...a) => p.evaluate(([f, a]) => window.__strata.reignTest[f](...a), [f, a]);
+  const month = n => p.evaluate(n => { for (let i = 0; i < n; i++) window.__strata.month(); }, n);
+  let head = await p.$eval('#agenda .ph', x => x.textContent);
+  check('a game begun shows the agenda, on the reign\'s first year', /^The reign\s*year 1$/.test(head), head);
+  check('the agenda stands over the pins in the outliner', await p.evaluate(() => { const a = document.getElementById('agenda'), q = document.getElementById('pins'); return a.parentNode.id === 'outliner' && a.nextElementSibling === q; }), null);
+  await month(14); await p.waitForTimeout(300);
+  let ag = (await R()).agenda;
+  check('after a year the next aim is a figure against its mark', ag.length >= 1 && /[\d,]+ of [\d,]+$/.test(ag[0]), ag);
+  check('and the contradiction nearest its limit, with the realm\'s state', ag.some(x => /^(Calm|Tense|Breaking) · .+ \d+%$/.test(x)), ag);
+  head = await p.$eval('#agenda .ph', x => x.textContent);
+  check('the reign\'s year has moved on', /year [23]$/.test(head), head);
+  await p.click('#agenda button:not(.ph)'); await p.waitForTimeout(300);
+  check('a row opens the realm page behind it', await p.evaluate(() => !!document.querySelector('.side') && document.querySelector('.side').getClientRects().length > 0 && !document.body.classList.contains('panelshut')), null);
+  // letters
+  await T('yearLine');   // (whatever the months played counted)
+  const cause = t => '<span class="bh">A cause · Tyot</span>' + t;
+  check('a movement\'s first strike is sent', (await T('toast', cause('The Lamp Society of Tyot called a strike in Tyot.'), 'legend')) === 1, null);
+  check('its second inside eight years is counted', (await T('toast', cause('The Lamp Society of Tyot called a strike in Tyot.'), 'legend')) === 0, null);
+  check('another movement\'s strike is sent', (await T('quiet', cause('The Home Goods League of Tyot called a strike in Tyot.'), 'legend')) === false, null);
+  check('a rising is sent', (await T('quiet', cause('The Lamp Society of Tyot rose in Tyot.'), 'legend')) === false, null);
+  check('a movement fading is counted', (await T('quiet', cause('The Lamp Society of Tyot faded in Tyot.'), 'legend')) === true, null);
+  check('a place that is not the first is counted', (await T('quiet', '<span class="bh">Standing · Cloth</span>Cloth: a name in the trade, 4th in the world, 9% of what is made.', 'ok')) === true, null);
+  check('first place is sent', (await T('quiet', '<span class="bh">Standing · Cloth</span>1st in the world in cloth, 31% of what is made.', 'ok')) === false, null);
+  check('first place again inside eight years is counted', (await T('quiet', '<span class="bh">Standing · Cloth</span>1st in the world in cloth, 33% of what is made.', 'ok')) === true, null);
+  check('a league is counted', (await T('quiet', '<span class="bh">Legend · Tyot</span>The owners formed a league to see the Free trade made law.', 'legend')) === true, null);
+  check('a crisis, a war and a warning are sent', !(await T('quiet', '<span class="bh">Crisis · Tyot</span>The banks shut.', 'legend')) && !(await T('quiet', '<span class="bh">War · Tyot</span>War.', 'legend')) && !(await T('quiet', '<b>Want is spreading.</b> 43%', '')), null);
+  const line = await T('yearLine');
+  check('what was counted is one line of the year\'s card', /class="rec also"/.test(line) && /Also: 2 turns among the movements, 1 league formed, 2 places changed on the world market\./.test(line.replace(/<[^>]+>/g, '')), line);
+  check('and is said once', (await T('yearLine')) === '', null);
+  // a question remembers
+  const q = { title: 'A union drive at the works', region: 0, options: [['Recognise the union.', 0, [], true], ['Break the drive', 40, [], true]] };
+  check('a question never asked says nothing', (await T('asked', q)) === '||', await T('asked', q));
+  const y0 = await p.evaluate(() => window.__strata.frame().y);
+  await T('beat', 'dil:' + q.title + '/0', q.title + '. You chose: Recognise the union.', { title: q.title, reg: 0, close: true });
+  await month(13);
+  const a = await T('asked', q);
+  check('asked again, it gives the year and the answer', a.replace(/<[^>]+>/g, '').startsWith('Asked before in year ' + y0 + '. You chose: Recognise the union.'), a);
+  check('and marks that answer among its options', a.endsWith('| · your answer in year ' + y0 + '|'), a);
+  // a bill withdrawn is not a bill lost
+  await p.evaluate(() => { const b = document.querySelector('[data-rail="realm:laws"]'); if (b) b.click(); }); await p.waitForTimeout(300);
+  let law = null;
+  for (const row of await p.$$('.lawrow:not(.on)')) { await row.click().catch(() => {}); await p.waitForTimeout(150); law = await p.$('[data-law]:not([disabled])'); if (law) break; }
+  if (law) {
+    await law.click(); await p.waitForTimeout(300);
+    const tabled = (await R()).bill;
+    await p.evaluate(() => { const d = document.getElementById('dropbill'); if (d) d.click(); }); await p.waitForTimeout(400);
+    const r = await R();
+    check('a bill tabled is watched', tabled !== null && tabled !== undefined, tabled);
+    check('a bill withdrawn sends no letter of loss', r.said === 0 && r.bill === null && !(await p.$eval('#toasts', x => x.textContent)).includes('A bill is lost'), r);
+  } else console.log('skip a bill: no law can be tabled on this seat');
+  // over a page that fills the map
+  for (let i = 0; i < 3 && !(await p.$eval('#card', x => x.hidden)); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
+  await p.evaluate(() => { const w = document.getElementById('panelwide'); if (w && w.getAttribute('aria-pressed') !== 'true') w.click(); }); await p.waitForTimeout(300);
+  const full = await p.evaluate(() => document.body.classList.contains('panelfull'));
+  if (full) {
+    const hit = await p.evaluate(() => { const w = document.getElementById('waiting'); w.hidden = false; document.body.classList.add('outneeds'); const r = w.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const pins = document.getElementById('agenda').getClientRects().length; w.hidden = true; return [e && e.id, pins]; });
+    check('over a whole-map page a waiting decision can be pressed', hit[0] === 'waiting', hit);
+    check('and the agenda gives way to the page', hit[1] === 0, hit);
+  } else console.log('skip the whole-map page: it did not open');
+  check('no script errors', errs.length === 0, errs);
+  await b.close();
+  process.exit(failed ? 1 : 0);
+})();

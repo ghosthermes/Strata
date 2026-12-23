@@ -512,7 +512,7 @@
     $("panelwide").setAttribute("aria-pressed", String(wide));
     const th = wide && pol ? POLITICS.filter(s => !railHave || railHave.has(s)).map(s => { const r = RAIL.find(r => r[0] === "realm:" + s), bd = subBadge("realm", s); return '<button type="button" data-rail="' + r[0] + '" aria-pressed="' + (r[0] === on) + '">' + r[1] + (bd ? '<i class="' + (bd === "!" ? "hot" : "") + '">' + bd + "</i>" : "") + "</button>"; }).join("") : "";
     if ($("paneltabs").dataset.h !== th) { $("paneltabs").dataset.h = th; $("paneltabs").innerHTML = th; }
-    renderPins();
+    renderPins(); reignDraw();
     for (const b of $("rail").children) {
       const k = b.dataset.rail, sub = k.startsWith("realm:") ? k.slice(6) : null;
       const p = String(panelOpen && k === on); if (b.getAttribute("aria-pressed") !== p) b.setAttribute("aria-pressed", p);

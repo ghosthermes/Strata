@@ -464,6 +464,7 @@
   }
   const decsHTML = (s, which, re, only) => { const b = decBtns(s, which, re, only); return b ? '<div class="decs">' + b + "</div>" : ""; };
   function toast(html, tone, col, open) {
+    if (reignQuiet(html, tone)) return;   // (817) said already: counted for the year's card
     const t = document.createElement("div"); t.className = "toast " + (tone || "") + (open ? " opens" : ""); t.innerHTML = html; if (col) t.style.setProperty("--kind", "var(--" + col + ")");
     const gone = ev => { ev.preventDefault(); t.remove(); if (open && ev.type === "click") open(); };
     t.addEventListener("click", gone); t.addEventListener("contextmenu", gone);
