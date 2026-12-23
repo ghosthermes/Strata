@@ -725,7 +725,7 @@ void main(){
   // changes. No ground squares are made, no night, no light pass, nothing moves.
   const PLATE = { prog: null, ok: null, key: "", of: null, tx: [], hover: -1, raf: 0, n: 0, ms: 0, boil: 0, still: false, moved: 0, boiled: 0, view: "" };
   const PLATE_FS = `precision highp float;
-uniform sampler2D uM, uS, uB, uR, uQ; uniform vec2 uRes, uOff, uWH; uniform float uCell, uPick, uHover, uBoil; uniform vec3 uMode[5], uInk, uDeep, uSeaA, uSeaB, uLine;
+uniform sampler2D uM, uS, uB, uR, uQ, uG; uniform vec2 uRes, uOff, uWH; uniform float uCell, uPick, uHover, uBoil; uniform vec3 uMode[5], uInk, uDeep, uSeaA, uSeaB, uLine;
 varying vec2 v;
 float hsh(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
@@ -830,8 +830,15 @@ void main(){
       col = mix(col, uLine, 0.8 * (1.0 - smoothstep(0.0, 1.2 * px, abs(ice - 0.5) * 1.0)));
     }
   }
-  // the sheet itself: a faint grid every thirty tiles, a little grain, darker toward its edges
-  vec2 gq = abs(fract(w / 30.0 + 0.5) - 0.5) * 30.0; if (min(gq.x, gq.y) < 0.5 * px) col = mix(col, uInk, 0.07);
+  // the sheet itself: the world's own meridians and parallels every fifteen degrees, a little
+  // grain, darker toward its edges. (Raven, 22 Dec: the flat map's ruled lines "don't become globe
+  // meridians on the globe". They were a square grid on the unfolded sheet; now each point reads
+  // where it stands on the sphere, so the lines bend on the flat map as its unfolding bends them
+  // and run true on the globe.)
+  vec3 gs = texture2D(uG, tl(w)).rgb * 2.0 - 1.0; gs /= max(0.001, length(gs));
+  float gla = asin(clamp(gs.x, -1.0, 1.0)), glo = atan(gs.z, gs.y), gst = 0.2617994;
+  float gq = min(abs(fract(gla / gst + 0.5) - 0.5) * gst, abs(fract(glo / gst + 0.5) - 0.5) * gst * cos(gla));
+  if (gq < 0.55 * px * 6.2832 / uWH.x && abs(gla) < 1.4) col = mix(col, uInk, 0.08);
   col *= 0.96 + 0.06 * hsh(ca) + 0.02 * hsh(ca + uBoil * 3.0);
   col = floor(col * 28.0 + d) / 28.0;
   // (the paint stops short of the sheet's edge, raggedly)
@@ -849,8 +856,9 @@ void main(){
       gl.bindAttribLocation(pr, gl.getAttribLocation(SEA_GL.prog, "p"), "p"); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       // (two textures of its own, on the units the light leaves free: the land's colours and the realms)
-      PLATE.tx = [0, 6, 7].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val); return t; });
-      gl.useProgram(pr); gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uB"), 0); gl.uniform1i(gl.getUniformLocation(pr, "uR"), 6); gl.uniform1i(gl.getUniformLocation(pr, "uQ"), 7);
+      PLATE.tx = [0, 6, 7, 8].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val); return t; });
+      gl.useProgram(pr); gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uB"), 0); gl.uniform1i(gl.getUniformLocation(pr, "uR"), 6); gl.uniform1i(gl.getUniformLocation(pr, "uQ"), 7); gl.uniform1i(gl.getUniformLocation(pr, "uG"), 8);
+      gl.activeTexture(gl.TEXTURE8); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.useProgram(SEA_GL.prog); PLATE.prog = pr; PLATE.ok = true;
     } catch (e) { PLATE.ok = false; console.warn("plate off:", e.message); }
     return PLATE.ok;
@@ -893,6 +901,10 @@ void main(){
     GL = save;
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, R);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, B);
+    // where each tile stands on the sphere, for the sheet's meridians and parallels
+    if (PLATE.sphere !== GR) { PLATE.sphere = GR; const S = new Uint8Array(4 * N);
+      for (let i = 0; i < N; i++) { const sp = pjToSphere((i % W + 0.5) / W * 2, (((i / W) | 0) + 0.5) / H * PJ_HT); for (let k = 0; k < 3; k++) S[4 * i + k] = Math.round((sp[k] * 0.5 + 0.5) * 255); S[4 * i + 3] = 255; }
+      gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, S); }
     // each realm's character, a pixel a realm: hunger (red), unrest (green), tools a head against
     // the richest realm's (blue), all weighed by people; the culture most of its people live in (alpha)
     const Q = new Uint8Array(4 * 256), sum = [];
