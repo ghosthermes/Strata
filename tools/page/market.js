@@ -65,6 +65,9 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   // a place won among the first three is told
   const told = await p.evaluate(() => new Promise(res => { document.addEventListener('strata:standing', e => res(e.detail), { once: true }); STRATA_BENCH.worldMarketWin(); setTimeout(() => res(null), 500); }));
   ok(told && told.won && told.to >= 1 && told.to <= 3, 'a place won among the first three raises the standing event and its banner');
+  const near = await p.evaluate(() => new Promise(res => { document.addEventListener('strata:standing', e => res(e.detail), { once: true }); STRATA_BENCH.worldMarketNear(); setTimeout(() => res(null), 500); }));
+  ok(near && near.won && near.rung === 1 && near.rungWas === 0, 'the nearest rung, first among the realms on the borders, is told when it is won');
+  ok(W.stand.every(s => !s.nb || W.borders.every(x => { const q = W.j.pol.find(y => y[0] === x[0]); return !q || q[1][s.g] <= mine[1][s.g]; })), `first on the borders means no neighbour makes more (${W.stand.filter(s => s.nb).length} goods)`);
   // it fits the docked page
   await p.evaluate(() => strataPanel.open('realm', 'market')); await p.waitForTimeout(300);
   const fit = await p.evaluate(() => { const k = document.querySelector('.wmk'), pane = document.getElementById('pane-realm'); return k.scrollWidth <= pane.clientWidth + 1 && [...k.querySelectorAll('.wmrow')].every(r => r.scrollWidth <= r.clientWidth + 1); });

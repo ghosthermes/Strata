@@ -53,14 +53,40 @@ For a Claude session to read them, its environment needs the host
 `strata-playlog.blr-guardbot.workers.dev` on its network allowlist and the key as the secret
 `STRATA_LOG_KEY`.
 
+## Update a receiver deployed before item 595
+
+The browser's number needs one new column. Run the migration first, then deploy:
+
+```
+npx wrangler d1 execute strata-playlog --remote --file migrate-2.sql
+npx wrangler deploy
+```
+
+Until this is done the old receiver keeps taking logs and drops the number, so nothing breaks.
+
+## Who came back
+
+```
+STRATA_LOG_KEY=<the key> node tools/playlog-read.js --remote --players
+```
+
 ## What it keeps
 
 The document the game sent, cut down to the fields `clean()` names, and the time it arrived. It
 does not read or store the caller's network address, user agent or referrer. A run is filed under
-a random id the game makes for that one game; nothing ties two games to one player.
+a random id the game makes for that one game. Since item 595 a log also carries a random number
+kept in the player's browser, so two games from one browser can be told as one player's. It is not
+derived from anything about the player, and the game deletes it when logs are turned off.
 
-A player who asks for a log to be removed gives the run id or the game's seed and date; delete it
-with the `DELETE` line above.
+A player who asks for their logs to be removed gives the number shown when the mouse rests on
+"send play logs" in the game's menu (it is gone from their browser once they turn logs off). Remove every run under it:
+
+```
+curl -s -X DELETE -H 'authorization: Bearer <the key>' https://strata-playlog.blr-guardbot.workers.dev/player/<number>
+```
+
+For a game from before the number, they give the seed and date; delete that run with the
+`DELETE /run/<id>` line above.
 
 ## Turn it off
 

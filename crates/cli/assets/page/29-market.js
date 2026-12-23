@@ -10,7 +10,7 @@
   // law, the state's hand), and an opening acted on reports a year later what it did. Standing
   // is a realm's share of what the world makes of each good. Dependence is counted both ways,
   // and the account sets hours of labour sent out against hours brought in.
-  const WMK = { key: "", j: null, deals: [], dealsKey: "", ranks: null, ranksKey: "" };
+  const WMK = { key: "", j: null, deals: [], dealsKey: "", ranks: null, rungs: null, ranksKey: "" };
   const WM_GAP = 0.15, WM_LEAN = 0.25, WM_DEAL_YEARS = 6;
   const wmGame = () => seed + ":" + bootGen + ":" + (F && F.seat ? F.seat.polity : -1);
   function wmPull(fresh) {
@@ -32,9 +32,12 @@
     const j = wmPull(fresh); if (!j) return null;
     const mine = j.pol.find(p => p[0] === j.me); if (!mine) return null;
     const N = j.w.length, by = new Map(j.pol.map(p => [p[0], p])), x = new Map(j.x.map(r => [r[0], r[1]]));
+    // (the realms on the player's borders: the nearest rung of standing is to out-make them all)
+    const near = new Set(((F.seat && F.seat.borders) || []).map(b => b[0]));
     const stand = j.w.map((w, g) => {
       const rank = j.pol.map(p => [p[0], p[1][g]]).filter(r => r[1] > 0.05).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-      return { g, place: rank.findIndex(r => r[0] === j.me) + 1, of: rank.length, share: w[1] > 0 ? mine[1][g] / w[1] : 0, top: rank[0] ? [rank[0][0], w[1] > 0 ? rank[0][1] / w[1] : 0] : null };
+      const at = rank.findIndex(r => r[0] === j.me);
+      return { g, nb: at >= 0 && near.size > 0 && !rank.slice(0, at).some(r => near.has(r[0])), place: at + 1, of: rank.length, share: w[1] > 0 ? mine[1][g] / w[1] : 0, top: rank[0] ? [rank[0][0], w[1] > 0 ? rank[0][1] / w[1] : 0] : null };
     });
     // what comes in and goes out a month, good by good, and the hours of labour in each
     const hpu = (p, g) => p && p[1][g] > 0.05 ? p[3][g] / p[1][g] : 0;
@@ -126,19 +129,29 @@
     const live = wmDeals().filter(d => !d.done || F.y - d.y <= WM_DEAL_YEARS);
     if (kept || live.length !== WMK.deals.length) { WMK.deals = live; wmDealsKeep(); }
     // standing: a place among the first three taken or lost since the year before
-    const k = wmGame(), was = WMK.ranksKey === k ? WMK.ranks : null;
-    WMK.ranksKey = k; WMK.ranks = R.stand.map(s => s.place);
-    if (was) wmTold(R.stand, was);
+    const k = wmGame(), was = WMK.ranksKey === k ? WMK.ranks : null, wasRung = WMK.ranksKey === k ? WMK.rungs : null;
+    WMK.ranksKey = k; WMK.ranks = R.stand.map(s => s.place); WMK.rungs = R.stand.map(wmRung);
+    if (was && wasRung) wmTold(R.stand, was, wasRung);
   }
-  function wmTold(stand, was) {
-    const top = p => p >= 1 && p <= 3, moves = stand.filter(s => was[s.g] !== s.place && (top(s.place) || top(was[s.g]))).sort((a, b) => (a.place || 99) - (b.place || 99));
-    for (const s of moves.slice(0, 2)) {
-      const won = top(s.place) && (!top(was[s.g]) || s.place < was[s.g]), name = world.goods[s.g].toLowerCase();
-      const line = won ? wmOrd(s.place) + " in the world in " + name + ", " + pct(s.share) + " of what is made." : (top(s.place) ? "Down to " + wmOrd(s.place) : "Out of the first three") + " in " + name + ", " + pct(s.share) + " of what is made.";
+  // Standing is climbed by rungs (the coordinator's note, 22 Dec: a realm of middling size
+  // starts 8th to 25th of thirty, and the first three alone is decades away): 1 first among the
+  // realms on its borders, 2 among the first ten of the world, 3 among the first three. A rung
+  // is told once when it is won and once when it is lost.
+  const wmRung = s => !s.place ? 0 : s.place <= 3 ? 3 : s.place <= 10 ? 2 : s.nb ? 1 : 0;
+  const WM_RUNG = ["", "first on your borders", "among the first ten", "among the first three"];
+  function wmTold(stand, was, wasRung) {
+    const top = p => p >= 1 && p <= 3;
+    const moves = stand.map(s => [s, wmRung(s), wasRung[s.g] || 0]).filter(([s, r, r0]) => r !== r0 || (r === 3 && was[s.g] !== s.place)).sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2]) || a[0].g - b[0].g);
+    for (const [s, r, r0] of moves.slice(0, 2)) {
+      const won = r > r0 || (r === r0 && s.place < was[s.g]), name = world.goods[s.g].toLowerCase(), share = ", " + pct(s.share) + " of what is made.";
+      const line = r === 3 && won ? wmOrd(s.place) + " in the world in " + name + share
+        : won ? name.charAt(0).toUpperCase() + name.slice(1) + ": " + WM_RUNG[r] + ", " + wmOrd(s.place) + " in the world" + share
+        : r === 3 ? "Down to " + wmOrd(s.place) + " in " + name + share
+        : name.charAt(0).toUpperCase() + name.slice(1) + ": no longer " + WM_RUNG[r0] + ", " + (s.place ? wmOrd(s.place) + " in the world" : "none made") + share;
       toast('<span class="bh" style="color:var(--' + (won ? "green" : "orange") + ')">Standing · ' + esc(world.goods[s.g]) + "</span>" + rich(line), won ? "ok" : "", won ? "green" : "orange", () => { subSel.realm = "market"; showTab("realm"); });
       if (won && !yearRecord) yearRecord = [0, line.charAt(0).toUpperCase() + line.slice(1)];
       // (for whoever paints the moment: the juice reads this)
-      document.dispatchEvent(new CustomEvent("strata:standing", { detail: { good: s.g, from: was[s.g], to: s.place, share: s.share, won } }));
+      document.dispatchEvent(new CustomEvent("strata:standing", { detail: { good: s.g, from: was[s.g], to: s.place, share: s.share, won, rung: r, rungWas: r0 } }));
     }
   }
   // the world's price of one good, for the goods table: a cell
@@ -166,22 +179,22 @@
   }
   // places gained or lost since the year turned
   const wmMoved = x => { const was = WMK.ranksKey === wmGame() && WMK.ranks ? WMK.ranks[x.g] : 0, d = was && x.place ? was - x.place : 0; return d > 0 ? ' <span class="good">▲' + d + "</span>" : d < 0 ? ' <span class="bad">▼' + -d + "</span>" : ""; };
-  const WM_HELP = "Read from the last market; nothing here moves the world by itself. World is every realm's price of a good, weighed by what each asks for. An opening is a good at least 15 in 100 dearer on one side of a border that is not open: the button is the choice of yours that bears on it, and a year after you take one it answers here with the price and what crosses. Standing is your share of all the world makes of a good. Hours sets the labour in what you send out against the labour in what comes back: under 100, more work leaves than returns.";
+  const WM_HELP = "Read from the last market; nothing here moves the world by itself. World is every realm's price of a good, weighed by what each asks for. An opening is a good at least 15 in 100 dearer on one side of a border that is not open: the button is the choice of yours that bears on it, and a year after you take one it answers here with the price and what crosses. Standing is your share of all the world makes of a good, climbed by three rungs: first among the realms on your borders, among the first ten of the world, among the first three. Hours sets the labour in what you send out against the labour in what comes back: under 100, more work leaves than returns.";
   function worldMarketHTML(s) {
     if (!s || s.over || !world.goods) return "";
     const R = wmRead(); if (!R) return "";
-    const tops = R.stand.filter(x => x.place >= 1 && x.place <= 3).length, firsts = R.stand.filter(x => x.place === 1).length;
+    const rungs = R.stand.map(wmRung), tops = rungs.filter(r => r === 3).length, tens = rungs.filter(r => r >= 2).length, nears = R.stand.filter(x => x.nb).length;
     const tile = (label, v, cls) => "<div><small>" + label + "</small><b" + (cls ? ' class="' + cls + '"' : "") + ">" + v + "</b></div>";
     let h = '<div class="wmk" data-tut="worldmarket"><h3>' + tt("world market", "The world market") + qm("The world market", WM_HELP) + "</h3>" +
-      '<div class="stats tiles four">' + tile("sent out a month", fmtK(R.sent)) + tile("brought in", fmtK(R.got)) + tile("hours back per 100", R.hours == null ? "·" : Math.round(R.hours), R.hours == null ? "" : R.hours < 90 ? "bad" : R.hours > 110 ? "good" : "") + tile("in the first three", tops + (firsts ? " · " + firsts + " first" : "")) + "</div>";
+      '<div class="stats tiles four">' + tile("sent out a month", fmtK(R.sent)) + tile("brought in", fmtK(R.got)) + tile("hours back per 100", R.hours == null ? "·" : Math.round(R.hours), R.hours == null ? "" : R.hours < 90 ? "bad" : R.hours > 110 ? "good" : "") + tile("first near · ten · three", nears + " · " + tens + " · " + tops) + "</div>";
     const ops = wmOpenings(s, R), deals = wmDeals().slice().reverse(), taken = o => deals.some(d => !d.done && d.kind === o.kind && d.g === o.g && d.q === o.q);
     const shown = ops.filter(o => !taken(o)).slice(0, 4);
     h += '<div class="lh2"><span>Openings</span><b>' + (ops.length ? ops.length : "none") + "</b></div>" + shown.map(o => wmOpeningRow(o, s)).join("") + deals.slice(0, 4).map(wmDealRow).join("");
     // standing: a row a good
-    h += '<div class="lh2"><span>Standing</span><b>' + tops + " of " + R.N + '</b></div><div class="wmstand">' + R.stand.map(x => {
-      const col = x.place === 1 ? "yellow" : x.place === 2 || x.place === 3 ? "aqua" : "line2";
+    h += '<div class="lh2"><span>Standing</span><b>' + rungs.filter(r => r > 0).length + " of " + R.N + ' on a rung</b></div><div class="wmstand">' + R.stand.map(x => {
+      const rg = wmRung(x), col = rg === 3 ? "yellow" : rg === 2 ? "aqua" : rg === 1 ? "green" : "line2";
       return '<div class="wmrow">' + wmGlyph(x.g) + "<span>" + esc(world.goods[x.g]) + "</span>" + wmBadge((x.place ? wmOrd(x.place) : "none made") + wmMoved(x), col) + '<span class="gbar"><i style="width:' + Math.round(100 * Math.min(1, x.share)) + "%;background:var(--" + (x.place === 1 ? "yellow" : "aqua") + ')"></i></span>' + wmFig(pct(x.share)) +
-        '<small class="dim">' + (x.top && x.top[0] !== R.j.me ? "first: " + wmName(x.top[0]) + " " + pct(x.top[1]) : x.top ? "of " + x.of + " realms" : "") + "</small></div>";
+        '<small class="dim">' + (x.nb && rg < 3 ? "first on your borders · " : "") + (x.top && x.top[0] !== R.j.me ? "first: " + wmName(x.top[0]) + " " + pct(x.top[1]) : x.top ? "of " + x.of + " realms" : "") + "</small></div>";
     }).join("") + "</div>";
     // dependence, both ways, folded
     const depRow = d => '<div class="wmrow">' + wmGlyph(d.g) + "<span>" + esc(world.goods[d.g]) + "</span>" + wmBadge(pct(d.share) + " from abroad", d.share >= WM_LEAN ? "orange" : "gray") + (d.src >= 0 ? '<small class="dim">' + pct(d.of) + " of it from " + wmName(d.src) + "</small>" : "") + "</div>";
@@ -198,5 +211,7 @@
     // (days lived at once, then the year's reckoning: the page test's clock)
     worldMarketSkip: months => { for (let i = 0; i < months * 30; i++) X.step(); pull(); wmYear(); return F.y; },
     // (a first place in grain, as the year's reckoning would find it)
-    worldMarketWin: () => { const R = wmRead(true); wmTold(R.stand.map(x => x.g ? x : Object.assign({}, x, { place: 1 })), R.stand.map(x => x.g ? x.place : 5)); },
+    worldMarketWin: () => { const R = wmRead(true); wmTold(R.stand.map(x => x.g ? x : Object.assign({}, x, { place: 1 })), R.stand.map(x => x.g ? x.place : 5), R.stand.map(x => x.g ? wmRung(x) : 2)); },
+    // (and the nearest rung: first on the borders in fuel, from no rung)
+    worldMarketNear: () => { const R = wmRead(true); wmTold(R.stand.map(x => x.g !== 1 ? x : Object.assign({}, x, { place: 14, nb: true })), R.stand.map(x => x.place), R.stand.map(x => x.g !== 1 ? wmRung(x) : 0)); },
   });
