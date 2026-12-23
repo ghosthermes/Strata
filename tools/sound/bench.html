@@ -46,6 +46,7 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
 #lean{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px 14px;font-size:14.5px;color:var(--dim)}
 #lean div{display:grid;gap:2px}#lean span{height:6px;background:#3c3836;display:block}#lean span u{display:block;height:100%;background:var(--aqua)}
 @media(prefers-reduced-motion:reduce){#layers li.on i{box-shadow:none}}
+.kiticon { width: 1.1em; height: 1.1em; vertical-align: -0.15em; }
 </style></head>
 <body><div class="wrap">
 <header>
@@ -105,7 +106,7 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
       <p class="note">War swaps the drums and calls in a horn. Want takes the drums and the running line away, slows the pace and hollows the chords. Unrest knocks the running line off the beat and adds a tick. Plenty adds a bell on top.</p>
     </section>
     <section class="win">
-      <h2>Four songs of the realm's condition</h2>
+      <h2>Four songs of the quiet years, four of the realm's condition</h2>
       <p class="note">In a game each of these takes turns with the order's piece while its condition holds. Here each plays on its own.</p>
       <div class="row" id="songs"></div>
     </section>
@@ -147,7 +148,7 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
   [['Opening', 0], ['Tune', 2], ['Second time', 3], ['Bridge', 4], ['All together', 5]].forEach(([t, n]) => { const b = document.createElement('button'); b.textContent = 'Go to: ' + t; b.onclick = () => { if (M.playing !== 'menu') $('menu').click(); M.jump(n); }; $('jumps').append(b); });
   $('menu').onclick = () => { on(); M.profile(PLAYERS[player][1]); M.play('menu'); press($('orders'), null); press($('songs'), null); $('menu').setAttribute('aria-pressed', true); };
   for (const k of ['lords', 'capital', 'council', 'directorate']) { const b = document.createElement('button'); b.className = 'big'; b.innerHTML = M.PIECES[k].name + '<br><small>' + S.MOP[k].name + '</small>'; b.onclick = () => { on(); S.setMop(k); M.play('order'); press($('orders'), b); press($('songs'), null); $('menu').setAttribute('aria-pressed', false); }; $('orders').append(b); }
-  for (const k of ['war', 'lament', 'rising', 'harvest']) { const b = document.createElement('button'); b.className = 'big'; b.innerHTML = M.PIECES[k].name + '<br><small>' + M.PIECES[k].what + '</small>'; b.onclick = () => { on(); M.play(k); press($('songs'), b); press($('orders'), null); $('menu').setAttribute('aria-pressed', false); }; $('songs').append(b); }
+  for (const k of ['furrows', 'lamplight', 'rivers', 'keep', 'war', 'lament', 'rising', 'harvest']) { const b = document.createElement('button'); b.className = 'big'; b.innerHTML = M.PIECES[k].name + '<br><small>' + M.PIECES[k].what + '</small>'; b.onclick = () => { on(); M.play(k); press($('songs'), b); press($('orders'), null); $('menu').setAttribute('aria-pressed', false); }; $('songs').append(b); }
   [['war', 'War'], ['hunger', 'Want'], ['unrest', 'Unrest'], ['plenty', 'Plenty']].forEach(([k, t]) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', false); b.onclick = () => { force[k] = !force[k]; b.setAttribute('aria-pressed', !!force[k]); M.force(Object.assign({ war: false, hunger: false, unrest: false, plenty: false }, force)); }; $('conds').append(b); });
   M.force({ war: false, hunger: false, unrest: false, plenty: false });
   $('mood').onclick = () => { const minor = S.S.mode !== 'minor'; S.S.mode = minor ? 'minor' : 'major'; $('mood').setAttribute('aria-pressed', minor); };
@@ -157,7 +158,7 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
   $('sting').onclick = () => { on(); S.play('law'); };
   $('stop').onclick = () => { M.stop(); press($('orders'), null); press($('songs'), null); $('menu').setAttribute('aria-pressed', false); $('now').textContent = 'Stopped'; $('where').textContent = ''; for (const li of $('layers').children) li.classList.remove('on'); };
   const SETNOTE = { cart: 'The first pass, kept as it was apart from the bass: pulse and triangle voices, dry and close.', hall: 'The same notes on softer instruments in a larger room: harp, flute, oboe, strings, harpsichord, plucked strings, a far horn, a glockenspiel.', crystal: 'A 16-bit cartridge orchestra: harp, pan pipe, trumpet, strings and a celesta, bright and short, with an echo on everything.', arcade: 'Two-operator FM, the sound of arcade boards and 16-bit FM chips: glassy bells, a hard bass, brass that swells.', handheld: 'A pocket machine: two pulse voices, a coarse wave for the bass, noise for drums, a short echo, and no pad at all.', tracker: 'A 90s module tune: short bright samples played dry, strings that start at once, a sliding square lead, punchy drums, everything a little coarse.', disc: 'A late-90s disc-era score: strings, a soft lead, an electric piano, a slapped bass, doubled and set in a big hall.', card: 'An early PC sound card: thin, nasal FM held flat, a buzzing bass, noise for drums, and no room at all.', canvas: 'Early PC orchestral MIDI: dry strings, harpsichord, flute, oboe, a bowed cello under them, and kettledrums.', neon: 'Slow, wide analog brass that opens late, a gliding lead, an electric piano, a gated snare, a long echo in a very large room. Slower and a step lower.', box: 'A music box: one steel comb plays every part, a fourth higher, with no drums and no pad.', tape: 'Flutes, strings and voices off strips of tape: the top worn away and the pitch swaying.', dungeon: 'A pipe organ with its pedal, low brass and tube bells, far down in stone: slow, low, and nearly all room.', band: 'A brass band with an accordion: trumpet, clarinet, horn, a tuba on the bass and a marching snare.', haze: 'The Hall set slowed and lowered like a worn tape: the top shut, the pitch drifting, a long echo, most of it left in the room.' };
-  for (const k in M.SETS) { const b = document.createElement('button'); b.textContent = M.SETS[k].name; b.setAttribute('aria-pressed', k === 'band'); b.onclick = () => { M.use(k); press($('sets'), b); $('setnote').textContent = SETNOTE[k]; }; $('sets').append(b); }
+  for (const k in M.SETS) { const b = document.createElement('button'); b.innerHTML = M.icon(k) + ' ' + M.SETS[k].name; b.setAttribute('aria-pressed', k === 'band'); b.onclick = () => { M.use(k); press($('sets'), b); $('setnote').textContent = SETNOTE[k]; }; $('sets').append(b); }
   $('setnote').textContent = SETNOTE.band;
   $('bass').onchange = (e) => M.bass(e.target.value || null);
   $('haste').oninput = (e) => { const h = +e.target.value; M.haste(h, true); $('hastenote').textContent = 'the speed kept: ' + (h < -0.6 ? 'slowest' : h < -0.2 ? 'slow' : h <= 0.2 ? 'middling' : h <= 0.6 ? 'fast' : 'fastest') + ' (in the game it moves one step of five a minute)'; };
