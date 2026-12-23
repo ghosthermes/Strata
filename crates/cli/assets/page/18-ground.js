@@ -532,7 +532,7 @@
   // crosses, and steps every light through a few levels; the lantern moves only when the pointer
   // does, the sun only while the clock runs.
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM, uN, uS, uY, uW; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR, uHa, uHd; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
+uniform sampler2D uM, uN, uS, uY, uW, uG; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR, uHa, uHd, uSph; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
@@ -581,13 +581,31 @@ void main(){
   }
   if (water && m.b < 0.9) {
     float dep = clamp((m.r - 0.03) * 1.6, 0.0, 1.0);
-    vec2 d1 = vec2(0.94, 0.34), d2 = vec2(-0.37, 0.93), d3 = vec2(0.71, -0.71);
-    float a1 = dot(w, d1) * 1.9 - uT * 0.9, a2 = dot(w, d2) * 3.1 - uT * 1.3 + 1.7, a3 = dot(w, d3) * 5.3 - uT * 2.1 + 4.1;
-    vec2 gr = d1 * cos(a1) * 0.9 + d2 * cos(a2) * 0.55 + d3 * cos(a3) * 0.3;
-    gr += (vec2(vno(w * 0.8 + uT * 0.07), vno(w * 0.8 - uT * 0.05 + 9.0)) - 0.5) * 1.2;
-    // (item 689: close in, the swell alone left the water in large soft shapes; a finer chop rides on it there)
-    float near = smoothstep(6.0, 14.0, uCell);
-    if (near > 0.0) { vec2 d4 = vec2(0.5, 0.87), d5 = vec2(-0.87, 0.5); gr += (d4 * cos(dot(w, d4) * 13.0 - uT * 2.7 + 2.0) * 0.5 + d5 * cos(dot(w, d5) * 21.0 - uT * 3.3) * 0.35) * near; }
+    vec2 d1 = vec2(0.94, 0.34), d2 = vec2(-0.37, 0.93), d3 = vec2(0.71, -0.71), gr, ws = w;
+    float a1, a2, a3, near = smoothstep(6.0, 14.0, uCell);
+#ifdef SPH
+    // Item 860 (Raven, 23 Dec, of the globe: "the ocean wave texture seems to tile with the authagraph instead of the
+    // globe meridians"). The swell was counted across the flat map, which lies on the sphere in folded faces, so on a
+    // projected map the wave lines turned a corner at every fold. There each train is now counted across the sphere
+    // itself (uG: every tile's place on it, in tiles), three sets of rings about three axes, and runs over the folds
+    // unbroken. Which way a wave faces the light is reckoned by the sphere's own east and north, which no fold turns.
+    if (uSph > 0.0) {
+      vec3 P = texture2D(uG, (uv * uWH + 1.0) / (uWH + 2.0)).xyz, ea = vec3(0.0, -P.z, P.y) * inversesqrt(P.y * P.y + P.z * P.z + 1e-4), no = cross(P * uSph, ea);
+      vec3 D1 = vec3(0.80, 0.29, 0.52), D2 = vec3(-0.31, 0.78, -0.54), D3 = vec3(0.42, -0.56, -0.71);
+      a1 = dot(P, D1) * 1.9 - uT * 0.9; a2 = dot(P, D2) * 3.1 - uT * 1.3 + 1.7; a3 = dot(P, D3) * 5.3 - uT * 2.1 + 4.1;
+      vec3 G = D1 * cos(a1) * 0.9 + D2 * cos(a2) * 0.55 + D3 * cos(a3) * 0.3;
+      if (near > 0.0) { vec3 D4 = vec3(0.27, 0.53, -0.80), D5 = vec3(-0.80, 0.27, 0.53); G += (D4 * cos(dot(P, D4) * 13.0 - uT * 2.7 + 2.0) * 0.5 + D5 * cos(dot(P, D5) * 21.0 - uT * 3.3) * 0.35) * near; }
+      gr = vec2(dot(G, ea), -dot(G, no));
+      ws = vec2(dot(P, vec3(0.58, 0.58, 0.58)), dot(P, vec3(-0.71, 0.71, 0.0)));
+    } else
+#endif
+    {
+      a1 = dot(w, d1) * 1.9 - uT * 0.9; a2 = dot(w, d2) * 3.1 - uT * 1.3 + 1.7; a3 = dot(w, d3) * 5.3 - uT * 2.1 + 4.1;
+      gr = d1 * cos(a1) * 0.9 + d2 * cos(a2) * 0.55 + d3 * cos(a3) * 0.3;
+      // (item 689: close in, the swell alone left the water in large soft shapes; a finer chop rides on it there)
+      if (near > 0.0) { vec2 d4 = vec2(0.5, 0.87), d5 = vec2(-0.87, 0.5); gr += (d4 * cos(dot(w, d4) * 13.0 - uT * 2.7 + 2.0) * 0.5 + d5 * cos(dot(w, d5) * 21.0 - uT * 3.3) * 0.35) * near; }
+    }
+    gr += (vec2(vno(ws * 0.8 + uT * 0.07), vno(ws * 0.8 - uT * 0.05 + 9.0)) - 0.5) * 1.2;
     vec3 n = normalize(vec3(-gr * (0.18 + 0.22 * dep), 1.0)), L = uL;
     float band = floor(dep * 3.0 + d * 0.9) / 3.0;   // deep water in three stepped bands, dithered at their edges
     float lit = (dot(n, L) - 0.7) * 6.0, sp2 = pow(max(0.0, dot(reflect(-L, n), vec3(0.0, 0.0, 1.0))), 40.0);
@@ -599,13 +617,14 @@ void main(){
     if (sh > 0.05 && fm + d * 0.6 > 1.15 - sh * 0.5) { foam = 0.35 + 0.35 * sh; o = vec4(uGlint, foam * (0.4 + 0.6 * day)); }
     // (item 687, from the plate before a game: lines standing off the coast at widening gaps, each
     // fainter, broken by the dither; they are the map's, so they hold still while the swell moves)
-    float cd = texture2D(uS, uv).b * 255.0 / 24.0, cl = min(min(abs(cd - 1.1), abs(cd - 2.1) * 1.3), abs(cd - 3.5) * 1.8);
+    vec4 sl = texture2D(uS, uv);   // (read once for the coast lines and the floes: it pays for the sphere's texture, item 860)
+    float cd = sl.b * 255.0 / 24.0, cl = min(min(abs(cd - 1.1), abs(cd - 2.1) * 1.3), abs(cd - 3.5) * 1.8);
     if (cd > 0.3 && cl < 0.55 / uCell + 0.05 && d > 0.15 && foam == 0.0) o = over(vec4(uGlint, (0.44 - 0.09 * cd) * (0.35 + 0.65 * day)), o);
     // (item 747: the deep is hatched darker, layer on layer, the lines the map's own so they hold still)
     float zf = smoothstep(2.0, 4.0, uCell);
     if (foam == 0.0 && zf > 0.0 && lay(ba, dep * 1.15 - 0.2, d) > 0.5) o = over(vec4(uShade, 0.3 * uHa * zf), o);
     // (item 749) floes drifted off the edge of the pack, thinning to open water within two tiles
-    float ie = (texture2D(uS, uv).a * 255.0 - 128.0) / 24.0;
+    float ie = (sl.a * 255.0 - 128.0) / 24.0;
     if (ie > -2.6 && vno(w * 1.3) * 0.55 + vno(w * 3.7 + 5.0) * 0.45 + d * 0.1 < 0.5 + 0.17 * ie) { o = vec4(mix(vec3(0.74, 0.8, 0.85), vec3(0.88, 0.91, 0.93), step(0.5, vno(w * 5.0) + d * 0.3)), 0.88); foam = 0.0; }
     // winter's ice on the water, ragged at its edge
     if (snow > 0.5) { o = vec4(0.86, 0.9, 0.92, 0.78); foam = 0.0; }
@@ -687,13 +706,15 @@ void main(){
       const gl = cv.getContext("webgl", { premultipliedAlpha: false, alpha: true, antialias: false, preserveDrawingBuffer: true });
       if (!gl) { SEA_GL.ok = false; return null; }
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, SEA_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, SEA_FS)); gl.linkProgram(pr);
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, SEA_VS)); // (item 860: the swell is counted across the sphere where the machine can hold every tile's place on it)
+      const sph = !!(gl.getExtension("OES_texture_float") && gl.getExtension("OES_texture_float_linear")); SEA_GL.sph = sph;
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, (sph ? "#define SPH 1\n" : "") + SEA_FS)); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       gl.useProgram(pr);
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const at = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-      SEA_GL.tx = [1, 2, 3, 4, 5].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
-      gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uN"), 2); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uY"), 4); gl.uniform1i(gl.getUniformLocation(pr, "uW"), 5);
+      SEA_GL.tx = [1, 2, 3, 4, 5, 6].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
+      gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uN"), 2); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uY"), 4); gl.uniform1i(gl.getUniformLocation(pr, "uW"), 5); gl.uniform1i(gl.getUniformLocation(pr, "uG"), 6);
       shc.after(cv); Object.assign(SEA_GL, { gl, cv, prog: pr, ok: true });
       return SEA_GL;
     } catch (e) { SEA_GL.ok = false; console.warn("sea shader off:", e.message); return null; }
@@ -751,9 +772,19 @@ void main(){
       S.sentLamp = lk; S.sentLampOf = lamp; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, S.tx[1]);
       if (lamp) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lamp); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
     }
+    // (item 860: every tile's place on the sphere, in tiles, once a world, and only when a projected map first asks for it)
+    const sph = S.sph && pjOn();
+    if (sph && S.sentSph !== GR) {
+      // (with a tile's margin all round, read from the copies beyond the edge, so the count runs on unbroken where the plane's copies meet)
+      const ts = performance.now();
+      S.sentSph = GR; const D = new Float32Array((W + 2) * (H + 2) * 4), R = Math.sqrt(W * H / (4 * Math.PI));
+      for (let y = -1, i = 0; y <= H; y++) for (let x = -1; x <= W; x++, i += 4) { const q = y < 0 || y >= H || x < 0 || x >= W ? pjLL(...pjPlaneLL(x + 0.5, y + 0.5)) : pjToSphere((x + 0.5) / W * 2, (y + 0.5) / H * PJ_HT); D[i] = q[0] * R; D[i + 1] = q[1] * R; D[i + 2] = q[2] * R; }
+      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, S.tx[5]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W + 2, H + 2, 0, gl.RGBA, gl.FLOAT, D);
+      S.sphMs = performance.now() - ts;
+    }
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const u = n => gl.getUniformLocation(S.prog, n), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
-    gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uWH"), W, H); gl.uniform1f(u("uT"), S.t);
+    gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uWH"), W, H); gl.uniform1f(u("uT"), S.t); gl.uniform1f(u("uSph"), sph ? 1 / Math.sqrt(W * H / (4 * Math.PI)) : 0);   // (0 on the flat map; on a projected one, one over the sphere's radius in tiles)
     // (item 844: on a projected map the plane is counted from where its first copy's corner now lies,
     // however far the turning has carried the box round the world. The tiles fold to the same place
     // from any copy, and the swell, the cloud and the hatching, which do not fold, keep their pattern
@@ -1081,4 +1112,5 @@ void main(){
   setInterval(() => { if (SEA_GL.ok && timer && !SEA_GL.raf && LOOP && GL === "terrain") SEA_GL.raf = requestAnimationFrame(seaTick); }, 500);
   if (BENCH) BENCH.sea = () => ({ ok: SEA_GL.ok, t: SEA_GL.t });
   // (what one painting of the light costs, in milliseconds, a pixel read back so each is finished)
+  if (BENCH) BENCH.sphMs = () => SEA_GL.sphMs;   // (ms the sphere's texture took to lay out, once a world: item 860)
   if (BENCH) BENCH.seaMs = (n = 20) => { if (!SEA_GL.ok) return null; const px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { seaPaint(); SEA_GL.gl.readPixels(0, 0, 1, 1, SEA_GL.gl.RGBA, SEA_GL.gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
