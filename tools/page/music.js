@@ -43,6 +43,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await card(); await p.waitForTimeout(1200);
   const st = await p.evaluate(() => ({ id: StrataSound.Music.playing, piece: StrataSound.Music.state.song, mop: StrataSound.S.mop, set: StrataSound.Music.set, ear: JSON.parse(localStorage.getItem('strata-ear') || 'null'), layers: StrataSound.layers }));
   ok(st.id === 'order' && st.piece === st.mop, 'in play the first song is the piece of the realm\'s own order (' + st.piece + ')');
+  ok(await p.evaluate(() => { const M = StrataSound.Music; return Object.keys(M.SETS).every(k => Object.keys(M.PIECES).every(id => M.LEVELS[k] && M.LEVELS[k][id] > 0.2 && M.LEVELS[k][id] < 3.1)); }), 'every song has a measured level on every set');
   ok(st.set === 'band', "a new player hears the Workers' band set");
   const turn = await p.evaluate(() => { const M = StrataSound.Music, s = M.state; M.force({ war: true }); s.turns = 1; s.fresh = true; return new Promise(r => { const t0 = Date.now(); const id = setInterval(() => { if (s.song === 'war' || Date.now() - t0 > 8000) { clearInterval(id); M.force(null); r(s.song); } }, 50); }); });
   ok(turn === 'war', 'at war, the war song takes its turn after the order\'s piece');
