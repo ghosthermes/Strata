@@ -529,6 +529,15 @@ float vno(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f);
 float odd = 0.0;
 vec2 tl(vec2 q){ float j = floor(q.y / uWH.y); odd = mod(j, 2.0); float k = (j + odd) * 0.5, lx = mod(q.x + k * uWH.x * 0.5, uWH.x), ly = q.y - j * uWH.y; return (odd > 0.5 ? uWH - vec2(lx, ly) : vec2(lx, ly)) / uWH; }
 vec4 over(vec4 t, vec4 u){ float a = t.a + u.a * (1.0 - t.a); return a > 0.001 ? vec4((t.rgb * t.a + u.rgb * u.a * (1.0 - t.a)) / a, a) : vec4(0.0); }
+// (item 747) tone by layered hatching, as an engraver lays it: a first set of lines, a second
+// across it, a third level, each fading in through the dither as the tone t deepens
+float lay(vec2 b, float t, float d){
+  float k = 0.0;
+  if (mod(b.x + b.y, 5.0) < 1.0 && (t - 0.12) * 4.0 > d) k = 1.0;
+  if (mod(b.x - b.y, 5.0) < 1.0 && (t - 0.42) * 4.0 > d) k = 1.0;
+  if (mod(b.y, 4.0) < 1.0 && (t - 0.72) * 4.0 > d) k = 1.0;
+  return k;
+}
 void main(){
   vec2 bp = floor(v * uRes), c = bp + 0.5, w = (c - uOff) / uCell, uv = tl(w); vec4 m = texture2D(uM, uv), nt = texture2D(uN, uv);
   // (the dither and the hatching are counted from the land, not the screen, so they ride with the map when the view moves and do not crawl over it)
@@ -577,12 +586,16 @@ void main(){
     // fainter, broken by the dither; they are the map's, so they hold still while the swell moves)
     float cd = texture2D(uS, uv).b * 255.0 / 24.0, cl = min(min(abs(cd - 1.1), abs(cd - 2.1) * 1.3), abs(cd - 3.5) * 1.8);
     if (cd > 0.3 && cl < 0.55 / uCell + 0.05 && d > 0.15 && foam == 0.0) o = over(vec4(uGlint, (0.44 - 0.09 * cd) * (0.35 + 0.65 * day)), o);
+    // (item 747: the deep is hatched darker, layer on layer, the lines the map's own so they hold still)
+    float zf = smoothstep(2.0, 4.0, uCell);
+    if (foam == 0.0 && zf > 0.0 && lay(ba, dep * 1.15 - 0.2, d) > 0.5) o = over(vec4(uShade, 0.3 * zf), o);
     // winter's ice on the water, ragged at its edge
     if (snow > 0.5) { o = vec4(0.86, 0.9, 0.92, 0.78); foam = 0.0; }
     // dusk lies warm on the swells that face it; the dark comes over all of it
     if (nt.b > 0.02 && lv > 0.5) o = over(vec4(uDusk, 0.3 * nt.b), o);
     o = over(wl, o);
     o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.45 * pl)), o);
+    if (dark > 0.05 && zf > 0.0 && lay(ba + 2.0, dark * (1.0 - 0.6 * pl), d) > 0.5) o = over(vec4(0.012, 0.02, 0.06, 0.34 * zf * uSoft), o);
     // (the surf still shows white in the dark, dimmer: the night is laid over it and it is drawn again faint)
     if (foam > 0.0) o = over(vec4(uGlint, foam * 0.45 * dark), o);
     // on the dark water, the lamps of the shore and the lantern, caught on the wave faces
@@ -617,6 +630,9 @@ void main(){
     lift = clamp(glow + 0.7 * pl, 0.0, 1.0); warm = lift * dark;
     o = over(wl, o);
     o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.9 * lift)), o);
+    // (item 747: the night is hatched over the land too, and thins to nothing where a lamp reaches)
+    float zn = smoothstep(2.0, 4.0, uCell);
+    if (dark > 0.05 && zn > 0.0 && lay(ba + 2.0, dark * (1.0 - lift), d) > 0.5) o = over(vec4(0.012, 0.02, 0.06, 0.34 * zn * uSoft), o);
     o = over(vec4(uLamp, 0.34 * warm), o);
   } else o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft), wl);
   gl_FragColor = o;
