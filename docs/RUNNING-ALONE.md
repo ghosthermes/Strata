@@ -338,7 +338,8 @@ Three traps, each paid for once already:
 
 - Do not edit a number inside `laws.txt` or `dilemmas.txt` to rebalance. Move it to the sheet as
   `@name` instead, or the recorded-game tests lose their wars.
-- Do not move speed 3. Half a second a day is a setting you chose on 30 November.
+- Do not move the half-second day. It is a setting you chose on 30 November. It was speed 3 until
+  item 655 and is speed 2 since, so that a game starts at a year in 72 seconds.
 - Change one figure at a time. Two at once and you cannot tell which one broke bite.
 
 ## 10. What lives on claude.ai, and how to keep it

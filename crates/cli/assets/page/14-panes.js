@@ -331,13 +331,20 @@
       '<div class="row"><button data-copyreign="' + F.seat.reigns.indexOf(r) + '">Copy this reign as text</button><button data-copylink="1">Copy this world\'s link</button><span class="muted copymsg"></span></div></div>';
   }
   // ---------- rupture risk: how close the break is, and what feeds it ----------
+  // (Calm, Tense or Breaking, 0 to 2, from one row of F.risks. The start card reads it too
+  // (item 658), so the word said where a seat is chosen is the word its page opens on. The seat
+  // offered first is picked by the same bands in crates/web/src/lib.rs: move them together.)
+  function riskLevel(c) {
+    const [, near, chance, , , grace, , , tri, ahead] = c;
+    return tri ? (grace > 0 ? (near >= 1 ? 1 : 0) : chance > 0 || near >= 1 ? 2 : near >= 0.8 || ahead ? 1 : 0) : grace > 0 ? (near >= 0.6 ? 1 : 0) : chance > 0 ? 2 : near >= 0.6 ? 1 : 0;
+  }
   function riskHTML(s, reg) {
     const cap = reg === undefined || reg === s.region, bare = reg !== undefined, R = F.risks || [], c = R.find(x => x[0] === (bare ? reg : s.region));
     if (!c) return "";
     const [ri, near, chance, fall, to, grace, feeds, settling, tri, ahead, lords, councils] = c, name = world.regions[ri].name;
     // (an order that breaks from its contradictions: a limit reached is one turn of the year from a crisis,
     // and capital's class antagonism stands near two thirds of its limit in ordinary years)
-    const level = tri ? (grace > 0 ? (near >= 1 ? 1 : 0) : chance > 0 || near >= 1 ? 2 : near >= 0.8 || ahead ? 1 : 0) : grace > 0 ? (near >= 0.6 ? 1 : 0) : chance > 0 ? 2 : near >= 0.6 ? 1 : 0;
+    const level = riskLevel(c);
     const word = ["Calm", "Tense", "Breaking"][level], col = [C("green"), C("orange"), C("red")][level];
     const top = feeds.filter(f => f[1] >= 0.08).sort((a, b) => b[1] - a[1]).slice(0, 2);
     let t = grace > 0 ? (settling ? "A new order is still settling in at " + name + "." : "The last slump has only just cleared the books in " + name + ".") + (near >= 1 ? " Trouble is gathering behind it." : "")

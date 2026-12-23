@@ -517,6 +517,10 @@ void main(){
     if (sp2 * day + d * 0.25 > 0.62) o = vec4(uGlint, 0.6 * day);
     float sh = 1.0 - smoothstep(0.02, 0.07, dep), fm = sin(dep * 40.0 - uT * 1.6 + vno(w * 2.0) * 3.0);
     if (sh > 0.05 && fm + d * 0.6 > 1.15 - sh * 0.5) { foam = 0.35 + 0.35 * sh; o = vec4(uGlint, foam * (0.4 + 0.6 * day)); }
+    // (item 687, from the plate before a game: lines standing off the coast at widening gaps, each
+    // fainter, broken by the dither; they are the map's, so they hold still while the swell moves)
+    float cd = texture2D(uS, uv).b * 255.0 / 24.0, cl = min(min(abs(cd - 1.1), abs(cd - 2.1) * 1.3), abs(cd - 3.5) * 1.8);
+    if (cd > 0.3 && cl < 0.55 / uCell + 0.05 && d > 0.15 && foam == 0.0) o = over(vec4(uGlint, (0.44 - 0.09 * cd) * (0.35 + 0.65 * day)), o);
     // winter's ice on the water, ragged at its edge
     if (snow > 0.5) { o = vec4(0.86, 0.9, 0.92, 0.78); foam = 0.0; }
     // dusk lies warm on the swells that face it; the dark comes over all of it
@@ -539,6 +543,8 @@ void main(){
     vec3 n = normalize(vec3(-gd * 30.0, 1.0));
     float hs = (dot(n, uL) - uL.z) * (1.0 + 1.5 * nt.b);
     amt += floor(clamp(hs * 0.7, -0.3, 0.2) * 12.0 + d) / 12.0 * (0.3 + 0.7 * (1.0 - dark));   // (in fine dithered steps: two hard steps drew ovals on gentle ground up close)
+    // (item 687: the faces turned from the sun hatched, as on the plate)
+    float hat = hs < -0.22 && mod(bp.x + bp.y, 3.0) < 1.0 ? min(0.3, (-hs - 0.16) * 1.8) * (1.0 - dark) : 0.0;
     // the lantern lights the slopes that face the pointer
     // (by its share of the slope alone, so flat ground takes the lantern evenly, and smoothly: a
     // stepped edge here drew ovals round the pointer on gentle ground)
@@ -549,6 +555,7 @@ void main(){
     o = over(vec4(mix(vec3(0.77, 0.66, 0.36), vec3(0.74, 0.4, 0.17), se.b), 0.5 * se.g), o);
     if (snow > 0.5) o = vec4(0.91, 0.93, 0.93, 0.86); else if (snow > 0.3 && d > 0.45) o = over(vec4(0.91, 0.93, 0.93, 0.6), o);
     o = over(amt > 0.0 ? vec4(uGlint, amt) : vec4(uShade, -amt), o);
+    if (hat > 0.0) o = over(vec4(uShade, hat), o);
     o = over(vec4(uDusk, 0.2 * nt.b), o);
     // where a lamp or the lantern reaches, the dark gives way and the ground warms
     lift = clamp(glow + 0.7 * pl, 0.0, 1.0); warm = lift * dark;
@@ -593,12 +600,12 @@ void main(){
   // shaded as one body and not tile by tile; the sea counts as flat at 0
   function seaSlope() {
     const N = W * H, hAt = (x, y) => { if (y < 0) { y = -y - 1; x = W - 1 - x; } else if (y >= H) { y = 2 * H - 1 - y; x = W / 2 - 1 - x; } const i = y * W + ((x % W) + W) % W; return GR.lake[i] ? 0 : Math.max(0, GR.h8[i]); };
-    const sx = new Float32Array(N), sy = new Float32Array(N), out = new Uint8Array(4 * N);
+    const sx = new Float32Array(N), sy = new Float32Array(N), out = new Uint8Array(4 * N), sea = coastDist()[0];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; sx[i] = (hAt(x + 1, y) - hAt(x - 1, y)) / 2; sy[i] = (hAt(x, y + 1) - hAt(x, y - 1)) / 2; }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       let ax = 0, ay = 0, n = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; const j = yy * W + (x + dx + W) % W, wgt = dx || dy ? 1 : 2; ax += sx[j] * wgt; ay += sy[j] * wgt; n += wgt; }
-      const o = 4 * (y * W + x); out[o] = Math.max(1, Math.min(255, 128 + 4 * ax / n)); out[o + 1] = Math.max(1, Math.min(255, 128 + 4 * ay / n)); out[o + 3] = 255;
+      const o = 4 * (y * W + x); out[o] = Math.max(1, Math.min(255, 128 + 4 * ax / n)); out[o + 1] = Math.max(1, Math.min(255, 128 + 4 * ay / n)); out[o + 2] = Math.min(255, Math.round(24 * sea[y * W + x])); out[o + 3] = 255;
     }
     return out;
   }
@@ -798,6 +805,12 @@ void main(){
     for (let pass = 0; pass < 2; pass++) { for (let i = 0; i < N; i++) relax(i, [0, 3, 4, 7]); for (let i = N - 1; i >= 0; i--) relax(i, [1, 2, 5, 6]); }
     return D;
   }
+  // (the coast's distance, found once a world: over the water to the nearest land, over the land to the nearest water)
+  function coastDist() {
+    if (GR.coastD) return GR.coastD;
+    const water = i => GR.h8[i] <= 0 || GR.lake[i] > 0;
+    return GR.coastD = [plateDist(i => !water(i)), plateDist(water)];
+  }
   // the two textures, made when the world or its realms change. The realms: whose tile (red),
   // which region (green), the coast's distance, minus on land (blue), the distance to the realm's
   // edge (alpha). The land: its colour, and in alpha the region's order and the river.
@@ -806,7 +819,7 @@ void main(){
     if (PLATE.of === GR && PLATE.key === key) return;
     const gl = SEA_GL.gl, N = W * H, R = new Uint8Array(4 * N), B = new Uint8Array(4 * N);
     const water = i => GR.h8[i] <= 0 || GR.lake[i] > 0, pol = i => { const r = world.region[i]; return r >= 0 && F.r[r] && !water(i) ? F.r[r][1] : 255; };
-    if (PLATE.of !== GR) { PLATE.sea = plateDist(i => !water(i)); PLATE.land = plateDist(water); PLATE.pol = null; }
+    if (PLATE.of !== GR) { const cd = coastDist(); PLATE.sea = cd[0]; PLATE.land = cd[1]; }
     const P = new Uint8Array(N); for (let i = 0; i < N; i++) P[i] = pol(i);
     // (a tile's distance to its realm's edge: from the tiles that touch another realm, the sea or no one's land)
     const edge = plateDist(i => { if (P[i] === 255) return true; for (let k = 0; k < 4; k++) if (P[gnb(i, k)] !== P[i]) return true; return false; });
