@@ -17,7 +17,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
-  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const errs = [], asked = []; p.on('pageerror', e => errs.push(e.message)); p.on('request', q => { if (!/^(file|data|blob):/.test(q.url())) asked.push(q.url()); });
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
   const bad = await p.evaluate(() => StrataSound.Music.check());
@@ -70,7 +70,15 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.click('#menubtn'); await p.waitForTimeout(100); await p.click('#m-sound');
   ok(!!(await p.$('#snd-tune')) && !!(await p.$('#snd-el-tune')), 'the Sound card holds a soundtrack box and its level');
   ok((await p.$$('#snd-kit option')).length === 15 && (await p.$eval('#snd-kit', e => e.value)) === 'band', "in a game, the menu's Sound card lists all fifteen sets, the band chosen");
+  // (item 808) the seconds each set is heard, and the order of the buttons
+  const heard = await p.evaluate(() => __strata.kitHeard());
+  ok(heard.band && heard.band[0] >= 1 && heard.band[1] === 0 && Object.keys(heard).length === 1, 'the seconds a set is heard are counted for the game, a drawn set not as a chosen one (' + JSON.stringify(heard) + ')');
+  const plainOrder = await p.evaluate(() => [__strata.kitRank().order.join(), Object.keys(StrataSound.Music.SETS).join(), __strata.kitRank().known]);
+  ok(plainOrder[0] === plainOrder[1] && plainOrder[2] === false, 'with no sums on the device the sets keep the order they were written in');
+  await p.evaluate(() => localStorage.setItem('strata-kit-rank', JSON.stringify({ at: Date.now(), sets: { tape: { secs: 3000, chosen: 0 }, haze: { secs: 2000, chosen: 1500 }, band: { secs: 1000, chosen: 0 }, nosuch: { secs: 9e9, chosen: 0 } } })));
   await p.click('#snd-stk'); await p.waitForTimeout(100);
+  const ranked = await p.evaluate(() => ({ order: [...document.querySelectorAll('#stksets [data-set]')].map(x => x.dataset.set), figs: [...document.querySelectorAll('#stksets [data-set] small.fig')].map(x => x.textContent), note: !!document.querySelector('.stkrank'), back: document.querySelector('#stkback').getBoundingClientRect().bottom < 720 }));
+  ok(ranked.order.slice(0, 4).join() === 'haze,tape,band,cart' && ranked.order.length === 15 && ranked.figs.join() === '56%,33%,11%' && ranked.note && ranked.back, 'with sums, the set buttons stand in order of hours logged, a chosen hour weighing three, each with its share (' + ranked.order.slice(0, 3).join() + ' ' + ranked.figs.join() + ')');
   ok((await p.$$('#card [data-song]')).length === 13 && (await p.$$('#card [data-set]')).length === 15 && (await p.$$('#card [data-cond], #stkmood')).length === 0, 'the Sound card opens the soundtrack playground: thirteen songs, fifteen sets, no switch for a condition');
   await p.click('#card [data-song="lament"]'); await p.click('#card [data-set="hall"]'); await p.waitForTimeout(2200);
   ok(await p.evaluate(() => StrataSound.Music.playing === 'lament' && StrataSound.Music.set === 'hall' && document.querySelectorAll('#stklayers li.on').length >= 2), 'a song picked there plays, on the set picked, and its sounding parts are lit');
@@ -89,6 +97,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(locked.set === 'haze', 'with the lock on, the chosen set is kept across launches');
   const old = await launch(() => { const s = JSON.parse(localStorage.getItem('strata-sound')); s.kit = 'hall'; delete s.lock; localStorage.setItem('strata-sound', JSON.stringify(s)); });
   ok(old.set === 'hall', 'a set chosen before there was a lock is kept');
+  ok(asked.length === 0, 'a copy off itch asks the network for nothing' + (asked.length ? ': ' + asked[0] : ''));
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   process.exit(failed ? 1 : 0);
