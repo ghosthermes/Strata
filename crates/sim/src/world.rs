@@ -205,7 +205,7 @@ pub fn regions_of(gen: u32) -> usize {
 pub fn generate_gen(seed: u64, n_regions: usize, gen: u32) -> Option<World> {
     match gen {
         1 => Some(generate_1(seed, n_regions)),
-        2..=5 => Some(crate::ground::generate_ground(seed, n_regions, gen)),
+        2..=6 => Some(crate::ground::generate_ground(seed, n_regions, gen)),
         _ => None,
     }
 }
