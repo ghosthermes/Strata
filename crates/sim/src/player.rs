@@ -78,7 +78,7 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
             lv("Pace of work", 0.8, 1.2, 1.0, 1.0, "How hard the day is driven. Each hand turns out more for the same wage; more die at the work, labour worn faster costs more to keep, and fewer hands are wanted."),
             // (item 510, the credit design's decision 4: a Central bank sets what money costs;
             // without one the lever is held at its rest, `lever_bounds`)
-            lv(DISCOUNT, 0.01, 0.07, 0.03, -1.0, "What the Central bank charges for money, a year. The works borrow on it and so does the treasury. Cheap money is more plant and more debt; dear money is less of both."),
+            lv(DISCOUNT, 0.005, 0.07, 0.03, -1.0, "What the Central bank charges for money, a year. The works borrow on it and so does the treasury. Cheap money is more plant and more debt; dear money is less of both."),
         ],
         Mode::Directorate => vec![
             lv("Quotas", 0.75, 1.3, 1.0, 1.0, "How hard the shifts run. Output rises at once; exhaustion and anger build, and above the norm the plant wears out and the worn-out organise."),

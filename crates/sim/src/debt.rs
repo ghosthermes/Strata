@@ -87,7 +87,7 @@ pub fn terms(bank: Option<u8>) -> Terms {
 
 /// How far the banks' lending follows the Central bank's rate: at 1 a rate cut by half doubles
 /// how much of the idle pool they place.
-pub const DISCOUNT_REACH: f64 = 1.0;
+pub const DISCOUNT_REACH: f64 = 1.5;
 /// The share of the works' debt paid back in a year: loans run about ten years.
 pub const REPAY: f64 = 0.1;
 /// (`STRATA_LEND=off`, native only: the banks lend the works nothing, as before slice 2)
@@ -190,7 +190,7 @@ impl crate::player::Seat {
                 if let Some(&v) = self.levers.get(k) {
                     // (and money the bank gives out cheaply the houses lend on further:
                     // `DISCOUNT_REACH`)
-                    t.reach = (t.reach * crate::det::Det::dpow(t.interest / v.max(1e-6), DISCOUNT_REACH)).clamp(0.2, 1.5);
+                    t.reach = (t.reach * crate::det::Det::dpow(t.interest / v.max(1e-6), DISCOUNT_REACH)).clamp(0.2, 2.0);
                     t.dear = v - t.interest;
                     t.interest = v;
                 }

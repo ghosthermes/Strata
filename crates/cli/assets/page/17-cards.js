@@ -146,7 +146,7 @@
     if (older) $("oldgame").onclick = () => toOlder($("oldgame"));
     if (OLD) $("tonew").onclick = () => { location.href = "../index.html"; };
     $("titleset").onclick = settingsCard;
-    if (led.length) $("reigns").onclick = ledgerCard;
+    if (led.length) $("reigns").onclick = reignsCard;
   }
   // ---------- settings, from the title menu (item 700) ----------
   // Thesis: the title menu is where a player sets the game up before any world is made, as on
@@ -168,7 +168,9 @@
   // ---------- the ledger of reigns, opened from the title menu (item 268) ----------
   // Figures first: the count of reigns and worlds, the years ruled, the best legacy; then a row
   // a reign, newest first. A row opens its world's start card with the same seat picked.
-  function ledgerCard() {
+  // (named apart from the ledger windows' ledgerCard in 14-panes.js: the page is one scope, and with one name the
+  // food, product and treasury windows opened this card instead. Found by tools/page/rate.js, 22 Dec)
+  function reignsCard() {
     const c = $("card"), L = ledgerRead(); c.hidden = false; c.classList.remove("start");
     const who = ["The lords", "Capital", "The councils", "The Directorate", "No one"];
     const worlds = new Set(L.map(x => x.seed + "." + x.era + "." + x.gen)).size, years = L.reduce((a, x) => a + Math.max(0, x.to - x.from), 0), best = L.length ? Math.max(...L.map(x => x.legacy)) : 0;
