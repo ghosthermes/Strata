@@ -45,3 +45,10 @@ bands, where main had 1. The capitalists' hunger in the first eighty years was o
 still is (0.01); new is the count of changes of ruling order in the first eighty years, 42 a
 century per 24 regions against a band that ends at 40. One test written around a single world
 (`tests/politics.rs`, the towns' weight on a bill) is restated.
+
+The bite gate on the new worlds: two options fell just under their line, the Port (hunger moved
+by 9%, needs 10%) and Toleration under capital (the army by 9%). A port now draws people 0.045 a
+level where it drew 0.035 (`works.rs`), which reads 11% for the Port and, the histories having
+moved with it, 13% for Toleration. Both margins are thin; giving such options real margins is
+item 575. The table above was re-pinned after this change: still 2 figures out, the changes of
+ruling order now 41.
