@@ -354,6 +354,8 @@
         // clock when the year turns, if it still holds. Item 760.)
         const warRoom = !(story.sy === F.y && story.sn >= 1) && story.wy !== F.y, held = [];
         const grave = dg[0].filter(d => {
+          // (a debt near its limit stops the clock too: a default takes the realm's works, and orders can still be struck. Playtest 668)
+          if (d[0] === "debt") return mayStop("debt", 0, true);
           if (d[0] === "losing") return warRoom && mayStop("losing", 0);
           if (d[0] !== "spent" || !dg[1].spentLast) return false;
           if (warRoom) return mayStop("spent", 0, true);

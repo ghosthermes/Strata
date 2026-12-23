@@ -93,6 +93,8 @@ body { background: #0f1011; color: var(--fg); margin: 0; overflow: hidden; displ
 .figwin .live > div { display: flex; justify-content: space-between; gap: 1em; } .figwin .live b { font-weight: 400; } .figwin .live b.bad { color: var(--red); } .figwin .live b.good { color: var(--green); }
 .figwin .sit { display: grid; gap: 0.35em; } .figwin .sit > div { border-left: 3px solid var(--line2); padding-left: 0.6em; }
 .figwin .row { flex-wrap: wrap; }
+.figwin .rate6 { display: grid; gap: 0.3em; font-size: 0.9em; } .figwin .rate6 > div { display: grid; grid-template-columns: minmax(9em, 1.1fr) minmax(10em, 1.6fr) 6.5em auto; gap: 0.8em; align-items: center; border-left: 3px solid var(--line2); padding-left: 0.6em; }
+.figwin .rate6 b { font-weight: 400; } .figwin .rate6 i { font-style: normal; } .figwin .rate6 i.good, .figwin h2 b.good { color: var(--green); } .figwin .rate6 i.bad, .figwin h2 b.bad { color: var(--red); } .figwin .rate6 .row { margin: 0; justify-content: flex-end; }
 .res { display: grid; grid-template-columns: auto auto; column-gap: 0.4em; align-items: baseline; padding: 0.3em 0.8em; border-right: 1px solid var(--line); white-space: nowrap; flex: 1 0 auto; }
 .res .k { grid-column: 1 / -1; font-size: 0.66em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
 .res .v { font-size: 1.1em; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -966,6 +968,7 @@ body.dysfont .card.start .eras button .en, body.dysfont .card.start .playstyle h
 .sw[data-m=polity] { background: var(--deep); border-color: var(--fg); }
 .sw[data-m=unrest] { background: var(--instab-unrest); }
 .sw[data-m=hunger] { background: var(--instab-hunger); }
+.sw[data-m=concentration] { background: var(--yellow); }
 .sw[data-m=strain] { background: var(--instab-strain, var(--orange)); }
 .sw[data-m=strength] { background: var(--conflict); }
 .sw[data-m=causes] { background: linear-gradient(90deg, var(--yellow) 33%, var(--orange) 33% 66%, var(--red) 66%); }
@@ -1043,6 +1046,8 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
   body:not(.choosing) .top > .ticker .res { flex: 0 0 auto; padding: 0 0.42em; align-content: center; row-gap: 0; }
   /* a cell in the bar: its mark, the figure, and under the figure which way it went and its line */
   body:not(.choosing) .top > .ticker .res.ico { grid-template-columns: auto auto 1fr; column-gap: 0.35em; }
+  body:not(.choosing) .top > .ticker.tight .res { padding: 0 0.2em; }
+  body:not(.choosing) .top > .ticker.tight .res.ico { column-gap: 0.2em; }
   body:not(.choosing) .top > .ticker .res.ico .k.ik { grid-row: 1 / span 2; }
   body:not(.choosing) .top > .ticker .res.ico .v { grid-column: 2 / -1; grid-row: 1; }
   body:not(.choosing) .top > .ticker .res.ico .d { grid-column: 2; grid-row: 2; align-self: center; font-size: var(--ld-s); line-height: 1; }

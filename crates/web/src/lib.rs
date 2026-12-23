@@ -1015,6 +1015,46 @@ fn effect_words(var: &str, d: f64) -> String {
 }
 
 /// (W6) What each answer to the front turning does, with the odds where the answer is a throw.
+/// What each answer to a bank run does in region `i`, in the engine's own figures (`debt.rs`).
+fn bank_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
+    use strata_sim::debt::{FAIL_HANDS, FAIL_TOOLS, SUSPEND_YEARS};
+    let r = &sim.regions[i];
+    let loss = sim.run_loss(i).max(1.0);
+    let (w, ruin) = (sim.write_off(i) * r.d, sim.ruin(i));
+    let shut = sim.terms_of(r.polity).shut;
+    match d.round() as i32 {
+        2 => format!("the treasury pays the banks {loss:.0} and the works owe that much less; the banks go on lending"),
+        3 => format!("the works still owe all of it; no bank lends here for {SUSPEND_YEARS} years; the realm's own credit is shut {SUSPEND_YEARS} years"),
+        _ => format!("{loss:.0} of the works' debt is written off at the lenders' loss; {:.0} in 100 more hands out of work; tools −{:.0}%; no bank lends here for {shut} years", 100.0 * ruin * (FAIL_HANDS * w).min(0.12), 100.0 * ruin * (FAIL_TOOLS * w).min(0.12)),
+    }
+}
+
+/// What an answer to a trust's corner does to concentration here (item 514; playtest fault 666:
+/// the card printed the engine's code, "trust +200").
+fn trust_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
+    use strata_sim::triangles::{CARTEL_END, CORNER_BOUGHT, CORNER_BROKEN, CORNER_STANDS};
+    let c = sim.regions[i].conc;
+    let pc = |x: f64| (100.0 * x).round();
+    match d.round() as i32 {
+        1 => format!("concentration {:.0}% to {:.0}%: the cartel ends", pc(c), pc((c * CORNER_BROKEN).min(CARTEL_END * 0.9))),
+        2 => format!("concentration {:.0}% to {:.0}%; what the treasury pays goes to the owners", pc(c), pc(c * CORNER_BOUGHT)),
+        _ => format!("concentration {:.0}% to {:.0}%", pc(c), pc((c + CORNER_STANDS * (1.0 - c)).min(1.0))),
+    }
+}
+
+/// What an answer does to the gap inside a class (item 544): 1 and 3 close it, 2 and 4 part it;
+/// 1 and 2 act on the labouring class, 3 and 4 on the middle one.
+fn gap_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
+    use strata_sim::gap::{ANSWER_CLOSE, ANSWER_PART};
+    let r = &sim.regions[i];
+    let kind = d.round() as i32;
+    let who = if kind <= 2 { r.exploited() } else { r.classes.iter().position(|c| matches!(strata_sim::history::role(c.kind), strata_sim::history::Role::Middle)) };
+    let Some(c) = who else { return "no such class here".to_string() };
+    let g = r.classes[c].gap();
+    let k = if kind % 2 == 1 { ANSWER_CLOSE } else { ANSWER_PART };
+    format!("the gap among the {} of {} ×{:.1} to ×{:.1}", r.classes[c].kind.name(), r.name, g, g.max(1.0).powf(k))
+}
+
 fn turn_words(sim: &strata_sim::history::Sim, d: f64) -> String {
     let odds = sim.player_polity().map(|p| sim.turn_odds(p)).unwrap_or(0.5);
     match d.round() as i32 {
@@ -1523,7 +1563,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             list(sim.regions.iter(), |r| {
                 let ex = r.exploited();
                 format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     r.mode.index(),
                     r.polity,
                     num(r.pop, 0),
@@ -1545,7 +1585,15 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // (the share of its hands out on strike or risen: the map's picket lines)
                     num(r.struck, 2),
                     // (what the region makes, in the engine's own measure: the page reads it as a share of the realm's, item 491)
-                    num(r.output, 1)
+                    num(r.output, 1),
+                    // (the credit triangle, slice 1: the works' debt against a year's output, the
+                    // rate they pay on it in 1000, the profit share after interest, the tension)
+                    num(if r.mode == strata_sim::society::Mode::Capitalist { r.d } else { 0.0 }, 3),
+                    num(r.interest * 1000.0, 0),
+                    num(r.profit_share, 3),
+                    num(r.tri.credit, 2),
+                    // (item 514: the concentration of capital here, 0 to 1; 0 outside capital)
+                    num(r.conc, 2)
                 )
             })
         );
@@ -1707,8 +1755,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         if sim.seat.as_ref().map(|s| !s.over).unwrap_or(false) {
             // the classes of the realm, summed over its regions:
             // [kind, people, income, clarity, organisation, causes, [atomised, aware, reaction, vanguard]]
+            // then what it goes short of, its share of the take, [poorest tenth, middle, richest tenth],
+            // and what parts or closes its incomes: [cause (`gap::CAUSES`), weight] (above nought widens)
             let realm = sim.realm();
-            let mut agg: Vec<(u8, f64, f64, f64, f64, [f64; 4], [f64; 3])> = Vec::new();
+            let mut agg: Vec<(u8, f64, f64, f64, f64, [f64; 4], [f64; 3], [f64; 3], [f64; 14])> = Vec::new();
             // who hands over the realm's take, class by class (item 276): each region's shares
             // weighed by what it turns out
             let (mut take_by, mut take_w) = ([0.0f64; 16], 0.0);
@@ -1721,12 +1771,14 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             }
             for &i in &realm {
                 let r = &sim.regions[i];
+                // what parts or closes each class's incomes here (item 544, `gap.rs`)
+                let wanted = if strata_sim::gap::on() { sim.gap_wanted(i) } else { Vec::new() };
                 for c in r.classes.iter().filter(|c| c.kind != ClassKind::Landlords || r.has_landlords()) {
                     let n = r.pop * c.share;
                     let sub = c.sub_split();
                     let k = c.kind as u8;
                     if !agg.iter().any(|a| a.0 == k) {
-                        agg.push((k, 0.0, 0.0, 0.0, 0.0, [0.0; 4], [0.0; 3]));
+                        agg.push((k, 0.0, 0.0, 0.0, 0.0, [0.0; 4], [0.0; 3], [0.0; 3], [0.0; 14]));
                     }
                     let a = agg.iter_mut().find(|a| a.0 == k).unwrap();
                     a.1 += n;
@@ -1746,6 +1798,15 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     }
                     for (x, s) in a.6.iter_mut().zip(cs.iter()) {
                         *x += n * s;
+                    }
+                    // the class's poorest tenth, middle and richest tenth (item 544)
+                    for (x, s) in a.7.iter_mut().zip(c.tenths().iter()) {
+                        *x += n * s;
+                    }
+                    if let Some(w) = wanted.iter().find(|w| w.kind == c.kind) {
+                        for &(cause, x) in &w.by {
+                            a.8[cause.min(13)] += n * x;
+                        }
                     }
                 }
             }
@@ -1786,7 +1847,15 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(agg.iter(), |a| {
                     let n = a.1.max(1e-9);
                     let causes = sim.causes.iter().filter(|c| c.class as u8 == a.0 && realm.contains(&c.region)).count();
-                    format!("[{},{},{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)), list(a.6.iter(), |x| num(x / n, 2)), num(take_by[(a.0 as usize).min(15)] / take_w.max(1e-9), 2))
+                    // how far the class is split by its own gap, and the class its rich end reads laws as (item 544)
+                    let (split, up) = match realm.first() {
+                        Some(&i0) if strata_sim::gap::on() => {
+                            let kind = strata_sim::society::CLASS_KINDS[(a.0 as usize).min(9)];
+                            (sim.split_in(sim.regions[i0].polity, kind), strata_sim::gap::above(sim.regions[i0].mode, kind).map(|k| k as i32).unwrap_or(-1))
+                        }
+                        _ => (0.0, -1),
+                    };
+                    format!("[{},{},{},{},{},{},{},{},{},{},{},{},{}]", a.0, num(a.1, 0), num(a.2 / n, 2), num(a.3 / n, 2), num(a.4 / n, 2), causes, list(a.5.iter(), |x| num(x / n, 2)), list(a.6.iter(), |x| num(x / n, 2)), num(take_by[(a.0 as usize).min(15)] / take_w.max(1e-9), 2), list(a.7.iter(), |x| num(x / n, 2)), list(a.8.iter().enumerate().filter(|(_, x)| (**x / n).abs() >= 0.02), |(k, x)| format!("[{},{}]", k, num(x / n, 2))), num(split, 2), up)
                 })
             );
             // rupture risk for each region of the realm: [region, near, chance, fall, to, grace, feeds, settling, switched, ahead, lords: [balance, ending, bound]]
@@ -1887,6 +1956,12 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let (ln, ld) = line_name(mode);
             let open = sim.open_decisions(game.year + 1);
             let cl = sim.clout();
+            // (item 512: the rate of profit and Marx's six countertendencies for a seat under
+            // capital, `Sim::profit_reading`; rates and shares in 1000, the pace and the two
+            // prices in 100, holdings abroad in levels)
+            if let Some(f) = sim.profit_reading(sim.regions[s.region].polity) {
+                let _ = write!(o, "\"rate\":[{},{},{},{},{},{},{},{},{}],", num(f[0] * 1000.0, 0), num(f[1] * 1000.0, 0), num(f[2] * 1000.0, 0), num(f[3] * 100.0, 0), num(f[4] * 100.0, 0), num(f[5] * 100.0, 0), num(f[6] * 1000.0, 0), num(f[7], 1), num(f[8] * 1000.0, 0));
+            }
             let _ = write!(
                 o,
                 "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"funds\":{},\"credit\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{},\"capital\":{}}},",
@@ -1897,9 +1972,10 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 esc(ln),
                 esc(ld),
                 num(s.treasury, 0),
-                // what may be spent, and the debt: [credit room, the most it may owe, years shut, defaults]
+                // what may be spent, and the debt: [credit room, the most it may owe, years shut, defaults,
+                // interest a year in 1000, the bank law in force (-1 custom, 0 free, 1 chartered, 2 central)]
                 num(s.funds(), 0),
-                format!("[{},{},{},{}]", num(s.credit(), 0), num(strata_sim::debt::CREDIT_MONTHS * s.rate.max(0.0), 0), s.shut, s.defaults),
+                format!("[{},{},{},{},{},{}]", num(s.credit(), 0), num(s.terms().months * s.rate.max(0.0), 0), s.shut, s.defaults, num(s.terms().interest * (1.0 - s.terms().home) * 1000.0, 0), strata_sim::debt::bank_of(&s.enacted).map_or(-1, |b| b as i32)),
                 num(s.estate, 0),
                 // each lever: name, lowest, highest, what is ordered, help, default; then what is in
                 // force, the floor and ceiling the laws allow and the laws that set them, days until
@@ -1963,8 +2039,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                             list(d.options.iter(), |o| format!(
                                 "[{},{},{},{}]",
                                 esc(&o.label),
-                                num(o.cost, 0),
-                                list(o.effects.iter(), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else { effect_words(&e.var, e.delta) })),
+                                // (carrying the bank costs what the run comes to: fault 667, the card said "free")
+                                num(if o.effects.iter().any(|e| e.var == "bank" && e.delta.round() as i32 == 2) { sim.run_loss(p.region).max(1.0).round() } else { o.cost }, 0),
+                                list(o.effects.iter(), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else if e.var == "bank" { bank_words(sim, p.region, e.delta) } else if e.var == "trust" { trust_words(sim, p.region, e.delta) } else if e.var == "gapfix" { gap_words(sim, p.region, e.delta) } else { effect_words(&e.var, e.delta) })),
                                 strata_sim::dilemmas::can_pay(o.cost, s.treasury)
                             ))
                         )

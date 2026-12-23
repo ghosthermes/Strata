@@ -78,6 +78,21 @@ pub struct Law {
     /// of it into the treasury, `nation` (2) charges it on every land work, capital's too, takes
     /// all of it, and passes the estates' land works to the realm, a tenth a year.
     pub land: Option<u8>,
+    /// Who lends to the realm, and on what terms (item 495, The banks; the Capital expansion's
+    /// first law group, after Victoria 3's banking laws): `bank = free` (0), `chartered` (1) or
+    /// `central` (2). None: custom, the financiers' houses as built in 0.56. The terms each
+    /// sets are `debt::terms`.
+    pub bank: Option<u8>,
+    /// Company law (item 511, Capital's second law group): `company = limited` lets a works be
+    /// owned by shares whose holders risk their stake and no more. Unset: custom, every partner
+    /// answers for the works' debts with all he has. What it changes is in `debt.rs`.
+    pub limited: bool,
+    /// `company = chartered`: shares only in the companies the state charters, a few great ones.
+    pub chartered: bool,
+    /// The trusts (item 514): `trusts = break` (0), an Anti-trust act that caps the concentration
+    /// of capital, or `compel` (1), compulsory cartels that drive it up. None: custom, under
+    /// which combination among owners is lawful and unregulated.
+    pub trusts: Option<u8>,
     /// May the ruled keep their own halls (slice 5): `halls = legal` (1) or `closed` (-1).
     pub halls: i8,
     /// The buildings the law forbids (item 275, slice 2, after Victoria 3's laws that outlaw a
@@ -225,7 +240,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, border: None, press: None, faith: None, land: None, halls: 0, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, border: None, press: None, faith: None, land: None, bank: None, limited: false, chartered: false, trusts: None, halls: 0, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -327,6 +342,28 @@ pub fn laws() -> &'static [Law] {
                         "nation" => 2,
                         other => panic!("laws.txt: land takes estates, tax or nation, not `{other}`"),
                     });
+                }
+                "bank" => {
+                    d.bank = Some(match v {
+                        "free" => 0,
+                        "chartered" => 1,
+                        "central" => 2,
+                        other => panic!("laws.txt: bank takes free, chartered or central, not `{other}`"),
+                    });
+                }
+                "trusts" => {
+                    d.trusts = Some(match v {
+                        "break" => 0,
+                        "compel" => 1,
+                        other => panic!("laws.txt: trusts takes break or compel, not `{other}`"),
+                    });
+                }
+                "company" => {
+                    match v {
+                        "limited" => d.limited = true,
+                        "chartered" => d.chartered = true,
+                        other => panic!("laws.txt: company takes limited or chartered, not `{other}`"),
+                    }
                 }
                 "halls" => {
                     d.halls = match v {

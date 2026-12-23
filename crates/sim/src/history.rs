@@ -232,6 +232,14 @@ pub struct Region {
     /// Goods held unsold last year, as a share of a year's demand (`triangles::unsold`).
     /// Read under capital (investment follows sales).
     pub held_was: f64,
+    /// The rate of interest the works paid on their debt `d` this year: the bank law's
+    /// (`debt::terms`; the credit triangle, slice 1). 0 outside capital.
+    pub interest: f64,
+    /// The year a bank run broke here and waits on the ruler's answer (the credit triangle,
+    /// slice 3; `debt.rs`). 0: none.
+    pub run: i32,
+    /// Years the banks lend the works here nothing, after a run.
+    pub lend_shut: i32,
     /// Improvement rent (item 444): the land-work levels raised on the estates' ground since the
     /// last lease ran out, the levels counted at the last look, and the rent the lease ends have
     /// added so far, as a share of what the land yields (`triangles::ground_rent`).
@@ -248,6 +256,17 @@ pub struct Region {
     /// a better production method is partly taken as free time (item 228,
     /// `triangles::councils_day`). 1 in every other order.
     pub hours: f64,
+    /// How hard the working day is driven under capital, against the usual (1): the Pace of
+    /// work lever where the player rules, the rulers' own setting elsewhere (item 512).
+    pub pace: f64,
+    /// Wage pressure as the rulers here have set it where nobody plays (item 512, slice 3):
+    /// the player's lever of that name, read by the same rules.
+    pub squeeze: f64,
+    /// The concentration of capital here, 0 to 1: how much of the plant a few houses hold
+    /// (item 514; `triangles.rs`, "concentration"). Zero outside capital.
+    pub conc: f64,
+    /// The year a ruler nobody plays last answered a trust that had cornered a market here.
+    pub cornered: i32,
     /// Who handed over this year's take (the treasury's inflow), as shares that sum to 1 or
     /// less (the rest is what the realm's own works drew): item 276, display only.
     pub take_by: Vec<(ClassKind, f64)>,
@@ -286,6 +305,8 @@ impl Region {
         self.pressure.crisis_years += 1;
         self.pressure.last_crisis = year;
         let oh = self.pressure.overhang;
+        // (the houses that fail are bought up by those that stand: item 514)
+        self.concentrate(crate::triangles::CONC_CRISIS);
         self.v = (self.v - 0.08 - 0.10 * oh).max(0.45);
         self.d *= 0.6;
         self.w = (self.w - 0.04).max(0.3);
@@ -338,7 +359,17 @@ impl Region {
     /// was formed in. So the line is the class's own real income over a generation, never below
     /// the bread line.
     pub fn necessary(&self) -> f64 {
-        (crate::triangles::CUSTOM * self.custom * self.market.living_cost).max(1.1)
+        // (and labour power spent faster costs more to bring back the next day: item 512)
+        (crate::triangles::CUSTOM * self.custom * self.market.living_cost * crate::triangles::pace_wear(self)).max(1.1)
+    }
+    /// Set how hard the day is driven here (item 512). The same output needs fewer hands, so
+    /// a share of the change is taken out of employment at once: the reserve army grows.
+    pub fn set_pace(&mut self, pace: f64) {
+        let pace = pace.clamp(0.5, 2.0);
+        if (pace - self.pace).abs() > 1e-12 {
+            self.v = (self.v * (self.pace / pace).dpow(crate::triangles::PACE_SHED)).clamp(0.05, 0.995);
+            self.pace = pace;
+        }
     }
     /// How far the cadre has hardened into a caste (0 to about 0.25): its unity past the point
     /// where it answers to itself rather than to the assemblies.
@@ -742,12 +773,19 @@ impl Sim {
             book: 1.0,
             ages: vec![],
             held_was: 0.0,
+            interest: 0.0,
+            run: 0,
+            lend_shut: 0,
             improved: 0.0,
             land_was: -1.0,
             lease_rent: 0.0,
             custom_ratio: 0.0,
             aristocracy: 0.0,
             hours: 1.0,
+            pace: 1.0,
+            squeeze: 0.0,
+            conc: 0.0,
+            cornered: 0,
             take_by: Vec::new(),
             prod: 1.0,
             prod_growth: crate::triangles::ALPHA0,
@@ -1051,6 +1089,8 @@ impl Sim {
         self.purse_day(closing);
         if closing {
             // interest and defaults, on the books just closed (item 303, `debt.rs`)
+            self.credit_year(year);
+            self.concentration_year(year);
             self.debt_year(year);
         }
     }
@@ -1112,6 +1152,7 @@ impl Sim {
         self.works_year(year);
         self.count_plant();
         self.rulers_year(year);
+        self.rulers_press();
         self.realm_laws_year(year);
         if crate::owners::pools_on() {
             self.pools_year();
@@ -1200,6 +1241,28 @@ impl Sim {
         // who takes the ground rent (item 443): the estates, or the treasury in part or whole
         let land_take = crate::triangles::land_take(self.land_here(i));
         let nation = land_take >= 1.0;
+        // who lends to the works, and at what rate (the credit triangle, slice 1)
+        let bank = self.terms_of(pol);
+        let mut interest_paid = 0.0;
+        // The credit triangle, slice 2: what the banks may lend here this year. Thesis (Keen):
+        // banks create what they lend, and debt leads investment. Counter: credit creates no
+        // value; a bank lends what some hoard already holds (Capital III ch. 27), and the
+        // engine's owners accumulate out of surplus. Synthesis: the banks advance capital's own
+        // idle pool to the works, each region its share by what it makes, so the loan is capped
+        // by surplus already made and lying idle. In output units, like `pooled`.
+        let hoard = if crate::owners::pools_on() && crate::debt::lend_on() && self.regions[i].mode == Mode::Capitalist && self.regions[i].lend_shut == 0 {
+            let base = self.regions[self.polities[pol].capital_region].output.max(1.0);
+            let made: f64 = self.regions.iter().filter(|q| q.polity == pol && q.mode == Mode::Capitalist).map(|q| q.output).sum();
+            (self.polities[pol].purse.pools[crate::owners::CAPITAL].max(0.0) * base / 1000.0) * self.regions[i].output / made.max(1.0)
+        } else {
+            0.0
+        };
+        // (item 511: owners who risk only their stake borrow more of what is offered)
+        let hoard = hoard * (1.0 + (crate::debt::LIMITED_BORROW - 1.0) * self.shares_here(i));
+        // (item 544: the gap each class's conditions call for, read before the year moves them)
+        let gap_want = if crate::gap::on() { self.gap_wanted(i) } else { Vec::new() };
+        // (lent to the works less paid back by them this year: out of the pool, below)
+        let mut pool_out = 0.0;
         let r = &mut self.regions[i];
         let land = (r.capacity * r.fert / r.pop.max(1.0)).max(0.05).dpow(0.35);
         let salv = 1.0 + 0.3 * r.salvage;
@@ -1211,6 +1274,15 @@ impl Sim {
             Mode::Directorate => (1.0, 0.96 * r.v),
             Mode::Collapsed => (0.6, 0.7),
         };
+        // the pace of work under capital: the player's lever, or what the rulers here have set.
+        // The same output needs fewer hands, so a share of a faster pace is taken out of
+        // employment at once (the fourth countertendency fed by the first).
+        if r.mode == Mode::Capitalist {
+            r.set_pace(lvx(3, r.pace));
+        } else {
+            r.pace = 1.0;
+            r.squeeze = 0.0;
+        }
         // player intensity: Directorate quotas, communal working hours
         let intensity = match r.mode {
             Mode::Directorate => lvx(0, 1.0),
@@ -1233,6 +1305,10 @@ impl Sim {
         // stays where custom and the wage cycle set it. `yf` divides the wage share wherever
         // wages and profits are split below.)
         let yf = if r.mode == Mode::Capitalist && crate::triangles::law_on() { r.prod.max(1.0).dpow(crate::triangles::prod_yield()) } else { 1.0 };
+        // The first countertendency (Capital III ch. 14; item 512): the day driven harder. Each
+        // hand turns out more in the same hours for the same wage, so the gain is surplus, as
+        // above. What it sheds in hands is taken from `v` where the pace is set, below.
+        let yf = if r.mode == Mode::Capitalist { yf * r.pace } else { yf };
         let prod_pc = prod_pc * yf;
         let y = r.pop * prod_pc * labour * intensity * (1.0 - holiday);
         r.output = y;
@@ -1322,6 +1398,14 @@ impl Sim {
                 // Under capital, accumulation follows Marx (triangles.rs): owners invest out of
                 // surplus by how well capital pays, and the capital-output ratio rises with plant.
                 let marx = !dir && crate::triangles::marx_accumulation();
+                // The credit triangle, slice 1 (Raven's approval, 16 Dec). Thesis: the works'
+                // debt paid a fixed 3% to nobody. Counter: interest is a part of the surplus
+                // that one fraction of capital pays another (Capital III ch. 23); a rate with
+                // no lender and no receiver is a leak, not a relation. Synthesis: the rate is
+                // the bank law's, and what is paid goes into capital's pool below, as the
+                // money owners' take.
+                let rate = if marx { bank.interest } else { rate };
+                r.interest = if marx { rate } else { 0.0 };
                 let nu = if marx { crate::triangles::capital_output_of(r) } else { nu };
                 // under the general law, productivity grows as fast as owners deepen their plant
                 let alpha = if marx && crate::triangles::law_on() { r.prod_growth } else { alpha };
@@ -1333,7 +1417,11 @@ impl Sim {
                 } else {
                     delta
                 };
-                let kappa_of = |pi: f64| if marx { crate::triangles::invest_share(pi, nu) } else { (-0.0065 + crate::det::e_minus_5() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
+                // (under a Central bank the rate it sets is what money earns lent out: owners weigh
+                // the works' rate of profit less the rate's distance from its rest, `Terms::dear`)
+                // (and a cartel keeps plant back to keep prices up: `triangles::HOLD_BACK`)
+                let held = 1.0 - crate::triangles::HOLD_BACK * crate::triangles::trust(r);
+                let kappa_of = |pi: f64| if marx { held * crate::triangles::invest_share(pi - bank.dear * nu, nu) } else { (-0.0065 + crate::det::e_minus_5() * (20.0 * pi).dexp()).clamp(-0.05, 0.6) };
                 // ground rent comes off the surplus before capital sees its profit (Capital III
                 // ch. 37): what the owners plough back and what they owe is out of the rest
                 if marx {
@@ -1341,14 +1429,18 @@ impl Sim {
                 }
                 let rent = if marx { crate::triangles::ground_rent(r, y, margin, nation) } else { 0.0 };
                 let rent_share = rent / y.max(1.0);
+                let mut lent = 0.0;
                 for _ in 0..4 {
                     let dt = 0.25;
                     let pi = 1.0 - r.w / yf - rate * r.d - rent_share;
-                    let kappa = kappa_of(pi);
+                    // what the banks advance this quarter, a year's share of output
+                    let lend = if marx && hoard > 0.0 { bank.reach * crate::triangles::borrow_will(pi, nu, rate) * hoard / y.max(1.0) } else { 0.0 };
+                    lent += dt * lend;
+                    let kappa = kappa_of(pi) + lend;
                     let g = kappa / nu - delta;
-                    let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union + skilled - 0.015 * cartel
+                    let phi = 0.0000641 / (1.0 - r.v).max(0.01).dpowi(2) - 0.0401 + 0.02 * union + skilled - if crate::triangles::trust_on() && !dir { 0.0 } else { 0.015 * cartel }
                         - if dir { 0.02 } else { 0.0 };
-                    let squeeze = if dir { 0.0 } else { 0.035 * lvx(0, 0.0) };
+                    let squeeze = if dir { 0.0 } else { 0.035 * lvx(0, r.squeeze) };
                     // A new hand on the seat. Thesis: a calm seat read at the top of the wage
                     // cycle is three years from a lean stretch whatever the player does, and that
                     // is no room to learn in. Counter: stop the cycle and the levers mean nothing;
@@ -1364,15 +1456,27 @@ impl Sim {
                     // Wages are also demand. Held below what the labour market would pay,
                     // they leave goods unsold and hands idle: the squeeze that fattens
                     // profit today is the overproduction crisis of tomorrow.
-                    let glut = if dir { 0.0 } else { 0.05 * lvx(0, 0.0) * (0.62 - r.w).max(0.0) / 0.3 };
+                    let glut = if dir { 0.0 } else { 0.05 * lvx(0, r.squeeze) * (0.62 - r.w).max(0.0) / 0.3 };
                     // buildings standing short of hands take on the unwaged
                     r.v += dt * r.v * (slow * (g - alpha - beta) - glut) + dt * crate::plant::HIRING * vacancy * (1.0 - r.v);
-                    r.d += dt * slow * (kappa - pi - r.d * g);
+                    if marx && crate::debt::lend_on() {
+                        // the works' debt grows by what is lent and falls as loans are paid
+                        // back and as output outgrows it
+                        r.d += dt * slow * (lend - crate::debt::REPAY * r.d - r.d * g);
+                    } else {
+                        r.d += dt * slow * (kappa - pi - r.d * g);
+                    }
                     r.w = r.w.clamp(0.3, 0.97);
                     r.v = r.v.clamp(0.45, 0.995);
                     r.d = r.d.clamp(if marx { 0.0 } else { -1.0 }, 12.0);
                 }
                 let pi = 1.0 - r.w / yf - rate * r.d - rent_share;
+                if marx {
+                    interest_paid = rate * r.d * y;
+                    if crate::debt::lend_on() {
+                        pool_out = (lent - crate::debt::REPAY * r.d) * y;
+                    }
+                }
                 r.rent = rent;
                 // goods made this year and left in the warehouses: surplus not realised
                 let (held, unsold_now) = if marx && crate::triangles::sales_on() {
@@ -1387,6 +1491,10 @@ impl Sim {
                 } else {
                     kappa_of(pi).max(0.0)
                 };
+                // (the owners' own ploughing back, which feeds the pool, and with it what the
+                // banks lent, which does not: lent money is the pool's own, on its way back)
+                let own_kappa = kappa;
+                let kappa = kappa + lent;
                 if marx && crate::triangles::sales_on() {
                     r.held_was = held;
                 }
@@ -1545,7 +1653,7 @@ impl Sim {
                     // themselves, booked as nobody's)
                     r.take_by = vec![(ClassKind::Capital, capital_owns), (ClassKind::Proletariat, coop)];
                     // and those squeezed notice who is squeezing
-                    let sq = lvx(0, 0.0);
+                    let sq = lvx(0, r.squeeze);
                     if sq > 0.0 {
                         if let Some(e) = r.exploited() {
                             r.classes[e].clarity += 0.024 * sq * (1.0 - r.classes[e].clarity);
@@ -1583,7 +1691,7 @@ impl Sim {
                 if !dir && crate::owners::pools_on() {
                     // (co-operatives plough back into their own plant, and keep no pool: item 304)
                     let own = (1.0 - r.owned()[crate::owners::STATE] - r.owned()[crate::owners::WORKERS]).max(0.0);
-                    pooled = (crate::owners::CAPITAL, crate::owners::pool_share() * kappa * y * inv_mult * own);
+                    pooled = (crate::owners::CAPITAL, crate::owners::pool_share() * own_kappa * y * inv_mult * own);
                     invest -= pooled.1;
                 }
             }
@@ -1690,6 +1798,12 @@ impl Sim {
                 *s = 0.98 * *s + 0.02 * mean;
             }
             normalise(&mut c.shape);
+            // (item 544: then the class's conditions part its incomes or close them, `gap.rs`)
+            if let Some(w) = gap_want.iter().find(|w| w.kind == c.kind) {
+                let now = c.gap();
+                crate::gap::stretch(&mut c.shape, now, w.gap);
+                normalise(&mut c.shape);
+            }
             if let Some(&inc) = incomes.get(&c.kind) {
                 c.income = inc.max(0.05);
             }
@@ -1704,6 +1818,14 @@ impl Sim {
         }
         if pooled.1 > 0.0 {
             self.pool_income(self.regions[i].polity, pooled.0, pooled.1);
+        }
+        if pool_out != 0.0 {
+            let base = self.regions[self.polities[pol].capital_region].output.max(1.0);
+            let x = &mut self.polities[pol].purse.pools[crate::owners::CAPITAL];
+            *x = (*x - 1000.0 * pool_out / base).max(0.0);
+        }
+        if interest_paid > 0.0 && crate::owners::pools_on() {
+            self.pool_income(self.regions[i].polity, crate::owners::CAPITAL, interest_paid);
         }
         // (tribute is collected at the source, above; tax and levies here)
         let inflow = if self.regions[i].mode == Mode::Tributary { inflow } else { inflow * collect };
@@ -1755,7 +1877,7 @@ impl Sim {
         }
         let starving: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[0]).sum();
         let poor: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[1]).sum();
-        r.deprivation = (r.exploited().map(|e| below[e][1]).unwrap_or(poor) + r.market.want).min(1.0);
+        r.deprivation = (r.exploited().map(|e| below[e][1]).unwrap_or(poor) + r.market.want).clamp(0.0, 1.0);
         r.why_hunger = [r.exploited().map(|e| below[e][1]).unwrap_or(poor), r.market.want];
         let mean_inc: f64 = r.classes.iter().map(|c| c.share * c.income).sum();
         // Not Malthus: numbers stop growing while people still have enough, as households that can
@@ -1846,6 +1968,8 @@ impl Sim {
             None
         };
         for (k, c) in r.classes.iter_mut().enumerate() {
+            // (item 544: a class whose ends stand far apart gathers more slowly, `gap.rs`)
+            let org_was = c.org;
             match role(c.kind) {
                 Role::Exploited | Role::Unwaged => {
                     let dep = c.below(enough);
@@ -1871,6 +1995,9 @@ impl Sim {
                     c.clarity += 0.01 * (0.5 - c.clarity);
                     c.org += 0.01 * (0.25 - c.org) + 0.01 * guild;
                 }
+            }
+            if c.org > org_was && crate::gap::on() {
+                c.org = org_was + (c.org - org_was) * (1.0 - crate::gap::split(c.gap(), role(c.kind)));
             }
             c.clarity = c.clarity.clamp(0.01, 0.99);
             c.org = c.org.clamp(0.01, 0.99);
@@ -2040,6 +2167,16 @@ impl Sim {
                 if inst.dissolved.is_some() {
                     continue;
                 }
+                // (a cartel is as strong as capital here is concentrated, and ends when it is
+                // not: item 514, slice 2)
+                if inst.kind == InstKind::Cartel && mode == Mode::Capitalist && crate::triangles::trust_on() {
+                    inst.strength = (inst.strength + 0.3 * (r.conc - inst.strength)).clamp(0.0, 1.0);
+                    if r.conc < crate::triangles::CARTEL_END {
+                        inst.dissolved = Some(year);
+                        dissolved.push(k);
+                    }
+                    continue;
+                }
                 let decay = match inst.kind {
                     InstKind::Union => 0.18 * repression * if mode == Mode::Directorate { 1.5 } else { 0.5 },
                     InstKind::Sect => 0.05 * (0.3 - dep).max(0.0) * 10.0,
@@ -2104,9 +2241,12 @@ impl Sim {
             self.found(i, InstKind::Militia, year, vec![f], cause);
         }
         let r = &self.regions[i];
-        if p.profit_falls >= 3 && !r.has(InstKind::Cartel) && matches!(mode, Mode::Capitalist | Mode::Directorate) {
+        let trust = crate::triangles::trust_on() && mode == Mode::Capitalist;
+        let conc = r.conc;
+        let ripe = if trust { conc >= crate::triangles::CARTEL_AT } else { p.profit_falls >= 3 };
+        if ripe && !r.has(InstKind::Cartel) && matches!(mode, Mode::Capitalist | Mode::Directorate) {
             let f = self.figure(i, ClassKind::Capital, Sub::Vanguard, year);
-            let cause = format!("after {} years of falling profits", p.profit_falls);
+            let cause = if trust { format!("once a few houses held {:.0} in 100 of the plant", 100.0 * conc) } else { format!("after {} years of falling profits", p.profit_falls) };
             self.found(i, InstKind::Cartel, year, vec![f], cause);
             self.regions[i].pressure.profit_falls = 0;
         }
@@ -2331,7 +2471,7 @@ impl Sim {
                 (Mode::Collapsed, 0.03, "the markets froze and the sprawl fell apart"),
             ],
             Mode::Directorate => vec![
-                (Mode::Directorate, (1.0 + repression) * (0.5 + 1.2 * ruling_org), "the Directorate tightened its grip"),
+                (Mode::Directorate, (1.0 + repression) * (0.5 + 1.2 * ruling_org), "its bureaus closed ranks"),
                 (Mode::Communal, vanguard * 4.0 * (1.0 - repression * 0.5) * mood, "a general rising overthrew the Directorate and founded councils"),
                 (Mode::Capitalist, (middle_org * 0.5 + 0.2 + (r.pressure.stagnant_years as f64 / 20.0).min(1.0) * (r.deprivation * 2.5).min(1.0)) * (1.2 - threat).max(0.15), "the Directorate gave way to a liberal charter"),
                 (Mode::Collapsed, 0.1, "the Directorate fell apart into warring bureaus"),
@@ -2396,7 +2536,8 @@ impl Sim {
             Mode::Capitalist => {
                 let pi = r.profit_share;
                 let over = if r.w < 0.45 && r.v < 0.85 { 1.0 } else { r.pressure.overhang };
-                let feeds = vec![("debt", r.d / 3.5), ("squeezed profit", ((0.1 - pi) / 0.1).clamp(0.0, 1.0)), ("unsold goods", over), ("anger in the streets", unrest / 0.65)];
+                // (the debt line reads the credit triangle: interest against the surplus above the floor)
+                let feeds = vec![("debt", if crate::triangles::marx_accumulation() { r.tri.credit } else { r.d / 3.5 }), ("squeezed profit", ((0.1 - pi) / 0.1).clamp(0.0, 1.0)), ("unsold goods", over), ("anger in the streets", unrest / 0.65)];
                 let met = r.d > 3.5 || pi < 0.0 || over >= 1.0 || unrest > 0.65;
                 (feeds, if met { 1.0 } else { 0.0 }, (7 - (year - r.pressure.last_crisis)).max(6 - since))
             }

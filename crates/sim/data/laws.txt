@@ -70,6 +70,7 @@ stance = -0.8 1.0 0.3
 creeds = levellers 1.0, ledger -0.8, covenant 0.3, order 0.2
 effects = w +0.08, ex.org +0.1, info -0.06, hunger -0.1, tools +0.2
 bind = Wage pressure max 0.5
+bind = Pace of work max 1.1
 text = Caps the working day by law. Profits fall and the works calm down. The workers gain strength, and a reason to trust the law over the street.
 done = The Ten-hour day became law at {region}.
 
@@ -93,7 +94,7 @@ kind = reform
 group = The vote
 stance = -0.5 0.8 0.6
 creeds = levellers 0.8, ledger -0.2, covenant -0.7, order -0.3
-effects = ex.org +0.21, ruling.org -0.1, w +0.062, info -0.08, hunger -0.12, union +0.3
+effects = ex.org +0.34, ruling.org -0.1, w +0.075, info -0.08, hunger -0.12, union +0.3
 bind = Security max 0.14
 text = Gives every adult a vote. Anger gets a channel; capital has to share the state.
 done = Every adult in {region} won the vote.
@@ -249,7 +250,7 @@ halls = legal
 tools = 5
 stance = -0.7 1.0 0.2
 creeds = levellers 1.0, ledger -0.7, covenant -0.2, order -0.3
-effects = union +0.3, ex.org +0.24, w +0.05, info -0.05, hunger -0.08
+effects = union +0.3, ex.org +0.36, w +0.062, info -0.05, hunger -0.08
 bind = Security max 0.08
 text = Makes unions lawful and a strike no crime. The works are calmer, and the people in them are organised in the open.
 done = The Right to combine became law at {region}. The unions came out into the open.
@@ -642,7 +643,7 @@ group = The press
 stance = 0.5 -0.6 0.2
 creeds = levellers -0.3, ledger 0.7, covenant 0.6, order 0.4
 press = licensed
-effects = ex.clarity -0.13
+effects = ex.clarity -0.17
 text = Every press needs the state's licence. Capital may keep one in a region; the movements may keep none.
 done = Press licensing was made law at {region}. The printers queue for their stamps.
 
@@ -677,7 +678,7 @@ group = Faith and the state
 stance = 0.6 -0.4 0.3
 creeds = levellers -0.2, ledger 0.3, covenant 0.9, order 0.3
 faith = established
-effects = ex.clarity -0.13, ruling.org +0.04
+effects = ex.clarity -0.17, ruling.org +0.04
 text = The church is the state's: only the state raises and keeps temples, and they preach in the state's line. The church's own temples are shut.
 done = The church was established by law at {region}.
 
@@ -738,3 +739,114 @@ owns = estates -
 effects = ruling.org -0.08, tools +0.2
 text = The ground is the nation's. Every farm, pit and mine pays rent to the treasury, capital's own as well as the estates', and the estates' works pass to the realm, a tenth of them a year. The landlords fade to a name; capital still rules, and still takes its profit.
 done = The land of {region}'s realm was declared the nation's. The estates' deeds go to the treasury.
+
+# The banks (item 495, the Capital expansion's first law group, after Victoria 3's banking
+# laws): who lends to the realm. Under custom the financiers' houses do, at `debt::INTEREST`
+# and `debt::CREDIT_MONTHS`. Each law names another lender, and the terms follow from who that
+# is (`debt::terms`). The interest is still capital's income where capital may own, so easy
+# money for the treasury is a rent for the money owners, and a default still ends in their
+# hands taking the realm's works.
+[bank_free]
+mode = capitalist
+label = Free banking
+kind = acceleration
+group = The banks
+stance = 0.6 -0.2 0.5
+creeds = levellers -0.3, ledger 0.9, covenant -0.4, order -0.5
+bank = free
+# (the houses bid for borrowers, so money that lay idle reaches the small masters' benches)
+effects = tools +0.14, ruling.org -0.06
+text = Any house may lend and print its own notes. The realm may owe 18 months of its income at 8%, and a default shuts its credit for 5 years, not 10.
+done = Free banking was proclaimed at {region}. Every counting house prints its own notes.
+
+[bank_chartered]
+mode = capitalist
+label = Chartered bank
+kind = reform
+group = The banks
+stance = 0.7 -0.1 0.1
+creeds = levellers -0.2, ledger 0.5, covenant 0.4, order 0.3
+bank = chartered
+# (a funded debt is what a standing state is paid from, and its holders are one body with one
+# claim on the treasury: the money owners organised)
+effects = capacity +0.16, ruling.org +0.1
+text = One bank holds the monopoly of the note, and pays for it by carrying the realm's debt. The realm may owe 18 months of its income at 4%.
+done = A bank was chartered at {region} with the monopoly of the note. It carries the realm's debt.
+
+[bank_central]
+mode = capitalist
+label = Central bank
+kind = reform
+group = The banks
+tools = 5
+stance = -0.3 0.4 0.2
+creeds = levellers 0.5, ledger -0.6, covenant -0.1, order 0.8
+bank = central
+# (the money owners lose the lever the debt gave them, and the state's own bank discounts the
+# works' bills in a slump, so plant is kept that the houses would have called in)
+effects = tools +0.18, ruling.org -0.08
+text = The bank of issue is the state's own. The realm may owe 24 months of its income at 3%, and half the interest comes back to the treasury. The money owners block it until a bank run breaks in the realm: for 10 years after one, capital backs it.
+done = The bank of issue at {region} was made the state's own. Half of what the realm pays in interest comes home.
+
+# Company law (item 511, the Capital expansion's second law group): who answers for a works'
+# debts. By custom every partner does, with all he has. Limited liability lets a works be owned
+# by shares, and what that does to borrowing and to a bank run is `debt::LIMITED_BORROW`,
+# `LIMITED_WRITE_OFF` and `LIMITED_RUIN`.
+[company_limited]
+mode = capitalist
+label = Limited liability
+kind = acceleration
+group = Company law
+tools = 5
+stance = 0.9 -0.3 0.4
+creeds = levellers -0.4, ledger 0.9, covenant -0.5, order 0.2
+company = limited
+# (shares let small savings be gathered into one works: plant that no partnership could raise)
+effects = tools +0.16
+text = A works may be owned by shares, and a shareholder can lose his stake and no more. The works borrow half as much again as under partnership. In a bank run three quarters of the debt fails, not half, all at the lenders' loss, and a quarter fewer hands and tools go with it.
+done = Limited liability was made law at {region}. A shareholder answers for his stake and no more.
+
+[company_chartered]
+mode = capitalist
+label = Chartered companies
+kind = reform
+group = Company law
+stance = 0.5 -0.2 0.3
+creeds = levellers -0.5, ledger 0.3, covenant 0.2, order 0.5
+company = chartered
+# (a charter is a privilege the state sells and can take back: the great houses that hold one
+# are bound to the state that granted it)
+effects = capacity +0.18, ruling.org +0.12
+text = Shares only by the state's charter. Four works in ten hold one, and borrow and fail as under Limited liability. The rest stay partnerships and answer with all their owners have.
+done = Chartered companies were made law at {region}. Shares are a privilege the state grants.
+
+[trust_break]
+mode = capitalist
+label = Anti-trust act
+kind = reform
+group = The trusts
+tools = 5
+stance = -0.8 0.4 0.8
+creeds = levellers 0.8, ledger -0.6, covenant 0.2, order -0.3
+trusts = break
+# (the monopoly price goes and bread is cheaper while the act stands; plant the trusts held back
+# is built; the owners' combination is the thing broken)
+effects = hunger -0.05, tools +0.16, ruling.org -0.1
+text = A house over a set size is broken up by the courts. The concentration of capital is held to a quarter of the plant and each year 30 in 100 of the excess is broken up. A cartel ends under 30 in 100 of the plant, so the act ends those standing.
+done = The Anti-trust act was made law at {region}. The courts may break up a house grown too large.
+
+[trust_compel]
+mode = capitalist
+label = Compulsory cartels
+kind = reaction
+group = The trusts
+tools = 5
+stance = 0.6 -0.6 -0.5
+creeds = levellers -0.8, ledger 0.3, covenant 0.3, order 0.9
+trusts = compel
+# (the state on every board: its reach grows, the owners are organised by law, and the one
+# body of each trade shuts its worst works and re-equips the rest)
+effects = capacity +0.2, ruling.org +0.1, tools +0.14
+bind = Wage pressure max 0.5
+text = The state gathers each trade into one body and sits on its board. Each year concentration closes 15 in 100 of the gap to complete, and the cartel grows with it. Wages are set across the trade, so Wage pressure cannot be ordered past Hard.
+done = Compulsory cartels were made law at {region}. Each trade is one body, and the state sits on its board.

@@ -317,17 +317,17 @@ fn seated_as_from(mode: strata_sim::society::Mode, start: i32, from: u64) -> Opt
 #[test]
 fn a_wartime_decree_outlives_its_war_until_it_is_lifted() {
     use strata_sim::society::Mode;
-    // (history-fragile: the first Directorate seat found may never be asked, so up to three
+    // (history-fragile: the first Directorate seat found may never be asked, so up to six
     // worlds are tried, from the next seed after each)
     let mut from = 1;
-    for _ in 0..3 {
+    for _ in 0..6 {
         let Some((sim, start, seed)) = seated_as_from(Mode::Directorate, 160, from) else { break };
         from = seed + 1;
         if wartime_decree(sim, start) {
             return;
         }
     }
-    panic!("a Directorate at war with an angry rear is asked to rule by decree (in none of three worlds)");
+    panic!("a Directorate at war with an angry rear is asked to rule by decree (in none of six worlds)");
 }
 
 /// The case itself: false where this world never asks for the decree.
