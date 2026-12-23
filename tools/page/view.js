@@ -61,7 +61,7 @@ await p.evaluate(()=>STRATA_BENCH.projSet('globe'));await p.waitForTimeout(1200)
  ok(Math.abs(z.lon0-a.lon0)>0.02&&whole,'globe: through a turn the plane sits on whole pixels and a tile keeps its width');
  ok(z.boxes-a.boxes<=6,'globe: twenty steps of a turn move the plane\'s box '+(z.boxes-a.boxes)+' times, not twenty');
  ok(z.frames>a.frames,'globe: and the world is still painted as it turns ('+(z.frames-a.frames)+' frames)')}
-// item 768: a turn north or south inside the kept box draws and sends no layer; they are drawn once when it rests
+// item 843: a turn north or south inside the kept box draws and sends no layer; they are drawn once when it rests
 {await p.waitForTimeout(2500);const a=await p.evaluate(()=>STRATA_BENCH.proj());
  await p.mouse.move(box.x+box.width/2,box.y+box.height/2-30);await p.mouse.down();
  for(let k=1;k<=12;k++)await p.mouse.move(box.x+box.width/2,box.y+box.height/2-30+k*4);

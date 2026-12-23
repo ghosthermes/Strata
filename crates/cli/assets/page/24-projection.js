@@ -203,7 +203,7 @@
     // the new place while they still held the old drawing. So the box now moves only in steps of
     // PJ_STEP tiles and a tile is a whole number of PJ_STEPths of a pixel: a tile is drawn on the
     // same pixels of the plane wherever the box stands, and most frames of a turn move nothing.)
-    // (item 768; Raven, 22 Dec, on a real graphics card: "map rotation ... is still very fucky on
+    // (item 843; Raven, 22 Dec, on a real graphics card: "map rotation ... is still very fucky on
     // globe view, even zoomed in. up and down." Every step of a turn still drew every layer of
     // the plane again and sent it to the card, and a turn north or south moved the box every few
     // steps, each move a wait and then a leap. So the box is now cut with room to spare on every
@@ -870,7 +870,7 @@ void main() {
     if (want && (!pjOn() || PJ_MODES[want] !== PJ.mode) && map.parentElement && map.parentElement.clientWidth > 8) { if (!pjSet(want)) { PJ = PJ || {}; PJ.fail = true; } }
     else if (!want && pjOn()) pjSet("");
     if (pjOn()) skyLive();
-    if (pjOn() && PJ.rest && --PJ.rest === 0) mapSoon();   // (the turning has rested: the layers are drawn for the new angle, item 768)
+    if (pjOn() && PJ.rest && --PJ.rest === 0) mapSoon();   // (the turning has rested: the layers are drawn for the new angle, item 843)
     if (pjOn() && PJ.dirty && !(PJ.stale && performance.now() - PJ.stale < 300)) pjPaint();
   }
   requestAnimationFrame(pjFrame);

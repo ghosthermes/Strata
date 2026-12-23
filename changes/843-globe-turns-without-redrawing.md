@@ -1,4 +1,4 @@
-# 768: a turning globe draws nothing again until it rests
+# 843: a turning globe draws nothing again until it rests
 
 Ghosthermes, 22 Dec, on the preview with 767 in it: "map rotation in 0.155.0 or the latest
 preview is still very fucky on globe view, even zoomed in. up and down."
