@@ -47,7 +47,7 @@ pub fn drives() -> &'static [Drive] {
             let (k, v) = line.split_once('=').expect("drives.txt: key = value");
             let (k, v) = (k.trim(), v.trim());
             let d = out.last_mut().expect("drives.txt: a value before any [drive]");
-            let num = || v.parse::<f64>().unwrap_or_else(|_| panic!("drives.txt: {k} = {v}"));
+            let num = || crate::balance::number(v).unwrap_or_else(|| panic!("drives.txt: {k} = {v}"));
             match k {
                 "name" => d.name = v.into(),
                 "help" => d.help = v.into(),
