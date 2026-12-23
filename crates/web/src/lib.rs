@@ -985,7 +985,7 @@ fn effect_words(var: &str, d: f64) -> String {
     if var == "settle" {
         return format!("{} in every hundred farmers of a crowded region sent to the realm's emptiest land", (d * 100.0).round());
     }
-    if var == "turn" {
+    if var == "sendback" {
         return format!("{} in every ten who came from abroad this year sent back", (d * 10.0).round());
     }
     if var == "weary" {
@@ -1037,7 +1037,8 @@ fn trust_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
     let pc = |x: f64| (100.0 * x).round();
     match d.round() as i32 {
         1 => format!("concentration {:.0}% to {:.0}%: the cartel ends", pc(c), pc((c * CORNER_BROKEN).min(CARTEL_END * 0.9))),
-        2 => format!("concentration {:.0}% to {:.0}%; what the treasury pays goes to the owners", pc(c), pc(c * CORNER_BOUGHT)),
+        // (a cartel ends under `CARTEL_END`: bought out at 45% it stands at 27%, and the card says so)
+        2 => format!("concentration {:.0}% to {:.0}%{}; what the treasury pays goes to the owners", pc(c), pc(c * CORNER_BOUGHT), if c * CORNER_BOUGHT < CARTEL_END { ": the cartel ends" } else { "" }),
         _ => format!("concentration {:.0}% to {:.0}%", pc(c), pc((c + CORNER_STANDS * (1.0 - c)).min(1.0))),
     }
 }
@@ -2100,7 +2101,11 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 }),
                 match &s.bill {
                     None => "null".to_string(),
-                    Some(b) => format!("{{\"law\":{},\"since\":{},\"progress\":{},\"pushed\":{},\"left\":{},\"repeal\":{}}}", b.law, b.since, num(b.progress, 3), b.pushed, b.push_left, b.repeal),
+                    // (842) `rest` and `push`: what moves it in a year without and with a paid push, as the engine's month reckons it
+                    Some(b) => {
+                        let (rest, push) = sim.bill_pace().unwrap_or((0.0, 0.0));
+                        format!("{{\"law\":{},\"since\":{},\"progress\":{},\"pushed\":{},\"left\":{},\"repeal\":{},\"rest\":{},\"push\":{}}}", b.law, b.since, num(b.progress, 3), b.pushed, b.push_left, b.repeal, num(rest, 4), num(push, 4))
+                    }
                 },
                 num(
                     {

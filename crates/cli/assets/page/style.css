@@ -1348,3 +1348,38 @@ svg.ic { filter: var(--mark-drop); }
 .tendency .tpart { font-size: 0.78em; } .tendency .tpart .fig { font-weight: 600; }
 .beside { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0.3em 0.35em; align-items: baseline; margin-top: 0.3em; } .beside small { flex: 1 1 100%; }
 #lvup .rec.turn { color: var(--fg); }
+
+/* the provinces box on the Realm overview (item 545): one row a province, figures right */
+.provs { margin-top: 0.8em; }
+.provlist { display: grid; gap: 0.2em; margin: 0.4em 0; }
+.provs { min-width: 0; flex: none; }
+.provrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 3.6em; gap: 0.35em; align-items: center; min-width: 0; }
+.provrow > .rbadge { padding: 0.05em 0.3em; }
+.provname { display: flex; gap: 0.35em; align-items: center; min-width: 0; }
+.provname > .linkish { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.provrow > .rbadge { text-align: center; white-space: nowrap; }
+.provrow > b.fig { text-align: right; }
+/* Laws, Classes and Books (item 554): a law's standing on a badge in its row; a class's lean and clout as badges */
+.lawrow small > .rbadge { font-size: 0.95em; padding: 0 0.4em; white-space: nowrap; vertical-align: baseline; }
+.class .rbadges, .cls .rbadges { margin: 0.25em 0 0.1em; }
+
+/* Visual pass, 23 Dec (item 564): what looked off at 1280 to 1920 wide once every page had its widgets.
+   Surfaces unchanged; only room is moved. */
+@media (min-width: 900px) and (orientation: landscape) {
+  /* a page laid over the whole map: the notes at the bottom right would lie on its text, and the line
+     along the bottom already says the same news */
+  body.panelfull:not(.choosing) #toasts { display: none; }
+  /* the world market's standing: the leader's name is the figure of the row, so it keeps its room and
+     the bar gives way; a place and its move stay on one line */
+  .wmstand small { flex: 0 1 auto; max-width: 17em; }
+  .wmstand .rbadge { flex-basis: 6.4em; white-space: nowrap; }
+}
+/* the docked panel at 1280 and 1366 wide: four tiles abreast break their labels over four lines */
+@media (min-width: 900px) and (max-width: 1450px) and (orientation: landscape) {
+  body:not(.panelfull):not(.choosing) .side .stats.tiles.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body:not(.panelfull):not(.choosing) .side .stats.tiles:not(.four) { grid-template-columns: repeat(auto-fill, minmax(7.2em, 1fr)); }
+  /* the provinces box: a province's name is read whole before its badges are */
+  body:not(.panelfull):not(.choosing) .side .provrow { gap: 0.25em; grid-template-columns: minmax(0, 1fr) auto auto 3.2em; }
+  body:not(.panelfull):not(.choosing) .side .provrow .rbadge { font-size: 0.82em; padding: 0.05em 0.25em; }
+  body:not(.panelfull):not(.choosing) .side .steps > button:is([data-callup], [data-pays], [data-plan]) { white-space: nowrap; padding-left: 0.15em; padding-right: 0.15em; font-size: 0.92em; }
+}

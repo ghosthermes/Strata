@@ -201,6 +201,29 @@
     return out.join(" ");
   }
   window.__strata.reading = i => ({ seat: readSeat(), region: readRegion(i) });
+  // ---------- the provinces (item 545, first slice: tiers of government) ----------
+  // A realm is one polity, but the centre's laws and levers run only where the centre's order
+  // rules (`Sim::ruled`: same polity, same order as the seat). A province held under another
+  // order was outside them and no page said so. One row a province: name, order, whether the
+  // laws run there, people. Sorted with the seat first, then by people. Placed with the layout
+  // thread (after the rupture risk, before what is brewing); rows built from its .rbadge and .fig.
+  function provincesHTML(s) {
+    const all = F.r.map((r, i) => r[1] === s.polity ? i : -1).filter(i => i >= 0);
+    if (all.length < 2) return "";
+    const runs = all.filter(i => F.r[i][14]), outside = all.length - runs.length;
+    const ORDER = ["the lords", "capital", "the councils", "the Directorate", "no order"];
+    all.sort((a, b) => (b === s.region) - (a === s.region) || F.r[b][2] - F.r[a][2]);
+    const row = i => { const r = F.r[i], on = !!r[14];
+      return '<div class="provrow" data-prov="' + i + '" data-runs="' + (on ? 1 : 0) + '"><span class="provname"><button class="linkish ins" data-goto="' + i + '">' + esc(world.regions[i].name) + "</button>" + (i === s.region ? '<span class="rbadge" style="--c:' + C("yellow") + '">seat</span>' : "") + "</span>" +
+        '<span class="rbadge" style="--c:' + MODE_COL[r[0]] + '">' + esc(ORDER[r[0]] || "") + "</span>" +
+        '<span class="rbadge" style="--c:' + C(on ? "green" : "orange") + '">' + (on ? "your laws run" : "outside your laws") + "</span>" +
+        '<b class="fig">' + Math.round(r[2]).toLocaleString() + "</b></div>"; };
+    return '<div class="provs" data-provs="' + runs.length + "," + all.length + '"><h3>Provinces</h3><div class="rbadges"><span class="rbadge" style="--c:' + C(outside ? "orange" : "green") + '">laws and levers run in <b class="fig">' + runs.length + "</b> of <b class=\"fig\">" + all.length + "</b></span>" +
+      (outside ? '<span class="rbadge" style="--c:' + C("orange") + '"><b class="fig">' + Math.round(100 * all.filter(i => !F.r[i][14]).reduce((a, i) => a + F.r[i][2], 0) / Math.max(1, all.reduce((a, i) => a + F.r[i][2], 0))) + "%</b> of the people outside them</span>" : "") + "</div>" +
+      '<div class="provlist">' + all.map(row).join("") + "</div>" +
+      '<details class="rread" data-dk="provinces"><summary><span>The reading</span></summary><div>' + rich("Your laws and levers run where your order rules. A province of the realm that lives under another order keeps that order's ways, and no bill passed at the seat reaches it until it takes up your order.") + "</div></details></div>";
+  }
+
   function renderRealm() {
     const p = $("pane-realm"), s = F.seat;
     if (!s) { p.innerHTML = ""; return; }
@@ -217,6 +240,7 @@
     h += "</div>";
     if (s.pending) h += dilHTML(s.pending, false);
     h += riskHTML(s);
+    h += provincesHTML(s);
     h += brewingHTML();
     meterJuice = true; meterTop = null;
     h += '<div class="feeding"><h3>The contradictions you are feeding' + qm("The contradictions you are feeding", "Worst of your realm. When strain is high and clarity meets organisation, expect a crisis. Every lever that raises your line also feeds these. When they break, your reign ends and you go on as whoever takes power. Hover or tap a name for what makes it and where it is worst.") + '</h3><div class="meters">' +

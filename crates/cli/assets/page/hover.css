@@ -1,0 +1,12 @@
+/* Controls answer the pointer (item 810). Ghosthermes, 2026-12-22: "menu ui elements should
+   slightly react to mouseover. if it already makes a mouseover sound, it should visually react."
+   Whatever ticks under the pointer (HOVER_SEL in 20-sound.js: every button that can be pressed)
+   brightens a little and casts a hard 1 px shadow, as a plate lifted toward the light, and so do the
+   other controls of a menu. No halo: glow means heat (the depth block in style.css). A filter, so it holds over whatever plate, edge or shadow the control already wears, hugs
+   the letters of a control that is only words, and moves nothing on the page. The same on keyboard
+   focus. tools/page/hover.js fails on any control that ticks and does not answer. */
+button:not(:disabled), select, summary, [role="button"] { transition: filter 90ms ease-out; }
+button:not(:disabled):hover, button:not(:disabled):focus-visible, select:not(:disabled):hover, select:focus-visible, summary:hover, summary:focus-visible, [role="button"]:hover, [role="button"]:focus-visible {
+  filter: brightness(1.24) drop-shadow(0 1px 0 var(--ink, #000)); }
+button:not(:disabled):active { filter: brightness(1.05); }
+@media (prefers-reduced-motion: reduce) { button:not(:disabled), select, summary, [role="button"] { transition: none; } }

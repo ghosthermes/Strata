@@ -1084,6 +1084,15 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         }
     }
 
+    /// (842) What moves the bill on the table in a year, as `step_bill` reckons it this month:
+    /// (the sides, causes and leagues together; what a paid push adds while it lasts). The
+    /// page's forecast and the pin read this, so neither promises what the step will not do.
+    pub fn bill_pace(&self) -> Option<(f64, f64)> {
+        let bill = self.seat.as_ref().filter(|s| !s.over).and_then(|s| s.bill.as_ref())?;
+        let behind = self.causes_behind(bill.law) * if bill.repeal { -1.0 } else { 1.0 };
+        Some((self.table_backing(bill) + behind + self.leagues_on(bill), PUSH * self.push_reach()))
+    }
+
     /// One month of the fight over the bill: a twelfth of what the classes and the ruler's
     /// push move it in a year. It passes, or is thrown out, in the month it gets there.
     pub(crate) fn step_bill(&mut self, year: i32) {

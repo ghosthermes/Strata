@@ -165,3 +165,67 @@ fn generator_5_is_frozen() {
         assert_eq!(have, want, "generator 5 made a different map for seed {s} (all now: {got:?})");
     }
 }
+
+/// Generator 6 (item 768, Raven's approval of 22 December): the ground reshaped. Ranges stand in
+/// massifs off the plates' edges, the continents are welded, bent, torn and frayed in passes, and
+/// the land keeps off the map's four fold points.
+#[test]
+fn generator_6_keeps_its_promises() {
+    let ht = 3f64.sqrt() / 2.0;
+    let folds: Vec<[f64; 3]> = [(0.0, 0.0), (1.0, 0.0), (0.5, ht), (1.5, ht)].iter().map(|&(u, v)| strata_sim::ground::to_sphere(u, v)).collect();
+    // one-tile spikes in the high ground: a tile that stands over, or under, both its neighbours
+    // on one axis by 350 m. Generator 5's combed ranges made 2 to 4% of its high ground such.
+    let spikes = |gen: u32, seed: u64| {
+        let w = generate_gen(seed, regions_of(gen), gen).unwrap();
+        let nb = strata_sim::ground::neighbours(w.w, w.h);
+        let (mut high, mut spike) = (0usize, 0usize);
+        for i in 0..w.w * w.h {
+            let e = w.elev[i] - w.sea;
+            if e < 0.15 || w.region[i] < 0 {
+                continue;
+            }
+            high += 1;
+            let v = |d: usize| w.elev[nb[8 * i + d] as usize] - w.sea;
+            let over = |a: usize, b: usize| (e - v(a) > 0.07 && e - v(b) > 0.07) || (v(a) - e > 0.07 && v(b) - e > 0.07);
+            spike += (over(1, 3) || over(0, 2)) as usize;
+        }
+        spike as f64 / high.max(1) as f64
+    };
+    for seed in [4u64, 9] {
+        let w = generate_gen(seed, regions_of(6), 6).unwrap();
+        let g = w.ground.as_ref().unwrap();
+        assert_eq!((w.w, w.h), (660, strata_sim::ground::rows(660)));
+        assert_eq!(w.regions.len(), 60, "seed {seed}");
+        for r in &w.regions {
+            assert!(r.tiles > 0, "seed {seed}: region {} is empty", r.id);
+            assert_eq!(w.region[r.capital.1 * w.w + r.capital.0], r.id as i32, "seed {seed}: seat of {} outside it", r.id);
+        }
+        let (mut near, mut near_land) = (0usize, 0usize);
+        for i in 0..w.w * w.h {
+            let land = w.elev[i] > 0.0 && g.lake[i] < 0;
+            assert_eq!(land, w.region[i] >= 0, "seed {seed}: tile {i}");
+            let p = strata_sim::ground::tile_point(w.w, w.h, i % w.w, i / w.w);
+            if folds.iter().any(|f| ((p[0] - f[0]).powi(2) + (p[1] - f[1]).powi(2) + (p[2] - f[2]).powi(2)).sqrt() < 0.3) {
+                near += 1;
+                near_land += land as usize;
+            }
+        }
+        assert!((near_land as f64) < 0.01 * near as f64, "seed {seed}: {near_land} of {near} tiles by the folds are land");
+        assert!(g.lake_salt.len() >= 20, "seed {seed}: {} lakes", g.lake_salt.len());
+        let (six, five) = (spikes(6, seed), spikes(5, seed));
+        assert!(six < 0.012 && six < 0.5 * five, "seed {seed}: spikes in the high ground, generator 6 {:.1}%, generator 5 {:.1}%", six * 100.0, five * 100.0);
+        let f = coast_on_plate_edges(6, seed);
+        assert!(f < 0.28, "seed {seed}: {:.0}% of generator 6's coast lies on a plate's edge", f * 100.0);
+    }
+}
+
+/// Generator 6 (item 768): frozen from the day it ships, like the five before it.
+const PINNED_6: [(u64, u64); 4] = [(1, 3507294809442212045), (2, 16629236755172782068), (3, 14650270732731439834), (13, 266333103738253406)];
+
+#[test]
+fn generator_6_is_frozen() {
+    let got: Vec<(u64, u64)> = PINNED_6.iter().map(|&(s, _)| (s, fingerprint(&generate_gen(s, regions_of(6), 6).unwrap()))).collect();
+    for (&(s, want), &(_, have)) in PINNED_6.iter().zip(got.iter()) {
+        assert_eq!(have, want, "generator 6 moved for seed {s}. Shipped generators are frozen: add a new one instead. All: {got:?}");
+    }
+}
