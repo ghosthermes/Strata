@@ -1193,3 +1193,20 @@ details.rread > div { margin-top: 0.3em; }
   body:not(.choosing) .side .border > .bs button { font-size: var(--ld-s, 0.75em); font-family: var(--font-data); min-height: 1.7em; padding: 0.05em 0.5em; white-space: nowrap; }
 }
 .stats.tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* ---------- World market (items 710 to 714): the board on the Market page ---------- */
+.wmk { margin-top: 0.9em; padding-top: 0.6em; border-top: 1px dashed var(--bg3); display: grid; gap: 0.3em; }
+.wmk > h3 { margin: 0; }
+.wmk .lh2 { margin-top: 0.35em; }
+.wmrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15em 0.5em; font-family: var(--font-data); font-size: 0.86em; padding: 0.12em 0; border-top: 1px dotted var(--line2); }
+.wmrow .gi { color: var(--yellow); width: 1.2em; text-shadow: 1px 1px 0 #000; }
+.wmrow > span:nth-child(2) { min-width: 6.5em; flex: 1 1 6.5em; }
+.wmrow .wmp { flex: 0 1 auto; white-space: nowrap; }
+.wmrow button { margin-left: auto; font-size: 0.9em; padding: 0.1em 0.5em; min-height: 1.8em; }
+.wmrow.acted { opacity: 0.85; }
+.wmstand .wmrow > span:nth-child(2) { flex: 0 0 5.2em; min-width: 0; }
+.wmstand .rbadge { flex: 0 0 5.4em; text-align: center; }
+.wmstand .gbar { flex: 1 1 3em; min-width: 3em; }
+.wmstand .fig { flex: 0 0 2.6em; text-align: right; }
+.wmstand small { flex: 0 1 12em; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.goods td.wmw { opacity: 0.95; }

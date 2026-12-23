@@ -382,7 +382,7 @@
     // whole year apart: the last reading of the old year against the first of the new is one
     // beat apart, and a figure that moves by the month showed no change, item 535)
     if (!tickNow || tickNow.reign !== now.reign || now.y < tickNow.y) { tickPrev = null; tickNow = now; yearOpen = now; }
-    else if (now.y !== tickNow.y) { tickPrev = tickNow; tickNow = now; const a = yearOpen && now.y - yearOpen.y === 1 ? yearOpen : now; yearOpen = now; plogYear(a, now); yearCard(a, now); }
+    else if (now.y !== tickNow.y) { tickPrev = tickNow; tickNow = now; const a = yearOpen && now.y - yearOpen.y === 1 ? yearOpen : now; yearOpen = now; plogYear(a, now); wmYear(); yearCard(a, now); }
     else tickNow = now;
     const p = tickPrev, s = F.seat;
     // on a phone the ticker is two rows of five, so long figures are shortened to fit
