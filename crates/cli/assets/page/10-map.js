@@ -48,6 +48,11 @@
   function reView() {
     const bw = mapBW, bh = mapBH; if (!W || bw < 8) return;
     view(bw, bh); lastSpark = 0; tipCell = -2;
+    // (item 768: a projected map turning inside its kept box draws nothing; the layers are drawn
+    // again a moment after the turning rests, which sets the marks upright for the new angle)
+    // (the rest is counted in frames, so a slow machine, which gains most, is not drawing again mid-turn)
+    if (pjOn() && PJ.kept) { PJ.rest = PJ_REST; return; }
+    if (PJ) PJ.rest = 0;
     mapSoon();
   }
   // zoom by a factor, keeping the spot under (px, py) in the box where it was
@@ -929,7 +934,10 @@
     const fighting = SL[4] && (F.wars.length || bursts.length), cars = tradeFlowOn() || tradeCarsOn() || picketsOn() || debatesOn() || floatsOn() || walkersOn();
     // the caravans alone, paused and with the view where it was, are left as they were drawn: an
     // open page holds still, and its canvas need not be painted again
-    const hold = !fighting && !sparks.length && cars ? [TRADE.t, TRADE.g, SL[2], vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, MOVES.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), FLOAT.key, Math.min(FLOAT_RISE, TRADE.t - FLOAT.t0) >= FLOAT_RISE, SL.join("")].join("|") : "";
+    // (item 768: the same holds with no caravan at all. An empty layer was painted, and on a projected
+    // map sent to the card, twenty times a second. And while a projected map is being turned the
+    // layer waits: it is drawn for the new angle when the turn rests.)
+    const hold = !fighting && !sparks.length ? [pjOn() ? (PJ.rest ? "turning" : PJ.lon0 + ":" + PJ.lat0) : "", cars, TRADE.t, TRADE.g, SL[2], vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, MOVES.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), FLOAT.key, Math.min(FLOAT_RISE, TRADE.t - FLOAT.t0) >= FLOAT_RISE, SL.join("")].join("|") : "";
     if (hold && hold === sparkStill) return;
     sparkStill = hold;
     if (pjOn()) PJ.dirty |= 8;
