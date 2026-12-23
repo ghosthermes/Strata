@@ -522,6 +522,8 @@
     const take = B[0][0] || 0, year = take + hand, hoard = world.hoard || 300;
     const none = B[0].every(x => Math.abs(x) < 0.5);
     let h = '<div class="book"><h3>' + tt("budget", "The books") + '</h3><div class="readout">' + esc("The treasury holds " + Math.round(s.treasury) + ". " + (none ? "No full year is in the books yet: the realm's take is entered when the year turns." : "Last year " + Math.round(sum(0, BOOK_IN)) + " came in and " + Math.round(-sum(0, BOOK_OUT)) + " went out.")) + "</div>";
+    // (a slot the juice thread fills with the treasury's glass when Effects is on; empty, it takes no room)
+    h += '<div class="jglass" data-glass="treasury" data-v="' + Math.round(s.treasury) + '" data-cap="' + hoard + '"></div>';
     h += '<table class="goods"><tr><th></th><th>last year</th><th>this year so far</th></tr>' + part("Coming in", BOOK_IN) + part("Going out", BOOK_OUT) + '<tr class="tot"><td>in all</td>' + f(all(0)) + f(all(1)) + "</tr></table>";
     h += '<div class="muted" style="margin-top:0.6em">' + rich("What is promised.") + '</div><table class="goods">' +
       "<tr><td>" + rich("the realm's take, if next year is like the last") + "</td>" + f(take) + "</tr>" +

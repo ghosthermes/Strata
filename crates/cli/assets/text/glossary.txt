@@ -178,6 +178,12 @@ title = Market
 text = Every region splits its labour over eight goods. What a sector turns out depends on the land: fertile ground for grain, minerals for ore and fuel, ruins for data. Classes buy their needs from their incomes, the state buys arms, investment buys tools.
 text = When a good runs short its price climbs and labour drifts toward it. Neighbours trade surplus for shortage, but never across a war. Unmet basic needs become hunger and unrest.
 
+[world market]
+voice = Engine
+title = The world market
+text = Goods cross one border at a time, and a price is a region's. The world's price of a good is every realm's price, weighed by what each asks for. Where yours stands 15 in 100 over it the good is dear here; 15 under, cheap.
+text = A gap across a border that is not open is an opening. Standing is your share of all the world makes of a good, and the first three realms in each are named.
+
 [zealot]
 voice = Engine
 title = Zealot
