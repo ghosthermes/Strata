@@ -227,6 +227,14 @@
     const m = s.mode;
     return '<div class="accession" style="--o:' + (MODE_COL[m] || C("gray")) + '"><h3>' + esc(REIGN_WHO[m] + (m === 0 || m === 2 ? " now rule" : " now rules")) + '</h3><div class="vtiles"><span class="vtile"><small>You are</small><b>' + esc(s.ruler) + '</b></span><span class="vtile"><small>Your line</small><b>' + esc(s.line) + '</b></span><span class="vtile"><small>Aims</small><b>' + "by its programme" + "</b></span></div>" + (s.lineHelp ? '<div class="muted">' + rich(s.lineHelp) + "</div>" : "") + reignProgHTML(s) + "</div>";
   }
+  // (811) the line of reigns: the seat's reigns as one column: a band a reign, as deep as its years, in its order's ink
+  function reignLineHTML(s) {
+    const rs = s.reigns.map(r => [r, reignData(r)]).filter(x => x[1]); if (rs.length < 2) return "";
+    const span = r => Math.max(1, (r[2] < 0 ? F.y : r[2]) - r[1]), most = Math.max(...rs.map(x => span(x[0])));
+    return '<div class="reignline" title="The reigns of this seat, the oldest at the bottom. A band is as deep as its reign was long.">' + rs.slice().reverse().map(([r, d]) =>
+      '<div class="band" style="--o:' + (MODE_COL[r[0]] || C("gray")) + ";--d:" + (0.35 + 0.65 * span(r) / most).toFixed(2) + '"><span>' + esc(REIGN_WHO[r[0]]) + "</span><small>" + rich("year " + r[1] + (r[2] < 0 ? " to now" : " to " + r[2])) + (d.fresh ? "" : " · " + esc(d.name)) + '</small><b class="fig">' + (d.fresh ? "" : signed(r[11] - r[12])) + "</b></div>").join("") + "</div>";
+  }
+
   // ---------- programmes (821) ----------
   // Three tiles: the aims as figures first, what is eased in green, what is held in red, one
   // line of the ruling class's own words under them.
@@ -265,4 +273,4 @@
   });
 
   // (for the page test: a letter offered, the year's line, a question as it would be asked, a beat written)
-  window.__strata.reignTest = { prog: () => reignProgHTML(F.seat), progCard: () => reignProgCard(), quiet: (h, t) => reignQuiet(h, t), yearLine: () => reignYearLine(), asked: p => reignAskedHTML(p) + "|" + p.options.map((o, k) => reignAskedTag(p, k)).join("|"), beat: (k, t, o) => { beat(k, t, o); return threads[k].beats.length; }, deeds: k => reignDeeds(F.seat.reigns[k]), lastAct: () => { const k = RAW.test_last_act(); pull(); render(); return k; }, actWas: n => { if (REIGN.act) REIGN.act.name = n; }, sum: k => reignSum(F.seat.reigns[k]), accession: () => reignAccessionHTML(F.seat), toast: (h, t) => { const n = $("toasts").children.length; toast(h, t); return $("toasts").children.length - n; } };
+  window.__strata.reignTest = { line: () => reignLineHTML(F.seat), prog: () => reignProgHTML(F.seat), progCard: () => reignProgCard(), quiet: (h, t) => reignQuiet(h, t), yearLine: () => reignYearLine(), asked: p => reignAskedHTML(p) + "|" + p.options.map((o, k) => reignAskedTag(p, k)).join("|"), beat: (k, t, o) => { beat(k, t, o); return threads[k].beats.length; }, deeds: k => reignDeeds(F.seat.reigns[k]), lastAct: () => { const k = RAW.test_last_act(); pull(); render(); return k; }, actWas: n => { if (REIGN.act) REIGN.act.name = n; }, sum: k => reignSum(F.seat.reigns[k]), accession: () => reignAccessionHTML(F.seat), toast: (h, t) => { const n = $("toasts").children.length; toast(h, t); return $("toasts").children.length - n; } };

@@ -71,7 +71,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   // a bill withdrawn is not a bill lost
   await p.evaluate(() => { const b = document.querySelector('[data-rail="realm:laws"]'); if (b) b.click(); }); await p.waitForTimeout(300);
   let law = null;
-  for (const row of await p.$$('.lawrow:not(.on)')) { await row.click().catch(() => {}); await p.waitForTimeout(150); law = await p.$('[data-law]:not([disabled])'); if (law) break; }
+  for (const row of await p.$$('.lawrow:not(.on)')) { await row.click({ timeout: 1500 }).catch(() => {}); await p.waitForTimeout(150); law = await p.$('[data-law]:not([disabled])'); if (law) break; }
   if (law) {
     await law.click(); await p.waitForTimeout(300);
     const tabled = (await R()).bill;
@@ -122,6 +122,9 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     await month(14);
     const after = await p.evaluate(() => { const s = window.__strata.frame().seat; return { mode: s.mode, reigns: s.reigns.length, treasury: s.treasury }; });
     check('stepping aside ends the reign and seats the next order', after.mode !== mode0 && after.reigns === before.reigns + 1, after);
+    // (811) the line of reigns: a band for each reign of the seat, the newest on top
+    const bands = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.__strata.reignTest.line(); return [...d.querySelectorAll('.band')].map(x => x.innerText.replace(/\s+/g, ' ')); });
+    check('the line of reigns has a band for each reign, the newest first', bands.length === after.reigns && /to now/.test(bands[0]) && !/to now/.test(bands[bands.length - 1]), bands);
   } else console.log('skip the last act: another question was waiting');
   check('no script errors', errs.length === 0, errs);
   await b.close();

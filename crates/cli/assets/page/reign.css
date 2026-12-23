@@ -44,3 +44,11 @@ details.account > summary { cursor: pointer; color: var(--dim); font-family: var
 #card > div:has(.progs) { width: min(60em, 94vw); max-width: none; }
 .prog { min-width: 0; } .prog > * { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: break-word; }
 .prog ol li { white-space: normal; }
+
+/* (811) the line of reigns: the seat's reigns as layers, the oldest at the bottom */
+.reignline { display: grid; margin: 0.4em 0 0.9em; border: 1px solid var(--ink); box-shadow: var(--raise, 2px 2px 0 #0008); }
+.reignline .band { display: grid; grid-template-columns: minmax(6em, auto) minmax(0, 1fr) auto; align-items: center; gap: 0.7em; min-height: calc(var(--d) * 4.2em); padding: 0.15em 0.7em; background: var(--grain), color-mix(in srgb, var(--o) 26%, var(--panel)); border-left: 0.5em solid var(--o); border-top: 1px solid #0007; }
+.reignline .band:first-child { border-top: 0; }
+.reignline .band span { font-family: var(--font-display); color: var(--fg-hi, var(--fg)); }
+.reignline .band small { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reignline .band b { font-weight: 400; }
