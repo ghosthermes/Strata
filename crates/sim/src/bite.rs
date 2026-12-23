@@ -836,6 +836,11 @@ fn report_from(pick: &dyn Fn(&str) -> bool, from: u64) -> Vec<Row> {
     let mine: Vec<Vec<&(String, Mode, Opt)>> = modes.iter().map(|&m| opts.iter().filter(|o| o.1 == m).collect()).collect();
     let pieces: Vec<(usize, u64)> = (0..modes.len()).flat_map(|m| seeds.iter().map(move |&seed| (m, seed))).collect();
     let one = |&(m, seed): &(usize, u64)| -> Option<Vec<Fork>> {
+        // (an order none of whose options is picked has nothing to play: the second set of
+        // worlds, or one part of the gate)
+        if mine[m].is_empty() {
+            return None;
+        }
         let (mode, start) = (modes[m], start_of(modes[m]));
         let mut sim = Sim::new(generate(seed, 24), seed);
         for y in 1..=start {
