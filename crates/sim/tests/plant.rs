@@ -518,7 +518,16 @@ fn a_wider_realm_works_more_sites_at_once() {
     // and in play: the widest seat on offer raises more levels in a season than SITES allows
     let mut best: Option<(Sim, i32, usize)> = None;
     for seed in 1..=12u64 {
-        let Some((sim, start)) = seated_in(seed, Mode::Capitalist, 120) else { continue };
+        // (the seat of the widest realm under capital, not of the most peopled: on generator 6's
+        // worlds the most peopled capital in twelve seeds held two regions)
+        let start = 120;
+        let mut sim = Sim::new(generate(seed, 24), seed);
+        for y in 1..=start {
+            sim.step(y);
+        }
+        let width = |i: usize| sim.regions.iter().filter(|r| r.polity == sim.regions[i].polity).count();
+        let Some(home) = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode == Mode::Capitalist && sim.polities[sim.regions[i].polity].capital_region == i).max_by_key(|&i| width(i)) else { continue };
+        sim.take_seat(home, start + 1);
         let n = sim.realm().len();
         if best.as_ref().map_or(true, |b| n > b.2) {
             best = Some((sim, start, n));

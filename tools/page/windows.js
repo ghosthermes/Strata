@@ -16,10 +16,14 @@ let failed = 0;
 const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ': ' + JSON.stringify(got))); if (!ok) failed++; };
 (async () => {
   const b = await chromium.launch();
-  const errs = [];
+  // (a throw must not leave the browser open and the run hanging)
+  try {
+  const errs = [], navs = [];
   for (const [w, h] of [[1280, 720], [1920, 1080]]) {
     const p = await b.newPage({ viewport: { width: w, height: h } });
     p.on('pageerror', e => errs.push(e.message));
+    // (a load in the middle of play would break every read after it: name where the page went)
+    let loads = 0; p.on('load', () => { if (++loads > 1) { navs.push(p.url()); console.log('note ' + w + ': the page loaded again, at ' + p.url()); } });
     await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 });
     const box = id => p.$eval(id, e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom }; });
     // the loading plate's tip (filled while history ran; shown again here to read it)
@@ -71,7 +75,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
       await p.waitForTimeout(250);
       if (!pinsOk && await p.isVisible('#pins button[data-alert]')) {
         const pin = await p.$eval('#pins button[data-alert]', x => x.dataset.alert), ob = await box('#outliner'), ck = await box('#clock');
-        const cardUp = !(await p.$eval('#card', c => c.hidden));
+        const cardUp = !(await p.evaluate(() => document.getElementById('card').hidden));
         if (!cardUp) {
           // (pressed in the page: at speed 5 the pins are redrawn faster than a pointer settles)
           const press = sel => p.evaluate(sel => { const x = document.querySelector(sel); if (x) x.click(); }, sel);
@@ -83,7 +87,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
           await p.evaluate(() => strataPanel.close());
         }
       }
-      if (await p.$eval('#card', c => c.hidden)) { if (await p.$eval('#clock', c => c.dataset.run === '0')) await p.click('#play').catch(() => {}); continue; }
+      if (await p.evaluate(() => document.getElementById('card').hidden)) { if (await p.evaluate(() => document.getElementById('clock').dataset.run === '0')) await p.click('#play').catch(() => {}); continue; }
       await p.waitForTimeout(150);
       const st = await p.evaluate(() => { const c = document.getElementById('card'), bar = c.querySelector('.evbar'), bx = c.firstElementChild.getBoundingClientRect(), ck = document.getElementById('clock').getBoundingClientRect(); return { float: c.classList.contains('float'), kind: bar ? bar.className.replace('evbar', '').trim() || 'news' : null, text: bar ? bar.querySelector('b').textContent : null, min: !!c.querySelector('.evbar .xmin'), x: !!c.querySelector('.evbar .xclose'), top: bx.top, clockB: ck.bottom, dim: getComputedStyle(c).backgroundColor, h2: (c.querySelector('h2') || {}).textContent }; });
       if (st.float && st.kind && !seen[st.kind]) {
@@ -125,6 +129,8 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     await p.close();
   }
   check('no script errors', errs.length === 0, errs);
-  await b.close();
+  check('the page was loaded once a size', navs.length === 0, navs);
+  } catch (e) { check('the run reached its end', false, String(e && e.message || e).split('\n')[0]); }
+  await b.close().catch(() => {});
   process.exit(failed ? 1 : 0);
 })();

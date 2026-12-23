@@ -20,6 +20,9 @@
 - The old M7 expansions are ordinary backlog now, in Updates after 1.0.
 - Every Update gets a new itch cover (630x500) drawn by the game's code. Store banner is item 515. Next free item ID 533.
 
+## The ground
+- Generator 6 (item 768, approved by Ghosthermes 2026-12-22): ranges as massifs, continents made in passes, land off the folds. New worlds and the tests run on it (world::GEN and PINNED are 6); generators 1 to 5 stay frozen for saves. Region means held at generator 5's by K6_* in ground.rs. Change note changes/768-generator-6.md. Items 769 to 779 are free for terrain work. `cargo run --release --example terraindump -p strata-sim` (GEN, SEEDS, OUT) writes a world's height, biomes and plates as pictures.
+
 ## Open for Ghosthermes
 - Ruler window (item 122).
 - BLR itch studio profile, drafts in the Duet project files, awaiting a verdict.
