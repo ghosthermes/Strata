@@ -41,6 +41,12 @@
   // rock", "but not literally rock instruments", "across all songs btw". So a riff bar counts in
   // threes against the beat, the bass leaves its own line to run with the tune in unison, the
   // running line stands back, and the last bar of a riffed round gets a fill on the toms.
+  // Item 802 (Ghosthermes, 22 Dec: "tempo soft step gravitates between tempo integers of 5 between
+  // say.. 65 bpm and 135 bpm depending on how hasty the player plays; ie the average speed the
+  // player keeps the game at. we don't want tempo to slide around mid motif too severely", and
+  // "maybe it updates on the minute?"). A song's pace sits on a step of five beats a minute. The
+  // speed the player has kept over the last minute pulls it toward 65 or 135, and it moves one
+  // step at a time, at most once a minute, and only where a round of the form begins.
   // strata-music: begin
   (function (root) {
   'use strict';
@@ -565,8 +571,9 @@
   };
   // levels: end
   // --- the player ---
+  const PULL = 0.6, REACH = 25, STEP_EVERY = 60;   // how far haste may pull a song toward 65 or 135, the most beats a minute it may move a song from its own pace (a lament stays slow), and the seconds between steps
   const TRIM = 0.7;   // the tune sits under the stings: measured at the master, a full section is about twice the old bass and pad
-  const st = { norm: true, nv: 1, want: null, id: null, piece: null, sec: 0, bar: 0, step: 0, next: 0, sd: 0.2, timer: null, ctx: null, w: {}, on: [], turn: 0, level: 1, mute: {}, prof: null, wait: 0, force: null, pass: 0, turns: 0, song: null, mop: null, fresh: false, bass: null, el: { bass: 1, pad: 1 }, voices: {} };
+  const st = { haste: 0, bpm: 0, bpmOf: null, bpmAt: 0, norm: true, nv: 1, want: null, id: null, piece: null, sec: 0, bar: 0, step: 0, next: 0, sd: 0.2, timer: null, ctx: null, w: {}, on: [], turn: 0, level: 1, mute: {}, prof: null, wait: 0, force: null, pass: 0, turns: 0, song: null, mop: null, fresh: false, bass: null, el: { bass: 1, pad: 1 }, voices: {} };
   const hooks = { bar: null };
   const PLAIN = { n: 0, o: { lords: 0, capital: 0, council: 0, directorate: 0 }, war: 0, want: 0, unrest: 0, plenty: 0, key: 0 };
   // The player's colours on the title theme. The record is what share of the years played on this
@@ -605,7 +612,12 @@
     const w = st.w = menu ? lean(st.prof) : realm();
     const mode = menu ? 'minor' : SND.S.mode, tonic = (menu ? 57 + w.key : SND.S.tonic) + SET.shift;
     st.ctx = { tonic, mode, scale: SC[pc.scale[mode]] };
-    st.sd = 60 / (pc.bpm * w.tempo * SET.tempo) / pc.div;
+    // the pace: the song's own, pulled by the player's haste, on a step of five (see item 802). A set's own slowing comes after
+    const home = pc.bpm * w.tempo, h = Math.max(-1, Math.min(1, st.haste)), want = home + Math.max(-REACH, Math.min(REACH, (h > 0 ? 135 - home : home - 65) * h * PULL));
+    const goal = Math.max(Math.min(65, Math.round(home / 5) * 5), Math.min(135, Math.round(want / 5) * 5));
+    if (st.bpmOf !== id) { st.bpmOf = id; st.bpm = goal; st.bpmAt = t; }
+    else if (st.bar === 0 && st.bpm !== goal && t - st.bpmAt >= STEP_EVERY) { st.bpm += goal > st.bpm ? 5 : -5; st.bpmAt = t; }
+    st.sd = 60 / (st.bpm * SET.tempo) / pc.div;
     const f = pc.form[st.sec], names = (f.p === '*' ? Object.keys(pc.parts) : f.p).filter((n) => !(f.not || []).includes(n));
     st.on = st.turn ? [] : names.filter((n) => { const p = pc.parts[n]; if (st.mute[n] || (p.k === 'bass' && st.mute.bass)) return false; if (p.with && !names.includes(p.with)) return false; return holds(w, p.when) && !(p.not && holds(w, p.not)); });
     st.riff = !!f.riff && !st.turn && (f.riff === 1 || st.pass % 2 === 1);
@@ -614,7 +626,7 @@
     // who plays what this bar: a tune changes hands every other time round, and under a condition
     st.voices = {};
     for (const n of st.on) { const p = pc.parts[n]; if (!p.v) { if (p.k === 'bass') st.voices[n] = st.bass || SET.bass; continue; } let vn = p.v; const sw = p.sw && Object.keys(p.sw).find((k) => (w[k] || 0) >= 0.5); if (sw) vn = p.sw[sw]; else if (p.alt && st.pass % 2) vn = p.alt; st.voices[n] = SET.map[vn] || vn; }
-    if (hooks.bar) hooks.bar({ set: SET.name, voices: Object.assign({}, st.voices), id, name: pc.name, what: pc.what, sec: f.s, round: st.sec, bar: st.bar, bars: pc.sec[f.s].length, parts: st.on.slice(), all: Object.keys(pc.parts), w, tonic, mode, turn: st.turn, riff: st.riff, t });
+    if (hooks.bar) hooks.bar({ set: SET.name, voices: Object.assign({}, st.voices), id, name: pc.name, what: pc.what, sec: f.s, round: st.sec, bar: st.bar, bars: pc.sec[f.s].length, parts: st.on.slice(), all: Object.keys(pc.parts), w, tonic, mode, turn: st.turn, riff: st.riff, bpm: st.bpm, t });
     return rd;
   }
   let rd = null;
@@ -684,6 +696,7 @@
     get state() { return st; },
     level(x) { st.level = x; if (tuneG) tuneG.gain.setTargetAtTime(x * TRIM * st.nv, A.currentTime, 0.05); },
     norm(on) { st.norm = !!on; }, LEVELS,
+    haste(h, now) { st.haste = +h || 0; if (now) st.bpmOf = null; },   // -1 (the slowest speed kept) to 1 (the fastest); now: take it at once, for the bench
     mute(m) { st.mute = Object.assign({}, m); },
     profile(p) { st.prof = p || null; },
     force(f) { st.force = f || null; },                       // (the bench sets conditions by hand)
@@ -711,14 +724,34 @@
     const e = ear && ear.o ? ear : JSON.parse(JSON.stringify(M.PLAIN)), a = 1 / Math.min(e.n + 1, 80), to = (x, y) => x + ((y ? 1 : 0) - x) * a;
     for (const k in e.o) e.o[k] = to(e.o[k], k === S.mop);
     e.war = to(e.war, v.war > 55); e.want = to(e.want, v.hunger > 60); e.unrest = to(e.unrest, v.stability < 35); e.plenty = to(e.plenty, v.prosperity > 70 && v.hunger < 30);
-    e.key += ((S.tonic - SND.CFG.base) - e.key) * a; e.n++;
+    e.key += ((S.tonic - SND.CFG.base) - e.key) * a; e.pace = (e.pace ?? 3) + (pace - (e.pace ?? 3)) * a; e.n++;
     ear = e; try { localStorage.setItem("strata-ear", JSON.stringify(e)); } catch (x) {}
+  }
+  // Haste: the speed the player has kept over the last minute of running clock (a paused clock is
+  // not counted), and, for the title theme, over the years on this device (ear.pace).
+  var pace = 3;
+  setInterval(function () { const M = SND.Music; if (!M || !started || typeof timer === "undefined" || !timer) return; pace += (speed - pace) / 60; if (M.playing === "order") M.haste((pace - 3) / 2); }, 1000);
+  // The instruments (item 803. Ghosthermes, 22 Dec: "have the game pick a random instrument set
+  // each time the game is restarted. offer a instrument lock in the settings if players reject
+  // that"). Unlocked, each launch draws a set other than the last one; the first launch ever on
+  // a device is the Workers' band (her word the same evening: it "should be the default for new
+  // players"). A set picked by hand plays until the game is closed; the lock keeps it. A choice
+  // saved before there was a lock counts as locked, so nobody's pick is taken from them.
+  var kitPick = null;
+  function kitLocked() { return sndSet.lock ?? !!sndSet.kit; }
+  function kitNow() {
+    const sets = SND.Music.SETS;
+    if (kitLocked()) return sets[sndSet.kit] ? sndSet.kit : "band";
+    if (!kitPick) { let last = null; try { last = localStorage.getItem("strata-kit-last"); } catch (e) {}
+      const ks = Object.keys(sets).filter(k => k !== last); kitPick = last && sets[last] ? ks[Math.floor(Math.random() * ks.length)] : "band";
+      try { localStorage.setItem("strata-kit-last", kitPick); } catch (e) {} }
+    return kitPick;
   }
   function musApply() {
     const M = SND.Music; if (!M || !SND.ctx) return false;
-    M.level((sndSet.el || {}).tune ?? 1); M.mute({ bass: !sndSet.bass, pad: !sndSet.pad }); M.use(sndSet.kit || "band"); M.levels({ bass: (sndSet.el || {}).bass ?? 1, pad: (sndSet.el || {}).pad ?? 1 });
+    M.level((sndSet.el || {}).tune ?? 1); M.mute({ bass: !sndSet.bass, pad: !sndSet.pad }); M.use(kitNow()); M.levels({ bass: (sndSet.el || {}).bass ?? 1, pad: (sndSet.el || {}).pad ?? 1 });
     if (!sndSet.on || sndSet.tune === false) { M.stop(); return false; }
-    if (started && F && F.seat && !F.seat.over) M.play("order"); else { M.profile(ear); M.play("menu"); }
+    if (started && F && F.seat && !F.seat.over) M.play("order"); else { M.profile(ear); M.haste((((ear && ear.pace) || 3) - 3) / 2 * Math.min(1, ((ear && ear.n) || 0) / 20)); M.play("menu"); }
     return true;
   }
   // The theme starts with the page where the browser lets it; elsewhere the first press starts it.
@@ -732,40 +765,39 @@
     vlords: "Lords' voice", vcapital: "Capital's voice", vcouncil: "Council's voice", vcouncil2: "Council's second voice", vdirect: "Directorate's voice",
     lute: "Lute", engine: "Works running", hymn: "Hymn", drill: "Drill snare", timp: "War drum", spark: "Bell on top", wardrum: "War drums", horn: "Horn", tick: "Tick" };
   const VOICE_NAME = { saw: "soft saw", pulse: "pulse", reed: "reed pipe", pluck: "plucked string", choir: "voices", radio: "voice on a wire", bell: "bell", brass: "brass", sq: "square", strings: "strings", flute: "flute", oboe: "oboe", harp: "harp", pizz: "plucked strings", clav: "harpsichord", glock: "glockenspiel", horn: "far horn", round: "triangle bass", upright: "string bass", sub: "soft hum", cstr: "strings", pan: "pan pipe", trumpet: "trumpet", celesta: "celesta", fmlead: "FM lead", fmreed: "FM reed", fmorgan: "FM organ", fmbrass: "FM brass", fmpluck: "FM pluck", fmbell: "FM bell", tstr: "sampled strings", tlead: "square lead", tpluck: "sampled pluck", softlead: "soft lead", epiano: "electric piano", oplorg: "FM organ", oplreed: "FM reed", oplbuzz: "FM buzz", oplpluck: "FM pluck", cs: "slow brass", glide: "gliding lead", comb: "steel comb", tflute: "tape flute", organ: "pipe organ", tubular: "tube bell", squeeze: "accordion", clar: "clarinet", tbass: "sampled bass", slap: "slap bass", oplbass: "FM bass", cello: "cello", moog: "filtered bass", tine: "low comb", pedal: "organ pedal", tuba: "tuba", p50: "square pulse", blip: "blip", fmbass: "FM bass", wave: "wave channel" };
-  var stkForce = {}, stkSong = null;
+  // (Item 804. Ghosthermes, 22 Dec: "the soundtrack menu war want unrest plenty hard years options should be
+  // removed, and ensured they're implented to be dynamically called in game". The card no longer sets a
+  // condition by hand: the realm's own figures bring each one in, see realm() and song(). The bench keeps its switches.)
+  var stkSong = null;
   function soundtrackCard(back) {
     pause();
     const M = SND.Music, c = $("card"); c.hidden = false; c.classList.remove("start", "title"); c.classList.add("stk");
     const btn = (attr, on, t, small) => "<button " + attr + ' aria-pressed="' + !!on + '"><span>' + esc(t) + "</span>" + (small ? "<small>" + esc(small) + "</small>" : "") + "</button>";
-    c.innerHTML = '<div><h2>Soundtrack</h2><div class="muted">' + rich("Every note is made as it plays. Pick a song, then change what plays it and what the realm is going through.") + "</div>" +
+    c.innerHTML = '<div><h2>Soundtrack</h2><div class="muted">' + rich("Every note is made as it plays. Pick a song and what plays it. War, want, unrest and plenty change the music by themselves as the realm meets them.") + "</div>" +
       '<div class="stkgrid"><div><div class="decs stksongs">' + SONG_ORDER.map(k => btn('data-song="' + k + '"', stkSong === k, M.PIECES[k].name, M.PIECES[k].what)).join("") + "</div></div>" +
       '<div><div class="row" id="stksets">' + Object.entries(M.SETS).map(([k, r]) => btn('data-set="' + k + '"', k === M.set, r.name)).join("") + "</div>" +
-      '<div class="row" id="stkconds">' + [["war", "War"], ["hunger", "Want"], ["unrest", "Unrest"], ["plenty", "Plenty"]].map(([k, t]) => btn('data-cond="' + k + '"', stkForce[k], t)).join("") + btn('id="stkmood"', SND.S.mode === "minor", "Hard years") + "</div>" +
       '<div class="fig" id="stknow"></div><div class="muted" id="stkwhere"></div><ul id="stklayers"></ul></div></div>' +
       '<div class="row"><button id="stkstop">Stop</button><button id="stkback" aria-pressed="true">Back</button></div></div>';
     const press = (sel, hit) => { for (const b of c.querySelectorAll(sel)) b.setAttribute("aria-pressed", hit(b)); };
-    const start = k => { if (!sndSet.on) return; if (!SND.ctx) SND.boot(); sndApply(); stkSong = k; M.force(Object.assign({ war: false, hunger: false, unrest: false, plenty: false }, stkForce)); if (k === "menu") M.profile(ear); M.play(k); press("[data-song]", b => b.dataset.song === k); };
+    const start = k => { if (!sndSet.on) return; if (!SND.ctx) SND.boot(); sndApply(); stkSong = k; if (k === "menu") M.profile(ear); M.play(k); press("[data-song]", b => b.dataset.song === k); };
     for (const b of c.querySelectorAll("[data-song]")) b.onclick = () => start(b.dataset.song);
-    for (const b of c.querySelectorAll("[data-set]")) b.onclick = () => { sndSet.kit = b.dataset.set; sndSave(); M.use(sndSet.kit); press("[data-set]", x => x === b); };
-    for (const b of c.querySelectorAll("[data-cond]")) b.onclick = () => { stkForce[b.dataset.cond] = !stkForce[b.dataset.cond]; b.setAttribute("aria-pressed", !!stkForce[b.dataset.cond]); if (stkSong) M.force(Object.assign({ war: false, hunger: false, unrest: false, plenty: false }, stkForce)); };
-    const moodWas = SND.S.mode;
-    $("stkmood").onclick = () => { SND.S.mode = SND.S.mode === "minor" ? "major" : "minor"; $("stkmood").setAttribute("aria-pressed", SND.S.mode === "minor"); };
+    for (const b of c.querySelectorAll("[data-set]")) b.onclick = () => { sndSet.lock = kitLocked(); sndSet.kit = kitPick = b.dataset.set; sndSave(); M.use(sndSet.kit); press("[data-set]", x => x === b); };
     let shown = null;
     M.hooks.bar = b => setTimeout(() => {
       if (!$("stklayers") || M.playing == null) return;
       $("stknow").textContent = b.name + " · " + b.set;
-      $("stkwhere").textContent = b.turn ? "The order has changed: the old tune breaks." : (b.riff ? "A riff. " : "") + "Time round " + (b.round + 1) + ", bar " + (b.bar + 1) + " of " + b.bars + ". Key of " + SND.nm(b.tonic) + ", " + b.mode + ".";
+      $("stkwhere").textContent = b.turn ? "The order has changed: the old tune breaks." : (b.riff ? "A riff. " : "") + "Time round " + (b.round + 1) + ", bar " + (b.bar + 1) + " of " + b.bars + ". Key of " + SND.nm(b.tonic) + ", " + b.mode + ". " + b.bpm + " beats a minute.";
       if (shown !== b.id) { shown = b.id; $("stklayers").innerHTML = b.all.map(n => '<li data-p="' + n + '"><i></i><b>' + esc(PART_NAME[n] || n) + "</b><span></span></li>").join(""); }
       for (const li of $("stklayers").children) { const on = b.parts.includes(li.dataset.p); li.classList.toggle("on", on); li.lastChild.textContent = on ? VOICE_NAME[b.voices[li.dataset.p]] || "" : ""; }
     }, Math.max(0, (b.t - SND.ctx.currentTime) * 1000));
     if (!sndSet.on) $("stknow").textContent = "Sound is off. Turn it on with the Sound button or the M key.";
-    const leave = () => { M.hooks.bar = null; M.force(null); SND.S.mode = moodWas; stkSong = null; c.classList.remove("stk"); if (SND.ctx) { if (started) sndFigures(); sndApply(); } };
+    const leave = () => { M.hooks.bar = null; stkSong = null; c.classList.remove("stk"); if (SND.ctx) { if (started) sndFigures(); sndApply(); } };
     $("stkstop").onclick = () => { M.stop(); stkSong = null; press("[data-song]", () => false); $("stknow").textContent = ""; $("stkwhere").textContent = ""; };
     $("stkback").onclick = () => { leave(); if (typeof back === "function") back(); else if (started) c.hidden = true; else startCard(); };
   }
   // a Soundtrack row on the title menu, under whatever rows it has
   const stkTitle = titleCard; titleCard = function () {
     const r = stkTitle.apply(this, arguments), d = $("card").querySelector(".decs");
-    if (d && !$("titlesound")) { const b = document.createElement("button"); b.id = "titlesound"; b.innerHTML = "<span>Soundtrack</span><small>nine songs, fifteen sets of instruments, and the realm's conditions on switches</small>"; b.onclick = () => soundtrackCard(titleCard); const a = $("titleabout"); if (a) a.before(b); else d.append(b); }
+    if (d && !$("titlesound")) { const b = document.createElement("button"); b.id = "titlesound"; b.innerHTML = "<span>Soundtrack</span><small>nine songs and fifteen sets of instruments</small>"; b.onclick = () => soundtrackCard(titleCard); const a = $("titleabout"); if (a) a.before(b); else d.append(b); }
     return r;
   };
