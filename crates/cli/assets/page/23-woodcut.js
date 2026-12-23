@@ -90,6 +90,102 @@
         return [0.32 + 0.18 * ((y - horizon) / (WC_H - horizon)), 0.4, 0];
       };
     },
+    // ---- Wuliuan's questions (items 660 to 663): credit, the trust, the gap inside a class ----
+    // A bank run: the queue at the shut doors. d.owed what the works owe, in years of their
+    // product (a column on the bank for each tenth or part of one, two to twelve), d.people the region's people
+    // and d.head people a head drawn (the queue), d.level the works' level (chimneys, cold: no
+    // window lit, no smoke). The sky is ruled flat and darkens upward: no sun on this one.
+    run(d, rnd) {
+      const horizon = 72, cols = Math.max(2, Math.min(12, Math.ceil(d.owed * 10 - 1e-9))), heads = Math.max(2, Math.min(26, Math.round(d.people / d.head)));
+      const bL = 10, pitch = 9, bR = bL + cols * pitch + 4, mid = Math.round((bL + bR) / 2), top = 30, rise = Math.max(10, Math.min(20, Math.round((bR - bL) / 5)));
+      const gap = Math.min(8, (232 - mid - 6) / heads), queue = Array.from({ length: heads }, (_, k) => [mid + 6 + k * gap + rnd(), 82 + (k % 2) * 2 + rnd() * 2]);
+      const chim = Array.from({ length: Math.max(1, Math.min(6, d.level)) }, (_, k) => [158 + k * 12 + Math.round(rnd() * 3), 22 + Math.round(rnd() * 12)]);
+      return (x, y) => {
+        for (const [hx, hy] of queue) { const f = wcPerson(x, y, hx, hy); if (f) return f; }
+        if (Math.abs(x - mid) < 8 && y > horizon - 29 && y <= horizon) return Math.abs(x - mid) < 1 || Math.abs(x - mid) > 6 || y < horizon - 27 || (y > horizon - 15 && y < horizon - 12) ? [0, 0, 0] : [0, 0, 1];   // the doors, shut and barred
+        if (y > top - rise && y <= top) { const half = ((bR - bL) / 2 + 6) * (1 - (top - y) / rise); if (Math.abs(x - mid) < half) return y > top - 3 || half - Math.abs(x - mid) < 3 ? [0.02, 0, 0] : [0.72, 0, 0]; }   // the pediment
+        if (y > top && y <= top + 5 && x > bL - 4 && x < bR + 4) return y === top + 3 ? [0.8, 0, 0] : [0.05, 0, 0];   // the beam the columns carry
+        if (y > top + 5 && y < horizon && x >= bL && x < bR) return (x - bL) % pitch < 5 ? [0.78, 1.57, 0] : [0.06, 1.57, 0];   // a column for each tenth owed
+        if (y >= horizon && y < horizon + 5 && x > bL - 7 - (y - horizon) && x < bR + 7 + (y - horizon)) return [(y - horizon) % 2 ? 0.7 : 0.1, 0, 0];   // the steps
+        for (const [cx, ct] of chim) if (x > cx && x < cx + 5 && y > ct && y < 48) return [0.1, 1.57, 0];
+        if (x > 150 && x < 234 && y >= 46 && y < horizon) return y > 53 && y < 61 && (x - 152) % 9 < 4 ? [0.03, 0, 0] : [0.24, 1.57, 0];   // the works, dark
+        if (y < horizon) return [0.3 + 0.5 * (y / horizon), 0, 0];
+        return [0.3 + 0.2 * ((y - horizon) / (WC_H - horizon)), 0.5, 0];
+      };
+    },
+    // A trust: ten works on the skyline, d.conc of them (in tenths) under one house's roof, laid
+    // in the pigment and joined wall to wall; the rest stand apart under their own. Before them
+    // the season's flour in sacks under the same mark, and a head for every d.head of the d.hungry.
+    trust(d, rnd) {
+      const horizon = 58, held = Math.max(1, Math.min(10, Math.round(d.conc * 10))), heads = Math.max(0, Math.min(24, Math.round(d.hungry / d.head)));
+      const pitch = 22.6, x0 = 8, crowd = heads ? wcCrowd(heads, 108, 232, 86, rnd) : [], chim = Array.from({ length: 10 }, () => 8 + Math.round(rnd() * 8));
+      const sacks = []; for (let r = 2; r >= 0; r--) for (let j = 0; j < 4 - r; j++) sacks.push([20 + r * 10 + j * 20 + rnd() * 2, 92 - r * 10]);
+      return (x, y) => {
+        for (const [hx, hy] of crowd) { const f = wcPerson(x, y, hx, hy); if (f) return f; }
+        if (x > 6 && x < 96 && y > 62) for (const [sx, sy] of sacks) {                           // the flour, stacked under the house's mark
+          const q = (x - sx) * (x - sx) / 100 + (y - sy) * (y - sy) / 30; if (q < 1) return q > 0.7 ? [0.03, 0, 0] : Math.abs(x - sx) < 2 ? [0, 0, 1] : [0.9, 1.57, 0];
+        }
+        const k = Math.floor((x - x0) / pitch), u = x - x0 - k * pitch, mine = k >= 0 && k < held;
+        if (k >= 0 && k < 10 && y < horizon + 2) {
+          if (u > 11 && u < 15 && y > chim[k] && y < 30) return [0.08, 1.57, 0];                  // its chimney
+          const roof = y >= 24 && y < 34 && u < 18 && Math.abs(u - 9) < (y - 23) * 0.95;
+          if (mine && y >= 30 && y < 34 && (k < held - 1 || u < 18)) return [0, 0, 1];           // one roof over all the house holds
+          if (roof) return mine ? [0, 0, 1] : [0.04, 0, 0];
+          if (y >= 34 && (u < 18 || (mine && k < held - 1))) {
+            if (u > 5 && u < 12 && y > 40 && y < 48) return mine ? [0.9, 0, 0] : [0.04, 0, 0];   // lit under the trust, dark outside it
+            return mine ? [0.1, 1.57, 0] : [0.45, 1.57, 0];
+          }
+        }
+        if (y < horizon) return [0.58 + 0.3 * (1 - y / horizon), 0, 0];
+        return [0.32 + 0.18 * ((y - horizon) / (WC_H - horizon)), 0.5, 0];
+      };
+    },
+    // A class apart from itself: ten heads for its ten tenths, each standing as high as it
+    // lives. d.t the poorest tenth, the middle and the richest tenth, in what a person needs to
+    // live; the richest tenth's own banner over it. Nothing stands behind them but the sky.
+    apart(d, rnd) {
+      const horizon = 84, base = 95, most = Math.max(d.t[2], d.t[1], d.t[0], 0.01), h = d.t.map(v => Math.max(2, Math.round(52 * v / most)));
+      const steps = [[8, 34, h[0]], [40, 170, h[1]], [176, 206, h[2]]];
+      const heads = [[21, base - h[0] - 13]].concat(Array.from({ length: 8 }, (_, k) => [48 + k * 16.3 + rnd() * 2, base - h[1] - 13 + rnd()]), [[191, base - h[2] - 13]]);
+      const bT = Math.max(4, base - h[2] - 40);
+      return (x, y) => {
+        for (const [hx, hy] of heads) { const f = wcPerson(x, y, hx, hy); if (f) return f; }
+        if (x > 207 && x < 233 && y > bT && y < bT + 14) return [0, 0, 1];                         // the richest tenth's own banner
+        if (x === 207 && y >= bT - 1 && y < base - h[2]) return [0, 0, 0];
+        for (const [l, r, hh] of steps) if (x >= l && x <= r && y >= base - hh && y < base) return y < base - hh + 2 || x === l || x === r ? [0.02, 0, 0] : [0.16, 1.57, 0];   // the steps
+        if (y < horizon) { const a = Math.atan2(y - horizon, x - 120), ray = Math.floor((a + Math.PI) * 9) % 2; return [0.6 + 0.32 * (1 - y / horizon) * (ray ? 1 : 0.6), 0, 0]; }
+        return [0.3 + 0.2 * ((y - horizon) / (WC_H - horizon)), 0.5, 0];
+      };
+    },
+    // The strong farms buy out the ruined: the land in ten strips for the ten tenths of those
+    // who work their own, each as wide as its tenth lives (d.t as above). The poorest strip lies
+    // bare with a sale board on it; the richest is laid in the pigment, its house the largest.
+    sold(d, rnd) {
+      const horizon = 42, w = [d.t[0]].concat(Array(8).fill(d.t[1]), [d.t[2]]).map(v => Math.max(v, 0.02)), sum = w.reduce((a, b) => a + b, 0);
+      const edge = [3]; for (const v of w) edge.push(edge[edge.length - 1] + Math.max(6, v / sum * 234));
+      const fit = 234 / (edge[10] - 3); for (let k = 1; k <= 10; k++) edge[k] = 3 + (edge[k] - 3) * fit;
+      // the land runs back to the skyline and narrows as it goes
+      const near = dep => 0.5 + 0.5 * dep, at = (u, dep) => 120 + (u - 120) * near(dep), most = Math.max(...w);
+      const house = w.map((v, k) => { const hw = Math.max(1.6, Math.min(11, (edge[k + 1] - edge[k]) * 0.2)); return [at((edge[k] + edge[k + 1]) / 2, 0), hw, Math.max(4, Math.min(15, 4 + 9 * v / most))]; });
+      const px = at((edge[0] + edge[1]) / 2, 0.55) + 2;
+      return (x, y) => {
+        if (Math.abs(x - px) < 9 && y > 58 && y < 72) return Math.abs(x - px) > 7 || y < 60 || y > 70 ? [0, 0, 0] : [(y === 63 || y === 66) && Math.abs(x - px) < 5 ? 0.05 : 0.97, 0, 0];   // the sale board
+        if (Math.abs(x - px) < 1.5 && y >= 72 && y < 90) return [0, 0, 0];
+        for (let k = 0; k < 10; k++) {                                                             // a house to each strip, on the skyline
+          const [c, hw, hh] = house[k], dx = Math.abs(x - c), eave = horizon - hh, ridge = eave - Math.max(3, hw * 0.8);
+          if (k > 0 && y >= ridge && y < eave && dx < (hw + 1.5) * (y - ridge + 1) / (eave - ridge)) return [0.02, 0, 0];   // its roof (the ruined house has none)
+          if (dx < hw && y >= eave && y <= horizon) return k === 0 ? [y < eave + 2 + (Math.round(x) % 3) ? 0.9 : 0.3, 1.57, 0] : dx < Math.max(1, hw * 0.3) && y > horizon - hh * 0.55 ? [0.92, 0, 0] : [0.1, 1.57, 0];
+        }
+        if (y < horizon) { const r = Math.hypot(x - 206, y - horizon); return r < 10 ? [0.95, 0, 0] : [0.52 + 0.38 * (1 - y / horizon) * (Math.floor(Math.atan2(y - horizon, x - 206) * 10) % 2 ? 1 : 0.6), 0, 0]; }
+        const dep = (y - horizon) / (WC_H - horizon), u = 120 + (x - 120) / near(dep);
+        if (u < edge[0] || u > edge[10]) return [0.22, 0, 0];                                       // other people's land
+        let k = 0; while (k < 9 && u > edge[k + 1]) k++;
+        if ((u - edge[k]) * near(dep) < 1.7 || (edge[10] - u) * near(dep) < 1.7 || y < horizon + 2) return [0.02, 0, 0];   // the hedge between holdings
+        if (k === 0) return [0.05, 2.4, 0];                                                        // sold up: bare
+        if (k === 9) return [0, 0, 1];                                                             // the buyer's
+        return k % 2 ? [0.86, 0, 0] : [0.5, 0, 0];
+      };
+    },
   };
   // Cut a scene and give it as an <img>. ink, paper and pigment come from the theme pack; key
   // seeds it. Kept by scene, figures, theme and key, so a card redrawn each month cuts once.
@@ -140,7 +236,46 @@
     return woodcut("overturn", { crowd: Math.round(crowd), head, pigment: C(["yellow", "blue", "red", "purple", "gray"][r[0]] || "red"), say: "The banner of " + ["the lords", "capital", "the councils", "the Directorate", "no one"][r[0]] + "; each head is " + cfNum(head) + " of the " + cfNum(crowd) + " in the streets." },
       key, "The order overturned in " + world.regions[reg].name + ": the statue down, a new banner over the gate");
   }
+  // ---- Wuliuan's questions: each question card that has figures behind it opens on its cut.
+  // (The frame gives a question no id, so the scene is found by the question's title. Where the
+  // frame has no such figure, on a build before the credit triangle, nothing is drawn.) ----
+  // The one pigment has to stand off both the paper and the ink in every pack (in Cyanotype the
+  // blue is nearly the paper's own): the first of the named inks that does, else the first named.
+  const wcFar = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  function wcInk(...names) { const paper = wcHex(C("fg")), ink = wcHex(C("deep")); return C(names.find(n => { const c = wcHex(C(n)); return wcFar(c, paper) > 150 && wcFar(c, ink) > 110; }) || names[0]); }
+  const wcWorks = r => Math.max(1, Math.min(6, Math.round(r[3] / 2)));
+  // the bank run: what the works of the region owe against a year of their product, its people
+  function wcRun(reg, key) {
+    const r = F.r[reg]; if (!r || !(r[20] > 0) || !(r[2] >= 1)) return "";
+    const head = cfUnit(r[2], 24);
+    return woodcut("run", { owed: +r[20].toFixed(2), people: Math.round(r[2]), head, level: wcWorks(r), pigment: wcInk("blue", "red", "orange"), say: "The works owe " + Math.round(r[20] * 100) + " in 100 of a year's product: a column for each tenth or part of one" + (r[20] > 1.2 ? ", twelve at the most" : r[20] <= 0.1 ? ", two at the least" : "") + ". Each head is " + cfNum(head) + " of the " + cfNum(r[2]) + " who live here." },
+      key, "A bank run in " + world.regions[reg].name + ": a queue at the shut doors of the bank, the works cold behind");
+  }
+  // the trust: how much of the plant a few houses hold, and the hungry of the region
+  function wcTrust(reg, key) {
+    const r = F.r[reg]; if (!r || !(r[24] > 0)) return "";
+    const hungry = r[15] * r[2], head = cfUnit(Math.max(1, hungry), 22), held = Math.max(1, Math.min(10, Math.round(r[24] * 10)));
+    return woodcut("trust", { conc: +r[24].toFixed(2), hungry: Math.round(hungry), head, pigment: wcInk("blue", "red", "orange"), say: "Of ten works, " + held + " under one roof: a few houses hold " + pct(r[24]) + " of the plant between them." + (hungry >= head / 2 ? " Each head is " + cfNum(head) + " of the " + cfNum(hungry) + " going hungry." : "") },
+      key, "A trust in " + world.regions[reg].name + ": most of the works under one roof, the flour behind a railing, the hungry outside");
+  }
+  // a class apart from itself: its poorest tenth, middle and richest tenth (F.cls, item 544)
+  function wcTenths(kinds) { const c = (F.cls || []).find(c => kinds.includes(c[0]) && c[9] && c[9][0] > 0 && c[9][2] > 0); return c ? c[9] : null; }
+  function wcApart(reg, key) {
+    const t = wcTenths([5]), r = F.r[reg]; if (!t || !r) return "";
+    return woodcut("apart", { t: t.map(v => +v.toFixed(2)), level: wcWorks(r), pigment: wcInk("orange", "red", "yellow"), say: "Ten heads for the ten tenths of the proletariat, each standing as high as its tenth lives: the poorest at " + t[0].toFixed(2) + ", the middle eight at " + t[1].toFixed(2) + " and the richest at " + t[2].toFixed(2) + " times what a person needs." },
+      key, "The proletariat apart from itself: its richest tenth stands above the rest under a banner of its own");
+  }
+  function wcSold(reg, key) {
+    const t = wcTenths([4]) || wcTenths([2, 1, 7]); if (!t) return "";
+    return woodcut("sold", { t: t.map(v => +v.toFixed(2)), pigment: wcInk("yellow", "orange", "green"), say: "Ten strips for the ten tenths of those who work their own, each as wide as its tenth lives: the poorest " + t[0].toFixed(2) + ", the middle eight " + t[1].toFixed(2) + " and the richest " + t[2].toFixed(2) + " times what a person needs. The bare strip, the poorest, is for sale." },
+      key, "Holdings in " + world.regions[reg].name + ": the poorest strip bare and for sale, the richest the widest");
+  }
+  const WC_ASK = { "The banks call in their loans": wcRun, "A trust corners the market": wcTrust, "The skilled trades want a union of their own": wcApart, "The strong farms buy out the ruined": wcSold };
+  // the cut at the head of a question card (09-danger.js dilHTML): none where no scene is drawn for it
+  function wcAsk(p) { const f = WC_ASK[p.title]; try { return f ? f(p.region, "ask:" + p.title + "/" + p.region + "|" + F.y) : ""; } catch (e) { return ""; } }
   // for the page tests (tools/page/counted.js, share.js): cut a scene, draw a row, read the link
   if (BENCH) BENCH.woodcut = (name, d, key) => woodcut(name, d, key, name);
+  if (BENCH) BENCH.wcAsk = (title, reg) => wcAsk({ title, region: reg });
+  if (BENCH) BENCH.wcInk = (...n) => wcInk(...n);
   if (BENCH) BENCH.cfRow = (n, unit, o) => cfRow(n, unit, o || {});
   if (BENCH) BENCH.share = () => ({ link: worldLink(), reign: reignText(), seed, era, seat: bootSeat, sel, gen: bootGen });

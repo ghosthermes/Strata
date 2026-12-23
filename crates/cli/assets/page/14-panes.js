@@ -3,7 +3,7 @@
   // Raven: a tap on hunger or unrest should land on that figure, not on the top of a page, and
   // a window can offer the situations around it to step through. So: what makes the figure,
   // where it is worst, what is going on that bears on it, and what can be done, each a way on.
-  const FIGWIN = { hunger: [15, "Hunger"], unrest: [4, "Unrest"] };
+  const FIGWIN = { hunger: [15, "Want"], unrest: [4, "Unrest"] };
   let figRan = false;
   function closeFig(resume) { const c = $("card"); if (!c.querySelector(".figwin")) return; c.hidden = true; c.innerHTML = ""; if (resume && figRan) play(); figRan = false; }
   // a button for each lever, leading to the page it lives on
@@ -41,7 +41,7 @@
       (why.length ? '<div><h3>What makes it, in points</h3><div class="live">' + why.map(([nm, v, tone]) => "<div><span>" + esc(nm) + '</span><b class="' + (tone || "") + '">' + esc(v) + "</b></div>").join("") + "</div></div>" : "") +
       '<div><h3>Where it is worst</h3><div class="live">' + worst.slice(0, 5).map(([i, v]) => '<div><button class="linkish" data-goto="' + i + '">' + esc(world.regions[i].name) + "</button><b>" + pct(v) + "</b></div>").join("") + "</div></div>" +
       (sit.length ? '<div><h3>What is going on</h3><div class="sit">' + sit.map(x => "<div>" + x + "</div>").join("") + "</div></div>" : "") +
-      '<div><h3>What you can do</h3><div class="row">' + can + "</div>" + (key === "hunger" ? decsHTML(s, "all", /land \+|tribute −|wages \+/, true) : decsHTML(s, "rule", /unrest −/)) + '<div class="muted">' + rich(key === "hunger" ? "Grain feeds people now and does nothing about why they were hungry. What your levers take and what the market cannot supply are the lasting causes." : "Listening cools tempers, troops silence them for a season. What makes the anger is above: answer that with levers, laws and what the causes ask.") + "</div></div>" +
+      '<div><h3>What you can do</h3><div class="row">' + can + "</div>" + (key === "hunger" ? decsHTML(s, "all", /land \+|tribute −|wages \+/, true) : decsHTML(s, "rule", /unrest −/)) + '<div class="muted">' + rich(key === "hunger" ? "Grain feeds people now and does nothing about why they went short. What your levers take and what the market cannot supply are the lasting causes." : "Listening cools tempers, troops silence them for a season. What makes the anger is above: answer that with levers, laws and what the causes ask.") + "</div></div>" +
       '<div class="row"><button id="figclose" aria-pressed="true">Close</button></div></div>';
   }
   // ---------- the windows behind food, product and the treasury (item 491) ----------
@@ -72,7 +72,7 @@
       if (s.hand && s.hand[gi] && s.hand[gi][0]) sit.push(rich("Your hand on grain: " + HAND_NAMES[s.hand[gi][0] + 2].toLowerCase() + "."));
       if (stock < 1) sit.push('<b style="color:var(--hunger, var(--instab-hunger))">' + esc("Under a month in store: one bad harvest is a famine.") + "</b>");
       const w0 = worst.length ? worst[0][0] : s.region;
-      can = '<button data-figact="0,' + w0 + '"' + (s.funds < world.acts[0][1] ? " disabled" : "") + ' title="' + esc(world.acts[0][3]) + '">Send grain to ' + rname(w0) + " · " + world.acts[0][1] + '</button><button data-goto="' + w0 + '" data-gosub="buildings">Build farms in ' + rname(w0) + '</button><button data-sub-go="market">Market</button><button data-figopen="hunger">Hunger</button>';
+      can = '<button data-figact="0,' + w0 + '"' + (s.funds < world.acts[0][1] ? " disabled" : "") + ' title="' + esc(world.acts[0][3]) + '">Send grain to ' + rname(w0) + " · " + world.acts[0][1] + '</button><button data-goto="' + w0 + '" data-gosub="buildings">Build farms in ' + rname(w0) + '</button><button data-sub-go="market">Market</button><button data-figopen="hunger">Want</button>';
     } else if (key === "total product") {
       const all = mk.reduce((a, m) => a + m[0], 0) || 1;
       head = n0(all) + " a month";
@@ -248,7 +248,7 @@
     if (rk.some(k => !k[3])) out.push(["red", "Remaking stalled: treasury empty", "budget"]);
     else if (rk.length && remakeDrain(remkWeek(), rk.length).some(x => !x[1])) out.push(["orange", "Remaking drains the treasury", "budget"]);
     const tot = realmTotals();
-    if (tot.hunger >= 0.4) out.push(["orange", "Hunger " + pct(tot.hunger), "overview"]);
+    if (tot.hunger >= 0.4) out.push(["orange", "Want " + pct(tot.hunger), "overview"]);
     if (tot.unrest >= 0.45) out.push([tot.unrest >= 0.65 ? "red" : "orange", "Unrest " + pct(tot.unrest), "overview"]);
     if ((s.overhang || 0) >= 0.6) out.push([s.overhang >= 0.9 ? "red" : "orange", "Unsold goods " + pct(s.overhang), leverHome(s.levers[0][0])]);
     const short = (s.market || []).map((m, g) => [m[3], g]).filter(x => x[0] > 0.25).sort((a, b) => b[0] - a[0])[0];
@@ -321,7 +321,7 @@
     if (!(b[1] > 0)) return { head: who + ", from year " + from, name: "", rows: [], fresh: true };
     const years = (to < 0 ? F.y : to) - from, ch = (x, y, f) => f(x) + (f(x) === f(y) ? "" : " → " + f(y)), int = x => Math.round(x).toLocaleString();
     const name = wars >= 2 && b[0] > a[0] ? "the Conqueror" : wars >= 2 ? "the Warlike" : built >= 5 ? "the Builder" : laws >= 3 ? "the Lawgiver" : b[3] >= 0.5 ? "the Hungry Years" : b[2] > a[2] * 1.5 ? "the Years of Plenty" : years < 10 ? "the Brief" : b[0] < a[0] ? "the Shrinking" : years >= 40 ? "the Long Peace" : "the Quiet Years";
-    const rows = [["Years", years], ["Regions", ch(a[0], b[0], int)], ["People", ch(a[1], b[1], int)], ["Tools a head", ch(a[2], b[2], x => x.toFixed(1))], ["Hunger", ch(a[3], b[3], pct)], ["Unrest", ch(a[4], b[4], pct)], ["Best line", int(peak)], ["Works finished", built], ["Laws enacted", laws], ["Wars declared", wars], ["Treasury paid out", int(spent)], ["Aims reached", aims + " of 3"], ["Blows taken", blows], ["The rulers' account", int(account)], ["The toll on the ruled", "−" + int(toll)], [tt("legacy", "Legacy") + " of this reign", "<b>" + signed(account - toll) + "</b>"]];
+    const rows = [["Years", years], ["Regions", ch(a[0], b[0], int)], ["People", ch(a[1], b[1], int)], ["Tools a head", ch(a[2], b[2], x => x.toFixed(1))], ["Want", ch(a[3], b[3], pct)], ["Unrest", ch(a[4], b[4], pct)], ["Best line", int(peak)], ["Works finished", built], ["Laws enacted", laws], ["Wars declared", wars], ["Treasury paid out", int(spent)], ["Aims reached", aims + " of 3"], ["Blows taken", blows], ["The rulers' account", int(account)], ["The toll on the ruled", "−" + int(toll)], [tt("legacy", "Legacy") + " of this reign", "<b>" + signed(account - toll) + "</b>"]];
     return { head: who + ", year " + from + (to < 0 ? " to now" : " to " + to), name, rows, fresh: false };
   }
   function reignSum(r) {
@@ -371,7 +371,23 @@
     else t += fall < 0.08 ? " If it broke now, your order would most likely ride it out." : " If it broke now, your order would fall about " + (Math.round(fall * 10) <= 1 ? "once" : Math.round(fall * 10) + " times") + " in 10, most likely to " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to] + ".";
     const others = bare ? [] : R.filter(x => x[0] !== s.region && x[2] > 0 && !(x[5] > 0)).map(x => world.regions[x[0]].name);
     if (others.length) t += " Provinces where a crisis can break now, and with it a rising: " + others.slice(0, 4).join(", ") + (others.length > 4 ? " and " + (others.length - 4) + " more" : "") + ".";
-    return "<div>" + (bare ? "" : "<h3>" + tt("rupture risk", "Rupture risk") + "</h3>") + '<div class="risk" style="border-color:' + col + '"><div class="riskhead"><b style="color:' + col + '">' + word + '</b><div class="meter" style="flex:1"><div class="bar"><i style="width:' + Math.min(100, near * 100) + "%;background:" + col + '"></i></div></div></div><div>' + rich(t) + "</div>" + (bare ? "" : '<div class="row"><button data-ev="strain:' + ri + '">What can be done</button></div>') + "</div></div>";
+    // (item 554) Raven, 22 Dec: "the avg window has all these little refined widgets everywhere". The
+    // badge rule decided the shape: the figures lead as small gauges and badges, and the paragraph
+    // that used to stand here folds under "The reading", one press away.
+    const fig = v => '<b class="fig">' + v + "</b>", bd = (txt, c) => '<span class="rbadge"' + (c ? ' style="--c:' + c + '"' : "") + ">" + txt + "</span>";
+    const when = grace > 0 ? bd(settling ? "new order settling" : "slump just cleared") : chance >= 1 ? bd("breaks when the year turns", C("red")) : tri && near >= 1 ? bd("breaks at the year's turn if it holds", C("orange")) : chance > 0 ? bd("a crisis: " + fig(Math.round(chance * 100)) + " in 100 a year", C("red")) : ahead ? bd(rich(ahead) + ": at its limit in about " + fig(2) + " years", C("orange")) : "";
+    const ends = lords ? ["", "the lords tighten their grip", "the lords give ground", "passes to capital", cap ? "the order gives way" : "leaves your realm"][lords[1]]
+      : councils ? ["the councils hold", "cadre recalled, the councils hold", "passes to a Directorate", "passes to capital"][councils[3]]
+      : !cap ? "may rise and leave your realm"
+      : fall < 0.08 ? "your order most likely rides it out" : "falls about " + fig(Math.max(1, Math.round(fall * 10))) + " in 10, likeliest to " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to];
+    const good = lords ? lords[1] === 2 : councils ? councils[3] < 2 : cap && fall < 0.08;
+    const grave = lords ? lords[1] >= 3 : councils ? councils[3] >= 2 : cap && fall >= 0.5;
+    const feedRows = top.map(f => '<div class="rfeed"><span>' + rich(f[0]) + '</span><div class="bar"><i style="width:' + Math.min(100, f[1] * 100) + "%;background:" + (!tri ? col : f[1] >= 0.8 ? C("red") : f[1] >= 0.5 ? C("orange") : C("green")) + '"></i></div>' + fig(pct(Math.min(1, f[1]))) + "</div>").join("");
+    return "<div>" + (bare ? "" : "<h3>" + tt("rupture risk", "Rupture risk") + "</h3>") + '<div class="risk" style="border-color:' + col + '"><div class="riskhead"><b style="color:' + col + '">' + word + '</b><div class="meter" style="flex:1"><div class="bar"><i style="width:' + Math.min(100, near * 100) + "%;background:" + col + '"></i></div></div>' + fig(pct(Math.min(1, near))) + "</div>" +
+      (feedRows ? '<div class="rfeeds"><small>' + (tri ? "nearest their limits" : "what feeds it most") + "</small>" + feedRows + "</div>" : "") +
+      '<div class="rbadges">' + when + bd((!lords && !councils && !cap ? "if it breaks: " : "if it broke now: ") + ends, good ? C("green") : grave ? C("red") : C("orange")) + "</div>" +
+      '<details class="rread" data-dk="risk:' + ri + '"><summary><span>The reading</span></summary><div>' + rich(t) + "</div></details>" +
+      (bare ? "" : '<div class="row"><button data-ev="strain:' + ri + '">What can be done</button></div>') + "</div></div>";
   }
   // ---------- lever forecast: each setting tried on copies of the game ----------
   // Worked out a setting at a time between frames, so the page never waits on it.

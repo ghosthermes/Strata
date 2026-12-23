@@ -212,8 +212,16 @@ pub const STRUCK: [f64; 2] = [0.2, 0.45];
 /// and what a grown plant adds to the unity of the cadre that runs it, fully built.
 pub const TOWNS_ORGANISE: f64 = 0.012;
 pub const OFFICES_HARDEN: f64 = 0.012;
-/// Sites the realm's builders work at once; the rest of the queue waits its turn.
+/// Sites an owners' pool or a fund abroad works at once; the rest of the queue waits its turn.
+/// (A realm's own builders work `sites_for` its regions.)
 pub const SITES: usize = 2;
+/// Sites the builders of a realm of `regions` work at once: the balance sheet's `sites_base`,
+/// and `sites_per_region` more for each region it holds (item 571). A realm of many provinces
+/// has many gangs of builders.
+pub fn sites_for(regions: usize) -> usize {
+    let b = crate::balance::sheet();
+    ((b.sites_base + b.sites_per_region * regions as f64).floor() as usize).max(1)
+}
 /// Orders the queue holds.
 pub const QUEUE: usize = 30;
 /// The most of those who live by owning that can be landlords. Under a half, so that capital
@@ -942,10 +950,16 @@ impl Sim {
             }
         }
         let home = self.seat.as_ref().filter(|s| !s.over).map(|s| self.regions[s.region].polity);
+        // how many sites each realm's builders work at once, by the regions it holds
+        let mut held = vec![0usize; self.polities.len()];
+        for r in &self.regions {
+            held[r.polity] += 1;
+        }
+        let at_once: Vec<usize> = held.iter().map(|&n| sites_for(n)).collect();
         if let Some(s) = self.seat.as_mut().filter(|s| !s.over) {
             let room = s.credit();
             let crate::player::Seat { sites, treasury, book, estate, raised, last_raised, .. } = s;
-            let up = work_sites(sites, &mut self.regions, &mut draw, |a| {
+            let up = work_sites(sites, at_once[home.unwrap()], &mut self.regions, &mut draw, |a| {
                 if *treasury + room < a {
                     return false;
                 }
@@ -966,7 +980,7 @@ impl Sim {
             }
             let room = self.polities[p].purse.credit();
             let crate::rulers::Purse { sites, treasury, raised, .. } = &mut self.polities[p].purse;
-            let up = work_sites(sites, &mut self.regions, &mut draw, |a| {
+            let up = work_sites(sites, at_once[p], &mut self.regions, &mut draw, |a| {
                 if *treasury + room < a {
                     return false;
                 }
@@ -982,7 +996,7 @@ impl Sim {
                 continue;
             }
             let crate::rulers::Purse { private, owners_raised, .. } = &mut self.polities[p].purse;
-            let up = work_sites(private, &mut self.regions, &mut draw, |_| true);
+            let up = work_sites(private, SITES, &mut self.regions, &mut draw, |_| true);
             *owners_raised += up.len() as u32;
         }
         // Capital's orders abroad (item 40, `abroad.rs`): paid out of the export fund when
@@ -992,7 +1006,7 @@ impl Sim {
                 continue;
             }
             let crate::rulers::Purse { abroad_sites, abroad_raised, .. } = &mut self.polities[p].purse;
-            let up = work_sites(abroad_sites, &mut self.regions, &mut draw, |_| true);
+            let up = work_sites(abroad_sites, SITES, &mut self.regions, &mut draw, |_| true);
             *abroad_raised += up.len() as u32;
             for (i, g) in up {
                 self.regions[i].credit_abroad(g, p);
@@ -1009,12 +1023,12 @@ pub fn price() -> f64 {
     *K.get_or_init(|| std::env::var("STRATA_PRICE").ok().and_then(|x| x.parse().ok()).unwrap_or(1.0))
 }
 
-/// Work the first `SITES` orders of one queue for a week. `pay` takes the week's bill out of
+/// Work the first `at_once` orders of one queue for a week. `pay` takes the week's bill out of
 /// whoever's treasury it is and says whether it could.
-fn work_sites(sites: &mut Vec<Site>, regions: &mut [Region], draw: &mut [[f64; N]], mut pay: impl FnMut(f64) -> bool) -> Vec<(usize, usize)> {
+fn work_sites(sites: &mut Vec<Site>, at_once: usize, regions: &mut [Region], draw: &mut [[f64; N]], mut pay: impl FnMut(f64) -> bool) -> Vec<(usize, usize)> {
     const WEEKS: f64 = 4.0;
     let mut up = vec![];
-    let n = sites.len().min(SITES);
+    let n = sites.len().min(at_once);
     let mut k = 0;
     for _ in 0..n {
         let (i, g) = (sites[k].region, sites[k].good);
