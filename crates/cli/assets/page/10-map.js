@@ -365,18 +365,20 @@
     // behind a name. Seas at every zoom, ranges and lakes a step in, rivers a step further.
     const GEO = world.geo; geoDrawn = 0;
     if (GEO && VIEW.geo !== 0) {   // (it can be put away in View)
-      const put = (x, y, words, size, space, ink, alpha) => {
-        ctx.font = size + "px " + C("font-display"); letter(space);
+      // (on the plate before a game, item 686, water is lettered as an atlas letters it: in the book face's italic, in the sea's own ink)
+      const plate = document.body.classList.contains("plate"), wet = plate ? "#" + hex(C("blue")).map((v, i) => Math.round(v * 0.45 + hex(C("fg"))[i] * 0.55).toString(16).padStart(2, "0")).join("") : C("fg");
+      const put = (x, y, words, size, space, ink, alpha, water) => {
+        ctx.font = water && plate ? "italic " + (size + 2) + "px " + C("font-editorial") : size + "px " + C("font-display"); letter(space);
         const X = Math.round((x + 0.5) * cw), Y = Math.round((y + 0.5) * chh), w = ctx.measureText(words).width + 14, hh = size * 0.5 + 4, box = [X - w / 2, Y - hh, X + w / 2, Y + hh];
         if (!free(box)) return; placed.push(box); geoDrawn++;
         upright(ctx, X, Y, () => { ctx.globalAlpha = alpha; ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.lineWidth = 3; ctx.strokeText(words, 0, 0); ctx.fillStyle = ink; ctx.fillText(words, 0, 0); ctx.globalAlpha = 1; });
       };
-      GEO.seas.forEach(([x, y, nm, reach], k) => put(x, y, (nm + (k < 2 && reach >= 14 ? " Ocean" : " Sea")).toUpperCase(), 13, "5px", C("fg"), 0.6));
+      GEO.seas.forEach(([x, y, nm, reach], k) => put(x, y, (nm + (k < 2 && reach >= 14 ? " Ocean" : " Sea")).toUpperCase(), 13, "5px", wet, plate ? 0.85 : 0.6, true));
       if (zoom >= 1.3) {
         GEO.ranges.forEach(([x, y, nm]) => put(x, y, (nm + " Range").toUpperCase(), 11, "3px", C("fg"), 0.8));
-        GEO.lakes.forEach(([x, y, nm]) => put(x, y + 1.6, "Lake " + nm, 12, "1px", C("fg"), 0.8));
+        GEO.lakes.forEach(([x, y, nm]) => put(x, y + 1.6, "Lake " + nm, 12, "1px", wet, 0.8, true));
       }
-      if (zoom >= 1.7) GEO.rivers.forEach(([x, y, nm]) => put(x, y - 1.4, nm + " River", 12, "1px", C("fg"), 0.8));
+      if (zoom >= 1.7) GEO.rivers.forEach(([x, y, nm]) => put(x, y - 1.4, nm + " River", 12, "1px", wet, 0.8, true));
       ctx.font = "16px " + C("font-display");
     }
     if (zoom >= 2.2) {
@@ -553,6 +555,8 @@
       chartSplot = { cv, key, w: nx * B, h: ny * B };
     }
     const sm = ctx.imageSmoothingEnabled;
+    // (where the plate is drawn, item 686, the wash, the realms' edges and the pick are in it)
+    if (wash && document.body.classList.contains("plate")) { plateRivers(ctx); return; }
     if (wash) {
       // one pixel a tile; the realm picked is laid on heavier than the rest (item 486)
       const pol = F.seat ? F.seat.polity : -1, k = cols.join("") + pol + F.r.map(x => x[1]).join(",");
