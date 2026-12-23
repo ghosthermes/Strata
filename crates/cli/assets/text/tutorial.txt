@@ -42,7 +42,7 @@ text = Red: worse, or the order falls
 [mapmode]
 voice = Engine
 title = Map views
-text = Each view colours the same land by one figure, such as hunger, unrest or trade. Rest the pointer on the map in any view to read the figure.
+text = Each view colours the same land by one figure, such as want, unrest or trade. Rest the pointer on the map in any view to read the figure.
 
 [strata]
 voice = Engine
@@ -51,8 +51,8 @@ text = The map is drawn in five layers, from the ground up to events. Each butto
 
 [decision]
 voice = Engine
-title = A decision
-text = The clock stopped because something wants your answer. Every answer shows what it costs and what it changes. You can close the card and look around before you answer.
+title = The clock stopped
+text = A card like this one stops the clock. Where it offers answers, each shows what it costs and what it changes. You can close the card and look around first.
 
 [waiting]
 voice = Engine

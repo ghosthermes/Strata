@@ -18,10 +18,10 @@ pub struct Act {
 }
 
 pub const ACTS: [Act; 4] = [
-    Act { name: "Send grain", cost: 12.0, rest: 3, effects: "grain stock +2 months, hunger − for a season", help: "The treasury buys grain and carts it in: two months of this region's bread, straight into its stores. It feeds people now and does nothing about why they were hungry." },
+    Act { name: "Send grain", cost: 12.0, rest: 3, effects: "grain stock +2 months, want − for a season", help: "The treasury buys grain and carts it in: two months of this region's bread, straight into its stores. It feeds people now and does nothing about why they were hungry." },
     Act { name: "Garrison", cost: 8.0, rest: 6, effects: "unrest −5, clarity +2", help: "Troops in the squares. The streets go quiet for a season, and people see plainly who the troops are for." },
     Act { name: "Hear petitions", cost: 4.0, rest: 4, effects: "unrest −2, organisation +1", help: "The ruling power sits and listens. It costs little and cools tempers, and it teaches people that turning up together gets a hearing." },
-    Act { name: "Sell the stores", cost: 0.0, rest: 12, effects: "treasury +, stocks halved, hunger + for a season, unrest +5", help: "Half of everything in this region's warehouses is sold off, the grain reserve included. Coin now, and a thin spring: nothing held back for the next shortage." },
+    Act { name: "Sell the stores", cost: 0.0, rest: 12, effects: "treasury +, stocks halved, want + for a season, unrest +5", help: "Half of everything in this region's warehouses is sold off, the grain reserve included. Coin now, and a thin spring: nothing held back for the next shortage." },
 ];
 
 impl Sim {
