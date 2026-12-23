@@ -66,11 +66,11 @@
   }
   function tutShow(id) {
     const el = tutTarget(id); if (!el || tutCovered(el)) return false;
-    TUT.cur = id; TUT.at = ""; TUT.miss = 0;
+    TUT.cur = id; TUT.at = ""; TUT.miss = 0; TUT.since = Date.now();
     if (!TUT.seen.includes(id)) { TUT.seen.push(id); tutKeep(); }
     const box = $("tutor"); box.innerHTML = tutBoxHTML(id); box.dataset.step = id; box.hidden = false; $("tutring").hidden = false;
     tutPlace();
-    clearInterval(TUT.timer); TUT.timer = setInterval(tutPlace, 200);
+    clearInterval(TUT.timer); TUT.timer = setInterval(() => { tutPlace(); if (TUT.cur) tutNext(); }, 200);
     return true;
   }
   function tutClose() {
@@ -79,7 +79,14 @@
     setTimeout(tutNext, 1250);
   }
   // (one box at a time, and a breath between two: the next waits for its part to be on screen)
+  // (Item 657. A box stays until it is answered. But a stranger who watches the clock and
+  // presses nothing left the second box up for the whole first year, and the strike that came in
+  // month six went unexplained behind it. So a box that has had its reading time gives way when
+  // another has something on the screen to point at. With nothing waiting it stays, and holds still.
+  // The first box, on the clock, never gives way, and none does under the pointer.)
+  const TUT_READ = 12000;
   function tutNext() {
+    if (TUT.cur && TUT.cur !== "clock" && Date.now() - TUT.since > TUT_READ && !$("tutor").matches(":hover") && tutOn() && started && TUT.queue.some(id => { const el = tutTarget(id); return el && !tutCovered(el); })) { tutClose(); return; }
     if (TUT.cur || !tutOn() || !started || Date.now() < TUT.restAt) return;
     for (let k = 0; k < TUT.queue.length; k++) { const id = TUT.queue[k]; if (tutShow(id)) { TUT.queue.splice(k, 1); return; } }
   }

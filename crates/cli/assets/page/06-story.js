@@ -25,6 +25,7 @@
     if (BENCH) { BENCH.boot.push({ era, engine: t1 - t0, world: performance.now() - t1 }); BENCH.worldBytes = BENCH.frameBytes; }
     fallen = false; moodLog = []; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     pull();
+    seatAt = F.seat.region;   // (item 720) the seat as taken, kept in the save: the offer is a rule that can change
     if (sel < 0 || seat >= 0) { sel = F.seat.region; X.frame_json(sel); F.sel = read().sel; }
     // the map opens on the whole realm offered (item 451), not on the rectangle's middle
     if (sel >= 0) fitRealm();
@@ -41,7 +42,7 @@
     LOG = []; bootSeat = seat;
     fallen = false; moodLog = []; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     LIV.F = null; LIV.armies = null;
-    pull();
+    pull(); seatAt = F.seat.region;
     sel = F.seat.region; X.frame_json(sel); F.sel = read().sel;
     if (sel >= 0) fitRealm();
     histReset(); histTick();
