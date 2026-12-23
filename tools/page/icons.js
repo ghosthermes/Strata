@@ -80,6 +80,19 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div id="pltest" style="position:fixed;left:0;top:0;z-index:99999">' + window.strataIcons.worksPlate('Farm') + '</div>'));
   const box = await p.$eval('#pltest svg.pl', x => { const r = x.getBoundingClientRect(), paths = [...x.querySelectorAll('path')].map(q => getComputedStyle(q).fill); return { w: r.width, h: r.height, fills: new Set(paths).size, clear: paths.filter(f => f === 'none' || f === 'rgb(0, 0, 0)').length }; });
   check('a plate paints in the page: square, in several colours the browser resolved', box.w === box.h && box.w >= 19 && box.fills >= 6 && box.clear === 0, box);
+  // ---- items 741, 742: a plate is painted, and boils only under the pointer
+  const rest = await p.$eval('#pltest svg.pl', x => [0, 1, 2].map(i => { const g = x.querySelector('.bo' + i); return g ? [getComputedStyle(g).visibility, getComputedStyle(g).animationName, g.querySelectorAll('path').length, g.innerHTML.length] : null; }));
+  check('a plate is drawn three ways, and at rest shows one and holds still', rest.every(Boolean) && rest[0][0] === 'visible' && rest[1][0] === 'hidden' && rest[2][0] === 'hidden' && rest.every(r => r[1] === 'none' && r[2] >= 3), rest);
+  check('the three differ (the ragged edge and the lost line are drawn afresh)', new Set(await p.$eval('#pltest svg.pl', x => [0, 1, 2].map(i => x.querySelector('.bo' + i).innerHTML))).size === 3, rest.map(r => r && r[3]));
+  await p.hover('#pltest svg.pl'); await p.waitForTimeout(150);
+  const hov = await p.$eval('#pltest svg.pl', x => [0, 1, 2].map(i => getComputedStyle(x.querySelector('.bo' + i)).animationName));
+  check('under the pointer it boils', hov.join() === 'plboil0,plboil1,plboil2', hov);
+  await p.evaluate(() => document.body.classList.add('calm')); await p.waitForTimeout(80);
+  const calm = await p.$eval('#pltest svg.pl', x => [0, 1, 2].map(i => getComputedStyle(x.querySelector('.bo' + i)).animationName));
+  check('and Calm motion stops it', calm.every(a => a === 'none'), calm);
+  await p.evaluate(() => document.body.classList.remove('calm')); await p.mouse.move(700, 500);
+  const twice = await p.evaluate(() => { const I = window.strataIcons; return I.plate('Forge') === I.plate('Forge') && I.plate('Forge').length; });
+  check('a plate is the same every time it is drawn (no chance but its own name\'s)', twice > 500, twice);
   await p.evaluate(() => document.getElementById('pltest').remove());
   // ---- item 525: what a good is made from and goes into
   const chain = await p.evaluate(() => { const I = window.strataIcons, C = I.chain(); return { missing: I.goods().filter(g => !C[g]), loose: Object.keys(C).filter(k => C[k].from.concat(C[k].into).some(x => !C[x])), unsaid: Object.keys(C).filter(k => !(C[k].from.length || C[k].of) || !C[k].to), marks: I.goods().map(g => (I.chainMarks(g).match(/<svg/g) || []).length), tools: I.chainHTML('good:tools'), other: I.chainHTML('treasury') }; });

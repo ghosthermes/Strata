@@ -38,3 +38,12 @@ table.goods .gi svg.ic { vertical-align: -0.2em; }
 
 /* ---------- plates: marks with depth (item 725) ---------- */
 svg.pl { display: inline-block; width: 2.6em; height: 2.6em; vertical-align: middle; flex: none; image-rendering: pixelated; filter: drop-shadow(0 1px 0 #000); }
+/* the boil (items 741, 742): a plate under the pointer or the focus is drawn three ways, stepped through
+   at about three a second. At rest it holds still; body.calm stops every animation. */
+svg.pl .bo1, svg.pl .bo2 { visibility: hidden; }
+@keyframes plboil0 { 0%, 33.3% { visibility: visible; } 33.4%, 100% { visibility: hidden; } }
+@keyframes plboil1 { 0%, 33.3% { visibility: hidden; } 33.4%, 66.6% { visibility: visible; } 66.7%, 100% { visibility: hidden; } }
+@keyframes plboil2 { 0%, 66.6% { visibility: hidden; } 66.7%, 100% { visibility: visible; } }
+:is(svg.pl:hover, :is(button, a, [tabindex], tr, .ytile):is(:hover, :focus-visible) svg.pl) .bo0 { animation: plboil0 1.05s steps(1) infinite; }
+:is(svg.pl:hover, :is(button, a, [tabindex], tr, .ytile):is(:hover, :focus-visible) svg.pl) .bo1 { animation: plboil1 1.05s steps(1) infinite; }
+:is(svg.pl:hover, :is(button, a, [tabindex], tr, .ytile):is(:hover, :focus-visible) svg.pl) .bo2 { animation: plboil2 1.05s steps(1) infinite; }
