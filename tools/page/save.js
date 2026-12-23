@@ -22,9 +22,13 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('a code carries format 2, its generator and its map', d.f === 2 && d.g >= 1 && d.m > 0 && typeof d.k === 'string', d);
   const load = async c => {
     if (await p.$eval('#card', x => x.hidden)) { await p.click('#savebtn'); await p.waitForTimeout(150); }
-    await p.fill('#savecode', c); await p.click('#saveload'); await p.waitForTimeout(800);
+    await p.fill('#savecode', c); await p.click('#saveload'); await p.waitForTimeout(150);
+    await p.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 120000 }); await p.waitForTimeout(300);
     const hidden = await p.$eval('#card', x => x.hidden);
-    return hidden ? '' : await p.$eval('#savemsg', m => m.textContent);
+    if (hidden) return '';
+    // (item 721) a replay that is another game stops on a card that says so
+    if (await p.$('#card .drift')) { const t = await p.$eval('#card .drift', x => x.textContent); await p.click('#drift-on'); return 'CHANGED ' + t; }
+    return await p.$eval('#savemsg', m => m.textContent);
   };
   let m = await load(code);
   check('a fresh code loads to the same history', m === '', m);
@@ -40,9 +44,9 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   m = await load(enc(Object.assign({}, d, { f: d.f + 7, v: '9.9.9' })));
   check('a newer format is refused with a reason', /newer build/.test(m) && /9\.9\.9/.test(m), m);
   m = await load(enc(Object.assign({}, d, { g: 999 })));
-  check('a generator this build lacks loads on a new map and says so', /generator 999/.test(m), m);
+  check('a generator this build lacks loads on a new map and says so', /^CHANGED/.test(m) && /generator 999/.test(m), m);
   m = await load(enc(Object.assign({}, d, { k: '00000000', e: 'old' })));
-  check('other history on the same map says both', /on the map you played/.test(m) && /history came out differently/.test(m), m);
+  check('other history on the same map stops on the card that says so', /^CHANGED/.test(m) && /rules differ/.test(m) && /led somewhere else/.test(m), m);
   m = await load('STRATA.bm90IGEgc2F2ZQ');
   check('rubbish is not a save', /not a Strata save code/.test(m), m);
   // save slots (item 113): games kept by name on the device, newest first; saved over, loaded,
