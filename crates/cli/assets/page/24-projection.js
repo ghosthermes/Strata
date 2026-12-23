@@ -662,7 +662,7 @@ void main() {
   // the view moved
   function pjPaint() {
     const G = PJ.gl; if (!G || !PJ.on) return;
-    const tp0 = BENCH ? performance.now() : 0, dirty0 = PJ.dirty;
+    const tp0 = BENCH ? performance.now() : 0, dirty0 = PJ.pend ? 0 : PJ.dirty;   // (?bench: while a new box is drawn no layer is sent, so none is counted)
     const gl = G.gl, cv = G.cv, dpr = window.devicePixelRatio || 1, w = Math.round(PJ.sw * dpr), h = Math.round(PJ.sh * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h);
@@ -791,7 +791,7 @@ void main() {
       if (dy != null && hangs(dy)) dy = null;
       if (!first) { if ((was == null) !== (dy == null)) st.flips++; else if (was != null && was !== dy) st.moves++; }
       if (dy != null && was != null && dy !== was) m.ey += was - dy;   // (it slides to the new spot from the old)
-      if (dy != null) { m.dy = dy; placed.push(box(dy)); } else if (!moving || first) m.dy = null;
+      if (dy != null) { m.dy = dy; placed.push(box(dy)); } else m.dy = null;   // (one that lost its spot mid-move waits for the rest: it does not try again each frame)
       const want = dy != null ? 1 : 0;
       // (a name seen for the first time, as when the map opens or it turns into sight at the rim, is simply there)
       if (first) { m.a = want; m.ex = m.ey = 0; } else m.a = want > m.a ? Math.min(want, m.a + step) : Math.max(want, m.a - step);

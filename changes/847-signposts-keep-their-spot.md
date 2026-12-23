@@ -19,3 +19,11 @@ drag before and 8 after; 22 through held keys before and 1 after. Those left now
 
 Test: `node tools/page/view.js`. Its world is random and often has few names in sight, so the
 check there is a ceiling, and the counts above are the evidence.
+
+Follow-up, same day: a name that lost its spot mid-move tried for it again on every frame, so in a
+crowded world it still blinked (one test world: 20 before, 17 after). It now waits for the rest
+(34 before, 15 after in a crowded world; 16 before, 1 after in another). Two older checks in
+`tools/page/view.js` (item 843's turn north or south) sat at the edge of their limits: the bench
+counter of layers sent also counted paints that send nothing while a new box is drawn, and the
+test's twelve steps could land in one frame. The counter now counts sendings only and the test
+takes a frame a step.
