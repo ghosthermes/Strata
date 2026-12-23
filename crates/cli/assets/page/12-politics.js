@@ -183,7 +183,7 @@
     else { const w = work(kind === 5 ? "school" : "road"); con = w ? ["Build a " + w[0].toLowerCase() + " in " + rn, w[2] + " a month for " + w[1] + " months", [eases], s.funds >= w[2]] : ["Concede", "", [eases], true]; }
     return con;
   }
-  function causeAnswers([id, kind, reg, leader, cls, face, law, buy, buyOdds, repOdds, rung], s) {
+  function causeAnswers([id, kind, reg, leader, cls, face, law, buy, buyOdds, repOdds, rung, repCost], s) {
     const zealot = face === 1 && leader, rn = world.regions[reg].name, con = concedeOf([id, kind, reg, leader, cls, face, law, buy], s);
     // The two answers that use money or force can fail. The chance is the engine's, reckoned from
     // this region's own figures, and both outcomes are written on the button with their odds.
@@ -192,7 +192,8 @@
     const spurned = buyOdds < 0 && !!leader && !zealot;
     const buyB = [zealot ? "Cannot be bought" : spurned ? leader + " will hear of no pension" : leader ? "Offer " + leader + " a pension" : "No leader to buy", zealot || spurned || !leader ? "" : "costs " + buy + (buyOdds < 0.995 ? ", if it is taken" : ""),
       zealot ? [["a zealot takes no post or pension", 0]] : spurned ? [["your offer was read out in the hall: ask again in " + Math.round(-buyOdds) + " month" + (Math.round(-buyOdds) === 1 ? "" : "s"), 0]] : odds(buyOdds, ["the cause loses 25 strength and steps down a rung", "no leader for a year, and it cannot climb for a year and a half"], ["the offer is read out in the hall", "the cause gains 5 strength", "nothing is spent, and nobody there will hear of one for two years"]).concat([["the grievance stays: it grows back", 0]]), !!leader && !zealot && !spurned && s.funds >= buy];
-    const rep = ["Repress", "free", odds(repOdds, ["the cause loses 30 strength, back to petitions", leader ? leader + " does not come home" : "its hall is taken"], ["the soldiers give way and leave a fifth of the arms kept there", "the cause gains 10 strength" + (rung < 2 ? " and becomes " + ["a strike", "a rising"][rung] : "")]).concat([["when it works: unrest +4 in " + rn + ", and the " + cls + " see more clearly who rules", 0], ["the grievance stays: it grows back", 0]]), true];
+    // (item 574: the soldiers are paid whether or not the crowd gives way)
+    const rep = ["Repress", repCost > 0 ? "costs " + repCost + ", paid either way" : "free", odds(repOdds, ["the cause loses 30 strength, back to petitions", leader ? leader + " does not come home" : "its hall is taken"], ["the soldiers give way and leave a fifth of the arms kept there", "the cause gains 10 strength" + (rung < 2 ? " and becomes " + ["a strike", "a rising"][rung] : "")]).concat([["when it works: unrest +4 in " + rn + ", and the " + cls + " see more clearly who rules", 0], ["the grievance stays: it grows back", 0]]), !(repCost > 0) || s.funds >= repCost];
     const oddsHelp = '<small class="muted" style="grid-column:1/-1">The odds are this region\'s own' + qm("The odds on an answer", "Conceding always does what it says. A pension and repression can fail, and the chance comes from what your realm has in that place. Repression: the armed force you keep there (the armed-men lever, a militia) against the crowd (the cause's strength, and how organised its class is). A strike is harder to break than a petition and a rising harder still, and unpaid soldiers break little. A pension: a leader with a strong cause behind him, among people who see clearly who rules, has more to lose than you can pay. An adventurer always takes it. A zealot never does. A cause whose leader has read an offer out will hear of no other for two years.") + "</small>";
     return '<div class="decs answers">' + [con, buyB, rep].map(([label, cost, fx, can], k) => '<button data-cause="' + id + "," + k + '"' + (can ? "" : " disabled") + "><span>" + esc(label) + "</span>" + (cost ? "<small>" + esc(cost) + "</small>" : "") + fx.map(([w, ok]) => '<small class="' + (ok ? "good" : "bad") + '">' + (ok ? "+ " : "− ") + esc(w) + "</small>").join("") + "</button>").join("") + oddsHelp + "</div>";
   }
@@ -232,7 +233,8 @@
     const askable = cs.filter(c => c[4] && c[13] !== 1 && c[20] >= 0), cost = askable.reduce((a, c) => a + c[11], 0), sure = askable.every(c => c[20] >= 0.995);
     const pens = [askable.length ? "Offer its leaders pensions" : "No leader will hear of a pension", askable.length ? "up to " + cost + " for " + askable.length + " leader" + (askable.length === 1 ? "" : "s") + ", paid only where it is taken" : "",
       askable.length ? (sure ? [["each chapter loses 25 strength, steps down a rung, and cannot climb for a year and a half", 1]] : [[span(askable.map(c => c[20])) + " in 100 for each: that chapter loses 25 strength, steps down a rung, and cannot climb for a year and a half", 1], ["where it is refused: read out in the hall, that chapter gains 5 strength and hears of no pension for two years", 0]]).concat([["the grievance stays: it grows back", 0]]) : [["zealots take none, and an offer read out is not repeated for two years", 0]], askable.length > 0 && s.funds >= Math.min(...askable.map(c => c[11]).concat([Infinity]))];
-    const repB = ["Repress every chapter", "free", [[span(cs.map(c => c[21])) + " in 100 for each: that chapter loses 30 strength and goes back to petitions, its leader does not come home", 1], ["where the soldiers give way: that chapter gains 10 strength and climbs a rung, and a fifth of the arms kept there are lost", 0], ["where it works: unrest +4 there, and its people see more clearly who rules", 0], ["the grievance stays: it grows back", 0]], true];
+    const repAll = cs.reduce((a, c) => a + (c[24] || 0), 0), repLeast = Math.min(...cs.map(c => c[24] || 0));
+    const repB = ["Repress every chapter", repAll > 0 ? "up to " + repAll + " for " + cs.length + " chapter" + (cs.length === 1 ? "" : "s") + ", paid either way" : "free", [[span(cs.map(c => c[21])) + " in 100 for each: that chapter loses 30 strength and goes back to petitions, its leader does not come home", 1], ["where the soldiers give way: that chapter gains 10 strength and climbs a rung, and a fifth of the arms kept there are lost", 0], ["where it works: unrest +4 there, and its people see more clearly who rules", 0], ["the grievance stays: it grows back", 0]], !(repAll > 0) || s.funds >= repLeast];
     const heat = [0, 1, 2].map(r => cs.filter(c => c[5] === r).length).map((n, r) => n ? n + " " + RUNGS[r].toLowerCase() + (n === 1 ? "" : "s") : "").filter(Boolean).join(" · ");
     const classes = [...new Set(cs.map(c => c[12]))].join(", ");
     const btn = ([label, cost, fx, can], attr) => "<button " + attr + (can ? "" : " disabled") + "><span>" + esc(label) + "</span>" + (cost ? "<small>" + esc(cost) + "</small>" : "") + fx.map(([w, ok]) => '<small class="' + (ok ? "good" : "bad") + '">' + (ok ? "+ " : "− ") + esc(w) + "</small>").join("") + "</button>";
@@ -309,7 +311,7 @@
       (creed != null ? creedLine(creed) : "") +
       "<small>" + (leader ? "led by " + esc(leader) + " · " : "") + esc(F.pn[pol]) + ' · <button class="linkish" data-goto="' + reg + '">' + esc(world.regions[reg].name) + "</button> · strength " + Math.round(str * 100) + "%</small>" +
       '<div class="row"><button data-sponsor="' + id + '"' + (backed || s.funds < s.sponsor ? " disabled" : "") + ">" + (backed === 1 ? "You are backing it" : backed === 2 ? "Someone else is backing it" : "Back it · " + s.sponsor) + "</button></div></div>"; };
-  function causeCard([id, kind, reg, name, leader, rung, str, g, line, why, want, buy, cls, face, creed, backer, from, who, , law, buyOdds, repOdds], s, noFace) {
+  function causeCard([id, kind, reg, name, leader, rung, str, g, line, why, want, buy, cls, face, creed, backer, from, who, , law, buyOdds, repOdds, , , repCost], s, noFace) {
     {
       const wantsLaw = law >= 0, tabled = wantsLaw && s.bill && s.bill.law === law && !s.bill.repeal, lawName = wantsLaw ? (s.laws.find(x => x[0] === law) || [])[1] : null;
       const live = g >= 0.7 * line, zealot = face === 1 && leader, adv = face === 2 && leader;
@@ -325,7 +327,7 @@
         (backer ? '<small style="color:var(--red)">' + rich("Paid for from abroad by the " + backer + ". It grows faster for it.") + "</small>" : "") +
         "<small><b>It wants:</b> " + esc(wantsLaw && lawName ? "the " + lawName + " made law" : want) + ".</small>" +
         (wantsLaw ? "<small>" + rich(tabled ? "Its bill is on the table. While it stands the cause climbs no further, and lends the bill its weight. If the bill falls or is withdrawn it climbs again." : "This one grew out of what you built, and it wants a law, not a favour. Put its bill on the table and it waits and pushes the bill along. On strike, it empties your buildings here.") + "</small>" : "") +
-        causeAnswers([id, kind, reg, leader, cls, face, law, buy, buyOdds, repOdds, rung], s) + "</div>";
+        causeAnswers([id, kind, reg, leader, cls, face, law, buy, buyOdds, repOdds, rung, repCost], s) + "</div>";
     }
   }
   // Victoria 3's laws panel: every law answers a standing question, one law to a question. The

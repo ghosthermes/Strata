@@ -102,11 +102,11 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await setView('hunger'); await p.waitForTimeout(300);
   const box = await (await p.$('#map')).boundingBox();
   let line = '';
-  for (let i = 0; i < 40 && !/Hunger/.test(line); i++) { await p.mouse.move(box.x + box.width * (0.15 + 0.02 * i), box.y + box.height * (0.3 + 0.011 * i)); await p.waitForTimeout(40); line = await p.$eval('#maptip', t => t.hidden ? '' : t.innerText); }
-  check("the pointer's box leads with the view", /Hunger \d+% · (Fed|Short|Hungry|Starving)/.test(line), line);
+  for (let i = 0; i < 40 && !/Want/.test(line); i++) { await p.mouse.move(box.x + box.width * (0.15 + 0.02 * i), box.y + box.height * (0.3 + 0.011 * i)); await p.waitForTimeout(40); line = await p.$eval('#maptip', t => t.hidden ? '' : t.innerText); }
+  check("the pointer's box leads with the view", /Want \d+% · (Provided|Short|In want|Destitute)/.test(line), line);
   await p.hover('#modebtn'); await p.waitForTimeout(500);
   tip = await S(() => { const t = document.querySelector('.tip'); return t ? t.innerText : null; });
-  check("the view's button explains the view in force", !!tip && /^Hunger/.test(tip) && /short of grain/.test(tip), tip);
+  check("the view's button explains the view in force", !!tip && /^Want/.test(tip) && /less than counts as enough/.test(tip), tip);
   await p.click('#modebtn'); await p.waitForTimeout(200);
   const row = await p.$('#modemenu [data-mode="strain"]'); await row.hover(); await p.waitForTimeout(500);
   tip = await S(() => { const t = document.querySelector('.tip'); return t ? t.innerText : null; });

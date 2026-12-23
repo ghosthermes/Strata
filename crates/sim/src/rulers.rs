@@ -380,7 +380,8 @@ impl Sim {
             // a site goes with the ground it stands on
             let regions = &self.regions;
             self.polities[p].purse.sites.retain(|x| regions[x.region].polity == p && regions[x.region].mode != Mode::Collapsed);
-            if self.polities[p].purse.sites.len() >= SITES {
+            let holds = self.regions.iter().filter(|r| r.polity == p).count();
+            if self.polities[p].purse.sites.len() >= crate::plant::sites_for(holds) {
                 continue;
             }
             let mode = self.regions[self.polities[p].capital_region].mode;

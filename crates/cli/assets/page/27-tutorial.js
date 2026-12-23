@@ -30,7 +30,7 @@
     pages: () => [...document.querySelectorAll(".subtabs")].find(tutShown) || tutNamed("tabs"),
     lever: () => [...document.querySelectorAll("[data-lever]")].find(l => l.dataset.lever === TUT.lever && tutShown(l)) || null,
     mapmode: () => (tutShown($("modemenu")) ? $("modemenu") : tutNamed("mapmode")),
-    decision: () => { const c = $("card"); return !c.hidden && c.querySelector(".dil") ? c.firstElementChild : null; },
+    decision: () => { const c = $("card"); return !c.hidden && c.querySelector(".dil, .danger") ? c.firstElementChild : null; },
     build: () => tutNamed("map"),
   };
   const tutTarget = id => { const a = TUT_AT[id]; return typeof a === "function" ? a() : tutNamed(a); };
@@ -42,7 +42,7 @@
       const k = line.indexOf(": "), what = line.slice(0, k), does = line.slice(k + 2);
       return '<span class="badge"' + (TUT_INK[what] ? ' style="--b:var(--' + TUT_INK[what] + ')"' : "") + "><b>" + esc(what) + "</b> " + esc(does) + "</span>";
     }).join("");
-    return '<span class="plate">' + esc(t.title) + "</span><div>" + rich(t.text[0]) + "</div>" + (badges ? '<div class="badges">' + badges + "</div>" : "") +
+    return '<b class="th">' + esc(t.title) + "</b><div>" + rich(t.text[0]) + "</div>" + (badges ? '<div class="badges">' + badges + "</div>" : "") +
       '<div class="row"><button id="tut-ok" aria-pressed="true">Got it</button><button id="tut-off">Turn tutorials off</button></div>';
   }
   // Beside its part and inside the frame: under it, over it, to its right, to its left, and for
@@ -57,9 +57,9 @@
     if (key === TUT.at) return;   // (an open box holds still: it moves only when its part does)
     TUT.at = key;
     Object.assign(ring.style, { left: x0 - 3 + "px", top: y0 - 3 + "px", width: r.width + 6 + "px", height: r.height + 6 + "px" });
-    const w = box.offsetWidth, h = box.offsetHeight, top = 16, fits = (x, y) => x >= g && y >= top && x + w <= f.width - g && y + h <= f.height - g;
+    const w = box.offsetWidth, h = box.offsetHeight, top = g, fits = (x, y) => x >= g && y >= top && x + w <= f.width - g && y + h <= f.height - g;
     const mid = Math.max(g, Math.min(f.width - g - w, x0 + r.width / 2 - w / 2)), side = Math.max(top, Math.min(f.height - g - h, y0));
-    const tries = [[mid, y0 + r.height + g + 12], [mid, y0 - h - g], [x0 + r.width + g, side], [x0 - w - g, side]];
+    const tries = [[mid, y0 + r.height + g], [mid, y0 - h - g], [x0 + r.width + g, side], [x0 - w - g, side]];
     let [x, y] = tries.find(([x, y]) => fits(x, y)) || [x0 + r.width - w - g, y0 + r.height - h - g];
     x = Math.max(g, Math.min(f.width - g - w, x)); y = Math.max(top, Math.min(f.height - g - h, y));
     box.style.left = Math.round(x) + "px"; box.style.top = Math.round(y) + "px";
@@ -88,14 +88,14 @@
     TUT.queue.push(id); tutNext();
   }
   // What stands on the screen without a press: the stopped clock, the clock set running, a
-  // decision's card, the year's card, a decision left waiting, the alerts.
+  // decision's or a crisis's card, the year's card, a decision left waiting, the alerts.
   function tutScan() {
     if (!tutOn() || !started) { if (TUT.cur) tutClose(); return; }
     const c = $("card"), clock = $("clock");
     if (TUT.cur === "clock" && clock.dataset.run === "1") tutClose();
     if (clock.dataset.first === "1") tutor("clock");
     if (clock.dataset.run === "1") tutor("ticker");
-    if (!c.hidden && c.querySelector(".dil [data-opt]")) tutor("decision");
+    if (!c.hidden && !c.classList.contains("start") && c.querySelector(".dil [data-opt], .danger")) tutor("decision");
     if (!$("lvup").hidden) tutor("yearcard");
     if (!$("waiting").hidden) tutor("waiting");
     if (tutShown($("alerts")) && $("alerts").querySelector("[data-alert]")) tutor("alerts");

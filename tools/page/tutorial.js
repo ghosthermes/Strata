@@ -19,7 +19,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     const t = document.querySelector('#tutor'), r = document.querySelector('#tutring'), f = document.querySelector('#frame').getBoundingClientRect();
     if (t.hidden) return null;
     const a = t.getBoundingClientRect(), q = r.getBoundingClientRect();
-    return { step: t.dataset.step, title: t.querySelector('.plate').textContent, words: t.innerText.length, inside: a.left >= f.left && a.top >= f.top && a.right <= f.right && a.bottom <= f.bottom, ring: [q.left, q.top, q.width, q.height].map(Math.round), at: [a.left, a.top].map(Math.round) };
+    return { step: t.dataset.step, title: t.querySelector('.th').textContent, words: t.innerText.length, inside: a.left >= f.left && a.top >= f.top && a.right <= f.right && a.bottom <= f.bottom, ring: [q.left, q.top, q.width, q.height].map(Math.round), at: [a.left, a.top].map(Math.round) };
   });
   const rectOf = s => p.evaluate(s => { const q = document.querySelector(s).getBoundingClientRect(); return [q.left - 3, q.top - 3, q.width + 6, q.height + 6].map(Math.round); }, s);
   const state = () => p.evaluate(() => window.__strata.tutor.state());
@@ -63,18 +63,16 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const mapAt = async (fx, fy) => { const m = await p.evaluate(() => { const q = document.querySelector('#map').getBoundingClientRect(); return [q.left, q.top, q.width, q.height]; }); await p.mouse.click(m[0] + m[2] * fx, m[1] + m[3] * fy); };
   // (a page of politics lies over the whole map since item 557: shut it to reach the map)
   await p.evaluate(() => { if (document.body.classList.contains('panelfull')) window.strataPanel.close(); }); await p.waitForTimeout(300);
-  // (the middle of the map is land on main's world; where it is sea, as on a world the engine has
-  // since moved, the next points are tried until a region is chosen)
-  for (const [fx, fy] of [[0.5, 0.5], [0.4, 0.4], [0.6, 0.4], [0.4, 0.6], [0.6, 0.6], [0.3, 0.5], [0.7, 0.5], [0.5, 0.3], [0.5, 0.7]]) {
-    await mapAt(fx, fy); await p.waitForTimeout(300);
-    if (await p.evaluate(() => !!document.querySelector('#tut-ok') && document.querySelector('#tut-ok').getClientRects().length > 0)) break;
-  }
+  // (a world's history moves with the engine's rules, and the middle of the map may be sea: press
+  // spots until one is land and its region's page is up)
+  const land = async skip => { for (const [fx, fy] of [[0.5, 0.5], [0.3, 0.3], [0.7, 0.4], [0.6, 0.7], [0.3, 0.6], [0.8, 0.5]].slice(skip)) { await mapAt(fx, fy); await p.waitForTimeout(250); if (await p.evaluate(() => !document.querySelector('#pane-region').closest('[hidden]') && document.querySelector('#pane-region').getClientRects().length > 0)) return true; } return false; };
+  check('a press on land opens its region', await land(0));
   t = await next('region');
   check('a region chosen on the map brings the region\'s box', t && t.step === 'region', [t, await state()]);
   await shot('5-region');
   // seen once, never again: the same uses bring nothing
   await p.click('#tut-ok'); await p.waitForTimeout(1600);
-  await mapAt(0.6, 0.3); await p.waitForTimeout(400);
+  await land(3); await p.waitForTimeout(400);
   check('a box is shown once', (await box()) === null, await box());
   // the map views, then every box off for good
   await p.click('#modebtn');
@@ -116,7 +114,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     await p.waitForTimeout(150);
   }
   check('the year\'s card brings its box', !!year && year.inside, year);
-  check('a decision\'s card brings its box, over the card', !!dec && dec.inside, [dec, await state()]);
+  check('the first card that stops the clock brings its box, over the card', !!dec && dec.inside, [dec, await state()]);
   check('no page errors', errs.length === 0, errs);
   await b.close();
   process.exit(failed ? 1 : 0);

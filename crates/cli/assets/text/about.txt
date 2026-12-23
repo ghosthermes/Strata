@@ -20,6 +20,10 @@ text = Four seats to rule from: lords, capital, a Directorate, the councils. Eac
 voice = Engine
 text = Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.
 
+[new 0.155]
+voice = Engine
+text = New in 0.155: a title menu that continues your kept game without making a new world, politics pages that take the whole screen, event windows you can set aside, pinned wars and building sites, and tips on the loading plate.
+
 [new 0.154]
 voice = Engine
 text = New in 0.154: a first rebalance for play. Habits of living fall in 12 years, not 25, so a realm no longer reads as starving for decades on wages that still feed it; speed 5 runs a year in about two seconds; and the figures tuned for play sit on one balance sheet.

@@ -153,14 +153,14 @@
     const H = trendOf(6), L = (s.series || []).slice(-H.length).map(x => x[1]), c = [];
     if (H.length >= 3 && L.length === H.length) {
       const dl = (L[L.length - 1] - L[0]) / Math.max(1, Math.abs(L[0])), dh = H[H.length - 1] - H[0], n = H.length - 1;
-      if (dl > 0.05 && dh > 0.03) c.push([dh * 4 + dl, "In " + n + " years your " + s.line.toLowerCase() + " rose " + Math.round(dl * 100) + "% while hunger went from " + pct(H[0]) + " to " + pct(hu) + ": the surplus is coming out of bread."]);
-      else if (dl < -0.05 && dh < -0.03) c.push([-dh * 3, "In " + n + " years your " + s.line.toLowerCase() + " fell " + Math.round(-dl * 100) + "% while hunger went from " + pct(H[0]) + " to " + pct(hu) + ": what the realm no longer takes, its people eat."]);
+      if (dl > 0.05 && dh > 0.03) c.push([dh * 4 + dl, "In " + n + " years your " + s.line.toLowerCase() + " rose " + Math.round(dl * 100) + "% while want went from " + pct(H[0]) + " to " + pct(hu) + ": the surplus is coming out of bread."]);
+      else if (dl < -0.05 && dh < -0.03) c.push([-dh * 3, "In " + n + " years your " + s.line.toLowerCase() + " fell " + Math.round(-dl * 100) + "% while want went from " + pct(H[0]) + " to " + pct(hu) + ": what the realm no longer takes, its people eat."]);
     }
     if (cl - og > 0.2) c.push([cl - og, "The exploited see what is done to them, clarity " + cl.toFixed(2) + ", but are not yet bound together, organisation " + og.toFixed(2) + ": anger without a body."]);
     else if (og - cl > 0.2) c.push([og - cl, "The exploited are organised, " + og.toFixed(2) + ", beyond what they yet see, " + cl.toFixed(2) + ": a body that whoever names its enemy can lead."]);
     else if (cl > 0.5 && og > 0.5) c.push([Math.min(cl, og), "The exploited see clearly and are organised: the order now stands only as long as strain stays low."]);
-    if (hu > 0.3 && un < hu / 3) c.push([hu - un, "Hunger reaches " + pct(hu) + " but unrest only " + pct(un) + ": want has not yet found its words."]);
-    else if (un > 0.2 && hu < un / 3) c.push([un - hu, "Unrest stands at " + pct(un) + " with hunger at " + pct(hu) + ": this anger is about who rules, not about bread."]);
+    if (hu > 0.3 && un < hu / 3) c.push([hu - un, "Want reaches " + pct(hu) + " but unrest only " + pct(un) + ": it has not yet found its words."]);
+    else if (un > 0.2 && hu < un / 3) c.push([un - hu, "Unrest stands at " + pct(un) + " with want at " + pct(hu) + ": this anger is about who rules, not about bread."]);
     const R = strainAt();
     // a strain reading weighs less than a relation between two figures: the meter already shows it
     if (R && R.near >= 0.6) c.push([0.3 * Math.min(1, R.near) + (R.open ? 0.15 : 0), strainSaid(R).replace(/^./, x => x.toUpperCase()) + (R.top ? ", fed most by " + R.top : "") + "."]);
@@ -220,7 +220,7 @@
     h += brewingHTML();
     meterJuice = true; meterTop = null;
     h += '<div class="feeding"><h3>The contradictions you are feeding' + qm("The contradictions you are feeding", "Worst of your realm. When strain is high and clarity meets organisation, expect a crisis. Every lever that raises your line also feeds these. When they break, your reign ends and you go on as whoever takes power. Hover or tap a name for what makes it and where it is worst.") + '</h3><div class="meters">' +
-      meter(tt("hunger", "hunger"), avg(15), S("instab-hunger"), pct(avg(15)) + spark(trendOf(6), false, true, "Hunger"), ['data-figopen="hunger"', "what makes it"]) +
+      meter(tt("hunger", "want"), avg(15), S("instab-hunger"), pct(avg(15)) + spark(trendOf(6), false, true, "Want"), ['data-figopen="hunger"', "what makes it"]) +
       meter(tt("unrest", "unrest"), avg(4), S("instab-unrest"), pct(avg(4)) + spark(trendOf(2), false, true, "Unrest"), ['data-figopen="unrest"', "what makes it"]) +
       meter(tt("strain", "strain"), Math.min(1, strain / 4), S("instab-strain"), strain.toFixed(2) + spark(trendOf(5, "max"), false, false, "The worst strain"), goLever(s.levers[0][0])) +
       (cap[0] === 2 ? meter(tt("encirclement", "encirclement"), worst(17), S("conflict"), pct(worst(17)) + (worst(17) > 0.5 ? " · blockaded" : ""), ['data-sub-go="war"', "War"]) + meter(tt("caste", "caste"), Math.min(1, worst(16) / 0.24), S("instab-caste"), pct(Math.min(1, worst(16) / 0.24)), s.levers.some(l => l[0] === "Equality") ? goLever("Equality") : null) : "") +

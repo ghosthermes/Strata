@@ -32,6 +32,13 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     check(w + ': the tip is out of sight once the world is made', !(await p.isVisible('#loadtip')), null);
     await p.click('#begin'); await p.waitForTimeout(400);
     const fr = await box('#frame'), map0 = await box('#map');
+    // (item 554) the risk block leads with gauges and badges; its prose is folded, and stays as the player left it
+    await p.evaluate(() => strataPanel.open('realm', 'overview')); await p.waitForTimeout(250);
+    const risk = await p.evaluate(() => { const r = document.querySelector('#pane-realm .risk'); if (!r) return null; const d = r.querySelector('details.rread'); return { fig: !!r.querySelector('.riskhead > .fig'), badges: r.querySelectorAll('.rbadge').length, open: d && d.open, words: d ? d.querySelector('div').textContent.length : 0, shown: [...r.children].filter(x => x.tagName !== 'DETAILS').map(x => x.textContent).join(' ').length }; });
+    check(w + ': the risk block leads with a figure and badges, its prose folded', !!risk && risk.fig && risk.badges >= 1 && risk.open === false && risk.words > 60 && risk.shown < 260, risk);
+    if (risk) { await p.click('#pane-realm details.rread > summary'); await p.waitForTimeout(200); await p.evaluate(() => window.__strata.month()); await p.waitForTimeout(300);
+      check(w + ': unfolded, it stays unfolded when the month turns', await p.evaluate(() => { const d = document.querySelector('#pane-realm details.rread'); return !!d && d.open; }), null); }
+
     // politics over the whole map
     for (const s of ['causes', 'classes', 'laws', 'hegemony']) {
       await p.evaluate(s => strataPanel.open('realm', s), s); await p.waitForTimeout(250);
@@ -66,10 +73,12 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
         const pin = await p.$eval('#pins button[data-alert]', x => x.dataset.alert), ob = await box('#outliner'), ck = await box('#clock');
         const cardUp = !(await p.$eval('#card', c => c.hidden));
         if (!cardUp) {
-          await p.click('#pins button.ph'); await p.waitForTimeout(120);
+          // (pressed in the page: at speed 5 the pins are redrawn faster than a pointer settles)
+          const press = sel => p.evaluate(sel => { const x = document.querySelector(sel); if (x) x.click(); }, sel);
+          await press('#pins button.ph'); await p.waitForTimeout(120);
           const folded = await p.$eval('#pins section', x => x.querySelectorAll('button').length);
-          await p.click('#pins button.ph'); await p.waitForTimeout(120);
-          await p.click('#pins button[data-alert]'); await p.waitForTimeout(250);
+          await press('#pins button.ph'); await p.waitForTimeout(120);
+          await press('#pins button[data-alert]'); await p.waitForTimeout(250);
           pinsOk = [ob.y >= ck.b - 2 && ob.r > fr.r - 40, folded === 1, await p.evaluate(() => strataPanel.at()) === 'realm:' + pin];
           await p.evaluate(() => strataPanel.close());
         }
@@ -99,6 +108,16 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
       const o = await p.$('#card [data-opt]:not([disabled])');
       if (o) await o.click(); else await p.keyboard.press('Escape');
       await p.waitForTimeout(150);
+    }
+    // (which news the years bring is the world's luck; the Realm page can always open one event's window)
+    if (!seen.news) {
+      for (let k = 0; k < 6 && !(await p.$eval('#card', c => c.hidden)); k++) { const o = await p.$('#card [data-opt]:not([disabled])'); if (o) await o.click(); else await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
+      await p.evaluate(() => { strataPanel.open('realm', 'overview'); }); await p.waitForTimeout(250);
+      await p.evaluate(() => { const b = document.querySelector('#pane-realm [data-ev]'); if (b) b.click(); }); await p.waitForTimeout(300);
+      const st = await p.evaluate(() => { const c = document.getElementById('card'), bar = c.querySelector('.evbar'); return { up: !c.hidden, float: c.classList.contains('float'), text: bar ? bar.querySelector('b').textContent : null, min: !!c.querySelector('.evbar .xmin') }; });
+      if (st.up && st.float && st.text === 'News' && st.min) seen.news = st;
+      check(w + ': an event\'s window opened from the Realm page carries the News strip', !!seen.news, st);
+      await p.keyboard.press('Escape'); await p.waitForTimeout(150);
     }
     check(w + ': a window that holds the clock and a piece of news were both seen', !!seen.hold && !!seen.news, Object.keys(seen));
     check(w + ': the outliner pins what is under way; a group folds; a pin opens its page', !!pinsOk && pinsOk.every(Boolean), pinsOk);

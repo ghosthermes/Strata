@@ -116,9 +116,13 @@
     const P = b.pools; if (!P) return "";
     const [pools, put, raised, sites] = P, has = pools.some((v, k) => k > 0 && v >= 0.5) || sites.length || raised;
     if (!has) return "";
-    const who = pools.map((v, k) => k > 0 && (v >= 0.5 || put[k] >= 0.5) ? OWNER_NAMES[k] + (k === 1 ? " holds " : " hold ") + Math.round(v) + " (put in " + Math.round(put[k]) + " last year)" : "").filter(Boolean).join("; ");
+    // (item 554) figures as tiles, the one verdict as a badge, in place of the sentence that held them
+    const tile = (label, v) => "<div><small>" + label + '</small><b class="fig">' + v + "</b></div>";
+    const tiles = pools.map((v, k) => k > 0 && (v >= 0.5 || put[k] >= 0.5) ? tile(esc(OWNER_NAMES[k]) + (k === 1 ? " holds" : " hold"), Math.round(v)) + tile("put in last year", Math.round(put[k])) : "").join("") + tile("levels raised", raised || 0);
+    const eaten = !sites.length && pools.some((v, k) => k > 0 && v >= 0.5 && v >= 4.9 * put[k]);
     return '<div><h3>' + tt("pools", "The owners' building") + qm("The owners' building", POOLS_HELP) + "</h3>" +
-      '<div class="readout">' + rich((who ? cap1(who) + ". " : "") + (raised ? "This realm's owners have raised " + raised + " level" + (raised === 1 ? "" : "s") + " of their own so far." : "They have raised nothing of their own yet.") + (sites.length ? "" : pools.some((v, k) => k > 0 && v >= 0.5 && v >= 4.9 * put[k]) ? " Their pool is full and nothing here is short enough to build for: what they put by now is eaten." : "")) + "</div>" +
+      '<div class="stats tiles">' + tiles + "</div>" +
+      (eaten ? '<div class="rbadges"><span class="rbadge" style="--c:var(--orange)" title="' + esc("Their pool is full and nothing here is short enough to build for: what they put by now is eaten.") + '">pool full: what they put by is eaten</span></div>' : "") +
       (sites.length ? '<div class="works">' + sites.map(([i, g, o, done, months]) => '<div class="work"><div class="wh wrap"><span><b>' + esc(world.buildings[g][0]) + "</b> in " + esc(world.regions[i].name) + "</span><small>" + done.toFixed(1) + " of " + months + " months · " + esc(OWNER_NAMES[o]) + "'s</small></div><div class=\"gbar\" style=\"width:100%\"><i style=\"width:" + Math.round(done / months * 100) + '%;background:var(--aqua)"></i></div></div>').join("") + "</div>" : "") + "</div>";
   }
   // A realm nobody plays keeps a statute book of its own (0.54): what is in force there, and
@@ -216,7 +220,7 @@
     if (org || clar) out.push(ex + ": " + [org ? "organisation " + sgn(org) : "", clar ? "clarity " + sgn(clar) : ""].filter(Boolean).join(", ") + " points");
     const T = ["gather", "danger", "skill", "hold"]; const tm = T.map((k, n) => [k, pts(a.temp[n], b.temp[n])]).filter(([, x]) => x);
     if (tm.length) out.push(tm.map(([k, x]) => k + " " + sgn(x)).join(", "));
-    if (un) out.push("unrest " + sgn(un) + " points"); if (hu) out.push("hunger " + sgn(hu) + " points");
+    if (un) out.push("unrest " + sgn(un) + " points"); if (hu) out.push("want " + sgn(hu) + " points");
     const da = a.drift ? a.drift[0] : 0, db = b.drift ? b.drift[0] : 0;
     if (Math.abs(db - da) >= 0.01 && (b.drift || a.drift)) out.push("skilled drift " + pct(da) + " to " + pct(db) + " toward " + creedName((b.drift || a.drift)[1]));
     if (!out.length) out.push("little changes here in " + d.years + " years");
@@ -255,9 +259,10 @@
   }
   function queueHTML() {
     const b = F.build; if (!b || !started) return "";
-    const [HANDS, SITES, QUEUE] = world.plantK, s = F.seat, full = b.sites.length >= QUEUE;
+    // (item 571: the builders work more sites at once the more regions the realm holds)
+    const [HANDS, , QUEUE] = world.plantK, SITES = b.at || world.plantK[1], s = F.seat, full = b.sites.length >= QUEUE;
     const hcol = v => v >= 0.95 ? "green" : v >= 0.5 ? "yellow" : "orange", mode = s && F.r[s.region] ? F.r[s.region][0] : 4;
-    let h = '<div style="min-width:0"><h3>' + tt("construction", "Construction") + qm("Construction", "Your realm's builders work " + SITES + " sites at a time, in the order shown. A site is paid for month by month and eats tools, ore and fuel; short of those it stands half idle. The queue holds " + QUEUE + " orders. ▲ builds an order first, ✕ strikes it. Works (granary, road, port, workshop quarter, school, fort) do not wait in this queue: each region raises up to two of its own at a time, and they are listed here under the sites while they rise.") + "</h3>";
+    let h = '<div style="min-width:0"><h3>' + tt("construction", "Construction") + qm("Construction", "Your realm's builders work " + SITES + " sites at a time, in the order shown, and more as the realm holds more regions. A site is paid for month by month and eats tools, ore and fuel; short of those it stands half idle. The queue holds " + QUEUE + " orders. ▲ builds an order first, ✕ strikes it. Works (granary, road, port, workshop quarter, school, fort) do not wait in this queue: each region raises up to two of its own at a time, and they are listed here under the sites while they rise.") + "</h3>";
     // works rising anywhere in the realm belong in this box too (0.36: they were begun from here and then nowhere to be seen)
     const rising = []; for (const [i, ws] of b.works || []) ws.forEach((w, k) => { if (w[1] >= 0) rising.push([i, k, w[1], w[2]]); });
     h += '<div class="lh2"><span>sites at work <b>' + Math.min(SITES, b.sites.length) + " of " + SITES + "</b></span><span>on order <b" + (full ? ' style="color:var(--red)"' : "") + ">" + b.sites.length + " of " + QUEUE + "</b></span><span>works rising <b>" + rising.length + "</b></span></div>";
@@ -410,7 +415,8 @@
       ? (fund >= 1 || mean >= 1 ? "Your capital has " + Math.round(fund).toLocaleString() + " waiting to go abroad, about " + Math.round(mean).toLocaleString() + " a year. " : "Your capital finds work at home: nothing is waiting to go abroad. ") + (raised ? "It has raised " + raised + " level" + (raised === 1 ? "" : "s") + " abroad" + (sites ? ", " + sites + " on order now." : ".") : sites ? sites + " level" + (sites === 1 ? " is" : "s are") + " on order abroad." : "It has built nothing abroad yet.")
       : "Your order does not let capital own: nothing of yours goes abroad.";
     return '<div class="borders"><div class="lh2"><span>' + tt("capital abroad", "Capital abroad") + qm("Capital abroad", ABROAD_HELP) + "</span></div>" +
-      '<small class="muted">' + rich(line) + "</small>" +
+      // (item 554) what waits, what goes each year and what stands abroad, as tiles; the sentence stays where there is nothing to count
+      (exports && (fund >= 1 || mean >= 1 || raised || sites) ? '<div class="stats tiles four">' + [["waiting to go", Math.round(fund).toLocaleString()], ["goes a year", Math.round(mean).toLocaleString()], ["levels abroad", raised || 0], ["on order", sites || 0]].map(([l, v]) => "<div><small>" + l + '</small><b class="fig">' + v + "</b></div>").join("") + "</div>" : '<small class="muted">' + rich(line) + "</small>") +
       shown.map(([q, mine, theirs, hm, ht, would, wronged, subj]) => {
         const words = [];
         if (mine || hm > 0.05) words.push((mine ? (subj ? "yours builds there: your subject" : "yours builds there") : "yours holds") + (hm > 0.05 ? (mine ? ", holds " : " ") + hm.toFixed(1) + " levels" + (mine ? "" : " there") : ""));
@@ -423,8 +429,8 @@
   const HAND_NAMES = ["Hard levy", "Levy", "Left alone", "Subsidy", "Heavy subsidy"], HAND_BTN = ["Levy×2", "Levy", "Leave", "Aid", "Aid×2"];
   // what each good is for: [with more of it than the realm asks for, with less]
   const GOOD_FOR = [
-    ["hunger falls", "hunger rises"],
-    ["people are warm: hunger falls a little, and the works turn out more", "people are cold: hunger rises a little, and the works turn out less"],
+    ["want falls", "want rises"],
+    ["people are warm: want falls a little, and the works turn out more", "people are cold: want rises a little, and the works turn out less"],
     ["the works turn out more", "the works turn out less"],
     ["unrest cools", "unrest grows"],
     ["the works turn out more", "the works turn out less"],

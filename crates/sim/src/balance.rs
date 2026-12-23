@@ -50,6 +50,12 @@ sheet!(
     buyoff_cut,
     repress_cut,
     closed_borders_tools,
+    buyoff_cost_base,
+    buyoff_cost_strength,
+    repress_cost_base,
+    repress_cost_strength,
+    sites_base,
+    sites_per_region,
 );
 
 const SOURCE: &str = include_str!("../data/balance.txt");

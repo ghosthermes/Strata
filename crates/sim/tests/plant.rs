@@ -1,7 +1,7 @@
 //! Buildings: counted where the player rules, neutral until she builds, and worth building.
 use strata_sim::goods::{GRAIN, N, TOOLS};
 use strata_sim::history::Sim;
-use strata_sim::plant::{pit, DEFS, HANDS, HOUSED, QUEUE, SITES};
+use strata_sim::plant::{pit, sites_for, DEFS, HANDS, HOUSED, QUEUE, SITES};
 use strata_sim::society::{ClassKind, Mode};
 use strata_sim::world::generate;
 
@@ -502,4 +502,39 @@ fn other_rulers_pay_for_what_they_push_and_levy_when_short() {
     let hand = short.polities[p].purse.hand;
     assert!(hand.iter().all(|h| *h <= 0) && hand.iter().filter(|h| **h < 0).count() == 1 && hand[GRAIN] == 0, "a ruler short of money did not levy one good and spare bread: {hand:?}");
     assert!(short.polities[p].purse.treasury > 1.0, "the levy brought nothing in");
+}
+
+/// A realm works more sites at once as it holds more regions (item 571: it was two whatever the
+/// realm's size, so a wide realm's treasury had nothing to buy).
+#[test]
+fn a_wider_realm_works_more_sites_at_once() {
+    assert_eq!(sites_for(1), SITES, "a one-region realm builds as it always did");
+    assert_eq!(sites_for(3), 3);
+    assert_eq!(sites_for(9), 5);
+    assert_eq!(sites_for(31), 12);
+    for n in 1..40 {
+        assert!(sites_for(n + 1) >= sites_for(n));
+    }
+    // and in play: the widest seat on offer raises more levels in a season than SITES allows
+    let mut best: Option<(Sim, i32, usize)> = None;
+    for seed in 1..=12u64 {
+        let Some((sim, start)) = seated_in(seed, Mode::Capitalist, 120) else { continue };
+        let n = sim.realm().len();
+        if best.as_ref().map_or(true, |b| n > b.2) {
+            best = Some((sim, start, n));
+        }
+    }
+    let (mut sim, start, n) = best.expect("a capitalist seat");
+    assert!(sites_for(n) > SITES, "no seat wide enough to judge by: {n} regions");
+    sim.seat.as_mut().unwrap().sites.clear();
+    sim.seat.as_mut().unwrap().treasury = 5000.0;
+    let home = sim.seat.as_ref().unwrap().region;
+    for _ in 0..sites_for(n) + 2 {
+        assert!(sim.order_building(GRAIN, home));
+    }
+    for m in 0..3 {
+        sim.month(start + 1, m);
+    }
+    let raised = sim.seat.as_ref().unwrap().raised as usize;
+    assert!(raised > SITES, "a realm of {n} regions raised {raised} levels in a season");
 }
