@@ -1709,7 +1709,7 @@
   // (24-projection.js, Raven 12 Dec: a preview alone was "kinda useless"); the night can be
   // softer; and the interface takes a text size, a denser layout and a calm mode with less
   // motion. Kept on this device.
-  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1 };
+  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1, corona: 2 };
   try { Object.assign(VIEW, JSON.parse(localStorage.getItem("strata-view") || "{}")); } catch (e) {}
   function viewApply() {
     const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis);
@@ -1733,6 +1733,7 @@
       '<h3>Projection</h3><div class="row" id="vw-proj">' + PROJS.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '"' + (flat || noGL ? " disabled" : "") + ">" + t + "</button>").join("") + "</div>" +
       '<div class="muted small">' + esc(noGL ? "This browser cannot draw the other projections (it lacks WebGL 2)." : flat ? "This save is from before the world was round. Its map stays flat." : !LOOP || !W ? "The map takes this shape when a game opens. Kept on this device." : "Towns, names and clicks follow the shape chosen. Also in the map's list of views. Kept on this device.") + "</div>" +
       '<details class="rread"><summary>What each one does</summary><div class="muted">' + esc("The play map's own keeps every tile the same size and has no edge. The globe shows the world round. The plain rectangle and the Mercator are an atlas's: one grid, poles stretched wide.") + "</div></details>" +
+      '<div class="row"><span class="muted">' + esc("Globe's corona") + "</span>" + opt("corona", 0, "Off") + opt("corona", 1, "Faint") + opt("corona", 2, "As made") + opt("corona", 3, "Blazing") + "</div>" +
       (world && world.geo ? '<h3>Names on the map</h3><div class="row">' + opt("geo", 1, "Realms, seas, ranges and rivers") + opt("geo", 0, "Realms only") + "</div>" : "") +
       '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="row"><span class="muted">Pointer light</span>' + opt("lamp", 1, "On") + opt("lamp", 0, "Off") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
       '<h3>Interface</h3><div class="row"><span class="muted">Text</span>' + opt("uis", 0.9, "Smaller") + opt("uis", 1, "As made") + opt("uis", 1.15, "Larger") + opt("uis", 1.3, "Largest") + "</div>" +

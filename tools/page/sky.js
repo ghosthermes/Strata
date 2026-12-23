@@ -45,7 +45,19 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(fell && d.falling && !e.falling, 'a star falls and is gone inside two and a half seconds');
   await p.evaluate(() => STRATA_BENCH.skyCalm(true)); await p.waitForTimeout(200);
   ok((await sky()).quiet, 'calm motion lets no star fall');
-  await p.evaluate(() => STRATA_BENCH.skyCalm(false));
+  // (item 748) the corona drifts in slow steps, and calm motion holds it: its clock reads nought
+  const tm = await p.evaluate(() => STRATA_BENCH.skyState().tm);
+  ok(tm === 0, `calm motion holds the corona still (its clock reads ${tm})`);
+  await p.evaluate(() => STRATA_BENCH.skyCalm(false)); await p.waitForTimeout(700);
+  const tm2 = await p.evaluate(() => STRATA_BENCH.skyState().tm);
+  ok(tm2 > 0 && Math.abs(tm2 * 4 - Math.round(tm2 * 4)) < 1e-6, `out of calm it moves in quarter-second steps (${tm2})`);
+  // the corona's setting: four choices on the View page, and the brightest lights far more of the sky than none
+  const lit = () => p.evaluate(() => { const c = document.getElementById('proj'), g = document.createElement('canvas'); g.width = c.width; g.height = c.height; const x = g.getContext('2d'); x.drawImage(c, 0, 0); const d = x.getImageData(0, 0, g.width, g.height).data; let n = 0; for (let i = 0; i < d.length; i += 16) n += d[i] + d[i + 1] + d[i + 2]; return n; });
+  await p.evaluate(() => { STRATA_BENCH.skyStill(true); STRATA_BENCH.corona(0); }); await p.waitForTimeout(500); const l0 = await lit();
+  await p.evaluate(() => STRATA_BENCH.corona(2)); await p.waitForTimeout(500); const l2 = await lit();
+  await p.evaluate(() => STRATA_BENCH.corona(3)); await p.waitForTimeout(500); const l4 = await lit();
+  ok(l2 > l0 * 1.002 && l4 > l2 * 1.01, `the corona grows with its setting (off ${l0}, as made ${l2}, blazing ${l4})`);
+  await p.evaluate(() => { STRATA_BENCH.corona(2); STRATA_BENCH.skyStill(false); });
   // a new theme draws the plate again, in its inks
   const th = await p.evaluate(() => { const t = strataIcons.themes(); return Array.isArray(t) ? t : Object.keys(t); });
   await p.evaluate(n => strataIcons.theme(n), th.find(n => n !== 'Pigment') || th[1]); await p.waitForTimeout(700);
