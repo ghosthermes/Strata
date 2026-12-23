@@ -620,9 +620,9 @@ void main() {
   // an old save's flat map, which has no sphere under it)
   // The sky's one live touch: now and then a star falls, outside the globe, and is gone in under
   // a second. None while the page is calm, hidden or set to no effects, or asks for less motion.
-  // the corona's settings (View): off, faint, as made, blazing, aether; each is how far it
+  // the corona's settings (View): off, faint, as made, blazing; each is how far it
   // reaches, how bright, how many motes, and whether the aether's cold inks and streamers are on
-  const CORONA = [[0, 0, 0, 0], [0.55, 0.6, 0.4, 0], [1, 1, 1, 0], [2.4, 1.25, 2.4, 0], [4.2, 1.35, 4, 1]];
+  const CORONA = [[0, 0, 0, 0], [0.55, 0.6, 0.4, 0], [1, 1, 1, 0], [2.4, 1.25, 2.4, 0]];   // (a fifth, the aether, is being drawn: uCor.w waits for it)
   function skyQuiet() { return !PJ || PJ.mode !== 0 || VIEW.sky === false || VIEW.calm || SKY.still || document.hidden || (typeof JU !== "undefined" && JU.lvl === 0) || matchMedia("(prefers-reduced-motion: reduce)").matches; }
   function skyFall() {
     // it starts outside the globe's disc, somewhere in the box
