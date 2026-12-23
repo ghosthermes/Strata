@@ -110,6 +110,15 @@ await p.evaluate(()=>STRATA_BENCH.projSet(''));
 // while it still held the old one, so for a frame the globe showed other lands at another size
 {const cx=await b.newContext({viewport:{width:1280,height:720}}),p=await cx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+path.resolve(__dirname,'../../out/game/strata.html')+'?bench');await p.waitForSelector('#begin',{timeout:60000});await p.waitForTimeout(600);await p.evaluate(()=>STRATA_BENCH.projSet('globe'));await p.waitForTimeout(2500);
  const m=await (await p.$('#map')).boundingBox();await p.mouse.move(m.x+m.width/2,m.y+m.height/2);const a=await p.evaluate(()=>STRATA_BENCH.proj());
+ // item 847 (Raven, 23 Dec: "the 2d map name signposts flicker and reposition during map movements too eagerly. the repositioning
+ // is good but should happen less frequently"): through a turn a name keeps the spot it has; all are settled again at rest
+ {const turn=async st=>{await p.evaluate(v=>STRATA_BENCH.signStick(v),st);await p.waitForTimeout(900);const s0=await p.evaluate(()=>STRATA_BENCH.signStat());
+   await p.mouse.move(m.x+m.width/2,m.y+m.height/2);await p.mouse.down();for(let k=1;k<=60;k++){await p.mouse.move(m.x+m.width/2+k*6,m.y+m.height/2+Math.sin(k/8)*100);await p.waitForTimeout(30)}
+   const s1=await p.evaluate(()=>STRATA_BENCH.signStat());for(let k=60;k>=0;k-=6)await p.mouse.move(m.x+m.width/2+k*6,m.y+m.height/2);await p.mouse.up();await p.waitForTimeout(1200);
+   return s1.moves+s1.flips-s0.moves-s0.flips};
+  const was=await turn(false),is=await turn(true),n=await p.evaluate(()=>STRATA_BENCH.signs().length);
+  ok(is<=Math.max(3,was/2)&&n>=1,'globe names: through a turn far fewer change spot or blink than when each paint settled them afresh ('+was+' before, '+is+' now, '+n+' standing at rest)');
+  await p.mouse.move(m.x+m.width/2,m.y+m.height/2)}
  for(const d of [-300,-300,-300,300,300,300,300]){await p.mouse.wheel(0,d);await p.waitForTimeout(700)}
  await p.mouse.down();for(let k=1;k<=10;k++)await p.mouse.move(m.x+m.width/2+k*12,m.y+m.height/2);await p.mouse.up();await p.waitForTimeout(2500);
  const z=await p.evaluate(()=>STRATA_BENCH.proj());
