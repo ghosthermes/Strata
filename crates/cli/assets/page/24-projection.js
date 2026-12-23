@@ -378,8 +378,54 @@ void main() {
     gl.uniform3fv(u("uBg"), c3("deep")); gl.uniform3fv(u("uRim"), c3("line2"));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     PJ.frames = (PJ.frames || 0) + 1;
+    pjSigns();
     if (BENCH) { gl.finish(); const dt = performance.now() - tp0; PJ.ms = (PJ.ms || 0) + dt; PJ.up = (PJ.up || 0) + (dirty0 & 4 ? 1 : 0); }
   }
+  // ---- signposts: the map's names on a projected map (item 766) ----
+  // Raven, 22 Dec: "theres odd map text distortion on globe mode. find a fix, perhaps making the
+  // labels 2d signposts". A name lettered on the plane was set through the inverse of the
+  // projection's bend at its middle, which holds for a mark a few pixels wide and not for a word:
+  // its ends curled over the sphere. So the names are not on the plane at all here. atlasNames
+  // hands each one over (pjSign) and they are lettered flat on a canvas over the projection, each
+  // pinned to its place on the world: none behind the globe, fading toward its rim, and none over
+  // another, in the order handed over (your realm, the larger realms, the waters, the regions).
+  function pjSign(tx, ty, dys, parts, o) {
+    if (!PJ.signs) PJ.signs = new Map();
+    const key = parts[0][0] + "|" + Math.round(tx * 4) + "|" + Math.round(ty * 4); if (PJ.signs.has(key)) return;
+    const ll = pjPlaneLL(tx, ty);
+    PJ.signs.set(key, { lon: ll[0], lat: ll[1], dys, parts, o });
+  }
+  const PJ_RIM = 0.97, PJ_FADE = 0.14;   // (of the globe's radius: past the first no name, the second is how wide the fade is)
+  function pjSigns() {
+    let cv = PJ.signCv;
+    if (!cv) { cv = PJ.signCv = document.createElement("canvas"); cv.id = "projsign"; cv.setAttribute("aria-hidden", "true"); PJ.gl.cv.after(cv); }
+    const dpr = window.devicePixelRatio || 1, w = Math.round(PJ.sw * dpr), h = Math.round(PJ.sh * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, PJ.sw, PJ.sh);
+    g.textAlign = "left"; g.textBaseline = "middle"; g.lineJoin = "round";
+    const placed = [], hit = (q, b) => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3], shown = [];
+    for (const s of (PJ.signs || []).values()) {
+      const at = pjLLScreen(s.lon, s.lat); if (!at) continue;
+      let fade = 1;
+      if (PJ.mode === 0) { const r = Math.hypot(at[0] - PJ.sw / 2, at[1] - PJ.sh / 2) / PJ.S; if (r > PJ_RIM) continue; fade = Math.min(1, (PJ_RIM - r) / PJ_FADE); }
+      if (at[0] < -40 || at[1] < -40 || at[0] > PJ.sw + 40 || at[1] > PJ.sh + 40) continue;
+      const o = s.o, X = Math.round(at[0]);
+      if (o.block) { placed.push([X - o.block, at[1] - o.block, X + o.block, at[1] + o.block]); continue; }
+      g.font = o.font; if ("letterSpacing" in g) g.letterSpacing = o.space;
+      const ws = s.parts.map(p => g.measureText(p[0]).width), tw = ws.reduce((a, b) => a + b, 0), hh = o.hh || 11, box = y => [X - tw / 2 - 7, y - hh, X + tw / 2 + 7, y + hh];
+      let Y = s.dys.map(d => Math.round(at[1] + d)).find(y => !placed.some(q => hit(q, box(y))));
+      if (Y == null) { if (!o.must) continue; Y = Math.round(at[1] + s.dys[Math.min(1, s.dys.length - 1)]); }
+      // (a name whose end would hang past the globe's edge, over the dark, is left out)
+      if (PJ.mode === 0 && !o.must && Math.max(Math.hypot(X - tw / 2 - PJ.sw / 2, Y - PJ.sh / 2), Math.hypot(X + tw / 2 - PJ.sw / 2, Y - PJ.sh / 2)) > PJ.S * 0.99) continue;
+      placed.push(box(Y)); shown.push([s.parts[0][0], X, Y, tw, fade]);
+      g.globalAlpha = (o.alpha == null ? 1 : o.alpha) * fade; g.strokeStyle = "rgba(0,0,0," + (o.sa || 0.8) + ")"; g.lineWidth = o.lw || 3;
+      let x = X - tw / 2;
+      s.parts.forEach((p, i) => { g.strokeText(p[0], x, Y); g.fillStyle = p[1]; g.fillText(p[0], x, Y); x += ws[i]; });
+    }
+    g.globalAlpha = 1; PJ.shown = shown;
+  }
+  // (each name shown: its words, where its middle stands in the box, its width and how far it has faded)
+  if (BENCH) BENCH.signs = () => (PJ && PJ.shown || []).map(s => s.slice());
   // (the chosen projection follows the world: on once a world of the Ground is laid out, off for
   // an old save's flat map, which has no sphere under it)
   function pjFrame() {
