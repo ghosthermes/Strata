@@ -46,7 +46,7 @@
     while (f < SAVE_FORMAT) { d = SAVE_STEPS[f](d); if (d.f !== f + 1) return "This save could not be brought up to date. This is a bug: please report it where you got the game."; f = d.f; }
     return d;
   }
-  function saveCode() { return "STRATA." + b64.to(JSON.stringify({ f: SAVE_FORMAT, v: VERSION, e: ENGINE, g: bootGen, m: RAW.map_print() >>> 0, k: worldSum(), bal: sheetNow(), seed, seat: bootSeat, era, log: LOG, st: storyState() })); }
+  function saveCode() { return "STRATA." + b64.to(JSON.stringify({ f: SAVE_FORMAT, v: VERSION, e: ENGINE, g: bootGen, m: RAW.map_print() >>> 0, k: worldSum(), bal: sheetNow(), seed, seat: bootSeat, sa: seatAt, era, log: LOG, st: storyState() })); }
   let autosaveWarned = false;
   // ---------- the game to continue (item 559) ----------
   // Raven, 22 Dec 2026: "players trying to return to their last played saves will instead be
@@ -148,7 +148,7 @@
     seed = d.seed; era = d.era | 0; sel = -1;
     const wasBlank = blank;   // (item 559) loaded from the title menu: the frame has not been sized yet
     const hasGen = d.g >= 1 && d.g <= RAW.gen();
-    boot(d.seat, hasGen ? d.g : RAW.gen());
+    boot(seatOf(d), hasGen ? d.g : RAW.gen()); bootSeat = d.seat >= 0 ? d.seat | 0 : -1;   // (the game still has no seat of its own: its link and its reigns say so)
     try { for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); } }
     catch (e) {
       if (broken) throw e;   // the engine stopped: its own card says so, and the autosave is untouched
