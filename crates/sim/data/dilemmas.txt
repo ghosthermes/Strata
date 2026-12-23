@@ -55,7 +55,7 @@ cooldown = 12
 voice = ex vanguard
 title = A preacher says the land was stolen
 text = A wandering preacher draws crowds near {region}. The sermon is simple: the fields were common once, and the lords' charters are forgeries.
-option = Endow a rival shrine | 70 | info -0.13, ruling.org +0.05 | The lords of {region} endowed a shrine to preach obedience.
+option = Endow a rival shrine | 70 | info -0.13, ruling.org @rival_shrine_unity | The lords of {region} endowed a shrine to preach obedience.
 option = Burn the preacher | 15 | ex.org +0.1, info -0.048, tribute +0.06 | A preacher was burned at {region}. The sermon outlived him.
 option = Let the crowds hear it | 0 | info +0.08 | The preacher at {region} was left to speak.
 
@@ -572,7 +572,7 @@ voice = ex aware
 title = Arrivals at the gates
 text = Families from beyond the border are camped outside {region}, more every week. Some fled a war, some heard there was work. They are asking to be let in for good.
 option = House them | 150 | hunger -0.2, v +0.04 | The granaries of {region} were opened to the newcomers camped at its gates.
-option = Set them to work | 0 | v +0.14, w -0.15 | The newcomers at {region} were taken on at whatever the works would pay.
+option = Set them to work | 0 | v +0.14, w @arrivals_work_wage | The newcomers at {region} were taken on at whatever the works would pay.
 option = Turn them back | 20 | sendback +0.8, v +0.09, militia +0.2 | The newcomers at {region} were marched back to the border.
 option = Let them find their own way | 0 | | The newcomers at {region} were left to find work and bread as they could.
 

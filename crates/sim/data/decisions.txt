@@ -181,7 +181,7 @@ label = Settle the new lands
 cost = 150
 cooldown = 12
 # (item 418, release 2: settlers go from a fuller region of the realm to the emptiest, `Sim::send_settlers`)
-effects = settle +0.2, capacity +0.15, tools +0.08
+effects = settle +0.2, capacity +0.15, tools @settle_tools
 text = Wagons of settlers left the crowded villages around {region} for the realm's open land.
 
 [engineers]

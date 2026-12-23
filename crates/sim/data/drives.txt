@@ -17,8 +17,8 @@ through = press
 years = 5
 posts = 3
 cost = 40
-info = 0.6
-skill = 4
+info = @literacy_info
+skill = @literacy_skill
 help = Primers, night classes and reading rooms: the ruled learn to read, and read the news for themselves.
 
 [revival]
@@ -28,7 +28,7 @@ through = temple
 years = 5
 posts = 2
 cost = 30
-propaganda = 3.5
+propaganda = @revival_propaganda
 help = A mission through the parishes: the creed preached again, loud, in every village where it has a house.
 
 [rectification]

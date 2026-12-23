@@ -287,7 +287,7 @@ kind = reaction
 group = The cadre's share
 stance = 0.9 -0.6 -0.2
 creeds = levellers -0.6, ledger -0.2, covenant 0.3, order 0.9
-effects = ruling.org +0.3, info +0.06, cadre.org +0.25, ex.org -0.15, unrest +0.14
+effects = ruling.org +0.3, info +0.06, cadre.org +0.25, ex.org -0.15, unrest @closed_list_unrest
 bind = Investment max 1.0
 text = Every post that matters is filled from the list, and the list carries its shops, flats and cars. The cadre closes ranks around what it has.
 done = The list of posts was closed at {region}.
@@ -643,7 +643,7 @@ group = The press
 stance = 0.5 -0.6 0.2
 creeds = levellers -0.3, ledger 0.7, covenant 0.6, order 0.4
 press = licensed
-effects = ex.clarity -0.17
+effects = ex.clarity @press_licensing_clarity
 text = Every press needs the state's licence. Capital may keep one in a region; the movements may keep none.
 done = Press licensing was made law at {region}. The printers queue for their stamps.
 
