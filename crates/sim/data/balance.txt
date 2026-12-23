@@ -104,3 +104,16 @@ last_bargain_unrest = 0.85
 # Stepping aside: what is left of the anger, and how hard the blow lands.
 last_aside_unrest = 0.7
 last_aside_reeling = 0.7
+
+# Programmes (item 821). What each easing is worth, and what the aims count.
+# The treasury pays this share of the price of works and building under a programme that eases them.
+prog_works = 0.8
+# A bill that is moving forward moves this many times as fast under a programme that eases bills.
+prog_bills = 1.25
+# This share of the crises that would land on the realm do land, under a programme that eases them.
+prog_crisis = 0.75
+# A quiet year closes with want under the first and unrest under the second, across the realm.
+prog_quiet_want = 0.15
+prog_quiet_unrest = 0.25
+# A line aim does not count in a year that closes with unrest at or over this.
+prog_line_unrest = 0.5

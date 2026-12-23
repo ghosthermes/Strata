@@ -84,13 +84,14 @@
     const s = F.seat, T = realmTotals(), rows = [], n0 = x => Math.round(x).toLocaleString();
     const row = (attr, name, fig, frac, col, title) => "<button type=\"button\" " + attr + ' title="' + esc(title) + '"><span class="ins">' + esc(name) + '</span><b class="fig">' + esc(fig) + "</b>" + (frac === null ? "" : '<i class="agbar"><u style="width:' + Math.round(Math.max(0, Math.min(1, frac)) * 100) + "%;background:" + col + '"></u></i>') + "</button>";
     const reign = s.reigns[s.reigns.length - 1], years = reign ? Math.max(0, nowYear() - reign[1]) : 0;
-    // the aim
-    const A = s.aims;
-    if (A) {
-      const k = A.got.findIndex(g => g < 0);
-      if (k >= 0) { const from = k ? A.at[k - 1] : A.first, to = A.at[k]; rows.push(row('data-go="overview"', cap1(A.names[k]), n0(T.line) + " of " + n0(to), (T.line - from) / Math.max(1e-9, to - from), C("yellow"), "The next aim of this reign: " + s.line.toLowerCase() + " at " + n0(to) + ". Reaching it adds " + A.worth[k] + " to your legacy.")); }
-      else rows.push(row('data-go="overview"', "Every aim reached", n0(T.line), 1, C("yellow"), "All three aims of this reign are reached."));
-    } else rows.push(row('data-go="overview"', "Aims are set when the year turns", "", null, "", "The aims of a reign are set from what it was handed, when its first year turns."));
+    // the aim: the next one of the reign's programme (821), and the choice while it is open
+    const G = s.prog;
+    if (G && G[1] && G[0] < 0) rows.push(row("data-progopen", "Take a programme", "until " + (reign[1] + 1) + " closes", null, "", "The ruling class may take one of three programmes for this reign. A programme sets the reign's three aims, eases one thing and holds one lever. Left alone, the reign is scored on its line."));
+    if (G && G[3][0][2] > 0) {
+      const k = G[3].findIndex(a => a[3] < 0), A = s.aims, nm = A ? A.names : ["a good reign", "a great reign", "an age of its own"], worth = A ? A.worth : [15, 30, 60];
+      if (k >= 0) { const a = G[3][k]; rows.push(row("data-progopen", cap1(nm[k]), n0(a[1]) + " of " + n0(a[2]), a[1] / Math.max(1e-9, a[2]), C("yellow"), "The next aim of this reign: " + a[0] + ". Reaching it adds " + worth[k] + " to your legacy." + (G[0] <= 0 ? " A line aim does not count in a year that closes with unrest at a half or over." : ""))); }
+      else rows.push(row("data-progopen", "Every aim reached", "3 of 3", 1, C("yellow"), "All three aims of this reign are reached."));
+    } else if (!(G && G[1] && G[0] < 0)) rows.push(row('data-go="overview"', "Aims are set when the year turns", "", null, "", "The aims of a reign are set from what it was handed, when its first year turns."));
     // the limit
     const c = (F.risks || []).find(x => x[0] === s.region);
     if (c) {
@@ -117,7 +118,8 @@
     pins.parentNode.insertBefore(el, pins);
     el.onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.ev) eventCard(b.dataset.ev);
+      if (b.dataset.progopen !== undefined) reignProgCard();
+      else if (b.dataset.ev) eventCard(b.dataset.ev);
       else if (b.dataset.go) { subSel.realm = b.dataset.go; showTab("realm"); }
     };
     return el;
@@ -190,6 +192,8 @@
   // A reign ended on a table of sixteen rows, and a change of order on one sentence. Victoria 3
   // ends on figures in a few tiles. So: a reign's summary leads with six figures and what the
   // reign did, the table folds under them, and the card that ends a reign says who rules now.
+  // the programmes by order, as the engine names them (programme.rs), for reigns that are over
+  const REIGN_PROG = [["The granary", "The charter", "The sword"], ["The works", "The settlement", "The flag"], ["The commons", "The assemblies", "The International"], ["The plan", "The thaw", "The bureaus"], ["The granary", "The charter", "The sword"]];
   const REIGN_WHO = ["The lords", "Capital", "The councils", "The Directorate", "No one"];
   // what a reign did, from the story's own beats: answers given, bills lost, wars, breaks
   function reignDeeds(r) {
@@ -210,7 +214,7 @@
     const rel = (x, y) => x > 0 ? Math.round((y / x - 1) * 100) : 0, pt = (x, y) => Math.round((y - x) * 100), sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
     const years = d.rows[0][1], pe = rel(a[1], b[1]), wa = pt(a[3], b[3]), un = pt(a[4], b[4]), leg = account - toll;
     const tiles = tile("Years", years, "", "How long this reign has stood.") +
-      tile("Aims", aims + " of 3", aims >= 2 ? "up" : "", "The aims of the reign that were reached.") +
+      tile(REIGN_PROG[r[0]] && r[14] >= 0 ? REIGN_PROG[r[0]][r[14]] : "Aims", aims + " of 3", aims >= 2 ? "up" : "", r[14] >= 0 ? "The aims of the programme this reign took that were reached." : "The aims of the reign that were reached. It took no programme and was scored on its line.") +
       tile("People", sg(pe) + "%", pe > 0 ? "up" : pe < 0 ? "dn" : "", "People in the realm, from " + Math.round(a[1]).toLocaleString() + " to " + Math.round(b[1]).toLocaleString() + ".") +
       tile("Want", sg(wa) + " pt", wa < 0 ? "up" : wa > 0 ? "dn" : "", "Working people in want, from " + pct(a[3]) + " to " + pct(b[3]) + ".") +
       tile("Unrest", sg(un) + " pt", un < 0 ? "up" : un > 0 ? "dn" : "", "Unrest, from " + pct(a[4]) + " to " + pct(b[4]) + ".") +
@@ -221,7 +225,44 @@
   // (816) who rules now, on the card that ends a reign
   function reignAccessionHTML(s) {
     const m = s.mode;
-    return '<div class="accession" style="--o:' + (MODE_COL[m] || C("gray")) + '"><h3>' + esc(REIGN_WHO[m] + (m === 0 || m === 2 ? " now rule" : " now rules")) + '</h3><div class="vtiles"><span class="vtile"><small>You are</small><b>' + esc(s.ruler) + '</b></span><span class="vtile"><small>Your line</small><b>' + esc(s.line) + '</b></span><span class="vtile"><small>Aims</small><b>' + "set when the year turns" + "</b></span></div>" + (s.lineHelp ? '<div class="muted">' + rich(s.lineHelp) + "</div>" : "") + "</div>";
+    return '<div class="accession" style="--o:' + (MODE_COL[m] || C("gray")) + '"><h3>' + esc(REIGN_WHO[m] + (m === 0 || m === 2 ? " now rule" : " now rules")) + '</h3><div class="vtiles"><span class="vtile"><small>You are</small><b>' + esc(s.ruler) + '</b></span><span class="vtile"><small>Your line</small><b>' + esc(s.line) + '</b></span><span class="vtile"><small>Aims</small><b>' + "by its programme" + "</b></span></div>" + (s.lineHelp ? '<div class="muted">' + rich(s.lineHelp) + "</div>" : "") + reignProgHTML(s) + "</div>";
   }
+  // ---------- programmes (821) ----------
+  // Three tiles: the aims as figures first, what is eased in green, what is held in red, one
+  // line of the ruling class's own words under them.
+  const REIGN_EASE = [["Works cost 20% less", "The treasury pays four fifths of the price of works and of building."], ["Bills move 25% faster", "A bill that is moving forward moves a quarter faster."], ["1 crisis in 4 passes by", "One in four of the crises that would land on the realm does not."]];
+  function reignProgHTML(s) {
+    const G = s.prog; if (!G) return "";
+    const open = !!G[1], took = G[0];
+    if (!open && took < 0) return "";
+    const tile = (p, k) => {
+      const on = took === k, e = REIGN_EASE[p[3]] || ["", ""];
+      return "<button type=\"button\" class=\"prog" + (on ? " on" : "") + "\" data-prog=\"" + k + "\"" + (open ? "" : " disabled") + "><h4>" + esc(p[0]) + (on ? " <small>taken</small>" : "") + "</h4>" +
+        "<ol>" + p[2].map(a => "<li><b class=\"fig\">" + esc(a) + "</b></li>").join("") + "</ol>" +
+        "<span class=\"badge\" style=\"--b:var(--green)\" title=\"" + esc(e[1]) + "\">" + esc(e[0]) + "</span>" +
+        "<span class=\"badge\" style=\"--b:var(--red)\" title=\"" + esc("While the programme lasts, " + p[4] + " is held at its usual step on this side.") + "\">" + esc(p[4] + (p[5] ? " cannot pass Usual" : " cannot go under Usual")) + "</span>" +
+        "<em>" + esc(p[1]) + "</em></button>";
+    };
+    return "<div class=\"progs\"><h3>The programme of the reign</h3><div class=\"progrow\">" + G[2].map(tile).join("") + "</div><small class=\"dim\">" + (open ? (took < 0 ? "None taken: the reign is scored on its line and nothing is eased or held. " : "") + "It may be changed until " + esc(String((s.reigns[s.reigns.length - 1] || [0, 0])[1] + 1)) + " closes." : "Taken for the reign.") + "</small></div>";
+  }
+  function reignProgCard() {
+    if (!F || !F.seat || !F.seat.prog) return;
+    pause();
+    $("card").hidden = false;
+    $("card").classList.remove("title");
+    $("card").innerHTML = "<div>" + reignProgHTML(F.seat) + reignAimsHTML(F.seat) + "<div class=\"row\"><button type=\"button\" id=\"progshut\">Close</button></div></div>";
+    $("progshut").onclick = () => { $("card").hidden = true; };
+  }
+  // the reign's three aims with where each stands
+  function reignAimsHTML(s) {
+    const G = s.prog; if (!G || !(G[3][0][2] > 0)) return "";
+    const n0 = x => Math.round(x).toLocaleString();
+    return "<div class=\"vtiles\">" + G[3].map(a => "<span class=\"vtile" + (a[3] >= 0 ? " up" : "") + "\" title=\"" + esc(a[0]) + "\"><small>" + esc(a[0]) + "</small><b>" + (a[3] >= 0 ? "year " + a[3] : n0(a[1]) + " of " + n0(a[2])) + "</b></span>").join("") + "</div>";
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-prog]"); if (!b || b.disabled) return;
+    if (X.programme(+b.dataset.prog)) { pull(); const box = b.closest(".progs"); if (box) box.outerHTML = reignProgHTML(F.seat); render(); }
+  });
+
   // (for the page test: a letter offered, the year's line, a question as it would be asked, a beat written)
-  window.__strata.reignTest = { quiet: (h, t) => reignQuiet(h, t), yearLine: () => reignYearLine(), asked: p => reignAskedHTML(p) + "|" + p.options.map((o, k) => reignAskedTag(p, k)).join("|"), beat: (k, t, o) => { beat(k, t, o); return threads[k].beats.length; }, deeds: k => reignDeeds(F.seat.reigns[k]), lastAct: () => { const k = RAW.test_last_act(); pull(); render(); return k; }, actWas: n => { if (REIGN.act) REIGN.act.name = n; }, sum: k => reignSum(F.seat.reigns[k]), accession: () => reignAccessionHTML(F.seat), toast: (h, t) => { const n = $("toasts").children.length; toast(h, t); return $("toasts").children.length - n; } };
+  window.__strata.reignTest = { prog: () => reignProgHTML(F.seat), progCard: () => reignProgCard(), quiet: (h, t) => reignQuiet(h, t), yearLine: () => reignYearLine(), asked: p => reignAskedHTML(p) + "|" + p.options.map((o, k) => reignAskedTag(p, k)).join("|"), beat: (k, t, o) => { beat(k, t, o); return threads[k].beats.length; }, deeds: k => reignDeeds(F.seat.reigns[k]), lastAct: () => { const k = RAW.test_last_act(); pull(); render(); return k; }, actWas: n => { if (REIGN.act) REIGN.act.name = n; }, sum: k => reignSum(F.seat.reigns[k]), accession: () => reignAccessionHTML(F.seat), toast: (h, t) => { const n = $("toasts").children.length; toast(h, t); return $("toasts").children.length - n; } };

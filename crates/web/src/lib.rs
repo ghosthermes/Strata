@@ -550,6 +550,12 @@ pub extern "C" fn answer(k: u32) -> u32 {
     GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.answer(k as usize) as u32).unwrap_or(0))
 }
 
+/// The ruling class takes programme `k` for the reign (item 821). 1 if taken.
+#[no_mangle]
+pub extern "C" fn programme(k: u32) -> u32 {
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| { let y = game.year + 1; game.sim.choose_programme(k as usize, y) as u32 }).unwrap_or(0))
+}
+
 /// Begin work `k` in region `i`. 1 if begun.
 #[no_mangle]
 pub extern "C" fn build(k: u32, i: u32) -> u32 {
@@ -1996,7 +2002,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             }
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"funds\":{},\"credit\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{},\"capital\":{}}},",
+                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"funds\":{},\"credit\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"prog\":{},\"legacy\":{},\"capital\":{}}},",
                 s.region,
                 sim.regions[s.region].polity,
                 mode.index(),
@@ -2034,7 +2040,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 }),
                 list(s.line.iter(), |(y, v)| format!("[{},{}]", y, num(*v, 1))),
                 list(s.reigns.iter(), |r| format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     r.mode.index(),
                     r.from,
                     r.to.unwrap_or(-1),
@@ -2048,7 +2054,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     r.aims.iter().filter(|a| a.is_some()).count(),
                     num(r.standing(game.year), 0),
                     num(r.toll, 0),
-                    r.blows
+                    r.blows,
+                    r.programme.map(|k| k as i64).unwrap_or(-1)
                 )),
                 list(open.iter(), |(i, c, w)| format!("[{},{},{}]", i, num(*c, 0), w)),
                 list(s.queued.iter(), |q| q.to_string()),
@@ -2243,6 +2250,38 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         list(strata_sim::player::AIM_NAMES.iter(), |n| esc(n)),
                         list(strata_sim::player::LEGACY_AIM.iter(), |x| num(*x, 0))
                     ),
+                    None => "null".to_string(),
+                },
+                // the reign's programme (item 821): [taken (-1: none), may it still be taken, the
+                // three on offer [name, what it says, [aim words], easing 0..2, lever bound, is the
+                // bound a ceiling], this reign's aims [words, now, asked, year reached or -1]]
+                match s.reigns.last() {
+                    Some(r) => {
+                        use strata_sim::programme::{programmes, Aim};
+                        let (line, _) = strata_sim::player::line_name(r.mode);
+                        let tiers = strata_sim::player::aim_tiers(r.mode);
+                        let asks = |a: Aim| match a {
+                            Aim::Line(t) => format!("{} \u{d7}{}", line, tiers[t]),
+                            Aim::Laws(n) => format!("{} laws enacted", n),
+                            Aim::Quiet(n) => format!("{} quiet years", n),
+                            Aim::Land(1) => "1 region gained".to_string(),
+                            Aim::Land(n) => format!("{} regions gained", n),
+                            Aim::People(x) => format!("People \u{d7}{}", x),
+                            Aim::NoBlow(n) => format!("{} years with no blow", n),
+                            Aim::Fed(x) => format!("{:.0} more fed or freed", x),
+                        };
+                        let now = sim.line_now().unwrap_or(0.0);
+                        format!(
+                            "[{},{},{},{}]",
+                            r.programme.map(|k| k as i64).unwrap_or(-1),
+                            sim.programme_open(game.year + 1) as u8,
+                            list(programmes(r.mode).iter(), |p| format!("[{},{},{},{},{},{}]", esc(p.name), esc(p.says), list(p.aims.iter(), |a| esc(&asks(*a))), p.ease as u8, esc(p.bind.0), p.bind.1 as u8)),
+                            list(0..3usize, |k| {
+                                let (have, asked) = r.aim_progress(k, now).unwrap_or((0.0, 0.0));
+                                format!("[{},{},{},{}]", esc(&asks(r.programme_def().aims[k])), num(have, 1), num(asked, 1), r.aims[k].unwrap_or(-1))
+                            })
+                        )
+                    }
                     None => "null".to_string(),
                 },
                 // the ledger across every reign: the rulers' account, the toll, and what is left

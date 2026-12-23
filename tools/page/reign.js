@@ -37,7 +37,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('the agenda stands over the pins in the outliner', await p.evaluate(() => { const a = document.getElementById('agenda'), q = document.getElementById('pins'); return a.parentNode.id === 'outliner' && a.nextElementSibling === q; }), null);
   await month(14); await p.waitForTimeout(300);
   let ag = (await R()).agenda;
-  check('after a year the next aim is a figure against its mark', ag.length >= 1 && /[\d,]+ of [\d,]+$/.test(ag[0]), ag);
+  check('after a year the next aim is a figure against its mark', ag.length >= 1 && ag.some(x => /[\d,]+ of [\d,]+$/.test(x)), ag);
   check('and the contradiction nearest its limit, with the realm\'s state', ag.some(x => /^(Calm|Tense|Breaking) · .+ \d+%$/.test(x)), ag);
   head = await p.$eval('#agenda .ph', x => x.textContent);
   check('the reign\'s year has moved on', /year [23]$/.test(head), head);

@@ -29,3 +29,18 @@ details.account > summary { cursor: pointer; color: var(--dim); font-family: var
 /* (820) the last act: the one question that decides how an order ends */
 .dil.last > h3 { color: var(--red); letter-spacing: 0.08em; }
 .dil.last .opts button:first-child { border-left: 3px solid var(--red); }
+
+/* programmes (821): three tiles, the aims as figures first */
+.progs { margin: 0.6em 0 0.2em; }
+.progs h3 { margin: 0 0 0.3em; }
+.progrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5em; }
+.prog { display: grid; gap: 0.3em; align-content: start; justify-items: start; text-align: left; padding: 0.5em 0.6em 0.6em; background: var(--well, var(--deep)); border: 1px solid var(--line); cursor: pointer; }
+.prog:hover:not(:disabled) { border-color: var(--yellow); }
+.prog.on { border-color: var(--yellow); box-shadow: inset 0 0 0 1px var(--yellow); }
+.prog:disabled { cursor: default; opacity: 0.55; } .prog.on:disabled { opacity: 1; }
+.prog h4 { margin: 0; color: var(--aqua); font-weight: 400; } .prog h4 small { color: var(--yellow); font-family: var(--font-data); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.7em; }
+.prog ol { margin: 0; padding-left: 1.2em; } .prog ol b { font-weight: 400; color: var(--yellow); font-family: var(--font-data); }
+.prog em { color: var(--dim); font-size: 0.92em; }
+#card > div:has(.progs) { width: min(60em, 94vw); max-width: none; }
+.prog { min-width: 0; } .prog > * { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: break-word; }
+.prog ol li { white-space: normal; }

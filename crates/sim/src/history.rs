@@ -2810,6 +2810,11 @@ impl Sim {
         if !crisis || !self.let_through(i) {
             return;
         }
+        // a programme that eases crises: a share of what would land on the player's realm
+        // passes it by (item 821). No dice are thrown anywhere else.
+        if self.ruled(i) && self.eased(crate::programme::Ease::Crisis) && !self.rng.chance(crate::balance::sheet().prog_crisis) {
+            return;
+        }
         let mut plain: Option<String> = None;
         // Capitalist crisis effects happen whatever the political outcome.
         if mode == Mode::Capitalist {

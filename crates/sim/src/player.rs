@@ -197,6 +197,13 @@ pub struct Reign {
     pub blows: u32,
     /// People this reign put under the councils' order abroad by war (item 206).
     pub freed: f64,
+    /// The programme the ruling class took for this reign (`programme::programmes`), and what
+    /// its aims count: years that closed quiet, the run of years with no blow, and the longest.
+    /// None: none was taken. The reign is scored on the first, its line, and no rule is bent.
+    pub programme: Option<usize>,
+    pub quiet: u32,
+    pub run: u32,
+    pub unbroken: u32,
 }
 
 /// The three aims of a reign, as multiples of the line it was handed. Thesis: no victory screen,
@@ -289,7 +296,7 @@ pub const TOLL_BLOW: f64 = 3.0;
 
 impl Reign {
     pub fn open(mode: Mode, from: i32) -> Reign {
-        Reign { mode, from, to: None, peak: 0.0, start: None, end: [0.0; 5], built: 0, laws: 0, wars: 0, spent: 0.0, first_line: None, aims: [None; 3], toll: 0.0, blows: 0, freed: 0.0 }
+        Reign { mode, from, to: None, peak: 0.0, start: None, end: [0.0; 5], built: 0, laws: 0, wars: 0, spent: 0.0, first_line: None, aims: [None; 3], toll: 0.0, blows: 0, freed: 0.0, programme: None, quiet: 0, run: 0, unbroken: 0 }
     }
 
     /// The line each aim asks for.
@@ -460,8 +467,11 @@ pub const B_DEBT: usize = 11;
 impl Seat {
     /// Pay from the treasury and enter it in the book.
     pub fn spend(&mut self, heading: usize, amount: f64) {
-        self.treasury -= amount;
-        self.book[heading] -= amount;
+        // (a programme that eases works: the treasury pays less for the same stone, item 821)
+        let eased = heading == B_WORKS && !self.over && self.reigns.last().and_then(|r| r.bent()).map(|p| p.ease == crate::programme::Ease::Works).unwrap_or(false);
+        let paid = if eased { amount * crate::balance::sheet().prog_works } else { amount };
+        self.treasury -= paid;
+        self.book[heading] -= paid;
         if heading == B_WORKS {
             self.estate += amount;
         }
@@ -654,6 +664,16 @@ impl Sim {
                 } else if !b.max && b.value > lo {
                     lo = b.value.min(hi);
                     law_lo = Some(l);
+                }
+            }
+        }
+        // (the reign's programme holds one lever at its usual step, item 821)
+        if let Some(pg) = s.reigns.last().filter(|_| !s.over).and_then(|r| r.bent()) {
+            if pg.bind.0 == d.name {
+                if pg.bind.1 {
+                    hi = hi.min(d.default).max(lo);
+                } else {
+                    lo = lo.max(d.default).min(hi);
                 }
             }
         }
@@ -1076,6 +1096,12 @@ impl Sim {
             r.start.get_or_insert(stand);
             r.end = stand;
             r.blows += blows;
+            let b = crate::balance::sheet();
+            if stand[3] < b.prog_quiet_want && stand[4] < b.prog_quiet_unrest {
+                r.quiet += 1;
+            }
+            r.run = if blows > 0 { 0 } else { r.run + 1 };
+            r.unbroken = r.unbroken.max(r.run);
             // as with reeling, no more than two blows count in a year: a slump that takes five provinces is one slump
             r.toll += TOLL_YEAR * (stand[3] + stand[4]) + TOLL_BLOW * blows.min(2) as f64;
         }
@@ -1093,19 +1119,18 @@ impl Sim {
         if let Some(last) = seat.reigns.last_mut() {
             last.peak = last.peak.max(value);
             last.first_line.get_or_insert(if matches!(mode, Mode::Tributary | Mode::Collapsed) { 100.0 } else { value });
-            if let Some(t) = last.aim_targets() {
-                for k in 0..3 {
-                    if last.aims[k].is_none() && value >= t[k] && year > last.from + 1 {
-                        last.aims[k] = Some(year);
-                        reached.push((k, t[k]));
-                    }
+            for k in 0..3 {
+                if last.aims[k].is_none() && year > last.from + 1 && last.aim_met(k, value) {
+                    last.aims[k] = Some(year);
+                    reached.push((k, last.aim_progress(k, value).map(|x| x.1).unwrap_or(0.0)));
                 }
             }
         }
         // only the highest aim reached this year is written down
         if let Some(&(k, t)) = reached.last() {
             let (line, _) = line_name(mode);
-            let text = format!("Year {}: {} reached {:.0}. History will call this {} for {}.", year, line, t, AIM_NAMES[k], ruler_name(mode));
+            let aim = self.seat.as_ref().and_then(|s| s.reigns.last()).map(|r| r.programme_def().aims[k]).unwrap_or(crate::programme::Aim::Line(k));
+            let text = format!("Year {}: {}. History will call this {} for {}.", year, crate::programme::aim_words(aim, line, t), AIM_NAMES[k], ruler_name(mode));
             self.event(year, Some(i), EventKind::Decision, text, vec![]);
         }
         self.raise_dilemma(year);
