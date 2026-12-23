@@ -717,7 +717,7 @@ button[aria-pressed=true], .decs button.queued { background: var(--grain), color
 .slot { border-width: 1px; padding: 0.35em 0.5em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.6em; }
 .slot > b { flex: 1 1 10em; } .slot > small { text-align: right; }
 .slot .row { flex-basis: 100%; margin: 0; }
-.slot button.warn { border-color: var(--red); color: var(--red); }
+.slot button.warn, #ledgerclear.warn { border-color: var(--red); color: var(--red); }
 #slotname { flex: 1; min-width: 12em; padding: 0.25em 0.4em; color: var(--fg); font-size: inherit; border-width: 1px; }
 /* a creed's own words (item 358): one quoted line, its name small after it */
 .cause .creedq { display: block; font-style: normal; margin: 0.1em 0 0.2em; }
@@ -1204,6 +1204,8 @@ details.rread > div { margin-top: 0.3em; }
   body:not(.choosing) .side .border > .bs button { font-size: var(--ld-s, 0.75em); font-family: var(--font-data); min-height: 1.7em; padding: 0.05em 0.5em; white-space: nowrap; }
 }
 .stats.tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* (item 268) the ledger of reigns: the save list's rows; a reign's marks take the row's first line */
+.slot[data-reign] > .badges { flex-basis: 100%; }
 /* The soundtrack playground (item 707): songs on the left, what plays them on the right, the
    parts that are sounding lit as they play. Its boxes are the card's own; only the list is new. */
 .card.stk > div { width: min(52em, 100%); max-width: 52em; }

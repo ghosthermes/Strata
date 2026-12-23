@@ -115,7 +115,8 @@
   // game makes the world the start card needs, as a first visit does. A first visit, with nothing
   // to continue, never sees this menu.
   function titleCard() {
-    const c = $("card"), last = lastSave(), slots = slotsRead().length;
+    const c = $("card"), last = lastSave(), slots = slotsRead().length, led = ledgerRead();
+    titleAt = null;
     c.hidden = false; c.classList.add("start", "title");
     const when = last && last.at ? new Date(last.at) : null, stamp = when && !isNaN(when) ? when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
     const date = last ? (last.rough ? "about Y " + last.y : "Y " + last.y + " · " + String(last.d || 1).padStart(2, "0") + " " + (MONTH_NAMES[last.mo] || "")) : "";
@@ -124,6 +125,8 @@
       (last ? '<button id="continue" aria-pressed="true"><span>Continue</span><span class="badges">' + (last.realm ? badge(last.realm, MODE_INK[last.mode] || "gray") : "") + badge(date) + (last.v && last.v !== VERSION ? badge("v" + last.v, "orange", "Made on an earlier build: it loads, and history is replayed under this one's rules") : "") + "</span><small>" + esc((last.auto ? "kept at the month's end" : "saved as " + last.name) + (stamp ? ", " + stamp : "")) + "</small></button>" : "") +
       '<button id="newgame"><span>New game</span><small>a new world, its history run to the year you arrive</small></button>' +
       '<button id="loadgame"><span>Load game</span><small>' + (slots ? slots + (slots === 1 ? " game" : " games") + " kept by name, or a save code" : "paste a save code") + "</small></button>" +
+      (led.length ? '<button id="reigns"><span>Your reigns</span><span class="badges">' + badge(led.length + (led.length === 1 ? " reign" : " reigns")) + badge("best legacy " + signed(Math.max(...led.map(x => x.legacy)))) + "</span><small>every reign played on this device, and the world each was in</small></button>" : "") +
+      '<button id="titleset"><span>Settings</span><small>theme, view, sound, tutorials</small></button>' +
       '<button id="titleabout"><span>About</span><small>version ' + VERSION + ", what is in it, and how it was made</small></button></div>" +
       '<div class="muted" id="titlemsg"></div></div>';
     if (last) $("continue").onclick = () => slowly("Loading your game", REPLAY_NOTE, () => {
@@ -134,9 +137,53 @@
     $("newgame").onclick = () => slowly("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", () => { const first = !world; boot(-1); if (first) fit(); startCard(); render(); });
     $("loadgame").onclick = saveCard;
     $("titleabout").onclick = aboutCard;
+    $("titleset").onclick = settingsCard;
+    if (led.length) $("reigns").onclick = ledgerCard;
+  }
+  // ---------- settings, from the title menu (item 700) ----------
+  // Thesis: the title menu is where a player sets the game up before any world is made, as on
+  // Victoria 3's, so Theme, View and Sound belong there. Counter: three more rows push Continue
+  // off its place as the one thing the menu is for. Synthesis: one Settings row; its card opens
+  // the same three cards the in-game menu does, and their Back comes here, not to the title menu.
+  let titleAt = null;
+  function settingsCard() {
+    const c = $("card"); c.hidden = false; c.classList.add("start", "title");
+    titleAt = settingsCard;
+    c.innerHTML = '<div><h2>Settings</h2><div class="decs">' +
+      '<button id="set-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
+      '<button id="set-view"><span>View</span><small>the world as a globe or a flat map, a softer night, text size, layout and motion</small></button>' +
+      '<button id="set-sound"><span>Sound</span><small>volume, the bassline, and what is heard</small></button></div>' +
+      '<div class="row">' + tutToggle() + '</div><div class="row"><button id="set-back" aria-pressed="true">Back</button></div></div>';
+    $("set-theme").onclick = themeCard; $("set-view").onclick = viewCard; $("set-sound").onclick = soundCard;
+    $("set-back").onclick = titleCard;
+  }
+  // ---------- the ledger of reigns, opened from the title menu (item 268) ----------
+  // Figures first: the count of reigns and worlds, the years ruled, the best legacy; then a row
+  // a reign, newest first. A row opens its world's start card with the same seat picked.
+  function ledgerCard() {
+    const c = $("card"), L = ledgerRead(); c.hidden = false; c.classList.remove("start");
+    const who = ["The lords", "Capital", "The councils", "The Directorate", "No one"];
+    const worlds = new Set(L.map(x => x.seed + "." + x.era + "." + x.gen)).size, years = L.reduce((a, x) => a + Math.max(0, x.to - x.from), 0), best = L.length ? Math.max(...L.map(x => x.legacy)) : 0;
+    const row = (x, k) => '<div class="slot" data-reign="' + k + '"><div class="badges">' + badge(x.realm || who[x.mode] || "?", MODE_INK[x.mode] || "gray") + badge((who[x.mode] || "") + ", year " + x.from + (x.open ? " on" : " to " + x.to)) + (x.legacy === best && L.length > 1 ? badge("best", "yellow") : "") + "</div><b>" + esc(x.as) + "</b><small>" + tt("legacy", "legacy") + rich(" " + signed(x.legacy) + " · aims " + x.aims + " of 3 · " + Math.max(0, x.to - x.from) + (x.to - x.from === 1 ? " year" : " years")) + '</small><div class="row"><button data-reigngo="1">Play this world again</button><span class="muted">' + esc("world " + x.seed + ", from year " + x.era) + "</span></div></div>";
+    c.innerHTML = '<div><h2>Your reigns</h2><div class="ledger"><span>' + rich(L.length + (L.length === 1 ? " reign" : " reigns") + " · " + worlds + (worlds === 1 ? " world" : " worlds") + " · " + years + " years ruled") + "</span><span>" + tt("legacy", "Best legacy") + " <b>" + signed(best) + '</b></span></div><div class="muted" id="ledgermsg">' + rich("Kept on this device and sent nowhere. A reign still running is counted to the month its game was last kept.") + '</div><div class="slots">' + L.map(row).join("") + '</div><div class="row"><button id="goon" aria-pressed="true">Back</button><button id="ledgerclear">Clear the list</button></div></div>';
+    $("goon").onclick = () => { if (started) c.hidden = true; else startCard(); };
+    $("ledgerclear").onclick = e => {
+      if (!e.target.dataset.sure) { e.target.dataset.sure = "1"; e.target.classList.add("warn"); e.target.textContent = "Clear every reign for good"; return; }
+      try { localStorage.removeItem(REIGNS_KEY); } catch (_) {} if (started) c.hidden = true; else startCard();
+    };
+    c.querySelector(".slots").onclick = e => {
+      const b = e.target.closest("[data-reigngo]"); if (!b) return;
+      const x = L[+b.closest(".slot").dataset.reign]; if (!x) return;
+      seed = x.seed; era = x.era;
+      slowly("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", () => {
+        const first = !world; boot(-1, x.gen >= 1 && x.gen <= RAW.gen() ? x.gen : undefined);
+        if (x.seat >= 0 && F.r[x.seat] && F.r[x.seat][1] >= 0) { sel = x.seat; reseat(sel); }
+        if (first) fit(); startCard(); render();
+      });
+    };
   }
   function startCard() {
-    if (blank) return titleCard();
+    if (blank) return titleAt ? titleAt() : titleCard();
     $("card").classList.remove("title");
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region], idx = realmIdx();
     // (item 658: the line reads "46 realms" and then counted regions by order, 60 of them. It
