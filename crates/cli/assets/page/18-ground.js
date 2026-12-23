@@ -223,12 +223,51 @@
     if (m.size > CHUNKS_MAX) m.delete(m.keys().next().value);
     return c;
   }
+  // Item 689 (Raven, 22 Dec: "increase the fine detail on the zoomed in views ... maybe little
+  // misc diverse nature elements, that would mainly only be visible on the zoomed in max"). At
+  // the two closest steps each land tile carries a few small things of its kind of ground: trees
+  // in the woods (broad crowns or firs by the forest), bushes, grass tufts and the odd flower on
+  // the grassland, stones and scree on the heights, a thorn or a stone in the desert, reeds and
+  // standing water in the marsh. Which, how many and where come from the tile's number, so they
+  // never move; they are drawn into the ground's kept squares, so a frame costs nothing more.
+  // Their colours are the tile's own, darker and lighter, so they follow the pack.
+  const NATURE = {
+    broad: [".LL.", "LLLD", "LLDD", ".TT."], fir: [".L.", ".LD", "LLD", "LDD", ".T."], bush: [".L.", "LLD"], tuft: ["L.L", ".L."],
+    flower: ["F"], stone: [".S.", "SSD"], scree: ["S.", ".D"], thorn: ["D.D", ".D.", ".D."], reed: ["F.", "D.", "D."], pool: ["WWW"],
+  };
+  function gnature(D, pw, s, fl, x0, y0, nx, ny) {
+    const u = s >= 32 ? 2 : 1, sh = (c, f) => c.map(v => Math.max(0, Math.min(255, Math.round(v * f))));
+    for (let cy = 0; cy < ny; cy++) for (let cx = 0; cx < nx; cx++) {
+      const i = (y0 + cy) * W + x0 + cx; if (!(GR.h8[i] > 0) || GR.lake[i]) continue;
+      const b = GR.g21[i], c = gcolour(i), high = b === 19 || (GR.h8[i] > 48 && b !== 5);
+      // what grows here, the likeliest first, and how many
+      let kinds, n;
+      if (high) { kinds = ["stone", "scree", "scree", "stone"]; n = 3; }
+      else if (b === 15 || b === 16 || b === 18) { kinds = ["fir", "fir", "fir", "bush"]; n = 5; }
+      else if (b === 7 || b === 8 || b === 9) { kinds = ["broad", "broad", "bush", "broad"]; n = 5; }
+      else if (b === 17) { kinds = ["reed", "reed", "pool", "tuft"]; n = 5; }
+      else if (b === 13 || b === 12 || b === 20) { kinds = ["stone", "thorn", "scree", "scree"]; n = 2; }
+      else if (b === 10 || b === 11 || b === 14 || b === 6) { kinds = ["tuft", "tuft", "flower", "bush"]; n = 4; }
+      else if (b === 2 || b === 5) continue;
+      else { kinds = ["tuft", "stone", "scree", "tuft"]; n = 2; }
+      n = Math.round(n * (0.4 + 1.2 * ghash(i, 21)));
+      const ink = { L: sh(c, 1.28), D: sh(c, 0.62), T: sh(c, 0.45), S: sh(c, 1.35), W: sh([c[0] * 0.6, c[1] * 0.85, c[2] * 1.1], 0.9), F: ghash(i, 23) < 0.5 ? sh([c[0] * 1.5 + 40, c[1] * 1.4 + 30, c[2] * 0.8], 1) : sh([c[0] + 70, c[1] + 60, c[2] + 55], 1) };
+      for (let k = 0; k < n; k++) {
+        const pic = NATURE[kinds[(ghash(i * 8 + k, 25) * 4) | 0]], h = pic.length, w = pic[0].length;
+        const px = cx * s + Math.round(ghash(i * 8 + k, 27) * (s - w * u)), py = cy * s + Math.round(ghash(i * 8 + k, 29) * (s - h * u));
+        // (a turned copy of the world is drawn upside down, so its marks are made upside down to stand upright)
+        for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) { const ch = pic[fl ? h - 1 - r : r][fl ? w - 1 - q : q]; if (ch === ".") continue; const c3 = ink[ch]; for (let a = 0; a < u; a++) for (let e = 0; e < u; e++) { const o = ((py + r * u + a) * pw + px + q * u + e) * 4; D[o] = c3[0]; D[o + 1] = c3[1]; D[o + 2] = c3[2]; } }
+      }
+    }
+  }
   function gbuild(s, fl, ci, cj) {
     const n = Math.ceil(CH / s), x0 = ci * n, y0 = cj * n, nx = Math.min(n, W - x0), ny = Math.min(n, H - y0);
     const can = document.createElement("canvas"); can.width = nx * s; can.height = ny * s;
     const g = can.getContext("2d"), img = g.createImageData(nx * s, ny * s), D = img.data, pw = nx * s;
     // light from the screen's upper left whichever way the copy stands
     const ML = GMODES[GL].light, lx = (fl ? 1 : -1) * ML, ly = (fl ? 1 : -1) * ML, sub = s >= 4 && GL === "terrain", fine = s >= 6, mm = new Float32Array(16); const pk = new Uint8Array(16), nb = [null, null, null, null, null];
+    // (item 689: close in, a tile's sixteen sub-squares are each split in four again, so the marks stay fine as the tile grows)
+    const close = s >= 16 && GL === "terrain", m8 = new Float32Array(64), p8 = new Uint8Array(64), wood = b => b === 7 || b === 8 || b === 9 || b === 15 || b === 16 || b === 18;
     for (let cy = 0; cy < ny; cy++) for (let cx = 0; cx < nx; cx++) {
       const i = (y0 + cy) * W + x0 + cx, c = lcolour(i), land = GR.h8[i] > 0 && !GR.lake[i], b = GR.g21[i], rr = (ghash(i, 9) * 16) | 0;
       const sh = Math.max(0.55, Math.min(1.45, 1 + 5.5 * (lx * GR.gx[i] + ly * GR.gy[i])));
@@ -256,20 +295,33 @@
         }
         pk[sy * 4 + sx] = pick;
       }
+      if (marks && close) for (let fy = 0; fy < 8; fy++) for (let fx = 0; fx < 8; fx++) {
+        const h = ghash(i * 64 + fy * 8 + fx, 13), par = (fy >> 1) * 4 + (fx >> 1), rim = fx === 0 || fx === 7 || fy === 0 || fy === 7;
+        let m = mm[par] * (1 + (h - 0.5) * 0.09), pick = pk[par];
+        if (wood(b)) m *= h < 0.16 ? 0.8 : h > 0.9 ? 1.1 : 1;                                   // leaf shadow and lit leaves
+        else if (b === 10 || b === 11 || b === 14 || b === 6) m *= h < 0.07 ? 1.1 : h > 0.95 ? 0.9 : 1;   // blades
+        // the ragged edge, finer: a neighbour's patch is bitten into, and single grains cross over
+        const h2 = ghash(i * 64 + fy * 8 + fx, 17);
+        if (pick && h2 < (rim ? 0.25 : 0.5)) pick = 0;
+        else if (!pick && rim && h2 < 0.16) pick = fy === 0 ? 1 : fy === 7 ? 3 : fx === 7 ? 2 : 4;
+        m8[fy * 8 + fx] = m; p8[fy * 8 + fx] = pick;
+      }
       if (marks) { nb[0] = c; for (let d = 0; d < 4; d++) { const j = gnb(i, d); nb[d + 1] = GR.h8[j] > 0 && !GR.lake[j] ? lcolour(j) : c; } }
       // light in three steps, dithered: the map stays a field of pixels at every zoom
       const up = sh > 1 ? 1.14 : 0.84, th = sh > 1 ? (sh - 1) * 2.2 : (1 - sh) * 2.2;
       for (let py = 0; py < s; py++) {
-        const Y = cy * s + py, rowB = (Y & 3) * 4, sy4 = ((py * 4 / s) | 0) * 4;
+        const Y = cy * s + py, rowB = (Y & 3) * 4, sy4 = ((py * 4 / s) | 0) * 4, sy8 = ((py * 8 / s) | 0) * 8;
         let o = (Y * pw + cx * s) * 4;
         for (let px = 0; px < s; px++, o += 4) {
           let m = GBAYER[rowB + ((cx * s + px) & 3)] < th ? up : 1;
           let q = c;
-          if (marks) { const k = sy4 + ((px * 4 / s) | 0); m *= mm[k]; q = nb[pk[k]]; }
+          if (marks && close) { const k = sy8 + ((px * 8 / s) | 0); m *= m8[k]; q = nb[p8[k]]; }
+          else if (marks) { const k = sy4 + ((px * 4 / s) | 0); m *= mm[k]; q = nb[pk[k]]; }
           D[o] = q[0] * m; D[o + 1] = q[1] * m; D[o + 2] = q[2] * m; D[o + 3] = 255;
         }
       }
     }
+    if (s >= 24 && GL === "terrain") gnature(D, pw, s, fl, x0, y0, nx, ny);
     g.putImageData(img, 0, 0);
     // rivers and the coast, as lines
     if (s >= 2) {
@@ -509,6 +561,9 @@ void main(){
     float a1 = dot(w, d1) * 1.9 - uT * 0.9, a2 = dot(w, d2) * 3.1 - uT * 1.3 + 1.7, a3 = dot(w, d3) * 5.3 - uT * 2.1 + 4.1;
     vec2 gr = d1 * cos(a1) * 0.9 + d2 * cos(a2) * 0.55 + d3 * cos(a3) * 0.3;
     gr += (vec2(vno(w * 0.8 + uT * 0.07), vno(w * 0.8 - uT * 0.05 + 9.0)) - 0.5) * 1.2;
+    // (item 689: close in, the swell alone left the water in large soft shapes; a finer chop rides on it there)
+    float near = smoothstep(6.0, 14.0, uCell);
+    if (near > 0.0) { vec2 d4 = vec2(0.5, 0.87), d5 = vec2(-0.87, 0.5); gr += (d4 * cos(dot(w, d4) * 13.0 - uT * 2.7 + 2.0) * 0.5 + d5 * cos(dot(w, d5) * 21.0 - uT * 3.3) * 0.35) * near; }
     vec3 n = normalize(vec3(-gr * (0.18 + 0.22 * dep), 1.0)), L = uL;
     float band = floor(dep * 3.0 + d * 0.9) / 3.0;   // deep water in three stepped bands, dithered at their edges
     float lit = (dot(n, L) - 0.7) * 6.0, sp2 = pow(max(0.0, dot(reflect(-L, n), vec3(0.0, 0.0, 1.0))), 40.0);
@@ -718,7 +773,7 @@ void main(){
     // the shaded faces hatched, as an engraver cuts a hill
     if (hs < -0.13 && mod(ca.x + ca.y + floor(hsh(vec2(floor(uBoil / 4.0), 1.0)) * 3.0), 3.0) < 1.0) col = mix(col, uDeep, min(0.55, (-hs - 0.08) * 2.6) * smoothstep(1.3, 2.6, uCell));
     // the paint itself: strokes laid one way, lighter and darker, the land's own colour showing through
-    float lb = brush(w0, 0.5); col *= 0.86 + 0.28 * floor(lb * 4.0 + d) / 4.0;
+    float lb = brush(w0, 0.5) + (brush(w0 * 5.0, 0.5) - 0.5) * 0.4 * smoothstep(5.0, 12.0, uCell); col *= 0.86 + 0.28 * floor(lb * 4.0 + d) / 4.0;
     col = mix(col, vec3(0.9, 0.92, 0.93), 0.75 * smoothstep(0.4, 0.6, ice));
     if (owned) {
       float mo = floor((floor(ob.a * 255.0 + 0.5) - 128.0) / 8.0); vec3 pc = mo < 0.5 ? uMode[0] : mo < 1.5 ? uMode[1] : mo < 2.5 ? uMode[2] : mo < 3.5 ? uMode[3] : uMode[4];
@@ -736,6 +791,8 @@ void main(){
       float ang = hsh(vec2(cul, 3.0)) * 3.14 + (hsh(vec2(own.r * 255.0, 5.0)) - 0.5) * 0.35, kind = mod(cul, 3.0);
       vec2 bq = w0 * (1.0 + 1.6 * unr) * (kind > 0.5 && kind < 1.5 ? vec2(2.6, 1.0) : vec2(1.0));
       float bs = brush(bq, ang); if (kind > 1.5) bs = 0.5 * bs + 0.5 * brush(bq, ang + 1.3);
+      // (close in, the bristles show: a finer stroke rides on the broad one)
+      bs += (brush(bq * 5.0, ang) - 0.5) * 0.45 * smoothstep(5.0, 12.0, uCell);
       float dry = floor(bs * 4.0 + d * 0.9) / 4.0;
       pc = clamp(pc + (vno(w0 * 0.21 + own.r * 91.0) - 0.5) * vec3(0.16, 0.03, -0.14), 0.0, 1.0);
       col = mix(col, pc, clamp(0.24 - 0.2 * hun + 0.12 * rich + (0.3 + 0.3 * hun) * dry + 0.36 * band * band + 0.08 * hi, 0.0, 0.92));
@@ -756,7 +813,7 @@ void main(){
   } else {
     // the sea: deeper further out, with lines standing off the coast at widening gaps, each fainter
     // (laid in long strokes, banded, the dither between the bands)
-    float sb = brush(w0, 0.12), dp = smoothstep(0.0, 7.0, sd) + (sb - 0.5) * 0.55;
+    float sb = brush(w0, 0.12) + (brush(w0 * 5.0, 0.12) - 0.5) * 0.4 * smoothstep(5.0, 12.0, uCell), dp = smoothstep(0.0, 7.0, sd) + (sb - 0.5) * 0.55;
     col = mix(uSeaA, uSeaB, clamp(floor(dp * 5.0 + d) / 5.0, 0.0, 1.0));
     col += (vno(w0 * 0.17 + 40.0) - 0.5) * vec3(-0.03, 0.02, 0.05);
     float g = 0.0;
