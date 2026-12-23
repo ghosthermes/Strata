@@ -2,7 +2,7 @@
   // the terms and their words live in text/glossary.txt; qm and the goods add more at run time
   const G = {};
   for (const [k, e] of Object.entries(TEXT.glossary)) G[k] = [e.title, ...e.text];
-  const ALIAS = { "war goals": "war goal", "regime change": "change of order", "subject realms": "subject realm", "overlord": "subject realm", "bound to the soil": "bound villages", "rotors": "rotor", "laws": "law", "bill": "law", "principal": "principal contradiction", "dilemmas": "dilemma", "reigns": "reign", "the cadre": "cadre", "strip": "class strips", "districts": "district", "polities": "polity", "organization": "organisation", "the realm": "realm", "your realm": "realm", "your line": "line", "unions": "union", "militias": "militia", "encircled": "encirclement", "ringed": "encirclement", "blockaded": "blockade", "weariness": "war-weariness", "war weariness": "war-weariness", "mode": "mode of production", "modes of production": "mode of production", "aims": "aim", "means of production": "tools", "tools a head": "tools", "seats": "seat", "exploited": "the exploited" };
+  const ALIAS = { "war goals": "war goal", "regime change": "change of order", "subject realms": "subject realm", "overlord": "subject realm", "bound to the soil": "bound villages", "rotors": "rotor", "laws": "law", "bill": "law", "principal": "principal contradiction", "dilemmas": "dilemma", "reigns": "reign", "the cadre": "cadre", "strip": "class strips", "districts": "district", "polities": "polity", "organization": "organisation", "the realm": "realm", "your realm": "realm", "your line": "line", "unions": "union", "militias": "militia", "encircled": "encirclement", "ringed": "encirclement", "blockaded": "blockade", "weariness": "war-weariness", "war weariness": "war-weariness", "mode": "mode of production", "modes of production": "mode of production", "aims": "aim", "means of production": "tools", "tools a head": "tools", "seats": "seat", "exploited": "the exploited", "the banks": "bank law", "bank runs": "bank run", "the trusts": "a few houses" };
   // ("capital" also names a realm's chief region, and "seat" a place in a bloc, so these are put where they
   // are meant, never found in a sentence)
   const NOAUTO = ["capital", "seat", "seats", "the hour", "order-tributary", "order-capitalist", "order-communal", "order-collapsed"];
@@ -313,6 +313,8 @@
     const at = e.target.closest ? e.target : document.body, t = at.closest(".tt");
     // a tap anywhere on a figure of the top row lands on that figure: a window for hunger and unrest, the tooltip for the rest
     const fc = at.closest("#ticker .res[data-fig]");
+    // (under capital the line is capital's own, and behind it is the rate of profit: item 512)
+    if (fc && started && fc.dataset.fig === "line" && F.rate && F.seat && !F.seat.over) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); closeFrom(0); figCard("rate of profit"); return; }
     if (fc && started && (FIGWIN[fc.dataset.fig] || LEDGERWIN[fc.dataset.fig]) && F.seat && !F.seat.over) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); closeFrom(0); figCard(fc.dataset.fig); return; }
     if (fc && !t) { const t2 = fc.querySelector(".tt"); if (t2) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); openTip(t2, true); lockTop(); return; } }
     if (t) { e.preventDefault(); e.stopPropagation(); clearTimeout(tipTimer); clearTimeout(closeTimer); openTip(t, true); lockTop(); return; }

@@ -525,14 +525,16 @@ pub const RAID_INFAMY: f64 = 0.5;
 /// three quarters, so the bought war must buy more)
 /// (0.141: 1.5 -> 1.7, and Shock and terror battles 1.3 -> 1.6, advance 1.25 -> 1.4: once
 /// fronts can turn, both read under a tenth in the bite gate)
-pub const BOUGHT_STRENGTH: f64 = 1.7;
+/// (item 544: 1.7 -> 1.85, read 10% short of the line once a split class gathers more slowly)
+pub const BOUGHT_STRENGTH: f64 = 1.85;
 /// People's war (defending only): the occupier advances at 0.7, takes no requisition, and the
 /// defenders tire at 0.8.
 /// (0.7 and 0.8 read 9% on the bite gate, 0.5 and 0.7 8%: the partisans behind the lines also
 /// cost the occupier `PEOPLES_STRENGTH` of its strength against them)
 pub const PEOPLES_ADVANCE: f64 = 0.5;
 pub const PEOPLES_WEARY: f64 = 0.7;
-pub const PEOPLES_STRENGTH: f64 = 0.7;
+/// (item 544: 0.7 -> 0.6, the plan read 7% on the same shift of the world)
+pub const PEOPLES_STRENGTH: f64 = 0.6;
 /// Shock and terror: infamy a year.
 pub const TERROR_INFAMY: f64 = 1.0;
 /// The plan an order may take beside the three common ones.

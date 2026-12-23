@@ -75,6 +75,8 @@
     h += '<div><h3>' + tt("class strips", "Classes") + '</h3>' +
       // counted figures (item 459): how many each class is here, those below subsistence last
       cfRows(d.strips.map(([k, share, , cells]) => cfClass(k, share * s[2], { hungry: share * s[2] * cells.filter(v => v < 1).length / Math.max(1, cells.length) }))) +
+      // (item 514: the concentration of capital, where there is capital to concentrate)
+      (s.length > 24 && s[24] >= 0.005 ? '<div class="readout" data-conc>' + rich("A few houses hold " + pct(s[24]) + " of the plant here.") + "</div>" : "") +
       '<small class="muted">' + rich("Under the figures, each class in 100 income percentiles:") + '</small><div id="classes" style="display:grid;gap:0.7em"></div><div class="keyrow">' + SUBS.map((n, k) => '<span><i class="sw" style="background:var(--lean-' + k + ')"></i>' + n + "</span>").join("") + '<span><i class="sw" style="background:var(--instab-hunger)"></i>below subsistence</span></div></div>';
     const tot = d.ds.reduce((a, x) => a + x[2], 0) || 1;
     h += "<div><h3>The capital, " + tt("district", "district by district") + "</h3><div style=\"display:grid;gap:0.5em\">" + d.ds.map(x => {
@@ -421,6 +423,9 @@
       cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp, spark(trendOf(2), false, true, "Unrest")) +
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
       (F.wars.some(w => w.mine) ? '<div class="res ico"><span class="k ik" style="color:var(--conflict)">' + iconTT("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : ""));
+    // a realm with long figures can outgrow the one-row bar on a narrow frame: the cells then sit
+    // closer, so no figure is cut off at the bar's end
+    { const tk = $("ticker"); tk.classList.remove("tight"); if (tk.scrollWidth > tk.clientWidth + 1) tk.classList.add("tight"); }
   }
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {

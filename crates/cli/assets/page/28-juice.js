@@ -428,4 +428,5 @@
   window.__strata.juice = () => ({ lvl: JU.lvl, k: juK(), still, alive: JU.parts.length, rolling: JU.rolls.size, running: !!JU.raf, lastSound: JU.lastSound, lastLever: JU.lastLever, ...JU.n });
   window.__strata.juiceSet = l => { JU.lvl = l; };
   // (for the page test: the window's effect at a given size, on the window now open)
+  if (BENCH) window.__strata.title = () => titleCard();   // (the hover test opens the title menu and its settings with this)
   if (BENCH) window.__strata.juiceWindow = (kind, mag) => { const n = JU.n.sparks; juWindow(kind, mag); return JU.n.sparks - n; };

@@ -73,7 +73,11 @@ fn no_lord_sinks_a_shaft_on_the_crowns_ground() {
                 let x = &sim.polities[p].purse;
                 for s in x.private.iter().chain(x.abroad_sites.iter()) {
                     let r = &sim.regions[s.region];
-                    assert!(!((s.good == ORE || s.good == FUEL) && r.mode == Mode::Tributary), "seed {seed} year {y}: a lord's shaft or woodworks on order in {}", r.name);
+                    // (read by the books in force when the year closed: a ruler who struck the
+                    // Forest law during the year, or took the region from one who kept it, may
+                    // lawfully have woodworks on order there)
+                    let crown = sim.crown_at(s.region);
+                    assert!(!((s.good == ORE || s.good == FUEL) && r.mode == Mode::Tributary && crown & (1 << s.good) != 0), "seed {seed} year {y}: a lord's shaft or woodworks on order in {}", r.name);
                 }
             }
         }
