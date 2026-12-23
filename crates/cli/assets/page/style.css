@@ -1216,6 +1216,9 @@ details.rread > div { margin-top: 0.3em; }
 .card.start.title .decs button { font-size: 1em; }
 .card.start.title .decs button > span:first-child { font-family: var(--font-display); }
 .card.start.title #continue { border-color: var(--chrome); }
+/* (item 848) the support line: the dimmest text on the menu, at its foot, lit only under the pointer or the keys */
+.card.start.title .support { display: block; margin-top: 0.9em; text-align: right; font-size: 11px; color: var(--dim); opacity: 0.7; text-decoration: none; }
+.card.start.title .support:hover, .card.start.title .support:focus-visible { opacity: 1; color: var(--fg); text-decoration: underline; }
 /* figures as tiles (Build) */
 .stats.tiles { grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 0.35em; }
 .stats.tiles > div { padding: 0.25em 0.55em 0.3em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); }

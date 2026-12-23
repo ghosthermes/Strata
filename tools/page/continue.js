@@ -84,6 +84,12 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.click('#continue'); await p.waitForFunction(() => (document.getElementById('titlemsg') || {}).textContent, null, { timeout: 30000 });
   const msg = await p.$eval('#titlemsg', x => x.textContent);
   s = await shown(); check('a save that cannot be read says so on the menu', /not a Strata save code/.test(msg) && s.title && s.ids.includes('newgame'), { msg, s });
+  // the support line (item 848): one dim link at the foot of the title menu, outside the rows, opening in a new tab
+  if (!(await p.$('#titlesupport'))) { await p.click('#menubtn'); await p.waitForTimeout(200); await p.click('#m-main'); await p.waitForSelector('#titlesupport'); }
+  const sup = await p.$eval('#titlesupport', a => { const cs = getComputedStyle(a), rows = [...document.querySelectorAll('#card .decs button')], r = a.getBoundingClientRect(), box = document.getElementById('frame').getBoundingClientRect(); return { text: a.textContent, href: a.href, target: a.target, rel: a.rel, inRows: !!a.closest('.decs'), below: rows.every(b => b.getBoundingClientRect().bottom <= r.top), size: parseFloat(cs.fontSize), rowSize: parseFloat(getComputedStyle(rows[0]).fontSize), opacity: +cs.opacity, inFrame: r.bottom <= box.bottom + 1 && r.height > 0 }; });
+  check('the title menu ends on a support line that names no shop or price', sup.text === 'Support Strata' && !/itch|steam|\$|pay|donat/i.test(sup.text), sup);
+  check('it opens the game\'s page in a new tab', /^https:\/\/blacklotusreforged\.itch\.io\/strata/.test(sup.href) && sup.target === '_blank' && /noopener/.test(sup.rel), sup);
+  check('it sits under every row, smaller and dimmer than they are, and in sight', !sup.inRows && sup.below && sup.size < sup.rowSize && sup.opacity < 1 && sup.inFrame, sup);
   check('no page errors', errs.length === 0, errs);
   await b.close();
   console.log(failed ? failed + ' FAILED' : 'continue: all pass');

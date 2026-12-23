@@ -8,7 +8,8 @@
 const path=require('path');const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();let bad=0;const ok=(g,w)=>{console.log((g?'ok   ':'FAIL ')+w);if(!g)bad++};
 const p=await b.newPage({viewport:{width:1280,height:720}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.goto('file://'+path.resolve(__dirname,'../../out/game/strata.html')+'?bench');await p.waitForSelector('#begin',{timeout:60000});await p.click('#begin');await p.waitForTimeout(500);
+await p.goto('file://'+path.resolve(__dirname,'../../out/game/strata.html')+'?bench');await p.waitForSelector('#begin',{timeout:60000});
+await p.click('#begin');await p.waitForTimeout(500);
 for(let i=0;i<4&&!(await p.$eval('#card',c=>c.hidden));i++){const go=await p.$('#card #goon');if(go)await go.click().catch(()=>{});else await p.keyboard.press('Escape');await p.waitForTimeout(200)}
 const ck=await p.evaluate(()=>STRATA_BENCH.pjCheck());
 ok(ck.worst<0.006&&ck.back<1e-6,`the unfolding matches the engine's tile points (worst ${ck.worst.toFixed(4)}) and runs back to the same tile (${ck.back.toExponential(1)})`);
@@ -104,5 +105,32 @@ ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('strata-view')).proj==='
 await p.click('#vw-back');await p.waitForSelector('#set-back');await p.click('#set-back');await p.waitForSelector('#continue');await p.click('#continue');
 await p.waitForFunction(()=>{const P=STRATA_BENCH.proj();return P.on&&P.mode===0&&P.frames>0},null,{timeout:120000}).then(()=>ok(true,'the continued game opens as a globe'),()=>ok(false,'the continued game opens as a globe'));
 await p.evaluate(()=>STRATA_BENCH.projSet(''));
+// item 846 (Raven, 23 Dec, with a recording of the start screen: "globe still flickers particularly on zooms and motion. sometimes
+// looks like the wrap inverts"): the start sheet is painted a frame after the map, and was sent to the card under the new box
+// while it still held the old one, so for a frame the globe showed other lands at another size
+{const cx=await b.newContext({viewport:{width:1280,height:720}}),p=await cx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+path.resolve(__dirname,'../../out/game/strata.html')+'?bench');await p.waitForSelector('#begin',{timeout:60000});await p.waitForTimeout(600);await p.evaluate(()=>STRATA_BENCH.projSet('globe'));await p.waitForTimeout(2500);
+ const m=await (await p.$('#map')).boundingBox();await p.mouse.move(m.x+m.width/2,m.y+m.height/2);const a=await p.evaluate(()=>STRATA_BENCH.proj());
+ // item 847 (Raven, 23 Dec: "the 2d map name signposts flicker and reposition during map movements too eagerly. the repositioning
+ // is good but should happen less frequently"): through a turn a name keeps the spot it has; all are settled again at rest
+ {const turn=async st=>{await p.evaluate(v=>STRATA_BENCH.signStick(v),st);await p.waitForTimeout(900);const s0=await p.evaluate(()=>STRATA_BENCH.signStat());
+   await p.mouse.move(m.x+m.width/2,m.y+m.height/2);await p.mouse.down();for(let k=1;k<=60;k++){await p.mouse.move(m.x+m.width/2+k*6,m.y+m.height/2+Math.sin(k/8)*100);await p.waitForTimeout(30)}
+   const s1=await p.evaluate(()=>STRATA_BENCH.signStat());for(let k=60;k>=0;k-=6)await p.mouse.move(m.x+m.width/2+k*6,m.y+m.height/2);await p.mouse.up();await p.waitForTimeout(1200);
+   return s1.moves+s1.flips-s0.moves-s0.flips};
+  const was=await turn(false),is=await turn(true),n=await p.evaluate(()=>STRATA_BENCH.signs().length);
+  ok(is<=Math.max(3,was/2)&&n>=1,'globe names: through a turn far fewer change spot or blink than when each paint settled them afresh ('+was+' before, '+is+' now, '+n+' standing at rest)');
+  await p.mouse.move(m.x+m.width/2,m.y+m.height/2)}
+ for(const d of [-300,-300,-300,300,300,300,300]){await p.mouse.wheel(0,d);await p.waitForTimeout(700)}
+ await p.mouse.down();for(let k=1;k<=10;k++)await p.mouse.move(m.x+m.width/2+k*12,m.y+m.height/2);await p.mouse.up();await p.waitForTimeout(2500);
+ const z=await p.evaluate(()=>STRATA_BENCH.proj());
+ ok(z.boxes-a.boxes>=5&&z.early===0&&!z.pend,'start screen globe: through zooms and a turn the sheet is never sent under a box it was not painted for ('+(z.boxes-a.boxes)+' boxes, '+z.early+' early)');
+ // every layer, in a game too: zooms, a drag, held keys, and zooming through a turn (a second box cut while the first is drawn)
+ await p.click('#begin');await p.waitForTimeout(500);for(let i=0;i<4&&!(await p.$eval('#card',c=>c.hidden));i++){const go=await p.$('#card #goon');if(go)await go.click().catch(()=>{});else await p.keyboard.press('Escape');await p.waitForTimeout(200)}await p.evaluate(()=>{try{strataPanel.close()}catch(e){}});await p.waitForTimeout(2000);
+ await p.keyboard.press('Space');await p.mouse.move(m.x+m.width/2,m.y+m.height/2);const g0=await p.evaluate(()=>STRATA_BENCH.proj());
+ for(const d of [-300,-300,300,300,-300]){await p.mouse.wheel(0,d);await p.waitForTimeout(500)}
+ await p.mouse.down();for(let k=1;k<=30;k++){await p.mouse.move(m.x+m.width/2+k*8,m.y+m.height/2+Math.sin(k/6)*100);await p.waitForTimeout(30)}await p.mouse.up();
+ for(let i=0;i<8;i++){await p.keyboard.down('d');await p.mouse.wheel(0,i%2?300:-300);await p.waitForTimeout(500);await p.keyboard.up('d')}await p.waitForTimeout(2500);
+ const g=await p.evaluate(()=>STRATA_BENCH.proj());
+ ok(g.boxes-g0.boxes>=8&&g.off.every(n=>n===0),'globe in a running game: no frame is placed by one box while a layer holds another ('+(g.boxes-g0.boxes)+' boxes, off '+g.off.join(',')+')');
+ await p.close()}
 ok(!errs.length,'no page errors '+errs.join(';'));
 await b.close();process.exit(bad?1:0)})();

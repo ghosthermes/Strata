@@ -212,7 +212,7 @@
     // drawn or sent, the card only reads the same plane at a new angle. reView draws the layers
     // again when the turning rests, to set the marks upright.)
     const stretch = PJ.mode === 2 ? Math.min(4, 1 / Math.max(0.2, Math.cos(PJ.lat0))) : 1, cap = Math.min(PJ.maxTex || 4096, 4096) / dpr;
-    const v0 = x0 - 4, w0 = y0 - 4, v1 = x1 + 4, w1 = y1 + 4, K = PJ.keep;
+    const v0 = x0 - 4, w0 = y0 - 4, v1 = x1 + 4, w1 = y1 + 4, K = PJ.keep, seen = [x0, y0, x1, y1];
     // (item 844; Raven, 23 Dec: "the globe still extreme flickers if you move it for more than like
     // a couple seconds with wasd. it flickers on mouse drag too". On held keys the kept box ran
     // out six or seven times a second, and each time a frame stood still and every layer was drawn
@@ -246,10 +246,11 @@
       wrapView(); PJ.uRef = [vx + ref[0], vy + ref[1]]; PJ.ref = PJ.uRef.slice();
       // (the box the card still reads is now seen from a plane that may have stepped a whole copy along)
       if (PJ.show) { PJ.show.dx -= vx - bx; PJ.show.dy -= vy - by; }
+      seen[0] += vx - bx; seen[2] += vx - bx; seen[1] += vy - by; seen[3] += vy - by;
       PJ.shift = PJ.shift || [0, 0]; PJ.shift[0] -= vx - bx; PJ.shift[1] -= vy - by;   // (where the first plane's corner now lies)
       PJ.keep = { x0: x0 + vx - bx, y0: y0 + vy - by, x1: x1 + vx - bx, y1: y1 + vy - by, cw: cwP, S: PJ.S, mode: PJ.mode, sw: PJ.sw, sh: PJ.sh, dpr, roomy, lx: PJ.lead[0], ly: PJ.lead[1] };
     }
-    PJ.kept = kept;
+    PJ.kept = kept; PJ.seen = seen;
     PJ.pbw = Math.ceil((x1 - x0) * cw); PJ.pbh = Math.ceil((y1 - y0) * cw);
     mapBW = PJ.pbw; mapBH = PJ.pbh;
     ox = mapBW / 2 - vx * cw; oy = mapBH / 2 - vy * chh;
@@ -260,7 +261,7 @@
     // (the layers are drawn for the new box on the next frame: until then the old picture stays)
     // (the layers are drawn for the new box over the next frames: until they are whole the card reads the old ones)
     const bk = [cw, ox, oy, mw, mh, PJ.uRef[0] - PJ.ref[0]].join("|") + (kept ? "" : "|" + (PJ.cuts = (PJ.cuts || 0) + 1));
-    if (!kept) { PJ.boxKey = bk; if (PJ.show && !PJ.pend) PJ.pend = performance.now(); PJ.boxes = (PJ.boxes || 0) + 1; }
+    if (!kept) { PJ.boxKey = bk; if (!PJ.pend) PJ.pend = performance.now(); PJ.boxAt = performance.now(); PJ.boxes = (PJ.boxes || 0) + 1; }   // (the first box too: nothing is painted until its layers are whole)
     document.body.classList.toggle("zoomed", PJ.S > pjSmin() * 1.001);
     PJ.dirty = kept ? (PJ.dirty | 16) : 31;   // (bit 16: paint, with no layer to send)
   }
@@ -274,7 +275,21 @@
     pjClamp();
   }
   // the new box's layers are whole: the card takes them all at the next paint
-  function pjReady() { if (PJ && PJ.pend) { PJ.pend = 0; PJ.dirty = 31; } }
+  // does the box the card still reads hold all the screen shows?
+  function pjCovered() {
+    const B = PJ && PJ.show, s = PJ && PJ.seen; if (!B || !s) return false;
+    return (-B.ox) / B.cw - B.dx <= s[0] && (-B.oy) / B.cw - B.dy <= s[1] && (B.pbw - B.ox) / B.cw - B.dx >= s[2] && (B.pbh - B.oy) / B.cw - B.dy >= s[3];
+  }
+  // (each layer says which box it was drawn for: item 846)
+  function pjStamp(k) { if (PJ && PJ.at) PJ.at[k] = ox + "|" + oy + "|" + cw; }
+  // (and only when every layer in sight was drawn for the box that now stands: a second box cut while the first was being
+  // drawn, as when zooming through a turn, must not be shown with the first one's layers. `force` is the fallback's.)
+  function pjReady(force) {
+    if (!PJ || !PJ.pend) return;
+    const k = ox + "|" + oy + "|" + cw, sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none";
+    if (!force && PJ.at && [0, 1, 2].some(i => (i !== 1 || sea) && PJ.at[i] && PJ.at[i] !== k)) return;
+    PJ.pend = 0; PJ.dirty = 31;
+  }
   function pjZoom(f, px, py) {
     const S0 = PJ.S; PJ.S *= f; pjClamp(); if (PJ.S === S0 || px == null || PJ.mode === 0) return;
     // (on a flat projection the spot under the pointer stays under it)
@@ -667,7 +682,10 @@ void main() {
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
     const src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); if (BENCH) { PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; } });
+    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; if (BENCH) { PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; } });
+    // (?bench: a layer the card holds that was drawn for another box than the one this frame is placed by shows the
+    // wrong lands for a frame: items 844, 846. Counted per layer, and none may ever be counted.)
+    if (BENCH) { const bk = B.ox + "|" + B.oy + "|" + B.cw; PJ.off = PJ.off || [0, 0, 0, 0]; src.forEach((c, k) => { if (c && PJ.has[k] && PJ.has[k] !== bk) { PJ.off[k]++; PJ.early = (PJ.early || 0) + 1; } }); }
     if (PJ.pend) PJ.dirty &= 15; else { PJ.dirty = 0; PJ.show = B; }   // (layers that wait for their box stay owed)
     gl.useProgram(G.pB); const u = G.uB, c3 = n => hex(C(n)).map(v => v / 255);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.T[5]);
@@ -718,6 +736,15 @@ void main() {
     PJ.signs.set(key, { lon: ll[0], lat: ll[1], dys, parts, o });
   }
   const PJ_RIM = 0.97, PJ_FADE = 0.14;   // (of the globe's radius: past the first no name, the second is how wide the fade is)
+  // Item 847 (Raven, 23 Dec: "the 2d map name signposts flicker and reposition during map movements too eagerly. the
+  // repositioning is good but should happen less frequently"). Every paint used to settle every name afresh: which of
+  // its spots was free, and whether it had one at all, so through a turn names hopped and blinked as their neighbours
+  // slid by. Now each name remembers its spot (PJ.signMem). While the view moves it rides with its place and keeps the
+  // spot it has; it takes another only when it would plainly lie over a name before it, and a name that had no room
+  // waits. When the view has rested (PJ_SETTLE) all are settled again, each trying its own spot first. A name that
+  // does change spot slides there, and one that comes or goes fades (PJ_EASE), so none blinks.
+  const PJ_SETTLE = 450, PJ_EASE = 220, PJ_LAP = 6;   // (ms after the last move; ms a slide or fade takes; px two names may lie over one another mid-move)
+  let PJ_STICK = true;
   function pjSigns() {
     let cv = PJ.signCv;
     if (!cv) { cv = PJ.signCv = document.createElement("canvas"); cv.id = "projsign"; cv.setAttribute("aria-hidden", "true"); PJ.gl.cv.after(cv); }
@@ -725,27 +752,66 @@ void main() {
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, PJ.sw, PJ.sh);
     g.textAlign = "left"; g.textBaseline = "middle"; g.lineJoin = "round";
-    const placed = [], hit = (q, b) => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3], shown = [];
+    const now = performance.now(), vk = PJ.mode + "|" + PJ.lon0 + "|" + PJ.lat0 + "|" + PJ.S + "|" + PJ.sw + "|" + PJ.sh;
+    if (vk !== PJ.signView) { PJ.signView = vk; PJ.signMoved = now; }
+    const moving = PJ_STICK && now - (PJ.signMoved || 0) < PJ_SETTLE, dt = Math.min(100, now - (PJ.signAt || now)), step = PJ_STICK ? dt / PJ_EASE : 1; PJ.signAt = now;
+    const mem = PJ.signMem || (PJ.signMem = new Map()), st = PJ.signStat || (PJ.signStat = { moves: 0, flips: 0, jumps: 0 });
+    const placed = [], hit = (q, b, lap) => q[0] + lap < b[2] && b[0] + lap < q[2] && q[1] + lap < b[3] && b[1] + lap < q[3], shown = [], met = new Set();
+    let easing = false;
     for (const s of (PJ.signs || []).values()) {
-      const at = pjLLScreen(s.lon, s.lat); if (!at) continue;
-      let fade = 1;
-      if (PJ.mode === 0) { const r = Math.hypot(at[0] - PJ.sw / 2, at[1] - PJ.sh / 2) / PJ.S; if (r > PJ_RIM) continue; fade = Math.min(1, (PJ_RIM - r) / PJ_FADE); }
-      if (at[0] < -40 || at[1] < -40 || at[0] > PJ.sw + 40 || at[1] > PJ.sh + 40) continue;
-      const o = s.o, X = Math.round(at[0]);
-      if (o.block) { placed.push([X - o.block, at[1] - o.block, X + o.block, at[1] + o.block]); continue; }
+      const o = s.o;
+      if (o.block) { const at = pjLLScreen(s.lon, s.lat); if (at) { const X = Math.round(at[0]); placed.push([X - o.block, at[1] - o.block, X + o.block, at[1] + o.block]); } continue; }
+      let name = s.parts[0][0]; while (met.has(name)) name += "#"; met.add(name);
+      let m = mem.get(name); if (!m) mem.set(name, m = { lon: s.lon, lat: s.lat, dy: null, a: 0, ex: 0, ey: 0, on: false });
+      // (the name's place on the world is found afresh at each drawing of the map; mid-move it keeps the one it has)
+      if (!moving || !m.on) {
+        if (m.on && m.dy != null && (m.lon !== s.lon || m.lat !== s.lat)) { const p0 = pjLLScreen(m.lon, m.lat), p1 = pjLLScreen(s.lon, s.lat); if (p0 && p1 && Math.hypot(p0[0] - p1[0], p0[1] - p1[1]) > 2) st.jumps++; if (p0 && p1 && Math.hypot(p0[0] - p1[0], p0[1] - p1[1]) < 240) { m.ex += p0[0] - p1[0]; m.ey += p0[1] - p1[1]; } }
+        m.lon = s.lon; m.lat = s.lat;
+      }
+      const at = pjLLScreen(m.lon, m.lat);
+      let fade = 1, off = !at;
+      if (at && PJ.mode === 0) { const r = Math.hypot(at[0] - PJ.sw / 2, at[1] - PJ.sh / 2) / PJ.S; if (r > PJ_RIM) off = true; else fade = Math.min(1, (PJ_RIM - r) / PJ_FADE); }
+      if (at && (at[0] < -40 || at[1] < -40 || at[0] > PJ.sw + 40 || at[1] > PJ.sh + 40)) off = true;
+      // (out of sight it forgets its spot, and is settled as a new name when it comes back)
+      if (off) { m.on = false; m.dy = null; m.a = 0; m.ex = m.ey = 0; continue; }
+      const X = Math.round(at[0]);
       g.font = o.font; if ("letterSpacing" in g) g.letterSpacing = o.space;
-      const ws = s.parts.map(p => g.measureText(p[0]).width), tw = ws.reduce((a, b) => a + b, 0), hh = o.hh || 11, box = y => [X - tw / 2 - 7, y - hh, X + tw / 2 + 7, y + hh];
-      let Y = s.dys.map(d => Math.round(at[1] + d)).find(y => !placed.some(q => hit(q, box(y))));
-      if (Y == null) { if (!o.must) continue; Y = Math.round(at[1] + s.dys[Math.min(1, s.dys.length - 1)]); }
+      const ws = s.parts.map(p => g.measureText(p[0]).width), tw = ws.reduce((a, b) => a + b, 0), hh = o.hh || 11, box = d => { const y = Math.round(at[1] + d); return [X - tw / 2 - 7, y - hh, X + tw / 2 + 7, y + hh]; };
+      const free = (d, lap) => !placed.some(q => hit(q, box(d), lap));
       // (a name whose end would hang past the globe's edge, over the dark, is left out)
-      if (PJ.mode === 0 && !o.must && Math.max(Math.hypot(X - tw / 2 - PJ.sw / 2, Y - PJ.sh / 2), Math.hypot(X + tw / 2 - PJ.sw / 2, Y - PJ.sh / 2)) > PJ.S * 0.99) continue;
-      placed.push(box(Y)); shown.push([s.parts[0][0], X, Y, tw, fade]);
-      g.globalAlpha = (o.alpha == null ? 1 : o.alpha) * fade; g.strokeStyle = "rgba(0,0,0," + (o.sa || 0.8) + ")"; g.lineWidth = o.lw || 3;
-      let x = X - tw / 2;
+      const hangs = d => PJ.mode === 0 && !o.must && Math.max(Math.hypot(X - tw / 2 - PJ.sw / 2, at[1] + d - PJ.sh / 2), Math.hypot(X + tw / 2 - PJ.sw / 2, at[1] + d - PJ.sh / 2)) > PJ.S * (moving && m.on && m.dy != null ? 1.04 : 0.99);   // (mid-move a name already standing may reach a little past: it is fading there anyway)
+      const was = m.dy, first = !m.on; let dy = null;
+      if (moving && m.on) {
+        // (mid-move: the spot it has, unless it now plainly lies over a name before it; one that had no room waits)
+        if (was != null) dy = free(was, PJ_LAP) ? was : s.dys.find(d => free(d, 0));
+      } else {
+        dy = was != null && s.dys.includes(was) && free(was, 0) ? was : s.dys.find(d => free(d, 0));
+      }
+      if (dy == null && o.must) dy = was != null ? was : s.dys[Math.min(1, s.dys.length - 1)];
+      if (dy != null && hangs(dy)) dy = null;
+      if (!first) { if ((was == null) !== (dy == null)) st.flips++; else if (was != null && was !== dy) st.moves++; }
+      if (dy != null && was != null && dy !== was) m.ey += was - dy;   // (it slides to the new spot from the old)
+      if (dy != null) { m.dy = dy; placed.push(box(dy)); } else if (!moving || first) m.dy = null;
+      const want = dy != null ? 1 : 0;
+      // (a name seen for the first time, as when the map opens or it turns into sight at the rim, is simply there)
+      if (first) { m.a = want; m.ex = m.ey = 0; } else m.a = want > m.a ? Math.min(want, m.a + step) : Math.max(want, m.a - step);
+      m.on = true; m.last = dy != null ? dy : m.last;
+      const k = Math.max(0, 1 - step * 1.2); m.ex *= k; m.ey *= k; if (Math.abs(m.ex) < 0.5) m.ex = 0; if (Math.abs(m.ey) < 0.5) m.ey = 0;
+      if (m.a !== want || m.ex || m.ey) easing = true;
+      if (m.a <= 0 || m.last == null) continue;
+      const DX = Math.round(X + m.ex), Y = Math.round(at[1] + m.last + m.ey);
+      if (dy != null) shown.push([s.parts[0][0], DX, Y, tw, fade]);
+      g.globalAlpha = (o.alpha == null ? 1 : o.alpha) * fade * m.a; g.strokeStyle = "rgba(0,0,0," + (o.sa || 0.8) + ")"; g.lineWidth = o.lw || 3;
+      let x = DX - tw / 2;
       s.parts.forEach((p, i) => { g.strokeText(p[0], x, Y); g.fillStyle = p[1]; g.fillText(p[0], x, Y); x += ws[i]; });
     }
+    for (const [n, m] of mem) if (!met.has(n)) mem.delete(n);
     g.globalAlpha = 1; PJ.shown = shown;
+    // (a paint is owed while a name slides or fades, and until the view has rested and the names are settled again)
+    if (easing || moving) PJ.dirty |= 16;
   }
+  if (BENCH) BENCH.signStat = () => Object.assign({}, PJ && PJ.signStat || { moves: 0, flips: 0 });
+  if (BENCH) BENCH.signStick = v => { PJ_STICK = !!v; };
   // (each name shown: its words, where its middle stands in the box, its width and how far it has faded)
   if (BENCH) BENCH.signs = () => (PJ && PJ.shown || []).map(s => s.slice());
   // (the chosen projection follows the world: on once a world of the Ground is laid out, off for
@@ -896,8 +962,10 @@ void main() {
     if (pjOn()) skyLive();
     // (the turning has rested: the layers are drawn for the new angle, item 843, in a box cut close again if the turn's was a roomy one)
     if (pjOn() && PJ.rest && --PJ.rest === 0) { if (PJ.keep && PJ.keep.roomy) { PJ.cut = 1; reView(); } else mapSoon(); }
-    if (pjOn() && PJ.pend && performance.now() - PJ.pend > PJ_WAIT) pjReady();   // (a box that will not come whole is shown as it stands)
-    if (pjOn() && (PJ.pend ? PJ.dirty & 16 : PJ.dirty)) pjPaint();
+    if (pjOn() && PJ.pend && performance.now() - PJ.pend > PJ_WAIT) pjReady(performance.now() - PJ.boxAt > Math.min(PJ_WAIT, 400));   // (a box that will not come whole is shown as it stands)
+    // (while a new box is drawn the old one is read at the new angle and scale; where it no longer holds all the
+    // screen shows, as after a zoom outward, the picture is left as it stands for the frame or two the new one takes)
+    if (pjOn() && (PJ.pend ? PJ.dirty & 16 && pjCovered() : PJ.dirty)) pjPaint();
   }
   requestAnimationFrame(pjFrame);
   // Turn the projection on (globe, plain, mercator) or off (""): the view carries over, the
@@ -913,7 +981,7 @@ void main() {
       }
       return true;
     }
-    if (!PJ || PJ.mode === undefined) PJ = { on: false, mode: 0, lon0: 0, lat0: 0, S: 100, sw: mapBW, sh: mapBH, dirty: 0 };
+    if (!PJ || PJ.mode === undefined) PJ = { on: false, mode: 0, lon0: 0, lat0: 0, S: 100, sw: mapBW, sh: mapBH, dirty: 0, at: [], has: [] };
     try { if (!pjGL()) return false; } catch (e) { console.warn("projection off:", e.message); return false; }
     const was = PJ.on; PJ.mode = mode;
     if (!was) { PJ.on = true; PJ.set = null; PJ.ref = null; PJ.sw = map.parentElement.clientWidth; PJ.sh = map.parentElement.clientHeight; }
@@ -922,7 +990,7 @@ void main() {
     return true;
   }
   if (BENCH) BENCH.projWait = ms => { PJ_WAIT = ms; };
-  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
+  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
   if (BENCH) BENCH.sky = () => { skyBuild(); const c = document.createElement("canvas"); c.width = SKY.w; c.height = SKY.h; const o = new Uint8ClampedArray(SKY.w * SKY.h * 4), [f, bd, ll, nn] = SKY.px; for (let i = 0; i < o.length; i++) o[i] = (i & 3) === 3 ? 255 : Math.max(Math.min(255, f[i] + bd[i]), ll[i], nn[i]); c.getContext("2d").putImageData(new ImageData(o, SKY.w, SKY.h), 0, 0); return c.toDataURL(); };
   if (BENCH) BENCH.projSet = n => { VIEW.proj = n; return pjSet(n); };
   // a tile's centre on the screen (CSS pixels in the box), or null

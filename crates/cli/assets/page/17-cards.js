@@ -117,6 +117,12 @@
   // and Load game. No world is made to show it. Continue replays the save and nothing else; New
   // game makes the world the start card needs, as a first visit does. A first visit, with nothing
   // to continue, never sees this menu.
+  // (item 848, Raven 23 Dec: "a fundraising link in its main menu too. but like, super subtle text
+  // and placement", then "make it a generic support statement, since it'll be on steam someday and
+  // some players already paid".) One dim line at the foot of the title menu, outside the rows, so
+  // Continue keeps its place. The words name no shop and no price; the address is this one
+  // constant, to be changed when the game is sold somewhere else.
+  const SUPPORT_URL = "https://blacklotusreforged.itch.io/strata/purchase";
   function titleCard() {
     const c = $("card"), last = lastSave(), slots = slotsRead().length, led = ledgerRead();
     titleAt = null;
@@ -135,7 +141,8 @@
       (led.length ? '<button id="reigns"><span>Your reigns</span><span class="badges">' + badge(led.length + (led.length === 1 ? " reign" : " reigns")) + badge("best legacy " + signed(Math.max(...led.map(x => x.legacy)))) + "</span><small>every reign played on this device, and the world each was in</small></button>" : "") +
       '<button id="titleset"><span>Settings</span><small>theme, view, sound, tutorials</small></button>' +
       '<button id="titleabout"><span>About</span><small>version ' + VERSION + ", what is in it, and how it was made</small></button></div>" +
-      '<div class="muted" id="titlemsg"></div></div>';
+      '<div class="muted" id="titlemsg"></div>' +
+      '<a class="support" id="titlesupport" href="' + SUPPORT_URL + '" target="_blank" rel="noopener" title="Opens the game\'s own page in a new tab. Nothing is sent from here.">Support Strata</a></div>';
     if (last) $("continue").onclick = () => loadSlowly("Loading your game", last.code, last, m => {
       if (!blank) { if (m) toast(rich(m), "warn"); }
       else { titleCard(); $("titlemsg").textContent = m || "That save could not be loaded."; }
