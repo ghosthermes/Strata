@@ -123,15 +123,20 @@
   function linesHTML(w, us) {
     if (!w.lines || !w.lines.length) return "";
     const side = w.mine > 0 ? 1 : -1;
+    // (item 563) each line a card: your camp's realm on the left, theirs on the right, and the
+    // balance between them on one bar with its middle marked
     const rows = w.lines.map(([p, q, x]) => {
       const v = x * side, ours = us.includes(p) ? p : q, theirs = ours === p ? q : p;
-      return '<div class="lh2"><span>' + esc(F.pn[ours]) + " against " + esc(F.pn[theirs]) + '</span><span class="' + (v > 0.15 ? "good" : v < -0.15 ? "bad" : "") + '">' + (v >= 0 ? "+" : "−") + Math.abs(Math.round(v * 100)) + '</span></div><div class="billbar"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (v + 1) / 2 * 100)) + "%;background:var(--" + (v >= 0 ? "green" : "red") + ')"></b></div>';
+      return '<div class="frontc"><div class="frontrow"><b class="nm">' + esc(F.pn[ours]) + '</b><b class="fig ' + (v > 0.15 ? "good" : v < -0.15 ? "bad" : "") + '">' + (v >= 0 ? "+" : "−") + Math.abs(Math.round(v * 100)) + '</b><b class="nm">' + esc(F.pn[theirs]) + '</b></div><div class="billbar"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (v + 1) / 2 * 100)) + "%;background:var(--" + (v >= 0 ? "green" : "red") + ')"></b></div></div>';
     }).join("");
-    const bt = (w.battles || []).slice().reverse().slice(0, 6).map(([y, p, q, aw, da, db]) => {
+    const all = w.battles || [], wonN = all.filter(([, , , aw]) => (aw ? 1 : -1) * side > 0).length;
+    const dm = all.reduce((a, x) => a + (side > 0 ? x[4] : x[5]), 0), dt = all.reduce((a, x) => a + (side > 0 ? x[5] : x[4]), 0);
+    const bt = all.slice().reverse().slice(0, 6).map(([y, p, q, aw, da, db]) => {
       const won = (aw ? 1 : -1) * side > 0, ours = us.includes(p) ? p : q, theirs = ours === p ? q : p, [mine, other] = side > 0 ? [da, db] : [db, da];
       return "<li>" + rich("Year " + (y + 1) + ": " + (won ? "won" : "lost") + " against the " + F.pn[theirs] + (ours !== (F.seat && F.seat.polity) ? ", by the " + F.pn[ours] : "") + "; " + Math.round(mine).toLocaleString() + " dead of yours, " + Math.round(other).toLocaleString() + " of theirs") + "</li>";
     }).join("");
-    return "<div><h3>" + tt("lines", "The lines") + "</h3>" + rows + (bt ? '<h3>Battles</h3><ul class="battles">' + bt + "</ul>" : "") + "</div>";
+    const tally = all.length ? '<h3>' + (all.length === 1 ? "The last battle" : "The last " + all.length + " battles") + '</h3><div class="stats tiles four"><div><small>won</small><b class="fig good">' + wonN + '</b></div><div><small>lost</small><b class="fig bad">' + (all.length - wonN) + '</b></div><div><small>your dead in them</small><b class="fig">' + Math.round(dm).toLocaleString() + '</b></div><div><small>their dead in them</small><b class="fig">' + Math.round(dt).toLocaleString() + '</b></div></div><details class="rread" data-dk="war:battles"><summary><span>' + (all.length === 1 ? "How it went" : "The latest " + Math.min(6, all.length) + ", one by one") + '</span></summary><ul class="battles">' + bt + "</ul></details>" : "";
+    return "<div><h3>" + tt("lines", "The lines") + "</h3>" + rows + tally + "</div>";
   }
   // The three levers of a war (W4, item 471): who is sent, who pays, and the plan, each in the
   // five-button form; the plan is one for your side of each war.
@@ -201,6 +206,36 @@
     return "<div><h3>" + tt("dead at the front", "The dead") + "</h3>" + rows.map(([who, cl]) => cl.length ? "<small class=\"muted\">" + esc(who) + "</small>" + cl.map(row).join("") : "").join("") +
       '<div class="muted"><small>' + esc(cfUnitWords(unit).replace("people.", "dead.").replace("person.", "dead.")) + "</small></div></div>";
   }
+  // ---------- the two sides, facing (item 563) ----------
+  // Ghosthermes, 22 Dec, beside another strategy game's war panel: "the war menu is barren...
+  // we can still make the political and economic side of the ui resemble [it] better, like bars
+  // for war struggle". Thesis: every figure below is already on the page, further down. Counter:
+  // it is a column of sections, and the two camps are never set against each other. Synthesis:
+  // one block at the head of a war, your camp on the left and theirs on the right, each with its
+  // will to fight as a bar and which way it went since the year opened, its dead, and for yours
+  // the hands under arms, what the war costs and who pays; between them where the war stands.
+  // What the engine does not tell of the other camp (its cost, its call-up) is left out.
+  const willWas = {};
+  function willTrend(key, now) {
+    const m = willWas[key] || (willWas[key] = { y: F.y, open: now.slice(), was: null });
+    if (m.y !== F.y) { m.was = F.y === m.y + 1 ? m.open : null; m.open = now.slice(); m.y = F.y; }   // (a year not watched leaves no arrow)
+    return m.was ? [now[0] - m.was[0], now[1] - m.was[1]] : [0, 0];
+  }
+  function versusHTML(w, s, us, them, sc) {
+    const key = w.since + ":" + w.a[0] + ":" + w.b[0], now = [w.sup[0][0], w.sup[1][0]], tr = willTrend(key, now), f = Math.round(sc * 100);
+    const col = v => v <= 25 ? "red" : v <= 50 ? "orange" : "green";
+    const arrow = (d, mine) => !d ? "" : ' <small class="' + ((d > 0) === mine ? "good" : "bad") + '" title="' + esc("since the year before") + '">' + (d > 0 ? "▲" : "▼") + Math.abs(d) + "</small>";
+    const side = (cls, label, names, i, extra) => '<div class="vside ' + cls + '"><small>' + label + '</small><b class="nm">' + names.map(p => esc(F.pn[p])).join(", ") + "</b>" +
+      '<div class="vwill"><span>' + tt("will to fight", "will") + '</span><div class="billbar"><b style="width:' + now[i] + "%;background:var(--" + col(now[i]) + ')"></b></div><b class="fig" style="color:var(--' + col(now[i]) + ')">' + now[i] + "</b>" + arrow(tr[i], i === 0) + "</div>" +
+      '<div class="vrow"><span>dead</span><b class="fig">' + Math.round(w.dead[i]).toLocaleString() + "</b></div>" + extra + "</div>";
+    const mob = F.mobil && F.mobil[6] ? F.mobil : null;
+    const mineX = (mob ? '<div class="vrow"><span>' + tt("call-up", "under arms") + '</span><b class="fig">' + pct(mob[2] * mob[0]) + "</b></div>" : "") +
+      '<div class="vrow"><span>army, a year</span><b class="fig"' + (s.funds <= 0 && !(mob && mob[5]) ? ' style="color:var(--red)"' : "") + ">" + F.upkeep + "</b></div>" +
+      (mob ? '<div class="vrow"><span>' + tt("who pays", "who pays") + "</span><b>" + esc(String(PAYS[mob[5] + 2] || "")) + "</b></div>" : "");
+    return '<div class="versus">' + side("me", "your side", us, 0, mineX) +
+      '<div class="vmid">' + icon("war") + '<b class="fig ' + (f > 15 ? "good" : f < -15 ? "bad" : "") + '">' + signed(f) + '</b><div class="billbar" title="' + esc("Where the war stands, from −100 to +100") + '"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (sc + 1) / 2 * 100)) + "%;background:var(--" + (sc >= 0 ? "green" : "red") + ')"></b></div></div>' +
+      side("them", "their side", them, 1, "") + "</div>";
+  }
   function warCard(w, wi, s) {
     const us = w.mine > 0 ? w.a : w.b, them = w.mine > 0 ? w.b : w.a, sc = w.score * w.mine, f = Math.round(sc * 100);
     const rn = r => r >= 0 && world.regions[r] ? world.regions[r].name : "a province", ppl = r => r >= 0 && F.r[r] ? Math.round(F.r[r][2]).toLocaleString() + " people" : "";
@@ -224,6 +259,7 @@
     };
     const gives = w.give >= 0 ? [[rn(w.give) + " and its " + ppl(w.give) + " pass to them", 0]] : [];
     let h = '<div class="war"><h3>' + (w.crisis > 0 ? "In crisis since year " + w.since : "At war since year " + w.since + " · " + warAge(w.age)) + '</h3><h2>' + them.map(p => esc(F.pn[p])).join(", ") + "</h2>" +
+      versusHTML(w, s, us, them, sc) +
       (us.length > 1 ? '<div class="muted">Beside you: ' + us.filter(p => p !== s.polity).map(p => esc(F.pn[p])).join(", ") + "</div>" : "") +
       '<div class="muted">' + (iDeclared ? "You declared this war " : "They declared this war ") + tt("war goal", goalWords(goal, iDeclared)) + ". " + rich(iDeclared ? "At the peace you can ask for that or anything lighter: up to " + goalWeight(goal) + "." : "While they have the front and the will, nothing lighter sends them home: " + goalWeight(goal) + ".") + "</div>";
     // (W5) the crisis before the shooting: both sides called up and paying, nobody fighting yet
@@ -377,6 +413,9 @@
     for (const [from, to, until, yearly] of F.dues || []) h += '<div class="muted">' + rich(from === s.polity ? "Reparations: you pay the " + F.pn[to] + " " + yearly + " a year until year " + until + "." : "Reparations: the " + F.pn[from] + " pays you " + yearly + " a year until year " + until + ", as far as its treasury goes.") + "</div>";
     if (F.mobil && F.mobil[6]) h += leversHTML(mine.length > 0);
     else if (mine.length && F.mobil) h += '<div class="muted">' + rich("Called up: " + pct(F.mobil[2]) + ". At full call-up " + Math.round(F.mobil[0] * 100) + " of every hundred working hands are under arms and make nothing, and the army buys arms worth " + Math.round(F.mobil[1] * 100) + " in a hundred of what the realm makes. Soldiers' pay: " + Math.round(F.mobil[3]) + " a year for each war.") + "</div>";
+    // (item 563) in peace, what the army stands at and what a war would cost, as tiles
+    if (!mine.length && F.mobil && F.mobil[6]) { const mb = F.mobil, pay = Math.round(mb[3]), yrs = pay > 0 ? s.treasury / pay : 99;
+      h += '<div class="stats tiles four"><div><small>' + tt("call-up", "under arms") + '</small><b class="fig">' + pct(mb[2] * mb[0]) + '</b></div><div><small>soldiers\' pay, a war a year</small><b class="fig">' + pay + '</b></div><div><small>the treasury carries one for</small><b class="fig' + (yrs < 2 ? " bad" : "") + '">' + (yrs >= 10 ? "10 years and more" : yrs < 1 ? "under a year" : Math.round(yrs) + (Math.round(yrs) === 1 ? " year" : " years")) + '</b></div><div><small>' + tt("will to fight", "years of war still carried") + '</small><b class="fig' + (F.weary >= 2 ? " bad" : "") + '">' + (F.weary || 0).toFixed(1) + "</b></div></div>"; }
     mine.forEach(([w, wi]) => { h += warCard(w, wi, s); });
     if (!mine.length && F.weary >= 0.1) h += '<div class="muted">' + rich("Your realm still carries " + F.weary.toFixed(1) + " years of war: a new one would start with " + Math.round(Math.min(60, 6 * F.weary)) + " off its will to fight" + (F.weary >= 2 ? ", and there would be no rally" : "") + ".") + qm("Will to fight", WILL_HELP) + "</div>";
     const peaceful = F.near.filter(n => !n[3]);
