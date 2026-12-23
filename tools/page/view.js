@@ -62,13 +62,29 @@ await p.evaluate(()=>STRATA_BENCH.projSet('globe'));await p.waitForTimeout(1200)
  ok(z.boxes-a.boxes<=6,'globe: twenty steps of a turn move the plane\'s box '+(z.boxes-a.boxes)+' times, not twenty');
  ok(z.frames>a.frames,'globe: and the world is still painted as it turns ('+(z.frames-a.frames)+' frames)')}
 // item 843: a turn north or south inside the kept box draws and sends no layer; they are drawn once when it rests
+// (item 844: the turn's first step cuts one roomy box, so one move and one sending are its due)
 {await p.waitForTimeout(2500);const a=await p.evaluate(()=>STRATA_BENCH.proj());
  await p.mouse.move(box.x+box.width/2,box.y+box.height/2-30);await p.mouse.down();
  for(let k=1;k<=12;k++)await p.mouse.move(box.x+box.width/2,box.y+box.height/2-30+k*4);
  const d=await p.evaluate(()=>STRATA_BENCH.proj());await p.mouse.up();
- ok(Math.abs(d.lat0-a.lat0)>0.01&&d.kept&&d.boxes===a.boxes,'globe: a turn north or south keeps the plane\'s box ('+(d.boxes-a.boxes)+' moves)');
- ok(d.ups-a.ups<=1,'globe: and sends the card no layer while it turns ('+(d.ups-a.ups)+' sent)');
+ ok(Math.abs(d.lat0-a.lat0)>0.01&&d.kept&&d.boxes-a.boxes<=1,'globe: a turn north or south keeps the plane\'s box ('+(d.boxes-a.boxes)+' moves)');
+ ok(d.ups-a.ups<=2,'globe: and sends the card no layer while it turns ('+(d.ups-a.ups)+' sent)');
  await p.waitForFunction(u=>STRATA_BENCH.proj().ups>u&&!STRATA_BENCH.proj().rest,d.ups,{timeout:30000}).then(()=>ok(true,'globe: the layers are drawn again once the turn rests'),()=>ok(false,'globe: the layers are drawn again once the turn rests'))}
+// item 844 (Raven, 23 Dec: "the globe still extreme flickers if you move it for more than like a couple seconds with wasd"):
+// a long turn cuts few boxes, each with room; the card reads the old box until the new one is whole, so every
+// step is painted; the ground comes whole and stays whole; the box is cut close again at rest
+{await p.waitForTimeout(1500);const a=await p.evaluate(()=>STRATA_BENCH.proj());let froze=0,roomy=0,last=a.places;
+ await p.mouse.move(box.x+box.width/2-200,box.y+box.height/2);await p.mouse.down();
+ for(let k=1;k<=40;k++){await p.mouse.move(box.x+box.width/2-200+k*10,box.y+box.height/2);
+  const q=await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(STRATA_BENCH.proj())))));
+  if(q.places===last)froze++;last=q.places;if(q.roomy)roomy++}
+ const d=await p.evaluate(()=>STRATA_BENCH.proj());await p.mouse.up();
+ ok(d.boxes-a.boxes<=3&&roomy>=38,'globe: a long turn cuts its box with room, and seldom ('+(d.boxes-a.boxes)+' boxes in 40 steps)');
+ ok(froze===0,'globe: and no step of it stands still on the screen ('+froze+' stood)');
+ ok(d.sent[2]-a.sent[2]<=d.boxes-a.boxes,'globe: the map is sent once a box, no more ('+(d.sent[2]-a.sent[2])+' sent)');
+ await p.waitForFunction(()=>{const P=STRATA_BENCH.proj();return !P.rest&&!P.roomy&&!P.pend},null,{timeout:30000}).then(()=>ok(true,'globe: at rest the box is cut close again'),()=>ok(false,'globe: at rest the box is cut close again'));
+ await p.waitForTimeout(1500);const h0=await p.evaluate(()=>[STRATA_BENCH.view().holes,STRATA_BENCH.proj().sent[0]]);await p.waitForTimeout(1500);const h1=await p.evaluate(()=>[STRATA_BENCH.view().holes,STRATA_BENCH.proj().sent[0]]);
+ ok(h1[0]===h0[0]&&h1[1]===h0[1],'globe: the ground comes whole and is then left alone ('+(h1[0]-h0[0])+' holes, '+(h1[1]-h0[1])+' sendings more)')}
 await p.evaluate(()=>STRATA_BENCH.projSet(''));await p.waitForTimeout(600);
 // the map's own list of views carries the choice too (Raven, 22 Dec: the options could not be found)
 await p.click('#modebtn');await p.waitForSelector('#modemenu [data-shape=globe]');await p.click('#modemenu [data-shape=globe]');await p.waitForTimeout(1200);
