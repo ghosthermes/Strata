@@ -27,75 +27,118 @@ concurrency:
 # an hour, the other tests and the engine check run beside it, and each finishes on its own.
 # (0.143: the other tests outgrew 45 minutes in turn, cut off in the seat tests; 70 now. The
 # gate took 48 minutes of its 75 on one runner and ran out on a slower one: 100.)
+# (Item 652: the two long checks are each played in parts on runners side by side, for about the
+# same minutes in all. `test` and `bite` are still the names to read: each passes only if every
+# one of its parts passed, or if the engine is untouched and there was nothing to play.)
 jobs:
+  # Item 651: the engine is crates/sim and nothing else (it has no dependencies, and its tests
+  # read nothing outside it). A pull request runs on its merge with main, whose first parent is
+  # main: so HEAD^1..HEAD is everything the pull request changes, however many commits it has.
+  # Where none of it is the engine, the workspace or this file, the engine is main's engine,
+  # gated when it went in, and playing it again proves nothing new. A run started by hand, or
+  # anything that is not such a merge, plays it all.
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      touched: ${{ steps.engine.outputs.touched }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Does this touch the engine?
+        id: engine
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ] && git rev-parse -q --verify HEAD^2 > /dev/null \
+             && ! git diff --name-only HEAD^1 HEAD | grep -qE '^(crates/sim/|Cargo\.toml$|Cargo\.lock$|\.github/workflows/check\.yml$)'; then
+            echo "touched=no" >> "$GITHUB_OUTPUT"
+            echo "The engine is untouched: main's gate stands." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "touched=yes" >> "$GITHUB_OUTPUT"
+          fi
+  # The engine's tests in two parts of about equal length. `long` is the three longest files;
+  # `rest` is every other file in crates/sim/tests, listed when it runs so that a new file is
+  # played without anyone adding it here, and the engine's unit and doc tests.
+  test-part:
+    needs: engine
+    if: needs.engine.outputs.touched == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [long, rest]
+    env:
+      LONG: emergence seat goals
+    steps:
+      - uses: actions/checkout@v4
+      - name: The engine's tests, all but the "does it bite" gate
+        run: |
+          picked=""
+          for f in crates/sim/tests/*.rs; do
+            t=$(basename "$f" .rs)
+            [ "$t" = bite ] && continue
+            case " $LONG " in *" $t "*) long=yes;; *) long=no;; esac
+            if { [ "${{ matrix.part }}" = long ] && [ $long = yes ]; } || { [ "${{ matrix.part }}" = rest ] && [ $long = no ]; }; then
+              picked="$picked --test $t"
+            fi
+          done
+          echo "playing:$picked"
+          [ -n "$picked" ]
+          cargo test --release -p strata-sim $picked
+          if [ "${{ matrix.part }}" = rest ]; then
+            cargo test --release -p strata-sim --lib
+            cargo test --release -p strata-sim --doc
+            cargo test --release --workspace --exclude strata-sim
+          fi
   test:
+    needs: [engine, test-part]
+    if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      # Item 651: the engine is crates/sim and nothing else (it has no dependencies, and its
-      # tests read nothing outside it). A pull request runs on its merge with main, whose first
-      # parent is main: so HEAD^1..HEAD is everything the pull request changes, however many
-      # commits it has. Where none of it is the engine, the workspace or this file, the engine is
-      # main's engine, gated when it went in, and playing it again proves nothing new. A run
-      # started by hand, or anything that is not such a merge, runs it all.
-      - name: Does this touch the engine?
-        id: engine
+        if: needs.engine.outputs.touched == 'no'
+      - name: Every part of the engine's tests passed, or the engine is untouched
         run: |
-          if [ "${{ github.event_name }}" = pull_request ] && git rev-parse -q --verify HEAD^2 > /dev/null \
-             && ! git diff --name-only HEAD^1 HEAD | grep -qE '^(crates/sim/|Cargo\.toml$|Cargo\.lock$|\.github/workflows/check\.yml$)'; then
-            echo "touched=no" >> "$GITHUB_OUTPUT"
-            echo "The engine is untouched: main's gate stands." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "touched=yes" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Cache the build
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-test-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
-      - name: Tests, all but the "does it bite" gate
-        if: steps.engine.outputs.touched == 'yes'
-        run: cargo test --release --workspace -- --skip every_option_bites
-      - name: Tests outside the engine (the engine is untouched)
-        if: steps.engine.outputs.touched == 'no'
+          echo "engine: ${{ needs.engine.result }}, touched: ${{ needs.engine.outputs.touched }}, parts: ${{ needs.test-part.result }}"
+          [ "${{ needs.engine.result }}" = success ]
+          if [ "${{ needs.engine.outputs.touched }}" = no ]; then exit 0; fi
+          [ "${{ needs.test-part.result }}" = success ]
+      - name: Tests outside the engine (the engine is untouched; otherwise the `rest` part played them)
+        if: needs.engine.outputs.touched == 'no'
         run: cargo test --release --workspace --exclude strata-sim
-  bite:
+  # The gate in two parts: `BITE_SHARD=k/n` tries every nth option, from the kth, with the same
+  # worlds, years and thresholds (crates/sim/tests/bite.rs). An option's reading does not depend
+  # on which others are tried beside it, so the parts together are the whole gate.
+  bite-part:
+    needs: engine
+    if: needs.engine.outputs.touched == 'yes'
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/2', '2/2']
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      # (as in the test job: the gate is not played again over an engine nobody touched)
-      - name: Does this touch the engine?
-        id: engine
-        run: |
-          if [ "${{ github.event_name }}" = pull_request ] && git rev-parse -q --verify HEAD^2 > /dev/null \
-             && ! git diff --name-only HEAD^1 HEAD | grep -qE '^(crates/sim/|Cargo\.toml$|Cargo\.lock$|\.github/workflows/check\.yml$)'; then
-            echo "touched=no" >> "$GITHUB_OUTPUT"
-            echo "The engine is untouched: main's gate stands." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "touched=yes" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Cache the build
-        if: steps.engine.outputs.touched == 'yes'
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-bite-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
-      # Optimised: the gate plays thousands of short games (crates/sim/tests/bite.rs).
-      - name: The "does it bite" gate
-        if: steps.engine.outputs.touched == 'yes'
+      # Optimised: the gate plays thousands of short games.
+      - name: The "does it bite" gate, part ${{ matrix.shard }}
+        env:
+          BITE_SHARD: ${{ matrix.shard }}
         run: cargo test --release -p strata-sim --test bite
+  bite:
+    needs: [engine, bite-part]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part of the gate passed, or the engine is untouched
+        run: |
+          echo "engine: ${{ needs.engine.result }}, touched: ${{ needs.engine.outputs.touched }}, parts: ${{ needs.bite-part.result }}"
+          [ "${{ needs.engine.result }}" = success ]
+          if [ "${{ needs.engine.outputs.touched }}" = no ]; then exit 0; fi
+          [ "${{ needs.bite-part.result }}" = success ]
   same-engine:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -129,7 +172,10 @@ jobs:
           key: cargo-page-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
       # Item 220: the built page is played as a player plays it. Smoke opens every page; pacing
       # plays three eras for 40 years at speed 5 and holds the stops a decade in its band
-      # (tools/page/pacing-budget.json). The other page tests stay local (tools/page/run.sh).
+      # (tools/page/pacing-budget.json). Ledger and rate open the top bar's windows, which a later part
+      # once took over in silence. The other page tests stay local (tools/page/run.sh).
+      - name: No name declared twice at the page's top level
+        run: node tools/page/dupes.js
       - name: Build the page
         run: |
           rustup target add wasm32-unknown-unknown
@@ -143,3 +189,4 @@ jobs:
         run: |
           node tools/page/smoke.js
           node tools/page/pacing.js
+          node tools/page/ledger.js

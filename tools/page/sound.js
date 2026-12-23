@@ -43,7 +43,9 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(['lords', 'capital', 'council', 'directorate'].includes(st.mop), 'the voice follows the realm\'s order');
   ok(st.y >= y0 + 1 && st.prev != null && st.heard.some(h => h[0] === 'yearend'), 'a year passes and its end is read into the key and heard (' + (st.y - y0) + ' years)');
   ok(st.tune === 'order' || (st.layers.bass && st.layers.pad), 'music plays once the game begins: the soundtrack, or the bassline and pad without it');
-  const stings = st.heard.filter(h => !['select', 'back', 'tab', 'menu', 'hover', 'yearend', 'shift', 'warning'].includes(h[0]));
+  // (interface sounds are not event stings: the coin and ratchet sounds of item 698 are of that family and may land beside one)
+  const uiSounds = await p.evaluate(() => Object.keys(StrataSound.INSTR).filter(k => StrataSound.INSTR[k].family === 'ui'));
+  const stings = st.heard.filter(h => !['select', 'back', 'tab', 'menu', 'hover', 'yearend', 'shift', 'warning'].includes(h[0]) && !uiSounds.includes(h[0]));
   ok(stings.every((h, k) => k === 0 || h[1] - stings[k - 1][1] >= 1400), 'no two event stings land in one breath (' + stings.length + ' heard)');
   await p.click('#menubtn'); await p.waitForTimeout(100);
   ok(!!(await p.$('#m-sound')), 'the menu has a Sound entry');
