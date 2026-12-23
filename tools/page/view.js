@@ -28,8 +28,11 @@ for(const mode of ['globe','plain','mercator']){
   P=await p.evaluate(()=>STRATA_BENCH.proj());
   await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.down();await p.mouse.move(box.x+box.width/2+120,box.y+box.height/2+40,{steps:6});await p.mouse.up();await p.waitForTimeout(400);
   const P2=await p.evaluate(()=>STRATA_BENCH.proj());ok(Math.abs(P2.lon0-P.lon0)>0.01,mode+': a drag turns the world ('+(P2.lon0-P.lon0).toFixed(3)+' rad)');
-  await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.wheel(0,400);await p.waitForTimeout(400);
-  const P3=await p.evaluate(()=>STRATA_BENCH.proj());ok(P3.S<P2.S/1.2,mode+': the wheel zooms out ('+Math.round(P2.S)+' to '+Math.round(P3.S)+')');
+  // (a world can open with the view already drawn back as far as it goes, so the wheel goes in first)
+  await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.wheel(0,-400);await p.waitForTimeout(400);
+  const P2b=await p.evaluate(()=>STRATA_BENCH.proj());
+  await p.mouse.wheel(0,400);await p.waitForTimeout(400);
+  const P3=await p.evaluate(()=>STRATA_BENCH.proj());ok(P2b.S>P2.S*1.2&&P3.S<P2b.S/1.2,mode+': the wheel zooms in and out ('+Math.round(P2.S)+' to '+Math.round(P2b.S)+' to '+Math.round(P3.S)+')');
 }
 await open();await p.click('[data-proj=""]');await p.waitForTimeout(300);await p.click('#vw-back');await p.waitForTimeout(800);
 const back=await p.evaluate(()=>({on:STRATA_BENCH.proj().on,cls:document.body.classList.contains('proj'),v:STRATA_BENCH.view()}));
