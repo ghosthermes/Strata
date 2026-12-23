@@ -584,6 +584,12 @@ title = Seat
 text = The region your realm is ruled from. You do not play a person: you play the order that rules there (capital, the lords, the councils or the Directorate) and act through its levers, laws, buildings and decisions.
 text = The order's kind decides which levers you have, what you can pass and build, and which contradictions your rule feeds.
 
+[province]
+voice = Engine
+title = Province
+text = A region of your realm other than the seat. Your laws and levers run in a province only while it lives under your order.
+text = A province under another order is still in the realm: it keeps that order's ways, no bill passed at the seat reaches it, and it can still rise against you. The Realm page lists each province with its order.
+
 [the exploited]
 voice = Engine
 title = The exploited
