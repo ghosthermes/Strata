@@ -46,7 +46,7 @@
   const SETS = {
     cart: { name: 'Cartridge', map: {}, bass: 'round', send: 1, drums: 1, tempo: 1, shift: 0 },
     hall: { name: 'Hall', map: HALL, bass: 'upright', send: 0.6, drums: 0.75, tempo: 1, shift: 0 },
-    haze: { name: 'Haze', map: HALL, bass: 'sub', send: 0.5, drums: 0.5, tempo: 0.86, shift: -2, gain: 1 },   // (its room and echo add up: measured, half brings it level with the others)
+    haze: { name: 'Haze', map: HALL, bass: 'sub', send: 0.5, drums: 0.5, tempo: 0.86, shift: -2, gain: 0.6 },   // (its room and echo add up on long notes: measured on the title theme, where it ran near three times the other sets at 1)
     crystal: { name: 'Crystal', map: { saw: 'cstr', pulse: 'pan', reed: 'oboe', pluck: 'harp', radio: 'trumpet', bell: 'celesta', brass: 'trumpet', sq: 'harp' }, bass: 'upright', send: 0.5, drums: 0.8, tempo: 1, shift: 0, room: 0.14, echo: { t: 0.27, fb: 0.38, mix: 0.3 } },
     arcade: { name: 'Arcade', map: { saw: 'fmlead', pulse: 'fmlead', reed: 'fmreed', pluck: 'fmpluck', choir: 'fmorgan', radio: 'fmbrass', bell: 'fmbell', brass: 'fmbrass', sq: 'fmpluck' }, bass: 'fmbass', send: 0.5, drums: 1, tempo: 1, shift: 0, room: 0.06 },
     handheld: { name: 'Handheld', map: { saw: 'p50', choir: 'p50', radio: 'pulse', bell: 'blip', brass: 'p50', pluck: 'blip', sq: 'blip' }, bass: 'wave', send: 0, drums: 0.8, tempo: 1, shift: 0, pad: 0, noise: 1, gain: 1.3, echo: { t: 0.17, fb: 0.2, mix: 0.3 } },
@@ -297,7 +297,7 @@
   const note = (deg, oct, ctx) => { const sc = ctx.scale, o = Math.floor(deg / 7), i = ((deg % 7) + 7) % 7; return ctx.tonic + 12 * ((oct || 0) + o) + sc[i]; };
 
   // --- the instruments ---
-  let A = null, N = null, tuneG = null, fadeG = null, duckG = null, drumG = null, bassG = null, padG = null, noiseBuf = null, PW25 = null, PW12 = null, PW50 = null, WAVE = null, SET = SETS.haze;   // (Raven, 22 Dec, on the bench: "the runescape haze version is perfect imo")
+  let A = null, N = null, tuneG = null, fadeG = null, duckG = null, drumG = null, bassG = null, padG = null, noiseBuf = null, PW25 = null, PW12 = null, PW50 = null, WAVE = null, SET = SETS.band;   // (item 764. Ghosthermes, 22 Dec: "i think the worker's band style should be the default for new players"; before that it was Haze)
   const path = {};
   function pulseWave(duty) { const n = 32, re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) re[k] = 2 * Math.sin(k * Math.PI * duty) / (k * Math.PI); return A.createPeriodicWave(re, im); }
   function ensure() {
@@ -665,7 +665,7 @@
   }
   function musApply() {
     const M = SND.Music; if (!M || !SND.ctx) return false;
-    M.level((sndSet.el || {}).tune ?? 1); M.mute({ bass: !sndSet.bass, pad: !sndSet.pad }); M.use(sndSet.kit || "haze"); M.levels({ bass: (sndSet.el || {}).bass ?? 1, pad: (sndSet.el || {}).pad ?? 1 });
+    M.level((sndSet.el || {}).tune ?? 1); M.mute({ bass: !sndSet.bass, pad: !sndSet.pad }); M.use(sndSet.kit || "band"); M.levels({ bass: (sndSet.el || {}).bass ?? 1, pad: (sndSet.el || {}).pad ?? 1 });
     if (!sndSet.on || sndSet.tune === false) { M.stop(); return false; }
     if (started && F && F.seat && !F.seat.over) M.play("order"); else { M.profile(ear); M.play("menu"); }
     return true;
