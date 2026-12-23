@@ -197,47 +197,84 @@
   // no two neighbours of a kind share one. And the style is the press's: shade is laid in
   // dither as the map's views are, the sky breaks into the floor through a dithered row, a
   // thing throws a shadow on its floor, and the corner nearest the light carries one glint.
+  // Third pass, character (items 741, 742). Raven, 22 Dec, of the start map's first plate: "it's
+  // lacking character ... my core influences aren't just victoria 3, but also disco elysium, and
+  // songs of syx", and of its grain and hatching, "if it kinda subtly moves is one of my
+  // favorite artistic choices". Thesis: the plates were ruled, every edge whole and every
+  // ground flat, which is a machine's hand. Counter: at 19 pixels there is one screen pixel a
+  // cell, and anything loose there is noise. Synthesis: the drawing keeps its solid, chunky
+  // forms (Songs of Syx: a thing reads as itself at any size) and everything around it is
+  // painted as the start map is: the ground is a wash laid in strokes that run their own way
+  // for each plate, thin where the brush ran dry, shifting warm and cool, and stopping
+  // raggedly short of the frame so the paper shows; shade and cast shadow are hatched, not
+  // filled; the ink line round a thing is whole on its dark side and lost and found on its lit
+  // side; the frame is broken as a hand-ruled line is. And it boils as the map does, but only
+  // under the pointer or the keyboard's focus, since an open page holds still: the ragged
+  // edge, the lost line and the hatching are drawn three ways and stepped through slowly
+  // (figures.css; Calm motion stops it).
   const TINT = { leaf: "var(--growth)", plum: "var(--purple)", sea: "var(--blue)", ember: "var(--orange)", gold: "var(--yellow)", rust: "var(--red)", slate: "var(--gray)", bone: "var(--dim)" };
   const PLATE_TINT = { "Fuel works": "gold", Mine: "slate", Forge: "ember", Arsenal: "rust", Archive: "bone", Granary: "leaf", Road: "slate", "Workshop quarter": "ember", Fort: "rust",
     "good:fuel": "ember", "good:ore": "slate", "good:tools": "bone", "good:arms": "rust", "good:luxuries": "plum",
     "class:lords": "rust", "class:capital": "gold", "class:petty owners": "ember", "class:proletariat": "rust", "class:unwaged": "bone", "class:commoners": "ember", "class:cadre": "slate", "class:landlords": "leaf" };
   const plateKind = key => key.indexOf("good:") === 0 ? "good" : key.indexOf("class:") === 0 ? "class" : "works";
+  // a chance in whole-number arithmetic, the same on every machine (no sine, no clock)
+  const plHash = (x, y, s) => { let v = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1274126177) | 0; v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
+  const PLATE_PHASES = 3;
   function plate(key, name) {
     const P = PLATES[key]; if (!P) return "";
     if (!PLATE_SVG[key]) {
       const [mat, ground, rows] = P, n = rows.length, o = 2, S = n + 2 * o, c0 = (S - 1) / 2, kind = plateKind(key);
+      let seed = 7; for (let i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) & 0xffff;
       const at = (x, y) => y >= 0 && y < n && x >= 0 && x < n && rows[y][x] !== "." ? rows[y][x] : "";
-      // the plate's outline, by kind
+      const form = (X, Y) => at(X - o, Y - o);                                                  // the drawing, in the plate's own cells
       const inside = (x, y) => x >= 0 && y >= 0 && x < S && y < S && (kind === "good" ? Math.min(x, S - 1 - x) + Math.min(y, S - 1 - y) >= 3 : kind === "class" ? !(y >= S - 3 && Math.abs(x - c0) <= (y - (S - 4)) * 1.5 - 0.5) : true);
-      const layers = {}, lay = (k, x, y) => (layers[k] = layers[k] || []).push([x, y]);
-      // the ground: its lit part, a dithered seam, its floor; then the frame's light and dark
+      const rimOf = (x, y) => !inside(x, y - 1) || !inside(x - 1, y) ? 1 : !inside(x, y + 1) || !inside(x + 1, y) ? 2 : 0;
+      const near = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!inside(x + dx, y + dy)) return true; return false; };
+      const L = {}, lay = (k, x, y) => (L[k] = L[k] || []).push([x, y]);
+      // the wash: strokes that run one of four ways, three cells broad, wavering along their length
+      const dir = seed % 4, along = (x, y) => [y, x, x - y, x + y][dir], across = (x, y) => [x, y, x + y, x - y][dir];
       for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
         if (!inside(x, y)) continue;
-        const rim = !inside(x, y - 1) || !inside(x - 1, y) ? "g4" : !inside(x, y + 1) || !inside(x + 1, y) ? "g5" : "";
-        let g;
-        if (kind === "works") { const sky = Math.round(S * 0.5), fl = S - 5; g = y < sky ? "g1" : y === sky ? ((x + y) % 2 ? "g1" : "g0") : y >= fl ? (y === fl && (x + y) % 2 ? "g0" : "g2") : "g0"; }
-        else if (kind === "good") { const d = Math.hypot(x - c0, y - c0 + 1); g = d < 5.2 ? "g1" : d < 6.8 && (x + y) % 2 ? "g1" : y >= S - 5 ? "g2" : "g0"; }
-        else g = y <= 1 ? "g2" : Math.abs(x - c0) <= 3 ? "g1" : Math.abs(x - c0) === 4 && y % 2 ? "g1" : "g0";
-        lay(g, x, y); if (rim) lay(rim, x, y);
+        lay("paper", x, y);
+        const band = Math.floor((across(x, y) + S + (plHash(Math.floor(along(x, y) / 4), 3, seed) < 0.4 ? 1 : 0)) / 3), r = plHash(band, 0, seed), w = plHash(band, 1, seed);
+        const dry = r < 0.2 && plHash(x, y, seed + 5) < 0.55;                                    // a dry brush skips
+        if (!dry) lay(w > 0.78 ? "warm" : w < 0.2 ? "cool" : r < 0.6 ? "wash" : "full", x, y);
+        if (kind !== "class" && y >= S - 5 && !form(x, y) && (x - y + 2 * S) % 3 === 0) lay("floor", x, y);   // the floor, hatched
+        if (kind === "class" && y <= 1) lay("floor", x, y);                                      // the banner's rod
       }
-      // the drawing: light, body, dithered shade, shade; its dark edge; the shadow it throws
-      const edge = [], cast = []; let low = -1;
-      for (let y = -1; y <= n; y++) for (let x = -1; x <= n; x++) {
-        const c = at(x, y);
-        if (!c) { if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1) || at(x + 1, y + 1)) edge.push([x + o, y + o]); continue; }
-        low = Math.max(low, y);
+      // the drawing: lit, body, shade; the turn toward shade is hatched, the turn toward light stippled
+      let glint = null;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const c = at(x, y); if (!c) continue;
         if (c === "W") { lay("W", x + o, y + o); continue; }
         const open = (dx, dy) => { const q = at(x + dx, y + dy); return !q || q === "W"; };
-        const t = open(0, -1) ? 0 : open(0, 1) ? 2 : open(-1, 0) ? 0 : open(1, 0) ? 2 : (open(1, 1) || open(0, 2) || open(2, 0)) && (x + y) % 2 ? 2 : (open(-1, -1) && (x + y) % 2 === 0) ? 0 : 1;
+        const t = open(0, -1) ? 0 : open(0, 1) ? 2 : open(-1, 0) ? 0 : open(1, 0) ? 2 : (open(1, 1) || open(0, 2) || open(2, 0)) && (x + y) % 3 === 0 ? 2 : open(-1, -1) && (x + y) % 3 === 0 ? 0 : 1;
         lay(c + t, x + o, y + o);
+        if (!glint && at(x + 1, y) && at(x, y + 1) && at(x + 1, y) !== "W") glint = [x + o, y + o];
       }
-      if (kind !== "class" && low >= 0) for (let x = 0; x < n; x++) if ((at(x, low) || at(x, low - 1)) && !at(x + 1, low + 1) && inside(x + o + 1, low + o + 1)) cast.push([x + o + 1, low + o + 1]);
-      let glint = null; for (let y = 0; y < n && !glint; y++) for (let x = 0; x < n && !glint; x++) if (at(x, y) && at(x, y) !== "W" && at(x + 1, y) && at(x, y + 1)) glint = [x + o, y + o];
+      // what is drawn afresh in each phase of the boil: the paint's ragged edge, the cast shadow's
+      // hatching, the lost and found line on the lit side, and the breaks in the frame
+      const phase = p => { const Q = {}, put = (k, x, y) => (Q[k] = Q[k] || []).push([x, y]), sp = seed + 101 * p;
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+          if (!inside(x, y)) continue;
+          const rim = rimOf(x, y), f = form(x, y);
+          if (!f && (rim ? plHash(x, y, sp) < 0.6 : near(x, y) && plHash(x, y, sp) < 0.22)) put("rag", x, y);
+          if (rim === 1 && plHash(x, y, sp + 9) < 0.8) put("light", x, y); else if (rim === 2 && plHash(x, y, sp + 9) < 0.9) put("dark", x, y);
+          if (f) continue;
+          const heavy = form(x - 1, y) || form(x, y - 1) || form(x - 1, y - 1), faint = form(x + 1, y) || form(x, y + 1);
+          if (heavy) put("ink", x, y); else if (faint && plHash(x, y, sp + 17) < 0.62) put("line", x, y);
+          else if (kind !== "class" && (form(x - 2, y - 2) || form(x - 3, y - 3) || form(x - 2, y - 1)) && (x + 2 * y + p) % 2 === 0) put("cast", x, y);
+        }
+        return Q; };
       const G = TINT[PLATE_TINT[key] || ground] || TINT.sea, fill = (c, cells) => cells && cells.length ? '<path style="fill:' + c + '" d="' + runs(cells, 0) + '"/>' : "";
-      let h = fill("color-mix(in srgb, " + G + " 34%, var(--panel))", layers.g0) + fill("color-mix(in srgb, " + G + " 52%, var(--panel))", layers.g1) + fill("color-mix(in srgb, " + G + " 24%, var(--deep))", layers.g2)
-        + fill("color-mix(in srgb, #000 45%, transparent)", cast) + fill("color-mix(in srgb, #000 66%, transparent)", edge.filter(([x, y]) => inside(x, y)));
-      Object.keys(layers).sort().forEach(k => { if (k[0] !== "g") h += fill(k === "W" ? "color-mix(in srgb, var(--deep) 70%, #000)" : TONE[+k[1]](MATTER[mat[k[0]]] || "var(--fg)"), layers[k]); });
-      h += fill("color-mix(in srgb, #fff 62%, transparent)", glint ? [glint] : null) + fill("color-mix(in srgb, var(--fg) 40%, transparent)", layers.g4) + fill("color-mix(in srgb, #000 58%, transparent)", layers.g5);
+      const paper = "color-mix(in srgb, var(--fg) 13%, var(--panel))";
+      let h = fill(paper, L.paper) + fill("color-mix(in srgb, " + G + " 40%, var(--panel))", L.wash) + fill("color-mix(in srgb, " + G + " 58%, var(--panel))", L.full)
+        + fill("color-mix(in srgb, color-mix(in srgb, " + G + " 68%, var(--yellow)) 52%, var(--panel))", L.warm) + fill("color-mix(in srgb, color-mix(in srgb, " + G + " 68%, var(--blue)) 46%, var(--panel))", L.cool)
+        + fill("color-mix(in srgb, #000 26%, transparent)", L.floor);
+      for (let p = 0; p < PLATE_PHASES; p++) { const Q = phase(p); h += '<g class="bo' + p + '">' + fill(paper, Q.rag) + fill("color-mix(in srgb, #000 42%, transparent)", Q.cast) + fill("color-mix(in srgb, #000 72%, transparent)", Q.ink) + fill("color-mix(in srgb, #000 40%, transparent)", Q.line)
+        + fill("color-mix(in srgb, var(--fg) 46%, transparent)", Q.light) + fill("color-mix(in srgb, #000 60%, transparent)", Q.dark) + "</g>"; }
+      Object.keys(L).sort().forEach(k => { if (/^[XAB]\d$/.test(k)) h += fill(TONE[+k[1]](MATTER[mat[k[0]]] || "var(--fg)"), L[k]); });
+      h += fill("color-mix(in srgb, var(--deep) 70%, #000)", L.W) + fill("color-mix(in srgb, #fff 62%, transparent)", glint ? [glint] : null);
       PLATE_SVG[key] = [S, h];
     }
     const [S, h] = PLATE_SVG[key];
