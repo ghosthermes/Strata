@@ -1,41 +1,52 @@
-  // ---------- juice: a first pass (items 690 to 696) ----------
+  // ---------- juice (items 690 to 698) ----------
   // Raven, 4 Dec 2026: "I really want us to flex on the particle physics/animations on the juices
   // and their dynamic tethers to engine determinism"; "uninteresting things shouldn't draw
   // attention to themselves". 22 Dec: Songs of Syx and Victoria "add up to a series of dynamically
   // flashing colors that resembles the appeal of a slot machine. we should incorporate some of
-  // that."
+  // that." And of the first pass, the same day: "very rough but its the right direction. we don't
+  // want it to look too cheap or out of place."
   // Thesis: every moment the player meets should answer with sparks, colour and sound.
-  // Counter: effects on a clock of their own are noise, they lie about what matters, and a screen
-  // that flashes is unsafe for some players and tiring for all at speed 5.
-  // Synthesis: nothing here fires on its own. Each effect is thrown by a figure the engine moved
-  // or an order the player gave, and its size (how many sparks, how far, how long, how strong the
-  // tint) is the size of that change. A change under its threshold throws nothing. A tint is a
-  // small box that fades once, and one box tints at most once in 800 ms. The whole of it reads
-  // the world and writes nothing back: no engine call is added, changed or reordered.
+  // Counter: effects on a clock of their own are noise; boxes of colour behind the words read as
+  // a highlighter; loose dots flying from nowhere belong to no game in particular; and when
+  // everything answers at one weight, nothing does.
+  // Synthesis, in the press's own idiom (the page is "a workers' press printing an account of its
+  // world"): a figure that changes is struck again. It rolls to its new value like a numbering
+  // stamp, and its letters take fresh ink that dries back to their colour. No box is filled. What
+  // flies is counted and made of the page's own stuff: small chips on the pixel grid, moving in
+  // steps, leaving a real edge and landing somewhere, wearing away cell by cell. Four moments are
+  // given a beat before and a settle after (the year card, the treasury, a lever, a war's end);
+  // the rest is ink alone or nothing. Each effect is thrown by a figure the engine moved or an
+  // order the player gave, and sized by that change; under its threshold it throws nothing. It
+  // reads the world and writes nothing back: no engine call is added, changed or reordered.
   //
   // Everything is in this file and juice.css. The hooks, each a wrap of a function the page
   // already calls (as 20-sound.js does):
-  //   renderTicker   the top bar's figures tint when they move; coins for the treasury (690)
-  //   X.set_lever    a lever pressed throws sparks the way it was turned (691)
-  //   legendBanners  the month's news: a law, a building, a strike, a rising, hunger, a crisis,
-  //                  a change of order, drawn on the map's own spark layer (692, 693)
-  //   risingCard, warEndCard   embers or ash at the window's edge (694)
-  //   showYear       the year card's figures tint one after another (695)
+  //   renderTicker   the top bar: a jump rolls, a move takes ink, coins for the treasury (690)
+  //   X.set_lever    a lever pressed: its button settles and chips fall from its bar (691)
+  //   legendBanners  the month's news lights cells on the map's own spark layer (692, 693)
+  //   risingCard, warEndCard   the window's frame takes the light, embers or ash at its edge (694)
+  //   showYear       the year card's figures roll and stop one after another (695)
   //   viewCard       one row, Effects: Full, Soft, Off (696)
-  // On the map it draws only short sparks through the `sparks` list of 10-map.js. Light, the
-  // pointer and day and night belong to the map's own files.
-  const JU = { lvl: 2, parts: [], raf: 0, t: 0, cv: null, g: null, cool: new Map(), n: { sparks: 0, tints: 0, map: 0 }, base: null, reg: null, regW: null, bill: false, win: [] };
-  const JU_MAX = 320, JU_MAP_MAX = 500;
+  //   render         figures in a page's blocks of figures take ink when they move (697)
+  // Sounds sized by the change (698) are three instruments added as data to StrataSound.INSTR.
+  // On the map it only lights cells through the `sparks` list of 10-map.js. Light, the pointer and
+  // day and night belong to the map's own files.
+  const JU = { lvl: 2, parts: [], rolls: new Map(), raf: 0, t: 0, acc: 0, cv: null, g: null, cool: new Map(), live: new Map(), n: { sparks: 0, tints: 0, map: 0, rolls: 0, page: 0, sounds: 0 }, lastSound: "", base: null, shown: null, reg: null, regW: null, bill: false, win: [] };
+  const JU_MAX = 160, JU_MAP_MAX = 500, JU_G = 3, JU_STEP = 1 / 15;
   try { const v = localStorage.getItem("strata-juice"); if (v != null && [0, 1, 2].includes(+v)) JU.lvl = +v; } catch (e) {}
   // how strong: nothing when off, under half when soft or when the View card's motion is Calm
   const juK = () => JU.lvl === 0 ? 0 : JU.lvl === 1 || (typeof VIEW !== "undefined" && VIEW.calm) ? 0.45 : 1;
-  // (`still` is the system's reduced-motion setting, read by 10-map.js: then nothing moves, and a
-  // tint is one held step in place of a fade)
+  // (`still` is the system's reduced-motion setting, read by 10-map.js: then nothing moves or
+  // rolls, and ink is the only answer)
   const juMoves = () => juK() > 0 && !still && !document.hidden;
   const juFast = () => !!timer && speed >= 5;
   const juCool = (key, ms) => { const t = performance.now(), was = JU.cool.get(key) || -1e9; if (t - was < ms) return false; JU.cool.set(key, t); return true; };
   const juCol = (...names) => { for (const n of names) { const c = C(n); if (c) return c; } return C("fg"); };
   const juGood = () => juCol("perf-up", "growth", "green"), juBad = () => juCol("perf-down", "loss", "red"), juGold = () => C("yellow");
+  const juHex = c => /^#[0-9a-f]{6}$/i.test(c || "");
+  // a chip's three inks: its own, a lit corner and a shaded one
+  const juInks = c => juHex(c) && juHex(C("fg")) && juHex(C("bg")) ? [c, mixh(c, C("fg"), 0.45), mixh(c, C("bg"), 0.5)] : [c, c, c];
+  const juEase = u => 1 - Math.pow(1 - u, 3);
   // where an element stands inside the frame
   function juAt(el) {
     if (!el || !el.isConnected) return null;
@@ -49,109 +60,210 @@
     const f = $("frame"), w = f.clientWidth, h = f.clientHeight;
     if (JU.cv.width !== w || JU.cv.height !== h) { JU.cv.width = w; JU.cv.height = h; }
   }
-  // The sparks are square pixels and thin in four steps, as the contradictions box's do. The
-  // canvas is painted only while one is alive: with none, no frame is asked for (rule 388).
+  const juRun = () => { if (!JU.raf) { JU.t = performance.now(); JU.acc = 0; JU.raf = requestAnimationFrame(juFrame); } };
+  // One loop for the chips and the rolling figures, asked for only while either is alive (rule
+  // 388). The chips move in steps, fifteen a second, on a grid of three pixels, as drawn animation
+  // does: a chip is two cells by two with a lit corner and a shaded one, and it wears away a cell
+  // at a time. It is never made fainter.
   function juFrame(t) {
     JU.raf = 0;
-    const dt = Math.min(0.05, Math.max(0.001, (t - JU.t) / 1000)), g = JU.g; JU.t = t;
-    g.clearRect(0, 0, JU.cv.width, JU.cv.height);
-    JU.parts = JU.parts.filter(p => {
-      p.age += dt; if (p.age < 0) return true; if (p.age >= p.life) return false;
-      if (p.tx != null) { const dx = p.tx - p.x, dy = p.ty - p.y; if (dx * dx + dy * dy < 49) return false; p.vx = (p.vx + dx * 16 * dt) * 0.93; p.vy = (p.vy + dy * 16 * dt) * 0.93; }
-      else p.vy += p.g * dt;
-      p.x += p.vx * dt; p.y += p.vy * dt;
-      const u = p.age / p.life;
-      g.globalAlpha = u < 0.5 ? 1 : u < 0.7 ? 0.7 : u < 0.85 ? 0.45 : 0.2; g.fillStyle = p.col;
-      g.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
-      return true;
-    });
-    g.globalAlpha = 1;
-    if (JU.parts.length) JU.raf = requestAnimationFrame(juFrame);
-  }
-  // o: n sparks, col (one or a list), dir and arc (radians; up is -π/2), v speed, g gravity,
-  // life seconds, w and h the box they start in, lag the seconds they are spread over, and tx, ty
-  // a place they are drawn to
-  function juBurst(x, y, o) {
-    if (!juMoves()) return 0;
-    const n = Math.min(Math.round((o.n || 8) * juK() * (juFast() ? 0.5 : 1)), JU_MAX - JU.parts.length);
-    if (n <= 0) return 0;
-    const cols = Array.isArray(o.col) ? o.col : [o.col], dir = o.dir == null ? -Math.PI / 2 : o.dir, arc = o.arc == null ? Math.PI * 2 : o.arc;
-    for (let i = 0; i < n; i++) {
-      const a = dir + (Math.random() - 0.5) * arc, v = (o.v || 60) * (0.4 + Math.random() * 0.6);
-      JU.parts.push({ x: x + (Math.random() - 0.5) * (o.w || 0), y: y + (Math.random() - 0.5) * (o.h || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: o.g == null ? 90 : o.g,
-        life: (o.life || 0.7) * (0.6 + Math.random() * 0.6), age: -(o.lag || 0) * Math.random(), col: cols[(Math.random() * cols.length) | 0], s: o.s || 4, tx: o.tx, ty: o.ty });
+    const dt = Math.min(0.1, Math.max(0, (t - JU.t) / 1000)); JU.t = t; JU.acc += dt;
+    while (JU.acc >= JU_STEP) {
+      JU.acc -= JU_STEP;
+      JU.parts = JU.parts.filter(p => {
+        p.age += JU_STEP; if (p.age < 0) return true; if (p.age >= p.life) return false;
+        if (p.tx != null) { const u = juEase(Math.min(1, p.age / p.life)); p.x = p.x0 + (p.tx - p.x0) * u; p.y = p.y0 + (p.ty - p.y0) * u - Math.sin(Math.PI * u) * p.arc; }
+        else { p.vy += p.g * JU_STEP; p.x += p.vx * JU_STEP; p.y += p.vy * JU_STEP; }
+        return true;
+      });
     }
-    JU.n.sparks += n;
-    if (!JU.raf) { juCanvas(); JU.t = performance.now(); JU.raf = requestAnimationFrame(juFrame); }
+    if (JU.cv) {
+      const g = JU.g, G = JU_G; g.clearRect(0, 0, JU.cv.width, JU.cv.height);
+      for (const p of JU.parts) {
+        if (p.age < 0) continue;
+        const u = p.age / p.life, x = Math.round(p.x / G) * G, y = Math.round(p.y / G) * G;
+        // (a chip drawn to somewhere arrives whole; one let go wears away: four cells, three, two, one)
+        const cells = p.tx != null ? 4 : u < 0.6 ? 4 : u < 0.78 ? 3 : u < 0.9 ? 2 : 1;
+        g.fillStyle = p.ink[0]; g.fillRect(x, y, G, G);
+        if (cells > 1) { g.fillStyle = p.ink[1]; g.fillRect(x, y - G, G, G); }
+        if (cells > 2) { g.fillStyle = p.ink[0]; g.fillRect(x + G, y - G, G, G); }
+        if (cells > 3) { g.fillStyle = p.ink[2]; g.fillRect(x + G, y, G, G); }
+      }
+    }
+    // the rolling figures: each writes its own text, on whatever element carries it this frame
+    const now = performance.now();
+    for (const [key, r] of JU.rolls) {
+      const u = (now - r.t0) / r.dur, el = r.el();
+      if (u >= 1 || !el) { JU.rolls.delete(key); if (el) { r.put(el, r.to, true); if (r.done) r.done(el); } continue; }
+      if (u >= 0) r.put(el, r.from + (r.to - r.from) * juEase(u), false);
+    }
+    if (JU.parts.length || JU.rolls.size) JU.raf = requestAnimationFrame(juFrame);
+    else if (JU.cv) JU.g.clearRect(0, 0, JU.cv.width, JU.cv.height);
+  }
+  // chips let go: o has n, col, vx and vy (pixels a second, each with its own spread), g gravity,
+  // life seconds, w the width of the edge they leave, lag the seconds they are spread over
+  function juChips(x, y, o) {
+    if (!juMoves()) return 0;
+    const n = Math.min(Math.round((o.n || 4) * juK() * (juFast() ? 0.5 : 1)), JU_MAX - JU.parts.length); if (n <= 0) return 0;
+    const cols = Array.isArray(o.col) ? o.col : [o.col];
+    for (let i = 0; i < n; i++) JU.parts.push({ x: x + (Math.random() - 0.5) * (o.w || 0), y, vx: (o.vx || 0) + (Math.random() - 0.5) * (o.sx == null ? 30 : o.sx), vy: (o.vy || 0) * (0.6 + Math.random() * 0.6), g: o.g == null ? 220 : o.g,
+      life: (o.life || 0.6) * (0.7 + Math.random() * 0.5), age: -(o.lag || 0) * Math.random(), ink: juInks(cols[(Math.random() * cols.length) | 0]) });
+    JU.n.sparks += n; juCanvas(); juRun();
     return n;
   }
-  // A tint: one small box takes a colour and lets it go. Safe for photosensitive players by
-  // construction: a box tints once in 800 ms at most, no more than eight boxes start in any
-  // second, the colour is mixed thin (at most 44 in 100), and it fades out without a blink.
-  function juTint(el, col, mag, key) {
+  // chips drawn from an edge to a place, one after another, each on a low arc; `land` is called
+  // as the first arrives
+  function juDraw(from, to, o, land) {
+    if (!juMoves()) { if (land) land(); return 0; }
+    const n = Math.min(Math.round((o.n || 4) * juK() * (juFast() ? 0.5 : 1)), JU_MAX - JU.parts.length); if (n <= 0) { if (land) land(); return 0; }
+    const life = o.life || 0.4, gap = o.gap == null ? 0.07 : o.gap, ink = juInks(o.col);
+    for (let i = 0; i < n; i++) { const x0 = from.x + (n > 1 ? i / (n - 1) : 0.5) * from.w, y0 = from.y; JU.parts.push({ x: x0, y: y0, x0, y0, tx: to.x, ty: to.y, arc: o.arc == null ? 6 : o.arc, vx: 0, vy: 0, g: 0, life, age: -gap * i, ink }); }
+    JU.n.sparks += n; juCanvas(); juRun();
+    if (land) setTimeout(land, Math.round(life * 1000));
+    return n;
+  }
+  // Fresh ink: the letters themselves take the colour and a little light, and dry back to their
+  // own. No box is filled. Safe for photosensitive players by construction: it is letters, not an
+  // area; one figure is struck at most once in 800 ms, no more than eight in any second; and it
+  // only ever fades, never blinks.
+  function juInkOn(el, i, at) {
+    const a = el.animate([{ offset: 0, color: i.hot, textShadow: "0 0 " + i.glow + "em " + i.col }, { offset: 0.25, color: i.hot }], { duration: i.dur, easing: "ease-out" });
+    if (at > 0) a.currentTime = at;
+  }
+  function juInk(el, col, mag, key) {
     const k = juK(); if (!k || !el || !el.animate || document.hidden) return false;
     const t = performance.now(); JU.win = JU.win.filter(x => t - x < 1000); if (JU.win.length >= 8) return false;
     if (!juCool("t:" + key, 800)) return false;
-    const m = Math.max(0.15, Math.min(1, mag)) * k;
-    el.animate([{ offset: 0, backgroundColor: "color-mix(in srgb, " + col + " " + Math.round(10 + 34 * m) + "%, transparent)", boxShadow: "inset 0 -2px 0 " + col }],
-      { duration: Math.round(420 + 520 * m), easing: still ? "steps(1, end)" : "ease-out" });
+    const m = Math.max(0.2, Math.min(1, mag)) * k, i = { col, hot: juHex(col) && juHex(C("fg")) ? mixh(col, C("fg"), 0.35 * m) : col, glow: (0.25 + 0.45 * m).toFixed(2), dur: Math.round(700 + 900 * m), t0: t };
+    JU.live.set(key, i); juInkOn(el, i, 0);
     JU.win.push(t); JU.n.tints++;
     return true;
   }
-  // sparks on the map, in map cells, on the layer the war's sparks use (so they pan, zoom, wrap
-  // and peel with it). how: 1 rises, -1 falls, 0 stays where it is
-  function juMap(reg, col, n, how) {
+  // (the page redraws its figures whole at every beat: ink still wet is laid on the new element
+  // where the old one had got to, so a redraw neither cuts it short nor starts it again)
+  function juWet(el, key) {
+    const i = JU.live.get(key); if (!i || !el || !el.animate) return;
+    const at = performance.now() - i.t0; if (at >= i.dur) { JU.live.delete(key); return; }
+    if (at > 30) juInkOn(el, i, at);
+  }
+  // A window's frame takes the light and cools: a line round it in the colour, no fill.
+  function juRim(box, col, mag) {
+    if (!juK() || !box || !box.animate) return;
+    box.animate([{ offset: 0, outline: "2px solid " + col, outlineOffset: "0px" }, { offset: 0.15, outline: "2px solid " + col, outlineOffset: "1px" }, { offset: 1, outline: "2px solid transparent", outlineOffset: "1px" }],
+      { duration: Math.round(900 + 1100 * Math.min(1, mag)), easing: "ease-out" });
+  }
+  // A figure rolls from one value to another. `el` finds its element afresh each frame (the page
+  // redraws it whole), `put` writes a value into it.
+  function juRoll(key, el, from, to, put, o) {
+    o = o || {};
+    if (!juMoves() || juFast() || from === to) { const e = el(); if (e) { put(e, to, true); if (o.done) o.done(e); } return false; }
+    JU.rolls.set(key, { el, from, to, put, t0: performance.now() + (o.delay || 0), dur: o.dur || 480, done: o.done });
+    JU.n.rolls++; juRun();
+    return true;
+  }
+  // the first run of text in an element (a figure with its unit or its row of people after it)
+  const juLead = (el, text) => { const n = el.firstChild; if (n && n.nodeType === 3) n.nodeValue = text; else if (!el.firstElementChild) el.textContent = text; };
+  // cells lit on the map, on the layer the war's sparks use (so they pan, zoom, wrap and peel
+  // with it). They stand on their cell and go out: the map's own pixels, nothing flying.
+  function juMap(reg, col, n) {
     if (!juMoves() || !SL[4] || !(reg >= 0)) return 0;
     const cells = cellsOf(reg); if (!cells.length) return 0;
     n = Math.min(Math.round(n * juK() * (juFast() ? 0.5 : 1)), JU_MAP_MAX - sparks.length); if (n <= 0) return 0;
     const cols = Array.isArray(col) ? col : [col];
     for (let i = 0; i < n; i++) {
       const c = cells[(Math.random() * cells.length) | 0];
-      sparks.push({ x: c[0] + Math.random(), y: c[1] + Math.random(), vx: (Math.random() - 0.5) * 0.03, vy: how ? -how * (0.02 + Math.random() * 0.05) : 0, col: cols[(Math.random() * cols.length) | 0], life: 8 + ((Math.random() * 10) | 0), age: 0, kind: 0, size: 1, peak: 1 });
+      sparks.push({ x: c[0] + 0.15, y: c[1] + 0.15, vx: 0, vy: 0, col: cols[(Math.random() * cols.length) | 0], life: 7 + ((Math.random() * 9) | 0), age: 0, kind: 0, size: 1, peak: 0.9 });
     }
     JU.n.map += n;
     return n;
   }
 
+  // ---------- 698: sounds sized by the change ----------
+  // Thesis: a larger sum should sound larger. Counter: the sound engine plays an instrument as
+  // written, with no "louder" to ask for, and a new sound for every effect would bury the cues the
+  // game already has. Synthesis: three small instruments, written as data like the rest and added
+  // to the engine's own list, each in four sizes: coins in (a run of notes rising, one to four of
+  // them), coins out (the same falling), and a lever's ratchet (one to four ticks). The size
+  // played is the size of the change. They sit on the interface's bus, so they do not dip the
+  // tune, and they are left out at speed 5. Each answers something drawn at the same moment.
+  for (let n = 1; n <= 4; n++) {
+    const up = [0, 2, 4, 7].slice(0, n), g = 0.05 + 0.012 * n;
+    SND.INSTR["coin_in_" + n] = { label: "Coins in", what: "money comes into the treasury", family: "ui", noaccent: 1, steps: up.map((d, i) => ({ k: "tone", at: 0.07 * i, deg: d, oct: 2, dur: 0.09, gain: g, wave: "triangle", send: 0.15 })) };
+    SND.INSTR["coin_out_" + n] = { label: "Coins out", what: "money leaves the treasury", family: "ui", noaccent: 1, steps: up.slice().reverse().map((d, i) => ({ k: "tone", at: 0.07 * i, deg: d, oct: 1, dur: 0.1, gain: g, wave: "triangle", cut: 1400, send: 0.1 })) };
+    SND.INSTR["ratchet_" + n] = { label: "Ratchet", what: "a lever is turned", family: "ui", noaccent: 1, steps: Array.from({ length: n }, (_, i) => ({ k: "noise", at: 0.12 + 0.055 * i, dur: 0.02, gain: 0.07, type: "bandpass", f0: 1500 + 250 * i, f1: 1100, q: 6 })) };
+  }
+  function juSound(name, mag) {
+    if (!juK() || juFast()) return;
+    const id = name + "_" + Math.max(1, Math.min(4, Math.ceil(mag * 4)));
+    JU.n.sounds++; JU.lastSound = id;
+    try { sndPlay(id); } catch (e) {}
+  }
+
   // ---------- 690: the top bar ----------
-  // Each figure keeps the value it last tinted at. When it has moved from there by more than its
-  // threshold the cell tints, good or bad as the seat reads it, and the mark is set again: so a
-  // slow drift adds up to one tint, and a still figure never draws the eye. The treasury also
-  // throws coins: into the cell when money comes in, out of it when it is spent.
-  const JU_FIG = [["treasury", "treasury", 1, 0.02, 0.2, 50], ["line", "line", 1, 0.02, 0.15, 1], ["food store", "food", 1, 0.08, 0.5, 0.5], ["total product", "output", 1, 0.02, 0.15, 1], ["people count", "pop", 1, 0.01, 0.06, 1], ["tools", "tools", 1, 0.02, 0.12, 0.01],
-    ["hunger", "hunger", -1, 0.02, 0.1, 0], ["unrest", "unrest", -1, 0.02, 0.1, 0], ["realm", "regions", 1, 0.5, 1, 0]];
+  // Two answers, by what happened. A jump (a figure that moved by a hundredth or more between one
+  // reading and the next: the books closing, a purchase, a province) rolls to its new value. A
+  // move that has added up past its threshold since the figure was last struck gives its letters
+  // fresh ink, good or bad as the seat reads it; a still figure never draws the eye. The treasury
+  // is a signature moment: when money comes in, coins leave the cell's lower edge one after
+  // another and are drawn up into its mark, and the figure rolls as the first lands; when it goes
+  // out, they drop from the mark and wear away.
+  const JU_FIG = [["treasury", "treasury", 1, 0.02, 0.2, 50, 1], ["line", "line", 1, 0.02, 0.15, 1, 1], ["food store", "food", 1, 0.08, 0.5, 0.5, 0], ["total product", "output", 1, 0.02, 0.15, 1, 1], ["people count", "pop", 1, 0.01, 0.06, 1, 1], ["tools", "tools", 1, 0.02, 0.12, 0.01, 0],
+    ["hunger", "hunger", -1, 0.02, 0.1, 0, 0], ["unrest", "unrest", -1, 0.02, 0.1, 0, 0], ["realm", "regions", 1, 0.5, 1, 0, 0]];
+  const juCell = key => $("ticker").querySelector('.res[data-fig="' + key + '"]');
+  const juN0 = x => Math.round(x).toLocaleString();
   function juFigures() {
     const now = tickNow;
-    if (!started || !now || !F.seat || F.seat.over) { JU.base = null; return; }
-    if (!JU.base || JU.base.reign !== now.reign || now.y < JU.base.y) { JU.base = Object.assign({}, now); return; }
+    if (!started || !now || !F.seat || F.seat.over) { JU.base = JU.shown = null; return; }
+    if (!JU.base || JU.base.reign !== now.reign || now.y < JU.base.y) { JU.base = Object.assign({}, now); JU.shown = Object.assign({}, now); return; }
     JU.base.y = now.y;
-    const fast = juFast() ? 3 : 1;
-    for (const [key, f, sign, thr, full, floor] of JU_FIG) {
-      const a = JU.base[f], b = now[f]; if (!isFinite(a) || !isFinite(b)) { JU.base[f] = b; continue; }
+    const fast = juFast() ? 3 : 1, narrow = matchMedia("(orientation: portrait)").matches;
+    for (const [key, f, sign, thr, full, floor, whole] of JU_FIG) {
+      const a = JU.base[f], b = now[f], was = JU.shown[f]; JU.shown[f] = b;
+      if (!isFinite(a) || !isFinite(b)) { JU.base[f] = b; continue; }
+      const fig = () => { const c = juCell(key); return c && c.querySelector(".v"); };
+      const put = (el, v) => juLead(el, juN0(v));
+      juWet(fig(), "fig:" + key);
+      // a roll under way is carried over the page's redraw
+      const going = JU.rolls.get("fig:" + key);
+      if (going) { going.to = b; const el = fig(); if (el) put(el, going.from + (going.to - going.from) * juEase(Math.max(0, Math.min(1, (performance.now() - going.t0) / going.dur)))); }
       // (hunger, unrest and regions move by points; the rest by their own size)
       const d = b - a, rel = floor ? Math.abs(d) / Math.max(Math.abs(a), floor) : Math.abs(d);
+      const jump = whole && !narrow && isFinite(was) ? Math.abs(b - was) / Math.max(Math.abs(was), floor) : 0;
+      const coins = f === "treasury" && jump >= 0.05 && juMoves() && !juFast() && juCool("coins", 900);
+      if (coins) {
+        // the beat before: the figure holds its old value while the coins travel, then rolls
+        const cell = juCell(key), at = juAt(cell), mk = juAt(cell && cell.querySelector(".k")), mag = Math.min(1, jump / 0.5), up = b > was, el = fig();
+        if (at && mk) {
+          if (el) put(el, was);
+          const roll = () => { JU.rolls.delete("fig:" + key); juRoll("fig:" + key, fig, was, JU.shown[f], put, { dur: 520, done: e => juInk(e, up ? juGood() : juBad(), mag, "fig:" + key) }); };
+          JU.rolls.set("fig:" + key, { el: fig, from: was, to: b, put, t0: performance.now() + 1e6, dur: 520 }); juRun();   // (held, until the coins land)
+          juSound(up ? "coin_in" : "coin_out", mag);
+          if (up) juDraw({ x: at.x + at.w * 0.25, y: at.y + at.h + 10, w: at.w * 0.5 }, { x: mk.cx, y: mk.cy }, { n: 2 + 5 * mag, col: juGold(), life: 0.38, gap: 0.06, arc: 5 }, roll);
+          else { juChips(mk.cx, mk.cy, { n: 2 + 5 * mag, col: juGold(), vy: 30, sx: 26, g: 260, life: 0.55, lag: 0.25 }); setTimeout(roll, 160); }
+          // the treasury running dry: its cell's frame takes the bad colour once, with the warning the great questions use
+          if (was > 0 && b <= 0 && juCool("dry", 8000)) { juRim(cell, juBad(), 1); try { sndPlay("warning"); } catch (e) {} }
+          JU.base[f] = b; continue;
+        }
+      }
+      if (!going && jump >= 0.01 * fast) juRoll("fig:" + key, fig, was, b, put, { dur: 420 });
       if (rel < thr * fast) continue;
       JU.base[f] = b;
-      const good = sign * d > 0, mag = Math.min(1, rel / full), cell = $("ticker").querySelector('.res[data-fig="' + key + '"]');
-      juTint(cell, good ? juGood() : juBad(), mag, "fig:" + key);
-      if (f !== "treasury" || mag < 0.25) continue;
-      const at = juAt(cell); if (!at || !juCool("coins", 900)) continue;
-      if (d > 0) juBurst(at.cx, at.y + at.h + 46, { n: 4 + 14 * mag, col: [juGold(), C("fg")], w: at.w * 1.6, h: 24, v: 30, g: 0, life: 1.1, lag: 0.35, tx: at.cx, ty: at.cy });
-      else juBurst(at.cx, at.y + at.h, { n: 4 + 14 * mag, col: [juGold(), juBad()], w: at.w * 0.7, dir: Math.PI / 2, arc: 1.4, v: 40 + 50 * mag, g: 160, life: 0.9, lag: 0.25 });
-      // the treasury running dry: said once, with the warning the great questions use
-      if (a > 0 && b <= 0 && juCool("dry", 8000)) { juBurst(at.cx, at.cy, { n: 22, col: [juBad(), C("gray")], v: 90, g: 140, life: 0.9 }); try { sndPlay("warning"); } catch (e) {} }
+      juInk(fig(), sign * d > 0 ? juGood() : juBad(), Math.min(1, rel / full), "fig:" + key);
     }
   }
   const juTicker = renderTicker; renderTicker = function () { juTicker(); try { juFigures(); } catch (e) {} };
 
   // ---------- 691: a lever pressed ----------
-  // The sparks leave the button now pressed, upward for a raise and downward for a cut, and
-  // there are as many as the step was long: one notch is a puff, end to end is a fountain.
+  // A signature moment, small. The button now pressed sinks a pixel and comes back (the beat
+  // before), chips break from the top of its bar and fall, as many as the step was long, and the
+  // lever's setting takes ink as they land. One notch is two chips; end to end is eight.
   function juLever(name, up, mag) {
     const el = [...document.querySelectorAll(".lever")].find(l => l.dataset.lever === name); if (!el) return;
-    const at = juAt(el.querySelector('.steps button[aria-pressed="true"]') || el); if (!at) return;
-    juBurst(at.cx, up ? at.y : at.y + at.h, { n: 4 + 20 * mag, col: [juGold(), C("fg")], dir: up ? -Math.PI / 2 : Math.PI / 2, arc: 1.3, v: 50 + 110 * mag, g: up ? 150 : 60, life: 0.5 + 0.5 * mag, w: at.w * 0.6 });
-    juTint(el.querySelector(".lh") || el, juGold(), mag, "lever:" + name);
+    const btn = el.querySelector('.steps button[aria-pressed="true"]'), bar = btn && (btn.querySelector("i") || btn), at = juAt(bar); if (!at) return;
+    if (juMoves() && btn.animate) btn.animate([{ transform: "translateY(0)" }, { transform: "translateY(2px)", offset: 0.3 }, { transform: "translateY(0)" }], { duration: 220, easing: "ease-out" });
+    juChips(at.cx, at.y, { n: 3 + 6 * mag, col: [juGold(), C("fg")], w: at.w, vy: up ? -120 - 50 * mag : -50, sx: 90, g: 300, life: 0.85 + 0.25 * mag, lag: 0.05 });
+    juInk(el.querySelector(".lh b") || el.querySelector(".lh") || el, juGold(), 0.4 + 0.6 * mag, "lever:" + name);
+    juSound("ratchet", mag);
   }
   {
     const f = X.set_lever;
@@ -163,65 +275,66 @@
   }
 
   // ---------- 692, 693: the month's news, on the map and the rail ----------
-  // Only what happened in the player's own realm this year. Each is drawn where it happened, in
-  // the colour the page already gives it, and its size is the region's own figure: a rising throws
-  // as many embers as the region has unrest, hunger as many specks as it has hungry.
+  // Only what happened in the player's own realm this year. Cells of the region light in the
+  // colour the page already gives the news, and how many is the region's own figure: a rising
+  // lights as many as the region has unrest, hunger as many as it has hungry.
   function juEvents(evs) {
     const s = F.seat, done = new Set();
     for (const e of evs) {
       const reg = e[1], r = F.r[reg]; if (e[0] !== F.y || !r || !r[14] || done.has(e[2] + ":" + reg)) continue;
       done.add(e[2] + ":" + reg);
-      if (e[2] === 8) juMap(reg, [C("fg"), C("dim")], 10, 1);                                   // a building opens: dust
-      else if (e[2] === 1) juMap(reg, C("orange"), 6 + 20 * r[4], 0);                          // a strike: pickets' marks
-      else if (e[2] === 5 || e[2] === 14) juMap(reg, [C("red"), C("orange")], 12 + 60 * r[4], 1);   // a rising: embers
-      else if (e[2] === 7) juMap(reg, juCol("hunger", "instab-hunger", "orange"), 8 + 50 * r[15], -1);   // hunger: specks falling
-      else if (e[2] === 10) juMap(reg, [C("gray"), C("faint")], 30, -1);                        // a crisis: ash
-      else if (e[2] === 11) juMap(reg, MODE_COL[r[0]] || C("fg"), 90, 1);                       // the order changes: its new colour
+      if (e[2] === 8) juMap(reg, [C("fg"), C("dim")], 8);                                       // a building opens
+      else if (e[2] === 1) juMap(reg, C("orange"), 4 + 16 * r[4]);                             // a strike
+      else if (e[2] === 5 || e[2] === 14) juMap(reg, [C("red"), C("orange")], 10 + 50 * r[4]);  // a rising
+      else if (e[2] === 7) juMap(reg, juCol("hunger", "instab-hunger", "orange"), 6 + 40 * r[15]);   // hunger
+      else if (e[2] === 10) juMap(reg, [C("gray"), C("faint")], 24);                            // a crisis
+      else if (e[2] === 11) juMap(reg, MODE_COL[r[0]] || C("fg"), 70);                          // the order changes: its new colour
     }
     // a bill that was on the table and is gone: passed unless the chronicle says it was withdrawn or defeated
     const had = JU.bill, has = !!(s && s.bill); JU.bill = has;
     if (!had || has) return;
     const said = evs.filter(e => e[2] === 19).map(e => e[3]).join(" ");
     if (/ was withdrawn at /.test(said)) return;
-    const lost = / was defeated at /.test(said), el = document.querySelector('#rail [data-rail="realm:laws"]') || $("tick"), at = juAt(el); if (!at) return;
+    const lost = / was defeated at /.test(said), el = document.querySelector('#rail [data-rail="realm:laws"]') || $("tick");
     const ink = MODE_COL[F.r[s.region] ? F.r[s.region][0] : 0] || juGold();
-    if (lost) juBurst(at.cx, at.cy, { n: 10, col: [C("gray"), C("faint")], dir: Math.PI / 2, arc: 1.6, v: 30, g: 80, life: 0.9 });
-    else juBurst(at.cx, at.cy, { n: 26, col: [ink, juGold()], v: 95, g: 0, life: 0.7 });           // a seal struck: a ring in the order's ink
-    juTint(el, lost ? C("gray") : ink, lost ? 0.4 : 0.9, "law");
+    // a seal struck: the Laws mark takes the order's ink and its frame the light; a bill defeated, gray
+    juInk(el, lost ? C("gray") : ink, lost ? 0.4 : 1, "law"); juRim(el, lost ? C("gray") : ink, lost ? 0.2 : 0.7);
   }
-  // The map's small change (Raven, 22 Dec: colours that "add up"). Each region keeps the people,
-  // unrest and hunger it last twinkled at; one that has moved past the line since throws a few
-  // pixels in the colour of what moved, and more of them the further it moved. Your own regions
-  // at the plain line; others must move three times as far, and at speed 5 are left out.
-  function juRegions() { 
+  // The map's small change (Raven, 22 Dec: colours that "add up"). Each of your regions keeps
+  // the people, unrest and hunger it last lit at; one that has moved past the line since lights a
+  // few cells in the colour of what moved, and more of them the further it moved. Other realms'
+  // regions must move three times as far, and at speed 5 are left out.
+  function juRegions() {
     if (!juMoves() || !SL[4]) return;
     if (JU.regW !== world || !JU.reg || JU.reg.length !== F.r.length) { JU.regW = world; JU.reg = F.r.map(r => [r[2], r[4], r[15]]); return; }
-    let left = 80; const fast = juFast();
+    let left = 60; const fast = juFast();
     for (let i = 0; i < F.r.length && left > 0; i++) {
       const r = F.r[i], b = JU.reg[i], mine = !!r[14]; if (!mine && fast) continue;
       const far = mine ? 1 : 3;
       const dp = b[0] > 0 ? (r[2] - b[0]) / b[0] : 0, du = r[4] - b[1], dh = r[15] - b[2];
-      if (Math.abs(dp) >= 0.01 * far) { b[0] = r[2]; left -= juMap(i, dp > 0 ? juGood() : juBad(), 2 + Math.min(8, Math.abs(dp) * 120), dp > 0 ? 1 : -1); }
-      if (Math.abs(du) >= 0.02 * far) { b[1] = r[4]; left -= juMap(i, du > 0 ? C("red") : C("aqua"), 2 + Math.min(10, Math.abs(du) * 100), du > 0 ? 1 : -1); }
-      if (Math.abs(dh) >= 0.02 * far) { b[2] = r[15]; left -= juMap(i, dh > 0 ? juCol("hunger", "instab-hunger", "orange") : juGood(), 2 + Math.min(10, Math.abs(dh) * 100), dh > 0 ? -1 : 1); }
+      if (Math.abs(dp) >= 0.01 * far) { b[0] = r[2]; left -= juMap(i, dp > 0 ? juGood() : juBad(), 2 + Math.min(6, Math.abs(dp) * 100)); }
+      if (Math.abs(du) >= 0.02 * far) { b[1] = r[4]; left -= juMap(i, du > 0 ? C("red") : C("aqua"), 2 + Math.min(8, Math.abs(du) * 80)); }
+      if (Math.abs(dh) >= 0.02 * far) { b[2] = r[15]; left -= juMap(i, dh > 0 ? juCol("hunger", "instab-hunger", "orange") : juGood(), 2 + Math.min(8, Math.abs(dh) * 80)); }
     }
   }
   const juBanners = legendBanners; legendBanners = function (evs) { juBanners(evs); try { if (started && F.seat && !F.seat.over) { juEvents(evs); juRegions(); } } catch (e) {} };
 
   // ---------- 694: a rising, a war won, a war lost ----------
-  // Drawn at the window's edge, over it, and never in the way of its buttons (the canvas takes no
-  // clicks). A rising sends embers up from the window's foot, as many as the region's unrest. A war
-  // won sends embers up off its head in gold and the order's ink; a war lost lets ash fall from it.
-  // How many follows the land that changed hands and where the front stood. A war that moved
-  // nothing throws nothing.
+  // A signature moment. The window's frame takes the light and cools, and its heading takes ink
+  // (no box is filled). Then, from the frame's own upper edge: a war won sends up a few embers in
+  // gold and the order's ink, a war lost lets ash fall across the window's head. A rising's embers
+  // leave its lower edge. How many follows the land that changed hands, where the front stood, or
+  // the region's unrest. A war that moved nothing throws nothing. The canvas takes no clicks.
   function juWindow(kind, mag) {
     const box = $("card").firstElementChild, at = juAt(box); if (!at) return;
     mag = Math.max(0.2, Math.min(1, mag));
-    if (kind === "rise") juBurst(at.cx, at.y + at.h, { n: 10 + 44 * mag, col: [C("red"), C("orange")], w: at.w, dir: -Math.PI / 2, arc: 0.7, v: 40 + 60 * mag, g: -30, life: 1.3, lag: 0.7 });
-    else if (kind === "won") juBurst(at.cx, at.y, { n: 16 + 56 * mag, col: [juGold(), C("fg"), MODE_COL[F.r[F.seat.region] ? F.r[F.seat.region][0] : 0] || juGold()], w: at.w, dir: -Math.PI / 2, arc: 0.9, v: 50 + 70 * mag, g: -20, life: 1.4, lag: 0.8 });
-    else juBurst(at.cx, at.y, { n: 12 + 40 * mag, col: [C("gray"), C("faint"), C("dim")], w: at.w, dir: Math.PI / 2, arc: 0.8, v: 22, g: 45, life: 1.8, lag: 0.9 });
-    const head = box.querySelector(".badge.good, .badge.bad, h2");
-    juTint(head, kind === "won" ? juGood() : kind === "lost" ? juBad() : C("red"), mag, "win:" + kind);
+    const ink = MODE_COL[F.seat && F.r[F.seat.region] ? F.r[F.seat.region][0] : 0] || juGold(), col = kind === "won" ? juGold() : kind === "lost" ? juBad() : C("red");
+    juRim(box, col, mag);
+    juInk(box.querySelector("h2"), col, mag, "win:" + kind);
+    // (the beat before: the frame lights first, the chips follow)
+    if (kind === "won") juChips(at.cx, at.y, { n: 6 + 18 * mag, col: [juGold(), ink, C("fg")], w: at.w * 0.9, vy: -46, sx: 14, g: -10, life: 1.3, lag: 0.9 });
+    else if (kind === "lost") juChips(at.cx, at.y, { n: 6 + 14 * mag, col: [C("gray"), C("faint")], w: at.w * 0.9, vy: 16, sx: 10, g: 24, life: 1.6, lag: 1 });
+    else juChips(at.cx, at.y + at.h, { n: 4 + 16 * mag, col: [C("red"), C("orange")], w: at.w * 0.9, vy: -40, sx: 14, g: -14, life: 1.2, lag: 0.8 });
   }
   const juRising = risingCard; risingCard = function (c) { const r = juRising.apply(this, arguments); try { juWindow("rise", 0.25 + (F.r[c[2]] ? F.r[c[2]][4] : 0)); } catch (e) {} return r; };
   const juWarEnd = warEndCard; warEndCard = function (end) {
@@ -234,40 +347,78 @@
   };
 
   // ---------- 695: the year card ----------
-  // Its changed figures tint one after another, top to bottom, like a row of reels stopping. A
-  // figure that moved by a quarter or more (ten points for hunger and unrest) tints full, and
-  // throws a few sparks the way it went. At speed 5 they tint together and throw nothing.
+  // The signature moment, and the nearest thing here to a row of reels. Each changed figure
+  // starts at last year's value and rolls to this year's, top to bottom, each stopping a beat
+  // after the one above; its change (▲ or ▼ and by how much) shows as it stops, and the stopped
+  // figure takes ink by how far it moved (full at a quarter, or ten points for hunger and unrest).
+  // At speed 5, and under reduced motion, the card is as it was: nothing rolls.
+  const JU_YEAR = [["line", juN0], ["treasury", juN0], ["output", juN0], ["tools", x => x.toFixed(2)], ["hunger", x => Math.round(x * 100) + "%"], ["unrest", x => Math.round(x * 100) + "%"]];
   function juYear(a, b) {
-    const rows = [...$("lvup").querySelectorAll(".row")], keys = ["line", "treasury", "output", "tools", "hunger", "unrest"], fast = juFast();
-    rows.slice(0, keys.length).forEach((row, i) => {
+    const card = $("lvup"), rows = [...card.querySelectorAll(".row")], fast = juFast() || !juMoves();
+    for (const k of [...JU.rolls.keys()]) if (k.startsWith("year:")) JU.rolls.delete(k);
+    let turn = 0;
+    rows.slice(0, JU_YEAR.length).forEach((row, i) => {
       const big = row.querySelector(".big.up, .big.dn"); if (!big) return;
-      const k = keys[i], pts = i >= 4, d = b[k] - a[k], mag = Math.min(1, pts ? Math.abs(d) / 0.1 : Math.abs(d) / Math.max(Math.abs(a[k]), k === "treasury" ? 50 : 0.01) / 0.25), good = big.classList.contains("up");
-      const go = () => {
-        if (!big.isConnected || $("lvup").hidden) return;
-        juTint(big, good ? juGood() : juBad(), mag, "year:" + i);
-        const at = mag >= 0.6 && !fast ? juAt(big) : null;
-        if (at) juBurst(at.cx, at.cy, { n: 3 + 10 * mag, col: good ? juGood() : juBad(), dir: d > 0 ? -Math.PI / 2 : Math.PI / 2, arc: 1.2, v: 60, g: d > 0 ? 120 : 60, life: 0.6 });
-      };
-      if (fast || still) go(); else setTimeout(go, 90 * i);
+      const [k, fmt] = JU_YEAR[i], pts = i >= 4, d = b[k] - a[k], mag = Math.min(1, pts ? Math.abs(d) / 0.1 : Math.abs(d) / Math.max(Math.abs(a[k]), k === "treasury" ? 50 : 0.01) / 0.25), good = big.classList.contains("up");
+      const ink = e => juInk(e, good ? juGood() : juBad(), mag, "year:" + i);
+      if (fast) { ink(big); return; }
+      const whole = big.textContent, stamp = card.querySelector(".plate").textContent;
+      big.textContent = fmt(a[k]);
+      // (the card may be dismissed, or the next year's take its place, while a figure rolls)
+      const el = () => { const r = card.hidden ? null : card.querySelectorAll(".row")[i], e = r && card.querySelector(".plate").textContent === stamp ? r.querySelector(".big") : null; return e || null; };
+      juRoll("year:" + i, el, a[k], b[k], (e, v, end) => { e.textContent = end ? whole : fmt(v); }, { delay: 180 + 150 * turn++, dur: 460, done: ink });
     });
   }
   const juShowYear = showYear; showYear = function (a, b, rec) { juShowYear(a, b, rec); try { juYear(a, b); } catch (e) {} };
 
+  // ---------- 697: the figures inside the pages ----------
+  // Thesis: the top bar answers, so the pages should too. Counter: a page is redrawn whole at
+  // every beat, a figure on it has no name the code can ask for, and a page that flickers when it
+  // is opened breaks rule 388. Synthesis: after the page is drawn, each figure in a block of
+  // figures (the `.stats` blocks the density pass, 554, is turning the pages into) is known by its
+  // page and its label. It keeps the value it last took ink at; moved from there by two in a
+  // hundred or more, its letters take the ledger's gold and dry, stronger the further it moved. A
+  // page just opened or turned takes its marks and inks nothing. Good and bad are not told here,
+  // since a label does not say which way is good: the ink says only "this moved". Left out at
+  // speed 5.
+  const JU_PAGE = { at: null, base: new Map() };
+  function juPage() {
+    if (!juK() || !started || juFast() || !window.strataPanel || !strataPanel.isOpen()) { JU_PAGE.at = null; return; }
+    const at = strataPanel.at() + "|" + sel, fresh = at !== JU_PAGE.at; JU_PAGE.at = at;
+    if (fresh) JU_PAGE.base.clear();
+    const pane = document.querySelector("#side .pane:not([hidden])"); if (!pane) return;
+    const seen = new Map();
+    for (const b of pane.querySelectorAll(".stats > div > b")) {
+      const div = b.parentNode, v = parseFloat(b.textContent.replace(/[,\s]/g, "").replace("−", "-")); if (!isFinite(v)) continue;
+      let key = div.textContent.replace(b.textContent, "").trim().slice(0, 60); if (!key) continue;
+      // (two tiles with one label on a page: the second is the second)
+      const n = (seen.get(key) || 0) + 1; seen.set(key, n); if (n > 1) key += "#" + n;
+      juWet(b, "page:" + key);
+      const was = JU_PAGE.base.get(key);
+      if (was === undefined) { JU_PAGE.base.set(key, v); continue; }
+      const rel = Math.abs(v - was) / Math.max(Math.abs(was), 1);
+      if (rel < 0.02) continue;
+      JU_PAGE.base.set(key, v);
+      if (juInk(b, juGold(), rel / 0.2, "page:" + key)) JU.n.page++;
+    }
+  }
+  const juRender = render; render = function () { juRender(); try { juPage(); } catch (e) {} };
+
   // ---------- 696: how much of it ----------
   // One row on the View card. Soft is under half of everything; Off is none. The View card's Calm
-  // motion counts as Soft, and the system's reduced-motion setting stops every spark whatever is
-  // chosen here. Kept on this device.
+  // motion counts as Soft, and the system's reduced-motion setting stops every chip and every
+  // roll whatever is chosen here. Kept on this device.
   const juViewCard = viewCard; viewCard = function () {
     juViewCard();
     const back = $("vw-back"); if (!back) return;
     const row = document.createElement("div"); row.className = "row"; row.id = "vw-juice";
     row.innerHTML = '<span class="muted">Effects</span>' + [[2, "Full"], [1, "Soft"], [0, "Off"]].map(([v, t]) => '<button data-juice="' + v + '" aria-pressed="' + (JU.lvl === v) + '">' + t + "</button>").join("");
     const note = document.createElement("div"); note.className = "muted small";
-    note.textContent = "Sparks and tints when a figure moves, sized by how far it moved. Calm motion counts as Soft. Your system's reduced-motion setting stops the sparks.";
+    note.textContent = "Figures roll and take fresh ink when they move, by how far they moved. Calm motion counts as Soft. Your system's reduced-motion setting stops the rolling and the chips.";
     back.parentNode.before(row, note);
     row.querySelectorAll("[data-juice]").forEach(b => b.onclick = () => { JU.lvl = +b.dataset.juice; try { localStorage.setItem("strata-juice", String(JU.lvl)); } catch (e) {} viewCard(); });
   };
-  window.__strata.juice = () => ({ lvl: JU.lvl, k: juK(), still, alive: JU.parts.length, running: !!JU.raf, ...JU.n });
+  window.__strata.juice = () => ({ lvl: JU.lvl, k: juK(), still, alive: JU.parts.length, rolling: JU.rolls.size, running: !!JU.raf, lastSound: JU.lastSound, ...JU.n });
   window.__strata.juiceSet = l => { JU.lvl = l; };
-  // (for the page test and the stills: the window's effect at a given size, on the window now open)
+  // (for the page test: the window's effect at a given size, on the window now open)
   if (BENCH) window.__strata.juiceWindow = (kind, mag) => { const n = JU.n.sparks; juWindow(kind, mag); return JU.n.sparks - n; };

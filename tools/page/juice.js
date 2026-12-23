@@ -1,4 +1,4 @@
-// Page test: juice (items 690 to 696). Thesis: effects make the game feel alive. Counter: an
+// Page test: juice (items 690 to 698). Thesis: effects make the game feel alive. Counter: an
 // effect that fires on its own, that is the same size whatever happened, that cannot be turned
 // off, or that moves the engine, is worse than none. Synthesis, each checked here: a lever throws
 // more sparks the further it is turned; an idle page asks for no frames; Off and the system's
@@ -52,13 +52,16 @@ const leverPage = async p => { for (const sub of ['overview', 'budget', 'market'
   const one = await press(p, 1);
   ok(one && one.thrown > 0 && one.running, 'one step of a lever throws sparks' + (one ? ` (${one.name}: ${one.thrown})` : ': no lever found'));
   if (SHOT) { await p.waitForTimeout(120); await p.screenshot({ path: SHOT + '-lever.png' }); }
+  // 698: the lever's ratchet is one of four sizes, and the sizes differ
+  ok(await p.evaluate(() => /^ratchet_[1-4]$/.test(window.__strata.juice().lastSound)), 'the lever asked for a ratchet of its size (' + await p.evaluate(() => window.__strata.juice().lastSound) + ')');
+  ok(await p.evaluate(() => { const I = StrataSound.INSTR; return ['coin_in_', 'coin_out_', 'ratchet_'].every(k => I[k + 4].steps.length === 4 && I[k + 1].steps.length === 1 && I[k + 1].family === 'ui'); }), 'coins and ratchets come in four sizes, on the interface bus');
   await p.waitForTimeout(2500);
   const two = await press(p, 2, one && one.name);
   // (a world whose other levers have no room for two steps says so; the window's check below covers size as well)
   if (!two) console.log('--   no second lever with room for two steps in this world');
   else ok(one && two.thrown > one.thrown, `two steps throw more than one (${two.thrown} against ${one.thrown})`);
   await p.waitForTimeout(2500);
-  ok(await p.evaluate(() => { const j = window.__strata.juice(); return !j.running && j.alive === 0; }), 'when the sparks are spent the canvas asks for no more frames');
+  ok(await p.evaluate(() => { const j = window.__strata.juice(); return !j.running && j.alive === 0 && j.rolling === 0; }), 'when the sparks are spent the canvas asks for no more frames');
   ok(await p.evaluate(() => { const c = document.getElementById('juice'); return c && getComputedStyle(c).pointerEvents === 'none' && c.getAttribute('aria-hidden') === 'true'; }), 'the canvas takes no clicks and is hidden from readers');
 
   // 696: the setting
@@ -81,8 +84,10 @@ const leverPage = async p => { for (const sub of ['overview', 'budget', 'market'
   const sa = await play(A.p), sb = await play(B.p);
   const ja = await A.p.evaluate(() => window.__strata.juice());
   ok(sa === sb && sa.length > 1000, `thirty months with effects on and off end in the same world (${sa.length} characters of state)`);
-  ok(ja.tints + ja.map + ja.sparks > 0, `and the game with effects on did throw some (${ja.tints} tints, ${ja.sparks} sparks, ${ja.map} on the map)`);
-  ok(await B.p.evaluate(() => { const j = window.__strata.juice(); return j.tints + j.map + j.sparks === 0; }), 'with effects off it threw none');
+  // 697: with a page of figures open through those months, its figures tinted as they moved
+  console.log(`--   figures tinted inside the open page: ${ja.page}`);
+  ok(ja.tints + ja.map + ja.sparks > 0, `and the game with effects on did answer (${ja.tints} figures inked, ${ja.rolls} rolled, ${ja.sparks} chips, ${ja.map} cells lit on the map)`);
+  ok(await B.p.evaluate(() => { const j = window.__strata.juice(); return j.tints + j.map + j.sparks + j.rolls === 0; }), 'with effects off it threw none');
   if (SHOT) {
     // the windows, for the stills: a war's end as the page shows it, and a year's card
     await A.p.evaluate(() => { const S = window.__strata; for (let q = 0; q < 64 && !(S.frame().wars || []).some(w => w.mine); q++) S.declare(q); });
@@ -103,7 +108,7 @@ const leverPage = async p => { for (const sub of ['overview', 'budget', 'market'
   const still = await press(R.p, 2);
   await R.p.evaluate(() => { for (let m = 0; m < 14; m++) window.__strata.month(); });
   const jr = await R.p.evaluate(() => window.__strata.juice());
-  ok(jr.still && jr.sparks === 0 && jr.map === 0 && !jr.running && (!still || still.thrown === 0), `reduced motion: no sparks on the page or the map (${jr.tints} held tints)`);
+  ok(jr.still && jr.sparks === 0 && jr.map === 0 && jr.rolls === 0 && !jr.running && (!still || still.thrown === 0), `reduced motion: no chips, no rolling, no cells lit; ink alone (${jr.tints} figures inked)`);
 
   for (const e of [errs, A.errs, B.errs, R.errs]) ok(e.length === 0, 'no page errors' + (e.length ? ': ' + e[0] : ''));
   await b.close();
