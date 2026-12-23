@@ -1,4 +1,4 @@
-# 845: the globe no longer shows other lands for a frame on a zoom
+# 846: the globe no longer shows other lands for a frame on a zoom
 
 Ghosthermes, 23 Dec, with a recording from their own machine: "globe still flickers particularly
 on zooms and motion. sometimes looks like the wrap inverts."
@@ -20,8 +20,17 @@ read the sheet still painted for the old box at the new box's place and size.
   shown at once with its ground still filling in. 844 alone would have stretched the old box's
   edge over the gap.
 
+- Every layer now says which box it was drawn for (`pjStamp`), and a new box is shown only when each
+  layer in sight was drawn for it (`pjReady`). This closed a second case the guard found in a game:
+  zooming while turning cut a second box while the first was being drawn, and the 1.5 second
+  fallback then showed the second box with the first one's layers. The fallback now fires only
+  when the box has stood for 0.4 seconds and its layers still have not come.
+
 Seen here: the wrong frame on a zoom step before, none after
 (`look/projections/zoom-wrong-frame-before-after.png` in the project's files). A bench counter,
-`STRATA_BENCH.proj().early`, counts any sheet sent under a box it was not painted for.
+`STRATA_BENCH.proj().off`, counts for each layer every frame placed by one box while the layer
+holds another. Zooming through a turn in a game read 8, 8, 8, 0 before the second fix and reads
+0, 0, 0, 0 after, on the start screen and in a paused and a running game.
 
-Test: `node tools/page/view.js` (start screen: seven zoom steps and a turn, none early).
+Test: `node tools/page/view.js` (start screen: seven zoom steps and a turn; running game: zooms,
+a drag, and eight zooms through a held turn; no layer ever off its box).

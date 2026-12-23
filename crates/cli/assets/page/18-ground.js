@@ -375,13 +375,13 @@
     if (!LOOP || !GR) return;
     const bw = mapBW, bh = mapBH, dpr = window.devicePixelRatio || 1;
     if (bw < 8) return;
-    if (pjOn()) PJ.dirty |= 1;
+    if (pjOn()) { PJ.dirty |= 1; pjStamp(0); }
     if (shc.width !== Math.round(bw * dpr) || shc.height !== Math.round(bh * dpr)) { shc.width = Math.round(bw * dpr); shc.height = Math.round(bh * dpr); }
     GL = groundMode() ? overlay : "terrain"; glayers(GMODES[GL].need);
     const g = shx; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
     g.fillStyle = "#1d2021"; g.fillRect(0, 0, shc.width, shc.height);
     const plate = GL === "terrain" && plateOn(); document.body.classList.toggle("plate", plate);
-    // (item 845: the sheet is painted a frame later, so until it is a projected map's new box is not whole)
+    // (item 846: the sheet is painted a frame later, so until it is a projected map's new box is not whole)
     gPlate = plate;
     if (plate) { plateSoon(); SEA_GL.cv.style.display = ""; return; }
     const want = cw * dpr, s = LADDER.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a, 1), n = Math.ceil(CH / s), k = want / s;
@@ -732,7 +732,7 @@ void main(){
   // the night is built again
   function seaPaint() {
     const S = SEA_GL; if (!S.ok || !S.gl || !GR) return;
-    if (pjOn()) PJ.dirty |= 2;
+    if (pjOn()) { PJ.dirty |= 2; pjStamp(1); }
     PLATE.was = null;
     const gl = S.gl, cv = S.cv, dpr = window.devicePixelRatio || 1;
     const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P); if (cv.width !== mw || cv.height !== mh) { cv.width = mw; cv.height = mh; }
@@ -994,7 +994,7 @@ void main(){
     if (PLATE.was === was && PLATE.wasOf === GR) return;
     PLATE.was = was; PLATE.wasOf = GR;
     const vk = ox + "|" + oy + "|" + cw; if (vk !== PLATE.view) { PLATE.view = vk; PLATE.moved = performance.now(); }
-    if (pjOn()) PJ.dirty |= 2;
+    if (pjOn()) { PJ.dirty |= 2; pjStamp(1); }
     // (set in blocks of two screen pixels, the game's coarse grain, which is also a quarter of the work)
     const PB = Math.max(1, Math.round(2 * dpr)), pw = Math.ceil(shc.width / PB), ph = Math.ceil(shc.height / PB);
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }

@@ -261,7 +261,7 @@
     // (the layers are drawn for the new box on the next frame: until then the old picture stays)
     // (the layers are drawn for the new box over the next frames: until they are whole the card reads the old ones)
     const bk = [cw, ox, oy, mw, mh, PJ.uRef[0] - PJ.ref[0]].join("|") + (kept ? "" : "|" + (PJ.cuts = (PJ.cuts || 0) + 1));
-    if (!kept) { PJ.boxKey = bk; if (!PJ.pend) PJ.pend = performance.now(); PJ.boxes = (PJ.boxes || 0) + 1; }   // (the first box too: nothing is painted until its layers are whole)
+    if (!kept) { PJ.boxKey = bk; if (!PJ.pend) PJ.pend = performance.now(); PJ.boxAt = performance.now(); PJ.boxes = (PJ.boxes || 0) + 1; }   // (the first box too: nothing is painted until its layers are whole)
     document.body.classList.toggle("zoomed", PJ.S > pjSmin() * 1.001);
     PJ.dirty = kept ? (PJ.dirty | 16) : 31;   // (bit 16: paint, with no layer to send)
   }
@@ -280,7 +280,16 @@
     const B = PJ && PJ.show, s = PJ && PJ.seen; if (!B || !s) return false;
     return (-B.ox) / B.cw - B.dx <= s[0] && (-B.oy) / B.cw - B.dy <= s[1] && (B.pbw - B.ox) / B.cw - B.dx >= s[2] && (B.pbh - B.oy) / B.cw - B.dy >= s[3];
   }
-  function pjReady() { if (PJ && PJ.pend) { PJ.pend = 0; PJ.dirty = 31; } }
+  // (each layer says which box it was drawn for: item 846)
+  function pjStamp(k) { if (PJ && PJ.at) PJ.at[k] = ox + "|" + oy + "|" + cw; }
+  // (and only when every layer in sight was drawn for the box that now stands: a second box cut while the first was being
+  // drawn, as when zooming through a turn, must not be shown with the first one's layers. `force` is the fallback's.)
+  function pjReady(force) {
+    if (!PJ || !PJ.pend) return;
+    const k = ox + "|" + oy + "|" + cw, sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none";
+    if (!force && PJ.at && [0, 1, 2].some(i => (i !== 1 || sea) && PJ.at[i] && PJ.at[i] !== k)) return;
+    PJ.pend = 0; PJ.dirty = 31;
+  }
   function pjZoom(f, px, py) {
     const S0 = PJ.S; PJ.S *= f; pjClamp(); if (PJ.S === S0 || px == null || PJ.mode === 0) return;
     // (on a flat projection the spot under the pointer stays under it)
@@ -673,9 +682,10 @@ void main() {
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
     const src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    // (?bench: a start sheet sent while it still holds the box before: the wrong lands for a frame, item 845)
-    if (BENCH && !PJ.pend && PJ.dirty & 2 && sea && document.body.classList.contains("plate") && PLATE.view !== ox + "|" + oy + "|" + cw) PJ.early = (PJ.early || 0) + 1;
-    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); if (BENCH) { PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; } });
+    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; if (BENCH) { PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; } });
+    // (?bench: a layer the card holds that was drawn for another box than the one this frame is placed by shows the
+    // wrong lands for a frame: items 844, 846. Counted per layer, and none may ever be counted.)
+    if (BENCH) { const bk = B.ox + "|" + B.oy + "|" + B.cw; PJ.off = PJ.off || [0, 0, 0, 0]; src.forEach((c, k) => { if (c && PJ.has[k] && PJ.has[k] !== bk) { PJ.off[k]++; PJ.early = (PJ.early || 0) + 1; } }); }
     if (PJ.pend) PJ.dirty &= 15; else { PJ.dirty = 0; PJ.show = B; }   // (layers that wait for their box stay owed)
     gl.useProgram(G.pB); const u = G.uB, c3 = n => hex(C(n)).map(v => v / 255);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.T[5]);
@@ -904,7 +914,7 @@ void main() {
     if (pjOn()) skyLive();
     // (the turning has rested: the layers are drawn for the new angle, item 843, in a box cut close again if the turn's was a roomy one)
     if (pjOn() && PJ.rest && --PJ.rest === 0) { if (PJ.keep && PJ.keep.roomy) { PJ.cut = 1; reView(); } else mapSoon(); }
-    if (pjOn() && PJ.pend && performance.now() - PJ.pend > PJ_WAIT) pjReady();   // (a box that will not come whole is shown as it stands)
+    if (pjOn() && PJ.pend && performance.now() - PJ.pend > PJ_WAIT) pjReady(performance.now() - PJ.boxAt > Math.min(PJ_WAIT, 400));   // (a box that will not come whole is shown as it stands)
     // (while a new box is drawn the old one is read at the new angle and scale; where it no longer holds all the
     // screen shows, as after a zoom outward, the picture is left as it stands for the frame or two the new one takes)
     if (pjOn() && (PJ.pend ? PJ.dirty & 16 && pjCovered() : PJ.dirty)) pjPaint();
@@ -923,7 +933,7 @@ void main() {
       }
       return true;
     }
-    if (!PJ || PJ.mode === undefined) PJ = { on: false, mode: 0, lon0: 0, lat0: 0, S: 100, sw: mapBW, sh: mapBH, dirty: 0 };
+    if (!PJ || PJ.mode === undefined) PJ = { on: false, mode: 0, lon0: 0, lat0: 0, S: 100, sw: mapBW, sh: mapBH, dirty: 0, at: [], has: [] };
     try { if (!pjGL()) return false; } catch (e) { console.warn("projection off:", e.message); return false; }
     const was = PJ.on; PJ.mode = mode;
     if (!was) { PJ.on = true; PJ.set = null; PJ.ref = null; PJ.sw = map.parentElement.clientWidth; PJ.sh = map.parentElement.clientHeight; }
@@ -932,7 +942,7 @@ void main() {
     return true;
   }
   if (BENCH) BENCH.projWait = ms => { PJ_WAIT = ms; };
-  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
+  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
   if (BENCH) BENCH.sky = () => { skyBuild(); const c = document.createElement("canvas"); c.width = SKY.w; c.height = SKY.h; const o = new Uint8ClampedArray(SKY.w * SKY.h * 4), [f, bd, ll, nn] = SKY.px; for (let i = 0; i < o.length; i++) o[i] = (i & 3) === 3 ? 255 : Math.max(Math.min(255, f[i] + bd[i]), ll[i], nn[i]); c.getContext("2d").putImageData(new ImageData(o, SKY.w, SKY.h), 0, 0); return c.toDataURL(); };
   if (BENCH) BENCH.projSet = n => { VIEW.proj = n; return pjSet(n); };
   // a tile's centre on the screen (CSS pixels in the box), or null

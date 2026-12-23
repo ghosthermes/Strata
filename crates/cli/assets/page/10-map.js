@@ -46,7 +46,7 @@
   let viewDue = 0;
   const mapSoon = () => { if (!viewDue) viewDue = requestAnimationFrame(() => { viewDue = 0; drawMap(); placeShade();
     // (a projected map's new box is shown when its ground is whole; at once, coarse squares and all, when the box before it
-    // no longer covers the screen, as after a zoom outward; and never before the start sheet is painted for it: items 844, 845)
+    // no longer covers the screen, as after a zoom outward; and never before the start sheet is painted for it: items 844, 846)
     if (PJ && !gPlate && (!gLate || !pjCovered())) pjReady(); }); };
   function reView() {
     const bw = mapBW, bh = mapBH; if (!W || bw < 8) return;
@@ -180,7 +180,7 @@
   function drawMap() {
     spPal();
     if (!F) return;
-    if (pjOn()) { PJ.dirty |= 4; PJ.signs = new Map(); }   // (the names are handed over afresh: item 766)
+    if (pjOn()) { PJ.dirty |= 4; pjStamp(2); PJ.signs = new Map(); }   // (the names are handed over afresh: item 766)
     strataSync();
     const tdm = BENCH ? performance.now() : 0;
     const ctx = mctx, bw = mapBW, bh = mapBH;
@@ -943,7 +943,7 @@
     const hold = !fighting && !sparks.length ? [pjOn() ? (PJ.rest ? "turning" : PJ.lon0 + ":" + PJ.lat0) : "", cars, TRADE.t, TRADE.g, SL[2], vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, MOVES.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), FLOAT.key, Math.min(FLOAT_RISE, TRADE.t - FLOAT.t0) >= FLOAT_RISE, SL.join("")].join("|") : "";
     if (hold && hold === sparkStill) return;
     sparkStill = hold;
-    if (pjOn()) PJ.dirty |= 8;
+    if (pjOn()) { PJ.dirty |= 8; pjStamp(3); }
     if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
     // the caravans (item 91), the walkers (item 418), the picket lines and the debates at the seats (item 63), under the fronts' smoke
