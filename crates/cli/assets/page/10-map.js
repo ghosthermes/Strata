@@ -613,6 +613,7 @@
   // ---------- sparks: war drawn as pixels flaring along the contested border, in each side's colour ----------
   const sp = $("sparks"), sctx = sp.getContext("2d");
   let borderCells = null, bursts = [], sparks = [], lastSpark = 0, sparkStill = "";
+  let moverAt = 0, sparkDue = 0;   // when the movers' clock was last read, and the time the sparks are owed
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function borders() {
     borderCells = new Map();
@@ -895,7 +896,15 @@
   function sparkFrame(t) {
     requestAnimationFrame(sparkFrame);
     if (!F || !world || t - lastSpark < 50) return;
-    tradeTick(t - lastSpark); lastSpark = t;
+    // The movers' clock reads the time that passed, never the frames drawn (item 731; Raven,
+    // 22 Dec 2026: "if you move the map around, while it is moving, the pops and vehicles on screen
+    // move in increased speed"). A move of the view sets `lastSpark` to nothing so the layer is
+    // drawn again at once; the clock read the same mark, took each such frame for a fifth of a
+    // second, and ran at about twice its pace under a drag. The sparks aged a step a frame, so they
+    // burned out three times as fast. Both now keep their own mark of when they last moved.
+    const dt = moverAt ? Math.min(200, t - moverAt) : 50; moverAt = t; lastSpark = t;
+    tradeTick(dt);
+    sparkDue = Math.min(200, sparkDue + dt); const sparkSteps = Math.floor(sparkDue / 50); sparkDue -= sparkSteps * 50;
     const dpr = window.devicePixelRatio || 1, bw = mapBW, bh = mapBH;
     if (!borderCells) borders();
     if (!SL[4]) { sparks = []; bursts = []; }
@@ -916,11 +925,13 @@
       // (no standing smoke since item 532: a front that the engine has not moved holds still. Battles
       // burst from `battleMarks`, ground that changes hands from `frontSteps`.)
     }));
-    bursts = bursts.filter(b => b.left-- > 0);
-    bursts.forEach(b => spawn(b.cells, b.col, still ? 0 : b.pure ? Math.min(40, 4 + b.cells.length / 3) : 6, 18, b.pure));
+    for (let n = 0; n < sparkSteps; n++) {
+      bursts = bursts.filter(b => b.left-- > 0);
+      bursts.forEach(b => spawn(b.cells, b.col, still ? 0 : b.pure ? Math.min(40, 4 + b.cells.length / 3) : 6, 18, b.pure));
+      sparks = sparks.filter(s => s.age++ < s.life);
+      sparks.forEach(s => { s.x += s.vx; s.y += s.vy; });
+    }
     const px = Math.max(2.5, cw * 0.7);
-    sparks = sparks.filter(s => s.age++ < s.life);
-    sparks.forEach(s => { s.x += s.vx; s.y += s.vy; });
     forCopies(sctx, bw, bh, () => {
     if (still) { // no motion: mark the fronts with steady pixels instead
       F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => [[ra, rb], [rb, ra]].forEach(([p, q]) => { sctx.fillStyle = MODE_COL[F.r[p][0]]; (borderCells.get(p + ":" + q) || []).forEach(([x, y], k) => { if (k % 2 === 0) sctx.fillRect(x * cw + cw / 4, y * chh + chh / 4, px, px); }); })));
