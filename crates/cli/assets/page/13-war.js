@@ -25,6 +25,7 @@
     c.innerHTML = '<div class="figwin councilwin"><h3>' + esc(s.ruler) + "</h3><h2>" + tt("balance of the councils", "The councils") + "</h2>" +
       "<div>" + rich("The assemblies hold the plant in common and decide what it is for. Three things undo a commune, in this order: want, a cadre that comes to live apart from those it serves, and the ring of owning realms around it. Each has its place below, with the lever that moves it.") + "</div>" +
       sec("The balance of the councils" + qm("The balance of the councils", "Who would settle a crisis here. The assemblies weigh how organised and clear-sighted the commoners are; the caste how organised the cadre is, as far as it lives apart; the market's party those who want it back. Read from your capital. It moves nothing by itself: it is what the three below add up to."), bal || '<div class="muted">' + rich("Not read yet: it is reckoned when the year turns.") + "</div>") +
+      tendencyHTML(s) +
       sec("The plan: enough, and time of one's own" + qm("The plan", "What is set aside for new plant and commons, and how long the councils work. More set aside builds faster and leaves less on the table now; fewer hours leave more free time and make less. Your line, use-value, is what each person has to live on times their free time. Neither lever changes who holds power: want does, and want weighs for the caste and the market alike."),
         '<div class="readout">' + rich("Your line, use-value, stands at " + Math.round(cur) + ": what each person has to live on, times their free time. Want across the realm " + pct(hunger) + (hunger >= 0.15 ? ": it is the first thing that undoes a commune, and with it the caste and the market both find their chance." : ": the commune is not in want.")) + (F.methods && F.methods[4] < 0.995 ? " " + rich("Better production methods give part of the gain back as time: the councils work " + pct(F.methods[4]) + " of the day their assemblies set.") : "") + "</div>" + lev("Plan investment") + lev("Working hours")) +
       sec("The cadre" + qm("The cadre", "Those who keep the books and run the plant. Paid more, they come to live apart, and a cadre that lives apart is a caste with its own interest. Equality sets how evenly the product is shared. It does not dismiss anyone: only assemblies twice as strong as the caste can recall a cadre, in a crisis."),
@@ -424,7 +425,7 @@
       const odds = ratio < 0.6 ? "much weaker than you" : ratio < 0.9 ? "weaker than you" : ratio < 1.15 ? "about your strength" : ratio < 1.8 ? "stronger than you" : "much stronger than you";
       const fear = leagueOdds(infamyOf(q)), busy = F.wars.find(w => !w.mine && w.a.concat(w.b).includes(q));
       const more = (fear > 0 ? " · " + tt("infamy", "feared") + ": its neighbours may join a war against it" : "") + (busy ? " · at war with the " + esc(F.pn[(busy.a.includes(q) ? busy.b : busy.a)[0]]) : "");
-      return '<div class="law" style="display:flex;justify-content:space-between;align-items:center;gap:0.4em 0.5em;flex-wrap:wrap"><span style="flex:1 1 11em;min-width:0"><span class="chip" style="background:' + MODE_COL[mode] + '">' + MODES[mode] + '</span> <b class="nm">' + esc(F.pn[q]) + '</b> <span class="rbadge" style="--c:var(--' + (ratio < 0.9 ? "green" : ratio < 1.15 ? "yellow" : "red") + ')" title="' + odds + '">' + odds.replace(" than you", "").replace("about your strength", "your match") + "</span>" + (more ? '<br><small class="muted">' + more.replace(/^ · /, "") + "</small>" : "") + "</span>" + declareBtn(q) + "</div>";
+      return '<div class="law" style="display:flex;justify-content:space-between;align-items:center;gap:0.4em 0.5em;flex-wrap:wrap"><span style="flex:1 1 11em;min-width:0"><span class="chip" style="background:' + MODE_COL[mode] + '">' + MODES[mode] + '</span> <b class="nm">' + esc(F.pn[q]) + '</b> <span class="rbadge" style="--c:var(--' + (ratio < 0.9 ? "green" : ratio < 1.15 ? "yellow" : "red") + ')" title="' + odds + '">' + odds.replace(" than you", "").replace("about your strength", "your match") + "</span>" + (more ? '<br><small class="muted">' + more.replace(/^ · /, "") + "</small>" : "") + "</span>" + declareBtn(q) + besideCommune(q) + "</div>";
     }).join("") + "</div>";
     else if (!mine.length) h += '<div class="muted">You have no neighbours by land.</div>';
     const far = F.wars.filter(w => !w.mine);
@@ -549,5 +550,8 @@
     const end = warEnds(SEEN.wars, SEEN.land); if (!end) return;
     SEEN = snapSeen(); pause(); subSel.realm = "war"; if (tab === "realm") render(); warEndCard(end);
   }
+  // ?bench: the war's end card for an end a test states (who, what land, the chronicle's lines),
+  // so the card's reading is tested apart from any one world's wars (tools/page/firstgames.js, warend.js)
+  if (BENCH) BENCH.warEndCard = end => warEndCard(end);
   window.__strata.graves = () => graves.length;
   window.__strata.roads = () => [...ROADS.values()].map(r => r.length);

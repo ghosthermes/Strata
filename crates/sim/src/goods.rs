@@ -754,7 +754,8 @@ impl Sim {
             let (lux, tools, grain) = (m.shortage[LUX], m.shortage[TOOLS], m.shortage[GRAIN]);
             // the share of the basket that comes from abroad, and pays the customs house
             let abroad_need: f64 = need_here.iter().map(|(g, need)| need * (m.abroad[*g].max(0.0) / m.demand[*g].max(1e-6)).min(1.0)).sum::<f64>() / BASKET;
-            r.market.living_cost = cost;
+            // (a cartel sells over the price of production: the same wage buys less, item 514)
+            r.market.living_cost = cost * (1.0 + crate::triangles::MONOPOLY_PRICE * crate::triangles::trust(r));
             // bread first: empty stalls are hunger whatever the wage says
             // hunger from the market is a rolling year of empty stalls and dear bread
             let was = r.market.want;

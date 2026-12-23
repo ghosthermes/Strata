@@ -47,7 +47,7 @@ help = The ruling class gathered: the lords' diet, capital's parliament, the Dir
 name = Hall
 modes = capitalist, directorate
 info = 0.03
-org_ruled = 0.02
+org_ruled = 0.027
 help = A workers' hall: the ruled meet, read and organise. Owned by the state, its line is the state's.
 
 [festival]

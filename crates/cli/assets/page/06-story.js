@@ -205,9 +205,19 @@
   // the stops counted this year, so a war's end is never the third (item 517); one stop told twice in a breath counts once
   let stopAt = 0;
   function noteStop() { const t = performance.now(); if (t - stopAt < 50) return; stopAt = t; if (story.sy !== F.y) { story.sy = F.y; story.sn = 0; } story.sn++; }
+  // A year holds two stops (item 760). Thesis: each kind of trouble judged for itself whether it
+  // might stop the clock, and the ones that must (a letter from the other camp, a will to fight
+  // nearly spent) always did. Counter: a war being lost sends them together, the front giving
+  // way, the will spent, then the realm gone, three stops inside one year, each for the same war.
+  // Synthesis: a year that has stopped twice stops again only for a great question or an ending;
+  // and one war stops the clock once a year for its own news (its outbreak, a letter, the front,
+  // the will to fight), so its ending or the realm's always has room. What does not stop comes
+  // as a letter at the edge, as before, and opens the same card.
+  const yearFull = () => story.sy === F.y && story.sn >= 2;
+  const warMay = stop => { if (yearFull() || story.wy === F.y || !stop()) return false; story.wy = F.y; return true; };
   function mayStop(kind, id, must) {
     const key = kind + ":" + id, now = F.y;
-    if (!must && (now < story.quiet || now - (story.told[key] === undefined ? -99 : story.told[key]) < AGAIN)) return false;
+    if (!must && (yearFull() || now < story.quiet || now - (story.told[key] === undefined ? -99 : story.told[key]) < AGAIN)) return false;
     story.told[key] = now; story.quiet = Math.max(story.quiet, now + REST);
     noteStop();
     return true;
@@ -285,7 +295,7 @@
         const q = (w.mine > 0 ? w.b : w.a)[0], t = w.offer[0], rn = r => r >= 0 && world.regions[r] ? world.regions[r].name : "a province", key = "war:" + q;
         const txt = "The " + F.pn[q] + [" offers a peace with nothing changing hands.", " offers to give up " + rn(w.take) + " for peace.", " names its price for peace: " + rn(w.give) + "."][t];
         writeBeat(key, txt, { title: "The " + F.pn[q], reg: F.seat.region, go: "war" });
-        if (pauseOn && timer && mayStop("offer", q, true)) { pause(); subSel.realm = "war"; showTab("realm"); render(); eventCard(key); return; }
+        if (pauseOn && timer && warMay(() => mayStop("offer", q, true))) { pause(); subSel.realm = "war"; showTab("realm"); render(); eventCard(key); return; }
         toast('<span class="bh" style="color:var(--yellow)">A letter from the other camp</span>' + esc(txt), "legend", "yellow", () => eventCard(key));
       }
     }
@@ -302,7 +312,7 @@
       // A crisis your order rode out is news, not a question: it comes as a letter. What stops the
       // clock is a province lost or overturned, or a war that now includes you, and then only
       // if the storyteller does not owe you quiet.
-      const crisis = fresh.find(e => F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))) && (e[2] === 20 ? warStop() : mayStop("news" + e[2], e[1])));
+      const crisis = fresh.find(e => F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))) && (e[2] === 20 ? warMay(warStop) : mayStop("news" + e[2], e[1])));
       if (crisis) { noteStop(); pause(); flash(crisis); render(); crisisCard(crisis); return; }
     }
     // A question left open when the year turned was settled without you, by its last answer.
@@ -338,8 +348,21 @@
         // nearly spent in a realm of one region, stops the clock,
         // because a region is about to go and peace is still on offer.
         // (the second breaks a rest: the realm ends at zero, and it is told once)
-        const grave = dg[0].filter(d => d[0] === "losing" ? mayStop("losing", 0) : d[0] === "spent" && dg[1].spentLast && mayStop("spent", 0, true));
-        for (const d of dg[0]) if (!grave.includes(d)) toast("<b>" + esc(d[2]) + ".</b> " + rich(d[3](dg[1])), "warn");
+        // (both are the war's own news, and an ending may follow them within the year: they stop the
+        // clock only in a year that has not stopped yet, so the ending has room. In a year that
+        // has, they are not told as a passing letter either: the warning is kept, and stops the
+        // clock when the year turns, if it still holds. Item 760.)
+        const warRoom = !(story.sy === F.y && story.sn >= 1) && story.wy !== F.y, held = [];
+        const grave = dg[0].filter(d => {
+          // (a debt near its limit stops the clock too: a default takes the realm's works, and orders can still be struck. Playtest 668)
+          if (d[0] === "debt") return mayStop("debt", 0, true);
+          if (d[0] === "losing") return warRoom && mayStop("losing", 0);
+          if (d[0] !== "spent" || !dg[1].spentLast) return false;
+          if (warRoom) return mayStop("spent", 0, true);
+          alarm.spent = { on: false, y: -99 }; held.push(d); return false;
+        });
+        if (grave.length) story.wy = F.y;
+        for (const d of dg[0]) if (!grave.includes(d) && !held.includes(d)) toast("<b>" + esc(d[2]) + ".</b> " + rich(d[3](dg[1])), "warn");
         if (grave.length) { noteStop(); pause(); render(); dangerCard(grave, dg[1]); }
       }
     }

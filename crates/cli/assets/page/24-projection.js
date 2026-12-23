@@ -179,6 +179,7 @@
   // Lay the play map's own view (vx, vy, zoom, cw, ox, oy and the box PB) under the projection.
   // A centre or zoom set from outside (a seat taken, a realm framed, a region tapped in the
   // viewer) is taken as the projection's new centre and scale first.
+  const PJ_STEP = 16;
   function pjView() {
     const a = pjTileAngle(), dpr = window.devicePixelRatio || 1;
     if (!PJ.set || PJ.set[0] !== vx || PJ.set[1] !== vy || PJ.set[2] !== zoom) {
@@ -195,11 +196,19 @@
     for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) take(i / NX * PJ.sw, j / NY * PJ.sh);
     if (PJ.mode === 0) for (let k = 0; k < 96; k++) { const t = k / 96 * 2 * Math.PI; take(PJ.sw / 2 + Math.cos(t) * PJ.S * 0.999, PJ.sh / 2 + Math.sin(t) * PJ.S * 0.999); }
     if (!(x1 >= x0)) { x0 = x1 = PJ.ref[0]; y0 = y1 = PJ.ref[1]; }
-    x0 -= 4; y0 -= 4; x1 += 4; y1 += 4;
+    // (item 767; Raven, 22 Dec: "the globe rotation flickers so badly! the warp wrap ripples!"
+    // The box followed the turning world tile by tile, so every frame the plane was drawn at a
+    // new fraction of a pixel: each tile's edges fell on other pixels than the frame before, and
+    // the ground's grain and hatching crawled. And for a frame the projection read the layers at
+    // the new place while they still held the old drawing. So the box now moves only in steps of
+    // PJ_STEP tiles and a tile is a whole number of PJ_STEPths of a pixel: a tile is drawn on the
+    // same pixels of the plane wherever the box stands, and most frames of a turn move nothing.)
+    x0 = Math.floor((x0 - 4) / PJ_STEP) * PJ_STEP; y0 = Math.floor((y0 - 4) / PJ_STEP) * PJ_STEP; x1 = Math.ceil((x1 + 4) / PJ_STEP) * PJ_STEP; y1 = Math.ceil((y1 + 4) / PJ_STEP) * PJ_STEP;
     // the plane's pixels a tile: as fine as the screen needs at the centre, held so PB fits a texture
     const stretch = PJ.mode === 2 ? Math.min(4, 1 / Math.max(0.2, Math.cos(PJ.lat0))) : 1, cap = Math.min(PJ.maxTex || 4096, 4096) / dpr;
     let cwP = Math.max(0.5, PJ.S * a * stretch);
     cwP = Math.min(cwP, cap / (x1 - x0), cap / (y1 - y0));
+    cwP = Math.max(1 / PJ_STEP, Math.floor(cwP * PJ_STEP) / PJ_STEP);
     zoom = cwP / cw0; cw = cwP; chh = cw;
     vx = (x0 + x1) / 2; vy = (y0 + y1) / 2;
     const ref = [PJ.ref[0] - vx, PJ.ref[1] - vy];   // the reference, from the box's middle
@@ -211,6 +220,8 @@
     if (map.width !== mw || map.height !== mh) { map.width = mw; map.height = mh; }
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     PJ.set = [vx, vy, zoom];
+    // (the layers are drawn for the new box on the next frame: until then the old picture stays)
+    const bk = [cw, ox, oy, mw, mh].join("|"); if (bk !== PJ.boxKey) { PJ.boxKey = bk; PJ.stale = performance.now(); PJ.boxes = (PJ.boxes || 0) + 1; }
     document.body.classList.toggle("zoomed", PJ.S > pjSmin() * 1.001);
     PJ.dirty = 15;
   }
@@ -359,8 +370,15 @@ void main() {
     o = vec4(sk, 1.0); return;
   }
   vec2 uv = vec2(u, v) / 65534.0;
-  vec4 g = texture(tShade, uv);
-  if (uSeaOn == 1) g = over(g, texture(tSea, uv));
+  // (item 767: where the projection squeezes the plane, toward the globe's rim, each screen pixel
+  // covers several of the plane's, and reading only the nearest made the grain jump as the world
+  // turned. There the ground and the light are read from a smaller, averaged copy. Where a pixel
+  // covers about one, at the middle, the nearest is still read and the pixels stay sharp. A jump
+  // of many pixels is the seam between two copies of the plane, not a squeeze.)
+  vec2 sz = vec2(textureSize(tShade, 0)); float sq = max(length(dFdx(uv) * sz), length(dFdy(uv) * sz));
+  float lod = sq < 1.35 || sq > 8.0 ? 0.0 : log2(sq);
+  vec4 g = textureLod(tShade, uv, lod);
+  if (uSeaOn == 1) g = over(g, textureLod(tSea, uv, lod));
   if (uDim > 0.0) { float l = dot(g.rgb, vec3(0.299, 0.587, 0.114)); g.rgb = mix(vec3(l), g.rgb, 0.2) * 0.25; g.rgb = (g.rgb - 0.5) * 1.15 + 0.5; }
   if (uSky == 1) {
     // (item 747) the globe's edge falls into shade, and the shade is hatched in layers: it
@@ -543,6 +561,8 @@ void main() {
     const tex = (unit, filter) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     // units: 0..3 the layers, 4 the area tables, 5 the kept places
     const T = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => tex(k, gl.NEAREST));
+    // (the ground and the light keep smaller copies of themselves for the squeezed parts: item 767)
+    for (let k = 0; k < 2; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, T[k]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
     const tb = pjTables(), D = new Float32Array((PJ_NT + 1) * (PJ_NA + 1));
     for (let i = 0; i < PJ_NA * (PJ_NT + 1); i++) D[i] = tb.c[i];
     for (let i = 0; i <= PJ_NA; i++) D[PJ_NA * (PJ_NT + 1) + i] = tb.m[i];
@@ -583,7 +603,7 @@ void main() {
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
     const src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); });
+    src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); });
     PJ.dirty = 0;
     gl.useProgram(G.pB); const u = G.uB, c3 = n => hex(C(n)).map(v => v / 255);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.T[5]);
@@ -614,8 +634,54 @@ void main() {
     if (mt > 0 && mt < 1) { gl.uniform4f(u("uMet"), SKY.met.x, SKY.met.y, SKY.met.dx, SKY.met.dy); gl.uniform3fv(u("uInk"), c3("fg")); }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     PJ.frames = (PJ.frames || 0) + 1;
+    pjSigns();
     if (BENCH) { gl.finish(); const dt = performance.now() - tp0; PJ.ms = (PJ.ms || 0) + dt; PJ.up = (PJ.up || 0) + (dirty0 & 4 ? 1 : 0); }
   }
+  // ---- signposts: the map's names on a projected map (item 766) ----
+  // Raven, 22 Dec: "theres odd map text distortion on globe mode. find a fix, perhaps making the
+  // labels 2d signposts". A name lettered on the plane was set through the inverse of the
+  // projection's bend at its middle, which holds for a mark a few pixels wide and not for a word:
+  // its ends curled over the sphere. So the names are not on the plane at all here. atlasNames
+  // hands each one over (pjSign) and they are lettered flat on a canvas over the projection, each
+  // pinned to its place on the world: none behind the globe, fading toward its rim, and none over
+  // another, in the order handed over (your realm, the larger realms, the waters, the regions).
+  function pjSign(tx, ty, dys, parts, o) {
+    if (!PJ.signs) PJ.signs = new Map();
+    const key = parts[0][0] + "|" + Math.round(tx * 4) + "|" + Math.round(ty * 4); if (PJ.signs.has(key)) return;
+    const ll = pjPlaneLL(tx, ty);
+    PJ.signs.set(key, { lon: ll[0], lat: ll[1], dys, parts, o });
+  }
+  const PJ_RIM = 0.97, PJ_FADE = 0.14;   // (of the globe's radius: past the first no name, the second is how wide the fade is)
+  function pjSigns() {
+    let cv = PJ.signCv;
+    if (!cv) { cv = PJ.signCv = document.createElement("canvas"); cv.id = "projsign"; cv.setAttribute("aria-hidden", "true"); PJ.gl.cv.after(cv); }
+    const dpr = window.devicePixelRatio || 1, w = Math.round(PJ.sw * dpr), h = Math.round(PJ.sh * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, PJ.sw, PJ.sh);
+    g.textAlign = "left"; g.textBaseline = "middle"; g.lineJoin = "round";
+    const placed = [], hit = (q, b) => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3], shown = [];
+    for (const s of (PJ.signs || []).values()) {
+      const at = pjLLScreen(s.lon, s.lat); if (!at) continue;
+      let fade = 1;
+      if (PJ.mode === 0) { const r = Math.hypot(at[0] - PJ.sw / 2, at[1] - PJ.sh / 2) / PJ.S; if (r > PJ_RIM) continue; fade = Math.min(1, (PJ_RIM - r) / PJ_FADE); }
+      if (at[0] < -40 || at[1] < -40 || at[0] > PJ.sw + 40 || at[1] > PJ.sh + 40) continue;
+      const o = s.o, X = Math.round(at[0]);
+      if (o.block) { placed.push([X - o.block, at[1] - o.block, X + o.block, at[1] + o.block]); continue; }
+      g.font = o.font; if ("letterSpacing" in g) g.letterSpacing = o.space;
+      const ws = s.parts.map(p => g.measureText(p[0]).width), tw = ws.reduce((a, b) => a + b, 0), hh = o.hh || 11, box = y => [X - tw / 2 - 7, y - hh, X + tw / 2 + 7, y + hh];
+      let Y = s.dys.map(d => Math.round(at[1] + d)).find(y => !placed.some(q => hit(q, box(y))));
+      if (Y == null) { if (!o.must) continue; Y = Math.round(at[1] + s.dys[Math.min(1, s.dys.length - 1)]); }
+      // (a name whose end would hang past the globe's edge, over the dark, is left out)
+      if (PJ.mode === 0 && !o.must && Math.max(Math.hypot(X - tw / 2 - PJ.sw / 2, Y - PJ.sh / 2), Math.hypot(X + tw / 2 - PJ.sw / 2, Y - PJ.sh / 2)) > PJ.S * 0.99) continue;
+      placed.push(box(Y)); shown.push([s.parts[0][0], X, Y, tw, fade]);
+      g.globalAlpha = (o.alpha == null ? 1 : o.alpha) * fade; g.strokeStyle = "rgba(0,0,0," + (o.sa || 0.8) + ")"; g.lineWidth = o.lw || 3;
+      let x = X - tw / 2;
+      s.parts.forEach((p, i) => { g.strokeText(p[0], x, Y); g.fillStyle = p[1]; g.fillText(p[0], x, Y); x += ws[i]; });
+    }
+    g.globalAlpha = 1; PJ.shown = shown;
+  }
+  // (each name shown: its words, where its middle stands in the box, its width and how far it has faded)
+  if (BENCH) BENCH.signs = () => (PJ && PJ.shown || []).map(s => s.slice());
   // (the chosen projection follows the world: on once a world of the Ground is laid out, off for
   // an old save's flat map, which has no sphere under it)
   // The sky's one live touch: now and then a star falls, outside the globe, and is gone in under
@@ -655,7 +721,7 @@ void main() {
     if (want && (!pjOn() || PJ_MODES[want] !== PJ.mode) && map.parentElement && map.parentElement.clientWidth > 8) { if (!pjSet(want)) { PJ = PJ || {}; PJ.fail = true; } }
     else if (!want && pjOn()) pjSet("");
     if (pjOn()) skyLive();
-    if (pjOn() && PJ.dirty) pjPaint();
+    if (pjOn() && PJ.dirty && !(PJ.stale && performance.now() - PJ.stale < 300)) pjPaint();
   }
   requestAnimationFrame(pjFrame);
   // Turn the projection on (globe, plain, mercator) or off (""): the view carries over, the
@@ -679,7 +745,7 @@ void main() {
     sizeMap(); reView();
     return true;
   }
-  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef } : { on: false };
+  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef } : { on: false };
   if (BENCH) BENCH.sky = () => { skyBuild(); const c = document.createElement("canvas"); c.width = SKY.w; c.height = SKY.h; const o = new Uint8ClampedArray(SKY.w * SKY.h * 4), [f, bd, ll, nn] = SKY.px; for (let i = 0; i < o.length; i++) o[i] = (i & 3) === 3 ? 255 : Math.max(Math.min(255, f[i] + bd[i]), ll[i], nn[i]); c.getContext("2d").putImageData(new ImageData(o, SKY.w, SKY.h), 0, 0); return c.toDataURL(); };
   if (BENCH) BENCH.projSet = n => { VIEW.proj = n; return pjSet(n); };
   // a tile's centre on the screen (CSS pixels in the box), or null

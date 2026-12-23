@@ -44,7 +44,7 @@
   // refresh, so the pan stutters. Synthesis: the view itself moves at once (taps and the next
   // move read it), and the drawing waits for the next frame, once however many moves came.
   let viewDue = 0;
-  const mapSoon = () => { if (!viewDue) viewDue = requestAnimationFrame(() => { viewDue = 0; drawMap(); placeShade(); }); };
+  const mapSoon = () => { if (!viewDue) viewDue = requestAnimationFrame(() => { viewDue = 0; drawMap(); placeShade(); if (PJ) PJ.stale = 0; }); };
   function reView() {
     const bw = mapBW, bh = mapBH; if (!W || bw < 8) return;
     view(bw, bh); lastSpark = 0; tipCell = -2;
@@ -108,6 +108,7 @@
       case "unrest": return [S("instab-unrest"), Math.min(0.85, s[4] * 1.1)];
       case "hunger": return [S("instab-hunger"), Math.min(0.85, s[15] * 1.3)];
       case "strain": return [S("instab-strain"), Math.min(0.85, s[13] / 3)];
+      case "concentration": return [C("yellow"), Math.min(0.85, (s[24] || 0) * 1.5)];
       case "strength": { const top = Math.max(1e-6, ...(F.mil || [1])); return [S("conflict"), 0.08 + 0.75 * ((F.mil || [])[s[1]] || 0) / top]; }
       case "principal": return [ROT_COL[s[5]], 0.45];
       case "culture": return [POL_COL[(world.regions[reg].cul * 3 + 1) % POL_COL.length], 0.42];
@@ -132,6 +133,8 @@
     principal: () => [r => ROT_COL[F.r[r][5]], chartWeight(), r => MODE_COL[F.r[r][0]], false],
     culture: () => { const c = r => POL_COL[(world.regions[r].cul * 3 + 1) % POL_COL.length]; return [c, chartWeight(), c, false]; },
     hegemony: () => [r => hegStain(r)[0], r => hegStain(r)[1], r => MODE_COL[F.r[r][0]], false],
+    // (item 514: how much of the plant a few houses hold; the cartel forms at a half)
+    concentration: () => [() => C("yellow"), r => Math.min(1, 0.06 + 1.5 * (F.r[r][24] || 0)), r => MODE_COL[F.r[r][0]], false],
   };
   const chartOn = () => started && (overlay === "causes" || overlay === "trade" || !!CHARTS[overlay]);
   // The five strata (item 364, from the look concept Raven approved, 4 Dec: "the screen is a
@@ -169,7 +172,7 @@
   function drawMap() {
     spPal();
     if (!F) return;
-    if (pjOn()) PJ.dirty |= 4;
+    if (pjOn()) { PJ.dirty |= 4; PJ.signs = new Map(); }   // (the names are handed over afresh: item 766)
     strataSync();
     const tdm = BENCH ? performance.now() : 0;
     const ctx = mctx, bw = mapBW, bh = mapBH;
@@ -275,12 +278,13 @@
     else if (overlay === "hunger") items = [[S("instab-hunger"), "brighter is deeper in want"]];
     else if (overlay === "strain") items = [[S("instab-strain"), "brighter is nearer to breaking"]];
     else if (overlay === "hegemony") items = [[C("fg"), "stained in the colour of the order the ruled read toward, stronger as they withhold consent"], [C("red"), "organic crisis"]];
+    else if (overlay === "concentration") items = [[C("yellow"), "brighter where fewer houses hold more of the plant"]];
     else if (overlay === "strength") items = [[S("conflict"), "brighter realms are stronger in arms"]];
     else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
     else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
     else items = [];
     // (in a figure's chart the borders take each region's order's colour)
-    if (started && ["unrest", "hunger", "strain", "strength", "principal", "hegemony"].includes(overlay)) items.push([C("line2"), "borders in each order's colour"]);
+    if (started && ["unrest", "hunger", "strain", "strength", "principal", "hegemony", "concentration"].includes(overlay)) items.push([C("line2"), "borders in each order's colour"]);
     if (overlay === "trade") items = null;
     const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : !items ? tradeKey() : items.map(([c, l], i) => '<span><i style="background:' + c + '"></i>' + (overlay === "mode" ? tt(MODE_TT[i], l) : esc(l)) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (wire ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
     // (the key is written only when it changes: a write each frame of a pan made the page
@@ -319,9 +323,16 @@
     const free = b => !placed.some(q => hit(q, b, 0) || (span && (hit(q, b, span) || hit(q, b, -span))));
     ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     ctx.font = "16px " + C("font-display");
-    const letter = s => { if ("letterSpacing" in ctx) ctx.letterSpacing = s; };
+    let spaced = "0px";
+    const letter = s => { spaced = s; if ("letterSpacing" in ctx) ctx.letterSpacing = s; };
+    // On a projected map (item 766; Raven, 22 Dec: "odd map text distortion on globe mode ...
+    // perhaps making the labels 2d signposts") no name is lettered on the plane, where the
+    // projection would bend a long word over the sphere. Each is handed to the projection as a
+    // signpost: its place on the world, its words and inks, and where it may stand. The
+    // projection sets them flat on the screen and keeps them off one another (pjSigns).
+    const pj = pjOn(), sign = (tx, ty, dys, parts, o) => pjSign(tx, ty, dys, parts, Object.assign({ font: ctx.font, space: spaced }, o));
     // the seats' own marks are not to be covered
-    world.regions.forEach(g => placed.push([g.cap[0] * cw - 1, g.cap[1] * chh, (g.cap[0] + 1) * cw + 1, (g.cap[1] + 1) * chh]));
+    world.regions.forEach((g, r) => { placed.push([g.cap[0] * cw - 1, g.cap[1] * chh, (g.cap[0] + 1) * cw + 1, (g.cap[1] + 1) * chh]); if (pj) pjSign(g.cap[0] + 0.5, g.cap[1] + 0.5, [0], [["seat " + r, ""]], { block: 8 }); });
     const order = [...by.entries()].sort((a, b) => (b[0] === mine) - (a[0] === mine) || b[1].n - a[1].n);
     letter("2px");
     // In a view that forms lands of its own (item 520) the lands are lettered, each in its colour,
@@ -330,6 +341,7 @@
     if (lands) viewTrendMarks(ctx, cw, chh, (x, y, draw) => upright(ctx, Math.round(((LOOP ? ((x % W) + W) % W : x) + 0.5) * cw), Math.round((y + 0.5) * chh), draw));
     if (lands) for (const b of lands) {
       const tw = b.trend ? ctx.measureText(" " + b.trend.said).width : 0;
+      if (pj) { sign((((b.x % W) + W) % W) + 0.5, b.y + 0.5, [21, -21, 42], b.trend ? [[b.name, b.col], [" " + b.trend.said, b.trend.up ? C("red") : C("green")]] : [[b.name, b.col]], { lw: 4, sa: 0.82 }); continue; }
       const bx = LOOP ? ((b.x % W) + W) % W : b.x, X = Math.round((bx + 0.5) * cw), Y0 = Math.round((b.y + 0.5) * chh), w = ctx.measureText(b.name).width + tw + 16, at = y => [X - w / 2, y - 11, X + w / 2, y + 11];
       const Y = [Y0 + 21, Y0 - 21, Y0 + 42].find(y => free(at(y))); if (Y == null) continue;
       placed.push(at(Y));
@@ -347,6 +359,7 @@
         for (let k = 0; k < e.pts.length; k += 2) { const d = (e.pts[k] - cx) ** 2 + ((e.pts[k + 1] - cy) * ASP) ** 2; if (d < bd) { bd = d; bx = e.pts[k]; bY = e.pts[k + 1]; } }
       }
       if (LOOP) bx = ((bx % W) + W) % W;
+      if (pj) { sign(bx + 0.5, bY + 0.5, [0, 21, -21], [[name, p === mine ? S("own") : MODE_COL[polMode(p)] || MODE_COL[e.mode] || C("fg")]], { lw: 4, sa: 0.82, must: p === mine }); continue; }
       // at the heart of the land, else just below or above it (a one-region realm's heart is its
       // seat's mark); your own realm is always named
       const X = Math.round((bx + 0.5) * cw), Y0 = Math.round((bY + 0.5) * chh), w = ctx.measureText(name).width + 16, at = y => [X - w / 2, y - 11, X + w / 2, y + 11];
@@ -369,6 +382,7 @@
       const plate = document.body.classList.contains("plate"), wet = plate ? "#" + hex(C("blue")).map((v, i) => Math.round(v * 0.45 + hex(C("fg"))[i] * 0.55).toString(16).padStart(2, "0")).join("") : C("fg");
       const put = (x, y, words, size, space, ink, alpha, water) => {
         ctx.font = water && plate ? "italic " + (size + 2) + "px " + C("font-editorial") : size + "px " + C("font-display"); letter(space);
+        if (pj) { geoDrawn++; sign(x + 0.5, y + 0.5, [0], [[words, ink]], { alpha, hh: size * 0.5 + 4 }); return; }
         const X = Math.round((x + 0.5) * cw), Y = Math.round((y + 0.5) * chh), w = ctx.measureText(words).width + 14, hh = size * 0.5 + 4, box = [X - w / 2, Y - hh, X + w / 2, Y + hh];
         if (!free(box)) return; placed.push(box); geoDrawn++;
         upright(ctx, X, Y, () => { ctx.globalAlpha = alpha; ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.lineWidth = 3; ctx.strokeText(words, 0, 0); ctx.fillStyle = ink; ctx.fillText(words, 0, 0); ctx.globalAlpha = 1; });
@@ -386,6 +400,7 @@
       world.regions.forEach((g, r) => {
         // (below the seat's town and its buildings once they are drawn, 0.102.0)
         const X = Math.round((g.cap[0] + 0.5) * cw), Y = Math.round(LOOP && started && cw >= HOUSES_NEAR ? (g.cap[1] + 0.5) * chh + (townDown(g.cap[1] * W + g.cap[0]) + 1.2) * livUnit() + 9 : (g.cap[1] + 1) * chh + 9), w = ctx.measureText(g.name).width + 12, box = [X - w / 2, Y - 10, X + w / 2, Y + 10];
+        if (pj) { sign(g.cap[0] + 0.5, g.cap[1] + 0.5, [Y - (g.cap[1] + 0.5) * chh], [[g.name, r === sel ? S("sel") : C("dim")]], { sa: 0.78, hh: 10 }); return; }
         if (!free(box)) return; placed.push(box);
         upright(ctx, X, Y, () => {
           ctx.strokeStyle = "rgba(0,0,0,0.78)"; ctx.lineWidth = 3; ctx.strokeText(g.name, 0, 0);
