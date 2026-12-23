@@ -44,7 +44,7 @@
   // refresh, so the pan stutters. Synthesis: the view itself moves at once (taps and the next
   // move read it), and the drawing waits for the next frame, once however many moves came.
   let viewDue = 0;
-  const mapSoon = () => { if (!viewDue) viewDue = requestAnimationFrame(() => { viewDue = 0; drawMap(); placeShade(); }); };
+  const mapSoon = () => { if (!viewDue) viewDue = requestAnimationFrame(() => { viewDue = 0; drawMap(); placeShade(); if (PJ) PJ.stale = 0; }); };
   function reView() {
     const bw = mapBW, bh = mapBH; if (!W || bw < 8) return;
     view(bw, bh); lastSpark = 0; tipCell = -2;

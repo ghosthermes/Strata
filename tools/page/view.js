@@ -49,6 +49,16 @@ for(const mode of ['globe','plain','mercator']){
 }
 await p.evaluate(()=>STRATA_BENCH.projSet(''));await p.waitForTimeout(800);
 ok(await p.evaluate(()=>getComputedStyle(document.getElementById('projsign')).display==='none'),'the signposts go when the play map\'s own projection comes back');
+// item 767: a turning globe leaves the plane under it where it is, so no tile is redrawn on other pixels
+await p.evaluate(()=>STRATA_BENCH.projSet('globe'));await p.waitForTimeout(1200);
+{const a=await p.evaluate(()=>STRATA_BENCH.proj());let whole=true;
+ await p.mouse.move(box.x+box.width/2-60,box.y+box.height/2);await p.mouse.down();
+ for(let k=1;k<=20;k++){await p.mouse.move(box.x+box.width/2-60+k*2,box.y+box.height/2);await p.waitForTimeout(60);const q=await p.evaluate(()=>STRATA_BENCH.proj());if(q.ox!==Math.round(q.ox)||q.oy!==Math.round(q.oy)||(q.cw*16)!==Math.round(q.cw*16))whole=false}
+ await p.mouse.up();await p.waitForTimeout(400);const z=await p.evaluate(()=>STRATA_BENCH.proj());
+ ok(Math.abs(z.lon0-a.lon0)>0.02&&whole,'globe: through a turn the plane sits on whole pixels and a tile keeps its width');
+ ok(z.boxes-a.boxes<=6,'globe: twenty steps of a turn move the plane\'s box '+(z.boxes-a.boxes)+' times, not twenty');
+ ok(z.frames>a.frames,'globe: and the world is still painted as it turns ('+(z.frames-a.frames)+' frames)')}
+await p.evaluate(()=>STRATA_BENCH.projSet(''));await p.waitForTimeout(600);
 // the map's own list of views carries the choice too (Raven, 22 Dec: the options could not be found)
 await p.click('#modebtn');await p.waitForSelector('#modemenu [data-shape=globe]');await p.click('#modemenu [data-shape=globe]');await p.waitForTimeout(1200);
 let M=await p.evaluate(()=>({P:STRATA_BENCH.proj(),open:!document.getElementById('modemenu').hidden,on:document.querySelector('#modemenu [data-shape=globe]').getAttribute('aria-pressed')}));

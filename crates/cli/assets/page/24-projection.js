@@ -178,6 +178,7 @@
   // Lay the play map's own view (vx, vy, zoom, cw, ox, oy and the box PB) under the projection.
   // A centre or zoom set from outside (a seat taken, a realm framed, a region tapped in the
   // viewer) is taken as the projection's new centre and scale first.
+  const PJ_STEP = 16;
   function pjView() {
     const a = pjTileAngle(), dpr = window.devicePixelRatio || 1;
     if (!PJ.set || PJ.set[0] !== vx || PJ.set[1] !== vy || PJ.set[2] !== zoom) {
@@ -194,11 +195,19 @@
     for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) take(i / NX * PJ.sw, j / NY * PJ.sh);
     if (PJ.mode === 0) for (let k = 0; k < 96; k++) { const t = k / 96 * 2 * Math.PI; take(PJ.sw / 2 + Math.cos(t) * PJ.S * 0.999, PJ.sh / 2 + Math.sin(t) * PJ.S * 0.999); }
     if (!(x1 >= x0)) { x0 = x1 = PJ.ref[0]; y0 = y1 = PJ.ref[1]; }
-    x0 -= 4; y0 -= 4; x1 += 4; y1 += 4;
+    // (item 767; Raven, 22 Dec: "the globe rotation flickers so badly! the warp wrap ripples!"
+    // The box followed the turning world tile by tile, so every frame the plane was drawn at a
+    // new fraction of a pixel: each tile's edges fell on other pixels than the frame before, and
+    // the ground's grain and hatching crawled. And for a frame the projection read the layers at
+    // the new place while they still held the old drawing. So the box now moves only in steps of
+    // PJ_STEP tiles and a tile is a whole number of PJ_STEPths of a pixel: a tile is drawn on the
+    // same pixels of the plane wherever the box stands, and most frames of a turn move nothing.)
+    x0 = Math.floor((x0 - 4) / PJ_STEP) * PJ_STEP; y0 = Math.floor((y0 - 4) / PJ_STEP) * PJ_STEP; x1 = Math.ceil((x1 + 4) / PJ_STEP) * PJ_STEP; y1 = Math.ceil((y1 + 4) / PJ_STEP) * PJ_STEP;
     // the plane's pixels a tile: as fine as the screen needs at the centre, held so PB fits a texture
     const stretch = PJ.mode === 2 ? Math.min(4, 1 / Math.max(0.2, Math.cos(PJ.lat0))) : 1, cap = Math.min(PJ.maxTex || 4096, 4096) / dpr;
     let cwP = Math.max(0.5, PJ.S * a * stretch);
     cwP = Math.min(cwP, cap / (x1 - x0), cap / (y1 - y0));
+    cwP = Math.max(1 / PJ_STEP, Math.floor(cwP * PJ_STEP) / PJ_STEP);
     zoom = cwP / cw0; cw = cwP; chh = cw;
     vx = (x0 + x1) / 2; vy = (y0 + y1) / 2;
     const ref = [PJ.ref[0] - vx, PJ.ref[1] - vy];   // the reference, from the box's middle
@@ -210,6 +219,8 @@
     if (map.width !== mw || map.height !== mh) { map.width = mw; map.height = mh; }
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     PJ.set = [vx, vy, zoom];
+    // (the layers are drawn for the new box on the next frame: until then the old picture stays)
+    const bk = [cw, ox, oy, mw, mh].join("|"); if (bk !== PJ.boxKey) { PJ.boxKey = bk; PJ.stale = performance.now(); PJ.boxes = (PJ.boxes || 0) + 1; }
     document.body.classList.toggle("zoomed", PJ.S > pjSmin() * 1.001);
     PJ.dirty = 15;
   }
@@ -433,7 +444,7 @@ void main() {
     const want = LOOP && W && VIEW.proj && !(PJ && PJ.fail) ? VIEW.proj : "";
     if (want && (!pjOn() || PJ_MODES[want] !== PJ.mode) && map.parentElement && map.parentElement.clientWidth > 8) { if (!pjSet(want)) { PJ = PJ || {}; PJ.fail = true; } }
     else if (!want && pjOn()) pjSet("");
-    if (pjOn() && PJ.dirty) pjPaint();
+    if (pjOn() && PJ.dirty && !(PJ.stale && performance.now() - PJ.stale < 300)) pjPaint();
   }
   requestAnimationFrame(pjFrame);
   // Turn the projection on (globe, plain, mercator) or off (""): the view carries over, the
@@ -457,7 +468,7 @@ void main() {
     sizeMap(); reView();
     return true;
   }
-  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef } : { on: false };
+  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef } : { on: false };
   if (BENCH) BENCH.projSet = n => { VIEW.proj = n; return pjSet(n); };
   // a tile's centre on the screen (CSS pixels in the box), or null
   if (BENCH) BENCH.projAt = i => { if (!pjOn()) return null; const p = pjToSphere((i % W + 0.5) / W * 2, (((i / W) | 0) + 0.5) / H * PJ_HT); return pjLLScreen(Math.atan2(p[2], p[1]), Math.asin(p[0])); };
