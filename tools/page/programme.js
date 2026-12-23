@@ -39,7 +39,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await month(13);
   s = await seat();
   const next = await p.$eval('#agenda [data-progopen]', x => x.innerText).catch(() => '');
-  check('the agenda reads the programme\'s next aim', s.prog[3][0][0] === '2 laws enacted' && /of 2/.test(next), [s.prog[3][0], next]);
+  check('the agenda reads the programme\'s next aim', s.prog[3][0][0] === s.prog[2][1][2][0] && next.includes('of ' + Math.round(s.prog[3][0][2]).toLocaleString()), [s.prog[3][0], next]);
   check('it may still be changed in the second year', s.prog[1] === 1, s.prog[1]);
   await month(12);
   s = await seat();
