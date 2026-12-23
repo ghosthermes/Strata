@@ -197,6 +197,7 @@
   // clock twice in a generation. (The lesson is RimWorld's: letters, a rest after each blow,
   // and no incident twice running.)
   const REST = 5, REST_AFTER_END = 8, AGAIN = 20;
+  const DIL_MIN_S = 20;   // a question is on screen at least this many seconds of real time before it can lapse
   let story = { quiet: -99, told: {} };
   // the stops counted this year, so a war's end is never the third (item 517); one stop told twice in a breath counts once
   let stopAt = 0;
@@ -310,10 +311,17 @@
     }
     if (F.seat && F.seat.pending && F.seat.pending.answer < 0 && shownDil !== F.y + F.seat.pending.title) {
       // a great question stops the clock, unless the storyteller owes you quiet: then it waits at the edge like the lesser ones
-      if (F.seat.pending.major && mayStop("dilemma", F.seat.pending.title, !!F.seat.pending.rising)) { pause(); render(); dilemmaCard(); return; }
-      // lesser questions wait at the edge: answer any month this year, or let it pass
-      if (F.seat.pending.major) softDil = F.y + F.seat.pending.title;
-      shownDil = F.y + F.seat.pending.title; toast("<b>A question for you:</b> " + esc(F.seat.pending.title) + '. <span class="muted">Open it from the top bar any month this year.</span>', "warn");
+      // (item 561, the Wuliuan playtest: at speed 5 a bank run passed in a toast) Raven, 22 Dec: "some
+      // ignored, some time out, but some critical ones won't let you continue time until you
+      // choose." A great question always stops the clock now; the storyteller's rest no longer
+      // lets one wait at the edge.
+      if (F.seat.pending.major) { mayStop("dilemma", F.seat.pending.title, true); pause(); render(); dilemmaCard(); return; }
+      // lesser questions wait at the edge: answer any month this year, or let it pass. But one
+      // that would lapse within DIL_MIN_S seconds of real time at this speed is put in front of
+      // the player with the clock stopped; it does not hold the clock, and setting it aside or
+      // pressing play lets it run out.
+      if (timer && (12 - F.mo) * SPEEDS[speed - 1] / 1000 < DIL_MIN_S) { noteStop(); pause(); render(); dilemmaCard(); return; }
+      shownDil = F.y + F.seat.pending.title; toast("<b>A question for you:</b> " + esc(F.seat.pending.title) + '. <span class="muted">It waits on the right edge, under the clock, any month this year.</span>', "warn");
     }
     if (F.y >= 400) pause();
     render();
