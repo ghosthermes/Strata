@@ -66,6 +66,21 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const third = await p.evaluate(() => { const I = window.strataIcons, F = window.__strata.frame(); const groups = [...new Set((F.seat.laws || []).map(l => l[10]).filter(Boolean))], works = ["Farm", "Fuel works", "Mine", "Weaving mill", "Forge", "Arsenal", "Atelier", "Archive", "Granary", "Road", "Port", "Workshop quarter", "School", "Fort", "Waterworks"]; return { groups: groups.length, nolaw: groups.filter(g => !I.lawIcon(g)), noworks: works.filter(w => !I.worksIcon(w)) }; });
   check('every question the laws answer has a mark (' + third.groups + ')', third.groups >= 8 && third.nolaw.length === 0, third.nolaw);
   check('every building has a mark', third.noworks.length === 0, third.noworks);
+  // ---- item 725: plates, marks with depth
+  const pl = await p.evaluate(() => { const I = window.strataIcons, works = ["Farm", "Fuel works", "Mine", "Weaving mill", "Forge", "Arsenal", "Atelier", "Archive", "Granary", "Road", "Port", "Workshop quarter", "School", "Fort", "Waterworks"], P = I.plates();
+    const all = works.map(w => [w, I.worksPlate(w)]).concat(I.goods().map(g => [g, I.goodPlate(g)]), I.classes().map(c => [c, I.classPlate(c)]));
+    return { n: all.length, none: all.filter(x => !x[1]).map(x => x[0]), grid: Object.keys(P).filter(k => P[k][2].length !== 15 || P[k][2].some(r => r.length !== 15 || /[^XABW.]/.test(r))), unnamed: Object.keys(P).filter(k => [...new Set(P[k][2].join("").replace(/[.W]/g, ""))].some(c => !P[k][0][c])),
+      literal: all.filter(x => /#(?!fff\b|000\b)[0-9a-f]{3,6}/i.test(x[1]) || !/var\(--/.test(x[1])).map(x => x[0]), tones: all.map(x => new Set(x[1].match(/fill:[^"]+/g) || []).size), same: all.length - new Set(all.map(x => x[1].replace(/data-pl="[^"]*"/, ""))).size, gone: I.plate("no such thing"), named: /role="img" aria-label="Farm"/.test(I.worksPlate("Farm", "Farm")) };
+  });
+  check('every building, good and class has a plate (' + pl.n + ')', pl.n === 33 && pl.none.length === 0, pl.none);
+  check('every plate is drawn on the 15 by 15 grid in named materials', pl.grid.length === 0 && pl.unnamed.length === 0, [pl.grid, pl.unnamed]);
+  check('a plate\'s colours are all mixed from the theme\'s palette', pl.literal.length === 0, pl.literal);
+  check('a plate has light and shade (at least six tones each)', Math.min(...pl.tones) >= 6, pl.tones);
+  check('no two plates are the same, a thing without one gives nothing, and a plate can carry its name', pl.same === 0 && pl.gone === '' && pl.named, pl);
+  await p.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div id="pltest" style="position:fixed;left:0;top:0;z-index:99999">' + window.strataIcons.worksPlate('Farm') + '</div>'));
+  const box = await p.$eval('#pltest svg.pl', x => { const r = x.getBoundingClientRect(), paths = [...x.querySelectorAll('path')].map(q => getComputedStyle(q).fill); return { w: r.width, h: r.height, fills: new Set(paths).size, clear: paths.filter(f => f === 'none' || f === 'rgb(0, 0, 0)').length }; });
+  check('a plate paints in the page: square, in several colours the browser resolved', box.w === box.h && box.w >= 19 && box.fills >= 6 && box.clear === 0, box);
+  await p.evaluate(() => document.getElementById('pltest').remove());
   // ---- item 525: what a good is made from and goes into
   const chain = await p.evaluate(() => { const I = window.strataIcons, C = I.chain(); return { missing: I.goods().filter(g => !C[g]), loose: Object.keys(C).filter(k => C[k].from.concat(C[k].into).some(x => !C[x])), unsaid: Object.keys(C).filter(k => !(C[k].from.length || C[k].of) || !C[k].to), marks: I.goods().map(g => (I.chainMarks(g).match(/<svg/g) || []).length), tools: I.chainHTML('good:tools'), other: I.chainHTML('treasury') }; });
   check('every good says what it is made from and what it goes into', !chain.missing.length && !chain.loose.length && !chain.unsaid.length, chain);
