@@ -51,6 +51,13 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.evaluate(() => STRATA_BENCH.skyCalm(false)); await p.waitForTimeout(700);
   const tm2 = await p.evaluate(() => STRATA_BENCH.skyState().tm);
   ok(tm2 > 0 && Math.abs(tm2 * 4 - Math.round(tm2 * 4)) < 1e-6, `out of calm it moves in quarter-second steps (${tm2})`);
+  // the corona's setting: five choices on the View page, and the brightest lights far more of the sky than none
+  const lit = () => p.evaluate(() => { const c = document.getElementById('proj'), g = document.createElement('canvas'); g.width = c.width; g.height = c.height; const x = g.getContext('2d'); x.drawImage(c, 0, 0); const d = x.getImageData(0, 0, g.width, g.height).data; let n = 0; for (let i = 0; i < d.length; i += 16) n += d[i] + d[i + 1] + d[i + 2]; return n; });
+  await p.evaluate(() => { STRATA_BENCH.skyStill(true); STRATA_BENCH.corona(0); }); await p.waitForTimeout(500); const l0 = await lit();
+  await p.evaluate(() => STRATA_BENCH.corona(2)); await p.waitForTimeout(500); const l2 = await lit();
+  await p.evaluate(() => STRATA_BENCH.corona(4)); await p.waitForTimeout(500); const l4 = await lit();
+  ok(l2 > l0 * 1.002 && l4 > l2 * 1.01, `the corona grows with its setting (off ${l0}, as made ${l2}, aether ${l4})`);
+  await p.evaluate(() => { STRATA_BENCH.corona(2); STRATA_BENCH.skyStill(false); });
   // a new theme draws the plate again, in its inks
   const th = await p.evaluate(() => { const t = strataIcons.themes(); return Array.isArray(t) ? t : Object.keys(t); });
   await p.evaluate(n => strataIcons.theme(n), th.find(n => n !== 'Pigment') || th[1]); await p.waitForTimeout(700);
