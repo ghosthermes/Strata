@@ -142,5 +142,42 @@
     document.body.classList.toggle("outneeds", !$("waiting").hidden || !!$("alerts").querySelector("[data-alert]"));
   }
   window.__strata.reign = () => ({ ...REIGN.n, fold: { ...REIGN.fold }, bill: REIGN.bill, agenda: $("agenda") ? [...$("agenda").querySelectorAll("button:not(.ph)")].map(b => b.innerText.replace(/\s+/g, " ").trim()) : [] });
+  // ---------- the verdict and the accession (items 815 and 816) ----------
+  // A reign ended on a table of sixteen rows, and a change of order on one sentence. Victoria 3
+  // ends on figures in a few tiles. So: a reign's summary leads with six figures and what the
+  // reign did, the table folds under them, and the card that ends a reign says who rules now.
+  const REIGN_WHO = ["The lords", "Capital", "The councils", "The Directorate", "No one"];
+  // what a reign did, from the story's own beats: answers given, bills lost, wars, breaks
+  function reignDeeds(r) {
+    const from = r[1], to = r[2] < 0 ? F.y : r[2], out = [];
+    for (const t of Object.values(threads)) {
+      const kind = /^dil:/.test(t.key) ? 1 : /^bill:/.test(t.key) ? 1 : /^war:/.test(t.key) ? 3 : /^strain:/.test(t.key) ? 2 : 0;
+      if (!kind) continue;
+      for (const b of t.beats) if (b[0] >= from && b[0] <= to && !b[3] && !/You gave no answer| has eased\.$/.test(b[2])) out.push([b[0], b[1], b[2], kind]);
+    }
+    // (a crisis that came twice is told once, by its last coming)
+    const last = {}; for (const x of out) if (!last[x[2]] || x[0] > last[x[2]][0]) last[x[2]] = x;
+    out.length = 0; out.push(...Object.values(last));
+    // the weightiest four, told in the order they happened
+    return out.sort((a, b) => b[3] - a[3] || b[0] - a[0]).slice(0, 4).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  }
+  function reignVerdictHTML(r, d) {
+    const [, , , , a, b, , , , , aims, account, toll] = r, tile = (name, fig, tone, title) => '<span class="vtile' + (tone ? " " + tone : "") + '" title="' + esc(title) + '"><small>' + esc(name) + '</small><b class="fig">' + fig + "</b></span>";
+    const rel = (x, y) => x > 0 ? Math.round((y / x - 1) * 100) : 0, pt = (x, y) => Math.round((y - x) * 100), sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
+    const years = d.rows[0][1], pe = rel(a[1], b[1]), wa = pt(a[3], b[3]), un = pt(a[4], b[4]), leg = account - toll;
+    const tiles = tile("Years", years, "", "How long this reign has stood.") +
+      tile("Aims", aims + " of 3", aims >= 2 ? "up" : "", "The aims of the reign that were reached.") +
+      tile("People", sg(pe) + "%", pe > 0 ? "up" : pe < 0 ? "dn" : "", "People in the realm, from " + Math.round(a[1]).toLocaleString() + " to " + Math.round(b[1]).toLocaleString() + ".") +
+      tile("Want", sg(wa) + " pt", wa < 0 ? "up" : wa > 0 ? "dn" : "", "Working people in want, from " + pct(a[3]) + " to " + pct(b[3]) + ".") +
+      tile("Unrest", sg(un) + " pt", un < 0 ? "up" : un > 0 ? "dn" : "", "Unrest, from " + pct(a[4]) + " to " + pct(b[4]) + ".") +
+      tile("Legacy", signed(leg), leg > 0 ? "up" : leg < 0 ? "dn" : "", "The rulers' account, " + Math.round(account).toLocaleString() + ", less the toll on the ruled, " + Math.round(toll).toLocaleString() + ".");
+    const deeds = reignDeeds(r);
+    return '<div class="vtiles">' + tiles + "</div>" + (deeds.length ? '<div class="runup deeds">' + deeds.map(x => "<div><b>Y " + x[0] + "</b> " + rich(x[2]) + "</div>").join("") + "</div>" : "");
+  }
+  // (816) who rules now, on the card that ends a reign
+  function reignAccessionHTML(s) {
+    const m = s.mode;
+    return '<div class="accession" style="--o:' + (MODE_COL[m] || C("gray")) + '"><h3>' + esc(REIGN_WHO[m] + (m === 0 || m === 2 ? " now rule" : " now rules")) + '</h3><div class="vtiles"><span class="vtile"><small>You are</small><b>' + esc(s.ruler) + '</b></span><span class="vtile"><small>Your line</small><b>' + esc(s.line) + '</b></span><span class="vtile"><small>Aims</small><b>' + "set when the year turns" + "</b></span></div>" + (s.lineHelp ? '<div class="muted">' + rich(s.lineHelp) + "</div>" : "") + "</div>";
+  }
   // (for the page test: a letter offered, the year's line, a question as it would be asked, a beat written)
-  window.__strata.reignTest = { quiet: (h, t) => reignQuiet(h, t), yearLine: () => reignYearLine(), asked: p => reignAskedHTML(p) + "|" + p.options.map((o, k) => reignAskedTag(p, k)).join("|"), beat: (k, t, o) => { beat(k, t, o); return threads[k].beats.length; }, toast: (h, t) => { const n = $("toasts").children.length; toast(h, t); return $("toasts").children.length - n; } };
+  window.__strata.reignTest = { quiet: (h, t) => reignQuiet(h, t), yearLine: () => reignYearLine(), asked: p => reignAskedHTML(p) + "|" + p.options.map((o, k) => reignAskedTag(p, k)).join("|"), beat: (k, t, o) => { beat(k, t, o); return threads[k].beats.length; }, deeds: k => reignDeeds(F.seat.reigns[k]), sum: k => reignSum(F.seat.reigns[k]), accession: () => reignAccessionHTML(F.seat), toast: (h, t) => { const n = $("toasts").children.length; toast(h, t); return $("toasts").children.length - n; } };

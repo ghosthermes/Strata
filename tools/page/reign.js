@@ -7,7 +7,9 @@
 // a first strike, a first place and a rising are sent; what was counted is one line of the year's
 // card, once; a question answered before says so, with the year and the answer, and marks that
 // answer among its options, and a question never asked says nothing; a bill withdrawn by the
-// player sends no letter of loss; over a page that fills the map a waiting decision can be pressed.
+// player sends no letter of loss; over a page that fills the map a waiting decision can be pressed;
+// (815, 816) a reign's summary leads with six figures and what it did, the table folded under
+// them, and the card that ends a reign says who rules now.
 const path = require('path');
 const { chromium } = require('playwright');
 const FILE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
@@ -81,6 +83,14 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     check('over a whole-map page a waiting decision can be pressed', hit[0] === 'waiting', hit);
     check('and the agenda gives way to the page', hit[1] === 0, hit);
   } else console.log('skip the whole-map page: it did not open');
+  // (815, 816) the verdict and the accession
+  await month(12);
+  const sum = await T('sum', 0);
+  check('a reign\'s summary leads with six figures', (sum.match(/class="vtile[ "]/g) || []).length === 6 && sum.indexOf('vtiles') < sum.indexOf('<table'), sum.slice(0, 300));
+  check('and folds the full account under them', /<details class="account"><summary>The full account<\/summary><table/.test(sum), null);
+  check('what the reign did is told from the story, the answer given among it', /class="runup deeds"/.test(sum) && sum.replace(/<[^>]+>/g, '').includes('You chose: Recognise the union.'), sum.slice(0, 900));
+  const acc = await T('accession');
+  check('the card that ends a reign says who rules now, and the line', /(The lords|The councils) now rule<|(Capital|The Directorate) now rules</.test(acc) && /Your line/.test(acc), acc.slice(0, 300));
   check('no script errors', errs.length === 0, errs);
   await b.close();
   process.exit(failed ? 1 : 0);

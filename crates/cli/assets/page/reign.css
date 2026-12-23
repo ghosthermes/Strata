@@ -15,3 +15,13 @@
   body.panelfull:not(.choosing) .outliner > :is(.pins, #parked) { display: none; }
   body.panelfull.outneeds:not(.choosing) .side > .pane { padding-right: 18.5em; }
 }
+/* (815) a reign's verdict: six figures in sunk tiles, then what it did; the table folds under them */
+.vtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.3em, 1fr)); gap: 0.35em; margin: 0.4em 0; }
+.vtile { display: grid; min-width: 0; padding: 0.25em 0.5em 0.3em; background: var(--well, var(--deep)); border: 1px solid var(--line); box-shadow: inset 1px 1px 0 #0006; }
+.vtile small { font-family: var(--font-data); font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+.vtile b { font-weight: 400; font-size: 1.15em; } .vtile.up b { color: var(--green); } .vtile.dn b { color: var(--red); }
+.reignsum .deeds { margin: 0.3em 0 0.5em; }
+details.account > summary { cursor: pointer; color: var(--dim); font-family: var(--font-data); font-size: 0.86em; margin: 0.2em 0 0.4em; }
+/* (816) who rules now */
+.accession { margin: 0.6em 0; padding: 0.4em 0.8em 0.5em; border-left: 0.5em solid var(--o); background: var(--grain), color-mix(in srgb, var(--o) 14%, var(--panel)); }
+.accession h3 { color: var(--o); margin: 0 0 0.2em; }
