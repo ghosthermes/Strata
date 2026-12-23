@@ -143,3 +143,23 @@ jobs:
         run: |
           node tools/page/smoke.js
           node tools/page/pacing.js
+  # TEMPORARY (item 650, removed before this pull request merges): the gate's whole table, every
+  # outcome of every option with and without, from main's gate and from this branch's. The two
+  # hashes must be the same.
+  bite-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        which: [main, branch]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.which == 'main' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
+      - name: The whole table
+        run: |
+          WHY=1 cargo run -q --release -p strata-sim --example bite > table.txt
+          tail -1 table.txt
+          wc -l table.txt
+          echo "TABLE-SHA256 $(sha256sum table.txt | cut -d' ' -f1)"
