@@ -71,6 +71,10 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     ok(kept === 0, 'and the setting is kept');
     await p.selectOption('#m-day', '4');
   }
+  // items 743 and 744: out on the land a mine or a fuel works is drawn a step smaller than a
+  // town's blocks, and the works' pictures carry a lamp by night
+  const wp = await p.evaluate(async () => { STRATA_BENCH.look(STRATA_BENCH.seatTile(), 7); await new Promise(r => setTimeout(r, 500)); return STRATA_BENCH.worksPx(); });
+  ok(wp && wp[0] >= 2 && wp[1] === wp[0] - 1, `a works on the land is drawn a step smaller than a town's blocks (${wp})`);
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   process.exit(failed ? 1 : 0);
