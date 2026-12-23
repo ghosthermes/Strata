@@ -717,7 +717,7 @@ button[aria-pressed=true], .decs button.queued { background: var(--grain), color
 .slot { border-width: 1px; padding: 0.35em 0.5em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.6em; }
 .slot > b { flex: 1 1 10em; } .slot > small { text-align: right; }
 .slot .row { flex-basis: 100%; margin: 0; }
-.slot button.warn { border-color: var(--red); color: var(--red); }
+.slot button.warn, #ledgerclear.warn { border-color: var(--red); color: var(--red); }
 #slotname { flex: 1; min-width: 12em; padding: 0.25em 0.4em; color: var(--fg); font-size: inherit; border-width: 1px; }
 /* a creed's own words (item 358): one quoted line, its name small after it */
 .cause .creedq { display: block; font-style: normal; margin: 0.1em 0 0.2em; }
@@ -886,6 +886,9 @@ details.setup h4 { margin: 0; font-family: var(--font-data); font-weight: 400; f
 .card.start .goal { margin-top: 0.5em; }
 /* before a game the row holds five cells, kept to the left of the card */
 body.choosing .ticker .res { flex: 0 0 auto; }
+/* (item 658. Raven, 22 Dec: "there shouldn't be a clock speed widget when picking your polity!" No time runs
+   while a seat is chosen. The date stays: it is the day the reign would begin.) */
+body.choosing .clock { display: none; }
 /* upright, the card has under half the screen: the pick scrolls with the page there */
 @media (orientation: portrait) { .card.start .pinned { position: static; box-shadow: none; } }
 
@@ -1257,6 +1260,8 @@ svg.ic { filter: var(--mark-drop); }
   body:not(.choosing) .top > .ticker .res .tr .spark { display: block; }
   body:not(.choosing) .top > .ticker .cfticker { background: var(--well-deep, #0b0c0d); border: 1px solid var(--ink, #000); box-shadow: var(--sunk); padding: 2px 4px 1px; gap: 3px; align-self: center; }
 }
+/* (item 268) the ledger of reigns: the save list's rows; a reign's marks take the row's first line */
+.slot[data-reign] > .badges { flex-basis: 100%; }
 /* The soundtrack playground (item 707): songs on the left, what plays them on the right, the
    parts that are sounding lit as they play. Its boxes are the card's own; only the list is new. */
 .card.stk > div { width: min(52em, 100%); max-width: 52em; }
