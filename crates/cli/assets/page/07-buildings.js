@@ -123,7 +123,7 @@
     return '<div><h3>' + tt("pools", "The owners' building") + qm("The owners' building", POOLS_HELP) + "</h3>" +
       '<div class="stats tiles">' + tiles + "</div>" +
       (eaten ? '<div class="rbadges"><span class="rbadge" style="--c:var(--orange)" title="' + esc("Their pool is full and nothing here is short enough to build for: what they put by now is eaten.") + '">pool full: what they put by is eaten</span></div>' : "") +
-      (sites.length ? '<div class="works">' + sites.map(([i, g, o, done, months]) => '<div class="work"><div class="wh wrap"><span><b>' + esc(world.buildings[g][0]) + "</b> in " + esc(world.regions[i].name) + "</span><small>" + done.toFixed(1) + " of " + months + " months · " + esc(OWNER_NAMES[o]) + "'s</small></div><div class=\"gbar\" style=\"width:100%\"><i style=\"width:" + Math.round(done / months * 100) + '%;background:var(--aqua)"></i></div></div>').join("") + "</div>" : "") + "</div>";
+      (sites.length ? '<div class="works">' + sites.map(([i, g, o, done, months]) => '<div class="work"><div class="wh wrap"><span>' + (typeof worksPlate === "function" ? worksPlate(world.buildings[g][0]) + " " : "") + "<b>" + esc(world.buildings[g][0]) + "</b> in " + esc(world.regions[i].name) + "</span><small>" + done.toFixed(1) + " of " + months + " months · " + esc(OWNER_NAMES[o]) + "'s</small></div><div class=\"gbar\" style=\"width:100%\"><i style=\"width:" + Math.round(done / months * 100) + '%;background:var(--aqua)"></i></div></div>').join("") + "</div>" : "") + "</div>";
   }
   // A realm nobody plays keeps a statute book of its own (0.54): what is in force there, and
   // what its rulers have on the table.

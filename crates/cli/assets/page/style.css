@@ -1281,3 +1281,14 @@ svg.ic { filter: var(--mark-drop); }
 #stklayers li.on { color: var(--fg); border-left-color: var(--yellow); } #stklayers li.on i { background: var(--yellow); }
 @media (max-width: 720px) { .stkgrid { grid-template-columns: minmax(0, 1fr); } }
 
+/* the redrawn building plates where a building is named in a row (item 725's plates, placed under 562):
+   whole multiples of their 19 unit box, and no ground or border from the row */
+.pins svg.pl { width: 19px; height: 19px; }
+.works .work .wh svg.pl { width: 38px; height: 38px; margin-right: 0.3em; }
+/* the War page in peace (item 554): wars elsewhere as rows, each with its standing on a badge */
+.warsfar > div { display: flex; justify-content: space-between; align-items: baseline; gap: 0.2em 0.6em; flex-wrap: wrap; padding: 0.2em 0; border-bottom: 1px dotted var(--line); }
+.warsfar > div:last-child { border-bottom: 0; }
+.side .law .rbadge, .warsfar .rbadge { white-space: nowrap; }
+/* Movements (item 554): what a cause wants on a badge; its grievance as a bar with the easing line marked */
+.rbadge.wants { white-space: normal; } .rbadge.wants > small { color: var(--dim); font-size: 0.85em; margin-right: 0.2em; } .rbadge.wants .linkish { font: inherit; }
+.meter2.griev .gbar { position: relative; } .meter2.griev .gbar > u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--fg-hi, #fff); box-shadow: 0 0 0 1px var(--ink, #000); }

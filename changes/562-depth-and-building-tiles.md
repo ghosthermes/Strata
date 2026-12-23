@@ -6,3 +6,4 @@ Raven, 22 Dec, beside Victoria 3's building panels: "the buildings buttons look 
 - **Buttons are plates.** Lit from the top, with a bevel and a drop; a press sinks them, and a chosen one stays sunk. This deepens the control role every pack already has; no new colours, no glow.
 - **The rail's marks sit on plates**, and the open page's plate is sunk and lit at its edge.
 - **Pictures sit in lit wells; figures' tiles are sunk.** Marks cast a one-pixel shadow so they stand off their ground.
+- **The redrawn building plates stand where a building is named in a row**: the Construction pins under the clock, and the capital's list of sites.
