@@ -322,7 +322,7 @@ impl Sim {
             if let Some(e) = r.exploited() {
                 let c = &mut r.classes[e];
                 // what a school or a port teaches, it teaches those who have not yet seen it
-                c.clarity = (c.clarity + 1.2 * (0.008 * forts + 0.006 * schools + 0.004 * ports) * (1.0 - c.clarity)).min(0.99);
+                c.clarity = (c.clarity + 1.2 * (0.008 * forts + 0.006 * schools + 0.006 * ports) * (1.0 - c.clarity)).min(0.99);
                 c.org = (c.org + 2.0 * 0.004 * shops * (1.0 - c.org)).min(0.99);
             }
             if mine || r.mode == Mode::Collapsed {

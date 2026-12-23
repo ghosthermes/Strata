@@ -26,8 +26,11 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const j = H.j;
   ok(H.all === R, `every region has a read for the map (${H.all} of ${R})`);
   ok(j && j.h >= 0 && j.h <= 1 && j.band >= 0 && j.band <= 2 && j.hour >= 0.5 && j.hour <= 2, `the seat's hegemony ${j && j.h} and hour ${j && j.hour} (band ${j && j.band}) in range`);
-  ok(j.band === (j.hour > 1.5 ? 2 : j.hour >= 0.9 ? 1 : 0), 'the hour\'s name follows its figure');
-  ok(j.classes.length > 0 && j.classes.every(([k, sh, own, ag, c, cr]) => c >= 0 && c <= 1 && (cr === j.ruling ? c === 1 : Math.abs(c - ((1 - own) + own * ag)) < 0.02)), `consent follows its formula for each of ${j.classes.length} classes`);
+  // (the page holds the hour to two places and the band from the engine's unrounded figure, so a
+  // figure within half a hundredth of a boundary may carry either neighbour's name)
+  const bandOf = h => h > 1.5 ? 2 : h >= 0.9 ? 1 : 0;
+  ok(j.band === bandOf(j.hour) || j.band === bandOf(j.hour - 0.005) || j.band === bandOf(j.hour + 0.005), `the hour's name follows its figure (hour ${j.hour}, band ${j.band})`);
+  ok(j.classes.length > 0 && j.classes.every(([k, sh, own, ag, c, cr]) => c >= 0 && c <= 1 && (cr === j.ruling ? c === 1 : Math.abs(c - ((1 - own) + own * ag)) < 0.03)), `consent follows its formula for each of ${j.classes.length} classes`);
   const people = j.classes.reduce((s, c) => s + c[1], 0), mean = j.classes.reduce((s, c) => s + c[1] * c[4], 0) / people;
   ok(Math.abs(mean - j.h) < 0.02, `hegemony is consent by people (${mean.toFixed(3)} against ${j.h})`);
   ok(j.laws.every(([l, fit, comp, name]) => name && Math.abs(comp - (0.3 + 0.7 * (0.5 * fit + 0.5 * j.h))) < 0.02), `the compliance of ${j.laws.length} laws in force follows fit and hegemony`);

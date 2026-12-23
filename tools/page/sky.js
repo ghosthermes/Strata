@@ -57,6 +57,23 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.evaluate(() => STRATA_BENCH.corona(2)); await p.waitForTimeout(500); const l2 = await lit();
   await p.evaluate(() => STRATA_BENCH.corona(3)); await p.waitForTimeout(500); const l4 = await lit();
   ok(l2 > l0 * 1.002 && l4 > l2 * 1.01, `the corona grows with its setting (off ${l0}, as made ${l2}, blazing ${l4})`);
+  // the aether (item 750): a fifth setting, and now and then a clump thrown off the ring
+  await p.evaluate(() => STRATA_BENCH.corona(4)); await p.waitForTimeout(500); const l5 = await lit();
+  ok(l5 > l2, 'the aether stands out further than the corona as made (' + l2 + ' -> ' + l5 + ')');
+  // its plasma is a simulation on its own clock: it moves while it shows, a ripe arch tears free, calm holds it
+  await p.evaluate(() => STRATA_BENCH.skyStill(false)); await p.waitForTimeout(300);
+  const a1 = await p.evaluate(() => STRATA_BENCH.aether()); await p.waitForTimeout(700); const a2 = await p.evaluate(() => STRATA_BENCH.aether());
+  ok(a2.t > a1.t + 0.2 && a2.pts.some((v, k) => Math.abs(v - a1.pts[k]) > 1e-5), 'the plasma moves by its own physics (' + a1.t.toFixed(2) + ' -> ' + a2.t.toFixed(2) + ' s)');
+  ok(a2.pts.every(v => isFinite(v) && Math.abs(v) < 6), 'its points stay finite and near the globe');
+  await p.evaluate(() => STRATA_BENCH.skyEject()); await p.waitForTimeout(600);
+  const e1 = await p.evaluate(() => STRATA_BENCH.aether());
+  ok(e1.flying > a2.flying && e1.torn > a2.torn, 'a ripe arch tears free as a ribbon');
+  await p.evaluate(() => STRATA_BENCH.skyCalm(true)); await p.waitForTimeout(300);
+  const c1 = await p.evaluate(() => STRATA_BENCH.aether().t); await p.waitForTimeout(600);
+  ok((await p.evaluate(() => STRATA_BENCH.aether().t)) === c1, 'calm motion holds the plasma still');
+  await p.evaluate(() => { STRATA_BENCH.skyCalm(false); STRATA_BENCH.corona(3); }); await p.waitForTimeout(300);
+  const c2 = await p.evaluate(() => STRATA_BENCH.aether().t); await p.waitForTimeout(600);
+  ok((await p.evaluate(() => STRATA_BENCH.aether().t)) === c2, 'the plasma is not worked while another corona shows');
   await p.evaluate(() => { STRATA_BENCH.corona(2); STRATA_BENCH.skyStill(false); });
   // a new theme draws the plate again, in its inks
   const th = await p.evaluate(() => { const t = strataIcons.themes(); return Array.isArray(t) ? t : Object.keys(t); });

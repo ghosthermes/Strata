@@ -335,7 +335,7 @@ void main() {
   const PJ_FS2 = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D tShade, tSea, tMap, tSpark, tUV; uniform int uSeaOn; uniform float uDim; uniform vec3 uBg, uRim;
-uniform sampler2D tSky, tSkyB, tSkyL, tSkyN; uniform int uSky; uniform vec2 uSkyO[6]; uniform float uSkyPx, uH; uniform vec4 uMet; uniform float uMetT; uniform vec3 uInk; uniform vec3 uGlobe; uniform float uLb, uLs; uniform vec3 uHalo, uHalo2, uAe1, uAe2; uniform vec2 uSun; uniform float uTm; uniform vec4 uCor;
+uniform sampler2D tSky, tSkyB, tSkyL, tSkyN; uniform int uSky; uniform vec2 uSkyO[6]; uniform float uSkyPx, uH; uniform vec4 uMet; uniform float uMetT; uniform vec3 uInk; uniform vec3 uGlobe; uniform float uLb, uLs; uniform vec3 uHalo, uHalo2, uAe1, uAe2; uniform vec2 uSun; uniform float uTm; uniform vec4 uCor; uniform sampler2D tAe; uniform float uAt; uniform vec3 uAe3;
 float vn1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 127.1) * 43758.5453), fract(sin((i + 1.0) * 127.1) * 43758.5453), f); }
 const float BAY[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 out vec4 o;
@@ -372,15 +372,34 @@ void main() {
       float hl = floor(exp(-air * 20.0 / ((side * lick + 0.08) * uCor.x)) * 5.0 * (0.55 + 0.45 * side) + hd) / 5.0;
       vec3 hot = uHalo, warm = uHalo2;
       if (uCor.w > 0.0) {
-        // the aether: the fire turns through the pack's cold inks round the rim, and long
-        // streamers stand out from it in stepped bands, slowly changing places
-        float tw = vn1(an * 3.0 - uTm * 0.07), tw2 = vn1(an * 5.0 + 9.0 + uTm * 0.05);
-        warm = mix(uHalo2, mix(uAe1, uAe2, tw2), smoothstep(0.3, 0.7, tw)); hot = mix(uHalo, uAe1, 0.5 * smoothstep(0.4, 0.8, tw2));
-        float ray = pow(vn1(an * 7.0 + uTm * 0.06) * vn1(an * 17.0 - uTm * 0.09 + 2.0) * 1.9, 2.0) * exp(-air * 1.7);
-        float rb = floor(min(1.0, ray) * 4.0 + hd) / 4.0;
-        if (mod(hp.x + hp.y, 2.0) < 1.0 || rb > 0.5) sk += warm * rb * 0.5;
-        float veil = floor(exp(-abs(air - 0.22 - 0.1 * tw) * 26.0) * 2.0 + hd * 0.9) / 2.0;
-        if (mod(hp.x - hp.y, 3.0) < 1.0) sk += mix(uAe1, uAe2, tw) * veil * 0.4;
+        // The aether (Raven: "dynamic corona radiata", "like the colors of an event horizon,
+        // mixed with art nouveau"; then "i wanted it to actually be a simple physical sim, the
+        // ejecta being plasma strands not particles", and that it should merge into the planet's
+        // halo). The plasma is simulated on the page (aeStep) and painted into a small sheet as
+        // glow (red) and hot cores (green). Here it is ONE field with the halo: the two are
+        // summed before the bands are cut, so the air's glow runs up into the streamers.
+        // (Raven: "get those chunky shapes to be expressed as pseudo particle pixel plasma
+        // clouds") the field is not filled in. It is the chance that a fine pixel is alight: near
+        // the cores nearly all are, white-hot; toward the edges they thin to a scatter of red
+        // ones. The pixels sit on two grids that slide outward at two speeds, so the cloud streams.
+        vec4 ae = texture(tAe, fq / uSkyPx / vec2(textureSize(tAe, 0)));
+        float base = exp(-air * 20.0 / ((side * lick + 0.08) * uCor.x)) * (0.55 + 0.45 * side);
+        float ray = 0.62 + 0.76 * vn1(an * 70.0 + air * 2.0) * (0.6 + 0.8 * vn1(an * 23.0 - air * 5.0));
+        float tt = min(1.3, base + ae.r * 1.5 * ray * (0.7 + 0.3 * side));
+        vec2 fp = fq / (uSkyPx * 0.5), c1 = floor(fp - dn * uAt * 15.0), c2 = floor(fp - dn * uAt * 34.0 + 41.0);
+        float h1 = fract(sin(dot(c1, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(sin(dot(c2, vec2(39.346, 11.135))) * 24634.6345);
+        float pr = tt * tt * 0.6 + tt * 0.5;
+        sk += uAe1 * 0.3 * tt * tt;
+        float fl = min(1.0, ae.b * 3.0);
+        if (h1 < pr * 0.75 || h2 < pr * 0.55 || fract(h1 * 5.0 + h2) < fl * 0.5) {
+          float lv = tt * (0.6 + 0.8 * fract(h1 * 7.0 + h2 * 3.0));
+          sk = lv < 0.5 ? mix(uAe1 * 0.45, uAe1, lv / 0.5) : lv < 0.95 ? mix(uAe1, uHalo2, (lv - 0.5) / 0.45) : mix(uHalo2, uHalo * 1.2, min(1.0, (lv - 0.95) / 0.35));
+          // (Raven: "a little more color flair occasionally, like the cosmos or the ui theme") now
+          // and then a streamer or a ribbon flushes into the nebula's inks as it goes out
+          if (fl > h2 * 0.8 + 0.05) sk = mix(sk, (fract(h1 * 13.0) < 0.5 ? uAe2 : uAe3) * (0.8 + 0.5 * lv), 0.85);
+        }
+        if (ae.g * 1.4 > 0.15 + h2) sk = max(sk, mix(uHalo2, uHalo * 1.25, min(1.0, ae.g * 1.5 + h1 * 0.3)));
+        warm = mix(uHalo2, uAe1, 0.4); hl = 0.0;
       }
       sk += mix(warm, hot, hl) * hl * 0.7 * uCor.y;
       vec2 mq = floor(hp - dn * (uTm * 2.2 + 30.0 * vn1(an * 40.0)));
@@ -580,7 +599,8 @@ void main() {
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const tex = (unit, filter) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     // units: 0..3 the layers, 4 the area tables, 5 the kept places
-    const T = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => tex(k, gl.NEAREST));
+    const T = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(k => tex(k, gl.NEAREST));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); // 10: the aether's sheet, read smoothly
     // (the ground and the light keep smaller copies of themselves for the squeezed parts: item 767)
     for (let k = 0; k < 2; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, T[k]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
     const tb = pjTables(), D = new Float32Array((PJ_NT + 1) * (PJ_NA + 1));
@@ -594,7 +614,7 @@ void main() {
     gl.uniformMatrix3fv(uA("uMinv[0]"), false, PJ_MINV.flatMap(M => M.flat())); gl.uniform2fv(uA("uPV[0]"), PJ_FACES.flatMap(F2 => F2.pv.flat()));
     gl.uniform1f(uA("uHT"), PJ_HT);
     gl.useProgram(pB); const uB = n => gl.getUniformLocation(pB, n);
-    ["tShade", "tSea", "tMap", "tSpark"].forEach((n, k) => gl.uniform1i(uB(n), k)); gl.uniform1i(uB("tUV"), 5); ["tSky", "tSkyB", "tSkyL", "tSkyN"].forEach((n, k) => gl.uniform1i(uB(n), 6 + k));
+    ["tShade", "tSea", "tMap", "tSpark"].forEach((n, k) => gl.uniform1i(uB(n), k)); gl.uniform1i(uB("tUV"), 5); ["tSky", "tSkyB", "tSkyL", "tSkyN"].forEach((n, k) => gl.uniform1i(uB(n), 6 + k)); gl.uniform1i(uB("tAe"), 10);
     const fb = gl.createFramebuffer();
     map.parentNode.insertBefore(cv, $("sparks").nextSibling);
     PJ.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -643,8 +663,10 @@ void main() {
       // where the sun stands on the screen, for the halo's bright side (upper left when the night is off)
       let sx = -0.6, sy = -0.8;
       if (nightOn() && NIGHT.phase !== null) { const sn = sunDir(), ls = Math.asin(Math.max(-1, Math.min(1, sn[0]))), dl = Math.atan2(sn[2], sn[1]) - PJ.lon0, c = Math.cos(ls), X = c * Math.sin(dl), Y = Math.cos(PJ.lat0) * Math.sin(ls) - Math.sin(PJ.lat0) * c * Math.cos(dl), n = Math.hypot(X, Y); if (n > 0.05) { sx = X / n; sy = -Y / n; } }
-      gl.uniform2f(u("uSun"), sx, sy); gl.uniform3fv(u("uHalo"), c3("yellow").map((v, k) => v * 0.7 + c3("fg")[k] * 0.3)); gl.uniform3fv(u("uHalo2"), c3("orange")); gl.uniform3fv(u("uAe1"), c3("aqua")); gl.uniform3fv(u("uAe2"), c3("purple"));
+      gl.uniform2f(u("uSun"), sx, sy); gl.uniform3fv(u("uHalo"), c3("yellow").map((v, k) => v * 0.7 + c3("fg")[k] * 0.3)); gl.uniform3fv(u("uHalo2"), c3("orange")); gl.uniform3fv(u("uAe1"), c3("red").map(v => v * 0.85)); gl.uniform3fv(u("uAe2"), c3("purple"));
       gl.uniform4fv(u("uCor"), CORONA[VIEW.corona === undefined ? 2 : VIEW.corona] || CORONA[2]);
+      gl.uniform1f(u("uAt"), AE.t % 1000); gl.uniform3fv(u("uAe3"), c3("aqua"));
+      if (VIEW.corona === 4) { const aw = Math.ceil(w / sp), ah = Math.ceil(h / sp); if (aeDraw(aw, ah, w / 2 / sp, h / 2 / sp, PJ.S * dpr / sp) || G.aeN !== AE.n) { G.aeN = AE.n; gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, G.T[10]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, AE.cv); } }
       SKY.tm = skyQuiet() ? 0 : 0.25 + Math.floor(performance.now() / 250) * 0.25 % 4000; gl.uniform1f(u("uTm"), SKY.tm);
       gl.uniform2fv(u("uSkyO[0]"), O.flat());
     }
@@ -706,9 +728,9 @@ void main() {
   // an old save's flat map, which has no sphere under it)
   // The sky's one live touch: now and then a star falls, outside the globe, and is gone in under
   // a second. None while the page is calm, hidden or set to no effects, or asks for less motion.
-  // the corona's settings (View): off, faint, as made, blazing; each is how far it
-  // reaches, how bright, how many motes, and whether the aether's cold inks and streamers are on
-  const CORONA = [[0, 0, 0, 0], [0.55, 0.6, 0.4, 0], [1, 1, 1, 0], [2.4, 1.25, 2.4, 0]];   // (a fifth, the aether, is being drawn: uCor.w waits for it)
+  // the corona's settings (View): off, faint, as made, blazing, aether; each is how far it
+  // reaches, how bright, how many motes, and whether the aether's plasma is on
+  const CORONA = [[0, 0, 0, 0], [0.55, 0.6, 0.4, 0], [1, 1, 1, 0], [2.4, 1.25, 2.4, 0], [1.3, 1, 0.6, 1]];
   function skyQuiet() { return !PJ || PJ.mode !== 0 || VIEW.sky === false || VIEW.calm || SKY.still || document.hidden || (typeof JU !== "undefined" && JU.lvl === 0) || matchMedia("(prefers-reduced-motion: reduce)").matches; }
   function skyFall() {
     // it starts outside the globe's disc, somewhere in the box
@@ -720,19 +742,126 @@ void main() {
     }
     return false;
   }
+  // THE AETHER'S PLASMA (item 750). A simple physical sim, not a drawing: every streamer and
+  // arch is a chain of points. Each point is pulled back toward its place in the structure's
+  // resting shape (the field's tension, strong at the feet and weak far out), keeps its distance
+  // from its neighbours, and is pushed by a slow wind that swirls and blows outward. Arches
+  // stand with both feet in the planet's air and swell as they age; a ripe one tears a foot
+  // free, whips, lets go with the other and is carried off as a ribbon that stretches thin and
+  // fades, and a new arch grows somewhere else. Lengths are in globe radii round the centre.
+  const AE = { N: 12, S: [], cv: null, n: 0, t: 0, last: 0, torn: 0, dirty: true };
+  function aeRnd() { AE.seed = (Math.imul(AE.seed || 9173, 1103515245) + 12345) | 0; return ((AE.seed >>> 8) & 0xffff) / 65536; }
+  function aeNew(kind, s) {
+    const N = AE.N; s = s || { p: new Float32Array(2 * N), q: new Float32Array(2 * N), r: new Float32Array(2 * N) };
+    s.kind = kind; s.hue = aeRnd() < 0.3 ? 0.5 + 0.5 * aeRnd() : 0; s.a = aeRnd() * 2 * Math.PI; s.age = 0; s.grow = 0; s.torn = -1; s.fade = 1;
+    if (kind === 0) { s.len = 0.4 + 1.2 * aeRnd() * aeRnd(); s.bend = (aeRnd() - 0.5) * 0.9; s.w = 0.05 + 0.09 * aeRnd(); s.life = 1e9; }
+    else { s.span = 0.14 + 0.34 * aeRnd(); s.h = 0.07 + 0.16 * aeRnd(); s.w = 0.022 + 0.03 * aeRnd(); s.life = 40 + 100 * aeRnd(); s.lean = (aeRnd() - 0.5) * 0.5; }
+    aeRest(s); s.p.set(s.r); s.q.set(s.r); return s;
+  }
+  // where each point would rest: a streamer stands out and leans; an arch is a loop between two feet
+  function aeRest(s) {
+    const N = AE.N, g = s.grow;
+    for (let i = 0; i < N; i++) { const u = i / (N - 1); let r, a;
+      if (s.kind === 0) { r = 0.985 + s.len * g * u; a = s.a + s.bend * u * u; }
+      else { const sw = 1 + 0.9 * Math.min(1, s.age / s.life); r = 0.985 + s.h * g * sw * Math.pow(Math.sin(Math.PI * u), 0.7); a = s.a + s.span * (u - 0.5) * (1 + 0.25 * g * Math.sin(Math.PI * u)) + s.lean * s.h * g * Math.sin(Math.PI * u); }
+      s.r[2 * i] = r * Math.cos(a); s.r[2 * i + 1] = r * Math.sin(a); }
+  }
+  // the wind: a slow swirl (the curl of a drifting stream function, so it neither piles up nor thins) and a push outward
+  function aeWind(x, y, t, o) {
+    const a = 2.3 * x + 0.27 * t, b = 1.9 * y - 0.21 * t, c = 4.1 * y + 1.3 * x + 0.33 * t, d = 3.7 * x - 1.1 * y - 0.29 * t;
+    const r = Math.hypot(x, y) || 1, push = 0.35 * Math.max(0, r - 1);
+    o[0] = -1.9 * Math.sin(a) * Math.sin(b) + 0.5 * 4.1 * Math.cos(c) - 0.4 * -1.1 * Math.cos(d) + push * x / r;
+    o[1] = -2.3 * Math.cos(a) * Math.cos(b) - 0.5 * 1.3 * Math.cos(c) - 0.4 * 3.7 * Math.cos(d) + push * y / r;
+  }
+  function aeStep(dt) {
+    const N = AE.N, W = [0, 0]; AE.t += dt;
+    if (!AE.S.length) { for (let k = 0; k < 14; k++) AE.S.push(aeNew(0)); for (let k = 0; k < 9; k++) { const s = aeNew(1); s.age = aeRnd() * s.life * 0.8; AE.S.push(s); } }
+    for (const s of AE.S) {
+      s.age += dt; s.grow = Math.min(1, s.grow + dt / 5);
+      if (s.kind === 1 && s.torn < 0 && s.age > s.life) { s.torn = 0; AE.torn++; }
+      if (s.torn >= 0) { s.torn += dt; s.fade = Math.max(0, 1 - s.torn / 5.5); if (s.fade <= 0) { aeNew(1, s); continue; } }
+      else aeRest(s);
+      const free0 = s.torn >= 0, free1 = s.torn > 0.7, i0 = free0 ? 0 : 1, i1 = s.kind === 0 || free1 ? N : N - 1;
+      for (let i = i0; i < i1; i++) {
+        const u = i / (N - 1), x = s.p[2 * i], y = s.p[2 * i + 1]; aeWind(x, y, AE.t, W);
+        const r = Math.hypot(x, y) || 1;
+        // tension toward the resting shape; none once torn, when the plasma is thrown outward instead
+        const k = free0 ? 0 : s.kind === 0 ? 9 * (1 - 0.8 * u) : 7, gain = s.kind === 0 ? 0.05 + 0.5 * u : 0.22;
+        let fx = k * (s.r[2 * i] - x) + W[0] * gain, fy = k * (s.r[2 * i + 1] - y) + W[1] * gain;
+        if (free0) { const out = 0.5 + 0.5 * Math.min(1, s.torn); fx += out * x / r; fy += out * y / r; }
+        if (r < 0.985) { fx += (0.985 - r) * 60 * x / r; fy += (0.985 - r) * 60 * y / r; }
+        const vx = (x - s.q[2 * i]) * 0.965, vy = (y - s.q[2 * i + 1]) * 0.965;
+        s.q[2 * i] = x; s.q[2 * i + 1] = y; s.p[2 * i] = x + vx + fx * dt * dt; s.p[2 * i + 1] = y + vy + fy * dt * dt;
+      }
+      // neighbours keep their distance (a torn ribbon's lengths grow: it stretches as it goes)
+      const st = free0 ? 1 + 0.35 * s.torn : 1;
+      for (let it = 0; it < 2; it++) for (let i = 0; i < N - 1; i++) {
+        const ax = s.p[2 * i], ay = s.p[2 * i + 1], bx = s.p[2 * i + 2], by = s.p[2 * i + 3], L = Math.hypot(s.r[2 * i + 2] - s.r[2 * i], s.r[2 * i + 3] - s.r[2 * i + 1]) * st;
+        const d = Math.hypot(bx - ax, by - ay) || 1e-6, e = (d - L) / d * 0.5, fa = i < i0 ? 0 : 1, fb = i + 1 >= i1 ? 0 : 1, sum = fa + fb; if (!sum) continue;
+        s.p[2 * i] += (bx - ax) * e * 2 * fa / sum; s.p[2 * i + 1] += (by - ay) * e * 2 * fa / sum; s.p[2 * i + 2] -= (bx - ax) * e * 2 * fb / sum; s.p[2 * i + 3] -= (by - ay) * e * 2 * fb / sum;
+      }
+    }
+    AE.dirty = true;
+  }
+  // paint the plasma into its sheet, in the sky's fat pixels: soft glow in red, hot cores in green
+  function aeDraw(w, h, cx, cy, R) {
+    if (!AE.S.length) { for (let k = 0; k < 240; k++) aeStep(1 / 24); }
+    const key = w + ":" + h + ":" + cx + ":" + cy + ":" + R; if (!AE.dirty && AE.key === key) return false; AE.key = key; AE.dirty = false; AE.n++;
+    if (!AE.cv) AE.cv = document.createElement("canvas"); const cv = AE.cv; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const x = cv.getContext("2d"), N = AE.N; x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.fillStyle = "#000"; x.fillRect(0, 0, w, h); x.globalCompositeOperation = "lighter";
+    const P = new Float32Array(2 * N), W = [0, 0];
+    // a body of glow round the chain: wd(u) is its half width along the way, laid three times, narrower and stronger
+    const body = (s, wd, a0, ch, far, flat) => {
+      const gr = x.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * far), c = ch === 2 ? "0,0,255" : ch ? "0,255,0" : "255,0,0";
+      if (ch === 2) { gr.addColorStop(0, "rgba(" + c + ",0)"); gr.addColorStop(0.25, "rgba(" + c + "," + a0 * (flat ? 1 : 0.5) + ")"); gr.addColorStop(1, "rgba(" + c + "," + a0 + ")"); x.fillStyle = gr; } else {
+      gr.addColorStop(0, "rgba(" + c + "," + a0 + ")"); gr.addColorStop(0.3, "rgba(" + c + "," + a0 * (flat ? 1 : 0.55) + ")"); gr.addColorStop(0.65, "rgba(" + c + "," + a0 * (flat ? 1 : 0.22) + ")"); gr.addColorStop(1, "rgba(" + c + ",0)");
+      x.fillStyle = gr; }
+      x.beginPath();
+      for (let side = 0; side < 2; side++) for (let k = 0; k < N; k++) { const i = side ? N - 1 - k : k, a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1);
+        let nx = -(P[2 * b + 1] - P[2 * a + 1]), ny = P[2 * b] - P[2 * a]; const l = Math.hypot(nx, ny) || 1, hw = wd(i / (N - 1)) * (side ? -1 : 1); nx = nx / l * hw; ny = ny / l * hw;
+        if (!side && !k) x.moveTo(P[2 * i] + nx, P[2 * i + 1] + ny); else x.lineTo(P[2 * i] + nx, P[2 * i + 1] + ny); }
+      x.closePath(); x.fill();
+    };
+    for (const s of AE.S) {
+      for (let i = 0; i < N; i++) { P[2 * i] = cx + s.p[2 * i] * R; P[2 * i + 1] = cy + s.p[2 * i + 1] * R; }
+      if (s.torn >= 0) for (let it = 0; it < 2; it++) { let px = P[0], py = P[1]; for (let i = 1; i < N - 1; i++) { const ox = P[2 * i], oy = P[2 * i + 1]; P[2 * i] = (px + 2 * ox + P[2 * i + 2]) / 4; P[2 * i + 1] = (py + 2 * oy + P[2 * i + 3]) / 4; px = ox; py = oy; } } // a torn ribbon is drawn smooth
+      const g = s.grow * s.fade;
+      if (s.kind === 0) { const far = 1 + s.len * 1.05, w0 = s.w * R * s.grow;
+        body(s, u => Math.max(0.6, w0 * Math.pow(1 - u, 1.3)), 0.26 * g, 0, far); body(s, u => Math.max(0.5, w0 * 0.5 * Math.pow(1 - u, 1.6)), 0.3 * g, 0, far); body(s, u => Math.max(0.5, w0 * 0.12 * (1 - u)), 0.4 * g, 1, 1 + s.len * 0.6);
+        if (s.hue) body(s, u => Math.max(0.6, w0 * 0.8 * Math.pow(1 - u, 1.3)), 0.5 * g * s.hue, 2, far);
+      } else { const thin = s.torn >= 0 ? Math.max(0.25, 1 - s.torn / 4) : 1, w0 = s.w * R * thin, tn = s.torn >= 0, far = tn ? 6 : 1 + s.h * 2.6, foot = u => 0.55 + 0.9 * Math.pow(Math.abs(Math.cos(Math.PI * u)), 2);
+        if (s.torn < 0) { x.fillStyle = "rgba(255,0,0," + 0.06 * g + ")"; x.beginPath(); for (let i = 0; i < N; i++) (i ? x.lineTo : x.moveTo).call(x, P[2 * i], P[2 * i + 1]); x.closePath(); x.fill(); }
+        body(s, u => Math.max(0.7, w0 * 1.9 * foot(u)), 0.26 * g, 0, far, tn); body(s, u => Math.max(0.6, w0 * 0.8 * foot(u)), 0.42 * g, 0, far, tn); body(s, u => Math.max(0.5, w0 * 0.25 * foot(u)), 0.8 * g, 1, far, tn);
+        if (s.hue) body(s, u => Math.max(0.7, w0 * 1.6 * foot(u)), (tn ? Math.min(1, s.torn / 2) : 0.35) * g * s.hue, 2, far, tn);
+      }
+    }
+    // the fine rays at the base, dense all round the rim: each leans with the wind where it stands
+    x.lineWidth = 1; x.strokeStyle = "rgba(255,0,0,0.16)"; x.beginPath();
+    for (let k = 0; k < 150; k++) { const a = k / 150 * 2 * Math.PI + Math.sin(k * 12.9898) * 0.02, ca = Math.cos(a), sa = Math.sin(a); aeWind(ca, sa, AE.t, W);
+      const ln = 0.035 + 0.075 * Math.abs(Math.sin(k * 78.233)), tn = (W[0] * -sa + W[1] * ca) * 0.012;
+      x.moveTo(cx + ca * R * 0.99, cy + sa * R * 0.99); x.lineTo(cx + (ca * (1 + ln) - sa * tn) * R, cy + (sa * (1 + ln) + ca * tn) * R); }
+    x.stroke();
+    return true;
+  }
+  // tear the ripest arch now (a burst is otherwise left to the arches' own ages)
+  function skyEject() { if (!AE.S.length) aeStep(1 / 24); let best = null; for (const s of AE.S) if (s.kind === 1 && s.torn < 0 && (!best || s.age / s.life > best.age / best.life)) best = s; if (best) { best.grow = 1; best.age = best.life; } return !!best; }
   function skyLive() {
     const now = performance.now();
     if (SKY.met) { PJ.dirty |= 16; if (now - SKY.met.t0 > SKY.met.ms) SKY.met = null; return; }
-    if (skyQuiet()) { SKY.next = 0; return; }
-    // the corona's slow drift: four paintings a second, no more
+    if (skyQuiet()) { SKY.next = 0; AE.last = 0; return; }
+    // the aether's plasma moves on its own clock, twenty-four steps a second, and only while it shows
+    if (VIEW.corona === 4) { if (!AE.last || now - AE.last > 500) AE.last = now - 42; let n = 0; while (now - AE.last >= 41.6 && n < 3) { aeStep(1 / 24); AE.last += 41.6667; n++; } if (n) PJ.dirty |= 16; }
     const tk = VIEW.corona === 0 ? 0 : Math.floor(now / 250); if (tk !== SKY.tick) { SKY.tick = tk; PJ.dirty |= 16; }
     if (!SKY.next) SKY.next = now + 9000 + Math.random() * 30000;
     if (now >= SKY.next) { SKY.next = 0; skyFall(); }
   }
   if (BENCH) BENCH.hatch = o => { Object.assign(HATCH, o); drawMap(); if (PJ) PJ.dirty = 15; };
   if (BENCH) BENCH.corona = v => { if (v !== undefined) { VIEW.corona = v; if (PJ) PJ.dirty |= 16; } return VIEW.corona; };
+  if (BENCH) BENCH.skyEject = () => skyEject();
+  if (BENCH) BENCH.aeAdvance = n => { for (let k = 0; k < (n || 1); k++) aeStep(1 / 24); if (PJ) PJ.dirty |= 16; return AE.t; };
+  if (BENCH) BENCH.aether = () => ({ t: AE.t, n: AE.n, torn: AE.torn, flying: AE.S.filter(s => s.torn >= 0).length, pts: AE.S.length ? Array.from(AE.S[0].p) : [] });
   if (BENCH) BENCH.skyFall = () => skyFall();
-  if (BENCH) BENCH.skyState = () => ({ n: SKY.n, ms: SKY.ms || 0, tm: skyQuiet() ? 0 : SKY.tm || 0, falls: SKY.falls || 0, falling: !!SKY.met, quiet: skyQuiet(), frames: PJ && PJ.frames || 0 });
+  if (BENCH) BENCH.skyState = () => ({ n: SKY.n, ms: SKY.ms || 0, ejects: AE.torn, ejecting: AE.S.some(s => s.torn >= 0), tm: skyQuiet() ? 0 : SKY.tm || 0, falls: SKY.falls || 0, falling: !!SKY.met, quiet: skyQuiet(), frames: PJ && PJ.frames || 0 });
   if (BENCH) BENCH.skyStill = v => { SKY.still = !!v; };
   if (BENCH) BENCH.skyCalm = v => { VIEW.calm = v ? 1 : 0; };
   function pjFrame() {
