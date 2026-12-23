@@ -49,6 +49,16 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
     if (far) { await p.click(`#pane-realm .provrow[data-prov="${far.i}"] .linkish`); await p.waitForTimeout(500); const at = await p.evaluate(() => (window.strataPanel.at && window.strataPanel.at()) || ''); ok(/region/.test(String(at)), `a name opens its province (${at})`); }
     if (process.argv[2]) { await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('#pane-realm .provs').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); await p.screenshot({ path: process.argv[2] + '-provinces.png' }); }
   }
+  // (841) a rising in a province outside the seat's laws says so on its card; one inside does not
+  if (mixed) {
+    const marks = await p.evaluate(() => {
+      const F = window.__strata.frame(), s = F.seat, all = F.r.map((r, i) => r[1] === s.polity ? i : -1).filter(i => i >= 0);
+      const out = all.find(i => !F.r[i][14]), ins = all.find(i => F.r[i][14]);
+      const card = i => window.STRATA_BENCH.dilHTML({ rising: true, region: i, title: 'A province rises against you', text: '', options: [['Let them go', 0, [], true]], answer: -1 }, false);
+      return [/outside your laws/.test(card(out)), /outside your laws/.test(card(ins))];
+    }).catch(e => [String(e)]);
+    ok(marks[0] === true && marks[1] === false, `a rising's card marks a province outside your laws, and only that (${marks})`);
+  }
   ok(errs.length === 0, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await b.close();
   console.log(fails ? fails + ' failed' : 'provinces: all pass'); process.exit(fails ? 1 : 0);
