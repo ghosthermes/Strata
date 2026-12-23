@@ -258,6 +258,10 @@ impl Sim {
             "run" => (r.run > 0) as u8 as f64,
             // how much of the plant a few houses hold (item 514)
             "conc" => r.conc,
+            // (a cartel standing here: the trust's question is asked of it. By concentration past 0.6 the
+            // test held in 0.6 capitalist region-years in 100, and three playtests of some 900 capitalist
+            // years never met the card; by a standing cartel with bread short, in 8.4)
+            "cartel" => r.inst(crate::society::InstKind::Cartel),
             // how far those who work, and those who work their own, are split by their own gap (item 544)
             // (and the gap itself, richest tenth over poorest: the two questions are asked by it. Asked by
             // the split they held in 1 and 7 capitalist region-years in 100, and a playtest of 330
