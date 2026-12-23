@@ -1038,7 +1038,7 @@ void main(){
   function lanternMove(xy) {
     LANTERN.xy = xy;
     if (document.body.classList.contains("plate")) return;   // (the plate before a game is a still: no lantern on it)
-    if (pjOn() && PJ.rest) return;   // (a projected map being turned: the light is laid again when the turn rests, item 768)
+    if (pjOn() && PJ.rest) return;   // (a projected map being turned: the light is laid again when the turn rests, item 843)
     if (LANTERN.raf || !SEA_GL.ok || !SEA_GL.cv || SEA_GL.cv.style.display === "none" || !VIEW.lamp || VIEW.calm) return;
     LANTERN.raf = requestAnimationFrame(() => { LANTERN.raf = 0; LANTERN.n++; seaPaint(); });
   }
