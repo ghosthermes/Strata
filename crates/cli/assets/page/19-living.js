@@ -1317,7 +1317,7 @@
       const got = [], du = s[4] - p[4], dh = s[15] - p[15], dp = p[2] > 0 ? (s[2] - p[2]) / p[2] : 0;
       const pts = x => (x > 0 ? "+" : "\u2212") + Math.round(Math.abs(x) * 100);
       if (Math.abs(du) >= FLOAT_STEP.unrest) got.push([pts(du) + " unrest", du > 0 ? "red" : "green", Math.abs(du) / FLOAT_STEP.unrest]);
-      if (Math.abs(dh) >= FLOAT_STEP.hunger) got.push([pts(dh) + "% hunger", dh > 0 ? "orange" : "aqua", Math.abs(dh) / FLOAT_STEP.hunger]);
+      if (Math.abs(dh) >= FLOAT_STEP.hunger) got.push([pts(dh) + "% want", dh > 0 ? "orange" : "aqua", Math.abs(dh) / FLOAT_STEP.hunger]);
       if (Math.abs(dp) >= FLOAT_STEP.people) got.push([(dp > 0 ? "+" : "\u2212") + Math.round(Math.abs(s[2] - p[2])).toLocaleString() + " people", dp > 0 ? "aqua" : "orange", Math.abs(dp) / FLOAT_STEP.people]);
       got.sort((a, b) => b[2] - a[2]).slice(0, FLOAT_MAX).forEach(g => out.push([r, g[0], g[1], g[2]]));
     });

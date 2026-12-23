@@ -7,7 +7,8 @@
 // carries its name for a screen reader and opens the figure's tooltip, whose heading shows the
 // same mark beside the name; the top row is lower than a row of words over figures would be; the
 // seat's figures on the start card lead with marks and each says in its title what it counts; a
-// mark is one ink (it takes the colour of the text around it and brings no hue of its own).
+// mark is one ink (it takes the colour of the text around it and brings no hue of its own). And the
+// second set (22 Dec): every good, class and lever has a mark, all different, all on the grid.
 const path = require('path');
 const { chromium } = require('playwright');
 const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?turbo#world=6963&era=160';
@@ -46,6 +47,38 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   // ---- the keyboard reaches a mark
   const tab = await p.$eval('#ticker .tt.ikon', x => x.tabIndex);
   check('a mark can be reached by the keyboard', tab === 0, tab);
+  // ---- the second set: every good, class and lever of the game has a mark of its own
+  const second = await p.evaluate(() => {
+    const I = window.strataIcons, ICONS = I.marks();
+    const goods = I.goods().map(g => [g, I.goodIcon(g)]), classes = I.classes().map(c => [c, I.classIcon(c)]), levers = I.levers().map(l => [l, I.leverIcon(l)]);
+    const d = x => (x.match(/ d="([^"]+)"/) || [])[1] || "", seen = {}, same = [];
+    goods.concat(classes, levers).forEach(([k, v]) => { const key = d(v); if (seen[key]) same.push([seen[key], k]); else seen[key] = k; });
+    return { goods: goods.filter(x => !x[1]).map(x => x[0]), classes: classes.filter(x => !x[1]).map(x => x[0]), levers: levers.filter(x => !x[1]).map(x => x[0]), n: goods.length + classes.length + levers.length, same,
+      rows: Object.keys(ICONS).filter(k => ICONS[k].length !== 11 || ICONS[k].some(r => r.length !== 11 || /[^X.]/.test(r))), byIndex: I.goodIcon(0) === I.goodIcon(I.goods()[0]) && I.classIcon(0) === I.classIcon(I.classes()[0]), none: I.goodIcon("no such good") + I.classIcon("nobody") + I.leverIcon("No lever") };
+  });
+  check('every good has a mark', second.goods.length === 0, second.goods);
+  check('every class has a mark', second.classes.length === 0, second.classes);
+  check('every lever has a mark', second.levers.length === 0, second.levers);
+  check('no two of the ' + second.n + ' share a drawing', second.same.length === 0, second.same);
+  check('every mark is drawn on the 11 by 11 grid', second.rows.length === 0, second.rows);
+  check('a mark is found by index as by name, and a thing without one gives nothing', second.byIndex && second.none === '', second);
+  // ---- the third set: the laws' questions and the buildings
+  const third = await p.evaluate(() => { const I = window.strataIcons, F = window.__strata.frame(); const groups = [...new Set((F.seat.laws || []).map(l => l[10]).filter(Boolean))], works = ["Farm", "Fuel works", "Mine", "Weaving mill", "Forge", "Arsenal", "Atelier", "Archive", "Granary", "Road", "Port", "Workshop quarter", "School", "Fort", "Waterworks"]; return { groups: groups.length, nolaw: groups.filter(g => !I.lawIcon(g)), noworks: works.filter(w => !I.worksIcon(w)) }; });
+  check('every question the laws answer has a mark (' + third.groups + ')', third.groups >= 8 && third.nolaw.length === 0, third.nolaw);
+  check('every building has a mark', third.noworks.length === 0, third.noworks);
+  // ---- item 525: what a good is made from and goes into
+  const chain = await p.evaluate(() => { const I = window.strataIcons, C = I.chain(); return { missing: I.goods().filter(g => !C[g]), loose: Object.keys(C).filter(k => C[k].from.concat(C[k].into).some(x => !C[x])), unsaid: Object.keys(C).filter(k => !(C[k].from.length || C[k].of) || !C[k].to), marks: I.goods().map(g => (I.chainMarks(g).match(/<svg/g) || []).length), tools: I.chainHTML('good:tools'), other: I.chainHTML('treasury') }; });
+  check('every good says what it is made from and what it goes into', !chain.missing.length && !chain.loose.length && !chain.unsaid.length, chain);
+  check('tools are made from ore and fuel, and the methods\' draws are the engine\'s own figures', /Made from[\s\S]*good:ore[\s\S]*good:fuel[\s\S]*Goes into/.test(chain.tools) && /<b>0\.\d+<\/b>/.test(chain.tools), chain.tools);
+  check('a figure that is no good has no such lines', chain.other === '', chain.other);
+  check('the row of marks shows a good between what it eats and what eats it (' + chain.marks.join('') + ')', chain.marks[4] === 3 && chain.marks[1] === 3 && chain.marks[0] === 0, chain.marks);
+  await p.evaluate(() => window.strataPanel.open('realm', 'market')); await p.waitForSelector('table.goods .tt[data-t="good:tools"]', { timeout: 5000 });
+  const gi = await p.$$eval('table.goods td.gi', xs => xs.map(x => x.querySelector('svg.ic') ? x.querySelector('svg.ic').dataset.ic : x.textContent));
+  check('the market\'s table shows each good\'s own mark', gi.length >= 8 && gi.slice(0, 8).every(x => /^(good:|food store|tools)/.test(x)), gi);
+  await p.hover('table.goods .tt[data-t="good:tools"]'); await p.waitForSelector('.tip .chain', { timeout: 3000 });
+  const tip = await p.$eval('.tip', x => ({ rows: x.querySelectorAll('.chrow').length, head: !!x.querySelector('h4 svg.ic'), linked: [...x.querySelectorAll('.chain .tt')].map(t => t.dataset.t) }));
+  check('a good\'s tooltip carries the two lines, and the goods in them open their own', tip.rows === 2 && tip.head && tip.linked.join() === 'good:ore,good:fuel', tip);
+  await p.keyboard.press('Escape'); await p.evaluate(() => window.strataPanel.close());
   check('no page errors', errs.length === 0, errs);
   await b.close(); process.exit(failed ? 1 : 0);
 })();
