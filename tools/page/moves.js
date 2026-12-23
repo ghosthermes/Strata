@@ -1,4 +1,4 @@
-// Page test: the map shows what the engine moved (items 531, 532, 640 and 641; Raven, 17 Dec 2026: the fronts
+// Page test: the map shows what the engine moved (items 531, 532, 640, 641 and 731; Raven, 17 Dec 2026: the fronts
 // and views "don't really move or visually indicate gameplay or trends of systems. its just fuzzy
 // smoke"). A front at rest raises no smoke; a line the engine has pushed stands inside the pushed
 // side's land, over crossed ground; a view of a figure says which way each land went over the year.
@@ -57,6 +57,26 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const flow2 = await p.evaluate(() => [window.__strata.flow(), window.__strata.tradeT()]);
   await p.keyboard.press('Space');
   check('with the clock running they travel', flow2[1] > flow1[1] && flow2[0] > 0, [flow1, flow2]);
+  // the movers' clock reads time, not frames: dragging the map does not speed them up (731)
+  await p.evaluate(() => document.querySelectorAll('#card').forEach(c => c.hidden = true));
+  await p.selectOption('#overlay', 'realm');
+  const running = () => p.evaluate(() => document.querySelector('#clock').dataset.run === '1');
+  const start = async () => { await p.evaluate(() => document.querySelectorAll('#card').forEach(c => c.hidden = true)); if (!(await running())) { await p.keyboard.press('Space'); await p.waitForTimeout(300); } };
+  // (a card may stop the clock while a rate is being read: such a reading is thrown away and taken again)
+  const clockRate = async drag => {
+    for (let tries = 0; tries < 6; tries++) {
+      await start();
+      const t0 = await p.evaluate(() => [window.__strata.tradeT(), performance.now()]);
+      if (drag) { await p.mouse.move(1100, 500); await p.mouse.down(); for (let k = 0; k < 90; k++) { await p.mouse.move(1100 + 80 * Math.sin(k / 6), 500 + 50 * Math.cos(k / 7)); await p.waitForTimeout(12); } await p.mouse.up(); }
+      else await p.waitForTimeout(1500);
+      const t1 = await p.evaluate(() => [window.__strata.tradeT(), performance.now()]);
+      if (await running()) return (t1[0] - t0[0]) / ((t1[1] - t0[1]) / 1000);
+    }
+    return -1;
+  };
+  const atRest = await clockRate(false), dragged = await clockRate(true);
+  if (await running()) await p.keyboard.press('Space');
+  check('dragging the map does not speed the movers up (' + atRest.toFixed(2) + ' at rest, ' + dragged.toFixed(2) + ' dragged)', atRest > 0 && Math.abs(dragged / atRest - 1) < 0.2, [atRest, dragged]);
   check('no script errors', errs.length === 0, errs);
   await b.close();
   process.exit(failed ? 1 : 0);
