@@ -135,5 +135,67 @@
     const say = (c.from.length ? "made from " + c.from.join(" and ") : "") + (c.from.length && c.into.length ? "; " : "") + (c.into.length ? "goes into " + c.into.join(" and ") : "");
     return '<span class="chmarks" role="img" aria-label="' + esc(say) + '" title="' + esc(n + ": " + say) + '">' + c.from.map(x => icon("good:" + x)).join("") + (c.from.length ? '<i>▸</i>' : "") + icon("good:" + n) + (c.into.length ? '<i>▸</i>' : "") + c.into.map(x => icon("good:" + x)).join("") + "</span>";
   }
+  // ---------- plates: marks with depth (item 725) ----------
+  // Raven, 22 Dec, on the Build page's tiles beside Victoria 3's: "the buildings buttons look a
+  // little bare", and "i'd like you to aesthetically incorporate the depth and salience of the
+  // vic3 icons". Thesis: the one-ink marks are Strata's hand, and colour is kept for data.
+  // Counter: a building is a thing in the world, not a figure; a flat glyph on a button gives
+  // the eye nothing to land on, and fifteen of them in one ink read as one grey row. Synthesis:
+  // the one-ink marks stay wherever a mark stands in a line of text or beside a figure; a thing
+  // that is a button's whole face gets a plate: the same pixel hand on a 15 by 15 grid, drawn in
+  // its materials (brick, timber, stone, iron), lit from the upper left, edged in the dark, and
+  // seated on a framed ground tinted by its kind. Nothing is a picture file and no colour is
+  // written here: every material and ground is mixed from the theme's own palette, so a plate
+  // changes with the pack. Light comes of the drawing, not of a table: a cell open to the top
+  // or left is lit, one open to the bottom or right is in shade.
+  const MATTER = { bone: "var(--fg)", stone: "color-mix(in srgb, var(--dim) 72%, var(--blue))", brick: "var(--red)", wood: "color-mix(in srgb, var(--orange) 58%, var(--bg))", wood2: "color-mix(in srgb, var(--orange) 36%, var(--bg))", gold: "var(--yellow)", fire: "var(--orange)", coal: "color-mix(in srgb, var(--gray) 50%, var(--deep))", metal: "color-mix(in srgb, var(--blue) 42%, var(--gray))", water: "var(--blue)", leaf: "var(--growth)", plum: "var(--purple)" };
+  const TONE = [c => "color-mix(in srgb, " + c + " 70%, #fff)", c => c, c => "color-mix(in srgb, " + c + " 58%, #000)"];
+  // [materials of X, A and B, the ground's tint (leaf: of the land, plum: manufacture, sea: the realm's works), the drawing]. W is a dark opening.
+  const PLATES = {
+    "Farm": [{X: "bone", A: "brick", B: "gold"}, "leaf", ["...............", ".......X.......", ".....XXXXX.....", "...XXXXXXXXX...", "..XXXXXXXXXXX..", "..AAAAAAAAAAA..", "..AAAAXXXAAAA..", "..AAAAXWXAAAA..", "..AAAAAAAAAAA..", "..AAXXXXXXXAA..", "..AAXWWXWWXAA..", "BBAAXWWXWWXAA..", "BBBAXWWXWWXAABB", "BBBAXWWXWWXABBB", "..............."]],
+    "Fuel works": [{X: "wood", A: "fire", B: "coal"}, "leaf", [".......A.......", "......AAA......", ".......A.......", "......XXX......", "......X.X......", ".....XXXXX.....", ".....X.X.X.....", "....XXXXXXX....", "....X..X..X....", "...XXXXXXXXX...", "...X...X...X...", "..XXXXXXXXXXX..", "..X....X....X..", ".BBBBBBBBBBBBB.", "..............."]],
+    "Mine": [{X: "stone", A: "wood", B: "metal"}, "leaf", ["...............", ".......X.......", "......XXX......", ".....XXXXX.....", "....XXXXXXX..X.", "...XXXXXXXXXXXX", "..XXXXXXXXXXXXX", ".XXXXAAAAAXXXXX", ".XXXXAWWWAXXXXX", "XXXXXAWWWAXXXXX", "XXXXXAWWWAXXXXX", "XXXXXAWWWAXXXXX", "......BBB......", ".....BBBBB.....", "......W.W......"]],
+    "Weaving mill": [{X: "bone", A: "brick", B: "gold"}, "plum", ["............X..", "............X..", "...X...X....X..", "..XX..XX..XXX..", ".XXX.XXX.XXXX..", "XXXXXXXXXXXXXX.", "AAAAAAAAAAAAAA.", "ABBABBABBABBAA.", "ABBABBABBABBAA.", "AAAAAAAAAAAAAA.", "ABBABBAWWABBAA.", "ABBABBAWWABBAA.", "AAAAAAAWWAAAAA.", "...............", "..............."]],
+    "Forge": [{X: "metal", A: "fire", B: "wood"}, "plum", ["...............", "..A.......A....", "....A...A......", "......A........", "XXXXXXXXXXX....", ".XXXXXXXXXXXXX.", "..XXXXXXXXXXX..", "....XXXXXXX....", ".....XXXXX.....", ".....XXXXX.....", "....XXXXXXX....", "...XXXXXXXXX...", "..BBBBBBBBBBB..", "..BBBBBBBBBBB..", "..............."]],
+    "Arsenal": [{X: "metal", A: "fire", B: "wood"}, "plum", ["...............", "...............", "..........XXX..", "........XXXXX..", "......XXXXXX...", "....XXXXXXX....", "..XXXXXXXX.....", ".XXXXXXBBB.....", ".XXXXXBBBBB....", "..XXXBBWBBB....", ".....BBBBBB.WW.", "......BBBB.WWWW", "...........WWWW", "............WW.", "..............."]],
+    "Atelier": [{X: "gold", A: "plum", B: "bone"}, "plum", ["...............", "....XXXXXXX....", ".....XXXXX.....", "......XXX......", ".....XXXXX.....", "...XXXXXXXXX...", "..XXXXXXXXXXX..", "..AAAAAAAAAAA..", "..XXAXXAXXAXX..", "..AAAAAAAAAAA..", "..XXXXXXXXXXX..", "...XXXXXXXXX...", "....XXXXXXX....", ".....XXXXX.....", "....XXXXXXX...."]],
+    "Archive": [{X: "wood", A: "wood2", B: "bone"}, "plum", ["...............", ".XXXXXXXXXXXXX.", ".XAAAAAAAAAAAX.", ".XABBBAAABBBAX.", ".XAAAWAAAAWAAX.", ".XXXXXXXXXXXXX.", ".XAAAAAAAAAAAX.", ".XABBBAAABBBAX.", ".XAAAWAAAAWAAX.", ".XXXXXXXXXXXXX.", ".XAAAAAAAAAAAX.", ".XABBBAAABBBAX.", ".XAAAWAAAAWAAX.", ".XXXXXXXXXXXXX.", ".XX.........XX."]],
+    "Granary": [{X: "bone", A: "brick", B: "gold"}, "sea", [".......A.......", "......AAA......", "....AAAAAAA....", "..AAAAAAAAAAA..", ".AAAAAAAAAAAAA.", "...XXXXXXXXX...", "...XXXXXXXXX...", "...XXXXWXXXX...", "...XXXXXXXXX...", "...XXXXXXXXX...", "...XXXWWWXXX...", "...XXXWWWXXX.B.", ".BBXXXWWWXXXBBB", "BBBBXXWWWXXBBBB", "..............."]],
+    "Road": [{X: "stone", A: "leaf", B: "bone"}, "sea", ["...............", "...............", "......XXX......", "......XBX......", ".....XXXXX.....", ".....XXBXX.....", "....XXXXXXX....", "AA..XXXBXXX..AA", "AAAXXXXXXXXXAAA", "AAAXXXXBXXXXAAA", "AAXXXXXBXXXXXAA", "AAXXXXXXXXXXXAA", "AXXXXXXBXXXXXXA", "AXXXXXXBXXXXXXA", "XXXXXXXBXXXXXXX"]],
+    "Port": [{X: "metal", A: "water", B: "bone"}, "sea", ["......XXX......", ".....XX.XX.....", "......XXX......", ".......X.......", "....XXXXXXX....", ".......X.......", ".......X.......", ".X.....X.....X.", "XXX....X....XXX", ".XX....X....XX.", "..XX...X...XX..", "AAAXXXXXXXXXAAA", ".AAAAXXXXXAAAA.", "AAA.AAAAAAA.AAA", "..............."]],
+    "Workshop quarter": [{X: "brick", A: "bone", B: "wood"}, "sea", ["...............", "..........XX...", "...X......XX...", "..XXX....XXXX..", ".XXXXX..XXXXXX.", "XXXXXXXXXXXXXXX", ".AAAAAAAAAAAAA.", ".AWWAAAAAAWWWA.", ".AWWAAAAAAWWWA.", ".AAAAAAAAAAAAA.", ".AAAABBBBAAAAA.", ".AWWABWWBAAWWA.", ".AWWABWWBAAWWA.", ".AAAABWWBAAAAA.", "..............."]],
+    "School": [{X: "bone", A: "brick", B: "gold"}, "sea", [".......A.......", "......AAA......", "......XBX......", "......XBX......", "...AAAAAAAAA...", "..AAAAAAAAAAA..", ".AAAAAAAAAAAAA.", ".XXXXXXXXXXXXX.", ".XWWXXWWWXXWWX.", ".XWWXXWWWXXWWX.", ".XXXXXXXXXXXXX.", ".XXXXXWWWXXXXX.", ".XWWXXWWWXXWWX.", ".XXXXXWWWXXXXX.", "..............."]],
+    "Fort": [{X: "stone", A: "brick", B: "wood"}, "sea", [".......BAAA....", ".......BAAA....", ".......B.......", "XX.XX.XXX.XX.XX", "XX.XX.XXX.XX.XX", "XXXXXXXXXXXXXXX", ".XXXXXXXXXXXXX.", ".XXXWXXXXXWXXX.", ".XXXWXXXXXWXXX.", ".XXXXXXXXXXXXX.", ".XXXXXWWWXXXXX.", ".XXXXWWWWWXXXX.", ".XXXXWWWWWXXXX.", "XXXXXWWWWWXXXXX", "..............."]],
+    "Waterworks": [{X: "stone", A: "water", B: "bone"}, "sea", ["...............", "...............", "AAAAAAAAAAAAAAA", "XXXXXXXXXXXXXXX", "XXXXXXXXXXXXXXX", "XX.....XX....AA", "X.......X....AA", "X.......X.....A", "X.......X....AA", "X.......X....AA", "X.......X...AAA", "X.......X..AAAA", "XX.....XXAAAAAA", "AAAAAAAAAAAAAAA", ".AAA.AAAAA.AAA."]],
+  };
+  const PLATE_SVG = {};
+  const runs = (cells, o) => { let d = ""; cells.sort((a, b) => a[1] - b[1] || a[0] - b[0]); for (let i = 0; i < cells.length;) { let j = i; while (j + 1 < cells.length && cells[j + 1][1] === cells[i][1] && cells[j + 1][0] === cells[j][0] + 1) j++; const w = j - i + 1; d += "M" + (cells[i][0] + o) + " " + (cells[i][1] + o) + "h" + w + "v1h-" + w + "z"; i = j + 1; } return d; };
+  // a plate as inline SVG; "" where none is drawn, so a caller can fall back to the one-ink mark
+  function plate(key, name) {
+    const P = PLATES[key]; if (!P) return "";
+    if (!PLATE_SVG[key]) {
+      const [mat, ground, rows] = P, n = rows.length, o = 2, S = n + 2 * o, at = (x, y) => y >= 0 && y < n && x >= 0 && x < n && rows[y][x] !== "." ? rows[y][x] : "";
+      const groups = {}, edge = [], put = (k, x, y) => (groups[k] = groups[k] || []).push([x, y]);
+      for (let y = -1; y <= n; y++) for (let x = -1; x <= n; x++) {
+        const c = at(x, y);
+        if (!c) { if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1) || at(x + 1, y + 1)) edge.push([x, y]); continue; }
+        if (c === "W") { put("W", x, y); continue; }
+        const open = (dx, dy) => { const q = at(x + dx, y + dy); return !q || q === "W"; };
+        put(c + (open(0, -1) ? 0 : open(0, 1) ? 2 : open(-1, 0) ? 0 : open(1, 0) ? 2 : 1), x, y);
+      }
+      const G = "var(--" + (ground === "leaf" ? "growth" : ground === "plum" ? "purple" : "blue") + ")", fill = (c, d) => d ? '<path style="fill:' + c + '" d="' + d + '"/>' : "";
+      let h = fill("color-mix(in srgb, " + G + " 30%, var(--panel))", "M0 0h" + S + "v" + S + "h-" + S + "z")
+        + fill("color-mix(in srgb, " + G + " 44%, var(--panel))", "M1 1h" + (S - 2) + "v" + Math.round(S * 0.42) + "h-" + (S - 2) + "z")                       // the sky's half, lighter
+        + fill("color-mix(in srgb, " + G + " 20%, var(--deep))", "M1 " + (S - 4) + "h" + (S - 2) + "v3h-" + (S - 2) + "z")                                      // the ground it stands on
+        + fill("color-mix(in srgb, #000 62%, transparent)", runs(edge, o));                                                                                    // the dark edge, heavier below right
+      Object.keys(groups).sort().forEach(k => { h += fill(k === "W" ? "color-mix(in srgb, var(--deep) 70%, #000)" : TONE[+k[1]](MATTER[mat[k[0]]] || "var(--fg)"), runs(groups[k], o)); });
+      h += fill("color-mix(in srgb, var(--fg) 34%, transparent)", "M0 0h" + S + "v1h-" + (S - 1) + "v" + (S - 1) + "h-1z")                                      // the frame, lit above and left
+        + fill("color-mix(in srgb, #000 55%, transparent)", "M" + (S - 1) + " 1h1v" + (S - 1) + "h-" + S + "v-1h" + (S - 1) + "z");
+      PLATE_SVG[key] = [S, h];
+    }
+    const [S, h] = PLATE_SVG[key];
+    return '<svg class="pl" data-pl="' + esc(key) + '" viewBox="0 0 ' + S + " " + S + '" shape-rendering="crispEdges"' + (name ? ' role="img" aria-label="' + esc(name) + '"' : ' aria-hidden="true"') + ">" + h + "</svg>";
+  }
+  const worksPlate = (b, name) => plate(b, name);
   // for the page test (tools/page/icons.js)
-  window.strataIcons = { icon, goodIcon, classIcon, leverIcon, lawIcon, worksIcon, chainHTML, chainMarks, chain: () => GOOD_CHAIN, marks: () => ICONS, goods: () => world.goods || [], classes: () => CLASSES, levers: () => Object.keys(STEPS) };
+  window.strataIcons = { icon, goodIcon, classIcon, leverIcon, lawIcon, worksIcon, plate, worksPlate, plates: () => PLATES, theme: n => applyTheme(n), themes: () => Object.keys(PACKS), chainHTML, chainMarks, chain: () => GOOD_CHAIN, marks: () => ICONS, goods: () => world.goods || [], classes: () => CLASSES, levers: () => Object.keys(STEPS) };
