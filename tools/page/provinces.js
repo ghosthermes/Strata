@@ -42,7 +42,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
     ok(box && box.rows.every(r => r.name.length > 0 && /\d/.test(r.fig)), 'names in the name ink, people as figures');
     ok(box && /laws and levers run in \d+ of \d+/.test(box.badges[0] || ''), `figures lead (${box && box.badges.join(' · ')})`);
     ok(box && box.wide, 'the rows fit the panel');
-    if (mixed) ok(box && box.badges.length === 2 && /% of the people outside them/.test(box.badges[1]), `a realm with a province under another order says how many people stand outside (${box && box.badges[1]})`);
+    if (mixed) ok(box && box.badges.length === 2 && /% of the people outside your laws/.test(box.badges[1]), `a realm with a province under another order says how many people stand outside (${box && box.badges[1]})`);
     else console.log('--   no seat on the list holds a province under another order on this engine: the orange rows were not read');
     // a row's name opens that province
     const far = box.rows.find(r => r.i !== want.seat);

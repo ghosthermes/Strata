@@ -219,7 +219,7 @@
         '<span class="rbadge" style="--c:' + C(on ? "green" : "orange") + '">' + (on ? "your laws run" : "outside your laws") + "</span>" +
         '<b class="fig">' + Math.round(r[2]).toLocaleString() + "</b></div>"; };
     return '<div class="provs" data-provs="' + runs.length + "," + all.length + '"><h3>Provinces</h3><div class="rbadges"><span class="rbadge" style="--c:' + C(outside ? "orange" : "green") + '">laws and levers run in <b class="fig">' + runs.length + "</b> of <b class=\"fig\">" + all.length + "</b></span>" +
-      (outside ? '<span class="rbadge" style="--c:' + C("orange") + '"><b class="fig">' + Math.round(100 * all.filter(i => !F.r[i][14]).reduce((a, i) => a + F.r[i][2], 0) / Math.max(1, all.reduce((a, i) => a + F.r[i][2], 0))) + "%</b> of the people outside them</span>" : "") + "</div>" +
+      (outside ? '<span class="rbadge" style="--c:' + C("orange") + '"><b class="fig">' + Math.round(100 * all.filter(i => !F.r[i][14]).reduce((a, i) => a + F.r[i][2], 0) / Math.max(1, all.reduce((a, i) => a + F.r[i][2], 0))) + "%</b> of the people outside your laws</span>" : "") + "</div>" +
       '<div class="provlist">' + all.map(row).join("") + "</div>" +
       '<details class="rread" data-dk="provinces"><summary><span>The reading</span></summary><div>' + rich("Your laws and levers run where your order rules. A province of the realm that lives under another order keeps that order's ways, and no bill passed at the seat reaches it until it takes up your order.") + "</div></details></div>";
   }
