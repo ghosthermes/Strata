@@ -212,7 +212,7 @@
     // drawn or sent, the card only reads the same plane at a new angle. reView draws the layers
     // again when the turning rests, to set the marks upright.)
     const stretch = PJ.mode === 2 ? Math.min(4, 1 / Math.max(0.2, Math.cos(PJ.lat0))) : 1, cap = Math.min(PJ.maxTex || 4096, 4096) / dpr;
-    const v0 = x0 - 4, w0 = y0 - 4, v1 = x1 + 4, w1 = y1 + 4, K = PJ.keep;
+    const v0 = x0 - 4, w0 = y0 - 4, v1 = x1 + 4, w1 = y1 + 4, K = PJ.keep, seen = [x0, y0, x1, y1];
     // (item 844; Raven, 23 Dec: "the globe still extreme flickers if you move it for more than like
     // a couple seconds with wasd. it flickers on mouse drag too". On held keys the kept box ran
     // out six or seven times a second, and each time a frame stood still and every layer was drawn
@@ -246,10 +246,11 @@
       wrapView(); PJ.uRef = [vx + ref[0], vy + ref[1]]; PJ.ref = PJ.uRef.slice();
       // (the box the card still reads is now seen from a plane that may have stepped a whole copy along)
       if (PJ.show) { PJ.show.dx -= vx - bx; PJ.show.dy -= vy - by; }
+      seen[0] += vx - bx; seen[2] += vx - bx; seen[1] += vy - by; seen[3] += vy - by;
       PJ.shift = PJ.shift || [0, 0]; PJ.shift[0] -= vx - bx; PJ.shift[1] -= vy - by;   // (where the first plane's corner now lies)
       PJ.keep = { x0: x0 + vx - bx, y0: y0 + vy - by, x1: x1 + vx - bx, y1: y1 + vy - by, cw: cwP, S: PJ.S, mode: PJ.mode, sw: PJ.sw, sh: PJ.sh, dpr, roomy, lx: PJ.lead[0], ly: PJ.lead[1] };
     }
-    PJ.kept = kept;
+    PJ.kept = kept; PJ.seen = seen;
     PJ.pbw = Math.ceil((x1 - x0) * cw); PJ.pbh = Math.ceil((y1 - y0) * cw);
     mapBW = PJ.pbw; mapBH = PJ.pbh;
     ox = mapBW / 2 - vx * cw; oy = mapBH / 2 - vy * chh;
@@ -260,7 +261,7 @@
     // (the layers are drawn for the new box on the next frame: until then the old picture stays)
     // (the layers are drawn for the new box over the next frames: until they are whole the card reads the old ones)
     const bk = [cw, ox, oy, mw, mh, PJ.uRef[0] - PJ.ref[0]].join("|") + (kept ? "" : "|" + (PJ.cuts = (PJ.cuts || 0) + 1));
-    if (!kept) { PJ.boxKey = bk; if (PJ.show && !PJ.pend) PJ.pend = performance.now(); PJ.boxes = (PJ.boxes || 0) + 1; }
+    if (!kept) { PJ.boxKey = bk; if (!PJ.pend) PJ.pend = performance.now(); PJ.boxes = (PJ.boxes || 0) + 1; }   // (the first box too: nothing is painted until its layers are whole)
     document.body.classList.toggle("zoomed", PJ.S > pjSmin() * 1.001);
     PJ.dirty = kept ? (PJ.dirty | 16) : 31;   // (bit 16: paint, with no layer to send)
   }
@@ -274,6 +275,11 @@
     pjClamp();
   }
   // the new box's layers are whole: the card takes them all at the next paint
+  // does the box the card still reads hold all the screen shows?
+  function pjCovered() {
+    const B = PJ && PJ.show, s = PJ && PJ.seen; if (!B || !s) return false;
+    return (-B.ox) / B.cw - B.dx <= s[0] && (-B.oy) / B.cw - B.dy <= s[1] && (B.pbw - B.ox) / B.cw - B.dx >= s[2] && (B.pbh - B.oy) / B.cw - B.dy >= s[3];
+  }
   function pjReady() { if (PJ && PJ.pend) { PJ.pend = 0; PJ.dirty = 31; } }
   function pjZoom(f, px, py) {
     const S0 = PJ.S; PJ.S *= f; pjClamp(); if (PJ.S === S0 || px == null || PJ.mode === 0) return;
@@ -667,6 +673,8 @@ void main() {
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
     const src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    // (?bench: a start sheet sent while it still holds the box before: the wrong lands for a frame, item 845)
+    if (BENCH && !PJ.pend && PJ.dirty & 2 && sea && document.body.classList.contains("plate") && PLATE.view !== ox + "|" + oy + "|" + cw) PJ.early = (PJ.early || 0) + 1;
     if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); if (BENCH) { PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; } });
     if (PJ.pend) PJ.dirty &= 15; else { PJ.dirty = 0; PJ.show = B; }   // (layers that wait for their box stay owed)
     gl.useProgram(G.pB); const u = G.uB, c3 = n => hex(C(n)).map(v => v / 255);
@@ -897,7 +905,9 @@ void main() {
     // (the turning has rested: the layers are drawn for the new angle, item 843, in a box cut close again if the turn's was a roomy one)
     if (pjOn() && PJ.rest && --PJ.rest === 0) { if (PJ.keep && PJ.keep.roomy) { PJ.cut = 1; reView(); } else mapSoon(); }
     if (pjOn() && PJ.pend && performance.now() - PJ.pend > PJ_WAIT) pjReady();   // (a box that will not come whole is shown as it stands)
-    if (pjOn() && (PJ.pend ? PJ.dirty & 16 : PJ.dirty)) pjPaint();
+    // (while a new box is drawn the old one is read at the new angle and scale; where it no longer holds all the
+    // screen shows, as after a zoom outward, the picture is left as it stands for the frame or two the new one takes)
+    if (pjOn() && (PJ.pend ? PJ.dirty & 16 && pjCovered() : PJ.dirty)) pjPaint();
   }
   requestAnimationFrame(pjFrame);
   // Turn the projection on (globe, plain, mercator) or off (""): the view carries over, the
@@ -922,7 +932,7 @@ void main() {
     return true;
   }
   if (BENCH) BENCH.projWait = ms => { PJ_WAIT = ms; };
-  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
+  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
   if (BENCH) BENCH.sky = () => { skyBuild(); const c = document.createElement("canvas"); c.width = SKY.w; c.height = SKY.h; const o = new Uint8ClampedArray(SKY.w * SKY.h * 4), [f, bd, ll, nn] = SKY.px; for (let i = 0; i < o.length; i++) o[i] = (i & 3) === 3 ? 255 : Math.max(Math.min(255, f[i] + bd[i]), ll[i], nn[i]); c.getContext("2d").putImageData(new ImageData(o, SKY.w, SKY.h), 0, 0); return c.toDataURL(); };
   if (BENCH) BENCH.projSet = n => { VIEW.proj = n; return pjSet(n); };
   // a tile's centre on the screen (CSS pixels in the box), or null

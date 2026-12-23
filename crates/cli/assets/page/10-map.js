@@ -44,7 +44,10 @@
   // refresh, so the pan stutters. Synthesis: the view itself moves at once (taps and the next
   // move read it), and the drawing waits for the next frame, once however many moves came.
   let viewDue = 0;
-  const mapSoon = () => { if (!viewDue) viewDue = requestAnimationFrame(() => { viewDue = 0; drawMap(); placeShade(); if (PJ && !gLate) pjReady(); }); };
+  const mapSoon = () => { if (!viewDue) viewDue = requestAnimationFrame(() => { viewDue = 0; drawMap(); placeShade();
+    // (a projected map's new box is shown when its ground is whole; at once, coarse squares and all, when the box before it
+    // no longer covers the screen, as after a zoom outward; and never before the start sheet is painted for it: items 844, 845)
+    if (PJ && !gPlate && (!gLate || !pjCovered())) pjReady(); }); };
   function reView() {
     const bw = mapBW, bh = mapBH; if (!W || bw < 8) return;
     view(bw, bh); lastSpark = 0; tipCell = -2;

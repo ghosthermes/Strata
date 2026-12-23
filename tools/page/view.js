@@ -8,7 +8,8 @@
 const path=require('path');const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();let bad=0;const ok=(g,w)=>{console.log((g?'ok   ':'FAIL ')+w);if(!g)bad++};
 const p=await b.newPage({viewport:{width:1280,height:720}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.goto('file://'+path.resolve(__dirname,'../../out/game/strata.html')+'?bench');await p.waitForSelector('#begin',{timeout:60000});await p.click('#begin');await p.waitForTimeout(500);
+await p.goto('file://'+path.resolve(__dirname,'../../out/game/strata.html')+'?bench');await p.waitForSelector('#begin',{timeout:60000});
+await p.click('#begin');await p.waitForTimeout(500);
 for(let i=0;i<4&&!(await p.$eval('#card',c=>c.hidden));i++){const go=await p.$('#card #goon');if(go)await go.click().catch(()=>{});else await p.keyboard.press('Escape');await p.waitForTimeout(200)}
 const ck=await p.evaluate(()=>STRATA_BENCH.pjCheck());
 ok(ck.worst<0.006&&ck.back<1e-6,`the unfolding matches the engine's tile points (worst ${ck.worst.toFixed(4)}) and runs back to the same tile (${ck.back.toExponential(1)})`);
@@ -104,5 +105,15 @@ ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('strata-view')).proj==='
 await p.click('#vw-back');await p.waitForSelector('#set-back');await p.click('#set-back');await p.waitForSelector('#continue');await p.click('#continue');
 await p.waitForFunction(()=>{const P=STRATA_BENCH.proj();return P.on&&P.mode===0&&P.frames>0},null,{timeout:120000}).then(()=>ok(true,'the continued game opens as a globe'),()=>ok(false,'the continued game opens as a globe'));
 await p.evaluate(()=>STRATA_BENCH.projSet(''));
+// item 845 (Raven, 23 Dec, with a recording of the start screen: "globe still flickers particularly on zooms and motion. sometimes
+// looks like the wrap inverts"): the start sheet is painted a frame after the map, and was sent to the card under the new box
+// while it still held the old one, so for a frame the globe showed other lands at another size
+{const cx=await b.newContext({viewport:{width:1280,height:720}}),p=await cx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+path.resolve(__dirname,'../../out/game/strata.html')+'?bench');await p.waitForSelector('#begin',{timeout:60000});await p.waitForTimeout(600);await p.evaluate(()=>STRATA_BENCH.projSet('globe'));await p.waitForTimeout(2500);
+ const m=await (await p.$('#map')).boundingBox();await p.mouse.move(m.x+m.width/2,m.y+m.height/2);const a=await p.evaluate(()=>STRATA_BENCH.proj());
+ for(const d of [-300,-300,-300,300,300,300,300]){await p.mouse.wheel(0,d);await p.waitForTimeout(700)}
+ await p.mouse.down();for(let k=1;k<=10;k++)await p.mouse.move(m.x+m.width/2+k*12,m.y+m.height/2);await p.mouse.up();await p.waitForTimeout(2500);
+ const z=await p.evaluate(()=>STRATA_BENCH.proj());
+ ok(z.boxes-a.boxes>=5&&z.early===0&&!z.pend,'start screen globe: through zooms and a turn the sheet is never sent under a box it was not painted for ('+(z.boxes-a.boxes)+' boxes, '+z.early+' early)');
+ await p.close()}
 ok(!errs.length,'no page errors '+errs.join(';'));
 await b.close();process.exit(bad?1:0)})();

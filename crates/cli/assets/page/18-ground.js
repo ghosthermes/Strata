@@ -367,7 +367,7 @@
   // lay the ground into the shade canvas, which now spans the box; a few milliseconds of new
   // squares a frame (6, so a frame with new squares still fits in one screen refresh), the rest
   // the next frame, with the coarse world under them meanwhile
-  let gPending = 0, gLate = false;
+  let gPending = 0, gLate = false, gPlate = false;
   const GB_STAT = { built: 0, buildMs: 0, worstBuild: 0, holes: 0, draws: 0, drawMs: 0, worstDraw: 0 };
   // ?bench: where the view stands and what the ground has cost, for tools/page/perf.js
   if (BENCH) BENCH.view = () => ({ loops: LOOP, W, H, vx, vy, zoom, cw, ox, oy, chunks: GR ? GR.chunks.size : 0, ...GB_STAT });
@@ -381,6 +381,8 @@
     const g = shx; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
     g.fillStyle = "#1d2021"; g.fillRect(0, 0, shc.width, shc.height);
     const plate = GL === "terrain" && plateOn(); document.body.classList.toggle("plate", plate);
+    // (item 845: the sheet is painted a frame later, so until it is a projected map's new box is not whole)
+    gPlate = plate;
     if (plate) { plateSoon(); SEA_GL.cv.style.display = ""; return; }
     const want = cw * dpr, s = LADDER.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a, 1), n = Math.ceil(CH / s), k = want / s;
     const ncx = Math.ceil(W / n), ncy = Math.ceil(H / n), t0 = performance.now();
@@ -985,7 +987,7 @@ void main(){
   }
   // (asked for by every drawing of the map; painted once a frame at most, and not at all when the
   // view, the sheet's size, the pick, the hover, the realms and the pack are as they were painted)
-  function plateSoon() { if (!PLATE.raf) PLATE.raf = requestAnimationFrame(() => { PLATE.raf = 0; if (plateOn() && GL === "terrain") platePaint(); }); }
+  function plateSoon() { if (!PLATE.raf) PLATE.raf = requestAnimationFrame(() => { PLATE.raf = 0; if (plateOn() && GL === "terrain") { platePaint(); if (gPlate) { gPlate = false; if (PJ && !viewDue) pjReady(); } } }); }
   function platePaint() {
     const S = SEA_GL, gl = S.gl, cv = S.cv, dpr = window.devicePixelRatio || 1, t0 = BENCH ? performance.now() : 0;
     const was = [ox, oy, cw, shc.width, shc.height, F.seat ? F.seat.polity : -1, PLATE.hover, PLATE.boil, theme, F.r.map(x => x[1] + "." + x[0]).join(",")].join("|");
