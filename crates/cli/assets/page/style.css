@@ -1284,3 +1284,6 @@ svg.ic { filter: var(--mark-drop); }
 .warsfar > div { display: flex; justify-content: space-between; align-items: baseline; gap: 0.2em 0.6em; flex-wrap: wrap; padding: 0.2em 0; border-bottom: 1px dotted var(--line); }
 .warsfar > div:last-child { border-bottom: 0; }
 .side .law .rbadge, .warsfar .rbadge { white-space: nowrap; }
+/* Movements (item 554): what a cause wants on a badge; its grievance as a bar with the easing line marked */
+.rbadge.wants { white-space: normal; } .rbadge.wants > small { color: var(--dim); font-size: 0.85em; margin-right: 0.2em; } .rbadge.wants .linkish { font: inherit; }
+.meter2.griev .gbar { position: relative; } .meter2.griev .gbar > u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--fg-hi, #fff); box-shadow: 0 0 0 1px var(--ink, #000); }
