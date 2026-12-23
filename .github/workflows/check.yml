@@ -129,7 +129,10 @@ jobs:
           key: cargo-page-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
       # Item 220: the built page is played as a player plays it. Smoke opens every page; pacing
       # plays three eras for 40 years at speed 5 and holds the stops a decade in its band
-      # (tools/page/pacing-budget.json). The other page tests stay local (tools/page/run.sh).
+      # (tools/page/pacing-budget.json). Ledger and rate open the top bar's windows, which a later part
+      # once took over in silence. The other page tests stay local (tools/page/run.sh).
+      - name: No name declared twice at the page's top level
+        run: node tools/page/dupes.js
       - name: Build the page
         run: |
           rustup target add wasm32-unknown-unknown
@@ -143,3 +146,5 @@ jobs:
         run: |
           node tools/page/smoke.js
           node tools/page/pacing.js
+          node tools/page/ledger.js
+          node tools/page/rate.js
