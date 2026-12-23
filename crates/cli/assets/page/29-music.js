@@ -18,6 +18,11 @@
   // parts on softer instruments in a larger room, Haze slows and lowers Hall, shuts its top and
   // lets it drift like a worn tape. The bass is new in all three. And a tune changes hands: every
   // other time round, and when the realm is in want.
+  // Raven on the three sets and the bench: "the runescape haze version is perfect imo", so Haze is
+  // what a new player hears. And: "now just come up with like, 3-10 total 'songs' for the
+  // soundtrack. this dynamic system is really beautiful and should be included as a playground in
+  // the main menu." Nine songs: the title theme, one for each order, and one each for war, want,
+  // unrest and plenty. The playground is soundtrackCard, below.
   // strata-music: begin
   (function (root) {
   'use strict';
@@ -50,7 +55,7 @@
     // phrase to each order's voice in turn. Parts marked with an order or a condition are the
     // player's own colours: silent with no history, leaning in as the years on this device add up.
     menu: {
-      name: 'Title theme', bpm: 76, div: 4, spb: 16, scale: { major: 'aeo', minor: 'aeo' }, loop: 1,
+      name: 'Strata', what: 'the title theme', bpm: 76, div: 4, spb: 16, scale: { major: 'aeo', minor: 'aeo' }, loop: 1,
       sec: {
         I: [0, 0, 5, 5],
         A: [0, 5, [2, 6], 0, 5, 6, 0, 4],
@@ -89,7 +94,7 @@
     // The lords' order: six to the bar, a reed over a lute and a drum skin, a hollow fifth held
     // under it. The harmony barely moves: the root, the step below, the root.
     lords: {
-      name: "Lords' order", bpm: 66, div: 6, spb: 12, scale: { major: 'mix', minor: 'dor' }, loop: 1,
+      name: 'The Tithe Road', what: "the lords' order", bpm: 66, div: 6, spb: 12, scale: { major: 'mix', minor: 'dor' }, loop: 1,
       sec: { A: [0, 6, 0, 0], B: [0, 6, 0, [6, 0]] },
       parts: {
         pad: { k: 'pad', type: 'fifth' },
@@ -107,7 +112,7 @@
     // Capital: a line that keeps climbing. The same figure is carried up the chords bar after bar,
     // sixteenths run under it like a works, and the bass drives in eighths.
     capital: {
-      name: 'Capital', bpm: 112, div: 4, spb: 16, scale: { major: 'ion', minor: 'aeo' }, loop: 1,
+      name: 'Line Goes Up', what: 'capital', bpm: 112, div: 4, spb: 16, scale: { major: 'ion', minor: 'aeo' }, loop: 1,
       sec: { A: [0, 5, 3, 4], B: [3, 4, 5, 0] },
       parts: {
         pad: { k: 'pad' },
@@ -125,7 +130,7 @@
     // Council: a call by one voice, an answer by the hall in thirds. Claps on the off beats, a bass
     // that walks. The bright fourth of the major mood and the raised sixth of the minor are its own.
     council: {
-      name: 'Council', bpm: 90, div: 4, spb: 16, scale: { major: 'lyd', minor: 'dor' }, loop: 1,
+      name: 'The Hall Answers', what: 'the council', bpm: 90, div: 4, spb: 16, scale: { major: 'lyd', minor: 'dor' }, loop: 1,
       sec: { A: [0, 1, 6, 0], B: [2, 1, 4, 0] },
       parts: {
         pad: { k: 'pad' },
@@ -144,7 +149,7 @@
     // Directorate: a march on a narrow band. Dotted steps on one note, a snare that never loosens,
     // relay clicks for a hi-hat. The lowered second of its minor mood is the order's shadow.
     directorate: {
-      name: 'Directorate', bpm: 100, div: 4, spb: 16, scale: { major: 'mix', minor: 'phr' }, loop: 1,
+      name: 'Order of the Day', what: 'the directorate', bpm: 100, div: 4, spb: 16, scale: { major: 'mix', minor: 'phr' }, loop: 1,
       sec: { A: [0, 0, 1, 0], B: [3, 3, 6, [1, 0]] },
       parts: {
         pad: { k: 'pad', type: 'fifth' },
@@ -158,6 +163,62 @@
         tick: tick(16)
       },
       form: ORDER_FORM
+    },
+    // Four songs of the realm's condition. In a game each takes a turn with the order's own piece
+    // while its condition holds (see song()).
+    // The Front: war. A horn call over a drum that does not stop, low strings holding under it.
+    war: {
+      name: 'The Front', what: 'war', bpm: 92, div: 4, spb: 16, scale: { major: 'mix', minor: 'aeo' }, loop: 1,
+      sec: { A: [0, 0, 6, 0], B: [5, 6, 0, [4, 0]] },
+      parts: {
+        pad: { k: 'pad', type: 'fifth' },
+        bass: { k: 'bass', pat: '0:4 0:2 0:2 0:4 4:4' },
+        arp: { k: 'arp', v: 'sq', oct: 0, g: 0.7, len: 2, pat: '0 0 2 0 0 0 2 0', send: 0.15 },
+        lead: { k: 'mel', v: 'brass', alt: 'saw', oct: 0, g: 1.1, send: 0.4, echo: 0.2, A: ['0:6 0:2 4:8', '4:6 2:2 0:8', '6:6 8:2 10:4 8:4', '7:12 r:4'], B: ['9:4 7:4 5:8', '10:4 8:4 6:8', '7:6 9:2 11:8', '8:8 7:8'] },
+        low: { k: 'mel', v: 'saw', oct: -1, g: 0.8, send: 0.4, A: ['2:16', '2:16', '1:16', '2:16'], B: ['0:16', '1:16', '2:16', '1:8 2:8'] },
+        drum: { k: 'drum', kit: { kick: 'X..x..x.X..x..x.', snare: '....x.......x.xx', tom: '..............o.' } }
+      },
+      form: [{ s: 'A', p: ['pad', 'bass', 'drum'] }, { s: 'A', p: ['pad', 'bass', 'drum', 'arp', 'lead'] }, { s: 'B', p: '*' }, { s: 'A', p: '*' }, { s: 'B', p: '*' }]
+    },
+    // Empty Granaries: want. Three slow beats, one voice, a string picked now and then. No drum.
+    lament: {
+      name: 'Empty Granaries', what: 'want', bpm: 58, div: 4, spb: 12, scale: { major: 'mix', minor: 'aeo' }, loop: 1,
+      sec: { A: [0, 5, 3, 0], B: [3, 0, 5, [4, 0]] },
+      parts: {
+        pad: { k: 'pad', type: 'fifth' },
+        bass: { k: 'bass', pat: '0:12' },
+        arp: { k: 'arp', v: 'pluck', oct: 0, g: 0.8, len: 2, pat: '0 r 2 r 3 r', send: 0.5 },
+        lead: { k: 'mel', v: 'reed', alt: 'pluck', oct: 1, send: 0.6, echo: 0.3, A: ['4:6 2:2 0:4', '7:8 5:4', '5:6 3:6', '4:4 2:2 0:6'], B: ['7:6 5:2 3:4', '4:8 2:4', '5:6 7:6', '6:6 7:6'] }
+      },
+      form: [{ s: 'A', p: ['pad', 'bass'] }, { s: 'A', p: ['pad', 'bass', 'lead'] }, { s: 'B', p: '*' }, { s: 'A', p: '*' }, { s: 'B', p: ['pad', 'bass', 'lead'] }]
+    },
+    // The Street: unrest. A crowd's chant on short notes, claps, a bass that leaves holes.
+    rising: {
+      name: 'The Street', what: 'unrest', bpm: 126, div: 4, spb: 16, scale: { major: 'mix', minor: 'dor' }, loop: 1,
+      sec: { A: [0, 6, 3, 0], B: [3, 6, 0, [6, 0]] },
+      parts: {
+        pad: { k: 'pad' },
+        bass: { k: 'bass', pat: '0:2 0:2 r:2 0:2 4:2 0:2 r:2 7:2' },
+        arp: { k: 'arp', v: 'pluck', oct: 0, g: 0.8, len: 2, pat: '0 2 3 2 0 2 3 2', send: 0.2 },
+        lead: { k: 'mel', v: 'choir', alt: 'pulse', oct: 1, g: 1.1, send: 0.4, A: ['0:2 0:2 2:2 4:4 2:2 4:4', '3:2 3:2 1:2 3:4 1:2 -1:4', '5:2 5:2 3:2 5:4 7:2 5:4', '4:4 2:4 0:8'], B: ['7:4 5:2 7:2 10:8', '8:4 6:2 8:2 10:8', '9:4 7:2 9:2 11:8', '10:4 8:4 7:8'] },
+        harm: { k: 'mel', v: 'choir', oct: 1, g: 0.8, with: 'lead', send: 0.4, B: ['5:4 3:2 5:2 7:8', '6:4 3:2 6:2 8:8', '7:4 4:2 7:2 9:8', '8:4 6:4 4:8'] },
+        drum: { k: 'drum', kit: { kick: 'x...x...x...x...', clap: '....x.......x...', snare: '..........o...oo', hat: 'o.o.o.o.o.o.o.o.' } }
+      },
+      form: [{ s: 'A', p: ['bass', 'drum'] }, { s: 'A', p: ['pad', 'bass', 'drum', 'arp', 'lead'] }, { s: 'B', p: '*' }, { s: 'A', p: '*' }, { s: 'B', p: '*' }]
+    },
+    // Harvest Home: plenty. A round dance, six to the bar, a pipe over a harp, a bell on the turns.
+    harvest: {
+      name: 'Harvest Home', what: 'plenty', bpm: 80, div: 6, spb: 12, scale: { major: 'ion', minor: 'dor' }, loop: 1,
+      sec: { A: [0, 3, 4, 0], B: [3, 0, 1, [4, 0]] },
+      parts: {
+        pad: { k: 'pad' },
+        bass: { k: 'bass', pat: '0:6 4:6' },
+        arp: { k: 'arp', v: 'pluck', oct: 0, len: 2, pat: '0 1 2 3 2 1', send: 0.3 },
+        lead: { k: 'mel', v: 'pulse', alt: 'reed', oct: 1, send: 0.4, echo: 0.2, A: ['0:2 2:2 4:2 7:4 4:2', '5:2 7:2 5:2 3:6', '6:2 8:2 6:2 4:4 6:2', '7:4 4:2 0:6'], B: ['7:4 5:2 3:4 5:2', '4:4 2:2 0:4 2:2', '3:4 5:2 8:6', '6:4 4:2 7:6'] },
+        bell: { k: 'arp', v: 'bell', oct: 1, g: 0.5, len: 2, pat: '3 r r 4 r r', send: 0.6 },
+        drum: { k: 'drum', kit: { frame: 'x.....o.....', knock: '....o.....o.' } }
+      },
+      form: [{ s: 'A', p: ['pad', 'bass', 'arp'] }, { s: 'A', p: ['pad', 'bass', 'arp', 'lead', 'drum'] }, { s: 'B', p: '*' }, { s: 'A', p: '*' }, { s: 'B', p: '*' }]
     }
   };
 
@@ -206,7 +267,7 @@
   const note = (deg, oct, ctx) => { const sc = ctx.scale, o = Math.floor(deg / 7), i = ((deg % 7) + 7) % 7; return ctx.tonic + 12 * ((oct || 0) + o) + sc[i]; };
 
   // --- the instruments ---
-  let A = null, N = null, tuneG = null, fadeG = null, duckG = null, drumG = null, bassG = null, padG = null, noiseBuf = null, PW25 = null, PW12 = null, SET = SETS.cart;
+  let A = null, N = null, tuneG = null, fadeG = null, duckG = null, drumG = null, bassG = null, padG = null, noiseBuf = null, PW25 = null, PW12 = null, SET = SETS.haze;   // (Raven, 22 Dec, on the bench: "the runescape haze version is perfect imo")
   const path = {};
   function pulseWave(duty) { const n = 32, re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) re[k] = 2 * Math.sin(k * Math.PI * duty) / (k * Math.PI); return A.createPeriodicWave(re, im); }
   function ensure() {
@@ -323,7 +384,7 @@
 
   // --- the player ---
   const TRIM = 0.7;   // the tune sits under the stings: measured at the master, a full section is about twice the old bass and pad
-  const st = { want: null, id: null, piece: null, sec: 0, bar: 0, step: 0, next: 0, sd: 0.2, timer: null, ctx: null, w: {}, on: [], turn: 0, level: 1, mute: {}, prof: null, wait: 0, force: null, pass: 0, bass: null, el: { bass: 1, pad: 1 }, voices: {} };
+  const st = { want: null, id: null, piece: null, sec: 0, bar: 0, step: 0, next: 0, sd: 0.2, timer: null, ctx: null, w: {}, on: [], turn: 0, level: 1, mute: {}, prof: null, wait: 0, force: null, pass: 0, turns: 0, song: null, mop: null, fresh: false, bass: null, el: { bass: 1, pad: 1 }, voices: {} };
   const hooks = { bar: null };
   const PLAIN = { n: 0, o: { lords: 0, capital: 0, council: 0, directorate: 0 }, war: 0, want: 0, unrest: 0, plenty: 0, key: 0 };
   // The player's colours on the title theme. The record is what share of the years played on this
@@ -342,11 +403,22 @@
     const w = { war: on('war', v.war > 55), hunger: on('hunger', v.hunger > 60), unrest: on('unrest', v.stability < 35), plenty: on('plenty', v.prosperity > 70 && v.hunger < 30), voice: {} };
     w.tempo = w.hunger ? 0.9 : 1; w.key = 0; return w;
   }
+  // Which song a game hears. The order's own piece goes once round its form; then, if the realm is
+  // at war, in want, in unrest or in plenty, that condition's song takes a turn; then the order's
+  // piece again. War is heard before want, want before unrest, unrest before plenty.
+  function song() {
+    const w = realm(), sit = w.war ? 'war' : w.hunger ? 'lament' : w.unrest ? 'rising' : w.plenty ? 'harvest' : null;
+    return sit && st.turns % 2 ? sit : SND.S.mop;
+  }
   const holds = (w, c) => !c || [].concat(c).some((k) => (w[k] || 0) >= 0.1);
   function barStart(t) {
-    let id = st.id === 'order' ? SND.S.mop : st.id;
+    let id = st.id;
+    if (id === 'order') {
+      if (st.mop && st.mop !== SND.S.mop) { st.turn = 2; st.sec = 2; st.bar = 0; st.turns = 0; st.song = SND.S.mop; st.fresh = false; }   // the order changed: break, then the new order's tune at full
+      else if (!st.song || st.fresh) { const was = st.song; st.song = song(); st.fresh = false; if (st.song !== was) { st.sec = 0; st.bar = 0; } }
+      st.mop = SND.S.mop; id = st.song;
+    }
     if (!PIECES[id]) id = 'capital';
-    if (st.piece && st.piece !== PIECES[id] && st.id === 'order') { st.turn = 2; st.sec = 2; st.bar = 0; }   // the order changed: break, then the new order's tune at full
     const pc = st.piece = PIECES[id], rd = read(pc), menu = id === 'menu';
     const w = st.w = menu ? lean(st.prof) : realm();
     const mode = menu ? 'minor' : SND.S.mode, tonic = (menu ? 57 + w.key : SND.S.tonic) + SET.shift;
@@ -357,7 +429,7 @@
     // who plays what this bar: a tune changes hands every other time round, and under a condition
     st.voices = {};
     for (const n of st.on) { const p = pc.parts[n]; if (!p.v) { if (p.k === 'bass') st.voices[n] = st.bass || SET.bass; continue; } let vn = p.v; const sw = p.sw && Object.keys(p.sw).find((k) => (w[k] || 0) >= 0.5); if (sw) vn = p.sw[sw]; else if (p.alt && st.pass % 2) vn = p.alt; st.voices[n] = SET.map[vn] || vn; }
-    if (hooks.bar) hooks.bar({ set: SET.name, voices: Object.assign({}, st.voices), id, name: pc.name, sec: f.s, round: st.sec, bar: st.bar, bars: pc.sec[f.s].length, parts: st.on.slice(), all: Object.keys(pc.parts), w, tonic, mode, turn: st.turn, t });
+    if (hooks.bar) hooks.bar({ set: SET.name, voices: Object.assign({}, st.voices), id, name: pc.name, what: pc.what, sec: f.s, round: st.sec, bar: st.bar, bars: pc.sec[f.s].length, parts: st.on.slice(), all: Object.keys(pc.parts), w, tonic, mode, turn: st.turn, t });
     return rd;
   }
   let rd = null;
@@ -391,7 +463,7 @@
     if (st.want !== st.id) {   // another piece is asked for: the old one fades, then the new one begins
       if (st.id && !st.wait) { st.wait = A.currentTime + 0.9; fadeG.gain.setTargetAtTime(0, A.currentTime, 0.25); return; }
       if (st.wait && A.currentTime < st.wait) return;
-      st.wait = 0; st.id = st.want; st.pass = 0; st.piece = null; st.sec = 0; st.bar = 0; st.step = 0; st.turn = 0; st.next = A.currentTime + 0.12;
+      st.wait = 0; st.id = st.want; st.pass = 0; st.turns = 0; st.song = null; st.mop = null; st.fresh = false; st.piece = null; st.sec = 0; st.bar = 0; st.step = 0; st.turn = 0; st.next = A.currentTime + 0.12;
       fadeG.gain.cancelScheduledValues(A.currentTime); fadeG.gain.setTargetAtTime(1, A.currentTime, 0.05);
       if (!st.id) { clearInterval(st.timer); st.timer = null; return; }
     }
@@ -403,21 +475,22 @@
       if (st.step >= st.piece.spb) {
         st.step = 0;
         if (st.turn) { st.turn--; continue; }
-        if (++st.bar >= st.piece.sec[st.piece.form[st.sec].s].length) { st.bar = 0; if (++st.sec >= st.piece.form.length) { st.sec = st.piece.loop || 0; st.pass++; } }
+        if (++st.bar >= st.piece.sec[st.piece.form[st.sec].s].length) { st.bar = 0; if (++st.sec >= st.piece.form.length) { st.sec = st.piece.loop || 0; st.pass++; st.turns++; st.fresh = true; } }
       }
     }
   }
   const Music = {
     PIECES, SC, SETS, VOICE, DRUM, BASS, hooks, check, lean, PLAIN,
     // the instrument set: cart, hall or haze
-    set(k) { if (SETS[k] && SETS[k] !== SET) { SET = SETS[k]; applySet(); } return SET.name; },
+    use(k) { if (SETS[k] && SETS[k] !== SET) { SET = SETS[k]; applySet(); } return SET.name; },
     levels(e) { Object.assign(st.el, e); if (bassG) { bassG.gain.setTargetAtTime(st.el.bass, A.currentTime, 0.05); padG.gain.setTargetAtTime(st.el.pad * 0.8, A.currentTime, 0.05); } },
     bass(k) { st.bass = BASS[k] ? k : null; },                // (the bench tries one bass under another set)
     pass(n) { st.pass = n; },
-    // 'menu', 'order' (the piece of the realm's own order, followed as it changes), one order by name, or null
+    // 'menu', 'order' (the realm's own songs, followed as its order and condition change), one song by name, or null
     play(id) { st.want = id || null; if (!ensure()) return false; if (st.want && !st.timer) st.timer = setInterval(run, 40); return true; },
     stop() { st.want = null; },
     get playing() { return st.id; },
+    get set() { return Object.keys(SETS).find((k) => SETS[k] === SET); },
     get state() { return st; },
     level(x) { st.level = x; if (tuneG) tuneG.gain.setTargetAtTime(x * TRIM, A.currentTime, 0.05); },
     mute(m) { st.mute = Object.assign({}, m); },
@@ -452,10 +525,56 @@
   }
   function musApply() {
     const M = SND.Music; if (!M || !SND.ctx) return false;
-    M.level((sndSet.el || {}).tune ?? 1); M.mute({ bass: !sndSet.bass, pad: !sndSet.pad }); M.set(sndSet.kit || "cart"); M.levels({ bass: (sndSet.el || {}).bass ?? 1, pad: (sndSet.el || {}).pad ?? 1 });
+    M.level((sndSet.el || {}).tune ?? 1); M.mute({ bass: !sndSet.bass, pad: !sndSet.pad }); M.use(sndSet.kit || "haze"); M.levels({ bass: (sndSet.el || {}).bass ?? 1, pad: (sndSet.el || {}).pad ?? 1 });
     if (!sndSet.on || sndSet.tune === false) { M.stop(); return false; }
     if (started && F && F.seat && !F.seat.over) M.play("order"); else { M.profile(ear); M.play("menu"); }
     return true;
   }
   // The theme starts with the page where the browser lets it; elsewhere the first press starts it.
   try { if (sndSet.on && sndSet.tune !== false && !SND.ctx) { SND.boot(); sndApply(); } } catch (e) {}
+
+  // ---------- the playground (item 707) ----------
+  // Every song, every instrument set and every condition on switches, with the parts that are
+  // sounding lit as they play. Opened from the title menu and from the Sound card.
+  const SONG_ORDER = ["menu", "lords", "capital", "council", "directorate", "war", "lament", "rising", "harvest"];
+  const PART_NAME = { pad: "Pad", drone: "Drone", bass: "Bass", arp: "Running line", lead: "Tune", high: "Tune, an octave up", perc: "Soft drums", drum: "Drums", harm: "Second voice", low: "Low strings", bell: "Bell",
+    vlords: "Lords' voice", vcapital: "Capital's voice", vcouncil: "Council's voice", vcouncil2: "Council's second voice", vdirect: "Directorate's voice",
+    lute: "Lute", engine: "Works running", hymn: "Hymn", drill: "Drill snare", timp: "War drum", spark: "Bell on top", wardrum: "War drums", horn: "Horn", tick: "Tick" };
+  const VOICE_NAME = { saw: "soft saw", pulse: "pulse", reed: "reed pipe", pluck: "plucked string", choir: "voices", radio: "voice on a wire", bell: "bell", brass: "brass", sq: "square", strings: "strings", flute: "flute", oboe: "oboe", harp: "harp", pizz: "plucked strings", clav: "harpsichord", glock: "glockenspiel", horn: "far horn", round: "triangle bass", upright: "string bass", sub: "soft hum" };
+  var stkForce = {}, stkSong = null;
+  function soundtrackCard(back) {
+    pause();
+    const M = SND.Music, c = $("card"); c.hidden = false; c.classList.remove("start", "title"); c.classList.add("stk");
+    const btn = (attr, on, t, small) => "<button " + attr + ' aria-pressed="' + !!on + '"><span>' + esc(t) + "</span>" + (small ? "<small>" + esc(small) + "</small>" : "") + "</button>";
+    c.innerHTML = '<div><h2>Soundtrack</h2><div class="muted">' + rich("Every note is made as it plays. Pick a song, then change what plays it and what the realm is going through.") + "</div>" +
+      '<div class="stkgrid"><div><div class="decs stksongs">' + SONG_ORDER.map(k => btn('data-song="' + k + '"', stkSong === k, M.PIECES[k].name, M.PIECES[k].what)).join("") + "</div></div>" +
+      '<div><div class="row" id="stksets">' + Object.entries(M.SETS).map(([k, r]) => btn('data-set="' + k + '"', k === M.set, r.name)).join("") + "</div>" +
+      '<div class="row" id="stkconds">' + [["war", "War"], ["hunger", "Want"], ["unrest", "Unrest"], ["plenty", "Plenty"]].map(([k, t]) => btn('data-cond="' + k + '"', stkForce[k], t)).join("") + btn('id="stkmood"', SND.S.mode === "minor", "Hard years") + "</div>" +
+      '<div class="fig" id="stknow"></div><div class="muted" id="stkwhere"></div><ul id="stklayers"></ul></div></div>' +
+      '<div class="row"><button id="stkstop">Stop</button><button id="stkback" aria-pressed="true">Back</button></div></div>';
+    const press = (sel, hit) => { for (const b of c.querySelectorAll(sel)) b.setAttribute("aria-pressed", hit(b)); };
+    const start = k => { if (!sndSet.on) return; if (!SND.ctx) SND.boot(); sndApply(); stkSong = k; M.force(Object.assign({ war: false, hunger: false, unrest: false, plenty: false }, stkForce)); if (k === "menu") M.profile(ear); M.play(k); press("[data-song]", b => b.dataset.song === k); };
+    for (const b of c.querySelectorAll("[data-song]")) b.onclick = () => start(b.dataset.song);
+    for (const b of c.querySelectorAll("[data-set]")) b.onclick = () => { sndSet.kit = b.dataset.set; sndSave(); M.use(sndSet.kit); press("[data-set]", x => x === b); };
+    for (const b of c.querySelectorAll("[data-cond]")) b.onclick = () => { stkForce[b.dataset.cond] = !stkForce[b.dataset.cond]; b.setAttribute("aria-pressed", !!stkForce[b.dataset.cond]); if (stkSong) M.force(Object.assign({ war: false, hunger: false, unrest: false, plenty: false }, stkForce)); };
+    const moodWas = SND.S.mode;
+    $("stkmood").onclick = () => { SND.S.mode = SND.S.mode === "minor" ? "major" : "minor"; $("stkmood").setAttribute("aria-pressed", SND.S.mode === "minor"); };
+    let shown = null;
+    M.hooks.bar = b => setTimeout(() => {
+      if (!$("stklayers") || M.playing == null) return;
+      $("stknow").textContent = b.name + " · " + b.set;
+      $("stkwhere").textContent = b.turn ? "The order has changed: the old tune breaks." : "Time round " + (b.round + 1) + ", bar " + (b.bar + 1) + " of " + b.bars + ". Key of " + SND.nm(b.tonic) + ", " + b.mode + ".";
+      if (shown !== b.id) { shown = b.id; $("stklayers").innerHTML = b.all.map(n => '<li data-p="' + n + '"><i></i><b>' + esc(PART_NAME[n] || n) + "</b><span></span></li>").join(""); }
+      for (const li of $("stklayers").children) { const on = b.parts.includes(li.dataset.p); li.classList.toggle("on", on); li.lastChild.textContent = on ? VOICE_NAME[b.voices[li.dataset.p]] || "" : ""; }
+    }, Math.max(0, (b.t - SND.ctx.currentTime) * 1000));
+    if (!sndSet.on) $("stknow").textContent = "Sound is off. Turn it on with the Sound button or the M key.";
+    const leave = () => { M.hooks.bar = null; M.force(null); SND.S.mode = moodWas; stkSong = null; c.classList.remove("stk"); if (SND.ctx) { if (started) sndFigures(); sndApply(); } };
+    $("stkstop").onclick = () => { M.stop(); stkSong = null; press("[data-song]", () => false); $("stknow").textContent = ""; $("stkwhere").textContent = ""; };
+    $("stkback").onclick = () => { leave(); if (typeof back === "function") back(); else if (started) c.hidden = true; else startCard(); };
+  }
+  // a Soundtrack row on the title menu, under whatever rows it has
+  const stkTitle = titleCard; titleCard = function () {
+    const r = stkTitle.apply(this, arguments), d = $("card").querySelector(".decs");
+    if (d && !$("titlesound")) { const b = document.createElement("button"); b.id = "titlesound"; b.innerHTML = "<span>Soundtrack</span><small>nine songs, three sets of instruments, and the realm's conditions on switches</small>"; b.onclick = () => soundtrackCard(titleCard); const a = $("titleabout"); if (a) a.before(b); else d.append(b); }
+    return r;
+  };

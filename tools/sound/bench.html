@@ -26,7 +26,7 @@ button{font:400 15px/1 var(--head);color:var(--ink);background:#3c3836;border:2p
 button:hover{background:#504945}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 button[aria-pressed=true]{background:#5a4a16;box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}
-button.big{font-size:18px;padding:12px 16px}
+button.big{font-size:18px;padding:12px 16px}button small{font:13px var(--body);color:var(--dim)}
 label{color:var(--dim);font-size:15px;display:inline-flex;gap:8px;align-items:center}
 select,input[type=range]{accent-color:var(--gold)}
 select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px solid var(--line);padding:5px 6px}
@@ -100,7 +100,13 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
         <label for="key">key <input type="range" id="key" min="51" max="62" value="57"> <span class="fig" id="keyname">A3</span></label>
       </div>
       <div class="row" id="conds"></div>
+      <p class="note">Pressing an order here plays as a game does: its piece once round, then, while a condition below is on, that condition's song takes a turn.</p>
       <p class="note">War swaps the drums and calls in a horn. Want takes the drums and the running line away, slows the pace and hollows the chords. Unrest knocks the running line off the beat and adds a tick. Plenty adds a bell on top.</p>
+    </section>
+    <section class="win">
+      <h2>Four songs of the realm's condition</h2>
+      <p class="note">In a game each of these takes turns with the order's piece while its condition holds. Here each plays on its own.</p>
+      <div class="row" id="songs"></div>
     </section>
   </div>
 </div>
@@ -114,7 +120,7 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
 <script>
 (function () {
   const S = StrataSound, M = S.Music, $ = (id) => document.getElementById(id);
-  const LABEL = { pad: ['Pad', 'slow chords'], drone: ['Drone', 'one held root'], bass: ['Bass', 'the round low line'], arp: ['Running line', 'the chord, a note at a time'], lead: ['Tune', 'the melody'], high: ['Tune, an octave up', 'pulse voice'], perc: ['Soft drums', ''], drum: ['Drums', ''], harm: ['Second voice', 'the hall answers in harmony'],
+  const LABEL = { pad: ['Pad', 'slow chords'], drone: ['Drone', 'one held root'], bass: ['Bass', 'the round low line'], arp: ['Running line', 'the chord, a note at a time'], lead: ['Tune', 'the melody'], high: ['Tune, an octave up', 'pulse voice'], perc: ['Soft drums', ''], drum: ['Drums', ''], harm: ['Second voice', 'the hall answers in harmony'], low: ['Low strings', ''], bell: ['Bell', ''],
     vlords: ["Lords' voice", 'plucked string'], vcapital: ["Capital's voice", 'pulse'], vcouncil: ["Council's voice", 'a hall singing'], vcouncil2: ["Council's second voice", ''], vdirect: ["Directorate's voice", 'a voice on a wire'],
     lute: ['Lute', 'years under lords'], engine: ['Works running', 'years under capital'], hymn: ['Hymn', 'years under council'], drill: ['Drill snare', 'years under the directorate'], timp: ['War drum', 'years at war'], spark: ['Bell on top', 'years of plenty'],
     wardrum: ['War drums', 'at war'], horn: ['Horn', 'at war'], tick: ['Tick', 'unrest'] };
@@ -138,8 +144,9 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
   }
   PLAYERS.forEach(([name], i) => { const b = document.createElement('button'); b.textContent = name; b.setAttribute('aria-pressed', i === 0); b.onclick = () => { player = i; press($('players'), b); M.profile(PLAYERS[i][1]); showLean(); }; $('players').append(b); });
   [['Opening', 0], ['Tune', 2], ['Second time', 3], ['Bridge', 4], ['All together', 5]].forEach(([t, n]) => { const b = document.createElement('button'); b.textContent = 'Go to: ' + t; b.onclick = () => { if (M.playing !== 'menu') $('menu').click(); M.jump(n); }; $('jumps').append(b); });
-  $('menu').onclick = () => { on(); M.profile(PLAYERS[player][1]); M.play('menu'); press($('orders'), null); $('menu').setAttribute('aria-pressed', true); };
-  for (const k of ['lords', 'capital', 'council', 'directorate']) { const b = document.createElement('button'); b.className = 'big'; b.textContent = S.MOP[k].name; b.onclick = () => { on(); S.setMop(k); M.play('order'); press($('orders'), b); $('menu').setAttribute('aria-pressed', false); }; $('orders').append(b); }
+  $('menu').onclick = () => { on(); M.profile(PLAYERS[player][1]); M.play('menu'); press($('orders'), null); press($('songs'), null); $('menu').setAttribute('aria-pressed', true); };
+  for (const k of ['lords', 'capital', 'council', 'directorate']) { const b = document.createElement('button'); b.className = 'big'; b.innerHTML = M.PIECES[k].name + '<br><small>' + S.MOP[k].name + '</small>'; b.onclick = () => { on(); S.setMop(k); M.play('order'); press($('orders'), b); press($('songs'), null); $('menu').setAttribute('aria-pressed', false); }; $('orders').append(b); }
+  for (const k of ['war', 'lament', 'rising', 'harvest']) { const b = document.createElement('button'); b.className = 'big'; b.innerHTML = M.PIECES[k].name + '<br><small>' + M.PIECES[k].what + '</small>'; b.onclick = () => { on(); M.play(k); press($('songs'), b); press($('orders'), null); $('menu').setAttribute('aria-pressed', false); }; $('songs').append(b); }
   [['war', 'War'], ['hunger', 'Want'], ['unrest', 'Unrest'], ['plenty', 'Plenty']].forEach(([k, t]) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', false); b.onclick = () => { force[k] = !force[k]; b.setAttribute('aria-pressed', !!force[k]); M.force(Object.assign({ war: false, hunger: false, unrest: false, plenty: false }, force)); }; $('conds').append(b); });
   M.force({ war: false, hunger: false, unrest: false, plenty: false });
   $('mood').onclick = () => { const minor = S.S.mode !== 'minor'; S.S.mode = minor ? 'minor' : 'major'; $('mood').setAttribute('aria-pressed', minor); };
@@ -147,10 +154,10 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
   $('vol').oninput = $('tune').oninput = () => { if (S.ctx) on(); };
   $('retro').onchange = (e) => S.setRetro(e.target.value);
   $('sting').onclick = () => { on(); S.play('law'); };
-  $('stop').onclick = () => { M.stop(); press($('orders'), null); $('menu').setAttribute('aria-pressed', false); $('now').textContent = 'Stopped'; $('where').textContent = ''; for (const li of $('layers').children) li.classList.remove('on'); };
+  $('stop').onclick = () => { M.stop(); press($('orders'), null); press($('songs'), null); $('menu').setAttribute('aria-pressed', false); $('now').textContent = 'Stopped'; $('where').textContent = ''; for (const li of $('layers').children) li.classList.remove('on'); };
   const SETNOTE = { cart: 'The first pass, kept as it was apart from the bass: pulse and triangle voices, dry and close.', hall: 'The same notes on softer instruments in a larger room: harp, flute, oboe, strings, harpsichord, plucked strings, a far horn, a glockenspiel.', haze: 'The Hall set slowed and lowered like a worn tape: the top shut, the pitch drifting, a long echo, most of it left in the room.' };
-  for (const k in M.SETS) { const b = document.createElement('button'); b.className = 'big'; b.textContent = M.SETS[k].name; b.setAttribute('aria-pressed', k === 'cart'); b.onclick = () => { M.set(k); press($('sets'), b); $('setnote').textContent = SETNOTE[k]; }; $('sets').append(b); }
-  $('setnote').textContent = SETNOTE.cart;
+  for (const k in M.SETS) { const b = document.createElement('button'); b.className = 'big'; b.textContent = M.SETS[k].name; b.setAttribute('aria-pressed', k === 'haze'); b.onclick = () => { M.use(k); press($('sets'), b); $('setnote').textContent = SETNOTE[k]; }; $('sets').append(b); }
+  $('setnote').textContent = SETNOTE.haze;
   $('bass').onchange = (e) => M.bass(e.target.value || null);
   $('pass').onclick = () => { const on = $('pass').getAttribute('aria-pressed') !== 'true'; $('pass').setAttribute('aria-pressed', on); M.pass(on ? 1 : 0); };
   const INSTR = { saw: 'soft saw', pulse: 'pulse', reed: 'reed pipe', pluck: 'plucked string', choir: 'voices', radio: 'voice on a wire', bell: 'bell', brass: 'brass', sq: 'square', strings: 'strings', flute: 'flute', oboe: 'oboe', harp: 'harp', pizz: 'plucked strings', clav: 'harpsichord', glock: 'glockenspiel', horn: 'far horn', round: 'triangle bass', upright: 'string bass', sub: 'soft hum', chub: 'first-pass bass' };

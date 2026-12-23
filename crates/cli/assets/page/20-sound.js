@@ -421,13 +421,14 @@
       // each element on its own, with its own level (item 454)
       '<div class="sndels">' + [["tune", "soundtrack", "tune"], ["bass", "bassline", "bass"], ["pad", "slow pad", "pad"], ["amb", "ambience", "amb"], ["hover", "hover ticks", "ui"]].map(([on, t, k]) => ck("snd-" + on, sndSet[on], t) + sl("snd-el-" + k, (sndSet.el || {})[k] ?? 1, "level", 150)).join("") + "<span></span>" + sl("snd-el-ev", (sndSet.el || {}).ev ?? 1, "events and news", 150) + "</div>" +
       '<div class="row">' +
-      '<label class="muted">instruments <select id="snd-kit">' + Object.entries(SND.Music.SETS).map(([k, r]) => '<option value="' + k + '"' + (k === (sndSet.kit || "cart") ? " selected" : "") + ">" + esc(r.name) + "</option>").join("") + "</select></label>" +
+      '<label class="muted">instruments <select id="snd-kit">' + Object.entries(SND.Music.SETS).map(([k, r]) => '<option value="' + k + '"' + (k === (sndSet.kit || "haze") ? " selected" : "") + ">" + esc(r.name) + "</option>").join("") + "</select></label>" +
       '<label class="muted">age <select id="snd-retro">' + Object.entries(SND.RETRO).map(([k, r]) => '<option value="' + k + '"' + (k === sndSet.retro ? " selected" : "") + ">" + esc(r.name) + "</option>").join("") + "</select></label></div>" +
-      '<div class="row"><button id="snd-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
+      '<div class="row"><button id="snd-stk">Soundtrack</button><button id="snd-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
     const bind = (id, k, f) => { $(id).onchange = $(id).oninput = e => { sndSet[k] = f(e.target); sndSave(); if (!SND.ctx) SND.boot(); sndApply(); sndMark(); }; };
     bind("snd-on", "on", t => t.checked); bind("snd-vol", "vol", t => t.value / 100); bind("snd-mus", "mus", t => t.value / 100);
     bind("snd-tune", "tune", t => t.checked); bind("snd-bass", "bass", t => t.checked); bind("snd-pad", "pad", t => t.checked); bind("snd-amb", "amb", t => t.checked); bind("snd-hover", "hover", t => t.checked); bind("snd-retro", "retro", t => t.value); bind("snd-kit", "kit", t => t.value);
     for (const k of ["tune", "bass", "pad", "amb", "ui", "ev"]) $("snd-el-" + k).onchange = $("snd-el-" + k).oninput = e => { sndSet.el = Object.assign({}, sndSet.el, { [k]: e.target.value / 100 }); sndSave(); if (!SND.ctx) SND.boot(); sndApply(); };
+    $("snd-stk").onclick = () => soundtrackCard(soundCard);
     $("snd-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }
   // Item 437: the sound is always one press away. Thesis: the Sound card holds every setting.
