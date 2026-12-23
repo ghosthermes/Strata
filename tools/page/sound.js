@@ -38,17 +38,18 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   }
   if (await p.$eval('#play', x => x.getAttribute('aria-pressed') === 'true')) await p.click('#play');
   await card();
-  const st = await p.evaluate(() => ({ y: __strata.frame().y, mop: StrataSound.S.mop, mode: StrataSound.S.mode, v: StrataSound.S.v, prev: StrataSound.S.prev, layers: StrataSound.layers, heard: __heard }));
+  const st = await p.evaluate(() => ({ y: __strata.frame().y, mop: StrataSound.S.mop, mode: StrataSound.S.mode, v: StrataSound.S.v, prev: StrataSound.S.prev, layers: StrataSound.layers, tune: StrataSound.Music.playing, heard: __heard }));
   console.log('note ' + (st.y - y0) + ' years, ' + st.mop + ', ' + st.mode + ', heard ' + st.heard.map(h => h[0]).join(' '));
   ok(['lords', 'capital', 'council', 'directorate'].includes(st.mop), 'the voice follows the realm\'s order');
   ok(st.y >= y0 + 1 && st.prev != null && st.heard.some(h => h[0] === 'yearend'), 'a year passes and its end is read into the key and heard (' + (st.y - y0) + ' years)');
-  ok(st.layers.bass && st.layers.pad, 'the bassline and pad play once the game begins');
+  ok(st.tune === 'order' || (st.layers.bass && st.layers.pad), 'music plays once the game begins: the soundtrack, or the bassline and pad without it');
   const stings = st.heard.filter(h => !['select', 'back', 'tab', 'menu', 'hover', 'yearend', 'shift', 'warning'].includes(h[0]));
   ok(stings.every((h, k) => k === 0 || h[1] - stings[k - 1][1] >= 1400), 'no two event stings land in one breath (' + stings.length + ' heard)');
   await p.click('#menubtn'); await p.waitForTimeout(100);
   ok(!!(await p.$('#m-sound')), 'the menu has a Sound entry');
   await p.click('#m-sound'); await p.click('#snd-on'); await p.waitForTimeout(100);
-  ok(await p.evaluate(() => !StrataSound.layers.bass && !StrataSound.layers.pad), 'switching sound off stops the music');
+  await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => !StrataSound.layers.bass && !StrataSound.layers.pad && StrataSound.Music.playing == null), 'switching sound off stops the music');
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   process.exit(failed ? 1 : 0);
