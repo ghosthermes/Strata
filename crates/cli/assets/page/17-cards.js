@@ -139,7 +139,11 @@
     if (blank) return titleCard();
     $("card").classList.remove("title");
     const r = world.regions[F.seat.region], sr = F.r[F.seat.region], idx = realmIdx();
-    const counts = MODES.map((m, i) => F.r.filter(x => x[0] === i).length);
+    // (item 658: the line reads "46 realms" and then counted regions by order, 60 of them. It
+    // counts realms now: each realm once, under the order most of its people live by.)
+    const polMode = {};
+    for (const x of F.r) { const m = polMode[x[1]] || (polMode[x[1]] = MODES.map(() => 0)); m[x[0]] += x[2]; }
+    const counts = MODES.map((m, i) => Object.values(polMode).filter(w => w.indexOf(Math.max(...w)) === i).length);
     const have = MODES.map((m, i) => counts[i] ? '<span class="chip" style="background:' + MODE_COL[i] + '">' + tt(MODE_TT[i], counts[i] + " " + m) + "</span>" : "").join(" ");
     overlay = "mode"; $("overlay").value = "mode"; drawMap();
     $("card").hidden = false; $("card").classList.add("start");
@@ -364,6 +368,7 @@
   document.addEventListener("keydown", e => {
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !$("card").hidden && !$("card").classList.contains("start") && !$("card").classList.contains("float") && e.key === " ") return;
     if (e.key === " ") { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); timer ? pause() : play(); }
+    else if (!started) return;   // (item 658: no clock stands on the screen while a seat is chosen, so its keys do nothing there)
     else if (e.key >= "1" && e.key <= "5") setSpeed(+e.key);
     else if (e.key === "+" || e.key === "=") setSpeed(speed + 1);
     else if (e.key === "-") setSpeed(speed - 1);

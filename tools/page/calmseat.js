@@ -36,6 +36,22 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     check('world ' + w + ': another seat is never calmer on the card than on the meter', r[0] >= 0 && r[1] >= 0 && r[0] >= r[1], r);
     await p.close();
   }
+  // ---- the top bar while a seat is chosen, and the world's line of counts
+  {
+    const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); p.on('pageerror', e => errs.push(e.message));
+    await p.goto(FILE + '#world=4469&era=80'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(200);
+    const bar = await p.evaluate(() => ({ clock: document.querySelector('#clock').getClientRects().length, year: document.querySelector('#year').getClientRects().length }));
+    check('no clock stands on the screen while a seat is chosen, and the date does', bar.clock === 0 && bar.year > 0, bar);
+    await p.keyboard.press('5'); await p.keyboard.press('Space'); await p.waitForTimeout(300);
+    const st = await p.evaluate(() => [document.querySelector('#speed [aria-current]').dataset.s, document.querySelector('#clock').dataset.run]);
+    check('its keys do nothing there', st[0] === '3' && st[1] === '0', st);
+    const line = await p.$eval('#card .badges.world', x => x.innerText.replace(/\s+/g, ' '));
+    const realms = +(line.match(/(\d+) realms/) || [])[1], parts = [...line.matchAll(/(\d+) (tributary|capitalist|communal|directorate|collapsed)/g)].map(m => +m[1]);
+    check('the counts by order add up to the realms', realms > 0 && parts.reduce((a, x) => a + x, 0) === realms, line);
+    await p.click('#begin'); await p.waitForTimeout(400);
+    check('the clock is back once the game begins', await p.evaluate(() => document.querySelector('#clock').getClientRects().length) > 0, null);
+    await p.close();
+  }
   check('no page errors', errs.length === 0, errs);
   await b.close();
   process.exit(failed ? 1 : 0);
