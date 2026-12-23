@@ -1337,3 +1337,9 @@ svg.ic { filter: var(--mark-drop); }
 /* the treasury glass on the Budget page: a slot for the gauges (30-gauges.js); nothing shows while it is empty */
 .jglass:empty { display: none; } .jglass { margin: 0.4em 0; }
 .secpic .secplate { display: block; margin-top: 0.4em; text-align: center; } .secpic .secplate svg.pl { width: 38px; height: 38px; }
+
+/* the councils' tendency and a commune next door (items 780, 782) */
+.tendency { display: grid; gap: 0.45em; } .tendency .tend { display: grid; gap: 0.2em; }
+.tendency .tpart { font-size: 0.78em; } .tendency .tpart .fig { font-weight: 600; }
+.beside { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0.3em 0.35em; align-items: baseline; margin-top: 0.3em; } .beside small { flex: 1 1 100%; }
+#lvup .rec.turn { color: var(--fg); }
