@@ -28,7 +28,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.click('#menubtn'); await p.waitForTimeout(200);
   await p.click('#m-main'); await p.waitForTimeout(400);
   s = await shown();
-  check('Main menu opens the title menu, Continue first', s.title && s.ids.join() === 'continue,newgame,loadgame,titleabout', s);
+  check('Main menu opens the title menu, Continue first', s.title && s.ids.join() === 'continue,newgame,loadgame,titleset,titleabout', s);
   const kept = await p.evaluate(() => ({ meta: JSON.parse(localStorage.getItem('strata-save-meta')), f: (({ y, mo, d }) => ({ y, mo, d }))(__strata.frame()) }));
   check('the kept game carries its realm and date', kept.meta && kept.meta.realm && kept.meta.y === kept.f.y + 1 && kept.meta.mo === kept.f.mo, kept);
   // come back: a new page on the same device
@@ -42,10 +42,28 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   s = await shown(); check('Load game goes back to the title menu', s.title && s.ids[0] === 'continue' && !s.world, s);
   await p.click('#titleabout'); await p.waitForTimeout(200); await p.click('#goon'); await p.waitForTimeout(200);
   s = await shown(); check('About goes back to the title menu', s.title && s.ids[0] === 'continue' && !s.world, s);
+  // settings before any world is made (item 700): Theme, View and Sound open, change what they set, and come back here
+  await p.click('#titleset'); await p.waitForSelector('#set-theme');
+  const bg0 = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg') + getComputedStyle(document.getElementById('frame')).getPropertyValue('--bg'));
+  await p.click('#set-theme'); await p.waitForSelector('[data-pack]');
+  await p.click('[data-pack][aria-pressed="false"]'); await p.waitForTimeout(500);
+  const bg1 = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg') + getComputedStyle(document.getElementById('frame')).getPropertyValue('--bg'));
+  check('a theme is picked with no world made', bg0 !== bg1 && !(await shown()).world, { bg0, bg1 });
+  const pack0 = await p.$eval('.packs', x => [...x.parentElement.querySelectorAll('[data-pack]')].find(b => b.getAttribute('aria-pressed') === 'true').dataset.pack);
+  await p.click('#th-back'); await p.waitForSelector('#set-view');
+  check('Theme goes back to Settings', !!(await p.$('#set-view')), 0);
+  await p.click('#set-view'); await p.waitForSelector('[data-vw="uis"]'); await p.click('[data-vw="uis"][data-v="1.15"]'); await p.waitForTimeout(150);
+  check('View sets the text size with no world made', (await p.evaluate(() => document.getElementById('frame').style.getPropertyValue('--uis'))) === '1.15', 0);
+  await p.click('[data-vw="uis"][data-v="1"]'); await p.waitForTimeout(100); await p.click('#vw-back'); await p.waitForSelector('#set-sound');
+  await p.click('#set-sound'); await p.waitForSelector('#snd-on'); await p.click('#snd-back'); await p.waitForSelector('#set-sound');
+  check('View and Sound go back to Settings', !!(await p.$('#set-sound')), 0);
+  await p.click('#set-back'); await p.waitForSelector('#continue');
+  s = await shown(); check('Settings goes back to the title menu, still with no world', s.title && s.ids[0] === 'continue' && !s.world, s);
   await p.click('#continue'); await p.waitForFunction(() => document.getElementById('card').hidden && document.getElementById('loading').hidden, null, { timeout: 120000 });
   const back = await p.evaluate(() => ({ f: (({ y, mo, d }) => ({ y, mo, d }))(__strata.frame()), title: document.getElementById('card').classList.contains('title'), map: document.getElementById('map').width }));
   check('Continue opens the game on the day it was kept', back.f.y === kept.f.y && back.f.mo === kept.f.mo && back.f.d === kept.f.d && !back.title && back.map > 0, { back, kept: kept.f });
   await p.click('#play'); await p.waitForTimeout(500); await p.click('#play');
+  check('the theme picked on the menu is the game\'s', (await p.evaluate(() => JSON.parse(localStorage.getItem('strata-game')).theme)) === pack0, pack0);
   check('and it plays on', (await p.evaluate(() => __strata.frame().d + 30 * __strata.frame().mo + 360 * __strata.frame().y)) > kept.f.d + 30 * kept.f.mo + 360 * kept.f.y, 0);
   // an autosave from before this build has no line beside it: Continue is still there, its year counted
   await p.evaluate(() => { localStorage.removeItem('strata-save-meta'); });
