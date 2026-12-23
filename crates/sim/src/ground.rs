@@ -556,6 +556,158 @@ pub fn generate_ground(seed: u64, n_regions: usize, gen: u32) -> World {
 /// wandering on a warp, lifted over the same noise as before; the plate counts for little, so the
 /// coasts no longer follow it, and where its edges cross a continent they raise ranges and open
 /// rifts inland. The threshold still takes the land share, so the land is as much as it was.
+/// Generator 6's continents (Raven, 22 December, 9:58 PM PT: "continental generation still
+/// seems unbelievable ... have we tried a bit of fractalizing? ... its like the geology process
+/// only does a couple passes instead of many").
+///
+/// Thesis (generator 4): four to seven stretched caps, warped once, over noise. Counter: each
+/// continent is then one drawn-out oval, and two ovals that touch make the same bent bar again
+/// and again; a continent on Earth is many old pieces welded, torn and welded again, and its
+/// outline keeps the marks of every pass. Synthesis: do the passes without the history. Old
+/// cores gather in a few clusters and weld (a continent is several lobes); the whole is bent
+/// three times over, each bend finer than the last and laid on the one before; rifts are torn
+/// through the welded masses and open narrow seas with a fragment beyond; and the margin is
+/// frayed at every scale down to the tile, so a coast has gulfs, capes and offshore islands.
+fn continents6(p: &[f64], seed: u64, tries: u32, s32: u32, warpn: &[f32], crust: &mut [f32]) {
+    let n = crust.len();
+    let mut rng = Rng::new(seed.wrapping_mul(7349).wrapping_add(991).wrapping_add((tries as u64) << 40));
+    let unit = |v: [f64; 3]| {
+        let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-9);
+        [v[0] / l, v[1] / l, v[2] / l]
+    };
+    let on_sphere = |rng: &mut Rng| {
+        let th = rng.f64() * 2.0 * PI;
+        let z = rng.f64() * 2.0 - 1.0;
+        let r = (1.0 - z * z).sqrt();
+        [r * th.dcos(), r * (PI / 2.0 - th).dcos(), z]
+    };
+    // pass 1: old cores, gathered. Three to five gatherings, each of two to six cores strewn
+    // about its middle, and a few strays far from any
+    let mut cores: Vec<([f64; 3], [f64; 3], f64, f64)> = vec![];
+    let mut mids = vec![];
+    let groups = 3 + (rng.f64() * 3.0) as usize;
+    let mut wsum = 0.0;
+    for g in 0..groups + 3 {
+        let mid = on_sphere(&mut rng);
+        let stray = g >= groups;
+        let k = if stray { 1 } else { 2 + (rng.f64() * 5.0) as usize };
+        let spread = if stray { 0.0 } else { 0.25 + 0.4 * rng.f64() };
+        if !stray {
+            mids.push(mid);
+        }
+        for _ in 0..k {
+            let o = [rng.f64() - 0.5, rng.f64() - 0.5, rng.f64() - 0.5];
+            let c = unit([mid[0] + 2.0 * spread * o[0], mid[1] + 2.0 * spread * o[1], mid[2] + 2.0 * spread * o[2]]);
+            let a = [rng.f64() - 0.5, rng.f64() - 0.5, rng.f64() - 0.5];
+            let d = a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
+            let t = unit([a[0] - d * c[0], a[1] - d * c[1], a[2] - d * c[2]]);
+            let wgt = (rng.f64().dpow(1.4) + 0.1) * if stray { 0.25 } else { 1.0 };
+            let stretch = 1.0 + 0.7 * rng.f64();
+            wsum += wgt;
+            cores.push((c, t, wgt, stretch));
+        }
+    }
+    let scale = (2.1 / wsum).sqrt();
+    for c in cores.iter_mut() {
+        c.2 = c.2.sqrt() * scale;
+    }
+    // pass 2's spurs (her note a minute later: "earth creates interesting continental peninsulae
+    // too against archepelagos and other continents"): long narrow pieces welded to a core's
+    // edge and pointing out to sea, as Italy, Malaya, Kamchatka, Baja; about half are broken
+    // along their length into a chain of islands, as the Sundas or the Antilles
+    let mut spurs: Vec<([f64; 3], [f64; 3], f64, f64, bool)> = vec![];
+    let ns = 6 + (rng.f64() * 7.0) as usize;
+    for k in 0..ns + 3 {
+        // (the last three stand alone in the open sea, always broken: a chain with no mainland)
+        let lone = k >= ns;
+        let (c, _, r, _) = if lone { (on_sphere(&mut rng), [0.0; 3], 0.0, 0.0) } else { cores[((rng.f64() * cores.len() as f64) as usize).min(cores.len() - 1)] };
+        let a = [rng.f64() - 0.5, rng.f64() - 0.5, rng.f64() - 0.5];
+        let d = a[0] * c[0] + a[1] * c[1] + a[2] * c[2];
+        let out = unit([a[0] - d * c[0], a[1] - d * c[1], a[2] - d * c[2]]);
+        let len = 0.16 + 0.26 * rng.f64();
+        let reach = 0.75 * r + 0.6 * len;
+        let at = unit([c[0] + reach * out[0], c[1] + reach * out[1], c[2] + reach * out[2]]);
+        // it leaves the coast at a slant
+        let b = [rng.f64() - 0.5, rng.f64() - 0.5, rng.f64() - 0.5];
+        let lean = [out[0] + 0.9 * b[0], out[1] + 0.9 * b[1], out[2] + 0.9 * b[2]];
+        let d2 = lean[0] * at[0] + lean[1] * at[1] + lean[2] * at[2];
+        let t = unit([lean[0] - d2 * at[0], lean[1] - d2 * at[1], lean[2] - d2 * at[2]]);
+        spurs.push((at, t, len, 2.2 + 1.6 * rng.f64(), lone || rng.f64() < 0.5));
+    }
+    // pass 4's tears: each a stretch of a great circle through a gathering's middle
+    let mut rifts: Vec<([f64; 3], [f64; 3], f64, f64, f64)> = vec![];
+    let nr = 3 + (rng.f64() * 4.0) as usize;
+    for k in 0..nr {
+        let m = mids[k % mids.len()];
+        let o = [rng.f64() - 0.5, rng.f64() - 0.5, rng.f64() - 0.5];
+        let at = unit([m[0] + 0.5 * o[0], m[1] + 0.5 * o[1], m[2] + 0.5 * o[2]]);
+        let a = [rng.f64() - 0.5, rng.f64() - 0.5, rng.f64() - 0.5];
+        let d = a[0] * at[0] + a[1] * at[1] + a[2] * at[2];
+        let pole = unit([a[0] - d * at[0], a[1] - d * at[1], a[2] - d * at[2]]);
+        rifts.push((pole, at, 0.35 + 0.6 * rng.f64(), 0.018 + 0.03 * rng.f64(), 0.5 + 0.5 * rng.f64()));
+    }
+    let folds: Vec<[f64; 3]> = [(0.0, 0.0), (1.0, 0.0), (0.5, HT), (1.5, HT)].iter().map(|&(u, v)| to_sphere(u, v)).collect();
+    let w3 = |q: [f64; 3], s: u32, f0: f64, amp: f64| {
+        let (wx, wy, wz) = (fbm(q[0], q[1], q[2], s, 3, f0) - 0.5, fbm(q[0], q[1], q[2], s.wrapping_add(1), 3, f0) - 0.5, fbm(q[0], q[1], q[2], s.wrapping_add(2), 3, f0) - 0.5);
+        unit([q[0] + amp * wx, q[1] + amp * wy, q[2] + amp * wz])
+    };
+    for i in 0..n {
+        let p0 = [p[3 * i], p[3 * i + 1], p[3 * i + 2]];
+        // pass 3: bent three times, each bend laid on the last
+        let q1 = w3(p0, s32.wrapping_add(301), 1.3, 0.55);
+        let q2 = w3(q1, s32.wrapping_add(311), 3.4, 0.22);
+        let q = w3(q2, s32.wrapping_add(321), 9.0, 0.07);
+        // pass 2: the cores weld; where two overlap the land is fuller than either
+        let mut acc = 0.0f64;
+        for (c, t, r, st) in &cores {
+            let v = [q[0] - c[0], q[1] - c[1], q[2] - c[2]];
+            let along = v[0] * t[0] + v[1] * t[1] + v[2] * t[2];
+            let across = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - along * along).max(0.0);
+            let d = ((along / st) * (along / st) + across * st).sqrt();
+            acc += (7.0 * (1.0 - d / r)).dexp();
+        }
+        for (c, t, r, st, broken) in &spurs {
+            let v = [q[0] - c[0], q[1] - c[1], q[2] - c[2]];
+            let along = v[0] * t[0] + v[1] * t[1] + v[2] * t[2];
+            let across = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - along * along).max(0.0);
+            let d = ((along / st) * (along / st) + across * st * st).sqrt();
+            if d < 2.0 * r {
+                let lift = if *broken { 0.7 * (vn(p0[0] * 16.0, p0[1] * 16.0, p0[2] * 16.0, s32.wrapping_add(341)) - 0.5) - 0.1 } else { 0.0 };
+                acc += (7.0 * (0.12 + lift + 0.5 * (1.0 - d / r))).dexp();
+            }
+        }
+        let near = acc.max(1e-12).dln() / 7.0;
+        let core = smooth(-0.25, 0.4, near);
+        // pass 4: tears
+        let mut tear = 0.0f64;
+        for (pole, at, len, wid, deep) in &rifts {
+            let off = q2[0] * pole[0] + q2[1] * pole[1] + q2[2] * pole[2];
+            let dx = [q2[0] - at[0], q2[1] - at[1], q2[2] - at[2]];
+            let far = (dx[0] * dx[0] + dx[1] * dx[1] + dx[2] * dx[2]).sqrt();
+            if far < *len * 1.3 {
+                // widest at its middle, pinched shut at its ends
+                let open = 1.0 - smooth(0.3 * len, *len, far);
+                let wd = wid * (0.4 + open);
+                tear = tear.max(deep * open * (-(off / wd) * (off / wd)).dexp());
+            }
+        }
+        // pass 5: the margin frayed at every scale
+        let base = fbm(p0[0], p0[1], p0[2], s32.wrapping_add(23), 6, 1.6) - 0.5;
+        let fray = 0.16 * (fbm(q2[0], q2[1], q2[2], s32.wrapping_add(331), 6, 5.5) - 0.5) + 0.07 * (ridged(q[0], q[1], q[2], s32.wrapping_add(305), 4, 3.1) - 0.3);
+        // the land keeps off the four points where the map folds (item 467), and its coast bends
+        // away from them as a coast, where sinking it afterwards left a star of drowned land
+        let mut fold = 0.0f64;
+        for f in &folds {
+            let c = ((p0[0] - f[0]) * (p0[0] - f[0]) + (p0[1] - f[1]) * (p0[1] - f[1]) + (p0[2] - f[2]) * (p0[2] - f[2])).sqrt();
+            if c < 1.05 {
+                let k = 1.0 - c / 1.05;
+                fold = fold.max(k * k.sqrt());
+            }
+        }
+        crust[i] = (0.34 * core + 0.7 * base + fray - 0.2 * tear - 0.6 * fold + 0.05 * (warpn[i] as f64 - 0.5)) as f32;
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn cratons(p: &[f64], seed: u64, tries: u32, s32: u32, plate: &[i16], cont_plate: &[bool], warpn: &[f32], crust: &mut [f32], g6: bool) {
     let n = crust.len();
@@ -692,7 +844,9 @@ fn attempt(seed: u64, tries: u32, n_regions: usize, gen: u32) -> (World, bool) {
 
     // --- crust: continents and oceans ---
     let mut crust = vec![0f32; n];
-    if gen >= 4 {
+    if g6 {
+        continents6(&p, seed, tries, s32, &warpn, &mut crust);
+    } else if gen >= 4 {
         cratons(&p, seed, tries, s32, &plate, &cont_plate, &warpn, &mut crust, g6);
     } else {
         for i in 0..n {
