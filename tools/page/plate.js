@@ -28,9 +28,19 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const tones = await p.evaluate(() => { const c = document.getElementById('glground'), g = document.createElement('canvas'); g.width = 64; g.height = 64; const x = g.getContext('2d'); x.drawImage(c, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)); return s.size; });
   ok(tones > 12, `the sheet holds a picture (${tones} tones in a 64 by 64 reading)`);
   // the boil: a few paintings a second and no more; stilled, none at all
-  await p.waitForTimeout(1500);
+  await p.waitForTimeout(4200);
   const boiled = (await plate()).painted - a.painted;
-  ok(boiled >= 2 && boiled <= 6, `the sheet's grain boils slowly (${boiled} paintings in a second and a half)`);
+  ok(boiled >= 1 && boiled <= 4, `the sheet boils slowly (${boiled} paintings in four seconds)`);
+  // under a moving view it does not boil: every painting while the view moves is the move's own
+  const m0 = (await plate()).painted; let moves = 0;
+  for (let k = 0; k < 8; k++) { await p.evaluate(k => { const v = STRATA_BENCH.view(); STRATA_BENCH.look(STRATA_BENCH.seatTile() + k, v.zoom); }, k); moves++; await p.waitForTimeout(250); }
+  const m1 = (await plate()).painted;
+  ok(m1 - m0 <= moves, `nothing boils while the view moves (${m1 - m0} paintings for ${moves} moves)`);
+  // seen from far off it holds still
+  await p.evaluate(() => STRATA_BENCH.look(STRATA_BENCH.seatTile(), 1)); await p.waitForTimeout(600);
+  const f0 = (await plate()).painted; await p.waitForTimeout(3200);
+  ok((await plate()).painted === f0, 'seen from far off the sheet holds still');
+  await p.evaluate(() => STRATA_BENCH.look(STRATA_BENCH.seatTile(), 2.7)); await p.waitForTimeout(400);
   await p.evaluate(() => STRATA_BENCH.plateStill(true)); await p.waitForTimeout(500);
   const st = (await plate()).painted; await p.waitForTimeout(1200);
   ok((await plate()).painted === st, 'stilled, nothing is painted again at rest');

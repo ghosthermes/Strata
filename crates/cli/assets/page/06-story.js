@@ -10,7 +10,7 @@
   if (window.ResizeObserver) new ResizeObserver(() => { if (W) { sizeMap(); drawMap(); shDirty = true; } }).observe($("map").parentElement);
 
   // ---------- engine ----------
-  function hasSave() { try { return !!localStorage.getItem("strata-save"); } catch (e) { return false; } }
+  function hasSave() { return !!(keptAt(SAVE_KEY) || (OLD && keptAt("strata-save"))); }
   // (item 559) no world has been made for the start card yet, or the one in the engine is a game
   // that was left: the title menu stands in for the start card until a world is made
   let blank = true;
@@ -323,7 +323,10 @@
       // that would lapse within DIL_MIN_S seconds of real time at this speed is put in front of
       // the player with the clock stopped; it does not hold the clock, and setting it aside or
       // pressing play lets it run out.
-      if (timer && (12 - F.mo) * SPEEDS[speed - 1] / 1000 < DIL_MIN_S) { noteStop(); pause(); render(); dilemmaCard(); return; }
+      // (PR 100's pacing check: at speed 5 every year is shorter than DIL_MIN_S, so every lesser
+      // question stopped the clock and a run went past four stops a decade. A lesser question
+      // stops it only when the storyteller owes no rest; in a rest it waits at the edge and may lapse.)
+      if (timer && (12 - F.mo) * SPEEDS[speed - 1] / 1000 < DIL_MIN_S && mayStop("dilemma", F.seat.pending.title)) { pause(); render(); dilemmaCard(); return; }
       shownDil = F.y + F.seat.pending.title; toast("<b>A question for you:</b> " + esc(F.seat.pending.title) + '. <span class="muted">It waits on the right edge, under the clock, any month this year.</span>', "warn");
     }
     if (F.y >= 400) pause();
