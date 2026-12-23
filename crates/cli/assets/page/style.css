@@ -1247,3 +1247,12 @@ svg.ic { filter: var(--mark-drop); }
   body:not(.choosing) .rail button[aria-pressed="true"] { transform: translateY(1px); background: var(--grain, none), var(--well-deep, var(--deep)); box-shadow: var(--sunk), inset 3px 0 0 var(--accent, var(--chrome)); color: var(--accent, var(--chrome)); }
   body:not(.choosing) .paneltabs button, body:not(.choosing) .pins button { background-image: none; box-shadow: none; transform: none; }
 }
+/* ---------- the top bar's lines and its row of people, each on a quiet badge (item 740) ----------
+   Ghosthermes, 22 Dec: "the line trends on the topline bar are also too busy, they could use a
+   background badge or something to give them some pop without adding to clutter", and the people
+   beside them may be retouched too. The badge is a WELL: the line no longer lies on the cell's sparks. */
+@media (orientation: landscape) {
+  body:not(.choosing) .top > .ticker .res .tr { background: var(--well-deep, #0b0c0d); border: 1px solid var(--ink, #000); box-shadow: var(--sunk); padding: 1px 2px; line-height: 0; text-shadow: none; }
+  body:not(.choosing) .top > .ticker .res .tr .spark { display: block; }
+  body:not(.choosing) .top > .ticker .cfticker { background: var(--well-deep, #0b0c0d); border: 1px solid var(--ink, #000); box-shadow: var(--sunk); padding: 2px 4px 1px; gap: 3px; align-self: center; }
+}
