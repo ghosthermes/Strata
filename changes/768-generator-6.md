@@ -39,3 +39,9 @@ height, biomes and plates as pictures, for the next look at the terrain.
 
 Not changed: the projection's own stretch along the rays from a face's middle to its corners.
 That is the map's shape, approved at gate A, and saves and shaders rest on it.
+
+The balance table is re-pinned on generator 6 (`tools/table-pinned.txt`): 2 figures outside their
+bands, where main had 1. The capitalists' hunger in the first eighty years was out before and
+still is (0.01); new is the count of changes of ruling order in the first eighty years, 42 a
+century per 24 regions against a band that ends at 40. One test written around a single world
+(`tests/politics.rs`, the towns' weight on a bill) is restated.
