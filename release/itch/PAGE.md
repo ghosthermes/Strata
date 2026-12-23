@@ -81,8 +81,13 @@ says so before your first game and holds the switch, and the same switch is in t
 sent until you answer the card.
 
 A log holds one line of figures for each year you play, the choices you made, the save code of the
-game, and any error the page raised. It holds no name, no email and no account, and no number that
-ties one of your games to the next. It goes to a receiver the developer runs at Cloudflare.
+game, and any error the page raised. It holds no name, no email and no account. It carries one
+random number, made in your browser and sent with each log, so the developer can see that two games
+came from the same browser and count who comes back. The number says nothing else about you. Turning
+logs off deletes it from your browser. Logs already sent keep it until you ask for them to be
+removed: rest the mouse on "send play logs" in the menu to see the number, and quote it in a comment
+below. If you agreed to logs before the number was added, the card asks you once more
+first. The log goes to a receiver the developer runs at Cloudflare.
 The receiver sees your network address, as any website does, and does not store it. The game sets no
 cookies and uses no other analytics.
 

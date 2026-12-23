@@ -221,7 +221,7 @@
       '<div class="grp"><h4>Options</h4><div class="row"><button id="themebtn">Theme</button><button id="viewbtn">View</button><button id="soundbtn">Sound</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
       '<div class="muted small">' + esc("Theme: " + Object.keys(PACKS).length + " colour packs for the screen and the map. View: globe or flat map, text size, a softer night, less motion. Sound: volume and what is heard.") + "</div>" +
       '<div class="row"><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + tutToggle() + (plogCan() ? '<label class="muted"><input type="checkbox" id="plogon" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div>" +
-      '<div class="muted small">' + esc(PL.net ? "Play logs go to the developer while this box is ticked: a line of figures for each year, your choices and the save code, with no name. Untick it and nothing is sent." : PL.db ? "Play logs go to the developer only if this box is ticked: a line of figures for each year, your choices and the save code, with no name." : "This copy sends nothing to anyone: no play log, no tracking. Your games are kept on this device.") + "</div></div></details>" +
+      '<div class="muted small">' + esc(PL.net ? "Play logs go to the developer while this box is ticked: a line of figures for each year, your choices and the save code, with a random number for this browser and no name. Untick it and nothing is sent." : PL.db ? "Play logs go to the developer only if this box is ticked: a line of figures for each year, your choices and the save code, with no name." : "This copy sends nothing to anyone: no play log, no tracking. Your games are kept on this device.") + "</div></div></details>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div></div>";
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); reseat(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
     $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
@@ -238,7 +238,7 @@
     $("themebtn").onclick = themeCard;
     $("soundbtn").onclick = soundCard;
     $("viewbtn").onclick = viewCard;
-    if ($("plogon")) $("plogon").onchange = e => { plogOn = e.target.checked; plogPick = true; save(); };
+    if ($("plogon")) $("plogon").onchange = e => { if (PL.net) plogSet(e.target.checked); else { plogOn = e.target.checked; plogPick = true; save(); } };
     if ($("resume")) $("resume").onclick = () => slowly("Loading your game", REPLAY_NOTE, () => { const m = loadCode(localStorage.getItem("strata-save")); if (m) toast(rich(m), "warn"); });
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; making("Arriving in year " + era, () => { boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; }); };
   }
