@@ -485,6 +485,22 @@ table.goods th:nth-child(n+3) { text-align: right; }
 table.goods .bad { color: var(--red); } table.goods .good { color: var(--aqua); } table.goods .dim { color: var(--dim); }
 .gbar { height: 0.6em; min-width: 3em; background: #0b0c0d; border: 1px solid #000; clip-path: polygon(0.35em 0, 100% 0, calc(100% - 0.35em) 100%, 0 100%); }
 .gbar i { display: block; height: 100%; background-image: linear-gradient(#fff5 0 30%, #0000 30% 70%, #0005 70%); }
+/* ---------- World market (items 710 to 714): the board on the Market page ---------- */
+.wmk { margin-top: 0.9em; padding-top: 0.6em; border-top: 1px dashed var(--bg3); display: grid; gap: 0.3em; }
+.wmk > h3 { margin: 0; }
+.wmk .lh2 { margin-top: 0.35em; }
+.wmrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15em 0.5em; font-family: var(--font-data); font-size: 0.86em; padding: 0.12em 0; border-top: 1px dotted var(--line2); }
+.wmrow .gi { color: var(--yellow); width: 1.2em; text-shadow: 1px 1px 0 #000; }
+.wmrow > span:nth-child(2) { min-width: 6.5em; flex: 1 1 6.5em; }
+.wmrow .wmp { flex: 0 1 auto; white-space: nowrap; }
+.wmrow button { margin-left: auto; font-size: 0.9em; padding: 0.1em 0.5em; min-height: 1.8em; }
+.wmrow.acted { opacity: 0.85; }
+.wmstand .wmrow > span:nth-child(2) { flex: 0 0 5.2em; min-width: 0; }
+.wmstand .rbadge { flex: 0 0 5.4em; text-align: center; }
+.wmstand .gbar { flex: 1 1 3em; min-width: 3em; }
+.wmstand .fig { flex: 0 0 2.6em; text-align: right; }
+.wmstand small { flex: 0 1 12em; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.goods td.wmw { opacity: 0.95; }
 /* slim outer tabs, inner tabs, banners */
 .tabs button, .tabs button[aria-selected=true] { padding: 0.15em 0.4em; }
 .tabs button[aria-selected=true]::before { content: "▸ "; }
@@ -717,7 +733,7 @@ button[aria-pressed=true], .decs button.queued { background: var(--grain), color
 .slot { border-width: 1px; padding: 0.35em 0.5em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.6em; }
 .slot > b { flex: 1 1 10em; } .slot > small { text-align: right; }
 .slot .row { flex-basis: 100%; margin: 0; }
-.slot button.warn { border-color: var(--red); color: var(--red); }
+.slot button.warn, #ledgerclear.warn { border-color: var(--red); color: var(--red); }
 #slotname { flex: 1; min-width: 12em; padding: 0.25em 0.4em; color: var(--fg); font-size: inherit; border-width: 1px; }
 /* a creed's own words (item 358): one quoted line, its name small after it */
 .cause .creedq { display: block; font-style: normal; margin: 0.1em 0 0.2em; }
@@ -886,6 +902,9 @@ details.setup h4 { margin: 0; font-family: var(--font-data); font-weight: 400; f
 .card.start .goal { margin-top: 0.5em; }
 /* before a game the row holds five cells, kept to the left of the card */
 body.choosing .ticker .res { flex: 0 0 auto; }
+/* (item 658. Raven, 22 Dec: "there shouldn't be a clock speed widget when picking your polity!" No time runs
+   while a seat is chosen. The date stays: it is the day the reign would begin.) */
+body.choosing .clock { display: none; }
 /* upright, the card has under half the screen: the pick scrolls with the page there */
 @media (orientation: portrait) { .card.start .pinned { position: static; box-shadow: none; } }
 
@@ -1201,23 +1220,8 @@ details.rread > div { margin-top: 0.3em; }
   body:not(.choosing) .side .border > .bs button { font-size: var(--ld-s, 0.75em); font-family: var(--font-data); min-height: 1.7em; padding: 0.05em 0.5em; white-space: nowrap; }
 }
 .stats.tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-
-/* ---------- World market (items 710 to 714): the board on the Market page ---------- */
-.wmk { margin-top: 0.9em; padding-top: 0.6em; border-top: 1px dashed var(--bg3); display: grid; gap: 0.3em; }
-.wmk > h3 { margin: 0; }
-.wmk .lh2 { margin-top: 0.35em; }
-.wmrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15em 0.5em; font-family: var(--font-data); font-size: 0.86em; padding: 0.12em 0; border-top: 1px dotted var(--line2); }
-.wmrow .gi { color: var(--yellow); width: 1.2em; text-shadow: 1px 1px 0 #000; }
-.wmrow > span:nth-child(2) { min-width: 6.5em; flex: 1 1 6.5em; }
-.wmrow .wmp { flex: 0 1 auto; white-space: nowrap; }
-.wmrow button { margin-left: auto; font-size: 0.9em; padding: 0.1em 0.5em; min-height: 1.8em; }
-.wmrow.acted { opacity: 0.85; }
-.wmstand .wmrow > span:nth-child(2) { flex: 0 0 5.2em; min-width: 0; }
-.wmstand .rbadge { flex: 0 0 5.4em; text-align: center; }
-.wmstand .gbar { flex: 1 1 3em; min-width: 3em; }
-.wmstand .fig { flex: 0 0 2.6em; text-align: right; }
-.wmstand small { flex: 0 1 12em; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-table.goods td.wmw { opacity: 0.95; }
+/* (item 268) the ledger of reigns: the save list's rows; a reign's marks take the row's first line */
+.slot[data-reign] > .badges { flex-basis: 100%; }
 /* The soundtrack playground (item 707): songs on the left, what plays them on the right, the
    parts that are sounding lit as they play. Its boxes are the card's own; only the list is new. */
 .card.stk > div { width: min(52em, 100%); max-width: 52em; }
