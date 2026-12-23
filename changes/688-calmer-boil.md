@@ -1,4 +1,4 @@
-# The map's hatching, calmed
+# 688: the map's hatching, calmed
 
 Ghosthermes, 22 Dec 2026: "I like the map character a lot now. but I think the animation speed
 on the cross hatch ambience should be slowed. it gets a little distracting when moving the
