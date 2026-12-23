@@ -464,7 +464,7 @@
   // crosses, and steps every light through a few levels; the lantern moves only when the pointer
   // does, the sun only while the clock runs.
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM, uN, uS, uY; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
+uniform sampler2D uM, uN, uS, uY, uW; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
@@ -484,6 +484,22 @@ void main(){
   bool water = m.r > 0.03;
   // the season (seasonBuild): snow and sea ice in red, how far the leaves have turned or the grass dried in green, which of the two in blue, spring's green in alpha
   vec4 se = texture2D(uY, uv); float snow = se.r > 0.04 ? se.r + (vno(w * 2.3) - 0.5) * 0.4 + (d - 0.5) * 0.22 : 0.0, foam = 0.0;
+  // The weather (item 685): the engine's systems, their thickness a tile from wxBuild, drawn as
+  // cloud in three steps (a shaded skirt, a body, a lit top) with a grain that drifts, rain
+  // slanting under the thick of it, dust blown in streaks and a blizzard's driven snow. All of it
+  // moves on the pass's clock, so it holds when the game is paused.
+  vec4 sk = texture2D(uW, uv), wl = vec4(0.0);
+  if (sk.r + sk.g + sk.b > 0.02) {
+    float gn = vno(w * 0.9 + vec2(uT * 0.11, uT * 0.04)) * 0.6 + vno(w * 2.6 - vec2(uT * 0.07, uT * 0.13)) * 0.4;
+    float c = sk.r * (0.55 + 0.9 * gn) + (d - 0.5) * 0.06;
+    if (c > 0.14) wl = c > 0.5 ? vec4(0.92, 0.86, 0.7, 0.9) : c > 0.28 ? vec4(0.74, 0.68, 0.58, 0.82) : vec4(uShade, 0.42);
+    if (sk.r > 0.3) { vec2 rq = vec2(w.x * 5.0 + w.y * 2.2, w.y * 1.6 - uT * 5.0); if (fract(rq.x) < 0.16 && hsh(floor(rq)) > 0.72) wl = over(vec4(0.55, 0.7, 0.78, 0.5), wl); }
+    float du = sk.g * (0.3 + 1.2 * vno(vec2(w.x * 0.35 - uT * 0.5, w.y * 1.9))) + (d - 0.5) * 0.08;
+    if (du > 0.22) wl = over(vec4(0.89, 0.67, 0.38, du > 0.48 ? 0.7 : 0.4), wl);
+    float bz = sk.b * (0.5 + 0.9 * gn) + (d - 0.5) * 0.08;
+    if (bz > 0.2) wl = over(vec4(0.95, 0.96, 0.96, bz > 0.45 ? 0.78 : 0.45), wl);
+    if (sk.b > 0.12 && hsh(floor(w * 5.0 + vec2(uT * 4.0, -uT * 2.5))) > 0.93) wl = over(vec4(1.0, 1.0, 1.0, 0.85), wl);
+  }
   if (water && m.b < 0.9) {
     float dep = clamp((m.r - 0.03) * 1.6, 0.0, 1.0);
     vec2 d1 = vec2(0.94, 0.34), d2 = vec2(-0.37, 0.93), d3 = vec2(0.71, -0.71);
@@ -503,6 +519,7 @@ void main(){
     if (snow > 0.5) { o = vec4(0.86, 0.9, 0.92, 0.78); foam = 0.0; }
     // dusk lies warm on the swells that face it; the dark comes over all of it
     if (nt.b > 0.02 && lv > 0.5) o = over(vec4(uDusk, 0.3 * nt.b), o);
+    o = over(wl, o);
     o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.45 * pl)), o);
     // (the surf still shows white in the dark, dimmer: the night is laid over it and it is drawn again faint)
     if (foam > 0.0) o = over(vec4(uGlint, foam * 0.45 * dark), o);
@@ -533,9 +550,10 @@ void main(){
     o = over(vec4(uDusk, 0.2 * nt.b), o);
     // where a lamp or the lantern reaches, the dark gives way and the ground warms
     lift = clamp(glow + 0.7 * pl, 0.0, 1.0); warm = lift * dark;
+    o = over(wl, o);
     o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.9 * lift)), o);
     o = over(vec4(uLamp, 0.34 * warm), o);
-  } else o = vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft);
+  } else o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft), wl);
   gl_FragColor = o;
 }`;
   function seaGL() {
@@ -551,8 +569,8 @@ void main(){
       gl.useProgram(pr);
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const at = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-      SEA_GL.tx = [1, 2, 3, 4].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
-      gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uN"), 2); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uY"), 4);
+      SEA_GL.tx = [1, 2, 3, 4, 5].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
+      gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uN"), 2); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uY"), 4); gl.uniform1i(gl.getUniformLocation(pr, "uW"), 5);
       shc.after(cv); Object.assign(SEA_GL, { gl, cv, prog: pr, ok: true });
       return SEA_GL;
     } catch (e) { SEA_GL.ok = false; console.warn("sea shader off:", e.message); return null; }
@@ -597,6 +615,11 @@ void main(){
     if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
     const ys = seasonLayer();
     if (S.sentYear !== ys.built || S.sentYearOf !== GR) { S.sentYear = ys.built; S.sentYearOf = GR; gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, S.tx[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, ys.px); }
+    const sky = skyLayer(), sk = sky ? WX.built : -1;
+    if (S.sentSky !== sk || S.sentSkyOf !== sky) {
+      S.sentSky = sk; S.sentSkyOf = sky; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, S.tx[4]);
+      if (sky) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, sky); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    }
     const lamp = lampLayer(), lk = lamp ? NIGHT.built : -1;
     if (S.sentLamp !== lk || S.sentLampOf !== lamp) {
       S.sentLamp = lk; S.sentLampOf = lamp; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, S.tx[1]);

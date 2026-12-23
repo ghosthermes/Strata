@@ -211,7 +211,7 @@
   const WX_FAST = 4;   // the speed from which moving systems are not drawn
   const WXG = 24;      // cells a side of the grid the sphere's tiles are sorted into
   const wxOnNow = () => LOOP && wxOn && !!GR;
-  function wxReset() { Object.assign(WX, { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" }); }
+  function wxReset() { WX.sky = null; WX.skyOn = false; WX.nsky = 0; Object.assign(WX, { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" }); }
   // the engine's week, read again only when it has moved on
   function wxPull() {
     const at = X.weather_at();
@@ -258,6 +258,12 @@
     const D = WX.img.data, dith = cw < NIGHT_DITHER, T = wxDay();
     for (let k = 0; k < WX.np; k++) D[4 * WX.painted[k] + 3] = 0;
     WX.np = 0;
+    // (item 685) where the ground is lit on the graphics card the moving systems are not painted
+    // a flat tile each: their thickness is handed to the light pass (cloud in red, dust in green,
+    // blizzard in blue), which draws them as lit cloud with rain, blown dust and driven snow
+    const sky = WX.skyOn = GL === "terrain" && SL[0] && !!seaGL();
+    if (sky && !WX.sky) { WX.sky = new Uint8Array(4 * W * H); WX.skyAt = new Int32Array(W * H); WX.nsky = 0; }
+    if (WX.sky) { for (let k = 0; k < WX.nsky; k++) { const o = 4 * WX.skyAt[k]; WX.sky[o] = WX.sky[o + 1] = WX.sky[o + 2] = WX.sky[o + 3] = 0; } WX.nsky = 0; }
     // far off, a dither of tiles; near, each tile its own even shade (as the night)
     const put = (i, col, a) => {
       if (dith) a = a > GBAYER[(((i / W) | 0) & 3) * 4 + ((i % W) & 3)] * 255 ? Math.max(a, 150) : 0;
@@ -295,26 +301,29 @@
         else if (kind === 1) { const along = ny / R, across = ex / R - 0.25 * along * along; dens = Math.exp(-((across / 0.14) ** 2)) * (1 - Math.abs(along)) * (0.5 + 0.8 * wxNoise(ex / 120, ny / 120, age * 0.5, seed)); }
         else dens = (1 - d) * 1.5 * wxNoise(ex / 90, ny / 90, age * 0.6, seed);
         dens *= str;
-        if (dens > 0.12) put(i, col, Math.min(1, (dens - 0.12) / 0.5) * 190 + 30);
+        if (sky) { if (dens > 0.04) { const o = 4 * i, v = Math.min(255, dens * 190); if (!WX.sky[o + 3]) { WX.sky[o + 3] = 255; WX.skyAt[WX.nsky++] = i; } const c = o + (kind === 3 ? 1 : kind === 4 ? 2 : 0); if (v > WX.sky[c]) WX.sky[c] = v; } }
+        else if (dens > 0.12) put(i, col, Math.min(1, (dens - 0.12) / 0.5) * 190 + 30);
       });
     }
-    WX.moving = WX.np - before;
+    WX.moving = WX.np - before + (sky ? WX.nsky : 0);
     WX.cv.getContext("2d").putImageData(WX.img, 0, 0);
-    WX.built++; WX.key = WX.at + "|" + dith + "|" + (speed < WX_FAST);
+    WX.built++; WX.key = WX.at + "|" + dith + "|" + (speed < WX_FAST) + "|" + sky;
   }
   // laid over the ground in each copy (groundDraw), one pixel a tile, under the night
   function weatherLayer() {
     if (!wxOnNow() || !F) return null;
     const pulled = wxPull();
     if (!WX.j) return null;
-    if (pulled || WX.key !== WX.at + "|" + (cw < NIGHT_DITHER) + "|" + (speed < WX_FAST)) wxBuild();
+    if (pulled || WX.key !== WX.at + "|" + (cw < NIGHT_DITHER) + "|" + (speed < WX_FAST) + "|" + (GL === "terrain" && SL[0] && !!seaGL())) wxBuild();
     return WX.np ? WX.cv : null;
   }
+  // the moving systems' thickness for the light pass, or null where they are painted flat or hidden
+  const skyLayer = () => wxOnNow() && F && WX.j && WX.skyOn && WX.sky ? WX.sky : null;
   // while the clock runs, the weather moves on a few times a second; paused, nothing is drawn
   setInterval(() => {
     if (!timer || !wxOnNow() || !F || document.hidden) return;
     wxPull(); if (!WX.j) return;
-    if (speed >= WX_FAST && WX.key === WX.at + "|" + (cw < NIGHT_DITHER) + "|false") return;
+    if (speed >= WX_FAST && WX.key.startsWith(WX.at + "|" + (cw < NIGHT_DITHER) + "|false")) return;
     wxBuild(); mapSoon();
   }, 150);
   // what the weather has cost a region's harvest in its year, and what it does to its roads and
