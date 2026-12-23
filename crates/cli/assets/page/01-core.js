@@ -200,7 +200,9 @@ const TEXT = /*TEXT*/null;
   // that fixed number for every figure not on the first sheet: a buy-off's price, soldiers sent
   // for no pay, two sites at once whatever a realm holds (571, 574). A figure new to the sheet
   // goes here once, at what the rules held; tools/page/sheets.js fails until it does (724).
-  const JOINED = { buyoff_cost_base: 10, buyoff_cost_strength: 40, repress_cost_base: 0, repress_cost_strength: 0, sites_base: 2, sites_per_region: 0 };
+  // (From corvee_capacity on, item 575: the one effect each thin option is measured by, as the data files held it.)
+  const JOINED = { buyoff_cost_base: 10, buyoff_cost_strength: 40, repress_cost_base: 0, repress_cost_strength: 0, sites_base: 2, sites_per_region: 0,
+    corvee_capacity: 0.1, corvee_tools: 0.05, combination_org: -0.25, emergency_org: -0.25, short_week_tools: -0.12, staple_tools: -0.15, kings_peace_unity: -0.16, one_man_tools: 0.15, papers_tools: -0.14, state_press_clarity: -0.06, established_church_clarity: -0.17, plan_reserve_bread: -0.16, extra_shift_tools: 0.08, glut_wage_cut_bread: 0.15, glut_write_off_tools: -0.07, engineers_struck_tools: 0.05, lower_quota_tools: -0.08, board_seat_org: 0.06, virgin_lands_capacity: 0.4, new_commons_tools: 0.07, party_propaganda: 0.45, party_org_ruling: 0.12, literacy_info: 0.6, literacy_skill: 4, revival_propaganda: 3.5, closed_list_unrest: 0.14, settle_tools: 0.08, press_licensing_clarity: -0.17, rival_shrine_unity: 0.05, port_draws_people: 0.045, arrivals_work_wage: -0.15 };
   // the figures this engine runs on that differ from the sheet as written, and what was asked
   // of it: {} is the sheet as written
   const triesFor = sheet => { const t = {}; if (sheet) for (const k of BAL_NAMES) if (typeof sheet[k] === "number" && isFinite(sheet[k]) && sheet[k] !== WRITTEN[k]) t[k] = sheet[k]; return Object.assign(t, BALANCE_TRIED); };

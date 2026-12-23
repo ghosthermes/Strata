@@ -1191,6 +1191,9 @@ mod press_tests {
     #[test]
     fn the_rulers_wage_pressure_cuts_the_wage() {
         let (sim, i, y0) = works();
+        // (the first works of the world may already pay the floor wage, where pressure has nothing
+        // left to take: item 575's worlds had it so. A works with room in its wage is the case.)
+        let i = (0..sim.regions.len()).find(|&j| sim.regions[j].mode == Mode::Capitalist && sim.regions[j].pop > 50.0 && sim.regions[j].w > 0.36).unwrap_or(i);
         let (mut rest, mut pressed) = (sim.clone(), sim.clone());
         pressed.regions[i].squeeze = 1.0;
         let y = y0 + 1;

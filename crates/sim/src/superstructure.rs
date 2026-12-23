@@ -246,7 +246,7 @@ pub fn apparatus() -> &'static [AppKind] {
             let (k, v) = line.split_once('=').expect("apparatus.txt: key = value");
             let (k, v) = (k.trim(), v.trim());
             let a = out.last_mut().expect("apparatus.txt: a value before any [kind]");
-            let num = || v.parse::<f64>().unwrap_or_else(|_| panic!("apparatus.txt: {k} = {v}"));
+            let num = || crate::balance::number(v).unwrap_or_else(|| panic!("apparatus.txt: {k} = {v}"));
             match k {
                 "name" => a.name = v.into(),
                 "help" => a.help = v.into(),

@@ -74,7 +74,76 @@ sites_per_region = 0.34
 # ---- Laws whose weight is tuned here (named in laws.txt as @name) ----
 # What Closed borders takes from tools. (was -0.2; -0.27 tipped the Weaving mill under its line: under capital the law moved tools by 12% in
 # the bite gate, and by 10% once habits of living fell faster, under its line of 10)
-closed_borders_tools = -0.24
+closed_borders_tools = -0.3
+
+# ---- Thin options given real margins (item 575) ----
+# Each is the one effect its option is measured by in the bite gate. All read 11 to 14% against a
+# line of 10, and traded places under it whenever the world shifted. (old value in brackets)
+# corvee, laws.txt (0.1)
+corvee_capacity = 0.17
+# corvee, laws.txt (0.05)
+corvee_tools = 0.07
+# combination_act, laws.txt (-0.25)
+combination_org = -0.33
+# emergency, laws.txt (-0.25)
+emergency_org = -0.33
+# short_week, laws.txt (-0.12)
+short_week_tools = -0.22
+# staple, laws.txt (-0.15)
+staple_tools = -0.24
+# kings_peace, laws.txt (-0.16)
+kings_peace_unity = -0.28
+# one_man, laws.txt (0.15)
+one_man_tools = 0.25
+# border_papers, laws.txt (-0.14)
+papers_tools = -0.22
+# press_state, laws.txt (-0.06)
+state_press_clarity = -0.13
+# faith_established, laws.txt (-0.17)
+established_church_clarity = -0.22
+# shortages, dilemmas.txt (-0.16)
+plan_reserve_bread = -0.28
+# shortages, dilemmas.txt (0.08)
+extra_shift_tools = 0.11
+# glut, dilemmas.txt (0.15)
+glut_wage_cut_bread = 0.24
+# glut, dilemmas.txt (-0.07)
+glut_write_off_tools = -0.1
+# purge_lists, dilemmas.txt (0.05)
+engineers_struck_tools = 0.08
+# shortfall, dilemmas.txt (-0.08)
+lower_quota_tools = -0.11
+# union_board, dilemmas.txt (0.06)
+board_seat_org = 0.09
+# virgin_lands, decisions.txt (0.4)
+virgin_lands_capacity = 0.5
+# commons, decisions.txt (0.07)
+new_commons_tools = 0.1
+# Second round, on generator 6's worlds: rates in apparatus.txt and drives.txt, three more data
+# effects, and what a port draws in people a level (works.rs; 0.035 until generator 6, 0.045 with it).
+# (0.45)
+party_propaganda = 0.75
+# (0.12)
+party_org_ruling = 0.16
+# (0.6)
+literacy_info = 0.8
+# (4)
+literacy_skill = 5.5
+# (3.5)
+revival_propaganda = 4.5
+# (0.14)
+closed_list_unrest = 0.19
+# (0.08)
+settle_tools = 0.11
+# (-0.17)
+press_licensing_clarity = -0.22
+# (0.05)
+rival_shrine_unity = 0.08
+# (0.045)
+port_draws_people = 0.055
+# Arrivals at the gates, Set them to work: what it takes from the wage (-0.15)
+arrivals_work_wage = -0.21
+
 
 # ---- The last act (dilemmas.rs, item 820) ----
 # The order of the seat would fall, and the fall waits a year on the ruler's answer.

@@ -39,8 +39,8 @@ help = Judges and clerks: the law's own voice. Each level brings the laws in for
 name = Party
 modes = communal
 info = 0
-propaganda = 0.45
-org_ruling = 0.12
+propaganda = @party_propaganda
+org_ruling = @party_org_ruling
 help = The ruling class gathered: the lords' diet, capital's parliament, the Directorate's party, the councils' assemblies.
 
 [hall]
