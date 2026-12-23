@@ -17,12 +17,12 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
-  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const errs = [], asked = []; p.on('pageerror', e => errs.push(e.message)); p.on('request', q => { if (!/^(file|data|blob):/.test(q.url())) asked.push(q.url()); });
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
   const bad = await p.evaluate(() => StrataSound.Music.check());
   ok(bad.length === 0, 'every piece reads cleanly and holds no long note off its chord' + (bad.length ? ': ' + bad.join('; ') : ''));
-  ok(await p.evaluate(() => ['menu', 'lords', 'capital', 'council', 'directorate', 'war', 'lament', 'rising', 'harvest'].every(k => StrataSound.Music.PIECES[k] && StrataSound.Music.PIECES[k].name)), 'nine songs: a title theme, one for each order, and one each for war, want, unrest and plenty');
+  ok(await p.evaluate(() => ['menu', 'lords', 'capital', 'council', 'directorate', 'furrows', 'lamplight', 'rivers', 'keep', 'war', 'lament', 'rising', 'harvest'].every(k => StrataSound.Music.PIECES[k] && StrataSound.Music.PIECES[k].name)), 'nine songs: a title theme, one for each order, and one each for war, want, unrest and plenty');
   const plain = await p.evaluate(() => StrataSound.Music.lean(null));
   ok(['lords', 'capital', 'council', 'directorate', 'war', 'want', 'plenty'].every(k => plain[k] === 0) && plain.tempo === 1 && plain.key === 0, 'with no history the title theme is the plain theme');
   const lean = await p.evaluate(() => [StrataSound.Music.lean({ n: 5, o: { lords: 0, capital: 1, council: 0, directorate: 0 }, war: 1, want: 0, unrest: 0, plenty: 0, key: 3 }), StrataSound.Music.lean({ n: 200, o: { lords: 0, capital: 1, council: 0, directorate: 0 }, war: 1, want: 0, unrest: 0, plenty: 0, key: 3 })]);
@@ -46,6 +46,16 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(await p.evaluate(() => { const M = StrataSound.Music; return Object.keys(M.SETS).every(k => Object.keys(M.PIECES).every(id => M.LEVELS[k] && M.LEVELS[k][id] > 0.2 && M.LEVELS[k][id] < 3.1)); }), 'every song has a measured level on every set');
   const bpm = await p.evaluate(() => { const M = StrataSound.Music, s = M.state, a = s.bpm; M.haste(1); const held = s.bpm; return { a, held, goalUp: true }; });
   ok(bpm.a % 5 === 0 && bpm.a >= 60 && bpm.a <= 135 && bpm.held === bpm.a, 'the pace sits on a step of five (' + bpm.a + ' beats a minute) and haste does not move it mid-round');
+  ok(await p.evaluate(() => { const M = StrataSound.Music, marks = Object.keys(M.SETS).map(k => M.SETS[k].icon); return marks.every(h => /^[0-9A-F]{16}$/.test(h)) && new Set(marks).size === marks.length && M.icon('band').includes('<rect'); }), 'every set has its own mark');
+  const riffs = await p.evaluate(() => { const M = StrataSound.Music, S = StrataSound.S, keep = JSON.stringify(S.v), dirWas = S.lastDir, bad = []; let n = 0; const seen = new Set();
+    for (const id in M.PIECES) { const pc = M.PIECES[id]; for (const sec in pc.sec) pc.sec[sec].forEach((spec, bar) => { for (let k = 0; k < 12; k++) {
+      Object.assign(S.v, { prosperity: (k * 37) % 100, hunger: (k * 53) % 100, stability: (k * 71) % 100, war: k % 3 ? 5 : 80, industry: (k * 29) % 100 }); S.lastDir = k % 3 - 1;
+      const m = M.motion(), rb = M.riffBar(pc, sec, bar, m, k); if (!rb) continue; n++; const str = JSON.stringify(rb); seen.add(id + sec + bar + str);
+      if (rb.reduce((a, e) => a + e[2], 0) !== pc.spb) bad.push(id + ': a bar of the wrong length');
+      for (const [at, d, len] of rb) { const c = Array.isArray(spec) ? spec[at < pc.spb / 2 ? 0 : 1] : spec, rel = (((d - c) % 7) + 7) % 7; if (len >= pc.spb / 4 && ![0, 2, 4].includes(rel)) bad.push(id + ': ' + d + ' held over chord ' + c); }
+      if (JSON.stringify(M.riffBar(pc, sec, bar, m, k)) !== str) bad.push(id + ': not the same riff from the same realm'); } }); }
+    Object.assign(S.v, JSON.parse(keep)); S.lastDir = dirWas; return { n, kinds: seen.size, bad: bad.slice(0, 3) }; });
+  ok(riffs.n > 1000 && riffs.bad.length === 0 && riffs.kinds > riffs.n * 0.8, 'riffs made as they play fit their bar and chord, repeat for the same realm and differ across realms (' + riffs.n + ' made, ' + riffs.kinds + ' kinds)' + (riffs.bad.length ? ': ' + riffs.bad[0] : ''));
   ok(st.set === 'band', "a new player hears the Workers' band set");
   const turn = await p.evaluate(() => { const M = StrataSound.Music, s = M.state; M.force({ war: true }); s.turns = 1; s.fresh = true; return new Promise(r => { const t0 = Date.now(); const id = setInterval(() => { if (s.song === 'war' || Date.now() - t0 > 8000) { clearInterval(id); M.force(null); r(s.song); } }, 50); }); });
   ok(turn === 'war', 'at war, the war song takes its turn after the order\'s piece');
@@ -60,8 +70,16 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.click('#menubtn'); await p.waitForTimeout(100); await p.click('#m-sound');
   ok(!!(await p.$('#snd-tune')) && !!(await p.$('#snd-el-tune')), 'the Sound card holds a soundtrack box and its level');
   ok((await p.$$('#snd-kit option')).length === 15 && (await p.$eval('#snd-kit', e => e.value)) === 'band', "in a game, the menu's Sound card lists all fifteen sets, the band chosen");
+  // (item 808) the seconds each set is heard, and the order of the buttons
+  const heard = await p.evaluate(() => __strata.kitHeard());
+  ok(heard.band && heard.band[0] >= 1 && heard.band[1] === 0 && Object.keys(heard).length === 1, 'the seconds a set is heard are counted for the game, a drawn set not as a chosen one (' + JSON.stringify(heard) + ')');
+  const plainOrder = await p.evaluate(() => [__strata.kitRank().order.join(), Object.keys(StrataSound.Music.SETS).join(), __strata.kitRank().known]);
+  ok(plainOrder[0] === plainOrder[1] && plainOrder[2] === false, 'with no sums on the device the sets keep the order they were written in');
+  await p.evaluate(() => localStorage.setItem('strata-kit-rank', JSON.stringify({ at: Date.now(), sets: { tape: { secs: 3000, chosen: 0 }, haze: { secs: 2000, chosen: 1500 }, band: { secs: 1000, chosen: 0 }, nosuch: { secs: 9e9, chosen: 0 } } })));
   await p.click('#snd-stk'); await p.waitForTimeout(100);
-  ok((await p.$$('#card [data-song]')).length === 9 && (await p.$$('#card [data-set]')).length === 15 && (await p.$$('#card [data-cond], #stkmood')).length === 0, 'the Sound card opens the soundtrack playground: nine songs, fifteen sets, no switch for a condition');
+  const ranked = await p.evaluate(() => ({ order: [...document.querySelectorAll('#stksets [data-set]')].map(x => x.dataset.set), figs: [...document.querySelectorAll('#stksets [data-set] small.fig')].map(x => x.textContent), note: !!document.querySelector('.stkrank'), back: document.querySelector('#stkback').getBoundingClientRect().bottom < 720 }));
+  ok(ranked.order.slice(0, 4).join() === 'haze,tape,band,cart' && ranked.order.length === 15 && ranked.figs.join() === '56%,33%,11%' && ranked.note && ranked.back, 'with sums, the set buttons stand in order of hours logged, a chosen hour weighing three, each with its share (' + ranked.order.slice(0, 3).join() + ' ' + ranked.figs.join() + ')');
+  ok((await p.$$('#card [data-song]')).length === 13 && (await p.$$('#card [data-set]')).length === 15 && (await p.$$('#card [data-cond], #stkmood')).length === 0, 'the Sound card opens the soundtrack playground: thirteen songs, fifteen sets, no switch for a condition');
   await p.click('#card [data-song="lament"]'); await p.click('#card [data-set="hall"]'); await p.waitForTimeout(2200);
   ok(await p.evaluate(() => StrataSound.Music.playing === 'lament' && StrataSound.Music.set === 'hall' && document.querySelectorAll('#stklayers li.on').length >= 2), 'a song picked there plays, on the set picked, and its sounding parts are lit');
   await p.click('#stkback'); await p.waitForTimeout(1500);
@@ -79,6 +97,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(locked.set === 'haze', 'with the lock on, the chosen set is kept across launches');
   const old = await launch(() => { const s = JSON.parse(localStorage.getItem('strata-sound')); s.kit = 'hall'; delete s.lock; localStorage.setItem('strata-sound', JSON.stringify(s)); });
   ok(old.set === 'hall', 'a set chosen before there was a lock is kept');
+  ok(asked.length === 0, 'a copy off itch asks the network for nothing' + (asked.length ? ': ' + asked[0] : ''));
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   process.exit(failed ? 1 : 0);

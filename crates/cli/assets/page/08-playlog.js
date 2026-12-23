@@ -56,7 +56,7 @@
   function plogSet(on) {
     plogPick = true; plogOn = on; plogV = PLOG_V;
     if (!on) { try { localStorage.removeItem("strata-pid"); } catch (e) {} }
-    save(); if (on) plogFlush(true);
+    save(); if (on) { plogFlush(true); if (typeof kitFetch === "function") kitFetch(); }
   }
   const plogCan = () => !!(PL.db || PL.net);
   function plogStart(how) {
@@ -76,6 +76,7 @@
     "The choices you made that year, and the chronicle's line for it.",
     "The save code of the game, so a moment can be played again exactly.",
     "Any error the page raised.",
+    "How long each set of instruments played.",
   ];
   function plogAsk() {
     if (!plogCan() || plogPick) return;
@@ -119,7 +120,7 @@
     if (!now && wait > 0) { if (!PL.timer) PL.timer = setTimeout(() => { PL.timer = null; plogFlush(true); }, wait); return; }
     clearTimeout(PL.timer); PL.timer = null; PL.last = Date.now();
     let code = ""; try { code = saveCode(); } catch (e) {}
-    const doc = Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "" });
+    const doc = Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "", kits: PL.kitsOf === PL.run.id ? PL.kits : {} });
     if (PL.net) { const pid = plogV >= PLOG_V ? plogPid(true) : ""; if (pid) doc.pid = pid; plogSend(doc); return; }
     // (and a note at the player's own path, so the runs can be found by listing `playlogs`)
     if (PL.noted !== PL.run.id) { PL.noted = PL.run.id; PL.db.doc("playlogs/" + PL.uid).set({ last: PL.run.id, upd: doc.upd }).catch(() => {}); }
@@ -139,7 +140,7 @@
   // sends nothing; a player who wants to help presses one button, and the same log the claude.ai
   // build would have filed is packed into a code on their own clipboard, to paste where they
   // choose. `tools/playlog-read.js` unpacks a pasted code into the lines Claude reads.
-  const plogDoc = () => { let code = ""; try { code = saveCode(); } catch (e) {} return Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "" }); };
+  const plogDoc = () => { let code = ""; try { code = saveCode(); } catch (e) {} return Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "", kits: PL.kitsOf === PL.run.id ? PL.kits : {} }); };
   const b64u = bytes => { let t = ""; for (let i = 0; i < bytes.length; i += 0x8000) t += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
   // STRATALOG1 is deflated, STRATALOG0 plain (a browser without CompressionStream)
   async function plogCode() {

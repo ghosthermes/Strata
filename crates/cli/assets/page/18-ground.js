@@ -214,7 +214,8 @@
     vx = ((vx % W) + W) % W;
   }
   // ---- the ground, in kept squares ----
-  const CH = 256, CHUNKS_MAX = 120, LADDER = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32];
+  const CH = 256, CHUNKS_MIN = 120, LADDER = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32];
+  let CHUNKS_MAX = CHUNKS_MIN;
   function gchunk(s, fl, ci, cj) {
     const key = GL + "|" + s + "|" + fl + "|" + ci + "|" + cj, m = GR.chunks;
     let c = m.get(key);
@@ -366,7 +367,7 @@
   // lay the ground into the shade canvas, which now spans the box; a few milliseconds of new
   // squares a frame (6, so a frame with new squares still fits in one screen refresh), the rest
   // the next frame, with the coarse world under them meanwhile
-  let gPending = 0;
+  let gPending = 0, gLate = false;
   const GB_STAT = { built: 0, buildMs: 0, worstBuild: 0, holes: 0, draws: 0, drawMs: 0, worstDraw: 0 };
   // ?bench: where the view stands and what the ground has cost, for tools/page/perf.js
   if (BENCH) BENCH.view = () => ({ loops: LOOP, W, H, vx, vy, zoom, cw, ox, oy, chunks: GR ? GR.chunks.size : 0, ...GB_STAT });
@@ -383,7 +384,9 @@
     if (plate) { plateSoon(); SEA_GL.cv.style.display = ""; return; }
     const want = cw * dpr, s = LADDER.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a, 1), n = Math.ceil(CH / s), k = want / s;
     const ncx = Math.ceil(W / n), ncy = Math.ceil(H / n), t0 = performance.now();
-    let late = false;
+    let late = false, need = 0, spent = 0;
+    // (a globe's new box is not shown until its ground is whole, so its squares are built faster: item 844)
+    const budget = pjOn() && PJ.pend ? 14 : 6;
     const tiles = started ? gtint() : null, base = gbase(), night = nightLayer(), wx = started ? weatherLayer() : null, cps = copies(bw, bh);
     const lit = GL === "terrain" && SL[0] && seaGL();
     for (const [tx, ty, fl] of cps) {
@@ -394,12 +397,19 @@
         const ax = ci * n * want, ay = cj * n * want, sx0 = fl ? X + ww - ax - n * want : X + ax, sy0 = fl ? Y + hh - ay - n * want : Y + ay;
         if (sx0 > shc.width || sy0 > shc.height || sx0 + n * want < 0 || sy0 + n * want < 0) continue;
         const key = GL + "|" + s + "|" + fl + "|" + ci + "|" + cj;
-        if (!GR.chunks.has(key) && performance.now() - t0 > 6) {
+        // (item 844: a globe's box on a large window needs more squares than were kept, so the ground
+        // never came whole: it built some, dropped others it needed and showed those coarse, each frame
+        // in turn. As many are kept as one drawing needs, and a quarter more.)
+        if (++need * 1.25 > CHUNKS_MAX) CHUNKS_MAX = Math.min(480, Math.ceil(need * 1.25));
+        if (!GR.chunks.has(key) && spent > budget) {
           late = true; if (BENCH) GB_STAT.holes++;
           const x0 = ci * n, y0 = cj * n, nx = Math.min(n, W - x0), ny = Math.min(n, H - y0);
           g.drawImage(base, x0, y0, nx, ny, x0 * s, y0 * s, nx * s, ny * s);
           continue;
         }
+        // (the time is counted over the building alone: counted from the drawing's start, a large
+        // sheet used it all up laying the squares it had, and never built the ones it lacked)
+        if (!GR.chunks.has(key)) { const tb = performance.now(); gchunk(s, fl, ci, cj); spent += performance.now() - tb; }
         g.drawImage(gchunk(s, fl, ci, cj), ci * n * s, cj * n * s);
       }
       // (the ground peeled away, item 364: the dark of a borehole wall where the land was)
@@ -416,7 +426,8 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     // the lit ground over the drawn one (item 455), or the drawn one alone
     if (lit) seaPaint(); if (SEA_GL.cv) SEA_GL.cv.style.display = lit ? "" : "none";
-    if (late && !gPending) gPending = requestAnimationFrame(() => { gPending = 0; groundDraw(); });
+    gLate = late; CHUNKS_MAX = Math.max(CHUNKS_MIN, Math.min(480, Math.ceil(need * 1.25)));
+    if (late && !gPending) gPending = requestAnimationFrame(() => { gPending = 0; groundDraw(); if (PJ && !gLate && !viewDue) pjReady(); });
   }
   // the borders of every region, in tile units, kept until the realms change: a realm's border
   // and the coast as one path, the lines between regions of one realm as another. The sides
@@ -740,7 +751,12 @@ void main(){
     }
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const u = n => gl.getUniformLocation(S.prog, n), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
-    gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uWH"), W, H); gl.uniform2f(u("uOff"), ox * dpr / P, oy * dpr / P); gl.uniform1f(u("uT"), S.t);
+    gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uWH"), W, H); gl.uniform1f(u("uT"), S.t);
+    // (item 844: on a projected map the plane is counted from where its first copy's corner now lies,
+    // however far the turning has carried the box round the world. The tiles fold to the same place
+    // from any copy, and the swell, the cloud and the hatching, which do not fold, keep their pattern
+    // when the box steps to the next copy.)
+    { const sh = pjOn() && PJ.shift ? PJ.shift : [0, 0]; gl.uniform2f(u("uOff"), (ox + sh[0] * cw) * dpr / P, (oy + sh[1] * chh) * dpr / P); }
     // (its colours from the pack: the swell is the pack's blue lifted toward its ink, the glint and foam its ink, the shade its deepest ground)
     const c3 = n => hex(C(n)).map(v => v / 255), mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), fgc = c3("fg");
     gl.uniform3fv(u("uSwell"), mx(c3("blue"), fgc, 0.25)); gl.uniform3fv(u("uGlint"), fgc); gl.uniform3fv(u("uShade"), c3("deep"));
@@ -754,9 +770,15 @@ void main(){
     // variance"), so a long reign is not lit by one lamp
     let L;
     if (sun && NIGHT.pos) {
-      const c = Math.min(H - 1, Math.max(0, vy | 0)) * W + Math.min(W - 1, Math.max(0, vx | 0)), h = 2 * Math.PI * (NIGHT.phase - noonAt(NIGHT.pos, c)), lo = 0.3 + 0.25 * Math.abs(sun[0]);
+      // (on a projected map the middle of the view is the tile under the screen's middle, not the middle of the plane's box)
+      const mid = pjOn() ? pjCell(PJ.sw / 2, PJ.sh / 2) : -1;
+      const c = mid >= 0 ? mid : Math.min(H - 1, Math.max(0, vy | 0)) * W + Math.min(W - 1, Math.max(0, vx | 0)), h = 2 * Math.PI * (NIGHT.phase - noonAt(NIGHT.pos, c)), lo = 0.3 + 0.25 * Math.abs(sun[0]);
       L = [-0.85 * Math.sin(h), -lo, Math.max(0.3, Math.cos(h))];
     } else { const a = -2.25 + 0.22 * Math.sin(S.t * 0.04); L = [0.7 * Math.cos(a), 0.7 * Math.sin(a), 0.7]; }
+    // (item 844: with the clock stopped a turning globe is lit as it was when the turn began. Its
+    // layers are drawn only when its box changes, and a light reckoned afresh at each change made
+    // the whole sea change tone at once, about once a second. It is reckoned again when the turn rests.)
+    if (pjOn() && PJ.keep && PJ.keep.roomy && !timer && S.heldL) L = S.heldL; else S.heldL = L;
     const ll = Math.hypot(...L); gl.uniform3f(u("uL"), L[0] / ll, L[1] / ll, L[2] / ll);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

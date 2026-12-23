@@ -47,6 +47,27 @@
   // "maybe it updates on the minute?"). A song's pace sits on a step of five beats a minute. The
   // speed the player has kept over the last minute pulls it toward 65 or 135, and it moves one
   // step at a time, at most once a minute, and only where a round of the form begins.
+  // Item 805 (Ghosthermes, 23 Dec: "do the prog rock inspired riffs happen semi organically, semi
+  // randomly? or are the songs just pre written midi entirely? i was kinda hoping it was actually
+  // like you're writing chord progressions, and suggesting arpeggios etc.", and "the engine
+  // determines the motion still but maybe differently"). The riffs are now made as they play, see
+  // riffBar(): a rhythm that counts in threes, walked over the chord underneath from where the
+  // written bar begins to where it ends. Nothing in it is chance. The realm's figures shape it:
+  // a year that went better climbs and a worse one falls, industry and prosperity make it busier,
+  // war and unrest make it leap, want thins it. The same realm in the same bar plays the same riff,
+  // and a different year plays another. The written riff bars stay as one of the things it may play.
+  // The running lines turn too: each time round the form they are played as written, backwards, or
+  // a chord tone higher.
+  // Item 806 (Ghosthermes, 23 Dec: "songs like the tithe road and title theme are really solid but
+  // I'd almost like more songs like those"). Four more in that vein, slow and modal, a tune over a
+  // running line with a second line answering: Long Furrows, Ledger by Lamplight, Slow Rivers,
+  // What the Ground Keeps. They belong to no order. In a game one of them takes a turn after the
+  // order's own piece whenever no war, want, unrest or plenty has a song to play (see song()).
+  // Item 807 (Ghosthermes, 23 Dec: "give the buttons for each style its own distinctive visual for
+  // its button"). Each set carries a mark, eight pixels square, drawn from sixteen hex digits a row
+  // at a time: a cartridge, a hall's columns, drifting waves, a crystal, a stick, a pocket machine,
+  // a pattern's steps, a disc, a chip, an easel, a low sun, a box with its crank, a tape's reels,
+  // a barred arch, a horn. One ink, the button's own.
   // strata-music: begin
   (function (root) {
   'use strict';
@@ -58,21 +79,21 @@
   // the engine's own room each voice is sent to, the drums' level, the pace and the pitch.
   const HALL = { saw: 'strings', pulse: 'flute', reed: 'oboe', pluck: 'harp', radio: 'clav', bell: 'glock', brass: 'horn', sq: 'pizz' };
   const SETS = {
-    cart: { name: 'Cartridge', map: {}, bass: 'round', send: 1, drums: 1, tempo: 1, shift: 0 },
-    hall: { name: 'Hall', map: HALL, bass: 'upright', send: 0.6, drums: 0.75, tempo: 1, shift: 0 },
-    haze: { name: 'Haze', map: HALL, bass: 'sub', send: 0.5, drums: 0.5, tempo: 0.86, shift: -2, gain: 0.6 },   // (its room and echo add up on long notes: measured on the title theme, where it ran near three times the other sets at 1)
-    crystal: { name: 'Crystal', map: { saw: 'cstr', pulse: 'pan', reed: 'oboe', pluck: 'harp', radio: 'trumpet', bell: 'celesta', brass: 'trumpet', sq: 'harp' }, bass: 'upright', send: 0.5, drums: 0.8, tempo: 1, shift: 0, room: 0.14, echo: { t: 0.27, fb: 0.38, mix: 0.3 } },
-    arcade: { name: 'Arcade', map: { saw: 'fmlead', pulse: 'fmlead', reed: 'fmreed', pluck: 'fmpluck', choir: 'fmorgan', radio: 'fmbrass', bell: 'fmbell', brass: 'fmbrass', sq: 'fmpluck' }, bass: 'fmbass', send: 0.5, drums: 1, tempo: 1, shift: 0, room: 0.06 },
-    handheld: { name: 'Handheld', map: { saw: 'p50', choir: 'p50', radio: 'pulse', bell: 'blip', brass: 'p50', pluck: 'blip', sq: 'blip' }, bass: 'wave', send: 0, drums: 0.8, tempo: 1, shift: 0, pad: 0, noise: 1, gain: 1.3, echo: { t: 0.17, fb: 0.2, mix: 0.3 } },
-    tracker: { name: 'Tracker', map: { saw: 'tstr', pulse: 'tlead', reed: 'tlead', pluck: 'tpluck', choir: 'tstr', radio: 'tpluck', bell: 'fmbell', brass: 'tstr', sq: 'tpluck' }, bass: 'tbass', send: 0.2, drums: 1.15, gain: 1.1, tempo: 1.04, shift: 0, pad: 0, bits: 8, cut: 5200, kit: { kick: 'punch', snare: 'crack' }, echo: { t: 0.19, fb: 0.3, mix: 0.22 } },
-    disc: { name: 'Disc', map: { saw: 'strings', pulse: 'softlead', reed: 'oboe', pluck: 'epiano', radio: 'epiano', bell: 'bell', brass: 'horn', sq: 'pizz' }, bass: 'slap', send: 0.6, drums: 0.8, gain: 0.85, tempo: 0.97, shift: 0, room: 0.42, chorus: 1, echo: { t: 0.33, fb: 0.3, mix: 0.2 } },
-    card: { name: 'Sound card', map: { saw: 'oplorg', pulse: 'oplreed', reed: 'oplreed', pluck: 'oplpluck', choir: 'oplorg', radio: 'oplbuzz', bell: 'oplpluck', brass: 'oplbuzz', sq: 'oplpluck' }, bass: 'oplbass', send: 0.1, drums: 0.8, gain: 0.8, tempo: 1, shift: 0, pad: 0, noise: 1, cut: 6000 },
-    canvas: { name: 'Canvas', map: { saw: 'cstr', pulse: 'flute', reed: 'oboe', pluck: 'clav', radio: 'clav', bell: 'glock', brass: 'horn', sq: 'pizz', choir: 'strings' }, bass: 'cello', send: 0.35, drums: 0.9, tempo: 1, shift: 0, room: 0.1, kit: { kick: 'timp', frame: 'timp', tom: 'timp', hat: 'click' } },
-    neon: { name: 'Neon', map: { saw: 'cs', pulse: 'glide', reed: 'glide', pluck: 'epiano', choir: 'cs', radio: 'epiano', bell: 'bell', brass: 'cs', sq: 'epiano' }, bass: 'moog', send: 0.6, drums: 0.7, tempo: 0.88, shift: -1, room: 0.7, chorus: 1, cut: 4200, kit: { snare: 'gate', clap: 'gate', kick: 'punch' }, gain: 0.5, echo: { t: 0.41, fb: 0.45, mix: 0.3 } },
-    box: { name: 'Music box', map: { saw: 'comb', pulse: 'comb', reed: 'comb', pluck: 'comb', choir: 'comb', radio: 'comb', bell: 'celesta', brass: 'comb', sq: 'comb' }, bass: 'tine', send: 0.4, drums: 0, gain: 2.6, tempo: 0.94, shift: 5, pad: 0, room: 0.3 },
-    tape: { name: 'Tape choir', map: { saw: 'strings', pulse: 'tflute', reed: 'tflute', pluck: 'tflute', radio: 'tflute', bell: 'glock', brass: 'strings', sq: 'pizz' }, bass: 'upright', send: 0.5, drums: 0.6, gain: 0.8, tempo: 0.95, shift: 0, room: 0.3, cut: 2700, wow: { d: 0.0016, r: 0.7, f: 0.0003 } },
-    dungeon: { name: 'Dungeon', map: { saw: 'organ', pulse: 'organ', reed: 'oboe', pluck: 'tubular', choir: 'organ', radio: 'horn', bell: 'tubular', brass: 'horn', sq: 'pizz' }, bass: 'pedal', send: 0.6, drums: 0.55, tempo: 0.82, shift: -4, room: 1.1, cut: 2400, kit: { kick: 'frame', snare: 'tom', clap: 'tom', hat: 'click' }, gain: 0.75 },
-    band: { name: "Workers' band", map: { saw: 'squeeze', pulse: 'trumpet', reed: 'clar', pluck: 'squeeze', choir: 'squeeze', radio: 'trumpet', bell: 'glock', brass: 'horn', sq: 'clar' }, bass: 'tuba', send: 0.3, drums: 1, tempo: 1, shift: 0, room: 0.12, kit: { snare: 'march', clap: 'march', frame: 'kick', knock: 'march' } }
+    cart: { name: 'Cartridge', icon: '7E81BDBD81FFAAAA', map: {}, bass: 'round', send: 1, drums: 1, tempo: 1, shift: 0 },
+    hall: { name: 'Hall', icon: '187EFFA5A5A5A5FF', map: HALL, bass: 'upright', send: 0.6, drums: 0.75, tempo: 1, shift: 0 },
+    haze: { name: 'Haze', icon: '44AA110044AA1100', map: HALL, bass: 'sub', send: 0.5, drums: 0.5, tempo: 0.86, shift: -2, gain: 0.6 },   // (its room and echo add up on long notes: measured on the title theme, where it ran near three times the other sets at 1)
+    crystal: { name: 'Crystal', icon: '1824428142241800', map: { saw: 'cstr', pulse: 'pan', reed: 'oboe', pluck: 'harp', radio: 'trumpet', bell: 'celesta', brass: 'trumpet', sq: 'harp' }, bass: 'upright', send: 0.5, drums: 0.8, tempo: 1, shift: 0, room: 0.14, echo: { t: 0.27, fb: 0.38, mix: 0.3 } },
+    arcade: { name: 'Arcade', icon: '183C1818187EFFFF', map: { saw: 'fmlead', pulse: 'fmlead', reed: 'fmreed', pluck: 'fmpluck', choir: 'fmorgan', radio: 'fmbrass', bell: 'fmbell', brass: 'fmbrass', sq: 'fmpluck' }, bass: 'fmbass', send: 0.5, drums: 1, tempo: 1, shift: 0, room: 0.06 },
+    handheld: { name: 'Handheld', icon: '7E81BDBD81A3E57E', map: { saw: 'p50', choir: 'p50', radio: 'pulse', bell: 'blip', brass: 'p50', pluck: 'blip', sq: 'blip' }, bass: 'wave', send: 0, drums: 0.8, tempo: 1, shift: 0, pad: 0, noise: 1, gain: 1.3, echo: { t: 0.17, fb: 0.2, mix: 0.3 } },
+    tracker: { name: 'Tracker', icon: 'C0300C30C00C030C', map: { saw: 'tstr', pulse: 'tlead', reed: 'tlead', pluck: 'tpluck', choir: 'tstr', radio: 'tpluck', bell: 'fmbell', brass: 'tstr', sq: 'tpluck' }, bass: 'tbass', send: 0.2, drums: 1.15, gain: 1.1, tempo: 1.04, shift: 0, pad: 0, bits: 8, cut: 5200, kit: { kick: 'punch', snare: 'crack' }, echo: { t: 0.19, fb: 0.3, mix: 0.22 } },
+    disc: { name: 'Disc', icon: '3C4299A5A599423C', map: { saw: 'strings', pulse: 'softlead', reed: 'oboe', pluck: 'epiano', radio: 'epiano', bell: 'bell', brass: 'horn', sq: 'pizz' }, bass: 'slap', send: 0.6, drums: 0.8, gain: 0.85, tempo: 0.97, shift: 0, room: 0.42, chorus: 1, echo: { t: 0.33, fb: 0.3, mix: 0.2 } },
+    card: { name: 'Sound card', icon: '2A7EC342C3427E2A', map: { saw: 'oplorg', pulse: 'oplreed', reed: 'oplreed', pluck: 'oplpluck', choir: 'oplorg', radio: 'oplbuzz', bell: 'oplpluck', brass: 'oplbuzz', sq: 'oplpluck' }, bass: 'oplbass', send: 0.1, drums: 0.8, gain: 0.8, tempo: 1, shift: 0, pad: 0, noise: 1, cut: 6000 },
+    canvas: { name: 'Canvas', icon: 'FF81899DBDFF4281', map: { saw: 'cstr', pulse: 'flute', reed: 'oboe', pluck: 'clav', radio: 'clav', bell: 'glock', brass: 'horn', sq: 'pizz', choir: 'strings' }, bass: 'cello', send: 0.35, drums: 0.9, tempo: 1, shift: 0, room: 0.1, kit: { kick: 'timp', frame: 'timp', tom: 'timp', hat: 'click' } },
+    neon: { name: 'Neon', icon: '3C7EFF00FF007E00', map: { saw: 'cs', pulse: 'glide', reed: 'glide', pluck: 'epiano', choir: 'cs', radio: 'epiano', bell: 'bell', brass: 'cs', sq: 'epiano' }, bass: 'moog', send: 0.6, drums: 0.7, tempo: 0.88, shift: -1, room: 0.7, chorus: 1, cut: 4200, kit: { snare: 'gate', clap: 'gate', kick: 'punch' }, gain: 0.5, echo: { t: 0.41, fb: 0.45, mix: 0.3 } },
+    box: { name: 'Music box', icon: '06047E81ABAB817E', map: { saw: 'comb', pulse: 'comb', reed: 'comb', pluck: 'comb', choir: 'comb', radio: 'comb', bell: 'celesta', brass: 'comb', sq: 'comb' }, bass: 'tine', send: 0.4, drums: 0, gain: 2.6, tempo: 0.94, shift: 5, pad: 0, room: 0.3 },
+    tape: { name: 'Tape choir', icon: '00FF81A5A581BDFF', map: { saw: 'strings', pulse: 'tflute', reed: 'tflute', pluck: 'tflute', radio: 'tflute', bell: 'glock', brass: 'strings', sq: 'pizz' }, bass: 'upright', send: 0.5, drums: 0.6, gain: 0.8, tempo: 0.95, shift: 0, room: 0.3, cut: 2700, wow: { d: 0.0016, r: 0.7, f: 0.0003 } },
+    dungeon: { name: 'Dungeon', icon: '3C7EDBDBDBDBDBFF', map: { saw: 'organ', pulse: 'organ', reed: 'oboe', pluck: 'tubular', choir: 'organ', radio: 'horn', bell: 'tubular', brass: 'horn', sq: 'pizz' }, bass: 'pedal', send: 0.6, drums: 0.55, tempo: 0.82, shift: -4, room: 1.1, cut: 2400, kit: { kick: 'frame', snare: 'tom', clap: 'tom', hat: 'click' }, gain: 0.75 },
+    band: { name: "Workers' band", icon: '000257FFFF070200', map: { saw: 'squeeze', pulse: 'trumpet', reed: 'clar', pluck: 'squeeze', choir: 'squeeze', radio: 'trumpet', bell: 'glock', brass: 'horn', sq: 'clar' }, bass: 'tuba', send: 0.3, drums: 1, tempo: 1, shift: 0, room: 0.12, kit: { snare: 'march', clap: 'march', frame: 'kick', knock: 'march' } }
   };
   // A piece: bpm and div (steps to a beat), spb (steps to a bar), the scale for each mood, sections
   // (chord roots by bar; [a, b] is two chords to the bar), parts, and a form (which parts play each
@@ -86,6 +107,11 @@
     { s: 'A', p: ['pad', 'bass'] }, { s: 'A', p: ['pad', 'bass', 'arp'] }, { s: 'A', p: ['pad', 'bass', 'arp', 'lead', 'drum'] },
     { s: 'B', p: '*' }, { s: 'A', p: '*', riff: 1 }, { s: 'B', p: '*', riff: 'odd' }, { s: 'A', p: ['pad', 'bass', 'arp', 'drum'] }
   ];
+  const QUIET_FORM = [
+    { s: 'A', p: ['pad', 'bass'] }, { s: 'A', p: ['pad', 'bass', 'arp'] }, { s: 'A', p: ['pad', 'bass', 'arp', 'lead', 'drum'] },
+    { s: 'B', p: '*' }, { s: 'A', p: '*', riff: 1 }, { s: 'B', p: '*', riff: 'odd' }, { s: 'A', p: ['pad', 'bass', 'arp', 'counter'] }
+  ];
+  const QUIET = ['furrows', 'lamplight', 'rivers', 'keep'];
   const PIECES = {
     // The title theme, in A minor. Strata: it is laid down a layer at a time. The bridge hands one
     // phrase to each order's voice in turn. Parts marked with an order or a condition are the
@@ -215,6 +241,71 @@
       },
       form: ORDER_FORM
     },
+    // Four songs of the quiet years (item 806), which any order may hear.
+    // Long Furrows: the fields. Six to the bar like The Tithe Road, a pipe over a lute, the chord a step below never far off.
+    furrows: {
+      name: 'Long Furrows', what: 'the fields', bpm: 63, div: 6, spb: 12, scale: { major: 'mix', minor: 'dor' }, loop: 1,
+      sec: { A: [0, 3, 0, 6], B: [3, 0, 6, [6, 0]] },
+      parts: {
+        pad: { k: 'pad', type: 'fifth' },
+        bass: { k: 'bass', pat: '0:8 4:4' },
+        arp: { k: 'arp', v: 'pluck', oct: 0, len: 2, pat: '0 2 3 2 1 2', send: 0.3, not: 'hunger' },
+        lead: { k: 'mel', v: 'reed', alt: 'pulse', sw: { hunger: 'pluck' }, oct: 1, send: 0.4, A: ['4:4 2:2 4:4 7:2', '5:4 7:2 5:6', '4:4 2:2 0:4 2:2', '1:6 3:4 1:2'], B: ['7:4 9:2 7:4 5:2', '4:6 2:2 4:2 6:2', '8:4 6:2 5:4 3:2', '3:4 1:2 0:6'] },
+        counter: { k: 'mel', v: 'saw', oct: 0, g: 0.65, send: 0.4, not: 'hunger', A: ['r:6 2:2 1:2 0:2', '3:6 2:2 3:2 5:2', '0:2 2:2 4:2 r:6', '6:4 5:2 3:6'], B: ['3:2 5:2 7:2 r:6', '0:4 r:2 2:2 4:2 2:2', '3:6 5:2 6:2 8:2', '6:4 5:2 4:6'] },
+        drum: { k: 'drum', not: ['hunger'], kit: { frame: 'x.....o.....', knock: '....o.....o.' } },
+        spark: { k: 'mel', v: 'bell', oct: 2, g: 0.4, send: 0.6, when: 'plenty', of: 'lead' },
+        tick: tick(12)
+      },
+      form: QUIET_FORM
+    },
+    // Ledger by Lamplight: the counting house at night. A bell runs the chord, one voice adds up slowly, another checks the sum.
+    lamplight: {
+      name: 'Ledger by Lamplight', what: 'the counting house', bpm: 80, div: 4, spb: 16, scale: { major: 'ion', minor: 'aeo' }, loop: 1,
+      sec: { A: [0, 3, 5, 4], B: [5, 3, 0, 4] },
+      parts: {
+        pad: { k: 'pad' },
+        bass: { k: 'bass', pat: '0:8 4:4 2:4' },
+        arp: { k: 'arp', v: 'bell', oct: 0, g: 0.7, len: 2, pat: '0 1 2 1 3 2 1 2', send: 0.5, thin: 'hunger' },
+        lead: { k: 'mel', v: 'saw', alt: 'reed', oct: 1, send: 0.4, echo: 0.2, A: ['4:6 2:2 0:4 2:4', '5:6 7:2 9:8', '9:4 7:4 5:4 4:4', '6:6 4:2 8:8'], B: ['7:8 9:4 12:4', '10:6 9:2 7:8', '9:4 7:4 4:4 2:4', '1:6 3:2 4:8'] },
+        counter: { k: 'mel', v: 'reed', oct: 0, g: 0.7, send: 0.4, echo: 0.15, A: ['r:2 0:2 2:2 4:2 r:8', 'r:8 7:2 5:2 3:2 5:2', '5:4 7:4 9:4 11:4', 'r:8 4:2 6:2 4:2 3:2'], B: ['r:2 5:2 7:2 5:2 4:4 r:4', 'r:8 3:2 5:2 7:2 5:2', '0:4 2:4 4:4 6:4', 'r:8 8:2 6:2 4:2 6:2'] },
+        drum: { k: 'drum', g: 0.6, not: ['hunger'], kit: { kick: 'x.........x.....', hat: '..o...o...o...o.' } },
+        spark: { k: 'mel', v: 'bell', oct: 2, g: 0.35, send: 0.6, when: 'plenty', of: 'lead' },
+        tick: tick(16)
+      },
+      form: QUIET_FORM
+    },
+    // Slow Rivers: the roads and the water. Three to the bar, a tune that keeps going downstream and is answered from the bank.
+    rivers: {
+      name: 'Slow Rivers', what: 'the roads and rivers', bpm: 96, div: 4, spb: 12, scale: { major: 'ion', minor: 'dor' }, loop: 1,
+      sec: { A: [0, 4, 5, 3], B: [5, 3, 0, [4, 0]] },
+      parts: {
+        pad: { k: 'pad' },
+        bass: { k: 'bass', pat: '0:8 4:4' },
+        arp: { k: 'arp', v: 'pluck', oct: 0, len: 2, pat: '0 1 2 3 2 1', send: 0.3, not: 'hunger' },
+        lead: { k: 'mel', v: 'pulse', alt: 'reed', sw: { hunger: 'pluck' }, oct: 1, send: 0.4, echo: 0.2, A: ['0:4 2:2 4:6', '6:4 4:2 8:6', '9:4 7:2 5:4 7:2', '5:6 7:2 5:4'], B: ['7:4 9:2 12:6', '10:4 9:2 7:6', '9:4 7:2 4:4 2:2', '1:4 3:2 0:6'] },
+        counter: { k: 'mel', v: 'saw', oct: 0, g: 0.6, send: 0.4, not: 'hunger', A: ['r:6 4:2 2:2 0:2', '4:6 r:2 6:2 4:2', '5:2 7:2 9:2 r:6', '3:4 r:2 3:2 5:2 7:2'], B: ['5:6 r:2 7:2 5:2', '3:2 5:2 7:2 r:6', '0:4 2:2 4:4 r:2', '4:4 6:2 4:6'] },
+        drum: { k: 'drum', g: 0.7, not: ['hunger'], kit: { frame: 'x...........', knock: '....o...o...' } },
+        spark: { k: 'mel', v: 'bell', oct: 2, g: 0.35, send: 0.6, when: 'plenty', of: 'lead' },
+        tick: tick(12)
+      },
+      form: QUIET_FORM
+    },
+    // What the Ground Keeps: the long years. The title theme's kin: slow, a layer at a time, the chord a step below the root.
+    keep: {
+      name: 'What the Ground Keeps', what: 'the long years', bpm: 70, div: 4, spb: 16, scale: { major: 'mix', minor: 'aeo' }, loop: 1,
+      sec: { A: [0, 6, 5, 0], B: [3, 6, 0, [4, 0]] },
+      parts: {
+        pad: { k: 'pad' },
+        bass: { k: 'bass', pat: '0:8 0:4 4:4' },
+        arp: { k: 'arp', v: 'bell', oct: 0, g: 0.7, len: 2, pat: '0 2 4 2 3 2 1 2', send: 0.5, thin: 'hunger' },
+        lead: { k: 'mel', v: 'saw', alt: 'choir', oct: 1, send: 0.45, echo: 0.2, A: ['0:8 2:4 4:4', '5:6 3:2 1:8', '4:4 5:4 7:8', '6:4 4:4 2:8'], B: ['7:8 5:4 3:4', '8:8 6:4 5:4', '4:4 7:4 9:8', '8:8 7:8'] },
+        counter: { k: 'mel', v: 'reed', oct: 0, g: 0.7, send: 0.4, echo: 0.15, A: ['r:4 4:2 2:2 0:4 r:4', 'r:2 6:2 8:2 6:2 5:2 3:2 5:4', 'r:8 9:2 7:2 5:2 7:2', '0:2 2:2 4:4 r:2 4:2 2:2 0:2'], B: ['r:2 3:2 5:2 7:2 r:8', 'r:2 6:2 8:2 10:2 r:8', '0:4 2:4 r:2 4:2 2:2 4:2', '4:2 6:2 4:4 r:2 2:2 4:4'] },
+        drum: { k: 'drum', g: 0.5, not: ['hunger'], kit: { tom: 'x...............', hat: '....o.......o...' } },
+        spark: { k: 'mel', v: 'bell', oct: 2, g: 0.35, send: 0.6, when: 'plenty', of: 'lead' },
+        tick: tick(16)
+      },
+      form: QUIET_FORM
+    },
     // Four songs of the realm's condition. In a game each takes a turn with the order's own piece
     // while its condition holds (see song()).
     // The Front: war. A horn call over a drum that does not stop, low strings holding under it.
@@ -234,7 +325,7 @@
     },
     // Empty Granaries: want. Three slow beats, one voice, a string picked now and then. No drum.
     lament: {
-      name: 'Empty Granaries', what: 'want', bpm: 58, div: 4, spb: 12, scale: { major: 'mix', minor: 'aeo' }, loop: 1,
+      name: 'Empty Granaries', what: 'want', made: 0, bpm: 58, div: 4, spb: 12, scale: { major: 'mix', minor: 'aeo' }, loop: 1,
       sec: { A: [0, 5, 3, 0], B: [3, 0, 5, [4, 0]] },
       parts: {
         pad: { k: 'pad', type: 'fifth' },
@@ -317,6 +408,43 @@
       } catch (e) { bad.push(id + ': ' + e.message); }
     }
     return bad;
+  }
+  // --- riffs made as they play (item 805) ---
+  // rhythm cells, sparse to busy; the sixteen-step ones count 3+3+2 against the beat, the twelve-step ones two against three
+  const CELLS = {
+    16: [[6, 2, 3, 3, 2], [3, 3, 2, 3, 3, 2], [3, 3, 3, 3, 2, 2], [2, 3, 3, 2, 3, 3], [3, 3, 2, 2, 2, 2, 2], [3, 1, 3, 1, 3, 1, 2, 2], [1, 1, 1, 3, 2, 1, 1, 1, 3, 2], [1, 1, 1, 1, 2, 2, 3, 3, 2]],
+    12: [[4, 2, 4, 2], [4, 4, 2, 2], [2, 2, 2, 2, 2, 2], [3, 3, 2, 2, 2], [2, 2, 2, 3, 3], [2, 1, 1, 2, 2, 1, 1, 2], [1, 1, 2, 2, 1, 1, 2, 2], [1, 1, 1, 1, 2, 2, 1, 1, 2]]
+  };
+  const inChord = (d, root) => { const r = (((d - root) % 7) + 7) % 7; return r === 0 || r === 2 || r === 4; };
+  const toChord = (d, root, dir) => { for (let k = 0; k < 4; k++) { if (inChord(d + k * dir, root)) return d + k * dir; if (inChord(d - k * dir, root)) return d - k * dir; } return d; };
+  const nextChord = (d, root, dir) => { do d += dir; while (!inChord(d, root)); return d; };
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  // what the realm lends a riff: all from the figures the game hands the sound engine
+  function motion() {
+    const v = SND.S.v, c = (x) => Math.max(0, Math.min(1, x));
+    return { rise: SND.S.lastDir || 0, busy: c(((v.industry ?? 50) + v.prosperity) / 200), bold: c(Math.max(v.war, 100 - v.stability) / 100), thin: v.hunger > 60 ? 1 : 0,
+      seed: Math.round(v.prosperity) * 7 + Math.round(v.hunger) * 131 + Math.round(v.stability) * 1009 + Math.round(v.wages ?? 50) * 8191 + (SND.S.tonic | 0) * 65537 };
+  }
+  // one bar of riff for a piece's tune: sec and bar say where, m is motion(), turn counts the times round
+  function riffBar(pc, sec, bar, m, turn) {
+    const spb = pc.spb, cells = CELLS[spb], lead = read(pc).lead, plain = lead && lead[sec] && lead[sec][bar], spec = pc.sec[sec][bar], rnd = rng(m.seed + turn * 7919 + bar * 104729 + sec.charCodeAt(0) * 15485863 + pc.bpm);
+    if (!cells || !plain || !plain.length) return null;
+    const first = plain[0][1], last = plain[plain.length - 1][1];
+    const span = m.thin ? 3 : cells.length, lo = m.thin ? 0 : Math.floor(m.busy * (cells.length - 3)), cell = cells[Math.min(cells.length - 1, lo + Math.floor(rnd() * Math.min(3, span)))];
+    // the shape: up and over, down and back, straight on, or to and fro; a better year leans it upward
+    const shape = m.rise ? (rnd() < 0.6 ? 0 : 2) : Math.floor(rnd() * 4), up = m.rise || (rnd() < 0.5 ? 1 : -1), peak = Math.max(1, Math.round(cell.length * (0.45 + 0.3 * rnd())));
+    const dirAt = (i) => shape === 0 ? (i < peak ? up : -up) : shape === 1 ? (i < peak ? -up : up) : shape === 2 ? up : (i % 2 ? up : -up) * (i < peak ? 1 : -1);
+    const out = []; let at = 0, d = toChord(first, chordAt(spec, 0, spb), 1);
+    cell.forEach((len, i) => {
+      const root = chordAt(spec, at, spb), dir = dirAt(i);
+      if (i === cell.length - 1) d = toChord(last + (m.bold > 0.5 && rnd() < m.bold - 0.3 ? 7 : 0), root, dir);                 // it lands where the written bar lands
+      else if (i > 0) { const r = rnd(); d = r < 0.1 + 0.35 * m.bold ? toChord(d + 4 * dir, root, dir) : r < 0.6 ? nextChord(d, root, dir) : d + dir; }   // a leap, the next chord tone, or a step
+      if (len >= spb / 4 || i === 0) d = toChord(d, root, dir);                                                               // a held note is a chord tone
+      while (d > first + 10) d -= 7; while (d < first - 7) d += 7;
+      if (out.length && out[out.length - 1][1] === d && i < cell.length - 1) d = nextChord(d, root, dir);   // it does not sit on one note
+      out.push([at, d, len]); at += len;
+    });
+    return out;
   }
   const chordAt = (c, step, spb) => Array.isArray(c) ? c[step < spb / 2 ? 0 : 1] : c;
   const note = (deg, oct, ctx) => { const sc = ctx.scale, o = Math.floor(deg / 7), i = ((deg % 7) + 7) % 7; return ctx.tonic + 12 * ((oct || 0) + o) + sc[i]; };
@@ -553,21 +681,21 @@
   // measured, not guessed: `node tools/sound/levels.js --write` plays all of them and writes the table.
   // levels: begin
   const LEVELS = {
-    cart: { menu: 0.89, lords: 0.93, capital: 0.86, council: 0.81, directorate: 0.85, war: 0.85, lament: 1.02, rising: 0.78, harvest: 0.9 },
-    hall: { menu: 0.9, lords: 0.99, capital: 0.74, council: 0.89, directorate: 1.1, war: 0.75, lament: 1.12, rising: 0.84, harvest: 0.75 },
-    haze: { menu: 0.5, lords: 0.56, capital: 0.54, council: 0.57, directorate: 0.45, war: 0.49, lament: 0.66, rising: 0.52, harvest: 0.51 },
-    crystal: { menu: 0.96, lords: 0.95, capital: 0.75, council: 0.82, directorate: 0.99, war: 0.92, lament: 1.06, rising: 0.83, harvest: 0.8 },
-    arcade: { menu: 0.67, lords: 0.7, capital: 0.56, council: 0.63, directorate: 0.6, war: 0.59, lament: 1.12, rising: 0.62, harvest: 0.65 },
-    handheld: { menu: 0.69, lords: 0.8, capital: 0.7, council: 0.75, directorate: 0.82, war: 0.79, lament: 0.79, rising: 0.85, harvest: 0.72 },
-    tracker: { menu: 1.18, lords: 1.24, capital: 0.87, council: 1.06, directorate: 0.96, war: 0.92, lament: 1.83, rising: 0.93, harvest: 1.11 },
-    disc: { menu: 0.82, lords: 0.86, capital: 0.62, council: 0.7, directorate: 0.82, war: 0.57, lament: 1.44, rising: 0.63, harvest: 0.71 },
-    card: { menu: 1.01, lords: 1.18, capital: 1.14, council: 0.98, directorate: 1.12, war: 1.08, lament: 1.38, rising: 1.38, harvest: 1.2 },
-    canvas: { menu: 0.63, lords: 0.71, capital: 0.55, council: 0.66, directorate: 0.6, war: 0.53, lament: 0.71, rising: 0.65, harvest: 0.58 },
-    neon: { menu: 0.51, lords: 0.55, capital: 0.54, council: 0.58, directorate: 0.55, war: 0.56, lament: 0.84, rising: 0.62, harvest: 0.55 },
-    box: { menu: 0.78, lords: 0.59, capital: 0.44, council: 0.66, directorate: 0.61, war: 0.66, lament: 1.24, rising: 0.52, harvest: 0.55 },
-    tape: { menu: 1.13, lords: 1.03, capital: 0.99, council: 1.09, directorate: 1, war: 1.27, lament: 1.05, rising: 1, harvest: 1 },
-    dungeon: { menu: 0.58, lords: 0.48, capital: 0.51, council: 0.44, directorate: 0.52, war: 0.44, lament: 0.62, rising: 0.49, harvest: 0.48 },
-    band: { menu: 0.93, lords: 0.81, capital: 0.76, council: 0.86, directorate: 0.81, war: 0.66, lament: 1.53, rising: 0.86, harvest: 0.94 }
+    cart: { menu: 0.89, lords: 0.94, capital: 0.86, council: 0.8, directorate: 0.86, furrows: 0.96, lamplight: 0.96, rivers: 0.94, keep: 0.96, war: 0.81, lament: 1.04, rising: 0.78, harvest: 0.91 },
+    hall: { menu: 0.93, lords: 1.07, capital: 0.74, council: 0.89, directorate: 1.11, furrows: 1.14, lamplight: 0.99, rivers: 0.75, keep: 1.11, war: 0.71, lament: 1.23, rising: 0.85, harvest: 0.8 },
+    haze: { menu: 0.35, lords: 0.5, capital: 0.47, council: 0.64, directorate: 0.67, furrows: 0.41, lamplight: 0.54, rivers: 0.46, keep: 0.53, war: 0.63, lament: 1.04, rising: 0.63, harvest: 0.49 },
+    crystal: { menu: 0.98, lords: 1, capital: 0.76, council: 0.88, directorate: 0.97, furrows: 0.98, lamplight: 0.94, rivers: 0.78, keep: 1.07, war: 0.87, lament: 0.93, rising: 0.82, harvest: 0.85 },
+    arcade: { menu: 0.69, lords: 0.8, capital: 0.55, council: 0.64, directorate: 0.59, furrows: 0.81, lamplight: 0.72, rivers: 0.78, keep: 0.83, war: 0.59, lament: 1.07, rising: 0.62, harvest: 0.64 },
+    handheld: { menu: 0.69, lords: 0.8, capital: 0.78, council: 0.75, directorate: 0.83, furrows: 0.8, lamplight: 0.85, rivers: 0.75, keep: 0.82, war: 0.75, lament: 0.83, rising: 0.83, harvest: 0.73 },
+    tracker: { menu: 1.13, lords: 1.21, capital: 0.84, council: 1.06, directorate: 0.95, furrows: 1.23, lamplight: 1.29, rivers: 1.35, keep: 1.42, war: 0.9, lament: 1.82, rising: 0.92, harvest: 1.11 },
+    disc: { menu: 0.72, lords: 0.84, capital: 0.58, council: 0.7, directorate: 0.78, furrows: 1, lamplight: 0.73, rivers: 0.72, keep: 0.82, war: 0.59, lament: 1.45, rising: 0.62, harvest: 0.71 },
+    card: { menu: 1.1, lords: 1.02, capital: 1.14, council: 0.97, directorate: 1.13, furrows: 0.98, lamplight: 1.22, rivers: 1.29, keep: 1.03, war: 1.09, lament: 1.32, rising: 1.3, harvest: 1.21 },
+    canvas: { menu: 0.63, lords: 0.69, capital: 0.53, council: 0.63, directorate: 0.58, furrows: 0.69, lamplight: 0.65, rivers: 0.58, keep: 0.7, war: 0.51, lament: 0.7, rising: 0.62, harvest: 0.57 },
+    neon: { menu: 0.39, lords: 0.52, capital: 0.45, council: 0.49, directorate: 0.6, furrows: 0.45, lamplight: 0.59, rivers: 0.53, keep: 0.56, war: 0.47, lament: 0.45, rising: 0.5, harvest: 0.48 },
+    box: { menu: 0.75, lords: 0.61, capital: 0.47, council: 0.5, directorate: 0.6, furrows: 0.6, lamplight: 0.82, rivers: 0.61, keep: 0.94, war: 0.63, lament: 1.11, rising: 0.53, harvest: 0.49 },
+    tape: { menu: 1.11, lords: 1.06, capital: 0.97, council: 1.08, directorate: 0.97, furrows: 0.98, lamplight: 1.29, rivers: 0.97, keep: 1.19, war: 1.2, lament: 1.04, rising: 1.02, harvest: 0.92 },
+    dungeon: { menu: 0.35, lords: 0.47, capital: 0.61, council: 0.51, directorate: 0.45, furrows: 0.46, lamplight: 0.46, rivers: 0.58, keep: 0.56, war: 0.43, lament: 0.64, rising: 0.53, harvest: 0.53 },
+    band: { menu: 0.89, lords: 0.91, capital: 0.74, council: 0.81, directorate: 0.82, furrows: 0.92, lamplight: 0.99, rivers: 1.04, keep: 1.08, war: 0.64, lament: 1.17, rising: 0.87, harvest: 0.9 }
   };
   // levels: end
   // --- the player ---
@@ -597,7 +725,8 @@
   // piece again. War is heard before want, want before unrest, unrest before plenty.
   function song() {
     const w = realm(), sit = w.war ? 'war' : w.hunger ? 'lament' : w.unrest ? 'rising' : w.plenty ? 'harvest' : null;
-    return sit && st.turns % 2 ? sit : SND.S.mop;
+    // the order's own piece, then the song of the realm's condition; with none, one of the quiet songs, each in its turn
+    return st.turns % 2 ? sit || QUIET[((st.turns >> 1) + (SND.S.tonic | 0)) % QUIET.length] : SND.S.mop;
   }
   const holds = (w, c) => !c || [].concat(c).some((k) => (w[k] || 0) >= 0.1);
   function barStart(t) {
@@ -621,12 +750,20 @@
     const f = pc.form[st.sec], names = (f.p === '*' ? Object.keys(pc.parts) : f.p).filter((n) => !(f.not || []).includes(n));
     st.on = st.turn ? [] : names.filter((n) => { const p = pc.parts[n]; if (st.mute[n] || (p.k === 'bass' && st.mute.bass)) return false; if (p.with && !names.includes(p.with)) return false; return holds(w, p.when) && !(p.not && holds(w, p.not)); });
     st.riff = !!f.riff && !st.turn && (f.riff === 1 || st.pass % 2 === 1);
+    // which bars of a riffed round break out, and with what: the realm decides (see motion()); a bar where a second voice sings with the tune is left alone
+    st.rbar = null;
+    if (st.riff && rd.lead && rd.lead[f.s]) {
+      const m = menu ? Object.assign(motion(), { rise: 0, thin: 0 }) : motion(), turnN = st.pass * 16 + st.sec, lastBar = st.bar === pc.sec[f.s].length - 1, pick = rng(m.seed + turnN * 31 + st.bar * 977)();
+      const written = rd.lead.riff && rd.lead.riff[f.s] && rd.lead.riff[f.s][st.bar], sung = names.some((n) => { const p = pc.parts[n]; return p.with === 'lead' && !p.of && rd[n][f.s] && rd[n][f.s][st.bar].length; });
+      if (pc.made === 0) st.rbar = written || null;
+      else if (!sung && (lastBar || pick < 0.3 + 0.4 * m.busy)) st.rbar = (written && pick < 0.12) ? written : riffBar(pc, f.s, st.bar, m, turnN);
+    }
     const nv = st.norm ? (LEVELS[Object.keys(SETS).find((k) => SETS[k] === SET)] || {})[id] || 1 : 1;
     if (nv !== st.nv) { st.nv = nv; tuneG.gain.setTargetAtTime(st.level * TRIM * nv, t, st.on.length ? 0.25 : 0.02); }
     // who plays what this bar: a tune changes hands every other time round, and under a condition
     st.voices = {};
     for (const n of st.on) { const p = pc.parts[n]; if (!p.v) { if (p.k === 'bass') st.voices[n] = st.bass || SET.bass; continue; } let vn = p.v; const sw = p.sw && Object.keys(p.sw).find((k) => (w[k] || 0) >= 0.5); if (sw) vn = p.sw[sw]; else if (p.alt && st.pass % 2) vn = p.alt; st.voices[n] = SET.map[vn] || vn; }
-    if (hooks.bar) hooks.bar({ set: SET.name, voices: Object.assign({}, st.voices), id, name: pc.name, what: pc.what, sec: f.s, round: st.sec, bar: st.bar, bars: pc.sec[f.s].length, parts: st.on.slice(), all: Object.keys(pc.parts), w, tonic, mode, turn: st.turn, riff: st.riff, bpm: st.bpm, t });
+    if (hooks.bar) hooks.bar({ set: SET.name, voices: Object.assign({}, st.voices), id, name: pc.name, what: pc.what, sec: f.s, round: st.sec, bar: st.bar, bars: pc.sec[f.s].length, parts: st.on.slice(), all: Object.keys(pc.parts), w, tonic, mode, turn: st.turn, riff: !!st.rbar, bpm: st.bpm, t });
     return rd;
   }
   let rd = null;
@@ -641,17 +778,17 @@
     }
     const chord = chordAt(pc.sec[f.s][st.bar], s, pc.spb);
     // a riff bar of the tune, if this is one: the bass runs with it, and the round's last bar gets a fill
-    const rb = st.riff && st.on.includes('lead') && rd.lead && rd.lead.riff && rd.lead.riff[f.s] && rd.lead.riff[f.s][st.bar];
+    const rb = st.on.includes('lead') && st.rbar;
     if (rb && id !== 'lament' && st.bar === pc.sec[f.s].length - 1 && s >= pc.spb / 2) for (const [at] of rb) if (at === s) drum('tom', t, 0.45 + 0.5 * (s / pc.spb));
     for (const n of st.on) {
       const p = pc.parts[n], r = rd[n]; let g = p.g || 1;
       if (p.when) g *= Math.min(1, [].concat(p.when).reduce((a, k) => Math.max(a, w[k] || 0), 0));
       if (p.lean) g *= w.voice[p.lean] || 1;
-      if (p.k === 'mel') { const bar = (st.riff && r.riff && r.riff[f.s] && r.riff[f.s][st.bar]) || (r[f.s] && r[f.s][st.bar]); if (bar) for (const [at, d, len] of bar) if (at === s) VOICE[st.voices[n]](t, note(d, p.oct, ctx), len * sd, g, p); }
+      if (p.k === 'mel') { const bar = (st.rbar && (n === 'lead' || p.of === 'lead') ? st.rbar : null) || (r[f.s] && r[f.s][st.bar]); if (bar) for (const [at, d, len] of bar) if (at === s) VOICE[st.voices[n]](t, note(d, p.oct, ctx), len * sd, g, p); }
       else if (p.k === 'bass' && rb && !id) { for (const [at, d, len] of rb) if (at === s) bassNote(t, note(d, -2, ctx), len * sd, g * 0.9); }
       else if (p.k === 'bass') { for (const [at, d, len] of r.pat) if (at === s) bassNote(t, note(chordAt(pc.sec[f.s][st.bar], at, pc.spb) + d, -2, ctx), len * sd, g); }
       else if (p.k === 'arp' && rb && n === 'arp') { /* stands back for the riff */ }
-      else if (p.k === 'arp') r.pat.forEach(([at, i, len], k) => {
+      else if (p.k === 'arp') (st.pass % 3 === 1 && n === 'arp' ? r.pat.map((e, k, a) => [e[0], a[a.length - 1 - k][1], e[2]]) : st.pass % 3 === 2 && n === 'arp' ? r.pat.map((e) => [e[0], Math.min(e[1] + 1, TONES.length - 1), e[2]]) : r.pat).forEach(([at, i, len], k) => {
         if (p.thin && (w[p.thin] || 0) > 0.5 && k % 2) return;                       // want thins the line
         const late = w.unrest && k % 2 ? 1 : 0;                                      // unrest pushes it off the beat
         if ((at + late) % pc.spb === s && (at + late < pc.spb)) VOICE[st.voices[n]](t, note(chord + TONES[i], p.oct, ctx), len * sd, g, p);
@@ -695,7 +832,9 @@
     get set() { return Object.keys(SETS).find((k) => SETS[k] === SET); },
     get state() { return st; },
     level(x) { st.level = x; if (tuneG) tuneG.gain.setTargetAtTime(x * TRIM * st.nv, A.currentTime, 0.05); },
-    norm(on) { st.norm = !!on; }, LEVELS,
+    norm(on) { st.norm = !!on; }, LEVELS, riffBar, motion,
+    // a set's mark as a drawing, in the colour of the text around it
+    icon(k) { const h = (SETS[k] || {}).icon || ''; let r = ''; for (let y = 0; y < 8; y++) { const row = parseInt(h.substr(y * 2, 2), 16) || 0; for (let x = 0; x < 8; x++) if (row & (128 >> x)) r += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>'; } return '<svg class="kiticon" viewBox="0 0 8 8" width="16" height="16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">' + r + '</svg>'; },
     haste(h, now) { st.haste = +h || 0; if (now) st.bpmOf = null; },   // -1 (the slowest speed kept) to 1 (the fastest); now: take it at once, for the bench
     mute(m) { st.mute = Object.assign({}, m); },
     profile(p) { st.prof = p || null; },
@@ -744,9 +883,48 @@
     if (kitLocked()) return sets[sndSet.kit] ? sndSet.kit : "band";
     if (!kitPick) { let last = null; try { last = localStorage.getItem("strata-kit-last"); } catch (e) {}
       const ks = Object.keys(sets).filter(k => k !== last); kitPick = last && sets[last] ? ks[Math.floor(Math.random() * ks.length)] : "band";
+      kitDrawn = kitPick;
       try { localStorage.setItem("strata-kit-last", kitPick); } catch (e) {} }
     return kitPick;
   }
+  // Which sets are played (item 808. Ghosthermes, 23 Dec: "public analytics for most popular
+  // instrument sets, auto organizing the order by popularity/playtime"). Thesis: the players' own
+  // hours are the fairest order for fifteen buttons. Counter: the game is built never to need a
+  // server, each launch draws a set by lot, so raw hours say little, and a count nobody agreed to
+  // is not hers to take. Synthesis: nothing new is gathered or asked. The play log a player has
+  // already said yes to (item 533) carries, for each set, the seconds it was heard in that game
+  // and how many of them were on a set the player chose by hand or kept with the lock. The
+  // receiver gives out only the sums over every game, to anyone, and none until ten games carry
+  // any. The copy on itch reads those sums once a day while its logs are on, and orders the set
+  // buttons by them, an hour chosen weighing three hours drawn. With logs off, off itch, off the
+  // network or short of data, the sets keep the order they were written in.
+  var kitDrawn;
+  const KIT_SUMS = "https://strata-playlog.blr-guardbot.workers.dev/sets", KIT_CHOSEN = 3;
+  setInterval(function () {
+    const M = SND.Music; if (!M || !PL.run || M.playing == null || !sndSet.on || !SND.ctx || SND.ctx.state !== "running" || document.visibilityState === "hidden") return;
+    if (PL.kitsOf !== PL.run.id) { PL.kitsOf = PL.run.id; PL.kits = {}; }
+    const k = PL.kits[M.set] || (PL.kits[M.set] = [0, 0]); k[0]++; if (kitLocked() || M.set !== kitDrawn) k[1]++;
+  }, 1000);
+  function kitRank() {
+    let r = null; try { r = JSON.parse(localStorage.getItem("strata-kit-rank") || "null"); } catch (e) {}
+    const sets = SND.Music.SETS, sums = r && r.sets && typeof r.sets === "object" ? r.sets : {};
+    const score = k => { const x = sums[k]; return x && x.secs > 0 ? x.secs + (KIT_CHOSEN - 1) * (x.chosen || 0) : 0; };
+    const keys = Object.keys(sets), all = keys.reduce((t, k) => t + score(k), 0);
+    const order = keys.map((k, i) => [k, score(k), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
+    return { order, share: k => (all > 0 ? score(k) / all : 0), known: all > 0 };
+  }
+  function kitFetch() {
+    if (!PL.net || !plogOn || !plogPick) return;
+    let r = null; try { r = JSON.parse(localStorage.getItem("strata-kit-rank") || "null"); } catch (e) {}
+    if (r && Date.now() - r.at < 86400000) return;
+    try { fetch(KIT_SUMS, { credentials: "omit", referrerPolicy: "no-referrer" }).then(x => (x.ok ? x.json() : null)).then(d => {
+      if (!d || !d.sets || typeof d.sets !== "object") return;
+      const sets = {}; for (const k of Object.keys(SND.Music.SETS)) { const x = d.sets[k]; if (x && x.secs > 0) sets[k] = { secs: +x.secs || 0, chosen: +x.chosen || 0 }; }
+      try { localStorage.setItem("strata-kit-rank", JSON.stringify({ at: Date.now(), sets })); } catch (e) {}
+    }, () => {}); } catch (e) {}
+  }
+  kitFetch();
+  window.__strata.kitRank = kitRank; window.__strata.kitHeard = () => PL.kits || {};
   function musApply() {
     const M = SND.Music; if (!M || !SND.ctx) return false;
     M.level((sndSet.el || {}).tune ?? 1); M.mute({ bass: !sndSet.bass, pad: !sndSet.pad }); M.use(kitNow()); M.levels({ bass: (sndSet.el || {}).bass ?? 1, pad: (sndSet.el || {}).pad ?? 1 });
@@ -760,7 +938,7 @@
   // ---------- the playground (item 707) ----------
   // Every song, every instrument set and every condition on switches, with the parts that are
   // sounding lit as they play. Opened from the title menu and from the Sound card.
-  const SONG_ORDER = ["menu", "lords", "capital", "council", "directorate", "war", "lament", "rising", "harvest"];
+  const SONG_ORDER = ["menu", "lords", "capital", "council", "directorate", "furrows", "lamplight", "rivers", "keep", "war", "lament", "rising", "harvest"];
   const PART_NAME = { pad: "Pad", drone: "Drone", bass: "Bass", arp: "Running line", lead: "Tune", high: "Tune, an octave up", perc: "Soft drums", drum: "Drums", harm: "Second voice", basses: "Low voices", counter: "Counter-melody", low: "Low strings", bell: "Bell",
     vlords: "Lords' voice", vcapital: "Capital's voice", vcouncil: "Council's voice", vcouncil2: "Council's second voice", vdirect: "Directorate's voice",
     lute: "Lute", engine: "Works running", hymn: "Hymn", drill: "Drill snare", timp: "War drum", spark: "Bell on top", wardrum: "War drums", horn: "Horn", tick: "Tick" };
@@ -771,11 +949,12 @@
   var stkSong = null;
   function soundtrackCard(back) {
     pause();
-    const M = SND.Music, c = $("card"); c.hidden = false; c.classList.remove("start", "title"); c.classList.add("stk");
+    const M = SND.Music, c = $("card"), rank = kitRank(); c.hidden = false; c.classList.remove("start", "title"); c.classList.add("stk");
     const btn = (attr, on, t, small) => "<button " + attr + ' aria-pressed="' + !!on + '"><span>' + esc(t) + "</span>" + (small ? "<small>" + esc(small) + "</small>" : "") + "</button>";
     c.innerHTML = '<div><h2>Soundtrack</h2><div class="muted">' + rich("Every note is made as it plays. Pick a song and what plays it. War, want, unrest and plenty change the music by themselves as the realm meets them.") + "</div>" +
       '<div class="stkgrid"><div><div class="decs stksongs">' + SONG_ORDER.map(k => btn('data-song="' + k + '"', stkSong === k, M.PIECES[k].name, M.PIECES[k].what)).join("") + "</div></div>" +
-      '<div><div class="row" id="stksets">' + Object.entries(M.SETS).map(([k, r]) => btn('data-set="' + k + '"', k === M.set, r.name)).join("") + "</div>" +
+      '<div><div class="row" id="stksets">' + rank.order.map(k => '<button data-set="' + k + '" aria-pressed="' + (k === M.set) + '"' + (rank.share(k) > 0 ? ' title="' + esc(Math.round(rank.share(k) * 100) + "% of the hours players have logged") + '"' : "") + ">" + M.icon(k) + "<span>" + esc(M.SETS[k].name) + "</span>" + (rank.share(k) >= 0.005 ? '<small class="fig">' + Math.round(rank.share(k) * 100) + "%</small>" : "") + "</button>").join("") + "</div>" +
+      (rank.known ? '<div class="muted stkrank">' + esc("In order of the hours players have logged on each.") + "</div>" : "") +
       '<div class="fig" id="stknow"></div><div class="muted" id="stkwhere"></div><ul id="stklayers"></ul></div></div>' +
       '<div class="row"><button id="stkstop">Stop</button><button id="stkback" aria-pressed="true">Back</button></div></div>';
     const press = (sel, hit) => { for (const b of c.querySelectorAll(sel)) b.setAttribute("aria-pressed", hit(b)); };
@@ -798,6 +977,6 @@
   // a Soundtrack row on the title menu, under whatever rows it has
   const stkTitle = titleCard; titleCard = function () {
     const r = stkTitle.apply(this, arguments), d = $("card").querySelector(".decs");
-    if (d && !$("titlesound")) { const b = document.createElement("button"); b.id = "titlesound"; b.innerHTML = "<span>Soundtrack</span><small>nine songs and fifteen sets of instruments</small>"; b.onclick = () => soundtrackCard(titleCard); const a = $("titleabout"); if (a) a.before(b); else d.append(b); }
+    if (d && !$("titlesound")) { const b = document.createElement("button"); b.id = "titlesound"; b.innerHTML = "<span>Soundtrack</span><small>thirteen songs and fifteen sets of instruments</small>"; b.onclick = () => soundtrackCard(titleCard); const a = $("titleabout"); if (a) a.before(b); else d.append(b); }
     return r;
   };

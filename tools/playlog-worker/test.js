@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 // The receiver against a stand-in for D1: node tools/playlog-worker/test.js
 (async () => {
-  const { default: worker, clean } = await import('./worker.js');
+  const { default: worker, clean, kits, tally } = await import('./worker.js');
   const rows = new Map();
   const DB = { prepare: sql => ({ bind: (...a) => ({
     run: async () => {
-      if (/^INSERT/.test(sql)) { const old = rows.get(a[0]); rows.set(a[0], { id: a[0], first: old ? old.first : a[1], upd: a[1], v: a[2], seed: a[3], era: a[4], y: a[5], over: a[6], nlines: a[7], doc: a[8], pid: a[9] }); }
+      if (/^INSERT/.test(sql)) { const old = rows.get(a[0]); rows.set(a[0], { id: a[0], first: old ? old.first : a[1], upd: a[1], v: a[2], seed: a[3], era: a[4], y: a[5], over: a[6], nlines: a[7], kits: a[10] || '', doc: a[8], pid: a[9] }); }
       else if (/WHERE pid/.test(sql)) { for (const [k, r] of rows) if (r.pid === a[0]) rows.delete(k); }
       else rows.delete(a[0]);
     },
     first: async () => rows.get(a[0]) || null,
-    all: async () => ({ results: [...rows.values()].filter(r => r.upd > a[0] && (!a[2] || r.pid === a[2])).slice(0, a[1]).map(({ doc, ...r }) => r) }),
+    all: async () => /SELECT kits/.test(sql) ? { results: [...rows.values()].filter(r => r.kits).map(r => ({ kits: r.kits })) } : ({ results: [...rows.values()].filter(r => r.upd > a[0] && (!a[2] || r.pid === a[2])).slice(0, a[1]).map(({ doc, ...r }) => r) }),
   }),
   // (the two unbound queries of /players, answered from the same rows)
   all: async () => { const by = new Map(); for (const r of rows.values()) if (r.pid) { const p = by.get(r.pid) || { pid: r.pid, runs: 0, d: new Set(), first: r.first, last: r.upd, y: 0 }; p.runs++; p.d.add(r.first.slice(0, 10)); p.y = Math.max(p.y, r.y); by.set(r.pid, p); } return { results: [...by.values()].map(({ d, ...p }) => Object.assign(p, { days: d.size })) }; },
@@ -54,6 +54,22 @@
   check('runs can be listed for one number', mine.runs.length === 2 && mine.runs.every(r => r.pid === pid), mine);
   await call('/player/' + pid, { method: 'DELETE', headers: auth });
   check('every run under a number can be removed', rows.size === 2 && [...rows.values()].every(r => r.pid === ''), [...rows.keys()]);
+  // ---- the sets of instruments (item 808)
+  rows.clear();
+  check('seconds by set are kept in bounds', JSON.stringify(kits({ band: [120.4, 500], haze: [30, 0], 'Bad Name': [9, 9], cart: 'x', tape: [0, 0] })) === '{"band":[120,120],"haze":[30,0]}' && kits([1]) === '' && kits({}) === '', kits({ band: [120.4, 500] }));
+  for (let i = 0; i < 9; i++) await post(Object.assign({}, doc, { id: 'kitrun000' + i, kits: { band: [600, 600], haze: [300, 0] } }));
+  await post(doc);   // (a log with no seconds is no part of the count)
+  let sets = await (await call('/sets')).json();
+  check('the sums need no key, and say nothing under ten games', sets.runs === 9 && sets.need === 10 && Object.keys(sets.sets).length === 0, sets);
+  await post(Object.assign({}, doc, { id: 'kitrun0009', kits: { band: [100000, 0], cart: [100000, 0] } }));
+  const got = await call('/sets'); sets = await got.json();
+  check('from ten games on, the sums by set', sets.runs === 10 && sets.sets.band.secs === 9 * 600 + 7200 && sets.sets.band.chosen === 5400 && sets.sets.band.runs === 10 && sets.sets.haze.secs === 2700 && sets.sets.cart.secs === 7200, sets);
+  check('any page may read them, and they may be kept ten minutes', got.headers.get('access-control-allow-origin') === '*' && /max-age=600/.test(got.headers.get('cache-control')), [...got.headers]);
+  check('nothing but sums is given out', !/kitrun|S1\.x|line 1/.test(JSON.stringify(sets)), sets);
+  await call('/run/kitrun0009', { method: 'DELETE', headers: auth });
+  check('a removed game leaves the sums', (await (await call('/sets')).json()).runs === 9, null);
+  check('the sums cannot be written', (await call('/sets', { method: 'POST', body: '{}' })).status === 405, null);
+  check('tally passes over a row that will not read', tally([{ kits: '{' }, { kits: '' }]).runs === 0, null);
   check('clean drops a bad id', clean({ id: 'A B', lines: [] }) === null, null);
   process.exit(fail);
 })();
