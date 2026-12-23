@@ -660,18 +660,28 @@ void main(){
   // changes (the coast's distance, each realm's edge) is found once a world and kept as two
   // textures; one pass draws the sheet from them, and only when the view, the pick or the hover
   // changes. No ground squares are made, no night, no light pass, nothing moves.
-  const PLATE = { prog: null, ok: null, key: "", of: null, tx: [], hover: -1, raf: 0, n: 0, ms: 0 };
+  const PLATE = { prog: null, ok: null, key: "", of: null, tx: [], hover: -1, raf: 0, n: 0, ms: 0, boil: 0, still: false };
   const PLATE_FS = `precision highp float;
-uniform sampler2D uM, uS, uB, uR; uniform vec2 uRes, uOff, uWH; uniform float uCell, uPick, uHover; uniform vec3 uMode[5], uInk, uDeep, uSeaA, uSeaB, uLine;
+uniform sampler2D uM, uS, uB, uR, uQ; uniform vec2 uRes, uOff, uWH; uniform float uCell, uPick, uHover, uBoil; uniform vec3 uMode[5], uInk, uDeep, uSeaA, uSeaB, uLine;
 varying vec2 v;
 float hsh(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
+float vno(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(hsh(i), hsh(i + vec2(1.0, 0.0)), f.x), mix(hsh(i + vec2(0.0, 1.0)), hsh(i + vec2(1.0, 1.0)), f.x), f.y); }
 float odd = 0.0;
 vec2 tl(vec2 q){ float j = floor(q.y / uWH.y); odd = mod(j, 2.0); float k = (j + odd) * 0.5, lx = mod(q.x + k * uWH.x * 0.5, uWH.x), ly = q.y - j * uWH.y; return (odd > 0.5 ? uWH - vec2(lx, ly) : vec2(lx, ly)) / uWH; }
+// a brush: noise drawn out long along one way, so paint lies in strokes
+float brush(vec2 q, float a){ vec2 r = vec2(q.x * cos(a) + q.y * sin(a), q.y * cos(a) - q.x * sin(a)); return vno(r * vec2(0.16, 1.5)) * 0.6 + vno(r * vec2(0.45, 3.4) + 5.0) * 0.4; }
 bool same(float a, float b){ return abs(a - b) < 0.002; }
 void main(){
-  vec2 c = v * uRes, w = (c - uOff) / uCell, q = w - 0.5, f = fract(q), i0 = floor(q) + 0.5;
+  // (Raven, 22 Dec, on the first plate: "it's lacking character ... my core influences aren't just
+  // victoria 3, but also disco elysium, and songs of syx". So the sheet is painted and not ruled:
+  // every line wavers as a hand does, the washes lie in brush strokes that run a different way in
+  // each realm and shift warm and cool, shaded slopes are hatched, the sea is laid in banded
+  // strokes, and the whole is set in the game's coarse pixels with its ordered dither.)
+  vec2 c = floor(v * uRes) + 0.5, w0 = (c - uOff) / uCell;
+  vec2 w = w0 + (vec2(vno(w0 * 0.31), vno(w0 * 0.31 + 7.3)) - 0.5) * 0.9 + (vec2(vno(w0 * 1.3 + 2.1 + uBoil * 13.7), vno(w0 * 1.3 + 9.4 - uBoil * 7.9)) - 0.5) * 0.22;
+  vec2 q = w - 0.5, f = fract(q), i0 = floor(q) + 0.5;
   vec4 own = texture2D(uR, tl(floor(w) + 0.5)), ob = texture2D(uB, tl(floor(w) + 0.5));
   float px = 1.0 / uCell, d = bay(c);
   // the four tiles about this point, each weighed by how near it is: the coast's distance, the
@@ -694,15 +704,34 @@ void main(){
     // higher ground a little paler, then the slopes: lit from the upper left, as an atlas is
     col = mix(col, uInk, 0.1 * smoothstep(0.3, 0.9, ht));
     vec3 n = normalize(vec3(-sl * 15.0, 1.0)); float hs = dot(n, normalize(vec3(-0.44, -0.55, 0.7))) - 0.7;
-    float sh = floor(clamp(hs * 1.3, -0.4, 0.22) * 14.0 + d) / 14.0;
+    float sh = floor(clamp(hs * 1.3, -0.4, 0.22) * 6.0 + d) / 6.0;
     col = sh > 0.0 ? mix(col, uInk, sh * 0.45) : mix(col, uDeep, -sh);
+    // the shaded faces hatched, as an engraver cuts a hill
+    if (hs < -0.13 && mod(floor(c.x) + floor(c.y) + floor(hsh(vec2(uBoil, 1.0)) * 3.0), 3.0) < 1.0) col = mix(col, uDeep, min(0.55, (-hs - 0.08) * 2.6));
+    // the paint itself: strokes laid one way, lighter and darker, the land's own colour showing through
+    float lb = brush(w0, 0.5); col *= 0.86 + 0.28 * floor(lb * 4.0 + d) / 4.0;
     col = mix(col, vec3(0.9, 0.92, 0.93), 0.75 * smoothstep(0.4, 0.6, ice));
     if (owned) {
       float mo = floor((floor(ob.a * 255.0 + 0.5) - 128.0) / 8.0); vec3 pc = mo < 0.5 ? uMode[0] : mo < 1.5 ? uMode[1] : mo < 2.5 ? uMode[2] : mo < 3.5 ? uMode[3] : uMode[4];
       // the wash, heavier in a band along the realm's edge and inked dark at the edge itself
       float band = 1.0 - smoothstep(0.0, 1.7, e), hi = same(own.r, uPick) ? 1.0 : same(own.r, uHover) ? 0.5 : 0.0;
-      col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))), 0.55);
-      col = mix(col, pc, 0.4 + 0.36 * band * band + 0.08 * hi);
+      col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))), 0.5);
+      // (each realm brushed its own way; thin where the brush ran dry, pooled at the edge, warmer and cooler by the stroke)
+      // Raven, 22 Dec: "since the polities arent identical to each other even when the same mode,
+      // we can visually indicate that in myriad ways, mostly sublte". Each realm is painted by
+      // its own figures (plateTex): its culture sets which way the strokes run and their kind
+      // (long strokes, short dabs or crossed ones), so kin are brushed alike; hunger thins the
+      // paint until the ground shows; unrest makes the hand nervous, short and scratched; tools a
+      // head lay the paint thick and set a fine regular stipple in it, the mark of the machine.
+      vec4 ch = texture2D(uQ, vec2((own.r * 255.0 + 0.5) / 256.0, 0.5)); float hun = ch.r, unr = ch.g, rich = ch.b, cul = floor(ch.a * 255.0 + 0.5);
+      float ang = hsh(vec2(cul, 3.0)) * 3.14 + (hsh(vec2(own.r * 255.0, 5.0)) - 0.5) * 0.35, kind = mod(cul, 3.0);
+      vec2 bq = w0 * (1.0 + 1.6 * unr) * (kind > 0.5 && kind < 1.5 ? vec2(2.6, 1.0) : vec2(1.0));
+      float bs = brush(bq, ang); if (kind > 1.5) bs = 0.5 * bs + 0.5 * brush(bq, ang + 1.3);
+      float dry = floor(bs * 4.0 + d * 0.9) / 4.0;
+      pc = clamp(pc + (vno(w0 * 0.21 + own.r * 91.0) - 0.5) * vec3(0.16, 0.03, -0.14), 0.0, 1.0);
+      col = mix(col, pc, clamp(0.24 - 0.2 * hun + 0.12 * rich + (0.3 + 0.3 * hun) * dry + 0.36 * band * band + 0.08 * hi, 0.0, 0.92));
+      if (rich > 0.45 && mod(floor(c.x), 3.0) < 1.0 && mod(floor(c.y), 3.0) < 1.0) col = mix(col, uDeep, 0.5 * (rich - 0.45));
+      if (unr > 0.25 && hsh(floor(vec2(c.x + c.y, c.x - c.y) / vec2(1.0, 5.0)) + floor(hsh(vec2(uBoil, 2.0)) * 2.0)) < (unr - 0.25) * 0.5) col = mix(col, uDeep, 0.45);
       // the lines between one realm's regions, dotted
       if (uCell > 2.4 && vp > 0.999 && abs(vr - 0.5) < min(0.3, 0.7 * px) && mod(floor(c.x) + floor(c.y), 5.0) < 2.0) col = mix(col, uDeep, 0.5 * smoothstep(2.4, 3.4, uCell));
       col = mix(col, mix(pc, uDeep, 0.62), (1.0 - smoothstep(0.6 * px, 1.4 * px, e)) * 0.9);
@@ -717,13 +746,16 @@ void main(){
     col = mix(col, uDeep, 0.85 * (1.0 - smoothstep(0.7 * px, 1.5 * px, -sd)));
   } else {
     // the sea: deeper further out, with lines standing off the coast at widening gaps, each fainter
-    col = mix(uSeaA, uSeaB, smoothstep(0.0, 7.0, sd));
+    // (laid in long strokes, banded, the dither between the bands)
+    float sb = brush(w0, 0.12), dp = smoothstep(0.0, 7.0, sd) + (sb - 0.5) * 0.55;
+    col = mix(uSeaA, uSeaB, clamp(floor(dp * 5.0 + d) / 5.0, 0.0, 1.0));
+    col += (vno(w0 * 0.17 + 40.0) - 0.5) * vec3(-0.03, 0.02, 0.05);
     float g = 0.0;
     g = max(g, 0.6 * (1.0 - smoothstep(0.45 * px, 0.95 * px, abs(sd - 0.6))));
     g = max(g, 0.42 * (1.0 - smoothstep(0.45 * px, 0.95 * px, abs(sd - 1.5))));
     g = max(g, 0.28 * (1.0 - smoothstep(0.45 * px, 0.95 * px, abs(sd - 2.8))));
     g = max(g, 0.16 * (1.0 - smoothstep(0.45 * px, 0.95 * px, abs(sd - 4.6))));
-    col = mix(col, uLine, g * smoothstep(1.6, 3.2, uCell));
+    col = mix(col, uLine, g * smoothstep(1.6, 3.2, uCell) * step(0.3, vno(w0 * 1.1 + 3.0)));
     // the pack ice: pale, drifted in soft bands, a line at its edge
     if (ice > 0.35) {
       float ib = hsh(floor(w * 0.5)) * 0.5 + hsh(floor(w * 1.7 + 3.0)) * 0.5;
@@ -734,8 +766,10 @@ void main(){
   }
   // the sheet itself: a faint grid every thirty tiles, a little grain, darker toward its edges
   vec2 gq = abs(fract(w / 30.0 + 0.5) - 0.5) * 30.0; if (min(gq.x, gq.y) < 0.5 * px) col = mix(col, uInk, 0.07);
-  col *= 0.975 + 0.05 * hsh(floor(c));
-  vec2 ev = min(c, uRes - c) / (0.16 * min(uRes.x, uRes.y)); float vg = clamp(min(ev.x, ev.y), 0.0, 1.0);
+  col *= 0.96 + 0.08 * hsh(floor(c) + uBoil * 3.0);
+  col = floor(col * 28.0 + d) / 28.0;
+  // (the paint stops short of the sheet's edge, raggedly)
+  vec2 ev = min(c, uRes - c) / (0.16 * min(uRes.x, uRes.y)); float vg = clamp(min(ev.x, ev.y) + (brush(c * 0.05, 0.3) - 0.5) * 0.5, 0.0, 1.0);
   col *= 0.82 + 0.18 * (1.0 - (1.0 - vg) * (1.0 - vg));
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -749,8 +783,8 @@ void main(){
       gl.bindAttribLocation(pr, gl.getAttribLocation(SEA_GL.prog, "p"), "p"); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       // (two textures of its own, on the units the light leaves free: the land's colours and the realms)
-      PLATE.tx = [0, 6].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val); return t; });
-      gl.useProgram(pr); gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uB"), 0); gl.uniform1i(gl.getUniformLocation(pr, "uR"), 6);
+      PLATE.tx = [0, 6, 7].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val); return t; });
+      gl.useProgram(pr); gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uB"), 0); gl.uniform1i(gl.getUniformLocation(pr, "uR"), 6); gl.uniform1i(gl.getUniformLocation(pr, "uQ"), 7);
       gl.useProgram(SEA_GL.prog); PLATE.prog = pr; PLATE.ok = true;
     } catch (e) { PLATE.ok = false; console.warn("plate off:", e.message); }
     return PLATE.ok;
@@ -787,26 +821,35 @@ void main(){
     GL = save;
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, R);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, B);
-    PLATE.of = GR; PLATE.key = key;
+    // each realm's character, a pixel a realm: hunger (red), unrest (green), tools a head against
+    // the richest realm's (blue), all weighed by people; the culture most of its people live in (alpha)
+    const Q = new Uint8Array(4 * 256), sum = [];
+    F.r.forEach((x, r) => { const p = x[1]; if (p == null || p < 0 || p > 254) return; const e = sum[p] || (sum[p] = { n: 0, h: 0, u: 0, t: 0, c: {} }), n = x[2] || 0; e.n += n; e.h += n * x[15]; e.u += n * x[4]; e.t += n * x[3]; const cu = world.regions[r].cul || 0; e.c[cu] = (e.c[cu] || 0) + n; });
+    const top = Math.max(1e-6, ...sum.filter(Boolean).map(e => e.t / (e.n || 1)));
+    sum.forEach((e, p) => { if (!e) return; const n = e.n || 1, o = 4 * p, b = v => Math.max(0, Math.min(255, Math.round(255 * v))); Q[o] = b(e.h / n * 1.6); Q[o + 1] = b(e.u / n * 1.4); Q[o + 2] = b(e.t / n / top); Q[o + 3] = +Object.keys(e.c).sort((a, c) => e.c[c] - e.c[a])[0] % 255; });
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, Q);
+    PLATE.of = GR; PLATE.key = key; PLATE.char = sum;
   }
   // (asked for by every drawing of the map; painted once a frame at most, and not at all when the
   // view, the sheet's size, the pick, the hover, the realms and the pack are as they were painted)
   function plateSoon() { if (!PLATE.raf) PLATE.raf = requestAnimationFrame(() => { PLATE.raf = 0; if (plateOn() && GL === "terrain") platePaint(); }); }
   function platePaint() {
     const S = SEA_GL, gl = S.gl, cv = S.cv, dpr = window.devicePixelRatio || 1, t0 = BENCH ? performance.now() : 0;
-    const was = [ox, oy, cw, shc.width, shc.height, F.seat ? F.seat.polity : -1, PLATE.hover, theme, F.r.map(x => x[1] + "." + x[0]).join(",")].join("|");
-    if (PLATE.was === was && PLATE.wasOf === GR && cv.width === shc.width && cv.height === shc.height) return;
+    const was = [ox, oy, cw, shc.width, shc.height, F.seat ? F.seat.polity : -1, PLATE.hover, PLATE.boil, theme, F.r.map(x => x[1] + "." + x[0]).join(",")].join("|");
+    if (PLATE.was === was && PLATE.wasOf === GR) return;
     PLATE.was = was; PLATE.wasOf = GR;
     if (pjOn()) PJ.dirty |= 2;
-    if (cv.width !== shc.width || cv.height !== shc.height) { cv.width = shc.width; cv.height = shc.height; }
+    // (set in blocks of two screen pixels, the game's coarse grain, which is also a quarter of the work)
+    const PB = Math.max(1, Math.round(2 * dpr)), pw = Math.ceil(shc.width / PB), ph = Math.ceil(shc.height / PB);
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
     gl.viewport(0, 0, cv.width, cv.height);
     if (S.sentMat !== GR) { S.sentMat = GR; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
     if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
     plateTex();
     gl.useProgram(PLATE.prog);
     const u = n => gl.getUniformLocation(PLATE.prog, n), c3 = n => hex(C(n)).map(x => x / 255), mx = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
-    gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uWH"), W, H); gl.uniform2f(u("uOff"), ox * dpr, oy * dpr); gl.uniform1f(u("uCell"), cw * dpr);
-    gl.uniform1f(u("uPick"), (F.seat ? F.seat.polity : 254) / 255); gl.uniform1f(u("uHover"), (PLATE.hover >= 0 ? PLATE.hover : 254) / 255);
+    gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uWH"), W, H); gl.uniform2f(u("uOff"), ox * dpr / PB, oy * dpr / PB); gl.uniform1f(u("uCell"), cw * dpr / PB);
+    gl.uniform1f(u("uBoil"), PLATE.boil % 64); gl.uniform1f(u("uPick"), (F.seat ? F.seat.polity : 254) / 255); gl.uniform1f(u("uHover"), (PLATE.hover >= 0 ? PLATE.hover : 254) / 255);
     gl.uniform3fv(u("uMode"), [].concat(...MODE_COL.map(c => hex(c).map(x => x / 255))));
     const ink = c3("fg"), deep = c3("deep"), blue = c3("blue");
     gl.uniform3fv(u("uInk"), ink); gl.uniform3fv(u("uDeep"), deep); gl.uniform3fv(u("uSeaA"), mx(mx(blue, ink, 0.12), deep, 0.56)); gl.uniform3fv(u("uSeaB"), mx(blue, deep, 0.84)); gl.uniform3fv(u("uLine"), mx(blue, ink, 0.35));
@@ -830,6 +873,17 @@ void main(){
     if (p === PLATE.hover) return; PLATE.hover = p;
     if (!started) plateSoon();
   }
+  // The boil (Raven, 22 Dec, on the grain and hatching: "if it kinda subtly moves is one of my
+  // favorite artistic choices"). Her word sets this sheet apart from the rule that an open page
+  // holds still: under three times a second the fine waver of the lines, the hatching's set and
+  // the grain are drawn afresh, as a hand-drawn film's lines boil. Nothing else moves, calm
+  // motion (View) and the system's reduced motion stop it, and so does a hidden page.
+  setInterval(() => {
+    if (started || PLATE.still || !document.body.classList.contains("plate") || VIEW.calm || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    PLATE.boil++; plateSoon();
+  }, 380);
+  if (BENCH) BENCH.plateStill = v => { PLATE.still = !!v; };
+  if (BENCH) BENCH.plateChar = () => (PLATE.char || []).map((e, p) => e ? [p, e.h / (e.n || 1), e.u / (e.n || 1), e.t / (e.n || 1)] : null).filter(Boolean);
   if (BENCH) BENCH.plate = () => ({ on: document.body.classList.contains("plate"), painted: PLATE.n, ms: PLATE.ms, hover: PLATE.hover });
   // The lantern (item 680): the pointer's place over the map, in the box's CSS pixels. It is
   // painted again only when the pointer moves, once a frame at most; paused and still, nothing is

@@ -27,8 +27,15 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   // the sheet shows land and sea in different tones, and is not blank
   const tones = await p.evaluate(() => { const c = document.getElementById('glground'), g = document.createElement('canvas'); g.width = 64; g.height = 64; const x = g.getContext('2d'); x.drawImage(c, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)); return s.size; });
   ok(tones > 12, `the sheet holds a picture (${tones} tones in a 64 by 64 reading)`);
-  await p.waitForTimeout(1200);
-  ok((await plate()).painted === a.painted, 'at rest nothing is painted again');
+  // the boil: a few paintings a second and no more; stilled, none at all
+  await p.waitForTimeout(1500);
+  const boiled = (await plate()).painted - a.painted;
+  ok(boiled >= 2 && boiled <= 6, `the sheet's grain boils slowly (${boiled} paintings in a second and a half)`);
+  await p.evaluate(() => STRATA_BENCH.plateStill(true)); await p.waitForTimeout(500);
+  const st = (await plate()).painted; await p.waitForTimeout(1200);
+  ok((await plate()).painted === st, 'stilled, nothing is painted again at rest');
+  const chr = await p.evaluate(() => STRATA_BENCH.plateChar());
+  ok(chr.length > 3 && new Set(chr.map(c => c.slice(1).map(v => v.toFixed(2)).join())).size > 3, `each realm is painted by its own figures (${chr.length} realms)`);
   // the pointer: still inside one realm, then on to others
   const box = await p.$eval('#map', m => { const r = m.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
   const seat = await p.evaluate(() => { const t = STRATA_BENCH.seatTile(), v = STRATA_BENCH.view(); return [v.ox + ((t % v.W) + 0.5) * v.cw, v.oy + (Math.floor(t / v.W) + 0.5) * v.cw]; });
@@ -53,7 +60,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.click('#begin'); await p.waitForTimeout(900);
   const g = await plate(), vg = await view(), sea = await p.evaluate(() => STRATA_BENCH.sea());
   ok(!g.on && vg.built > 0 && sea.ok, `in a game the living ground is back (plate ${g.on}, squares ${vg.built})`);
-  await p.waitForTimeout(500);
+  await p.evaluate(() => STRATA_BENCH.plateStill(false)); await p.waitForTimeout(900);
   ok((await plate()).painted === g.painted, 'and the plate is painted no more');
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();

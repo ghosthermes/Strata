@@ -843,8 +843,7 @@ body.proj #shade, body.proj #glground, body.proj #map, body.proj #sparks { opaci
 /* ---------- first impressions (items 478 to 490, the outside review of 16 Dec 2026) ---------- */
 /* the start map is the ground under a wash of each order's colour (489): the land keeps most of its light */
 body.choosing:not(.plate) #shade, body.choosing:not(.plate) #glground { filter: brightness(0.8) saturate(0.55); }
-/* (the plate, item 686, is drawn in its own tones) */
-body.plate #glground { image-rendering: auto; }
+/* (the plate, item 686, is drawn in its own tones, so the filter above leaves it alone) */
 /* the start card: the picked realm stays pinned while the page scrolls under it (490) */
 .card.start > div { padding-top: 0; }
 .card.start .pinned { position: sticky; top: 0; z-index: 3; display: grid; gap: 0.5em; padding: 1em 1.4em 0.6em; margin: 0 -1.4em; background: var(--grain, none), var(--surface, var(--panel)); border-bottom: 2px solid var(--ink, var(--line2)); box-shadow: 0 4px 0 #0005; }
