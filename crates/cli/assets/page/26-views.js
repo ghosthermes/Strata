@@ -12,7 +12,7 @@
   // causes, trade) and the views of the ground keep the realms' names.
   const VIEW_BANDS = {
     unrest: [[0.1, "Quiet"], [0.25, "Restless"], [0.5, "Angry"], [9, "Near rising"]],
-    hunger: [[0.05, "Fed"], [0.2, "Short"], [0.4, "Hungry"], [9, "Starving"]],
+    hunger: [[0.05, "Provided"], [0.2, "Short"], [0.4, "In want"], [9, "Destitute"]],
     strain: [[1, "Slack"], [2, "Taut"], [99, "Near breaking"]],
   };
   const VIEW_FIG = { unrest: [4, pct], hunger: [15, pct], strain: [13, x => x.toFixed(2)] };

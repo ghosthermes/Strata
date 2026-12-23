@@ -55,6 +55,22 @@ bread_concession = 0.3
 buyoff_cut = 0.25
 repress_cut = 0.3
 
+# What a pension costs: this much, and this much more for each point of the cause's strength.
+buyoff_cost_base = 10
+buyoff_cost_strength = 40
+# What sending soldiers costs, paid whether or not they break it up: their pay for the day.
+# (were 0 and 0: repression was free and could be ordered again the same day. One player sent
+# soldiers 2,026 times in a game, 1,538 of them in a single year; item 574)
+repress_cost_base = 6
+repress_cost_strength = 24
+
+# ---- Building (plant.rs) ----
+# Sites a realm's builders work at once: this many, and this many more for each region it holds.
+# (was 2 and 0: a realm of thirty regions built two levels at a time, so a late treasury had
+# nothing to buy and sat at 2,000 to 3,000 for 150 years; item 571)
+sites_base = 2
+sites_per_region = 0.34
+
 # ---- Laws whose weight is tuned here (named in laws.txt as @name) ----
 # What Closed borders takes from tools. (was -0.2; -0.27 tipped the Weaving mill under its line: under capital the law moved tools by 12% in
 # the bite gate, and by 10% once habits of living fell faster, under its line of 10)

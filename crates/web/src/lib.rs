@@ -1688,7 +1688,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             // the realm's buildings and its construction queue
             let _ = write!(
                 o,
-                "\"build\":{{\"sites\":{},\"raised\":[{},{},{}],\"realm\":{},\"works\":{},\"pools\":{}}},",
+                "\"build\":{{\"at\":{},\"sites\":{},\"raised\":[{},{},{}],\"realm\":{},\"works\":{},\"pools\":{}}},",
+                // (sites her builders work at once: it grows with the regions she holds, item 571)
+                strata_sim::plant::sites_for(sim.realm().len()),
                 // (each order also says why it may not be moving: the pace its region's tools and ore allow, and whether the treasury can meet this week's bill)
                 list(s.sites.iter(), |x| {
                     let d = &strata_sim::plant::DEFS[x.good];
@@ -1937,7 +1939,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q), sim.stance_toward(me, q, &modes)))
                 },
                 list(sim.causes.iter().enumerate().filter(|(_, c)| sim.ruled(c.region)), |(k, c)| format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     c.id,
                     c.kind.index(),
                     c.region,
@@ -1967,7 +1969,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // the rung its movement stands on, and where this chapter is on the ladder:
                     // 0 with its movement, 1 behind it and about to come out, 2 sitting out
                     sim.body_rung(k),
-                    if sim.follows(k) { 1 } else if sim.wide_at(c.kind, c.region) && c.rung < sim.body_rung(k) && !sim.stands(k) { 2 } else { 0 }
+                    if sim.follows(k) { 1 } else if sim.wide_at(c.kind, c.region) && c.rung < sim.body_rung(k) && !sim.stands(k) { 2 } else { 0 },
+                    // what sending soldiers against it costs (item 574)
+                    num(sim.repress_cost(c), 0)
                 )),
                 {
                     // causes across the border, which the player may back

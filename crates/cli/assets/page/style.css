@@ -1154,6 +1154,28 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
   body.panelfull:not(.choosing) .side > .pane > div > :is(.laws, .strata) > * { break-inside: avoid; margin: 0 0 0.6em; }
   body.panelfull:not(.choosing) .side > .pane > div > h3:not(:first-child) { break-after: avoid; margin-top: 0.4em; }
 }
+
+/* ---------- widgets in place of paragraphs (item 554) ----------
+   Raven, 22 Dec: "the avg window has all these little refined widgets everywhere". */
+.riskhead > .fig { font-size: 1.1em; }
+.rfeeds { display: grid; gap: 0.2em; font-family: var(--font-data); font-size: 0.92em; color: var(--dim); }
+.rfeed { display: grid; grid-template-columns: minmax(0, 1fr) 6em 3em; align-items: center; gap: 0.6em; }
+.rfeed > span { line-height: 1.25; }
+.rfeed .bar { height: 0.5em; background: var(--well-deep, #0b0c0d); border: 1px solid var(--ink, #000); }
+.rfeed .bar i { display: block; height: 100%; }
+.rfeed > .fig { text-align: right; }
+.rbadges { display: flex; flex-wrap: wrap; gap: 0.35em; }
+.rbadge { --c: var(--line2); font-family: var(--font-data); font-size: 0.9em; padding: 0.05em 0.5em; color: var(--fg); background: color-mix(in srgb, var(--c) 16%, var(--well, var(--deep))); border: 1px solid color-mix(in srgb, var(--c) 70%, var(--ink, #000)); }
+details.rread > summary { cursor: pointer; list-style: none; font-family: var(--font-data); font-size: 0.9em; color: var(--dim); }
+details.rread > summary::-webkit-details-marker { display: none; }
+details.rread > summary::before { content: "▸ "; } details.rread[open] > summary::before { content: "▾ "; }
+details.rread > div { margin-top: 0.3em; }
+/* a gauge: its name left, its figure right, its way in under the figure */
+.feeding .meters { grid-template-columns: repeat(auto-fill, minmax(11.5em, 1fr)); gap: 0.6em 1.1em; }
+.feeding .meter > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.4em; }
+.feeding .meter > span > b { margin-left: auto; display: inline-flex; align-items: baseline; gap: 0.3em; }
+.feeding .meter > span > .go { float: none; order: 3; flex-basis: 100%; text-align: right; }
+.rfeeds > small { color: var(--dim); font-size: 0.9em; opacity: 0.8; }
 /* (item 559) the title menu: the start card's box, alone on the page's ground, over everything
    but the loading plate. It joins the window role; nothing here is a new recipe. */
 .card.title { background: var(--bg); z-index: 39; }
@@ -1163,3 +1185,18 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
 .card.start.title .decs button { font-size: 1em; }
 .card.start.title .decs button > span:first-child { font-family: var(--font-display); }
 .card.start.title #continue { border-color: var(--chrome); }
+/* figures as tiles (Build) */
+.stats.tiles { grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 0.35em; }
+.stats.tiles > div { padding: 0.25em 0.55em 0.3em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); }
+.stats.tiles small { font-family: var(--font-data); font-size: 0.74em; color: var(--dim); }
+.stats.tiles > div > b { font-size: 1.2em; }
+#pane-realm .lh2:has(> span:nth-child(3)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35em; }
+#pane-realm .lh2:has(> span:nth-child(3)) > span { display: grid; padding: 0.25em 0.55em 0.3em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); }
+#pane-realm .lh2:has(> span:nth-child(3)) > span > b { font-size: 1.45em; line-height: 1.1; }
+/* a border in one row: who, how it stands, what you can do (Market) */
+@media (orientation: landscape) {
+  body:not(.choosing) .side .border:has(> .bs) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 0.5em; padding: 0.15em 0; border-top: 1px dotted var(--line2); }
+  body:not(.choosing) .side .border > .bs { grid-column: auto; flex-wrap: nowrap; }
+  body:not(.choosing) .side .border > .bs button { font-size: var(--ld-s, 0.75em); font-family: var(--font-data); min-height: 1.7em; padding: 0.05em 0.5em; white-space: nowrap; }
+}
+.stats.tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }

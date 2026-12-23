@@ -149,7 +149,7 @@
       for (const a of afterDue.filter(a => F.y >= a.y)) {
         const r = F.r[a.reg], nm = world.regions[a.reg].name;
         const txt = AFTER + " years after " + a.what + ": " + (r && r[14]
-          ? "unrest in " + nm + " went from " + pct(a.unrest) + " to " + pct(r[4]) + ", hunger from " + pct(a.hunger) + " to " + pct(r[15]) + ". " + (r[4] - a.unrest >= 0.05 ? "It has not settled." : r[4] - a.unrest <= -0.05 ? "It has calmed." : "Little has changed.")
+          ? "unrest in " + nm + " went from " + pct(a.unrest) + " to " + pct(r[4]) + ", want from " + pct(a.hunger) + " to " + pct(r[15]) + ". " + (r[4] - a.unrest >= 0.05 ? "It has not settled." : r[4] - a.unrest <= -0.05 ? "It has calmed." : "Little has changed.")
           : nm + " is no longer yours.");
         beat(a.key, txt, {});
         toast('<span class="bh" style="color:var(--aqua)">Looking back · ' + esc(nm) + "</span>" + esc(txt), "legend", "aqua");
@@ -340,7 +340,9 @@
     }).join("") + "</span>";
   }
   // The market: what is made, what is wanted, what it costs and what is missing.
-  const GOOD_GLYPH = ["▒", "♨︎", "◆", "▤", "⚒︎", "†", "✦", "⌬"];
+  // (item 513, second set: the goods' own pixel marks stand where type-face signs did; the old
+  // signs came out of whatever face the machine had and matched nothing else on the page)
+  const GOOD_GLYPH = ["grain", "fuel", "ore", "cloth", "tools", "arms", "luxuries", "data"].map(n => icon("good:" + n));
   // one line on each good: text/goods.txt
   const GOOD_HELP = Object.fromEntries(Object.entries(TEXT.goods).map(([k, e]) => [k, e.text.join(" ")]));
   for (const k in GOOD_HELP) G["good:" + k] = [k[0].toUpperCase() + k.slice(1), GOOD_HELP[k]];

@@ -72,7 +72,7 @@
   // first game runs; it lists what a log holds, and its two buttons weigh the same. The answer is
   // kept on this device and can be changed in Options or the menu.
   const PLOG_HOLDS = [
-    "One line for each year played: the speed, the seconds it took, and your line, treasury, product, tools, hunger, unrest and regions.",
+    "One line for each year played: the speed, the seconds it took, and your line, treasury, product, tools, want, unrest and regions.",
     "The choices you made that year, and the chronicle's line for it.",
     "The save code of the game, so a moment can be played again exactly.",
     "Any error the page raised.",
@@ -194,7 +194,7 @@
       row("treasury", a.treasury, b.treasury, true, n0, n0, R) +
       row("product", a.output, b.output, true, n0, n0, R) +
       row("tools a head", a.tools, b.tools, true, x => x.toFixed(2), x => x.toFixed(2), x => Math.round(x * 100) / 100) +
-      row("hunger", a.hunger, b.hunger, false, pc, x => Math.round(x * 100) + " pt", P) +
+      row("want", a.hunger, b.hunger, false, pc, x => Math.round(x * 100) + " pt", P) +
       row("unrest", a.unrest, b.unrest, false, pc, x => Math.round(x * 100) + " pt", P) +
       (a.regions !== b.regions ? row("regions", a.regions, b.regions, true, n0, n0, R) : "") +
       (rec ? '<p class="rec">¶ ' + esc(rec[1]) + "</p>" : "");
