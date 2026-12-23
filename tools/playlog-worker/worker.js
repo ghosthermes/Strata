@@ -5,6 +5,10 @@
 //   GET  /runs        list runs, newest first. ?since=<ISO time>&limit=<n>. Needs the read key.
 //   GET  /run/<id>    one run's whole document. Needs the read key.
 //   DELETE /run/<id>  remove one run (a player asked). Needs the read key.
+//   GET  /players     for each browser number: games, days played, first and last. Needs the read key.
+//   DELETE /player/<pid>  remove every run under one browser number. Needs the read key.
+// A log may carry `pid`, a random number the game keeps in the player's browser (item 595). Logs
+// from builds before it carry none and are kept as before.
 // What is kept: the document the game sent, and the time it arrived. The caller's network
 // address, user agent and referrer are not read and not stored.
 const MAX_BODY = 220000, MAX_LINES = 300, MAX_LINE = 2000, MAX_CODE = 120000;
@@ -20,7 +24,7 @@ export function clean(d) {
   const errs = Array.isArray(d.errs) ? d.errs.filter(e => str(e, 400)).slice(0, 30) : [];
   const s = (x, n) => (str(x, n) ? x : ""), n = x => (num(x) || str(x, 40) ? x : 0);   // (a number, or a short name)
   return { id: d.id, at: s(d.at, 40), upd: s(d.upd, 40), how: s(d.how, 20), v: s(d.v, 20), engine: n(d.engine), gen: n(d.gen), seed: n(d.seed), era: n(d.era), seat: n(d.seat),
-    realm: s(d.realm, 80), order: s(d.order, 40), y0: n(d.y0), y: n(d.y), over: d.over === true, lines: d.lines, errs, code: s(d.code, MAX_CODE) };
+    pid: str(d.pid, 16) && /^[a-f0-9]{16}$/.test(d.pid) ? d.pid : "", realm: s(d.realm, 80), order: s(d.order, 40), y0: n(d.y0), y: n(d.y), over: d.over === true, lines: d.lines, errs, code: s(d.code, MAX_CODE) };
 }
 
 const json = (body, status, extra) => new Response(JSON.stringify(body), { status, headers: Object.assign({ "content-type": "application/json", "cache-control": "no-store" }, extra) });
@@ -42,16 +46,29 @@ export default {
       let d = null; try { d = clean(JSON.parse(text)); } catch (e) {}
       if (!d) return json({ error: "shape" }, 400, cors);
       const now = new Date().toISOString();
-      await env.DB.prepare("INSERT INTO runs (id, first, upd, v, seed, era, y, over, nlines, doc) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) " +
-        "ON CONFLICT(id) DO UPDATE SET upd = ?2, v = ?3, y = ?6, over = ?7, nlines = ?8, doc = ?9")
-        .bind(d.id, now, d.v, d.seed, d.era, d.y, d.over ? 1 : 0, d.lines.length, JSON.stringify(d)).run();
+      await env.DB.prepare("INSERT INTO runs (id, first, upd, v, seed, era, y, over, nlines, doc, pid) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) " +
+        "ON CONFLICT(id) DO UPDATE SET upd = ?2, v = ?3, y = ?6, over = ?7, nlines = ?8, doc = ?9, pid = ?10")
+        .bind(d.id, now, d.v, d.seed, d.era, d.y, d.over ? 1 : 0, d.lines.length, JSON.stringify(d), d.pid).run();
       return json({ ok: true }, 200, cors);
+    }
+    if (url.pathname === "/players" || url.pathname.startsWith("/player/")) {
+      if (!keyed(req, env)) return json({ error: "key" }, 401);
+      if (url.pathname === "/players" && req.method === "GET") {
+        const r = await env.DB.prepare("SELECT pid, COUNT(*) AS runs, COUNT(DISTINCT substr(first, 1, 10)) AS days, MIN(first) AS first, MAX(upd) AS last, MAX(y) AS y FROM runs WHERE pid <> '' GROUP BY pid ORDER BY last DESC LIMIT 2000").all();
+        const none = await env.DB.prepare("SELECT COUNT(*) AS n FROM runs WHERE pid = '' OR pid IS NULL").first();
+        return json({ players: r.results, unnumbered_runs: none ? none.n : 0 }, 200);
+      }
+      const pid = url.pathname.slice(8);
+      if (!/^[a-f0-9]{16}$/.test(pid)) return json({ error: "pid" }, 400);
+      if (req.method === "DELETE") { await env.DB.prepare("DELETE FROM runs WHERE pid = ?1").bind(pid).run(); return json({ ok: true }, 200); }
+      return json({ error: "method" }, 405);
     }
     if (url.pathname === "/runs" || url.pathname.startsWith("/run/")) {
       if (!keyed(req, env)) return json({ error: "key" }, 401);
       if (url.pathname === "/runs" && req.method === "GET") {
         const since = url.searchParams.get("since") || "", limit = Math.min(500, Math.max(1, +url.searchParams.get("limit") || 50));
-        const r = await env.DB.prepare("SELECT id, first, upd, v, seed, era, y, over, nlines FROM runs WHERE upd > ?1 ORDER BY upd DESC LIMIT ?2").bind(since, limit).all();
+        const pid = url.searchParams.get("pid") || "";
+        const r = await env.DB.prepare("SELECT id, pid, first, upd, v, seed, era, y, over, nlines FROM runs WHERE upd > ?1 AND (?3 = '' OR pid = ?3) ORDER BY upd DESC LIMIT ?2").bind(since, limit, pid).all();
         return json({ runs: r.results }, 200);
       }
       const id = url.pathname.slice(5);
