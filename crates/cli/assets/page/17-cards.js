@@ -152,7 +152,9 @@
       // at the Severance nothing has been lived yet, so every reading is an empty zero: say what the first years are instead
       if (F.y === 0) return { col: "orange", name: "An untried seat", tag: "lean years ahead", text: "Nothing has been lived here yet. The harvests after the Severance are thin: expect about half the people hungry for years, a famine in a bad year, and anger in the villages by the time the quiet years end.", figs: "" };
       const food = realmTotals().food;
-      const lvl = hu > 0.5 || un > 0.4 || st > 2.5 ? 2 : hu > 0.25 || un > 0.2 || st > 1.2 || war || food < 1 ? 1 : 0;
+      // (item 658: never calmer than the rupture meter the realm's page opens on)
+      const rc = (F.risks || []).find(x => x[0] === F.seat.region);
+      const lvl = Math.max(rc ? riskLevel(rc) : 0, hu > 0.5 || un > 0.4 || st > 2.5 ? 2 : hu > 0.25 || un > 0.2 || st > 1.2 || war || food < 1 ? 1 : 0);
       const tone = (x, a, b) => x > b ? "red" : x > a ? "orange" : "green";
       const figs = badge(pct(hu), tone(hu, 0.25, 0.5), "Hunger across the realm", "hunger") + badge(food.toFixed(1) + " mo", food < 1 ? "red" : food < 3 ? "orange" : "green", "Food in store: months the realm could eat from the grain put by. Under one month, a bad harvest is hunger at once", "food store") + badge(pct(un), tone(un, 0.2, 0.4), "Unrest across the realm", "unrest") + badge(st.toFixed(2), tone(st, 1.2, 2.5), "Strain: the worst in the realm", "strain") +
         (nc ? badge(nc + " afoot", "orange", nc + (nc === 1 ? " cause" : " causes") + " afoot: movements pressing a demand on you", "causes") : "") + (war ? badge("at war", "red", "This realm is at war", "war") : "");
