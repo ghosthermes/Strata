@@ -66,7 +66,9 @@ async function play(b, era) {
     ok(r.years >= YEARS * 0.8 || r.gone, `era ${era}: the clock ran ${r.years} of ${YEARS} years${r.gone ? ' (the realm fell)' : ''}`);
     ok(!r.idle, `era ${era}: the clock never sat still for 20 s with no card up`);
     ok(r.errs.length === 0, `era ${era}: no script errors ${r.errs.length ? JSON.stringify(r.errs.slice(0, 3)) : ''}`);
-    const per = {}; for (const [y] of r.stops) per[y] = (per[y] || 0) + 1;
+    // (the card that ends the game is not a stop the player sits through: on Wuliuan's world the
+    // realm of era 160 falls in year 186, the year its will to fight is spent and a congress sits)
+    const per = {}; for (const [y, k] of r.stops) if (!/^Your realm is gone/.test(k)) per[y] = (per[y] || 0) + 1;
     const crowded = Object.keys(per).filter(y => per[y] > 2);
     ok(crowded.length === 0, `era ${era}: no year stops the clock more than twice ${crowded.length ? crowded.join(',') : ''}`);
   }
