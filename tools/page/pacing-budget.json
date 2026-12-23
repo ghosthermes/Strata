@@ -1,5 +1,5 @@
 {
- "about": "Item 220. Stops of the clock a decade on the built page at speed 5, every card answered with its first choice. The storyteller rests 5 years after a stop (page/06-story.js REST), but a must-stop (a rising in your realm, a war offer, a fall) can break a rest. Measured at 0.136.0, one world each: era 80 0.75, era 160 1.25, era 240 0.75 a decade (0.92 over all), every stop a strike, a rising or a revolt. The band guards against a card that stops every year (over 4) and against a game that asks nothing (under 0.4). Each run is a new world, so the figure wanders.",
+ "about": "Item 220. Stops of the clock a decade on the built page at speed 5, every card answered with its first choice. The storyteller rests 5 years after a stop (page/06-story.js REST), but a must-stop (a rising in your realm, a war offer, a fall) can break a rest. Measured at 0.136.0, one world each: era 80 0.75, era 160 1.25, era 240 0.75 a decade (0.92 over all), every stop a strike, a rising or a revolt. The band guards against a card that stops every year (over 4) and against a game that asks nothing (under 0.4). Each run is a new world, so the figure wanders. Since item 760 each run is a fixed world, named in runs as [era, world]: a random world failed a pull request by luck (a lost war stopped the clock three times in one year). Worlds 108 and 127 from 160 are that case: the realm loses a war and falls (in years 168 and 180), and before item 760 each stopped the clock three times in one year. An ending (a reign's end, the realm gone) is not counted against the two stops a year: it cannot be put off. PACE_RANDOM=1 plays random worlds as before.",
  "eras": [
   80,
   160,
@@ -14,5 +14,27 @@
   "era_160": 1.25,
   "era_240": 0.75,
   "all": 0.92
- }
+ },
+ "runs": [
+  [
+   80,
+   101
+  ],
+  [
+   160,
+   101
+  ],
+  [
+   160,
+   108
+  ],
+  [
+   160,
+   127
+  ],
+  [
+   240,
+   101
+  ]
+ ]
 }
