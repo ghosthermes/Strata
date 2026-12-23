@@ -186,8 +186,14 @@ pub fn dilemmas() -> &'static [Dilemma] {
 
 /// Effects of an answer that fall on the realm's war, bill or laws, not on a region.
 pub fn is_seat_effect(var: &str) -> bool {
-    matches!(var, "weary" | "bill" | "front" | "reserves" | "turn" | "bank" | "trust" | "gapfix") || var.starts_with("enact:") || var.starts_with("repeal:")
+    SEAT_EFFECTS.contains(&var) || var.starts_with("enact:") || var.starts_with("repeal:")
 }
+
+/// The names the seat reads. (840) No name may also be read by a region (`Sim::chunk_apply`):
+/// `turn` once meant both the front turning and newcomers turned back, so turning migrants
+/// back in a war ended the war on the enemy's terms. The second is `sendback` now, and the
+/// test below holds every name to one reader.
+pub const SEAT_EFFECTS: [&str; 8] = ["weary", "bill", "front", "reserves", "turn", "bank", "trust", "gapfix"];
 
 /// How much of a blow still weighs on the realm a year later, and how much a single blow weighs.
 pub const REEL_KEEP: f64 = 0.65;
@@ -599,5 +605,33 @@ impl Sim {
         if let Some(s) = self.seat.as_mut() {
             s.pending = Some(Pending { dilemma: di, region: i, year, answer: None, voice });
         }
+    }
+}
+
+#[cfg(test)]
+mod effect_name_tests {
+    use super::*;
+    use crate::history::Sim;
+    use crate::world::generate;
+
+    /// (840) An effect's name is read in one place only: what the seat reads, no region reads.
+    #[test]
+    fn no_effect_name_is_read_twice() {
+        std::panic::set_hook(Box::new(|_| {}));
+        for name in SEAT_EFFECTS {
+            let read_by_a_region = std::panic::catch_unwind(|| {
+                let mut sim = Sim::new(generate(3, 24), 3);
+                sim.chunk_apply(0, None, &[Effect { var: name.to_string(), delta: 0.0 }]);
+            })
+            .is_ok();
+            assert!(!read_by_a_region, "the effect `{name}` is read by the seat and by a region: rename one");
+        }
+        let _ = std::panic::take_hook();
+        // and the newcomers turned back are a region's matter, whatever the war is doing
+        let arrivals = dilemmas().iter().find(|d| d.id == "arrivals").expect("the arrivals question");
+        for o in &arrivals.options {
+            assert!(o.effects.iter().all(|e| e.var != "turn"), "arrivals: `{}` would answer the front turning", o.label);
+        }
+        assert!(arrivals.options.iter().any(|o| o.effects.iter().any(|e| e.var == "sendback" && !is_seat_effect(&e.var))));
     }
 }

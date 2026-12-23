@@ -344,11 +344,25 @@
   const lawWhen = m => m >= 24 ? "about " + Math.round(m / 12) + " years" : "about " + m + (m === 1 ? " month" : " months");
   // what a tenth of a law's passing comes to, each year it stands
   const lawYearly = fx => (fx || []).map(f => { const m = f.match(/^(.*) ([+−])([\d.]+)$/); if (!m || !LAW_STANDS.has(m[1])) return null; const v = +m[3] / 10; return m[1] + " " + m[2] + (v >= 1 ? v.toFixed(v % 1 ? 1 : 0) : v.toFixed(1)); }).filter(Boolean);
+  // (842) Where the bill on the table is going, month by month as the engine moves it: at its
+  // pace with the push for the months the push has left, then at its pace without. The card's
+  // forecast and the outliner's pin both read this, so they cannot disagree.
+  function billCourse(b) {
+    const rest = b.rest || 0, push = b.pushed ? b.push || 0 : 0, left = b.pushed ? b.left : 0;
+    let pr = b.progress, m = 0, end = 0;
+    while (m < 480 && !end) { m++; pr += (rest + (m <= left ? push : 0)) / 12; if (pr >= 1) end = 1; else if (pr <= -0.5) end = -1; }
+    return { now: rest + push, rest, left, end, months: end ? m : 0 };
+  }
+  const billWords = b => {
+    const c = billCourse(b), n = x => Math.abs(x * 100).toFixed(0), mv = x => (x >= 0 ? "moving " : "sliding back ") + n(x) + " a year";
+    const pace = c.left && n(c.now) !== n(c.rest) ? mv(c.now) + " for " + c.left + (c.left === 1 ? " more month" : " more months") + ", then " + (c.rest >= 0 ? "" : "back ") + n(c.rest) : mv(c.now);
+    return pace + (c.end > 0 ? ", " + lawWhen(c.months) + " to pass" : c.end < 0 ? ", defeated in " + lawWhen(c.months) + " unless pushed" : ", will not pass unless pushed");
+  };
   function billHTML(s) {
-    const l = s.laws.find(x => x[0] === s.bill.law), pr = s.bill.progress, rep = !!s.bill.repeal, back = rep ? -l[6] : l[6], rate = back + (s.bill.pushed ? 0.25 : 0);
-    const months = rate > 0.001 ? Math.ceil((1 - pr) / rate * 12) : null, old = !rep && l[11] >= 0 ? s.laws.find(x => x[0] === l[11]) : null, bw = bindWords(s, l[8]);
+    const l = s.laws.find(x => x[0] === s.bill.law), pr = s.bill.progress, rep = !!s.bill.repeal;
+    const old = !rep && l[11] >= 0 ? s.laws.find(x => x[0] === l[11]) : null, bw = bindWords(s, l[8]);
     return '<div class="dil" style="border-color:var(--yellow)"><h3 style="color:var(--yellow)">On the table since year ' + s.bill.since + qm("A bill on the table", "A bill moves each month by the clout of the classes for it less those against, plus a year's push if you pay for one. At the right end it passes; at the left it is thrown out. While it is on the table, whoever is against it reacts: the ruled grow angrier and clearer, or the rulers lose unity.") + "</h3><h2>" + (rep ? "Repeal of the " : "") + esc(l[1]) + "</h2>" +
-      '<div class="billbar" title="progress"><i style="left:33.3%"></i><b style="width:' + Math.max(0, Math.min(100, (pr + 0.5) / 1.5 * 100)) + '%"></b></div><div class="muted" style="display:flex;justify-content:space-between;gap:0.8em"><span>defeated</span><span style="text-align:center">' + (rate >= 0 ? "moving " : "sliding back ") + Math.abs(rate * 100).toFixed(0) + " a year" + (months ? ", " + lawWhen(months) + " to pass" : ", will not pass unless pushed") + "</span><span>" + (rep ? "repealed" : "enacted") + "</span></div>" +
+      '<div class="billbar" title="progress"><i style="left:33.3%"></i><b style="width:' + Math.max(0, Math.min(100, (pr + 0.5) / 1.5 * 100)) + '%"></b></div><div class="muted" style="display:flex;justify-content:space-between;gap:0.8em"><span>defeated</span><span style="text-align:center">' + billWords(s.bill) + "</span><span>" + (rep ? "repealed" : "enacted") + "</span></div>" +
       cloutHTML(rep ? (l[12] || []).map(x => -x) : l[12], s) +
       billLeagues(s, l, rep) +
       (rep ? '<div class="lvnote">' + rich("Its hold on your levers ends, and half of what its passing did to the mood and to each side is undone.") + "</div>" : "") +
