@@ -92,7 +92,9 @@
       const pm = R.mine[2][g], pw = R.j.w[g][0], gap = pm > 0 ? (pw - pm) / pm : 0;
       if (gap >= WM_GAP && R.stand[g].share >= 0.03 && s.hand[g][0] <= 0 && (s.market[g][4] || 0) < -1) out.push({ kind: "make", g, q: -1, pm, pq: pw, gap, door: 0, who: "hand", law: null, score: 0.5 * gap * pm * R.mine[1][g] });
     }
-    return out.sort((a, b) => b.score - a.score);
+    // (an opening the player can act on comes before one that waits on another realm's door)
+    for (const o of out) o.can = o.who === "mine" || o.who === "hand" || ((o.who === "law" || o.who === "custom") && !!o.law);
+    return out.sort((a, b) => b.can - a.can || b.score - a.score);
   }
   // ----- openings acted on: kept by game on this device, answered a year later -----
   function wmDeals() {
@@ -188,8 +190,8 @@
     let h = '<div class="wmk" data-tut="worldmarket"><h3>' + tt("world market", "The world market") + qm("The world market", WM_HELP) + "</h3>" +
       '<div class="stats tiles four">' + tile("sent out a month", fmtK(R.sent)) + tile("brought in", fmtK(R.got)) + tile("hours back per 100", R.hours == null ? "·" : Math.round(R.hours), R.hours == null ? "" : R.hours < 90 ? "bad" : R.hours > 110 ? "good" : "") + tile("first near · ten · three", nears + " · " + tens + " · " + tops) + "</div>";
     const ops = wmOpenings(s, R), deals = wmDeals().slice().reverse(), taken = o => deals.some(d => !d.done && d.kind === o.kind && d.g === o.g && d.q === o.q);
-    const shown = ops.filter(o => !taken(o)).slice(0, 4);
-    h += '<div class="lh2"><span>Openings</span><b>' + (ops.length ? ops.length : "none") + "</b></div>" + shown.map(o => wmOpeningRow(o, s)).join("") + deals.slice(0, 4).map(wmDealRow).join("");
+    const open = ops.filter(o => !taken(o)), shown = open.filter(o => o.can).slice(0, 3).concat(open.filter(o => !o.can).slice(0, 2)).slice(0, 4);
+    h += '<div class="lh2"><span>Openings</span><b>' + (ops.length ? ops.filter(o => o.can).length + " yours to take · " + ops.length + " in all" : "none") + "</b></div>" + shown.map(o => wmOpeningRow(o, s)).join("") + deals.slice(0, 4).map(wmDealRow).join("");
     // standing: a row a good
     h += '<div class="lh2"><span>Standing</span><b>' + rungs.filter(r => r > 0).length + " of " + R.N + ' on a rung</b></div><div class="wmstand">' + R.stand.map(x => {
       const rg = wmRung(x), col = rg === 3 ? "yellow" : rg === 2 ? "aqua" : rg === 1 ? "green" : "line2";
