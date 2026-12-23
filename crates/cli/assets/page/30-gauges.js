@@ -97,7 +97,7 @@
       draw(g, lv, rt, k) {
         if (!T || n < 8) return; if (!img) img = g.createImageData(n, ih);
         const D = img.data, L = lvl == null ? lv : lvl, a = Math.abs(rt) * k, bands = 0.16 * a;
-        for (let i = 0; i < n; i++) { const surf = L <= 0.004 ? ih + 1 : ih - L * ih - hs[i];
+        for (let i = 0; i < n; i++) { const surf = L <= 0.004 ? ih + 1 : ih - L * ih - (hs[i ? i - 1 : 0] + 2 * hs[i] + hs[i < n - 1 ? i + 1 : n - 1]) / 4;
           for (let y = 0; y < ih; y++) { const p = (y * n + i) * 4, u = y / (ih - 1); let c;
             if (y < surf) c = glass;
             else { const dep = y - surf, pr = 1 - (2 * u - 1) * (2 * u - 1), sx = i - off * (0.3 + 0.7 * pr);
@@ -241,10 +241,10 @@
     // no fire to show, so a picture outside such a tile stays dark.)
     // a works with a mouth in its picture (the icons thread's data-fire, item 726): its fire burns as it makes
     { id: "fire", make: gaFire, find() { const mk = F.seat && F.seat.market; if (!mk) return [];
-        return [...document.querySelectorAll("svg.pl[data-fire]")].map((svg, n) => { const r = svg.getBoundingClientRect(); if (r.width < 38 || !svg.offsetParent) return null;
+        return [...document.querySelectorAll("svg.pl[data-fire]")].map((svg, n) => { const r = svg.getBoundingClientRect(); if (r.width < 38) return null;   // (hidden pictures measure 0)
           const f = svg.dataset.fire.split(/\s+/).map(Number), u = r.width / 19, host = svg.parentNode, hr = host.getBoundingClientRect(), tile = svg.closest("[data-yard]"); if (!tile) return null; const g = +tile.dataset.yard, m = mk[g];
           const fuel = mk[1] ? Math.min(1, (mk[1][0] + Math.max(0, mk[1][4])) / Math.max(1, mk[1][1])) : 1, top = m ? (GA.seen["o" + g] = Math.max(GA.seen["o" + g] || 1, m[0])) : 1;
-          return { key: "fire" + n + ":" + g, el: host, px: [r.left - hr.left + f[0] * u, r.top - hr.top + f[1] * u, f[2] * u, f[3] * u], scale: Math.max(1, Math.round(u / 2)), lv: (m ? Math.min(1, 0.25 + 0.75 * m[0] / top) : 0.5) * fuel, rt: 0, hue: C("orange") }; }).filter(Boolean); } },
+          return { key: "fire" + n + ":" + g, el: host, px: [r.left - hr.left + f[0] * u, r.top - hr.top + f[1] * u, f[2] * u, f[3] * u], scale: Math.max(1, Math.round(u / 2)), lv: (m ? (m[0] > 0 ? Math.min(1, 0.25 + 0.75 * m[0] / top) : 0) : 0.5) * fuel, rt: 0, hue: C("orange") }; }).filter(Boolean); } },
   ];
 
   // ---------- one loop for all of them ----------

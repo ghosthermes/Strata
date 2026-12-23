@@ -17,6 +17,7 @@
   const GBAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
   const ghash = (a, b) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  const HATCH = { a: 0.6, d: 1, lb: 1, ls: 0.65 };   // (item 747, while its strength is being chosen)
   let GR = null;   // the decoded ground and what is kept from it
   // the neighbour of tile i in direction d, across the seams (as the generator joins them)
   function gnb(i, d) {
@@ -518,7 +519,7 @@
   // crosses, and steps every light through a few levels; the lantern moves only when the pointer
   // does, the sun only while the clock runs.
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM, uN, uS, uY, uW; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
+uniform sampler2D uM, uN, uS, uY, uW; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR, uHa, uHd; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
@@ -529,6 +530,16 @@ float vno(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f);
 float odd = 0.0;
 vec2 tl(vec2 q){ float j = floor(q.y / uWH.y); odd = mod(j, 2.0); float k = (j + odd) * 0.5, lx = mod(q.x + k * uWH.x * 0.5, uWH.x), ly = q.y - j * uWH.y; return (odd > 0.5 ? uWH - vec2(lx, ly) : vec2(lx, ly)) / uWH; }
 vec4 over(vec4 t, vec4 u){ float a = t.a + u.a * (1.0 - t.a); return a > 0.001 ? vec4((t.rgb * t.a + u.rgb * u.a * (1.0 - t.a)) / a, a) : vec4(0.0); }
+// (item 747) tone by layered hatching, as an engraver lays it: a first set of lines, a second
+// across it, a third level, each fading in through the dither as the tone t deepens
+float lay(vec2 b, float t, float d){
+  float k = 0.0;
+  if (uHd > 0.5) { t -= 0.1; if (mod(b.x - 2.0 * b.y, 7.0) < 3.0) return 0.0; }
+  if (mod(b.x + b.y, 5.0) < 1.0 && (t - 0.12) * 4.0 > d) k = 1.0;
+  if (mod(b.x - b.y, 5.0) < 1.0 && (t - 0.42) * 4.0 > d) k = 1.0;
+  if (mod(b.y, 4.0) < 1.0 && (t - 0.72) * 4.0 > d) k = 1.0;
+  return k;
+}
 void main(){
   vec2 bp = floor(v * uRes), c = bp + 0.5, w = (c - uOff) / uCell, uv = tl(w); vec4 m = texture2D(uM, uv), nt = texture2D(uN, uv);
   // (the dither and the hatching are counted from the land, not the screen, so they ride with the map when the view moves and do not crawl over it)
@@ -538,7 +549,7 @@ void main(){
   float glow = floor(clamp(nt.r * 1.25, 0.0, 1.0) * 5.0 + d * 0.7) / 5.0, lift = 0.0, warm = 0.0;
   bool water = m.r > 0.03;
   // the season (seasonBuild): snow and sea ice in red, how far the leaves have turned or the grass dried in green, which of the two in blue, spring's green in alpha
-  vec4 se = texture2D(uY, uv); float snow = se.r > 0.04 ? se.r + (vno(w * 2.3) - 0.5) * 0.4 + (d - 0.5) * 0.22 : 0.0, foam = 0.0;
+  vec4 se = texture2D(uY, uv); float snow = se.r > 0.04 && se.r < 0.97 ? se.r + (vno(w * 2.3) - 0.5) * 0.4 + (vno(w * 0.6 + 3.7) - 0.5) * 0.5 + (d - 0.5) * 0.22 : se.r, foam = 0.0;
   // The weather (item 685): the engine's systems, their thickness a tile from wxBuild, drawn as
   // cloud in three steps (a shaded skirt, a body, a lit top) with a grain that drifts, rain
   // slanting under the thick of it, dust blown in streaks and a blizzard's driven snow. All of it
@@ -577,12 +588,20 @@ void main(){
     // fainter, broken by the dither; they are the map's, so they hold still while the swell moves)
     float cd = texture2D(uS, uv).b * 255.0 / 24.0, cl = min(min(abs(cd - 1.1), abs(cd - 2.1) * 1.3), abs(cd - 3.5) * 1.8);
     if (cd > 0.3 && cl < 0.55 / uCell + 0.05 && d > 0.15 && foam == 0.0) o = over(vec4(uGlint, (0.44 - 0.09 * cd) * (0.35 + 0.65 * day)), o);
+    // (item 747: the deep is hatched darker, layer on layer, the lines the map's own so they hold still)
+    float zf = smoothstep(2.0, 4.0, uCell);
+    if (foam == 0.0 && zf > 0.0 && lay(ba, dep * 1.15 - 0.2, d) > 0.5) o = over(vec4(uShade, 0.3 * uHa * zf), o);
+    // (item 749) floes drifted off the edge of the pack, thinning to open water within two tiles
+    float ie = (texture2D(uS, uv).a * 255.0 - 128.0) / 24.0;
+    if (ie > -2.6 && vno(w * 1.3) * 0.55 + vno(w * 3.7 + 5.0) * 0.45 + d * 0.1 < 0.5 + 0.17 * ie) { o = vec4(mix(vec3(0.74, 0.8, 0.85), vec3(0.88, 0.91, 0.93), step(0.5, vno(w * 5.0) + d * 0.3)), 0.88); foam = 0.0; }
     // winter's ice on the water, ragged at its edge
     if (snow > 0.5) { o = vec4(0.86, 0.9, 0.92, 0.78); foam = 0.0; }
     // dusk lies warm on the swells that face it; the dark comes over all of it
-    if (nt.b > 0.02 && lv > 0.5) o = over(vec4(uDusk, 0.3 * nt.b), o);
+    // (item 749: far out, where a tile is a pixel or two, the warm band read as a brown stain across the sea; it fades there)
+    if (nt.b > 0.02 && lv > 0.5) o = over(vec4(uDusk, 0.3 * nt.b * (0.2 + 0.8 * smoothstep(2.5, 7.0, uCell))), o);
     o = over(wl, o);
     o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.45 * pl)), o);
+    if (dark > 0.05 && zf > 0.0 && lay(ba + 2.0, dark * (1.0 - 0.6 * pl), d) > 0.5) o = over(vec4(0.012, 0.02, 0.06, 0.34 * uHa * zf * uSoft), o);
     // (the surf still shows white in the dark, dimmer: the night is laid over it and it is drawn again faint)
     if (foam > 0.0) o = over(vec4(uGlint, foam * 0.45 * dark), o);
     // on the dark water, the lamps of the shore and the lantern, caught on the wave faces
@@ -609,16 +628,42 @@ void main(){
     // the season under the light: spring's green, straw or turned leaves, then the snow (a dusting, then cover)
     o = vec4(0.42, 0.62, 0.3, 0.3 * se.a);
     o = over(vec4(mix(vec3(0.77, 0.66, 0.36), vec3(0.74, 0.4, 0.17), se.b), 0.5 * se.g), o);
-    if (snow > 0.5) o = vec4(0.91, 0.93, 0.93, 0.86); else if (snow > 0.3 && d > 0.45) o = over(vec4(0.91, 0.93, 0.93, 0.6), o);
+    // (item 749: the snow lay by a hard line of height and showed as white strips. It now lies
+    // deeper on the faces turned from the sun and thinner on those toward it, and gives out in
+    // three ragged steps: cover, patches, a dusting)
+    float sn = snow > 0.0 ? snow - clamp(hs, -0.3, 0.3) * 0.7 : 0.0;
+    if (sn > 0.56) o = vec4(0.91, 0.93, 0.93, 0.86); else if (sn > 0.4 && d > 0.3) o = over(vec4(0.91, 0.93, 0.93, 0.66), o); else if (sn > 0.24 && d > 0.62) o = over(vec4(0.91, 0.93, 0.93, 0.5), o);
+    if (m.b > 0.5) {
+      // (item 749) the ice sheet was one flat pale tone: now drifted in long bands, lighter on
+      // their crests and blue in their hollows, with a few crevasses
+      float bn = vno(w * vec2(0.22, 0.55) + 4.0) * 0.7 + vno(w * vec2(0.6, 1.4)) * 0.3;
+      if (bn + d * 0.22 > 0.68) o = over(vec4(0.97, 0.98, 0.99, 0.5), o); else if (bn + d * 0.22 < 0.42) o = over(vec4(0.5, 0.63, 0.76, 0.26), o);
+      if (uCell > 2.0 && d > 0.2 && abs(vno(w * 0.75 + 9.0) - 0.5) < 0.014) o = over(vec4(0.3, 0.45, 0.62, 0.5 * smoothstep(2.0, 4.0, uCell)), o);
+    }
     o = over(amt > 0.0 ? vec4(uGlint, amt) : vec4(uShade, -amt), o);
     if (hat > 0.0) o = over(vec4(uShade, hat), o);
-    o = over(vec4(uDusk, 0.2 * nt.b), o);
+    o = over(vec4(uDusk, 0.2 * nt.b * (0.3 + 0.7 * smoothstep(2.5, 7.0, uCell))), o);
     // where a lamp or the lantern reaches, the dark gives way and the ground warms
     lift = clamp(glow + 0.7 * pl, 0.0, 1.0); warm = lift * dark;
     o = over(wl, o);
     o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.9 * lift)), o);
+    // (item 747: the night is hatched over the land too, and thins to nothing where a lamp reaches)
+    float zn = smoothstep(2.0, 4.0, uCell);
+    if (dark > 0.05 && zn > 0.0 && lay(ba + 2.0, dark * (1.0 - lift), d) > 0.5) o = over(vec4(0.012, 0.02, 0.06, 0.34 * uHa * zn * uSoft), o);
     o = over(vec4(uLamp, 0.34 * warm), o);
-  } else o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft), wl);
+  } else {
+    // (item 749) the sea ice was one flat grey sheet with a hard rim, a lens on the far map.
+    // Now its edge breaks into floes with dark leads of open water between, and the pack
+    // behind it is drifted in bands, with pressure ridges and the odd lead far in.
+    float ie = (texture2D(uS, uv).a * 255.0 - 128.0) / 24.0, flo = vno(w * 1.3) * 0.55 + vno(w * 3.7 + 5.0) * 0.45;
+    float bn = vno(w * vec2(0.3, 0.7) + 2.0) * 0.75 + flo * 0.25;
+    o = vec4(0.0);
+    if (bn + d * 0.22 > 0.64) o = vec4(0.93, 0.95, 0.96, 0.5); else if (bn + d * 0.22 < 0.4) o = vec4(0.5, 0.6, 0.7, 0.3);
+    if (uCell > 2.0 && d > 0.2 && abs(vno(w * 0.9 + 11.0) - 0.5) < 0.016) o = over(vec4(0.36, 0.46, 0.58, 0.55 * smoothstep(2.0, 4.0, uCell)), o);
+    if (flo + d * 0.1 > 0.5 + 0.17 * ie || (flo > 0.74 && vno(w * 0.4 + 3.0) > 0.6)) o = vec4(mix(uShade, vec3(0.05, 0.15, 0.24), 0.6), 0.9);
+    o = over(wl, o);
+    o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft), o);
+  }
   gl_FragColor = o;
 }`;
   function seaGL() {
@@ -657,11 +702,13 @@ void main(){
   function seaSlope() {
     const N = W * H, hAt = (x, y) => { if (y < 0) { y = -y - 1; x = W - 1 - x; } else if (y >= H) { y = 2 * H - 1 - y; x = W / 2 - 1 - x; } const i = y * W + ((x % W) + W) % W; return GR.lake[i] ? 0 : Math.max(0, GR.h8[i]); };
     const sx = new Float32Array(N), sy = new Float32Array(N), out = new Uint8Array(4 * N), sea = coastDist()[0];
+    // (item 749) how far each water tile stands inside the sea ice, or off its edge, for the floes at its rim
+    const icy = i => GR.g21[i] === 2 && (GR.h8[i] <= 0 || GR.lake[i] > 0), iceIn = plateDist(i => !icy(i)), iceOut = plateDist(icy);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; sx[i] = (hAt(x + 1, y) - hAt(x - 1, y)) / 2; sy[i] = (hAt(x, y + 1) - hAt(x, y - 1)) / 2; }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       let ax = 0, ay = 0, n = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; const j = yy * W + (x + dx + W) % W, wgt = dx || dy ? 1 : 2; ax += sx[j] * wgt; ay += sy[j] * wgt; n += wgt; }
-      const o = 4 * (y * W + x); out[o] = Math.max(1, Math.min(255, 128 + 4 * ax / n)); out[o + 1] = Math.max(1, Math.min(255, 128 + 4 * ay / n)); out[o + 2] = Math.min(255, Math.round(24 * sea[y * W + x])); out[o + 3] = 255;
+      const o = 4 * (y * W + x); out[o] = Math.max(1, Math.min(255, 128 + 4 * ax / n)); out[o + 1] = Math.max(1, Math.min(255, 128 + 4 * ay / n)); out[o + 2] = Math.min(255, Math.round(24 * sea[y * W + x])); { const i = y * W + x; out[o + 3] = Math.max(0, Math.min(255, Math.round(128 + 24 * (icy(i) ? iceIn[i] - 0.5 : 0.5 - iceOut[i])))); }
     }
     return out;
   }
@@ -697,7 +744,7 @@ void main(){
     // (its colours from the pack: the swell is the pack's blue lifted toward its ink, the glint and foam its ink, the shade its deepest ground)
     const c3 = n => hex(C(n)).map(v => v / 255), mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), fgc = c3("fg");
     gl.uniform3fv(u("uSwell"), mx(c3("blue"), fgc, 0.25)); gl.uniform3fv(u("uGlint"), fgc); gl.uniform3fv(u("uShade"), c3("deep"));
-    gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDay"), sun ? 0.5 : 1); gl.uniform1f(u("uSoft"), VIEW.soft ? 0.5 : 1);
+    gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDay"), sun ? 0.5 : 1); gl.uniform1f(u("uSoft"), VIEW.soft ? 0.5 : 1); gl.uniform1f(u("uHa"), HATCH.a); gl.uniform1f(u("uHd"), HATCH.d);
     gl.uniform3fv(u("uLamp"), mx(c3("yellow"), c3("orange"), 0.4)); gl.uniform3fv(u("uDusk"), mx(c3("orange"), c3("red"), 0.25));
     // the lantern: where the pointer stands over the map, in the pass's blocks (far off when it is not over it)
     const lp = lanternAt(); gl.uniform2f(u("uP"), lp ? lp[0] * dpr / P : -1e5, lp ? lp[1] * dpr / P : -1e5); gl.uniform1f(u("uPR"), LANTERN.r * dpr / P);

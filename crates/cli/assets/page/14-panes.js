@@ -170,9 +170,10 @@
       // choices of its own, both the engine's own and both already on the War and Market pages:
       // find the war first, and shut the border or open it again.)
       const bd = (s.borders || []).find(x => x[0] === q);
+      wown = besideCommune(q);   // (item 782: a commune next door, or a sister commune)
       if (!at && bd) {
         const shut = bd[1] === 2;
-        wown = '<div class="borders"><div class="border"><span class="bn"><i style="background:' + MODE_COL[bd[3]] + '"></i>' + esc("Your border with the " + nm) + '</span><small class="muted">' + esc("yours " + STANCE_WORD[bd[5]] + " · theirs " + STANCE_WORD[bd[2]]) + '</small><span class="bs">' + [[3, "follow policy"], [2, "embargo"]].map(([n, l]) => '<button data-border="' + q + "," + n + '" aria-pressed="' + (shut === (n === 2)) + '">' + l + "</button>").join("") + "</span></div></div>";
+        wown += '<div class="borders"><div class="border"><span class="bn"><i style="background:' + MODE_COL[bd[3]] + '"></i>' + esc("Your border with the " + nm) + '</span><small class="muted">' + esc("yours " + STANCE_WORD[bd[5]] + " · theirs " + STANCE_WORD[bd[2]]) + '</small><span class="bs">' + [[3, "follow policy"], [2, "embargo"]].map(([n, l]) => '<button data-border="' + q + "," + n + '" aria-pressed="' + (shut === (n === 2)) + '">' + l + "</button>").join("") + "</span></div></div>";
       }
       links = (!at ? declareBtn(q) : "") + (ab && !at ? '<button data-sub-go="build" data-open-dk="bld' + ag + '">Build: ' + esc(ab) + "</button>" : "") + (arm ? "<button " + goLever(arm[0])[0] + ">" + esc(arm[0]) + "</button>" : "") + '<button data-sub-go="war">Open the War tab</button>';
     } else {

@@ -172,7 +172,8 @@
   const KIND_RANK = { 17: 1, 10: 2, 20: 3, 21: 3, 14: 4, 11: 5, 13: 5 };
   let yearRecord = null;
   function yearCard(a, b) {
-    const rec = yearRecord; yearRecord = null;
+    const rec = yearRecord, turn = tendencyTurn(); yearRecord = null;
+    if (turn) b = Object.assign({}, b, { turn });
     if (!lvupOn || !started || !F.seat || F.seat.over) return;
     // (while the mouse holds a card, the next year waits behind it and shows when it lets go)
     const el = $("lvup");
@@ -197,7 +198,8 @@
       row("want", a.hunger, b.hunger, false, pc, x => Math.round(x * 100) + " pt", P) +
       row("unrest", a.unrest, b.unrest, false, pc, x => Math.round(x * 100) + " pt", P) +
       (a.regions !== b.regions ? row("regions", a.regions, b.regions, true, n0, n0, R) : "") +
-      (rec ? '<p class="rec">¶ ' + esc(rec[1]) + "</p>" : "");
+      (rec ? '<p class="rec">¶ ' + esc(rec[1]) + "</p>" : "") +
+      (b.turn ? '<p class="rec turn">¶ ' + rich(b.turn) + "</p>" : "");
     el.hidden = false; el.classList.remove("out"); el._next = null;
     const life = speed >= 5 ? 4000 : speed >= 4 ? 6000 : 10000;   // (at speed 5 the next year replaces it)
     onClock(el, life, () => { el.hidden = true; }, () => {

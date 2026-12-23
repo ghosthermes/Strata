@@ -120,7 +120,7 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
 <script>
 (function () {
   const S = StrataSound, M = S.Music, $ = (id) => document.getElementById(id);
-  const LABEL = { pad: ['Pad', 'slow chords'], drone: ['Drone', 'one held root'], bass: ['Bass', 'the round low line'], arp: ['Running line', 'the chord, a note at a time'], lead: ['Tune', 'the melody'], high: ['Tune, an octave up', 'pulse voice'], perc: ['Soft drums', ''], drum: ['Drums', ''], harm: ['Second voice', 'the hall answers in harmony'], counter: ['Counter-melody', 'moves where the tune holds'], low: ['Low strings', ''], bell: ['Bell', ''],
+  const LABEL = { pad: ['Pad', 'slow chords'], drone: ['Drone', 'one held root'], bass: ['Bass', 'the round low line'], arp: ['Running line', 'the chord, a note at a time'], lead: ['Tune', 'the melody'], high: ['Tune, an octave up', 'pulse voice'], perc: ['Soft drums', ''], drum: ['Drums', ''], harm: ['Second voice', 'the hall answers in harmony'], basses: ['Low voices', 'the tune an octave under'], counter: ['Counter-melody', 'moves where the tune holds'], low: ['Low strings', ''], bell: ['Bell', ''],
     vlords: ["Lords' voice", 'plucked string'], vcapital: ["Capital's voice", 'pulse'], vcouncil: ["Council's voice", 'a hall singing'], vcouncil2: ["Council's second voice", ''], vdirect: ["Directorate's voice", 'a voice on a wire'],
     lute: ['Lute', 'years under lords'], engine: ['Works running', 'years under capital'], hymn: ['Hymn', 'years under council'], drill: ['Drill snare', 'years under the directorate'], timp: ['War drum', 'years at war'], spark: ['Bell on top', 'years of plenty'],
     wardrum: ['War drums', 'at war'], horn: ['Horn', 'at war'], tick: ['Tick', 'unrest'] };
@@ -167,7 +167,7 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
     setTimeout(() => {
       if (M.playing == null) return;
       $('now').textContent = b.name + (b.id === 'menu' ? '' : ', ' + b.mode + ' mood') + ' · ' + b.set;
-      $('where').textContent = b.turn ? 'The order has changed: the old tune breaks.' : 'Time round ' + (b.round + 1) + ', section ' + b.sec + ', bar ' + (b.bar + 1) + ' of ' + b.bars + '. Key of ' + S.nm(b.tonic) + '.';
+      $('where').textContent = b.turn ? 'The order has changed: the old tune breaks.' : (b.riff ? 'A riff. ' : '') + 'Time round ' + (b.round + 1) + ', section ' + b.sec + ', bar ' + (b.bar + 1) + ' of ' + b.bars + '. Key of ' + S.nm(b.tonic) + '.';
       if (shown !== b.id) { shown = b.id; $('layers').innerHTML = b.all.map((n) => '<li data-p="' + n + '" class="' + (OWN.includes(n) || (b.id === 'menu' && n === 'spark') ? 'own' : COND.includes(n) || n === 'spark' ? 'cond' : '') + '"><i></i><b>' + (LABEL[n] || [n])[0] + '</b><span>' + (LABEL[n] || ['', ''])[1] + '</span></li>').join(''); }
       for (const li of $('layers').children) { const on = b.parts.includes(li.dataset.p); li.classList.toggle('on', on); if (on && b.voices[li.dataset.p]) li.lastChild.textContent = INSTR[b.voices[li.dataset.p]] || b.voices[li.dataset.p]; }
       $('beats').innerHTML = Array.from({ length: b.bars }, (_, i) => '<i class="' + (i <= b.bar ? 'on' : '') + '"></i>').join('');

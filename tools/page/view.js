@@ -38,6 +38,30 @@ await open();await p.click('[data-proj=""]');await p.waitForTimeout(300);await p
 const back=await p.evaluate(()=>({on:STRATA_BENCH.proj().on,cls:document.body.classList.contains('proj'),v:STRATA_BENCH.view()}));
 ok(!back.on&&!back.cls&&back.v.zoom>=1,'the play map\'s own projection comes back (zoom '+back.v.zoom.toFixed(2)+')');
 ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('strata-view')).proj==='') ,'the choice is kept on this device');
+// item 766: on a projected map the names are flat signposts over it, none lettered on the bent plane
+for(const mode of ['globe','plain','mercator']){
+  await p.evaluate(m=>STRATA_BENCH.projSet(m),mode);await p.waitForTimeout(1200);
+  if(mode==='globe'){for(let i=0;i<12;i++){if((await p.evaluate(()=>STRATA_BENCH.proj().S))<240)break;await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.wheel(0,300);await p.waitForTimeout(300)}await p.waitForTimeout(600)}
+  const G=await p.evaluate(()=>({s:STRATA_BENCH.signs(),P:STRATA_BENCH.proj(),cv:!!document.getElementById('projsign')&&getComputedStyle(document.getElementById('projsign')).display,w:document.getElementById('map').parentElement.clientWidth,h:document.getElementById('map').parentElement.clientHeight}));
+  ok(G.cv==='block'&&G.s.length>=3,mode+': names stand as signposts over the map ('+G.s.length+')');
+  let clash=0;for(let a=0;a<G.s.length;a++)for(let c=a+1;c<G.s.length;c++){const A=G.s[a],B=G.s[c];if(Math.abs(A[1]-B[1])<(A[3]+B[3])/2&&Math.abs(A[2]-B[2])<16)clash++}
+  ok(clash===0,mode+': no name stands on another');
+  if(mode==='globe'){const out=G.s.filter(s=>Math.max(Math.hypot(s[1]-s[3]/2-G.w/2,s[2]-G.h/2),Math.hypot(s[1]+s[3]/2-G.w/2,s[2]-G.h/2))>G.P.S);
+    ok(G.P.S<G.h/2&&out.length===0,'globe: every name lies on the face turned to you, none past its edge');
+    ok(G.s.every(s=>s[4]>0&&s[4]<=1),'globe: names fade toward the rim and never past it')}
+}
+await p.evaluate(()=>STRATA_BENCH.projSet(''));await p.waitForTimeout(800);
+ok(await p.evaluate(()=>getComputedStyle(document.getElementById('projsign')).display==='none'),'the signposts go when the play map\'s own projection comes back');
+// item 767: a turning globe leaves the plane under it where it is, so no tile is redrawn on other pixels
+await p.evaluate(()=>STRATA_BENCH.projSet('globe'));await p.waitForTimeout(1200);
+{const a=await p.evaluate(()=>STRATA_BENCH.proj());let whole=true;
+ await p.mouse.move(box.x+box.width/2-60,box.y+box.height/2);await p.mouse.down();
+ for(let k=1;k<=20;k++){await p.mouse.move(box.x+box.width/2-60+k*2,box.y+box.height/2);await p.waitForTimeout(60);const q=await p.evaluate(()=>STRATA_BENCH.proj());if(q.ox!==Math.round(q.ox)||q.oy!==Math.round(q.oy)||(q.cw*16)!==Math.round(q.cw*16))whole=false}
+ await p.mouse.up();await p.waitForTimeout(400);const z=await p.evaluate(()=>STRATA_BENCH.proj());
+ ok(Math.abs(z.lon0-a.lon0)>0.02&&whole,'globe: through a turn the plane sits on whole pixels and a tile keeps its width');
+ ok(z.boxes-a.boxes<=6,'globe: twenty steps of a turn move the plane\'s box '+(z.boxes-a.boxes)+' times, not twenty');
+ ok(z.frames>a.frames,'globe: and the world is still painted as it turns ('+(z.frames-a.frames)+' frames)')}
+await p.evaluate(()=>STRATA_BENCH.projSet(''));await p.waitForTimeout(600);
 // the map's own list of views carries the choice too (Raven, 22 Dec: the options could not be found)
 await p.click('#modebtn');await p.waitForSelector('#modemenu [data-shape=globe]');await p.click('#modemenu [data-shape=globe]');await p.waitForTimeout(1200);
 let M=await p.evaluate(()=>({P:STRATA_BENCH.proj(),open:!document.getElementById('modemenu').hidden,on:document.querySelector('#modemenu [data-shape=globe]').getAttribute('aria-pressed')}));

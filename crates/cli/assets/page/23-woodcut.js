@@ -186,6 +186,52 @@
         return k % 2 ? [0.86, 0, 0] : [0.5, 0, 0];
       };
     },
+    // The hall (item 781): the assemblies on their benches before the table where the cadre sits.
+    // Of twenty heads, d.bench sit on the benches (the assemblies' weight) and d.table at the
+    // table (the caste's). d.up: the benches' hands are raised, where the assemblies would carry
+    // a crisis. The banner on the wall is the councils' pigment.
+    hall(d, rnd) {
+      const floor = 74, bench = wcCrowd(d.bench, 86, 232, 90, rnd), per = Math.ceil(d.table / 2), tgap = 84 / Math.max(1, per);
+      const table = Array.from({ length: d.table }, (_, k) => [12 + (k % per) * tgap + (k >= per ? tgap / 2 : 0) + rnd(), (k >= per ? 43 : 51) + rnd()]);
+      const hands = d.up ? bench.map(([hx, hy]) => [hx + (rnd() < 0.5 ? -4 : 4), hy - 9 - Math.round(rnd() * 3)]) : [];
+      return (x, y) => {
+        for (const [hx, hy] of bench) { const f = wcPerson(x, y, hx, hy); if (f) return f; }
+        for (const [ax, ay] of hands) if (Math.abs(x - ax) < 1.2 && y > ay && y < ay + 12) return [0, 0, 0];           // an arm raised
+        if (x > 4 && x < 102 && y > 62 && y < 68) return [0.95, 0, 0];                                                    // the table's top
+        if (x > 6 && x < 100 && y >= 68 && y < 86) return (x - 6) % 24 < 2 ? [0, 0, 0] : [0.2, 1.57, 0];            // its panelled front
+        if (y < 64) for (const [hx, hy] of table) { const f = wcPerson(x, y, hx, hy); if (f) return f; }
+        if (x > 128 && x < 214 && y > 10 && y < 30) return y > 26 && (x - 128) % 8 < 4 ? [0.7, 0, 0] : [0, 0, 1];      // the banner on the wall
+        if (y < floor) {
+          if (y > floor - 3) return [0.05, 0, 0];                                                                     // the skirting
+          return [0.72, 1.57, 0];                                                                                      // the wall, boarded
+        }
+        return [(Math.floor((y - floor) / 6) + Math.floor((x + (y - floor) * 0.8) / 30)) % 2 ? 0.9 : 0.78, 0, 0];     // the floor
+      };
+    },
+    // The ring (item 781): the commune's hall under its banner behind a low wall, a camp on the
+    // hills for each owning realm on the border (d.camps, six at most), and across the foreground
+    // a line of stakes, d.set of its ten lengths driven in: the ring in tenths.
+    ring(d, rnd) {
+      const horizon = 62, camps = Array.from({ length: d.camps }, (_, k) => { const left = k % 2 === 0, j = Math.floor(k / 2); return [left ? 18 + j * 30 + rnd() * 4 : 222 - j * 30 - rnd() * 4, 44 - j * 3 + rnd() * 3]; });
+      const hill = x => horizon - 14 * Math.exp(-((x - 30) * (x - 30)) / 2600) - 14 * Math.exp(-((x - 212) * (x - 212)) / 2600);
+      return (x, y) => {
+        if (y > 84 && y < 100 && x >= 12 && x < 228) { const k = Math.floor((x - 12) / 21.6), u = (x - 12) % 7.2; if (k < d.set) { if (u < 2.4 && y > 86 - (u < 1.2 ? 2 : 0)) return [0, 0, 0]; if (y > 91 && y < 93) return [0.05, 0, 0]; } }   // the stakes
+        if (x > 127 && x < 129 && y > 18 && y < 40) return [0, 0, 0];                                                 // the flagstaff
+        if (x >= 129 && x < 147 && y > 19 && y < 30) return [0, 0, 1];                                                 // the councils' banner
+        if (y >= 40 && y < 48 && Math.abs(x - 120) < (y - 38) * 2.4) return [0.03, 0, 0];                              // the hall's roof
+        if (x > 100 && x < 140 && y >= 48 && y <= horizon) return y > 51 && y < 58 && (x - 102) % 9 < 4 ? [0.92, 0, 0] : [0.14, 1.57, 0];   // the hall, lit
+        if (x > 84 && x < 156 && y > horizon - 4 && y <= horizon + 3) return (x % 6 < 1 || y === horizon - 3) ? [0, 0, 0] : [0.75, 0, 0];     // the wall round it
+        for (const [cx, cy] of camps) {
+          const top = Math.min(cy, hill(cx) - 12);
+          if (y >= top && y < top + 11 && Math.abs(x - cx) < (y - top) * 0.75) return Math.abs(x - cx) < 1 && y > top + 5 ? [0.9, 0, 0] : [0.04, 0, 0];   // a tent
+          const fx = cx + (cx < 120 ? 12 : -12), q = (x - fx) * (x - fx) / 5 + (y - top - 6) * (y - top - 6) / 14; if (q < 1) return [0.95, 0, 0];           // its fire
+          if (Math.abs(x - fx) < 1.5 && y < top + 2 && y > top - 12 + ((x + y) % 3)) return [0.15, 0.6, 0];                                                  // and smoke
+        }
+        if (y < hill(x)) return [0.5 + 0.35 * (1 - y / horizon), 0, 0];                                                // sky
+        if (y <= horizon) return [0.2, 0.9, 0];                                                                        // the hills
+        return [0.34 + 0.2 * ((y - horizon) / (WC_H - horizon)), 0.5, 0];                                              // the ground between
+      };
+    },
   };
   // Cut a scene and give it as an <img>. ink, paper and pigment come from the theme pack; key
   // seeds it. Kept by scene, figures, theme and key, so a card redrawn each month cuts once.
@@ -270,7 +316,24 @@
     return woodcut("sold", { t: t.map(v => +v.toFixed(2)), pigment: wcInk("yellow", "orange", "green"), say: "Ten strips for the ten tenths of those who work their own, each as wide as its tenth lives: the poorest " + t[0].toFixed(2) + ", the middle eight " + t[1].toFixed(2) + " and the richest " + t[2].toFixed(2) + " times what a person needs. The bare strip, the poorest, is for sale." },
       key, "Holdings in " + world.regions[reg].name + ": the poorest strip bare and for sale, the richest the widest");
   }
-  const WC_ASK = { "The banks call in their loans": wcRun, "A trust corners the market": wcTrust, "The skilled trades want a union of their own": wcApart, "The strong farms buy out the ruined": wcSold };
+  // ---- the councils' questions (item 781) ----
+  // the hall: the assemblies' weight against the caste's, read from the region's balance of the
+  // councils (F.risks row, column 11), as twenty heads
+  function wcHall(reg, key) {
+    const R = (F.risks || []).find(x => x[0] === reg), cw = R && R[11]; if (!cw || !(cw[0] + cw[1] > 0)) return "";
+    const table = Math.max(1, Math.min(10, Math.round(20 * cw[1] / (cw[0] + cw[1])))), bench = 20 - table, up = cw[3] <= 1;
+    return woodcut("hall", { bench, table, up, pigment: wcInk("red", "orange", "yellow"), say: "Of twenty heads, " + bench + " on the benches for the assemblies' weight (" + cw[0].toFixed(2) + ") and " + table + " at the table for the caste's (" + cw[1].toFixed(2) + "). " + (up ? "Hands up: the assemblies would carry a crisis here." : "No hand is up: a crisis here would go against the assemblies.") },
+      key, "The hall in " + world.regions[reg].name + ": the assemblies on their benches before the cadre's table");
+  }
+  // the ring: the owning realms on the border and how far the ring has closed
+  function wcRing(reg, key) {
+    const r = F.r[reg], own = (F.near || []).filter(n => n[1] === 0 || n[1] === 1 || n[1] === 3).length; if (!r || !own || !(r[17] > 0)) return "";
+    const camps = Math.min(6, own), set = Math.max(1, Math.min(10, Math.round(r[17] * 10)));
+    return woodcut("ring", { camps, set, pigment: wcInk("red", "orange", "yellow"), say: (own === 1 ? "One camp, for the one owning realm on the border" : "A camp for each of the " + own + " owning realms on the border") + (own > 6 ? ", six at the most" : "") + ". The ring stands at " + pct(r[17]) + ": " + set + " of ten lengths of stakes are set." },
+      key, "The commune of " + world.regions[reg].name + " ringed: its hall under the banner, camps on the hills, stakes across the fields");
+  }
+  const WC_ASK = { "The assembly against the cadre": wcHall, "The assemblies want the plan": wcHall, "The congress asks you to the floor": wcHall, "The assemblies have rewritten the plan": wcHall, "Ringed by enemies": wcRing,
+    "The banks call in their loans": wcRun, "A trust corners the market": wcTrust, "The skilled trades want a union of their own": wcApart, "The strong farms buy out the ruined": wcSold };
   // the cut at the head of a question card (09-danger.js dilHTML): none where no scene is drawn for it
   function wcAsk(p) { const f = WC_ASK[p.title]; try { return f ? f(p.region, "ask:" + p.title + "/" + p.region + "|" + F.y) : ""; } catch (e) { return ""; } }
   // for the page tests (tools/page/counted.js, share.js): cut a scene, draw a row, read the link
