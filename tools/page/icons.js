@@ -93,6 +93,11 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.evaluate(() => document.body.classList.remove('calm')); await p.mouse.move(700, 500);
   const twice = await p.evaluate(() => { const I = window.strataIcons; return I.plate('Forge') === I.plate('Forge') && I.plate('Forge').length; });
   check('a plate is the same every time it is drawn (no chance but its own name\'s)', twice > 500, twice);
+  // ---- the fire mouths (for the firebox effect, items 735 to 739)
+  const fire = await p.evaluate(() => { const I = window.strataIcons, P = I.plates(); return ["Forge", "Weaving mill", "Workshop quarter", "Farm"].map(w => { const f = I.fire(w), a = (I.worksPlate(w).match(/data-fire="([^"]+)"/) || [])[1] || ""; if (!f) return [w, null, a];
+    let dark = 0, n = 0; for (let y = f[1]; y < f[1] + f[3]; y++) for (let x = f[0]; x < f[0] + f[2]; x++) { n++; if ((P[w][2][y - 2] || "")[x - 2] === "W") dark++; } return [w, f, a, dark, n]; }); });
+  check('the forge, the mill and the workshops say where their fire mouth is, and it is a dark opening in the drawing', fire.slice(0, 3).every(f => f[1] && f[2] === f[1].join(' ') && f[3] === f[4] && f[4] >= 4), fire);
+  check('a works that burns nothing has no mouth', fire[3][1] === null && fire[3][2] === '', fire[3]);
   await p.evaluate(() => document.getElementById('pltest').remove());
   // ---- item 525: what a good is made from and goes into
   const chain = await p.evaluate(() => { const I = window.strataIcons, C = I.chain(); return { missing: I.goods().filter(g => !C[g]), loose: Object.keys(C).filter(k => C[k].from.concat(C[k].into).some(x => !C[x])), unsaid: Object.keys(C).filter(k => !(C[k].from.length || C[k].of) || !C[k].to), marks: I.goods().map(g => (I.chainMarks(g).match(/<svg/g) || []).length), tools: I.chainHTML('good:tools'), other: I.chainHTML('treasury') }; });
