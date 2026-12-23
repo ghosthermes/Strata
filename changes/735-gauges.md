@@ -11,6 +11,6 @@ Raven, 22 Dec: "there could be reactive shine wipes, fluid dynamic tubes pumping
 - Each placement is one row of `GA_PLACES` in `page/30-gauges.js` and can be removed alone. A canvas is laid over the bar; no markup of the page is edited. Show only: the engine is not touched (test: same world with and without).
 - The top bar's plain cells, its trend wells and the people row carry none (item 740).
 - **The treasury's glass (735).** On Books, in a slot the layout thread keeps for it (`.jglass`), the treasury is a liquid with a surface, as full as the treasury stands against the hoard line. A month that takes in more than it spends pumps from the left, a month that spends more draws from the right, and the surface carries the stroke across and settles. 92 px tall. Without the slot, or with Effects off, nothing is drawn and the slot stays shut.
-- The fire burns only in a works that stands (a picture inside a tile that names its good). The pictures with a mouth sit only at building sites today, so no fire shows until a standing works carries one.
+- The fire burns only in a works that stands: the plate of the works picked on Build (Forge, Weaving mill, Workshop quarter). A works that makes nothing is dark. A site still being built has none.
 - Not built: a new spark (the map and the rising's window already have theirs).
 - Test `tools/page/gauges.js`. Bench hooks `__strata.gauges()`, `gaugesSet(id, on)`.

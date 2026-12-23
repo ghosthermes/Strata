@@ -84,6 +84,12 @@ const pics = p => p.evaluate(() => window.__strata.gauges().live.map(l => l.key)
   ok(await p.evaluate(() => { const s = document.querySelector('#pane-realm .jglass'); return s && !s.firstChild && !s.classList.contains('jug-on'); }), 'taken out alone, it leaves the slot empty');
   await p.evaluate(() => { window.__strata.gaugesSet('glass', true); clearInterval(window.__glassT); });
   ok(!(await keys(p)).some(k => k.startsWith('fire')), 'no fire burns in a works that is not standing');
+  // the fire, in the plate of the works picked on Build
+  await p.evaluate(() => strataPanel.open('realm', 'build')); await p.waitForTimeout(300);
+  const forge = await p.evaluate(() => { const t = [...document.querySelectorAll('.ytile[data-yard]')].find(x => x.querySelector('b') && x.querySelector('b').textContent === 'Forge'); if (t) t.click(); return !!t; });
+  if (forge) { await p.waitForTimeout(500);
+    const fr = await p.evaluate(() => { const s = document.querySelector('.secplate svg.pl[data-fire]'), c = s && s.parentNode.querySelector('canvas.jug'); if (!c) return null; const a = s.getBoundingClientRect(), b = c.getBoundingClientRect(); return b.left >= a.left - 0.5 && b.right <= a.right + 0.5 && b.top >= a.top - 0.5 && b.bottom <= a.bottom + 0.5 && b.width > 4; });
+    ok(fr === true, "a standing Forge picked on Build burns inside its picture's firebox"); }
 
   // Effects Off gives the page's own bars back
   await p.evaluate(() => { window.__strata.juiceSet(0); }); await p.waitForTimeout(300);
