@@ -304,7 +304,8 @@ void main() {
   const PJ_FS2 = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D tShade, tSea, tMap, tSpark, tUV; uniform int uSeaOn; uniform float uDim; uniform vec3 uBg, uRim;
-uniform sampler2D tSky, tSkyB, tSkyL, tSkyN; uniform int uSky; uniform vec2 uSkyO[6]; uniform float uSkyPx, uH; uniform vec4 uMet; uniform float uMetT; uniform vec3 uInk;
+uniform sampler2D tSky, tSkyB, tSkyL, tSkyN; uniform int uSky; uniform vec2 uSkyO[6]; uniform float uSkyPx, uH; uniform vec4 uMet; uniform float uMetT; uniform vec3 uInk; uniform vec3 uGlobe; uniform float uLb, uLs;
+const float BAY[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 out vec4 o;
 ivec2 skt(vec2 q) { ivec2 t = ivec2(q); t.x = t.x - (t.x / ${SKY.w}) * ${SKY.w}; if (t.x < 0) t.x += ${SKY.w}; t.y = clamp(t.y, 0, ${SKY.h - 1}); return t; }
 vec4 over(vec4 a, vec4 b) { return vec4(mix(a.rgb, b.rgb, b.a), 1.0); }
@@ -332,6 +333,16 @@ void main() {
   vec4 g = texture(tShade, uv);
   if (uSeaOn == 1) g = over(g, texture(tSea, uv));
   if (uDim > 0.0) { float l = dot(g.rgb, vec3(0.299, 0.587, 0.114)); g.rgb = mix(vec3(l), g.rgb, 0.2) * 0.25; g.rgb = (g.rgb - 0.5) * 1.15 + 0.5; }
+  if (uSky == 1) {
+    // (item 747) the globe's edge falls into shade, and the shade is hatched in layers: it
+    // belongs to the ball, not the land, so it stays where it is while the world turns under it
+    vec2 fc = vec2(gl_FragCoord.x, uH - gl_FragCoord.y), hb = floor(fc / uLb);
+    float rr = length(fc - uGlobe.xy) / uGlobe.z, t = smoothstep(0.62, 1.0, rr) * 0.95, dd = (BAY[int(mod(hb.x, 4.0)) + 4 * int(mod(hb.y, 4.0))] + 0.5) / 16.0, k = 0.0;
+    if (mod(hb.x + hb.y, 4.0) < 1.0 && (t - 0.1) * 4.0 > dd) k = 1.0;
+    if (mod(hb.x - hb.y, 4.0) < 1.0 && (t - 0.4) * 4.0 > dd) k = 1.0;
+    if (mod(hb.y, 3.0) < 1.0 && (t - 0.7) * 4.0 > dd) k = 1.0;
+    g.rgb = mix(g.rgb, uBg, (0.22 * t + 0.34 * k) * uLs);
+  }
   g = over(g, texture(tMap, uv)); g = over(g, texture(tSpark, uv));
   o = g;
 }`;
@@ -556,7 +567,7 @@ void main() {
       const one = VIEW.calm || matchMedia("(prefers-reduced-motion: reduce)").matches, at = (k, dx, dy) => [Math.round(cx + lo * (one ? 1 : k) + (one ? 0 : dx)), Math.round(cy - la * 50 * (one ? 1 : k) + (one ? 0 : dy))];
       const ph = PJ.lon0 * 3, pv = PJ.lat0 * 5;
       const O = [at(1, 0, 0), at(2, Math.sin(ph) * 5, Math.cos(pv) * 3), at(2, Math.sin(ph + 2.1) * 5, Math.cos(pv + 2.1) * 3), at(2, Math.sin(ph + 4.2) * 5, Math.cos(pv + 4.2) * 3), at(2, Math.sin(ph * 0.7 + 1) * 9, Math.sin(pv * 0.8) * 6), at(3, 0, 0)];
-      gl.uniform1f(u("uSkyPx"), sp); gl.uniform1f(u("uH"), h);
+      gl.uniform1f(u("uSkyPx"), sp); gl.uniform1f(u("uH"), h); gl.uniform3f(u("uGlobe"), w / 2, h / 2, PJ.S * dpr); gl.uniform1f(u("uLb"), HATCH.lb * dpr); gl.uniform1f(u("uLs"), HATCH.ls);
       gl.uniform2fv(u("uSkyO[0]"), O.flat());
     }
     gl.uniform1i(u("uSky"), sky ? 1 : 0);
@@ -589,6 +600,7 @@ void main() {
     if (!SKY.next) SKY.next = now + 9000 + Math.random() * 30000;
     if (now >= SKY.next) { SKY.next = 0; skyFall(); }
   }
+  if (BENCH) BENCH.hatch = o => { Object.assign(HATCH, o); drawMap(); if (PJ) PJ.dirty = 15; };
   if (BENCH) BENCH.skyFall = () => skyFall();
   if (BENCH) BENCH.skyState = () => ({ n: SKY.n, ms: SKY.ms || 0, falls: SKY.falls || 0, falling: !!SKY.met, quiet: skyQuiet(), frames: PJ && PJ.frames || 0 });
   if (BENCH) BENCH.skyStill = v => { SKY.still = !!v; };
