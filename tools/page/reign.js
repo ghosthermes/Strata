@@ -10,7 +10,9 @@
 // player sends no letter of loss; over a page that fills the map a waiting decision can be pressed;
 // (815, 816) a reign's summary leads with six figures and what it did, the table folded under
 // them, and the card that ends a reign says who rules now; (813, 819) the agenda's head names the
-// act the reign is in, and a change of act is written into the story without stopping the clock.
+// act the reign is in, and a change of act is written into the story without stopping the clock;
+// (820) the order of the seat put in question raises the last act, which holds the clock, shows
+// three answers with their figures, and stepping aside seats the next order.
 const path = require('path');
 const { chromium } = require('playwright');
 const FILE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
@@ -102,6 +104,25 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('what the reign did is told from the story, the answer given among it', /class="runup deeds"/.test(sum) && sum.replace(/<[^>]+>/g, '').includes('You chose: Recognise the union.'), sum.slice(0, 900));
   const acc = await T('accession');
   check('the card that ends a reign says who rules now, and the line', /(The lords|The councils) now rule<|(Capital|The Directorate) now rules</.test(acc) && /Your line/.test(acc), acc.slice(0, 300));
+  // (820) the last act
+  for (let i = 0; i < 3 && !(await p.$eval('#card', x => x.hidden)); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
+  const before = await p.evaluate(() => { const s = window.__strata.frame().seat; return { mode: s.mode, reigns: s.reigns.length, pending: !!s.pending }; });
+  if (!before.pending) {
+    check('the order put in question raises a last act', (await T('lastAct')) === 1, null);
+    const q = await p.evaluate(() => window.__strata.frame().seat.pending);
+    check('it holds the clock, and is not a rising', q && q.last === true && q.major === true && q.rising === false, q);
+    check('three answers: a throw with its odds, a handover with its treasury, a peaceful end', q.options.length === 3 && /^\d+ in 100 the order holds/.test(q.options[0][2][0]) && /the next order starts with \d+/.test(q.options[1][2][0]) && /in peace/.test(q.options[2][2][0]) && q.options[2][1] === 0, q.options);
+    await p.evaluate(() => { document.body.classList.remove('outneeds'); window.strataPanel && strataPanel.close && strataPanel.close(); }); await p.waitForTimeout(300);
+    await p.click('#waiting', { timeout: 5000 }).catch(e => console.log('     (waiting: ' + e.message.split('\n')[0] + ')')); await p.waitForTimeout(500);
+    const head = await p.evaluate(() => { const h = [...document.querySelectorAll('.dil.last h3')].find(x => x.getClientRects().length); return h ? h.textContent : [document.getElementById('waiting').hidden, document.getElementById('card').hidden, document.querySelectorAll('.dil.last').length]; });
+    check('its card is headed The last act', /^The last act in /.test(String(head)), head);
+    const mode0 = await p.evaluate(() => window.__strata.frame().seat.mode);
+    await p.evaluate(() => { const b = [...document.querySelectorAll('.dil.last [data-opt]')].filter(x => x.getClientRects().length)[2]; b.click(); }); await p.waitForTimeout(200);
+    for (let i = 0; i < 3 && !(await p.$eval('#card', x => x.hidden)); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
+    await month(14);
+    const after = await p.evaluate(() => { const s = window.__strata.frame().seat; return { mode: s.mode, reigns: s.reigns.length, treasury: s.treasury }; });
+    check('stepping aside ends the reign and seats the next order', after.mode !== mode0 && after.reigns === before.reigns + 1, after);
+  } else console.log('skip the last act: another question was waiting');
   check('no script errors', errs.length === 0, errs);
   await b.close();
   process.exit(failed ? 1 : 0);
