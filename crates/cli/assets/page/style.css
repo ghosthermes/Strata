@@ -899,6 +899,7 @@ details.setup h4 { margin: 0; font-family: var(--font-data); font-weight: 400; f
 /* the play log's question (478): two buttons of one weight */
 .consent { max-width: 38em; }
 .consent .row button { flex: 1 1 0; min-height: 2.6em; }
+.consent > .row:last-child { position: sticky; bottom: -1.1em; margin: 0 -1.3em -1.1em; padding: 0.6em 1.3em 0.9em; background: var(--panel); border-top: 1px solid var(--line2); z-index: 1; }
 /* a floor under small text on the first screen (488): nothing there under 12px */
 .card.start .badge, .card.start .chip, .clock .state, #who .tt { font-size: max(12px, 0.86em); }
 .res .v .u { font-size: max(12px, 0.5em); }
