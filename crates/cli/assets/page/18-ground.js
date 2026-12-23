@@ -479,7 +479,8 @@ vec2 tl(vec2 q){ float j = floor(q.y / uWH.y); odd = mod(j, 2.0); float k = (j +
 vec4 over(vec4 t, vec4 u){ float a = t.a + u.a * (1.0 - t.a); return a > 0.001 ? vec4((t.rgb * t.a + u.rgb * u.a * (1.0 - t.a)) / a, a) : vec4(0.0); }
 void main(){
   vec2 bp = floor(v * uRes), c = bp + 0.5, w = (c - uOff) / uCell, uv = tl(w); vec4 m = texture2D(uM, uv), nt = texture2D(uN, uv);
-  float d = bay(bp), dark = nt.g, day = uDay * (1.0 - dark); vec4 o = vec4(0.0);
+  // (the dither and the hatching are counted from the land, not the screen, so they ride with the map when the view moves and do not crawl over it)
+  vec2 ba = bp - floor(uOff); float d = bay(ba), dark = nt.g, day = uDay * (1.0 - dark); vec4 o = vec4(0.0);
   // the lantern under the pointer: how near, in four steps, and the way to it
   vec2 pv = uP - c; float pn = clamp(1.0 - length(pv) / uPR, 0.0, 1.0), pl = floor(pn * pn * (3.0 - 2.0 * pn) * 4.0 + d * 0.8) / 4.0;
   float glow = floor(clamp(nt.r * 1.25, 0.0, 1.0) * 5.0 + d * 0.7) / 5.0, lift = 0.0, warm = 0.0;
@@ -544,7 +545,7 @@ void main(){
     float hs = (dot(n, uL) - uL.z) * (1.0 + 1.5 * nt.b);
     amt += floor(clamp(hs * 0.7, -0.3, 0.2) * 12.0 + d) / 12.0 * (0.3 + 0.7 * (1.0 - dark));   // (in fine dithered steps: two hard steps drew ovals on gentle ground up close)
     // (item 687: the faces turned from the sun hatched, as on the plate)
-    float hat = hs < -0.22 && mod(bp.x + bp.y, 3.0) < 1.0 ? min(0.3, (-hs - 0.16) * 1.8) * (1.0 - dark) : 0.0;
+    float hat = hs < -0.22 && mod(ba.x + ba.y, 3.0) < 1.0 ? min(0.3, (-hs - 0.16) * 1.8) * (1.0 - dark) * smoothstep(2.0, 4.0, uCell) : 0.0;
     // the lantern lights the slopes that face the pointer
     // (by its share of the slope alone, so flat ground takes the lantern evenly, and smoothly: a
     // stepped edge here drew ovals round the pointer on gentle ground)
@@ -667,7 +668,7 @@ void main(){
   // changes (the coast's distance, each realm's edge) is found once a world and kept as two
   // textures; one pass draws the sheet from them, and only when the view, the pick or the hover
   // changes. No ground squares are made, no night, no light pass, nothing moves.
-  const PLATE = { prog: null, ok: null, key: "", of: null, tx: [], hover: -1, raf: 0, n: 0, ms: 0, boil: 0, still: false };
+  const PLATE = { prog: null, ok: null, key: "", of: null, tx: [], hover: -1, raf: 0, n: 0, ms: 0, boil: 0, still: false, moved: 0, boiled: 0, view: "" };
   const PLATE_FS = `precision highp float;
 uniform sampler2D uM, uS, uB, uR, uQ; uniform vec2 uRes, uOff, uWH; uniform float uCell, uPick, uHover, uBoil; uniform vec3 uMode[5], uInk, uDeep, uSeaA, uSeaB, uLine;
 varying vec2 v;
@@ -690,7 +691,8 @@ void main(){
   vec2 w = w0 + (vec2(vno(w0 * 0.31), vno(w0 * 0.31 + 7.3)) - 0.5) * 0.9 + (vec2(vno(w0 * 1.3 + 2.1 + uBoil * 13.7), vno(w0 * 1.3 + 9.4 - uBoil * 7.9)) - 0.5) * 0.22;
   vec2 q = w - 0.5, f = fract(q), i0 = floor(q) + 0.5;
   vec4 own = texture2D(uR, tl(floor(w) + 0.5)), ob = texture2D(uB, tl(floor(w) + 0.5));
-  float px = 1.0 / uCell, d = bay(c);
+  // (the dither, hatching, stipple and grain are counted from the land, not the screen, so they ride with the map when the view moves)
+  vec2 ca = floor(c) - floor(uOff); float px = 1.0 / uCell, d = bay(ca);
   // the four tiles about this point, each weighed by how near it is: the coast's distance, the
   // height, the slope, the land's colour, and how much of the four is this point's own realm and region
   float sd = 0.0, ht = 0.0, ice = 0.0, vp = 0.0, vr = 0.0, ed = 0.0, lw = 0.0; vec2 sl = vec2(0.0); vec3 base = vec3(0.0);
@@ -714,7 +716,7 @@ void main(){
     float sh = floor(clamp(hs * 1.3, -0.4, 0.22) * 6.0 + d) / 6.0;
     col = sh > 0.0 ? mix(col, uInk, sh * 0.45) : mix(col, uDeep, -sh);
     // the shaded faces hatched, as an engraver cuts a hill
-    if (hs < -0.13 && mod(floor(c.x) + floor(c.y) + floor(hsh(vec2(uBoil, 1.0)) * 3.0), 3.0) < 1.0) col = mix(col, uDeep, min(0.55, (-hs - 0.08) * 2.6));
+    if (hs < -0.13 && mod(ca.x + ca.y + floor(hsh(vec2(floor(uBoil / 4.0), 1.0)) * 3.0), 3.0) < 1.0) col = mix(col, uDeep, min(0.55, (-hs - 0.08) * 2.6) * smoothstep(1.3, 2.6, uCell));
     // the paint itself: strokes laid one way, lighter and darker, the land's own colour showing through
     float lb = brush(w0, 0.5); col *= 0.86 + 0.28 * floor(lb * 4.0 + d) / 4.0;
     col = mix(col, vec3(0.9, 0.92, 0.93), 0.75 * smoothstep(0.4, 0.6, ice));
@@ -737,10 +739,10 @@ void main(){
       float dry = floor(bs * 4.0 + d * 0.9) / 4.0;
       pc = clamp(pc + (vno(w0 * 0.21 + own.r * 91.0) - 0.5) * vec3(0.16, 0.03, -0.14), 0.0, 1.0);
       col = mix(col, pc, clamp(0.24 - 0.2 * hun + 0.12 * rich + (0.3 + 0.3 * hun) * dry + 0.36 * band * band + 0.08 * hi, 0.0, 0.92));
-      if (rich > 0.45 && mod(floor(c.x), 3.0) < 1.0 && mod(floor(c.y), 3.0) < 1.0) col = mix(col, uDeep, 0.5 * (rich - 0.45));
-      if (unr > 0.25 && hsh(floor(vec2(c.x + c.y, c.x - c.y) / vec2(1.0, 5.0)) + floor(hsh(vec2(uBoil, 2.0)) * 2.0)) < (unr - 0.25) * 0.5) col = mix(col, uDeep, 0.45);
+      if (rich > 0.45 && mod(ca.x, 3.0) < 1.0 && mod(ca.y, 3.0) < 1.0) col = mix(col, uDeep, 0.5 * (rich - 0.45) * smoothstep(1.3, 2.6, uCell));
+      if (unr > 0.25 && hsh(floor(vec2(ca.x + ca.y, ca.x - ca.y) / vec2(1.0, 5.0))) < (unr - 0.25) * 0.5) col = mix(col, uDeep, 0.45 * smoothstep(1.3, 2.6, uCell));
       // the lines between one realm's regions, dotted
-      if (uCell > 2.4 && vp > 0.999 && abs(vr - 0.5) < min(0.3, 0.7 * px) && mod(floor(c.x) + floor(c.y), 5.0) < 2.0) col = mix(col, uDeep, 0.5 * smoothstep(2.4, 3.4, uCell));
+      if (uCell > 2.4 && vp > 0.999 && abs(vr - 0.5) < min(0.3, 0.7 * px) && mod(ca.x + ca.y, 5.0) < 2.0) col = mix(col, uDeep, 0.5 * smoothstep(2.4, 3.4, uCell));
       col = mix(col, mix(pc, uDeep, 0.62), (1.0 - smoothstep(0.6 * px, 1.4 * px, e)) * 0.9);
       // the realm picked, and the one under the pointer: lifted, a bright line just inside the edge
       if (hi > 0.0) {
@@ -762,7 +764,7 @@ void main(){
     g = max(g, 0.42 * (1.0 - smoothstep(0.45 * px, 0.95 * px, abs(sd - 1.5))));
     g = max(g, 0.28 * (1.0 - smoothstep(0.45 * px, 0.95 * px, abs(sd - 2.8))));
     g = max(g, 0.16 * (1.0 - smoothstep(0.45 * px, 0.95 * px, abs(sd - 4.6))));
-    col = mix(col, uLine, g * smoothstep(1.6, 3.2, uCell) * step(0.3, vno(w0 * 1.1 + 3.0)));
+    col = mix(col, uLine, min(1.0, g * 1.3) * smoothstep(1.2, 2.4, uCell) * step(0.22, vno(w0 * 1.1 + 3.0)));
     // the pack ice: pale, drifted in soft bands, a line at its edge
     if (ice > 0.35) {
       float ib = hsh(floor(w * 0.5)) * 0.5 + hsh(floor(w * 1.7 + 3.0)) * 0.5;
@@ -773,7 +775,7 @@ void main(){
   }
   // the sheet itself: a faint grid every thirty tiles, a little grain, darker toward its edges
   vec2 gq = abs(fract(w / 30.0 + 0.5) - 0.5) * 30.0; if (min(gq.x, gq.y) < 0.5 * px) col = mix(col, uInk, 0.07);
-  col *= 0.96 + 0.08 * hsh(floor(c) + uBoil * 3.0);
+  col *= 0.96 + 0.06 * hsh(ca) + 0.02 * hsh(ca + uBoil * 3.0);
   col = floor(col * 28.0 + d) / 28.0;
   // (the paint stops short of the sheet's edge, raggedly)
   vec2 ev = min(c, uRes - c) / (0.16 * min(uRes.x, uRes.y)); float vg = clamp(min(ev.x, ev.y) + (brush(c * 0.05, 0.3) - 0.5) * 0.5, 0.0, 1.0);
@@ -851,6 +853,7 @@ void main(){
     const was = [ox, oy, cw, shc.width, shc.height, F.seat ? F.seat.polity : -1, PLATE.hover, PLATE.boil, theme, F.r.map(x => x[1] + "." + x[0]).join(",")].join("|");
     if (PLATE.was === was && PLATE.wasOf === GR) return;
     PLATE.was = was; PLATE.wasOf = GR;
+    const vk = ox + "|" + oy + "|" + cw; if (vk !== PLATE.view) { PLATE.view = vk; PLATE.moved = performance.now(); }
     if (pjOn()) PJ.dirty |= 2;
     // (set in blocks of two screen pixels, the game's coarse grain, which is also a quarter of the work)
     const PB = Math.max(1, Math.round(2 * dpr)), pw = Math.ceil(shc.width / PB), ph = Math.ceil(shc.height / PB);
@@ -888,13 +891,20 @@ void main(){
   }
   // The boil (Raven, 22 Dec, on the grain and hatching: "if it kinda subtly moves is one of my
   // favorite artistic choices"). Her word sets this sheet apart from the rule that an open page
-  // holds still: under three times a second the fine waver of the lines, the hatching's set and
-  // the grain are drawn afresh, as a hand-drawn film's lines boil. Nothing else moves, calm
-  // motion (View) and the system's reduced motion stop it, and so does a hidden page.
+  // holds still: the fine waver of the lines and a little of the grain are drawn afresh, as a
+  // hand-drawn film's lines boil. Nothing else moves, calm motion (View) and the system's
+  // reduced motion stop it, and so does a hidden page.
+  // Her verdict the same evening: "the animation speed on the cross hatch ambience should be
+  // slowed. it gets a little distracting when moving the camera, or while zoomed out." So it
+  // boils once in PLATE_BOIL_MS and not thrice a second; the hatching shifts only every fourth
+  // boil; it waits PLATE_REST_MS after the view last moved, so nothing boils under a moving
+  // camera; and seen from further off than PLATE_BOIL_NEAR it does not boil at all.
+  const PLATE_BOIL_MS = 1300, PLATE_REST_MS = 1500, PLATE_BOIL_NEAR = 3;   // (the last: CSS pixels a tile)
   setInterval(() => {
     if (started || PLATE.still || !document.body.classList.contains("plate") || VIEW.calm || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    PLATE.boil++; plateSoon();
-  }, 380);
+    const now = performance.now(); if (cw < PLATE_BOIL_NEAR || now - PLATE.moved < PLATE_REST_MS || now - PLATE.boiled < PLATE_BOIL_MS) return;
+    PLATE.boiled = now; PLATE.boil++; plateSoon();
+  }, 250);
   if (BENCH) BENCH.plateStill = v => { PLATE.still = !!v; };
   if (BENCH) BENCH.plateChar = () => (PLATE.char || []).map((e, p) => e ? [p, e.h / (e.n || 1), e.u / (e.n || 1), e.t / (e.n || 1)] : null).filter(Boolean);
   if (BENCH) BENCH.plate = () => ({ on: document.body.classList.contains("plate"), painted: PLATE.n, ms: PLATE.ms, hover: PLATE.hover });
