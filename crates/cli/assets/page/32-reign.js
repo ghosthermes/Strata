@@ -21,7 +21,7 @@
   // a first place taken or lost, a movement's first strike in eight years.
   function reignQuiet(html, tone) {
     if (!started || !F || !F.seat || F.seat.over) return false;
-    if (F.y < REIGN.y) { REIGN.struck = {}; REIGN.ranked = {}; REIGN.bill = undefined; }
+    if (F.y < REIGN.y) { REIGN.struck = {}; REIGN.ranked = {}; REIGN.bill = undefined; REIGN.act = null; REIGN.turned = ""; }
     REIGN.y = F.y;
     const t = String(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), f = REIGN.fold;
     const fold = k => { f[k]++; REIGN.n.folded++; REIGN.n[k] = (REIGN.n[k] || 0) + 1; return true; };
@@ -49,8 +49,10 @@
     const bits = [...n("moved", "turn among the movements", "turns among the movements"), ...n("league", "league formed", "leagues formed"), ...n("rank", "place changed on the world market", "places changed on the world market"), ...n("built", "more building level finished", "more building levels finished")];
     const total = f.rank + f.league + f.built + f.moved;
     REIGN.fold = { rank: 0, league: 0, built: 0, moved: 0 };
+    reignActStep();
+    const turned = REIGN.turned ? '<p class="rec turn">¶ ' + rich(REIGN.turned) + "</p>" : ""; REIGN.turned = "";
     // (one letter counted is most often the one the card already quotes)
-    return total > 1 ? '<p class="rec also">' + rich("Also: " + bits.join(", ") + ".") + "</p>" : "";
+    return turned + (total > 1 ? '<p class="rec also">' + rich("Also: " + bits.join(", ") + ".") + "</p>" : "");
   }
 
   // (814) what a question was answered with the last time it was asked
@@ -105,7 +107,8 @@
         .map(x => [...x, Math.abs(x[1]) * (x[2] ? 2.5 : 1)]).sort((p, q) => q[4] - p[4])[0];
       if (cand[4] >= REIGN_CHANGE) { const v = Math.round(cand[1] * 100), sign = v > 0 ? "+" : "−"; rows.push(row('data-go="' + cand[3] + '"', cand[0] + " this reign", sign + Math.abs(v) + (cand[2] ? " pt" : "%"), null, "", cand[0] + " since this reign began in year " + reign[1] + ": " + sign + Math.abs(v) + (cand[2] ? " points" : "%") + ". Of the realm's figures, the one that has moved most.")); }
     }
-    return '<section><button type="button" class="ph" data-go="overview">The reign<b class="fig">year ' + (years + 1) + "</b></button>" + rows.join("") + "</section>";
+    const act = REIGN.act, cyc = act ? reignCycle() : 0;
+    return '<section><button type="button" class="ph" data-go="overview"' + (act ? ' title="' + esc("This stretch of the reign, since year " + act.since + ". " + act.why) + '"' : "") + ">" + (act ? esc(act.name) + (cyc > 1 ? ' <small>cycle ' + cyc + "</small>" : "") : "The reign") + '<b class="fig">year ' + (years + 1) + "</b></button>" + rows.join("") + "</section>";
   }
   function reignEl() {
     let el = $("agenda"); if (el) return el;
@@ -134,6 +137,7 @@
         toast('<span class="bh" style="color:var(--orange)">A bill is lost</span>' + rich(txt), "legend", "orange", () => { subSel.realm = "laws"; showTab("realm"); });
       }
     }
+    reignActStep();
     REIGN.bill = law; REIGN.rep = !!(s.bill && s.bill.repeal);
     const h = reignAgendaHTML();
     if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
@@ -141,7 +145,47 @@
     // (818) over a page that fills the map, what wants an answer stays in view
     document.body.classList.toggle("outneeds", !$("waiting").hidden || !!$("alerts").querySelector("[data-alert]"));
   }
-  window.__strata.reign = () => ({ ...REIGN.n, fold: { ...REIGN.fold }, bill: REIGN.bill, agenda: $("agenda") ? [...$("agenda").querySelectorAll("button:not(.ph)")].map(b => b.innerText.replace(/\s+/g, " ").trim()) : [] });
+  window.__strata.reign = () => ({ ...REIGN.n, fold: { ...REIGN.fold }, bill: REIGN.bill, turns: Object.keys(threads).filter(k => /^reign:/.test(k)).flatMap(k => threads[k].beats.map(b => b[2])), act: REIGN.act ? REIGN.act.name : null, head: $("agenda") && $("agenda").querySelector(".ph") ? $("agenda").querySelector(".ph").innerText.replace(/\s+/g, " ").trim() : "", agenda: $("agenda") ? [...$("agenda").querySelectorAll("button:not(.ph)")].map(b => b.innerText.replace(/\s+/g, " ").trim()) : [] });
+  // ---------- acts (items 813 and 819) ----------
+  // A reign of forty years read as one stretch: nothing said the boom had become the squeeze
+  // until the crisis came as a letter. An act is the engine's own reading of the seat, given a
+  // name by its order: whether the order is settling in or clearing its books, how near the
+  // sharpest contradiction stands, and which of the three it is. It is read once a year, stands
+  // in the agenda's head, and its change is one sentence of the year's card. It stops nothing.
+  const REIGN_ACTS = [
+    { calm: "Quiet years", tense: ["Lean years", "Lean years", "Villages stir"], settle: "A new charter", after: "Mending" },
+    { calm: "Boom", tense: ["Glut", "Squeeze", "Struggle"], settle: "A new order", after: "Reckoning" },
+    { calm: "Steady years", tense: ["Scarcity", "Scarcity", "Caste"], settle: "Founding", after: "Mending", war: "Encirclement" },
+    { calm: "The plan", tense: ["Strain", "Strain", "Strain"], settle: "Emergency", after: "Mending" }];
+  function reignActNow() {
+    const s = F.seat, A = REIGN_ACTS[s.mode], c = (F.risks || []).find(x => x[0] === s.region); if (!A || !c) return null;
+    const [, near, , , , grace, feeds, settling, tri, ahead] = c, level = riskLevel(c);
+    let k = 0; for (let i = 1; i < feeds.length; i++) if (feeds[i][1] > feeds[k][1]) k = i;
+    const top = feeds[k], why = top ? cap1(top[0]) + ": " + pct(Math.min(1, top[1])) + (tri ? " of its limit" + (ahead && near < 0.8 ? ", and heading there." : ".") : ".") : "";
+    if (A.war && warsMine().length) return { name: A.war, why: "At war." };
+    if (level === 2) return { name: "Crisis", why };
+    if (grace > 0) return { name: settling ? A.settle : A.after, why: settling ? "The order is settling in." : "The last crisis is clearing." };
+    if (level === 1 || near >= 0.6) return { name: A.tense[tri ? Math.min(2, k) : 0], why };
+    return { name: A.calm, why: "" };
+  }
+  // read when the year turns; a change is written into the story and kept for the year's card
+  function reignActStep() {
+    const s = F && F.seat; if (!s || s.over || !started) return;
+    const reign = s.reigns[s.reigns.length - 1], id = reign ? reign[1] + ":" + s.mode : "";
+    if (REIGN.act && REIGN.act.id === id && REIGN.act.y === F.y) return;
+    const now = reignActNow(); if (!now) return;
+    const was = REIGN.act && REIGN.act.id === id ? REIGN.act : null;
+    REIGN.act = { id, y: F.y, name: now.name, since: was && was.name === now.name ? was.since : F.y, why: now.why };
+    if (was && was.name !== now.name) {
+      REIGN.turned = now.name + " follows " + was.name.toLowerCase() + (now.why ? ". " + now.why : ".");
+      beat("reign:" + id, REIGN.turned, { title: "The reign", reg: s.region, go: "overview" });
+    }
+  }
+  // (capital's crises come round: which one this is, counted from the chronicle)
+  function reignCycle() {
+    const s = F.seat, reign = s.reigns[s.reigns.length - 1]; if (s.mode !== 1 || !reign) return 0;
+    return 1 + events.filter(e => e[2] === 10 && e[1] === s.region && e[0] >= reign[1]).length;
+  }
   // ---------- the verdict and the accession (items 815 and 816) ----------
   // A reign ended on a table of sixteen rows, and a change of order on one sentence. Victoria 3
   // ends on figures in a few tiles. So: a reign's summary leads with six figures and what the
@@ -180,4 +224,4 @@
     return '<div class="accession" style="--o:' + (MODE_COL[m] || C("gray")) + '"><h3>' + esc(REIGN_WHO[m] + (m === 0 || m === 2 ? " now rule" : " now rules")) + '</h3><div class="vtiles"><span class="vtile"><small>You are</small><b>' + esc(s.ruler) + '</b></span><span class="vtile"><small>Your line</small><b>' + esc(s.line) + '</b></span><span class="vtile"><small>Aims</small><b>' + "set when the year turns" + "</b></span></div>" + (s.lineHelp ? '<div class="muted">' + rich(s.lineHelp) + "</div>" : "") + "</div>";
   }
   // (for the page test: a letter offered, the year's line, a question as it would be asked, a beat written)
-  window.__strata.reignTest = { quiet: (h, t) => reignQuiet(h, t), yearLine: () => reignYearLine(), asked: p => reignAskedHTML(p) + "|" + p.options.map((o, k) => reignAskedTag(p, k)).join("|"), beat: (k, t, o) => { beat(k, t, o); return threads[k].beats.length; }, deeds: k => reignDeeds(F.seat.reigns[k]), sum: k => reignSum(F.seat.reigns[k]), accession: () => reignAccessionHTML(F.seat), toast: (h, t) => { const n = $("toasts").children.length; toast(h, t); return $("toasts").children.length - n; } };
+  window.__strata.reignTest = { quiet: (h, t) => reignQuiet(h, t), yearLine: () => reignYearLine(), asked: p => reignAskedHTML(p) + "|" + p.options.map((o, k) => reignAskedTag(p, k)).join("|"), beat: (k, t, o) => { beat(k, t, o); return threads[k].beats.length; }, deeds: k => reignDeeds(F.seat.reigns[k]), actWas: n => { if (REIGN.act) REIGN.act.name = n; }, sum: k => reignSum(F.seat.reigns[k]), accession: () => reignAccessionHTML(F.seat), toast: (h, t) => { const n = $("toasts").children.length; toast(h, t); return $("toasts").children.length - n; } };

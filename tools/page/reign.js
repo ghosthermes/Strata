@@ -9,7 +9,8 @@
 // answer among its options, and a question never asked says nothing; a bill withdrawn by the
 // player sends no letter of loss; over a page that fills the map a waiting decision can be pressed;
 // (815, 816) a reign's summary leads with six figures and what it did, the table folded under
-// them, and the card that ends a reign says who rules now.
+// them, and the card that ends a reign says who rules now; (813, 819) the agenda's head names the
+// act the reign is in, and a change of act is written into the story without stopping the clock.
 const path = require('path');
 const { chromium } = require('playwright');
 const FILE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
@@ -27,7 +28,10 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const T = (f, ...a) => p.evaluate(([f, a]) => window.__strata.reignTest[f](...a), [f, a]);
   const month = n => p.evaluate(n => { for (let i = 0; i < n; i++) window.__strata.month(); }, n);
   let head = await p.$eval('#agenda .ph', x => x.textContent);
-  check('a game begun shows the agenda, on the reign\'s first year', /^The reign\s*year 1$/.test(head), head);
+  check('a game begun shows the agenda, on the reign\'s first year', /year 1$/.test(head), head);
+  const ACTS = ['Quiet years', 'Lean years', 'Villages stir', 'A new charter', 'Mending', 'Boom', 'Glut', 'Squeeze', 'Struggle', 'A new order', 'Reckoning', 'Steady years', 'Scarcity', 'Caste', 'Founding', 'Encirclement', 'The plan', 'Strain', 'Emergency', 'Crisis'];
+  const r0 = await R();
+  check('and its head names the act the reign is in', ACTS.includes(r0.act) && r0.head.startsWith(r0.act), r0);
   check('the agenda stands over the pins in the outliner', await p.evaluate(() => { const a = document.getElementById('agenda'), q = document.getElementById('pins'); return a.parentNode.id === 'outliner' && a.nextElementSibling === q; }), null);
   await month(14); await p.waitForTimeout(300);
   let ag = (await R()).agenda;
@@ -83,6 +87,13 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     check('over a whole-map page a waiting decision can be pressed', hit[0] === 'waiting', hit);
     check('and the agenda gives way to the page', hit[1] === 0, hit);
   } else console.log('skip the whole-map page: it did not open');
+  // (813, 819) an act that changes is written into the story, and is a sentence of the year's card
+  await T('yearLine');
+  await T('actWas', 'An act that was');
+  await month(12);
+  const r1 = await R();
+  check('a change of act is written into the story', r1.turns.some(t => new RegExp('^' + r1.act + ' follows an act that was').test(t)), r1);
+  check('nothing stopped the clock for it', await p.$eval('#card', x => x.hidden), null);
   // (815, 816) the verdict and the accession
   await month(12);
   const sum = await T('sum', 0);
