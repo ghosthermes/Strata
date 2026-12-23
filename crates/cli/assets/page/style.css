@@ -1276,3 +1276,7 @@ svg.ic { filter: var(--mark-drop); }
 #stklayers li.on { color: var(--fg); border-left-color: var(--yellow); } #stklayers li.on i { background: var(--yellow); }
 @media (max-width: 720px) { .stkgrid { grid-template-columns: minmax(0, 1fr); } }
 
+/* the redrawn building plates where a building is named in a row (item 725's plates, placed under 562):
+   whole multiples of their 19 unit box, and no ground or border from the row */
+.pins svg.pl { width: 19px; height: 19px; }
+.works .work .wh svg.pl { width: 38px; height: 38px; margin-right: 0.3em; }
