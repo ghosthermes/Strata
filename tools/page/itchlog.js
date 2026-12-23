@@ -19,6 +19,14 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
       if (u === 'https://strata-playlog.blr-guardbot.workers.dev/log') { sent.push({ method: q.method(), body: q.postData(), headers: q.headers() }); return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://html-classic.itch.zone' }, body: '{"ok":true}' }); }
       other.push(u); return route.abort();
     });
+    // A page that is going away (a reload, the context closing) flushes its log with a keepalive
+    // POST, and the browser carries that one out after the page's own network hooks are gone: the
+    // route above never sees it and it reached the live receiver, one run a test run (eight
+    // one-second runs on world 6963 by 23 Dec). So a hidden page's send stops here, in the page.
+    await ctx.addInitScript(() => {
+      const real = window.fetch;
+      window.fetch = function (u, o) { if (String(u).includes('strata-playlog') && document.visibilityState === 'hidden') return Promise.resolve(new Response('{}', { status: 200 })); return real.apply(this, arguments); };
+    });
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
     await p.goto(ITCH); await p.waitForSelector('#begin', { timeout: 60000 });
     return { ctx, p, sent, other, errs };
