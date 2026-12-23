@@ -12,11 +12,12 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
   const html = fs.readFileSync(FILE, 'utf8');
   const b = await chromium.launch();
   const open = async () => {
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }), sent = [], other = [], errs = [];
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }), sent = [], other = [], errs = [], sums = [];
     await ctx.route('**/*', route => {
       const q = route.request(), u = q.url();
       if (u.startsWith('https://html-classic.itch.zone/')) return route.fulfill({ contentType: 'text/html', body: html });
       if (u === 'https://strata-playlog.blr-guardbot.workers.dev/log') { sent.push({ method: q.method(), body: q.postData(), headers: q.headers() }); return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://html-classic.itch.zone' }, body: '{"ok":true}' }); }
+      if (u === 'https://strata-playlog.blr-guardbot.workers.dev/sets') { sums.push({ method: q.method(), headers: q.headers() }); return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ runs: 12, sets: { tape: { secs: 5000, chosen: 100, runs: 9 }, haze: { secs: 900, chosen: 0, runs: 4 } } }) }); }
       other.push(u); return route.abort();
     });
     // A page that is going away (a reload, the context closing) flushes its log with a keepalive
@@ -29,7 +30,7 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
     });
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
     await p.goto(ITCH); await p.waitForSelector('#begin', { timeout: 60000 });
-    return { ctx, p, sent, other, errs };
+    return { ctx, p, sent, other, errs, sums };
   };
   const play = async p => { for (let i = 0; i < 3; i++) { await p.keyboard.press('Space'); await p.waitForTimeout(400); } };
   // ---- the card, and a player who leaves the logs on
@@ -47,11 +48,17 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
   await s.p.click('#plog-yes'); await s.p.waitForTimeout(400);
   check('left on, the log is sent', s.sent.length === 1 && s.sent[0].method === 'POST', s.sent.length);
   const doc = JSON.parse(s.sent[0].body), keys = Object.keys(doc).sort().join(',');
-  check('the log holds the run and a random number for the browser (' + keys + ')', keys === 'at,code,engine,era,errs,gen,how,id,lines,order,over,pid,realm,seat,seed,upd,v,y,y0' && /^[a-f0-9]{16}$/.test(doc.pid), keys);
+  check('the log holds the run and a random number for the browser (' + keys + ')', keys === 'at,code,engine,era,errs,gen,how,id,kits,lines,order,over,pid,realm,seat,seed,upd,v,y,y0' && /^[a-f0-9]{16}$/.test(doc.pid), keys);
   const h = s.sent[0].headers;
   check('it goes with no cookie and no referrer, as a plain POST', !h.cookie && !h.referer && /^text\/plain/.test(h['content-type'] || ''), h);
   const { clean } = await import('../playlog-worker/worker.js');
   check('the receiver takes it as sent', !!clean(doc) && Object.keys(doc).every(k => JSON.stringify(clean(doc)[k]) === JSON.stringify(doc[k])), clean(doc));
+  // (item 808) the sums by set of instruments: read once, after the yes, and kept a day
+  const rank = await s.p.evaluate(() => ({ kept: JSON.parse(localStorage.getItem('strata-kit-rank') || 'null'), order: __strata.kitRank().order.slice(0, 2) }));
+  check('after the yes, the sums by set are read once, with no cookie and no referrer', s.sums.length === 1 && s.sums[0].method === 'GET' && !s.sums[0].headers.cookie && !s.sums[0].headers.referer, s.sums);
+  check('and they order the sets (' + rank.order.join() + ')', rank.order.join() === 'tape,haze' && rank.kept && Object.keys(rank.kept.sets).length === 2, rank);
+  check('the card says a log holds how long each set played', /How long each set of instruments played/.test(card), null);
+  check('the receiver keeps the seconds by set', JSON.stringify(clean(Object.assign({}, doc, { kits: { band: [61, 0] } })).kits) === '{"band":[61,0]}', null);
   await play(s.p);
   check('at most one log a minute', s.sent.length === 1, s.sent.length);
   const kept = await s.p.evaluate(() => JSON.parse(localStorage.getItem('strata-game')));
@@ -72,7 +79,7 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
   s = await open();
   await s.p.click('#begin'); await s.p.waitForSelector('#plog-no'); await s.p.click('#plog-no'); await play(s.p);
   await s.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await s.p.waitForTimeout(300);
-  check('turned off on the card, nothing is ever sent and no number is made', s.sent.length === 0 && (await s.p.evaluate(() => localStorage.getItem('strata-pid'))) === null, s.sent.length);
+  check('turned off on the card, nothing is ever sent, no sums are read and no number is made', s.sent.length === 0 && s.sums.length === 0 && (await s.p.evaluate(() => localStorage.getItem('strata-pid'))) === null, s.sent.length);
   await s.p.reload(); await s.p.waitForSelector('#begin');
   check('and the box stays unticked', !(await s.p.$eval('#plogon', x => x.checked)), null);
   await s.p.click('#begin'); await s.p.waitForTimeout(500);
@@ -86,7 +93,7 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
   await s.p.click('#begin'); await s.p.waitForSelector('#plog-yes', { timeout: 5000 });
   const again = await s.p.$eval('#card .consent', x => x.textContent);
   check('an older yes is asked once more, and told what changed', /seen this card before/.test(again) && /random number/.test(again), again.slice(0, 200));
-  check('before that answer nothing is sent and no number is made', s.sent.length === 0 && (await s.p.evaluate(() => localStorage.getItem('strata-pid'))) === null, s.sent.length);
+  check('before that answer nothing is sent or read and no number is made', s.sent.length === 0 && s.sums.length === 0 && (await s.p.evaluate(() => localStorage.getItem('strata-pid'))) === null, s.sent.length);
   await s.p.click('#plog-yes'); await s.p.waitForTimeout(400);
   check('after it, the log goes with a number', s.sent.length === 1 && /^[a-f0-9]{16}$/.test(JSON.parse(s.sent[0].body).pid), s.sent.length);
   const first = JSON.parse(s.sent[0].body).pid;
@@ -98,7 +105,7 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
   s = await open();
   await s.p.evaluate(() => localStorage.setItem('strata-game', JSON.stringify({ plog: false, plogPick: true })));
   await s.p.reload(); await s.p.waitForSelector('#begin'); await s.p.click('#begin'); await s.p.waitForTimeout(500); await play(s.p);
-  check('an older no is not asked again, and nothing is sent', !(await s.p.$('#plog-yes')) && s.sent.length === 0, s.sent.length);
+  check('an older no is not asked again, and nothing is sent or read', !(await s.p.$('#plog-yes')) && s.sent.length === 0 && s.sums.length === 0, s.sent.length);
   await s.ctx.close();
   // ---- the downloaded file
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }), out = [];

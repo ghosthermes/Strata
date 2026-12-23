@@ -883,9 +883,48 @@
     if (kitLocked()) return sets[sndSet.kit] ? sndSet.kit : "band";
     if (!kitPick) { let last = null; try { last = localStorage.getItem("strata-kit-last"); } catch (e) {}
       const ks = Object.keys(sets).filter(k => k !== last); kitPick = last && sets[last] ? ks[Math.floor(Math.random() * ks.length)] : "band";
+      kitDrawn = kitPick;
       try { localStorage.setItem("strata-kit-last", kitPick); } catch (e) {} }
     return kitPick;
   }
+  // Which sets are played (item 808. Ghosthermes, 23 Dec: "public analytics for most popular
+  // instrument sets, auto organizing the order by popularity/playtime"). Thesis: the players' own
+  // hours are the fairest order for fifteen buttons. Counter: the game is built never to need a
+  // server, each launch draws a set by lot, so raw hours say little, and a count nobody agreed to
+  // is not hers to take. Synthesis: nothing new is gathered or asked. The play log a player has
+  // already said yes to (item 533) carries, for each set, the seconds it was heard in that game
+  // and how many of them were on a set the player chose by hand or kept with the lock. The
+  // receiver gives out only the sums over every game, to anyone, and none until ten games carry
+  // any. The copy on itch reads those sums once a day while its logs are on, and orders the set
+  // buttons by them, an hour chosen weighing three hours drawn. With logs off, off itch, off the
+  // network or short of data, the sets keep the order they were written in.
+  var kitDrawn;
+  const KIT_SUMS = "https://strata-playlog.blr-guardbot.workers.dev/sets", KIT_CHOSEN = 3;
+  setInterval(function () {
+    const M = SND.Music; if (!M || !PL.run || M.playing == null || !sndSet.on || !SND.ctx || SND.ctx.state !== "running" || document.visibilityState === "hidden") return;
+    if (PL.kitsOf !== PL.run.id) { PL.kitsOf = PL.run.id; PL.kits = {}; }
+    const k = PL.kits[M.set] || (PL.kits[M.set] = [0, 0]); k[0]++; if (kitLocked() || M.set !== kitDrawn) k[1]++;
+  }, 1000);
+  function kitRank() {
+    let r = null; try { r = JSON.parse(localStorage.getItem("strata-kit-rank") || "null"); } catch (e) {}
+    const sets = SND.Music.SETS, sums = r && r.sets && typeof r.sets === "object" ? r.sets : {};
+    const score = k => { const x = sums[k]; return x && x.secs > 0 ? x.secs + (KIT_CHOSEN - 1) * (x.chosen || 0) : 0; };
+    const keys = Object.keys(sets), all = keys.reduce((t, k) => t + score(k), 0);
+    const order = keys.map((k, i) => [k, score(k), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]);
+    return { order, share: k => (all > 0 ? score(k) / all : 0), known: all > 0 };
+  }
+  function kitFetch() {
+    if (!PL.net || !plogOn || !plogPick) return;
+    let r = null; try { r = JSON.parse(localStorage.getItem("strata-kit-rank") || "null"); } catch (e) {}
+    if (r && Date.now() - r.at < 86400000) return;
+    try { fetch(KIT_SUMS, { credentials: "omit", referrerPolicy: "no-referrer" }).then(x => (x.ok ? x.json() : null)).then(d => {
+      if (!d || !d.sets || typeof d.sets !== "object") return;
+      const sets = {}; for (const k of Object.keys(SND.Music.SETS)) { const x = d.sets[k]; if (x && x.secs > 0) sets[k] = { secs: +x.secs || 0, chosen: +x.chosen || 0 }; }
+      try { localStorage.setItem("strata-kit-rank", JSON.stringify({ at: Date.now(), sets })); } catch (e) {}
+    }, () => {}); } catch (e) {}
+  }
+  kitFetch();
+  window.__strata.kitRank = kitRank; window.__strata.kitHeard = () => PL.kits || {};
   function musApply() {
     const M = SND.Music; if (!M || !SND.ctx) return false;
     M.level((sndSet.el || {}).tune ?? 1); M.mute({ bass: !sndSet.bass, pad: !sndSet.pad }); M.use(kitNow()); M.levels({ bass: (sndSet.el || {}).bass ?? 1, pad: (sndSet.el || {}).pad ?? 1 });
@@ -910,11 +949,12 @@
   var stkSong = null;
   function soundtrackCard(back) {
     pause();
-    const M = SND.Music, c = $("card"); c.hidden = false; c.classList.remove("start", "title"); c.classList.add("stk");
+    const M = SND.Music, c = $("card"), rank = kitRank(); c.hidden = false; c.classList.remove("start", "title"); c.classList.add("stk");
     const btn = (attr, on, t, small) => "<button " + attr + ' aria-pressed="' + !!on + '"><span>' + esc(t) + "</span>" + (small ? "<small>" + esc(small) + "</small>" : "") + "</button>";
     c.innerHTML = '<div><h2>Soundtrack</h2><div class="muted">' + rich("Every note is made as it plays. Pick a song and what plays it. War, want, unrest and plenty change the music by themselves as the realm meets them.") + "</div>" +
       '<div class="stkgrid"><div><div class="decs stksongs">' + SONG_ORDER.map(k => btn('data-song="' + k + '"', stkSong === k, M.PIECES[k].name, M.PIECES[k].what)).join("") + "</div></div>" +
-      '<div><div class="row" id="stksets">' + Object.entries(M.SETS).map(([k, r]) => '<button data-set="' + k + '" aria-pressed="' + (k === M.set) + '">' + M.icon(k) + "<span>" + esc(r.name) + "</span></button>").join("") + "</div>" +
+      '<div><div class="row" id="stksets">' + rank.order.map(k => '<button data-set="' + k + '" aria-pressed="' + (k === M.set) + '"' + (rank.share(k) > 0 ? ' title="' + esc(Math.round(rank.share(k) * 100) + "% of the hours players have logged") + '"' : "") + ">" + M.icon(k) + "<span>" + esc(M.SETS[k].name) + "</span>" + (rank.share(k) >= 0.005 ? '<small class="fig">' + Math.round(rank.share(k) * 100) + "%</small>" : "") + "</button>").join("") + "</div>" +
+      (rank.known ? '<div class="muted stkrank">' + esc("In order of the hours players have logged on each.") + "</div>" : "") +
       '<div class="fig" id="stknow"></div><div class="muted" id="stkwhere"></div><ul id="stklayers"></ul></div></div>' +
       '<div class="row"><button id="stkstop">Stop</button><button id="stkback" aria-pressed="true">Back</button></div></div>';
     const press = (sel, hit) => { for (const b of c.querySelectorAll(sel)) b.setAttribute("aria-pressed", hit(b)); };

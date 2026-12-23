@@ -899,6 +899,7 @@ details.setup h4 { margin: 0; font-family: var(--font-data); font-weight: 400; f
 /* the play log's question (478): two buttons of one weight */
 .consent { max-width: 38em; }
 .consent .row button { flex: 1 1 0; min-height: 2.6em; }
+.consent > .row:last-child { position: sticky; bottom: -1.1em; margin: 0 -1.3em -1.1em; padding: 0.6em 1.3em 0.9em; background: var(--panel); border-top: 1px solid var(--line2); z-index: 1; }
 /* a floor under small text on the first screen (488): nothing there under 12px */
 .card.start .badge, .card.start .chip, .clock .state, #who .tt { font-size: max(12px, 0.86em); }
 .res .v .u { font-size: max(12px, 0.5em); }
@@ -1387,3 +1388,7 @@ svg.ic { filter: var(--mark-drop); }
   body:not(.panelfull):not(.choosing) .side .provrow .rbadge { font-size: 0.82em; padding: 0.05em 0.25em; }
   body:not(.panelfull):not(.choosing) .side .steps > button:is([data-callup], [data-pays], [data-plan]) { white-space: nowrap; padding-left: 0.15em; padding-right: 0.15em; font-size: 0.92em; }
 }
+
+/* (item 808) a set's share of the hours players have logged, on its button */
+#stksets button small.fig { margin: 0; font-size: 0.8em; opacity: 0.85; }
+.stkrank { margin: 0.2em 0 0; font-size: 0.85em; }

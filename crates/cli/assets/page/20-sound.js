@@ -424,7 +424,7 @@
       // each element on its own, with its own level (item 454)
       '<div class="sndels">' + [["tune", "soundtrack", "tune"], ["bass", "bassline", "bass"], ["pad", "slow pad", "pad"], ["amb", "ambience", "amb"], ["hover", "hover ticks", "ui"]].map(([on, t, k]) => ck("snd-" + on, sndSet[on], t) + sl("snd-el-" + k, (sndSet.el || {})[k] ?? 1, "level", 150)).join("") + "<span></span>" + sl("snd-el-ev", (sndSet.el || {}).ev ?? 1, "events and news", 150) + "</div>" +
       '<div class="row">' +
-      '<label class="muted">instruments <select id="snd-kit">' + Object.entries(SND.Music.SETS).map(([k, r]) => '<option value="' + k + '"' + (k === kitNow() ? " selected" : "") + ">" + esc(r.name) + "</option>").join("") + "</select></label>" +
+      '<label class="muted">instruments <select id="snd-kit">' + kitRank().order.map(k => '<option value="' + k + '"' + (k === kitNow() ? " selected" : "") + ">" + esc(SND.Music.SETS[k].name) + "</option>").join("") + "</select></label>" +
       '<label class="muted" title="Without this, each launch of the game picks a different set of instruments."><input type="checkbox" id="snd-lock"' + (kitLocked() ? " checked" : "") + "> keep these instruments</label>" +
       '<label class="muted">age <select id="snd-retro">' + Object.entries(SND.RETRO).map(([k, r]) => '<option value="' + k + '"' + (k === sndSet.retro ? " selected" : "") + ">" + esc(r.name) + "</option>").join("") + "</select></label></div>" +
       '<div class="row"><button id="snd-stk">Soundtrack</button><button id="snd-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
