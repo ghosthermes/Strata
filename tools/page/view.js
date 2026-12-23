@@ -66,7 +66,7 @@ await p.evaluate(()=>STRATA_BENCH.projSet('globe'));await p.waitForTimeout(1200)
 // (item 844: the turn's first step cuts one roomy box, so one move and one sending are its due)
 {await p.waitForTimeout(2500);const a=await p.evaluate(()=>STRATA_BENCH.proj());
  await p.mouse.move(box.x+box.width/2,box.y+box.height/2-30);await p.mouse.down();
- for(let k=1;k<=12;k++)await p.mouse.move(box.x+box.width/2,box.y+box.height/2-30+k*4);
+ for(let k=1;k<=12;k++){await p.mouse.move(box.x+box.width/2,box.y+box.height/2-30+k*4);await p.waitForTimeout(40)}   // (a frame a step: steps that land in one frame are one move, and that one cuts the box)
  const d=await p.evaluate(()=>STRATA_BENCH.proj());await p.mouse.up();
  ok(Math.abs(d.lat0-a.lat0)>0.01&&d.kept&&d.boxes-a.boxes<=1,'globe: a turn north or south keeps the plane\'s box ('+(d.boxes-a.boxes)+' moves)');
  ok(d.ups-a.ups<=2,'globe: and sends the card no layer while it turns ('+(d.ups-a.ups)+' sent)');
