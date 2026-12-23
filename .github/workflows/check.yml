@@ -4,6 +4,8 @@ name: check
 # the merge to main does not run it again (the branch was green on main's history); a new push
 # to a pull request cancels the run it replaces; a change that touches only notes, the release
 # kit, promo tools or the docs runs nothing. A run can still be started by hand from Actions.
+# (Items 650, 651: a pull request that leaves crates/sim alone does not play the engine's tests
+# or the gate again, and the gate no longer replays copies it has played.)
 on:
   pull_request:
     paths-ignore:
@@ -31,6 +33,24 @@ jobs:
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # Item 651: the engine is crates/sim and nothing else (it has no dependencies, and its
+      # tests read nothing outside it). A pull request runs on its merge with main, whose first
+      # parent is main: so HEAD^1..HEAD is everything the pull request changes, however many
+      # commits it has. Where none of it is the engine, the workspace or this file, the engine is
+      # main's engine, gated when it went in, and playing it again proves nothing new. A run
+      # started by hand, or anything that is not such a merge, runs it all.
+      - name: Does this touch the engine?
+        id: engine
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ] && git rev-parse -q --verify HEAD^2 > /dev/null \
+             && ! git diff --name-only HEAD^1 HEAD | grep -qE '^(crates/sim/|Cargo\.toml$|Cargo\.lock$|\.github/workflows/check\.yml$)'; then
+            echo "touched=no" >> "$GITHUB_OUTPUT"
+            echo "The engine is untouched: main's gate stands." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "touched=yes" >> "$GITHUB_OUTPUT"
+          fi
       - name: Cache the build
         uses: actions/cache@v4
         with:
@@ -40,13 +60,31 @@ jobs:
             target
           key: cargo-test-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
       - name: Tests, all but the "does it bite" gate
+        if: steps.engine.outputs.touched == 'yes'
         run: cargo test --release --workspace -- --skip every_option_bites
+      - name: Tests outside the engine (the engine is untouched)
+        if: steps.engine.outputs.touched == 'no'
+        run: cargo test --release --workspace --exclude strata-sim
   bite:
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # (as in the test job: the gate is not played again over an engine nobody touched)
+      - name: Does this touch the engine?
+        id: engine
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ] && git rev-parse -q --verify HEAD^2 > /dev/null \
+             && ! git diff --name-only HEAD^1 HEAD | grep -qE '^(crates/sim/|Cargo\.toml$|Cargo\.lock$|\.github/workflows/check\.yml$)'; then
+            echo "touched=no" >> "$GITHUB_OUTPUT"
+            echo "The engine is untouched: main's gate stands." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "touched=yes" >> "$GITHUB_OUTPUT"
+          fi
       - name: Cache the build
+        if: steps.engine.outputs.touched == 'yes'
         uses: actions/cache@v4
         with:
           path: |
@@ -56,6 +94,7 @@ jobs:
           key: cargo-bite-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
       # Optimised: the gate plays thousands of short games (crates/sim/tests/bite.rs).
       - name: The "does it bite" gate
+        if: steps.engine.outputs.touched == 'yes'
         run: cargo test --release -p strata-sim --test bite
   same-engine:
     runs-on: ubuntu-latest

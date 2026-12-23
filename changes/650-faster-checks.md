@@ -1,0 +1,6 @@
+### The checks wait less (items 650, 651)
+
+For whoever works on the game; nothing a player sees changes.
+
+- **The "does it bite" gate plays each copy once (650).** The gate's time was all play: the build takes twenty seconds. Within one fork, every act, work, building and apparatus tried at the seat replayed the same ten quiet years to compare itself with; so did each line, each war lever and each answer to a dilemma. Those copies are now played once in a fork and shared. And one world under one order is handed to whichever core is free, where each order had one thread and the check waited on the slowest with the others idle. Same worlds, same years, same thresholds, same second set of worlds for an option under 15%: the `WHY=1` table is the same to the last figure as before the change.
+- **A pull request that leaves the engine alone does not play it again (651).** `test` and `bite` first look at what the pull request changes against main. Where nothing under `crates/sim/`, no `Cargo.toml` or `Cargo.lock` and not `check.yml` itself is touched, `bite` reports green at once and `test` runs the tests outside the engine. The engine is then main's engine, gated when it went in. This is `tools/gate.sh quick`, done by the workflow. A run started by hand plays everything.
