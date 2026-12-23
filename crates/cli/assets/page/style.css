@@ -1201,7 +1201,6 @@ details.rread > div { margin-top: 0.3em; }
   body:not(.choosing) .side .border > .bs button { font-size: var(--ld-s, 0.75em); font-family: var(--font-data); min-height: 1.7em; padding: 0.05em 0.5em; white-space: nowrap; }
 }
 .stats.tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-<<<<<<< HEAD
 
 /* ---------- World market (items 710 to 714): the board on the Market page ---------- */
 .wmk { margin-top: 0.9em; padding-top: 0.6em; border-top: 1px dashed var(--bg3); display: grid; gap: 0.3em; }
@@ -1219,7 +1218,6 @@ details.rread > div { margin-top: 0.3em; }
 .wmstand .fig { flex: 0 0 2.6em; text-align: right; }
 .wmstand small { flex: 0 1 12em; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 table.goods td.wmw { opacity: 0.95; }
-=======
 /* The soundtrack playground (item 707): songs on the left, what plays them on the right, the
    parts that are sounding lit as they play. Its boxes are the card's own; only the list is new. */
 .card.stk > div { width: min(52em, 100%); max-width: 52em; }
@@ -1234,4 +1232,3 @@ table.goods td.wmw { opacity: 0.95; }
 #stklayers li.on { color: var(--fg); border-left-color: var(--yellow); } #stklayers li.on i { background: var(--yellow); }
 @media (max-width: 720px) { .stkgrid { grid-template-columns: minmax(0, 1fr); } }
 
->>>>>>> 8f5d883171d88b88a1f5cc6732224d03d16254a1
