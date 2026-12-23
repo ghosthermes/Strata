@@ -217,8 +217,8 @@ the world moves at one rhythm, and each system keeps its own beat:
   the year really earned.
 
 Bots and tests step by the month (`Sim::month`, thirty days), so a month costs what it did. The
-page runs the days that real time has earned at the chosen speed (a month takes 90, 36, 15, 1.5
-or 0.06 seconds; speed 3 is the neutral pace), never past the end of a month, and books its next tick only when the work of
+page runs the days that real time has earned at the chosen speed (a month takes 36, 15, 6, 1.5
+or 0.15 seconds; a game starts at speed 3), never past the end of a month, and books its next tick only when the work of
 this one is done, so a slow device runs late instead of piling ticks up. It reads the whole
 world again only after a day on which something other than the daily beat ran.
 

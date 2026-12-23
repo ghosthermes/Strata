@@ -374,7 +374,7 @@ void main() {
     gl.useProgram(G.pB); const u = G.uB, c3 = n => hex(C(n)).map(v => v / 255);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.T[5]);
     gl.uniform1i(u("uSeaOn"), sea ? 1 : 0);
-    gl.uniform1f(u("uDim"), document.body.classList.contains("choosing") || document.body.classList.contains("wire") ? 1 : 0);
+    gl.uniform1f(u("uDim"), document.body.classList.contains("choosing") && !document.body.classList.contains("plate") || document.body.classList.contains("wire") ? 1 : 0);
     gl.uniform3fv(u("uBg"), c3("deep")); gl.uniform3fv(u("uRim"), c3("line2"));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     PJ.frames = (PJ.frames || 0) + 1;

@@ -245,9 +245,29 @@ fn seat_game(mut sim: Sim, seat: i32, start: i32, map: u32, past: Past) {
             let avg = |f: &dyn Fn(&strata_sim::history::Region) -> f64| mine.iter().map(|r| f(r) * r.pop).sum::<f64>() / pop;
             avg(&|r| r.deprivation) <= 0.25 && avg(&|r| r.unrest) <= 0.2 && mine.iter().all(|r| r.tension <= 1.2)
         };
+        // (Item 658. The start card called that seat calm and the realm's page then opened on a
+        // rupture meter reading Tense or Breaking: in seven of ten worlds tried on 22 Dec. The
+        // card's measure is hunger, unrest and strain; the meter reads how near the order's
+        // sharpest contradiction stands to its limit. So the seat offered first is also calm by
+        // the meter, by the page's own bands (riskLevel in page/14-panes.js), where one is.)
+        let meter_calm = |i: &usize| {
+            let k = sim.risk(*i, start + 1);
+            if strata_sim::triangles::switched(sim.regions[*i].mode) {
+                if k.grace > 0 {
+                    k.near < 1.0
+                } else {
+                    k.chance <= 0.0 && k.near < 0.8 && k.ahead.is_none()
+                }
+            } else if k.grace > 0 {
+                k.near < 0.6
+            } else {
+                k.chance <= 0.0 && k.near < 0.6
+            }
+        };
+        let both_calm = |i: &usize| realm_calm(i) && meter_calm(i);
         let calm = |i: &usize| sim.regions[*i].unrest < 0.3 && sim.regions[*i].deprivation < 0.4 && sim.regions[*i].tension < 2.0;
         let by_pop = |a: &usize, b: &usize| sim.regions[*a].pop.partial_cmp(&sim.regions[*b].pop).unwrap();
-        (0..sim.regions.len()).filter(realm_calm).max_by(by_pop).or_else(|| (0..sim.regions.len()).filter(calm).max_by(by_pop)).unwrap_or_else(|| (0..sim.regions.len()).max_by(by_pop).unwrap())
+        (0..sim.regions.len()).filter(both_calm).max_by(by_pop).or_else(|| (0..sim.regions.len()).filter(realm_calm).max_by(by_pop)).or_else(|| (0..sim.regions.len()).filter(calm).max_by(by_pop)).unwrap_or_else(|| (0..sim.regions.len()).max_by(by_pop).unwrap())
     };
     // sit in the capital of that region's polity if it has one of the same mode; else here
     sim.take_seat(home, start + 1);
