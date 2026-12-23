@@ -78,8 +78,39 @@
   }
   function autosave() {
     if (!started || driftUp()) return;
-    try { localStorage.setItem("strata-save", saveCode()); autosaveWarned = false; try { const m = slotNow(""); delete m.code; localStorage.setItem(SAVE_META, JSON.stringify(m)); } catch (e) {} }
+    try { localStorage.setItem("strata-save", saveCode()); autosaveWarned = false; try { const m = slotNow(""); delete m.code; localStorage.setItem(SAVE_META, JSON.stringify(m)); } catch (e) {} try { ledgerKeep(); } catch (e) {} }
     catch (e) { if (!autosaveWarned && !broken) { autosaveWarned = true; try { toast(rich("This browser would not keep your game on this device. Open Save and copy the save code to keep it."), "bad"); } catch (_) {} } }
+  }
+  // ---------- the ledger of reigns (item 268) ----------
+  // Raven, 30 Nov 2026, on the Your reigns list: "would be nice if it mattered somehow across
+  // games. potentially achievements.. but that sounds tricky to implement at this stage, and
+  // like a potential for wasted work." Thesis: a reign that leaves nothing behind once its game
+  // is overwritten gives no reason to come back and beat it. Counter: achievements are a second
+  // game of badges laid over the first, and they would need rules of their own to be worth
+  // having. Synthesis: no badges and no new rule. Each reign's own figures (who ruled, how long,
+  // what it is remembered as, its legacy) are copied to one list on the device when the game is
+  // kept, a reign per row, with its world's number so the world can be played again. Nothing is
+  // sent anywhere. The title menu (559) opens the list.
+  const REIGNS_KEY = "strata-reigns", REIGNS_MAX = 80;
+  function ledgerRead() { try { const s = JSON.parse(localStorage.getItem(REIGNS_KEY) || "[]"); return Array.isArray(s) ? s.filter(x => x && typeof x.k === "string" && x.seed >= 1) : []; } catch (e) { return []; } }
+  function ledgerWrite(L) { try { localStorage.setItem(REIGNS_KEY, JSON.stringify(L)); return true; } catch (e) { return false; } }
+  // copy this game's reigns into the ledger: a reign is one row for good, named by its world,
+  // its seat and the year it began, so a game loaded and played again writes over its own rows
+  function ledgerKeep() {
+    const s = F.seat; if (!s || !s.reigns || !s.reigns.length) return;
+    const L = ledgerRead(), w = [seed, era, bootGen, bootSeat].join("."), sr = F.r[s.region], realm = sr && F.pn[sr[1]] || "";
+    // (a game begun on the seat the world offers has no seat of its own in its save: the first
+    // row written for the game names the region it sat in then, and later rows copy it)
+    const kin = L.find(x => x.k.startsWith(w + ".")), seat = bootSeat >= 0 ? bootSeat : kin ? kin.seat : s.region;
+    for (const r of s.reigns) {
+      const d = reignData(r); if (!d || d.fresh) continue;
+      const k = w + "." + r[1], i = L.findIndex(x => x.k === k), old = i >= 0 ? L[i] : null, open = r[2] < 0;
+      const one = { k, seed, era, gen: bootGen, seat, mode: r[0], from: r[1], to: open ? F.y : r[2], open, as: d.name, legacy: Math.round(r[11] - r[12]), aims: r[10] | 0,
+        realm: old && old.realm ? old.realm : realm, at: old && !old.open && !open ? old.at : Date.now(), v: VERSION };
+      if (old) L[i] = one; else L.push(one);
+    }
+    L.sort((a, b) => b.at - a.at || b.from - a.from);
+    ledgerWrite(L.slice(0, REIGNS_MAX));
   }
   // (a save is its world's seed and every choice made, played again: a long game takes a while)
   const REPLAY_NOTE = "A save is replayed from its first day, so a long game takes longer.";
