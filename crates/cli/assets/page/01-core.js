@@ -191,7 +191,9 @@ const TEXT = /*TEXT*/null;
   }
   // The sheet of each engine that shipped before saves carried their own. When a figure on the
   // sheet changes, the sheet as it stood goes here under the engine it shipped in, once.
-  const SHEET_154 = { custom_years_up: 25, custom_years_down: 12, question_chance: 0.45, question_gap: 3, reel_spares: 0.8, calm_from: 6, calm_adds: 0.08, strike_months: 12, strike_regroup: 24, rising_spent: 60, strike_costs_strength: 0.2, strike_leaves_org: 0.02, rising_costs_strength: 0.5, rising_leaves_org: 0.03, rising_leaves_sway: 0.06, bread_concession: 0.3, buyoff_cut: 0.25, repress_cut: 0.3, closed_borders_tools: -0.24 };
+  const SHEET_154 = { custom_years_up: 25, custom_years_down: 12, question_chance: 0.45, question_gap: 3, reel_spares: 0.8, calm_from: 6, calm_adds: 0.08, strike_months: 12, strike_regroup: 24, rising_spent: 60, strike_costs_strength: 0.2, strike_leaves_org: 0.02, rising_costs_strength: 0.5, rising_leaves_org: 0.03, rising_leaves_sway: 0.06, bread_concession: 0.3, buyoff_cut: 0.25, repress_cut: 0.3, closed_borders_tools: -0.24,
+    // (figures that joined the sheet after 0.155.0, at what the rules then held fixed: a buy-off's price, soldiers sent for no pay, two sites at once whatever a realm holds)
+    buyoff_cost_base: 10, buyoff_cost_strength: 40, repress_cost_base: 0, repress_cost_strength: 0, sites_base: 2, sites_per_region: 0 };
   const SHEETS = { "51271aaf": SHEET_154 };
   // before the sheet (every build up to 0.153): the two figures the first rebalance moved
   const SHEET_BEFORE = Object.assign({}, SHEET_154, { custom_years_down: 25, closed_borders_tools: -0.2 });
