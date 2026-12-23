@@ -38,10 +38,11 @@ What changed:
   stopped it is held through a turn and reckoned again at rest. The swell, cloud and hatching are
   counted from one corner of the plane however far the box has gone round the world.
 
-Counted here (software drawing, no graphics card), a drag of 90 steps of 34 pixels at close zoom:
-new boxes 12 before, 3 now; frames that stood still 12 before, 0 now; jumps in the sea's tone at a
-new box up to 4.6 grey levels before, under 0.3 now. Held keys far out: a new box every 3 frames
-before, every 13 or 14 now.
+Counted here (software drawing, no graphics card). Held keys at close zoom, 70 frames: 7 new
+boxes and 7 frames that stood still before; 3 new boxes in 60 frames and none standing now. Held
+keys far out: a new box every 3 frames before, every 13 or 14 now. A drag of 90 steps of 34 pixels
+at close zoom now cuts 4 boxes, each shown one step after it is cut. The sea's tone at a new box
+jumped by up to 4.6 grey levels before the light was held, and by under 0.3 after.
 
 Not measured here: frames a second on a real card, and a window above 1,280 by 720 at the device
 scales Windows uses. A box with full room is up to 2.25 times the drawing it was, about once a
