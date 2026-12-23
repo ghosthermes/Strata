@@ -1203,3 +1203,14 @@ details.rread > div { margin-top: 0.3em; }
 /* the region's nine figures as tiles (Region) */
 #pane-region .stats { gap: 0.35em; }
 #pane-region .stats > div { padding: 0.25em 0.55em 0.3em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); }
+/* what a good is made from and goes into, as a small row of marks beside its name (item 525, Market) */
+.goods .chmarks { display: inline-flex; align-items: center; gap: 0.15em; margin-left: 0.6em; vertical-align: middle; color: var(--dim); opacity: 0.85; }
+.goods .chmarks .ic { width: 0.8em; height: 0.8em; fill: currentColor; }
+.goods .chmarks i { font-style: normal; font-size: 0.7em; }
+/* (item 674, the Wuliuan playtest) the top bar in a hungry year: the change under a hot figure
+   stands over its effect, and the people's counted figures sit beside the count, not under it */
+@media (orientation: landscape) {
+  body:not(.choosing) .top > .ticker .res.juicy > :is(.d, .tr) { position: relative; z-index: 3; text-shadow: 0 1px 0 #000, 1px 0 0 #000, 0 0 4px var(--deep); }
+  body:not(.choosing) .top > .ticker .res[data-fig="people count"] .v { display: flex; align-items: center; gap: 0.4em; white-space: nowrap; }
+}
+@media (orientation: landscape) and (max-width: 1500px) { body:not(.choosing) .top > .ticker .res[data-fig="people count"] .cfticker { display: none; } }
