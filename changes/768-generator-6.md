@@ -52,3 +52,7 @@ level where it drew 0.035 (`works.rs`), which reads 11% for the Port and, the hi
 moved with it, 13% for Toleration. Both margins are thin; giving such options real margins is
 item 575. The table above was re-pinned after this change: still 2 figures out, the changes of
 ruling order now 41.
+
+Two more tests written around one world are restated after the port's change: a wide realm's
+building sites are judged at the seat of the widest realm under capital (`tests/plant.rs`), and
+the anti-trust act's cap is read with the figure measured on the new worlds (`triangles.rs`).
