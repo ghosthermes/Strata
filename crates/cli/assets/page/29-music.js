@@ -163,7 +163,7 @@
       },
       form: ORDER_FORM
     },
-    // Council: a broad march for massed low voices. (Rewritten, item 766. Ghosthermes, 22 Dec, on
+    // Council: a broad march for massed low voices. (Rewritten, item 800. Ghosthermes, 22 Dec, on
     // the first one: "kinda sucks. its a little annoyingly saccharine and simple", "council music
     // should have a flair of red army choir".) The tune is sung low and doubled an octave under,
     // tenors answer a third away, a plucked string shivers on one chord tone at a time, the bass
@@ -541,7 +541,7 @@
     }
   }
 
-  // One loudness for every song on every set (item 767. Ghosthermes, 22 Dec: "need to volume-center
+  // One loudness for every song on every set (item 801. Ghosthermes, 22 Dec: "need to volume-center
   // the soundtracks, like how spotify does", "tape choir is loud as hell"). Each number is the gain
   // that brings that song's fullest round on that set to the same level at the master. They are
   // measured, not guessed: `node tools/sound/levels.js --write` plays all of them and writes the table.
