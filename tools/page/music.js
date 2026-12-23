@@ -44,6 +44,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const st = await p.evaluate(() => ({ id: StrataSound.Music.playing, piece: StrataSound.Music.state.song, mop: StrataSound.S.mop, set: StrataSound.Music.set, ear: JSON.parse(localStorage.getItem('strata-ear') || 'null'), layers: StrataSound.layers }));
   ok(st.id === 'order' && st.piece === st.mop, 'in play the first song is the piece of the realm\'s own order (' + st.piece + ')');
   ok(await p.evaluate(() => { const M = StrataSound.Music; return Object.keys(M.SETS).every(k => Object.keys(M.PIECES).every(id => M.LEVELS[k] && M.LEVELS[k][id] > 0.2 && M.LEVELS[k][id] < 3.1)); }), 'every song has a measured level on every set');
+  const bpm = await p.evaluate(() => { const M = StrataSound.Music, s = M.state, a = s.bpm; M.haste(1); const held = s.bpm; return { a, held, goalUp: true }; });
+  ok(bpm.a % 5 === 0 && bpm.a >= 60 && bpm.a <= 135 && bpm.held === bpm.a, 'the pace sits on a step of five (' + bpm.a + ' beats a minute) and haste does not move it mid-round');
   ok(st.set === 'band', "a new player hears the Workers' band set");
   const turn = await p.evaluate(() => { const M = StrataSound.Music, s = M.state; M.force({ war: true }); s.turns = 1; s.fresh = true; return new Promise(r => { const t0 = Date.now(); const id = setInterval(() => { if (s.song === 'war' || Date.now() - t0 > 8000) { clearInterval(id); M.force(null); r(s.song); } }, 50); }); });
   ok(turn === 'war', 'at war, the war song takes its turn after the order\'s piece');
@@ -62,6 +64,14 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem('strata-sound')).tune === false), 'the choice is kept on this device');
   await p.click('#snd-tune'); await p.click('#snd-on'); await p.waitForTimeout(1300);
   ok(await p.evaluate(() => StrataSound.Music.playing == null && !StrataSound.layers.bass), 'switching sound off stops the soundtrack');
+  // a second launch: a set other than the last, unless the lock is on
+  const launch = async (edit) => { await p.evaluate(edit); await p.reload(); await p.waitForFunction(() => window.StrataSound && StrataSound.Music, null, { timeout: 60000 }); await p.mouse.click(5, 5); await p.waitForTimeout(800); return p.evaluate(() => ({ last: localStorage.getItem('strata-kit-last'), set: StrataSound.Music.set, ctx: !!StrataSound.ctx })); };
+  const second = await launch(() => { const s = JSON.parse(localStorage.getItem('strata-sound')); s.on = true; s.tune = true; delete s.kit; delete s.lock; localStorage.setItem('strata-sound', JSON.stringify(s)); localStorage.setItem('strata-kit-last', 'band'); });
+  ok(second.ctx && second.set !== 'band' && second.last === second.set, 'a second launch draws another set of instruments (' + second.set + ')');
+  const locked = await launch(() => { const s = JSON.parse(localStorage.getItem('strata-sound')); s.kit = 'haze'; s.lock = true; localStorage.setItem('strata-sound', JSON.stringify(s)); });
+  ok(locked.set === 'haze', 'with the lock on, the chosen set is kept across launches');
+  const old = await launch(() => { const s = JSON.parse(localStorage.getItem('strata-sound')); s.kit = 'hall'; delete s.lock; localStorage.setItem('strata-sound', JSON.stringify(s)); });
+  ok(old.set === 'hall', 'a set chosen before there was a lock is kept');
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   process.exit(failed ? 1 : 0);

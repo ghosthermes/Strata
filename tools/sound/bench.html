@@ -68,6 +68,7 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
       <p class="note" id="setnote"></p>
       <div class="row">
         <label for="bass">bass <select id="bass"><option value="">the set's own</option><option value="round">Triangle</option><option value="upright">Plucked string</option><option value="sub">Soft hum</option><option value="fmbass">FM bass</option><option value="wave">Wave channel</option><option value="tbass">Sampled bass</option><option value="slap">Slap bass</option><option value="oplbass">Buzzing FM bass</option><option value="cello">Cello</option><option value="moog">Filtered bass</option><option value="tine">Low comb</option><option value="pedal">Organ pedal</option><option value="tuba">Tuba</option><option value="chub">First pass (the one that felt out of place)</option></select></label>
+        <label for="haste">haste <input id="haste" type="range" min="-1" max="1" step="0.1" value="0"> <span id="hastenote">the speed kept: middling</span></label>
         <button id="pass" aria-pressed="false">Hand the tune to the second instrument</button>
       </div>
       <div class="row">
@@ -159,6 +160,7 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
   for (const k in M.SETS) { const b = document.createElement('button'); b.textContent = M.SETS[k].name; b.setAttribute('aria-pressed', k === 'band'); b.onclick = () => { M.use(k); press($('sets'), b); $('setnote').textContent = SETNOTE[k]; }; $('sets').append(b); }
   $('setnote').textContent = SETNOTE.band;
   $('bass').onchange = (e) => M.bass(e.target.value || null);
+  $('haste').oninput = (e) => { const h = +e.target.value; M.haste(h, true); $('hastenote').textContent = 'the speed kept: ' + (h < -0.6 ? 'slowest' : h < -0.2 ? 'slow' : h <= 0.2 ? 'middling' : h <= 0.6 ? 'fast' : 'fastest') + ' (in the game it moves one step of five a minute)'; };
   $('pass').onclick = () => { const on = $('pass').getAttribute('aria-pressed') !== 'true'; $('pass').setAttribute('aria-pressed', on); M.pass(on ? 1 : 0); };
   const INSTR = { saw: 'soft saw', pulse: 'pulse', reed: 'reed pipe', pluck: 'plucked string', choir: 'voices', radio: 'voice on a wire', bell: 'bell', brass: 'brass', sq: 'square', strings: 'strings', flute: 'flute', oboe: 'oboe', harp: 'harp', pizz: 'plucked strings', clav: 'harpsichord', glock: 'glockenspiel', horn: 'far horn', round: 'triangle bass', upright: 'string bass', sub: 'soft hum', chub: 'first-pass bass', cstr: 'strings', pan: 'pan pipe', trumpet: 'trumpet', celesta: 'celesta', fmlead: 'FM lead', fmreed: 'FM reed', fmorgan: 'FM organ', fmbrass: 'FM brass', fmpluck: 'FM pluck', fmbell: 'FM bell', p50: 'square pulse', tstr: 'sampled strings', tlead: 'square lead', tpluck: 'sampled pluck', softlead: 'soft lead', epiano: 'electric piano', oplorg: 'FM organ', oplreed: 'FM reed', oplbuzz: 'FM buzz', oplpluck: 'FM pluck', cs: 'slow brass', glide: 'gliding lead', comb: 'steel comb', tflute: 'tape flute', organ: 'pipe organ', tubular: 'tube bell', squeeze: 'accordion', clar: 'clarinet', tbass: 'sampled bass', slap: 'slap bass', oplbass: 'FM bass', cello: 'cello', moog: 'filtered bass', tine: 'low comb', pedal: 'organ pedal', tuba: 'tuba', blip: 'blip', fmbass: 'FM bass', wave: 'wave channel' };
   let shown = null;
@@ -167,7 +169,7 @@ select{font:15px var(--body);background:#1d2021;color:var(--ink);border:1px soli
     setTimeout(() => {
       if (M.playing == null) return;
       $('now').textContent = b.name + (b.id === 'menu' ? '' : ', ' + b.mode + ' mood') + ' · ' + b.set;
-      $('where').textContent = b.turn ? 'The order has changed: the old tune breaks.' : (b.riff ? 'A riff. ' : '') + 'Time round ' + (b.round + 1) + ', section ' + b.sec + ', bar ' + (b.bar + 1) + ' of ' + b.bars + '. Key of ' + S.nm(b.tonic) + '.';
+      $('where').textContent = b.turn ? 'The order has changed: the old tune breaks.' : (b.riff ? 'A riff. ' : '') + 'Time round ' + (b.round + 1) + ', section ' + b.sec + ', bar ' + (b.bar + 1) + ' of ' + b.bars + '. Key of ' + S.nm(b.tonic) + '. ' + b.bpm + ' beats a minute.';
       if (shown !== b.id) { shown = b.id; $('layers').innerHTML = b.all.map((n) => '<li data-p="' + n + '" class="' + (OWN.includes(n) || (b.id === 'menu' && n === 'spark') ? 'own' : COND.includes(n) || n === 'spark' ? 'cond' : '') + '"><i></i><b>' + (LABEL[n] || [n])[0] + '</b><span>' + (LABEL[n] || ['', ''])[1] + '</span></li>').join(''); }
       for (const li of $('layers').children) { const on = b.parts.includes(li.dataset.p); li.classList.toggle('on', on); if (on && b.voices[li.dataset.p]) li.lastChild.textContent = INSTR[b.voices[li.dataset.p]] || b.voices[li.dataset.p]; }
       $('beats').innerHTML = Array.from({ length: b.bars }, (_, i) => '<i class="' + (i <= b.bar ? 'on' : '') + '"></i>').join('');
