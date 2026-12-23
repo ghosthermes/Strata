@@ -3,6 +3,7 @@
 # is out of minutes until January). Same commands as the jobs, one after another:
 #   sh tools/gate.sh            # all four, about two hours on four cores
 #   sh tools/gate.sh quick      # page and same-engine only, for changes outside crates/sim
+#                               # (check.yml makes the same cut by itself: item 651)
 # Writes out/gate/<check>.log and prints one line per check. Say in the PR that it passed here.
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p out/gate
