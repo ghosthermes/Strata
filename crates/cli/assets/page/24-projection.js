@@ -744,7 +744,7 @@ void main() {
   function pjPaint() {
     const G = PJ.gl; if (!G || !PJ.on) return;
     const tp0 = BENCH ? performance.now() : 0, dirty0 = PJ.pend ? 0 : PJ.dirty;   // (?bench: while a new box is drawn no layer is sent, so none is counted)
-    const gl = G.gl, cv = G.cv, dpr = window.devicePixelRatio || 1, w = Math.round(PJ.sw * dpr), h = Math.round(PJ.sh * dpr);
+    const gl = G.gl, cv = G.cv, real = window.devicePixelRatio || 1, dpr = real / sharpK(), w = Math.round(PJ.sw * dpr), h = Math.round(PJ.sh * dpr);   // (item 896: at half sharpness the picture has half the dots each way; the plane it reads is unchanged)
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h);
     // (the box whose pictures the card holds: the one being drawn, or while that is not yet whole the one before it)
@@ -807,7 +807,7 @@ void main() {
     gl.uniform1i(u("uMapOn"), split ? 0 : 1); gl.uniform1i(u("uLitOn"), lamps);
     if (lamps) {
       if (G.litAt !== NIGHT.built || G.litOf !== NIGHT.lit) { G.litAt = NIGHT.built; G.litOf = NIGHT.lit; gl.activeTexture(gl.TEXTURE27); gl.bindTexture(gl.TEXTURE_2D, G.lit); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, W, H, 0, gl.RED, gl.UNSIGNED_BYTE, litSheet()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
-      gl.uniform2f(u("uLO"), B.ox, B.oy); gl.uniform2f(u("uLWH"), W, H); gl.uniform3f(u("uLC"), B.cw, dpr, nightPx(B.cw) / B.cw);
+      gl.uniform2f(u("uLO"), B.ox, B.oy); gl.uniform2f(u("uLWH"), W, H); gl.uniform3f(u("uLC"), B.cw, real, nightPx(B.cw) / B.cw);
     }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (split) { stampPaint(1); gl.useProgram(G.pC); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); }

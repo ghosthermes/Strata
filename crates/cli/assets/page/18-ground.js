@@ -992,7 +992,7 @@ void main(){
   }
   // (the light is reckoned once a block of P device pixels, so its canvas is P times smaller; the
   // pass finds each block's tile itself, so nothing is laid or sent again when the view moves)
-  const seaP = () => Math.max(2, Math.round(2 * (window.devicePixelRatio || 1)));
+  const seaP = () => Math.max(2, Math.round(2 * (window.devicePixelRatio || 1))) * sharpK();   // (item 896: twice as many at half sharpness)
   // draw the lit ground: the world's material is sent once a world, the lamps and the dark when
   // the night is built again
   // (item 857) Raven's second report: the light pass takes 6 ms, and now and then 60 to 175, on a
@@ -1012,11 +1012,14 @@ void main(){
   // alone. The picture is the same pixel for pixel. On the flat map the canvas is the screen's
   // size, which a zoom does not change, and it is fitted exactly as before.
   const SEA_ROOM = 256;
-  function lightSize(mw, mh) {
+  function lightSize(mw, mh, P) {
     const S = SEA_GL, cv = S.cv; let sized = false;
     if (pjOn() && !S.exact) { const w = Math.max(cv.width, Math.ceil(mw / SEA_ROOM) * SEA_ROOM), h = Math.max(cv.height, Math.ceil(mh / SEA_ROOM) * SEA_ROOM); if (cv.width !== w) { cv.width = w; sized = true; } if (cv.height !== h) { cv.height = h; sized = true; } }
     else { if (cv.width !== mw) { cv.width = mw; sized = true; } if (cv.height !== mh) { cv.height = mh; sized = true; } }
     if (sized) S.sized = (S.sized || 0) + 1;
+    // (item 896: at half a dot is four pixels, so on the flat map the canvas is shown at its dots' own size and not stretched to the box's)
+    const wide = !pjOn() && sharpK() > 1 ? [mw * P / (window.devicePixelRatio || 1) + "px", mh * P / (window.devicePixelRatio || 1) + "px"] : ["", ""];
+    if (cv.style.width !== wide[0]) cv.style.width = wide[0]; if (cv.style.height !== wide[1]) cv.style.height = wide[1];
     S.uw = mw; S.uh = mh; S.gl.viewport(0, cv.height - mh, mw, mh);
     return sized;
   }
@@ -1050,7 +1053,7 @@ void main(){
     const tm = seaTm, t0 = tm ? performance.now() : 0, S = SEA_GL, own = C1 === S;
     const gl = C1.gl, U = gl.TEXTURE0 + C1.at, dpr = window.devicePixelRatio || 1;
     const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P);
-    if (own) { if (lightSize(mw, mh) && tm) tm.sized++; }
+    if (own) { if (lightSize(mw, mh, P) && tm) tm.sized++; }
     else {
       const T = PJ.gl.T[1]; gl.bindFramebuffer(gl.FRAMEBUFFER, C1.fb);
       if (C1.tw !== mw || C1.th !== mh) { C1.tw = mw; C1.th = mh; if (tm) tm.sized++; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, mw, mh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T, 0); }
@@ -1329,8 +1332,8 @@ void main(){
     const vk = ox + "|" + oy + "|" + cw; if (vk !== PLATE.view) { PLATE.view = vk; PLATE.moved = performance.now(); }
     if (pjOn()) { PJ.dirty |= 2; pjStamp(1); }
     // (set in blocks of two screen pixels, the game's coarse grain, which is also a quarter of the work)
-    const PB = Math.max(1, Math.round(2 * dpr)), pw = Math.ceil(shc.width / PB), ph = Math.ceil(shc.height / PB);
-    lightSize(pw, ph);
+    const PB = Math.max(1, Math.round(2 * dpr)) * sharpK(), pw = Math.ceil(shc.width / PB), ph = Math.ceil(shc.height / PB);
+    lightSize(pw, ph, PB);
     if (S.sentMat !== GR) { S.sentMat = GR; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
     if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W + 2, H + 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaEdged(seaSlope())); }
     plateTex();

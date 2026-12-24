@@ -182,7 +182,7 @@ void main() { o = vB.z < 0.5 ? vK : texelFetch(uA, ivec2(clamp(floor(vT), vB.xy,
   // a list stamped over the projection's picture as it stands: the movers after everything (0), the towns under the map's lines (1), the seats and arms over them (2)
   function stampPaint(k = 0) {
     const G = PJ.gl.stamp, L = PJ.gl.light, Q = STAMPS[k]; if (!G || !L || !Q.n || !stampsOn() || L.sentSph !== GR || (PJ.hold & (k ? 4 : 8))) return;
-    const gl = G.gl, u = G.u, B = G.lists[k], dpr = window.devicePixelRatio || 1;
+    const gl = G.gl, u = G.u, B = G.lists[k], dpr = (window.devicePixelRatio || 1) / sharpK();
     gl.bindVertexArray(B.vao);
     if (B.sent !== Q.at) {
       B.sent = Q.at; gl.bindBuffer(gl.ARRAY_BUFFER, B.buf); if (Q.room !== B.room) { B.room = Q.room; gl.bufferData(gl.ARRAY_BUFFER, B.room * STAMP_BYTES, gl.DYNAMIC_DRAW); }
