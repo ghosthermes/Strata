@@ -42,6 +42,11 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('the box covers neither the date nor the list under the clock', (await covers()).over.length === 0, await covers());
   check('the box did not take the keyboard', await p.evaluate(() => !document.querySelector('#tutor').contains(document.activeElement)));
   await shot('1-clock');
+  // (item 1021) a card opened over the box's part takes the box off at once, and gives it back after
+  await p.click('#menubtn'); await p.waitForTimeout(100);
+  check('a card over the box\'s part takes the box off at once', (await box()) === null, await box());
+  await p.click('#m-resume'); t = await next('clock');
+  check('and a box not yet read comes back when the card shuts', t && t.step === 'clock', [t, await state()]);
   // Space runs the clock with the box open; the clock's box goes, and the figures' box comes
   await p.keyboard.press('Space');
   t = await next('ticker');
@@ -147,6 +152,29 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   }
   check('the year\'s card brings its box', !!year && year.inside, year);
   check('the first card that stops the clock brings its box, over the card', !!dec && dec.inside, [dec, await state()]);
+  // (item 1020) with no clear place against its part the box goes to the nearest clear one: every
+  // trouble and list a long reign can show under the clock, on a small screen
+  const q = await b.newPage({ viewport: { width: 1280, height: 720 } }); q.on('pageerror', e => errs.push(e.message));
+  await q.goto(PAGE.replace('era=80', 'era=240')); await q.waitForSelector('#begin'); await q.waitForTimeout(300); await q.click('#begin');
+  await q.evaluate(() => { document.querySelector('#speed [data-s="5"]').click(); document.querySelector('#play').click(); });
+  let al = null;
+  for (let k = 0; k < 200 && !al; k++) {
+    al = await q.evaluate(() => { const c = document.querySelector('#card'); if (!c.hidden) { (c.querySelector('#later') || c.querySelector('button')).click(); c.hidden = true; } if (document.querySelector('#clock').dataset.run !== '1') document.querySelector('#play').click(); return document.querySelectorAll('#alerts [data-alert]').length > 1 && document.querySelectorAll('#pins > section').length > 0; });
+    if (!al) await q.waitForTimeout(150);
+  }
+  await q.evaluate(() => { if (document.querySelector('#clock').dataset.run === '1') document.querySelector('#play').click(); document.querySelector('#card').hidden = true; localStorage.setItem('strata-tutor', '{}'); window.__strata.tutor.on(); });
+  let over = null;
+  for (let k = 0; k < 12 && !over; k++) {
+    over = await q.evaluate(() => { const t = document.querySelector('#tutor'); if (t.hidden) return null; if (t.dataset.step !== 'alerts') { document.querySelector('#tut-ok').click(); return null; }
+      const a = t.getBoundingClientRect(); return [...document.querySelectorAll('#timebox, #alerts [data-alert], #pins > section, #lvup')].filter(x => { const z = x.getBoundingClientRect(); return z.width && a.left < z.right && a.right > z.left && a.top < z.bottom && a.bottom > z.top; }).map(x => x.id || x.innerText.slice(0, 30)); });
+    if (!over) await q.waitForTimeout(700);
+  }
+  check('the box on what needs you covers no trouble and no list under the clock', !!al && !!over && over.length === 0, [al, over]);
+  // (item 1022) the Books' forecast takes off what a hoard loses when the year closes, by the engine's own rule
+  const bk = await q.evaluate(() => { const F = window.__strata.frame(); window.strataPanel.open('realm', 'budget'); const d = document.querySelector('#pane-realm .book').innerText; return { t: F.seat.treasury, lost: -F.book[0][9], text: d }; });
+  const n = (bk.text.match(/a year from now, about\s+([\d,]+)/i) || [])[1], take = (bk.text.match(/if next year is like the last\s+\+?([\d,]+)/i) || [])[1];
+  check('a rich realm\'s forecast counts the claim on its hoard', !take || bk.t + +take.replace(/,/g, '') < 310 || (/claimed from the hoard\s+−[\d,]+\s+a year from now/i.test(bk.text) && +n.replace(/,/g, '') < bk.t + +take.replace(/,/g, '')), [bk.t, bk.lost, n, take]);
+  console.log('     treasury', Math.round(bk.t), 'take', take, 'forecast', n, 'claimed last year', Math.round(bk.lost));
   check('no page errors', errs.length === 0, errs);
   await b.close();
   process.exit(failed ? 1 : 0);
