@@ -65,6 +65,10 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     await p.click('#ticker .res[data-fig="line"] .v'); await p.waitForTimeout(400);
     const way = await p.locator('.figwin.ratewin .rate6 > div[data-rate6="0"] i').innerText();
     ok(/lifted/.test(way), `a harder pace is read as lifting the rate (${way})`);
+    // (interest pushes two ways: up on the general rate, down on what the works keep)
+    const both = await p.locator('.figwin.ratewin .rate6 > div[data-rate6="5"] i').allInnerTexts();
+    ok(both.join() === 'held' || (both.length === 2 && /general rate/.test(both[0]) && /works keep/.test(both[1]) && both[0][0] !== both[1][0]), `interest shows both halves, pulling apart (${both.join(' | ')})`);
+    if (shot) await p.screenshot({ path: shot + '-rate-year.png' });
     ok(await p.locator('.figwin.ratewin .live div').count() === 3, 'and the window says what the rate was a year ago');
     await p.click('.figwin.ratewin [data-figopen="total product"]'); await p.waitForTimeout(300);
     ok(await p.locator('.figwin[data-fig="total product"] [data-figopen="rate of profit"]').count() === 1, 'the Product window leads back to it');
