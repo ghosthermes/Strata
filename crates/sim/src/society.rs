@@ -373,6 +373,8 @@ pub enum EventKind {
     Weather,
     /// People who left one region for another (item 418, release 3).
     Migration,
+    /// A commune ringed by hostile realms votes an arms levy (24). No war has begun.
+    Ringed,
 }
 
 #[derive(Clone, Debug)]

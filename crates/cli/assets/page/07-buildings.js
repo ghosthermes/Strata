@@ -224,6 +224,10 @@
     return more;
   }
   function wforeKey(g, i, m) { return [seed, F.y, F.mo, g, i, m].join("|"); }
+  // (item 869) the throws may come back out of order from the helpers: each is kept in its own place,
+  // so the mean adds them in the same order however they came
+  const wforeGot = (c, r, d) => { if (!d || !d.with || !d.base) c.dead = true; else c.got[r] = d; c.rolls = c.got.filter(Boolean); };
+  const wforeNext = c => { for (let r = 0; ; r++) if (!c.got[r]) return r; };
   const wforeDone = k => { const c = WF.cache.get(k); return c && (c.dead || c.rolls.length >= WFORE_ROLLS); };
   // the mean of the copies, field by field (null where any copy has none)
   const meanOf = xs => xs.some(x => x == null) ? null : typeof xs[0] === "number" ? xs.reduce((a, x) => a + x, 0) / xs.length : Array.isArray(xs[0]) ? xs[0].map((_, k) => meanOf(xs.map(x => x[k]))) : typeof xs[0] === "object" ? Object.fromEntries(Object.keys(xs[0]).map(k => [k, meanOf(xs.map(x => x[k]))])) : xs[0];
@@ -233,18 +237,32 @@
     if (WF.job || wforeDone(WF.want.key)) return;
     WF.job = setTimeout(function work() {
       WF.job = null; const w = WF.want; if (!w || wforeDone(w.key)) { WF.run = null; wforeShow(); return; }
-      let c = WF.cache.get(w.key); if (!c) { c = { rolls: [], dead: false }; WF.cache.set(w.key, c); if (WF.cache.size > 64) WF.cache.delete(WF.cache.keys().next().value); }
+      let c = WF.cache.get(w.key); if (!c) { c = { rolls: [], got: [], dead: false }; WF.cache.set(w.key, c); if (WF.cache.size > 64) WF.cache.delete(WF.cache.keys().next().value); }
+      if (helps()) { wforeHelp(w, c); return; }
+      const roll = wforeNext(c);
       // (item 862) a pair of copies is begun once and run a few days a turn, so no turn holds the page
       let d = null;
       try {
-        if (!WF.run || WF.run.key !== w.key || WF.run.roll !== c.rolls.length) WF.run = RAW.fore_works_begin(w.g, w.i, w.m, WFORE_YEARS, c.rolls.length) < 0 ? null : { key: w.key, roll: c.rolls.length };
+        if (!WF.run || WF.run.key !== w.key || WF.run.roll !== roll) WF.run = RAW.fore_works_begin(w.g, w.i, w.m, WFORE_YEARS, roll) < 0 ? null : { key: w.key, roll };
         if (WF.run) { if (foreTurn(1) > 0) { WF.job = setTimeout(work, foreGap()); return; } RAW.fore_end(1); d = read(); }
       } catch (e) { d = null; }
       WF.run = null;
-      if (!d || !d.with || !d.base) c.dead = true; else c.rolls.push(d);
+      wforeGot(c, roll, d);
       wforeShow();
       if (!wforeDone(w.key)) WF.job = setTimeout(work, 30);
     }, 120);
+  }
+  // (item 869) the throws shared out among the helper engines, all on one copy of the world, before
+  // any lever's rolls. What was asked for another button and not begun is dropped.
+  function wforeHelp(w, c) {
+    helpDrop(WF); const world = helpWorld();
+    for (let r = 0; r < WFORE_ROLLS; r++) if (!c.got[r]) {
+      helpAsk({ world, owner: WF, name: "forecast_works", args: [w.g, w.i, w.m, WFORE_YEARS, r] }, true).then(t => { wforeGot(c, r, JSON.parse(t)); FORE_STAT.rolls++; }, e => {
+        if (!e.refused) { c.dead = true; return; }
+        // no helpers after all: the throws still missing are made on the page
+        if (WF.want === w && !WF.job) { WF.want = null; wforeAsk(w.g, w.i, w.m, w.label); }
+      }).then(wforeShow);
+    }
   }
   function wforeLines(d, g, m, i) {
     if (!d || !d.with) return [rich("Nothing to forecast: the order cannot be given.")];
@@ -429,7 +447,7 @@
       return '<tr><td class="gi">' + GOOD_GLYPH[g] + '</td><td>' + tt("good:" + name, name) + chainMarks(g) + '</td><td class="num ' + pc + '">' + price.toFixed(2) + (price > 1.25 ? " ▲" : price < 0.8 ? " ▼" : "") + "</td>" + (hand ? wmPriceCell(g) : "") + '<td><div class="gbar"><i style="width:' + (fill * 100) + "%;background:" + (short > 0.25 ? C("red") : short > 0.08 ? C("yellow") : C("aqua")) + '"></i></div></td><td class="num ' + (short > 0.08 ? "bad" : "") + '">' + (short > 0.005 ? "−" + Math.round(short * 100) + "%" : "met") + '</td><td class="num dim">' + (Math.abs(imp) < 1 ? "·" : (imp > 0 ? "in " : "out ") + fmtK(Math.abs(imp))) + '</td><td class="num dim">' + (stock > 0.02 ? Math.round(stock * 12) + '<span class="mo"> mo</span>' : "·") + "</td>" + (hand ? "" : '<td class="num dim">' + Math.round(lab * 100) + "%</td>") +
         (hand ? '<td class="hc"><button data-handopen="' + g + '" aria-expanded="' + open + '" aria-label="' + esc("The state's hand on " + name + ": " + HAND_NAMES[lv + 2]) + '" style="color:var(--' + (lv < 0 ? "orange" : lv > 0 ? "aqua" : "dim") + '-t)">' + HAND_BTN[lv + 2] + "</button></td>" : "") + "</tr>" + (open ? handRow(g, ctl) : "");
     }).join("");
-    return "<div><h3>" + tt("market", title) + (help ? qm(title, help) : "") + '</h3>' + (note ? '<div class="muted">' + rich(note) + "</div>" : "") + '<table class="goods' + (hand ? " ctl" : "") + '"><thead><tr><th></th><th>good</th><th>price</th>' + (hand ? "<th>" + tt("world market", "world") + "</th>" : "") + '<th>supply</th><th>short</th><th>trade</th><th title="Months in store">stock</th>' + (hand ? '<th style="text-align:right">' + tt("hand on goods", "state") + "</th>" : "<th>labour</th>") + "</tr></thead><tbody>" + rows + "</tbody></table>" + (ctl ? marketCtl(ctl) : "") + "</div>";
+    return "<div><h3>" + tt("market", title) + (help ? qm(title, help) : "") + '</h3>' + (ctl ? '<div class="row flopen"><button data-figopen="' + FLOWWIN + '">In and out, good by good</button></div>' : "") + (note ? '<div class="muted">' + rich(note) + "</div>" : "") + '<table class="goods' + (hand ? " ctl" : "") + '"><thead><tr><th></th><th>good</th><th>price</th>' + (hand ? "<th>" + tt("world market", "world") + "</th>" : "") + '<th>supply</th><th>short</th><th>trade</th><th title="Months in store">stock</th>' + (hand ? '<th style="text-align:right">' + tt("hand on goods", "state") + "</th>" : "<th>labour</th>") + "</tr></thead><tbody>" + rows + "</tbody></table>" + (ctl ? marketCtl(ctl) : "") + "</div>";
   }
   // the five settings for one good, opened under its row in the market table
   function handRow(g, s) {

@@ -107,9 +107,10 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
         await p.click('#card .xmin'); await p.waitForTimeout(200);
         const away = await p.evaluate(() => ({ hidden: document.getElementById('card').hidden, parked: !document.getElementById('parked').hidden && document.getElementById('parked').textContent, waiting: !document.getElementById('waiting').hidden && document.getElementById('waiting').textContent }));
         check(w + ': its bar sets it aside, and the right edge holds it', away.hidden && !!(away.parked || away.waiting), away);
-        await p.click(away.parked ? '#parked' : '#waiting'); await p.waitForTimeout(250);
-        const back = await p.evaluate(() => { const c = document.getElementById('card'); return [!c.hidden, c.classList.contains('float'), (c.querySelector('h2') || {}).textContent, document.getElementById('parked').hidden]; });
-        check(w + ': a press there brings it back as it was', back[0] && back[1] && back[2] === st.h2 && back[3], back);
+        // (the clock runs on at full speed under a question set aside, and by the press another may
+        //  have taken its place: what comes back is held to what the button said as it was pressed)
+        const back = await p.evaluate(async sel => { const c = document.getElementById('card'), b = document.querySelector(sel), said = b.textContent; b.click(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const h = (c.querySelector('h2') || {}).textContent; return [!c.hidden, c.classList.contains('float'), !!h && said.includes(h), document.getElementById('parked').hidden, said, h]; }, away.parked ? '#parked' : '#waiting');
+        check(w + ': a press there brings back what it named', back.slice(0, 4).every(x => x), back);
         parked = true;
       }
       await answer();

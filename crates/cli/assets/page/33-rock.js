@@ -150,7 +150,7 @@
     const fs = parseFloat(getComputedStyle(el).fontSize) || 14, now = ROCK.as || VERSION;
     ROCK.tags.classList.toggle("under", cw < 46 * fs);
     ROCK.tags.innerHTML = beds.filter(b => b.u && (b.y0 + b.y1) / 2 < H).map(b => '<span class="bed' + (b.cur ? " cur" : "") + '" data-bed="' + esc(b.name) + '" tabindex="0" style="top:' + Math.round((b.y0 + b.y1) / 2 * P) + 'px" title="' +
-      esc(b.u.fossil + ", " + b.u.kind + ". The " + b.name + " stage of the rock record begins where it first appears. " + "The " + b.name + " Update, from Strata " + b.u.v + (b.u.brought ? ", brought " + b.u.brought : "") + ".") + '"><span class="ins">' + esc(b.name) + '</span> <span class="fig">' + esc(b.cur ? now : b.u.v) + "</span></span>").join("");
+      esc(b.u.fossil + ", " + b.u.kind + ". The " + b.name + " Update, Strata " + b.u.v + (b.u.brought ? ": " + b.u.brought : "") + ".") + '"><span class="ins">' + esc(b.name) + '</span> <span class="fig">' + esc(b.cur ? now : b.u.v) + "</span></span>").join("");
     return true;
   }
   // where the torch's light gives out it gives out in hatching: one set of lines goes dark first,

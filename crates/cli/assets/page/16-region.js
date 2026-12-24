@@ -145,7 +145,7 @@
     const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)); for (const i of realm) HELD.set.add(i);
     // (a realm's name changes its first word with its order: "Fiefs Ouva", then "Combine Ouva")
     const me = F.seat && !F.seat.over && F.pn[F.seat.polity] ? F.pn[F.seat.polity].replace(/^\S+ (?=\S)/, "") : "";
-    return e => realm.has(e[1]) || (e[2] === 19 && (e[1] < 0 || HELD.set.has(e[1]))) || ((e[2] === 20 || e[2] === 21) && !!me && e[3].includes(me));
+    return e => realm.has(e[1]) || (e[2] === 19 && (e[1] < 0 || HELD.set.has(e[1]))) || ((e[2] === 20 || e[2] === 21 || e[2] === 24) && !!me && e[3].includes(me));
   }
   function renderLegends() {
     const mine = mineLine(), keep = e => lfilter === "all" || (lfilter === "sel" ? e[1] === sel : mine(e) || e[2] === 15);
@@ -688,7 +688,7 @@
     $("panelwide").setAttribute("aria-pressed", String(wide));
     const th = pol ? polHave().map(s => { const r = RAIL.find(r => r[0] === "realm:" + s), bd = subBadge("realm", s); return '<button type="button" data-rail="' + r[0] + '" aria-pressed="' + (r[0] === on) + '">' + r[1] + (bd ? '<i class="' + (bd === "!" ? "hot" : "") + '">' + bd + "</i>" : "") + "</button>"; }).join("") : "";
     if ($("paneltabs").dataset.h !== th) { $("paneltabs").dataset.h = th; $("paneltabs").innerHTML = th; }
-    renderPins();
+    renderPins(); coreSync();
     for (const b of $("rail").children) {
       const k = b.dataset.rail, sub = k.startsWith("realm:") ? k.slice(6) : null, one = k === POL_KEY;
       const p = String(panelOpen && (one ? pol : k === on)); if (b.getAttribute("aria-pressed") !== p) b.setAttribute("aria-pressed", p);
@@ -697,6 +697,70 @@
       if (i.textContent !== bd) { i.textContent = bd; i.className = bd === "!" ? "hot" : ""; }
     }
   }
+  // ---------- the core strip (item 458; Ghosthermes, 2026-12-23: "yes to thin side stripes") ----------
+  // Thesis (the art brief, slice 3): a column down a window's edge, a band a layer, coloured by that
+  // layer's strain, with the contradiction triangle beside the one that matters most. Counter: the
+  // brief's layers (events, superstructure, relations, base, ground) were names the engine does not
+  // hold, and a page that maps figures onto them invents a reading. Synthesis: the bands are the
+  // engine's own five triangles (`F.tri`, sim/triangles.rs), ground at the bottom, and every part of
+  // the strip reads one engine figure. The two layers that cannot break an order stop a step short
+  // of the hottest colour and never take the triangle, so the hottest colour always means the order
+  // can end here. It holds still (rule 388): it is redrawn only when a band's step changes.
+  // (which side leads a layer is on the wire but not said: the engine's flag means a different
+  // thing in each layer and each order, so one sentence for it would misread most of them)
+  // CORE is the one place to change a name, a line, a step or the rule for the two quiet layers.
+  const CORE = {
+    // (the engine's order: 0 metabolism .. 4 consciousness; drawn top to bottom from 4)
+    layers: [
+      ["Metabolism", "What is taken from the land against what it can regrow. It ends no order alone: a famine reaches the order through want."],
+      ["Forces and relations", "The tools and hands this order leaves idle, and the class that would put them to work."],
+      ["Surplus", "What labour makes beyond its keep. The limit: profit too thin to renew the works, or the producers unable to live."],
+      ["Class power", "The force that would end this order against the force that holds it."],
+      ["Consciousness", "How clearly the ruled see where they stand, and how many are organised. It ends no order alone: it decides whether a crisis becomes a revolution."],
+    ],
+    steps: [0.5, 0.8, 1],                 // warming, near, at the limit
+    quietCap: 2,                          // the two layers that cannot break an order stop at "near"
+    breaks: k => k >= 1 && k <= 3,
+    mark: 0.8,                            // the triangle shows past this
+  };
+  const coreStep = (k, v) => Math.min(CORE.breaks(k) ? 3 : CORE.quietCap, v >= CORE.steps[2] ? 3 : v >= CORE.steps[1] ? 2 : v >= CORE.steps[0] ? 1 : 0);
+  // what the strip reads for a set of regions: each layer's worst, and the engine's pick of the
+  // principal contradiction among the layers that can break an order (the hottest region's pick)
+  function coreRead(regs) {
+    const T = F && F.tri; if (!T || !regs.length) return null;
+    const t = [0, 0, 0, 0, 0], o = [0, 0, 0, 0, 0], lead = [0, 0, 0, 0, 0]; let pick = -1, pv = -1;
+    for (const i of regs) {
+      const x = T[i]; if (!x) continue;
+      for (let k = 0; k < 5; k++) { if (x[0][k] >= t[k]) { t[k] = x[0][k]; lead[k] = x[2][k]; } o[k] = Math.max(o[k], x[3][k]); }
+      const b = x[4]; if (x[0][b] > pv) { pv = x[0][b]; pick = b; }
+    }
+    return { t, o, lead, pick: pv >= CORE.mark ? pick : -1 };
+  }
+  // the page helper other pages read, so one pick is shown everywhere: the principal contradiction
+  // of the player's realm among the layers that can break an order, or null below the mark
+  function corePick() {
+    const regs = F && F.r ? F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0) : [], c = coreRead(regs);
+    return c && c.pick >= 0 ? { layer: c.pick, name: CORE.layers[c.pick][0], tension: c.t[c.pick] } : null;
+  }
+  function coreSync() {
+    const el = $("core"); if (!el) return;
+    const mine = F && F.r ? F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0) : [];
+    const c = !panelOpen || !started || tab === "legends" ? null : tab === "region" ? (sel >= 0 ? coreRead([sel]) : null) : coreRead(mine);
+    document.body.classList.toggle("cored", !!c);
+    if (!c) { if (!el.hidden) { el.hidden = true; el.dataset.h = ""; } return; }
+    const where = tab === "region" ? world.regions[sel].name : "your realm";
+    const h = [4, 3, 2, 1, 0].map(k => {
+      const st = coreStep(k, c.t[k]), up = coreStep(k, c.o[k]) > st, pc = Math.round(100 * Math.min(1, c.t[k]));
+      const said = CORE.layers[k][1] + " In " + where + ": " + pc + "% of the way to its limit" + "." + (up ? " At this pace it reaches the next step within two years." : "") + (k === c.pick ? " Of the three that can end an order, this presses hardest." : "");
+      return '<button type="button" data-core="' + k + '" class="t' + st + (up ? " up" : "") + (k === c.pick ? " pr" : "") + '" data-tiphead="' + CORE.layers[k][0] + '" title="' + esc(said) + '" aria-label="' + CORE.layers[k][0] + '"></button>';
+    }).join("");
+    // (still unless a step, a mark or the place changes: the key leaves the figures out)
+    const key = where + "|" + [4, 3, 2, 1, 0].map(k => coreStep(k, c.t[k]) + (coreStep(k, c.o[k]) > coreStep(k, c.t[k]) ? "u" : "") + (k === c.pick ? "p" : "") + Math.round(100 * Math.min(1, c.t[k]))).join(",");
+    if (el.dataset.h !== key) { el.dataset.h = key; el.innerHTML = h; }
+    el.hidden = false;
+  }
+  $("core").onclick = e => { const b = e.target.closest("[data-core]"); if (b && started) openPanel("realm", "overview"); };
+  window.strataCore = { pick: corePick, read: coreRead, layers: () => CORE.layers.map(l => l[0]) };
   function openPanel(t, sub) { if (sub) subSel[t] = sub; showTab(t); const p = $("pane-" + t); if (p) p.scrollTop = 0; }
   function closePanel() { panelOpen = false; railSync(); }
   $("rail").onclick = e => {
