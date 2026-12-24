@@ -180,7 +180,7 @@
   function mtReport() {
     const S = mtSum(MT.secs), dpr = window.devicePixelRatio || 1;
     return ["Strata " + VERSION + " frame meter, last " + MT.secs.length + " s",
-      "window " + innerWidth + "x" + innerHeight + " @" + dpr + " · map " + Math.round(mapBW) + "x" + Math.round(mapBH) + " · tile " + (+cw).toFixed(1) + " px · view " + (VIEW.proj || "own") + (sharpK() > 1 ? " at half sharpness" : "") + (OLDMAP.all ? ", old drawing" : "") + " · speed " + speed + (timer ? " running" : " paused") + (F ? " · year " + (F.y + 1) : ""),
+      "window " + innerWidth + "x" + innerHeight + " @" + dpr + " · map " + Math.round(mapBW) + "x" + Math.round(mapBH) + " · tile " + (+cw).toFixed(1) + " px · view " + (VIEW.proj || "own") + (sharpK() > 1 ? " at " + resPct(sharpK()) + " resolution" : "") + (OLDMAP.all ? ", old drawing" : "") + " · speed " + speed + (timer ? " running" : " paused") + (F ? " · year " + (F.y + 1) : ""),
       "card: " + (MT.card || (MT.card = mtCard())), mtWhere(), mtLine(S), mtRows(S)].join("\n") + MT.tourOut + MT.tryOut;
   }
   function mtFrame(now) {

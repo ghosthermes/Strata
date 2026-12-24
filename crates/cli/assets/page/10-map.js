@@ -15,7 +15,7 @@
   const zoomMax = () => LOOP ? 16 : 6;
   function sizeMap() {
     if (!W) return;
-    const box = map.parentElement, bw = box.clientWidth, bh = box.clientHeight, dpr = window.devicePixelRatio || 1;
+    const box = map.parentElement, bw = box.clientWidth, bh = box.clientHeight, dpr = mapDpr();
     mapBW = bw; mapBH = bh;
     if (pjOn()) { PJ.sw = bw; PJ.sh = bh; }   // (the projected play map: the box is the screen, the plane is drawn larger)
     if (bw < 8 || bh < 8) return;   // folded away
@@ -23,7 +23,7 @@
     const fr = $("frame"); $("card").style.setProperty("--maprow", Math.round(box.getBoundingClientRect().bottom - fr.getBoundingClientRect().top - fr.clientTop) + "px");
     cw0 = Math.min(bw / W, bh / (H * ASP)); view(bw, bh);
     if (fitDue) fitRealm();
-    map.width = Math.round(mapBW * dpr); map.height = Math.round(mapBH * dpr);
+    dotsFit(map, mapBW, mapBH);
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0); MREC.key = "";
   }
   // place the map for the current zoom and centre, held so no edge of the land comes past the
@@ -196,7 +196,7 @@
     if (pjOn()) { PJ.dirty |= rec ? 16 : 4; pjStamp(2); PJ.signs = new Map(); }   // (the names are handed over afresh: item 766)
     strataSync();
     const tdm = BENCH ? performance.now() : 0;
-    const ctx = rec ? mrecBegin() : mctx, bw = mapBW, bh = mapBH;
+    const ctx = rec ? mrecBegin() : mctx, bw = mapBW, bh = mapBH, apart = namesApart(bw, bh);   // (names keep the screen's own dots when the map has larger ones: item 896)
     ctx.clearRect(0, 0, bw, bh);
     shadeColors();
     if (LOOP) groundDraw();
@@ -305,8 +305,9 @@
       if (!o(i - W, y > 0)) line(x * cw, y * chh, (x + 1) * cw, y * chh, S("sel"), 2, 1);
     }
     if (!card || wire) marks(ctx);
-    if (SL[3]) atlasNames(ctx);
+    if (SL[3] && !apart) atlasNames(ctx);
     });
+    if (apart && SL[3]) forCopies(apart, bw, bh, () => atlasNames(apart));
     if (rec && mrecEnd()) PJ.dirty |= 4;
     if (card) {
       stampLayer(1, SL[1] ? c => { if (GL === "terrain") nightSeats(c); if (LOOP && started && !wire && !MREC.bare) { livingTowns(c); livingWorks(c); } } : null);
@@ -649,7 +650,7 @@
   const inkInt = (c, a) => { const [r, g, b] = hex(c); return ((Math.round(a * 255) << 24) | (b << 16) | (g << 8) | r) >>> 0; };
   function stainDraw(ctx, cols, wt, holes) {
     if (!stainLand || stainLand.of !== world) { stainBuild(); stainSheets = []; }
-    const dpr = window.devicePixelRatio || 1, D = Math.max(1, Math.round((pjOn() ? STAIN_TURNED : STAIN_PX) * dpr)), g = D / dpr, NR = wt.length;
+    const dpr = mapDpr(), D = Math.max(1, Math.round((pjOn() ? STAIN_TURNED : STAIN_PX) * dpr)), g = D / dpr, NR = wt.length;
     // the part of this copy in view, in grains counted from the land's corner
     const GX = Math.ceil(W * cw / g), GY = Math.ceil(H * chh / g), a0 = Math.max(0, Math.floor(VIS[0] / g)), b0 = Math.max(0, Math.floor(VIS[1] / g)), a1 = Math.min(GX, Math.ceil(VIS[2] / g)), b1 = Math.min(GY, Math.ceil(VIS[3] / g));
     if (a1 <= a0 || b1 <= b0) return;
@@ -1057,7 +1058,7 @@
     const dt = moverAt ? Math.min(200, t - moverAt) : 50; moverAt = t; lastSpark = t;
     tradeTick(dt);
     sparkDue = Math.min(200, sparkDue + dt); const sparkSteps = Math.floor(sparkDue / 50); sparkDue -= sparkSteps * 50;
-    const dpr = window.devicePixelRatio || 1, bw = mapBW, bh = mapBH;
+    const dpr = mapDpr(), bw = mapBW, bh = mapBH;
     if (!borderCells) borders();
     if (!SL[4]) { sparks = []; bursts = []; }
     // (item 859: a war with no battle bursting and no spark alight draws nothing here since the
@@ -1077,7 +1078,7 @@
     sparkStill = hold;
     if (pjOn() && !rec) { PJ.dirty |= 8; pjStamp(3); }
     if (!rec) {
-    if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }
+    dotsFit(sp, bw, bh);
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
     }
     // the caravans (item 91), the walkers (item 418), the picket lines and the debates at the seats (item 63), under the fronts' smoke
