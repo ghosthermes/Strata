@@ -984,7 +984,9 @@
     const n = rows[0].length, m = rows.length, Wf = n * p, Dp = D * p, off = Math.floor(Dp / 2) + 1;
     const cwid = Wf + Dp + 2, chgt = off + m * p + Math.floor(Wf / 2) + 2;
     const c = document.createElement("canvas"); c.width = cwid; c.height = chgt;
-    const x = c.getContext("2d"), im = x.createImageData(cwid, chgt), d = im.data;
+    // (item 864: these pictures are also read back as image addresses for the pages, which on a
+    // graphics card waits on the card; `READ` has the browser keep them in memory. Same pixels.)
+    const x = c.getContext("2d", READ), im = x.createImageData(cwid, chgt), d = im.data;
     const put = (X, Y, rgb) => { if (X < 0 || Y < 0 || X >= cwid || Y >= chgt) return; const o = (Y * cwid + X) * 4; d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = 255; };
     const sh = (rgb, f) => rgb.map(v => Math.min(255, Math.round(v * f)));
     const fy = X => off + Math.floor(X / 2);   // the near face's top, at column X: it falls toward the near corner
@@ -1521,7 +1523,7 @@
   function tradeKey() {
     // (each good is its sign alone, but the one shown, which carries its name: the key is one line)
     const pick = (world.goods || []).map((n, g) => '<button type="button" class="badge" data-tradeg="' + g + '" aria-pressed="' + (g === TRADE.g) + '" aria-label="' + esc(n) + '" title="' + esc(n) + '" style="--b:var(--' + GOOD_INK[g] + ')">' + GOOD_GLYPH[g] + (g === TRADE.g ? " " + esc(n) : "") + "</button>").join("");
-    return '<span class="tgoods">' + pick + "</span> " + [["red", "short"], ["orange", "dear"], ["aqua", "cheap"]].map(([c, l]) => '<span><i style="background:var(--' + c + ')"></i>' + l + "</span>").join(" ") + " <span>rays: wider is more, dashed by sea, marks run to the buyer</span>";
+    return '<span class="tgoods">' + pick + "</span> " + [["red", "short"], ["orange", "dear"], ["aqua", "cheap"]].map(([c, l]) => '<span><i style="background:var(--' + c + ')"></i>' + l + "</span>").join(" ");
   }
   $("key").addEventListener("click", e => { const b = e.target.closest("[data-tradeg]"); if (!b) return; TRADE.g = +b.dataset.tradeg; drawMap(); });
   // a region's line in the map's tooltip, in the Trade chart

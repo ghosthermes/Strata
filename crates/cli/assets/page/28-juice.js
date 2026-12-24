@@ -303,7 +303,7 @@
     if (!had || has) return;
     const said = evs.filter(e => e[2] === 19).map(e => e[3]).join(" ");
     if (/ was withdrawn at /.test(said)) return;
-    const lost = / was defeated at /.test(said), el = document.querySelector('#rail [data-rail="realm:laws"]') || $("tick");
+    const lost = / was defeated at /.test(said), el = document.querySelector('#rail [data-rail="politics"], #rail [data-rail="realm:laws"]') || $("tick");
     const ink = MODE_COL[F.r[s.region] ? F.r[s.region][0] : 0] || juGold();
     // a seal struck: the Laws mark takes the order's ink and its frame the light; a bill defeated, gray
     juInk(el, lost ? C("gray") : ink, lost ? 0.4 : 1, "law"); juRim(el, lost ? C("gray") : ink, lost ? 0.2 : 0.7);

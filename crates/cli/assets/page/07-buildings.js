@@ -137,12 +137,21 @@
   // pictures take room, and no figure from the old line may be lost. Synthesis: a dense yard of
   // small tiles shows every works on one screen; the full figures move into one section window
   // for the works picked, each in a place of its own.
-  const YARD = { pick: -1 }, SHOP = { pick: 0 }, PIX = new Map();
+  const YARD = { pick: -1 }, SHOP = { pick: 0 }, PIX = new Map(), PIX_KEEP = 2000;   // (the oldest picture is let go past PIX_KEEP: the counted figures make a new one for every count)
   // a work (granary, road...) as the map draws it: its sign as a block (item 450)
   function workImg(k, p, sc) { const c = workSprite(k, 5, true, p); return imgOf(pixOf("ws|" + k + "|" + p + "|" + theme, () => c), sc, c.width, world.works[k][0]); }
   // the shop's list picks a work (the yard's own clicks are read with the pane's)
   $("pane-realm").addEventListener("click", e => { const sp = e.target.closest("[data-shop]"); if (sp) { SHOP.pick = +sp.dataset.shop; renderRealm(); } });
-  const pixOf = (key, make) => { const k = key + "|" + C("fg") + C("dim") + C("red"); let u = PIX.get(k); if (!u) { u = make().toDataURL(); PIX.set(k, u); } return u; };
+  // (item 864) A small picture drawn here is read straight back as an image address. On a
+  // machine with a graphics card the browser draws a canvas on the card, and reading it back
+  // waits on the card: Raven's meter, 23 Dec, named the region page at 214 ms where the same page
+  // takes 9 ms with no card, and the Build page's first writing at 473 ms: a newly opened region
+  // asks for up to sixteen such pictures and a new game's first page for forty.
+  // READ tells the browser the canvas will be read, so it is drawn in memory. The pictures
+  // are whole pixels set one by one, so they come out the same either way. (The sprites the map
+  // draws are made the same way in `isoPic`, since the pages read those back too.)
+  const READ = { willReadFrequently: true };
+  const pixOf = (key, make) => { const k = key + "|" + C("fg") + C("dim") + C("red"); let u = PIX.get(k); if (!u) { u = make().toDataURL(); PIX.set(k, u); if (PIX.size > PIX_KEEP) PIX.delete(PIX.keys().next().value); } return u; };
   const imgOf = (u, sc, w, alt) => '<img class="pix" src="' + u + '" style="width:' + (w * sc) + 'px" alt="' + esc(alt || "") + '">';
   // a works as the map draws it, taller by its levels
   function worksImg(g, mode, lv, p, sc) { const c = worksPic(g, p, mode, lv); return imgOf(pixOf("w|" + g + "|" + mode + "|" + p + "|" + c.height, () => c), sc, c.width, world.buildings[g][0]); }
@@ -150,7 +159,7 @@
   function risingImg(g, mode, done, months, sc) {
     const pic = worksPic(g, 3, mode, 1), H = pic.height, h = Math.round(H * Math.min(1, done / Math.max(1, months)));
     return imgOf(pixOf("r|" + g + "|" + mode + "|" + h, () => {
-      const c = document.createElement("canvas"); c.width = pic.width; c.height = H; const x = c.getContext("2d");
+      const c = document.createElement("canvas"); c.width = pic.width; c.height = H; const x = c.getContext("2d", READ);
       x.globalAlpha = 0.16; x.drawImage(pic, 0, 0); x.globalAlpha = 1; x.drawImage(pic, 0, H - h, pic.width, h, 0, H - h, pic.width, h);
       if (h < H) { x.fillStyle = C("dim"); for (let X = 2; X < c.width; X += 6) x.fillRect(X, H - h, 1, 1); }
       return c;
@@ -161,7 +170,7 @@
   function marksImg(g, short, sc) {
     const miss = Math.round(10 * Math.max(0, Math.min(1, short)));
     return imgOf(pixOf("m|" + g + "|" + miss, () => {
-      const c = document.createElement("canvas"); c.width = 70; c.height = 5; const x = c.getContext("2d"), m = MARK[g];
+      const c = document.createElement("canvas"); c.width = 70; c.height = 5; const x = c.getContext("2d", READ), m = MARK[g];
       for (let k = 0; k < 10; k++) { const hollow = k >= 10 - miss; x.fillStyle = hollow ? C("red") : C("dim");
         for (let r = 0; r < 5; r++) for (let q = 0; q < 5; q++) if (m[r][q] === "X") { const edge = r === 0 || q === 0 || r === 4 || q === 4 || m[r - 1][q] !== "X" || m[r + 1][q] !== "X" || m[r][q - 1] !== "X" || m[r][q + 1] !== "X"; if (!hollow || edge) x.fillRect(k * 7 + q, r, 1, 1); } }
       return c;
@@ -175,7 +184,7 @@
   function figsImg(n, lit, unit, sc) {
     const f = n / unit, full = Math.max(1, Math.ceil(f - 1e-9)), on = Math.round(lit / unit);
     return imgOf(pixOf("f|" + full + "|" + on + "|" + Math.round(7 * (f - Math.floor(f))), () => {
-      const c = document.createElement("canvas"); c.width = full * 9; c.height = 14; const x = c.getContext("2d");
+      const c = document.createElement("canvas"); c.width = full * 9; c.height = 14; const x = c.getContext("2d", READ);
       for (let k = 0; k < full; k++) { x.fillStyle = k < on ? C("fg") : C("dim"); const cut = k === Math.floor(f) ? Math.round(7 * (f - Math.floor(f))) : 7;
         FIG.forEach((r, y) => { for (let q = 0; q < cut; q++) if (r[q] === "X") x.fillRect(k * 9 + 1 + q, y, 1, 1); }); }
       return c;
