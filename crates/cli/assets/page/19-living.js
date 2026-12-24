@@ -112,11 +112,20 @@
     return NIGHT.cv;
   }
   // the lights, drawn on the map over every copy, in tile units, as squares a few pixels wide
+  // (item 894: the seats' lamps alone, for the card's list; the small lights it reads from a sheet of one dot a tile, `litSheet`)
+  const nightPx = c => Math.max(1.5, Math.min(4, c / 4));
+  function nightSeats(ctx) {
+    if (!nightOn() || !NIGHT.lit) return;
+    const px = nightPx(cw); ctx.fillStyle = "rgba(250,189,47,0.6)";
+    for (const [x, y, b] of NIGHT.seats) { const X = (x + 0.5) * cw, Y = (y + 0.5) * chh; ctx.globalAlpha = 0.35 * b; ctx.fillRect(X - 1.5 * px, Y - 1.5 * px, 3 * px, 3 * px); ctx.globalAlpha = b; ctx.fillRect(X - px, Y - px, 2 * px, 2 * px); }
+    ctx.globalAlpha = 1;
+  }
+  function litSheet() { const D = new Uint8Array(W * H); for (const i of NIGHT.lit) D[i] = 255; return D; }
   function nightLights(ctx) {
     if (!nightOn() || !NIGHT.lit) return;
-    const px = Math.max(1.5, Math.min(4, cw / 4)), z = px / cw, key = NIGHT.built + "|" + z;
+    const px = nightPx(cw), z = px / cw, key = NIGHT.built + "|" + z;
     if (NIGHT.pathKey !== key) {
-      const p = new Path2D();
+      const p = new SumPath();
       for (const i of NIGHT.lit) p.rect(i % W + 0.5 - z / 2, ((i / W) | 0) + 0.5 - z / 2, z, z);
       NIGHT.path = p; NIGHT.pathKey = key;
     }
@@ -983,7 +992,7 @@
       let e = x + 1; while (e < W && cls[y * W + e] === c) e++;
       P[c - 1].rect(x, y, e - x, 1); x = e;
     }
-    WAY.fieldKey = key; WAY.fieldCount = count;
+    WAY.fieldKey = key; WAY.fieldCount = count; WAY.fieldCls = cls;
     return (WAY.fields = P);
   }
   // the six field patterns, four pixels a tile: strips (two ways), enclosures, small plots, one
@@ -997,7 +1006,7 @@
     WAY.pats = FIELD_INK.flatMap(ink => shade.map((f, k) => {
       const c = document.createElement("canvas"); c.width = c.height = 4; const cx = c.getContext("2d"), im = cx.createImageData(4, 4);
       for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const m = 1 + 1.8 * (f(x, y) - 1), o = 4 * (y * 4 + x); im.data[o] = ink[0] * m; im.data[o + 1] = ink[1] * m; im.data[o + 2] = ink[2] * m; im.data[o + 3] = k === 4 ? Math.round(ink[3] * 0.53) : ink[3]; }
-      cx.putImageData(im, 0, 0);
+      cx.putImageData(im, 0, 0); (WAY.patPics = WAY.patPics || []).push(c);
       const p = g.createPattern(c, "repeat"); p.setTransform(new DOMMatrix().scale(0.25)); return p;
     }));
     return WAY.pats;
@@ -1046,17 +1055,19 @@
     g.save(); g.scale(s, s);
     const pats = fieldPats(g), fields = fieldPaths();
     if (SL[1]) for (let c = 0; c < 30; c++) { g.fillStyle = pats[c]; g.fill(fields[c]); }
-    if (cw >= ROADS_NEAR && SL[2]) {
-      const [track, road, rail] = wayPaths(), px = v => v / dev;
-      g.lineCap = "round"; g.lineJoin = "round";
-      g.setLineDash([px(Math.max(2, dev / 6)), px(Math.max(2.5, dev / 5))]); g.strokeStyle = "rgba(226,208,166,0.8)"; g.lineWidth = px(Math.max(1.3, dev / 14)); g.stroke(track); g.setLineDash([]);
-      g.strokeStyle = "rgba(40,36,32,0.6)"; g.lineWidth = px(Math.max(3.4, dev / 4)); g.stroke(road);
-      g.strokeStyle = "rgba(214,198,164,1)"; g.lineWidth = px(Math.max(2, dev / 7)); g.stroke(road);
-      g.strokeStyle = "rgba(29,32,33,0.95)"; g.lineWidth = px(Math.max(2, dev / 6)); g.stroke(rail);
-      // (item 976: with round ends each sleeper came out a ball and the line a string of beads)
-      g.lineCap = "butt"; g.setLineDash([px(Math.max(1, dev / 18)), px(Math.max(2, dev / 7))]); g.strokeStyle = "rgba(146,131,116,1)"; g.lineWidth = px(Math.max(3, dev / 4)); g.stroke(rail); g.setLineDash([]);
-    }
+    if (cw >= ROADS_NEAR && SL[2]) livingRoads(g, dev);
     g.restore();
+  }
+  // (the roads alone, in tiles, `dev` device pixels each: also what 37-squares.js sends the card)
+  function livingRoads(g, dev) {
+    const [track, road, rail] = wayPaths(), px = v => v / dev;
+    g.lineCap = "round"; g.lineJoin = "round";
+    g.setLineDash([px(Math.max(2, dev / 6)), px(Math.max(2.5, dev / 5))]); g.strokeStyle = "rgba(226,208,166,0.8)"; g.lineWidth = px(Math.max(1.3, dev / 14)); g.stroke(track); g.setLineDash([]);
+    g.strokeStyle = "rgba(40,36,32,0.6)"; g.lineWidth = px(Math.max(3.4, dev / 4)); g.stroke(road);
+    g.strokeStyle = "rgba(214,198,164,1)"; g.lineWidth = px(Math.max(2, dev / 7)); g.stroke(road);
+    g.strokeStyle = "rgba(29,32,33,0.95)"; g.lineWidth = px(Math.max(2, dev / 6)); g.stroke(rail);
+    // (item 976: with round ends each sleeper came out a ball and the line a string of beads)
+    g.lineCap = "butt"; g.setLineDash([px(Math.max(1, dev / 18)), px(Math.max(2, dev / 7))]); g.strokeStyle = "rgba(146,131,116,1)"; g.lineWidth = px(Math.max(3, dev / 4)); g.stroke(rail); g.setLineDash([]);
   }
   // Item 450 (Raven's QA note, 6 Dec 10:56 AM PT): "the icons on map shouldn't have soft drop
   // shadows, and the standard view for icons should be isometric". Thesis: a flat picture with a
@@ -1830,14 +1841,14 @@
   // (24-projection.js, Raven 12 Dec: a preview alone was "kinda useless"); the night can be
   // softer; and the interface takes a text size, a denser layout and a calm mode with less
   // motion. Kept on this device.
-  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1, corona: 2 };
+  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1, corona: 2, sharp: 0, old: 0 };
   try { Object.assign(VIEW, JSON.parse(localStorage.getItem("strata-view") || "{}")); } catch (e) {}
   function viewApply() {
     const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis); snug();
     document.body.classList.toggle("dense", !!VIEW.dense); document.body.classList.toggle("calm", !!VIEW.calm);
     try { localStorage.setItem("strata-view", JSON.stringify(VIEW)); } catch (e) {}
   }
-  viewApply();
+  viewApply(); oldMapSet(OLDMAP_ASKED || VIEW.old);
   const PROJS = [["", "The play map's own"], ["globe", "Globe"], ["plain", "Plain rectangle"], ["mercator", "Mercator"]];
   function projPick(k) { VIEW.proj = k; viewApply(); pjSet(VIEW.proj); }
   function viewCard() {
@@ -1855,13 +1866,17 @@
       '<div class="muted small">' + esc(noGL ? "This browser cannot draw the other projections (it lacks WebGL 2)." : flat ? "This save is from before the world was round. Its map stays flat." : !LOOP || !W ? "The map takes this shape when a game opens. Kept on this device." : "Towns, names and clicks follow the shape chosen. Also in the map's list of views. Kept on this device.") + "</div>" +
       '<details class="rread"><summary>What each one does</summary><div class="muted">' + esc("The play map's own keeps every tile the same size and has no edge. The globe shows the world round. The plain rectangle and the Mercator are an atlas's: one grid, poles stretched wide.") + "</div></details>" +
       '<div class="row"><span class="muted">' + esc("Globe's corona") + "</span>" + opt("corona", 0, "Off") + opt("corona", 1, "Faint") + opt("corona", 2, "As made") + opt("corona", 3, "Blazing") + opt("corona", 4, "Aether") + "</div>" +
+      '<div class="row"><span class="muted">' + esc("Map sharpness") + "</span>" + opt("sharp", 0, "By itself") + opt("sharp", 1, "Full") + opt("sharp", 2, "Half") + "</div>" +
+      '<div class="muted small">' + esc("Half draws light, sea and globe in larger dots, for slow machines. By itself changes to half after eight slow seconds." + (!VIEW.sharp && SHARP.low ? " It is at half now." : "")) + "</div>" +
+      '<div class="row"><span class="muted">' + esc("Globe's drawing") + "</span>" + opt("old", 0, "New") + opt("old", 1, "Old") + "</div>" +
+      '<div class="muted small">' + esc("The new drawing leaves more to the graphics card. If the globe looks wrong or runs worse, try the other.") + "</div>" +
       (world && world.geo ? '<h3>Names on the map</h3><div class="row">' + opt("geo", 1, "Realms, seas, ranges and rivers") + opt("geo", 0, "Realms only") + "</div>" : "") +
       '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="row"><span class="muted">Pointer light</span>' + opt("lamp", 1, "On") + opt("lamp", 0, "Off") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
       '<h3>Interface</h3><div class="row"><span class="muted">Text</span>' + opt("uis", 0.9, "Smaller") + opt("uis", 1, "As made") + opt("uis", 1.15, "Larger") + opt("uis", 1.3, "Largest") + "</div>" +
       '<div class="row"><span class="muted">Layout</span>' + opt("dense", 0, "Roomy") + opt("dense", 1, "Dense") + "</div>" +
       '<div class="row"><span class="muted">Motion</span>' + opt("calm", 0, "As made") + opt("calm", 1, "Calm") + "</div>" +
       '<div class="row"><button id="vw-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
-    c.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => { const k = b.dataset.vw; VIEW[k] = +b.dataset.v; viewApply(); fit(); render(); drawMap(); viewCard(); });
+    c.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => { const k = b.dataset.vw; VIEW[k] = +b.dataset.v; viewApply(); if (k === "old") oldMapSet(VIEW.old); fit(); render(); drawMap(); viewCard(); });
     c.querySelectorAll("[data-proj]").forEach(b => b.onclick = () => { projPick(b.dataset.proj); viewCard(); });
     $("vw-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }

@@ -2,7 +2,8 @@
 // Run after `cargo run --release --bin strata -- game`:  node tools/page/premake.js
 // Checks: the first world is made in a worker and the page's thread is never held for it; the
 // world is the same world, by the engine's checksum and its first frame, as the one the page makes
-// with "?nomake"; the start card makes the other eras and the next new world ahead, and an era
+// with "?nomake"; the start card makes the other eras and the next new world ahead, the later
+// eras run on from the world in hand (item 867), and an era
 // then asked for is a copy (under a second) and the same world as made the plain way; a typed
 // seed is the same world both ways; beginning a game lets go of what was made ahead; a game
 // played, kept and continued from the title menu comes back with the checksum it was kept with;
@@ -39,8 +40,10 @@ const watch = p => p.addInitScript(() => { window.__lt = []; try { new Performan
   await A.waitForFunction(() => window.STRATA_BENCH.made.kept.size >= 5, null, { timeout: 240000 });
   const keys = await A.evaluate(() => [...window.STRATA_BENCH.made.kept.keys()]);
   check('the start card made the other three eras and the next new world ahead', ['1015/0/', '1015/160/', '1015/240/'].every(k => keys.some(x => x.startsWith(k))) && keys.some(x => !x.startsWith('1015/')), keys);
+  const ran = await A.evaluate(() => Object.assign({}, window.STRATA_BENCH.made.count));
+  check('the later eras were run on from the world of the earlier one, not made whole (item 867)', ran.on === 2 && ran.made >= 5, ran);
   const next = await A.evaluate(() => window.STRATA_BENCH.made.next);
-  for (const era of [160, 0]) {
+  for (const era of [160, 240, 0]) {
     const t0 = Date.now();
     await A.click('[data-era="' + era + '"]'); await A.waitForFunction(e => window.STRATA_BENCH.boot.length && window.STRATA_BENCH.boot[window.STRATA_BENCH.boot.length - 1].era === e && !!document.getElementById('begin'), era, { timeout: 60000 });
     const ms = Date.now() - t0;

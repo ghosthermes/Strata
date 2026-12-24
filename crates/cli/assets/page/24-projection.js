@@ -302,7 +302,7 @@
     mapBW = PJ.pbw; mapBH = PJ.pbh;
     ox = mapBW / 2 - vx * cw; oy = mapBH / 2 - vy * chh;
     const mw = Math.round(mapBW * dpr), mh = Math.round(mapBH * dpr);
-    if (map.width !== mw || map.height !== mh) { map.width = mw; map.height = mh; }
+    if (map.width !== mw || map.height !== mh) { map.width = mw; map.height = mh; MREC.key = ""; }
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     PJ.set = [vx, vy, zoom];
     // (the layers are drawn for the new box on the next frame: until then the old picture stays)
@@ -420,7 +420,7 @@ void main() {
   // layers' colours there
   const PJ_FS2 = `#version 300 es
 precision highp float; precision highp int;
-uniform sampler2D tShade, tSea, tMap, tSpark, tUV; uniform int uSeaOn; uniform float uDim; uniform vec3 uBg, uRim;
+uniform sampler2D tShade, tSea, tMap, tSpark, tUV, tLit; uniform int uMapOn, uLitOn; uniform vec2 uLO, uLWH; uniform vec3 uLC; uniform int uSeaOn; uniform float uDim; uniform vec3 uBg, uRim;
 uniform sampler2D tSky, tSkyB, tSkyL, tSkyN; uniform int uSky; uniform vec2 uSkyO[6]; uniform float uSkyPx, uH; uniform vec4 uMet; uniform float uMetT; uniform vec3 uInk; uniform vec3 uGlobe; uniform float uLb, uLs; uniform vec3 uHalo, uHalo2, uAe1, uAe2; uniform vec2 uSun; uniform float uTm; uniform vec4 uCor; uniform sampler2D tAe; uniform float uAt; uniform vec3 uAe3;
 float vn1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 127.1) * 43758.5453), fract(sin((i + 1.0) * 127.1) * 43758.5453), f); }
 const float BAY[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
@@ -523,8 +523,30 @@ void main() {
     float d2 = (BAY[int(mod(fb.x, 4.0)) + 4 * int(mod(fb.y, 4.0))] + 0.5) / 16.0;
     if (ed > 0.0 && lit * ed * ed * 0.6 > d2) g.rgb = mix(g.rgb, uHalo, (0.35 + 0.4 * ed) * min(1.0, uCor.y));
   }
-  g = over(g, texture(tMap, uv)); g = over(g, texture(tSpark, uv));
+  // (item 894) the lamps of the dark side: a square in the middle of each lit tile, as wide as uLC.z tiles, laid over a dot of
+  // the plane by as much of the dot as it covers, as a canvas would lay it
+  if (uLitOn == 1) {
+    vec2 t = ((floor(uv * vec2(textureSize(tShade, 0))) + 0.5) / uLC.y - uLO) / uLC.x; float j = floor(t.y / uLWH.y), od = mod(j, 2.0), k = od > 0.5 ? (j + 1.0) * 0.5 : j * 0.5;
+    t = vec2(mod(t.x + k * uLWH.x * 0.5, uLWH.x), t.y - j * uLWH.y); if (od > 0.5) t = uLWH - t;
+    float h = 0.5 / (uLC.x * uLC.y), a = 0.0; ivec2 c = ivec2(floor(t));
+    for (int q = 0; q < 9; q++) {
+      ivec2 n = c + ivec2(q % 3 - 1, q / 3 - 1); vec2 m = vec2(n) + 0.5, w = clamp(min(t + h, m + uLC.z * 0.5) - max(t - h, m - uLC.z * 0.5), 0.0, 2.0 * h) / (2.0 * h);
+      if (w.x * w.y <= 0.0 || n.y < 0 || n.y >= int(uLWH.y)) continue;
+      n.x = (n.x + int(uLWH.x)) % int(uLWH.x); if (texelFetch(tLit, n, 0).r > 0.5) a += w.x * w.y;
+    }
+    g.rgb = mix(g.rgb, vec3(250.0, 189.0, 47.0) / 255.0, 0.6 * min(1.0, a));
+  }
+  if (uMapOn == 1) { g = over(g, texture(tMap, uv)); g = over(g, texture(tSpark, uv)); }
   o = g;
+}`;
+  // (item 894: the map's lines alone, over the towns the card has stamped)
+  const PJ_FS3 = `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D tMap, tUV; out vec4 o;
+void main() {
+  vec4 e = floor(texelFetch(tUV, ivec2(gl_FragCoord.xy), 0) * 255.0 + 0.5); float u = e.r * 256.0 + e.g, v = e.b * 256.0 + e.a;
+  if (u > 65534.5) discard;
+  o = texture(tMap, vec2(u, v) / 65534.0);
 }`;
   // The sky behind the globe (item 745). An engraved plate of the heavens in the theme's own
   // inks, drawn once for a world and kept: a ground with grain, a river of small stars, clouds
@@ -685,7 +707,8 @@ void main() {
     if (!gl) return null;
     const sh = (t, src) => { const o2 = gl.createShader(t); gl.shaderSource(o2, src); gl.compileShader(o2); if (!gl.getShaderParameter(o2, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o2)); return o2; };
     const prog = fs => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, PJ_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(pr, 0, "p"); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); return pr; };
-    const pA = prog(PJ_FS), pB = prog(PJ_FS2);
+    cardCount(gl, 1);
+    const pA = prog(PJ_FS), pB = prog(PJ_FS2), pC = prog(PJ_FS3);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const tex = (unit, filter) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
@@ -706,11 +729,15 @@ void main() {
     gl.uniform1f(uA("uHT"), PJ_HT);
     gl.useProgram(pB); const uB = uniformsOf(gl, pB);
     ["tShade", "tSea", "tMap", "tSpark"].forEach((n, k) => gl.uniform1i(uB(n), k)); gl.uniform1i(uB("tUV"), 5); ["tSky", "tSkyB", "tSkyL", "tSkyN"].forEach((n, k) => gl.uniform1i(uB(n), 6 + k)); gl.uniform1i(uB("tAe"), 10);
+    gl.uniform1i(uB("tLit"), 27);
+    gl.useProgram(pC); { const uC = uniformsOf(gl, pC); gl.uniform1i(uC("tMap"), 2); gl.uniform1i(uC("tUV"), 5); }
+    const lit = gl.createTexture(); gl.activeTexture(gl.TEXTURE27); gl.bindTexture(gl.TEXTURE_2D, lit); for (const [q, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, q, v);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(4));
     const fb = gl.createFramebuffer();
     cv.addEventListener("webglcontextlost", cardLost);
     map.parentNode.insertBefore(cv, $("sparks").nextSibling);
     PJ.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    PJ.gl = { gl, cv, pA, pB, uA, uB, T, fb, key: "" };
+    PJ.gl = { gl, cv, pA, pB, pC, lit, uA, uB, T, fb, key: "" };
     return PJ.gl;
   }
   // lay the layers that changed in again, and draw; the places are reckoned again only when
@@ -718,7 +745,7 @@ void main() {
   function pjPaint() {
     const G = PJ.gl; if (!G || !PJ.on) return;
     const tp0 = BENCH ? performance.now() : 0, dirty0 = PJ.pend ? 0 : PJ.dirty;   // (?bench: while a new box is drawn no layer is sent, so none is counted)
-    const gl = G.gl, cv = G.cv, dpr = window.devicePixelRatio || 1, w = Math.round(PJ.sw * dpr), h = Math.round(PJ.sh * dpr);
+    const gl = G.gl, cv = G.cv, real = window.devicePixelRatio || 1, dpr = real / sharpK(), w = Math.round(PJ.sw * dpr), h = Math.round(PJ.sh * dpr);   // (item 896: at half sharpness the picture has half the dots each way; the plane it reads is unchanged)
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h);
     // (the box whose pictures the card holds: the one being drawn, or while that is not yet whole the one before it)
@@ -737,9 +764,11 @@ void main() {
       PJ.places = (PJ.places || 0) + 1;
     }
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
-    const src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
+    // (item 890: the light is painted here, straight into its texture, where the machine can)
+    const home = sea ? lightHome() : null, src = [shc, sea ? SEA_GL.cv : null, map, stampsOn() ? null : $("sparks")];
+    if (!src[3] && !G.noSpark) { G.noSpark = true; PJ.has[3] = null; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, G.T[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } else if (src[3]) G.noSpark = false;   // (item 892: the movers are stamped after the picture, and their old layer is empty)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width || (PJ.hold & (1 << k))) return;   /* (PJ.hold: the meter's trial keeps a layer back, item 931) */ gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); /* (item 859: the light's canvas may be larger than the box; its top left part is taken) */ if (k === 1 && SEA_GL.uw && (c.width !== SEA_GL.uw || c.height !== SEA_GL.uh)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SEA_GL.uw, SEA_GL.uh, 0, gl.RGBA, gl.UNSIGNED_BYTE, c); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; });
+    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width || (PJ.hold & (1 << k))) return; if (k === 0 && SQ.plan && G.sq) { squaresPaint(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.T[0]); gl.generateMipmap(gl.TEXTURE_2D); PJ.has[0] = PJ.at[0]; gl.viewport(0, 0, w, h); return; } if (k === 0 && G.sq) G.sq.tw = 0;   /* (PJ.hold: the meter's trial keeps a layer back, item 931) */ if (k === 1 && home) { lightPass(home); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.T[1]); gl.generateMipmap(gl.TEXTURE_2D); PJ.has[1] = PJ.at[1]; gl.viewport(0, 0, w, h); return; } if (k === 1 && G.light) G.light.tw = 0; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); /* (item 859: the light's canvas may be larger than the box; its top left part is taken) */ if (k === 1 && SEA_GL.uw && (c.width !== SEA_GL.uw || c.height !== SEA_GL.uh)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SEA_GL.uw, SEA_GL.uh, 0, gl.RGBA, gl.UNSIGNED_BYTE, c); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; });
     // (?bench: a layer the card holds that was drawn for another box than the one this frame is placed by shows the
     // wrong lands for a frame: items 844, 846. Counted per layer, and none may ever be counted.)
     if (BENCH) { const bk = B.ox + "|" + B.oy + "|" + B.cw; PJ.off = PJ.off || [0, 0, 0, 0]; src.forEach((c, k) => { if (c && PJ.has[k] && PJ.has[k] !== bk) { PJ.off[k]++; PJ.early = (PJ.early || 0) + 1; } }); }
@@ -773,7 +802,18 @@ void main() {
     const mt = sky && SKY.met ? Math.min(1, (performance.now() - SKY.met.t0) / SKY.met.ms) : 0;
     gl.uniform1f(u("uMetT"), mt > 0 && mt < 1 ? Math.ceil(mt * 14) / 14 : 0);
     if (mt > 0 && mt < 1) { gl.uniform4f(u("uMet"), SKY.met.x, SKY.met.y, SKY.met.dx, SKY.met.dy); gl.uniform3fv(u("uInk"), c3("fg")); }
+    // (item 894: with the towns on the card the picture is made in heights: the ground, its light and the lamps; the towns;
+    // the map's lines; the seats and the arms; and the movers over all)
+    const marks = src[3] === null && mrecOn(), lamps = marks && LOOP && SL[1] && GL === "terrain" && nightOn() && NIGHT.lit ? 1 : 0, split = marks && STAMPS[1].n > 0;
+    gl.uniform1i(u("uMapOn"), split ? 0 : 1); gl.uniform1i(u("uLitOn"), lamps);
+    if (lamps) {
+      if (G.litAt !== NIGHT.built || G.litOf !== NIGHT.lit) { G.litAt = NIGHT.built; G.litOf = NIGHT.lit; gl.activeTexture(gl.TEXTURE27); gl.bindTexture(gl.TEXTURE_2D, G.lit); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, W, H, 0, gl.RED, gl.UNSIGNED_BYTE, litSheet()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
+      gl.uniform2f(u("uLO"), B.ox, B.oy); gl.uniform2f(u("uLWH"), W, H); gl.uniform3f(u("uLC"), B.cw, real, nightPx(B.cw) / B.cw);
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (split) { stampPaint(1); gl.useProgram(G.pC); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); }
+    if (marks) stampPaint(2);
+    stampPaint();
     PJ.frames = (PJ.frames || 0) + 1;
     pjSigns();
     if (BENCH) { gl.finish(); const dt = performance.now() - tp0; PJ.ms = (PJ.ms || 0) + dt; PJ.up = (PJ.up || 0) + (dirty0 & 4 ? 1 : 0); }
@@ -1050,6 +1090,8 @@ void main() {
     sizeMap(); reView();
     return true;
   }
+  // (is every drawing of the map that was asked for done, and is what the screen shows made of it? tools/page/compare.js)
+  if (BENCH) BENCH.idle = () => !viewDue && !gPending && !gLate && !PLATE.raf && !(pjOn() && (PJ.pend || PJ.dirty || PJ.rest));
   // ---- a graphics card that lets go (item 994, third part) ----
   // A laptop waking, a driver updating itself or another program crashing the card takes every
   // drawing surface on it away. The game played on, but the globe was black, names and all on
@@ -1091,12 +1133,13 @@ void main() {
     NIGHT.cv = null; NIGHT.lamp = null; WX.key = "";
     if (GR) { GR.chunks.clear(); GR.bases = {}; GR.tint = null; GR.tintKey = ""; }
     GSAME.key = null; PLATE.was = null; if (PJ) PJ.dirty = 31;
+    stampsForget(); MREC.key = "";   // (items 892 and 894: the stamped pictures and the map's own layer; the squares of 893 are let go with their context)
     if (started && F) render();
     reView();
   }
   if (BENCH) BENCH.card = () => ({ back: CARD.back, asking: !!CARD.t });
   if (BENCH) BENCH.projWait = ms => { PJ_WAIT = ms; };
-  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, sizes: PJ.sizes || 0, exact: !!PJ.exact, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
+  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, sizes: PJ.sizes || 0, exact: !!PJ.exact, ox, oy, places: PJ.places || 0, lit: PJ.gl && PJ.gl.light ? PJ.gl.light.n || 0 : 0, dirty: PJ.dirty, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
   if (BENCH) BENCH.sky = () => { skyBuild(); const c = document.createElement("canvas"); c.width = SKY.w; c.height = SKY.h; const o = new Uint8ClampedArray(SKY.w * SKY.h * 4), [f, bd, ll, nn] = SKY.px; for (let i = 0; i < o.length; i++) o[i] = (i & 3) === 3 ? 255 : Math.max(Math.min(255, f[i] + bd[i]), ll[i], nn[i]); c.getContext("2d").putImageData(new ImageData(o, SKY.w, SKY.h), 0, 0); return c.toDataURL(); };
   if (BENCH) BENCH.projExact = v => { PJ.exact = !!v; PJ.devW = PJ.devH = 0; };
   if (BENCH) BENCH.projSet = n => { VIEW.proj = n; return pjSet(n); };

@@ -49,6 +49,14 @@ const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
   await p.waitForTimeout(4000);
   const back = await p.evaluate(() => window.STRATA_BENCH.proj().pb.join('x'));
   check(!/projold|projnomap/.test(tr.cls) && tr.vis === 'hidden hidden hidden visible' && Math.abs(+back.split('x')[0] - p0[0]) < p0[0] * 0.2, `(931) at the end everything is put back (${tr.vis}; plane ${back})`);
+  // (890, 891) on the globe the light is painted on the card and never copied; the report says how much is sent to the card, and behind the switch the old copying shows
+  // (the clock may stand at a question by now, so the map is drawn again by hand)
+  await p.evaluate(() => { window.__draw = setInterval(() => window.STRATA_BENCH.redraw(), 200); });
+  const secs = () => p.evaluate(() => { window.__strata.meterSet(0); window.__strata.meterSet(1); }).then(() => p.waitForTimeout(3600)).then(() => p.evaluate(() => { const m = window.__strata.meter(); return { sent: m.sum.sent, lit: m.sum.lit, mb: m.sum.mb, line: /sent to the card: [\d.]+ MB\/s/.test(m.report) }; }));
+  const now = await secs(); await p.evaluate(() => window.STRATA_BENCH.oldMap(true)); const old = await secs(); await p.evaluate(() => window.STRATA_BENCH.oldMap(false));
+  await p.evaluate(() => clearInterval(window.__draw));
+  check(now.line && now.lit > 0 && now.sent[1] === 0, `(890) the globe's light is painted on the card, ${now.lit.toFixed(1)} a second, and copied ${now.sent[1]} times`);
+  check(old.lit === 0 && old.sent[1] > 0 && old.mb > 0, `(891) the old way is seen as copying, ${old.sent[1].toFixed(1)} a second (${old.mb.toFixed(0)} MB/s, now ${now.mb.toFixed(0)})`);
   // (932) the globe moved by itself: a row a leg, new boxes told apart by size, and the view comes back
   await p.evaluate(() => window.STRATA_BENCH.meterTourK(0.12)); await p.evaluate(() => { const t = document.querySelector('#meter textarea'); if (t) t.remove(); });
   const home = await p.evaluate(() => { const q = window.STRATA_BENCH.proj(); return [q.lon0, q.lat0, q.S]; });
