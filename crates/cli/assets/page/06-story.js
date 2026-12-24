@@ -3,7 +3,13 @@
     const fr = $("frame"), w = fr.clientWidth, portrait = fr.clientHeight > w;
     fr.style.setProperty("--fs", Math.max(11, Math.min(17, portrait ? w / 27 : w / 78)) + "px");
     fr.style.setProperty("--fw", w + "px");   // (item 550) the docked page takes its width from the frame's
-    sizeMap(); drawMap(); shDirty = true;
+    snug(); sizeMap(); drawMap(); shDirty = true;
+  }
+  // (item 969) how many letters the frame is across, by its width and by the text size picked on the
+  // View card: under 85 the page beside the map is laid out for a narrow screen, under 74 closer still
+  function snug() {
+    const fr = $("frame"), u = parseFloat(fr.style.getPropertyValue("--fs")) * (parseFloat(fr.style.getPropertyValue("--uis")) || 1), n = fr.clientWidth / u;
+    document.body.classList.toggle("snug", n < 85); document.body.classList.toggle("snugger", n < 74);
   }
   // The map box changes size whenever the bars around it do (a new ticker cell, a wrapped
   // top bar). Re-measure then, or the borders drift off the land they belong to.

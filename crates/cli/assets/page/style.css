@@ -1412,13 +1412,14 @@ svg.ic { filter: var(--mark-drop); }
   .wmstand small { flex: 0 1 auto; max-width: 17em; }
   .wmstand .rbadge { flex-basis: 6.4em; white-space: nowrap; }
 }
-/* the docked panel at 1280 and 1366 wide: four tiles abreast break their labels over four lines */
-@media (min-width: 900px) and (max-width: 1450px) and (orientation: landscape) {
-  body:not(.panelfull):not(.choosing) .side .stats.tiles:not(.four) { grid-template-columns: repeat(auto-fill, minmax(7.2em, 1fr)); }
+/* the docked panel at 1280 and 1366 wide: four tiles abreast break their labels over four lines (body.snug: fewer than 85 letters across the
+   frame, by a narrow window or by large text; 06-story.js) */
+@media (min-width: 900px) and (orientation: landscape) {
+  body.snug:not(.panelfull):not(.choosing) .side .stats.tiles:not(.four) { grid-template-columns: repeat(auto-fill, minmax(7.2em, 1fr)); }
   /* the provinces box: a province's name is read whole before its badges are */
-  body:not(.panelfull):not(.choosing) .side .provrow { gap: 0.25em; grid-template-columns: minmax(0, 1fr) auto auto 3.2em; }
-  body:not(.panelfull):not(.choosing) .side .provrow .rbadge { font-size: 0.82em; padding: 0.05em 0.25em; }
-  body:not(.panelfull):not(.choosing) .side .steps > button:is([data-callup], [data-pays], [data-plan]) { white-space: nowrap; padding-left: 0.15em; padding-right: 0.15em; font-size: 0.92em; }
+  body.snug:not(.panelfull):not(.choosing) .side .provrow { gap: 0.25em; grid-template-columns: minmax(0, 1fr) auto auto 3.2em; }
+  body.snug:not(.panelfull):not(.choosing) .side .provrow .rbadge { font-size: 0.82em; padding: 0.05em 0.25em; }
+  body.snug:not(.panelfull):not(.choosing) .side .steps > button:is([data-callup], [data-pays], [data-plan]) { white-space: nowrap; padding-left: 0.15em; padding-right: 0.15em; font-size: 0.92em; }
 }
 
 /* (item 808) a set's share of the hours players have logged, on its button */
@@ -1510,28 +1511,75 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
   body:not(.choosing):has(#card.float:not([hidden])) #toasts { display: none; }
   .brow { grid-template-columns: minmax(5em, 1.3fr) 5.4em minmax(2.5em, 1fr) auto; } .brow .bl { white-space: nowrap; }
 }
-@media (min-width: 900px) and (max-width: 1450px) and (orientation: landscape) {
+@media (min-width: 900px) and (orientation: landscape) {
   /* (961) the market's table stands inside its page: a good's chain goes under its name */
-  body:not(.panelfull):not(.choosing) .side .goods .chmarks { display: flex; margin: 0 0 0.1em; line-height: 1; }
-  body:not(.panelfull):not(.choosing) .side table.goods .mo { display: none; }
+  body.snug:not(.panelfull):not(.choosing) .side .goods .chmarks { display: flex; margin: 0 0 0.1em; line-height: 1; }
+  body.snug:not(.panelfull):not(.choosing) .side table.goods .mo { display: none; }
+  /* the region's seven pages in one row */
+  body.snug:not(.panelfull):not(.choosing) .side .subtabs { flex-wrap: nowrap; gap: 0.12em; }
+  body.snug:not(.panelfull):not(.choosing) .side .subtabs button { flex: 1 1 auto; font-size: 0.92em; padding: 0.25em 0.15em; letter-spacing: 0; white-space: nowrap; }
+  body.snug:not(.panelfull):not(.choosing) .side .subtabs button[aria-pressed=true]::before { content: none; }
+  /* a figure and its line stay beside the figure's name in the box of contradictions */
+  body.snug:not(.panelfull):not(.choosing) .feeding .meters { column-gap: 0.7em; }
+  body.snug:not(.panelfull):not(.choosing) .feeding .meter .spark { width: 20px; }
+  body.snug:not(.panelfull):not(.choosing) .feeding .meter .xw { display: none; }
+  /* a row of hands: the count goes under its figures */
+  body.snug:not(.panelfull):not(.choosing) .side .srow:nth-of-type(2) > small { grid-column: 2 / -1; }
+  /* a work's name in full on the list */
+  body.snug:not(.panelfull):not(.choosing) .side .sline { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0.2em 0.3em; gap: 0.3em; }
+  body.snug:not(.panelfull):not(.choosing) .side .sline .cur { display: none; }
+  body.snug:not(.panelfull):not(.choosing) .side .shop { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr); }
+}
+
+/* ---------- the second full pass (items 967 to 969) ---------- */
+/* (967) a question's "again for" line: the words on one line, the spans of years together under them */
+.remind > .muted { flex: 1 0 100%; }
+/* a leader's temper stands beside the stage the cause has reached, not each at its own end */
+.cause .wh > b { margin-right: auto; }
+.row:has(> [data-sub-go="causes"]) { margin-top: 0.6em; }
+.class .head .sw { margin-right: 0.45em; }
+/* four classes stand two and two, never three and one */
+#pane-region .stats:not(.tiles):has(> div:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* (968) a war under way: the state of it on one line, what each side can take on the next */
+.war .ends { grid-template-columns: 1fr 1fr; } .war .ends span:nth-child(2) { grid-column: 1 / -1; grid-row: 1; color: var(--fg); }
+/* what you ask and what you offer: the words over the buttons, so that the buttons keep one left edge */
+.dealrow > span { flex: 1 0 100%; }
+@media (min-width: 900px) and (orientation: landscape) {
+  /* the will to fight, each side in full width beside the map: every cause on one line with its figure */
+  body:not(.panelfull):not(.choosing) .side .wills { grid-template-columns: minmax(0, 1fr); gap: 0.9em; }
+  body:not(.choosing) .side .vside > .nm { white-space: normal; }
+  body:not(.choosing) .side .vrow > * { white-space: nowrap; }
+  /* the dead: names, figures and counts in three columns, the figures from one edge */
+  body:not(.choosing) .side .war .lh2:has(> span > svg.cf) { display: grid; grid-template-columns: 8em minmax(0, 1fr); }
+  body:not(.choosing) .side .war .lh2 > span:has(> svg.cf) { display: flex; align-items: center; gap: 0.6em; min-width: 0; } .war .lh2 > span > svg.cf { min-width: 0; flex: 0 1 auto; } .war .lh2 > span > svg.cf + b { flex: none; }
+  /* the year's card belongs to the map: over a page as wide as the screen it lay on the words */
+  body.panelfull:not(.choosing) #lvup { display: none; }
   /* a border: whose door stands how, under the neighbour's name */
   body:not(.panelfull):not(.choosing) .side .border:has(> .bs) { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
   body:not(.panelfull):not(.choosing) .side .border:has(> .bs) > :not(.bs) { grid-column: 1; }
   body:not(.panelfull):not(.choosing) .side .border > .bs { grid-column: 2; grid-row: 1 / span 2; }
-  /* the region's seven pages in one row */
-  body:not(.panelfull):not(.choosing) .side .subtabs { flex-wrap: nowrap; gap: 0.12em; }
-  body:not(.panelfull):not(.choosing) .side .subtabs button { flex: 1 1 auto; font-size: 0.92em; padding: 0.25em 0.15em; letter-spacing: 0; white-space: nowrap; }
-  body:not(.panelfull):not(.choosing) .side .subtabs button[aria-pressed=true]::before { content: none; }
-  /* a figure and its line stay beside the figure's name in the box of contradictions */
-  body:not(.panelfull):not(.choosing) .feeding .meters { column-gap: 0.7em; }
-  body:not(.panelfull):not(.choosing) .feeding .meter .spark { width: 20px; }
-  body:not(.panelfull):not(.choosing) .feeding .meter .xw { display: none; }
-  /* a row of hands: the count goes under its figures */
-  body:not(.panelfull):not(.choosing) .side .srow:nth-of-type(2) > small { grid-column: 2 / -1; }
-  /* a work's name in full on the list */
-  body:not(.panelfull):not(.choosing) .side .sline { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0.2em 0.3em; gap: 0.3em; }
-  body:not(.panelfull):not(.choosing) .side .sline .cur { display: none; }
-  body:not(.panelfull):not(.choosing) .side .shop { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr); }
+  /* steps with words on them share the row by the length of the word */
+  body.snug:not(.panelfull):not(.choosing) .side .steps:has(> [data-callup], > [data-pays], > [data-plan]) { display: flex; gap: 0.2em; }
+  body.snug:not(.panelfull):not(.choosing) .side .steps > button:is([data-callup], [data-pays], [data-plan]) { flex: 1 1 auto; font-size: 0.82em; padding-left: 0.1em; padding-right: 0.1em; letter-spacing: -0.02em; }
+  body.snug:not(.panelfull):not(.choosing) .side .steps > button[data-plan] { white-space: normal; flex: 1 1 0; line-height: 1.05; }
+  body.snug:not(.choosing) .side .versus { gap: 0.3em; } body.snug:not(.choosing) .side .vmid { width: 3.8em; } body.snug:not(.choosing) .side .vside { padding-left: 0.4em; padding-right: 0.4em; }
+  /* an opening: the good and whose it is on the first line, prices and what stands in the way under it */
+  body.snug:not(.panelfull):not(.choosing) .side .wmk > .wmrow > span:nth-child(2) { flex: 1 0 calc(100% - 2em); }
+  body.snug:not(.panelfull):not(.choosing) .side .wmk > .wmrow > .wmp { margin-left: 1.7em; flex: 1 1 auto; }
+  /* what a step means keeps clear of the steps */
+  body:not(.choosing) .side .steps:has(> [data-callup], > [data-pays], > [data-plan]) + .muted { margin-top: 0.35em; }
+  /* (969) text set large: the four pages of politics keep their names whole, the market its columns,
+     the top bar its last figure */
+  body.snug.panelfull:not(.choosing) .paneltabs button { font-size: 0.86em; padding: 0 0.2em; white-space: nowrap; letter-spacing: 0; }
+  body.snugger:not(.panelfull):not(.choosing) .side table.goods { font-size: 0.72em; letter-spacing: -0.03em; }
+  body.snugger:not(.panelfull):not(.choosing) .side table.goods .gbar { min-width: 1.4em; }
+  body.snugger:not(.choosing) .clock .state { white-space: normal; max-width: 9em; line-height: 1.1; }
+  body.snugger.panelfull:not(.choosing) .side > .panelhead > b { flex: none; } body.snugger.panelfull:not(.choosing) .side > .panelhead { gap: 0.4em; }
+  body.snugger:not(.choosing) .maptools { width: calc(100% - 13.5em); }
+  body.snugger:not(.panelfull):not(.choosing) .side .subtabs button { font-size: 0.8em; }
+  body.snugger:not(.choosing) .top > .ticker.tightest .res { padding: 0 0.15em; font-size: 0.86em; } body.snugger:not(.choosing) .top > .ticker.tightest .res .v { font-size: 0.88em; }
+  body.snugger.panelfull:not(.choosing) .paneltabs button { flex: 1 1 auto; }
+  body.snugger:not(.choosing) .top:has(.ticker.tightest) > button:not(.brand) { padding-left: 0.3em; padding-right: 0.3em; font-size: 0.8em; }
 }
 
 /* The rate of profit window: each figure in a badge beside what it counts (Ghosthermes, 23 Dec:
@@ -1561,3 +1609,4 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
 .figwin.ratewin .live > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 0.7em; }
 .figwin.ratewin .live em { display: block; margin: 0; } .figwin.ratewin .live > div span { line-height: 1.25; }
 .figwin.ratewin .live { grid-template-columns: repeat(3, minmax(0, 1fr)); } .figwin.ratewin .rate6 > div > .rbadge { letter-spacing: -0.02em; padding: 0.15em 0.2em; }
+.figwin .rate6h, .figwin.ratewin .rate6 > div { grid-template-columns: 6.8em minmax(11em, 1fr) 10em 8em; }
