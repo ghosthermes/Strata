@@ -3,6 +3,10 @@
 #   sh release/itch/package.sh            # uses docs/index.html, the last released build
 # Writes out/itch/strata-web-<version>.zip (index.html at the root, for the browser embed)
 # and out/itch/strata-offline-<version>.html (the download). Checks before it writes:
+#   - (item 723) the zip also carries the last build before a change of rules, from
+#     release/itch/legacy/<version>.html, as legacy/<version>.html, and index.html is stamped with
+#     its place (`/*OLDER*/null`) so a game begun under the old rules opens there. The download
+#     stays one file and carries no older build;
 #   - the page carries the version it claims (page/01-core.js), so the zip is named right;
 #   - the claude.ai play log is guarded (window.claude.use), so it stays silent off claude.ai;
 #   - the page asks for nothing over the network (no http(s) src, and no fetch but the play log's
@@ -27,6 +31,17 @@ fi
 out="$root/out/itch"; rm -rf "$out"; mkdir -p "$out/web"
 cp "$page" "$out/web/index.html"
 cp "$page" "$out/strata-offline-$ver.html"
-(cd "$out/web" && zip -q -9 "../strata-web-$ver.zip" index.html)
+older=$(ls "$root"/release/itch/legacy/*.html 2>/dev/null | sort -V | tail -1)
+if [ -n "$older" ]; then
+  ov=$(basename "$older" .html)
+  grep -q '/\*OLDER\*/null' "$page" || { echo "page has no /*OLDER*/null to stamp"; exit 1; }
+  if grep -oE 'fetch\([A-Za-z_]*' "$older" | grep -qv '^fetch(PLOG_URL$'; then echo "legacy $ov reaches the network outside the play log"; exit 1; fi
+  if grep -qE 'src="https?:|href="https?:|@import' "$older"; then echo "legacy $ov reaches the network"; exit 1; fi
+  mkdir -p "$out/web/legacy"; cp "$older" "$out/web/legacy/$ov.html"
+  sed -i "s#/\*OLDER\*/null#{at:\"legacy/$ov.html\",v:\"$ov\"}#" "$out/web/index.html"
+  grep -qF "{at:\"legacy/$ov.html\",v:\"$ov\"}" "$out/web/index.html" || { echo "stamp failed"; exit 1; }
+  echo "zip carries legacy/$ov.html"
+fi
+(cd "$out/web" && zip -q -9 -r "../strata-web-$ver.zip" .)
 rm -rf "$out/web"
 ls -l "$out"

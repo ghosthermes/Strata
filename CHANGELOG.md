@@ -3,6 +3,1620 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.156.0 "Wuliuan"
+
+The second named Update, after Fortunian (0.147.0). Wuliuan brings capital's own machinery: banks and their laws, credit and the bank run, a discount rate under a central bank, the pace of work, the rate of profit and its six countertendencies, the concentration of capital into cartels and trusts, and the gap inside each class. Around it: five new council questions, pages that read at a glance, a living soundtrack, a world market board, a new ground generator, light, seasons and weather on the map, a globe that holds still as it turns, and a faster page with a frame meter.
+
+**Your kept games.** The rules changed, so a game begun before Wuliuan would replay as another game. On itch.io the page carries version 0.155 beside it as a second file: a game begun under the old rules opens there, as it was left, and neither version writes over the other's game. The download is a single file and plays games begun in Wuliuan.
+
+### Capital: banks, credit, the pace of work, trusts and the gap
+
+- Item 495, the banks: Capital's first law group.
+  Under capital a realm can now pass one of three bank laws, and each names who lends to the
+  treasury. By custom the financiers' houses lend 12 months of the realm's income at 6%. Free
+  banking: 18 months at 8%, and a default shuts credit for 5 years, not 10. Chartered bank: 18
+  months at 4%. Central bank (needs 5 tools a head): 24 months at 3%, and half the interest
+  comes back to the treasury. The interest is still capital's income where capital may own, and
+  a default still ends with the creditors taking the realm's works. The treasury window says who
+  the lender is and what a year of the debt costs. Every realm passes and repeals these as it
+  does any law. Measured on 32 worlds: Free banking moves tools by 13%, Chartered bank hunger by
+  12%, Central bank tools by 14%.
+
+- Item 510, the credit triangle, slice 1: the reading.
+  Raven approved the design on 16 Dec. Under capital the works' debt now pays the bank law's
+  rate (6% by custom, 8% Free banking, 4% Chartered bank, 3% Central bank) where it paid a fixed
+  3% to nobody, and what is paid goes into capital's pool as the money owners' take. Each
+  capitalist region reads a credit tension: interest over the surplus that stands above the cost
+  of replacing worn plant, 1 at the limit. The "debt" line among the contradictions reads it.
+  The Product window says what the works owe the banks and how the surplus divides into profit
+  of enterprise and interest, once interest is a tenth of a point of product or more. No lending
+  yet (slice 2), so the works' debt still stands near zero and worlds barely move.
+- Item 510, slice 2: lending. The banks advance capital's idle pool to the works: each
+  capitalist region may borrow its share of the pool by what it makes, as far as the bank law
+  reaches (a tenth of the pool a year by custom, all of it under Free banking, six tenths under
+  a Chartered or Central bank) and only while its rate of profit clears the rate of interest.
+  What is lent leaves the pool and is paid back a tenth a year. Nothing is lent that the pool
+  does not hold. Measured over 8 worlds and 200 years with every capitalist realm held under one
+  law (`cargo run --release --example credit`): the works owe 11 in 100 of a year's output by
+  custom and 27 under each bank law (0.2 with lending off); the profit share falls from 0.28 to
+  0.20 to 0.25 as credit tightens the labour market; crises run 7 to 9 a region a century
+  against 6 to 7. `STRATA_LEND=off` (native) switches lending out. The bank laws keep their
+  enactment effects: a law stands too briefly inside the bite check's ten-year window for
+  lending alone to show there (2 to 6%).
+- Item 510, slice 3: the limit and the bank run. When interest has stood at the works' floor for
+  two years, or a slump breaks on works that owe a tenth of a year's output or more, the banks
+  call their loans in. If the houses fail, half the works' debt is written off at the lenders'
+  loss, hands are thrown out of work and tools lost in proportion (12 in 100 at most each), the
+  plant changes hands cheaper, and no bank lends there for the bank law's years (10 by custom,
+  5 under Free banking). Under a Central bank the treasury pays the lenders at once and lending
+  goes on. Under any other law the ruler is asked on a card, "The banks call in their loans":
+  carry the bank on the treasury, suspend payment by order (the debt stands, no bank lends there
+  for 3 years and the realm's own credit is shut as long), or let the houses fail. Each answer
+  shows its cost in that region's own figures. A realm nobody plays carries a chartered bank
+  when its treasury can and lets the houses fail otherwise. Every run is written into the
+  chronicle. Measured on 32 worlds: carrying the bank moves hunger by 15% against letting the
+  houses fail, suspending payment by 13%.
+- Item 510, slice 4: the fractions of capital. Capital keeps its creed, and its stance on a bank
+  law moves toward the money owners' as more of its realm's surplus goes as interest: for Free
+  banking and a Chartered bank, against a Central bank, by half a step at most, reached when
+  interest is 15 in 100 of the surplus. With no debt it reads the three laws by its creed alone.
+- Item 510, the Discount rate.
+  With a Central bank in force a capitalist seat has a fifth lever, on the Books page: what the
+  bank charges for money, 1, 2, 3, 5 or 7 in 100 a year, resting at 3. The treasury and the
+  works borrow on it; the banks place more of the idle pool the cheaper it is (twice as much at
+  half the rate); and owners plough profit back only where the works clear more than money at
+  interest does, so each point over 3 is a point taken off the rate of profit they weigh.
+  Under any other bank law the lever is held and not shown. Measured on 32 worlds: at 7 in 100
+  it moves hunger by 30%, at 1 in 100 unrest by 16%; the Central bank law still moves tools by
+  17%. Test `discount_tests` in `debt.rs`; page check in `tools/page/pace.js`.
+
+Glossary (21 Dec): the banks and the bank run explain themselves on hover.
+
+- Item 511, company law: Capital's second law group. Limited liability (capital, 5 tools a head): a works may be owned by shares whose
+  holders risk their stake and no more. The works take up half as much again of what the banks
+  offer. In a bank run three quarters of the works' debt fails, not half, all at the lenders'
+  loss, and a quarter fewer hands and tools go with the houses. By custom every partner still
+  answers with all he has. Measured on 32 worlds: the law moves hunger by 13%, and both answers
+  that save the banks on the bank run card still move it by 13%. A failure of the houses now
+  costs up to 12 in 100 of the hands at 2.5 hands for each point of debt that fails (was 2).
+  Added 17 Dec: the question has a second answer, Chartered companies (capital): shares only by
+  the state's charter, so four works in ten borrow and fail as under limited liability and the
+  rest as partnerships. Measured on 32 worlds: it moves hunger by 13%.
+
+Glossary (18 Dec, 21 Dec): the Discount rate and the Pace of work explain themselves on hover, beside concentration of capital and the cartel.
+- Rulers' pressing and law floors for rulers stay built and off for the Wuliuan Update (measured 2026-12-22 on the pinned table, 8 worlds). With `STRATA_PRESS=on` capital holds 75 to 79% of the map from year 80 to the end (37 to 66% with it off), tools a head double, and capital falls to the communes 0.88 times a century per 24 regions against a band floor of 0.8. Capped at one setting past rest it still holds 66 to 77%, at half a setting 57 to 76%. With `STRATA_FLOORS=on` as well, three figures leave their bands (late starving share 19%). Pressing as built steadies capital and nothing answers it: the crisis of realisation that a pressed wage should bring is the missing piece, and that is a design of its own, after Wuliuan. Rule that decided: the world must keep its changes of order (the pinned bands), and nothing new that cannot be retuned by 26 December.
+
+- Item 512, the countertendencies, slice 1: the Pace of work lever. A capitalist seat has a fourth lever, on the
+  Classes page, with five settings: Slack, Eased, Usual, Driven, Speed-up (0.8 to 1.2 of the
+  usual day's output a hand; it rests at Usual). A harder pace is more output for the same
+  wage, so the gain is surplus. Its costs are material: 12 more deaths a year in 10,000 of the
+  workers for each tenth past the usual, more in dangerous trades; a worker costs 6 in 100 more
+  to keep for each tenth; half of the change is shed from employment at once and driven
+  buildings want fewer hands; and hands driven together count as gathered closer for the
+  organising rate. The Ten-hour day holds the lever at Driven. Measured on 32 worlds: at its
+  highest it moves hunger by 22%, at its lowest output a head by 11%; the Ten-hour day still
+  moves tools by 15%. Rulers nobody plays keep the usual pace until slice 3. Tests: three in
+  `triangles.rs` (`pace_tests`), page test `tools/page/pace.js`.
+- Item 512, slice 2: the rate of profit window. Under capital a tap on the Capital figure in
+  the top row (or the Rate of profit button in the Product window) opens it: the realm's rate
+  of profit a year, the rate at which worn plant is just replaced, the rate at which
+  accumulation keeps pace, and one row for each of Marx's six countertendencies (Capital III,
+  ch. 14) with the engine's figure, whether that figure lifted or lowered the rate since last
+  year, and a button to the lever, market or laws that move it. The frame carries the nine
+  figures as `rate` (`Sim::profit_reading`). Page test `tools/page/rate.js`.
+- Item 512, slice 3: rulers nobody plays answer profit at its floor as a player may, a setting
+  up on the pace of work and on wage pressure each year it stays there and a setting back each
+  year it does not, held by their own laws' ceilings (`Sim::rulers_press_step`,
+  `Region::squeeze`). Built and tested, and switched off until the calibration pass
+  (`STRATA_PRESS=on`; `cargo run --release --example press`). Measured on eight worlds: the
+  rulers press in 19 capitalist region-years in 100 and that alone takes profit-squeeze crises
+  from 7.2 a century to 1.8, profit's share from 0.23 to 0.34 and tools a head from 29 to 79.
+  A law's floor on a lever (Free trade in labour) is not yet applied to them, for the same
+  reason (`STRATA_FLOORS=on`).
+
+- Item 514, the concentration of capital, slice 1: the figure. Every region under capital carries a figure from 0 to 1
+  for how much of its plant a few houses hold. A crash closes 12 in 100 of the gap to complete
+  concentration and a bank run that lets the houses fail closes 20; the works' debt raises it
+  each year, twice as fast where every works may be owned by shares; a building raised out of
+  capital's pool undoes a tenth of it, free banking wears 2 in 100 off a year, and trades still
+  worked on own account up to 3. Nothing reads it yet but the page: the Product window names
+  the region where a few houses hold half the plant or more, and a region's Classes page says
+  the figure. Measured on eight worlds, years 60 to 200: mean 0.38, under 0.3 in 26 capitalist
+  region-years in 100, 0.6 or more in 6 (a cartel sits in 96 today and never ends). The world
+  is unchanged. Tests `conc_tests` in `triangles.rs`; `cargo run --release --example monopoly`.
+- Item 514, slice 2: the cartel follows concentration, and what monopoly does. A cartel now
+  forms where a few houses hold half the plant, is as strong as capital there is concentrated,
+  and dissolves where they hold under three tenths (it used to form after three years of
+  falling profit and never end). While it stands the cost of living is up to 15 in 100 dearer
+  (in place of the old flat cut to wage growth), owners plough back up to a fifth less at
+  home, and up to three petty owners in ten are driven out. A cartel still makes its rulers
+  the kind that start wars. Measured on eight worlds, years 60 to 200: a cartel stands in 45
+  capitalist region-years in 100 (was 96) at a mean age of 33 years (was 60); crises 7.1 a
+  century (7.2), tools a head 25.5 (28.9), capitalist region-years 41,287 (39,476).
+  `STRATA_TRUST=off` is the old cartel. Tests `trust_tests` in `triangles.rs`.
+- Item 514, slice 3: the trusts, a law question under capital with two answers beside custom
+  (`trusts = break|compel` in `laws.txt`, `Sim::trusts_here`). Anti-trust act: concentration
+  is held to a quarter of the plant and falls toward it by three tenths of the excess a year,
+  which is below where a cartel can stand, so the cartels in being dissolve. Compulsory
+  cartels: concentration closes 15 in 100 of the way to complete each year, state capacity
+  rises, the one body of each trade re-equips its plant, and Wage pressure cannot be ordered
+  past Hard. Counted in each region
+  the law reaches. Bite on 32 worlds: Anti-trust act 13 in 100, Compulsory cartels 18. Test
+  `the_anti_trust_act_caps_concentration_and_compulsory_cartels_raise_it`.
+- Item 514, slice 4: the dilemma "A trust corners the market" (`dilemmas.txt`, trust_corner),
+  asked under capital where a few houses hold over six tenths of the plant and over a fifth of
+  the people go short. Buy the trust out for the treasury (90: concentration to six tenths
+  of what it was, bread cheaper, state capacity up), break it up by order (20: concentration
+  to four tenths and under where a cartel stands, more plant, the owners weakened) or let it
+  stand (it takes 15 in 100 more of the trade and bread is dearer). A ruler nobody plays
+  answers it in `concentration_year`, at most once in twelve years: the trust stands, and is
+  broken once four in ten go short. Bite on 32 worlds: buying 22 in 100, breaking 29. After
+  slices 3 and 4, on eight worlds: a cartel in 39 capitalist region-years in 100, mean age 26.
+  Test `a_trust_that_corners_the_market_is_answered`.
+- Item 514: what the treasury pays for a trust's stock (90) now goes to the owners. Where
+  capital may hold works it is money in capital's pool, which raises plant with it; a trust
+  broken by order is paid nothing.
+- Item 514: two glossary entries, so the new lines explain themselves on hover: "a few houses"
+  (the concentration of capital: what raises and lowers it, and where a cartel forms and ends)
+  and "cartel" (what it does while it stands, and the two laws that end it or make it the law).
+
+Laws page (21 Dec): a question the glossary knows (The banks, The trusts, Trade policy) explains itself on hover where it is asked.
+
+Map view (22 Dec): Concentration of capital joins the map's views. Each region is stained by how much of its plant a few houses hold; lands that touch and read alike are lettered Gathering, A few houses or Cartel ground with the figure, and chevrons mark where it moved over the year. Lands with no capital gathered go unlettered. Glossary entry view-concentration. Test tools/page/concview.js.
+- The trust's question reaches players. Its test was concentration past 60% with bread short, which held in 0.6 capitalist region-years in 100, and seven played seats over 300 years never met it. It is asked of a standing cartel with bread short now (8.4 in 100): played for 45 years on 75 capitalist seats, the card came to 25. Its text names the cartel ("The great houses of {region} sell as one."), and buying the trust out says when that ends the cartel. Answers bite 19% and 29%.
+
+**541 Arrears under shut credit are not a second default**
+
+From the first games strangers sent from itch.io: both players defaulted, one "twice in four
+years while its credit read as shut for ten".
+
+Cause: while a realm's credit was shut, any sum owed at the year's end, however small, was a
+default, and each default took works and started the ten years again. Unplayed realms spend only
+what they have, so in eight unplayed worlds over 300 years none of 116 defaults was of this kind
+(`cargo run --release --example redefault`). Only a played seat met it, through costs that fall
+due whatever the treasury holds.
+
+Now: shut credit stops new borrowing and nothing else. What falls due unpaid is owed at interest
+like any debt, and is a second default only past the same limit as the first. Which rule
+decided: "when in doubt copy Victoria 3", where a state in default stays in default and does not
+default afresh each year.
+
+The unplayed balance table is unchanged. Unit test
+`arrears_under_shut_credit_are_not_a_second_default`. The glossary's Debt entry says so.
+
+The page side (22 Dec). The Build page called what a realm may spend, its credit included, its
+"treasury", so an order placed over an empty treasury looked paid for. Now: the works ledger
+shows the treasury itself with the room to borrow beside it, and says how much of a work would
+be borrowed; the Construction box sets what the orders on the books still cost against the
+treasury and names the part that falls on credit. Test tools/page/works.js.
+
+**544 Wealth inside a class**
+
+Design: https://claude.ai/artifact/3rFWVCmJ2D3o6EoBY19K67 (decided by the backlog thread on Raven's word of 2026-12-22, "make your own calls, try to lift whats fun from vic 3, but add more depth and intrigue").
+
+- Slice 1, the reading. Under each class on the Classes page stands the gap inside it: what its richest tenth lives on over what its poorest tenth lives on, then the three figures (poorest tenth, middle, richest tenth) in subsistence units. The word hovers (glossary entry `class gap`). The engine already kept 100 incomes per class; `Strip::tenths` and `Strip::gap` read them and change nothing, and the frame's class rows carry the three figures as a tenth entry. Test: tools/page/gap.js.
+- Slice 2, causes. A class's conditions now call for a gap, and each year its incomes stretch or close a little toward it (`crates/sim/src/gap.rs`; the yearly chance step and the engine's random draws are untouched; `STRATA_GAP=off` gives the old chance-only drift). Widening: concentration and share companies (capital), schooling's skilled trades (labour), debt, a cartel's prices and enclosure (those who work their own), rule by experts and cadre schools (office). Closing: the Anti-trust act, union rights, cooperatives, a charter of commons, the land tax, land to the nation, rotation and levelled pay. Badges under the gap on the Classes page name what is at work. Measured on 8 unplayed worlds (`cargo run --release --example gap`): capital's gap is 6.5 where a few houses hold 40% or more of the plant and 3.9 where they hold under 15%; class means stay between 1.7 and 5.5. The pinned table moves a little (late capitalist starving share 14% to 16%, people at 300 from 840k to 787k) and is re-pinned once with the rebalance sheet's merge.
+- Slice 3, first step: the split. Past 1.25 times the gap chance holds a class at, the class loses part of each year's gain in organisation, up to half at twice that gap (`gap::split`, `SPLIT_FROM`, `SPLIT_MOST`). The unplayed table moves inside its bands (changes of order 17, 24 and 17 a century after year 80, from 20, 20 and 21); it is re-pinned when the slice is whole.
+- Slice 3, second step: the ends lean apart. A split class's stance on a law is pulled toward the stance of the class its rich end resembles, by half its split (`gap::above`, `gap::LEAN_APART`, in `Sim::stance_at`): skilled workers toward the petty owners, petty owners toward capital, strong peasants toward the traders, traders toward the lords, commoners and a Directorate's workers toward the cadre. The law rows' for and against follow, since they read the same stance. The Classes page shows a split row under the gap when a class is split (how far, toward whom, how much more slowly it gathers), and the glossary entry says the rule. Table re-pinned with this step: one figure out of band, as before.
+- Slice 4, the questions. A class split by its own gap asks one (`dilemmas.txt`; conditions `split_labour` and `split_petty`, effect `gapfix`, `Sim::gap_answer`). **The skilled trades want a union of their own** (labour split, some organisation): Charter the craft unions (the trades part further, the unions weaken, wages fall for the rest; bite 13%), One union for every grade (15: incomes drawn together, a stronger union, dearer wages; 18%), Recognise neither. **The strong farms buy out the ruined** (those who work their own split): Stay the forced sales (10; 28%), Lend to the small holders (60; 19%), Let the sales run (the gap widens, more tools, cheaper hands). Every effect falls on material things (item 289). The unplayed table is unchanged.
+
+**527 (part) A law's row says who is for it and who against**
+
+An itch player, 21 Dec: "when passing laws you should be able to see how classes would react".
+A law's card has listed every class's stance and clout since 0.50, one press deep. Now each row
+of the Laws page names the classes that count and lean, for in green and against in red; the
+marginal and the indifferent stay on the card. Page only. Test tools/page/trusts.js.
+
+**543 A Directorate that holds on no longer contradicts itself**
+
+From the first games strangers sent from itch.io: the line "the Directorate's grip slipped, but
+the Directorate tightened its grip". Where a Directorate comes through its crisis the line now
+ends "but its bureaus closed ranks". Words only; the world is unchanged.
+
+Second review, 2026-12-22: a fresh reader went over every line of game text the Wuliuan branch adds (about 105 lines: glossary, laws, dilemmas, chronicle, page labels) against docs/voice-never.txt and the code beside each line. This line reads well and no longer contradicts itself. Of its 23 other notes, 18 were applied in the same commit: the debt entry now names the bank law's limits, the bank run entry says what each answer does, the trust's buying answer no longer claims the mills pass to the state, and the laws' figures read "N in 100" where they said "parts in ten".
+
+- Calibration for the Wuliuan Update (credit, pace and the trusts move organisation on their
+  own, so a handful of capitalist options read just under a tenth). Take them back on
+  (organisation +0.13, wages +0.07) and Offer a works council without powers (organisation
+  -0.075) each read 15 in 100 on 32 worlds; they read 8 and 10.
+- Votes for all (organisation +0.34, wages +0.075) reads 17 in 100 and Right to combine
+  (organisation +0.36, wages +0.062) 13; they read 8 and 9.
+- Hall (organisation the ruled gain a level, 0.027 a year) reads 13 in 100, Closed borders
+  (tools -0.25) 18 under capital, Established church (clarity -0.17) 16; each read 10 and
+  failed by rounding.
+- The banks' reach halved under every bank law (custom 0.05 of capital's idle pool a year, Free
+  banking 0.5, Chartered and Central bank 0.3). At the old reach lending grew people faster than
+  the land fed them: on the pinned worlds 11 in 100 of capitalist regions starved in years 160
+  to 240 and 19 after 240 (pinned 8 and 14), with 912,000 people at year 300 (pinned 740,000).
+  Halved: 8, 14 and 805,000. The nine credit options still bite (11 to 21 in 100).
+- The unplayed table is re-pinned on purpose (`tools/table-pinned.txt`): the credit Update
+  moves it. It keeps the three figures the old copy already had outside their bands, and adds
+  none.
+- After the reach was halved three options read 10 in 100 and failed by rounding, and the bank
+  run's two answers slipped to 8. Buy the newsfeeds (organisation -0.085) reads 16, Press
+  licensing (clarity -0.17) 12, Port (what a port teaches, 0.006 a level) 13. Carry the bank on
+  the treasury (bread cheaper while the works stay open) reads 13 and Suspend payment by order
+  (bread cheaper, plant not renewed, the rulers' standing down) 14, through effects of their
+  own: a harsher failure was tried and put late hunger outside its band on the unplayed table.
+- The unplayed table re-pinned again after these: two figures outside their bands, one fewer
+  than the old copy.
+- Concede reforms (wages +0.17, bread cheaper) reads 13 in 100; the gate read it at 8. The
+  unplayed table is unchanged by it.
+
+Story badge (21 Dec, follows 483): a province that takes up its capital's order and stays reads Joined in full, in that order's colour, where it read a bare Change of order. The branch's world met the case in the start screen test; main's code has the same gap.
+
+- The one-row top bar holds a realm with long figures at 1280 wide: when its cells would run past the bar's end they sit closer (class tight on the ticker), so the last figure is not cut off. Found by tools/page/frame.js on this branch's world 6963. Rule that decided: an open page holds still, and every figure in the bar stays in sight (item 550's own check).
+- After the wealth gap's split (544, slice 3) the bite gate read three options under the line on GitHub (head cd573bc: 303 of 306). Retuned: Arrivals at the gates / Set them to work `w -0.12` to `w -0.15` (hunger 10% to 12%); Buy the war's strength 1.7 to 1.85 (the war score 10% to 15%); People's war costs the occupier 0.6 of its strength, from 0.7 (7% to 27%). The unplayed table moves inside its bands and is re-pinned in the next commit.
+- Discount rate at its lowest read 9 in 100 on GitHub's bite gate (needs 10). The rate's floor is half a point a year, from one, and money the Central bank gives out cheaply is lent on further by the houses (the reach follows the rate to the power 1.5, to twice the usual at most): 15 in 100. The unplayed table does not move, since only a seat sets the rate.
+
+**Woodcuts for the questions of credit, trusts and the gap (items 660 to 663)**
+
+Four of the credit Update's question cards open on a woodcut cut from the question's own figures, in the hand of the strike, the harvest and the overturning (item 460). Each takes two inks and one pigment from the theme pack. Where a pack's blue or yellow sits too close to its paper, the scene takes the next ink that stands off both.
+
+- **The banks call in their loans (660).** A queue at the shut doors, the works cold behind. The bank has a column for each tenth of a year's product the works owe, up to twelve; each head in the queue is a counted share of the region's people.
+- **A trust corners the market (661).** Ten works on the skyline. As many as the few houses hold stand joined under one roof in the pigment; the flour is stacked under the same mark, and the hungry of the region are counted beside it.
+- **The skilled trades want a union of their own (662).** Ten heads for the ten tenths of the proletariat, each standing as high as it lives, the richest tenth under a banner of its own.
+- **The strong farms buy out the ruined (663).** Ten strips of land for the ten tenths of those who work their own, each as wide as it lives. The poorest lies bare with a sale board; the richest is laid in the pigment.
+- A question is matched to its scene by its title (the frame gives a question no id). A frame without the figure draws nothing, so this lands before or after the credit Update.
+- Touched: `page/23-woodcut.js`, one call in `dilHTML` (`page/09-danger.js`), `tools/page/counted.js` (8 new checks). Pictures: project files, `strata/promo/woodcuts-wuliuan/`.
+- The captions had a second review (three reworded: the three figures are named, the trust's houses hold the plant "between them").
+- Item 664 is unused.
+
+### The councils
+
+**The councils show their tendency, their questions open on woodcuts, and a commune reads from next door (items 780 to 782)**
+
+Ghosthermes, 22 Dec: "add some flavor and flair for my communist fans, across the board for council gameplay and interacting with councils. we explored a lot of this in the expansions designs, so mine the low hanging fruit from those".
+
+- **Tendency, in the councils' window.** Four are read from what the realm does: Vanguard Doctrine, Mass Line, Socialist Market, Self-Reliance. Each is the mean of its parts, and every part is shown under its bar: laws in force, where plan investment and equality stand, the borders, the ring, the call-up. One leads at 40 in 100 or more and 5 clear of the next. It moves nothing by itself.
+- **The year's card says when the tendency has turned**, from what to what and by how much.
+- **Two woodcuts for the councils' questions.** The hall: twenty heads split between the benches and the cadre's table by the two weights, hands up where the assemblies would carry a crisis. The ring: a camp for each owning realm on the border, and stakes set for each tenth the ring has closed.
+- **Beside a commune.** An owning realm sees, on the neighbour's row and in its window, what the commune's working people live on against its own, and how alarmed an owning realm no one plays would be by it. Two council realms read as sister communes: neither adds to the other's ring, and a blockade does not shut their border.
+
+Show only. Page only: no crate changes. The names are descriptive and no person's (the ruling of 3 Dec). Test `tools/page/councils.js`.
+
+Logged for later Updates, from the same designs: 783 questions for the councils (the scissors between town and village, emulation, a zone on the coast, volunteers for a rising next door) and 784 questions for a commune's neighbours, both after PR 40 lands and with a second review; 785 the tendency of other council realms on their rows; 786 a council year's report (free time, the caste); 787 the councils' own words on buttons, with the language pass; 788 party congresses that move the tendency and 789 solidarity between communes, each a design for Ghosthermes before any code. 790 to 799 are free.
+
+**Five new questions: three for the councils, two for a commune's neighbours (items 783, 784)**
+
+Ghosthermes, 22 Dec: "add some flavor and flair for my communist fans, across the board for council gameplay and interacting with councils". The second half of the low hanging fruit from the expansion designs.
+
+- **The scissors open** (councils, in want): the villages set the price of a plough against the price of grain. Send the town's next tools to the villages, pay more for grain, or hold the plan's prices.
+- **A brigade asks for the banner** (councils, organised and fed): give the banner and leave the norm, or make the record every bench's norm.
+- **A trading house asks for a quay** (councils, in want, not blockaded): lease it for tools and rent, buy the tools outright, or send the house away.
+- **A sheet from over the border** (lords, capital or a Directorate beside a council realm whose working people live better): put more on the table, seize the sheets, or let it be read.
+- **The rulers ask for arms against the example** (the same, a great question, at a lead of 15 in 100): arm the border, answer with bread, or do neither. The engine never alarms a realm the player rules, so here she is asked.
+- A question may now be raised by `lead`: how far the working people of a council realm on the border out-live the realm's own. Read only; nothing else in the engine changes.
+- In the bite check the ten new options move an outcome by 15 to 37%. The text passed the voice scanner and a second review.
+
+### Pages and windows
+
+- The Realm page lists the realm's provinces, each with its order, its people and whether your laws and levers run there. They run only where your own order rules, and a province held under another order was outside them with no page saying so. Badges lead with the count ("laws and levers run in 1 of 2") and the share of the people outside. First slice of tiers of government (item 545); the page reads what the engine already did, and no figure moves.
+- The glossary explains "province": a region of the realm other than the seat, inside your laws only while it lives under your order, and still able to rise against you when it does not (items 545, 841).
+- A rising in a province that lives under another order says "outside your laws" on its card, so the question is not a surprise from a province the top bar no longer counts (items 841, 545).
+
+**Widgets in place of paragraphs: the Realm page (item 554, first page)**
+
+Raven, 22 Dec: "the avg window has all these little refined widgets everywhere. i want us to get as good as vic3 at managing ui real estate too." The badge rule decided the shape: figures and badges lead, prose folds away. One page at a time, the most seen first.
+
+- **Rupture risk reads at a glance.** The paragraph is now a gauge with its figure, a small gauge for each of the two contradictions nearest their limits, and badges for when it breaks and how it would end if it broke now. The full reading is one press away under "The reading", and stays open once opened.
+- **The contradictions you are feeding line up.** Three gauges to a row, each with its name on the left, its figure on the right and its way in under the figure.
+- The same risk block inside an event's window takes the same shape.
+- Tests: `tools/page/windows.js` checks the risk block's figure, badges and fold. Its news check no longer depends on which news the test world's years bring.
+- Next pages, in order: Build, Market, Region, War, Movements; then Laws, Classes and Books once the backlog thread's changes to them are on main.
+
+**Widgets in place of paragraphs: the Build page (item 554, second page)**
+
+- **Construction's three counts are tiles.** Sites at work, on order and works rising each stand in their own tile, the figure large.
+- **The owners' building reads as figures.** What each owner holds, what they put in last year and the levels they have raised are tiles; a full pool with nothing to build for is one badge, its sentence in the badge's tooltip.
+
+**Widgets in place of paragraphs: the Market page (item 554, third page)**
+
+- **A border is one row.** The neighbour, how trade stands each way, and the two buttons sit on one line where there were two.
+- **Capital abroad reads as figures.** What waits to go, what goes each year, the levels abroad and those on order are four tiles; the sentence stays only where there is nothing to count.
+
+**Widgets in place of paragraphs: the Region page (item 554, fourth page)**
+
+- **The region's nine figures are tiles**, each in its own box, the figure large over its name.
+
+**Laws, Classes and Books read at a glance (item 554)**
+
+- **Laws:** each law's standing is a badge in its row: green in force, yellow on the table, aqua when it would pass in time, red when it will not pass unless pushed, orange when it waits on tools.
+- **Classes:** how a class leans and its clout are badges under its bars. The creed it reads laws through stays a sentence.
+- **Books:** the opening sentence is four tiles: what the treasury holds, what came in and went out last year, and where it stands a year from now.
+
+**Movements show what they want on a badge (item 554)**
+
+- **What a movement or a cause wants is a badge**, in the colour of the rung it stands on. A law it wants opens from the badge.
+- **A local cause's grievance is a bar**, with the line it eases below marked on it, and a badge that says whether it is still sharp or has eased.
+
+**The War page in peace reads at a glance (item 554)**
+
+- **Infamy is three tiles and a badge**: the figure, the chance in a hundred that a neighbour joins your enemies in each year at war, and how fast it fades.
+- **Each neighbour's strength against yours is a badge**, green when weaker, yellow at your match, red when stronger. One line a neighbour, with the button to declare beside it.
+- **Wars elsewhere are rows**: who against whom, since when, and how it stands on a badge.
+
+**Building tiles that say how they stand, and depth on buttons and marks (item 562)**
+
+Raven, 22 Dec, beside Victoria 3's building panels: "the buildings buttons look a little bare... there's this inter-relational signposting going on", and "aesthetically incorporate the depth and salience of the vic3 icons/buttons".
+
+- **A building's tile says how it stands among the others.** Its levels in a corner plate (with what is on order), what its good sells for (green when dear, red when cheap), a row of marks for what it is made from and goes into, the ten marks for how short its good runs, and a bar for how much of the trade has room in a works.
+- **Buttons are plates.** Lit from the top, with a bevel and a drop; a press sinks them, and a chosen one stays sunk. This deepens the control role every pack already has; no new colours, no glow.
+- **The rail's marks sit on plates**, and the open page's plate is sunk and lit at its edge.
+- **Pictures sit in lit wells; figures' tiles are sunk.** Marks cast a one-pixel shadow so they stand off their ground.
+- **The redrawn building plates stand where a building is named in a row**: the Construction pins under the clock, and the capital's list of sites.
+
+**A war shows its two sides facing each other (item 563)**
+
+Ghosthermes, 22 Dec: "the war menu is barren... we can still make the political and economic side of the ui resemble [the genre's best] better, like bars for war struggle".
+
+- **Two sides, facing.** At the head of a war: your camp on the left and theirs on the right, each with its will to fight as a bar and which way it went since the year before, and its dead. Yours also shows the hands under arms, what the army costs a year and who pays. Between them, where the war stands.
+- **Each line is a card**, your realm on the left and theirs on the right, with the balance between them on one bar.
+- **The last battles are a tally**: won, lost, and each side's dead in them. The latest six fold away under it, one by one.
+- **In peace the page says what a war would cost**: hands under arms, soldiers' pay for a war a year, how long the treasury would carry one, and the years of war your realm still carries.
+- **The war pin under the clock** shows both sides' will to fight as two small bars.
+- **The name of a law a movement wants** is set in the book face with a thin rule under it, in place of pixel letters on a dotted line.
+
+Left for the war Update, because the engine does not yet tell the page: the other camp's cost and call-up, the wounded, how far each war goal is enforced, and who at home wants a war.
+
+**A look over every page at common window sizes (item 564)**
+
+- **Full pages:** the notes at the bottom right no longer lie over a page that covers the map. The line along the bottom still carries the news.
+- **Small windows (1280 and 1366 wide):** four tiles abreast fold to two by two in the side panel, three stay three, and the call-up buttons keep one line each.
+- **Market:** in the standing list the leading realm's name is shown whole where there is room, and a place with its move stays on one line.
+- **Provinces:** at 1280 and 1366 wide a province's name is shown whole beside its badges.
+
+**Living gauges: bars that behave like what they measure (items 735 to 739)**
+
+Raven, 22 Dec: "there could be reactive shine wipes, fluid dynamic tubes pumping 2 tone (but the same hue) fluids with animation thats more or less active or more or less full dynamic to what they represent. might be better for some things than others. others can use spark and flame and combustion and plasma motifs". Each motif went in only where the engine already keeps the figures it shows.
+
+- **Fluid (735).** A good's supply bar on the Market page, a lever on its way to a new setting, and want in the top bar are a liquid in two tones of one hue. The streaks stream at the speed of the flow (what was made and brought in, less what was used); the bar's end runs to its new place, overshoots a little and settles.
+- **Flame (736).** Unrest's bar burns, inside the bar's own height, taller with the figure. Under 8% it is out.
+- **Plasma (737).** A triangle beside the rupture gauge on Realm. A still seed as large as the strain; from 0.45 it gathers; past the line it throws tendrils and bolts to its three corners. One charge that eases, so it never snaps flat.
+- **Shine wipe (738).** Once, when a year closes (the card's title) and when a works' level rises (its Build tile). Never over a figure, never on hover.
+- **Fire in a works (739).** Where the icons thread's picture has a mouth (item 726), a fire burns in it as the works makes, lighting the cavity from inside, dark when fuel is short. Shown at 38 px and up.
+- They run on the game's clock: a paused game is a still page. Effects Off or the system's reduced-motion setting removes every one and the page's own bars show; Soft halves them.
+- Each placement is one row of `GA_PLACES` in `page/30-gauges.js` and can be removed alone. A canvas is laid over the bar; no markup of the page is edited. Show only: the engine is not touched (test: same world with and without).
+- The top bar's plain cells, its trend wells and the people row carry none (item 740).
+- **The treasury's glass (735).** On Books, in a slot the layout thread keeps for it (`.jglass`), the treasury is a liquid with a surface, as full as the treasury stands against the hoard line. A month that takes in more than it spends pumps from the left, a month that spends more draws from the right, and the surface carries the stroke across and settles. 92 px tall. Without the slot, or with Effects off, nothing is drawn and the slot stays shut.
+- The fire burns only in a works that stands: the plate of the works picked on Build (Forge, Weaving mill, Workshop quarter). A works that makes nothing is dark. A site still being built has none.
+- Not built: a new spark (the map and the rising's window already have theirs).
+- Test `tools/page/gauges.js`. Bench hooks `__strata.gauges()`, `gaugesSet(id, on)`.
+
+**The top bar's trend lines are calmer, on a badge (item 740)**
+
+Ghosthermes, 22 Dec: "the line trends on the topline bar are also too busy, they could use a background badge or something to give them some pop without adding to clutter."
+
+- **Each trend line sits in a small dark well**, so it no longer lies across the cell's sparks.
+- **The line is drawn through five readings at most**, over a faint fill, and ends on a dot at this year. Its colour still says whether the way it went is good for you.
+- **The row of people has the same well.**
+
+**Controls answer the pointer (item 810)**
+
+Raven, 22 Dec: "menu ui elements should slightly react to mouseover. if it already makes a mouseover sound, it should visually react."
+
+- Every button that can be pressed brightens a little and casts a hard 1 px shadow while the pointer rests on it, as a plate lifted toward the light, and so do selects and fold-open headings. The title menu, the settings, the game's menu and every page of the game are covered by one rule (`page/hover.css`).
+- The same answer on keyboard focus.
+- Nothing moves: the answer is a filter over whatever plate or edge the control already wears. No particles and no halo: glow stays kept for heat.
+- What ticks under the pointer is one list (`HOVER_SEL` in `page/20-sound.js`, also `window.strataHover`). A button that cannot be pressed no longer ticks.
+- Test `tools/page/hover.js` rests the pointer on every control that ticks, across the title menu, the settings and the game's pages, and fails on any that does not change, or that shifts the layout.
+
+**Juice: figures that roll and take fresh ink, chips on the pixel grid (items 690 to 698)**
+
+Raven, 4 Dec: "I really want us to flex on the particle physics/animations on the juices and their dynamic tethers to engine determinism"; "uninteresting things shouldn't draw attention to themselves". 22 Dec: Songs of Syx and Victoria "add up to a series of dynamically flashing colors that resembles the appeal of a slot machine. we should incorporate some of that." And of the first pass: "very rough but its the right direction. we don't want it to look too cheap or out of place." So the second pass is in the press's own idiom: a figure that changes is struck again. Nothing runs on a clock of its own: each effect is thrown by a figure the engine moved or an order the player gave, and sized by that change. Under its threshold it throws nothing.
+
+- **Figures roll and take ink.** A figure that jumps rolls to its new value like a numbering stamp; a figure that has moved gives its letters fresh ink, good or bad, that dries back to their colour. No box of colour is filled anywhere.
+- **The year card is a row of reels (695).** Each changed figure starts at last year's value and rolls to this year's, top to bottom, each stopping a beat after the one above; its change shows as it stops.
+- **The treasury (690).** When money moves, its coins sound, the treasury's mark takes the light and cools, and the figure holds a beat and rolls. No chips. A treasury run dry: its cell's frame takes the bad colour once, with the warning sound.
+- **A lever pressed (691).** Raven: "i don't think juice on levers should be particles. it should be a glow or a shake or a rattle". The strip of buttons rattles side to side and dies away, wider and longer the further the lever was turned; the bar of the button now pressed glows gold and cools; the setting takes ink. No particles.
+- **A rising, a war won, a war lost (694).** The window's frame takes the light and cools, its heading takes ink, then a few embers rise from the frame's upper edge for a war won, ash falls across its head for a war lost, embers leave its lower edge for a rising. How many follows the land that changed hands. A war that moved nothing throws nothing.
+- **The map (692, 693).** Strikes, risings, hunger, crisis and a change of order in your own realm light cells of the region in the colour the page already gives them, as many as the region's own figure; a region whose unrest or hunger moved past the line lights a few. A building opening and people drifting light nothing. The cells stand where they are and go out.
+- **Inside the pages (697).** A figure in a block of figures that has moved by two in a hundred since it last took ink takes the ledger's gold and dries. A page just opened inks nothing.
+- **Sounds sized by the change (698).** Coins in, coins out and a lever's ratchet, each in four sizes, written as data like the game's other instruments.
+- **Effects: Full, Soft, Off (696)**, on the View card, kept on the device. Soft is under half of everything. Calm motion counts as Soft. The system's reduced-motion setting stops the rolling and the chips; ink alone answers.
+- Raven's rule, 22 Dec: "particles are for elements that are volatile". Chips now leave only a rising's window and a war's end; the map's cells light only for unrest, hunger, crisis and rupture. Levers, the treasury, buildings and ordinary figures get light, a rattle or ink.
+- What flies is made of the page's stuff: chips of two cells by two on a three-pixel grid, with a lit corner and a shaded one, moving in steps (fifteen a second), leaving a real edge, wearing away a cell at a time and never made fainter.
+- Safe by construction for photosensitive players: ink is on letters, not areas; one figure is struck at most once in 800 ms and no more than eight in any second; it only fades.
+- Show only. No engine call is added, changed or reordered: thirty months with effects on and with them off end in the same world (checked). The canvas is painted only while a chip is alive or a figure rolls (rule 388), takes no clicks and no focus, and never stops the clock.
+- Code: `page/28-juice.js` and `page/juice.css`, nothing else edited but the parts list. It wraps `renderTicker`, `legendBanners`, `risingCard`, `warEndCard`, `showYear`, `viewCard`, `render` and `X.set_lever`. Light, the pointer and day and night are the map thread's (680 to 689).
+- Test: `tools/page/juice.js` (new).
+- Open, logged: 699 a light flash from the map's own pass where an order changes; the world market's `strata:standing` event (PR 87) has no answer here yet.
+
+**513 Icons, second set: goods, classes and levers. 525 What a good is made from and goes into**
+
+- Twenty-nine pixel marks on the 11 by 11 grid: six goods (fuel, ore, cloth, arms, luxuries, data; grain and tools reuse the figures' marks), the ten classes (lords a crown, peasants a hayfork, traders scales, capital a top hat, petty owners a stall, proletariat a cog, unwaged a hearth, commoners heads together, cadre a star, landlords a key) and the levers (Tribute, Retainers, Relief, Wage pressure, Reinvestment, Security, Quotas, Investment, Plan investment, Working hours, Equality, Take, Pace of work).
+- The goods' marks stand wherever a good was shown by a type-face sign: the market's table, the works shop, the product window and the trade view's picker.
+- 525 (asked for in the first comment on the itch page): a good's tooltip now says what it is made from and what it goes into, with the goods in those lines opening their own tooltips. Tools and arms are made from ore and fuel; the tooltips of tools and fuel give what a works draws by method, in the engine's own figures.
+- A third set of twenty-five: the ten questions the laws answer (the working day, association, the vote, schooling, who may own, trade policy, movement of people, the press, faith and the state, the land) and the fifteen buildings. Drawn and tested, not yet placed.
+- For the pages: `goodIcon(g)`, `classIcon(c)`, `leverIcon(name)`, `lawIcon(group)`, `worksIcon(name)` return a mark or nothing; `chainMarks(g)` is a good's chain as one small row of marks. The class and lever marks and the row of marks are drawn and tested but not yet placed on the pages.
+- Test `tools/page/icons.js` (26 checks).
+
+**725 Plates: marks with depth for buildings, goods and classes**
+
+Raven, 22 Dec, on the Build page beside Victoria 3's: "the buildings buttons look a little bare", "i'd like you to aesthetically incorporate the depth and salience of the vic3 icons". Her card the same evening: "Yes, goods and classes next".
+
+- Thirty-three plates: the fifteen buildings, the eight goods and the ten classes. Each is drawn on a 15 by 15 grid in its materials (brick, timber, stone, iron, gold), lit from the upper left, edged in the dark and seated on a framed ground tinted by its kind.
+- Told apart at a glance (her second note, "do another pass to stylize and differentiate the icons"): a building stands in a square frame, a good on a tablet with cut corners, a class on a hung banner with a forked foot; each plate has a ground colour of its own among its kind; shade is laid in dither as the map's views are, a thing throws a shadow on its floor, and the corner nearest the light carries one glint.
+- Drawn from code as the one-ink marks are. Every colour is mixed from the theme's own palette, so a plate changes with all ten packs. The light is worked out from the drawing: a cell open above or to the left is lit, one open below or to the right is in shade.
+- The one-ink marks stay where a mark stands in a line of text or beside a figure (the top row, tooltips, tables).
+- For the pages: `worksPlate(name)`, `goodPlate(g)`, `classPlate(c)` return a plate or nothing. A plate carries its own frame and ground; size it in whole multiples of 19 px. Drawn and tested, placed by the layout pass.
+- Test `tools/page/icons.js` (32 checks).
+
+**726 Fire mouths on the works plates**
+
+- The Forge's plate now stands its anvil over a brick hearth with a dark mouth.
+- `worksPlate(name)` marks where a fuel-burning works has its fire mouth (`data-fire="x y w h"` in the plate's 19 by 19 cells; `strataIcons.fire(name)`): the Forge, the Weaving mill and the Workshop quarter. The firebox effect (items 735 to 739) lays its lit cavity there. The plates themselves are unchanged otherwise.
+
+**741, 742 The plates are painted: character from the start map's hand**
+
+Ghosthermes, 22 Dec: "it's lacking character ... my core influences aren't just victoria 3, but also disco elysium, and songs of syx", and of the start map's grain and hatching, "if it kinda subtly moves is one of my favorite artistic choices".
+
+- 741: the thirty-three plates (buildings, goods, classes) are painted as the start map is. The ground is a wash laid in strokes that run their own way on each plate, thin where the brush ran dry, shifting warm and cool, and it stops raggedly short of the frame so the paper shows. Shade and cast shadows are hatched. The ink line round a thing is whole on its dark side and lost and found on its lit side. The frame is broken as a hand-ruled line is. The drawings keep their solid forms, so a plate still reads at 19 px.
+- 742: a plate boils under the pointer or the keyboard's focus: its ragged edge, lost line and hatching are drawn three ways and stepped through about three times a second. At rest it holds still, and Calm motion in View stops it.
+- Still drawn from code out of the theme's palette, with no chance in it but the plate's own name: a plate is the same on every machine and every visit.
+- Test `tools/page/icons.js` (37 checks).
+
+**The world market as a board (items 710 to 714)**
+
+Ghosthermes, 2026-12-22: "gamify the world market mechanics the way victoria 3 does kinda." First layer: page work on what the engine already reckons. No rule moved; the pinned table is untouched.
+
+- **The world's price stands beside yours (710).** The goods table of the Market page has a World column: every realm's price of the good, weighed by what each asks for. Red where the good is 15 in 100 dearer at home, green where it is cheaper.
+- **Openings (711).** A good at least 15 in 100 dearer on one side of a border that is not open is listed with both prices, the gap, who holds the door (your embargo, your trade law, custom's tolls, their door, a war) and the one choice of yours that bears on it: lift the embargo, the trade law's card, or the state's hand where the world pays more for what you already make. An opening taken waits on the board and answers a year later with the price then and now and what crosses a month, or says the door is still shut.
+- **Standing (712).** For each good: your place among all realms by what you make, your share of the world's, places gained or lost since the year turned, and who is first. Standing is climbed by three rungs, each told once when won and once when lost: first among the realms on your borders, among the first ten of the world, among the first three. A rung won is the year card's line. The page sends a `strata:standing` event for effects.
+- **Who feeds whom (713).** Folded under the board: each good of which a tenth or more of what you use comes from abroad, with the realm most of it comes from, and each realm that takes a tenth or more of a good it uses from you.
+- **The trade's account (714).** Four tiles: what you send out a month, what you bring in, hours of labour that come back for every 100 sent out, and how many goods you hold each rung in.
+
+New read-out `world_market_json` in `crates/web` (reads only). Page code `page/30-market.js`; `STRATA_BENCH.worldMarket()`. Test `tools/page/market.js`. Glossary entry `world market`.
+
+Logged for after Wuliuan, each needing a written design before any engine code: 715 tariffs and aid by good and by direction; 716 trade agreements with one realm; 717 standing pays (a top producer bargains better); 718 dependence as a weapon (an embargo bites by the share of the trade held; unequal exchange drains value); 719 ports and merchant houses (trade capacity as buildings, the merchants' gains as a class income).
+
+**Your reigns, kept across games (item 268)**
+
+Raven, 30 Nov: "would be nice if it mattered somehow across games. potentially achievements.. but that sounds tricky to implement at this stage, and like a potential for wasted work." Revived on 22 Dec under "reincorporate stale ideas". No achievements and no new rule: a reign's own figures are kept once its game is overwritten.
+
+- **A ledger of reigns on the device.** When a game is kept at the month's end, each of its reigns is copied to one list (`strata-reigns`): the realm, who ruled, the years, what the reign is remembered as, its legacy, its aims. A reign is one row for good, so a game loaded and played again writes over its own rows. The list holds the newest 80. It is sent nowhere and is not in the play log.
+- **Your reigns on the title menu.** Under Load game, with the count and the best legacy on the button. The list leads with reigns, worlds, years ruled and the best legacy, then a row a reign, newest first.
+- **Play this world again.** A row opens its world's start card with the same seat picked, to beat the reign or to play the world another way.
+- **Clear the list** asks twice.
+- Page only, no engine change. Built on the title menu of item 559. Test `tools/page/reigns.js`.
+
+**Settings on the title menu (item 700)**
+
+- **Settings, before any world is made.** The title menu has a Settings row between the saves and About. It opens Theme, View and Sound, the same cards the in-game menu has, and the tutorials tick. Back from each returns to Settings, and no world is made while they are open.
+- Page only. Test `tools/page/continue.js`.
+
+**848: a support line at the foot of the title menu**
+
+Raven, 23 Dec: "I'd like the game to offer a fundraising link in its main menu too. but like, super
+subtle text and placement", then "make it a generic support statement, since it'll be on steam
+someday and some players already paid".
+
+- The title menu ends on two words, **Support Strata**, bottom right, under every row and outside
+  them: the smallest and dimmest text on the menu. It lights under the pointer or the keys.
+- It opens the game's own page in a new tab. The words name no shop and no price, so they hold
+  when the game is sold on Steam and for a player who has already paid.
+- The address is one constant, `SUPPORT_URL` in `page/17-cards.js` (today the pay-what-you-want
+  page on itch.io). The game sends nothing; the link is a plain link.
+- A first visit with no game kept goes straight to the start card and does not see it.
+
+Page only. Test: `node tools/page/continue.js` (three new checks).
+
+### Pacing and balance
+
+**A great question always stops the clock; a lesser one cannot lapse unseen (item 561; playtest faults 673, 674)**
+
+Raven, 22 Dec: "some ignored, some time out, but some critical ones won't let you continue time until you choose." The Wuliuan playtest found a bank run passing in a note at speed 5.
+
+- **A great question always stops the clock.** The storyteller's rest no longer lets one wait at the edge.
+- **A lesser question gets at least 20 seconds of real time.** If it would lapse sooner than that at the speed you are running, the clock stops and its window opens. It does not hold the clock: set it aside or press play and it runs out with the year.
+- **The button on the right edge shows for every waiting question**, including one that arrived as a note in the corner. The note now says where it waits.
+- **The top bar in a hungry year.** The change under hunger and unrest stands over their effect, and the people's counted figures sit beside the count, so nothing is cut at the bar's edge. Under 1500 wide the counted figures give way.
+- **Market:** each good's name carries a small row of marks for what it is made from and goes into (item 525, drawn by the icons thread).
+- A lesser question that would lapse within twenty seconds stops the clock only when no rest is owed after an earlier stop; inside a rest it waits at the right edge. A great question always stops it.
+
+**A late treasury has something to buy, and repression has a price (items 571, 574)**
+
+Second pass of the rebalance for play. Both are figures on the balance sheet (`crates/sim/data/balance.txt`); with the old figures the game plays as it did.
+
+- **A wider realm builds more at once (571).** A realm worked two building sites at a time whatever its size, so a realm of thirty regions built at the pace of a realm of one and its treasury piled up behind a queue. It now works two sites, and one more for about every three regions it holds: 3 regions work 3 sites, 9 work 5, 31 work 12 (`sites_base = 2`, `sites_per_region = 0.34`). The Build page's Construction line shows the realm's own number. Other rulers order one building a year and are unchanged, so the table of unplayed worlds is the same byte for byte.
+- **Repression costs money, paid either way (574).** Repressing a cause was free and could be pressed without limit: in one game sent from itch it was pressed 2,026 times, 1,538 of them inside one year. It now costs 6, and 24 more at full strength (`repress_cost_base`, `repress_cost_strength`), from the politics heading, paid whether or not it works, and it is refused when the treasury cannot cover it. The button says its price; "Repress every chapter" says the most it can come to. Buying a leader off costs what it did (10, and 40 more at full strength), now read from the sheet.
+- Recorded games in `tools/page/` replay on the old figures (`recorded-balance.js`).
+- Tests: `repression_is_paid_for_either_way_and_refused_without_the_money` (tests/causes.rs), `a_wider_realm_works_more_sites_at_once` (tests/plant.rs).
+- Still open from the same read: 572 the hunger reading is want against custom, 573 the lords' quiet first twenty years, 542, 575.
+
+**The figure called Hunger is now called Want (item 572)**
+
+The figure is the share of working people living on less than counts as enough here, and under capital "enough" is what a generation has been used to. Late in a rich realm it stood at 98% for decades while nobody starved, and read as a famine the game ignored. Words only: the number and its rules are as they were.
+
+- The figure is labelled **Want** on the top bar, the realm and region pages, the year's card, the alerts, the start card, the map view and its key, and in the glossary. The map view's bands read Provided, Short, In want, Destitute.
+- Hunger stays where bread itself is short: the harvest picture, grain in store, the questions and causes that are about bread, and famine, which is its own event. The glossary entry now says so.
+- No key, class or saved name changed; `hunger` in code and data is as it was.
+- Tests that read the word follow: `tools/page/longplay.js`, `tools/page/firstlook2.js`.
+- Settled by the coordinator as a label that is easy to change back; Ghosthermes may overrule.
+
+**The lords' first twenty years ask as much as anyone's (item 573)**
+
+A realm under the lords that began in peace was asked 0.6 questions a decade in its first twenty years, against 1.4 to 1.9 under the other orders: of its peacetime questions, three wait on trouble (anger, a lean year, a preacher) and only "A fat year" comes to a quiet realm. 28 of 47 games sent from itch began at year 0, under the lords.
+
+- Two questions a quiet, fed realm under the lords now meets, each raised by the region's own state as every question is: **The lord's mill** (bind the villages to grind there, raise a mill free of toll, or leave the querns turning) and **The townsmen ask for a market** (sell the charter, grant it, or keep the market in the lords' hands).
+- Measured on 24 worlds, 100 years: questions a decade in years 1 to 20 went from 0.65 to 1.65 for a ruler who does nothing and 0.56 to 1.54 for one who builds; dull decades from 24% to 9%.
+- In the bite gate the four new options move an outcome by 36 to 65%. The table of unplayed worlds is unchanged.
+- The text passed the voice scanner; it waits on a second review like all new game text.
+
+**Thin options given real margins (item 575)**
+
+Every option must move some outcome by a tenth against leaving it alone. Some forty sat at 10 to 14%, and each time the world shifted (a rebalance, the credit Update, the new world generator) a different handful fell under the line and failed a pull request. The rule of the project is 15%.
+
+- **Thirty-one figures on the balance sheet.** For each thin option, the one effect it is measured by moved from its data file onto the sheet (`@name`) and was raised by a third to a half: twelve laws (Corvee, Combination act, Emergency powers, Four-day week, Staple right, Peace of the realm, One-man management, Papers, State press, Established church, Press licensing, Closed list), nine answers to questions (the plan reserve and the extra shift, the wage cut and the write-off in a glut, the engineers struck off, the quota lowered, the union's seat, the rival shrine, newcomers set to work), three decisions (the virgin lands, new commons, the new lands), the Party's two rates, the Literacy drive's two and the Revival's one, and what a port draws in people.
+- **The apparatuses and the drives can name a sheet figure** (`apparatus.txt`, `drives.txt`, through `balance::number`), as the laws, questions and decisions already could.
+- **Old saves are untouched.** Each figure's old value is in the page's list of what earlier saves replay on, and in the recorded games' list. With the old figures the table of unplayed worlds is the same byte for byte.
+- **Left alone, with the reason.** The pits (Mine, Fuel works) are held to 7.5% until war gives coal and ore more to do, by an earlier decision. Waterworks' rate is stated in its own text. The banks, company law, the trusts, the pace of work, the discount rate and the war strengths belong to the credit Update's own calibration.
+- One test that stood on a single world (`the_rulers_wage_pressure_cuts_the_wage`) now picks a works with room in its wage.
+- `tools/table-pinned.txt` re-pinned: 2 figures outside their bands, as on main.
+
+**The opening, played as a stranger (items 655 to 657)**
+
+Of about thirty sittings sent from itch.io by 22 Dec, twelve never ran the clock and three ran it and left before a year closed. The clock's cue (537), the tutorial (547) and the Victoria frame (550) answer the first. This is what was still there when the opening was played from page load to the end of year one with all of those in.
+
+- **A game starts at a year in 72 seconds (655).** At the starting speed a first year took three minutes, with a line of news every fifteen to twenty seconds and its first alert at 2:50. The half-second day set on 30 Nov is speed 2 now, the 1.2-second day is speed 1, and speed 3 takes the empty place under speed 4: a month in 6 seconds. Speeds 4 and 5 are as they were. The three-seconds day is gone.
+- **No tip opens by itself (656).** A card that shut left the pointer over whatever stood under its button, and a tip opened and locked there, over the map, on the first screen of a first game. A tip waits until the pointer moves.
+- **A tutorial box gives way (657).** A player who pressed nothing kept the second box all year, and the first strike came unexplained behind it. After twelve seconds a box steps aside when another has something on screen to point at. With nothing waiting it stays.
+- Page only, no engine change. Test `tools/page/opening.js`.
+
+**One word for one seat (item 658)**
+
+The start card called the seat offered first "A calm seat, a good place to learn", and the realm's page then opened on a rupture meter reading Tense or Breaking: in seven of ten worlds tried. The card measured hunger, unrest and strain. The meter reads how near the order's sharpest contradiction stands to its limit.
+
+- **The card is never calmer than the meter.** It takes the worse of its own reading and the meter's, by the meter's own bands (`riskLevel` in `page/14-panes.js`).
+- **The seat offered first is calm by both.** The pick in `crates/web/src/lib.rs` asks the engine's `risk` for each capital and keeps to the same bands, so a first game opens on Calm: ten of ten worlds tried. A link or a save that names its seat is untouched. A world opened with no seat named may now offer a different realm first.
+- **No clock while a seat is chosen.** Raven, 22 Dec: "there shouldn't be a clock speed widget when picking your polity!" The play button, the speed bars and "paused" are gone from the start card's screen, and Space and the number keys do nothing there. The date stays: it is the day the reign would begin.
+- **The world's line counts realms.** It read "46 realms" and then counted regions by order, 60 of them. Each realm is counted once, under the order most of its people live by.
+- No engine change. Test `tools/page/calmseat.js`.
+
+**A lost war no longer stops the clock three times in a year (item 760)**
+
+A war being lost sent its news together: the front giving way, the will to fight nearly spent, then the realm gone, three stops inside one year. A pull request failed its page check on it, by the luck of a random world.
+
+- **A year holds two stops.** A year that has stopped twice stops again only for a great question, a reign's end or the realm's. Lesser troubles that would have been a third stop come as a letter at the edge, as they already did inside the storyteller's rest, and open the same card.
+- **One war, one stop a year for its own news.** Its outbreak, a letter from the other camp and the warnings (the war is being lost, the will to fight is nearly spent) share one stop a year, so the war's ending or the realm's has room. A letter from the other camp that does not stop the clock still waits at the edge with its day on it.
+- **A warning that cannot stop is kept, not spent.** "Your will to fight is nearly spent" in a year that has already stopped waits for the year to turn and stops the clock then, if it still holds.
+- Great questions still always stop the clock (item 561): nothing here lets one pass unseen.
+- **The pacing test plays fixed worlds.** `tools/page/pacing-budget.json` names its runs as [era, world]; worlds 108 and 127 from year 160 are lost wars that each stopped the clock three times in one year before this change, and do not after. An ending (a reign's end, the realm gone) cannot be put off, so the test does not count it among a year's two stops. `PACE_RANDOM=1` plays random worlds as before.
+
+**640, 641: a front's pace and the goods on the move**
+
+Raven, 17 Dec 2026, on the war fronts and the map views: they "still don't really move or visually
+indicate gameplay or trends of systems." Items 531 and 532 put the line where the engine has it
+and marked which way each land was going. These two finish that direction.
+
+**640 How fast a line is going**
+
+The one arrow at the middle of a moved line, longer the further it stood from the border, is gone:
+the crossed ground already says where the line stands. The arrows now read the line's change over
+the last three months. Heads stand along the line pointing the way it has been moving, one to
+three deep by how fast, in the ink of the side advancing. A line that has not moved carries none,
+and a line pushed deep that is now being rolled back points the way it is going.
+
+**641 The goods on the move**
+
+In the trade view, marks in the good's ink travel along every ray from the seat that sold to the
+seat that bought, larger on a lane that carried more. They run on the caravans' clock: they move
+while the game's clock runs and stand still when it is paused. The fixed head on each ray stays
+only where motion is turned off.
+
+Page only. Test: `tools/page/moves.js`.
+
+- A question's answers say what they do in words and figures where they printed the engine's code: a trust's corner reads "concentration 62% to 37%: the cartel ends", a craft union "the gap among the proletariat ×2.1 to ×1.7" (playtest 666).
+- A bank run is always asked. An answer given once no longer stands for later runs, and Carry the bank on the treasury shows what the run comes to where it read "free" (667: it paid 455 unasked three years on).
+- A warning stops the clock when the realm owes seven tenths of what the lenders allow, and Build marks in red when the orders on the books need more than the realm may borrow (668: a default came with only a chronicle line).
+- The Central bank can be won. Capital holds six tenths of the clout under its own order and blocked the bill on every seat tried, however it was pushed. For 10 years after a bank run breaks in a realm, capital reads the bank laws as the works that were called in do: for the state's bank, against the houses. Pushed in those years the bill passes in 3 to 8. Rule that decided: Victoria 3, a law the ruling interest blocks passes when events move that interest; here the event is the run (669).
+- Want no longer reads below zero after several answers that cheapen bread (670).
+- The page shows no works' debt in a region capital does not rule (671). Writing the debt off in the engine was measured and left for later: the Directorate then holds 67 in 100 of the late map on the unplayed table, from 50.
+- Books: the line "At this pace the treasury runs dry within the year" is drawn in red, where it printed its tag (672).
+- The forecast strips on a levers page show one "as now" figure, rolled once, where two strips disagreed with the clock running (676).
+- The two questions of a class split by its own wealth are asked by the gap itself (labour past ×1.9 with organisation past a quarter; the middle class past ×3.2). By the old test they held in 1 and 7 capitalist region-years in 100 and a playtest of 330 capitalist years met neither; now about 10 and 14. Charter the craft unions adds 9 in 100 to tools, from 6 (bite 19%).
+- The unplayed table is re-pinned: one figure outside its band (early capital's hunger, as before).
+
+- "Turn them back" (Arrivals at the gates) no longer ends a war. Its effect shared the name `turn` with the answer to the front turning, so the seat read it as "peace at any price": in a war it conceded on the enemy's terms, and it never sent anyone back. The newcomers' effect is `sendback` now, the card says "8 in every ten who came from abroad this year sent back", and a test holds every effect name to one reader (item 840).
+- A bill's card and its pin tell one story. The card reckoned a paid push as lasting for ever (it lasts a year, at the reach of the ruling class's clout) and left out the leagues that defend a threatened law, so it could say "moving 26 a year, about 4 years to pass" over a bill sliding to defeat; the pin hid anything below 0%. Both read the engine's pace now: "moving 25 a year for 7 more months, then 1", "defeated in about 4 years unless pushed", and the pin shows "−12% ↓" (item 842).
+- A province of your realm that lives under another order is no longer called "no longer yours". It is still in the realm and can still rise against you; the looking-back line says "still in your realm, under another order. Your laws do not run there." (item 841; the Realm page's provinces box, item 545, lists such provinces).
+- Second review of the lines added with items 545 and 840 to 842: the provinces badge reads "90% of the people outside your laws"; a pushed bill says "then 1 a year", and a bill gaining too little to pass in a reign says "too slow to pass unless pushed".
+
+### The world map
+
+**768: generator 6, the ground reshaped**
+
+Raven asked why the terrain still looked wrong, saw the diagnosis and two rounds of pictures, and
+approved generator 6 on 22 December. New worlds come from it. A saved game keeps the generator it
+was made on, as always: generators 1 to 5 are frozen and still build their maps bit for bit.
+
+What was wrong on generator 5, measured over six worlds:
+
+- Ranges were ruled walls a tile wide along the plates' edges, often two side by side, with a
+  combed stripe where the plates' meeting was read tile by tile off a stepped line.
+- Between 38% and 83% of the land was one plain under a kilometre.
+- Continents were one pass of blobs, and often read as a letter Z.
+- Rivers ran in ruled diagonals over even slopes.
+- Land ran over the map's four fold points and showed there as stars.
+
+What generator 6 does:
+
+- A range stands off the plate's edge on a bent line, three to six tiles wide, and its height
+  swells and falls along its length. The plates' meeting is smoothed along the edge first.
+- Plates grow over eight neighbours at an uneven pace, so their edges wander.
+- Continents are made in passes: cores gathered in clusters and welded, bent by three warps of
+  falling size, torn by rifts, given peninsulas (half of them broken into island chains) and
+  frayed at the margin down to the tile.
+- Old worn belts and broad swells stand in the interiors.
+- Flat ground drains by a small jitter, so rivers on a plain no longer run in parallel.
+- Land keeps off the four fold points.
+
+Kept the same: 660 tiles wide, sixty regions, the climate, the biomes, the rocks and deposits.
+The regions' fertility, minerals and ruins are held at generator 5's means (`K6_FERT`, `K6_MIN`,
+`K6_RUINS`, measured over twenty worlds by `groundcal`), so the economy reads the new land in the
+old units. A world has about 65 lakes, where generator 5 had about 120.
+
+Cost: a world takes about 0.4 s longer to make natively (1.2 s to 1.6 s for one try).
+
+Tests: `tests/generator.rs` freezes generator 6 by its print and holds it to its promises (sixty
+regions, seats inside them, under 1% land by the folds, one-tile spikes in the high ground under
+half of generator 5's, coasts off the plates' edges). `examples/terraindump.rs` writes a world's
+height, biomes and plates as pictures, for the next look at the terrain.
+
+Not changed: the projection's own stretch along the rays from a face's middle to its corners.
+That is the map's shape, approved at gate A, and saves and shaders rest on it.
+
+The balance table is re-pinned on generator 6 (`tools/table-pinned.txt`): 2 figures outside their
+bands, where main had 1. The capitalists' hunger in the first eighty years was out before and
+still is (0.01); new is the count of changes of ruling order in the first eighty years, 42 a
+century per 24 regions against a band that ends at 40. One test written around a single world
+(`tests/politics.rs`, the towns' weight on a bill) is restated.
+
+The bite gate on the new worlds: two options fell just under their line, the Port (hunger moved
+by 9%, needs 10%) and Toleration under capital (the army by 9%). A port now draws people 0.045 a
+level where it drew 0.035 (`works.rs`), which reads 11% for the Port and, the histories having
+moved with it, 13% for Toleration. Both margins are thin; giving such options real margins is
+item 575. The table above was re-pinned after this change: still 2 figures out, the changes of
+ruling order now 41.
+
+Two more tests written around one world are restated after the port's change: a wide realm's
+building sites are judged at the seat of the widest realm under capital (`tests/plant.rs`), and
+the anti-trust act's cap is read with the figure measured on the new worlds (`triangles.rs`).
+
+**680 to 682: light on the map**
+
+Raven, 22 Dec 2026: Songs of Syx "has the mouse pointer cause a dynamic light", and its day and
+night give "very visually interesting cheap shader lighting". We should take some of that. The
+map already had a night and a lit sea; these three items make the light worth watching.
+
+**680 A lantern under the pointer**
+
+A soft light follows the pointer over the map. By day it lifts the ground a little and picks out
+the slopes that face it; by night it pushes the dark back and warms the ground, and catches the
+wave faces at sea. It is stepped and dithered like the rest of the pass. It is drawn only when the
+pointer moves. View has a row to turn it off, and calm motion turns it off too.
+
+**681 Lamplight**
+
+The night is now laid by the light pass, so light can push it back. Each town on the dark side
+stands in a pool of lamplight as wide as its houses are many; the seat's is wider and brighter by
+its tools a head. Mines and fuel works keep a fire. A hungry region's pools dim as its lights
+thin. Shore lamps glint on the dark water. Ruins keep none.
+
+**682 Slopes lit by the sun**
+
+The land takes the sun on its slopes: lit on the side that faces it, shaded behind, in fine
+dithered steps. The shading turns through the day, long at dawn and dusk and almost gone at noon. Ranges
+and valleys read as bodies at every zoom.
+
+The pass now finds each block's tile itself from three small textures (the ground's material, its
+slope, and the night's lamps), so moving the view sends nothing new to the graphics card. Without
+WebGL the night is drawn as before.
+
+Page only. Test: `tools/page/night.js`.
+
+**683 to 685: the land's edges, the seasons, the weather**
+
+**683 Kinds of land meet in ragged lines**
+
+Up close each tile was one flat square, so forest met steppe along a ruled staircase and a plain
+read as a board. Now a tile's edge takes the colour of the land next door in patches, so two kinds
+of ground meet in a ragged line and one kind is mottled. Terrain view only.
+
+**684 Seasons**
+
+Raven, 22 Dec 2026, on the night pictures: "oh! seasons!" The land now shows the month. Snow comes
+down from the cold ends and the heights in winter and sea ice spreads; spring greens the forest
+and the grass; a dry late summer turns steppe and savanna to straw; leaves turn in autumn. South
+of the equator all of it falls six months later. It is drawn from the engine's own climate, each
+tile's mean and its warmest and coldest months, and no rule reads it. The shown season follows
+the calendar smoothly: a slow clock shows every season in full, and at the fastest speed the land
+breathes softly about the year's mean and does not flash. The surf shows again at night, dimmer.
+
+**685 Weather**
+
+Raven, same day: "and more beautiful weather". The engine's storms were painted a flat tile each.
+They are now handed to the light pass and drawn as cloud in three steps, a shaded skirt, a body
+and a lit top, with a grain that drifts while the clock runs; rain slants under the thick of it,
+dust blows in streaks, and a blizzard drives snow. Clouds darken with the night. Where and when a
+storm stands is still the engine's alone, and the fast speeds still leave the storms out.
+
+The engine's web layer sends one more read-only ground layer (10: half the spread between a tile's
+warmest and coldest month). Tests: `tools/page/seasons.js`, `tools/page/weather.js`,
+`tools/page/night.js`.
+
+**686: the start map is an atlas plate**
+
+Ghosthermes, 22 Dec 2026: "since the pick a country map is mostly surface level, maybe we can
+optimize it on the one hand; and on the other hand, we can deeply beautify it since it is a
+still, not a living sim image."
+
+Before a game the map is now one still sheet. The land is shaded by its slopes, lit from the
+upper left. The coast is inked, with depth lines standing off it at widening gaps, in the lakes
+too. Each realm is washed in its order's colour (the wash over terrain chosen on 15 Dec, kept and
+deepened): heavier in a band along the realm's edge and inked dark at the border, as a
+hand-coloured map is. Lines between one realm's regions are dotted. Rivers are thin lines. Seas,
+lakes and rivers are lettered in italics. The realm picked keeps its bright outline, and the
+realm under the pointer now lights up as well.
+
+Ghosthermes on the first plate: "it's lacking character ... my core influences aren't just
+victoria 3, but also disco elysium, and songs of syx". So the sheet is painted and not ruled.
+Its lines waver as a hand does. Each realm's wash lies in brush strokes that run their own way,
+thin where the brush ran dry, shifting warm and cool. Shaded slopes are hatched. The sea is laid
+in banded strokes. All of it is set in the game's coarse pixels with its ordered dither, and the
+paint stops raggedly short of the sheet's edge.
+
+Ghosthermes: "since the polities arent identical to each other even when the same mode, we can
+visually indicate that in myriad ways, mostly sublte". Each realm is painted by its own figures.
+Its culture sets which way the strokes run and their kind, so kin are brushed alike. Hunger thins
+the paint until the ground shows. Unrest makes the hand nervous: short strokes, scratched. Tools
+a head lay the paint thick with a fine regular stipple in it.
+
+Ghosthermes on the grain and hatching: "if it kinda subtly moves is one of my favorite artistic
+choices". The sheet boils slowly, under three times a second: the fine waver of the lines, the
+hatching and the grain are drawn afresh, and nothing else moves. Her word sets this sheet apart
+from the rule that an open page holds still. Calm motion in View stops it.
+
+It is cheaper. The sheet is painted when the view, the pick or the realm under the pointer changes, and for
+the boil, in coarse pixels that are a quarter of the work. No ground squares are built before a game, and the
+night and the light pass wait for the game to begin. The game's own map is the living one, as it
+was. Without a graphics card the old wash is drawn.
+
+Test: `tools/page/plate.js`.
+
+**687: two of the plate's marks on the game map**
+
+Ghosthermes, 22 Dec 2026: "maybe some low compute cost beautification can pass onto main map
+gameplay too".
+
+Two marks from the start map's plate now show in play, both drawn from the land alone. Faint
+dotted lines stand off every coast at widening gaps, in the lakes too; they belong to the map,
+so they hold still while the swell moves over them, and they dim at night. Steep faces turned
+from the sun are hatched, and the hatching turns with the sun through the day.
+
+Cost: the coast's distance rides in a spare channel of the slope texture, found once a world.
+One painting of the light took 8.1 ms before and 8.3 ms after on a machine with no graphics
+card, which is inside the measure's own scatter of about a millisecond.
+
+**688: the map's hatching, calmed**
+
+Ghosthermes, 22 Dec 2026: "I like the map character a lot now. but I think the animation speed
+on the cross hatch ambience should be slowed. it gets a little distracting when moving the
+camera, or while zoomed out."
+
+On the start map the boil now comes once in 1.3 seconds, where it came nearly three times a
+second. The hatching shifts only every fourth boil, and the scratches of an unquiet realm hold
+still. Nothing boils while the view moves or for a second and a half after, and seen from far
+off the sheet does not boil at all.
+
+On both maps the dither, hatching, stipple and grain are now counted from the land and not from
+the screen, so they ride with the map when the camera moves. Before, they stood still on the
+screen while the land slid under them, which read as a crawl. Seen from far off the hatching,
+the scratches and the stipple fade out, and the depth lines off the coast read a little clearer.
+
+**689: fine detail at the closest zoom**
+
+Ghosthermes, 22 Dec 2026: "increase the fine detail on the zoomed in views. the shaders
+especially. maybe little misc diverse nature elements, that would mainly only be visible on the
+zoomed in max." And: "some pixel effects get too big on the zoomed in max".
+
+What grew too big: a tile's marks were sixteen squares however large the tile was drawn, so at
+the closest zoom the ground was a board of eight-pixel squares, and the sea was a few large soft
+shapes. Close in, each of those squares is now split in four again: finer leaf shadow in the
+woods, blades in the grass, and a finer ragged line where two kinds of land meet. The sea
+carries a fine chop on its swell there, and the start map's brushwork shows its bristles.
+
+At the two closest steps each land tile also carries a few small things of its kind of ground:
+broad trees or firs in the woods, bushes, grass tufts and the odd flower on the grassland,
+stones and scree on the heights, a thorn or a stone in the desert, reeds and standing water in
+the marsh. Which and where come from the tile itself, so they never move, and their colours are
+the tile's own, darker and lighter. They are drawn into the ground's kept squares, so a frame
+costs what it did: a square took 1.4 ms to make before and 1.5 ms after, and a painting of the
+light is unchanged inside its scatter.
+
+**730: people and vehicles at a believable scale**
+
+Raven, 22 Dec 2026, on the preview: "i don't like the presentation implementation of the pops and
+vehicles on screen. i love the concept, but they are too large in scale for their representation
+on the map, even if we're not shooting for 1:1, it doesnt have verisimilitude yet. and i'd like
+it to."
+
+A cart was drawn at the buildings' own unit, so it stood as large as a works, and a walker stood as
+tall as a town. People crossing the sea stood on the water.
+
+What a mover is drawn as now follows the zoom, and it is always smaller than the buildings.
+
+- Far out there is no single cart or person. A caravan is a few grains moving along the road.
+- Nearer, a caravan is a file of small wagons, one wagon for every load it carries, five at most.
+  A busy road is a long file, not a large cart. People are a knot of small figures.
+- At the closest zoom each is drawn as a thing, at half the buildings' unit.
+- Each keeps to the road's line and casts a small shadow. By night the leader carries a lamp. A
+  ship leaves a wake. People crossing open water are a boat's load.
+
+Nothing about how many move has changed: every caravan and every walker still stands for the
+same goods and people the engine counted. Not done here: slower going uphill or in snow.
+
+Page only (`page/19-living.js`). Tests: `tools/page/trade.js`, `tools/page/migration.js`.
+
+**731: dragging the map no longer speeds up the people and vehicles**
+
+Raven, 22 Dec 2026: "there's a visual bug thats been around for ages in strata where if you move
+the map around, while it is moving, the pops and vehicles on screen move in increased speed".
+
+A move of the view asks the moving layer to be drawn again at once by clearing the mark of when
+it was last drawn. The movers' clock read that same mark, so it took every frame drawn under a
+drag for a fifth of a second and ran at about twice its pace (measured: 1.00 at rest, 1.88 under
+a drag). The sparks of a battle aged one step a frame, so under a drag they burned out about three
+times as fast.
+
+The clock and the sparks now keep their own mark of when they last moved and read the time that
+passed. Measured after: 1.00 at rest, 1.00 under a drag. The sea, the weather and the figure
+windows already read elapsed time.
+
+Page only (`page/10-map.js`). Test: `tools/page/moves.js`.
+
+**732 Towns stand in rows with lanes, and nothing built is drawn through its neighbour**
+
+Raven, 22 Dec: "you see how the buildings kinda clump together and z fight? make them play nicer isometrically".
+
+- **Cause.** A town's pictures stood on a lattice whose cells were smaller than the pictures: a house is a cell and a third wide, a works two and two thirds. Neighbours shared ground, so each was drawn over part of the next. Towns were also drawn whole one after another, and the mines and fuel works after all of them, whatever stood in front.
+- **Ground of its own.** Every picture now takes ground as wide and as deep as it is drawn. A town is rows of buildings along the pictures' own near edge, a lane between neighbours and a lane between rows, on trodden ground. Measured in four worlds (7, 3, 11, 4469) at six sizes: no two built pictures share ground.
+- **One order.** Every town's pictures and the works out on the land are drawn in one pass from the back of the screen to the front. A cart passing behind a mine is now covered by it, as it was by a town.
+- **Whose ground.** Raven, on the first pictures: "its a lot better spaced out like that, but if you look close, two buildings are still fighting on the left side, in that town". That pair was a realm's work sign (the see-through factory of a work ordered built) drawn on its own layer over the town at its tile. Two towns of neighbouring regions a tile or two apart, and a mine beside a town, clashed the same way, each laid out as if alone. Now the signs, the works on the land and every town are laid out together on one sheet, in the pixels they are drawn with: signs first, then mines, then the seats' towns, then the rest. A picture whose ground is taken, or within half a lane of ground that is, leaves that place empty and takes the next of its town's. Closest zoom, world 7: 253 places passed over that way.
+- **Nothing jumps under a drag or as a town grows.** A row fills from its middle outward and the rows fill in turn: the seat's mark in the middle, the works round it, the houses last, so a town that gains a house adds one at its edge. The sheet is made once for a frame of the engine at a zoom, whatever part of the map is in view. Across zooms a town keeps its rows; where two towns contend for ground, which place is passed over can differ from one zoom to the next.
+- **What stands beside a town** (the banner, the picket line, the debate's benches, the floating figures, the seat's mark and the town's name) reads how far that town reaches and keeps clear of it.
+- Not in this change: banners, pickets and people are still drawn on their own layers over the buildings; they stand clear of a town but do not pass behind it (item 733). The sheet is the flat map's: on the globe a town far from the middle is drawn closer to its neighbour than the sheet has it. Towns either side of the map's east-west seam are not compared.
+
+Page only (`page/19-living.js`, three lines of `page/10-map.js`). Test: `tools/page/blocks.js`.
+
+**743 and 744: the works on the land, their size and their lamps**
+
+**743 A works no larger than the town beside it**
+
+At the middle zooms a town is one block, and a mine or a fuel works out on the land was drawn at
+the same unit, so one works stood as large as the town it served. They are now drawn a step
+smaller than a town's blocks at every zoom, as the carts and walkers were scaled down beside the
+buildings. A town's own works, on its lattice, are as they were.
+
+**744 Lamps on the works at night**
+
+On the night side the mines and fuel works stood as dark blocks, and the works you build (the
+granary, the port, the fort and the rest) stayed bone white. Now a mine shows a lamp at its shed
+and one on the headframe, a fuel works one at its shed and one on the stack. A built work dims
+as the houses do and keeps one lamp burning; a work still going up has none.
+
+The pictures are made once and kept, so the frame costs what it did.
+
+### The globe
+
+**428: the globe and the other projections, where a player looks for them**
+
+Ghosthermes, 22 Dec: "there's no map projection/globe options in view even tho they're advertised.
+Let's develop that in, rather than strike it out".
+
+The globe, the plain rectangle and the Mercator were built (0.144, `page/24-projection.js`), but
+the View card left their row out whenever no world stood behind it, and the title menu's Settings
+(item 700) opens View before any world is made. A returning player met a View card with no word
+of them.
+
+- The Projection row is the first thing on the View card, always. Picked with no world made, the
+  choice is kept on the device and the game opens in it. An old save's flat map greys the row and
+  says why.
+- The map's own list of views (the button under the map) opens with the same four choices, so the
+  shape of the world can be changed without leaving the map.
+- The row's long paragraph is folded under "What each one does".
+
+Checked by eye on the globe, the rectangle and the Mercator, by day and by night: the light pass,
+lamplight, snow, hatched slopes and coast lines of items 680 to 687 are drawn in each.
+
+Test: `node tools/page/view.js` (the list of views, and the title menu's Settings through to a
+continued game that opens as a globe).
+
+**745: a sky behind the globe**
+
+Ghosthermes, 22 Dec 2026: "the space background is black in globe view! excellent chance for some
+stylistic flair! pixel graphic cosmos! nebulae, meteora, comets, in an almost late victorian
+spectacular vision of space, dense with myriad subtle detail; but kinda leaning into the game
+theme's texture too". Then: "does space dynamically react to moving the globe around? multiple
+phasing colors and shapes?" And: "doing extensive fading layering of the cross hatch pixel effect
+will look fantastic in space".
+
+The globe now stands in an engraved sky, drawn in the theme's own inks and in fat pixels: a river
+of small stars with dark rifts, clouds of light, rayed stars, tight star swarms, a spiral cloud,
+two comets with drawn fan tails, showers of meteors, a ringed planet, a horned moon, dotted
+figures from bright star to bright star, and the dotted circles of a star chart. Which and where
+come from the world's seed, so a world keeps its sky.
+
+Tone is built the way an engraver builds it, ink or no ink: one set of lines, a closer set, then
+sets laid across them at other angles, each fading in raggedly as a cloud thickens. Faint
+hatching comes and goes across the dark ground too.
+
+The sky answers the hand. It lies in four sheets at four depths, and turning the globe slides
+them at different rates: the far stars least, the comets and planets most. The clouds' first
+lines and their crossing lines lie on different sheets, so the patterns pass through each other,
+and each cloud's three inks are laid a little out of register and drift apart and back with the
+turn. All of it follows the turn only: when the globe rests, the sky rests.
+
+One thing moves by itself: now and then a star falls outside the globe and is gone in about a
+second. Calm motion, Effects off and a system set to less motion all stop it, and in calm motion
+the sky turns as one sheet.
+
+The globe draws back a little further than it did (its smallest size is 0.38 of the map's short
+side, was 0.46), so more of the sky shows. The two flat projections keep their plain ground.
+
+Cost: the sheets are drawn once for a world and a theme (about half a second on the test
+machine's software renderer) and kept as four textures. A frame of the turning globe takes about
+5 ms there. Test: `tools/page/sky.js`.
+
+**746: the start map's lines are the world's meridians**
+
+Ghosthermes, 22 Dec 2026: "I wonder why the imposed meridians on the 2d authagraph map don't
+become globe meridians on the globe. they are misaligned".
+
+They were not meridians. The start map (item 686) carried a square grid ruled on the unfolded
+sheet every thirty tiles, with no tie to the sphere, so on the globe it bent into shapes of its
+own. Each point of the sheet now reads where it stands on the sphere, and the lines are the
+world's meridians and parallels, every fifteen degrees. On the flat map they bend as the
+unfolding bends them; on the globe they run true and meet toward the poles.
+
+**747: the planet shaded by layered hatching**
+
+Ghosthermes, 22 Dec 2026: "doing extensive fading layering of the cross hatch pixel effect will
+look fantastic in space and perhaps on the planet too".
+
+Three kinds of shade on the map are now built the way the sky's clouds are: a first set of drawn
+lines, a second laid across it, a third level, each fading in through the dither as the tone
+deepens.
+
+- The globe's edge falls into hatched shade, so the world reads as a ball. The shade belongs to
+  the ball and not the land: it stays where it is while the world turns under it.
+- The deep sea darkens by layers of lines as the water deepens.
+- The night is hatched over land and sea, and thins to nothing where a lamp or the lantern reaches.
+
+None of it moves by itself. The sea's and the night's lines are counted from the land, so they
+ride with the map when the view moves, and they fade out when the map is drawn small, as the
+slope hatching does (item 688).
+
+**748: a corona round the globe**
+
+Ghosthermes, 22 Dec 2026: "can we make a simple pixel shader for atmospheric lensing? like the
+halo of earth? a little corona of aether? stylistic not realistic." And: "like pollenated fire".
+
+The globe wears a warm halo. It hugs the rim in stepped, dithered bands, gold near the planet
+and orange further out, licks out unevenly round it, and is brighter on the side that faces the
+sun (the upper left when the night is off). Golden motes break off it and drift slowly outward.
+The stars just behind the rim stand pushed a little outward, as air bends them, and a thin lit
+line of air lies inside the rim on the sun's side.
+
+It moves in quarter-second steps and no faster, and it holds still in calm motion, with Effects
+off, and where the system asks for less motion. It costs a handful of sums on the sky's pixels
+only, in the pass that already draws them.
+
+Ghosthermes, the same evening: "you could add settings options for the corona, and then come up
+with 3 more versions. one subtler, one more extreme, and one ridiculously aetherial and extreme."
+The View page has a row for it, beside the projections: Off, Faint, As made (the one above, and
+the default), and Blazing, which reaches more than twice as far and throws more motes. The choice
+is kept on the device with the other View settings. A fifth, the Aether, came after (item 750).
+
+**749: ice, snow and the day line on the far map**
+
+Four faults in how the far map was drawn, found by the terrain thread while it looked into the
+terrain itself. They stand whichever way the terrain goes.
+
+- Sea ice was one flat grey sheet with a hard rim, and read as a lens on the far map. Its edge
+  now breaks into floes with dark leads of open water between them, thinning to open sea within
+  two tiles, and the pack behind is drifted in bands, with pressure ridges and the odd lead.
+- The ice sheet on land was one flat pale tone. It is drifted in long bands now, lighter on
+  their crests and blue in their hollows, with a few crevasses.
+- Far out, the warm band along the line between day and night read as a brown stain across the
+  sea. It fades as the map is drawn small and is as it was close in.
+- The season's snow lay by a hard line and showed as strips. It lies deeper on the faces turned
+  from the sun and thinner on those toward it, and gives out in three ragged steps: cover,
+  patches, a dusting.
+
+Not changed: the pale band of the high ground along a range is the land's own colour there, not
+snow, and is left for the terrain work.
+
+Cost: the light pass at the furthest zoom, where sea and ice fill the view, went from about 17 ms
+to about 19.5 ms a painting on a software renderer. The floes' edge is read from a distance kept
+in the slope texture's spare channel, found once a world.
+
+**750: the Aether, a fifth corona**
+
+The Globe's corona row on the View page gains a fifth choice, Aether, beyond Blazing. Raven asked
+for the furthest setting to be "dynamic corona radiata", "like the colors of an event horizon,
+mixed with art nouveau". Of a first drawing they said it did not merge into the planet's halo,
+looked "too static" and "more like hair than corona radiata", and: "i wanted it to actually be a
+simple physical sim, the ejecta being plasma strands not particles."
+
+- The plasma is simulated, not drawn. Every streamer and arch is a chain of points. Each point is
+  pulled toward its place in the structure's resting shape, strongly at the feet and weakly far
+  out, keeps its distance from its neighbours, and is pushed by a slow wind that swirls and
+  blows outward.
+- Broad streamers stand out from the rim and taper away; arches stand with both feet in the
+  planet's air. The glow is combed into fine rays, dense at the base and dissolving outward.
+- It is one field with the planet's halo: the air's glow and the plasma are summed before the
+  bands are cut, so one runs into the other with no gap. White gold at the rim, through amber
+  and deep red into the dark.
+- The plasma is shown as clouds of fine pixels, not filled shapes (Raven: "get those chunky
+  shapes to be expressed as pseudo particle pixel plasma clouds"). The field is the chance that
+  a pixel is alight: nearly all of them at the cores, white-hot, thinning to a scatter of red
+  ones at the edges. The pixels sit on two grids that slide outward at two speeds.
+- Now and then a streamer or a ribbon flushes into the theme's nebula colours as it goes out
+  (Raven: "a little more color flair occasionally, like the cosmos or the ui theme").
+- An arch swells as it ages. A ripe one tears a foot free, whips, lets go with the other and is
+  carried off as a ribbon that stretches thin and fades over about five seconds; a new arch
+  grows elsewhere. About one tears every ten seconds.
+- It runs twenty-four steps a second while it shows. Under calm motion, with Effects off, and
+  for reduced motion it holds still. The default stays As made.
+
+Cost: with the Aether on, the globe's pass paints in about 10 ms on a software renderer (about
+5 ms with the other settings); a step of the simulation takes about 0.1 ms.
+
+**766: names on the globe stand as flat signposts**
+
+Ghosthermes, 22 Dec: "theres odd map text distortion on globe mode. find a fix, perhaps making
+the labels 2d signposts or something".
+
+On a projected map (the globe, the plain rectangle, the Mercator) a name was lettered on the flat
+plane and then bent by the projection with everything else. It was drawn through the inverse of
+the bend at its middle, which holds for a mark a few pixels wide and not for a word: the ends of
+a long name curled over the sphere, and names on the far rim smeared.
+
+- Realm, land, sea, range, lake, river and region names are now lettered flat on the screen, over
+  the projected map, each pinned to its own place on the world (`pjSign`, `pjSigns` in
+  `page/24-projection.js`, canvas `#projsign`).
+- On the globe no name shows from the far side, a name fades as it nears the rim, and one whose
+  end would hang past the edge is left out.
+- No name stands on another. The order is the play map's: your realm, the larger realms, the
+  waters, the regions. Your own realm is always named.
+- The play map's own projection is untouched.
+
+Test: `node tools/page/view.js`. Pictures: names-before-globe.png and names-after-*.png.
+
+**767: the globe no longer flickers as it turns**
+
+Ghosthermes, 22 Dec: "oh the globe rotation flickers so badly! the warp wrap ripples!"
+
+Measured on a slow turn, frame by frame. Under the globe the flat map is drawn into a box that
+followed the turning world tile by tile, so every frame the whole map was redrawn at a new
+fraction of a pixel. A tile about 2.4 pixels wide fell on other pixels each frame, and the
+ground's grain, hatching and coast lines crawled. For one frame after each move the globe also
+read the layers at their new place while they still held the old drawing, which is the flash.
+
+- The box under a projected map moves in steps of 16 tiles and a tile's width is a whole number
+  of sixteenths of a pixel (`PJ_STEP`, `pjView`). A tile is drawn on the same pixels wherever the
+  box stands, and most frames of a turn move nothing.
+- When the box does move, the globe keeps its last picture until the layers are drawn for the new
+  box (`PJ.stale`, `pjFrame`).
+
+On the same world and the same drag, old build against new (software renderer, 25 frames a
+second): change from frame to frame beyond the turn itself fell from 2.4 to 1.2 grey levels, and
+the largest jump in a frame's overall brightness from 2.5 to 0.6. Clips: turn-before.mp4,
+turn-after.mp4 (a slow turn, then a fast one).
+
+- Toward the globe's rim, where a screen pixel covers several of the flat map's, the ground and
+  the light are read from a smaller averaged copy (mipmaps on layers 0 and 1, `PJ_FS2`). At the
+  middle the nearest pixel is still read, so the pixels stay sharp. Lines, marks and names are
+  untouched.
+
+With the sky drawn and the smaller globe (main 36fabe7 against this), same world and drag: the
+worst tenth of frames changed by 13.0 grey levels before and 5.1 after; the mean 2.8 and 2.0.
+Clips: turn-sky-before.mp4, turn-sky-after.mp4. Measured on the software renderer.
+
+Test: `node tools/page/view.js`.
+
+**843: a turning globe draws nothing again until it rests**
+
+Ghosthermes, 22 Dec, on the preview with 767 in it: "map rotation in 0.155.0 or the latest
+preview is still very fucky on globe view, even zoomed in. up and down."
+
+767 stopped the flat map under the globe from shifting by fractions of a pixel. It still drew
+every layer of that map again on every step of a turn and sent each to the graphics card (two
+full pictures a step, up to 4,096 pixels a side), and a turn north or south moved the map's box
+every three or four steps: each move a wait for the new drawing and then a leap.
+
+- The box is cut with room to spare (`PJ_ROOM`, 15% of its span on each side, never so much that
+  the map must be drawn coarser) and kept for as long as what the screen shows lies inside it
+  (`PJ.keep`, `pjView`).
+- While the box is kept a turn draws nothing and sends nothing: the card reads the same map at
+  the new angle. Measured over thirty steps of a drag, up, down and sideways at two zooms:
+  layers sent 60 before, 0 or 1 now; box moves 0.
+- The layers are drawn once more when the turning has rested for `PJ_REST` frames (`pjFrame`),
+  which sets towns, armies and marks upright for the new angle. During a turn they lean slightly.
+
+Not measured here: frames a second. This container has no graphics card and spends its time in
+the projection's own pass, which a real card does at once. The verdict is Ghosthermes's.
+
+Test: `node tools/page/view.js`.
+
+**Two more loads found on the way**
+
+Counting what is sent to the card layer by layer (`STRATA_BENCH.proj().sent`) showed two things
+that never stopped on a projected map:
+
+- The effects layer (sparks, caravans) was painted and sent about twenty times a second even
+  when it was empty and the game paused. It is now left alone when nothing on it has changed,
+  with or without caravans, and waits through a turn (`sparkFrame`).
+- The pointer's light repainted the light pass, and sent it, on every move of the mouse during a
+  drag. On a projected map being turned it now waits for the rest (`lanternMove`).
+
+Over ten steps of a drag the four layers were sent 0, 11, 0 and 33 times; now 0, 2, 0 and 1.
+Standing still, the effects layer went from about seventeen sends a second to none.
+
+**844: a long turn of the globe no longer flickers**
+
+Ghosthermes, 23 Dec, on the preview with 843 in it: "the globe still extreme flickers if you move
+it for more than like a couple seconds with wasd. it flickers on mouse drag too". And: "it is
+getting better however".
+
+A long turn was run here frame by frame, on held keys and on a drag, and four faults were counted.
+
+1. The box ran out far too often. 843 kept the flat map's box under the globe for as long as the
+   screen's world lay inside it, with 15% to spare. On held keys that room lasted eight or nine
+   frames close in and three frames far out: six or seven new boxes a second. At each one a frame
+   stood still on the screen, and all four layers were drawn and sent again.
+2. On a large window the ground never came whole. The ground is kept in squares, 120 of them. A
+   globe's box at close zoom on a 2,560 by 1,440 window needs 180. Each drawing built a few,
+   dropped others it needed, showed those coarse, and sent two full layers to the card, on every
+   frame, turning or not.
+3. A large sheet could stop building altogether. The ground builds new squares for six
+   thousandths of a second a frame, counted from the start of the drawing. On a large sheet the
+   squares it already had used all of that, so the ones it lacked stayed coarse.
+4. The sea changed tone at each new box. The light on the swell is reckoned from the middle of the
+   view, and on a projected map that was read as the middle of the box. With the clock stopped
+   the light layer is drawn only when the box changes, so the whole sea jumped at once.
+
+What changed:
+
+- A turn cuts its box with far more room: `PJ_ROOMY`, 60% of the span on every side, or as much
+  as `PJ_FREE` pixels hold where the map is small on the screen (far out, the whole world and
+  more). The next box is cut before the screen reaches the edge (`PJ_LEAD`).
+- The card goes on reading the old box until the new one is drawn whole, ground and all
+  (`PJ.show`, `PJ.pend`, `pjReady`), then takes all four layers at once. No frame stands still and
+  no half-drawn ground is shown. A box that will not come whole in `PJ_WAIT` is shown as it is.
+- When the turning rests the box is cut close again, so a tick of the clock draws no more than
+  it did before.
+- The ground keeps as many squares as one drawing needs and a quarter more (`CHUNKS_MAX`, from 120
+  up to 480). Its building time is counted over the building alone, and a new box's squares are
+  built faster while it waits to be shown.
+- The light's "middle of the view" is the tile under the middle of the screen. With the clock
+  stopped it is held through a turn and reckoned again at rest. The swell, cloud and hatching are
+  counted from one corner of the plane however far the box has gone round the world.
+
+Counted here (software drawing, no graphics card). Held keys at close zoom, 70 frames: 7 new
+boxes and 7 frames that stood still before; 3 new boxes in 60 frames and none standing now. Held
+keys far out: a new box every 3 frames before, every 13 or 14 now. A drag of 90 steps of 34 pixels
+at close zoom now cuts 4 boxes, each shown one step after it is cut. The sea's tone at a new box
+jumped by up to 4.6 grey levels before the light was held, and by under 0.3 after.
+
+Not measured here: frames a second on a real card, and a window above 1,280 by 720 at the device
+scales Windows uses. A box with full room is up to 2.25 times the drawing it was, about once a
+second. If a turn still catches, the next step is to draw the turn's box coarser.
+
+Test: `node tools/page/view.js` (five new checks).
+
+**846: the globe no longer shows other lands for a frame on a zoom**
+
+Ghosthermes, 23 Dec, with a recording from their own machine: "globe still flickers particularly
+on zooms and motion. sometimes looks like the wrap inverts."
+
+The recording is the start screen, with the globe on. Stepped through frame by frame, three of
+ten frames of a zoom show other lands at another size across the whole globe, each for one frame.
+
+The cause, reproduced here on the same screen: before a game the land is one painted sheet, and
+that sheet is painted a frame after the rest of the map. A zoom cuts a new box for the flat map
+under the globe. The card was given every layer as soon as the map was drawn, so for one frame it
+read the sheet still painted for the old box at the new box's place and size.
+
+- A new box is not shown until the start sheet is painted for it (`gPlate`, `plateSoon`,
+  `pjReady` in `page/18-ground.js`).
+- The same holds for the first box when the globe is switched on: nothing is painted until its
+  layers are whole.
+- In a game, where a zoom outward leaves the old box too small for the screen, the picture is
+  left as it stands for the frame or two the new one takes (`pjCovered`), and the new box is then
+  shown at once with its ground still filling in. 844 alone would have stretched the old box's
+  edge over the gap.
+
+- Every layer now says which box it was drawn for (`pjStamp`), and a new box is shown only when each
+  layer in sight was drawn for it (`pjReady`). This closed a second case the guard found in a game:
+  zooming while turning cut a second box while the first was being drawn, and the 1.5 second
+  fallback then showed the second box with the first one's layers. The fallback now fires only
+  when the box has stood for 0.4 seconds and its layers still have not come.
+
+Seen here: the wrong frame on a zoom step before, none after
+(`look/projections/zoom-wrong-frame-before-after.png` in the project's files). A bench counter,
+`STRATA_BENCH.proj().off`, counts for each layer every frame placed by one box while the layer
+holds another. Zooming through a turn in a game read 8, 8, 8, 0 before the second fix and reads
+0, 0, 0, 0 after, on the start screen and in a paused and a running game.
+
+Test: `node tools/page/view.js` (start screen: seven zoom steps and a turn; running game: zooms,
+a drag, and eight zooms through a held turn; no layer ever off its box).
+
+**847: on a projected map the names keep their spot while the map moves**
+
+Ghosthermes, 23 Dec: "the 2d map name signposts flicker and reposition during map movements too
+eagerly. the repositioning is good but should happen less frequently".
+
+Every paint settled every name afresh: which of its spots was free, and whether it had room at
+all. Through a turn, names blinked off and on as their neighbours slid past.
+
+- Each name remembers its spot. While the view moves it rides with its place and keeps that spot.
+  It takes another only when it would plainly lie over a name placed before it, and a name that
+  had no room waits.
+- 0.45 seconds after the view rests, all names are settled again, each trying its own spot first.
+- A name that changes spot slides there, and one that comes or goes fades, over 0.22 seconds.
+- The plain flat map is untouched: its names are lettered on the land and move with it.
+
+Counted here on the start screen, globe far out, 1600 by 900: 48 names blinked through one long
+drag before and 8 after; 22 through held keys before and 1 after. Those left now fade.
+`STRATA_BENCH.signStat()` counts them; `signStick(false)` gives the old behaviour for comparison.
+
+Test: `node tools/page/view.js`. Its world is random and often has few names in sight, so the
+check there is a ceiling, and the counts above are the evidence.
+
+Follow-up, same day: a name that lost its spot mid-move tried for it again on every frame, so in a
+crowded world it still blinked (one test world: 20 before, 17 after). It now waits for the rest
+(34 before, 15 after in a crowded world; 16 before, 1 after in another). Two older checks in
+`tools/page/view.js` (item 843's turn north or south) sat at the edge of their limits: the bench
+counter of layers sent also counted paints that send nothing while a new box is drawn, and the
+test's twelve steps could land in one frame. The counter now counts sendings only and the test
+takes a frame a step.
+
+**849: buildings, boats and figures stand straight on a projected map**
+
+Ghosthermes, 23 Dec, with a picture of leaning white towers on the globe at a close zoom:
+"isometric graphics seem to be getting skewed instead of being signpost 2ds in globe mode", and
+"it's likely vehicles and pop movements do this too".
+
+The marks were already drawn to come out upright. What sliced them was the ground under them.
+The page lays the flat map on the sphere with tables of 128 wedges a sector, and read each point
+from the one wedge it fell in. Neighbouring wedges differ a little, so at a close zoom the ground
+lay in strips a few pixels out of step. Borders ran in stairs, and a building, a boat or a walker
+drawn across several strips was cut into slices that read as a lean.
+
+- A point is now read from the two wedges nearest it, each by its share, in the page's own sums
+  (`pjRows`, `pjRun` in `page/24-projection.js`) and in the shader. The ground is whole, so every
+  mark on it is whole: buildings, works, boats, caravans, walkers, flags.
+- The bend a mark is righted by is read on both sides of it.
+- The generator's own sums are untouched. The difference is a small part of a tile.
+
+Measured: two points a hundredth of a tile apart landed up to a quarter of a tile from one
+another before, and 0.017 of a tile now (`STRATA_BENCH.tear()`). Picture of the same town before
+and after: `look/projections/buildings-upright-before-after.png` in the project's files.
+
+Test: `node tools/page/view.js` (the plane lies on the sphere whole).
+
+**860: on a projected map the sea's waves run over the sphere, not the flat map's folds**
+
+Ghosthermes, 23 Dec, with a picture of the globe: "the ocean wave texture seems to tile with the
+authagraph instead of the globe meridians".
+
+The swell was counted across the flat map. The flat map lies on the sphere in folded faces, so
+on the globe the wave lines turned a corner at every fold, and nested corners showed where
+several folds met.
+
+- On a projected map each wave train is now counted across the sphere itself: three sets of
+  rings about three axes, which run over the folds unbroken and do not pinch at the poles.
+  The light on a wave is reckoned by the sphere's own east and north, so no fold shows in it
+  either. The fine chop close in and the water's grain follow the same rule.
+- The flat play map is unchanged: there the waves still run straight across the plane.
+- The sea pass reads every tile's place on the sphere from one more texture, laid out once a
+  world when a projected map is first shown (about 0.2 s here). A machine that cannot hold that
+  texture keeps the old waves.
+
+Cost, in this machine's software drawing (`STRATA_BENCH.seaMs(60)`, same views): the sea pass
+on a projected map 42 to 45 ms before, 44 to 49 after (3 to 8% more); close in 111 to 114 before,
+114 to 117 after. The water's branch now reads the slope texture once where it read it twice,
+which pays for part of it and makes the flat map's pass slightly cheaper.
+
+Picture: `look/projections/sea-waves-follow-the-globe-before-after.png` in the project's files.
+
+Test: `node tools/page/view.js` (the sea on a projected map is counted across the sphere).
+
+### Performance
+
+**850, 851, 852: the page keeps what did not change; the map is drawn once a beat**
+
+Ghosthermes, 23 Dec: "My main concern now is performance optimization." And of where it lags:
+"I think it's when the world is new, or playing and moving all the little things on screen. are
+pops being rendered even off screen?"
+
+The plain answer to the question: no. Walkers, caravans, boats, pickets and debates are each
+set against the window before anything is painted, and the whole layer is left out when the
+roads are too far off to see. They were also not where the time went. Measured at speed 5 in a
+1920 by 1080 window, the engine took about 3% of the main thread and the movers 1 to 2%. The
+realm's page and the top row, thrown away and built again five times a second, took about 15%,
+and the map drawn again up to ten times a second another 10%.
+
+**850: the page**
+
+- `mend` (`page/16-region.js`): the top row and the realm's page are still written whole from
+  the frame, but onto a spare sheet; the standing page is then walked beside it and only what
+  differs is changed. What did not change is never touched, so the browser styles, lays out and
+  paints nothing for it. A flowing bar keeps its stride and a tooltip keeps its anchor.
+- `paneParts`: the realm's page comes as its parts, each written only when asked. A part whose
+  words came out the same as last time is left unread. While the clock runs at speed 4 or 5, a
+  part that stands only on inner pages that are not open is not written at all, for a second
+  at most (`PANE_WHOLE_MS`). The page is written whole each second, at any pause, at speeds 1
+  to 3, and at once when another inner page is opened. Which part stands on which inner page is
+  learned from the last whole writing; a part that wrote nothing last time is always asked
+  again, so a question or a war arrives at once.
+- The gauges' own canvases and marks (`.jug`, `jug-`) and a drawn canvas's size are left as
+  they stand.
+
+The region's page and the legends are written as before.
+
+**851: the map**
+
+- With the clock running the beat asks for the map at the next frame instead of drawing it
+  inside the beat, so the beat's work and the map's fall on two frames.
+- At speeds 4 and 5 the sun, the weather and the waves no longer ask for drawings of their own
+  between beats (`mapWithBeat`, `page/10-map.js`): the beat's drawing, at most a fifth of a
+  second on, shows what they moved. At speeds 1 to 3 they ask as before.
+- The plan of every town and works (`builtPlan`, `page/19-living.js`) was kept for one reading
+  of the world, and the world is read again at every beat. It is kept now for as long as the
+  works ordered, the towns and each region's order stand.
+
+**852: the season**
+
+- `seasonBuild` worked out three powers for every tile of the land; each takes two values over
+  the whole world, north and south. They are worked out once.
+
+**Measured**
+
+Speed 5, 1920 by 1080, twenty seconds, the same world before and after. This container has no
+graphics card, so the frames a second are far below a desktop's; the main thread's own figures
+are the ones that carry over.
+
+| | year 80, before | after | year 240, before | after |
+|---|---|---|---|---|
+| frames a second | 11 | 16 | 10 | 16 |
+| a beat's work, mean | 33.6 ms | 11.7 ms | 30.5 ms | 13.5 ms |
+| a beat's work, 19 in 20 under | 59.9 ms | 29.7 ms | 65.4 ms | 34.5 ms |
+| beats, ms a second | 190 | 104 | 181 | 109 |
+| styling and layout, ms a second | 102 | 68 | 94 | 75 |
+| reading HTML, ms a second | 22 | 8 | 18 | 8 |
+| months a second | 5.6 | 6.6 | 5.8 | 6.5 |
+
+Not changed: the engine and its results, what any page shows, how anything looks.
+
+**Tests**
+
+`node tools/page/mend.js`: month by month, on every inner page, in three worlds, the mended
+page is set beside the same page written whole (`STRATA_BENCH.mendCheck`) and must read the
+same, element for element; after a run at the top speed the page at the pause is the whole page
+again. `STRATA_BENCH.mend()` counts what was kept, changed, left unread and left unwritten;
+`mendOff(true)` writes the page whole as before; `mapDraws()` counts the map's drawings and the
+plans kept.
+
+Passed here: dupes, smoke, pacing, ledger, rate, mend, frame, juice, gauges, levers, tutorial,
+windows, hover, market, trends, seasons, night, living.
+
+**Left for a second round**
+
+Making a new world (about 2.4 s of the 5.4 s is the ground, the rest the years of history) and
+its first minute of play. The effects layer on a projected map, which is still sent whole to the
+graphics card twenty times a second while anything moves.
+
+**853: a frame meter, so the game times itself where it is played**
+
+Ghosthermes, 23 Dec: "My main concern now is performance optimization."
+
+The page is built and measured on a machine with no graphics card, where drawing is done by the
+processor and takes half of every second. Nothing measured there says what a frame costs on a
+desktop with a card, which is the machine the game is for. Items 850 to 852 cut what could be
+measured there; what is left is drawing, and the drawing has to be timed on a real card.
+
+- View has a new row, **Frame meter**, Off as made. On, a small box at the map's lower left
+  reads the last second: frames a second, the middle frame, the frame 19 in 20 are under, the
+  worst, and how long each kind of work held the page (the beat, the page's writing inside it,
+  the map's drawing, the movers' layer, the light pass, the projection), with what a projected
+  map sent to the graphics card.
+- **Copy the report** sets the last half minute in the box, picked out, and copies it where the
+  browser allows: the build, the window, the view, the speed, the card's name and the figures.
+- Nothing is sent anywhere. Off, each timed call costs one test and nothing is kept. The choice
+  is kept on the device with the other View settings.
+
+`page/32-meter.js`. A projected map's count of layers sent (`PJ.sent`) is now kept outside
+`?bench` too. Test: `node tools/page/meter.js`. Hooks: `__strata.meter()`, `__strata.meterSet(on)`.
+
+**Found on the way: a new world**
+
+Measured, not changed. A new world at year 80 takes about 5.4 s here and at year 240 about
+11.3 s. Of the first, 2.4 s is making the ground (`ground::attempt`) and the rest the years of
+history, about 37 ms a year, a quarter of that in `det::exp`. Link-time optimisation with one
+codegen unit gained 2 to 3%, and `wasm-opt -O3` nothing, so the build is left as it is. A
+faster start needs work inside the engine that keeps every result to the bit; that is a design
+to draft and have approved first.
+
+### The soundtrack
+
+**A soundtrack, played live: a title theme and a piece for each order (items 701 to 708)**
+
+Raven, 22 Dec: "a thread should work on soundtrack styles for everything. as well as main menu music. made as live synths like everything else is, i believe. it lends a very retro sheen appeal", and "the way a player tends to play should affect their main menu theme over time subtly." After hearing the first pass: "inspired by the runescape soundtrack and the runescape ost vaporwave edits from years later. so just reverb and haze basically", "preserve what you have now", the bass "feels a little out of place", "different instrumentation might be worth exploring for variety". On the three sets: "the runescape haze version is perfect imo". Then: "come up with like, 3-10 total 'songs' for the soundtrack. this dynamic system is really beautiful and should be included as a playground in the main menu."
+
+- **Each order has its own piece (701).** Lords: six to the bar, a reed over a lute and a drum skin. Capital: a figure that climbs the chords over running sixteenths. Council: one voice calls, the hall answers in harmony. Directorate: a march on a narrow band. Each is written as data and played in the key the realm's figures set, so tune and sting agree. The form adds and drops parts as it goes round.
+- **A title theme (702).** One tune, laid down a layer at a time. In its bridge each order's voice takes a phrase. It plays at the title menu and the start card, from the first press, or with the page where the browser allows.
+- **The realm changes the arrangement (703).** War swaps the drums and calls in a horn. Want takes the drums and the running line away, slows the pace and hollows the chords. Unrest knocks the running line off the beat and adds a tick. Plenty adds a bell. A change of order breaks the tune with a roll and starts the new order's.
+- **The title theme takes after the player (704).** Each year's end moves a small record on the device: the share of years under each order, at war, in want, in unrest, in plenty. The theme leans toward it: an order's colour, a war drum, a bell, a thinner line, the pace, the key. Nothing at first, its whole weight after sixty years of play. Kept under `strata-ear` on this device only; no play log carries it.
+- **Three instrument sets (705).** Haze is what a new player hears. Cartridge is the first pass. Hall plays the same notes on softer instruments in a larger room. Haze slows and lowers Hall, shuts its top and lets it drift like a worn tape. The bass is new in all three. A tune changes hands every other time round, and in want. The Sound card has an instruments menu, a soundtrack box and its level; with the soundtrack off the old bassline and pad play as before.
+- **A bench (706).** `node tools/sound/bench.js` writes a page that plays every piece with the game's own two sound files.
+- **Nine songs (707).** The title theme, Strata. One for each order: The Tithe Road, Line Goes Up, The Hall Answers, Order of the Day. One for each condition: The Front (war), Empty Granaries (want), The Street (unrest), Harvest Home (plenty). In a game the order's piece goes once round, then a condition's song takes a turn while that condition holds.
+- **A playground (708).** Soundtrack on the title menu, and on the Sound card: every song, the three sets, and war, want, unrest, plenty and hard years on switches, with the parts that are sounding lit and named as they play.
+- A sting dips the tune for a breath, so news is heard over it. Page only, no engine change. Test `tools/page/music.js`.
+
+**Three more instrument sets: Crystal, Arcade, Handheld (item 709)**
+
+Raven, 22 Dec: "add another 3 instrument set options. various retro styles. I'm feeling final fantasy... perhaps others?", "pokemon?"
+
+- **Crystal.** A 16-bit cartridge orchestra: harp, pan pipe, trumpet, strings, a celesta, with an echo on everything.
+- **Arcade.** Two-operator FM: glassy bells, a hard bass, brass that swells.
+- **Handheld.** Two pulse voices, a coarse wave for the bass, noise for drums, a short echo, and no pad.
+- Each is a kind of old machine, not one game's sound. All six sets are in the Sound card's instruments menu and the Soundtrack playground. Haze stays the set a new player hears.
+- Page only. Test `tools/page/music.js`.
+
+**Nine more instrument sets, a hazier Haze, counter-melodies (items 761 to 763)**
+
+Raven, 22 Dec, choosing from ten offered: "1, 2, 3, 4, 5 (leaning bladerunner), 6, 7, 8, 9", "haze could be made a little hazier", and "can you add counterpoint to the title theme? and maybe other songs if its not that hard".
+
+- **Nine sets (761).** Tracker (short bright samples, a little coarse), Disc (strings, electric piano, slap bass, a big hall), Sound card (thin held FM, no room), Canvas (dry strings, harpsichord, cello, kettledrums), Neon (slow wide brass, a gliding lead, a gated snare, a long echo), Music box (one steel comb, no drums), Tape choir (tape flutes and strings, the pitch swaying), Dungeon (pipe organ, low brass, tube bells, nearly all room), Workers' band (trumpet, clarinet, accordion, tuba, a marching snare). Fifteen sets in all. Each is a kind of machine or band, not one game's sound.
+- **Haze (762).** The top shut further, more drift in pitch, more of it left in the room, a longer echo. Still the set a new player hears.
+- **Counter-melodies (763).** The title theme has a second line that moves where the tune holds and falls where it rises. So do the four orders' pieces, The Front and Harvest Home. Empty Granaries stays one voice and The Street stays a chant.
+- Every set is levelled with the others at the master. Page only. Test `tools/page/music.js`.
+
+**Workers' band is the set a new player hears (item 764)**
+
+Raven, 22 Dec: "i think the worker's band style should be the default for new players."
+
+- A new player hears the soundtrack on the Workers' band set: trumpet, clarinet, accordion, tuba, a marching snare. Haze was the default before and is still in the menu.
+- A player who has already picked a set in the Sound card or the Soundtrack playground keeps it. A player who never picked one moves to the band.
+- Haze is turned down: on the title theme's long notes its room and echo had built to near three times the other sets.
+- Page only. Test `tools/page/music.js`.
+
+**Riffs on every song, a new council song, one loudness (items 765, 800 and 801)**
+
+Raven, 22 Dec: "the tithe road is a bop. the counter melody adds so much. I just wish there was a little bolder riff flourish occasionally. the restraint is good, but it almost never releases", "think like... prog rock", "but not literally rock instruments", "across all songs btw". And on the council's song: "kinda sucks. its a little annoyingly saccharine and simple", "council music should have a flair of red army choir".
+
+- **Riffs (765).** Once a tune has come round, some of its bars are swapped for bolder ones: runs that count in threes against the beat, leaps to the octave. On those bars the bass leaves its line and runs with the tune, the running line stands back, and the round ends on a tom fill. The first tune of a song comes back riffed every time round; a second tune only every other time. Every song has them, on the instruments of whatever set is chosen. Empty Granaries gets two small turns and no fill.
+- **The Hall Answers (800)** is written again: a broad march sung low and doubled an octave under, tenors a third away, a shivering plucked string, a bass stepping root and fifth, a snare. Its bright fourth is gone; the major mood has a flat seventh and the minor is the plain one.
+- **One loudness (801).** Raven: "need to volume-center the soundtracks, like how spotify does", "tape choir is loud as hell". Every song on every set (135 pairs) is measured at its fullest round and given a gain that brings it to the same level. The table is in `page/29-music.js`; `node tools/sound/levels.js --write` measures it again after a change to a song or a set. Tape choir, Neon, Sound card and Tracker had been two to three times too loud on most songs.
+- Page only. Test `tools/page/music.js`.
+
+**The soundtrack's pace follows how fast you play (item 802)**
+
+Raven, 22 Dec: "tempo soft step gravitates between tempo integers of 5 between say.. 65 bpm and 135 bpm depending on how hasty the player plays; ie the average speed the player keeps the game at. we don't want tempo to slide around mid motif too severely, that's why i said soft step gravitation of tempo." and "maybe it updates on the minute?"
+
+- Every song's pace now sits on a step of five beats a minute. The speed you have kept over the last minute of running clock pulls it: toward 65 when you play slowly, toward 135 when you play fast.
+- It moves one step of five at a time, at most once a minute, and only where a round of the song begins, so a phrase is never bent.
+- A song may move at most 25 beats a minute from its own pace, so Empty Granaries stays a lament at any speed. Pieces: 60 to 85 for Empty Granaries, 85 to 125 for Line Goes Up, 100 to 130 for The Street.
+- The title theme takes the pace you have kept over your years on this device (kept on the device only, with the rest of what it knows).
+- A set's own slowing (Haze, Dungeon, Neon) comes after. The Soundtrack playground shows the beats a minute.
+- Page only. Test `tools/page/music.js`.
+
+**A different set of instruments each launch, and a lock (item 803)**
+
+Raven, 22 Dec: "have the game pick a random instrument set each time the game is restarted. offer a instrument lock in the settings if players reject that".
+
+- Each launch of the game draws one of the fifteen instrument sets, never the same as last time. The very first launch on a device is still the Workers' band.
+- The Sound card has a box, **keep these instruments**. Ticked, the set showing is kept from launch to launch.
+- A set picked by hand, in the Sound card or the Soundtrack playground, plays until the game is closed. A set a player had chosen before this change counts as locked, so nobody loses their pick.
+- Page only. Test `tools/page/music.js`.
+
+**The realm, not a switch, brings in war, want, unrest and plenty (item 804)**
+
+Raven, 22 Dec: "the soundtrack menu war want unrest plenty hard years options should be removed, and ensured they're implented to be dynamically called in game".
+
+- The Soundtrack card no longer has War, Want, Unrest, Plenty and Hard years switches. It keeps the nine songs and the fifteen sets.
+- In a game the music takes those from the realm itself, as it already did: a war on brings The Front and the war drums, want over six in ten brings Empty Granaries and thins the running lines, stability under 35 brings The Street, a prosperous and fed realm brings Harvest Home, and the mood turns major or minor with the year's figures.
+- A test now drives each of the four from the figures the game hands the sound engine, with nothing set by hand.
+- Page only. Test `tools/page/music.js`.
+
+**Riffs made as they play, four more songs, a mark for each set (items 805 to 807)**
+
+Raven, 23 Dec: "do the prog rock inspired riffs happen semi organically, semi randomly? or are the songs just pre written midi entirely? i was kinda hoping it was actually like you're writing chord progressions, and suggesting arpeggios etc.", "the engine determines the motion still but maybe differently". And: "songs like the tithe road and title theme are really solid but I'd almost like more songs like those", "give the buttons for each style its own distinctive visual for its button".
+
+- **Riffs are made, not replayed (805).** A riff is now built in the moment from the chord under it: a rhythm that counts in threes, walked from where the written bar begins to where it ends, held notes always on the chord. Nothing in it is chance. The realm shapes it: after a better year it climbs and after a worse one it falls, industry and prosperity make it busier, war and unrest make it leap, want thins it. The same realm at the same bar plays the same riff; next year plays another. The riffs written by hand are still among what it may play, and Empty Granaries keeps only those.
+- The running lines turn each time round the form: as written, backwards, then a chord tone higher.
+- **Four songs of the quiet years (806):** Long Furrows, Ledger by Lamplight, Slow Rivers, What the Ground Keeps. They belong to no order. In a game one takes a turn after the order's own piece whenever no war, want, unrest or plenty has a song to play. Thirteen songs in all, each levelled on every set.
+- **A mark for each set (807):** every instrument set's button in the Soundtrack card carries its own eight-pixel drawing.
+- Page only. Test `tools/page/music.js`.
+
+**The sets of instruments stand in order of the hours players give them (item 808)**
+
+Raven, 23 Dec: "public analytics for most popular instrument sets, auto organizing the order by popularity/playtime".
+
+- Nothing new is gathered or asked. The play log a player has already said yes to (item 533) now also carries, for each set of instruments, the seconds it was heard in that game, and how many of them were on a set the player picked by hand or kept with the lock. The consent card and the copy card list it: "How long each set of instruments played."
+- The receiver (`tools/playlog-worker`) has one new address, `GET /sets`, which needs no key and gives only sums over every logged game: seconds, chosen seconds and games for each set. It gives none until ten games carry any, and one game counts four hours at most. A game removed with the key leaves the sums.
+- The copy on itch reads those sums once a day, only while its logs are on and only after the card is answered. The Soundtrack card and the Sound card's list then show the sets in that order, an hour chosen weighing three hours drawn by lot, with each set's share on its button.
+- With logs off, off itch, off the network, or before ten games, the sets keep the order they were written in. The downloaded file still asks the network for nothing.
+- The receiver must be updated once by hand for any of this to show: `migrate-3.sql`, then `wrangler deploy` (see the folder's README). Until then the old receiver drops the seconds and the game keeps its own order.
+- Page and receiver only, no engine change. Tests `tools/playlog-worker/test.js`, `tools/page/itchlog.js`, `tools/page/music.js`.
+
+### Saves
+
+**Saves keep the figures they were played on (items 720, 721)**
+
+Found 22 Dec, the day Continue shipped: a save made on 0.151 or 0.152 came back in 0.155.0 as another realm, with only a passing line to say so. A save is a world's number and the player's choices, replayed, and the first rebalance (0.154) moved two figures on the balance sheet, so the same choices led elsewhere. Every rebalance would have done it again.
+
+- **A save carries its balance sheet (720).** Every save made from now on holds the whole sheet it was played on, and is replayed on an engine started with those figures. A rebalance no longer changes a game already begun: that game keeps its figures to its end, and a new world is made on the sheet as written.
+- **Saves already out there come back as they were.** A save from before this carries no sheet, so it gets the sheet of the build that made it: for every build before 0.154, the two figures as they stood before the first rebalance. Eleven saves made on 0.145, 0.147, 0.151, 0.152 and 0.154 were loaded through Continue: ten come back to the day, realm and order that were saved, where five of five from 0.151 and 0.152 had come back changed in 0.155.0. The eleventh is a game under the lords, and it stops on the card below: this build has two new questions for lords (573), which is a change to the rules and not to a figure. The figures that joined the sheet after 0.155.0 (what soldiers cost, sites worked at once) are given to older saves at what the rules then held fixed.
+- **A replay that is another game says so on a card (721).** Where the checksum still differs (a change to the rules themselves, a map maker this build lacks), the clock stops on a card: the game as it was kept beside the game as it replayed, as badges, and three ways on. Play on from here; New game; Copy the save code, with the version that replays it as it was left. The kept game is not written over while the card stands.
+- **A save carries the seat it began on.** A game begun on the seat its world offered named no seat in its save, and the offer is a rule: the calmer first seat (658) moved it in some worlds, and one of the two old saves kept as tests came back as another realm the day 658 reached main. Every save now records the seat that was taken. A save from before this is replayed from the seat as it was offered before 658, which the engine's wrapper still answers when asked (seat -2 in `crates/web/src/lib.rs`, three lines; no rule of the simulation changes).
+- When a figure on the sheet changes: add the sheet as it stood to `SHEETS` in `page/01-core.js` under the engine it shipped in. Saves made from this build on need no entry.
+- What this does not cure: a change to the rules themselves (as Wuliuan's credit will be). That needs the engine to write its world out, or old engines kept; proposed as items 722 to 724.
+- Page, and three lines of the engine's wrapper for the old seat offer; the simulation is untouched. Tests `tools/page/savefigures.js`, `tools/page/save.js`; old saves in `tools/page/old-saves/`.
+
+**An older game opens in the version that made it (items 723, 724)**
+
+A save is a world's number and the player's choices, replayed. Saves now keep their figures through a rebalance (720), but a change to the rules themselves still bends the replay, and the next Update changes the rules. So the last build before such a change rides beside the current one as a second file, and a game begun under the old rules is opened there.
+
+- **The card's first choice is the version that made the game (723).** Where a kept game replays as another game because the rules changed, the card now leads with Open it in version N: the game as it was left, under the rules it was played on. Play on, New game and Copy the save code stay below it.
+- **Neither build writes over the other's game.** The current build keeps its running game under one name and the older build under another. A kept game the current build cannot replay is set aside for the older build before anything else happens, so playing on here does not cost it. The older build reads the current build's kept game only when it has none of its own, and never writes it.
+- **The title menu offers it.** With a game set aside, the title menu shows An older game with its realm and year. The older build's title menu shows Back to the current version.
+- **A second file that is not there strands nobody.** The page asks for the file before leaving. If it is missing, the button says so and the player stays where they stand with the other choices. The row and the button appear only in a package that carries the older build: `const set = /*OLDER*/null` in `page/01-core.js` is stamped by the packaging with the file's place and version (`?older=path:version` does the same for tests).
+- **A check guards the sheet (724).** `node tools/page/sheets.js` fails when `crates/sim/data/balance.txt` names a figure that the page has no older value for, and says what to add to `JOINED` in `page/01-core.js`. The six figures that joined after 0.155.0 moved there from the 0.154 sheet.
+- Not proved here: that itch.io serves both files with one store of saves. Two files of one folder shared it in a local frame; the real test needs an upload.
+- Item 722, the engine writing its world out so a save needs no replay, waits until after Wuliuan as a designed engine item.
+- Page only. Tests `tools/page/older.js`, `tools/page/sheets.js`.
+
+### Play logs and checks
+
+**595 follow-up: the play log card's buttons stay in view**
+
+The "Play logs are on" card grew with the browser number (595). At itch's 1280 x 720 embed its
+buttons sat five pixels from the frame's bottom, and in a smaller frame they fell below it, reached
+only by scrolling inside the card. The button row is now pinned to the card's bottom while the text
+above it scrolls. Measured under an itch.io address: at 700 x 394 the buttons sat at y 455 to 482
+(below the frame), now 341 to 368.
+
+- Test runs no longer reach the live play log. The itch play-log test stood in for the receiver, but a page that reloads or closes flushes its log with a keepalive POST, which the browser sends after the page's network hooks are gone: one stray one-second run on world 6963 for each run of `tools/page/itchlog.js` (eight by 23 Dec). The test now stops a hidden page's send inside the page. The game is unchanged.
+
+**The "does it bite" gate plays each copy once (item 650)**
+
+For whoever works on the game; nothing a player sees changes.
+
+- The gate's time was all play: the build takes twenty seconds. Within one fork, every act, work, building and apparatus tried at the seat replayed the same ten quiet years to compare itself with; so did each line, each war lever, each answer to one dilemma and each decision of one cost. Those copies are now played once in a fork and shared.
+- One world under one order is handed to whichever core is free, where each order had one thread and the check waited on the slowest with the others idle.
+- Same worlds, same years, same thresholds, same second set of worlds for an option under 15%. The `WHY=1` table is compared with main's, figure for figure, on the pull request.
+
+**A pull request that leaves the engine alone does not play it again (item 651)**
+
+For whoever works on the game; nothing a player sees changes.
+
+- `test` and `bite` first look at what the pull request changes against main. Where nothing under `crates/sim/`, no root `Cargo.toml` or `Cargo.lock` and not `check.yml` itself is touched, `bite` reports green at once and `test` runs the tests outside the engine. The engine is then main's engine, gated when it went in. This is `tools/gate.sh quick`, done by the workflow. A run started by hand plays everything.
+- Of the last fourteen pull requests merged, thirteen would have skipped the gate, which took about 83 minutes each time.
+
+**The two long checks play in parts, side by side (item 652)**
+
+For whoever works on the game; nothing a player sees changes.
+
+- `test` and `bite` are still the names to read. Each now waits on parts that run on runners side by side, and passes only if every part passed (or if the engine is untouched: item 651).
+- The engine's tests run as `test-part (long)`, the three longest files, and `test-part (rest)`, every other file in `crates/sim/tests` (listed when it runs, so a new file is played without being added anywhere), the unit and doc tests and the tests outside the engine.
+- The gate runs as `bite-part (1/2)` and `bite-part (2/2)`. `BITE_SHARD=k/n` on the gate's test tries every nth option from the kth, with the same worlds, years and thresholds; a part fails if any option it was given comes back untried.
+- The gate skips an order none of whose options is being tried (the second set of worlds, or one part).
+- `tools/gate.sh` is unchanged and still plays everything in one go.
+
 ## 0.155.0
 
 Victoria 3's frame, second round (553, 556-558), a title menu that continues a kept game (559), the tutorial's boxes restyled and covering crises (547), and a returning-player number in the itch play log (595). Page only: the engine and the pinned table are untouched.
