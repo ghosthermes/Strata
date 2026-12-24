@@ -1,1 +1,0 @@
-- The map's views are drawn in a fine pixel grain. The coloured squares, which grew as large as a town when you zoomed in, are gone; the grain is now as fine near as far, and thins toward each region's edge. The borders and their nodes are as they were. (1049)
