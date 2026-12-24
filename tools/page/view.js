@@ -144,7 +144,7 @@ await p.evaluate(()=>STRATA_BENCH.projSet(''));
  // while the scale stays near the box's own, and the box is cut close once the zoom rests
  {await p.waitForTimeout(1500);const z0=await p.evaluate(()=>STRATA_BENCH.proj());
   for(let i=0;i<3;i++){await p.mouse.wheel(0,-100);await p.waitForTimeout(350)}const z1=await p.evaluate(()=>STRATA_BENCH.proj());
-  await p.waitForTimeout(3000);for(let i=0;i<40&&(await p.evaluate(()=>STRATA_BENCH.proj().pend));i++)await p.waitForTimeout(500);const z2=await p.evaluate(()=>STRATA_BENCH.proj());
+  for(let i=0;i<60&&(await p.evaluate(b=>{const q=STRATA_BENCH.proj();return q.boxes===b||q.pend||q.rest>0},z1.boxes));i++)await p.waitForTimeout(500);   /* (the rest is counted in frames, and a frame is long where there is no card) */const z2=await p.evaluate(()=>STRATA_BENCH.proj());
   ok(z1.S>z0.S*1.3&&z1.boxes-z0.boxes<=1&&z1.off.every(n=>n===0),'(932) three notches of zoom cut at most one box ('+(z1.boxes-z0.boxes)+'), where each cut one');
   ok(z2.boxes>z1.boxes&&!z2.roomy&&!z2.pend&&z2.off.every(n=>n===0),'(932) at rest the box is cut close for the new scale ('+(z2.boxes-z1.boxes)+' more, roomy '+z2.roomy+', waiting '+z2.pend+', off '+z2.off.join(',')+')');}
  // item 885 (Raven, 23 Dec: "the wasd panning speed (at least for globe mode) is too fast at maximum zoom out, and appropriate
