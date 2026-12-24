@@ -820,6 +820,25 @@
     for (const [, kind, b, reg] of F.wk || []) if (kind === 1 && b) built[reg]++;
     return world.regions.map((g, r) => built[r] ? (F.r[r] && F.r[r][3] >= ROAD_RAIL ? 2 : 1) : 0);
   }
+  // (item 904) Raven's reports, 23 Dec 2026: the first drawing of the map after a game opens held
+  // the page 350 to 520 ms. Profiled, most of it is three tables that hang on the world alone and
+  // were made inside that first drawing: every tile's place on the sphere with the weather's cells
+  // over it, each region's places, and the ways between them. Thesis: make them when first wanted.
+  // Counter: they are first wanted all at once, in the frame the player is watching for. Synthesis:
+  // they are made one at a time while the page is idle, as soon as a world stands (the start
+  // screen, or the moments after a saved game opens), and the first drawing finds them ready. The
+  // same tables, made by the same calls: nothing drawn changes.
+  const WARM = { of: null, step: 0, n: 0 };
+  const warmIdle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1200 }) : setTimeout(f, 60);
+  function livingWarm() {
+    if (!GR || !world || !LOOP || WARM.of === GR) return;
+    const of = WARM.of = GR; WARM.step = 0;
+    const steps = [() => nightPos(), () => wxCells(), () => townSites(), () => wayFind()];
+    const next = () => { if (GR !== of || WARM.step >= steps.length) return; try { steps[WARM.step++](); WARM.n++; } catch (e) { return; } warmIdle(next); };
+    warmIdle(next);
+  }
+  setInterval(livingWarm, 500);
+  if (BENCH) BENCH.warm = () => ({ steps: WARM.n, done: WARM.of === GR && WARM.step >= 4, night: !!NIGHT.pos, cells: !!WX.cells, ways: !!WAY.trees });
   // the roads as three paths in tile units, one a grade, kept until the towns or grades change
   function wayPaths() {
     wayFind(); livingNow();
