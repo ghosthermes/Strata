@@ -5,3 +5,4 @@
 - When a war comes to you, the card has two buttons: open the War page, or carry on. It had offered your yearly decisions and the wage lever, and told the declaration twice. (989)
 - At the top of the War page each side shows one name, yours on your side, with how many stand beside it. Two names had run past the box, and an ally could stand where your own realm should be. (989)
 - A person on a card is "known for" only events that name them. Other events they had a part in read "Was present". (989)
+- A realm of one region is warned, with the clock stopped, when its will to fight falls to 20 in a war that could end it. The warning used to wait until the front was already lost, and a realm could be annexed without one. The War page now says what the end waits for, where it said "nothing is forced". (989)

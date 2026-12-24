@@ -4,7 +4,7 @@
     ["unrest", 0.45, "The streets are angry", t => "Unrest stands at " + Math.round(t.unrest * 100) + "%. Past about 65% an organised people can overturn you.", /unrest −/i, "Give something back, or lower the lever that takes the most."],
     ["overhang", 0.6, "The warehouses are filling", t => "Unsold goods stand at " + Math.round(t.overhang * 100) + "% of what the market can bear. Wages held down cannot buy back what the works turn out. At 100% the pile clears itself in a crash: mass layoffs, wrecked tools, and anger in proportion.", /wages \+/i, "Ease wage pressure and the pile drains a few points a year. Hold it and the crash comes."],
     ["losing", 0.5, "The war is being lost", t => "Your front is breaking. If it breaks, a region passes to the enemy, and a realm with one region left is gone for good.", /army \+|militia \+/i, "Make peace in the War tab while terms are still on offer."],
-    ["spent", 0.8, "Your will to fight is nearly spent", t => "It stands at " + Math.round((1 - t.spent) * 100) + " of 100. At zero your realm gives in" + (t.spentLast ? ", and with one region left that is the end of it: the realm is annexed." : ": a province passes to the enemy and the war ends without your word."), /unrest −/i, "Make peace in the War tab while the terms are still yours to choose."],
+    ["spent", 0.8, "Your will to fight is nearly spent", t => "It stands at " + Math.round((1 - t.spent) * 100) + " of 100. " + (t.spentFront ? "At zero your realm gives in as soon as the front is lost" : "At zero your realm gives in") + (t.spentLast ? ", and with one region left that is the end of it: the realm is annexed." : ": a province passes to the enemy and the war ends without your word."), /unrest −/i, "Make peace in the War tab while the terms are still yours to choose."],
     // (playtest fault 668: a realm whose building orders borrowed to the limit defaulted when its take fell, with only a chronicle line. Victoria 3 warns as the credit limit nears)
     ["debt", 0.7, "The realm is close to default", t => "You owe " + Math.round(t.owed).toLocaleString() + " of the " + Math.round(t.limit).toLocaleString() + " the lenders allow. Past that the realm defaults: the creditors take its works and credit is shut for years. The limit follows your yearly take, so it falls when the take falls.", /tribute \+|taxes \+|treasury \+/i, "Strike building orders you cannot pay for, or raise what you take."],
     ["strain", 2.5, "The order is under strain", t => "Strain in your worst region is " + t.strain.toFixed(2) + ". Stored pressure like this breaks suddenly, as strikes, revolts or a crisis.", /unrest −|clarity −|organisation −/i, "Cool the pressure now, while you still choose how."],
@@ -14,8 +14,12 @@
     const t = realmTotals(); t.strain = Math.max(0, ...F.r.filter(r => r[14]).map(r => r[13])); t.overhang = Math.max(0, F.seat.overhang || 0);
     { const cr = F.seat.credit; t.owed = Math.max(0, -F.seat.treasury); t.limit = cr ? cr[1] : 0; t.debt = cr && cr[1] > 0 && !(cr[2] > 0) ? t.owed / cr[1] : 0; }
     t.losing = Math.max(0, ...F.wars.filter(w => w.mine).map(w => -w.score * w.mine));
-    t.spent = Math.max(0, ...F.wars.filter(w => w.mine && w.fold[0][0] >= 0).map(w => 1 - w.sup[0][0] / 100));
-    t.spentLast = F.wars.some(w => w.mine && w.fold[0][0] >= 0 && w.fold[0][1]);
+    // (a realm of one region that can lose it is warned by its will alone: until the front goes the
+    // engine names no province to give, and by then the end came within weeks, untold. Playtest, 24 Dec)
+    const alone = F.r.filter(r => r[1] === F.seat.polity).length <= 1, atRisk = w => w.mine && (w.fold[0][0] >= 0 || alone && (w.mine > 0 || (w.goal || 1) & 33));
+    t.spent = Math.max(0, ...F.wars.filter(atRisk).map(w => 1 - w.sup[0][0] / 100));
+    t.spentLast = alone && F.wars.some(atRisk);
+    t.spentFront = F.wars.some(w => atRisk(w) && w.fold[0][0] < 0 && !(w.mine < 0 && (w.goal || 1) & 32));
     const hit = [];
     for (const d of DANGER) {
       const v = t[d[0]], a = alarm[d[0]] || (alarm[d[0]] = { on: false, y: -99 });

@@ -253,7 +253,11 @@
     // what a side gives if its will to fight runs out: the side declared on gives what was named
     const fold = who => {
       const f = w.fold[who], you = who === 0, declarer = you === iDeclared, flag = you ? 1 : 0;
-      const none = [you ? "nothing is forced: they hold no province of yours on the front to take" : "nothing is forced: you hold no province of theirs on the front to take", 0];
+      // (playtest, 24 Dec: this said only "nothing is forced", and a realm of one region that read it was
+      // annexed two years on. The engine waits for the front, `pick_prize`: say what it waits for, and what then)
+      const last = F.r.filter(r => r[1] === (you ? s.polity : them[0])).length <= 1;
+      const none = [you ? "the war goes on until their army holds land of yours or the war score is at −50. Then " + (last ? "your realm is annexed whole, and ends" : "a province of yours passes to them")
+        : "the war goes on until your army holds land of theirs or the war score is at +50. Then " + (last ? "their realm passes to you whole" : "a province of theirs passes to you"), flag];
       if (declarer) return f[0] < 0 ? none : f[1] ? [you ? "you give in. " + rn(f[0]) + " is all you hold, and your realm ends with it" : "they give in. " + rn(f[0]) + " is all they hold: it passes to you and their realm is gone", flag] : [(you ? "you give in: you are humbled, and " + rn(f[0]) + " passes to them" : "they give in: they are humbled, and " + rn(f[0]) + " passes to you") + (you ? ". You declared this war: losing it costs a province" : ". They declared this war: losing it costs them a province"), flag];
       if (goal & 32) return [you ? "you give in: your realm is annexed whole, and ends" : "they give in: their realm is annexed whole and passes to you", flag];
       if (goal & 1 && f[0] < 0) return none;
