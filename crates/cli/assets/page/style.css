@@ -67,7 +67,7 @@ body { background: #0f1011; color: var(--fg); margin: 0; overflow: hidden; displ
 .top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; padding: 0.45em 0.8em; border-bottom: 1px solid var(--line2); font-size: 0.85em; }
 .brand { font-size: 2em; line-height: 0.9; color: var(--orange); letter-spacing: 0.06em; }
 .year { font-size: 1.9em; color: var(--yellow); line-height: 1; min-width: 3.6em; }
-.year { white-space: nowrap; } .year i { display: inline-block; width: 0.42em; text-align: center; font-style: normal; } .year .mm { display: inline-block; width: 1.25em; }
+.year { white-space: nowrap; } .year i { display: inline-block; width: 0.42em; text-align: center; font-style: normal; } .year .mm { display: inline-block; min-width: 1.5em; }   /* (1.25em cut the month short against the clock: item 971) */
 .tre { color: var(--dim); }
 .tre b { color: var(--yellow); font-weight: 600; }
 .sp { flex: 1; }
@@ -461,7 +461,7 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .eras button small { color: var(--dim); font-size: 0.78em; letter-spacing: 0.06em; }
   .eras button[aria-pressed=true] small { color: inherit; }
   .eras button .badges { font-size: 0.8em; margin-top: 0.15em; }
-  .card.start .beginrow { position: sticky; bottom: -1.2em; background: var(--panel); padding: 0.6em 0 0.9em; margin-bottom: -0.6em; border-top: 1px solid var(--line2); z-index: 1; }
+  .card .beginrow { position: sticky; bottom: -1.2em; background: var(--panel); padding: 0.6em 0 0.9em; margin-bottom: -0.6em; border-top: 1px solid var(--line2); z-index: 1; }
   .step { color: var(--accent, var(--yellow)); margin-right: 0.5em; }
   .borders { display: grid; gap: 0.3em; margin-top: 0.6em; padding-top: 0.5em; border-top: 1px dashed var(--bg3); }
   .border { display: grid; grid-template-columns: 1fr auto; gap: 0.1em 0.6em; align-items: center; }
@@ -926,7 +926,7 @@ body.choosing .clock { display: none; }
    middle; the same above the Begin row (501) */
 .card.start .pinned::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 2px); height: 1.1em; pointer-events: none; background: linear-gradient(var(--surface, var(--panel)), transparent); }
 .card.start .pinned { box-shadow: none; }
-.card.start .beginrow::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% + 1px); height: 1.1em; pointer-events: none; background: linear-gradient(transparent, var(--panel)); }
+.card .beginrow::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% + 1px); height: 1.1em; pointer-events: none; background: linear-gradient(transparent, var(--panel)); }
 @media (orientation: portrait) { .card.start .pinned::after { display: none; } }
 /* figures in a row are told apart by a point between them, not by a gap alone (502) */
 .card.start .badges > :is(.badge, .chip):not(:last-child) { margin-right: 0; }
@@ -1414,7 +1414,6 @@ svg.ic { filter: var(--mark-drop); }
 }
 /* the docked panel at 1280 and 1366 wide: four tiles abreast break their labels over four lines */
 @media (min-width: 900px) and (max-width: 1450px) and (orientation: landscape) {
-  body:not(.panelfull):not(.choosing) .side .stats.tiles.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body:not(.panelfull):not(.choosing) .side .stats.tiles:not(.four) { grid-template-columns: repeat(auto-fill, minmax(7.2em, 1fr)); }
   /* the provinces box: a province's name is read whole before its badges are */
   body:not(.panelfull):not(.choosing) .side .provrow { gap: 0.25em; grid-template-columns: minmax(0, 1fr) auto auto 3.2em; }
@@ -1441,6 +1440,100 @@ svg.ic { filter: var(--mark-drop); }
   body.polpage:not(.panelfull):not(.choosing) .paneltabs button { height: auto; min-height: 1.9em; max-width: none; padding: 0 0.2em; }
 }
 
+/* ---------- Layout, second visual pass, 24 Dec (items 960 to 969) ----------
+   Every window and card looked at again at 1280, 1366, 1600 and 1920 wide. Surfaces and colours
+   unchanged; only room is moved. The standard is Ghosthermes' note on the rate of profit window:
+   it must be plain which number belongs to which label. */
+/* (962) the light on a button's plate is one sweep from its head to its foot. It took the size of
+   the pack's grain, or of the order's weave, and so came round again in bands behind the words */
+:root { --dith-size: auto; }
+body[data-mode="1"] :is(.side, #toasts), :is(.pane, .evwin, #card.start > div)[data-mode="1"] { --dith-size: 100% 8px, 8px 100%; }
+body[data-mode="4"] :is(.side, #toasts), :is(.pane, .evwin, #card.start > div)[data-mode="4"] { --dith-size: 7px 7px, 11px 11px; }
+.side button:not(.linkish, .ph, .tth.qm, .qm, [data-pinfold]), .card button:not(.linkish), .top > button, .evbar button { background-size: 100% 100%, var(--dith-size); background-position: 0 0; }
+/* (963) a page's head: its name takes the row, and its two buttons stand together at the end */
+body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
+/* a name in the large pixel face keeps clear of the line under it */
+.pane > div > h2, .dil h2 { margin-bottom: 0.2em; }
+/* a tile's label may take two lines: the figure under it still stands level with its neighbours' */
+.stats.tiles > div { align-content: space-between; }
+.side .stats.tiles, #pane-realm .lh2:has(> span:nth-child(3)) { margin-bottom: 0.5em; } .side .steps + * + .stats.tiles, .side .muted + .stats.tiles { margin-top: 0.4em; }
+#pane-realm .lh2:has(> span:nth-child(3)) > span { align-content: space-between; }
+.reignsum > .row { display: flex; flex-wrap: wrap; gap: 0.4em; margin-top: 0.5em; }
+/* a card's cross stands in its corner: the "?" of the heading beside it stands clear */
+.card > div > .xclose + h3 { padding-right: 2.6em; }
+/* (964) rows of settings: names in one column, on the middle line of their buttons */
+.card .row { align-items: center; }
+.card .row > .muted:first-child:not(:only-child, label, .copymsg):has(+ button) { min-width: 7em; }
+.card label.muted { display: inline-flex; align-items: center; gap: 0.45em; }
+.card label.muted input[type=checkbox] { margin: 0; flex: none; }
+.sndels { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); gap: 0.55em 1em; }
+.sndels label.muted:has(input[type=range]) { white-space: nowrap; }
+.sndels > span:empty { display: none; } .sndels > label:last-child { grid-column: 3 / -1; }
+.sndels input[type=range] { flex: 1 1 auto; min-width: 3em; }
+/* (965) works to raise: the picture stands in the text's corner, so the words have the whole width */
+.sdetail { display: flow-root; }
+.sdetail > .secpic { float: left; margin: 0 0.6em 0.3em 0; }
+.sdetail .sfx, .sdetail .oncredit { clear: left; }
+.sdetail .raise { display: block; width: 100%; text-wrap: balance; }
+/* a doctrine's law in one line: its name, its bar, its figure, its steps. The bar was as wide as the name */
+.strow:has(> .lean):has(> .lineset) { grid-template-columns: minmax(0, 14em) minmax(3em, 1fr) 3.2em auto; align-items: center; padding: 0.12em 0; }
+.strow:has(> .lean):has(> .lineset) > span:first-child { grid-column: 1; grid-row: 1; overflow: hidden; text-overflow: ellipsis; }
+.strow:has(> .lean):has(> .lineset) > .lean { grid-column: 2; grid-row: 1; }
+.strow:has(> .lean):has(> .lineset) > b { grid-column: 3; grid-row: 1; }
+.strow:has(> .lean):has(> .lineset) > b small { display: block; font-size: 0.6em; }
+.strow:has(> .lean):has(> .lineset) > .lineset { grid-column: 4; grid-row: 1; flex-wrap: nowrap; }
+/* an apparatus or a drive: its name, its levels, its button, in one line */
+.strow:has(> span > button[data-raise]) { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; padding: 0.1em 0; }
+.strow:has(> span > button[data-raise]) > span:last-child:not(:first-child) { grid-column: 3; }
+.strow > span > button:is([data-raise], [data-drive]) { min-width: 7em; }
+@media (min-width: 900px) and (orientation: landscape) {
+  /* (960) want and unrest in the top bar: the bar is tall enough to read what moves in it, as in
+     the box of contradictions */
+  body:not(.choosing) .top > .ticker .res.ico.juicy > .bar { height: 0.7em; margin-top: 2px; }
+  /* long figures on a narrow screen: closer cells first, then shorter lines, then no lines, never a lost figure */
+  body:not(.choosing) .top > .ticker.tighter .res.ico .tr .spark { width: 24px; }
+  body:not(.choosing) .top > .ticker.tightest .res.ico .tr { display: none; }
+  /* what wants an answer is told in full, on two lines if it must */
+  body:not(.choosing) .outliner { max-width: calc(var(--u) * 21); }
+  body:not(.choosing) .outliner #waiting { max-width: calc(var(--u) * 21); white-space: normal; text-align: left; line-height: 1.2; }
+  body:not(.choosing) .pins:not([hidden]) { width: calc(var(--u) * 19); }
+  /* who stands first in a good is read whole, on a line of its own */
+  body:not(.panelfull):not(.choosing) .side .wmstand small { flex: 1 0 100%; max-width: none; text-align: left; padding-left: 1.8em; }
+  /* two gauges abreast beside the map: at three a long name pushed its figure off its line */
+  body:not(.panelfull):not(.choosing) .feeding .meters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body:not(.panelfull):not(.choosing) .feeding .meter .ml { font-size: 0.92em; letter-spacing: -0.02em; }
+  /* four tiles abreast need the whole map's width: beside it they stand two and two */
+  body:not(.panelfull):not(.choosing) .side .stats.tiles.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* the lens is as tall as its key: a short one had an empty line under it */
+  body:not(.choosing) .maptools { align-items: center; } body:not(.choosing) #key { min-height: 1.4em; }
+  /* the notes in the corner came out from behind a question's window cut in half; the line along the bottom says the same news */
+  body:not(.choosing):has(#card.float:not([hidden])) #toasts { display: none; }
+  .brow { grid-template-columns: minmax(5em, 1.3fr) 5.4em minmax(2.5em, 1fr) auto; } .brow .bl { white-space: nowrap; }
+}
+@media (min-width: 900px) and (max-width: 1450px) and (orientation: landscape) {
+  /* (961) the market's table stands inside its page: a good's chain goes under its name */
+  body:not(.panelfull):not(.choosing) .side .goods .chmarks { display: flex; margin: 0 0 0.1em; line-height: 1; }
+  body:not(.panelfull):not(.choosing) .side table.goods .mo { display: none; }
+  /* a border: whose door stands how, under the neighbour's name */
+  body:not(.panelfull):not(.choosing) .side .border:has(> .bs) { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
+  body:not(.panelfull):not(.choosing) .side .border:has(> .bs) > :not(.bs) { grid-column: 1; }
+  body:not(.panelfull):not(.choosing) .side .border > .bs { grid-column: 2; grid-row: 1 / span 2; }
+  /* the region's seven pages in one row */
+  body:not(.panelfull):not(.choosing) .side .subtabs { flex-wrap: nowrap; gap: 0.12em; }
+  body:not(.panelfull):not(.choosing) .side .subtabs button { flex: 1 1 auto; font-size: 0.92em; padding: 0.25em 0.15em; letter-spacing: 0; white-space: nowrap; }
+  body:not(.panelfull):not(.choosing) .side .subtabs button[aria-pressed=true]::before { content: none; }
+  /* a figure and its line stay beside the figure's name in the box of contradictions */
+  body:not(.panelfull):not(.choosing) .feeding .meters { column-gap: 0.7em; }
+  body:not(.panelfull):not(.choosing) .feeding .meter .spark { width: 20px; }
+  body:not(.panelfull):not(.choosing) .feeding .meter .xw { display: none; }
+  /* a row of hands: the count goes under its figures */
+  body:not(.panelfull):not(.choosing) .side .srow:nth-of-type(2) > small { grid-column: 2 / -1; }
+  /* a work's name in full on the list */
+  body:not(.panelfull):not(.choosing) .side .sline { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0.2em 0.3em; gap: 0.3em; }
+  body:not(.panelfull):not(.choosing) .side .sline .cur { display: none; }
+  body:not(.panelfull):not(.choosing) .side .shop { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr); }
+}
+
 /* The rate of profit window: each figure in a badge beside what it counts (Ghosthermes, 23 Dec:
    "add some ui badging to correlate"). One scale carries the rate, its floor and its pace; a pin
    and its tile share a colour. */
@@ -1465,3 +1558,6 @@ svg.ic { filter: var(--mark-drop); }
 .figwin .rate6h, .figwin.ratewin .rate6 > div { grid-template-columns: 6.2em minmax(11em, 1fr) 8.5em 8em; } .figwin.ratewin .rate6 .row button { white-space: nowrap; }
 .figwin .rate6h, .figwin.ratewin .rate6 > div { grid-template-columns: 6.2em minmax(11em, 1fr) 10em 8em; } .figwin.ratewin .rate6 i { white-space: nowrap; }
 .figwin.ratewin .live > div { flex-wrap: wrap; gap: 0 0.6em; } .figwin.ratewin .live > div span { flex: 1 1 9em; }
+.figwin.ratewin .live > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 0.7em; }
+.figwin.ratewin .live em { display: block; margin: 0; } .figwin.ratewin .live > div span { line-height: 1.25; }
+.figwin.ratewin .live { grid-template-columns: repeat(3, minmax(0, 1fr)); } .figwin.ratewin .rate6 > div > .rbadge { letter-spacing: -0.02em; padding: 0.15em 0.2em; }

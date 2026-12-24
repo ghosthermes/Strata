@@ -186,28 +186,6 @@
         return k % 2 ? [0.86, 0, 0] : [0.5, 0, 0];
       };
     },
-    // The hall (item 781): the assemblies on their benches before the table where the cadre sits.
-    // Of twenty heads, d.bench sit on the benches (the assemblies' weight) and d.table at the
-    // table (the caste's). d.up: the benches' hands are raised, where the assemblies would carry
-    // a crisis. The banner on the wall is the councils' pigment.
-    hall(d, rnd) {
-      const floor = 74, bench = wcCrowd(d.bench, 86, 232, 90, rnd), per = Math.ceil(d.table / 2), tgap = 84 / Math.max(1, per);
-      const table = Array.from({ length: d.table }, (_, k) => [12 + (k % per) * tgap + (k >= per ? tgap / 2 : 0) + rnd(), (k >= per ? 43 : 51) + rnd()]);
-      const hands = d.up ? bench.map(([hx, hy]) => [hx + (rnd() < 0.5 ? -4 : 4), hy - 9 - Math.round(rnd() * 3)]) : [];
-      return (x, y) => {
-        for (const [hx, hy] of bench) { const f = wcPerson(x, y, hx, hy); if (f) return f; }
-        for (const [ax, ay] of hands) if (Math.abs(x - ax) < 1.2 && y > ay && y < ay + 12) return [0, 0, 0];           // an arm raised
-        if (x > 4 && x < 102 && y > 62 && y < 68) return [0.95, 0, 0];                                                    // the table's top
-        if (x > 6 && x < 100 && y >= 68 && y < 86) return (x - 6) % 24 < 2 ? [0, 0, 0] : [0.2, 1.57, 0];            // its panelled front
-        if (y < 64) for (const [hx, hy] of table) { const f = wcPerson(x, y, hx, hy); if (f) return f; }
-        if (x > 128 && x < 214 && y > 10 && y < 30) return y > 26 && (x - 128) % 8 < 4 ? [0.7, 0, 0] : [0, 0, 1];      // the banner on the wall
-        if (y < floor) {
-          if (y > floor - 3) return [0.05, 0, 0];                                                                     // the skirting
-          return [0.72, 1.57, 0];                                                                                      // the wall, boarded
-        }
-        return [(Math.floor((y - floor) / 6) + Math.floor((x + (y - floor) * 0.8) / 30)) % 2 ? 0.9 : 0.78, 0, 0];     // the floor
-      };
-    },
     // The ring (item 781): the commune's hall under its banner behind a low wall, a camp on the
     // hills for each owning realm on the border (d.camps, six at most), and across the foreground
     // a line of stakes, d.set of its ten lengths driven in: the ring in tenths.
@@ -233,12 +211,23 @@
       };
     },
   };
+  // A scene painted on a block (23-woodblock.js): ruled, then printed in the pack's two inks and
+  // the one pigment, inside the ink border a cut block has.
+  function wcBlock(paint, d, pig, key) {
+    const cv = document.createElement("canvas"); cv.width = WB_W; cv.height = WB_H;
+    const g = cv.getContext("2d", READ), img = g.createImageData(WB_W, WB_H), px = img.data, B = new WcBlock();   // (item 864: kept in memory)
+    paint(B, d, wcRand(wcSeed(key)));
+    const inks = [C("deep"), C("fg"), pig].map(wcHex), cut = B.print();
+    for (let y = 0, o = 0; y < WB_H; y++) for (let x = 0; x < WB_W; x++, o++) { const c = inks[x < 2 || y < 2 || x > WB_W - 3 || y > WB_H - 3 ? 0 : cut[o]], k = o * 4; px[k] = c[0]; px[k + 1] = c[1]; px[k + 2] = c[2]; px[k + 3] = 255; }
+    g.putImageData(img, 0, 0); return cv.toDataURL();
+  }
   // Cut a scene and give it as an <img>. ink, paper and pigment come from the theme pack; key
   // seeds it. Kept by scene, figures, theme and key, so a card redrawn each month cuts once.
   function woodcut(name, d, key, alt) {
-    if (!WC_SCENES[name] || !d) return "";
+    const block = WC_CUTS[name]; if (!(block || WC_SCENES[name]) || !d) return "";
     const pig = d.pigment || C("red"), k = name + "|" + JSON.stringify(d) + "|" + theme + "|" + key;
     let url = WC_KEEP.get(k);
+    if (!url && block) url = wcBlock(block, d, pig, key);
     if (!url) {
       const cv = document.createElement("canvas"); cv.width = WC_W; cv.height = WC_H;
       const g = cv.getContext("2d", READ), img = g.createImageData(WC_W, WC_H), px = img.data;   // (item 864: read back below, so kept in memory)
@@ -252,9 +241,10 @@
       // a cut block has a border line, as a printed block does
       g.putImageData(img, 0, 0); g.strokeStyle = C("deep"); g.lineWidth = 2; g.strokeRect(1, 1, WC_W - 2, WC_H - 2);
       url = cv.toDataURL();
-      WC_KEEP.set(k, url); if (WC_KEEP.size > 24) WC_KEEP.delete(WC_KEEP.keys().next().value);
     }
-    return '<figure class="woodcut"><img src="' + url + '" width="' + WC_W + '" height="' + WC_H + '" alt="' + esc(alt) + '">' + (d.say ? "<figcaption>" + esc(d.say) + "</figcaption>" : "") + "</figure>";
+    if (!WC_KEEP.has(k)) { WC_KEEP.set(k, url); if (WC_KEEP.size > 24) WC_KEEP.delete(WC_KEEP.keys().next().value); }
+    const w = block ? WB_W : WC_W, h = block ? WB_H : WC_H;
+    return '<figure class="woodcut"><img' + (block ? ' class="block"' : "") + ' src="' + url + '" width="' + w + '" height="' + h + '" alt="' + esc(alt) + '">' + (d.say ? "<figcaption>" + esc(d.say) + "</figcaption>" : "") + "</figure>";
   }
   // ---- the figures behind each scene, read from the frame ----
   // a strike or rising: the cause's people (its region's people by its strength), the works'

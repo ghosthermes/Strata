@@ -1,0 +1,49 @@
+// Page test, items 960 to 965: every page keeps its shape. Ghosthermes on the rate of profit window,
+// 23 Dec 2026: it must be plain which number belongs to which label. Run after
+// `cargo run --release --bin strata -- game`:
+//   node tools/page/layout.js
+// Checks, in play at 1280, 1366, 1600 and 1920 wide: no page is wider than its panel; every figure
+// in the top bar is in sight; the want and unrest bars are tall enough to read; the page's two
+// window buttons stand together at its head's end; a gauge's figure stands on its name's line; a
+// tall button's light comes once.
+const path = require('path');
+const { chromium } = require('playwright');
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?bench&turbo#world=1015&era=80';
+let failed = 0;
+const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ': ' + JSON.stringify(got))); if (!ok) failed++; };
+(async () => {
+  const b = await chromium.launch(), errs = [];
+  const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 }); await p.click('#begin'); await p.waitForTimeout(300);
+  // two years on, so that the changes and lines under the figures are there
+  await p.evaluate(() => { for (let i = 0; i < 26; i++) { __strata.month(); const c = document.getElementById('card'), a = [...c.querySelectorAll('.decs button:not(:disabled)')].pop(); if (!c.hidden && a) a.click(); c.hidden = true; } document.getElementById('lvup').hidden = true; });
+  for (const w of [1280, 1366, 1600, 1920]) {
+    await p.setViewportSize({ width: w, height: Math.round(w * 9 / 16) }); await p.waitForTimeout(250);
+    const wide = [];
+    for (const [t, s] of [...['overview', 'build', 'budget', 'market', 'causes', 'classes', 'laws', 'hegemony', 'war'].map(s => ['realm', s]), ...['overview', 'buildings', 'works', 'market', 'classes', 'hegemony', 'city'].map(s => ['region', s]), ['legends']]) {
+      const over = await p.evaluate(([t, s]) => { document.getElementById('card').hidden = true; strataPanel.open(t, s); const e = document.getElementById('pane-' + t); return e.scrollWidth - e.clientWidth; }, [t, s]);
+      if (over > 1) wide.push([t, s, over]);
+    }
+    check(w + ': no page is wider than its panel', !wide.length, wide);
+    const r = await p.evaluate(() => {
+      strataPanel.open('realm', 'overview');
+      const box = e => e.getBoundingClientRect(), tk = document.getElementById('ticker'), end = box(tk).right;
+      const lost = [...tk.querySelectorAll('.res')].filter(e => box(e).right > end + 1).map(e => e.dataset.fig);
+      const bars = [...tk.querySelectorAll('.res.juicy > .bar')].map(e => Math.round(box(e).height)), low = [...tk.querySelectorAll('.res.juicy > .bar')].some(e => box(e).bottom > box(document.getElementById('top')).bottom);
+      const a = box(document.getElementById('panelwide')), z = box(document.getElementById('panelclose')), head = box(document.getElementById('panelhead'));
+      const adrift = [...document.querySelectorAll('.feeding .meter > span')].filter(m => { const l = m.querySelector('.ml'), v = m.querySelector('b'); return l && v && Math.abs(box(l).bottom - box(v).bottom) > 10; }).map(m => m.textContent);
+      return { lost, bars, low, gap: z.left - a.right, end: head.right - z.right, adrift };
+    });
+    check(w + ': every figure in the top bar is in sight', !r.lost.length, r.lost);
+    check(w + ': want and unrest have bars tall enough to read, inside the bar (' + r.bars.join(', ') + ' px)', r.bars.length === 2 && r.bars.every(h => h >= 8) && !r.low, r);
+    check(w + ': the page\'s two window buttons stand together at its end', r.gap >= 0 && r.gap < 20 && r.end < 20, r);
+    check(w + ': a gauge\'s figure stands on its name\'s line', !r.adrift.length, r.adrift);
+  }
+  await p.evaluate(() => strataPanel.close()); await p.click('#menubtn'); await p.waitForTimeout(200);
+  const light = await p.$eval('#m-main', e => getComputedStyle(e).backgroundSize);
+  check('a tall button\'s light comes once', /^100% 100%/.test(light), light);
+  check('no page errors', !errs.length, errs);
+  await b.close();
+  console.log(failed ? failed + ' FAILED' : 'layout: all pass'); process.exit(failed ? 1 : 0);
+})();
