@@ -148,7 +148,8 @@ Shipping an Update:
 4. Lay the Update's bed behind the title menu (item 868): add one entry to the end of `UPDATES`
    in `crates/cli/assets/page/33-rock.js` with the stage's name, the first version that carries
    it, the fossil whose first appearance begins the stage (the ICS lists each stage's marker),
-   a few words on what it is, and its drawing in pixel rows. Run `node tools/page/rock.js`.
+   a few words on what it is, a few words on what the Update brought (`brought`, shown in the
+   label's tip, item 888), and its drawing in pixel rows. Run `node tools/page/rock.js`.
 5. Push to itch (`.github/workflows/itch.yml`, or by hand while Actions minutes are out) and post
    a devlog titled with the Update's name.
 

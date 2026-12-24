@@ -529,7 +529,8 @@ reacts to".
   hatching too. The pointer
   carries a torch: every pixel has a height, so slopes that face the torch brighten in five
   hatched steps, and fossils and flecks in the sediment glint.
-- **Light parallax.** Each bed slides sideways with the pointer, the top bed most (30 px at the
+- **Light parallax.** Each bed slides sideways against the pointer (Raven, on the moving menu:
+  "could you invert the mouse parallax in the menu?"), the top bed most (30 px at the
   screen's edge at 1280 wide), the deepest least. Calm motion and the system's reduced-motion
   setting hold the beds in place; with the map's lantern off there is no torch.
 - **The theme's inks.** Each bed takes one of the pack's inks mixed into its ground, so the cut
@@ -543,6 +544,14 @@ reacts to".
 
 Page only. Test: `node tools/page/rock.js` (24 checks). Hook: `window.strataRock`
 (`updates`, `all`, `state`, `as(version)`).
+
+**888: the Update labels' tips open**
+
+Raven, 23 Dec: "we get a question cursor on the main menu major Update titles, but clicking or
+mouseover both do nothing". The tip was opening, under the title menu's own ground, where every tip
+on that menu had been since item 559. Tips on the title menu now stand over it: an Update's label
+says its fossil, what begins its stage, and what the Update brought, and it locks as
+any tip does. An `UPDATES` entry takes a few words for that (`brought`).
 
 **One Politics mark on the left rail (item 881)**
 
@@ -575,6 +584,21 @@ under the map is now swatches with a word or two, and what a view means stays in
   capital. The sixteen others are the swatch and the name.
 
 The new wording was read a second time by a fresh reader, whose notes changed four of the words.
+
+**887: the main menu's rows are plain names**
+
+Raven, 23 Dec: "i like that About says the version on its button, but do the other main menu
+buttons need subtitles?", then "and load showing total saves".
+
+- **Load game** says how many games are kept by name on the device (**3 saves**), the ones its
+  window lists, and nothing when there are none.
+- **New game**, **Settings**, **Soundtrack** and **Your reigns** are a name alone;
+  the panel closes up to fit. What their lines said is now each row's tip.
+- **Continue** keeps its line (which realm, and when it was kept). **About** says the version and
+  nothing else.
+- The Load window already says how a save code is loaded.
+
+Page only. Test: `node tools/page/continue.js` (four new checks).
 
 ### Pacing and balance
 

@@ -977,6 +977,6 @@
   // a Soundtrack row on the title menu, under whatever rows it has
   const stkTitle = titleCard; titleCard = function () {
     const r = stkTitle.apply(this, arguments), d = $("card").querySelector(".decs");
-    if (d && !$("titlesound")) { const b = document.createElement("button"); b.id = "titlesound"; b.innerHTML = "<span>Soundtrack</span><small>thirteen songs and fifteen sets of instruments</small>"; b.onclick = () => soundtrackCard(titleCard); const a = $("titleabout"); if (a) a.before(b); else d.append(b); }
+    if (d && !$("titlesound")) { const b = document.createElement("button"); b.id = "titlesound"; b.title = "Thirteen songs and fifteen sets of instruments."; b.innerHTML = "<span>Soundtrack</span>"; b.onclick = () => soundtrackCard(titleCard); const a = $("titleabout"); if (a) a.before(b); else d.append(b); }
     return r;
   };
