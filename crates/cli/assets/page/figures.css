@@ -9,6 +9,10 @@
 .cfrow > .cfnote { grid-column: 1 / -1; color: var(--dim); font-size: 0.75em; margin: -0.15em 0 0.2em; }
 .cfunit { grid-column: 1 / -1; margin: 0.25em 0 0; color: var(--faint-text); font-family: var(--font-editorial); font-size: 0.78em; font-style: italic; }
 svg.cf { display: inline-block; vertical-align: middle; image-rendering: pixelated; }
+/* the part of a figure that nobody fills (item 1094) */
+svg.cf .cfdim { opacity: 0.35; }
+/* what the hats, the colour and the dimming mean, under the People tooltip's rows */
+.cfkey { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.15em 0.7em; align-items: center; margin-top: 0.4em; padding-top: 0.4em; border-top: 1px solid var(--line2); font-size: 0.85em; color: var(--dim); }
 /* one row standing alone in a sentence or a tooltip (no name, no grid) */
 .cfline { display: flex; align-items: center; gap: 0.5em; flex-wrap: wrap; margin: 0.3em 0; }
 .cfline .cfn { font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--ins-ink, var(--fg)); }

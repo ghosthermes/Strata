@@ -1,5 +1,5 @@
 // Page test: counted figures and woodcuts (items 459, 460). Thesis: people are counted as rows of
-// figures, one unit a page, the last figure cut to its fraction, every row ending in its exact
+// figures, one unit a page, the last figure lit to its fraction, every row ending in its exact
 // number; event cards open on a woodcut cut from the event's figures. Counter: a picture that
 // does not follow the figures, or a replay that cuts a different block, is decoration. Synthesis:
 // check a row's figures against its number, the Classes page against the engine's classes, and
@@ -18,8 +18,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
   // a row: 4,500 people at 1,000 a figure is four whole figures and half of one
-  const R = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = STRATA_BENCH.cfRow(4500, 1000, { head: 'cap' }); const s = d.firstChild; return { uses: s.querySelectorAll('use').length, cut: s.querySelectorAll('svg svg').length, w: +s.getAttribute('viewBox').split(' ')[2] }; });
-  ok(R.uses === 5 && R.cut === 1, `4,500 at 1,000 a figure: ${R.uses} figures, ${R.cut} cut to its fraction`);
+  const R = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = STRATA_BENCH.cfRow(4500, 1000, { head: 'cap' }); const s = d.firstChild; return { uses: s.querySelectorAll('use:not(.cfdim)').length, dim: s.querySelectorAll('use.cfdim').length, cut: s.querySelectorAll('svg svg:has(use:not(.cfdim))').length, w: +s.getAttribute('viewBox').split(' ')[2] }; });
+  ok(R.uses === 5 && R.cut === 1 && R.dim === 1 && R.w === 43, `4,500 at 1,000 a figure: ${R.uses} figures, ${R.cut} lit to its fraction over a whole dim one (item 1094)`);
   const H = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = STRATA_BENCH.cfRow(3000, 1000, { hungry: 1000 }); return [...d.querySelectorAll('use')].map(u => u.getAttribute('style')); });
   ok(H.length === 3 && /hunger/.test(H[2]) && !/hunger/.test(H[0]), 'the hungry are drawn last, in hunger\'s colour');
   // woodcuts: the same event cuts the same block; other figures cut another
@@ -71,6 +71,12 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(C.rows.length >= 2 && /^One figure is [\d,]+ people\./.test(C.unit), `the Classes page counts ${C.rows.length} classes (${C.unit})`);
   ok(Math.abs(sum - C.people) <= Math.max(5, C.people * 0.01), `the rows add up to the realm's people (${sum} against ${C.people})`);
   ok(await p.$('#ticker .cfticker svg.cf') !== null, 'the top bar counts its people in figures');
+  // (item 1094) the People tooltip says what one figure stands for, on the bar's own unit, and what the marks mean
+  await p.evaluate(() => strataPanel.close()); await p.hover('#ticker .res[data-fig="people count"] .k'); await p.waitForTimeout(900);
+  const T = await p.evaluate(() => { const t = document.querySelector('.tip'); return t ? { unit: (t.querySelector('.cfunit') || {}).textContent, figs: t.querySelectorAll('.cfrow > svg.cf use:not(.cfdim)').length, bar: document.querySelectorAll('#ticker .cfticker use:not(.cfdim)').length, key: (t.querySelector('.cfkey') || {}).textContent || '' } : null; });
+  ok(T && /^One figure is [\d,]+ people\./.test(T.unit) && T.figs === T.bar, 'the People tooltip counts the same figures as the bar, and says the unit: ' + JSON.stringify(T));
+  ok(T && /Tall hat/.test(T.key) && /Cap/.test(T.key) && /Bare head/.test(T.key) && /hungry/.test(T.key) && /Partly dim/.test(T.key), 'it says what the hats, the colour and the dimming mean');
+  await p.mouse.move(640, 700);
   // on a question card: where the frame carries the figure the card opens on its cut; where it
   // does not (a build before the credit triangle), nothing is drawn and nothing throws
   const A = await p.evaluate(() => { const F = window.__strata.frame(), reg = F.r.findIndex(r => r.length > 24 && r[20] > 0 && r[24] > 0); return { reg, run: reg < 0 ? '' : STRATA_BENCH.wcAsk('The banks call in their loans', reg), trust: reg < 0 ? '' : STRATA_BENCH.wcAsk('A trust corners the market', reg), none: STRATA_BENCH.wcAsk('The banks call in their loans', 99999) + STRATA_BENCH.wcAsk('No such question', 0), ink: STRATA_BENCH.wcInk('blue', 'red', 'orange') }; });
