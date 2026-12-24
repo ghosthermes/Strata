@@ -31,7 +31,10 @@
     return { slowIn: slow, held, fps: f.length / n, p50: mtQ(f, 0.5), p95: mtQ(f, 0.95), worst: f.length ? f[f.length - 1] : 0, slow: f.filter(x => x > 34).length / n, k, sent };
   }
   const mtLine = S => "frames " + S.fps.toFixed(0) + "/s · mid " + S.p50.toFixed(1) + " ms · 19 in 20 under " + S.p95.toFixed(1) + " · worst " + S.worst.toFixed(0) + " · over 34 ms: " + S.slow.toFixed(1) + "/s";
-  const mtRows = S => MT_KINDS.map((name, i) => S.k[i][0] ? name.padEnd(7) + S.k[i][1].toFixed(0).padStart(4) + " ms/s · " + S.k[i][0].toFixed(0).padStart(3) + "/s · each " + S.k[i][2].toFixed(1) + " · longest " + S.k[i][3].toFixed(0) : "").filter(Boolean).join("\n") + (S.sent.some(v => v > 0) ? "\nsent to the card /s: shade " + S.sent[0].toFixed(0) + ", light " + S.sent[1].toFixed(0) + ", map " + S.sent[2].toFixed(0) + ", movers " + S.sent[3].toFixed(0) : "") + mtSlow(S);
+  const mtRows = S => MT_KINDS.map((name, i) => S.k[i][0] ? name.padEnd(7) + S.k[i][1].toFixed(0).padStart(4) + " ms/s · " + S.k[i][0].toFixed(0).padStart(3) + "/s · each " + S.k[i][2].toFixed(1) + " · longest " + S.k[i][3].toFixed(0) : "").filter(Boolean).join("\n") + (S.sent.some(v => v > 0) ? "\nsent to the card /s: shade " + S.sent[0].toFixed(0) + ", light " + S.sent[1].toFixed(0) + ", map " + S.sent[2].toFixed(0) + ", movers " + S.sent[3].toFixed(0) : "") + mtSlow(S) + mtLight();
+  // (item 857) the light pass in its three parts, over the whole time the meter has been on
+  const mtLight = () => { const t = seaTm; if (!t || !t.n) return ""; const row = i => t.max[i].toFixed(0) + " (" + t.long[i] + " over 30 ms, " + (t.ms[i] / t.n).toFixed(1) + " each)";
+    return "\nlight's parts in " + t.n + " passes, the longest: new size " + row(0) + " in " + t.sized + " new sizes · sheets sent " + row(1) + " · drawing " + row(2); };
   function mtSlow(S) {
     const w = S.slowIn, h = S.held; if (!w.n) return "";
     const ms = v => v.toFixed(0), by = Object.entries(h.by).sort((a, b) => b[1] - a[1]).slice(0, 5).filter(e => e[1] >= 1);
@@ -75,8 +78,9 @@
   }
   function mtSet(on) {
     MT.on = !!on;
-    if (!MT.on) { if (MT.el) { MT.el.remove(); MT.el = null; } if (MT.obs) { MT.obs.disconnect(); MT.obs = null; } return; }
+    if (!MT.on) { if (MT.el) { MT.el.remove(); MT.el = null; } if (MT.obs) { MT.obs.disconnect(); MT.obs = null; } seaTm = null; return; }
     if (!MT.obs) try { if ((PerformanceObserver.supportedEntryTypes || []).includes("long-animation-frame")) { MT.obs = new PerformanceObserver(mtHeld); MT.obs.observe({ type: "long-animation-frame" }); } } catch (e) { MT.obs = null; }
+    seaTm = { n: 0, sized: 0, ms: [0, 0, 0], max: [0, 0, 0], long: [0, 0, 0] };
     MT.cur = mtNew(); MT.secs = []; MT.last = 0; MT.secAt = performance.now(); MT.sent0 = null;
     if (!MT.el) {
       const el = MT.el = document.createElement("div"); el.id = "meter"; el.className = "toast";
