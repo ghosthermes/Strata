@@ -1604,7 +1604,7 @@ pub extern "C" fn world_json() -> *const u8 {
                     use strata_sim::plant::{METHODS, METHOD_IN, METHOD_YIELD};
                     let _ = write!(o, "\"methodK\":{},", list(0..3, |k| format!("[{},{},{},{},{}]", esc(METHODS[k]), METHOD_YIELD[k], METHOD_IN[k].0, METHOD_IN[k].1, strata_sim::plant::METHOD_TOOLS[k])));
                 }
-                let _ = write!(o, "\"hoard\":{},", strata_sim::history::Sim::HOARD);
+                let _ = write!(o, "\"hoard\":{},\"deep\":{},", strata_sim::history::Sim::HOARD, strata_sim::history::Sim::DEEP);
             }
         }
         let _ = write!(o, "\"acts\":{},", list(strata_sim::acts::ACTS.iter(), |a| format!("[{},{},{},{},{}]", esc(a.name), num(a.cost, 0), a.rest, esc(a.effects), esc(a.help))));

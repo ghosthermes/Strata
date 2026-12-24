@@ -327,7 +327,7 @@
       const [name, months, cost] = world.works[k];
       return '<div class="work"><div class="wh wrap"><span><b>' + esc(name) + '</b> in <button class="linkish" data-goto="' + i + '" data-gosub="works">' + esc(world.regions[i].name) + "</button></span><small>" + (halted ? "halted at " : "") + Math.floor(done) + " of " + months + " months · " + cost + ' a month · a work</small><span><button data-halt="' + k + '" data-at="' + i + '">' + (halted ? "Resume" : "Halt") + '</button></span></div><div class="gbar" style="width:100%"><i style="width:' + Math.round(done / months * 100) + "%;background:var(--" + (halted ? "gray" : "yellow") + ')"></i></div></div>';
     }).join("") + "</div>";
-    if (b.raised && b.raised[1] >= 0) h += '<div class="muted">' + esc("Last finished: " + world.buildings[b.raised[2]][0] + " in " + world.regions[b.raised[1]].name + ". " + b.raised[0] + " levels raised under this seat.") + "</div>";
+    if (b.raised && b.raised[1] >= 0) h += '<div class="muted">' + esc("Last finished: " + world.buildings[b.raised[2]][0] + " in " + world.regions[b.raised[1]].name + ". " + b.raised[0] + (b.raised[0] === 1 ? " level" : " levels") + " raised under this seat.") + "</div>";
     h += "</div>";
     // Victoria 3's buildings list became a yard and a section (item 464): a tile for each
     // building, drawn as the map draws it, taller by its levels; the building picked opens in
