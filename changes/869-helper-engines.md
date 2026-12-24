@@ -24,5 +24,9 @@ forecasts in two worlds, the text of each the same as the page's own engine writ
 same with the pool, without it, and with workers refused at once or later; a kept game of three
 years the same in checksum, frame and legends by either way, and for six months after.
 
+`tools/page/framed.js` shows the game inside another site's page, as itch.io does: the helpers work
+there and in a sandboxed frame, and where a content policy refuses workers the page does the work
+itself, with the same strips.
+
 `tools/page/works.js` failed by chance, on main too, in a world whose orders pass what the realm
 may borrow: a fourth figure stands there, and the test counted three.
