@@ -10,6 +10,9 @@
   }
   function storyRestore(m) {
     if (!m || typeof m !== "object") return;
+    // (item 1000: the story so far was kept with the names as they were spelled then, "Haaair"; it
+    // is read with a letter twice at most, as the engine writes them now: `names::ease`)
+    m = JSON.parse(JSON.stringify(m).replace(/([a-z])\1\1+/gi, (s, c) => s[0] + c.toLowerCase()));
     const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
     threads = {};
     for (const [k, t] of Object.entries(obj(m.th))) if (t && Array.isArray(t.beats)) threads[k] = t;
