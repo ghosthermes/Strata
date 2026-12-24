@@ -1228,6 +1228,9 @@ details.rread > div { margin-top: 0.3em; }
 #rock canvas { display: block; image-rendering: pixelated; }
 body.rockon #rock, body.rockon #rocktags:not([hidden]) { display: block; }
 body.rockon .card { z-index: 39; }
+/* (item 888) a tip opened on the title menu stood under the menu's own ground, so nothing showed: the Update
+   labels, the rows' tips and Continue's badge all open over it now */
+body.rockon .tip, .frame:has(> #card.title:not([hidden])) .tip { z-index: 45; }
 body.rockon .card.title { background: transparent; }
 body.rockon .card:not(.title) { background: color-mix(in srgb, var(--deep) 55%, transparent); }
 #rocktags { z-index: 40; pointer-events: none; }
