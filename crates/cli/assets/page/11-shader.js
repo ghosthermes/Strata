@@ -216,7 +216,7 @@
     placeShade();
   }
   // place the image where the map's cells are
-  function placeShade() { if (LOOP) { shc.style.inset = "0"; shc.style.left = shc.style.top = "0"; shc.style.width = shc.style.height = "100%"; return; } shc.style.inset = "auto"; shc.style.left = ox + "px"; shc.style.top = oy + "px"; shc.style.width = cw * W + "px"; shc.style.height = chh * H + "px"; }
+  function placeShade() { if (LOOP) { shc.style.inset = "0"; shc.style.left = shc.style.top = "0"; if (pjOn() || sharpK() === 1) shc.style.width = shc.style.height = "100%"; return; } shc.style.inset = "auto"; shc.style.left = ox + "px"; shc.style.top = oy + "px"; shc.style.width = cw * W + "px"; shc.style.height = chh * H + "px"; }
   requestAnimationFrame(shadeFrame);
 
   function cellAt(ev) {

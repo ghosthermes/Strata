@@ -23,7 +23,7 @@ const TURN_MS = 80;
   for (const [seed, era] of [[1015, 80], [1007, 240]]) {
     const p = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
     const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
-    await p.goto(PAGE + '?bench#world=' + seed + '&era=' + era); await p.waitForSelector('#begin', { timeout: 120000 });
+    await p.goto(PAGE + '?bench&nohelp#world=' + seed + '&era=' + era); await p.waitForSelector('#begin', { timeout: 120000 });
     await p.click('#begin'); await p.waitForTimeout(500);
     for (let m = 0; m < 5; m++) { await p.evaluate(() => window.__strata.month()); await p.evaluate(answer); }
     // whole against steps: three levers at both ends of their range, two rolls, three step sizes

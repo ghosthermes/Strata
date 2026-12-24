@@ -201,7 +201,7 @@
   const JU_FIG = [["treasury", "treasury", 1, 0.02, 0.2, 50, 1], ["line", "line", 1, 0.02, 0.15, 1, 1], ["food store", "food", 1, 0.08, 0.5, 0.5, 0], ["total product", "output", 1, 0.02, 0.15, 1, 1], ["people count", "pop", 1, 0.01, 0.06, 1, 1], ["tools", "tools", 1, 0.02, 0.12, 0.01, 0],
     ["hunger", "hunger", -1, 0.02, 0.1, 0, 0], ["unrest", "unrest", -1, 0.02, 0.1, 0, 0], ["realm", "regions", 1, 0.5, 1, 0, 0]];
   const juCell = key => $("ticker").querySelector('.res[data-fig="' + key + '"]');
-  const juN0 = x => Math.round(x).toLocaleString();
+  const juN0 = x => tickFig(x);
   function juFigures() {
     const now = tickNow;
     if (!started || !now || !F.seat || F.seat.over) { JU.base = JU.shown = null; return; }
