@@ -1116,7 +1116,11 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
   body:not(.choosing) #key { height: auto; min-height: 2.7em; }   /* the lens grows upward for a long key; the map under it does not move */
   body:not(.choosing) .modemenu { left: 50%; transform: translateX(-50%); width: max(100%, 38em); }
   /* news comes in at the bottom right, clear of the page and the clock */
-  body:not(.choosing) #toasts { left: auto; right: 2.9em; top: auto; bottom: 5.2em; width: min(30%, 20em); align-content: end; }
+  body:not(.choosing) #toasts { left: auto; right: 2.9em; top: auto; bottom: 5.2em; align-content: end;
+    /* (item 1046: at the Largest text the year's closing card lay over the first letters of the news) */
+    width: max(12em, min(30%, 20em, 100% - var(--railw) - var(--panelw) - 23.6em)); }
+  /* (on a small screen at the Largest text there is no room for both beside an open page: the year's card goes first, and the news is kept on the Legends page) */
+  body.snugger:not(.panelshut):not(.choosing):has(#lvup:not([hidden])) #toasts { visibility: hidden; }
 }
 @media (orientation: landscape) { body:not(.choosing) :is(.timebox, .maptools, .outliner) { will-change: transform; } }
 /* ---------- the tutorial (item 547): a small slip beside the part of the screen it explains, and a line round that part. Both hold still.
@@ -1402,8 +1406,9 @@ svg.ic { filter: var(--mark-drop); }
 .provs { min-width: 0; flex: none; }
 .provrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 3.6em; gap: 0.35em; align-items: center; min-width: 0; }
 .provrow > .rbadge { padding: 0.05em 0.3em; }
-.provname { display: flex; gap: 0.35em; align-items: center; min-width: 0; }
-.provname > .linkish { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* (item 1047: a province's name keeps its letters; the seat's badge goes under it when both do not fit) */
+.provname { display: flex; flex-wrap: wrap; gap: 0.1em 0.35em; align-items: center; min-width: 0; }
+.provname > .linkish { text-align: left; white-space: normal; min-width: 0; }
 .provrow > .rbadge { text-align: center; white-space: nowrap; }
 .provrow > b.fig { text-align: right; }
 /* Laws, Classes and Books (item 554): a law's standing on a badge in its row; a class's lean and clout as badges */
