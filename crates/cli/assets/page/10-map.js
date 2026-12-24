@@ -336,8 +336,8 @@
   let geoDrawn = 0; if (BENCH) BENCH.geo = () => ({ geo: world.geo, drawn: geoDrawn, zoom });
   // (item 979: an order's ink is mixed for a dark window; set over daylit grass or snow the blue and the
   // red sank into it. Over the ground a realm's name takes some of the page's own light, enough to
-  // read, and keeps its hue)
-  const nameInk = c => !chartOn() && /^#[0-9a-f]{6}$/i.test(c) && /^#[0-9a-f]{6}$/i.test(C("fg")) ? mixh(c, C("fg"), 0.42) : c;
+  // read, and keeps its hue. A land lettered in a view's own ink stood on a stain of the same ink, and sank likewise)
+  const nameInk = c => /^#[0-9a-f]{6}$/i.test(c) && /^#[0-9a-f]{6}$/i.test(C("fg")) ? mixh(c, C("fg"), 0.42) : c;
   // ?bench: the realms' and regions' names in the last drawing, and how many had no clear room (item 979)
   const NAMED = [0, 0, 0]; if (BENCH) BENCH.lettered = () => { NAMED.fill(0); drawMap(); return NAMED.slice(); };
   if (BENCH) BENCH.ownLine = () => { drawMap(); return { lands: GR.ownN, line: !!GR.ownPath }; };
@@ -381,13 +381,14 @@
     const lands = viewBlobs();
     if (lands) viewTrendMarks(ctx, cw, chh, (x, y, draw) => upright(ctx, Math.round(((LOOP ? ((x % W) + W) % W : x) + 0.5) * cw), Math.round((y + 0.5) * chh), draw));
     if (lands) for (const b of lands) {
+      const ink = nameInk(b.col);
       const tw = b.trend ? ctx.measureText(" " + b.trend.said).width : 0;
-      if (pj) { sign((((b.x % W) + W) % W) + 0.5, b.y + 0.5, [21, -21, 42], b.trend ? [[b.name, b.col], [" " + b.trend.said, b.trend.up ? C("red") : C("green")]] : [[b.name, b.col]], { lw: 4, sa: 0.82 }); continue; }
+      if (pj) { sign((((b.x % W) + W) % W) + 0.5, b.y + 0.5, [21, -21, 42], b.trend ? [[b.name, ink], [" " + b.trend.said, b.trend.up ? C("red") : C("green")]] : [[b.name, ink]], { lw: 4, sa: 0.82 }); continue; }
       const bx = LOOP ? ((b.x % W) + W) % W : b.x, X = Math.round((bx + 0.5) * cw), Y0 = Math.round((b.y + 0.5) * chh), w = ctx.measureText(b.name).width + tw + 16, at = y => [X - w / 2, y - 11, X + w / 2, y + 11];
       const Y = [Y0 + 21, Y0 - 21, Y0 + 42].find(y => free(at(y))); if (Y == null) continue;
       placed.push(at(Y));
       upright(ctx, X, Y, () => {
-        ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(b.name, -tw / 2, 0); ctx.fillStyle = b.col; ctx.fillText(b.name, -tw / 2, 0);
+        ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(b.name, -tw / 2, 0); ctx.fillStyle = ink; ctx.fillText(b.name, -tw / 2, 0);
         // the land's change over the year, in the alarm ink when it rose and the calm one when it fell (item 531)
         if (b.trend) { const nw = ctx.measureText(b.name).width, al = ctx.textAlign; ctx.textAlign = "left"; const x0 = al === "center" ? nw / 2 - tw / 2 : nw - tw / 2; ctx.strokeText(" " + b.trend.said, x0, 0); ctx.fillStyle = b.trend.up ? C("red") : C("green"); ctx.fillText(" " + b.trend.said, x0, 0); ctx.textAlign = al; }
       });
