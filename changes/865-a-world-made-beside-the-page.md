@@ -37,3 +37,10 @@ and continued comes back with the checksum its save recorded.
 `aheadStart`, `aheadTitle`, `rollSeed`), `page/06-story.js` (`boot` takes the world the engine
 already holds). Page tests that changed era and then slept now wait for the start card.
 Bench: `STRATA_BENCH.made`, `STRATA_BENCH.sum()`, `boot[].made`.
+
+## 24 Dec: the plate waits for the first map
+
+The loading plate now stays up until the map the work leads to has been drawn once and, on a
+projected map, painted once (2.5 s at most). The first drawing of a world and the first globe
+frame, about half a second each, showed as a held frame just after a saved game opened; they are
+now part of the wait behind the plate. `slowlyOn` in `page/01-core.js`, `PLATE_HOLD_MS`.
