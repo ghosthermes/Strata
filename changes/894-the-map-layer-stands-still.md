@@ -18,7 +18,7 @@ other projected maps the borders, fronts and marks are drawn again only when one
 - **What looks different.** The towns and marks stand in whole pixels, so their edges are sharper
   than before; the old way bent each with the plane and straightened it again. Where the plane folds,
   a few stood some pixels off their own tile or lost a half, and they stand whole on it now.
-- **Measured** (no graphics card, 12 s of play on a globe at speed 3, a 1920 by 1080 window): 71 MB
+- **Measured** (no graphics card, 12 s of play on a globe at speed 3, a 1920 by 1080 window): 71 to 84 MB
   sent, where the old drawing sends 720 to 870. The map's layer was sent once or twice, not some fifty times.
 - **Not built.** The design also draws the borders and washes from a sheet of who holds what. With the
   layer standing still that would save one or two sendings in 12 s, so it is left for the step that takes the
