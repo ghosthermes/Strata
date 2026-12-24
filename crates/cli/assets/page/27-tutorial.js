@@ -27,11 +27,12 @@
     strata: () => tutNamed("strata") || (tutShown($("strata")) ? $("strata") : null),
     region: () => tutNamed("pane-region") || tutNamed("panel"),
     legends: () => tutNamed("pane-legends") || tutNamed("panel"),
-    pages: () => [...document.querySelectorAll(".subtabs")].find(tutShown) || tutNamed("tabs"),
+    pages: () => (tutShown($("rail")) ? $("rail") : null) || [...document.querySelectorAll(".subtabs")].find(tutShown) || tutNamed("tabs"),
     lever: () => [...document.querySelectorAll("[data-lever]")].find(l => l.dataset.lever === TUT.lever && tutShown(l)) || null,
     mapmode: () => (tutShown($("modemenu")) ? $("modemenu") : tutNamed("mapmode")),
     decision: () => { const c = $("card"); return !c.hidden && c.querySelector(".dil, .danger") ? c.firstElementChild : null; },
-    build: () => tutNamed("map"),
+    // the row of the list under the clock that the order has just made; folded away, the map
+    build: () => { const h = document.querySelector('#pins [data-pinfold="build"]'); return h && tutShown(h) ? h.parentNode : tutNamed("map"); },
   };
   const tutTarget = id => { const a = TUT_AT[id]; return typeof a === "function" ? a() : tutNamed(a); };
   // a card over the game covers everything but itself
@@ -47,25 +48,46 @@
   }
   // Beside its part and inside the frame: under it, over it, to its right, to its left, and for
   // a part too large for any of those (a pane, the map) in that part's lower corner.
+  // (Item 970: and off what a player reads next to it. Along each side the box slides from its
+  // natural place until it covers none of these; only if no side has such a place does it
+  // take the natural one. The rail's box stands at the rail's foot, clear of the page's head.)
+  const TUT_CLEAR = "#timebox, #waiting, #parked, #alerts [data-alert], #pins > section, #rail, #strata, #panelhead, #paneltabs, #top, .maptools, #modemenu";
+  // (a part inside a page that scrolls is ringed where it shows, and no further than the page's edge)
+  function tutRect(el) {
+    const r = el.getBoundingClientRect(), pane = el.closest(".pane"); if (!pane || pane === el) return r;
+    const p = pane.getBoundingClientRect(), top = Math.max(r.top, p.top), bottom = Math.min(r.bottom, p.bottom);
+    return { left: r.left, width: r.width, top, height: Math.max(0, bottom - top) };
+  }
   function tutPlace() {
     const el = tutTarget(TUT.cur), box = $("tutor"), ring = $("tutring");
-    if (!el || tutCovered(el)) { if (++TUT.miss > 2) tutClose(); return; }
+    if (!el || tutCovered(el) || tutRect(el).height < 12) { if (++TUT.miss > 2) tutClose(); return; }
     TUT.miss = 0;
     // (places are counted from inside the frame's own border)
-    const fr = $("frame"), f = fr.getBoundingClientRect(), r = el.getBoundingClientRect(), g = 10;
+    const fr = $("frame"), f = fr.getBoundingClientRect(), r = tutRect(el), g = 10;
     const x0 = r.left - f.left - fr.clientLeft, y0 = r.top - f.top - fr.clientTop, key = [x0, y0, r.width, r.height, f.width, f.height].map(Math.round).join(",");
     if (key === TUT.at) return;   // (an open box holds still: it moves only when its part does)
     TUT.at = key;
     Object.assign(ring.style, { left: x0 - 3 + "px", top: y0 - 3 + "px", width: r.width + 6 + "px", height: r.height + 6 + "px" });
     const w = box.offsetWidth, h = box.offsetHeight, top = g, fits = (x, y) => x >= g && y >= top && x + w <= f.width - g && y + h <= f.height - g;
     const mid = Math.max(g, Math.min(f.width - g - w, x0 + r.width / 2 - w / 2)), side = Math.max(top, Math.min(f.height - g - h, y0));
-    const tries = [[mid, y0 + r.height + g], [mid, y0 - h - g], [x0 + r.width + g, side], [x0 - w - g, side]];
-    let [x, y] = tries.find(([x, y]) => fits(x, y)) || [x0 + r.width - w - g, y0 + r.height - h - g];
+    const foot = TUT.cur === "pages" && el.id === "rail", from = foot ? Math.max(top, Math.min(f.height - g - h, y0 + r.height - h)) : side;
+    const tries = [[mid, y0 + r.height + g, 1], [mid, y0 - h - g, 1], [x0 + r.width + g, from, 0], [x0 - w - g, from, 0]];
+    const keep = [...document.querySelectorAll(TUT_CLEAR)].filter(k => k !== el && !k.contains(el) && !el.contains(k) && tutShown(k)).map(k => k.getBoundingClientRect()).map(q => [q.left - f.left - fr.clientLeft, q.top - f.top - fr.clientTop, q.width, q.height]);
+    const clear = (x, y) => fits(x, y) && keep.every(q => x + w <= q[0] || x >= q[0] + q[2] || y + h <= q[1] || y >= q[1] + q[3]);
+    const slid = () => {
+      for (const [x, y, across] of tries) {
+        // (never so far that the box no longer stands against its part)
+        const far = Math.max(0, ((across ? r.width + w : r.height + h) / 2) - 40);
+        for (let d = 0; d <= far; d += 8) for (const s of d ? [-d, d] : [0]) { const at = across ? [x + s, y] : [x, y + s]; if (clear(...at)) return at; }
+      }
+      return null;
+    };
+    let [x, y] = slid() || tries.find(([x, y]) => fits(x, y)) || [x0 + r.width - w - g, y0 + r.height - h - g];
     x = Math.max(g, Math.min(f.width - g - w, x)); y = Math.max(top, Math.min(f.height - g - h, y));
     box.style.left = Math.round(x) + "px"; box.style.top = Math.round(y) + "px";
   }
   function tutShow(id) {
-    const el = tutTarget(id); if (!el || tutCovered(el)) return false;
+    const el = tutTarget(id); if (!el || tutCovered(el) || tutRect(el).height < 12) return false;
     TUT.cur = id; TUT.at = ""; TUT.miss = 0; TUT.since = Date.now();
     if (!TUT.seen.includes(id)) { TUT.seen.push(id); tutKeep(); }
     const box = $("tutor"); box.innerHTML = tutBoxHTML(id); box.dataset.step = id; box.hidden = false; $("tutring").hidden = false;
@@ -118,13 +140,15 @@
     if (t.closest("#tut-off")) { TUT.off = true; TUT.queue = []; tutKeep(); tutClose(); toast(rich("Tutorials are off. The menu turns them back on.")); return; }
     if (!tutOn() || !started || t.closest("#tutor")) return;
     const lv = t.closest("[data-lever] .steps button"), is = sel => !!t.closest(sel);
-    const id = lv ? "lever" : is("#map") ? "region" : is(".subtabs [data-sub], #rail [data-rail]") ? "pages" : is("#modebtn") ? "mapmode" : is("#strata [data-stratum]") ? "strata"
-      : is('[data-tab="legends"], #tick, [data-rail="legends"]') ? "legends" : is("[data-build]:not([disabled]), [data-order]:not([disabled])") ? "build" : "";
+    const id = lv ? "lever" : is("#map") ? "region" : is('[data-tab="legends"], #tick, [data-rail="legends"]') && !TUT.seen.includes("legends") ? "legends" : is(".subtabs [data-sub], #rail [data-rail]") ? "pages" : is("#modebtn") ? "mapmode" : is("#strata [data-stratum]") ? "strata"
+      : is("[data-build]:not([disabled]), [data-order]:not([disabled])") ? "build" : "";
     if (!id) return;
     if (lv) TUT.lever = lv.closest("[data-lever]").dataset.lever;
     setTimeout(() => { if (id === "region" && !(tab === "region" && sel >= 0)) return; if (id === "legends" && tab !== "legends") return; tutor(id); }, 80);
   }, true);
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && TUT.cur) tutClose(); });
+  // Esc with a box up shuts the box and nothing else: the page, the card or the map's menu it
+  // speaks of stays, and the next Esc shuts that (item 970). A tooltip still goes first.
+  window.addEventListener("keydown", e => { if (e.key === "Escape" && TUT.cur && !document.querySelector(".tip")) { e.stopImmediatePropagation(); e.preventDefault(); tutClose(); } }, true);
   window.addEventListener("resize", () => { if (TUT.cur) { TUT.at = ""; tutPlace(); } });
   // The switch, on the menu and in the start card's Settings. Turned back on, the boxes begin
   // again from the first.
