@@ -235,16 +235,24 @@ pub struct Reign {
 /// The lords' line is their treasury, which every seat is handed at 100 and which a ruler may
 /// spend to nothing in the first year: their aims are counted from that 100, not from year one.
 pub fn aim_tiers(mode: Mode) -> [f64; 3] {
+    // a game saved before the reign arc keeps the marks it was played for
+    let arc = crate::balance::sheet().reign_arc >= 1.0;
     match mode {
         // (lords: reset at 0.36.0, when their crises began to come from the contradictions and an
         // idle lords' reign fell from 82 years at the median to 25: 5.75 and 8.0 before)
-        Mode::Tributary | Mode::Collapsed => [4.75, 7.6, 12.0],
+        // (reset with the reign arc, item 821, read over 144 worlds in the hands of the builder who
+        // took The granary: 12.0 was reached by none, its upper quarter is 8.7)
+        Mode::Tributary | Mode::Collapsed => [4.75, 7.6, if arc { 8.7 } else { 12.0 }],
         // (capital: reset at 0.57.0, item 304. Since Marx's general law, 0.53, and inherited laws,
         // 0.54, a builder's line climbs far less: 5.0 was reached by 31 builders in 100, 11.5 by
         // 17. Read over 144 worlds at 0.57: an idle line's median 1.35, a builder's third
         // percentile 1.65 and its upper quarter 5.9. 1.4, 5.0 and 11.5 before.)
-        Mode::Capitalist => [1.35, 1.7, 5.9],
-        Mode::Directorate => [1.2, 2.55, 3.35],
+        // (and with the reign arc: since credit, concentration and the second rebalance a builder's
+        // line over 144 worlds has its median at 1.03, its upper quarter at 1.29, its tenth at 1.82,
+        // and 1.35, 1.7 and 5.9 were reached by 21, 12 and 1 in 100)
+        Mode::Capitalist => if arc { [1.05, 1.2, 1.5] } else { [1.35, 1.7, 5.9] },
+        // (the Directorate, the same read: 2.55 by 12 builders in 100 and 3.35 by 6; median 1.6, upper quarter 2.04)
+        Mode::Directorate => if arc { [1.2, 1.6, 2.05] } else { [1.2, 2.55, 3.35] },
         Mode::Communal => [1.06, 1.65, 2.3],
     }
 }

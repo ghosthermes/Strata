@@ -176,7 +176,12 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32, prog: Option<u
         // laws
         if !matches!(bot, Bot::Idle | Bot::Opt0 | Bot::Opt1 | Bot::Steward) && sim.seat.as_ref().unwrap().bill.is_none() {
             let want = match bot { Bot::Reform | Bot::Rescue => "reform", _ => "reaction" };
-            if let Some(&(l, _)) = sim.open_laws().iter().find(|&&(l, done)| !done && laws()[l].kind == want) { sim.propose(l, y); }
+            // (`OWN=1`: she reads the sides on the card and proposes the law with the most behind it.
+            // Taking the first on the list, capital's reformer tabled one law for a hundred years and
+            // passed nothing in 144 worlds, which says nothing of a player who looks)
+            let open: Vec<usize> = sim.open_laws().iter().filter(|&&(l, done)| !done && laws()[l].kind == want && sim.law_open_here(l)).map(|x| x.0).collect();
+            let pick = if std::env::var("OWN").is_ok() { open.iter().copied().max_by(|&a, &b| sim.bill_backing(a).partial_cmp(&sim.bill_backing(b)).unwrap()) } else { sim.open_laws().iter().find(|&&(l, done)| !done && laws()[l].kind == want).map(|x| x.0) };
+            if let Some(l) = pick { sim.propose(l, y); }
         }
         if !matches!(bot, Bot::Idle | Bot::Opt0 | Bot::Opt1 | Bot::Steward) { sim.push_bill(); }
         // (item 304) The steward and those who govern as it does repeal a law in force that holds

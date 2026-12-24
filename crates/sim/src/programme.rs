@@ -61,32 +61,32 @@ pub struct Programme {
 }
 
 const LINE: [Aim; 3] = [Aim::Line(0), Aim::Line(1), Aim::Line(2)];
-// The marks other than the line's are set from what bot rulers count in a first reign
-// (`PROGSTAT=1 BOTS=Idle,Steward,Reform,Conqueror cargo run --release --example playtest all 16`,
-// 23 Dec 2026), by the rule the line's multiples were set by: the first within reach of most
-// rulers who play that way, the third of about a quarter. Quiet years come to the lords nearly
-// every year (an idle lord's median 71 in a reign of 74) and to capital and the Directorate
-// hardly ever (medians 1 to 5), so each order counts them on its own scale. A reforming council
-// feeds or frees 13,000 at the median; a steward's 3,000.
+// The marks are set from what bot rulers reach in a first reign, over 144 worlds an order, each
+// programme in the hands of the ruler who would take it: the builder its line, the reformer its
+// settlement, the conqueror its hold
+// (`OWN=1 AIMS=1 PROGSTAT=1 PROG=0,1,2 cargo run --release --example playtest all 144`, 24 Dec
+// 2026). The rule is the line's: the first within reach of most, the third of about a quarter.
+// Quiet years come to the lords nearly every year and to capital and the Directorate seldom
+// (medians 9 and 0), so each order counts them on its own scale.
 
 const LORDS: [Programme; 3] = [
     Programme { name: "The granary", says: "Fill the halls and raise stone from them.", aims: LINE, ease: Ease::Works, bind: ("Relief", true) },
-    Programme { name: "The charter", says: "Rule by law and keep the villages quiet.", aims: [Aim::Quiet(30), Aim::Laws(2), Aim::People(1.25)], ease: Ease::Bills, bind: ("Tribute", true) },
-    Programme { name: "The sword", says: "Take land and hold it.", aims: [Aim::Land(1), Aim::Land(2), Aim::Land(3)], ease: Ease::Crisis, bind: ("Retainers", false) },
+    Programme { name: "The charter", says: "Rule by law and keep the villages quiet.", aims: [Aim::Quiet(30), Aim::Laws(3), Aim::People(1.45)], ease: Ease::Bills, bind: ("Tribute", true) },
+    Programme { name: "The sword", says: "Take land and hold it.", aims: [Aim::Land(1), Aim::Land(3), Aim::Land(8)], ease: Ease::Crisis, bind: ("Retainers", false) },
 ];
 const CAPITAL: [Programme; 3] = [
     Programme { name: "The works", says: "Accumulate.", aims: LINE, ease: Ease::Works, bind: ("Reinvestment", false) },
-    Programme { name: "The settlement", says: "Buy the peace with law.", aims: [Aim::Quiet(5), Aim::Laws(2), Aim::Quiet(15)], ease: Ease::Bills, bind: ("Security", true) },
+    Programme { name: "The settlement", says: "Buy the peace with law.", aims: [Aim::Laws(2), Aim::Quiet(5), Aim::Quiet(20)], ease: Ease::Bills, bind: ("Security", true) },
     Programme { name: "The flag", says: "Land, hands and buyers abroad.", aims: [Aim::Land(1), Aim::People(1.15), Aim::Land(3)], ease: Ease::Crisis, bind: ("Security", false) },
 ];
 const DIRECTORATE: [Programme; 3] = [
     Programme { name: "The plan", says: "Output, by the plan.", aims: LINE, ease: Ease::Works, bind: ("Investment", false) },
-    Programme { name: "The thaw", says: "Loosen the grip by decree and keep the hostels quiet.", aims: [Aim::Laws(2), Aim::Laws(4), Aim::Quiet(5)], ease: Ease::Bills, bind: ("Quotas", true) },
-    Programme { name: "The bureaus", says: "Nothing moves that the bureaus have not seen.", aims: [Aim::NoBlow(20), Aim::Land(1), Aim::NoBlow(45)], ease: Ease::Crisis, bind: ("Security", false) },
+    Programme { name: "The thaw", says: "Loosen the grip by decree and keep the hostels quiet.", aims: [Aim::Laws(2), Aim::Laws(4), Aim::Quiet(4)], ease: Ease::Bills, bind: ("Quotas", true) },
+    Programme { name: "The bureaus", says: "Nothing moves that the bureaus have not seen.", aims: [Aim::NoBlow(20), Aim::Land(1), Aim::NoBlow(60)], ease: Ease::Crisis, bind: ("Security", false) },
 ];
 const COUNCILS: [Programme; 3] = [
     Programme { name: "The commons", says: "Against scarcity: more to live on, more time to live.", aims: LINE, ease: Ease::Works, bind: ("Plan investment", false) },
-    Programme { name: "The assemblies", says: "Against the caste: the assemblies decide.", aims: [Aim::Laws(2), Aim::Quiet(15), Aim::Quiet(40)], ease: Ease::Bills, bind: ("Equality", false) },
+    Programme { name: "The assemblies", says: "Against the caste: the assemblies decide.", aims: [Aim::Laws(2), Aim::Quiet(25), Aim::Quiet(70)], ease: Ease::Bills, bind: ("Equality", false) },
     Programme { name: "The International", says: "Against encirclement: feed more and free more.", aims: [Aim::Fed(3000.0), Aim::Fed(8000.0), Aim::Fed(20000.0)], ease: Ease::Crisis, bind: ("Working hours", false) },
 ];
 
