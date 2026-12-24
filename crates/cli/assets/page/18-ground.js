@@ -762,6 +762,36 @@ void main(){
     let m = ULOC.get(prog); if (!m) ULOC.set(prog, m = new Map());
     return n => { let l = m.get(n); if (l === undefined) m.set(n, l = gl.getUniformLocation(prog, n)); return l; };
   }
+  // (item 891) What is handed to the card, in bytes: each picture or sheet laid into a texture is
+  // counted as it is laid, whichever pass does it. `CARD.of` is the running sum, by which of the
+  // two contexts took it (0 the flat map's light, 1 the projection's). An empty texture sends nothing.
+  const CARD = { of: [0, 0], n: 0 };
+  function cardCount(gl, i) {
+    const add = v => { if (v) { CARD.of[i] += v; CARD.n++; } }, tex = gl.texImage2D, sub = gl.texSubImage2D, buf = gl.bufferData, bsub = gl.bufferSubData;
+    const size = a => { const px = a[a.length - 1]; return (px.width || 0) * (px.height || 0) * 4; };
+    gl.texImage2D = function () { const a = arguments; add(a.length > 6 ? (a[8] == null ? 0 : a[8].byteLength !== undefined ? a[8].byteLength : a[3] * a[4] * 4) : size(a)); return tex.apply(gl, a); };
+    gl.texSubImage2D = function () { const a = arguments; add(a.length > 7 ? a[4] * a[5] * 4 : size(a)); return sub.apply(gl, a); };
+    gl.bufferData = function (t, d) { add(d && d.byteLength || 0); return buf.apply(gl, arguments); };
+    gl.bufferSubData = function (t, o, d, so, n) { add(n ? n * d.BYTES_PER_ELEMENT : d.byteLength); return bsub.apply(gl, arguments); };
+    return gl;
+  }
+  if (BENCH) BENCH.cardBytes = () => CARD.of.slice();
+  // The light's program and its six sheets, made in the context handed over. `at` is the first of
+  // the texture units it takes, `down` lays the first row of the picture at the texture's start (as
+  // a canvas copied into a texture lies), for a pass painted into a texture and not onto a canvas.
+  function lightMake(gl, at, down) {
+    const two = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, down ? SEA_VS.replace("0.5 - p.y * 0.5", "0.5 + p.y * 0.5") : SEA_VS));
+    // (item 860: the swell is counted across the sphere where the machine can hold every tile's place on it)
+    const sph = !!((two || gl.getExtension("OES_texture_float")) && gl.getExtension("OES_texture_float_linear"));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, (sph ? "#define SPH 1\n" : "") + SEA_FS)); gl.bindAttribLocation(pr, 0, "p"); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    gl.useProgram(pr);
+    const tx = [0, 1, 2, 3, 4, 5].map(u => { const t = gl.createTexture(), f = u ? gl.LINEAR : gl.NEAREST; gl.activeTexture(gl.TEXTURE0 + at + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
+    ["uM", "uN", "uS", "uY", "uW", "uG"].forEach((n, k) => gl.uniform1i(gl.getUniformLocation(pr, n), at + k));
+    return { gl, prog: pr, tx, sph, two, at };
+  }
   function seaGL() {
     if (SEA_GL.ok === false) return null;
     if (SEA_GL.gl) return SEA_GL;
@@ -769,17 +799,10 @@ void main(){
       const cv = document.createElement("canvas"); cv.id = "glground"; cv.setAttribute("aria-hidden", "true");
       const gl = cv.getContext("webgl", { premultipliedAlpha: false, alpha: true, antialias: false, preserveDrawingBuffer: true });
       if (!gl) { SEA_GL.ok = false; return null; }
-      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, SEA_VS)); // (item 860: the swell is counted across the sphere where the machine can hold every tile's place on it)
-      const sph = !!(gl.getExtension("OES_texture_float") && gl.getExtension("OES_texture_float_linear")); SEA_GL.sph = sph;
-      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, (sph ? "#define SPH 1\n" : "") + SEA_FS)); gl.linkProgram(pr);
-      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-      gl.useProgram(pr);
-      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      const at = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-      SEA_GL.tx = [1, 2, 3, 4, 5, 6].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, u ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
-      gl.uniform1i(gl.getUniformLocation(pr, "uM"), 1); gl.uniform1i(gl.getUniformLocation(pr, "uN"), 2); gl.uniform1i(gl.getUniformLocation(pr, "uS"), 3); gl.uniform1i(gl.getUniformLocation(pr, "uY"), 4); gl.uniform1i(gl.getUniformLocation(pr, "uW"), 5); gl.uniform1i(gl.getUniformLocation(pr, "uG"), 6);
-      shc.after(cv); Object.assign(SEA_GL, { gl, cv, prog: pr, ok: true });
+      const L = lightMake(cardCount(gl, 0), 1, false), b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      shc.after(cv); Object.assign(SEA_GL, L, { cv, ok: true });
       return SEA_GL;
     } catch (e) { SEA_GL.ok = false; console.warn("sea shader off:", e.message); return null; }
   }
@@ -841,41 +864,69 @@ void main(){
     return sized;
   }
   if (BENCH) { BENCH.lightRoom = () => ({ canvas: [SEA_GL.cv ? SEA_GL.cv.width : 0, SEA_GL.cv ? SEA_GL.cv.height : 0], used: [SEA_GL.uw || 0, SEA_GL.uh || 0], sized: SEA_GL.sized || 0, exact: !!SEA_GL.exact }); BENCH.lightExact = v => { SEA_GL.exact = !!v; }; }
+  // Item 890 (the speed design's second phase, first step). Thesis: the light has a canvas of its
+  // own, and a projected map copies that canvas's picture at every painting, about thirty times a
+  // second. Counter: the picture is the card's own work already; it is carried from one of the
+  // card's drawings to another only because they live in two contexts, and the canvas must be
+  // remade as boxes grow. Synthesis: on a projected map the same pass, at the same size, runs in
+  // the projection's own context and paints straight into the texture the projection reads
+  // (`lightHome`, pjPaint). It is asked for here and painted once with the frame, however many
+  // times it was asked. The flat map keeps its canvas until step 896; `?oldmap` keeps the old way,
+  // and a machine that cannot make the pass there falls back to it. The plate before a game is a
+  // still, painted once, and stays on the canvas.
+  // (the switch covers every layer moved by the second phase: tools/page/compare.js draws both ways)
+  const OLDMAP = { all: /[?&]oldmap\b/.test(location.search) };
+  if (BENCH) BENCH.oldMap = v => { OLDMAP.all = !!v; if (pjOn()) { PJ.dirty |= 31; mapSoon(); } };
+  function lightHome() {
+    const G = PJ && PJ.on && PJ.gl; if (!G || OLDMAP.all || G.light === null) return null;
+    if (!G.light) try { G.light = Object.assign(lightMake(G.gl, 11, true), { fb: G.gl.createFramebuffer(), tw: 0, th: 0 }); } catch (e) { G.light = null; console.warn("light on its own canvas:", e.message); }
+    return started ? G.light : null;   // (made on the start screen, so a game does not open with the wait for it)
+  }
   function seaPaint() {
-    const tm = seaTm, t0 = tm ? performance.now() : 0;
     const S = SEA_GL; if (!S.ok || !S.gl || !GR) return;
     if (pjOn()) { PJ.dirty |= 2; pjStamp(1); }
     PLATE.was = null;
-    const gl = S.gl, cv = S.cv, dpr = window.devicePixelRatio || 1;
-    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P); if (lightSize(mw, mh) && tm) tm.sized++;
+    if (!lightHome()) lightPass(S);
+  }
+  // the pass itself, in the context of `C`: SEA_GL onto its canvas, or the projection's light into the projection's texture
+  function lightPass(C1) {
+    const tm = seaTm, t0 = tm ? performance.now() : 0, S = SEA_GL, own = C1 === S;
+    const gl = C1.gl, U = gl.TEXTURE0 + C1.at, dpr = window.devicePixelRatio || 1;
+    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P);
+    if (own) { if (lightSize(mw, mh) && tm) tm.sized++; }
+    else {
+      const T = PJ.gl.T[1]; gl.bindFramebuffer(gl.FRAMEBUFFER, C1.fb);
+      if (C1.tw !== mw || C1.th !== mh) { C1.tw = mw; C1.th = mh; if (tm) tm.sized++; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, mw, mh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T, 0); }
+      gl.viewport(0, 0, mw, mh); gl.useProgram(C1.prog); C1.n = (C1.n || 0) + 1;
+    }
     const t1 = tm ? performance.now() : 0;
-    if (S.sentMat !== GR) { S.sentMat = GR; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
-    if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
+    if (C1.sentMat !== GR) { C1.sentMat = GR; gl.activeTexture(U); gl.bindTexture(gl.TEXTURE_2D, C1.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
+    if (C1.sentSlope !== GR) { C1.sentSlope = GR; gl.activeTexture(U + 2); gl.bindTexture(gl.TEXTURE_2D, C1.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
     const ys = seasonLayer();
-    if (S.sentYear !== ys.built || S.sentYearOf !== GR) { S.sentYear = ys.built; S.sentYearOf = GR; gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, S.tx[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, ys.px); }
+    if (C1.sentYear !== ys.built || C1.sentYearOf !== GR) { C1.sentYear = ys.built; C1.sentYearOf = GR; gl.activeTexture(U + 3); gl.bindTexture(gl.TEXTURE_2D, C1.tx[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, ys.px); }
     const sky = skyLayer(), sk = sky ? WX.built : -1;
-    if (S.sentSky !== sk || S.sentSkyOf !== sky) {
-      S.sentSky = sk; S.sentSkyOf = sky; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, S.tx[4]);
+    if (C1.sentSky !== sk || C1.sentSkyOf !== sky) {
+      C1.sentSky = sk; C1.sentSkyOf = sky; gl.activeTexture(U + 4); gl.bindTexture(gl.TEXTURE_2D, C1.tx[4]);
       if (sky) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, sky); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     }
     const lamp = lampLayer(), lk = lamp ? NIGHT.built : -1;
-    if (S.sentLamp !== lk || S.sentLampOf !== lamp) {
-      S.sentLamp = lk; S.sentLampOf = lamp; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, S.tx[1]);
+    if (C1.sentLamp !== lk || C1.sentLampOf !== lamp) {
+      C1.sentLamp = lk; C1.sentLampOf = lamp; gl.activeTexture(U + 1); gl.bindTexture(gl.TEXTURE_2D, C1.tx[1]);
       if (lamp) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lamp); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
     }
     // (item 860: every tile's place on the sphere, in tiles, once a world, and only when a projected map first asks for it)
-    const sph = S.sph && pjOn();
-    if (sph && S.sentSph !== GR) {
+    const sph = C1.sph && pjOn();
+    if (sph && C1.sentSph !== GR) {
       // (with a tile's margin all round, read from the copies beyond the edge, so the count runs on unbroken where the plane's copies meet)
       const ts = performance.now();
-      S.sentSph = GR; const TS = tileSphere(), D = new Float32Array((W + 2) * (H + 2) * 4), R = Math.sqrt(W * H / (4 * Math.PI));
+      C1.sentSph = GR; const TS = tileSphere(), D = new Float32Array((W + 2) * (H + 2) * 4), R = Math.sqrt(W * H / (4 * Math.PI));
       for (let y = -1, i = 0; y <= H; y++) for (let x = -1; x <= W; x++, i += 4) { const q = y < 0 || y >= H || x < 0 || x >= W ? pjLL(...pjPlaneLL(x + 0.5, y + 0.5)) : TS.subarray(3 * (y * W + x), 3 * (y * W + x) + 3); D[i] = q[0] * R; D[i + 1] = q[1] * R; D[i + 2] = q[2] * R; }
-      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, S.tx[5]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W + 2, H + 2, 0, gl.RGBA, gl.FLOAT, D);
+      gl.activeTexture(U + 5); gl.bindTexture(gl.TEXTURE_2D, C1.tx[5]); gl.texImage2D(gl.TEXTURE_2D, 0, C1.two ? gl.RGBA32F : gl.RGBA, W + 2, H + 2, 0, gl.RGBA, gl.FLOAT, D);
       S.sphMs = performance.now() - ts;
     }
     const t2 = tm ? performance.now() : 0;
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    const u = uniformsOf(gl, S.prog), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
+    const u = uniformsOf(gl, C1.prog), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
     gl.uniform2f(u("uRes"), mw, mh); gl.uniform2f(u("uWH"), W, H); gl.uniform1f(u("uT"), S.t); gl.uniform1f(u("uSph"), sph ? 1 / Math.sqrt(W * H / (4 * Math.PI)) : 0);   // (0 on the flat map; on a projected one, one over the sphere's radius in tiles)
     // (item 844: on a projected map the plane is counted from where its first copy's corner now lies,
     // however far the turning has carried the box round the world. The tiles fold to the same place
@@ -905,7 +956,7 @@ void main(){
     // the whole sea change tone at once, about once a second. It is reckoned again when the turn rests.)
     if (pjOn() && PJ.keep && PJ.keep.roomy && !timer && S.heldL) L = S.heldL; else S.heldL = L;
     const ll = Math.hypot(...L); gl.uniform3f(u("uL"), L[0] / ll, L[1] / ll, L[2] / ll);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); if (!own) gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     if (tm) { const t3 = performance.now(), d = [t1 - t0, t2 - t1, t3 - t2]; tm.n++; d.forEach((v, i) => { tm.ms[i] += v; if (v > tm.max[i]) tm.max[i] = v; if (v > 30) tm.long[i]++; }); }
   }
   // ---- The plate (item 686; Raven, 22 Dec: "the pick a country map is mostly surface level,
@@ -1206,4 +1257,4 @@ void main(){
   if (BENCH) BENCH.sea = () => ({ ok: SEA_GL.ok, t: SEA_GL.t });
   // (what one painting of the light costs, in milliseconds, a pixel read back so each is finished)
   if (BENCH) BENCH.sphMs = () => SEA_GL.sphMs;   // (ms the sphere's texture took to lay out, once a world: item 860)
-  if (BENCH) BENCH.seaMs = (n = 20) => { if (!SEA_GL.ok) return null; const px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) { seaPaint(); SEA_GL.gl.readPixels(0, 0, 1, 1, SEA_GL.gl.RGBA, SEA_GL.gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
+  if (BENCH) BENCH.seaMs = (n = 20) => { if (!SEA_GL.ok) return null; const px = new Uint8Array(4), t0 = performance.now(); const L = lightHome() || SEA_GL, gl = L.gl; for (let i = 0; i < n; i++) { lightPass(L); if (L.fb) gl.bindFramebuffer(gl.FRAMEBUFFER, L.fb); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (L.fb) gl.bindFramebuffer(gl.FRAMEBUFFER, null); } return (performance.now() - t0) / n; };

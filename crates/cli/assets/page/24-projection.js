@@ -685,6 +685,7 @@ void main() {
     if (!gl) return null;
     const sh = (t, src) => { const o2 = gl.createShader(t); gl.shaderSource(o2, src); gl.compileShader(o2); if (!gl.getShaderParameter(o2, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o2)); return o2; };
     const prog = fs => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, PJ_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(pr, 0, "p"); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); return pr; };
+    cardCount(gl, 1);
     const pA = prog(PJ_FS), pB = prog(PJ_FS2);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -736,9 +737,10 @@ void main() {
       PJ.places = (PJ.places || 0) + 1;
     }
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
-    const src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
+    // (item 890: the light is painted here, straight into its texture, where the machine can)
+    const home = sea ? lightHome() : null, src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width || (PJ.hold & (1 << k))) return;   /* (PJ.hold: the meter's trial keeps a layer back, item 931) */ gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); /* (item 859: the light's canvas may be larger than the box; its top left part is taken) */ if (k === 1 && SEA_GL.uw && (c.width !== SEA_GL.uw || c.height !== SEA_GL.uh)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SEA_GL.uw, SEA_GL.uh, 0, gl.RGBA, gl.UNSIGNED_BYTE, c); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; });
+    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width || (PJ.hold & (1 << k))) return;   /* (PJ.hold: the meter's trial keeps a layer back, item 931) */ if (k === 1 && home) { lightPass(home); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.T[1]); gl.generateMipmap(gl.TEXTURE_2D); PJ.has[1] = PJ.at[1]; gl.viewport(0, 0, w, h); return; } if (k === 1 && G.light) G.light.tw = 0; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); /* (item 859: the light's canvas may be larger than the box; its top left part is taken) */ if (k === 1 && SEA_GL.uw && (c.width !== SEA_GL.uw || c.height !== SEA_GL.uh)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SEA_GL.uw, SEA_GL.uh, 0, gl.RGBA, gl.UNSIGNED_BYTE, c); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; });
     // (?bench: a layer the card holds that was drawn for another box than the one this frame is placed by shows the
     // wrong lands for a frame: items 844, 846. Counted per layer, and none may ever be counted.)
     if (BENCH) { const bk = B.ox + "|" + B.oy + "|" + B.cw; PJ.off = PJ.off || [0, 0, 0, 0]; src.forEach((c, k) => { if (c && PJ.has[k] && PJ.has[k] !== bk) { PJ.off[k]++; PJ.early = (PJ.early || 0) + 1; } }); }
@@ -1049,8 +1051,10 @@ void main() {
     sizeMap(); reView();
     return true;
   }
+  // (is every drawing of the map that was asked for done, and is what the screen shows made of it? tools/page/compare.js)
+  if (BENCH) BENCH.idle = () => !viewDue && !gPending && !gLate && !PLATE.raf && !(pjOn() && (PJ.pend || PJ.dirty || PJ.rest));
   if (BENCH) BENCH.projWait = ms => { PJ_WAIT = ms; };
-  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, sizes: PJ.sizes || 0, exact: !!PJ.exact, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
+  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, sizes: PJ.sizes || 0, exact: !!PJ.exact, ox, oy, places: PJ.places || 0, lit: PJ.gl && PJ.gl.light ? PJ.gl.light.n || 0 : 0, dirty: PJ.dirty, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
   if (BENCH) BENCH.sky = () => { skyBuild(); const c = document.createElement("canvas"); c.width = SKY.w; c.height = SKY.h; const o = new Uint8ClampedArray(SKY.w * SKY.h * 4), [f, bd, ll, nn] = SKY.px; for (let i = 0; i < o.length; i++) o[i] = (i & 3) === 3 ? 255 : Math.max(Math.min(255, f[i] + bd[i]), ll[i], nn[i]); c.getContext("2d").putImageData(new ImageData(o, SKY.w, SKY.h), 0, 0); return c.toDataURL(); };
   if (BENCH) BENCH.projExact = v => { PJ.exact = !!v; PJ.devW = PJ.devH = 0; };
   if (BENCH) BENCH.projSet = n => { VIEW.proj = n; return pjSet(n); };
