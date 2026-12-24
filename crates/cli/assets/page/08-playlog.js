@@ -42,8 +42,47 @@
   // more (PLOG_V) and a no is left alone. Turning logs off deletes it. It lives outside the
   // save and the settings, so no save changes, and the receiver takes logs without one, so
   // builds already out keep reporting as they did.
-  const PLOG_V = 2;
-  if (PL.net && plogPick && plogOn && plogV < PLOG_V) plogPick = false;
+  // How the game ran (item 861, Raven, 23 Dec 2026, of play logs and performance: "they should").
+  // Thesis: the frame meter of item 853 times the game where it is played, but only for a player
+  // who turns it on and copies its report out. Counter: the meter wraps the drawing and costs
+  // something every frame, and a graphics card's name is a fact about the player's machine that
+  // no card has yet asked for. Synthesis: with logs on, one bare frame callback counts frame
+  // lengths into bins while the clock runs, and nothing else; a line of the sums joins the log
+  // after the first half minute of play and then every five minutes. It is a log line like any
+  // other, so the receiver already takes it. A yes given before the card named timings (PLOG_V
+  // 2) keeps sending what it agreed to, without them, and is asked once more.
+  const PLOG_V = 3;
+  if (PL.net && plogPick && plogOn && plogV < 2) plogPick = false;
+  PL.reask = PL.net && plogPick && plogOn && plogV === 2;
+  const pfOk = () => !PL.net || plogV >= PLOG_V;
+  const PF = { raf: 0, last: 0, n: 0, ms: 0, slow: 0, worst: 0, bins: new Uint32Array(57), lines: 0, card: "" };
+  // (bins of 2 ms to 50, of 10 to 200, of 50 to 1000, and one for the rest)
+  const pfBin = d => d < 50 ? d >> 1 : d < 200 ? 25 + ((d - 50) / 10 | 0) : d < 1000 ? 40 + ((d - 200) / 50 | 0) : 56;
+  const pfEdge = i => i < 25 ? i * 2 + 2 : i < 40 ? 60 + (i - 25) * 10 : i < 56 ? 250 + (i - 40) * 50 : 1000;
+  const pfQ = q => { let c = 0; for (let i = 0; i < 57; i++) { c += PF.bins[i]; if (c >= PF.n * q) return pfEdge(i); } return 0; };
+  const pfWanted = () => !!(PL.run && started && timer && plogOn && plogPick && plogCan() && pfOk() && document.visibilityState === "visible");
+  const pfClear = () => { PF.n = PF.ms = PF.slow = PF.worst = 0; PF.bins.fill(0); };
+  function pfFrame(now) {
+    PF.raf = 0;
+    if (!pfWanted()) { PF.last = 0; return; }
+    PF.raf = requestAnimationFrame(pfFrame);
+    const d = PF.last ? now - PF.last : 0; PF.last = now;
+    if (d <= 0 || d > 3000) return;   // (a frame after a stop, or a tab that slept)
+    PF.n++; PF.ms += d; if (d > 34) PF.slow++; if (d > PF.worst) PF.worst = d; PF.bins[pfBin(d)]++;
+    if (PF.ms >= (PF.lines ? 300000 : 30000)) pfLine();
+  }
+  function pfLine() {
+    if (!PL.run || PF.n < 30 || PF.ms < 5000) return;
+    if (!PF.card) { try { PF.card = String(typeof mtCard === "function" ? mtCard() : "unknown").replace(/[^\x20-\x7e]/g, "?").slice(0, 120); } catch (e) { PF.card = "unknown"; } }
+    const s = PF.ms / 1000; let view = "", map = "";
+    try { view = VIEW.proj || "own"; map = " map " + Math.round(mapBW) + "x" + Math.round(mapBH); } catch (e) {}
+    PL.lines.push("PERF Y" + (F ? F.y : 0) + " " + Math.round(s) + "s sp" + speed + " " + view + " " + innerWidth + "x" + innerHeight + "@" + (Math.round((window.devicePixelRatio || 1) * 100) / 100) + map +
+      " | " + Math.round(PF.n / s) + " fps mid " + pfQ(0.5) + " p95 " + pfQ(0.95) + " worst " + Math.round(PF.worst) + " slow " + (PF.slow / s).toFixed(1) + "/s | " + PF.card);
+    PF.lines++; pfClear();
+  }
+  // (the callback sleeps whenever the clock is stopped; this wakes it, at the cost of one test in two seconds)
+  setInterval(() => { if (!PF.raf && pfWanted()) PF.raf = requestAnimationFrame(pfFrame); }, 2000);
+  window.__strata.plogPerf = () => ({ n: PF.n, ms: PF.ms, lines: PF.lines, on: !!PF.raf });
   if (PL.net && !plogPick) plogOn = true;
   const plogPid = make => {
     try {
@@ -62,8 +101,8 @@
   function plogStart(how) {
     PL.run = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), how, v: VERSION, engine: ENGINE, gen: bootGen, seed, era, seat: bootSeat,
       realm: F.seat ? F.pn[F.seat.polity] : "", order: F.seat ? MODES[F.r[F.seat.region][0]] : "", y0: F.y };
-    PL.lines = []; PL.logAt = LOG.length; PL.yearAt = performance.now(); PL.last = 0;
-    if (plogCan() && !plogPick) plogAsk(); else plogFlush(true);
+    PL.lines = []; PL.logAt = LOG.length; PL.yearAt = performance.now(); PL.last = 0; PF.lines = 0; PF.last = 0; pfClear();
+    if (plogCan() && (!plogPick || PL.reask)) plogAsk(); else plogFlush(true);
   }
   // The choice (item 478, the outside review of 16 Dec: "an explicit first-launch disclosure with a
   // clear opt-in or opt-out"). Thesis: the log was on, with one line under Begin and a box in the
@@ -77,13 +116,15 @@
     "The save code of the game, so a moment can be played again exactly.",
     "Any error the page raised.",
     "How long each set of instruments played.",
+    "How smoothly the game ran: frames a second and how long frames took, with the speed, the view, the size of the window and the map, your screen's pixel ratio, and the name of your graphics card as your browser reports it.",
   ];
   function plogAsk() {
-    if (!plogCan() || plogPick) return;
+    if (!plogCan() || (plogPick && !PL.reask)) return;
+    const again = PL.reask ? 2 : plogV && plogV < 2 ? 1 : 0; PL.reask = false;   // (asked once a visit)
     pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     if (PL.net) {
-      c.innerHTML = '<div class="consent"><h2>Play logs are on</h2><div>' + rich((plogV && plogV < PLOG_V ? "You have seen this card before. One thing has changed: a log now carries a random number kept in this browser. " : "") + "This copy of Strata sends its developer a log of each game you play. The logs show where the simulation breaks and where a game stalls. Nothing has been sent yet. Choose here before your first game. You can change it at any time in the menu.") + "</div>" +
+      c.innerHTML = '<div class="consent"><h2>Play logs are on</h2><div>' + rich((again === 2 ? "You have seen this card before. One thing has changed: a log now also holds how smoothly the game ran, with the name of your graphics card. " : again === 1 ? "You have seen this card before. Two things have changed: a log now carries a random number kept in this browser, and it holds how smoothly the game ran, with the name of your graphics card. " : "") + "This copy of Strata sends its developer a log of each game you play. The logs show where the simulation breaks, where a game stalls and where it runs slowly. " + (again === 2 ? "Until you choose here, logs go as you agreed before, without the new part." : "Nothing has been sent yet. Choose here before your first game.") + " You can change it at any time in the menu.") + "</div>" +
         '<div><h3>What a log holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "<li>" + esc("A random number kept in this browser, the same for each of your games.") + "</li></ul></div>" +
         '<div class="muted">' + esc("No name, no email and no account are stored. The number lets the developer see that two games came from one browser, and so count who comes back. It is made here at random and says nothing else about you. Turn logs off and it is deleted from this browser. Logs already sent keep it until you ask for them to be removed. The log goes to a receiver the developer runs at Cloudflare. The receiver sees your network address, as any website does, and does not store it. A log is sent at most once a minute while you play. The downloaded copy of the game sends nothing.") + "</div>" +
         '<div class="row"><button id="plog-yes">Play with logs on</button><button id="plog-no">Turn logs off and play</button></div></div>';
@@ -121,7 +162,7 @@
     clearTimeout(PL.timer); PL.timer = null; PL.last = Date.now();
     let code = ""; try { code = saveCode(); } catch (e) {}
     const doc = Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "", kits: PL.kitsOf === PL.run.id ? PL.kits : {} });
-    if (PL.net) { const pid = plogV >= PLOG_V ? plogPid(true) : ""; if (pid) doc.pid = pid; plogSend(doc); return; }
+    if (PL.net) { const pid = plogV >= 2 ? plogPid(true) : ""; if (pid) doc.pid = pid; plogSend(doc); return; }
     // (and a note at the player's own path, so the runs can be found by listing `playlogs`)
     if (PL.noted !== PL.run.id) { PL.noted = PL.run.id; PL.db.doc("playlogs/" + PL.uid).set({ last: PL.run.id, upd: doc.upd }).catch(() => {}); }
     PL.db.doc("playlogs/" + PL.uid + "/runs/" + PL.run.id).set(doc).catch(e => { if (e && (e.code === "invalid_argument" || e.code === "not_granted" || e.code === "revoked")) PL.db = null; });
@@ -131,7 +172,7 @@
     const body = JSON.stringify(doc);
     try { fetch(PLOG_URL, { method: "POST", body, keepalive: body.length < 60000, credentials: "omit", referrerPolicy: "no-referrer" }).then(r => { if (r.status === 403 || r.status === 410) PL.net = false; }, () => {}); } catch (e) {}
   }
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") plogFlush(true); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (pfOk() && plogOn && plogPick && PF.ms >= 10000) pfLine(); plogFlush(true); } });
   // ---------- a play log by hand (item 524) ----------
   // Raven, 17 Dec 2026: a free game "is a great way to get playtest data, if it is properly
   // gathering via the browser itch io gameplay automatically". Thesis: gather it. Counter: the
