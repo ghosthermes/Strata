@@ -737,6 +737,11 @@ impl Sim {
         self.hegs.get(i).copied()
     }
 
+    /// Last year's hegemony in region `i` (1 with the superstructure off).
+    pub(crate) fn consent_at(&self, i: usize) -> f64 {
+        self.heg_at(i).unwrap_or(1.0)
+    }
+
     /// The share of the nominal take region `i` in fact hands over (1 with the superstructure off).
     pub fn collection(&self, i: usize) -> f64 {
         self.heg_at(i).map(|h| self.by_courts(i, COLLECT_FLOOR + (1.0 - COLLECT_FLOOR) * h)).unwrap_or(1.0)

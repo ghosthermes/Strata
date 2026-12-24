@@ -472,6 +472,21 @@ it, and only a peace moves a border (see "Fronts, occupation and battles" at the
 carries a year of weariness for each year at war and sleeps it off at half that pace. Peace
 brings a five-year truce.
 
+## Tiers of government (`tiers.rs`)
+
+Every region under an order has a local body, and every region but the seat a provincial
+government (`Sim::tiers`). An office belongs to the class strongest there by clout; a local body
+counts property and means at half. Where the ruled have more than half its seats, it is theirs.
+
+The offices keep a share of the region's take: 15% by law, plus 0.6 times the holders'
+organisation less the centre's reach (half its rulers' organisation, half the consent here, 0.1 a
+level of courts, less 0.15 for a people of another speech), between 2% and 50%. The share moves a
+tenth of the way there each year (`Sim::tiers_year`). In a province the two offices pull alike.
+
+This is a reading so far: nothing in the engine acts on it, and the treasury loses nothing by it.
+What it is to do, the law on it and lasting charters are slices 2 to 4 of item 930. To see its
+spread by order: `cargo run --release --example tiers`.
+
 ## The page (`crates/web`, `crates/cli/assets/game.html` and `page/`)
 
 Since 0.94.0 the page's source is a shell, `game.html`, and its parts in `crates/cli/assets/page/`:

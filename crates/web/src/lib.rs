@@ -1440,6 +1440,33 @@ fn drawn(r: &strata_sim::history::Region) -> ([[f64; 3]; strata_sim::goods::N], 
     (into, to)
 }
 
+/// Every region's tiers of government (item 930): null where no order stands, else [share of the
+/// take kept at home, the share its causes call for, the share the law allows, the provincial
+/// government or null in a seat, the local body, [what moves the share: the holders'
+/// organisation, the centre's, consent, courts, another speech]]. An office is [holding class,
+/// how it stands to the order (0 rulers, 1 others, 2 the ruled), the ruled's share of its seats].
+#[no_mangle]
+pub extern "C" fn tiers_json() -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        let sim = &game.sim;
+        let office = |o: &strata_sim::tiers::Office| format!("[{},{},{}]", o.holder as u8, o.stand as u8, num(o.ruled, 3));
+        put(list(0..sim.regions.len(), |i| match sim.tiers(i) {
+            Some(t) => format!(
+                "[{},{},{},{},{},{}]",
+                num(t.kept, 4),
+                num(t.target, 4),
+                num(t.legal, 4),
+                t.province.as_ref().map(office).unwrap_or_else(|| "null".into()),
+                office(&t.local),
+                list(t.by.iter(), |&x| num(x, 4))
+            ),
+            None => "null".into(),
+        }))
+    })
+}
+
 /// Where each good of the player's realm came from and went at the last market, a month's worth
 /// (items 525 and 529). Thesis: Victoria 3 lists, for a good, every maker and every buyer.
 /// Counter: Strata's buyers are eight kinds, not hundreds, and a list a region long says less than

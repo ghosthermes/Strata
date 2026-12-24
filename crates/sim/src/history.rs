@@ -534,6 +534,9 @@ pub struct Sim {
     /// Each region's hegemony last year (slice 3, item 431): what it collects, what force
     /// costs and how far laws are obeyed; empty with the superstructure off.
     pub(crate) hegs: Vec<f64>,
+    /// The share of each region's take kept at home (`tiers.rs`, item 930), nought where there
+    /// is no order to keep it. A reading so far: nothing in the engine acts on it yet.
+    pub(crate) kept: Vec<f64>,
 }
 
 #[derive(Clone, Debug)]
@@ -807,6 +810,7 @@ impl Sim {
             intel: vec![],
             hours: vec![],
             hegs: vec![],
+            kept: vec![],
             regions,
             polities,
             events: vec![],
@@ -1134,6 +1138,7 @@ impl Sim {
         self.encirclement(year);
         self.learn_year();
         self.super_year(year);
+        self.tiers_year();
         for i in 0..self.regions.len() {
             self.produce(i, year);
             self.metabolism(i, year);
