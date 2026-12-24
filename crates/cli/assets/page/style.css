@@ -67,7 +67,7 @@ body { background: #0f1011; color: var(--fg); margin: 0; overflow: hidden; displ
 .top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; padding: 0.45em 0.8em; border-bottom: 1px solid var(--line2); font-size: 0.85em; }
 .brand { font-size: 2em; line-height: 0.9; color: var(--orange); letter-spacing: 0.06em; }
 .year { font-size: 1.9em; color: var(--yellow); line-height: 1; min-width: 3.6em; }
-.year { white-space: nowrap; } .year i { display: inline-block; width: 0.42em; text-align: center; font-style: normal; } .year .mm { display: inline-block; width: 1.25em; }
+.year { white-space: nowrap; } .year i { display: inline-block; width: 0.42em; text-align: center; font-style: normal; } .year .mm { display: inline-block; min-width: 1.5em; }   /* (1.25em cut the month short against the clock: item 971) */
 .tre { color: var(--dim); }
 .tre b { color: var(--yellow); font-weight: 600; }
 .sp { flex: 1; }
@@ -461,7 +461,7 @@ canvas.chart { border: 2px solid var(--bev-lo); box-shadow: 0 0 0 1px var(--bev-
   .eras button small { color: var(--dim); font-size: 0.78em; letter-spacing: 0.06em; }
   .eras button[aria-pressed=true] small { color: inherit; }
   .eras button .badges { font-size: 0.8em; margin-top: 0.15em; }
-  .card.start .beginrow { position: sticky; bottom: -1.2em; background: var(--panel); padding: 0.6em 0 0.9em; margin-bottom: -0.6em; border-top: 1px solid var(--line2); z-index: 1; }
+  .card .beginrow { position: sticky; bottom: -1.2em; background: var(--panel); padding: 0.6em 0 0.9em; margin-bottom: -0.6em; border-top: 1px solid var(--line2); z-index: 1; }
   .step { color: var(--accent, var(--yellow)); margin-right: 0.5em; }
   .borders { display: grid; gap: 0.3em; margin-top: 0.6em; padding-top: 0.5em; border-top: 1px dashed var(--bg3); }
   .border { display: grid; grid-template-columns: 1fr auto; gap: 0.1em 0.6em; align-items: center; }
@@ -926,7 +926,7 @@ body.choosing .clock { display: none; }
    middle; the same above the Begin row (501) */
 .card.start .pinned::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 2px); height: 1.1em; pointer-events: none; background: linear-gradient(var(--surface, var(--panel)), transparent); }
 .card.start .pinned { box-shadow: none; }
-.card.start .beginrow::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% + 1px); height: 1.1em; pointer-events: none; background: linear-gradient(transparent, var(--panel)); }
+.card .beginrow::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% + 1px); height: 1.1em; pointer-events: none; background: linear-gradient(transparent, var(--panel)); }
 @media (orientation: portrait) { .card.start .pinned::after { display: none; } }
 /* figures in a row are told apart by a point between them, not by a gap alone (502) */
 .card.start .badges > :is(.badge, .chip):not(:last-child) { margin-right: 0; }
