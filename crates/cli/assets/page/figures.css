@@ -14,16 +14,13 @@ svg.cf { display: inline-block; vertical-align: middle; image-rendering: pixelat
 .cfline .cfn { font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--ins-ink, var(--fg)); }
 /* compact rows in a card or a tooltip */
 .cfrows.small { font-size: 0.9em; row-gap: 0.15em; }
-/* A woodcut at the head of an event card (item 460): cut at 240 by 104 and printed at whole
-   pixels, never smoothed; the caption says what the shapes count. */
-figure.woodcut { margin: 0.2em 0 0.5em; }
-figure.woodcut img { display: block; width: 100%; max-width: 480px; height: auto; image-rendering: pixelated; border: 1px solid var(--line2); }
-/* a block of the newer cut (item 940): 420 by 180, a dot a pixel, set on a dark mount where the
-   card is wider; smoothed only where the screen or a narrow card gives no whole pixels */
-figure.woodcut { container-type: inline-size; }
-figure.woodcut img.block { object-fit: scale-down; background: var(--deep); }
-@media (min-resolution: 1.01dppx) and (max-resolution: 1.99dppx) { figure.woodcut img.block { image-rendering: auto; } }
-@container (max-width: 421px) { figure.woodcut img.block { image-rendering: auto; } }
+/* A woodcut at the head of an event card (items 460, 940): 420 by 180, a dot a pixel, set on a
+   dark mount where the card is wider; smoothed only where the screen or a narrow card gives no
+   whole pixels. The caption says what the shapes count. */
+figure.woodcut { margin: 0.2em 0 0.5em; container-type: inline-size; }
+figure.woodcut img { display: block; width: 100%; max-width: 480px; height: auto; object-fit: scale-down; background: var(--deep); image-rendering: pixelated; border: 1px solid var(--line2); }
+@media (min-resolution: 1.01dppx) and (max-resolution: 1.99dppx) { figure.woodcut img { image-rendering: auto; } }
+@container (max-width: 421px) { figure.woodcut img { image-rendering: auto; } }
 figure.woodcut figcaption { color: var(--faint); font-family: var(--font-editorial); font-size: 0.75em; font-style: italic; margin-top: 0.2em; }
 /* text offered to copy by hand where the browser refuses the clipboard (item 223) */
 textarea.copybox { width: 100%; box-sizing: border-box; margin-top: 0.5em; background: var(--deep); color: var(--fg); border: 1px solid var(--line2); font-family: var(--font-data); font-size: 12px; line-height: 1.35; padding: 6px; }

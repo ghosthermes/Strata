@@ -321,7 +321,9 @@
     const ab = s.abroad || [];
     h += "<h3>Across your borders</h3>";
     h += '<div class="muted">' + rich(ab.length ? "Causes in the realms next to yours. You cannot start one: the grievance is theirs. You can pay for a press and a strike fund, and it will grow faster. If that realm breaks or buys the cause it finds your money, and pays for one of yours." : "No cause is organised in the realms next to yours right now.") + "</div>";
-    h += ab.map(abroadCard).join("");
+    // (item 966, the playtest of 24 Dec: the same creed's words stood on six cards in a row; once says it)
+    const said = new Set();
+    h += ab.map(a => { const again = said.has(a[11]); said.add(a[11]); return abroadCard(again ? a.map((v, i) => i === 11 ? null : v) : a); }).join("");
     return h + "</div>";
   }
   const abroadCard = ([id, kind, reg, name, rung, str, pol, face, backed, leader, who, creed]) => { const s = F.seat; return '<div class="cause abroad" style="border-left-color:var(--' + RUNG_COL[rung] + ')">' + faceImg(who) + '<div class="wh"><b>' + esc(name) + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + ')">' + RUNGS[rung] + "</span>" + (face === 1 ? ' <span class="chip" style="background:var(--purple)">zealot</span>' : face === 2 ? ' <span class="chip" style="background:var(--aqua)">adventurer</span>' : "") + "</div>" +
