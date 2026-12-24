@@ -127,8 +127,10 @@
     // (Raven, 23 Dec: at rest "it's almost a solid or cross hatched shade", "i love how pixel cross
     // hatching can look often times".) Each bed is hatched its own way, one set of lines or two
     // crossing, in an ink a little off the ground; a fossil is left bare of it.
+    // the hatching's ink stands the same small step above the shadow in every pack, pale inks or deep
+    const lum = h => { const c = rockRGB(h); return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; }, ink = mixh(tone, v.fg, 0.2);
     const hs = [[7, 0], [9, 9], [0, 6], [6, 12], [11, 5]][b.hk % 5];
-    Object.assign(b, { bh, bot, alb, sp, nx, ny, nz, h1: hs[0], h2: hs[1], hat: rockRGB(mixh(sh, mixh(tone, v.fg, 0.2), 0.1 * cur)), dark: dark.map(rockRGB).flat(), lit: lit.map(rockRGB).flat() });
+    Object.assign(b, { bh, bot, alb, sp, nx, ny, nz, h1: hs[0], h2: hs[1], hat: rockRGB(mixh(sh, ink, Math.min(0.16, 9 * cur / Math.max(1, lum(ink) - lum(sh))))), dark: dark.map(rockRGB).flat(), lit: lit.map(rockRGB).flat() });
   }
   // lay the beds for this screen: the Updates from the top down, basement under them
   function rockLay() {
