@@ -1035,11 +1035,17 @@ fn trust_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
     use strata_sim::triangles::{CARTEL_END, CORNER_BOUGHT, CORNER_BROKEN, CORNER_STANDS};
     let c = sim.regions[i].conc;
     let pc = |x: f64| (100.0 * x).round();
+    // (the question comes before a cartel stands as well as after: the card says which it ends or heads off)
+    let stands = sim.regions[i].inst(strata_sim::society::InstKind::Cartel) > 0.0;
+    let ends = if stands { ": the cartel ends" } else { ": no cartel forms" };
     match d.round() as i32 {
-        1 => format!("concentration {:.0}% to {:.0}%: the cartel ends", pc(c), pc((c * CORNER_BROKEN).min(CARTEL_END * 0.9))),
+        1 => format!("concentration {:.0}% to {:.0}%{ends}", pc(c), pc((c * CORNER_BROKEN).min(CARTEL_END * 0.9))),
         // (a cartel ends under `CARTEL_END`: bought out at 45% it stands at 27%, and the card says so)
-        2 => format!("concentration {:.0}% to {:.0}%{}; what the treasury pays goes to the owners", pc(c), pc(c * CORNER_BOUGHT), if c * CORNER_BOUGHT < CARTEL_END { ": the cartel ends" } else { "" }),
-        _ => format!("concentration {:.0}% to {:.0}%", pc(c), pc((c + CORNER_STANDS * (1.0 - c)).min(1.0))),
+        2 => format!("concentration {:.0}% to {:.0}%{}; what the treasury pays goes to the owners", pc(c), pc(c * CORNER_BOUGHT), if c * CORNER_BOUGHT < CARTEL_END { ends } else { "" }),
+        _ => {
+            let to = (c + CORNER_STANDS * (1.0 - c)).min(1.0);
+            format!("concentration {:.0}% to {:.0}%{}", pc(c), pc(to), if !stands && to >= strata_sim::triangles::CARTEL_AT { ": a cartel forms" } else { "" })
+        }
     }
 }
 
