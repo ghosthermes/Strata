@@ -371,18 +371,59 @@
   const GB_STAT = { built: 0, buildMs: 0, worstBuild: 0, holes: 0, draws: 0, drawMs: 0, worstDraw: 0 };
   // ?bench: where the view stands and what the ground has cost, for tools/page/perf.js
   if (BENCH) BENCH.view = () => ({ loops: LOOP, W, H, vx, vy, zoom, cw, ox, oy, chunks: GR ? GR.chunks.size : 0, ...GB_STAT });
+  // what the ground's sheet is laid from, as one line (item 854). Each thing kept between drawings
+  // is named by itself (`gsId`: a new one is another name), and what is redrawn in place by its own count.
+  const GSAME = { key: null, lit: false, kept: 0, laid: 0, ids: new WeakMap(), n: 0, off: false };
+  const gsId = o => { if (!o) return 0; let i = GSAME.ids.get(o); if (!i) GSAME.ids.set(o, i = ++GSAME.n); return i; };
+  // (the weather's ground is drawn again at every week the engine sends, and at the top speed that is
+  // every beat, though a drought stands a season: it is known by its picture, summed when it was redrawn)
+  function wxSame() {
+    if (GSAME.wxAt !== WX.built) { const d = WX.img.data; let h = 2166136261; for (let i = 0; i < d.length; i++) { h ^= d[i]; h = Math.imul(h, 16777619); } GSAME.wxAt = WX.built; GSAME.wxSum = h >>> 0; }
+    return GSAME.wxSum;
+  }
+  function sheetKey(bw, bh, dpr) {
+    if (GSAME.off) return null;
+    const lit = GL === "terrain" && SL[0] && !!seaGL(), terr = GL === "terrain";
+    // (each is asked as the drawing asks it, since asking is also what builds it)
+    const tint0 = started ? gtint() : null, wx0 = started ? weatherLayer() : null, night0 = nightLayer();
+    const tiles = SL[3] ? tint0 : null, wx = SL[0] ? wx0 : null, night = SL[0] && !lit ? night0 : null;
+    const living = terr && started && !chartOn() && cw >= FIELDS_NEAR && F && F.lv;
+    return [gsId(GR), gsId(GR.chunks), shc.width, shc.height, bw, bh, dpr, ox, oy, cw, chh, GL, started, SL.join(""), lit, theme, FLIP, copies(bw, bh).join(";"),
+      tiles ? gsId(tiles) + ":" + GR.tintKey : "", wx ? gsId(wx) + ":" + wxSame() : "", night ? gsId(night) + ":" + NIGHT.built + ":" + VIEW.soft : "",
+      terr && SL[0] && !lit ? "w" + WAVE.step : "", SL[0] ? "" : C("deep"),
+      living ? "f" + (SL[1] ? gsId(fieldPaths()) : "") + ":" + (cw >= ROADS_NEAR && SL[2] ? gsId(wayPaths()) : "") : ""].join("|");
+  }
+  if (BENCH) { BENCH.groundSame = () => ({ kept: GSAME.kept, laid: GSAME.laid, off: GSAME.off }); BENCH.groundSameOff = v => { GSAME.off = !!v; GSAME.key = null; }; BENCH.redraw = () => drawMap(); BENCH.groundKey = () => sheetKey(mapBW, mapBH, window.devicePixelRatio || 1); }
   function groundDraw() {
     if (!LOOP || !GR) return;
     const bw = mapBW, bh = mapBH, dpr = window.devicePixelRatio || 1;
     if (bw < 8) return;
-    if (pjOn()) { PJ.dirty |= 1; pjStamp(0); }
-    if (shc.width !== Math.round(bw * dpr) || shc.height !== Math.round(bh * dpr)) { shc.width = Math.round(bw * dpr); shc.height = Math.round(bh * dpr); }
+    if (shc.width !== Math.round(bw * dpr) || shc.height !== Math.round(bh * dpr)) { shc.width = Math.round(bw * dpr); shc.height = Math.round(bh * dpr); GSAME.key = null; }
     GL = groundMode() ? overlay : "terrain"; glayers(GMODES[GL].need);
-    const g = shx; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
-    g.fillStyle = "#1d2021"; g.fillRect(0, 0, shc.width, shc.height);
+    const g = shx;
     const plate = GL === "terrain" && plateOn(); document.body.classList.toggle("plate", plate);
     // (item 846: the sheet is painted a frame later, so until it is a projected map's new box is not whole)
     gPlate = plate;
+    // (item 854) Thesis: the ground is laid again at every drawing of the map, so it is never stale.
+    // Counter (Ghosthermes's frame meter, 23 Dec, an RTX 4060, the globe at speed 5): the map under a
+    // globe was 2,862 by 3,180 pixels, and at every beat the ground was laid over all of it again and
+    // sent to the card whole with its smaller copies, though between two beats the ground itself
+    // had seldom changed: the land does not move, and the sun, the seasons and the weather's sky
+    // are laid by the light pass. One frame in twenty took over 216 ms. Synthesis: the ground is
+    // known by what it is laid from (the view, the squares, the tint, the fields and roads, the
+    // weather's ground, the waves and the night where the light pass does not lay them); while
+    // all of that stands, the sheet is left as it is, nothing is laid and nothing sent. The light
+    // pass still paints, since the sun has moved.
+    const sameKey = plate ? null : sheetKey(bw, bh, dpr);
+    if (sameKey && sameKey === GSAME.key && !gLate) {
+      GSAME.kept++;
+      if (GSAME.lit) seaPaint(); if (SEA_GL.cv) SEA_GL.cv.style.display = GSAME.lit ? "" : "none";
+      return;
+    }
+    GSAME.key = sameKey; GSAME.laid++;
+    if (pjOn()) { PJ.dirty |= 1; pjStamp(0); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
+    g.fillStyle = "#1d2021"; g.fillRect(0, 0, shc.width, shc.height);
     if (plate) { plateSoon(); SEA_GL.cv.style.display = ""; return; }
     const want = cw * dpr, s = LADDER.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a, 1), n = Math.ceil(CH / s), k = want / s;
     const ncx = Math.ceil(W / n), ncy = Math.ceil(H / n), t0 = performance.now();
@@ -390,7 +431,7 @@
     // (a globe's new box is not shown until its ground is whole, so its squares are built faster: item 844)
     const budget = pjOn() && PJ.pend ? 14 : 6;
     const tiles = started ? gtint() : null, base = gbase(), night = nightLayer(), wx = started ? weatherLayer() : null, cps = copies(bw, bh);
-    const lit = GL === "terrain" && SL[0] && seaGL();
+    const lit = GL === "terrain" && SL[0] && seaGL(); GSAME.lit = !!lit;
     for (const [tx, ty, fl] of cps) {
       const X = tx * dpr, Y = ty * dpr, ww = W * cw * dpr, hh = H * chh * dpr;
       if (fl) g.setTransform(-k, 0, 0, -k, X + ww, Y + hh); else g.setTransform(k, 0, 0, k, X, Y);
