@@ -1222,7 +1222,7 @@ details.rread > div { margin-top: 0.3em; }
    while no world does (body.rockon): the title card's own ground steps aside for it, and a card opened from the
    menu dims it less than a card dims a game. */
 #rock, #rocktags { display: none; position: absolute; inset: 0; overflow: hidden; }
-#rock { z-index: 38; background: var(--bg); }
+#rock { z-index: 38; background: color-mix(in srgb, var(--bg) 74%, #000); }
 #rock canvas { display: block; image-rendering: pixelated; }
 body.rockon #rock, body.rockon #rocktags:not([hidden]) { display: block; }
 body.rockon .card { z-index: 39; }

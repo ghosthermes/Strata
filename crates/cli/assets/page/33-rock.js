@@ -119,13 +119,16 @@
     // bass of the theme song and the plain centered ui on a dark bg. we can keep both ideas".) So the
     // dark paints sit a few parts in a hundred off the ground, and the torch's are held well back.
     const tone = v[b.tone] || v.dim, bone = mixh(tone, v.fg, 0.55), cur = b.cur ? 1.25 : 1;
-    const dark = [mixh(v.bg, tone, 0.03 * cur), mixh(v.bg, tone, (b.u ? 0.012 : 0.02) * cur), mixh(v.bg, bone, 0.028 * cur), mixh(v.bg, bone, 0.042 * cur), mixh(v.bg, bone, 0.056 * cur), mixh(v.bg, "#000000", 0.16)];
-    const lit = [mixh(v.bg, tone, 0.25), mixh(v.bg, tone, 0.17), mixh(v.bg, bone, 0.34), mixh(v.bg, bone, 0.5), mixh(v.bg, bone, 0.66), mixh(v.bg, "#000000", 0.5)];
+    // (Raven again, on the hatched stills: "just a bit darker please? we still wanna see the hue but its
+    // role is mainly a shadow".) The dark paints are mixed from a ground a quarter of the way to black.
+    const sh = mixh(v.bg, "#000000", 0.26);
+    const dark = [mixh(sh, tone, 0.03 * cur), mixh(sh, tone, (b.u ? 0.014 : 0.02) * cur), mixh(sh, bone, 0.024 * cur), mixh(sh, bone, 0.036 * cur), mixh(sh, bone, 0.05 * cur), mixh(sh, "#000000", 0.2)];
+    const lit = [mixh(v.bg, tone, 0.22), mixh(v.bg, tone, 0.14), mixh(v.bg, bone, 0.34), mixh(v.bg, bone, 0.5), mixh(v.bg, bone, 0.66), mixh(v.bg, "#000000", 0.5)];
     // (Raven, 23 Dec: at rest "it's almost a solid or cross hatched shade", "i love how pixel cross
     // hatching can look often times".) Each bed is hatched its own way, one set of lines or two
     // crossing, in an ink a little off the ground; a fossil is left bare of it.
     const hs = [[7, 0], [9, 9], [0, 6], [6, 12], [11, 5]][b.hk % 5];
-    Object.assign(b, { bh, bot, alb, sp, nx, ny, nz, h1: hs[0], h2: hs[1], hat: rockRGB(mixh(v.bg, mixh(tone, v.fg, 0.4), 0.085 * cur)), dark: dark.map(rockRGB).flat(), lit: lit.map(rockRGB).flat() });
+    Object.assign(b, { bh, bot, alb, sp, nx, ny, nz, h1: hs[0], h2: hs[1], hat: rockRGB(mixh(sh, mixh(tone, v.fg, 0.2), 0.1 * cur)), dark: dark.map(rockRGB).flat(), lit: lit.map(rockRGB).flat() });
   }
   // lay the beds for this screen: the Updates from the top down, basement under them
   function rockLay() {
