@@ -188,9 +188,8 @@ other projected maps the borders, fronts and marks are drawn again only when one
 
 **896. Map sharpness, and why the flat map keeps its canvases**
 
-The speed design's second phase, last step, built in part. For the reader of the changelog: the View
-card has Map sharpness: By itself, Full or Half. Half draws the light, the sea and the globe in larger
-dots, for slow machines; by itself the game goes to half after eight slow seconds of play.
+The speed design's second phase, last step, built in part. For the reader of the changelog: its View
+card row, Map sharpness, became Map resolution in the same patch (item 1092, below).
 
 - **Measured before building** (no graphics card, year 80, speed 3). The design moves the flat map to the
   drawing the globe has and takes its canvases away. In a window of 1920 by 1080 the flat map ran at 29
@@ -206,6 +205,25 @@ dots, for slow machines; by itself the game goes to half after eight slow second
   until the page is opened again or a choice is made. The frame meter's report says when it is at half.
 - **Tests.** `tools/page/sharp.js`.
 - **Globe's drawing: New or Old**, a row on the View card, for a graphics card that the new drawing (items 890 to 894) does not suit. No machine here has a card, so the old one stays within reach for this Update.
+
+**1092. Map resolution, a slider**
+
+For the reader of the changelog: the View card has Map resolution: 100, 50, 33 or 25 percent, or By
+itself. Lower draws the whole map in larger dots with hard edges and runs faster. Names, panels and
+text stay sharp.
+
+- **Asked by** Ghosthermes, 24 December: "a quick resolution percentage slider too ... nearest
+  neighbor, hard pixelation/dither. should be a simple implementation this time round, room for later
+  update improvements". It takes the place of 896's Map sharpness row, which had full and half.
+- **Four places and no more.** At 50, 33 and 25 percent a dot is 2, 3 or 4 screen pixels each way, so all
+  dots are one size. At 75 some would be twice as wide as their neighbours.
+- **The flat map** is now lowered whole, where 896 lowered only its light. Its names go on a sheet of
+  their own while the dots are large, and a realm's border is never thinner than a dot, since a dot half
+  covered takes half the colour.
+- **By itself**, the default, is 100 until eight slow seconds of play on end, then 50, as 896 had it.
+- **Left for later:** the light over the flat map keeps dots twice the land's, as at 100 percent; the
+  globe's borders break into dashes at the low places; no place between the four.
+- **Tests.** `tools/page/sharp.js`.
 
 ### Pages and windows
 
@@ -236,6 +254,11 @@ Asked for in the first comment on the itch page: "clearer in terms of showing in
 - Read only. `flows_json` in `crates/web` reads the market's own rule again and scales it to the demand the market kept, so in and out come to the same sum. The engine is untouched. A unit test fails if the reading drifts 5% from what the market asked; it was within 3% in the two worlds tried.
 
 Tests: `tools/page/flows.js`, `a_goods_uses_come_to_what_the_market_asked`.
+
+**The top bar on wide screens (item 1090)**
+
+- The bars under Want and Unrest stay inside the top bar at every window width and text size, and the lines beside the figures no longer slip out of place or run over them.
+- A great empire's figures no longer run off the end of the bar. When the row is full they are written short, 12.49M in place of 12,486,627, and on a small screen the whole row is set a little smaller.
 
 ### Events
 
