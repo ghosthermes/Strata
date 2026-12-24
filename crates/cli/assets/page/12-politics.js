@@ -36,10 +36,13 @@
   // a cause's creed by its place, from the "name: words" the engine sends with each cause
   const creedOf = t => (world.creeds || []).findIndex(n => String(t || "").startsWith(n + ":"));
   const creedLine = (k, cls) => { const w = creedSays(k); return w ? '<small class="creedq' + (cls ? " " + cls : "") + '">\u201c' + esc(w.charAt(0).toUpperCase() + w.slice(1)) + '.\u201d <span class="muted">' + esc(creedName(k)) + "</span></small>" : ""; };
+  // (item 1029: the Home Goods want a tariff, and the creed of the small owners who start them is the
+  // Open Ledger's, "every gate open". Said over their demand it reads as a mistake, so it is left out there)
+  const saysAgainst = (kind, k) => kind === 3 && k === 1;
   // the map's hover: what the strongest movements in a region say
   function causeWords(r) {
     return (F.cz || []).filter(c => c[0] === r && c[6] != null).sort((a, b) => b[4] - a[4]).slice(0, 2)
-      .map(c => '<span class="wk creedq"><b style="color:var(--' + RUNG_COL[c[2]] + '-t)">' + RUNGS[c[2]] + "</b> \u201c" + esc(creedSays(c[6])) + "\u201d</span>").join("");
+      .map(c => '<span class="wk creedq"><b style="color:var(--' + RUNG_COL[c[2]] + '-t)">' + RUNGS[c[2]] + "</b> " + (saysAgainst(c[1], c[6]) ? esc(MOVE_NAME[c[1]]) : "\u201c" + esc(creedSays(c[6])) + "\u201d") + "</span>").join("");
   }
   // `total` is what the bill moves in a year unpushed: given, each class shows its own part of it,
   // and the movements and causes the rest, so the rows add up to the pace (item 989). Clout alone
@@ -187,7 +190,7 @@
     else if (kind === 1) { const l = s.levers[0]; con = ["Ease " + l[0].toLowerCase() + " a step", "free", [eases, ["in force at once, with no lag", 1], ["your take falls with it", 0]], l[3] > l[1] + 1e-9]; }
     else if (kind === 2) con = ["Open every border", "free", [eases, ["every border setting of yours is cleared", 0]], true];
     else if (kind === 3) con = ["A tariff on every border", "free", [eases, ["every border setting of yours is cleared", 0], ["bread gets dearer", 0]], true];
-    else if (kind === 4) con = ["Make peace in the War tab", "", [["only peace answers it", 0]], false];
+    else if (kind === 4) con = ["Make peace on the War page", "", [["only peace answers it", 0]], false];
     else { const w = work(kind === 5 ? "school" : "road"); con = w ? ["Build a " + w[0].toLowerCase() + " in " + rn, w[2] + " a month for " + w[1] + " months", [eases], s.funds >= w[2]] : ["Concede", "", [eases], true]; }
     return con;
   }
@@ -254,7 +257,7 @@
     const classes = [...new Set(cs.map(c => c[12]))].join(", ");
     const btn = ([label, cost, fx, can], attr) => "<button " + attr + (can ? "" : " disabled") + "><span>" + esc(label) + "</span>" + (cost ? "<small>" + esc(cost) + "</small>" : "") + fx.map(([w, ok]) => '<small class="' + (ok ? "good" : "bad") + '">' + (ok ? "+ " : "− ") + esc(w) + "</small>").join("") + "</button>";
     return '<div class="cause move" style="border-left-color:var(--' + RUNG_COL[rung] + ')"><div class="wh"><b>' + esc(MOVE_NAME[kind] || "A movement") + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + '-t)">' + RUNGS[rung] + "</span></div>" +
-      (creedOf(x[14]) >= 0 ? creedLine(creedOf(x[14])) : "") +
+      (creedOf(x[14]) >= 0 && !saysAgainst(kind, creedOf(x[14])) ? creedLine(creedOf(x[14])) : "") +
       "<small>" + rich(cs.length + " chapter" + (cs.length === 1 ? "" : "s") + " · of the " + classes + " · " + heat) + "</small>" +
       // its people counted (item 459): one figure a fixed number of the realm's people, in the
       // tone of the class it rose from, the exact number and its share of the realm after them
@@ -327,7 +330,7 @@
     return h + "</div>";
   }
   const abroadCard = ([id, kind, reg, name, rung, str, pol, face, backed, leader, who, creed]) => { const s = F.seat; return '<div class="cause abroad" style="border-left-color:var(--' + RUNG_COL[rung] + ')">' + faceImg(who) + '<div class="wh"><b>' + esc(name) + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + '-t)">' + RUNGS[rung] + "</span>" + (face === 1 ? ' <span class="chip" style="background:var(--purple-t)">zealot</span>' : face === 2 ? ' <span class="chip" style="background:var(--aqua-t)">adventurer</span>' : "") + "</div>" +
-      (creed != null ? creedLine(creed) : "") +
+      (creed != null && !saysAgainst(kind, creed) ? creedLine(creed) : "") +
       "<small>" + (leader ? "led by " + esc(leader) + " · " : "") + esc(F.pn[pol]) + ' · <button class="linkish" data-goto="' + reg + '">' + esc(world.regions[reg].name) + "</button> · strength " + Math.round(str * 100) + "%</small>" +
       '<div class="row"><button data-sponsor="' + id + '"' + (backed || s.funds < s.sponsor ? " disabled" : "") + ">" + (backed === 1 ? "You are backing it" : backed === 2 ? "Someone else is backing it" : "Back it · " + s.sponsor) + "</button></div></div>"; };
   function causeCard([id, kind, reg, name, leader, rung, str, g, line, why, want, buy, cls, face, creed, backer, from, who, , law, buyOdds, repOdds, , , repCost], s, noFace) {
@@ -336,7 +339,7 @@
       const live = g >= 0.7 * line, zealot = face === 1 && leader, adv = face === 2 && leader;
       const ck = creedOf(creed);
       return '<div class="cause" style="border-left-color:var(--' + RUNG_COL[rung] + ')">' + (noFace ? "" : faceImg(who)) + '<div class="wh"><b>' + esc(name) + '</b><span class="chip" style="background:var(--' + RUNG_COL[rung] + '-t)">' + RUNGS[rung] + "</span>" + (zealot ? ' <span class="chip" style="background:var(--purple-t)">' + tt("zealot", "zealot") + "</span>" : adv ? ' <span class="chip" style="background:var(--aqua-t)">' + tt("adventurer", "adventurer") + "</span>" : "") + "</div>" +
-        (ck >= 0 ? creedLine(ck) : "") +
+        (ck >= 0 && !saysAgainst(kind, ck) ? creedLine(ck) : "") +
         "<small>" + rich((leader ? "led by " + leader : "no leader for now") + ", of the " + cls) + ' · <button class="linkish" data-goto="' + reg + '">' + esc(world.regions[reg].name) + "</button></small>" +
         '<div class="meter2"><span>strength</span><div class="gbar" style="width:100%"><i style="width:' + Math.round(str * 100) + "%;background:var(--" + RUNG_COL[rung] + ')"></i></div><span>' + Math.round(str * 100) + "%</span></div>" +
         // (item 554: the grievance as a bar with the line it eases below marked on it, and the reading as a badge)
