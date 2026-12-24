@@ -1218,6 +1218,23 @@ details.rread > div { margin-top: 0.3em; }
 .card.start.title #continue { border-color: var(--chrome); }
 /* (item 848) the support line: the dimmest text on the menu, at its foot, lit only under the pointer or the keys */
 .card.start.title .support { display: block; margin-top: 0.9em; text-align: right; font-size: 11px; color: var(--dim); opacity: 0.7; text-decoration: none; }
+/* (item 868) the rock behind the title menu: a cut through the Updates' beds, drawn by page/33-rock.js. It stands
+   while no world does (body.rockon): the title card's own ground steps aside for it, and a card opened from the
+   menu dims it less than a card dims a game. */
+#rock, #rocktags { display: none; position: absolute; inset: 0; overflow: hidden; }
+#rock { z-index: 38; background: color-mix(in srgb, var(--bg) 74%, #000); }
+#rock canvas { display: block; image-rendering: pixelated; }
+body.rockon #rock, body.rockon #rocktags:not([hidden]) { display: block; }
+body.rockon .card { z-index: 39; }
+body.rockon .card.title { background: transparent; }
+body.rockon .card:not(.title) { background: color-mix(in srgb, var(--deep) 55%, transparent); }
+#rocktags { z-index: 40; pointer-events: none; }
+#rocktags.under { z-index: 38; }
+#rocktags .bed { position: absolute; left: 1.1em; transform: translateY(-50%); pointer-events: auto; cursor: help; padding: 0.15em 0.5em 0.15em 0.7em; border-left: 2px solid var(--line2);
+  font-size: 0.78em; opacity: 0.42; white-space: nowrap; }
+#rocktags .bed .ins { font-family: var(--font-display); }
+#rocktags .bed.cur { font-size: 0.92em; opacity: 0.7; border-left-color: var(--bronze, var(--line2)); }
+#rocktags .bed:hover, #rocktags .bed:focus-visible { opacity: 1; }
 .card.start.title .support:hover, .card.start.title .support:focus-visible { opacity: 1; color: var(--fg); text-decoration: underline; }
 /* figures as tiles (Build) */
 .stats.tiles { grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 0.35em; }

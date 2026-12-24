@@ -373,6 +373,17 @@
   if (BENCH) BENCH.view = () => ({ loops: LOOP, W, H, vx, vy, zoom, cw, ox, oy, chunks: GR ? GR.chunks.size : 0, ...GB_STAT });
   // what the ground's sheet is laid from, as one line (item 854). Each thing kept between drawings
   // is named by itself (`gsId`: a new one is another name), and what is redrawn in place by its own count.
+  // (item 856) where each tile stands on the sphere. It hangs on the sheet's width and height
+  // alone, never on the world, and was worked out twice for every world made (a third of a
+  // second each: once for the start sheet's meridians, once for the sea's swell). Kept by size.
+  const TSPH = { key: "", at: null, made: 0 };
+  function tileSphere() {
+    const key = W + "x" + H + "x" + PJ_HT; if (TSPH.key === key) return TSPH.at;
+    const N = W * H, at = new Float64Array(3 * N);
+    for (let i = 0; i < N; i++) { const sp = pjToSphere((i % W + 0.5) / W * 2, (((i / W) | 0) + 0.5) / H * PJ_HT); at[3 * i] = sp[0]; at[3 * i + 1] = sp[1]; at[3 * i + 2] = sp[2]; }
+    TSPH.key = key; TSPH.at = at; TSPH.made++; return at;
+  }
+  if (BENCH) BENCH.tileSphere = () => TSPH.made;
   const GSAME = { key: null, lit: false, kept: 0, laid: 0, ids: new WeakMap(), n: 0, off: false };
   const gsId = o => { if (!o) return 0; let i = GSAME.ids.get(o); if (!i) GSAME.ids.set(o, i = ++GSAME.n); return i; };
   // (the weather's ground is drawn again at every week the engine sends, and at the top speed that is
@@ -792,13 +803,21 @@ void main(){
   const seaP = () => Math.max(2, Math.round(2 * (window.devicePixelRatio || 1)));
   // draw the lit ground: the world's material is sent once a world, the lamps and the dark when
   // the night is built again
+  // (item 857) Raven's second report: the light pass takes 6 ms, and now and then 60 to 175, on a
+  // machine whose card should never notice it. None of that is script (9 ms at most where there
+  // is no card at all), so it is a wait on the card inside one of the pass's own calls. With the
+  // frame meter on, the pass is timed in its three parts: a new size for its canvas, the small
+  // sheets sent up from memory, and the drawing itself.
+  let seaTm = null;
   function seaPaint() {
+    const tm = seaTm, t0 = tm ? performance.now() : 0;
     const S = SEA_GL; if (!S.ok || !S.gl || !GR) return;
     if (pjOn()) { PJ.dirty |= 2; pjStamp(1); }
     PLATE.was = null;
     const gl = S.gl, cv = S.cv, dpr = window.devicePixelRatio || 1;
-    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P); if (cv.width !== mw || cv.height !== mh) { cv.width = mw; cv.height = mh; }
+    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P); if (cv.width !== mw || cv.height !== mh) { cv.width = mw; cv.height = mh; if (tm) tm.sized++; }
     gl.viewport(0, 0, cv.width, cv.height);
+    const t1 = tm ? performance.now() : 0;
     if (S.sentMat !== GR) { S.sentMat = GR; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
     if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
     const ys = seasonLayer();
@@ -818,11 +837,12 @@ void main(){
     if (sph && S.sentSph !== GR) {
       // (with a tile's margin all round, read from the copies beyond the edge, so the count runs on unbroken where the plane's copies meet)
       const ts = performance.now();
-      S.sentSph = GR; const D = new Float32Array((W + 2) * (H + 2) * 4), R = Math.sqrt(W * H / (4 * Math.PI));
-      for (let y = -1, i = 0; y <= H; y++) for (let x = -1; x <= W; x++, i += 4) { const q = y < 0 || y >= H || x < 0 || x >= W ? pjLL(...pjPlaneLL(x + 0.5, y + 0.5)) : pjToSphere((x + 0.5) / W * 2, (y + 0.5) / H * PJ_HT); D[i] = q[0] * R; D[i + 1] = q[1] * R; D[i + 2] = q[2] * R; }
+      S.sentSph = GR; const TS = tileSphere(), D = new Float32Array((W + 2) * (H + 2) * 4), R = Math.sqrt(W * H / (4 * Math.PI));
+      for (let y = -1, i = 0; y <= H; y++) for (let x = -1; x <= W; x++, i += 4) { const q = y < 0 || y >= H || x < 0 || x >= W ? pjLL(...pjPlaneLL(x + 0.5, y + 0.5)) : TS.subarray(3 * (y * W + x), 3 * (y * W + x) + 3); D[i] = q[0] * R; D[i + 1] = q[1] * R; D[i + 2] = q[2] * R; }
       gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, S.tx[5]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W + 2, H + 2, 0, gl.RGBA, gl.FLOAT, D);
       S.sphMs = performance.now() - ts;
     }
+    const t2 = tm ? performance.now() : 0;
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const u = n => gl.getUniformLocation(S.prog, n), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
     gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uWH"), W, H); gl.uniform1f(u("uT"), S.t); gl.uniform1f(u("uSph"), sph ? 1 / Math.sqrt(W * H / (4 * Math.PI)) : 0);   // (0 on the flat map; on a projected one, one over the sphere's radius in tiles)
@@ -855,6 +875,7 @@ void main(){
     if (pjOn() && PJ.keep && PJ.keep.roomy && !timer && S.heldL) L = S.heldL; else S.heldL = L;
     const ll = Math.hypot(...L); gl.uniform3f(u("uL"), L[0] / ll, L[1] / ll, L[2] / ll);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (tm) { const t3 = performance.now(), d = [t1 - t0, t2 - t1, t3 - t2]; tm.n++; d.forEach((v, i) => { tm.ms[i] += v; if (v > tm.max[i]) tm.max[i] = v; if (v > 30) tm.long[i]++; }); }
   }
   // ---- The plate (item 686; Raven, 22 Dec: "the pick a country map is mostly surface level,
   // maybe we can optimize it on the one hand; and on the other hand, we can deeply beautify it
@@ -1045,8 +1066,8 @@ void main(){
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, R);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, B);
     // where each tile stands on the sphere, for the sheet's meridians and parallels
-    if (PLATE.sphere !== GR) { PLATE.sphere = GR; const S = new Uint8Array(4 * N);
-      for (let i = 0; i < N; i++) { const sp = pjToSphere((i % W + 0.5) / W * 2, (((i / W) | 0) + 0.5) / H * PJ_HT); for (let k = 0; k < 3; k++) S[4 * i + k] = Math.round((sp[k] * 0.5 + 0.5) * 255); S[4 * i + 3] = 255; }
+    if (PLATE.sphere !== GR) { PLATE.sphere = GR; const S = new Uint8Array(4 * N), TS = tileSphere();
+      for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) S[4 * i + k] = Math.round((TS[3 * i + k] * 0.5 + 0.5) * 255); S[4 * i + 3] = 255; }
       gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, S); }
     // each realm's character, a pixel a realm: hunger (red), unrest (green), tools a head against
     // the richest realm's (blue), all weighed by people; the culture most of its people live in (alpha)
