@@ -53,7 +53,7 @@
   // look further: the nearest clear place anywhere in the frame (item 1020), and its natural
   // place only when the whole frame has none. The rail's box stands at the rail's foot, clear
   // of the page's head.)
-  const TUT_CLEAR = "#timebox, #waiting, #parked, #alerts [data-alert], #pins > section, #rail, #strata, #panelhead, #paneltabs, #top, .maptools, #modemenu, #lvup";
+  const TUT_CLEAR = "#timebox, #waiting, #parked, #alerts [data-alert], #pins > section, #rail, #strata, #panelhead, #paneltabs, #top, .maptools, #modemenu, #lvup, .core";
   // (a part inside a page that scrolls is ringed where it shows, and no further than the page's edge)
   function tutRect(el) {
     const r = el.getBoundingClientRect(), pane = el.closest(".pane"); if (!pane || pane === el) return r;
@@ -81,7 +81,9 @@
     const w = box.offsetWidth, h = box.offsetHeight, top = g, fits = (x, y) => x >= g && y >= top && x + w <= f.width - g && y + h <= f.height - g;
     const mid = Math.max(g, Math.min(f.width - g - w, x0 + r.width / 2 - w / 2)), side = Math.max(top, Math.min(f.height - g - h, y0));
     const foot = TUT.cur === "pages" && el.id === "rail", from = foot ? Math.max(top, Math.min(f.height - g - h, y0 + r.height - h)) : side;
-    const tries = [[mid, y0 + r.height + g, 1], [mid, y0 - h - g, 1], [x0 + r.width + g, from, 0], [x0 - w - g, from, 0]];
+    // (item 1023: an open page's core strip runs down beside the rail: the rail's box stands past it)
+    const strip = foot && [...document.querySelectorAll(".core")].find(tutShown), past = strip ? Math.max(x0 + r.width, strip.getBoundingClientRect().right - f.left - fr.clientLeft) : x0 + r.width;
+    const tries = [[mid, y0 + r.height + g, 1], [mid, y0 - h - g, 1], [past + g, from, 0], [x0 - w - g, from, 0]];
     const keep = [...document.querySelectorAll(TUT_CLEAR)].filter(k => k !== el && !k.contains(el) && !el.contains(k) && tutShown(k)).map(k => k.getBoundingClientRect()).map(q => [q.left - f.left - fr.clientLeft, q.top - f.top - fr.clientTop, q.width, q.height]);
     const clear = (x, y) => fits(x, y) && keep.every(q => x + w <= q[0] || x >= q[0] + q[2] || y + h <= q[1] || y >= q[1] + q[3]);
     const slid = () => {
