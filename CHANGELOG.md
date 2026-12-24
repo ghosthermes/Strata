@@ -958,6 +958,21 @@ Page only: no engine change, no titles changed, each picture cut once and kept. 
 - A province's name is written whole on the Realm page; the seat's badge goes under it when both do not fit. (1047)
 - A warning card gives the year on the clock, and so does a rising's card after 1 January. In January they had given the year before. (1048)
 
+**953: event lines, law cards and buildings say what happens**
+
+The lines the engine writes were read once more. A figure is "a poor foundry hand", not a hand "from the 12th percentile of the workers". A law card names what the law does to wages, organisation and tools where it used to close on a saying. A crisis card names the contradictions without the word rotors. A reign's end gives its best figure with the thousands marked off. No world and no save changes: only the words do.
+
+- A law or a class takes "the" only where its name wants one: "Capital formed a league to see Free banking made law", where it said "The capital formed a league to see the Free banking made law" (found in the playtest).
+
+**The map comes back when the graphics card resets (item 994, third part)**
+
+A laptop waking, a graphics driver updating itself or another program crashing the card takes every drawing surface away from the page. The game played on, but the globe was black until the page was loaded again, and the flat map lost its light and its shaded sea.
+
+- **The map draws itself again**, on the globe, the flat map and the map before a game, within a second or so of the card's return. The logo, the buildings and the lamps, which a crash wipes as well, are painted again too.
+- If the card never answers, the flat map is shown, which needs no card.
+- A damaged sound setting is now left out when the page opens. It stopped the sound with a script error before.
+- Page only. Test `tools/page/cardback.js`.
+
 ### Pacing and balance
 
 **A great question always stops the clock; a lesser one cannot lapse unseen (item 561; playtest faults 673, 674)**
